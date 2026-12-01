@@ -2382,3 +2382,65 @@ plugins exist, and the `int` subclass keeps every existing transformer and calle
   Accuracy off measures nothing, and the guard would skip cards it should cap.
 - **Disable Overdue Guard under FSRS**: rejected — it still has a job for unmeasured grades.
 
+
+## ADR-024: A narrowed setting vocabulary is translated on load, never rejected
+
+**Date**: 2026-12-01
+**Status**: Accepted — refines ADR-010 for VALUES
+
+### Context
+Typing Accuracy's grading became one track with three cutoffs and four bands whose grades are
+fixed by position (Again | Hard | Good | Easy); each band's toggle is now only its own grade or
+`"no"`. Before, each toggle was a free choice: `fail_ease` could be `again`, `pass_ease` could be
+`easy`, `high_ease` could be `good`. Narrowing the `Literal`s makes those three stored values
+invalid, and these settings live in the synced collection: an older device keeps writing them,
+and ADR-010's rule (a persisted model tolerates what another build wrote) was written for unknown
+KEYS, not for a known key whose value has left the vocabulary. A `ValidationError` there switches
+the feature off on this device, silently, for as long as the other device keeps writing.
+
+### Decision
+A `pre=True` root validator on `TypedAccuracySettings` translates each retired value into the
+band layout that grades the same, on every load:
+
+| Rule | Stored | Becomes |
+|---|---|---|
+| R3 | `high_ease="good"` | `high_ease="easy"`, `high_threshold=0` (no Easy band) |
+| R2 | `pass_ease="easy"` | `pass_ease="good"`, `high_threshold=threshold`, `high_ease="easy"` |
+| R1 | `fail_ease="again"` | `fail_ease="hard"`, `again_threshold=threshold` |
+
+Applied R3 → R2 → R1, on a shallow copy, adding keys only when a rule fires (idempotent; a blob in
+the new vocabulary passes through untouched). Nothing is written back on load — only a save from
+the settings panel persists the translation. A value no build ever wrote (`"medium"`) is still
+rejected; an unparseable `threshold` skips R1/R2 and is left for field validation to report.
+
+To make R2 exact, `high_threshold == threshold > 0` now reads as "Easy from the pass mark" (every
+pass Easy). It used to read as "no Easy band"; the old two-handle control could never store it.
+
+### Rationale
+Translation keeps every existing profile grading as it did (pinned against a frozen copy of the
+old grader over a ratio grid) while letting the settings page draw fixed grades that cannot
+contradict their position. Doing it at load, in the model, means every consumer — grader, panel,
+save validation — sees one vocabulary.
+
+### Consequences
+- (+) A profile in the old vocabulary keeps loading and grading the same, on every device.
+- (−) Three layouts have no fixed-grade equivalent and translate to the nearest one: a pass of
+  Easy under a top band of Good becomes "every pass Easy"; a pass of Easy with a top band of `no`
+  grades that top band Easy (decided deliberately: the literal R2 reading); a pass of `no` under
+  a top band of Good loses the Good top band (R3 closes it). At `threshold == 0`, R2 yields no
+  Easy band (a 0 Easy mark means none), so every pass grades Good.
+- (−) Cross-version: an older build ignores `again_ease="no"` (it grades that band Again), and
+  reads an Easy mark equal to the pass mark as no Easy band; its range control would also write
+  `high_threshold=0` on its next save. A newer device's `again_ease` survives an older save as an
+  extra key (ADR-010).
+- (−) A hand-edited `features.toml` with an Easy mark EQUAL to the pass mark was documented as
+  "ignored" (no Easy band); it now means every pass is Easy. The old settings page could never
+  store that pair, so only a hand edit carries it; pinned by a test.
+- (−) The translation is code that must stay as long as any device might write the old values.
+
+### Alternatives considered
+- **Keep the wide `Literal`s and neutralise at consumption**: rejected — the fixed-grade track
+  cannot show `"easy"` in the Good band, so the panel and the grader would disagree about what a
+  stored value means, and every consumer would carry its own mapping.
+- **Reject the legacy values**: rejected — on a mixed fleet the feature dies on the newer device
+  for as long as the older one keeps writing.

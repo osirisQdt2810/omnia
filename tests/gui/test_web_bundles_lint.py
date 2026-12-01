@@ -44,6 +44,7 @@ BROWSER_GLOBALS = [
     "requestAnimationFrame",
     "getComputedStyle",
     "MutationObserver",
+    "ResizeObserver",
     "Event",
     "URL",
     "Blob",

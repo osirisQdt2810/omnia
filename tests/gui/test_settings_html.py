@@ -8,6 +8,7 @@ import shutil
 
 import pytest
 
+from omnia.core.plugin import Band, Bands, ConfigField
 from omnia.gui.settings_categories import CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE
 from omnia.gui.settings_html import (
     HEADER_ACTIONS,
@@ -448,7 +449,7 @@ class TestPageAssets:
             [("Reviewing", [_card("a")]), ("AI", [_card("b")])], dark=False
         )
         css = _page_css(html_page)
-        set_from_js = {"--progress", "--fill", "--i"}
+        set_from_js = {"--progress", "--fill", "--i", "--band-t"}
         set_inline_by_python = set(re.findall(r"(--[a-z0-9-]+)\s*:", html_page))
         defined = (
             set(re.findall(r"(--[a-z0-9-]+)\s*:", css))
@@ -614,354 +615,6 @@ class TestTheCategoryHandleMatchesTheMarkup:
         assert category_key("Nowhere", ["Reviewing"]) == "nowhere-1"
 
 
-class TestTwoMarksOnOneAxisAreOneControl:
-    """A pass mark and a "nearly perfect" mark cut the same ratio, so they are one decision.
-
-    Two separate sliders can hold the same two numbers. What they cannot show is the
-    RELATIONSHIP — three bands and where each starts — which is the whole content of the
-    setting. Read as two numbers it has to be reconstructed every time the page is opened.
-    """
-
-    def _pair(self, **kw):
-        from omnia.core.plugin import ConfigField
-
-        lower = ConfigField(
-            key="threshold",
-            label="Pass mark",
-            kind="float",
-            default=0.7,
-            minimum=0.0,
-            maximum=1.0,
-            upper_key="high_threshold",
-        )
-        upper = ConfigField(
-            key="high_threshold",
-            label="High mark",
-            kind="float",
-            default=0.0,
-            minimum=0.0,
-            maximum=1.0,
-        )
-        return [lower, upper]
-
-    def _payloads(self, values):
-        from omnia.gui.config_panel import _field_payloads
-
-        return _field_payloads(self._pair(), values)
-
-    def test_the_pair_becomes_one_range_control(self):
-        (payload,) = self._payloads({"threshold": 0.8, "high_threshold": 0.95})
-
-        assert payload["control"] == "range"
-        assert payload["value"] == 0.8
-        assert payload["upper"]["value"] == 0.95
-
-    def test_the_upper_field_is_not_drawn_twice(self):
-        """Two controls for one number could disagree on screen, and the user would be right
-        to wonder which one Save believes."""
-        payloads = self._payloads({"threshold": 0.8, "high_threshold": 0.95})
-
-        assert [p["key"] for p in payloads] == ["threshold"]
-
-    def test_the_page_is_told_which_second_key_to_write(self):
-        (payload,) = self._payloads({"threshold": 0.8, "high_threshold": 0.95})
-
-        assert payload["upperKey"] == "high_threshold"
-        assert payload["upper"]["key"] == "high_threshold"
-
-    def test_the_off_value_still_renders(self):
-        # 0 means "no top band". The handles meet; nothing is missing from the payload.
-        (payload,) = self._payloads({"threshold": 0.8, "high_threshold": 0.0})
-
-        assert payload["upper"]["value"] == 0.0
-
-    def test_a_dangling_partner_falls_back_to_two_sliders(self):
-        """An `upper_key` naming a field that is not there — renamed, removed, mistyped.
-
-        Falls back rather than dropping a setting: a settings page that silently stops showing
-        an option is a worse failure than one that shows it plainly.
-        """
-        from omnia.core.plugin import ConfigField
-        from omnia.gui.config_panel import _field_payloads
-
-        lonely = ConfigField(
-            key="threshold",
-            label="Pass mark",
-            kind="float",
-            default=0.7,
-            minimum=0.0,
-            maximum=1.0,
-            upper_key="typo_that_does_not_exist",
-        )
-
-        (payload,) = _field_payloads([lonely], {"threshold": 0.8})
-
-        assert payload["control"] == "slider"
-
-    def test_a_fraction_gets_a_step_fine_enough_to_place_a_threshold(self):
-        """Tenths cannot express "95% correct", which is a setting people actually want."""
-        (payload,) = self._payloads({"threshold": 0.8, "high_threshold": 0.95})
-
-        assert payload["step"] == 0.05
-
-
-@pytest.mark.skipif(
-    shutil.which("node") is None,
-    reason="needs a JS engine; CI runners all ship node, a contributor's box may not",
-)
-class TestLookingAtTheControlDoesNotChangeWhatIsStored:
-    """A form must not change a setting because it was looked at.
-
-    `sliderControl` documents this bug and its fix twenty lines above `rangeControl`: it used to
-    snap stored values to the step grid on load, so a stored 1.0 landed on 1.05 and pressing
-    Save to change something ELSE shifted every rate by 0.05, silently. The paired control
-    reintroduced it, which is why the invariant now has a test rather than only a comment.
-
-    Two failures it pins, neither needing the control to be touched:
-
-    * a stored 0.72 pass mark snaps to 0.70 — the grading cutoff moves on any Save;
-    * a stored (0.70, 0.72) collapses to (0.70, 0.70), which reads as OFF, so saving anything
-      on that panel disables a band the user had configured.
-
-    Off-grid values are reachable today: the sibling slider's editable readout writes typed
-    values unsnapped, and these two settings are designed to arrive from sync or a different
-    release.
-    """
-
-    def _read_back(self, lower: float, upper: float) -> dict:
-        """What the control would hand to Save for a stored pair, having only been opened."""
-        import json
-        import re
-        import subprocess
-
-        import omnia.gui.settings_html as settings_html
-        from omnia.gui.assets import read_asset
-
-        source = read_asset(settings_html.__file__, "web", "settings.js")
-        control = re.search(
-            r"  function rangeControl\(field\) \{.*?\n  \}", source, re.S
-        )
-        choices = re.search(r"const SPEED_CHOICES = \[.*?\];", source, re.S)
-        assert control, "rangeControl moved"
-
-        # A DOM thin enough to run the control's constructor: it only builds elements, reads
-        # their geometry on drag, and computes the two values. Nothing is dragged here.
-        script = f"""
-{choices.group(0) if choices else ""}
-const make = () => ({{
-  className: "", tabIndex: 0, style: {{setProperty(){{}}}}, textContent: "", classList: {{toggle(){{}}}},
-  appendChild(){{}}, addEventListener(){{}}, setAttribute(){{}},
-  getBoundingClientRect: () => ({{left: 0, width: 100}}),
-}});
-const el = () => make();
-const document = {{createElement: make}};
-const window = {{addEventListener(){{}}, removeEventListener(){{}}}};
-{control.group(0).replace("  function rangeControl", "function rangeControl")}
-const built = rangeControl({{
-  label: "Pass", min: 0, max: 1, step: 0.05, value: {lower},
-  upper: {{key: "high", label: "High", value: {upper}}},
-}});
-console.log(JSON.stringify({{lower: built.read(), upper: built.extra.high()}}));
-"""
-        result = subprocess.run(
-            ["node", "-e", script],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=60,
-        )
-        assert result.returncode == 0, result.stderr
-        return json.loads(result.stdout)
-
-    def test_an_off_grid_pass_mark_is_handed_back_unchanged(self):
-        assert self._read_back(0.72, 0.0)["lower"] == 0.72
-
-    def test_an_active_band_is_not_collapsed_into_off(self):
-        """(0.70, 0.72) is an ACTIVE band — the grader gates on `high > threshold`."""
-        read = self._read_back(0.70, 0.72)
-
-        assert (
-            read["upper"] == 0.72
-        ), "saving anything on this panel would switch the band off"
-
-    def test_an_on_grid_pair_still_reads_back_as_itself(self):
-        read = self._read_back(0.80, 0.95)
-
-        assert (read["lower"], read["upper"]) == (0.80, 0.95)
-
-    def test_off_still_reads_as_off(self):
-        # The upper mark at or below the lower one means no top band, and stores 0.
-        assert self._read_back(0.80, 0.0)["upper"] == 0
-
-
-@pytest.mark.skipif(
-    shutil.which("node") is None,
-    reason="needs a JS engine; CI runners all ship node, a contributor's box may not",
-)
-class TestOffStaysOffUntilTheUpperHandleIsMoved:
-    """ "Off" must be something the user chose, not something that happened to them.
-
-    It was inferred from `hi > lo`, and with the band off the upper handle parks on the lower
-    one — so moving the LOWER mark down left the parked handle behind, `hi > lo` became true,
-    and Save wrote a live cutoff. Nudging the pass mark by one step enabled a grading band
-    nobody asked for and changed the interval every passing card gets. A round trip was worse:
-    drag right and back, and the band switches on wherever you turned around.
-
-    `high_threshold = 0` is the shipped default, so this was every user who had never touched
-    the feature.
-    """
-
-    def _drive(self, lower: float, upper: float, moves: list) -> dict:
-        """Open the control with a stored pair, apply `moves`, and read back what Save gets.
-
-        Each move is ``("lo"|"hi", value)`` — the control's own `set`, which is what a drag and
-        a keypress both go through.
-        """
-        import json
-        import re
-        import subprocess
-
-        import omnia.gui.settings_html as settings_html
-        from omnia.gui.assets import read_asset
-
-        source = read_asset(settings_html.__file__, "web", "settings.js")
-        control = re.search(
-            r"  function rangeControl\(field\) \{.*?\n  \}", source, re.S
-        )
-        assert control, "rangeControl moved"
-
-        script = f"""
-const make = () => ({{
-  className: "", tabIndex: 0, style: {{setProperty(){{}}}}, textContent: "", classList: {{toggle(){{}}}},
-  appendChild(){{}}, addEventListener(fn, cb){{ this._on = this._on || {{}}; this._on[fn] = cb; }},
-  setAttribute(){{}}, getBoundingClientRect: () => ({{left: 0, width: 100}}),
-}});
-const el = () => make();
-const document = {{createElement: make}};
-const window = {{addEventListener(){{}}, removeEventListener(){{}}}};
-{control.group(0).replace("  function rangeControl", "function rangeControl")}
-const built = rangeControl({{
-  label: "Pass", min: 0, max: 1, step: 0.05, value: {lower},
-  upper: {{key: "high", label: "High", value: {upper}}},
-}});
-// Reach `set` through the keyboard handler the control installed on each handle: that is the
-// same function a drag calls, so this drives the real path rather than a copy of it.
-const moves = {json.dumps(moves)};
-for (const [which, value] of moves) {{
-  built._set(which, value);
-}}
-console.log(JSON.stringify({{lower: built.read(), upper: built.extra.high()}}));
-"""
-        result = subprocess.run(
-            ["node", "-e", script],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=60,
-        )
-        assert result.returncode == 0, result.stderr
-        return json.loads(result.stdout)
-
-    def test_moving_only_the_lower_mark_does_not_switch_the_band_on(self):
-        read = self._drive(0.70, 0.0, [["lo", 0.65]])
-
-        assert (
-            read["upper"] == 0
-        ), "adjusting the pass mark enabled a grading band the user never asked for"
-
-    def test_a_round_trip_on_the_lower_mark_leaves_it_off(self):
-        read = self._drive(0.70, 0.0, [["lo", 0.90], ["lo", 0.70]])
-
-        assert read["upper"] == 0
-
-    def test_moving_the_upper_handle_is_what_turns_it_on(self):
-        read = self._drive(0.70, 0.0, [["hi", 0.95]])
-
-        assert read["upper"] == 0.95
-
-    def test_dragging_the_upper_handle_back_down_turns_it_off_again(self):
-        read = self._drive(0.70, 0.95, [["hi", 0.70]])
-
-        assert read["upper"] == 0
-
-    def test_an_active_band_still_follows_the_lower_mark_up(self):
-        # The lower mark overtaking the upper collapses the band — deliberately, and it is the
-        # one case where moving "lo" may change "hi".
-        read = self._drive(0.70, 0.80, [["lo", 0.90]])
-
-        assert read["lower"] == 0.90
-        assert read["upper"] == 0
-
-
-class TestTypedAccuracyDrawsItsTwoMarksTogether:
-    """End to end from the real settings model, because the declaration is the load-bearing
-    half: a control that renders perfectly for a hand-built pair and is never reached from the
-    plugin is a feature nobody sees."""
-
-    def _payloads(self, **values):
-        from omnia.core.config.schema import schema_from_model
-        from omnia.gui.config_panel import _field_payloads
-        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
-
-        settings = TypedAccuracySettings(**values)
-        return _field_payloads(
-            schema_from_model(TypedAccuracySettings), settings.dict()
-        )
-
-    def test_the_two_thresholds_share_a_track(self):
-        payloads = self._payloads(threshold=0.8, high_threshold=0.95)
-        by_key = {p["key"]: p for p in payloads}
-
-        assert by_key["threshold"]["control"] == "range"
-        assert by_key["threshold"]["upper"]["key"] == "high_threshold"
-        assert (
-            "high_threshold" not in by_key
-        ), "the upper mark got a second control of its own"
-
-    def test_the_other_options_are_untouched(self):
-        keys = {p["key"] for p in self._payloads()}
-
-        assert {"pass_ease", "fail_ease", "high_ease", "show_stats"} <= keys
-
-
-class TestTheRangeControlWritesBothMarks:
-    """The JS half. A control that owns two settings must register two readers, or Save keeps
-    half of what the user set — and the half it drops is the one with no control of its own.
-    """
-
-    def _js(self) -> str:
-        import omnia.gui.settings_html as settings_html
-        from omnia.gui.assets import read_asset
-
-        return read_asset(settings_html.__file__, "web", "settings.js")
-
-    def test_the_control_is_registered_under_its_payload_name(self):
-        assert "range: rangeControl," in self._js()
-
-    def test_extra_readers_are_collected_on_open(self):
-        js = self._js()
-
-        assert (
-            "built.extra" in js
-        ), "a control owning a second setting has nowhere to register it"
-
-    def test_the_row_forwards_extra_rather_than_swallowing_it(self):
-        js = self._js()
-        row = js[js.index("function fieldRow") :]
-        row = row[: row.index("\n  }")]
-
-        assert "extra: control.extra" in row
-
-    def test_collapsing_the_handles_stores_the_off_value(self):
-        """The handles meeting IS the off switch — one gesture, not a separate checkbox that
-        could disagree with where the handles are."""
-        js = self._js()
-        control = js[js.index("function rangeControl") :]
-        control = control[: control.index("\n  function ")]
-
-        assert "hi > lo ? hi : 0" in control
-
-
 _DOM_STUB = """
 // A DOM thin enough to build the control and press it. Elements are real objects so `style`,
 // `title` and attributes can be read back, `appendChild` records the tree, and listeners are
@@ -970,7 +623,9 @@ const NODES = [];
 function make(tag, cls, text) {
   const node = {
     tag: tag || "", className: cls || "", textContent: text == null ? "" : String(text),
-    style: {setProperty() {}}, attrs: {}, children: [], _on: {}, hidden: false,
+    style: {setProperty() {}}, attrs: {}, children: [], _on: {}, hidden: false, title: "",
+    // No layout here: 0 wide with nothing overflowing, until a test says otherwise.
+    scrollWidth: 0, clientWidth: 0,
     classList: {toggle() {}},
     appendChild(child) { this.children.push(child); return child; },
     addEventListener(name, cb) { this._on[name] = cb; },
@@ -988,6 +643,12 @@ const window = {
   addEventListener(name, cb) { WINDOW_ON[name] = cb; },
   removeEventListener(name) { delete WINDOW_ON[name]; },
 };
+// Resize observers register here, so a test can fire "the track was laid out / resized".
+const RESIZE = [];
+class ResizeObserver {
+  constructor(cb) { RESIZE.push(cb); }
+  observe() {}
+}
 /** Every bit of text under `node`, in order. */
 function textOf(node) {
   return (node.textContent || "") + node.children.map(textOf).join("");
@@ -1030,351 +691,770 @@ def _run_js(script: str) -> dict:
     return json.loads(result.stdout)
 
 
-@pytest.mark.skipif(
-    shutil.which("node") is None,
-    reason="needs a JS engine; CI runners all ship node, a contributor's box may not",
-)
-class TestTheVisibleHandleIsThePassMark:
-    """With the shipped default the two handles coincide, and a press must reach the right one.
+def _banded_fields(**overrides):
+    """A hand-built track: two cutoffs on 0..1 and three toggled bands, plus a bystander.
 
-    `high_threshold = 0` means "no top band", and the upper handle parks on the lower one — so
-    every user who has never touched the feature sees ONE handle. Both are absolute siblings
-    with no z-index, so the later-appended upper one painted on top and took the press.
-
-    That made the default panel actively wrong rather than merely awkward: dragging the only
-    visible handle moved the mark the user could not see. The pass mark stayed where it was,
-    and the drag switched on a grading band that stages Easy for every answer above wherever
-    they let go — the exact class of unasked-for grading change the two-cutoff work exists to
-    put under the user's control.
-
-    These drive `startDrag` through a press on an element, not `set` directly, because the bug
-    was entirely in which element the press landed on: the suite that drove `_set` passed with
-    it in place.
+    Keyword overrides replace a field by key, which is how each fallback reason is staged.
     """
-
-    def _press(self, lower, upper, presses):
-        """Open the control with a stored pair, press/drag at each clientX, read back Save.
-
-        Each press is ``[down_x, ...move_x]`` in track pixels; the track is 100px wide over a
-        0..1 scale, so x is the value in percent. Hit-testing mirrors the browser: the handles
-        are 14px wide, a press within one takes it, later-painted wins a tie, and a handle with
-        `pointer-events: none` is not a target at all.
-        """
-        script = _DOM_STUB + _extract("rangeControl") + f"""
-const built = rangeControl({{
-  label: "Pass", min: 0, max: 1, step: 0.05, value: {lower},
-  upper: {{key: "high", label: "High", value: {upper}}},
-}});
-const handles = NODES.filter((n) => n.attrs.role === "slider");
-const track = NODES.find((n) => n.children.includes(handles[0]));
-const ev = (x) => ({{clientX: x, preventDefault() {{}}, stopPropagation() {{}}}});
-function press(xs) {{
-  const [down, ...moves] = xs;
-  const hit = handles.filter(
-    (h) => h.style.pointerEvents !== "none" && Math.abs(down - parseFloat(h.style.left)) <= 7
-  );
-  const target = hit.length ? hit[hit.length - 1] : track;
-  target._on.mousedown(ev(down));
-  moves.forEach((x) => WINDOW_ON.mousemove && WINDOW_ON.mousemove(ev(x)));
-  WINDOW_ON.mouseup && WINDOW_ON.mouseup();
-}}
-{json.dumps(presses)}.forEach(press);
-console.log(JSON.stringify({{lower: built.read(), upper: built.extra.high()}}));
-"""
-        return _run_js(script)
-
-    def test_dragging_the_only_visible_handle_moves_the_pass_mark(self):
-        """The default panel: one handle on screen, and it is the one the label names."""
-        read = self._press(0.7, 0.0, [[70, 80]])
-
-        assert (
-            read["lower"] == 0.8
-        ), "the pass mark did not move — the press hit the other mark"
-        assert (
-            read["upper"] == 0
-        ), "a grading band switched on that the user never asked for"
-
-    def test_the_pass_mark_can_be_raised_with_a_mouse(self):
-        """It could only ever be LOWERED: right of the mark resolved to the upper handle, and
-        the handle itself was owned by the upper one, so no rightward mouse gesture reached it.
-        """
-        read = self._press(0.5, 0.0, [[50, 90]])
-
-        assert read["lower"] == 0.9
-
-    def test_pressing_the_bare_track_to_the_right_is_what_opens_a_band(self):
-        """The one gesture that turns the second cutoff on, and it needs a different target."""
-        read = self._press(0.7, 0.0, [[95]])
-
-        assert (read["lower"], read["upper"]) == (0.7, 0.95)
-
-    def test_an_open_band_still_gives_each_handle_its_own_press(self):
-        read = self._press(0.7, 0.9, [[90, 95]])
-
-        assert (read["lower"], read["upper"]) == (0.7, 0.95)
-
-        read = self._press(0.7, 0.9, [[70, 60]])
-
-        assert (read["lower"], read["upper"]) == (0.6, 0.9)
-
-    def test_closing_the_band_hands_the_press_back_to_the_pass_mark(self):
-        """Drag the upper handle down onto the lower one — the band is off again, so the next
-        press on the single remaining handle must move the pass mark, not reopen the band.
-        """
-        read = self._press(0.7, 0.9, [[90, 70], [70, 85]])
-
-        assert (read["lower"], read["upper"]) == (0.85, 0)
+    spec = Bands(
+        title="Track",
+        cutoffs=("low", "mid"),
+        bands=(
+            Band("a", "A", "on_a", tone="danger"),
+            Band("b", "B", "on_b"),
+            Band("c", "C", "on_c"),
+        ),
+        top_closed=0.0,
+    )
+    fields = {
+        "low": ConfigField("low", "Low", "float", 0.2, "low help", (), 0.0, 1.0),
+        "mid": ConfigField(
+            "mid", "Mid", "float", 0.5, "mid help", (), 0.0, 1.0, bands=spec
+        ),
+        "a": ConfigField("a", "A band", "choice", "on_a", "a help", ("on_a", "no")),
+        "b": ConfigField("b", "B band", "choice", "on_b", "b help", ("on_b", "no")),
+        "c": ConfigField("c", "C band", "choice", "on_c", "c help", ("on_c", "no")),
+        "other": ConfigField("other", "Other", "bool", True),
+    }
+    fields.update(overrides)
+    return [field for field in fields.values() if field is not None]
 
 
-@pytest.mark.skipif(
-    shutil.which("node") is None,
-    reason="needs a JS engine; CI runners all ship node, a contributor's box may not",
-)
-class TestBothSettingsOnThePairedRowAreExplained:
-    """The upper mark is a whole setting, and the row is the only place it can be described.
+class TestBandsPayload:
+    """Python decides whether a declared track can be drawn, and what it carries."""
 
-    Before the two marks shared a track it had a row of its own carrying its own help — the
-    only text saying what a second cutoff does, and that `0` means off. `pair_payload` still
-    builds it, `rangeControl` never read it, and `fieldRow` printed the lower field's help
-    alone. So it vanished at exactly the moment "off" stopped being a visible `0` and became
-    a gesture nothing on screen explains.
-    """
+    def _payloads(self, fields, values=None):
+        from omnia.gui.config_panel import _field_payloads
 
-    def _row_text(self, help_lower: str, help_upper: str) -> str:
-        script = (
-            _DOM_STUB
-            + _extract("rangeControl", "appendHelp", "helpBlock", "fieldRow")
-            + f"""
-const CONTROLS = {{range: rangeControl}};
-const textControl = () => ({{node: el("div"), read: () => ""}});
-const built = fieldRow({{
-  control: "range", key: "threshold", label: "Pass", min: 0, max: 1, step: 0.05, value: 0.7,
-  help: {json.dumps(help_lower)},
-  upper: {{key: "high", label: "High", value: 0, help: {json.dumps(help_upper)}}},
-}}, 0);
-console.log(JSON.stringify({{text: textOf(built.node)}}));
-"""
+        return _field_payloads(fields, values or {})
+
+    def test_the_track_is_one_row_carrying_every_member(self):
+        rows = self._payloads(
+            _banded_fields(), {"low": 0.3, "mid": 0.6, "b": "no", "c": "sideways"}
         )
-        return _run_js(script)["text"]
+        track = rows[0]
 
-    def test_the_upper_marks_help_reaches_the_row(self):
-        text = self._row_text(
-            "what the pass mark does", "0 = off: one cutoff, pass or fail"
+        assert [row["key"] for row in rows] == ["mid", "other"]
+        assert (track["control"], track["label"], track["value"]) == (
+            "bands",
+            "Track",
+            0.6,
+        )
+        assert (track["min"], track["max"], track["step"]) == (0.0, 1.0, 0.05)
+        assert (track["offLabel"], track["topClosedValue"]) == ("No", 0.0)
+        assert track["cutoffs"] == [
+            {"key": "low", "label": "Low", "help": "low help", "value": 0.3},
+            {"key": "mid", "label": "Mid", "help": "mid help", "value": 0.6},
+        ]
+        assert [
+            (b["key"], b["label"], b["on"], b["off"], b["value"])
+            for b in track["bands"]
+        ] == [
+            ("a", "A", "on_a", "no", "on_a"),
+            ("b", "B", "on_b", "no", "no"),
+            # Neither on nor off: passed through, so looking cannot rewrite it.
+            ("c", "C", "on_c", "no", "sideways"),
+        ]
+        assert [b["tone"] for b in track["bands"]] == ["danger", "", ""]
+        assert track["bands"][0]["help"] == "a help"
+
+    def test_it_serialises(self):
+        json.dumps(self._payloads(_banded_fields()))
+
+    @pytest.mark.parametrize(
+        "broken",
+        [
+            pytest.param({"low": None}, id="a cutoff is missing"),
+            pytest.param(
+                {"low": ConfigField("low", "Low", "float", 0.2, "", (), 0.0, 2.0)},
+                id="a cutoff is on another scale",
+            ),
+            pytest.param(
+                {"low": ConfigField("low", "Low", "text", "x")},
+                id="a cutoff is not a number",
+            ),
+            pytest.param({"b": None}, id="a toggle is missing"),
+            pytest.param(
+                {"b": ConfigField("b", "B", "text", "on_b")},
+                id="a toggle is not a choice",
+            ),
+            pytest.param(
+                {"b": ConfigField("b", "B", "choice", "on_b", "", ("on_b",))},
+                id="a toggle cannot store off",
+            ),
+        ],
+    )
+    def test_a_declaration_that_does_not_resolve_gives_every_field_a_row(self, broken):
+        fields = _banded_fields(**broken)
+        rows = self._payloads(fields)
+
+        assert [row["key"] for row in rows] == [field.key for field in fields]
+        assert "bands" not in {row["control"] for row in rows}
+
+    def test_a_lead_that_is_not_one_of_its_cutoffs_is_not_a_track(self):
+        import dataclasses
+
+        fields = _banded_fields()
+        spec = fields[1].bands
+        fields[1] = dataclasses.replace(
+            fields[1], bands=dataclasses.replace(spec, cutoffs=("low", "other"))
         )
 
-        assert "0 = off: one cutoff, pass or fail" in text
+        assert len(self._payloads(fields)) == len(fields)
 
-    def test_the_lower_fields_help_is_still_there(self):
-        text = self._row_text("what the pass mark does", "0 = off")
+    def test_a_lead_that_would_not_be_a_slider_is_not_a_track(self):
+        import dataclasses
 
-        assert "what the pass mark does" in text
+        fields = _banded_fields()
+        fields[1] = dataclasses.replace(fields[1], maximum=None)
+        rows = self._payloads(fields)
 
-    def test_a_pair_that_declares_no_upper_help_renders_nothing_extra(self):
-        text = self._row_text("what the pass mark does", "")
+        assert len(rows) == len(fields)
+        assert rows[1]["control"] == "number"
 
-        assert text.count("what the pass mark does") == 1
+    @pytest.mark.parametrize(
+        ("kwargs", "message"),
+        [
+            (dict(cutoffs=(), bands=(("a",),)), "at least one cutoff"),
+            (dict(cutoffs=("x",), bands=(("a",),)), "needs 2 bands"),
+            (dict(cutoffs=("x",), bands=(("a",), ("x",))), "twice"),
+        ],
+    )
+    def test_a_malformed_declaration_is_refused_where_it_is_written(
+        self, kwargs, message
+    ):
+        bands = tuple(Band(key, key, key) for (key,) in kwargs["bands"])
+        with pytest.raises(ValueError, match=message):
+            Bands(title="t", cutoffs=kwargs["cutoffs"], bands=bands)
 
-    def test_the_real_typed_accuracy_help_is_the_text_that_shows(self):
-        """Pinned against the shipped descriptor rather than a literal, so the assertion cannot
-        drift away from what the plugin actually declares."""
-        from omnia.gui.config_panel import _field_payloads
-        from omnia.plugins.typed_accuracy import TypedAccuracyPlugin
 
-        plugin = TypedAccuracyPlugin.__new__(TypedAccuracyPlugin)
-        fields = {f.key: f for f in plugin.config_schema()}
-        (payload,) = [
-            p
-            for p in _field_payloads(
-                [fields["threshold"], fields["high_threshold"]],
-                {"threshold": 0.8, "high_threshold": 0.95},
-            )
-            if p["control"] == "range"
+#: The values the settings track was designed against: Again below 0.4, pass at 0.9, Easy only
+#: for a perfect answer.
+_LIVE = {"again_threshold": 0.4, "threshold": 0.9, "high_threshold": 1.0}
+
+
+def _typed_accuracy_rows(values):
+    from omnia.core.config.schema import schema_from_model
+    from omnia.gui.config_panel import _field_payloads
+    from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+
+    return _field_payloads(schema_from_model(TypedAccuracySettings), values)
+
+
+class TestTypedAccuracyDrawsOneBandsTrack:
+    """End to end from the real settings model: the declaration is the load-bearing half."""
+
+    def test_seven_settings_one_row(self):
+        rows = _typed_accuracy_rows(_LIVE)
+        track = rows[0]
+
+        assert [row["key"] for row in rows] == ["threshold", "show_stats"]
+        assert track["control"] == "bands"
+        assert [c["key"] for c in track["cutoffs"]] == [
+            "again_threshold",
+            "threshold",
+            "high_threshold",
         ]
-        text = self._row_text(payload["help"], payload["upper"]["help"])
+        assert [b["key"] for b in track["bands"]] == [
+            "again_ease",
+            "fail_ease",
+            "pass_ease",
+            "high_ease",
+        ]
+        assert [b["label"] for b in track["bands"]] == ["Again", "Hard", "Good", "Easy"]
+        assert [b["tone"] for b in track["bands"]] == [
+            "danger",
+            "warning",
+            "success",
+            "info",
+        ]
 
-        first = payload["upper"]["help"].split("\n")[0]
-        assert first and first in text
+    def test_the_stored_values_reach_the_payload(self):
+        track = _typed_accuracy_rows({**_LIVE, "pass_ease": "no"})[0]
+
+        assert [c["value"] for c in track["cutoffs"]] == [0.4, 0.9, 1.0]
+        assert [b["value"] for b in track["bands"]] == ["again", "hard", "no", "easy"]
 
 
-@pytest.mark.skipif(
+_NEEDS_NODE = pytest.mark.skipif(
     shutil.which("node") is None,
     reason="needs a JS engine; CI runners all ship node, a contributor's box may not",
 )
-class TestEachHandleAnnouncesItsScale:
-    """`aria-valuenow` alone is a number a screen reader cannot place."""
 
-    def test_both_handles_carry_the_ends_of_the_track(self):
-        script = _DOM_STUB + _extract("rangeControl") + """
-rangeControl({
-  label: "Pass", min: 0, max: 1, step: 0.05, value: 0.7,
-  upper: {key: "high", label: "High", value: 0.9},
-});
+
+def _drive(values, steps=(), closable=True):
+    """Open the shipped `bandsControl` on Typing Accuracy's real payload and apply `steps`.
+
+    The payload is built by Python from the real model, so a test cannot pass against a shape
+    the page never receives. Steps, applied in order through the control's OWN listeners:
+
+    * ``["drag", i, down_x, [move_x, ...]]`` — press handle ``i``, move, release. The stub
+      track is 100px over the 0..1 scale, so x is the value in percent;
+    * ``["key", i, key]`` — a keydown on handle ``i``;
+    * ``["type", i, text]`` / ``["bad", i]`` — text in box ``i``, or text the browser cannot
+      parse yet (``validity.badInput``);
+    * ``["blur", i]`` — leave box ``i``;
+    * ``["click", j]`` / ``["chip", j]`` — click band ``j``'s segment, or its chip;
+    * ``["overflow", j]`` — make segment ``j``'s label wider than the segment, then fire the
+      track's resize observer, as a real layout would.
+
+    ``closable=False`` clears ``topClosedValue``, giving a track whose top band cannot close.
+
+    Returns what Save would write (``values``), plus each handle, box and segment as drawn.
+    """
+    (track,) = [r for r in _typed_accuracy_rows(values) if r["control"] == "bands"]
+    if not closable:
+        track["topClosedValue"] = None
+    script = _DOM_STUB + _extract("bandsControl") + f"""
+const field = {json.dumps(track)};
+const built = bandsControl(field);
 const handles = NODES.filter((n) => n.attrs.role === "slider");
-console.log(JSON.stringify({attrs: handles.map((h) => h.attrs)}));
-"""
-        for attrs in _run_js(script)["attrs"]:
-            assert (attrs["aria-valuemin"], attrs["aria-valuemax"]) == ("0", "1")
-            assert attrs["aria-valuenow"]
-
-
-class TestOneTrackNeedsOneScale:
-    """Two marks that disagree about the ends of the axis cannot share a track.
-
-    The payload carries the LOWER field's bounds, so an upper mark declaring a wider range is
-    clamped on save — the control offers part of a setting and quietly rewrites the rest. No
-    such pair exists today, which is the point: this makes it impossible rather than unlikely,
-    and it degrades the way a dangling `upper_key` already does, by giving each its own row.
-    """
-
-    def _fields(self, upper_max: float):
-        from omnia.core.plugin import ConfigField
-
-        return [
-            ConfigField(
-                key="threshold",
-                label="Pass mark",
-                kind="float",
-                default=0.7,
-                minimum=0.0,
-                maximum=1.0,
-                upper_key="high_threshold",
-            ),
-            ConfigField(
-                key="high_threshold",
-                label="High mark",
-                kind="float",
-                default=0.0,
-                minimum=0.0,
-                maximum=upper_max,
-            ),
-        ]
-
-    def test_a_matching_pair_shares_one_track(self):
-        from omnia.gui.config_panel import _field_payloads
-
-        payloads = _field_payloads(self._fields(1.0), {})
-
-        assert [p["control"] for p in payloads] == ["range"]
-
-    def test_a_mismatched_pair_gets_a_row_each(self):
-        from omnia.gui.config_panel import _field_payloads
-
-        payloads = _field_payloads(self._fields(5.0), {})
-
-        assert [p["control"] for p in payloads] == ["slider", "slider"]
-
-    def test_the_rejected_partner_is_not_dropped(self):
-        """The trap: rejecting the pairing in one place and not the other loses the setting."""
-        from omnia.gui.config_panel import _field_payloads
-
-        payloads = _field_payloads(self._fields(5.0), {})
-
-        assert [p["key"] for p in payloads] == ["threshold", "high_threshold"]
-        assert payloads[1]["max"] == 5.0, "it kept the scale it declared"
-
-
-@pytest.mark.skipif(
-    shutil.which("node") is None,
-    reason="needs a JS engine; CI runners all ship node, a contributor's box may not",
-)
-class TestAParticularValueCanBeTyped:
-    """The track reaches only its step grid; a particular value is typed.
-
-    Before the two marks shared a track, the pass mark was a slider with an editable readout,
-    so 0.72 could be entered. The track kept a stored 0.72 intact while merely looked at, but
-    once nudged it could never be entered again — a regression the shared track introduced.
-
-    These drive the boxes through their own `input`/`blur` listeners, the path a keystroke takes.
-    """
-
-    def _type(self, lower, upper, steps):
-        """Open the control on a stored pair, apply `steps`, and read everything back.
-
-        Each step is ``[box, text]`` — set that box's text and fire `input` — or ``[box, None,
-        "bad"]`` for text the browser cannot parse yet (`validity.badInput`), or
-        ``["blur", box]``.
-        """
-        script = _DOM_STUB + _extract("rangeControl") + f"""
-const built = rangeControl({{
-  label: "Pass", min: 0, max: 1, step: 0.05, value: {lower},
-  upper: {{key: "high", label: "High", value: {upper}}},
-}});
-const [loBox, hiBox] = NODES.filter((n) => n.tag === "input" && n.type === "number");
-const boxes = {{lo: loBox, hi: hiBox}};
-for (const step of {json.dumps(steps)}) {{
-  if (step[0] === "blur") {{ boxes[step[1]]._on.blur(); continue; }}
-  const box = boxes[step[0]];
-  box.validity = {{badInput: step[2] === "bad"}};
-  box.value = step[1] === null ? "" : step[1];
-  box._on.input();
+const boxes = NODES.filter((n) => n.tag === "input" && n.type === "number");
+const segs = NODES.filter((n) => n.className === "omnia-bands-seg");
+const chips = NODES.filter((n) => n.className === "omnia-bands-chip");
+const ev = (x) => ({{clientX: x, key: "", preventDefault() {{}}, stopPropagation() {{}}}});
+for (const step of {json.dumps(list(steps))}) {{
+  const [kind, i] = step;
+  if (kind === "drag") {{
+    handles[i]._on.mousedown(ev(step[2]));
+    step[3].forEach((x) => WINDOW_ON.mousemove && WINDOW_ON.mousemove(ev(x)));
+    WINDOW_ON.mouseup && WINDOW_ON.mouseup();
+  }} else if (kind === "key") {{
+    handles[i]._on.keydown(Object.assign(ev(0), {{key: step[2]}}));
+  }} else if (kind === "type" || kind === "bad") {{
+    boxes[i].validity = {{badInput: kind === "bad"}};
+    boxes[i].value = kind === "bad" ? "" : step[2];
+    boxes[i]._on.input();
+  }} else if (kind === "blur") {{
+    boxes[i]._on.blur();
+  }} else if (kind === "click") {{
+    segs[i]._on.click();
+  }} else if (kind === "chip") {{
+    chips[i]._on.click();
+  }} else if (kind === "overflow") {{
+    segs[i].scrollWidth = 40;
+    segs[i].clientWidth = 20;
+    RESIZE.forEach((cb) => cb());
+  }}
 }}
+const readers = Object.assign({{[field.key]: built.read}}, built.extra);
+const values = {{}};
+Object.keys(readers).forEach((k) => {{ values[k] = readers[k](); }});
 console.log(JSON.stringify({{
-  lower: built.read(), upper: built.extra.high(),
-  loBox: loBox.value, hiBox: hiBox.value, placeholder: hiBox.placeholder,
+  values: values,
+  handles: handles.map((h) => ({{left: h.style.left, text: h.attrs["aria-valuetext"],
+                                  label: h.attrs["aria-label"]}})),
+  boxes: boxes.map((b) => ({{value: b.value, placeholder: b.placeholder || ""}})),
+  segs: segs.map((s) => ({{text: textOf(s), hidden: s.hidden, type: s.type,
+                           pressed: s.attrs["aria-pressed"], label: s.attrs["aria-label"],
+                           left: s.style.left, width: s.style.width,
+                           tone: s.attrs["data-tone"] || "", fit: s.attrs["data-fit"]}})),
+  chips: chips.map((c) => ({{name: textOf(c.children[0]), range: textOf(c.children[1]),
+                             hidden: c.hidden, type: c.type, pressed: c.attrs["aria-pressed"],
+                             label: c.attrs["aria-label"], tone: c.attrs["data-tone"] || ""}})),
 }}));
 """
-        return _run_js(script)
+    return _run_js(script)
 
-    def test_a_pass_mark_off_the_step_grid_can_be_typed(self):
-        read = self._type(0.7, 0.0, [["lo", "0.72"]])
 
-        assert (
-            read["lower"] == 0.72
-        ), "the box snapped it, like the track it was meant to beat"
-        assert read["upper"] == 0
+def _cutoffs(read):
+    v = read["values"]
+    return (v["again_threshold"], v["threshold"], v["high_threshold"])
 
-    def test_typing_an_upper_mark_opens_the_band_at_exactly_that_value(self):
-        read = self._type(0.7, 0.0, [["hi", "0.93"]])
 
-        assert (read["lower"], read["upper"]) == (0.7, 0.93)
+@_NEEDS_NODE
+class TestLookingAtTheTrackChangesNothing:
+    """Opening the panel and pressing Save to change something else must write what is stored.
 
-    def test_clearing_the_upper_box_turns_the_band_off(self):
-        read = self._type(0.7, 0.9, [["hi", ""]])
+    Snapping on load would move an off-grid cutoff the moment the panel opened; a reader that
+    re-derived a value would rewrite it. Both happened to the control this replaces.
+    """
 
-        assert read["upper"] == 0
+    @pytest.mark.parametrize(
+        "cutoffs",
+        [
+            pytest.param((0.4, 0.9, 1.0), id="the live profile"),
+            pytest.param((0.42, 0.72, 0.93), id="off the step grid"),
+            pytest.param((0.0, 0.7, 0.0), id="the shipped defaults"),
+        ],
+    )
+    def test_every_stored_value_reads_back_exactly(self, cutoffs):
+        stored = dict(
+            zip(
+                ("again_threshold", "threshold", "high_threshold"), cutoffs, strict=True
+            )
+        )
+        read = _drive(stored)
 
-    def test_text_that_is_not_a_number_yet_moves_nothing(self):
-        """`-` or `1.` on the way to a value: the browser reports badInput and an empty value,
-        which must not be mistaken for clearing the box."""
-        read = self._type(0.7, 0.9, [["hi", None, "bad"], ["lo", None, "bad"]])
+        assert _cutoffs(read) == cutoffs
+        assert [read["values"][k] for k in ("again_ease", "fail_ease")] == [
+            "again",
+            "hard",
+        ]
+        assert [read["values"][k] for k in ("pass_ease", "high_ease")] == [
+            "good",
+            "easy",
+        ]
 
-        assert (read["lower"], read["upper"]) == (0.7, 0.9)
+    def test_an_unknown_toggle_value_is_read_back_verbatim(self):
+        read = _drive({**_LIVE, "fail_ease": "sideways"})
 
-    def test_a_typed_value_is_clamped_into_range(self):
-        read = self._type(0.7, 0.0, [["hi", "1.5"], ["lo", "-3"]])
-
-        assert (read["lower"], read["upper"]) == (0.0, 1.0)
-
-    def test_typing_the_pass_mark_past_the_upper_collapses_the_band(self):
-        """The same rule a drag obeys: the lower overtaking the upper collapses the band."""
-        read = self._type(0.7, 0.9, [["lo", "0.95"]])
-
-        assert (read["lower"], read["upper"]) == (0.95, 0)
-
-    def test_the_box_being_typed_into_is_not_rewritten_under_the_cursor(self):
-        """ "0" on the way to "0.95" is "off" for an instant; the box must keep saying "0"."""
-        read = self._type(0.7, 0.9, [["hi", "0"]])
-
-        assert read["hiBox"] == "0"
-        assert read["upper"] == 0
-
-    def test_leaving_the_box_tidies_it(self):
-        read = self._type(0.7, 0.9, [["hi", "0"], ["blur", "hi"]])
-
-        assert (
-            read["hiBox"] == ""
-        ), "an off band shows an empty box, with 'off' as placeholder"
+        assert read["values"]["fail_ease"] == "sideways"
+        assert read["segs"][1]["text"] == "Hard"  # graded as Hard, so drawn as on
 
     def test_the_boxes_open_on_the_stored_values(self):
-        on = self._type(0.72, 0.95, [])
-        off = self._type(0.7, 0.0, [])
+        read = _drive({"again_threshold": 0.42, "threshold": 0.72})
 
-        assert (on["loBox"], on["hiBox"]) == ("0.72", "0.95")
-        assert (off["hiBox"], off["placeholder"]) == ("", "off")
+        assert [b["value"] for b in read["boxes"]] == ["0.42", "0.72", ""]
+        assert read["boxes"][2]["placeholder"] == "off"
 
-    def test_the_off_state_still_survives_a_typed_pass_mark(self):
-        """The #109 invariant, through the new door: moving only the pass mark never opens a
-        band, whether dragged or typed."""
-        read = self._type(0.7, 0.0, [["lo", "0.6"], ["lo", "0.8"]])
 
-        assert (read["lower"], read["upper"]) == (0.8, 0)
+@_NEEDS_NODE
+class TestOutOfOrderCutoffsAreShownAsTheyGrade:
+    """A synced set can be out of order. It is drawn, and saved, as the grading it produces."""
+
+    def test_an_again_mark_above_the_pass_mark_reads_as_the_pass_mark(self):
+        read = _drive({"again_threshold": 0.9, "threshold": 0.7})
+
+        assert _cutoffs(read) == (0.7, 0.7, 0.0)
+
+    def test_an_easy_mark_below_the_pass_mark_reads_as_no_easy_band(self):
+        read = _drive({"threshold": 0.7, "high_threshold": 0.5})
+
+        assert read["values"]["high_threshold"] == 0.0
+        assert read["handles"][2]["text"] == "off"
+
+
+@_NEEDS_NODE
+class TestDraggingAHandle:
+    def test_a_handle_moves_on_the_step_grid(self):
+        read = _drive(_LIVE, [["drag", 1, 90, [81]]])
+
+        assert _cutoffs(read) == (0.4, 0.8, 1.0)
+
+    def test_handles_never_cross_and_never_push(self):
+        read = _drive(
+            {"again_threshold": 0.4, "threshold": 0.7, "high_threshold": 0.9},
+            [["drag", 1, 70, [99]], ["drag", 0, 40, [100]]],
+        )
+
+        assert _cutoffs(read) == (0.9, 0.9, 0.9)
+
+    def test_dragging_the_top_handle_past_the_end_closes_its_band(self):
+        read = _drive(
+            {"threshold": 0.7, "high_threshold": 0.9}, [["drag", 2, 90, [110]]]
+        )
+
+        assert read["values"]["high_threshold"] == 0.0
+        assert read["handles"][2]["text"] == "off"
+        assert read["segs"][3]["hidden"] is True
+        assert read["segs"][2]["hidden"] is False
+
+    @pytest.mark.parametrize("release_at", [100, 98])
+    def test_a_release_at_the_end_keeps_easy_for_a_perfect_answer(self, release_at):
+        """At the end is 1.0, not closed: closing on the snapped value made a stored 1.0
+        unreachable by mouse, and turned it into "no Easy band" the moment it was nudged.
+        """
+        read = _drive(
+            {"threshold": 0.7, "high_threshold": 0.9}, [["drag", 2, 90, [release_at]]]
+        )
+
+        assert read["values"]["high_threshold"] == 1.0
+        assert read["handles"][2]["text"] == "1"
+        assert read["segs"][3]["hidden"] is False
+
+    def test_touching_a_perfect_only_handle_does_not_close_it(self):
+        read = _drive(_LIVE, [["drag", 2, 100, [100.5, 99.6]]])
+
+        assert read["values"]["high_threshold"] == 1.0
+
+    def test_a_parked_handle_dragged_back_in_reopens_at_the_pointer(self):
+        read = _drive({"threshold": 0.7}, [["drag", 2, 115, [114, 85]]])
+
+        assert read["values"]["high_threshold"] == 0.85
+        assert read["segs"][3]["hidden"] is False
+
+    def test_a_press_without_movement_changes_nothing(self):
+        read = _drive({"threshold": 0.72}, [["drag", 1, 72, []]])
+
+        assert read["values"]["threshold"] == 0.72
+
+
+@_NEEDS_NODE
+class TestHandlesThatShareAPositionAreChosenByDirection:
+    """Paint order must never decide which of two coinciding handles a press moves.
+
+    Under the control this replaces, the later-painted handle took every shared press, so the
+    one visible mark could not be moved and an unseen one switched a band on (#109).
+    """
+
+    def _shared(self, steps):
+        return _drive(
+            {"again_threshold": 0.7, "threshold": 0.7, "high_threshold": 0.0}, steps
+        )
+
+    @pytest.mark.parametrize("pressed", [0, 1])
+    def test_moving_right_takes_the_higher_one(self, pressed):
+        read = self._shared([["drag", pressed, 70, [70.4, 80]]])
+
+        assert _cutoffs(read)[:2] == (0.7, 0.8)
+
+    @pytest.mark.parametrize("pressed", [0, 1])
+    def test_moving_left_takes_the_lower_one(self, pressed):
+        read = self._shared([["drag", pressed, 70, [60]]])
+
+        assert _cutoffs(read)[:2] == (0.6, 0.7)
+
+    def test_an_open_top_band_at_the_pass_mark_separates_the_same_way(self):
+        stored = {"threshold": 0.8, "high_threshold": 0.8}
+
+        assert _cutoffs(_drive(stored, [["drag", 1, 80, [90]]]))[1:] == (0.8, 0.9)
+        assert _cutoffs(_drive(stored, [["drag", 2, 80, [70]]]))[1:] == (0.7, 0.8)
+
+
+@_NEEDS_NODE
+class TestTheKeyboardReachesEveryState:
+    def test_a_step_right_from_the_end_closes_and_a_step_left_reopens(self):
+        stored = {"threshold": 0.7, "high_threshold": 0.95}
+
+        one = _drive(stored, [["key", 2, "ArrowRight"]])
+        two = _drive(stored, [["key", 2, "ArrowRight"], ["key", 2, "ArrowRight"]])
+        back = _drive(
+            stored, [["key", 2, "ArrowRight"]] * 2 + [["key", 2, "ArrowLeft"]]
+        )
+
+        assert one["values"]["high_threshold"] == 1.0  # a perfect answer only
+        assert two["values"]["high_threshold"] == 0.0  # no Easy band
+        assert back["values"]["high_threshold"] == 1.0
+
+    def test_end_closes_the_top_band_and_home_goes_to_the_neighbour(self):
+        stored = {"again_threshold": 0.4, "threshold": 0.7, "high_threshold": 0.95}
+
+        assert _drive(stored, [["key", 2, "End"]])["values"]["high_threshold"] == 0.0
+        assert _drive(stored, [["key", 2, "Home"]])["values"]["high_threshold"] == 0.7
+        assert _drive(stored, [["key", 1, "Home"]])["values"]["threshold"] == 0.4
+        assert _drive(stored, [["key", 1, "End"]])["values"]["threshold"] == 0.95
+
+    def test_home_on_a_closed_top_handle_reopens_it_at_the_end(self):
+        # Like a step left from closed: the handle is parked past the end, so the nearest open
+        # state is the end itself, not the pass mark at the far side of the Good band.
+        read = _drive({"threshold": 0.7}, [["key", 2, "Home"]])
+
+        assert read["values"]["high_threshold"] == 1.0
+
+    def test_page_keys_move_ten_steps_within_the_neighbours(self):
+        read = _drive(_LIVE, [["key", 1, "PageDown"]])
+
+        assert read["values"]["threshold"] == 0.4
+
+
+@_NEEDS_NODE
+class TestAParticularValueCanBeTyped:
+    def test_a_value_off_the_step_grid_is_kept_exactly(self):
+        read = _drive(_LIVE, [["type", 1, "0.72"]])
+
+        assert read["values"]["threshold"] == 0.72
+
+    def test_clearing_the_top_box_closes_the_band(self):
+        read = _drive(_LIVE, [["type", 2, ""]])
+
+        assert read["values"]["high_threshold"] == 0.0
+
+    def test_typing_one_keeps_easy_for_a_perfect_answer(self):
+        # Not closed: "1" is a mark a perfect answer reaches; closing is a different setting.
+        read = _drive({"threshold": 0.7}, [["type", 2, "1"]])
+
+        assert read["values"]["high_threshold"] == 1.0
+        assert read["segs"][3]["hidden"] is False
+
+    def test_text_that_is_not_a_number_yet_moves_nothing(self):
+        read = _drive(_LIVE, [["bad", 2], ["bad", 1]])
+
+        assert _cutoffs(read) == (0.4, 0.9, 1.0)
+
+    def test_a_typed_value_is_clamped_between_the_neighbours(self):
+        read = _drive(_LIVE, [["type", 0, "0.95"], ["type", 2, "1.5"]])
+
+        assert _cutoffs(read) == (0.9, 0.9, 1.0)
+
+    def test_typing_zero_in_the_easy_box_closes_the_band(self):
+        # The help says 0 means "no Easy band"; clamping it up to the pass mark instead made
+        # every pass Easy.
+        read = _drive(_LIVE, [["type", 2, "0"]])
+
+        assert read["values"]["high_threshold"] == 0.0
+        assert read["segs"][3]["hidden"] is True
+
+    def test_typing_below_the_pass_mark_in_the_easy_box_closes_the_band(self):
+        # The same rule as on load: a stored Easy mark under the pass mark reads as closed.
+        read = _drive(_LIVE, [["type", 2, "0.5"]])
+
+        assert read["values"]["high_threshold"] == 0.0
+
+    def test_typing_the_pass_mark_in_the_easy_box_makes_every_pass_easy(self):
+        read = _drive(_LIVE, [["type", 2, "0.9"]])
+
+        assert read["values"]["high_threshold"] == 0.9
+        assert read["segs"][3]["hidden"] is False
+
+    def test_a_zero_on_the_way_to_a_value_does_not_stick(self):
+        read = _drive(_LIVE, [["type", 2, "0"], ["type", 2, "0.95"]])
+
+        assert read["values"]["high_threshold"] == 0.95
+
+    def test_the_box_being_typed_into_is_not_rewritten_under_the_cursor(self):
+        read = _drive(_LIVE, [["type", 2, "0"]])
+
+        assert read["boxes"][2]["value"] == "0"
+
+    def test_leaving_the_box_tidies_it(self):
+        closed = _drive(_LIVE, [["type", 2, "0"], ["blur", 2]])
+        clamped = _drive(_LIVE, [["type", 0, "0.95"], ["blur", 0]])
+
+        assert closed["boxes"][2]["value"] == ""
+        assert clamped["boxes"][0]["value"] == "0.9"
+
+
+@_NEEDS_NODE
+class TestEachBandIsASwitch:
+    def test_a_click_switches_a_band_to_no_and_back(self):
+        once = _drive(_LIVE, [["click", 1]])
+        twice = _drive(_LIVE, [["click", 1], ["click", 1]])
+
+        assert once["values"]["fail_ease"] == "no"
+        assert (once["segs"][1]["text"], once["segs"][1]["pressed"]) == ("No", "false")
+        assert once["segs"][1]["label"] == "Hard band: No"
+        assert twice["values"]["fail_ease"] == "hard"
+        assert (twice["segs"][1]["text"], twice["segs"][1]["pressed"]) == (
+            "Hard",
+            "true",
+        )
+
+    def test_every_band_is_a_real_button(self):
+        segs = _drive(_LIVE)["segs"]
+
+        assert len(segs) == 4
+        assert {s["type"] for s in segs} == {"button"}
+
+    def test_an_unknown_value_becomes_no_on_the_first_click(self):
+        read = _drive({**_LIVE, "fail_ease": "sideways"}, [["click", 1]])
+
+        assert read["values"]["fail_ease"] == "no"
+
+
+@_NEEDS_NODE
+class TestWhatTheTrackShows:
+    def test_a_band_with_no_width_is_hidden(self):
+        defaults = _drive({})  # no Again band, no Easy band
+        every_pass_easy = _drive({"threshold": 0.8, "high_threshold": 0.8})
+
+        assert [s["hidden"] for s in defaults["segs"]] == [True, False, False, True]
+        assert every_pass_easy["segs"][2]["hidden"] is True
+        assert every_pass_easy["segs"][3]["hidden"] is False
+
+    def test_handles_are_never_drawn_out_of_order(self):
+        """Capping only the top handle drew Easy at 1.0 LEFT of a pass mark at 0.95 on a narrow
+        track. Every handle of a closable track carries the same cap, which keeps their order.
+        """
+        read = _drive({"threshold": 0.95, "high_threshold": 1.0})
+        cap = "calc(100% - var(--omnia-bands-sliver)))"
+        lefts = [h["left"] for h in read["handles"]]
+
+        assert all(left.startswith("min(") and left.endswith(cap) for left in lefts)
+        percents = [float(left[4 : left.index("%")]) for left in lefts]
+        assert percents == sorted(percents)
+
+    def test_easy_for_a_perfect_answer_still_has_a_sliver_to_click(self):
+        read = _drive(_LIVE)
+
+        assert read["segs"][3]["hidden"] is False
+        assert "calc(100% - var(--omnia-bands-sliver))" in read["segs"][3]["left"]
+        assert "calc(100% - var(--omnia-bands-sliver))" in read["handles"][2]["left"]
+        # The band below ends where the sliver starts.
+        assert "calc(100% - var(--omnia-bands-sliver))" in read["segs"][2]["width"]
+
+    def test_a_closed_top_handle_announces_off(self):
+        read = _drive({"threshold": 0.7})
+
+        assert read["handles"][2]["text"] == "off"
+        assert read["handles"][2]["left"] == ""  # parked by the stylesheet, not placed
+
+    def test_each_handle_is_named_after_its_cutoff(self):
+        labels = [h["label"] for h in _drive(_LIVE)["handles"]]
+
+        assert labels == ["Again below", "Pass mark", "Easy from"]
+
+
+@_NEEDS_NODE
+class TestEveryOpenBandHasAChip:
+    """A narrow band has no room for its label ("Goo", "asy"); its chip names it in full."""
+
+    def test_one_chip_per_band_with_its_name_and_range(self):
+        chips = _drive(_LIVE)["chips"]
+
+        assert [(c["name"], c["range"]) for c in chips] == [
+            ("Again", "0.0\u20130.4"),
+            ("Hard", "0.4\u20130.9"),
+            ("Good", "0.9\u20131.0"),
+            ("Easy", "1.0"),  # perfect answers only
+        ]
+        assert {c["type"] for c in chips} == {"button"}
+        assert chips[1]["label"] == "Hard band, 0.4\u20130.9: Hard"
+
+    def test_a_chip_toggles_exactly_like_its_segment(self):
+        by_chip = _drive(_LIVE, [["chip", 2]])
+        by_segment = _drive(_LIVE, [["click", 2]])
+
+        assert by_chip["values"] == by_segment["values"]
+        assert by_chip["values"]["pass_ease"] == "no"
+        for read in (by_chip, by_segment):
+            assert (read["chips"][2]["name"], read["chips"][2]["pressed"]) == (
+                "No",
+                "false",
+            )
+            assert (read["segs"][2]["text"], read["segs"][2]["pressed"]) == (
+                "No",
+                "false",
+            )
+
+    def test_a_chip_and_a_segment_share_one_toggle(self):
+        read = _drive(_LIVE, [["chip", 1], ["click", 1]])
+
+        assert read["values"]["fail_ease"] == "hard"
+        assert read["chips"][1]["pressed"] == "true"
+
+    def test_a_closed_or_empty_band_hides_its_chip_like_its_segment(self):
+        defaults = _drive({})  # no Again band, no Easy band
+
+        assert [c["hidden"] for c in defaults["chips"]] == [True, False, False, True]
+        assert [c["hidden"] for c in defaults["chips"]] == [
+            s["hidden"] for s in defaults["segs"]
+        ]
+
+    def test_a_label_that_does_not_fit_is_hidden_in_the_segment_only(self):
+        read = _drive(_LIVE, [["overflow", 2]])
+
+        assert read["segs"][2]["fit"] == "false"
+        assert read["segs"][1]["fit"] == "true"
+        assert read["chips"][2]["name"] == "Good"
+        # Still named for a screen reader, and still a target.
+        assert read["segs"][2]["label"] == "Good band: Good"
+
+    def test_the_fit_is_measured_again_when_the_bands_move(self):
+        read = _drive(_LIVE, [["overflow", 2], ["drag", 1, 90, [50]]])
+
+        assert (
+            read["segs"][2]["fit"] == "false"
+        )  # re-measured on paint, still too narrow
+
+
+@_NEEDS_NODE
+class TestEachBandWearsItsTone:
+    def test_segments_and_chips_carry_the_declared_tone(self):
+        read = _drive(_LIVE)
+        tones = ["danger", "warning", "success", "info"]
+
+        assert [s["tone"] for s in read["segs"]] == tones
+        assert [c["tone"] for c in read["chips"]] == tones
+
+    def test_the_stylesheet_colours_every_tone_in_both_themes(self):
+        css = _page_css(build_settings_html([], dark=False))
+
+        for tone in ("danger", "warning", "success", "info"):
+            assert f'.omnia-bands-seg[data-tone="{tone}"]' in css
+            assert f"--tone-{tone}:" in css
+        assert re.search(r'\.omnia-bands-seg\[aria-pressed="false"\]::before\s*\{', css)
+        for banned in ("color-mix", ":has(", "@container", "@property"):
+            assert banned not in css, banned
+
+
+@_NEEDS_NODE
+class TestATrackWhoseTopBandCannotClose:
+    """``top_closed=None``: the top cutoff is an ordinary handle with no parked state."""
+
+    _STORED = {"again_threshold": 0.4, "threshold": 0.7, "high_threshold": 0.95}
+
+    def test_dragging_past_the_end_stops_at_the_end(self):
+        read = _drive(self._STORED, [["drag", 2, 95, [120]]], closable=False)
+
+        assert read["values"]["high_threshold"] == 1.0
+        assert read["handles"][2]["text"] == "1"
+
+    def test_end_and_a_step_past_it_stay_at_the_end(self):
+        read = _drive(
+            self._STORED,
+            [["key", 2, "End"], ["key", 2, "ArrowRight"]],
+            closable=False,
+        )
+
+        assert read["values"]["high_threshold"] == 1.0
+
+    def test_typing_zero_clamps_rather_than_closing(self):
+        read = _drive(self._STORED, [["type", 2, "0"], ["blur", 2]], closable=False)
+
+        assert read["values"]["high_threshold"] == 0.7
+        assert read["boxes"][2]["value"] == "0.7"
+
+    def test_clearing_its_box_is_mid_edit_and_its_box_has_no_off_placeholder(self):
+        read = _drive(self._STORED, [["type", 2, ""]], closable=False)
+
+        assert read["values"]["high_threshold"] == 0.95
+        assert read["boxes"][2]["placeholder"] == ""
+
+    def test_no_handle_carries_the_sliver_cap(self):
+        lefts = [h["left"] for h in _drive(self._STORED, closable=False)["handles"]]
+
+        assert lefts == ["40%", "70%", "95%"]
+
+
+class TestTheBandsControlIsWiredIn:
+    def _js(self) -> str:
+        import omnia.gui.settings_html as settings_html
+        from omnia.gui.assets import read_asset
+
+        return read_asset(settings_html.__file__, "web", "settings.js")
+
+    def test_the_control_is_registered_under_its_payload_name(self):
+        js = self._js()
+
+        assert "bands: bandsControl," in js
+        assert "rangeControl" not in js
+
+    def test_extra_readers_are_collected_on_open(self):
+        assert "built.extra" in self._js()
+
+    def test_the_row_forwards_extra_rather_than_swallowing_it(self):
+        js = self._js()
+        row = js[js.index("function fieldRow") :]
+        row = row[: row.index("\n  }")]
+
+        assert "extra: control.extra" in row
+
+    @_NEEDS_NODE
+    def test_a_row_built_from_the_real_payload_carries_every_reader_and_its_help(self):
+        (track,) = [r for r in _typed_accuracy_rows(_LIVE) if r["control"] == "bands"]
+        script = (
+            _DOM_STUB
+            + _extract("bandsControl", "appendHelp", "helpBlock", "fieldRow")
+            + f"""
+const CONTROLS = {{bands: bandsControl}};
+const textControl = () => ({{node: el("div"), read: () => ""}});
+const built = fieldRow({json.dumps(track)}, 0);
+console.log(JSON.stringify({{extra: Object.keys(built.extra).sort(), read: built.read(),
+                            text: textOf(built.node)}}));
+"""
+        )
+        out = _run_js(script)
+
+        assert out["read"] == 0.9
+        assert out["extra"] == sorted(
+            [
+                "again_threshold",
+                "high_threshold",
+                "again_ease",
+                "fail_ease",
+                "pass_ease",
+                "high_ease",
+            ]
+        )
+        assert track["help"].split("\n")[0] in out["text"]
