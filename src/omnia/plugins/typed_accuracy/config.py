@@ -9,104 +9,118 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, root_validator
 
 from omnia.core.config.base import PersistedModel
+from omnia.core.plugin import Band, Bands
+from omnia.plugins.typed_accuracy.logic import BAND_OFF
 
 # Omitted from the serialized form while never set — see TypedAccuracySettings.dict. Listed
 # once so the prune cannot drift from the set it covers.
-_PRUNE_WHILE_UNSET = ("high_threshold", "high_ease", "again_threshold")
+_PRUNE_WHILE_UNSET = ("high_threshold", "high_ease", "again_threshold", "again_ease")
+
+# The three cutoffs and the four bands between them, drawn by the settings page as ONE track.
+# Each band's grade is fixed by where it sits; the toggle only says whether it acts. The top
+# band closes when its cutoff is stored as 0, which is how every build has stored "no Easy
+# band" — so the page writes exactly what an older build already reads as off.
+_BANDS = Bands(
+    title="Grade bands",
+    cutoffs=("again_threshold", "threshold", "high_threshold"),
+    bands=(
+        # The grader's own "off" value, so the page and the grader cannot disagree about it. The
+        # tones follow Anki's own answer buttons: Again red, Hard amber, Good green, Easy blue.
+        Band("again_ease", "Again", "again", BAND_OFF, "danger"),
+        Band("fail_ease", "Hard", "hard", BAND_OFF, "warning"),
+        Band("pass_ease", "Good", "good", BAND_OFF, "success"),
+        Band("high_ease", "Easy", "easy", BAND_OFF, "info"),
+    ),
+    top_closed=0.0,
+)
 
 
 class TypedAccuracySettings(PersistedModel):
-    """Settings for the typing-accuracy grader."""
+    """Settings for the typing-accuracy grader.
+
+    Three cutoffs on the accuracy ratio make four bands — Again, Hard, Good, Easy, low to high
+    — and each band can be switched to ``"no"`` (stage nothing; your own press stands). See
+    :class:`omnia.plugins.typed_accuracy.logic.GradingBands` for how the cutoffs are read.
+
+    The grade toggles once took a free choice of grade (a fail could be Again, a pass Easy). Those
+    values are TRANSLATED on load into the band layout that grades the same, never rejected:
+    these settings are synced, so a value written by an older build is normal traffic (ADR-024).
+    """
 
     threshold: float = Field(
         0.7,
         ge=0.0,
         le=1.0,
-        # The two marks cut the SAME axis, so the settings page draws them as one track with
-        # two handles rather than two sliders whose relationship the reader has to reconstruct.
-        upper_key="high_threshold",
+        title="Pass mark",
+        # One track for all three cutoffs and the four band toggles: the bands between the
+        # marks ARE the setting, and separate rows make the reader reconstruct them.
+        bands=_BANDS,
         description=(
-            "Fraction of the typed answer that must be correct to count as a pass.\n"
-            "• 0.7 = 70% of characters right.\n"
-            "• At or above this → the pass ease is staged.\n"
-            "• Below this → the fail ease is staged."
-        ),
-    )
-    # The optional SECOND cutoff, and the reason the first one is not enough: one line through
-    # the ratio can only say right or wrong, and a typed answer is not that binary. "Nearly
-    # perfect" and "scraped a pass" are different recalls and deserve different intervals.
-    #
-    # Zero means OFF — one cutoff, exactly as before — and so does any value at or below
-    # ``threshold``, because a top band that starts at or under the pass mark is not a band.
-    # Degrading rather than rejecting is deliberate: this is a SYNCED value, so a nonsensical
-    # pair can arrive from another device or another release, and a grader that refuses to
-    # load is worse than one that grades the way it always did.
-    high_threshold: float = Field(
-        0.0,
-        ge=0.0,
-        le=1.0,
-        description=(
-            "Optional second cutoff, above the pass one, for a nearly-perfect answer.\n"
-            "• 0 = off: one cutoff, pass or fail.\n"
-            "• 0.95 with a 0.8 pass mark: under 0.8 fails, 0.8–0.95 gets the pass ease, "
-            "0.95 and up gets the high ease.\n"
-            "• At or below the pass mark it is ignored, since the band would be empty."
-        ),
-    )
-    high_ease: Literal["good", "easy", "no"] = Field(
-        "easy",
-        description=(
-            "Which ease to auto-stage for an answer at or above the second cutoff.\n"
-            "• Ignored while that cutoff is 0.\n"
-            "• no: stage nothing — your own key press stands."
-        ),
-    )
-    # Auto-answer on a pass: "good"/"easy" stage that ease; "no" stages nothing (the user's
-    # own press stands). ``Literal`` both validates the value and drives the settings form's
-    # choice widget.
-    pass_ease: Literal["good", "easy", "no"] = Field(
-        "good",
-        description=(
-            "Which ease to auto-stage when the typed answer passes.\n"
-            "• good / easy: stage that grade for you on a pass.\n"
-            "• no: stage nothing — your own key press stands."
-        ),
-    )
-    # The other side of the threshold, and it was hard-coded to Hard until now. Default kept at
-    # "hard" so nobody's grading changes by upgrading.
-    fail_ease: Literal["again", "hard", "no"] = Field(
-        "hard",
-        description=(
-            "Which ease to auto-stage when the typed answer fails.\n"
-            "• again: send it straight back into the queue — strict, for spelling drills.\n"
-            "• hard: keep it in rotation but set it back. The default.\n"
-            "• no: stage nothing — your own key press stands.\n"
+            "How accurately you typed decides the grade. Three marks split the score into "
+            "four bands: Again, Hard, Good, Easy, low to high.\n"
+            "• Drag a mark, or type an exact value in its box.\n"
+            "• Click a band to switch it to No: your own key press then stands.\n"
+            "• Drag the Easy mark past the right end of the track to remove the Easy band.\n"
             "\n"
-            "How wrong a typo should count depends on what you are drilling, which is why "
-            "this is a choice and not a rule. A missed accent in a language deck is not the "
-            "same mistake as a misspelt term you are being examined on."
+            "With FSRS, Hard means remembered with difficulty and Again means forgotten. "
+            "An Again mark below the pass mark records a mostly wrong answer as forgotten "
+            "without failing every typo; an Easy mark at 1.00 keeps Easy for perfect answers."
         ),
     )
-    # The low end of the fail band. A fail is graded with ``fail_ease``, and Hard there means
-    # "recalled, with difficulty" to FSRS — right for a typo, wrong for an answer that was
-    # mostly wrong. This cutoff grades those as Again (forgotten), so automatic grading can
-    # record a forgotten card without failing every near miss. Zero means off; a value above
-    # ``threshold`` is read as ``threshold``, which makes the whole fail band Again.
+    # The optional BOTTOM cutoff. With FSRS, Hard means "recalled, with difficulty" — right for
+    # a typo, wrong for an answer that was mostly wrong. Zero means no Again band; a value above
+    # ``threshold`` is read as ``threshold``, which makes every fail Again.
     again_threshold: float = Field(
         0.0,
         ge=0.0,
         le=1.0,
+        title="Again below",
         description=(
-            "Optional cutoff below the pass mark: under it, the answer is graded Again.\n"
-            "• 0 = off: every fail gets the fail ease.\n"
-            "• 0.4 with a 0.7 pass mark and Hard as the fail ease: under 0.4 is Again "
-            "(forgotten), 0.4–0.7 is Hard (a near miss).\n"
-            "• With FSRS, Hard counts as remembered: this is how a mostly wrong answer is "
-            "recorded as forgotten without failing every typo."
+            "Below this score the answer is graded Again (forgotten).\n"
+            "• 0: no Again band; every fail is Hard."
         ),
+    )
+    # The optional TOP cutoff. Zero means no Easy band — and so does any value below
+    # ``threshold``, because a top band starting under the pass mark is not a band. Degrading
+    # rather than rejecting is deliberate: this is a SYNCED value, so a nonsensical pair can
+    # arrive from another device or another release, and a grader that refuses to load is worse
+    # than one that grades the way it always did. Equal to ``threshold`` (above 0) means every
+    # pass is Easy.
+    high_threshold: float = Field(
+        0.0,
+        ge=0.0,
+        le=1.0,
+        title="Easy from",
+        description=(
+            "At or above this score the answer is graded Easy.\n"
+            "• off (0): no Easy band; every pass is Good.\n"
+            "• 1.00: only a perfect answer is Easy."
+        ),
+    )
+    # The four band toggles: each band's own grade, or "no" (stage nothing — the user's own key
+    # press stands). ``Literal`` both validates the value and drives the settings form.
+    again_ease: Literal["again", "no"] = Field(
+        "again",
+        title="Again band",
+        description="Below the Again mark: grade Again, or No to leave your own press.",
+    )
+    fail_ease: Literal["hard", "no"] = Field(
+        "hard",
+        title="Hard band",
+        description="From the Again mark to the pass mark: grade Hard, or No.",
+    )
+    pass_ease: Literal["good", "no"] = Field(
+        "good",
+        title="Good band",
+        description="From the pass mark to the Easy mark: grade Good, or No.",
+    )
+    high_ease: Literal["easy", "no"] = Field(
+        "easy",
+        title="Easy band",
+        description="At or above the Easy mark: grade Easy, or No.",
     )
 
     show_stats: bool = Field(
@@ -117,6 +131,18 @@ class TypedAccuracySettings(PersistedModel):
             "• Off: the grader still runs; only the stats panel is hidden."
         ),
     )
+
+    # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
+    @root_validator(pre=True)  # type: ignore[misc]
+    @classmethod
+    def _translate_legacy_grades(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """Rewrite a grade the narrowed vocabulary no longer has into the bands that match it.
+
+        Runs on every load and only ADDS keys when a rule fires, so a blob in the current
+        vocabulary passes through untouched and a translated one is idempotent. Nothing is
+        written back here — only a save from the settings panel persists the translation.
+        """
+        return translate_legacy_grades(values)
 
     def dict(self, **kwargs: Any) -> dict[str, Any]:
         """Serialize, omitting the optional-cutoff keys while they have never been set.
@@ -142,3 +168,57 @@ class TypedAccuracySettings(PersistedModel):
             if key not in self.__fields_set__:
                 data.pop(key, None)
         return data
+
+
+def translate_legacy_grades(values: dict[str, Any]) -> dict[str, Any]:
+    """Map the grade values an older build could store onto the fixed four-band layout.
+
+    Each band's grade used to be a free choice; now it is fixed by position, so three stored
+    values have no field of their own any more. Each is rewritten into the band layout that
+    grades the same, never rejected (ADR-024): these settings are synced, and a refused value
+    would switch the feature off on every device still running the older build's config.
+
+    ========================  ====================================================
+    stored                    becomes
+    ========================  ====================================================
+    ``high_ease="good"``      no Easy band: ``high_ease="easy"``, ``high_threshold=0``
+    ``pass_ease="easy"``      Easy from the pass mark: ``pass_ease="good"``,
+                              ``high_threshold=threshold``, ``high_ease="easy"``
+    ``fail_ease="again"``     Again up to the pass mark: ``fail_ease="hard"``,
+                              ``again_threshold=threshold``
+    ========================  ====================================================
+
+    Applied in that order, so a pass of Easy above a top band of Good (which no fixed layout
+    can say) ends as "every pass is Easy". A value no build ever wrote ("medium") is left for
+    field validation to refuse, and so is an unparseable ``threshold`` — the two rules that copy
+    it are skipped rather than guessing.
+
+    Args:
+        values: The raw section, before field validation. Not modified.
+
+    Returns:
+        A shallow copy with the rules applied — or ``values`` itself when none fires.
+    """
+    rules = (
+        values.get("high_ease") == "good",
+        values.get("pass_ease") == "easy",
+        values.get("fail_ease") == "again",
+    )
+    if not any(rules):
+        return values
+    out = dict(values)
+    if rules[0]:
+        out.update(high_ease="easy", high_threshold=0.0)
+    try:
+        default = TypedAccuracySettings.__fields__["threshold"].default
+        threshold = float(out.get("threshold", default))
+    except (TypeError, ValueError):
+        return out
+    if rules[1]:
+        # ponytail: at threshold 0 "every pass is Easy" has no layout (a 0 Easy mark means no
+        # Easy band), so it grades Good -- give the Easy band its own "from 0" value if anyone
+        # ever stores that combination on purpose.
+        out.update(pass_ease="good", high_threshold=threshold, high_ease="easy")
+    if rules[2]:
+        out.update(fail_ease="hard", again_threshold=threshold)
+    return out

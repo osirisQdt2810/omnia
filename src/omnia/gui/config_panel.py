@@ -15,7 +15,9 @@ judgement rather than a lookup:
 * a ``choice`` of more is a dropdown, because a segmented control of eight model ids is a wall;
 * a number with BOTH bounds is a slider with a live readout — the bounds are the useful part of
   such a setting and a spin box hides them;
-* a number with an open end is a plain field, because a slider needs somewhere to end.
+* a number with an open end is a plain field, because a slider needs somewhere to end;
+* several cutoffs a model declares as one :class:`~omnia.core.plugin.Bands` track are one
+  control: handles on a single track, with each band between them a toggle.
 
 No Qt and no ``aqt`` import: the rules above are decided without a QApplication and are checked
 without one. The page only draws what it is told.
@@ -58,7 +60,7 @@ CONTROLS = (
     "dropdown",
     "slider",
     "number",
-    "range",
+    "bands",
     "text",
     "secret",
     "color",
@@ -82,10 +84,10 @@ def control_for(field: ConfigField) -> str:
     if kind in ("int", "float"):
         if not _is_draggable(field):
             return "number"
-        # Two marks on one axis are one decision. Drawn as one track with two handles, the
-        # relationship between them — which is the whole content of the setting — is visible
-        # without reading either number.
-        return "range" if field.upper_key else "slider"
+        # Several cutoffs on one axis are one decision. Drawn as one track, the bands between
+        # them — which is the whole content of the setting — are visible without reading any
+        # number.
+        return "bands" if field.bands else "slider"
     if kind == "color":
         return "color"
     if kind == "secret":
@@ -148,41 +150,67 @@ def field_payload(field: ConfigField, value: Any) -> dict[str, Any]:
     }
     if control in ("segmented", "dropdown"):
         payload["choices"] = _choices_with(field, current)
-    if control in ("slider", "number", "range"):
+    if control in ("slider", "number", "bands"):
         payload["min"] = field.minimum
         payload["max"] = field.maximum
         payload["step"] = _step(field)
-    if control == "range":
-        payload["upperKey"] = field.upper_key
     return payload
 
 
-def pair_payload(
-    lower: ConfigField, upper: ConfigField, lower_value: Any, upper_value: Any
+def bands_payload(
+    lead: ConfigField, members: dict[str, ConfigField], values: dict[str, Any]
 ) -> dict[str, Any]:
-    """The two-handled track for ``lower`` and its declared ``upper`` partner.
+    """One track for ``lead``'s :class:`~omnia.core.plugin.Bands` and every field it names.
 
-    Built from BOTH descriptors rather than from the lower one alone, because the page has to
-    label each handle and write back two keys. The bounds come from the lower field: one track
-    can only have one scale, and two fields cutting the same axis that disagreed about its ends
-    would be a bug in the settings model rather than something to render.
+    Built from every member's descriptor rather than from the lead alone, because the page has
+    to label each handle and segment, explain each one, and write back every key. The scale
+    comes from the lead: :func:`_bands_members` has already refused a cutoff that disagreed.
 
     Args:
-        lower: The field declaring ``upper_key``.
-        upper: The field it names.
-        lower_value: Current value of the lower mark.
-        upper_value: Current value of the upper mark.
+        lead: The field declaring ``bands``; its row is the one the track takes.
+        members: Every field the declaration names, by key, as resolved by
+            :func:`_bands_members`.
+        values: Current settings. A key they do not carry shows its field's default.
 
     Returns:
-        The lower field's payload, plus an ``upper`` block for the second handle.
+        The lead's payload, relabelled with the track's title, plus ``cutoffs`` (one per
+        handle, low to high) and ``bands`` (one per segment, low to high). A toggle whose stored
+        value is neither ``on`` nor ``off`` is passed through as it is: the page shows it on
+        and saves it untouched until it is clicked.
     """
-    payload = field_payload(lower, lower_value)
-    payload["upper"] = {
-        "key": upper.key,
-        "label": upper.label,
-        "help": upper.help,
-        "value": _as_json(getattr(upper_value, "value", upper_value), upper),
-    }
+    spec = lead.bands
+    if spec is None:
+        raise ValueError(f"{lead.key} declares no bands track")
+    payload = field_payload(lead, values.get(lead.key, lead.default))
+    payload["label"] = spec.title
+    payload["offLabel"] = spec.off_label
+    payload["topClosedValue"] = spec.top_closed
+
+    def current(field: ConfigField) -> Any:
+        value = values.get(field.key, field.default)
+        return _as_json(getattr(value, "value", value), field)
+
+    payload["cutoffs"] = [
+        {
+            "key": key,
+            "label": members[key].label,
+            "help": members[key].help,
+            "value": current(members[key]),
+        }
+        for key in spec.cutoffs
+    ]
+    payload["bands"] = [
+        {
+            "key": band.key,
+            "label": band.label,
+            "on": band.on,
+            "off": band.off,
+            "tone": band.tone,
+            "help": members[band.key].help,
+            "value": current(members[band.key]),
+        }
+        for band in spec.bands
+    ]
     return payload
 
 
@@ -280,72 +308,82 @@ def panel_payload(
     }
 
 
-def _pair_partner(
+def _bands_members(
     field: ConfigField, by_key: dict[str, ConfigField]
-) -> Optional[ConfigField]:
-    """The second handle for ``field``, or ``None`` when the two cannot share one track.
+) -> Optional[dict[str, ConfigField]]:
+    """Every field ``field``'s track names, by key — or ``None`` when they cannot share one.
 
-    Two reasons a declared pairing does not resolve, and both end the same way — each setting
-    keeps its own row:
+    ``None`` unless ALL of these hold, and every failure ends the same way: each field keeps a
+    row of its own.
 
-    * the named field is not there (renamed, removed, or spelt wrong);
-    * the two disagree about the scale. One track has one set of ends, and the payload carries
-      the LOWER field's, so an upper mark declaring a wider range would be silently clamped on
-      save — a setting rewritten to a value its own declaration allows, by a control that never
-      offered the rest of it.
+    * ``field`` declares a track and is one of its cutoffs (the row the track takes must be a
+      handle on it, or its own value would have no control);
+    * ``field`` would be a slider at all — a track needs both ends and a reachable step grid;
+    * every cutoff exists and is a number on the SAME scale as ``field``. One track has one set
+      of ends, and the payload carries the lead's, so a cutoff declaring a wider range would be
+      silently clamped on save — a setting rewritten by a control that never offered the rest;
+    * every band's toggle exists, is a choice, and offers both of the values the segment
+      writes. A toggle that cannot store ``off`` would be a segment whose click is refused on
+      save.
 
-    Unpairing rather than raising keeps the failure in the settings model from reaching the
+    Not resolving rather than raising keeps a mistake in a settings model from reaching the
     user as a dialog that will not open: every option is still on screen and still settable.
     """
-    if not field.upper_key:
+    spec = field.bands
+    if spec is None or field.key not in spec.cutoffs or not _is_draggable(field):
         return None
-    upper = by_key.get(field.upper_key)
-    if upper is None:
-        return None
-    if (upper.minimum, upper.maximum) != (field.minimum, field.maximum):
-        return None
-    return upper
+    members: dict[str, ConfigField] = {}
+    for key in spec.cutoffs:
+        cutoff = by_key.get(key)
+        if cutoff is None or cutoff.kind not in ("int", "float"):
+            return None
+        if (cutoff.minimum, cutoff.maximum) != (field.minimum, field.maximum):
+            return None
+        members[key] = cutoff
+    for band in spec.bands:
+        toggle = by_key.get(band.key)
+        if toggle is None or toggle.kind != "choice":
+            return None
+        if not {band.on, band.off} <= set(toggle.choices):
+            return None
+        members[band.key] = toggle
+    return members
 
 
 def _field_payloads(
     fields: list[ConfigField], values: dict[str, Any]
 ) -> list[dict[str, Any]]:
-    """Every field as the page needs it, with declared pairs folded into one control.
+    """Every field as the page needs it, with each declared track folded into one control.
 
-    A field named by another's ``upper_key`` is NOT emitted on its own: it is the second handle
-    of that track, and drawing it twice would give the user two ways to set one number that
-    could disagree on screen.
+    A field a track owns is NOT emitted on its own: it is a handle or a segment of that track,
+    and drawing it twice would give the user two ways to set one value that could disagree on
+    screen.
 
-    An ``upper_key`` naming a field that is not there — renamed, removed, or spelt wrong — falls
-    back to two ordinary sliders rather than dropping a setting. A settings page that silently
-    stops showing an option is a worse failure than one that shows it plainly.
+    A declaration that does not resolve — a field renamed, removed, spelt wrong, or on another
+    scale — falls back to one ordinary row per field rather than dropping a setting. A settings
+    page that silently stops showing an option is a worse failure than one that shows it
+    plainly.
     """
     by_key = {field.key: field for field in fields}
-    # Resolved ONCE and reused, so "this field is the second handle of another" and "this field
-    # has a second handle" can never disagree. Asking the question twice is how a rejected
-    # partner gets skipped as paired-away and then never drawn at all.
-    partners = {field.key: _pair_partner(field, by_key) for field in fields}
-    paired_away = {upper.key for upper in partners.values() if upper is not None}
+    # Resolved ONCE and reused, so "this field belongs to a track" and "this field leads one"
+    # can never disagree. Asking the question twice is how a field gets skipped as owned by a
+    # track that was then not drawn at all.
+    members = {field.key: _bands_members(field, by_key) for field in fields}
+    owned: set[str] = set()
+    for key, group in members.items():
+        if group is not None:
+            owned |= set(group) - {key}
     payloads: list[dict[str, Any]] = []
     for field in fields:
-        if field.key in paired_away:
+        if field.key in owned:
             continue
-        upper = partners[field.key]
-        if upper is None:
-            # Strip the dangling pairing before building: `control_for` reads `upper_key` and
-            # would say "range" for a payload with no second handle in it, which the page
-            # cannot draw. A descriptor whose partner does not resolve is simply not paired.
-            solo = (
-                dataclasses.replace(field, upper_key="") if field.upper_key else field
-            )
+        group = members[field.key]
+        if group is None:
+            # Strip a declaration that did not resolve before building: `control_for` reads
+            # `bands` and would say "bands" for a payload with no track in it, which the page
+            # cannot draw. A track whose members do not resolve is simply not a track.
+            solo = dataclasses.replace(field, bands=None) if field.bands else field
             payloads.append(field_payload(solo, values.get(solo.key, solo.default)))
             continue
-        payloads.append(
-            pair_payload(
-                field,
-                upper,
-                values.get(field.key, field.default),
-                values.get(upper.key, upper.default),
-            )
-        )
+        payloads.append(bands_payload(field, group, values))
     return payloads
