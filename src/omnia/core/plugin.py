@@ -28,6 +28,74 @@ FIELD_KINDS = ("bool", "int", "float", "text", "secret", "choice", "color")
 
 
 @dataclass(frozen=True)
+class Band:
+    """One segment of a :class:`Bands` track: a toggle field that is either ``on`` or ``off``.
+
+    The segment's MEANING is fixed by where it sits on the track; the only thing a user decides
+    about it is whether it acts at all. That is why a band is a two-valued toggle and not a
+    free choice: a free choice per band lets one segment say what its neighbour says, and the
+    picture of the track then stops being the rule.
+
+    Attributes:
+        key: The toggle field this segment reads and writes, e.g. ``"fail_ease"``.
+        label: Drawn on the segment while it is on, e.g. ``"Hard"``.
+        on: The value stored while on, e.g. ``"hard"``.
+        off: The value stored while off. The segment then reads :attr:`Bands.off_label`.
+        tone: A presentation hint for the segment's colour while on — ``"danger"``,
+            ``"warning"``, ``"success"`` or ``"info"`` — or ``""`` for the page's default.
+            Bands that look alike can only be told apart by their labels, and a narrow band
+            has no room for one; a colour says which band it is at any width.
+    """
+
+    key: str
+    label: str
+    on: str
+    off: str = "no"
+    tone: str = ""
+
+
+@dataclass(frozen=True)
+class Bands:
+    """N cutoffs on one bounded axis, splitting it into N+1 bands, low to high.
+
+    Several numbers that cut the same axis are one decision. Drawn as separate sliders, the
+    relationship between them — which band starts where, and which ones are switched off — has
+    to be reconstructed by the reader every time; drawn as one track it is the picture.
+
+    Declared on ONE of the cutoff fields (the lead, whose row the track takes); every other
+    cutoff and every band's toggle is then drawn on that track rather than as a row of its own.
+    The settings page falls back to one row per field if the declaration does not resolve
+    against the model, so a mistake here costs a nicer control, never an option.
+
+    Attributes:
+        title: The row's label.
+        cutoffs: Numeric field keys, low to high. The declaring field must be one of them.
+        bands: One per gap between cutoffs, low to high: ``len(cutoffs) + 1``.
+        off_label: What a switched-off segment reads.
+        top_closed: The stored value of the LAST cutoff that means "the top band is closed"
+            (for a model whose top band is optional), or ``None`` when it is always open.
+    """
+
+    title: str
+    cutoffs: tuple[str, ...]
+    bands: tuple[Band, ...]
+    off_label: str = "No"
+    top_closed: Optional[float] = None
+
+    def __post_init__(self) -> None:
+        if not self.cutoffs:
+            raise ValueError("Bands needs at least one cutoff")
+        if len(self.bands) != len(self.cutoffs) + 1:
+            raise ValueError(
+                f"Bands needs {len(self.cutoffs) + 1} bands for "
+                f"{len(self.cutoffs)} cutoffs, got {len(self.bands)}"
+            )
+        keys = [*self.cutoffs, *(band.key for band in self.bands)]
+        if len(set(keys)) != len(keys):
+            raise ValueError(f"Bands names a field twice: {keys}")
+
+
+@dataclass(frozen=True)
 class ConfigField:
     """Declarative description of one configurable option, rendered by the settings GUI.
 
@@ -39,11 +107,8 @@ class ConfigField:
         help: Optional one-line explanation shown under the control.
         choices: Allowed values when ``kind == "choice"``.
         minimum / maximum: Bounds for numeric kinds.
-        upper_key: The key of a SECOND numeric field this one is the lower end of. Two settings
-            that cut the same axis — a pass mark and a "nearly perfect" mark on one accuracy
-            ratio — are one decision, and two separate sliders make the reader reconstruct the
-            relationship every time they look. Declared on the lower field; the upper one is
-            then drawn as the other handle of the same track rather than a control of its own.
+        bands: Set on the one numeric field that leads a :class:`Bands` track; the other fields
+            it names are drawn on that track instead of in rows of their own.
     """
 
     key: str
@@ -54,7 +119,7 @@ class ConfigField:
     choices: tuple[str, ...] = ()
     minimum: Optional[float] = None
     maximum: Optional[float] = None
-    upper_key: str = ""
+    bands: Optional[Bands] = None
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

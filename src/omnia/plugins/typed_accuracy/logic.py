@@ -2,11 +2,9 @@
 
 Anki marks a typed answer with ``.typeGood`` / ``.typeBad`` / ``.typeMissed`` spans; the
 accuracy ratio is correct characters over total. The ratio maps to an ease by falling into one
-of up to four bands: under the optional Again cutoff, below the pass cutoff (including an
-empty / no-markup answer), between the pass cutoff and the optional high one, and at or above
-that. Each band has its own configured
-ease — except ``"no"``, which stages nothing so the user's own press stands while the result is
-still logged.
+of four bands — Again, Hard, Good, Easy, low to high (see :class:`GradingBands`); an empty /
+no-markup answer has ratio 0. Each band's grade is fixed by where it sits; a band switched to
+``"no"`` stages nothing, so the user's own press stands while the result is still logged.
 
 The result code (good/bad/miss/empty) is what gets logged to the stats store; it is decided
 from which markup spans are present, independent of the ease decision.
@@ -14,7 +12,8 @@ from which markup spans are present, independent of the ease decision.
 
 from __future__ import annotations
 
-from typing import Optional
+from dataclasses import dataclass
+from typing import Any, Optional
 
 from omnia.plugins.typed_accuracy.store import (
     RESULT_BAD,
@@ -28,23 +27,10 @@ EASE_HARD = 2
 EASE_GOOD = 3
 EASE_EASY = 4
 
-#: What a FAILING answer may be graded as, and the ease each name means.
-#:
-#: ``"no"`` is in both this and the pass map for the same reason: staging nothing is a real
-#: answer to "what should happen", not the absence of one — the user's own key press stands.
-FAIL_EASES: dict[str, Optional[int]] = {
-    "again": EASE_AGAIN,
-    "hard": EASE_HARD,
-    "no": None,
-}
-
-#: What a PASSING answer may be graded as. Shared by both passing bands, so the ordinary pass
-#: and the nearly-perfect one are chosen from the same vocabulary and cannot drift apart.
-PASS_EASES: dict[str, Optional[int]] = {
-    "good": EASE_GOOD,
-    "easy": EASE_EASY,
-    "no": None,
-}
+#: The stored toggle value that switches a band off: the band then stages nothing, and the
+#: user's own key press stands. Every band shares it, which is what makes "No" one idea on the
+#: settings track rather than four.
+BAND_OFF = "no"
 
 
 def accuracy_ratio(good: int, bad: int, missed: int) -> float:
@@ -53,59 +39,112 @@ def accuracy_ratio(good: int, bad: int, missed: int) -> float:
     return good / total if total > 0 else 0.0
 
 
-def decide_ease(
-    ratio: float,
-    threshold: float,
-    pass_ease: str,
-    fail_ease: str = "hard",
-    high_threshold: float = 0.0,
-    high_ease: str = "easy",
-    again_threshold: float = 0.0,
-) -> Optional[int]:
-    """Map an accuracy ``ratio`` to an Anki ease (or None to stage nothing).
+@dataclass(frozen=True)
+class GradingBands:
+    """Four bands of the accuracy ratio, each with a FIXED grade the user can switch off.
 
-    Up to three bands, split by one or two cutoffs::
+    Three cutoffs split ``[0, 1]``, low to high, and each cutoff belongs to the band above it::
 
-        ratio < threshold                     -> fail_ease
-        threshold <= ratio < high_threshold   -> pass_ease
-        high_threshold <= ratio               -> high_ease
+        ratio < again_threshold          -> Again   (again_ease)
+        ratio < threshold                -> Hard    (fail_ease)
+        ratio < high_threshold           -> Good    (pass_ease)
+        otherwise                        -> Easy    (high_ease)
 
-    Every band is the user's to choose. A fail used to force Hard with no way to say
-    otherwise, which suits a forgiving deck and not a strict one: someone drilling spelling
-    wants a miss to go straight back into the queue (Again), and someone using typing as a hint
-    wants their own press to stand (no).
+    The grade of a band is where it sits, not a setting. When each band could be given any
+    grade, one band could say what its neighbour said — a "fail" band graded Again next to an
+    Again band, a "pass" band graded Easy under an Easy band — and the settings track stopped
+    being a picture of the rule. What is left to choose is whether a band acts at all:
+    :data:`BAND_OFF` stages nothing, so the user's own press stands.
 
-    The SECOND cutoff exists because one line through the ratio can only say right or wrong,
-    and a typed answer is not that binary — "nearly perfect" and "scraped a pass" are different
-    recalls and earn different intervals.
+    The cutoffs are SYNCED, so an inconsistent set can arrive from another device or another
+    release. Each is read so that it still grades sensibly rather than being refused:
 
-    Args:
-        ratio: accuracy in [0, 1] (0 for an empty / no-markup answer).
-        threshold: pass cutoff.
-        pass_ease: ``"good"``, ``"easy"`` or ``"no"`` — the ease for the passing band.
-        fail_ease: ``"again"``, ``"hard"`` or ``"no"`` — the ease used on a fail. Defaults to
-            ``"hard"``, which is what this did before it was configurable.
-        high_threshold: optional second cutoff. ``0`` — or ANY value at or below ``threshold``
-            — means there is no top band, and the function behaves exactly as it did with one
-            cutoff. Both settings are synced, so an impossible pair can arrive from another
-            device; degrading to the old behaviour beats refusing to grade.
-        high_ease: ``"good"``, ``"easy"`` or ``"no"`` — the ease for the top band.
-        again_threshold: optional cutoff inside the fail band: a ratio under it is graded
-            Again whatever ``fail_ease`` says. ``0`` means off; a value above ``threshold`` is
-            read as ``threshold`` (the whole fail band is then Again).
+    * ``again_threshold`` 0 means no Again band; above ``threshold`` it reads as ``threshold``
+      (every fail is then Again).
+    * ``high_threshold`` 0, or below ``threshold``, means no Easy band. EQUAL to ``threshold``
+      means the Good band has no width: every pass is Easy. 1.0 means only a perfect answer is.
 
-    Returns:
-        The ease to stage, or ``None`` to stage nothing (the user's own press stands). An
-        unrecognised name falls back to the default for its band rather than staging nothing:
-        a grader that quietly stops grading is harder to notice than one that grades plainly.
+    Attributes:
+        threshold: The pass mark.
+        again_threshold: Below this, Again.
+        high_threshold: At or above this, Easy (see :attr:`easy_open`).
+        again_ease / fail_ease / pass_ease / high_ease: Each band's toggle: its grade's own
+            name, or :data:`BAND_OFF`.
     """
-    if ratio < min(again_threshold, threshold):
-        return EASE_AGAIN
-    if ratio < threshold:
-        return FAIL_EASES.get(fail_ease, EASE_HARD)
-    if high_threshold > threshold and ratio >= high_threshold:
-        return PASS_EASES.get(high_ease, EASE_EASY)
-    return PASS_EASES.get(pass_ease, EASE_GOOD)
+
+    threshold: float = 0.7
+    again_threshold: float = 0.0
+    high_threshold: float = 0.0
+    again_ease: str = "again"
+    fail_ease: str = "hard"
+    pass_ease: str = "good"
+    high_ease: str = "easy"
+
+    @classmethod
+    def from_settings(cls, settings: Any) -> GradingBands:
+        """Read the bands off a settings object, defaulting whatever it does not carry.
+
+        ``getattr`` rather than attribute access: a settings object stored by a build without
+        one of these fields is loaded as it is (``PersistedModel`` is ``extra="allow"``), and a
+        grader that raised on the first review after an upgrade would be a worse bug than a
+        default. A cutoff stored as ``None`` reads as 0, i.e. that band is closed.
+
+        ``settings`` is typed ``Any`` because it is read by attribute name only: a
+        ``TypedAccuracySettings``, or one of an older shape missing some of these attributes.
+        The fallbacks are the settings model's own defaults, so there is one copy of them.
+        """
+        # Imported here, not at module level: config imports this module (for BAND_OFF).
+        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+
+        fields = TypedAccuracySettings.__fields__
+
+        def stored(name: str) -> Any:
+            return getattr(settings, name, fields[name].default)
+
+        def cutoff(name: str) -> float:
+            return float(stored(name) or 0.0)
+
+        def toggle(name: str) -> str:
+            return str(stored(name))
+
+        return cls(
+            threshold=cutoff("threshold"),
+            again_threshold=cutoff("again_threshold"),
+            high_threshold=cutoff("high_threshold"),
+            again_ease=toggle("again_ease"),
+            fail_ease=toggle("fail_ease"),
+            pass_ease=toggle("pass_ease"),
+            high_ease=toggle("high_ease"),
+        )
+
+    @property
+    def easy_open(self) -> bool:
+        """Whether there is an Easy band at all.
+
+        Zero is how "no Easy band" is stored, and a cutoff below the pass mark would put Easy
+        under Good — read as closed, which is what every older build did with both.
+        """
+        return self.high_threshold > 0 and self.high_threshold >= self.threshold
+
+    def ease_for(self, ratio: float) -> Optional[int]:
+        """The ease to stage for ``ratio`` (accuracy in [0, 1]), or ``None`` to stage nothing.
+
+        A toggle value that is neither the band's grade nor :data:`BAND_OFF` — a hand-edited
+        config, or one from a newer build — grades with the band's own ease rather than staging
+        nothing: a grader that quietly stops grading is harder to notice than one that grades
+        plainly.
+        """
+        if ratio < min(self.again_threshold, self.threshold):
+            return self._stage(self.again_ease, EASE_AGAIN)
+        if ratio < self.threshold:
+            return self._stage(self.fail_ease, EASE_HARD)
+        if self.easy_open and ratio >= self.high_threshold:
+            return self._stage(self.high_ease, EASE_EASY)
+        return self._stage(self.pass_ease, EASE_GOOD)
+
+    @staticmethod
+    def _stage(toggle: str, ease: int) -> Optional[int]:
+        return None if toggle == BAND_OFF else ease
 
 
 def result_code(has_good: bool, has_bad: bool, has_miss: bool) -> int:
