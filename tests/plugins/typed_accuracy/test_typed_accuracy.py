@@ -16,12 +16,17 @@ from omnia.core.providers import ProviderHub
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.web_injector import WebInjector, build_message
 from omnia.plugins.typed_accuracy import TypedAccuracyPlugin
+from omnia.plugins.typed_accuracy.config import (
+    TypedAccuracySettings,
+    translate_legacy_grades,
+)
 from omnia.plugins.typed_accuracy.logic import (
     EASE_AGAIN,
     EASE_EASY,
     EASE_GOOD,
+    EASE_HARD,
+    GradingBands,
     accuracy_ratio,
-    decide_ease,
     result_code,
 )
 from omnia.plugins.typed_accuracy.store import (
@@ -63,47 +68,414 @@ class TestAccuracyLogic:
         assert accuracy_ratio(0, 0, 0) == 0.0
         assert accuracy_ratio(8, 1, 1) == 0.8
 
-    def test_decide_ease_pass_good_fail_hard(self):
-        assert decide_ease(0.9, 0.7, "good") == 3
-        assert decide_ease(0.9, 0.7, "easy") == 4
-        assert decide_ease(0.5, 0.7, "good") == 2  # fail -> Hard
-
-    def test_decide_ease_no_stages_nothing_on_pass(self):
-        assert decide_ease(0.9, 0.7, "no") is None  # pass -> stage nothing
-        assert decide_ease(0.0, 0.7, "no") == 2  # fail -> the default fail ease
-
-    def test_the_fail_side_is_the_users_choice_too(self):
-        # It was hard-coded to Hard. How wrong a typo counts depends on what is being drilled:
-        # a missed accent in a language deck is not the misspelt term you are examined on.
-        assert decide_ease(0.5, 0.7, "good", "again") == 1
-        assert decide_ease(0.5, 0.7, "good", "hard") == 2
-        assert decide_ease(0.5, 0.7, "good", "no") is None
-
-    def test_the_fail_choice_does_not_touch_the_pass_side(self):
-        # The two are independent settings, and a strict fail must not quietly restage a pass.
-        for fail in ("again", "hard", "no"):
-            assert decide_ease(0.9, 0.7, "good", fail) == 3, fail
-            assert decide_ease(0.9, 0.7, "easy", fail) == 4, fail
-            assert decide_ease(0.9, 0.7, "no", fail) is None, fail
-
-    def test_omitting_it_still_forces_hard(self):
-        # Every existing caller and every stored config predates the setting.
-        assert decide_ease(0.5, 0.7, "good") == 2
-
-    def test_an_unrecognised_fail_choice_falls_back_rather_than_grading_nothing(self):
-        # A hand-edited config, or one from a newer build. A grader that quietly stops grading
-        # is harder to notice than one that grades plainly.
-        assert decide_ease(0.5, 0.7, "good", "sideways") == 2
-
-    def test_the_boundary_belongs_to_the_pass_side(self):
-        # "at or above" — a threshold nobody can actually hit is a threshold set wrong.
-        assert decide_ease(0.7, 0.7, "good", "again") == 3
-
     def test_result_code_precedence(self):
         assert result_code(True, True, True) == RESULT_MISS  # miss wins
         assert result_code(True, True, False) == RESULT_BAD  # bad over good
         assert result_code(True, False, False) == RESULT_GOOD
         assert result_code(False, False, False) == RESULT_EMPTY
+
+
+class TestGradingBands:
+    """Four bands, Again | Hard | Good | Easy, low to high — each grade fixed by position.
+
+    The cutoffs are SYNCED, so every inconsistent combination a device could send is pinned
+    here as grading sensibly rather than being refused.
+    """
+
+    def _ease(self, ratio, **kw):
+        return GradingBands(**kw).ease_for(ratio)
+
+    def _four(self, **kw):
+        opts = dict(again_threshold=0.4, threshold=0.7, high_threshold=0.95)
+        opts.update(kw)
+        return opts
+
+    def test_the_four_bands(self):
+        bands = self._four()
+
+        assert self._ease(0.2, **bands) == EASE_AGAIN
+        assert self._ease(0.5, **bands) == EASE_HARD
+        assert self._ease(0.8, **bands) == EASE_GOOD
+        assert self._ease(0.97, **bands) == EASE_EASY
+
+    @pytest.mark.parametrize(
+        ("ratio", "expected"),
+        [(0.4, EASE_HARD), (0.7, EASE_GOOD), (0.95, EASE_EASY)],
+    )
+    def test_each_cutoff_is_inclusive_from_below(self, ratio, expected):
+        # Every boundary belongs to the band ABOVE it: a mark nobody can hit is set wrong.
+        assert self._ease(ratio, **self._four()) == expected
+
+    def test_the_defaults_are_hard_below_the_pass_mark_and_good_above(self):
+        assert self._ease(0.69) == EASE_HARD
+        assert self._ease(0.7) == EASE_GOOD
+        assert self._ease(1.0) == EASE_GOOD
+
+    def test_an_again_mark_of_zero_is_no_again_band(self):
+        for ratio in (0.0, 0.2, 0.69):
+            assert self._ease(ratio, again_threshold=0.0) == EASE_HARD
+
+    def test_an_again_mark_above_the_pass_mark_reads_as_the_pass_mark(self):
+        # A synced pair can be inconsistent; a passing answer must never become Again.
+        assert self._ease(0.69, again_threshold=0.9) == EASE_AGAIN
+        assert self._ease(0.7, again_threshold=0.9) == EASE_GOOD
+
+    @pytest.mark.parametrize("high", [0.0, 0.5, 0.69])
+    def test_an_easy_mark_of_zero_or_under_the_pass_mark_is_no_easy_band(self, high):
+        assert not GradingBands(high_threshold=high).easy_open
+        assert self._ease(1.0, high_threshold=high) == EASE_GOOD
+
+    def test_an_easy_mark_at_the_pass_mark_makes_every_pass_easy(self):
+        """The one reading that changed: an older build took this as "no Easy band".
+
+        The old two-handle control could never store it, so nobody has it by accident; the
+        translation of a pass graded Easy (ADR-024) is what writes it now.
+        """
+        bands = GradingBands(threshold=0.7, high_threshold=0.7)
+
+        assert bands.easy_open
+        assert bands.ease_for(0.69) == EASE_HARD
+        assert bands.ease_for(0.7) == EASE_EASY
+
+    def test_an_easy_mark_of_one_is_a_perfect_answer_only(self):
+        assert self._ease(0.99, high_threshold=1.0) == EASE_GOOD
+        assert self._ease(1.0, high_threshold=1.0) == EASE_EASY
+
+    @pytest.mark.parametrize(
+        ("toggle", "ratio"),
+        [
+            ("again_ease", 0.2),
+            ("fail_ease", 0.5),
+            ("pass_ease", 0.8),
+            ("high_ease", 0.97),
+        ],
+    )
+    def test_a_band_switched_to_no_stages_nothing(self, toggle, ratio):
+        bands = self._four(**{toggle: "no"})
+
+        assert self._ease(ratio, **bands) is None
+
+    @pytest.mark.parametrize(
+        ("toggle", "ratio", "expected"),
+        [
+            ("again_ease", 0.2, EASE_AGAIN),
+            ("fail_ease", 0.5, EASE_HARD),
+            ("pass_ease", 0.8, EASE_GOOD),
+            ("high_ease", 0.97, EASE_EASY),
+        ],
+    )
+    def test_an_unknown_toggle_grades_with_the_bands_own_ease(
+        self, toggle, ratio, expected
+    ):
+        # A hand-edited config, or one from a newer build. A grader that quietly stops grading
+        # is harder to notice than one that grades plainly.
+        assert self._ease(ratio, **self._four(**{toggle: "sideways"})) == expected
+
+    def test_switching_one_band_off_leaves_the_others_alone(self):
+        bands = self._four(fail_ease="no")
+
+        assert self._ease(0.2, **bands) == EASE_AGAIN
+        assert self._ease(0.8, **bands) == EASE_GOOD
+        assert self._ease(0.97, **bands) == EASE_EASY
+
+    def test_an_empty_answer_is_hard_by_default_and_again_with_an_again_band(self):
+        assert self._ease(0.0) == EASE_HARD
+        assert self._ease(0.0, again_threshold=0.4) == EASE_AGAIN
+
+    def test_from_settings_reads_every_field(self):
+        settings = TypedAccuracySettings(
+            threshold=0.9,
+            again_threshold=0.4,
+            high_threshold=1.0,
+            again_ease="no",
+            fail_ease="no",
+            pass_ease="no",
+            high_ease="no",
+        )
+
+        assert GradingBands.from_settings(settings) == GradingBands(
+            0.9, 0.4, 1.0, "no", "no", "no", "no"
+        )
+
+    def test_from_settings_defaults_what_an_older_shape_lacks(self):
+        assert GradingBands.from_settings(types.SimpleNamespace()) == GradingBands()
+
+    def test_a_cutoff_stored_as_none_reads_as_closed(self):
+        settings = types.SimpleNamespace(threshold=0.7, high_threshold=None)
+
+        assert GradingBands.from_settings(settings).high_threshold == 0.0
+
+
+def _legacy_decide_ease(
+    ratio,
+    threshold,
+    pass_ease,
+    fail_ease="hard",
+    high_threshold=0.0,
+    high_ease="easy",
+    again_threshold=0.0,
+):
+    """VERBATIM copy of the grader before the four fixed bands (``logic.decide_ease``).
+
+    Frozen here, not imported, so the comparison below keeps meaning something after the
+    original is gone: it is the definition of "grades the same as before".
+    """
+    fail_eases = {"again": EASE_AGAIN, "hard": EASE_HARD, "no": None}
+    pass_eases = {"good": EASE_GOOD, "easy": EASE_EASY, "no": None}
+    if ratio < min(again_threshold, threshold):
+        return EASE_AGAIN
+    if ratio < threshold:
+        return fail_eases.get(fail_ease, EASE_HARD)
+    if high_threshold > threshold and ratio >= high_threshold:
+        return pass_eases.get(high_ease, EASE_EASY)
+    return pass_eases.get(pass_ease, EASE_GOOD)
+
+
+def _legacy(ratio, config):
+    full = dict(
+        threshold=0.7,
+        pass_ease="good",
+        fail_ease="hard",
+        high_threshold=0.0,
+        high_ease="easy",
+        again_threshold=0.0,
+    )
+    full.update(config)
+    return _legacy_decide_ease(ratio, **full)
+
+
+def _ratio_grid(config):
+    grid = {round(step / 100, 2) for step in range(101)}
+    for key in ("threshold", "again_threshold", "high_threshold"):
+        if key in config:
+            grid.add(config[key])
+    return sorted(grid)
+
+
+def _grid_mismatches(config):
+    bands = GradingBands.from_settings(TypedAccuracySettings(**config))
+    return [
+        (ratio, _legacy(ratio, config), bands.ease_for(ratio))
+        for ratio in _ratio_grid(config)
+        if _legacy(ratio, config) != bands.ease_for(ratio)
+    ]
+
+
+_ALREADY_IN_THE_NEW_VOCABULARY = [
+    dict(
+        threshold=threshold,
+        fail_ease=fail,
+        pass_ease=pass_,
+        high_ease=high_ease,
+        high_threshold=high,
+        again_threshold=again,
+    )
+    for threshold in (0.7, 0.9)
+    for fail in ("hard", "no")
+    for pass_ in ("good", "no")
+    for high_ease in ("easy", "no")
+    for high in (0.0, 0.5, 0.95)
+    for again in (0.0, 0.4, 0.9)
+]
+
+# Legacy values the translation maps onto an EXACTLY equivalent layout.
+_EXACTLY_TRANSLATED = [
+    dict(threshold=0.8, fail_ease="again"),
+    dict(threshold=0.8, fail_ease="again", again_threshold=0.4),
+    dict(threshold=0.8, pass_ease="easy"),
+    dict(threshold=0.8, pass_ease="easy", fail_ease="again"),
+    dict(threshold=0.8, pass_ease="easy", high_threshold=0.95, high_ease="easy"),
+    dict(threshold=0.8, high_threshold=0.95, high_ease="good"),
+    dict(threshold=0.8, high_threshold=0.95, high_ease="good", fail_ease="no"),
+    dict(threshold=0.7, fail_ease="again", high_threshold=0.95, high_ease="no"),
+    dict(threshold=0.9, pass_ease="easy", fail_ease="again", again_threshold=0.4),
+]
+
+
+class TestLegacyGradingIsPreserved:
+    """Every grade an existing profile produces, it still produces — over a fine ratio grid.
+
+    Compared against a frozen copy of the old grader rather than against expectations written
+    for this change: a test that restates the new rule cannot notice the new rule is wrong.
+    """
+
+    def test_the_shipped_defaults(self):
+        assert _grid_mismatches({}) == []
+
+    def test_the_live_profile(self):
+        # The configuration the settings track was designed against.
+        live = dict(
+            again_threshold=0.4,
+            threshold=0.9,
+            high_threshold=1.0,
+            fail_ease="hard",
+            pass_ease="good",
+            high_ease="easy",
+        )
+
+        assert _grid_mismatches(live) == []
+
+    def test_the_documented_examples(self):
+        assert _grid_mismatches(dict(threshold=0.8, high_threshold=0.95)) == []
+        assert _grid_mismatches(dict(threshold=0.7, again_threshold=0.4)) == []
+
+    def test_the_one_intended_difference_an_easy_mark_at_the_pass_mark(self):
+        """A stored ``high_threshold == threshold > 0`` now means every pass is Easy.
+
+        An older build reads it as "no Easy band" (ADR-024). It is the only reading that
+        changed, it is what translating a pass graded Easy writes, and the old two-handle
+        control could never store it — so it is pinned here by name, not hidden by the grids.
+        """
+        config = dict(threshold=0.8, high_threshold=0.8)
+        bands = GradingBands.from_settings(TypedAccuracySettings(**config))
+
+        assert _legacy(0.9, config) == EASE_GOOD
+        assert bands.ease_for(0.9) == EASE_EASY
+        assert [m[0] for m in _grid_mismatches(config)] == [
+            r for r in _ratio_grid(config) if r >= 0.8
+        ]
+
+    @pytest.mark.parametrize("config", _ALREADY_IN_THE_NEW_VOCABULARY)
+    def test_configs_already_in_the_new_vocabulary(self, config):
+        assert _grid_mismatches(config) == []
+
+    @pytest.mark.parametrize("config", _EXACTLY_TRANSLATED)
+    def test_translated_configs(self, config):
+        assert _grid_mismatches(config) == []
+
+
+class TestLegacyValuesAreTranslatedOnLoad:
+    """ADR-024: a grade the narrowed vocabulary lacks is translated on load, never rejected.
+
+    These settings are synced. A value an older build wrote is normal traffic, and refusing it
+    would switch the feature off on this device for as long as the other one keeps writing it.
+    """
+
+    def test_a_fail_graded_again_becomes_an_again_band_up_to_the_pass_mark(self):
+        loaded = TypedAccuracySettings(threshold=0.8, fail_ease="again")
+
+        assert (loaded.fail_ease, loaded.again_threshold) == ("hard", 0.8)
+
+    def test_it_overrides_an_again_mark_that_used_to_be_shadowed(self):
+        # Under the old rule every fail was Again, whatever the Again mark said.
+        loaded = TypedAccuracySettings(
+            threshold=0.8, fail_ease="again", again_threshold=0.4
+        )
+
+        assert loaded.again_threshold == 0.8
+
+    def test_a_pass_graded_easy_becomes_easy_from_the_pass_mark(self):
+        loaded = TypedAccuracySettings(threshold=0.8, pass_ease="easy")
+
+        assert (loaded.pass_ease, loaded.high_threshold, loaded.high_ease) == (
+            "good",
+            0.8,
+            "easy",
+        )
+
+    def test_a_top_band_graded_good_becomes_no_top_band(self):
+        loaded = TypedAccuracySettings(high_threshold=0.95, high_ease="good")
+
+        assert (loaded.high_ease, loaded.high_threshold) == ("easy", 0.0)
+
+    def test_a_pass_of_easy_under_a_top_band_of_good_ends_as_every_pass_easy(self):
+        # No fixed layout grades Easy BELOW Good; the top band goes first (R3), then R2.
+        loaded = TypedAccuracySettings(
+            threshold=0.8, pass_ease="easy", high_threshold=0.95, high_ease="good"
+        )
+        bands = GradingBands.from_settings(loaded)
+
+        assert (loaded.high_threshold, loaded.high_ease) == (0.8, "easy")
+        assert [bands.ease_for(r) for r in (0.79, 0.8, 0.9, 1.0)] == [
+            EASE_HARD,
+            EASE_EASY,
+            EASE_EASY,
+            EASE_EASY,
+        ]
+
+    def test_a_pass_of_easy_with_a_top_band_of_no_grades_that_band_easy(self):
+        # The approved literal reading of R2: the whole pass side becomes Easy.
+        loaded = TypedAccuracySettings(
+            threshold=0.8, pass_ease="easy", high_threshold=0.95, high_ease="no"
+        )
+
+        assert GradingBands.from_settings(loaded).ease_for(0.97) == EASE_EASY
+
+    def test_a_pass_of_easy_at_a_pass_mark_of_zero_grades_good(self):
+        # A 0 Easy mark means no Easy band; see the ponytail note in the translation.
+        loaded = TypedAccuracySettings(threshold=0.0, pass_ease="easy")
+
+        assert GradingBands.from_settings(loaded).ease_for(0.5) == EASE_GOOD
+
+    def test_a_newer_devices_again_toggle_is_left_alone(self):
+        loaded = TypedAccuracySettings(
+            threshold=0.8, fail_ease="again", again_ease="no"
+        )
+
+        assert loaded.again_ease == "no"
+        assert GradingBands.from_settings(loaded).ease_for(0.5) is None
+
+    def test_a_value_no_build_ever_wrote_is_still_rejected(self):
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError):
+            TypedAccuracySettings(pass_ease="medium")
+
+    def test_an_unparseable_threshold_is_left_for_validation_to_report(self):
+        from pydantic import ValidationError
+
+        assert translate_legacy_grades({"threshold": "soon", "fail_ease": "again"}) == {
+            "threshold": "soon",
+            "fail_ease": "again",
+        }
+        with pytest.raises(ValidationError):
+            TypedAccuracySettings(threshold="soon", fail_ease="again")
+
+    def test_the_input_is_never_modified(self):
+        raw = {"threshold": 0.8, "fail_ease": "again"}
+
+        translate_legacy_grades(raw)
+
+        assert raw == {"threshold": 0.8, "fail_ease": "again"}
+
+    def test_translation_is_idempotent(self):
+        once = translate_legacy_grades(
+            {"threshold": 0.8, "pass_ease": "easy", "fail_ease": "again"}
+        )
+
+        assert translate_legacy_grades(once) == once
+
+    def test_a_blob_in_the_new_vocabulary_round_trips_byte_identical(self):
+        blob = {
+            "threshold": 0.9,
+            "again_threshold": 0.4,
+            "high_threshold": 1.0,
+            "again_ease": "again",
+            "fail_ease": "hard",
+            "pass_ease": "good",
+            "high_ease": "easy",
+            "show_stats": True,
+        }
+
+        assert TypedAccuracySettings(**blob).dict() == blob
+
+    @pytest.mark.parametrize("fail", ["again", "hard", "no"])
+    @pytest.mark.parametrize("pass_", ["good", "easy", "no"])
+    @pytest.mark.parametrize("high", ["good", "easy", "no"])
+    def test_every_combination_the_old_vocabulary_accepted_still_loads(
+        self, fail, pass_, high
+    ):
+        loaded = TypedAccuracySettings(
+            threshold=0.8,
+            fail_ease=fail,
+            pass_ease=pass_,
+            high_ease=high,
+            high_threshold=0.95,
+        )
+
+        assert loaded.fail_ease in ("hard", "no")
+        assert loaded.pass_ease in ("good", "no")
+        assert loaded.high_ease in ("easy", "no")
 
 
 def _context(settings, user_files: Path | None = None):
@@ -286,7 +658,7 @@ class TestTypedAccuracyPlugin:
     def test_fail_grades_hard(self, fake_mw):
         from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
 
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="easy"))
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
         TypedAccuracyPlugin().on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
@@ -299,14 +671,16 @@ class TestTypedAccuracyPlugin:
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 2  # Hard
         assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_BAD)]
 
-    def test_a_fail_grades_what_the_setting_says(self, fake_mw):
-        # The wiring, not the rule: `decide_ease` being right means nothing if the plugin never
-        # passes the setting to it. This one failed before the field was threaded through.
+    def test_a_fail_grades_what_the_bands_say(self, fake_mw):
+        # The wiring, not the rule: `GradingBands` being right means nothing if the plugin never
+        # reads the settings into it. This one failed before the field was threaded through.
         from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
 
-        for choice, expected in (("again", 1), ("hard", 2)):
+        for again_threshold, expected in ((0.5, 1), (0.0, 2)):
             ctx = _context(
-                TypedAccuracySettings(threshold=0.7, pass_ease="good", fail_ease=choice)
+                TypedAccuracySettings(
+                    threshold=0.7, fail_ease="hard", again_threshold=again_threshold
+                )
             )
             TypedAccuracyPlugin().on_enable(ctx)
             ctx.web._router.dispatch(
@@ -317,7 +691,27 @@ class TestTypedAccuracyPlugin:
                 ),
                 None,
             )
-            assert ctx.ease.compute_ease(fake_mw.card, 3) == expected, choice
+            assert ctx.ease.compute_ease(fake_mw.card, 3) == expected, again_threshold
+
+    def test_an_again_band_set_to_no_leaves_the_users_own_press_alone(self, fake_mw):
+        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(
+            TypedAccuracySettings(
+                threshold=0.7, again_threshold=0.5, again_ease="no", fail_ease="hard"
+            )
+        )
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
+            ),
+            None,
+        )
+
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 3
 
     def test_a_fail_set_to_no_leaves_the_users_own_press_alone(self, fake_mw):
         from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
@@ -346,8 +740,9 @@ class TestTypedAccuracyPlugin:
 
         ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
         plugin = TypedAccuracyPlugin()
-        # Simulate the older shape by removing the attribute the plugin reads with getattr.
+        # Simulate the older shape by removing the attributes the plugin reads with getattr.
         del ctx.settings.__dict__["fail_ease"]
+        del ctx.settings.__dict__["again_ease"]
         plugin.on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
@@ -529,77 +924,11 @@ class TestStatsInjector:
         StatsInjector(tmp_path).inject(webview)
 
 
-class TestTheSecondCutoff:
-    """Three bands instead of two, because a typed answer is not a pass/fail thing.
-
-    One line through the ratio can only say right or wrong. "Nearly perfect" and "scraped a
-    pass" are different recalls and earn different intervals, so the pass side splits in two:
-    a middle band and a top one, each with its own ease.
-    """
-
-    def _ease(self, ratio, **kw):
-        opts = dict(threshold=0.8, pass_ease="good", fail_ease="again")
-        opts.update(kw)
-        return decide_ease(
-            ratio,
-            opts["threshold"],
-            opts["pass_ease"],
-            opts["fail_ease"],
-            opts.get("high_threshold", 0.0),
-            opts.get("high_ease", "easy"),
-        )
-
-    def test_the_three_bands(self):
-        band = dict(high_threshold=0.95, high_ease="easy")
-
-        assert self._ease(0.79, **band) == EASE_AGAIN
-        assert self._ease(0.80, **band) == EASE_GOOD
-        assert self._ease(0.94, **band) == EASE_GOOD
-        assert self._ease(0.95, **band) == EASE_EASY
-        assert self._ease(1.00, **band) == EASE_EASY
-
-    def test_each_cutoff_is_inclusive_from_below(self):
-        # Both boundaries belong to the band ABOVE them, matching the single-cutoff rule that
-        # `ratio >= threshold` passes.
-        band = dict(high_threshold=0.95)
-
-        assert self._ease(0.8, **band) == EASE_GOOD
-        assert self._ease(0.95, **band) == EASE_EASY
-
-    def test_zero_means_one_cutoff_exactly_as_before(self):
-        """The default, and what every existing profile has stored — nothing may change."""
-        for ratio in (0.0, 0.5, 0.79, 0.8, 0.99, 1.0):
-            assert self._ease(ratio) == self._ease(ratio, high_threshold=0.0)
-            assert self._ease(ratio) == decide_ease(ratio, 0.8, "good", "again")
-
-    @pytest.mark.parametrize("high", [0.8, 0.5, 0.0])
-    def test_a_cutoff_at_or_below_the_pass_mark_is_ignored(self, high):
-        """A top band starting at or under the pass mark is not a band.
-
-        Both values are SYNCED, so an impossible pair can arrive from another device or a
-        half-finished edit. Degrading to the old behaviour beats refusing to grade — and
-        beats a top band that swallows the middle one.
-        """
-        assert self._ease(0.85, high_threshold=high, high_ease="easy") == EASE_GOOD
-
-    def test_the_top_band_can_stage_nothing(self):
-        # "no" means the user's own press stands, in this band as in the others.
-        assert self._ease(0.99, high_threshold=0.95, high_ease="no") is None
-
-    def test_an_unrecognised_high_ease_falls_back_rather_than_staging_nothing(self):
-        # Same rule as the other bands: a grader that quietly stops grading is harder to
-        # notice than one that grades plainly.
-        assert self._ease(0.99, high_threshold=0.95, high_ease="???") == EASE_EASY
-
-    def test_the_fail_band_is_untouched_by_any_of_it(self):
-        assert self._ease(0.1, high_threshold=0.95, high_ease="easy") == EASE_AGAIN
-
-
-class TestTheSecondCutoffIsNotWrittenUntilItIsUsed:
+class TestTheOptionalBandsAreNotWrittenUntilUsed:
     """These settings live in the SYNCED collection blob, so a new key reaches every device.
 
-    A profile that has not turned the second band on must serialize byte-identically to one
-    from before the feature existed — the same discipline `SmartNotesSettings` applies to its
+    A profile that has not touched the Again or Easy band must serialize byte-identically to
+    one from before those keys existed — the same discipline `SmartNotesSettings` applies to its
     own never-set keys.
     """
 
@@ -611,14 +940,14 @@ class TestTheSecondCutoffIsNotWrittenUntilItIsUsed:
     def test_an_untouched_profile_writes_neither_key(self):
         stored = self._settings().dict()
 
-        assert "high_threshold" not in stored
-        assert "high_ease" not in stored
+        for key in ("high_threshold", "high_ease", "again_threshold", "again_ease"):
+            assert key not in stored, key
 
     def test_a_pre_feature_blob_round_trips_unchanged(self):
         before = {
             "threshold": 0.8,
-            "pass_ease": "easy",
-            "fail_ease": "again",
+            "pass_ease": "no",
+            "fail_ease": "hard",
             "show_stats": True,
         }
 
@@ -641,19 +970,31 @@ class TestTheSecondCutoffIsNotWrittenUntilItIsUsed:
 
         assert stored["high_ease"] == "easy"
 
+    def test_choosing_the_default_again_ease_is_still_a_choice(self):
+        assert self._settings(again_ease="again").dict()["again_ease"] == "again"
+
+    def test_an_again_mark_is_written_once_set(self):
+        assert self._settings(again_threshold=0.4).dict()["again_threshold"] == 0.4
+
     def test_it_survives_the_round_trip_back(self):
-        stored = self._settings(high_threshold=0.95, high_ease="good").dict()
+        stored = self._settings(
+            high_threshold=0.95, high_ease="no", again_ease="no"
+        ).dict()
         again = self._settings(**stored)
 
-        assert (again.high_threshold, again.high_ease) == (0.95, "good")
+        assert (again.high_threshold, again.high_ease, again.again_ease) == (
+            0.95,
+            "no",
+            "no",
+        )
 
 
-class TestTheSecondCutoffReachesTheGrader:
-    """End to end through the plugin, because `decide_ease` being right proves nothing alone.
+class TestTheBandsReachTheGrader:
+    """End to end through the plugin, because `GradingBands` being right proves nothing alone.
 
-    `on_enable` copies the settings onto the plugin and `_on_rated` passes them back. A version
-    that never read the two new ones would leave every answer graded by the single cutoff, and
-    a test that calls `decide_ease` directly cannot tell — the logic would be perfect and the
+    `on_enable` reads the settings into the plugin and `_on_rated` grades with them. A version
+    that never read the optional cutoffs would leave every answer graded by the pass mark, and
+    a test that calls `GradingBands` directly cannot tell — the logic would be perfect and the
     feature inert.
     """
 
@@ -676,8 +1017,8 @@ class TestTheSecondCutoffReachesTheGrader:
     def _bands(self):
         return dict(
             threshold=0.8,
+            again_threshold=0.8,
             pass_ease="good",
-            fail_ease="again",
             high_threshold=0.95,
             high_ease="easy",
         )
@@ -695,81 +1036,9 @@ class TestTheSecondCutoffReachesTheGrader:
 
     def test_a_profile_without_the_second_cutoff_is_unchanged(self, fake_mw):
         # The stored shape of every existing profile: the two new keys are simply absent.
-        graded = self._graded(
-            fake_mw, 0.97, threshold=0.8, pass_ease="good", fail_ease="again"
-        )
+        graded = self._graded(fake_mw, 0.97, threshold=0.8, pass_ease="good")
 
         assert graded == EASE_GOOD
-
-
-class TestTheAgainCutoff:
-    """A mostly wrong answer is graded Again (forgotten); a near miss keeps the fail ease.
-
-    With FSRS, Hard means "recalled, with difficulty". Grading every fail Hard records a
-    forgotten card as remembered; grading every fail Again fails each typo.
-    """
-
-    def _ease(self, ratio, **kw):
-        opts = dict(threshold=0.7, pass_ease="good", fail_ease="hard")
-        opts.update(kw)
-        return decide_ease(
-            ratio,
-            opts["threshold"],
-            opts["pass_ease"],
-            opts["fail_ease"],
-            opts.get("high_threshold", 0.0),
-            opts.get("high_ease", "easy"),
-            opts.get("again_threshold", 0.0),
-        )
-
-    def test_four_bands(self):
-        bands = dict(high_threshold=0.95, again_threshold=0.4)
-        assert self._ease(0.2, **bands) == EASE_AGAIN
-        assert self._ease(0.4, **bands) == 2  # the cutoff itself is a near miss
-        assert self._ease(0.69, **bands) == 2
-        assert self._ease(0.7, **bands) == EASE_GOOD
-        assert self._ease(0.97, **bands) == EASE_EASY
-
-    def test_zero_is_off(self):
-        for ratio in (0.0, 0.2, 0.69):
-            assert self._ease(ratio) == 2
-
-    def test_it_applies_whatever_the_fail_ease(self):
-        assert self._ease(0.1, fail_ease="no", again_threshold=0.4) == EASE_AGAIN
-        assert self._ease(0.5, fail_ease="no", again_threshold=0.4) is None
-
-    def test_above_the_pass_mark_it_makes_the_whole_fail_band_again(self):
-        # A synced pair can be inconsistent; a passing answer must never become Again.
-        assert self._ease(0.69, again_threshold=0.9) == EASE_AGAIN
-        assert self._ease(0.8, again_threshold=0.9) == EASE_GOOD
-
-    def test_it_is_not_written_until_it_is_used(self):
-        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
-
-        assert "again_threshold" not in TypedAccuracySettings().dict()
-        assert (
-            TypedAccuracySettings(again_threshold=0.4).dict()["again_threshold"] == 0.4
-        )
-
-    def test_it_reaches_the_grader(self, fake_mw):
-        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
-
-        for ratio, expected in ((0.2, EASE_AGAIN), (0.5, 2)):
-            ctx = _context(
-                TypedAccuracySettings(
-                    threshold=0.7, fail_ease="hard", again_threshold=0.4
-                )
-            )
-            TypedAccuracyPlugin().on_enable(ctx)
-            ctx.web._router.dispatch(
-                build_message(
-                    "typed_accuracy",
-                    "rated",
-                    {"ratio": ratio, "hasGood": True, "hasBad": True, "hasMiss": False},
-                ),
-                None,
-            )
-            assert ctx.ease.compute_ease(fake_mw.card, 3) == expected, ratio
 
 
 class TestOverdueGuardLeavesATypedGradeAlone:

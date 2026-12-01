@@ -21,6 +21,49 @@ Format for each entry:
 
 ---
 
+## 2026-12-01 — Typing Accuracy: one track, four fixed bands, each switchable to No
+
+**What:** Typing Accuracy's three cutoffs (`again_threshold`, `threshold`, `high_threshold`) are
+one settings track with three handles and four bands whose grades are fixed by position —
+Again | Hard | Good | Easy. Each band is a button that toggles its own grade ↔ `"no"` (stage
+nothing; the press stands); one new toggle key, `again_ease`. The toggles' `Literal`s narrow to
+`{grade, "no"}`, and a pre root validator translates the retired values on load (ADR-024:
+`high_ease="good"` → no Easy band; `pass_ease="easy"` → Easy from the pass mark;
+`fail_ease="again"` → Again up to the pass mark). `high_threshold == threshold > 0` now means
+"every pass Easy". The grader is a `GradingBands` value object (`logic.py`), replacing
+`decide_ease`/`FAIL_EASES`/`PASS_EASES`. In core, the single-purpose `ConfigField.upper_key` pair
+mechanism is replaced by a generic `Bands`/`Band` declaration (`core/plugin.py`), resolved by
+`gui/config_panel.py` (`_bands_members`, `bands_payload`) and drawn by `bandsControl` in
+`gui/web/settings.js` (`rangeControl`, `pair_payload`, `_pair_partner`, `.omnia-range2*` removed).
+`Band` carries an optional generic `tone` hint (`danger`/`warning`/`success`/`info`); Typing
+Accuracy declares Anki's answer-button colours. A segment shows its label only where it fits
+(measured after layout and on resize), and a row of chips under the track names every open band
+with its range and toggles it through the same function.
+
+**Why:** A free grade per band let one band say what its neighbour said (a "fail" graded Again
+beside an Again band), so the settings could not be drawn as a picture of the rule; and the Again
+cutoff had its own slider while the other two shared a track.
+
+**Files:** `src/omnia/core/plugin.py`, `src/omnia/core/config/schema.py`,
+`src/omnia/gui/config_panel.py`, `src/omnia/gui/web/settings.{js,css}`,
+`src/omnia/plugins/typed_accuracy/{__init__,config,logic}.py`, `config/features.example.toml`,
+`docs/guide.md`, `docs/guidance/typed-accuracy/README.md`; tests in
+`tests/plugins/typed_accuracy/test_typed_accuracy.py`, `tests/gui/test_settings_html.py`,
+`tests/gui/test_config_panel.py`, `tests/core/test_schema_deriver.py`.
+
+**How to verify:** `pytest tests/plugins/typed_accuracy tests/gui tests/core/test_schema_deriver.py
+-q` (the Node-driven control tests need `node`). In Anki: *Tools → Omnia → Typing Accuracy →
+Configure…* shows one "Grade bands" row; opening and saving without touching anything leaves the
+stored cutoffs unchanged; dragging the Easy handle past the right end of the track removes the
+Easy band, while releasing it at the end keeps Easy for a perfect answer (1.00).
+
+**Notes / rollback:** Cross-version caveats (ADR-024): an older build ignores `again_ease="no"`,
+reads an Easy mark equal to the pass mark as no Easy band, and its two-handle control writes
+`high_threshold=0` on its next save; the first save from the new panel writes `again_ease` (an
+older build keeps it as an extra key). Every value the old `Literal`s accepted still loads
+(pinned by tests). Rollback = revert; a blob saved by the new panel is in the old vocabulary's
+subset, so an older build loads it.
+
 ## 2026-11-18 — Automatic grading that FSRS can trust: measured grades, an Again cutoff
 
 **What:** The ease pipeline tells a measured grade from a rule of thumb (ADR-023):

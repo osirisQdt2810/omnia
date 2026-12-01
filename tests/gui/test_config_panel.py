@@ -247,9 +247,10 @@ class TestAgainstTheRealPlugins:
                 assert field["control"] in CONTROLS, (plugin.id, field)
 
     def test_every_declared_option_is_reachable_on_the_page(self, plugins):
-        """Not "one payload per field" — a control may own two settings.
+        """Not "one payload per field" — a control may own several settings.
 
-        Two marks that cut the same axis share one track, so the count stopped matching. What
+        Cutoffs that split the same axis share one track, and the toggles of the bands between
+        them sit on it too, so the count stopped matching. What
         still must hold, and is the thing worth pinning, is that NOTHING a plugin declares is
         left without a way to set it: a settings page that silently drops an option is the
         failure a count was standing in for.
@@ -264,8 +265,8 @@ class TestAgainstTheRealPlugins:
             reachable = set()
             for rendered in payload["fields"]:
                 reachable.add(rendered["key"])
-                if "upper" in rendered:
-                    reachable.add(rendered["upper"]["key"])
+                reachable.update(c["key"] for c in rendered.get("cutoffs", []))
+                reachable.update(b["key"] for b in rendered.get("bands", []))
 
             assert {f.key for f in fields} == reachable, plugin.id
 
