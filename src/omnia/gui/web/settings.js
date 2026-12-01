@@ -601,280 +601,389 @@
   }
 
   /**
-   * One track, two handles: two marks that cut the same axis.
+   * One track, N handles, N+1 bands: several cutoffs that split the same axis.
    *
-   * Two separate sliders can express the same pair, and that is what this replaces. What they
-   * cannot show is the RELATIONSHIP, which is the whole content of the setting — three bands
-   * and where they start. Read as two numbers it has to be reconstructed every time; read as
-   * one track it is the picture.
+   * Separate sliders can hold the same numbers. What they cannot show is the RELATIONSHIP —
+   * which band starts where — and that is the whole content of the setting. Each band between
+   * the handles is a button: its label is what the band does, and clicking it switches the band
+   * to the "off" value (drawn as `offLabel`) and back. A band carries its declared `tone` as a
+   * colour, so bands stay distinguishable where a label does not fit.
    *
-   * Dragging the handles together collapses the top band, and that IS the off switch: the
-   * upper mark stores 0, which the grader already reads as "one cutoff". So turning the
-   * feature off is the same gesture as narrowing it, rather than a separate checkbox that
-   * could disagree with the handles.
-   * @param {!Object} field The field payload, carrying an `upper` block.
+   * A narrow band cannot hold its label: drawn anyway it is clipped ("Goo") and half under a
+   * handle. So the label shows inside a segment only when it fits, measured after layout, and a
+   * row of chips under the track names every open band in full — with its range — and toggles it
+   * exactly as the segment does.
+   *
+   * Three rules carry the weight, and each is here because breaking it changed a stored setting:
+   *
+   * - LOOKING CHANGES NOTHING. Stored values in order come back exactly as stored — no snapping
+   *   to the step grid, no rounding — so opening the panel and pressing Save to change something
+   *   else leaves every cutoff where it was. Out-of-order values (synced from another device)
+   *   are shown and saved as the grading they already produce: the lead cutoff is
+   *   authoritative, one below it reads as at most the lead, one above it at least the lead.
+   * - WHICH HANDLE A PRESS MEANS IS NEVER DECIDED BY PAINT ORDER. Handles that share a position
+   *   wait for the first movement: right takes the highest, left the lowest.
+   * - A CLOSED TOP BAND IS A STATE, NOT A POSITION. With `topClosedValue` set, dragging the top
+   *   handle PAST the end of the track (or clearing its box, or typing a value the grader reads
+   *   as closed) closes the band and stores that value; the handle then parks hollow just past
+   *   the end, where it cannot cover a handle at the end. A release AT the end, typing the
+   *   maximum, or a key press to it keeps the band open with no width — "only a perfect
+   *   answer" — which is a different setting from "no top band".
+   *
+   * @param {!Object} field The field payload: `cutoffs` and `bands`, low to high.
    * @return {{node: !Element, read: function(): *, extra: !Object}}
    */
-  function rangeControl(field) {
-    const upper = field.upper || {};
+  function bandsControl(field) {
+    const cutoffs = field.cutoffs || [];
+    const bands = field.bands || [];
+    const n = cutoffs.length;
+    const lead = Math.max(0, cutoffs.findIndex(function (c) { return c.key === field.key; }));
     const low = Number(field.min);
     const high = Number(field.max);
     const step = Number(field.step) || 0.05;
     const span = high - low;
+    const closedValue = field.topClosedValue === null || field.topClosedValue === undefined
+      ? null : Number(field.topClosedValue);
+    const top = n - 1;
+    // Only a top band that is not the lead's own can close: the lead's row IS its value.
+    const canClose = closedValue !== null && n > 1 && top !== lead;
 
-    const wrap = el("div", "omnia-range2");
-    const track = el("div", "omnia-range2-track");
-    const fill = el("div", "omnia-range2-fill");      // between the handles: the middle band
-    const top = el("div", "omnia-range2-top");        // above the upper handle: the top band
-    track.appendChild(fill);
-    track.appendChild(top);
-
+    const clampToScale = function (v) { return Math.min(high, Math.max(low, v)); };
     const snap = function (value) {
       return Number((Math.round(Number(value) / step) * step).toFixed(4));
     };
-    const clamp = function (value) { return Math.min(high, Math.max(low, value)); };
 
-    // RAW, not snapped. Snapping on load and handing the result to Save rewrites a setting
-    // for being looked at: a stored 0.72 becomes 0.70 the moment the panel opens, and pressing
-    // Save to change something else moves the grading cutoff by 0.02 with no interaction and
-    // no notice. Worse for the pair — a stored (0.70, 0.72) collapses to (0.70, 0.70), which
-    // reads as "off" and silently disables a band the user had configured.
-    //
-    // Off-grid values are reachable: the sibling slider's editable readout writes typed values
-    // unsnapped, and these two settings are designed to arrive from sync or another release.
-    // `sliderControl` twenty lines up documents the same bug and the same fix; this is the
-    // second time it has been written, so the invariant now has a test of its own.
-    let lo = clamp(Number(field.value));
-    // 0 means "no top band" and is BELOW the lower mark, so it cannot be a handle position.
-    // The handle parks on the lower mark instead, which is the same thing said visually: no
-    // gap, no band. Compared RAW, so a band that is genuinely active stays active.
-    let hi = Number(upper.value) > lo ? clamp(Number(upper.value)) : lo;
-    // Whether there IS a top band, held as state rather than inferred from `hi > lo`.
-    //
-    // Inferring it meant the off state turned itself back on: with the band off the upper
-    // handle parks on the lower one, and moving the LOWER mark down left the parked handle
-    // where it was — so `hi > lo` became true and Save wrote a live cutoff. A user nudging the
-    // pass mark by one step enabled a grading band they had never asked for, and changed the
-    // interval every passing card gets. A round trip was worse: drag right and back, and the
-    // band switches on at wherever you turned around.
-    let bandOn = Number(upper.value) > lo;
+    // Positions as the grader reads them; see "looking changes nothing" above.
+    const raw = cutoffs.map(function (c) { return Number(c.value); });
+    const pos = raw.map(clampToScale);
+    for (let i = lead - 1; i >= 0; i--) { pos[i] = Math.min(pos[i], pos[i + 1]); }
+    for (let i = lead + 1; i < n; i++) { pos[i] = Math.max(pos[i], pos[i - 1]); }
+    let closed = canClose && (raw[top] === closedValue || raw[top] < pos[top - 1]);
+    const toggles = bands.map(function (b) { return String(b.value); });
 
-    const makeHandle = function (labelText) {
-      const h = el("div", "omnia-range2-handle");
+    const isClosed = function (i) { return closed && i === top; };
+    const lowerBound = function (i) { return i === 0 ? low : pos[i - 1]; };
+    const upperBound = function (i) {
+      if (i === top || (i + 1 === top && closed)) { return high; }
+      return pos[i + 1];
+    };
+    /** Clamp to the scale, then between the neighbours: handles never cross, never push. */
+    const place = function (i, v) {
+      pos[i] = Math.min(upperBound(i), Math.max(lowerBound(i), clampToScale(v)));
+    };
+
+    // Only a track whose top handle can park past the end needs room for it there.
+    const wrap = el("div", canClose ? "omnia-bands omnia-bands-closable" : "omnia-bands");
+    const track = el("div", "omnia-bands-track");
+    const chipRow = el("div", "omnia-bands-chips");
+    const legend = el("div", "omnia-bands-legend");
+    const segs = [];
+    const segLabels = [];
+    const chips = [];
+    const handles = [];
+    const boxes = [];
+
+    // DOM order seg0, h0, seg1, h1, …: Tab walks the track left to right.
+    bands.forEach(function (band, j) {
+      const seg = el("button", "omnia-bands-seg");
+      seg.type = "button";
+      seg.setAttribute("data-band", String(j));
+      if (band.tone) { seg.setAttribute("data-tone", band.tone); }
+      seg.style.setProperty("--band-t", String(bands.length > 1 ? j / (bands.length - 1) : 1));
+      seg.title = band.help || "";
+      seg.addEventListener("click", function () { toggle(j); });
+      // A span, so the label can be hidden while it does not fit without the segment losing the
+      // width the measurement reads.
+      const segLabel = el("span", "omnia-bands-seg-label");
+      seg.appendChild(segLabel);
+      segs.push(seg);
+      segLabels.push(segLabel);
+      track.appendChild(seg);
+
+      const chip = el("button", "omnia-bands-chip");
+      chip.type = "button";
+      if (band.tone) { chip.setAttribute("data-tone", band.tone); }
+      chip.title = band.help || "";
+      chip.appendChild(el("span", "omnia-bands-chip-name"));
+      chip.appendChild(el("span", "omnia-bands-chip-range"));
+      // The same function as the segment: two ways to reach one toggle, never two toggles.
+      chip.addEventListener("click", function () { toggle(j); });
+      chips.push(chip);
+      chipRow.appendChild(chip);
+      if (j >= n) { return; }
+      const c = cutoffs[j];
+      const h = el("div", "omnia-bands-handle");
       h.tabIndex = 0;
       h.setAttribute("role", "slider");
-      h.setAttribute("aria-label", labelText);
-      // A slider announces where it is; without the ends, "0.8" is a number with no scale and
-      // a screen reader has nothing to place it against.
+      h.setAttribute("aria-label", c.label);
       h.setAttribute("aria-valuemin", String(low));
       h.setAttribute("aria-valuemax", String(high));
-      return h;
-    };
-    const loHandle = makeHandle(field.label);
-    const hiHandle = makeHandle(upper.label || "Upper");
-    track.appendChild(loHandle);
-    track.appendChild(hiHandle);
+      // The lead's help is printed under the row already; the others have no row of their own.
+      if (j !== lead) { h.title = c.help || ""; }
+      h.addEventListener("mousedown", function (ev) { startDrag(ev, j); });
+      h.addEventListener("keydown", function (ev) { onKey(ev, j); });
+      handles.push(h);
+      track.appendChild(h);
 
-    const legend = el("div", "omnia-range2-legend");
-    // EDITABLE, like the slider's readout — not labels. Dragging is for "about here"; a
-    // particular value is typed. The track reaches only its step grid, so a stored 0.72
-    // survives being looked at but, once nudged, can never be entered again — and the single
-    // slider these two marks replaced let you type it, so the track alone was a regression.
-    const makeBox = function (labelText) {
-      const out = el("label", "omnia-range2-out", labelText);
+      const out = el("label", "omnia-bands-out", c.label);
       const box = document.createElement("input");
       box.type = "number";
       box.className = "omnia-slide-value";
       box.min = String(low);
       box.max = String(high);
       box.step = String(step);
-      box.setAttribute("aria-label", labelText);
+      box.setAttribute("aria-label", c.label);
+      if (j !== lead) { box.title = c.help || ""; }
+      if (canClose && j === top) {
+        // Empty with "off" showing, rather than the stored 0: 0 is how "closed" is STORED, not
+        // what it means — and clearing the box is how it is typed.
+        box.placeholder = "off";
+      }
+      box.addEventListener("input", function () { onType(j, box); });
+      // Only once editing ends is a box tidied: out of range back inside, an abandoned edit
+      // back to the value actually held.
+      box.addEventListener("blur", function () { paint(null); });
+      boxes.push(box);
       out.appendChild(box);
-      return {out: out, box: box};
-    };
-    const loPart = makeBox(field.label);
-    const hiPart = makeBox(upper.label || "Upper");
-    const loOut = loPart.out;
-    const hiOut = hiPart.out;
-    const loBox = loPart.box;
-    const hiBox = hiPart.box;
-    // Empty with "off" showing, rather than 0: 0 is how "off" is STORED, not what it means —
-    // and clearing the box is how it is typed.
-    hiBox.placeholder = "off";
+      legend.appendChild(out);
+    });
 
     const pct = function (v) { return span ? ((v - low) / span) * 100 : 0; };
+    /** A cutoff as the chips print it: "0.9", "1.0", "0.42" — tenths at least, never dust. */
+    const fmt = function (v) {
+      const r = Math.round(v * 100) / 100;
+      return r % 1 === 0 ? r.toFixed(1) : String(r);
+    };
 
     /**
-     * Draw the current pair. `editing` is the box being typed into, which is left alone:
+     * Show a segment's label only where it fits. Measured on the laid-out segment — the label
+     * keeps its space while hidden (`visibility`), so a re-measure reads the same width — and
+     * re-run whenever positions change or the track is resized. Before the control is in the
+     * document both widths are 0, which reads as "fits"; the resize observer fires once it is
+     * laid out.
+     */
+    const fit = function () {
+      segs.forEach(function (seg) {
+        if (seg.hidden) { return; }
+        const over = Number(seg.scrollWidth) > Number(seg.clientWidth);
+        seg.setAttribute("data-fit", String(!over));
+      });
+    };
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(fit).observe(track);
+    }
+    /**
+     * Where cutoff `i` is drawn, as CSS. An open top band is never narrower than
+     * `--omnia-bands-sliver`: at the far end it would otherwise have no width to click, and a
+     * band that is on but cannot be seen reads as one that is off.
+     *
+     * The cap applies to EVERY handle of a closable track, not only the top one: capped alone,
+     * the top handle at 1.0 was drawn left of a pass mark at 0.95 on a narrow track. `min()` is
+     * monotonic, so capping them all keeps the drawn order the stored order.
+     */
+    const edge = function (i) {
+      if (isClosed(i)) { return "100%"; }
+      const at = pct(pos[i]) + "%";
+      return canClose ? "min(" + at + ", calc(100% - var(--omnia-bands-sliver)))" : at;
+    };
+
+    /**
+     * Draw the current state. `editing` is the box being typed into, which is left alone:
      * rewriting an input under the cursor turns "0" on the way to "0.95" into a fight.
      * @param {?Element=} editing
      */
     const paint = function (editing) {
-      const a = pct(lo);
-      const b = pct(hi);
-      loHandle.style.left = a + "%";
-      hiHandle.style.left = b + "%";
-      fill.style.left = a + "%";
-      fill.style.width = Math.max(0, b - a) + "%";
-      top.style.left = b + "%";
-      top.style.width = Math.max(0, 100 - b) + "%";
-      loHandle.setAttribute("aria-valuenow", String(lo));
-      hiHandle.setAttribute("aria-valuenow", String(hi));
-      const on = bandOn && hi > lo;
-      if (editing !== loBox) {
-        loBox.value = String(lo);
-      }
-      if (editing !== hiBox) {
-        hiBox.value = on ? String(hi) : "";
-      }
-      wrap.classList.toggle("omnia-range2-collapsed", !on);
-      // While the band is off there is conceptually ONE handle on screen — the pass mark. The
-      // upper one is not parked invisibly on top of it; it does not exist yet, so it takes no
-      // presses.
-      //
-      // Leaving it hit-testable made the shipped default unusable. Both handles are absolute
-      // siblings with no z-index, so the later one paints on top and takes any press they
-      // share — and with `high_threshold = 0` they always share one, because that is where the
-      // upper handle parks. Dragging the only visible handle therefore moved the UPPER mark:
-      // the pass mark would not budge, and the drag switched on a grading band, staging Easy
-      // for every answer above wherever the user let go. The setting they meant to change never
-      // moved, and one they had never heard of turned on.
-      //
-      // Which handle a press means cannot be decided by paint order. It is decided by the
-      // target: the visible mark is the pass mark, and OPENING a band is a different gesture on
-      // a different target — bare track, to its right, which is where the band would go.
-      hiHandle.style.pointerEvents = on ? "" : "none";
-      // That gesture has no affordance of its own while collapsed, so the region it applies to
-      // says what it does.
-      top.title = on ? "" : "Press here to add a second, higher cutoff";
+      bands.forEach(function (band, j) {
+        const seg = segs[j];
+        const from = j === 0 ? "0%" : edge(j - 1);
+        const to = j === n ? "100%" : edge(j);
+        const startV = j === 0 ? low : (isClosed(j - 1) ? high : pos[j - 1]);
+        const endV = j === n ? high : (isClosed(j) ? high : pos[j]);
+        // The open top band of a closable track keeps its sliver even at the far end.
+        const sliver = canClose && j === n && !closed;
+        seg.hidden = (j === n && closed) || (!sliver && !(endV > startV));
+        seg.style.left = from;
+        seg.style.width = "calc(" + to + " - " + from + ")";
+        const on = toggles[j] !== String(band.off);
+        const text = on ? band.label : (field.offLabel || "Off");
+        segLabels[j].textContent = text;
+        seg.setAttribute("aria-pressed", String(on));
+        seg.setAttribute("aria-label", band.label + " band: " + text);
+
+        const chip = chips[j];
+        const range = startV === endV ? fmt(startV) : fmt(startV) + "\u2013" + fmt(endV);
+        chip.hidden = seg.hidden;
+        chip.children[0].textContent = text;
+        chip.children[1].textContent = range;
+        chip.setAttribute("aria-pressed", String(on));
+        chip.setAttribute("aria-label", band.label + " band, " + range + ": " + text);
+      });
+      // The rounded ends belong to whichever bands are visible at the ends right now: with no
+      // Again band the Hard band starts the track, with no top band the one below ends it.
+      const shown = segs.filter(function (seg) { return !seg.hidden; });
+      segs.forEach(function (seg) {
+        const first = seg === shown[0];
+        const last = seg === shown[shown.length - 1];
+        seg.setAttribute("data-edge", first && last ? "both" : first ? "start" : last ? "end" : "");
+      });
+      handles.forEach(function (h, i) {
+        const shut = isClosed(i);
+        h.style.left = shut ? "" : edge(i);
+        h.classList.toggle("omnia-bands-parked", shut);
+        h.setAttribute("aria-valuenow", String(shut ? high : pos[i]));
+        h.setAttribute("aria-valuetext", shut ? "off" : String(pos[i]));
+        if (editing !== boxes[i]) {
+          boxes[i].value = shut ? "" : String(pos[i]);
+        }
+      });
+      fit();
     };
 
     /**
-     * Put one mark at `v` EXACTLY, keeping the lower at or below the upper. Every input comes
-     * through here, so a typed value and a dragged one obey the same band rules.
-     * @param {string} which "lo" or "hi".
-     * @param {number} v An already-clamped value.
-     * @param {?Element=} editing The box being typed into, if any.
+     * Move handle `i` to the step-grid value nearest `v`, as a drag does. A closable top handle
+     * dragged PAST the end — into the zone where it parks — closes its band; dragged back in
+     * from there, it reopens at the pointer.
+     *
+     * Past the end, not "snaps to the end": released AT the end the handle is 1.0, only a
+     * perfect answer, and a closing rule keyed on the snapped value made that unreachable by
+     * mouse and silently turned a stored 1.0 into "no top band" the moment it was nudged.
      */
-    const place = function (which, v, editing) {
-      if (which === "lo") {
-        lo = v;
-        // While the band is off the parked handle FOLLOWS, so moving the pass mark can never
-        // open a band on its own. While it is on, the upper mark is only pushed when the lower
-        // would overtake it — which collapses the band, deliberately.
-        if (!bandOn || hi < lo) {
-          hi = lo;
-          bandOn = bandOn && hi > lo;
-        }
-      } else {
-        hi = Math.max(v, lo);
-        // Moving the UPPER handle is the only gesture that opens or closes the band, which is
-        // what makes "off" something the user chose rather than something that happened.
-        bandOn = hi > lo;
+    const dragTo = function (i, v) {
+      if (canClose && i === top) {
+        closed = v > high;
+        if (closed) { paint(null); return; }
       }
-      paint(editing);
-    };
-
-    /** A drag or a key moves on the step grid; a typed value does not (see the boxes). */
-    const set = function (which, value) {
-      place(which, clamp(snap(value)));
+      place(i, snap(v));
+      paint(null);
     };
 
     const valueAt = function (clientX) {
       const box = track.getBoundingClientRect();
-      if (!box.width) { return lo; }
+      if (!box.width) { return low; }
       return low + ((clientX - box.left) / box.width) * span;
     };
 
-    /** Drag whichever handle is nearer the press, so the track responds where it is clicked. */
-    const startDrag = function (ev, forced) {
-      const at = valueAt(ev.clientX);
-      // Reached from the TRACK, since a press on either handle names its own. With the band off
-      // the handles sit on top of each other, so nearest-handle cannot separate them: a press to
-      // the RIGHT of the mark takes the upper handle, which is the gesture that means "open a
-      // band", and anywhere else moves the pass mark.
-      const tied = hi === lo;
-      const which =
-        forced ||
-        (tied
-          ? (at > lo ? "hi" : "lo")
-          : (Math.abs(at - lo) <= Math.abs(at - hi) ? "lo" : "hi"));
-      set(which, at);
-      const move = function (e) { set(which, valueAt(e.clientX)); };
+    const startDrag = function (ev, i) {
+      ev.preventDefault();
+      if (typeof handles[i].focus === "function") { handles[i].focus(); }
+      // Every OPEN handle at this one's position. Several handles can share a value (an empty
+      // band between them), and the one painted last would take every press — so a shared
+      // press waits for the first movement and lets the direction choose.
+      const group = isClosed(i) ? [i] : handles.map(function (_h, j) { return j; })
+        .filter(function (j) { return !isClosed(j) && pos[j] === pos[i]; });
+      let which = group.length > 1 ? null : i;
+      const x0 = ev.clientX;
+      const move = function (e) {
+        if (which === null) {
+          const dx = e.clientX - x0;
+          if (Math.abs(dx) < 1) { return; }
+          which = dx > 0 ? group[group.length - 1] : group[0];
+        }
+        dragTo(which, valueAt(e.clientX));
+      };
       const stop = function () {
         window.removeEventListener("mousemove", move);
         window.removeEventListener("mouseup", stop);
       };
       window.addEventListener("mousemove", move);
       window.addEventListener("mouseup", stop);
+    };
+
+    /**
+     * Arrows move one step, Page keys ten, Home/End to the neighbours. On a closable top handle
+     * End closes the band, a step right from the end closes it, and a step left (or Home) from
+     * closed reopens it at the end (only a perfect answer) — so the keyboard reaches every state
+     * the mouse does.
+     */
+    const onKey = function (ev, i) {
+      const by = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1,
+                  PageDown: -10, PageUp: 10}[ev.key];
+      const closable = canClose && i === top;
+      if (ev.key === "Home" && closable && closed) {
+        closed = false;
+        pos[i] = high;
+      } else if (ev.key === "Home") {
+        pos[i] = lowerBound(i);
+      } else if (ev.key === "End") {
+        if (closable) { closed = true; } else { pos[i] = upperBound(i); }
+      } else if (by === undefined) {
+        return;
+      } else if (closable && closed) {
+        if (by < 0) {
+          closed = false;
+          pos[i] = high;
+        }
+      } else if (closable && by > 0 && pos[i] >= high) {
+        closed = true;
+      } else {
+        place(i, snap(pos[i] + by * step));
+      }
       ev.preventDefault();
+      paint(null);
     };
 
-    track.addEventListener("mousedown", function (ev) { startDrag(ev, null); });
-    loHandle.addEventListener("mousedown", function (ev) { ev.stopPropagation(); startDrag(ev, "lo"); });
-    hiHandle.addEventListener("mousedown", function (ev) { ev.stopPropagation(); startDrag(ev, "hi"); });
-
-    const keys = function (which, current) {
-      return function (ev) {
-        const by = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1,
-                    PageDown: -10, PageUp: 10}[ev.key];
-        if (by === undefined) { return; }
-        ev.preventDefault();
-        set(which, current() + by * step);
-      };
+    /**
+     * A typed value is taken EXACTLY — snapped, the box could not reach 0.72 any more than the
+     * track can — and only clamped into range and between the neighbours. `badInput` is the
+     * browser saying the text is not a number YET ("-", "1."), which is mid-edit, not a value.
+     *
+     * In a closable top box, a value the grader reads as closed (the closed value itself, or
+     * one below the mark beneath) closes the band, exactly as it would on load. Clamping it up
+     * to that mark instead would open the band at the pass mark: every pass Easy, from typing
+     * the "0" the help says means "no Easy band". Mid-edit is safe — "0" on the way to "0.95"
+     * closes for a keystroke, then reopens, and the box being typed into is never rewritten.
+     */
+    const onType = function (i, box) {
+      if (box.validity && box.validity.badInput) { return; }
+      const text = String(box.value).trim();
+      if (!text) {
+        // Cleared on purpose closes a closable top band; any other box is mid-edit.
+        if (canClose && i === top) {
+          closed = true;
+          paint(box);
+        }
+        return;
+      }
+      const v = parseFloat(text);
+      if (isNaN(v)) { return; }
+      if (canClose && i === top) {
+        closed = v === closedValue || v < pos[top - 1];
+        if (closed) {
+          paint(box);
+          return;
+        }
+      }
+      place(i, v);
+      paint(box);
     };
-    loHandle.addEventListener("keydown", keys("lo", function () { return lo; }));
-    hiHandle.addEventListener("keydown", keys("hi", function () { return hi; }));
 
-    // A typed value is taken EXACTLY — snapped, the box could not reach 0.72 any more than the
-    // track can — and only clamped into range. `badInput` is the browser saying the text is
-    // not a number YET ("-", "1."), which is mid-edit, not a value.
-    const typed = function (box) {
-      if (box.validity && box.validity.badInput) {
-        return null;
-      }
-      const v = parseFloat(box.value);
-      return isNaN(v) ? null : clamp(v);
+    const toggle = function (j) {
+      toggles[j] = toggles[j] === String(bands[j].off) ? String(bands[j].on)
+                                                        : String(bands[j].off);
+      paint(null);
     };
-    loBox.addEventListener("input", function () {
-      const v = typed(loBox);
-      if (v !== null) {
-        place("lo", v, loBox);
-      }
-    });
-    hiBox.addEventListener("input", function () {
-      const v = typed(hiBox);
-      if (v !== null) {
-        place("hi", v, hiBox);
-      } else if (!(hiBox.validity && hiBox.validity.badInput) && !String(hiBox.value).trim()) {
-        // Cleared on purpose: the upper mark back onto the lower, which is "off".
-        place("hi", lo, hiBox);
-      }
-    });
-    // Only once editing ends is a box tidied — out of range back inside, an abandoned edit back
-    // to the value actually held.
-    loBox.addEventListener("blur", function () { paint(null); });
-    hiBox.addEventListener("blur", function () { paint(null); });
 
-    legend.appendChild(loOut);
-    legend.appendChild(hiOut);
+    const readCutoff = function (i) {
+      return function () { return isClosed(i) ? closedValue : pos[i]; };
+    };
+
     wrap.appendChild(track);
+    wrap.appendChild(chipRow);
     wrap.appendChild(legend);
-    paint();
+    paint(null);
 
+    // Every setting the track owns except the lead, whose row this is: saving is a plain
+    // "read every key" loop, and a key with no reader here would simply not be saved.
     const extra = {};
-    // Stored as 0 when the handles meet: that is what the grader reads as "no top band", so
-    // the page writes the same value the engine's default already means.
-    extra[upper.key] = function () { return bandOn && hi > lo ? hi : 0; };
-    // `_set` is exposed for the tests, which drive the same function a drag and a keypress
-    // both call. Testing a copy of the logic would have passed while the shipped control had
-    // the off-state bug, which is exactly what happened before this was here.
-    // The second mark is a whole setting with no row of its own, so its description — the only
-    // place the page explains what a second cutoff does, and that "off" is a state the user
-    // chose rather than a value that is missing — would otherwise be built by Python, put in
-    // the payload, and dropped here.
-    return {node: wrap, read: function () { return lo; }, extra: extra,
-            help: upper.help || "", _set: set};
+    cutoffs.forEach(function (c, i) {
+      if (i !== lead) { extra[c.key] = readCutoff(i); }
+    });
+    bands.forEach(function (b, j) {
+      extra[b.key] = function () { return toggles[j]; };
+    });
+    // `_set` / `_toggle` are for the tests, and are the same functions a drag and a click call:
+    // a harness driving a copy of the logic passes while the shipped control is broken.
+    return {node: wrap, read: readCutoff(lead), extra: extra, _set: dragTo, _toggle: toggle};
   }
 
   /**
@@ -946,7 +1055,7 @@
     segmented: segmentedControl,
     dropdown: dropdownControl,
     slider: sliderControl,
-    range: rangeControl,
+    bands: bandsControl,
     number: numberControl,
     text: textControl,
     secret: textControl,
@@ -980,12 +1089,8 @@
       row.appendChild(holder);
     }
     appendHelp(row, field.help || "");
-    // A paired control carries a second setting on the same row; its help follows the row's own.
-    if (control.help) {
-      appendHelp(row, control.help);
-    }
-    // `extra` forwarded, not swallowed: a control that owns a second setting registers it
-    // through here, and a row that dropped it would save only half of what the user set.
+    // `extra` forwarded, not swallowed: a control that owns more than one setting registers the
+    // others through here, and a row that dropped them would save only part of what was set.
     return {node: row, read: control.read, extra: control.extra || {}};
   }
 
@@ -1058,8 +1163,8 @@
     (payload.fields || []).forEach(function (field, index) {
       const built = fieldRow(field, index);
       readers[field.key] = built.read;
-      // A control may own more than one setting — a two-handled range writes both of its
-      // marks. Registering the extra readers here keeps saving a plain "read every key"
+      // A control may own more than one setting — a bands track writes every cutoff and every
+      // band toggle. Registering the extra readers here keeps saving a plain "read every key"
       // loop rather than something that knows which controls are special.
       Object.keys(built.extra || {}).forEach(function (key) {
         readers[key] = built.extra[key];

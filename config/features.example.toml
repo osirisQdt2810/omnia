@@ -9,10 +9,16 @@ wait_for_audio = true          # start the delay only after the card's audio fin
 show_timer = true              # show a small countdown in the reviewer
 
 [typed_accuracy]
-threshold = 0.7                # accuracy ratio (0-1) at/above which the answer is a "pass"
-pass_ease = "good"             # auto-answer on a pass: "good", "easy", or "no"
-fail_ease = "hard"             # on a fail: "again", "hard", or "no"
-again_threshold = 0.0          # below this, Again whatever fail_ease says (0 = off; e.g. 0.4)
+# Three cutoffs split the accuracy ratio (0-1) into four bands, low to high:
+# Again | Hard | Good | Easy. Each band's grade is fixed; its toggle is that grade or "no"
+# ("no" stages nothing, so your own key press stands). Optional keys, unset here:
+#   again_threshold (below it: Again; 0 = no Again band), again_ease ("again" or "no"),
+#   high_threshold (at/above it: Easy; 0 = no Easy band, 1.0 = perfect answers only),
+#   high_ease ("easy" or "no").
+threshold = 0.7                # pass mark: below it Hard, at/above it Good
+pass_ease = "good"             # the Good band: "good" or "no"
+fail_ease = "hard"             # the Hard band: "hard" or "no"
+again_threshold = 0.0          # below this, Again (0 = no Again band; e.g. 0.4)
 show_stats = true              # show the interactive accuracy panel on the Statistics screen
 
 [overdue_guard]

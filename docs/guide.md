@@ -298,19 +298,27 @@ and adds an interactive accuracy panel to the Statistics screen.
 
 **Options**
 
+The grade comes from four bands of the accuracy score, low to high: **Again**, **Hard**, **Good**,
+**Easy**. Three marks on one track separate them, and each band's grade is fixed by where it sits.
+
 | Option | Meaning |
 |---|---|
-| `threshold` | Accuracy below this is graded down |
-| `pass_ease` | Which ease a passing answer gets |
-| `fail_ease` | Which ease a failing answer gets |
-| `high_threshold` / `high_ease` | Optional second cutoff for a nearly perfect answer |
-| `again_threshold` | Optional cutoff under the pass mark: below it the answer is graded *Again* (forgotten) |
-| `show_stats` | Add the accuracy panel to Statistics |
+| Again below | Under this score the answer is graded *Again* (forgotten). `0` means no Again band |
+| Pass mark | Under it (and above the Again mark) *Hard*; at or above it *Good* |
+| Easy from | At or above this score *Easy*. Off (drag its handle past the right end of the track, or clear its box) means no Easy band; `1.00` means only a perfect answer |
+| a band switched to **No** | That band picks no grade: the button you press counts as usual |
+| Show stats | Add the accuracy panel to Statistics |
 
 **With FSRS:** *Hard* tells FSRS you remembered the card, with difficulty. If every failing answer
-is graded Hard, a card you had forgotten is recorded as remembered. Set `again_threshold`
-(for example `0.4` with a `0.7` pass mark) so a mostly wrong answer is graded *Again* while a near
-miss stays *Hard*.
+is graded Hard, a card you had forgotten is recorded as remembered. Set the Again mark (for example
+`0.40` with a `0.70` pass mark) so a mostly wrong answer is graded *Again* while a near miss stays
+*Hard*.
+
+**Upgrading:** an older Omnia let a band pick any grade (a fail graded Again, a pass graded Easy).
+Those settings are converted to the band layout that grades the same way: a fail graded Again
+becomes an Again band up to the pass mark, a pass graded Easy becomes an Easy band from the pass
+mark. If you sync with a device still on an older Omnia, update it too: it does not know the Again
+band's **No** switch, and it reads an Easy mark equal to the pass mark as no Easy band.
 
 **Try it:** study a typed card and deliberately mistype one letter. The grade reflects the
 accuracy, not the button. Then open **Statistics** to see the panel.

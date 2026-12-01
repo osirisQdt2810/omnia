@@ -637,39 +637,111 @@ body {
   }
 }
 
-/* ── Two-handled range: two marks that cut one axis ────────────────────────────────────────
-   Drawn as one track so the RELATIONSHIP between the marks is the thing you see — three bands
-   and where each starts. Two separate sliders can hold the same numbers and show none of it.
+/* ── Bands track: several cutoffs on one axis, the bands between them toggleable ────────────
+   Drawn as one track so the RELATIONSHIP between the cutoffs is the thing you see — which band
+   starts where. Separate sliders can hold the same numbers and show none of it.
 
-   The bands are tinted differently rather than being one fill: the segment below the lower
-   handle is what FAILS, between the handles is the ordinary pass, above the upper is the best
-   one. Same order, and same reading direction, as the sentence that describes them. */
-.omnia-range2 { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.omnia-range2-track {
-  position: relative; height: 26px; cursor: pointer;
-  /* The failing band: the track's own ground, so no element is needed for it. */
+   Each band is a button labelled with what it does, coloured by the tone its declaration gives
+   it (Anki's answer-button palette below), so the bands tell apart at any width; an untoned
+   band's tint deepens left to right instead (--band-t, 0..1, set per band by JS). A band
+   switched off drops to neutral grey and says so in words. A label shows inside its segment
+   only where it fits (data-fit, measured by JS); the chip row under the track names every open
+   band in full. */
+body.omnia-light {
+  --tone-danger: #c62828; --tone-warning: #a35400; --tone-success: #2e7d32;
+  --tone-info: #1565c0; --tone-ink: #ffffff;
+}
+/* Lighter tones with dark ink on a dark page: white text on a light amber is unreadable. */
+body.omnia-dark, body.nightMode {
+  --tone-danger: #f87171; --tone-warning: #fbbf24; --tone-success: #4ade80;
+  --tone-info: #60a5fa; --tone-ink: #10131a;
+}
+.omnia-bands {
+  /* An open top band is never narrower than this, so it stays visible and clickable even when
+     it covers only the very end of the scale. */
+  --omnia-bands-sliver: 26px;
+  display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box;
+}
+/* Room for the top handle parked past the end while its band is closed — only on a track whose
+   top band can close at all. */
+.omnia-bands-closable { padding-right: 26px; }
+.omnia-bands-track {
+  position: relative; height: 30px;
   background: var(--switch-off);
   border-radius: 999px; border: 1px solid var(--card-border);
+  /* Visible, not hidden: the parked handle sits outside the track on purpose. */
+  overflow: visible;
 }
-.omnia-range2-fill, .omnia-range2-top {
-  position: absolute; top: 0; bottom: 0; pointer-events: none;
+.omnia-bands-seg {
+  position: absolute; top: 0; bottom: 0; z-index: 0;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  padding: 0 4px; border: 0; margin: 0; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 650; white-space: nowrap; color: #fff;
+  background: transparent;
 }
-.omnia-range2-fill { background: var(--accent); opacity: 0.45; }
-.omnia-range2-top { background: var(--accent-2); opacity: 0.75; border-radius: 0 999px 999px 0; }
-.omnia-range2-handle {
-  position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+.omnia-bands-seg[hidden] { display: none; }
+.omnia-bands-seg::before {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--cat-from), var(--cat-to));
+  opacity: calc(0.55 + 0.45 * var(--band-t));
+}
+.omnia-bands-seg[data-tone="danger"], .omnia-bands-chip[data-tone="danger"] {
+  --tone-bg: var(--tone-danger);
+}
+.omnia-bands-seg[data-tone="warning"], .omnia-bands-chip[data-tone="warning"] {
+  --tone-bg: var(--tone-warning);
+}
+.omnia-bands-seg[data-tone="success"], .omnia-bands-chip[data-tone="success"] {
+  --tone-bg: var(--tone-success);
+}
+.omnia-bands-seg[data-tone="info"], .omnia-bands-chip[data-tone="info"] {
+  --tone-bg: var(--tone-info);
+}
+.omnia-bands-seg[data-tone] { color: var(--tone-ink); }
+.omnia-bands-seg[data-tone]::before { background: var(--tone-bg); opacity: 1; }
+/* Hidden, not removed: the label keeps its width, so the next measurement reads the same. */
+.omnia-bands-seg[data-fit="false"] .omnia-bands-seg-label { visibility: hidden; }
+.omnia-bands-seg[data-edge="start"] { border-radius: 999px 0 0 999px; }
+.omnia-bands-seg[data-edge="end"] { border-radius: 0 999px 999px 0; }
+.omnia-bands-seg[data-edge="both"] { border-radius: 999px; }
+/* Off: the band stages nothing, so it wears the track's ground rather than a grade's colour. */
+.omnia-bands-seg[aria-pressed="false"] { color: var(--muted); }
+.omnia-bands-seg[aria-pressed="false"]::before { background: var(--switch-off); opacity: 1; }
+.omnia-bands-seg:hover::before { opacity: 1; }
+.omnia-bands-seg:focus-visible { outline: 2px solid var(--cat-from); outline-offset: 2px; }
+/* One chip per open band, under the track: the full name and range of a band too narrow to
+   label, and a second, larger target for the same toggle. */
+.omnia-bands-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.omnia-bands-chip {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; margin: 0;
+  border: 1px solid transparent; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 650; white-space: nowrap; color: #fff;
+  background: linear-gradient(135deg, var(--cat-from), var(--cat-to));
+}
+.omnia-bands-chip[hidden] { display: none; }
+.omnia-bands-chip[data-tone] { color: var(--tone-ink); background: var(--tone-bg); }
+.omnia-bands-chip[aria-pressed="false"] {
+  color: var(--muted); background: var(--switch-off); border-color: var(--card-border);
+}
+.omnia-bands-chip-range { font-weight: 500; opacity: 0.85; font-variant-numeric: tabular-nums; }
+.omnia-bands-chip:focus-visible { outline: 2px solid var(--cat-from); outline-offset: 2px; }
+.omnia-bands-handle {
+  position: absolute; z-index: 1; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px;
   border-radius: 50%; background: var(--fg); border: 2px solid var(--card-top);
   box-shadow: 0 1px 4px var(--shadow); cursor: grab; outline: none;
 }
-.omnia-range2-handle:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
-.omnia-range2-handle:active { cursor: grabbing; }
-/* Handles meeting IS the off state — the top band has no width, so say so rather than
-   leaving a sliver of colour that reads as "nearly off". */
-.omnia-range2-collapsed .omnia-range2-top { opacity: 0.18; }
-.omnia-range2-legend {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  font-size: 12px; color: var(--muted);
+.omnia-bands-handle:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+.omnia-bands-handle:active { cursor: grabbing; }
+/* The top band is closed: the handle waits just past the end, hollow, where it can never cover
+   a handle sitting at the end itself. Dragging it back in reopens the band. */
+.omnia-bands-parked {
+  left: calc(100% + 14px); background: transparent; border-color: var(--fg);
 }
-/* Each mark's name beside the box that sets it — the slider's readout, one per handle. */
-.omnia-range2-out { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
-.omnia-range2-out .omnia-slide-value::placeholder { color: rgba(255, 255, 255, 0.78); }
+.omnia-bands-legend {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 8px 12px; font-size: 12px; color: var(--muted);
+}
+/* Each cutoff's name beside the box that sets it — the slider's readout, one per handle. */
+.omnia-bands-out { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.omnia-bands-out .omnia-slide-value::placeholder { color: rgba(255, 255, 255, 0.78); }

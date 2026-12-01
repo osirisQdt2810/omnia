@@ -13,6 +13,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 from omnia.core.config.schema import schema_from_model
+from omnia.core.plugin import Band, Bands
 
 
 class _Color(enum.Enum):
@@ -146,9 +147,48 @@ class TestSchemaAgainstPluginModels:
 
         fields = _by_key(TypedAccuracySettings)
         assert fields["pass_ease"].kind == "choice"
-        assert fields["pass_ease"].choices == ("good", "easy", "no")
+        assert fields["pass_ease"].choices == ("good", "no")
         assert fields["threshold"].minimum == 0.0
         assert fields["threshold"].maximum == 1.0
+
+    def test_typed_accuracy_declares_one_bands_track_on_its_pass_mark(self):
+        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+
+        fields = _by_key(TypedAccuracySettings)
+        spec = fields["threshold"].bands
+
+        assert spec is not None
+        assert spec.cutoffs == ("again_threshold", "threshold", "high_threshold")
+        assert [f.key for f in fields.values() if f.bands is not None] == ["threshold"]
+
+
+class _Banded(BaseModel):
+    low: float = Field(0.2, ge=0.0, le=1.0)
+    mid: float = Field(
+        0.5,
+        ge=0.0,
+        le=1.0,
+        bands=Bands(
+            title="Track",
+            cutoffs=("low", "mid"),
+            bands=(Band("a", "A", "a"), Band("b", "B", "b"), Band("c", "C", "c")),
+        ),
+    )
+    wrong: float = Field(0.5, ge=0.0, le=1.0, bands="not a Bands")
+
+
+class TestBandsDeclaration:
+    def test_a_bands_declaration_reaches_the_config_field(self):
+        spec = _by_key(_Banded)["mid"].bands
+
+        assert isinstance(spec, Bands)
+        assert spec.title == "Track"
+
+    def test_a_field_without_one_has_none(self):
+        assert _by_key(_Banded)["low"].bands is None
+
+    def test_anything_else_under_that_name_is_ignored(self):
+        assert _by_key(_Banded)["wrong"].bands is None
 
     def test_auto_flip_per_deck_is_skipped(self):
         from omnia.plugins.auto_flip.config import AutoFlipSettings
