@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 from pydantic.fields import SHAPE_SINGLETON
 
-from omnia.core.plugin import ConfigField
+from omnia.core.plugin import Bands, ConfigField
 
 if TYPE_CHECKING:
     from pydantic.fields import ModelField
@@ -60,6 +60,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
 
     field_info = model_field.field_info
     kind, choices = _kind_and_choices(name, model_field)
+    bands = field_info.extra.get("bands")
     return ConfigField(
         key=name,
         # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
@@ -70,10 +71,11 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         choices=choices,
         minimum=field_info.ge,
         maximum=field_info.le,
-        # ``Field(..., upper_key="other")`` on the LOWER of two bounds that cut the same axis.
-        # Pydantic v1 parks unknown Field kwargs in ``extra``, which is what lets a settings
-        # model say this without the schema module knowing any plugin's field names.
-        upper_key=str(field_info.extra.get("upper_key", "") or ""),
+        # ``Field(..., bands=Bands(...))`` on the field that leads a track of cutoffs. Pydantic
+        # v1 parks unknown Field kwargs in ``extra``, which is what lets a settings model say
+        # this without the schema module knowing any plugin's field names. Anything else under
+        # that name is ignored: a wrong declaration costs the track, never the field.
+        bands=bands if isinstance(bands, Bands) else None,
     )
 
 
