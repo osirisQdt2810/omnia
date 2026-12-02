@@ -28,6 +28,11 @@ from omnia.plugins.smart_notes.engine import (
     GenerationService,
 )
 from omnia.plugins.smart_notes.engine.tools import UserToolLoader, UserToolStore
+from omnia.plugins.smart_notes.gen_status import (
+    GenerationStatus,
+    StatusRecorder,
+    judges_whole_note,
+)
 from omnia.plugins.smart_notes.integration import (
     BatchGenerator,
     BatchSummary,
@@ -41,13 +46,12 @@ from omnia.plugins.smart_notes.integration import (
     set_button_enabled,
 )
 from omnia.plugins.smart_notes.integration.batch import flush_pending_writes
-from omnia.plugins.smart_notes.integration.notes import NoteLocks
+from omnia.plugins.smart_notes.integration.notes import GeneratedNoteWriter, NoteLocks
 from omnia.plugins.smart_notes.integration.progress import surface_for
 from omnia.plugins.smart_notes.integration.regen import (
     REGENERATION_SERVICE,
     RegenerationService,
 )
-from omnia.plugins.smart_notes.provenance import to_store
 
 logger = get_logger("smart_notes")
 
@@ -359,19 +363,26 @@ class SmartNotesPlugin(FeaturePlugin):
         settings = self._settings()
         fields = {name: note[name] for name in note.keys()}  # noqa: SIM118
         nid = int(getattr(note, "id", 0))
+        # A single-field request ("Generate this field") judges only that field, so it may add
+        # status tags but never clear them while another field is still empty and failed.
+        full = self._config_for_note(note) or config
+        complete = judges_whole_note(
+            full, [row.field for row in config.generatable_fields()], fields
+        )
+        writer = GeneratedNoteWriter(StatusRecorder.for_settings(settings))
 
         # Shared by the generation chain and the write below, so a field's media is written
         # once and the name the chain handed downstream is the name the note ends up with.
         materialize_once = note_materializer(nid)
 
-        def op() -> list[tuple[Any, GenerationResult]]:
-            # Blocked fields stay empty (their hard prerequisites are missing); the editor only
-            # writes generated results, so the block list is unused on this manual path.
+        def op() -> tuple[list[tuple[Any, GenerationResult]], GenerationStatus]:
+            # Blocked fields stay empty (their hard prerequisites are missing); they and the
+            # failed ones are recorded on the note as its generation status.
             # One note, but its independent fields still overlap — a 17-field note type is 5
             # dependency levels, not 17 round trips. The pool is created and torn down inside
             # op() so nothing outlives the QueryOp.
             with pooled_dispatch(settings.workers()) as dispatch:
-                results, _blocked, _failed = service.generate_note(
+                results, blocked, failed = service.generate_note(
                     config,
                     fields,
                     allow_empty_fields=settings.allow_empty_fields,
@@ -379,12 +390,12 @@ class SmartNotesPlugin(FeaturePlugin):
                     note_id=nid,
                     dispatch=dispatch,
                 )
-            return results
+            return results, GenerationStatus.of(blocked, failed, complete=complete)
 
         anki_compat.run_in_background(
             op,
-            on_success=lambda results: self._apply_to_editor(
-                editor, note, results, materialize_once
+            on_success=lambda outcome: self._apply_to_editor(
+                editor, note, outcome[0], materialize_once, writer, outcome[1]
             ),
             on_failure=lambda exc: self._on_editor_error(editor, exc),
             label="Omnia: generating…",
@@ -396,31 +407,25 @@ class SmartNotesPlugin(FeaturePlugin):
         note: Any,
         results: list[tuple[Any, GenerationResult]],
         materialize_once: Callable[[Any, GenerationResult], str],
+        writer: GeneratedNoteWriter,
+        status: GenerationStatus,
     ) -> None:
-        """Write generated content into the editor's note + refresh it (main thread)."""
+        """Write generated content + generation status into the editor's note, refresh it."""
         from aqt.utils import showWarning, tooltip
 
         set_button_enabled(editor, True)
-        written = 0
-        for rule, result in results:
-            try:
-                if rule.target_field not in note:
-                    continue
-                note[rule.target_field] = to_store(
-                    materialize_once(rule, result), getattr(result, "kind", "text")
-                )
-                written += 1
-            except Exception:  # one bad field must not abort the rest
-                logger.exception(
-                    "smart_notes: failed to write field %s", rule.target_field
-                )
-        if written:
+        nid = int(getattr(note, "id", 0))
+        applied = writer.apply(note, nid, results, materialize_once, status)
+        written = len(applied.written)
+        if written or applied.marked:
             # A brand-new note in the Add window has id==0 (not yet in the collection), and
             # col.update_note would raise NotFoundError on it. Persist only a saved note; the
-            # editor reload renders the freshly generated fields on the in-memory note either way.
-            if int(getattr(note, "id", 0)):
+            # editor reload renders the freshly generated fields (and tags) on the in-memory
+            # note either way, and the Add window saves them with the note.
+            if nid:
                 anki_compat.update_note(note)
             self._reload_editor(editor)
+        if written:
             tooltip(f"Omnia: generated {written} field(s).")
         elif results:
             showWarning(
