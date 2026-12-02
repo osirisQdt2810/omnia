@@ -12,12 +12,14 @@ from library_fakes import FakeCollection, FakeRepo, write_sample
 from omnia.plugins.sample_library.catalog import SampleCatalog, WordMasteryRoles
 from omnia.plugins.sample_library.installer import InstallMode
 from omnia.plugins.sample_library.ledger import (
+    GuideLanguage,
     InstalledRecord,
     InstallLedger,
     SampleStatus,
     WordMasteryRolesLink,
 )
 from omnia.plugins.sample_library.library import SampleLibrary
+from omnia.plugins.sample_library.note_type import NoteTypeNames
 from omnia.plugins.sample_library.tools import ToolChange, UserToolFolder, fingerprint
 
 ROLES = WordMasteryRoles(
@@ -93,6 +95,59 @@ class TestStatus:
         assert self._status(sample, sections, []) is SampleStatus.NOT_INSTALLED
 
 
+class TestRecognisingTheSampleInTheCollection:
+    """The note type the sample was exported from is the sample: not "someone else's"."""
+
+    FIELDS = ("Word", "Meaning", "Example", "Word (audio)")
+    TEMPLATES = ("Recognise", "Recall")
+
+    def _status(self, sample, same_name, sections=None):
+        ledger = InstallLedger(FakeRepo(sections or {}))
+        return ledger.status(sample, ["Vocab"], same_name=same_name)
+
+    def test_every_field_and_card_type_is_a_match(self, sample):
+        names = NoteTypeNames(self.FIELDS, self.TEMPLATES)
+
+        assert self._status(sample, names) is SampleStatus.IN_COLLECTION
+
+    def test_extra_fields_and_card_types_of_the_users_still_match(self, sample):
+        names = NoteTypeNames(("Mine", *self.FIELDS), (*self.TEMPLATES, "My own card"))
+
+        assert self._status(sample, names) is SampleStatus.IN_COLLECTION
+
+    @pytest.mark.parametrize(
+        "fields,templates",
+        [
+            (("Word", "Meaning", "Example"), TEMPLATES),  # a field missing
+            (FIELDS, ("Recognise",)),  # a card type missing
+            (FIELDS, ("Recognise", "recall")),  # a case-only difference is not exact
+            (FIELDS, ("Word -> Mean", "Mean->Word")),  # other card type names
+        ],
+    )
+    def test_anything_less_is_another_note_type_with_the_name(
+        self, sample, fields, templates
+    ):
+        names = NoteTypeNames(fields, templates)
+
+        assert self._status(sample, names) is SampleStatus.NAME_TAKEN
+
+    def test_without_a_look_inside_it_stays_another_note_type(self, sample):
+        assert self._status(sample, None) is SampleStatus.NAME_TAKEN
+
+    def test_a_record_still_wins(self, sample):
+        record = InstalledRecord("1.0.0", "Vocab").to_dict()
+        sections = {"sample_library": {"installed": {"vocab": record}}}
+        names = NoteTypeNames(self.FIELDS, self.TEMPLATES)
+
+        assert self._status(sample, names, sections) is SampleStatus.INSTALLED
+
+    def test_both_statuses_explain_the_choices(self):
+        assert "Mark as installed" in SampleStatus.IN_COLLECTION.explanation
+        assert "copy" in SampleStatus.NAME_TAKEN.explanation
+        assert "update" in SampleStatus.NAME_TAKEN.explanation
+        assert SampleStatus.INSTALLED.explanation == ""
+
+
 class TestInstallLedger:
     def test_saving_keeps_other_samples_and_other_keys(self):
         repo = FakeRepo(
@@ -107,6 +162,31 @@ class TestInstallLedger:
         assert InstallLedger(repo).record("vocab") == InstalledRecord(
             "1.0.0", "Vocab", {"t": "h"}
         )
+
+
+class TestGuideLanguage:
+    def test_english_until_the_reader_chooses(self):
+        assert GuideLanguage(FakeRepo()).get() == "en"
+
+    def test_the_choice_is_remembered_beside_the_install_record(self):
+        repo = FakeRepo({"sample_library": {"installed": {"x": {}}}})
+
+        GuideLanguage(repo).set("vi")
+
+        assert GuideLanguage(repo).get() == "vi"
+        assert repo.sections["sample_library"]["installed"] == {"x": {}}
+
+    def test_choosing_the_stored_language_writes_nothing(self):
+        repo = FakeRepo({"sample_library": {"guide_language": "vi"}})
+
+        GuideLanguage(repo).set("vi")
+
+        assert repo.writes == []
+
+    def test_an_unreadable_value_reads_as_english(self):
+        assert GuideLanguage(
+            FakeRepo({"sample_library": {"guide_language": 3}})
+        ).get() == ("en")
 
 
 class TestWordMasteryRolesLink:
@@ -234,6 +314,93 @@ class TestAWholeInstall:
         record = InstallLedger(repo).record("vocab")
 
         assert record.tools == {"say-it": fingerprint(sample.tools["say-it"])}
+
+
+class TestMarkAsInstalled:
+    """The collection already holds the sample: record it, change nothing."""
+
+    @pytest.fixture()
+    def library(self, catalog, tmp_path):
+        return SampleLibrary.build(
+            FakeRepo(), catalog, UserToolFolder(tmp_path / "tools")
+        )
+
+    def _collection_with_the_sample(self):
+        col = FakeCollection()
+        col.models.add_existing(
+            "Vocab",
+            ["Word", "Meaning", "Example", "Word (audio)"],
+            ["Recognise", "Recall"],
+        )
+        return col
+
+    def _same_name(self, col):
+        model = col.models.by_name("Vocab")
+        return NoteTypeNames(
+            tuple(f["name"] for f in model["flds"]),
+            tuple(t["name"] for t in model["tmpls"]),
+        )
+
+    def test_records_the_sample_and_leaves_the_collection_alone(
+        self, library, sample, tmp_path
+    ):
+        col = self._collection_with_the_sample()
+        tools = UserToolFolder(tmp_path / "tools")
+        tools.directory.mkdir(parents=True)
+        tools.path_for("say-it").write_text(sample.tools["say-it"], encoding="utf-8")
+        names = col.models.names()
+        assert library.status(sample, names, self._same_name(col)) is (
+            SampleStatus.IN_COLLECTION
+        )
+
+        record = library.mark_installed(sample)
+
+        assert col.log == []
+        assert record == InstalledRecord(
+            "1.0.0", "Vocab", {"say-it": fingerprint(sample.tools["say-it"])}
+        )
+        assert library.status(sample, names, self._same_name(col)) is (
+            SampleStatus.INSTALLED
+        )
+
+    def test_a_tool_that_is_not_the_samples_stays_the_users(
+        self, library, sample, tmp_path
+    ):
+        tools = UserToolFolder(tmp_path / "tools")
+        tools.directory.mkdir(parents=True)
+        tools.path_for("say-it").write_text("# mine\n", encoding="utf-8")
+
+        record = library.mark_installed(sample)
+
+        assert record.tools == {}
+        assert library.conflicts(library.tool_plan(sample)) == ["say-it"]
+
+    def test_a_missing_tool_then_shows_as_missing_on_this_computer(
+        self, library, sample
+    ):
+        col = self._collection_with_the_sample()
+
+        library.mark_installed(sample)
+
+        assert library.status(sample, col.models.names()) is (
+            SampleStatus.TOOLS_MISSING
+        )
+
+    def test_an_update_from_in_your_collection_records_the_install(
+        self, library, sample
+    ):
+        col = self._collection_with_the_sample()
+        installer = library.installer(sample)
+        # what the dialog does: no record yet, so the update targets the sample's own name
+        plan = installer.plan(
+            col, InstallMode.UPDATE, target_name=library.installed_as(sample) or ""
+        )
+        installer.apply(col, plan)
+
+        library.finish(sample, plan, library.tool_plan(sample))
+
+        assert library.installed_as(sample) == "Vocab"
+        assert library.status(sample, col.models.names()) is SampleStatus.INSTALLED
 
 
 class TestASecondComputer:
