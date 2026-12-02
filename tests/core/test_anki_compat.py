@@ -843,3 +843,42 @@ class TestTemplateNames:
         from omnia.core.anki_compat import note_type_typed_template_names
 
         assert note_type_typed_template_names("Vocab", self._col()) == ["Mean->Word"]
+
+
+class TestCardTemplateSources:
+    def test_reads_the_front_and_back_source(self):
+        import types
+
+        from omnia.core.anki_compat import card_template_sources
+
+        card = types.SimpleNamespace(
+            template=lambda: {"qfmt": "{{type:Front}}", "afmt": "{{Back}}"}
+        )
+        assert card_template_sources(card) == ("{{type:Front}}", "{{Back}}")
+
+    def test_an_unreadable_template_is_empty(self):
+        import types
+
+        from omnia.core.anki_compat import card_template_sources
+
+        assert card_template_sources(object()) == ("", "")
+        partial = types.SimpleNamespace(template=lambda: {"name": "Card 1"})
+        assert card_template_sources(partial) == ("", "")
+
+
+class TestAnswerButtonCount:
+    def test_asks_the_scheduler(self, monkeypatch):
+        import types
+
+        from omnia.core import anki_compat
+
+        sched = types.SimpleNamespace(answerButtons=lambda card: 3)
+        window = types.SimpleNamespace(col=types.SimpleNamespace(sched=sched))
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+        assert anki_compat.answer_button_count(object()) == 3
+
+    def test_falls_back_to_four_outside_a_review(self, monkeypatch):
+        from omnia.core import anki_compat
+
+        monkeypatch.setattr(anki_compat, "main_window", lambda: None)
+        assert anki_compat.answer_button_count(object()) == 4

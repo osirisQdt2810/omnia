@@ -21,6 +21,57 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Grading Status: a reviewer label saying which features grade the card, and why
+
+**What:** A new default-on plugin `grading_status` (Grading group) draws a small pill in a corner
+of the reviewer's card webview: on the question side the active graders ("⚖ Auto-flip Good ·
+Typing · Overdue") plus "Last card: Hard by Overdue Guard" when a grader decided the previous
+card; on the answer side the outcome of a non-destructive preview fold ("→ Hard by Overdue
+Guard"); hover/click opens a panel with each grader's state and one-line reason. With no grader
+on and no previous card to report the label is taken off the page. Settings: `position`
+(top_right default, top_left, bottom_right, bottom_left; unknown values drawn top-right; the top
+corners start 44px down, below Anki's flag and mark star; bottom-right clears Auto Flip's ring)
+and `compact` (icon only). The ease pipeline (ADR-003 seam) gains an optional
+description API: `GraderStatus` value object, `add_describer`/`remove_describer`/`describe_all`
+(priority order, a failing describer is logged and skipped), `add_status_listener` /
+`announce_status_change` (for grades that land after the card is drawn), and every fold is now
+traced (`trace_ease` -> `EaseDecision` with `steps`, `yielded`, `decided_by` = the last step
+that changed the ease or measured it; `EasePipeline.decide`, whose `ease_max` defaults to the
+card's answer-button count via the one `anki_compat.answer_button_count` shim — the pipeline's
+private copy is gone). Merged with the answer-side guard from the grading-guide PR: the whole
+fold runs only when `reviewer.state == "answer"`, with no "any transformers?" shortcut, and
+records `last_decision` inside that gate before the next card shows; `reviewer_will_end` clears
+it. `fold_ease`/`compute_ease` keep their signatures. `WebInjector._dynamic_js` now isolates
+each provider (one failing plugin no longer removes the others' per-card JS). Describers:
+typed_accuracy (typing box or not, band result once measured — the ratio is kept beside the
+staged ease), word_mastery (quiz score measured / waiting on a template that sends the compact
+score message / not listed), overdue_guard (`OverdueRule.status`: late vs. interval, Hard or
+Again), auto_flip (`FlipState`: paused, off for the deck, cancelled by Enter, will grade Good;
+`presses=3` so the verdict can credit it). typed_accuracy, word_mastery and auto_flip (Ctrl+J,
+Enter cancel) announce changes; typed_accuracy and word_mastery also announce when a new
+question clears a stale measurement, and drop it on `reviewer_will_end`. The status bus replaces
+the `display_interval.interval_label` service: display_interval listens with
+`add_status_listener`, and the two duplicated `_refresh_interval_label` lookups are gone.
+overdue_guard asks the scheduler for Hard's interval only for an overdue card. New shims:
+`anki_compat.card_template_sources`, `answer_button_count`.
+**Why:** with several graders on, a learner could not tell why a card was graded Hard or Good.
+**Files:** `src/omnia/core/reviewer/{ease_pipeline,web_injector}.py`, `src/omnia/core/anki_compat.py`,
+`src/omnia/plugins/grading_status/{__init__,config,logic}.py`,
+`src/omnia/gui/grading_status/web/{pill.css,pill.js}`, describers in
+`src/omnia/plugins/{typed_accuracy,word_mastery,overdue_guard,auto_flip}/`,
+`src/omnia/plugins/display_interval/__init__.py` (status-bus listener),
+`config/features.example.toml`, `docs/ankiweb.md`, `docs/guidance/grading-status/README.md`,
+tests under `tests/core/` and `tests/plugins/{grading_status,typed_accuracy,word_mastery,overdue_guard,auto_flip}/`.
+**How to verify:** `pytest tests/core/test_ease_pipeline.py tests/plugins/grading_status -q`; in
+Anki, turn on Overdue Guard + Typing Accuracy, review an overdue typed card: the pill lists
+"Typing · Overdue", the answer side reads "→ Good by Typing Accuracy" once typed (Overdue Guard
+"steps aside" in the panel), the next question shows "Last card: …".
+**Notes / rollback:** the pill's REMOVE script names the web injector's style id
+(`omnia-style-grading_status`), pinned by a test. A grade Auto Flip pressed is attributed only on
+the answer-side preview; the recorded last decision cannot tell a timer's Good from a button.
+The seam extension is recorded as ADR-028 (written by the main session). Rollback = revert the listed files; a stored `grading_status`
+section is then an unknown key kept by ADR-010.
+
 ## 2026-12-03 — Settings popovers: always on top, inside the window, and structured
 
 **What:** The (i) popover on each settings card is now (1) painted above every other card — the

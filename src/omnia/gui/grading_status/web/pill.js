@@ -1,0 +1,101 @@
+// Grading Status reviewer label. Three self-contained, CSP-safe snippets, one per
+// ``// ===NAME===`` section; the Python loader (``plugins/grading_status/__init__.py``) slices
+// a section out and, for RENDER, replaces ``__PAYLOAD__`` with the JSON payload built by
+// ``plugins/grading_status/logic.py`` (all wording lives there, none here).
+//
+// Every string reaches the page through ``textContent``, never ``innerHTML``: a reason can
+// quote a deck or template name. The element is created once and REUSED across cards, so a
+// panel the learner clicked open stays open; the per-card update only rebuilds its children.
+
+// ===RENDER===
+(function (payload) {
+  var ID = "omnia-grading-status";
+  var root = document.getElementById(ID);
+  if (!root) {
+    root = document.createElement("div");
+    root.id = ID;
+    root.setAttribute("role", "status");
+    root.setAttribute("aria-live", "polite");
+    root.addEventListener("click", function (event) {
+      event.stopPropagation();
+      root.classList.toggle("omnia-gs--open");
+    });
+    document.body.appendChild(root);
+  }
+  var open = root.classList.contains("omnia-gs--open");
+  root.className =
+    "omnia-gs--" + payload.position +
+    (payload.compact ? " omnia-gs--compact" : "") +
+    (open ? " omnia-gs--open" : "");
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    node.className = cls;
+    if (text) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  while (root.firstChild) {
+    root.removeChild(root.firstChild);
+  }
+  var pill = el("div", "omnia-gs__pill");
+  pill.appendChild(el("span", "omnia-gs__icon", "⚖"));
+  pill.appendChild(el("span", "omnia-gs__text", payload.headline));
+  root.appendChild(pill);
+  if (payload.last) {
+    root.appendChild(el("div", "omnia-gs__last", payload.last.text));
+  }
+
+  var panel = el("div", "omnia-gs__panel");
+  panel.appendChild(el("div", "omnia-gs__title", payload.title));
+  if (payload.compact) {
+    // The pill shows only the icon, so the panel carries what its text would have said.
+    panel.appendChild(el("div", "omnia-gs__name", payload.headline));
+  }
+  payload.graders.forEach(function (grader) {
+    var row = el("div", "omnia-gs__row" + (grader.applies ? "" : " omnia-gs__row--off"));
+    var head = el("div", "omnia-gs__head");
+    head.appendChild(el("span", "omnia-gs__name", grader.name));
+    head.appendChild(el("span", "omnia-gs__state", grader.state));
+    row.appendChild(head);
+    if (grader.reason) {
+      row.appendChild(el("div", "omnia-gs__reason", grader.reason));
+    }
+    panel.appendChild(row);
+  });
+  if (payload.note) {
+    panel.appendChild(el("div", "omnia-gs__note", payload.note));
+  }
+  if (payload.last) {
+    var prev = el("div", "omnia-gs__prev");
+    prev.appendChild(el("div", "omnia-gs__name", payload.last.text));
+    if (payload.last.reason) {
+      prev.appendChild(el("div", "omnia-gs__reason", payload.last.reason));
+    }
+    panel.appendChild(prev);
+  }
+  root.appendChild(panel);
+})(__PAYLOAD__);
+
+// ===CLEAR===
+// Nothing to say about this card: take the label off the page, keep the stylesheet (a redraw
+// from the status bus does not re-inject it).
+(function () {
+  var node = document.getElementById("omnia-grading-status");
+  if (node && node.parentNode) {
+    node.parentNode.removeChild(node);
+  }
+})();
+
+// ===REMOVE===
+// The feature was switched off: the label and its stylesheet both go.
+(function () {
+  ["omnia-grading-status", "omnia-style-grading_status"].forEach(function (id) {
+    var node = document.getElementById(id);
+    if (node && node.parentNode) {
+      node.parentNode.removeChild(node);
+    }
+  });
+})();

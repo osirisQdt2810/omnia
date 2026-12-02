@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import types
+
 from omnia.core.reviewer.ease_pipeline import (
+    EaseDecision,
     EasePipeline,
+    EaseStep,
+    GraderStatus,
     MeasuredEase,
     _Entry,
     fold_ease,
+    trace_ease,
 )
 
 
@@ -130,22 +136,26 @@ class TestEasePipeline:
         r2._answerCard(4)
         assert r2.answered_with == [4]  # original behavior restored
 
-    def test_answer_card_clamps_to_scheduler_button_count(self):
-        import types
-
+    def test_answer_card_clamps_to_scheduler_button_count(self, monkeypatch):
+        import aqt
         from aqt.reviewer import Reviewer
 
         p = EasePipeline()
         p.add_transformer("force_easy", lambda c, e: 4, priority=10)
-        p.install()
-        try:
-            r = Reviewer(card=object())
-            # A (re)learning card exposes only 3 answer buttons.
-            r.mw = types.SimpleNamespace(
+        # A (re)learning card exposes only 3 answer buttons; the pipeline asks the scheduler
+        # through anki_compat's one shim, which reads mw.
+        monkeypatch.setattr(
+            aqt,
+            "mw",
+            types.SimpleNamespace(
                 col=types.SimpleNamespace(
                     sched=types.SimpleNamespace(answerButtons=lambda card: 3)
                 )
-            )
+            ),
+        )
+        p.install()
+        try:
+            r = Reviewer(card=object())
             r._answerCard(
                 1
             )  # transformer forces Easy(4) -> clamped to 3 (no Easy button)
@@ -191,3 +201,231 @@ class TestEasePipeline:
             ]  # no transformers -> unchanged, not double-wrapped
         finally:
             p.uninstall()
+
+
+def _status(plugin_id: str, **kw) -> GraderStatus:
+    return GraderStatus(plugin_id, plugin_id.title(), plugin_id, "on", **kw)
+
+
+class TestTraceEase:
+    """Every fold is traced: who spoke, from what to what, and who stepped aside."""
+
+    def test_records_only_the_transformers_that_returned_an_ease(self):
+        entries = sorted(
+            [
+                _Entry(100, "typed", lambda c, e: None),
+                _Entry(200, "guard", lambda c, e: 2),
+            ]
+        )
+        decision = trace_ease(types.SimpleNamespace(id=7), 3, entries)
+        assert decision == EaseDecision(7, 3, 2, (EaseStep("guard", 3, 2, False),))
+        assert decision.decided_by == EaseStep("guard", 3, 2, False)
+
+    def test_a_rule_handing_back_the_press_decided_nothing(self):
+        # A Hard pressed on an overdue card is the learner's Hard, not "Hard by Overdue Guard".
+        entries = [_Entry(200, "guard", lambda c, e: 2)]
+        decision = trace_ease(object(), 2, entries)
+        assert decision.steps == (EaseStep("guard", 2, 2, False),)
+        assert decision.decided_by is None
+
+    def test_a_measurement_that_agrees_with_the_press_still_decided(self):
+        decision = trace_ease(
+            object(), 3, [_Entry(100, "typed", lambda c, e: MeasuredEase(3))]
+        )
+        assert decision.decided_by == EaseStep("typed", 3, 3, True)
+
+    def test_the_last_step_that_changed_the_ease_decided(self):
+        entries = sorted(
+            [
+                _Entry(100, "a", lambda c, e: 2),
+                _Entry(200, "b", lambda c, e: 2),  # agrees, changes nothing
+            ]
+        )
+        assert trace_ease(object(), 3, entries).decided_by == EaseStep("a", 3, 2, False)
+
+    def test_no_step_when_nothing_spoke(self):
+        decision = trace_ease(object(), 3, [_Entry(100, "x", lambda c, e: None)])
+        assert decision.final == 3 and decision.steps == ()
+        assert decision.decided_by is None
+        assert decision.card_id is None  # a card without an id
+
+    def test_marks_a_measurement_and_the_rules_that_yielded_to_it(self):
+        entries = sorted(
+            [
+                _Entry(100, "typed", lambda c, e: MeasuredEase(3)),
+                _Entry(200, "guard", lambda c, e: 2, yields_to_measured=True),
+            ]
+        )
+        decision = trace_ease(object(), 3, entries)
+        assert decision.steps == (EaseStep("typed", 3, 3, True),)
+        assert decision.yielded == ("guard",)
+        assert decision.final == 3
+
+    def test_the_step_records_the_clamped_ease(self):
+        decision = trace_ease(object(), 1, [_Entry(1, "x", lambda c, e: 4)], ease_max=3)
+        assert decision.steps == (EaseStep("x", 1, 3, False),)
+
+    def test_fold_ease_is_the_traces_final(self):
+        entries = [_Entry(100, "x", lambda c, e: 2)]
+        assert fold_ease(object(), 4, entries) == trace_ease(object(), 4, entries).final
+
+
+class TestDescribers:
+    def test_describe_all_lists_in_priority_order(self):
+        p = EasePipeline()
+        p.add_describer("guard", lambda c: _status("guard"), priority=200)
+        p.add_describer("flip", lambda c: _status("flip"), priority=0)
+        p.add_describer("typed", lambda c: _status("typed"), priority=100)
+        assert [s.plugin_id for s in p.describe_all(object())] == [
+            "flip",
+            "typed",
+            "guard",
+        ]
+
+    def test_a_describer_with_nothing_to_say_is_left_out(self):
+        p = EasePipeline()
+        p.add_describer("quiz", lambda c: None)
+        p.add_describer("typed", lambda c: _status("typed"))
+        assert [s.plugin_id for s in p.describe_all(object())] == ["typed"]
+
+    def test_a_failing_describer_does_not_hide_the_others(self):
+        def broken(_card):
+            raise RuntimeError("boom")
+
+        p = EasePipeline()
+        p.add_describer("broken", broken, priority=1)
+        p.add_describer("typed", lambda c: _status("typed"), priority=2)
+        assert [s.plugin_id for s in p.describe_all(object())] == ["typed"]
+
+    def test_remove_describer_is_safe_when_absent(self):
+        p = EasePipeline()
+        p.add_describer("typed", lambda c: _status("typed"))
+        p.remove_describer("typed")
+        p.remove_describer("typed")
+        assert p.describe_all(object()) == []
+
+    def test_describers_are_independent_of_transformers(self):
+        # Auto Flip describes itself without rewriting any ease.
+        p = EasePipeline()
+        p.add_describer("flip", lambda c: _status("flip", presses=3))
+        assert p.has_transformers() is False
+        assert p.describe_all(object())[0].presses == 3
+
+
+class TestStatusListeners:
+    def test_announce_calls_every_listener(self):
+        p = EasePipeline()
+        calls: list = []
+        p.add_status_listener("a", lambda: calls.append("a"))
+        p.add_status_listener("b", lambda: calls.append("b"))
+        p.announce_status_change()
+        assert sorted(calls) == ["a", "b"]
+
+    def test_a_failing_listener_does_not_stop_the_others(self):
+        def broken():
+            raise RuntimeError("boom")
+
+        p = EasePipeline()
+        calls: list = []
+        p.add_status_listener("broken", broken)
+        p.add_status_listener("ok", lambda: calls.append("ok"))
+        p.announce_status_change()  # must not raise
+        assert calls == ["ok"]
+
+    def test_removed_listener_is_not_called(self):
+        p = EasePipeline()
+        calls: list = []
+        p.add_status_listener("a", lambda: calls.append("a"))
+        p.remove_status_listener("a")
+        p.remove_status_listener("a")
+        p.announce_status_change()
+        assert calls == []
+
+
+class TestLastDecision:
+    """The wrap records the last REAL answer's trace, before Anki shows the next card."""
+
+    def test_the_answer_is_recorded_before_the_next_card_shows(self, monkeypatch):
+        from aqt.reviewer import Reviewer
+
+        p = EasePipeline()
+        p.add_transformer("guard", lambda c, e: 2, priority=200)
+        seen: list = []
+        original = Reviewer._answerCard
+
+        def answer(reviewer, ease):
+            # Anki's own _answerCard shows the next question; that is what reads this.
+            seen.append(p.last_decision)
+            original(reviewer, ease)
+
+        monkeypatch.setattr(Reviewer, "_answerCard", answer)
+        p.install()
+        try:
+            reviewer = Reviewer(card=types.SimpleNamespace(id=5))
+            reviewer._answerCard(3)
+        finally:
+            p.uninstall()
+        assert reviewer.answered_with == [2]
+        assert seen == [EaseDecision(5, 3, 2, (EaseStep("guard", 3, 2, False),))]
+
+    def test_a_preview_is_never_recorded(self):
+        p = EasePipeline()
+        p.add_transformer("guard", lambda c, e: 2)
+        p.decide(object(), 3, apply=False)
+        p.compute_ease(object(), 3, apply=False)
+        assert p.last_decision is None
+
+    def test_a_key_pressed_on_the_question_side_is_not_an_answer(self):
+        from aqt.reviewer import Reviewer
+
+        p = EasePipeline()
+        p.install()
+        try:
+            reviewer = Reviewer(card=types.SimpleNamespace(id=5))
+            reviewer.state = "question"
+            reviewer._answerCard(3)
+        finally:
+            p.uninstall()
+        assert p.last_decision is None
+
+    def test_with_no_transformers_the_press_stands_and_is_recorded(self):
+        from aqt.reviewer import Reviewer
+
+        p = EasePipeline()
+        p.install()
+        try:
+            Reviewer(card=types.SimpleNamespace(id=9))._answerCard(4)
+        finally:
+            p.uninstall()
+        assert p.last_decision == EaseDecision(9, 4, 4)
+
+    def test_replaced_after_every_transformer_is_switched_off(self):
+        # No "any transformers?" shortcut: the next answer is recorded, so the label never
+        # reports a decision made by a transformer that is no longer there.
+        from aqt.reviewer import Reviewer
+
+        p = EasePipeline()
+        p.add_transformer("guard", lambda c, e: 2)
+        p.install()
+        try:
+            Reviewer(card=types.SimpleNamespace(id=1))._answerCard(3)
+            assert p.last_decision.decided_by is not None
+            p.remove_transformer("guard")
+            Reviewer(card=types.SimpleNamespace(id=2))._answerCard(3)
+        finally:
+            p.uninstall()
+        assert p.last_decision == EaseDecision(2, 3, 3)
+
+    def test_forgotten_when_the_reviewer_closes(self, gui_hooks):
+        from aqt.reviewer import Reviewer
+
+        p = EasePipeline()
+        p.install()
+        try:
+            Reviewer(card=types.SimpleNamespace(id=1))._answerCard(3)
+            assert p.last_decision is not None
+            gui_hooks.reviewer_will_end.fire()
+            assert p.last_decision is None
+        finally:
+            p.uninstall()
+        assert gui_hooks.reviewer_will_end.count() == 0  # uninstall unhooks

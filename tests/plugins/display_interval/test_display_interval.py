@@ -12,13 +12,9 @@ import types
 
 from conftest import FakeCard
 
-from omnia.core import anki_compat, services
+from omnia.core import anki_compat
 from omnia.core.reviewer.ease_pipeline import EasePipeline
-from omnia.plugins.display_interval import (
-    INTERVAL_LABEL_SERVICE,
-    DisplayIntervalPlugin,
-    _IntervalLabel,
-)
+from omnia.plugins.display_interval import DisplayIntervalPlugin
 from omnia.plugins.display_interval.logic import format_interval
 
 
@@ -48,15 +44,16 @@ class TestFormatInterval:
 class TestARedrawForAGradeThatLandsLate:
     """The label is drawn at show-answer; typed_accuracy's ease arrives after that.
 
-    So the plugin publishes a redraw and the late grader asks for it. Before this, a mistyped
+    So the late grader announces its grade on the ease pipeline's status bus and the plugin
+    listens there and redraws. Before this, a mistyped
     answer left the bar reading the interval for an ungraded Good next to a button about to
     grade the card Hard — a correct number for a question nobody was asking.
     """
 
-    def test_enabling_publishes_it_and_disabling_withdraws_it(self, monkeypatch):
-        # Through the real on_enable/on_disable: a capability nobody publishes is a capability
-        # nobody can ask for, and a handle that outlives the switch is the thing core/services
-        # exists to prevent.
+    def test_enabling_listens_and_disabling_stops(self, monkeypatch):
+        # Through the real on_enable/on_disable: an announcement nobody listens to redraws
+        # nothing, and a listener that outlives the switch would draw for a disabled feature.
+        redraws: list = []
         monkeypatch.setattr(anki_compat, "subscribe_hook", lambda *_a, **_k: None)
         monkeypatch.setattr(anki_compat, "unsubscribe_hook", lambda *_a, **_k: None)
         monkeypatch.setattr(anki_compat, "reviewer_bottom_eval", lambda _js: None)
@@ -64,16 +61,15 @@ class TestARedrawForAGradeThatLandsLate:
             ease=EasePipeline(), settings=types.SimpleNamespace(text_color="#c62828")
         )
         plugin = DisplayIntervalPlugin()
+        monkeypatch.setattr(plugin, "_refresh", lambda: redraws.append(1))
 
         plugin.on_enable(ctx)
-        published = services.lookup(INTERVAL_LABEL_SERVICE)
-
-        assert published is not None
-        assert isinstance(published, _IntervalLabel)
+        ctx.ease.announce_status_change()
+        assert redraws == [1]
 
         plugin.on_disable(ctx)
-
-        assert services.lookup(INTERVAL_LABEL_SERVICE) is None
+        ctx.ease.announce_status_change()
+        assert redraws == [1]
 
     def test_a_refresh_redraws_with_the_ease_staged_since(self, monkeypatch):
         evals: list[str] = []

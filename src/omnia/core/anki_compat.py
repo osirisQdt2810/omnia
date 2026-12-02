@@ -179,6 +179,30 @@ def card_template_name(card: Any) -> str:
     return str(card.template()["name"])
 
 
+def answer_button_count(card: Any) -> int:
+    """How many answer buttons ``card`` shows: 3 while (re)learning, 4 in review.
+
+    Falls back to 4 when the scheduler is unreachable (not reviewing, or in tests).
+    """
+    try:
+        return int(main_window().col.sched.answerButtons(card))
+    except (AttributeError, TypeError, ValueError):
+        return 4
+
+
+def card_template_sources(card: Any) -> tuple[str, str]:
+    """The front and back template source ``card`` was rendered from (``("", "")`` if unknown).
+
+    The SOURCE, not the rendered HTML: a ``{{type:Field}}`` or a ``pycmd`` call in template
+    script reads there verbatim, whatever the note's fields hold.
+    """
+    try:
+        template = card.template()
+    except (AttributeError, KeyError, TypeError):
+        return ("", "")
+    return (str(template.get("qfmt", "") or ""), str(template.get("afmt", "") or ""))
+
+
 def card_note_type_name(card: Any) -> str:
     """The name of ``card``'s note type."""
     return str(card.note_type()["name"])
