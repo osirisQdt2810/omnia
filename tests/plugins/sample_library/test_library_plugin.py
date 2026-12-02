@@ -56,8 +56,15 @@ class TestMenuEntry:
 
 class TestTheDialogModule:
     def test_imports_against_the_qt_stubs(self):
-        from tests.gui import aqt_stubs
+        # load the shared Qt stubs by path: "tests" is not a package and tests/gui is only on
+        # sys.path when that folder happens to be collected first
+        import importlib.util
+        from pathlib import Path
 
+        stubs = Path(__file__).resolve().parents[2] / "gui" / "aqt_stubs.py"
+        spec = importlib.util.spec_from_file_location("aqt_stubs", stubs)
+        aqt_stubs = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(aqt_stubs)
         aqt_stubs.install_gui_stubs()
         from omnia.gui.sample_library import dialog
 
