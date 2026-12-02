@@ -24,6 +24,37 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 (Thursday)
+
+### Done today
+- Merged #139 (clipper feedback + `omnia::gen::*` status tags, opt-in status field), #140 (Word Mastery:
+  FSRS-retrievability stages/formats, gated relation cards, template score seam; ADR-026), #141/#142
+  (Sample Library with bilingual study guides; ADR-027), #143 (released relation cards to the front of the
+  new queue; `reps`/`lapses` payload), #144 (Word Mastery settings window with click-for-help EN/VI), #145
+  (settings popovers always on top; structured tooltips for every plugin), #146 (question-side key presses
+  no longer eat a staged grade; "How your answers are graded" guide; sample v12), #147 (Grading Status
+  reviewer label; describers/trace/status bus; ADR-028).
+- Learner data (outside the repo, scripts in the session scratchpad): usage patterns enriched + verified;
+  examples reordered so Example 1 uses the pattern; wordweb card type with random overlapping
+  synonym/antonym rotation and multi-answer quizzes; synonym/antonym lists audited and repaired (1,359
+  notes); shared `_ow-<word>.mp3` audio (12,485 words); interview speaking deck (36,287 notes, 9 sections,
+  Edge audio attaching in batches); Windows profile re-synced.
+
+### In progress
+- Speaking-deck Edge audio on the GPU server (~105 clips/min, 72k total); a 30-minute loop on the Mac attaches
+  finished files. Windows needs one more media copy when it completes.
+
+### Decisions made
+- ADR-026 (templates as bridge clients, per-card custom data), ADR-027 (default-on on the class,
+  cross-plugin raw-JSON writes), ADR-028 (explaining ease pipeline).
+
+### Next up
+- Live check of the wordweb quiz keys (1-4/Enter) inside Anki's reviewer; Typing Accuracy is off in the
+  learner's profile though mean2word is the yardstick card.
+- Copy the remaining speaking audio to Windows when the batch ends.
+
+---
+
 ## 2026-11-13 (Thursday)
 
 ### Done today
