@@ -27,6 +27,11 @@ from omnia.plugins.smart_notes.engine import (
 from omnia.plugins.smart_notes.integration.batch import (
     note_materializer,
 )
+from omnia.plugins.smart_notes.integration.notes import (
+    NoteLocks,
+    note_fields,
+    note_type_name,
+)
 from omnia.plugins.smart_notes.provenance import to_store
 
 if TYPE_CHECKING:
@@ -42,13 +47,24 @@ class ReviewTimeEvaluator:
         self,
         service: GenerationService,
         settings_provider: Callable[[], Optional[SmartNotesSettings]],
+        locks: Optional[NoteLocks] = None,
     ) -> None:
+        """Initialise the evaluator.
+
+        Args:
+            service: The plugin's generation service.
+            settings_provider: Returns the current settings, or ``None`` with no collection.
+            locks: The per-note locks, SHARED with the review-edit refresher when the plugin
+                passes them in, so the two never generate the same note at once (the later
+                write would silently discard the earlier one). ``None`` gives this evaluator
+                locks of its own.
+        """
         self._service = service
         # Settings are read FRESH each card (via the provider) so edits made mid-review apply.
         self._settings_provider = settings_provider
         # Note ids currently being generated, so a re-show of the same card mid-flight doesn't
         # kick off a duplicate background wave.
-        self._in_flight: set[int] = set()
+        self._locks = locks if locks is not None else NoteLocks()
         # The nid we last generated for during the CURRENT show. Writing the note redraws the
         # card, which re-fires ``reviewer_did_show_question`` for the SAME nid; if the target is
         # still empty (a provider returned empty text) that re-fire would regenerate forever.
@@ -56,13 +72,21 @@ class ReviewTimeEvaluator:
         # same card shown again later still re-evaluates.
         self._generated_for: Optional[int] = None
 
-    def on_card_shown(self, card: Any) -> None:
+    def on_card_shown(
+        self, card: Any, settings: Optional[SmartNotesSettings] = None
+    ) -> None:
         """Hook callback for ``reviewer_did_show_question``: maybe pre-generate ``card``.
 
         Defensive by contract — any failure is logged and swallowed so the reviewer never
         crashes because of smart_notes. A no-op unless ``generate_at_review`` is enabled.
+
+        Args:
+            card: The card just shown.
+            settings: Settings the caller already read for this show (the plugin reads them
+                once for both review-time features); ``None`` reads them from the provider.
         """
-        settings = self._settings_provider()
+        if settings is None:
+            settings = self._settings_provider()
         if settings is None or not settings.generate_at_review or card is None:
             return
         try:
@@ -74,11 +98,11 @@ class ReviewTimeEvaluator:
         nid = int(card.nid)
         if nid == self._generated_for:
             return  # this is the post-write redraw's re-fire for the same show — don't loop
-        if nid in self._in_flight:
+        if nid in self._locks:
             return
         note = card.note()
-        fields = {name: note[name] for name in note.keys()}  # noqa: SIM118
-        config = settings.note_type_config(_note_type_name(note))
+        fields = note_fields(note)
+        config = settings.note_type_config(note_type_name(note))
         if config is None or not applies_to_deck(config, int(card.did)):
             return
         # Only act when a generatable field's target is still empty — else nothing to fill.
@@ -87,10 +111,9 @@ class ReviewTimeEvaluator:
             for f in config.generatable_fields()
             if not str(fields.get(f.field, "")).strip()
         ]
-        if not empty_targets:
+        if not empty_targets or not self._locks.try_acquire(nid):
             return
 
-        self._in_flight.add(nid)
         service = self._service
 
         # One per note, shared with the write below: media written once, and the reference the
@@ -113,11 +136,17 @@ class ReviewTimeEvaluator:
                 )
             return results
 
-        anki_compat.run_in_background(
-            op,
-            on_success=lambda results: self._apply(nid, results, materialize_once),
-            on_failure=lambda exc: self._on_failure(nid, exc),
-        )
+        try:
+            anki_compat.run_in_background(
+                op,
+                on_success=lambda results: self._apply(nid, results, materialize_once),
+                on_failure=lambda exc: self._on_failure(nid, exc),
+            )
+        except Exception:
+            # Never scheduled, so neither callback will release the lock. The lock is shared
+            # with the review-edit refresher, which would otherwise wait on this note forever.
+            self._locks.release(nid)
+            raise
 
     def _apply(
         self,
@@ -125,7 +154,7 @@ class ReviewTimeEvaluator:
         results: list[tuple[SmartNotesFieldRule, GenerationResult]],
         materialize_once: Callable[[SmartNotesFieldRule, GenerationResult], str],
     ) -> None:
-        self._in_flight.discard(nid)
+        self._locks.release(nid)
         if not results:
             return
         try:
@@ -142,28 +171,10 @@ class ReviewTimeEvaluator:
                 anki_compat.update_note(note)
                 # Mark BEFORE the redraw so the redraw's re-fire (same nid) is skipped.
                 self._generated_for = nid
-                self._redraw_if_current(nid)
+                anki_compat.redraw_reviewer_if_showing(nid)
         except Exception:
             logger.exception("smart_notes: failed to write review-time note %s", nid)
 
     def _on_failure(self, nid: int, exc: Exception) -> None:
-        self._in_flight.discard(nid)
+        self._locks.release(nid)
         logger.exception("smart_notes: review-time generation error: %s", exc)
-
-    @staticmethod
-    def _redraw_if_current(nid: int) -> None:
-        """Redraw the reviewer only if the just-filled note is still the visible card."""
-        current = anki_compat.current_card()
-        if current is not None and int(getattr(current, "nid", 0)) == nid:
-            anki_compat.redraw_reviewer_current_card()
-
-
-def _note_type_name(note: Any) -> str:
-    """Return the note's note-type name across Anki versions (``note_type`` / ``model``)."""
-    for attr in ("note_type", "model"):
-        getter = getattr(note, attr, None)
-        if callable(getter):
-            data = getter()
-            if isinstance(data, dict):
-                return str(data.get("name", ""))
-    return ""

@@ -405,6 +405,7 @@ Needs §3 done first.
 |---|---|
 | `note_types` | Per-note-type rules: which field is generated from which prompt |
 | `generate_at_review` | Fill missing fields as cards come up in review |
+| `refresh_after_review_edit` | After you answer a card whose field you edited, remake the fields generated from it |
 | `regenerate_when_batching` | Overwrite fields that already have content |
 | `allow_empty_fields` | Accept an empty result instead of treating it as failure |
 | `max_concurrent_generations` | **Fields** generated at once — not notes (see below) |

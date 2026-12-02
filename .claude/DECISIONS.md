@@ -2444,3 +2444,31 @@ save validation — sees one vocabulary.
   stored value means, and every consumer would carry its own mapping.
 - **Reject the legacy values**: rejected — on a mixed fleet the feature dies on the newer device
   for as long as the older one keeps writing.
+
+## ADR-025: A "random" voice is a reserved value in the synced voice field, and the curated voice seed is part of its contract
+
+**Date**: 2026-12-02
+**Status**: Accepted
+
+### Context
+Smart Notes can give a sound field a mix of speakers: each note is voiced by one of the voices a provider offers for a language. The choice has to be stored somewhere every device reads, has to come out the same on every generation path (batch, Add dialog, review time, clipper regenerate, Preview) and on every device, and has to survive an older Omnia that knows nothing about it.
+
+### Decision
+- The choice is stored in the existing synced `voice` string as `random:<lang>` (ISO 639-1). It is resolved to a concrete voice at the start of `GenerationPipeline.run`, so no tool, provider or media name ever sees the reserved value.
+- Candidates are the row provider's `CURATED_VOICES` for that language, nothing fetched at runtime. The pick is rendezvous hashing over `sha256(seed + voice id)`, where the seed is the NFC-normalised, markup-free base-field value plus the target field name, not the note id (the Add dialog and Preview have none).
+- No new key is added.
+
+### Rationale
+- A value inside an existing key loads on every build, including those from before ADR-010; a new key would fail to load there and would be silently dropped by an older settings dialog.
+- Curated voices are identical on every device running the same build; fetched voice lists are not, so they cannot make a stable choice.
+- Rendezvous hashing is independent of list order and, when the list changes, moves only the notes whose winning voice changed.
+
+### Consequences
+- (+) Every generation path and every device on the same build agrees on a note's voice; regenerating keeps it.
+- (−) `CURATED_VOICES` is now part of a contract: adding or removing a voice for a language moves about 1/(n+1) (or 1/n) of that language's random-voiced notes to another voice at their next regeneration, and two devices on builds with different curated lists can pick differently for those notes. Edit the lists knowing this; every curated id a random choice can land on must exist in the provider's live list (pinned by an integration test). The Edge list differs by region (the fr-FR voices served from the US and from Asia do not overlap), so a language is given a second voice only when the pair is served everywhere; French keeps one voice and gets no random choice.
+- (−) An older Omnia treats `random:<lang>` as a voice id: that one field fails to generate there (edge_tts, google_cloud), or may fall back to the server's default voice (viettts). Sibling fields still generate; nothing is lost.
+- (−) Editing a note's base word can change its voice at the next regeneration.
+
+### Alternatives considered
+- **A separate `random_voice` key, with `voice` keeping a fixed fallback voice**: rejected. Builds from before ADR-010 reject the unknown key and stop loading Smart Notes settings, an older dialog drops it on save, and it needs two controls per row.
+- **Seeding by note id**: rejected. A note voiced in the Add dialog has no id yet, so it would usually change voice on its first regeneration after saving.

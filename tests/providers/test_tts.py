@@ -151,6 +151,58 @@ class TestEdgeListVoices:
             EdgeTTS.list_voices(http, refresh=True)
 
 
+class TestEdgeCuratedVoices:
+    """The Edge seed is what "Random voice (<Language>)" picks from, with no user in the loop.
+
+    So every language needs two voices to pick between, and every id must be one Edge serves:
+    a stale id would silently fail its share of a language's notes.
+    """
+
+    _EDGE_PREFIX = {"no": "nb"}  # Norwegian's voices are Bokmål ones
+
+    def test_every_language_but_french_has_two_voices(self):
+        by_lang: dict[str, set[str]] = {}
+        for voice in EdgeTTS.CURATED_VOICES:
+            by_lang.setdefault(voice.lang_code, set()).add(voice.voice)
+
+        # French is the deliberate exception: Microsoft serves different fr-FR voices by region,
+        # so it keeps its one voice and is never offered a random choice.
+        single = {lang for lang, ids in by_lang.items() if len(ids) < 2}
+        assert single == {"fr"}, by_lang
+        assert {"vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural"} <= by_lang["vi"]
+
+    def test_ids_are_unique(self):
+        ids = [voice.voice for voice in EdgeTTS.CURATED_VOICES]
+
+        assert len(ids) == len(set(ids))
+
+    def test_each_id_belongs_to_its_language(self):
+        for voice in EdgeTTS.CURATED_VOICES:
+            prefix = self._EDGE_PREFIX.get(voice.lang_code, voice.lang_code)
+            assert voice.voice.startswith(f"{prefix}-"), voice
+
+    @pytest.mark.integration
+    @pytest.mark.live_endpoint
+    def test_every_id_is_in_the_live_manifest(self):
+        from omnia.core.network.http import DEFAULT_HTTP_CLIENT
+
+        try:
+            live = {v.voice for v in EdgeTTS._fetch_voices(DEFAULT_HTTP_CLIENT)}
+        except ProviderError as exc:
+            pytest.skip(f"Edge voices/list unreachable: {exc}")
+
+        # Only voices a random choice can land on must be served: a language with one curated
+        # voice is never picked automatically (and the manifest differs by region — the fr-FR
+        # voices served from the US and from Asia do not overlap).
+        by_lang: dict[str, list[str]] = {}
+        for voice in EdgeTTS.CURATED_VOICES:
+            by_lang.setdefault(voice.lang_code, []).append(voice.voice)
+        missing = [
+            v for ids in by_lang.values() if len(ids) >= 2 for v in ids if v not in live
+        ]
+        assert missing == []
+
+
 class TestAggregatedVoices:
     """The tts-package aggregation is the single voice source (no concrete-provider import)."""
 

@@ -85,6 +85,8 @@ def _install_anki_stubs() -> None:
         reviewer_did_show_answer=FakeHook(),
         card_will_show=FakeHook(),
         reviewer_will_answer_card=FakeHook(),
+        reviewer_did_answer_card=FakeHook(),
+        reviewer_will_end=FakeHook(),
         webview_did_receive_js_message=FakeHook(),
         reviewer_will_play_question_sounds=FakeHook(),
         reviewer_will_play_answer_sounds=FakeHook(),

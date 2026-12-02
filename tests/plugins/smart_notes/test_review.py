@@ -17,6 +17,7 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesSettings,
 )
 from omnia.plugins.smart_notes.engine import GenerationResult, GenerationService
+from omnia.plugins.smart_notes.integration.notes import NoteLocks
 from omnia.plugins.smart_notes.integration.review import ReviewTimeEvaluator
 from omnia.plugins.smart_notes.provenance import unstamp
 
@@ -254,4 +255,59 @@ class TestReviewTimeEvaluator:
         config = _note_type_config().copy(update={"decks": [1]})
         settings = SmartNotesSettings(note_types=[config], generate_at_review=True)
         ReviewTimeEvaluator(_service(), lambda: settings).on_card_shown(card)
+        assert fake.updated == [1]
+
+    def test_a_note_locked_by_the_refresher_waits_for_it(self, monkeypatch):
+        # The review-edit refresher holds the note: pre-generating it now would race its write.
+        note = _FakeNote(1, "Basic", {"Word": "cat", "Def": ""})
+        card = _FakeCard(note)
+        fake = _FakeCompat({1: note}, current=card)
+        _patch(monkeypatch, fake)
+        settings = SmartNotesSettings(
+            note_types=[_note_type_config()], generate_at_review=True
+        )
+        locks = NoteLocks()
+        locks.try_acquire(1)
+        evaluator = ReviewTimeEvaluator(_service(), lambda: settings, locks)
+        evaluator.on_card_shown(card)
+        assert fake.updated == []
+
+        locks.release(1)
+        evaluator.on_card_shown(card)
+        assert fake.updated == [1]
+        assert 1 not in locks
+
+    def test_a_scheduling_failure_releases_the_shared_lock(self, monkeypatch):
+        # Neither callback runs for an op that was never scheduled; a leaked lock would make
+        # the refresher wait on this note for the rest of the session.
+        note = _FakeNote(1, "Basic", {"Word": "cat", "Def": ""})
+        fake = _FakeCompat({1: note}, current=_FakeCard(note))
+
+        def explode(op, **_k):
+            raise RuntimeError("scheduling boom")
+
+        fake.run_in_background = explode
+        _patch(monkeypatch, fake)
+        settings = SmartNotesSettings(
+            note_types=[_note_type_config()], generate_at_review=True
+        )
+        locks = NoteLocks()
+        ReviewTimeEvaluator(_service(), lambda: settings, locks).on_card_shown(
+            _FakeCard(note)
+        )
+        assert 1 not in locks
+
+    def test_settings_passed_in_are_used_instead_of_reading_again(self, monkeypatch):
+        note = _FakeNote(1, "Basic", {"Word": "cat", "Def": ""})
+        card = _FakeCard(note)
+        fake = _FakeCompat({1: note}, current=card)
+        _patch(monkeypatch, fake)
+        settings = SmartNotesSettings(
+            note_types=[_note_type_config()], generate_at_review=True
+        )
+
+        def must_not_read():
+            raise AssertionError("settings were already read for this show")
+
+        ReviewTimeEvaluator(_service(), must_not_read).on_card_shown(card, settings)
         assert fake.updated == [1]

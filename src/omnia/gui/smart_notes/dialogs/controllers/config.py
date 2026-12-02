@@ -217,6 +217,12 @@ class ConfigController:
                     "generate_at_review": bool(
                         opts.get("generate_at_review", settings.generate_at_review)
                     ),
+                    "refresh_after_review_edit": bool(
+                        opts.get(
+                            "refresh_after_review_edit",
+                            settings.refresh_after_review_edit,
+                        )
+                    ),
                     "batch_in_background": bool(
                         opts.get("batch_in_background", settings.batch_in_background)
                     ),
@@ -550,6 +556,7 @@ class ConfigController:
         settings = self._ctx.settings()
         return {
             "generate_at_review": settings.generate_at_review,
+            "refresh_after_review_edit": settings.refresh_after_review_edit,
             "batch_in_background": settings.batch_in_background,
             "overwrite_scope": settings.overwrite_scope,
             "regenerate_when_batching": settings.regenerate_when_batching,

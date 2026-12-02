@@ -437,6 +437,13 @@ class SmartNotesSettings(PersistedModel):
     overwrite_scope: str = ALWAYS
     # Pre-generate a card's empty smart fields ahead of the reviewer (best-effort).
     generate_at_review: bool = False
+    # Remake the fields that depend on a field the user changed while reviewing, once they
+    # answer the card (the field they changed is never overwritten). Off by default because
+    # every refresh is provider spend the user did not explicitly ask for, and editing the base
+    # field remakes almost the whole note. A plain bool that is always serialized, like
+    # `regenerate_from_clippers` — NOT in `_PRUNE_WHILE_UNSET`: it costs nothing to sync, and
+    # another device must see the user's actual answer rather than its own default.
+    refresh_after_review_edit: bool = False
     # Whether a batch started from the Browser reports to Anki's progress dialog or quietly in
     # the background. The dialog is ApplicationModal — while it is up NOTHING else accepts
     # input, including the reviewer — so a batch of two hundred cards locks Anki for as long as

@@ -72,6 +72,19 @@
   }
 
   /**
+   * The "Random voice (<Language>)" choices a TTS provider offers a sound field.
+   *
+   * Built server-side from the provider's curated voices only, so each one lists exactly the
+   * voices generation can pick from. Empty for "(inherit)": a random choice always names the
+   * row's own provider.
+   * @param {string} provider The selected TTS provider.
+   * @return {!Array<!Object>} Entries of {value, lang, label, voices}.
+   */
+  function randomVoiceEntries(provider) {
+    return (CATALOG.random_voices || {})[provider] || [];
+  }
+
+  /**
    * The languages offered in the sound-field Language picker.
    * @return {!Array<!Object>} Entries of {code, label} ("" code = auto-detect).
    */

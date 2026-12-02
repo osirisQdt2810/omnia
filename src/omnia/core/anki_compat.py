@@ -646,6 +646,23 @@ def redraw_reviewer_current_card() -> None:
             return
 
 
+def redraw_reviewer_if_showing(note_id: int) -> bool:
+    """Redraw the reviewer when its current card belongs to ``note_id``; return whether it did.
+
+    For a background job that has just written a note directly. Such a write raises no
+    operation-changed event, so the reviewer keeps drawing the card from its CACHED note, and a
+    later edit from that screen would start from the stale fields. ``_redraw_current_card``
+    reloads the card (``Card.load`` drops the cached note) before drawing it again. A card of
+    another note is left alone: redrawing it would flicker the screen and discard whatever the
+    user was typing.
+    """
+    current = current_card()
+    if current is None or int(getattr(current, "nid", 0)) != int(note_id):
+        return False
+    redraw_reviewer_current_card()
+    return True
+
+
 # --- progress dialog (cancellable counted batch) ---------------------------------------
 def progress_start(label: str, maximum: int) -> None:
     """Open Anki's progress dialog with a cancel button (call on the main thread)."""
