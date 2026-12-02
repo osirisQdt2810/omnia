@@ -5,8 +5,10 @@ seam; never ``mw.addonManager``, never another plugin's module):
 
 * :class:`InstallLedger` — this plugin's OWN section: which version of which sample is
   installed, as which note type, and the fingerprint of each tool it wrote. That is what turns
-  "a note type with this name exists" into "installed", "update available" or "someone else's
-  note type with the same name".
+  "a note type with this name exists" into "installed", "update available", "already in your
+  collection" or "someone else's note type with the same name";
+* :class:`GuideLanguage` — the same section's ``guide_language``: the language the reader last
+  chose for the study guides;
 * :class:`WordMasteryRolesLink` — the ``word_mastery`` section's ``note_types`` map, which is
   where the Word Mastery plugin reads which card template plays which role. Written by section
   name only: this plugin never imports Word Mastery (ADR-019), so the roles are in place whether
@@ -25,7 +27,12 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Protocol
 
 from omnia.core.logging import get_logger
-from omnia.plugins.sample_library.catalog import Sample, WordMasteryRoles
+from omnia.plugins.sample_library.catalog import (
+    DEFAULT_LANGUAGE,
+    Sample,
+    WordMasteryRoles,
+)
+from omnia.plugins.sample_library.note_type import NoteTypeNames
 
 logger = get_logger("sample_library")
 
@@ -56,8 +63,32 @@ class SampleStatus(enum.Enum):
     #: Installed (the record and the note type arrived by sync) but the tools, which are files
     #: on each computer and never sync, are not on THIS one — its Smart Notes chains fail.
     TOOLS_MISSING = "Tools missing on this computer"
-    NAME_TAKEN = "Name in use"
+    #: Not installed by the library, but a note type of the sample's name already has every
+    #: one of its fields and card types — usually the very note type the sample came from.
+    IN_COLLECTION = "In your collection"
+    #: A note type of the sample's name that is NOT the sample (fields or card types differ).
+    NAME_TAKEN = "Another note type uses this name"
     COMING_SOON = "Coming soon"
+
+    @property
+    def explanation(self) -> str:
+        """What the status means and what to do about it ("" when the label says it all)."""
+        return _EXPLANATIONS.get(self, "")
+
+
+_EXPLANATIONS = {
+    SampleStatus.IN_COLLECTION: (
+        "A note type with this name already has every field and card type of the sample. "
+        "Press Update to bring its card templates, styling and Smart Notes rules to this "
+        "version (your fields and notes are kept), or Mark as installed to just record it, "
+        "changing nothing."
+    ),
+    SampleStatus.NAME_TAKEN: (
+        "You have a note type with this name, but its fields or card types differ from the "
+        "sample's. Press Install to choose: update it (its fields are kept and the missing "
+        "ones added), or install the sample as a copy beside it, leaving yours untouched."
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -133,6 +164,7 @@ class InstallLedger:
         sample: Sample,
         note_type_names: Collection[str],
         missing_tools: Collection[str] = (),
+        same_name: Optional[NoteTypeNames] = None,
     ) -> SampleStatus:
         """Where ``sample`` stands.
 
@@ -140,6 +172,8 @@ class InstallLedger:
             sample: The sample.
             note_type_names: The collection's note types.
             missing_tools: The sample's tools that have no file on this computer.
+            same_name: The names inside the collection's note type called like the sample,
+                when there is one — what tells "already the sample" from "someone else's".
         """
         if sample.note_type is None:  # a placeholder: nothing to install yet
             return SampleStatus.COMING_SOON
@@ -151,12 +185,37 @@ class InstallLedger:
                 return SampleStatus.TOOLS_MISSING
             return SampleStatus.INSTALLED
         if sample.note_type.name in note_type_names:
+            if same_name is not None and same_name.carries(sample.note_type):
+                return SampleStatus.IN_COLLECTION
             return SampleStatus.NAME_TAKEN
         return SampleStatus.NOT_INSTALLED
 
     def _installed(self) -> dict[str, Any]:
         stored = self._repo.raw_section(SECTION).get("installed")
         return dict(stored) if isinstance(stored, Mapping) else {}
+
+
+class GuideLanguage:
+    """The ``sample_library`` section's ``guide_language``: the reader's choice of language.
+
+    Kept in config, so it is remembered between openings (and follows the collection to the
+    user's other computers, which is what a reader who chose Vietnamese wants anyway).
+    """
+
+    KEY = "guide_language"
+
+    def __init__(self, repo: ConfigSections) -> None:
+        self._repo = repo
+
+    def get(self) -> str:
+        """The stored language; English when none (or something unreadable) is stored."""
+        value = self._repo.raw_section(SECTION).get(self.KEY)
+        return value if isinstance(value, str) and value else DEFAULT_LANGUAGE
+
+    def set(self, language: str) -> None:
+        """Remember ``language`` (no write when it is already the stored one)."""
+        if language != self.get():
+            self._repo.update_section(SECTION, {self.KEY: language})
 
 
 class WordMasteryRolesLink:

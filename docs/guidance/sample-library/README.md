@@ -10,11 +10,11 @@ working setup without explaining how it was made.
 
 ## Where
 
-- *Tools → Omnia · Samples & study guides…*, or
-- *Tools → Omnia* → the **Sample Library** tile → *Configure…*
+*Tools → Omnia* → the **Sample Library** tile → *Configure…*
 
-The library is on by default. It only adds that menu entry; nothing changes in your collection
-until you press **Install** or **Update**.
+The library is on by default and adds nothing to Anki's menus; it opens from its tile in
+Omnia's settings. Nothing changes in your collection until you press **Install**, **Update** or
+**Mark as installed**.
 
 ## The window
 
@@ -24,12 +24,21 @@ until you press **Install** or **Update**.
   - **Update available**: a newer version shipped with Omnia.
   - **Tools missing on this computer**: the note type reached this computer through AnkiWeb
     sync, but its helper tools did not (they never sync). Press **Install tools**.
-  - **Name in use**: you already have a note type with the same name that the library did not
-    install (for example, one you built by hand).
+  - **In your collection**: you already have a note type with the sample's name, with every
+    one of its fields and card types (for example, the note type the sample was made from).
+    Press **Update** to bring its card templates, styling and Smart Notes rules up to this
+    version, or **Mark as installed** to just record it, changing nothing (see below).
+  - **Another note type uses this name**: you have a note type with the same name, but its
+    fields or card types differ from the sample's (for example, one you built by hand). Press
+    **Install** to choose between updating it and installing a copy. Hover the status for the
+    details.
   - **Coming soon**: being prepared; its guide can be read, but there is nothing to install yet.
 - **Show hidden samples:** also lists samples that are still being prepared.
 - **Right:** the sample's summary, its **Install** and **Update** buttons, and its study guide,
   followed by a table of recommended settings.
+- **Guide language (EN / VI):** above the guide. Shows the study guide in English or
+  Vietnamese. Your choice is remembered the next time you open the library. A sample without a
+  Vietnamese guide shows its English one, and VI is greyed out.
 
 ## Install a sample
 
@@ -44,6 +53,18 @@ until you press **Install** or **Update**.
 4. If the sample brought new tools, **restart Anki** so Smart Notes picks them up.
 
 The note type change is one step: *Edit → Undo* right after installing takes it back.
+
+## A sample that is already in your collection
+
+If the library shows **In your collection**, the note type is already there; the library just
+did not install it, so it cannot tell you about updates yet. Either:
+
+- press **Update** to refresh its card templates, styling and Smart Notes rules (the same as
+  updating an installed sample, below); the library records it as installed afterwards; or
+- press **Mark as installed** to record it as installed without changing anything in your
+  collection. From then on the library tells you when a newer version ships. If the sample's
+  helper tools are not on this computer yet, it then shows **Tools missing on this computer**;
+  press **Install tools**.
 
 ## Update an installed sample
 
@@ -90,14 +111,18 @@ collection.
 
 ## Card roles for Word Mastery
 
-A sample can say what each of its card types is for (for AnkiVocabulary: Word -> Mean and
-Mean->Word are the core cards, Mean->Word is the honest test, Word web is unlocked later). The
-library hands that to the Word Mastery feature when you install. Roles you already set yourself
-are kept.
+A sample can say what each of its card types is for (for AnkiVocabulary: word2mean and
+mean2word are the core cards, mean2word is the honest test, wordweb is unlocked later). The
+library hands that to the Word Mastery feature when you install or update. Roles you already
+set yourself are kept.
 
 ## What to do when something looks wrong
 
 - **The list is empty:** the samples did not ship with your copy of Omnia. Reinstall Omnia.
+- **Your own copy of a sample shows "Another note type uses this name":** at least one field or
+  card type is missing or named differently, even only in capitals (*Word Web* is not
+  *wordweb*). Compare the names in *Tools → Manage Note Types* with the sample's guide, or press
+  **Install** and choose an update (your fields are kept, missing ones are added) or a copy.
 - **A sample's fields stay empty after adding a note:** check that Smart Notes is on and has a
   provider set up (*Tools → Omnia → Smart Notes → Configure…*). If the library shows **Tools
   missing on this computer**, press **Install tools**, then restart Anki.
