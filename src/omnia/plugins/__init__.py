@@ -13,6 +13,7 @@ from __future__ import annotations
 from omnia.plugins.audio_speed import AudioSpeedPlugin
 from omnia.plugins.auto_flip import AutoFlipPlugin
 from omnia.plugins.display_interval import DisplayIntervalPlugin
+from omnia.plugins.grading_status import GradingStatusPlugin
 from omnia.plugins.note_maintenance import NoteMaintenancePlugin
 from omnia.plugins.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.phrase_check import PhraseCheckPlugin

@@ -13,8 +13,18 @@ and are registered with ``yields_to_measured=True``: once this answer has a meas
 they are skipped, because evidence of recall beats a guess from the calendar. FSRS learns from
 the grades it is given, so a rule overriding a measurement teaches it something false.
 
-The folding logic (:func:`fold_ease`) is pure and unit-tested; the :class:`EasePipeline`
-class is the thin Anki glue that owns the single patch.
+The pipeline also EXPLAINS itself, because a learner running several graders cannot tell
+which of them changed a card's grade. A feature may register a *describer*
+``(card) -> GraderStatus | None`` saying what it will do to the card on screen;
+:meth:`EasePipeline.describe_all` lists them in priority order, and every fold is traced
+(:func:`trace_ease`) into an :class:`EaseDecision` naming the transformers that spoke, so the
+last real answer can be reported as "graded Hard by Overdue Guard". A feature whose description
+changes after the card is drawn (a grade measured late) calls
+:meth:`EasePipeline.announce_status_change`; whoever displays the descriptions listens. The
+pipeline never learns who describes or who listens.
+
+The folding logic (:func:`trace_ease` / :func:`fold_ease`) is pure and unit-tested; the
+:class:`EasePipeline` class is the thin Anki glue that owns the single patch.
 """
 
 from __future__ import annotations
@@ -23,6 +33,8 @@ import inspect
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
+
+from omnia.core import anki_compat
 
 # An ease transformer: ``(card, ease) -> int | None`` (return None to pass the current ease
 # through unchanged). A transformer may optionally declare an ``apply`` keyword to distinguish
@@ -33,6 +45,82 @@ EaseTransformer = Callable[..., Optional[int]]
 
 EASE_MIN = 1
 EASE_MAX = 4
+#: Anki's answer-button names by ease, for anything that tells the learner about a grade.
+EASE_NAMES = {1: "Again", 2: "Hard", 3: "Good", 4: "Easy"}
+
+
+@dataclass(frozen=True)
+class GraderStatus:
+    """What one grading feature says about the card on screen, for the learner to read.
+
+    Attributes:
+        plugin_id: The describing feature.
+        name: Its display name, e.g. ``"Overdue Guard"``.
+        label: A one-word token for a compact summary, e.g. ``"Overdue"``.
+        state: Short state, e.g. ``"on"``, ``"measured: Good"``, ``"overdue → Hard"``.
+        reason: One line saying why, e.g. ``"12 days late on a 10-day interval"``.
+        applies: False when the feature is on but will not touch this card (no typing box,
+            not overdue, paused); a display lists it dimmed and leaves it out of a summary.
+        presses: The ease this feature presses on the learner's behalf (Auto Flip's timed
+            Good), or None for a feature that only rewrites a press. It is the "requested" ease
+            of the fold rather than a step of it, so the pipeline could not otherwise say who
+            chose it.
+    """
+
+    plugin_id: str
+    name: str
+    label: str
+    state: str
+    reason: str = ""
+    applies: bool = True
+    presses: Optional[int] = None
+
+
+# A describer: ``(card) -> GraderStatus | None`` (None: nothing to say about this card).
+GraderDescriber = Callable[[Any], Optional[GraderStatus]]
+
+
+@dataclass(frozen=True)
+class EaseStep:
+    """One transformer that returned an ease during a fold (None results are not steps)."""
+
+    plugin_id: str
+    before: int
+    after: int
+    measured: bool
+
+
+@dataclass(frozen=True)
+class EaseDecision:
+    """The trace of one fold: what was asked, what came out, and who spoke on the way.
+
+    Attributes:
+        card_id: The card's id (``None`` when the card carries none).
+        requested: The ease asked for — a button press, or a feature pressing one.
+        final: The ease the card is (or, for a preview, would be) graded at.
+        steps: Every transformer that returned an ease, in fold order.
+        yielded: Transformers skipped because a measured grade already existed.
+    """
+
+    card_id: Any
+    requested: int
+    final: int
+    steps: tuple[EaseStep, ...] = ()
+    yielded: tuple[str, ...] = ()
+
+    @property
+    def decided_by(self) -> Optional[EaseStep]:
+        """The transformer whose ease stood, or None when nobody changed the request.
+
+        The last step that CHANGED the ease, or that measured it (a measured Good on a Good
+        press is still the reason the card got Good). A rule returning the ease it was handed
+        decided nothing: a Hard pressed on an overdue card is the learner's Hard, not
+        "Hard by Overdue Guard".
+        """
+        for step in reversed(self.steps):
+            if step.measured or step.after != step.before:
+                return step
+        return None
 
 
 class MeasuredEase(int):
@@ -74,7 +162,19 @@ def fold_ease(
     apply: bool = True,
     ease_max: int = EASE_MAX,
 ) -> int:
-    """Fold ``requested`` through ``entries`` (already priority-sorted) and return the ease.
+    """Fold ``requested`` through ``entries`` and return the ease (see :func:`trace_ease`)."""
+    return trace_ease(card, requested, entries, apply=apply, ease_max=ease_max).final
+
+
+def trace_ease(
+    card: Any,
+    requested: int,
+    entries: list[_Entry],
+    *,
+    apply: bool = True,
+    ease_max: int = EASE_MAX,
+) -> EaseDecision:
+    """Fold ``requested`` through ``entries`` (already priority-sorted), recording each step.
 
     A transformer returning None leaves the running ease unchanged. Results are clamped to
     the valid ``1..ease_max`` range so a misbehaving transformer can't produce an invalid ease
@@ -90,17 +190,32 @@ def fold_ease(
     """
     ease = requested
     measured = False
+    steps: list[EaseStep] = []
+    yielded: list[str] = []
     for entry in entries:
         if measured and entry.yields_to_measured:
+            yielded.append(entry.plugin_id)
             continue
         if entry.wants_apply:
             result = entry.fn(card, ease, apply=apply)
         else:
             result = entry.fn(card, ease)
         if result is not None:
+            before = ease
             ease = max(EASE_MIN, min(ease_max, int(result)))
-            measured = measured or isinstance(result, MeasuredEase)
-    return ease
+            is_measured = isinstance(result, MeasuredEase)
+            measured = measured or is_measured
+            steps.append(EaseStep(entry.plugin_id, before, ease, is_measured))
+    return EaseDecision(
+        getattr(card, "id", None), requested, ease, tuple(steps), tuple(yielded)
+    )
+
+
+@dataclass(order=True)
+class _Describer:
+    priority: int
+    plugin_id: str
+    fn: GraderDescriber = field(compare=False)
 
 
 class EasePipeline:
@@ -108,6 +223,9 @@ class EasePipeline:
 
     def __init__(self) -> None:
         self._entries: dict[str, _Entry] = {}
+        self._describers: dict[str, _Describer] = {}
+        self._listeners: dict[str, Callable[[], None]] = {}
+        self._last_decision: Optional[EaseDecision] = None
         self._installed = False
         self._orig: Optional[Callable[..., Any]] = None
 
@@ -141,6 +259,73 @@ class EasePipeline:
         """Return True if any transformer is currently registered."""
         return bool(self._entries)
 
+    # --- description (what each grader will do to the card on screen) ---------------
+    def add_describer(
+        self, plugin_id: str, fn: GraderDescriber, priority: int = 100
+    ) -> None:
+        """Register (or replace) ``plugin_id``'s describer; listed in ``priority`` order.
+
+        A transformer's owner passes its transformer's priority, so the list reads in the
+        order the grade is decided. A feature that presses a button rather than rewriting one
+        (Auto Flip) has no transformer and registers a describer alone.
+        """
+        self._describers[plugin_id] = _Describer(priority, plugin_id, fn)
+
+    def remove_describer(self, plugin_id: str) -> None:
+        """Remove ``plugin_id``'s describer if present (safe if absent)."""
+        self._describers.pop(plugin_id, None)
+
+    def describe_all(self, card: Any) -> list[GraderStatus]:
+        """Every registered describer's status for ``card``, in priority order.
+
+        A describer returning None is left out; one that raises is logged and left out, so a
+        bug in one feature's explanation cannot hide every other's.
+        """
+        statuses: list[GraderStatus] = []
+        for describer in sorted(self._describers.values()):
+            try:
+                status = describer.fn(card)
+            except Exception:
+                from omnia.core.logging import get_logger
+
+                get_logger().exception(
+                    "ease pipeline: %s describer failed", describer.plugin_id
+                )
+                continue
+            if status is not None:
+                statuses.append(status)
+        return statuses
+
+    def add_status_listener(self, plugin_id: str, fn: Callable[[], None]) -> None:
+        """Call ``fn`` whenever a feature announces its description changed."""
+        self._listeners[plugin_id] = fn
+
+    def remove_status_listener(self, plugin_id: str) -> None:
+        """Stop calling ``plugin_id``'s listener (safe if absent)."""
+        self._listeners.pop(plugin_id, None)
+
+    def announce_status_change(self) -> None:
+        """Tell the listeners a description changed after the card was drawn.
+
+        Called by a feature whose grade lands late (a typed answer measured over ``pycmd``,
+        a template's quiz score) or whose runtime state flips (Auto Flip's Ctrl+J). Each
+        listener runs isolated: the caller is usually a ``pycmd`` handler that grades a card.
+        """
+        for plugin_id, fn in list(self._listeners.items()):
+            try:
+                fn()
+            except Exception:
+                from omnia.core.logging import get_logger
+
+                get_logger().exception(
+                    "ease pipeline: %s status listener failed", plugin_id
+                )
+
+    @property
+    def last_decision(self) -> Optional[EaseDecision]:
+        """The trace of the last REAL answer graded through the pipeline (never a preview)."""
+        return self._last_decision
+
     # --- computation ----------------------------------------------------------------
     def compute_ease(
         self,
@@ -156,24 +341,30 @@ class EasePipeline:
         consume — used by display_interval's label); ``ease_max`` clamps to the card's real
         answer-button count when the caller knows it.
         """
-        return fold_ease(
+        return self.decide(card, requested, apply=apply, ease_max=ease_max).final
+
+    def decide(
+        self,
+        card: Any,
+        requested: int,
+        *,
+        apply: bool = True,
+        ease_max: Optional[int] = None,
+    ) -> EaseDecision:
+        """Like :meth:`compute_ease`, but return the whole trace (who changed the ease).
+
+        ``ease_max`` defaults to ``card``'s real answer-button count (3 while (re)learning),
+        so a caller never has to know how to ask the scheduler for it.
+        """
+        if ease_max is None:
+            ease_max = anki_compat.answer_button_count(card)
+        return trace_ease(
             card,
             requested,
             sorted(self._entries.values()),
             apply=apply,
             ease_max=ease_max,
         )
-
-    @staticmethod
-    def _answer_button_count(reviewer: Any, card: Any) -> int:
-        """Return ``card``'s answer-button count (3 for (re)learning, 4 for review cards).
-
-        Falls back to :data:`EASE_MAX` when Anki's scheduler is unreachable (e.g. in tests).
-        """
-        try:
-            return int(reviewer.mw.col.sched.answerButtons(card))
-        except (AttributeError, TypeError, ValueError):
-            return EASE_MAX
 
     # --- Anki glue ------------------------------------------------------------------
     def install(self) -> None:
@@ -193,17 +384,21 @@ class EasePipeline:
             # on the question side still lands here. Folding then would CONSUME what a
             # transformer staged (a template reports its score before its card flips) for a
             # call that grades nothing, so the answer that follows would go unmeasured.
+            # The same gate keeps such a press out of the record: it is no answer, and must
+            # not replace the last real one.
             answering = getattr(reviewer, "state", None) == "answer"
-            if card is not None and answering and pipeline._entries:
+            if card is not None and answering:
                 # Resilience: a buggy transformer must NOT break grading — log and fall back
                 # to the user's requested ease, then always call the original answer flow.
-                # Clamp to the card's real answer-button count (3 for (re)learning cards).
+                # decide() clamps to the card's real answer-button count (3 while learning).
+                # No "any transformers?" shortcut: with none, the answer is still recorded,
+                # so a last decision never outlives the transformers that made it.
                 try:
-                    ease = pipeline.compute_ease(
-                        card,
-                        ease,
-                        ease_max=pipeline._answer_button_count(reviewer, card),
-                    )
+                    decision = pipeline.decide(card, ease)
+                    ease = decision.final
+                    # Recorded BEFORE the original runs: it shows the next card, whose
+                    # question-side display reports this decision.
+                    pipeline._last_decision = decision
                 except Exception:
                     from omnia.core.logging import get_logger
 
@@ -211,6 +406,7 @@ class EasePipeline:
             return orig(reviewer, ease)
 
         Reviewer._answerCard = _answerCard  # type: ignore[method-assign]
+        anki_compat.subscribe_hook("reviewer_will_end", self._forget_last_decision)
         self._installed = True
 
     def uninstall(self) -> None:
@@ -220,5 +416,10 @@ class EasePipeline:
         from aqt.reviewer import Reviewer
 
         Reviewer._answerCard = self._orig  # type: ignore[method-assign]
+        anki_compat.unsubscribe_hook("reviewer_will_end", self._forget_last_decision)
         self._installed = False
         self._orig = None
+
+    def _forget_last_decision(self, *_args: Any) -> None:
+        """Leaving the reviewer: the next session's first card has no "last card" to report."""
+        self._last_decision = None
