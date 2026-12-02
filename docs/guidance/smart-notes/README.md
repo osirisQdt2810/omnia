@@ -131,6 +131,19 @@ from the corrected sentence.
 In a sound row's **Voice** cell, the speed picker slows the voice down (0.7× to 0.9×) or speeds
 it up (1.1× to 1.5×). **Speed: inherit** uses the add-on's default rate.
 
+### Mixing voices
+
+To hear more than one speaker across your cards, pick a provider in a sound row's **Provider**
+cell, then choose **Random voice (<Language>)** in its **Voice** cell. Each note is then read by
+one of that provider's voices for the language: hover over the choice to see which ones.
+
+The voice follows the note's word, so a note keeps the same voice every time it is regenerated,
+whether from a batch, the editor, review or a clipper. Changing the word may change the voice.
+Two random sound fields on one card choose independently, so they may differ.
+
+The choice is only offered when a provider is picked (not with **(inherit)**) and only for
+languages where that provider has at least two voices.
+
 ## When it looks wrong
 
 | You see | Likely cause |
@@ -141,6 +154,8 @@ it up (1.1× to 1.5×). **Speed: inherit** uses the add-on's default rate.
 | Audio fails with `403 … billing` | The `google_cloud` voices need billing; enable it, or switch the row to `edge_tts` |
 | An image field fails but text works | The provider has no image model. Set **Image model** on its Keys card |
 | A regeneration kept an old value | Neither **Overwrite** nor **Regenerate when batching** is on, or **When overwriting, replace** protects that field |
+| Every note uses the same voice with **Random voice** | The notes' word field is empty: the voice follows the word, so an empty one always gets the same voice |
+| A **Random voice** row speaks with the **Auto-detect** voice | The row's provider has no voice for that language any more, so it falls back to your **Auto-detect voices** setting for it |
 | A field you edited while reviewing did not update the fields made from it | **Refresh after a review edit** is off, the card was not answered, the dependent field's **Generate** is unticked, or **When overwriting, replace** protects it |
 | "Omnia: couldn't refresh … field(s) after your edit" | The provider failed for those fields. The log names them; regenerate them by hand once the provider works again |
 | Undo right after answering brought back the old dependent fields, not the card | The refresh after a review edit is its own undo step ("Update Note"), recorded after "Answer Card". The first undo reverses the refresh; undo again to take back the answer |

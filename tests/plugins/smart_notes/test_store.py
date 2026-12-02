@@ -495,3 +495,43 @@ class TestAFieldsOwnSpeedNeverEntersTheBlobUnasked:
         stored = self._row(type="tts", speed=1.25).dict()
 
         assert SmartNotesFieldConfig(**stored).speed == 1.25
+
+
+class TestARandomVoiceIsAnOrdinaryVoiceValue:
+    """A "Random voice (<Language>)" choice lives in the existing ``voice`` key (ADR-010).
+
+    No new key means an older device loads the blob unchanged and writes it back unchanged;
+    the value is only interpreted at generation time, never rewritten on load.
+    """
+
+    def test_it_loads_and_round_trips_byte_identically(self):
+        fake = _FakeCol()
+        blob = {
+            "note_types": [
+                {
+                    "note_type": "Basic",
+                    "base_field": "Word",
+                    "fields": [
+                        {
+                            "field": "Audio",
+                            "enabled": True,
+                            "type": "tts",
+                            "provider": "edge_tts",
+                            "voice": "random:vi",
+                        }
+                    ],
+                }
+            ]
+        }
+        fake.set_config(SmartNotesStore.KEY, blob)
+        store = SmartNotesStore(col_provider=lambda: fake)
+
+        loaded = store.load()
+        row = loaded.note_type_config("Basic").fields[0]
+        before = row.dict()
+
+        assert row.voice == "random:vi"
+        assert json.dumps(SmartNotesFieldConfig(**before).dict(), sort_keys=True) == (
+            json.dumps(before, sort_keys=True)
+        )
+        assert set(before) <= set(SmartNotesFieldConfig.__fields__)
