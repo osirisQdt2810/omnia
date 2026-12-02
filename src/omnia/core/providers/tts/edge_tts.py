@@ -87,8 +87,10 @@ CURATED_VOICES: list[TTSVoice] = [
     TTSVoice("edge_tts", "en-US-GuyNeural", "English", "Guy", "Male", "", "en"),
     TTSVoice("edge_tts", "fi-FI-NooraNeural", "Finnish", "Noora", "Female", "", "fi"),
     TTSVoice("edge_tts", "fi-FI-HarriNeural", "Finnish", "Harri", "Male", "", "fi"),
+    # French keeps one voice: Microsoft serves different fr-FR voices by region (Denise/Henri
+    # from Asia, Yvette/Yves from the US), so no pair is valid everywhere and a random pick
+    # could pin a voice some users' endpoint rejects. One voice = no random choice offered.
     TTSVoice("edge_tts", "fr-FR-DeniseNeural", "French", "Denise", "Female", "", "fr"),
-    TTSVoice("edge_tts", "fr-FR-HenriNeural", "French", "Henri", "Male", "", "fr"),
     TTSVoice("edge_tts", "de-DE-TanjaNeural", "German", "Tanja", "Female", "", "de"),
     TTSVoice(
         "edge_tts", "de-DE-ChristophNeural", "German", "Christoph", "Male", "", "de"

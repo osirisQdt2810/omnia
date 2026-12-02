@@ -2465,7 +2465,7 @@ Smart Notes can give a sound field a mix of speakers: each note is voiced by one
 
 ### Consequences
 - (+) Every generation path and every device on the same build agrees on a note's voice; regenerating keeps it.
-- (−) `CURATED_VOICES` is now part of a contract: adding or removing a voice for a language moves about 1/(n+1) (or 1/n) of that language's random-voiced notes to another voice at their next regeneration, and two devices on builds with different curated lists can pick differently for those notes. Edit the lists knowing this; every curated id must exist in the provider's live list (pinned by an integration test).
+- (−) `CURATED_VOICES` is now part of a contract: adding or removing a voice for a language moves about 1/(n+1) (or 1/n) of that language's random-voiced notes to another voice at their next regeneration, and two devices on builds with different curated lists can pick differently for those notes. Edit the lists knowing this; every curated id a random choice can land on must exist in the provider's live list (pinned by an integration test). The Edge list differs by region (the fr-FR voices served from the US and from Asia do not overlap), so a language is given a second voice only when the pair is served everywhere; French keeps one voice and gets no random choice.
 - (−) An older Omnia treats `random:<lang>` as a voice id: that one field fails to generate there (edge_tts, google_cloud), or may fall back to the server's default voice (viettts). Sibling fields still generate; nothing is lost.
 - (−) Editing a note's base word can change its voice at the next regeneration.
 
