@@ -111,3 +111,29 @@ default_mode = "written"
 # stronger model than the rest: corrections are short and frequent, which is a different
 # trade-off from generating a whole card.
 model = ""
+
+# Word Mastery — card templates and relation cards follow how well a word is remembered NOW
+# (FSRS retrievability), not how long its interval is. Idle for relation cards until a note
+# type is set up (Tools → Omnia → Word Mastery → Configure…), which writes, per note type:
+#
+#   [word_mastery.note_types."Vocabulary"]
+#   enabled = true
+#   core_templates = ["Word->Mean", "Mean->Word"]      # empty = every non-relation template
+#   relation_templates = ["Synonym", "Antonym"]        # locked until the word is secure
+#   truth_templates = ["Mean->Word"]                   # empty = the typed ({{type:}}) templates
+[word_mastery]
+usage_stability_days = 4.0       # USAGE stage from this stability…
+usage_retrievability = 0.80      # …and this chance of recall now
+transfer_stability_days = 21.0   # TRANSFER stage from this stability…
+transfer_retrievability = 0.85   # …and this chance of recall now
+hysteresis_margin = 0.03         # a stage change must clear its bar by this much
+demote_below = 0.70              # below this recall, drop one stage
+reset_below = 0.50               # below this recall, back to MEANING
+cued_from = 0.75                 # format: "choice" below, "cued" from here…
+produce_from = 0.90              # …"produce" from here
+unlock_stability_days = 21.0     # relation cards unlock at this truth-card stability…
+unlock_retrievability = 0.85     # …and this chance of recall now
+daily_unlock_cap = 10            # words unlocked per collection day (strongest first)
+hold_below = 0.80                # an unlocked word below this recall: relations buried today
+slow_answer_ms = 12000           # a template's all-correct quiz score slower than this grades Hard
+expose_to_templates = true       # window.omniaMastery + the omnia:mastery event
