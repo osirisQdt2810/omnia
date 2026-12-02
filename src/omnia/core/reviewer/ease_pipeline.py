@@ -189,7 +189,12 @@ class EasePipeline:
         # Name mirrors Anki's Reviewer._answerCard for clarity at the patch site.
         def _answerCard(reviewer: Any, ease: int) -> Any:  # noqa: N802
             card = getattr(reviewer, "card", None)
-            if card is not None and pipeline._entries:
+            # Anki grades nothing unless the answer side is showing, yet an answer key pressed
+            # on the question side still lands here. Folding then would CONSUME what a
+            # transformer staged (a template reports its score before its card flips) for a
+            # call that grades nothing, so the answer that follows would go unmeasured.
+            answering = getattr(reviewer, "state", None) == "answer"
+            if card is not None and answering and pipeline._entries:
                 # Resilience: a buggy transformer must NOT break grading — log and fall back
                 # to the user's requested ease, then always call the original answer flow.
                 # Clamp to the card's real answer-button count (3 for (re)learning cards).

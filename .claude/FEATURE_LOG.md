@@ -21,6 +21,39 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Grading reviewed end to end; a question-side key press no longer eats a staged grade; AnkiVocabulary 1.1.0
+
+**What:** (1) The ease pipeline's `_answerCard` wrap folds the transformers only while the
+reviewer shows the answer side (`reviewer.state == "answer"`); any other call is passed to Anki
+untouched. (2) Word Mastery's `slow_answer_ms` default is 60000 (was 12000). (3) The
+AnkiVocabulary sample ships the learner's v12 templates and CSS (≈ / ≠ line, ≈≠ audio toggle,
+rotating overlapping synonym/antonym walk, multi-answer choice blanks, wordweb back with the
+synonyms top-left facing the antonyms and the note under Example 1), a new user tool
+`relation-audio-pack` with its `Synonyms (audio)` Smart Notes row (one shared `_ow-<word>.mp3`
+per synonym/antonym), version 1.1.0. (4) Both sample guides gain "How your answers are graded":
+the order the four grading features act in, a card × round matrix, edge cases, and a
+recommendation (Typing Accuracy on for mean2word, the yardstick card; semi-auto for wordweb).
+**Why:** The learner asked how Again/Hard/Good/Easy is decided when several plugins are on. The
+review found that Anki's answer keys stay bound on the question side and land in the wrapped
+`_answerCard`, which Anki then ignores — but the wrap had already folded with `apply=True`, so a
+transformer CONSUMED its staged grade. A wordweb quiz reports its score before the card flips
+(0.9–2.2 s later), so a 1–4 press in that window turned the real answer into an unmeasured Good
+that Overdue Guard could then cap. 12 s was too short for a multi-blank, multi-answer quiz.
+**Files:** `src/omnia/core/reviewer/ease_pipeline.py`, `tests/conftest.py` (`FakeReviewer.state =
+"answer"`), `tests/core/test_ease_pipeline.py`, `src/omnia/plugins/word_mastery/grading.py`,
+`config/features.example.toml`, `tests/plugins/word_mastery/test_score_grading.py`,
+`samples/ankivocabulary/{note_type.json,smart_notes.json,manifest.json,guide.md,guide.vi.md,
+tools/relation-audio-pack.py}`, `tests/plugins/sample_library/test_bundled_samples.py`,
+`docs/guidance/word-mastery/README.md`.
+**How to verify:** `pytest tests/core/test_ease_pipeline.py tests/plugins/word_mastery
+tests/plugins/sample_library -q`; in Anki, on a wordweb choice round, answer the last blank and
+press 3 before the card flips: the card is still graded from the quiz score.
+**Notes / rollback:** ADR-010: a stored `slow_answer_ms` (e.g. 12000) is kept. The Word Mastery
+help texts (`gui/word_mastery/help_en.py` / `help_vi.py`) still use "slower than 12 s" in an
+example and were left for the open settings-UI PR. A `reviewer_will_answer_card` filter that
+cancels an answer (another add-on) still consumes the staged grade — not reached by Omnia.
+Rollback: revert the three-line guard in `EasePipeline.install`.
+
 ## 2026-12-03 — Word Mastery: unlocked relation cards go to the front of the new-card queue; `reps`/`lapses` for templates
 
 **What:** When a sweep releases relation cards (unsuspend + mark unlocked), the ones still new
