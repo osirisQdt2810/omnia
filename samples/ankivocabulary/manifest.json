@@ -34,8 +34,8 @@
     {
       "card": "wordweb",
       "feature": "Auto Flip",
-      "setting": "On (auto)",
-      "why": "The relation is played and shown; choice rounds need only a click."
+      "setting": "Semi-auto (or a long question delay)",
+      "why": "The quiz needs time to answer; a finished quiz flips the card and grades it itself."
     },
     {
       "card": "mean2word",

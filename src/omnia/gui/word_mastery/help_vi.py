@@ -421,7 +421,7 @@ _SETTINGS = {
             """),
         example=_md("""
             Một thẻ wordweb hỏi một từ đồng nghĩa, một từ trái nghĩa và một dạng word family.
-            Bạn đúng cả 3 trong 8.4 giây: Good. Đúng cả 3 trong 15 giây: Hard (chậm hơn 12 giây).
+            Bạn đúng cả 3 trong 25 giây: Good. Đúng cả 3 trong 75 giây: Hard (chậm hơn 60 giây).
             Đúng 2/3: Hard, dù nhanh đến đâu. Đúng 0/3: Again. Thời gian do mẫu thẻ đo, từ lúc
             hiện bài kiểm tra tới câu trả lời cuối của bạn.
             """),
