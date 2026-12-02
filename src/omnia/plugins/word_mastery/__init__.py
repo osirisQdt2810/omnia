@@ -198,11 +198,13 @@ class WordMasteryPlugin(FeaturePlugin):
         }
 
     def _make_sweeper(self) -> CollectionSweeper:
+        to_front = self._settings.release_to_front
         return CollectionSweeper(
             self._roles,
-            SweepPlanner(self._policy, self._gate),
+            SweepPlanner(self._policy, self._gate, release_to_front=to_front),
             lapsed=frozenset(self._lapsed),
             budget=self._budget(),
+            catch_up=to_front and not self._caught_up(),
         )
 
     def _budget(self) -> UnlockBudget:
@@ -211,6 +213,22 @@ class WordMasteryPlugin(FeaturePlugin):
         if self._ctx is not None:
             stored = self._ctx.config.raw_section(self.id).get("unlock_counter")
         return UnlockBudget.from_stored(self._settings.daily_unlock_cap, stored)
+
+    def _caught_up(self) -> bool:
+        """The one-off "move earlier releases to the front" already ran on this collection.
+
+        Read FRESH, like the budget: the first full sweep sets it while the plugin is enabled.
+        Kept in the plugin's config, which lives in (and syncs with) the collection — so it is
+        once per collection, not per device. Two devices sweeping before they sync both catch
+        up, which only moves the same cards to the front twice.
+        """
+        # ponytail: cards released while the option is switched off are not caught up when it
+        # is switched back on -- clear ``front_catch_up`` when the option goes off if that
+        # matters to anyone.
+        if self._ctx is None:
+            return False
+        stored = self._ctx.config.raw_section(self.id).get("front_catch_up")
+        return isinstance(stored, dict) and stored.get("done") is True
 
     # --- sweeps -----------------------------------------------------------------------
     def _first_sweep(self, generation: int) -> None:
@@ -228,21 +246,27 @@ class WordMasteryPlugin(FeaturePlugin):
         self._lapsed.clear()
 
     def _on_swept(self, sweeper: CollectionSweeper) -> None:
-        """Persist the unlock count, so the daily cap holds across restarts and devices."""
-        if (
-            self._ctx is None
-            or sweeper.budget is None
-            or not sweeper.plan.released_notes
-        ):
+        """Persist what a sweep leaves behind for the next one.
+
+        The unlock count, so the daily cap holds across restarts and devices; and that the
+        one-off catch-up ran, so it runs once.
+        """
+        if self._ctx is None:
+            return
+        values: dict[str, Any] = {}
+        if sweeper.budget is not None and sweeper.plan.released_notes:
+            values["unlock_counter"] = sweeper.budget.stored()
+        if sweeper.caught_up:
+            values["front_catch_up"] = {"done": True}
+        if not values:
             return
         try:
-            self._ctx.config.update_section(
-                self.id, {"unlock_counter": sweeper.budget.stored()}
-            )
+            self._ctx.config.update_section(self.id, values)
         # Broad at this boundary: what a failed config write raises depends on the storage
-        # backend. A lost count only lets a few more words unlock today.
+        # backend. A lost count only lets a few more words unlock today; a lost catch-up flag
+        # only moves the same cards to the front once more.
         except Exception:
-            logger.exception("word_mastery: could not save the daily unlock count")
+            logger.exception("word_mastery: could not save the sweep's state")
 
     @staticmethod
     def _clear_failed(exc: Exception) -> None:
@@ -344,6 +368,8 @@ class WordMasteryPlugin(FeaturePlugin):
             format=self._formats.format_for(memory),
             auto_flip_active=self._auto_flip_grades(card),
             card_id=cid,
+            reps=int(getattr(card, "reps", 0) or 0),
+            lapses=int(getattr(card, "lapses", 0) or 0),
         )
         self._shown = _Shown(cid, report, memory.last_stage)
         return report

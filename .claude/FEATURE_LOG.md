@@ -21,6 +21,38 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Word Mastery: unlocked relation cards go to the front of the new-card queue; `reps`/`lapses` for templates
+
+**What:** When a sweep releases relation cards (unsuspend + mark unlocked), the ones still new
+are also moved to the front of the new-card queue (positions 0, 1, … in release order, no other
+card shifted), inside the release's own undo step. New setting `release_to_front` (default
+true, ADR-010; off = the old behaviour). A one-off catch-up moves every card released before
+this existed (marked unlocked, still new, not suspended by the user) to the front on the first
+FULL sweep with the option on; per-note sweeps never run it. It is tracked by an internal
+config flag `front_catch_up = {done: true}` (per collection, synced) rather than a third
+custom-data key (ADR-026's 100-byte budget) or a position heuristic (a "behind the median"
+rule would keep pulling forward a card the user moved back on purpose). Core seam:
+`anki_compat.apply_card_changes` gained `to_front=` (`col.sched.reposition_new_cards(...,
+starting_from=0, step_size=1, randomize=False, shift_existing=False)`).
+**Why:** relation templates are added to thousands of existing notes, so Anki gives their cards
+positions at the END of the new queue; a released card then sat behind every other new card and
+the learner never met it while studying the word's core cards.
+**Files:** `src/omnia/core/anki_compat.py`, `src/omnia/plugins/word_mastery/{logic,sweep,sweeper,
+config,__init__}.py`, `config/features.example.toml`, `docs/guidance/word-mastery/README.md`,
+`tests/core/test_anki_compat.py`, `tests/plugins/word_mastery/{mastery_fakes,test_relation_sweep,
+test_collection_sweeper,test_mastery_logic,test_mastery_plugin,test_mastery_settings}.py`.
+**How to verify:** `pytest tests/plugins/word_mastery tests/core/test_anki_compat.py -q`.
+Real backend (Anki 25.09.2's Python, throwaway collection): 30 notes, a Synonym template added
+afterwards (cards of reviewed notes land at positions 31-33); a sweep releases them to 0-2,
+leaves the other new cards at 4-30, and one undo reverts the release and the move together.
+**Notes / rollback:** the backend repositions only NEW-type cards (suspended/buried included)
+but gives every passed id a slot, so only new cards are passed. Cards released while the option
+is off are not caught up when it is switched back on (ponytail note in `_caught_up`). Rollback:
+set `release_to_front = false`; positions already moved stay where they are.
+**Also in this change:** `window.omniaMastery` gains `reps` and `lapses` (the shown card's own
+Anki counts, ints; appended per ADR-026, no existing key changed), so a relation template can
+rotate which synonym/antonym it asks by showing count instead of by calendar day.
+
 ## 2026-12-03 — Word Mastery settings: grouped sections, learner units, EN / VI help popups
 
 **What:** The Word Mastery dialog is redrawn: an EN / VI switch and a Glossary button in the
