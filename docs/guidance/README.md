@@ -8,6 +8,7 @@ How to use Omnia's larger features, step by step.
 | Smart Notes | [smart-notes](smart-notes/README.md) | Generating a note's fields: providers, tools, batches, and what a regeneration may replace |
 | Sync | [sync](sync/README.md) | Copying decks, note types and settings from another computer |
 | Typing Accuracy | [typed-accuracy](typed-accuracy/README.md) | Turning how well you typed an answer into the review grade |
+| Word Mastery | [word-mastery](word-mastery/README.md) | Templates and relation cards that follow how well each word is remembered now, plus the template reference |
 
 The other plugins (Phrase Check, Note Maintenance, Word Lookup, Audio Speed, Auto Flip, Display
 Interval, Overdue Guard) are small enough that their settings explain themselves: hover any

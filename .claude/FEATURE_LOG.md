@@ -21,6 +21,70 @@ Format for each entry:
 
 ---
 
+## 2026-12-02 — Word Mastery: templates and relation cards follow current recall, not the interval
+
+**What:** New plugin `word_mastery`. (1) Both review sides get `window.omniaMastery` (prepended via
+`card_will_show`, plus an `omnia:mastery` event): the card's stage (meaning/usage/transfer), a
+question `format` (choice/cued/produce), R and S, the word's stage/R, the truth card's stage/R and
+`auto_flip_active`. (2) For configured note types, relation templates are locked (suspend + card
+custom-data mark `omwl: locked`) until the word's truth card has S >= 21 d and R >= 0.85, released
+within a daily cap (10 words per collection day, strongest first, count kept in the plugin's
+config) and marked `omwl: unlocked`, and held back (manual bury, today only) when the word is
+shaky. Fresh cards from a newly added relation template are adopted on the first sweep. Sweeps run
+in a `CollectionOp` on profile open, after sync, and after answering a core/truth card (that note
+only); one undo step per sweep, and a post-answer sweep joins the answer's own undo step.
+(3) A template can report `omnia:word_mastery:score:<correct>:<total>:<ms>`; an ease transformer
+(priority 110, `MeasuredEase`) grades from it: all → Good (Hard if slower than 12 s), some → Hard,
+none → Again. Works under Auto Flip's timed Good.
+
+**Why:** Templates switched emphasis on a static interval, which treats a word abandoned for weeks
+as well known. Retrievability falls during a break; the interval does not. Auto-flipped cards are
+graded Good by a timer, so the typed "truth" card speaks for the word.
+
+**Design reasoning:** Pure rules in `logic.py` (FSRS-6 curve, default decay 0.5 = FSRS-4.5;
+`MasteryPolicy` with a 0.03 hysteresis margin anchored on the stage last shown, stored as
+`omws` in card custom data; `FormatPolicy`; `WordMastery` truth-then-weakest-core; `RelationGate`
+with unlock bar 0.85 above hold bar 0.80), planning in `sweep.py` (`SweepPlanner`, `Mark`,
+`UnlockBudget`), grading in `grading.py`; glue in `sweeper.py`. Locks are marked so a card the
+user suspended (no mark) is never touched; released cards keep an `unlocked` mark so they are never
+relocked and the cap counts a word once. Switching the plugin off (flag already false in
+`on_disable`) clears every mark and unsuspends what it locked; profile close/reload keep them.
+New generic core helpers: card memory/queue/custom-data/undo-batch shims and `run_collection_op`
+in `anki_compat`; `parse_message` accepts the compact `omnia:<plugin>:<op>[:args]` form for
+hand-written template `pycmd`; auto_flip publishes `auto_flip.runtime` (`grades(card)`) through
+`core.services`. With the shipped thresholds `demote_below`/`reset_below` are subsumed by the
+stage gates (0.80/0.85 > 0.70); they act when a gate is set lower.
+
+**Files:** `src/omnia/plugins/word_mastery/{__init__,config,logic,sweep,sweeper,grading}.py`,
+`src/omnia/gui/word_mastery/{__init__,dialog}.py`, `src/omnia/core/anki_compat.py`,
+`src/omnia/core/reviewer/web_injector.py`, `src/omnia/plugins/auto_flip/__init__.py`,
+`src/omnia/plugins/__init__.py`, `config/{omnia,features}.example.toml`, `docs/ankiweb.md`,
+`docs/guidance/word-mastery/README.md`; tests in `tests/plugins/word_mastery/` (new),
+`tests/core/test_anki_compat.py`, `tests/core/test_web_injector.py`,
+`tests/plugins/auto_flip/test_auto_flip.py`, `tests/plugins/test_config_schema.py`,
+`tests/conftest.py` (`sync_did_finish` stub).
+
+**How to verify:** `pytest tests/plugins/word_mastery -q`; in Anki, tick a vocabulary note type in
+Tools → Omnia → Word Mastery → Configure, set relation templates, and check the Browser for
+`has-cd:omwl` after a couple of seconds.
+
+**Review fixes (same branch):** a score is accepted only from the reviewer's own webview for
+the card it shows (`context is mw.reviewer`, optional `card_id` 4th arg checked against
+`window.omniaMastery.card_id`); sweeps query `mid:<id>`, never the glob `note:"<name>"` that also
+matched look-alike note types; the post-answer undo target is captured at answer time and joined
+only while still on top (mixed coalesced batches get their own step); session lapses expire at
+`day_did_change` and when a review card is answered Good again; day-learning cards count as due by
+day; absent vs explicit-empty `core_templates`/`truth_templates` are distinct; custom-data keys
+renamed to `omwl`/`omws`; hook handlers never raise. Recorded in ADR-026 (templates as bridge
+clients, per-card custom-data state, two measured transformers: later priority wins).
+
+**Notes / rollback:** Disable the plugin from the settings tile to unsuspend everything it locked
+before removing it. The settings dialog is a bespoke Qt dialog (not covered by headless tests).
+Debt: other read-only callers still build `note:"<name>"` searches (smart_notes, `anki_compat.random_note_of_type`)
+and share the glob hazard. **Follow-up:** typed_accuracy and word_mastery each stage a "measured
+grade that arrives after the answer is shown" (a per-card dict, popped on apply, cleared on the
+next question, plus the display_interval refresh); fold them into one shared ease-pipeline seam.
+
 ## 2026-12-02 — Smart Notes: "Random voice (<Language>)" for sound fields, stable per note
 
 **What:** A sound row's Voice picker offers "Random voice (<Language>)" for each language where

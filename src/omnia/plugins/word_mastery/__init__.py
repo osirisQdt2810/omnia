@@ -1,0 +1,407 @@
+"""Word Mastery feature: card templates and relation cards follow how well a word is known NOW.
+
+Three things, all driven by the forgetting curve (see :mod:`.logic`) rather than the interval:
+
+1. **Template exposure.** Both sides of every reviewed card get ``window.omniaMastery`` —
+   prepended through ``card_will_show`` like display_interval's ``window.omniaIntervals``, so it
+   exists before the template's own scripts run — and an ``omnia:mastery`` event carrying the
+   same object as its ``detail``. Keys: see :meth:`.logic.MasteryReport.payload`. A template
+   reads the global (the event has already fired by the time its listener could register) and
+   falls back to its own logic when the global is absent (feature off, a preview, the editor).
+   The question side needs it too: a typing card chooses WHICH cloze to ask on the front.
+
+2. **Relation cards lifecycle** for the note types configured with relation templates: locked
+   (suspended + marked) until the word is secure, released within a daily cap, held back for
+   the day when the word gets shaky. Swept in the background (``CollectionOp``) on profile open,
+   after a sync, and after answering a core card (that note only). See :mod:`.sweep`.
+
+3. **Template score seam.** A template running its own quiz reports
+   ``pycmd("omnia:word_mastery:score:<correct>:<total>:<elapsed_ms>[:<card_id>]")``; an ease
+   transformer then grades the card from that report (:mod:`.grading`) — including the Good
+   Auto Flip presses on a timer, which flows through the same ease pipeline. A report is only
+   taken from the REVIEWER's webview, for the card it is showing (ADR-026): Card Layout and the
+   Previewer render the same template and call the same ``pycmd``.
+
+The stage a card showed is recorded on the card when it is answered (configured note types
+only), as the anchor of the stage hysteresis; that write joins the answer's own undo step.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any, Optional, cast
+
+from omnia.core import anki_compat, services
+from omnia.core.logging import get_logger
+from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.registry import register
+from omnia.core.reviewer.ease_pipeline import MeasuredEase
+from omnia.plugins.word_mastery.config import WordMasterySettings
+from omnia.plugins.word_mastery.grading import ScoreGrader, TemplateScore
+from omnia.plugins.word_mastery.logic import (
+    CardState,
+    FormatPolicy,
+    MasteryPolicy,
+    MasteryReport,
+    MasteryStage,
+    NoteTypeRoles,
+    RelationGate,
+    WordMastery,
+)
+from omnia.plugins.word_mastery.sweep import SweepPlanner, UnlockBudget
+from omnia.plugins.word_mastery.sweeper import (
+    CardReader,
+    CollectionSweeper,
+    SweepRunner,
+)
+
+logger = get_logger()
+
+# After typed_accuracy (100): both MEASURE the answer, and a template that reports its own score
+# knows more about this card than a character diff does, so it has the last word. Before
+# overdue_guard (200), a rule of thumb that steps aside for any measured grade.
+_PRIORITY = 110
+_EASE_AGAIN = 1
+_EASE_GOOD = 3
+_REVIEW_KINDS = ("reviewQuestion", "reviewAnswer")
+# Long enough for the main window to settle after the profile opens; the sweep itself runs on
+# the collection thread.
+_FIRST_SWEEP_DELAY_MS = 2000
+# Published by other plugins (core.services, ADR-019) — asked for by NAME, never imported.
+_AUTO_FLIP_SERVICE = "auto_flip.runtime"
+_INTERVAL_LABEL_SERVICE = "display_interval.interval_label"
+
+
+def mastery_js(payload: dict[str, Any]) -> str:
+    """The statement pair that publishes ``window.omniaMastery`` and announces it."""
+    encoded = json.dumps(payload)
+    return (
+        f"window.omniaMastery = {encoded}; "
+        'document.dispatchEvent(new CustomEvent("omnia:mastery", '
+        f"{{detail: {encoded}}}));"
+    )
+
+
+@dataclass(frozen=True)
+class _Shown:
+    """What the card on screen was told, kept until it is answered."""
+
+    card_id: int
+    report: MasteryReport
+    stored_stage: Optional[MasteryStage]
+
+
+@register("word_mastery")
+class WordMasteryPlugin(FeaturePlugin):
+    """Drives template emphasis and relation cards from current recall."""
+
+    name = "Word Mastery"
+    description = (
+        "Let card templates and relation cards follow how well each word is remembered "
+        "now, not how long its interval is."
+    )
+    group = "Reviewing"
+    tooltip = (
+        "Tells card templates each card's stage (meaning / usage / transfer) and the best "
+        "question format, from the chance you would recall it right now — which falls "
+        "during a break, unlike the interval.\n"
+        "For the note types you set up, relation cards (synonyms, antonyms, …) stay locked "
+        "until the word is secure, unlock a few words a day, and are held back for the day "
+        "when the word gets shaky.\n"
+        "A template can also report its own quiz score; the card is then graded from it."
+    )
+    order = 35
+    config_model = WordMasterySettings
+
+    def __init__(self) -> None:
+        self._ctx: Optional[PluginContext] = None
+        self._settings = WordMasterySettings()
+        self._policy = MasteryPolicy()
+        self._formats = FormatPolicy()
+        self._gate = RelationGate()
+        self._grader = ScoreGrader()
+        self._roles: dict[str, NoteTypeRoles] = {}
+        self._lapsed: set[int] = set()
+        self._scores: dict[int, TemplateScore] = {}
+        self._shown: Optional[_Shown] = None
+        # (card id, card.type) of the question on screen — the state BEFORE it is answered.
+        self._asked: Optional[tuple[int, int]] = None
+        self._runner: Optional[SweepRunner] = None
+        # Bumped per enable, so a first-sweep timer armed by an earlier enable (before a
+        # settings reload) does not fire a second full sweep.
+        self._generation = 0
+
+    def on_enable(self, ctx: PluginContext) -> None:
+        settings = cast(WordMasterySettings, ctx.settings)
+        self._ctx = ctx
+        self._settings = settings
+        self._policy = MasteryPolicy.from_settings(settings)
+        self._formats = FormatPolicy.from_settings(settings)
+        self._gate = RelationGate.from_settings(settings)
+        self._grader = ScoreGrader(slow_ms=settings.slow_answer_ms)
+        self._roles = self._resolve_roles(settings)
+        self._runner = SweepRunner(self._make_sweeper, ctx.log, self._on_swept)
+        if settings.expose_to_templates:
+            anki_compat.subscribe_hook("card_will_show", self._on_card_will_show)
+        anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
+        anki_compat.subscribe_hook("reviewer_did_answer_card", self._on_answer)
+        anki_compat.subscribe_hook("sync_did_finish", self._on_sync)
+        anki_compat.subscribe_hook("day_did_change", self._on_new_day)
+        ctx.web.add_handler(self.id, "score", self._on_score)
+        ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
+        self._generation += 1
+        generation = self._generation
+        anki_compat.single_shot(
+            _FIRST_SWEEP_DELAY_MS, lambda: self._first_sweep(generation)
+        )
+
+    def on_disable(self, ctx: PluginContext) -> None:
+        ctx.ease.remove_transformer(self.id)
+        ctx.web.remove(self.id)
+        anki_compat.unsubscribe_hook("card_will_show", self._on_card_will_show)
+        anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
+        anki_compat.unsubscribe_hook("reviewer_did_answer_card", self._on_answer)
+        anki_compat.unsubscribe_hook("sync_did_finish", self._on_sync)
+        anki_compat.unsubscribe_hook("day_did_change", self._on_new_day)
+        if self._runner is not None:
+            self._runner.close()
+        # Switched off by the user (not a profile close, not a settings reload — both leave the
+        # flag on): leave no trace. Every card Omnia locked is unsuspended and every mark goes.
+        if not ctx.config.is_enabled(self.id):
+            anki_compat.run_collection_op(
+                CollectionSweeper.clear_all, on_failure=self._clear_failed
+            )
+        self._runner = None
+        self._ctx = None
+        self._roles = {}
+        self._lapsed.clear()
+        self._scores.clear()
+        self._shown = None
+        self._asked = None
+
+    def custom_config_dialog(self, repo: Any, parent: Any) -> Optional[Any]:
+        """Note types and their template roles need a map editor the flat form cannot draw."""
+        from omnia.gui.word_mastery.dialog import WordMasteryDialog
+
+        return WordMasteryDialog(repo, parent)
+
+    # --- setup ------------------------------------------------------------------------
+    @staticmethod
+    def _resolve_roles(settings: WordMasterySettings) -> dict[str, NoteTypeRoles]:
+        """Enabled note types' roles; with no truth template named, the typed ones are it."""
+        return {
+            name: roles.with_default_truth(
+                anki_compat.note_type_typed_template_names(name)
+            )
+            for name, roles in settings.note_type_map().enabled_roles().items()
+        }
+
+    def _make_sweeper(self) -> CollectionSweeper:
+        return CollectionSweeper(
+            self._roles,
+            SweepPlanner(self._policy, self._gate),
+            lapsed=frozenset(self._lapsed),
+            budget=self._budget(),
+        )
+
+    def _budget(self) -> UnlockBudget:
+        """Today's unlock budget, read FRESH: the stored count changes while enabled."""
+        stored = None
+        if self._ctx is not None:
+            stored = self._ctx.config.raw_section(self.id).get("unlock_counter")
+        return UnlockBudget.from_stored(self._settings.daily_unlock_cap, stored)
+
+    # --- sweeps -----------------------------------------------------------------------
+    def _first_sweep(self, generation: int) -> None:
+        if generation == self._generation and self._runner is not None:
+            self._runner.request(None)
+
+    def _on_sync(self, *_args: Any) -> None:
+        # A sync landing before the startup sweep's timer replaces it: one full sweep, not two.
+        self._generation += 1
+        if self._runner is not None:
+            self._runner.request(None)
+
+    def _on_new_day(self) -> None:
+        """A failure yesterday says nothing about today's session."""
+        self._lapsed.clear()
+
+    def _on_swept(self, sweeper: CollectionSweeper) -> None:
+        """Persist the unlock count, so the daily cap holds across restarts and devices."""
+        if (
+            self._ctx is None
+            or sweeper.budget is None
+            or not sweeper.plan.released_notes
+        ):
+            return
+        try:
+            self._ctx.config.update_section(
+                self.id, {"unlock_counter": sweeper.budget.stored()}
+            )
+        # Broad at this boundary: what a failed config write raises depends on the storage
+        # backend. A lost count only lets a few more words unlock today.
+        except Exception:
+            logger.exception("word_mastery: could not save the daily unlock count")
+
+    @staticmethod
+    def _clear_failed(exc: Exception) -> None:
+        logger.error("word_mastery: could not release locked cards: %s", exc)
+        anki_compat.show_tooltip(
+            "Omnia: Word Mastery could not unsuspend its locked cards — see the Omnia log."
+        )
+
+    # --- reviewer hooks ---------------------------------------------------------------
+    def _on_question(self, card: Any) -> None:
+        # A new card is on screen: a score staged for the previous one must not grade this one.
+        self._scores.clear()
+        self._asked = (int(card.id), int(getattr(card, "type", 0))) if card else None
+
+    def _on_answer(self, reviewer: Any, card: Any, ease: int) -> None:
+        """Remember a lapse, record the stage shown, and re-sweep the note if it matters.
+
+        Never raises: this runs right after every answer, and a bug here must cost at most the
+        follow-up, never the review.
+        """
+        try:
+            self._after_answer(reviewer, card, int(ease))
+        except Exception:
+            logger.exception("word_mastery: could not process an answer")
+
+    def _after_answer(self, reviewer: Any, card: Any, ease: int) -> None:
+        cid = int(card.id)
+        asked, self._asked = self._asked, None
+        if ease == _EASE_AGAIN:
+            self._lapsed.add(cid)
+        elif ease >= _EASE_GOOD and asked == (cid, int(CardState.REVIEW)):
+            # Recalled from review after failing earlier today: the lapse has been made good.
+            self._lapsed.discard(cid)
+        shown, self._shown = self._shown, None
+        roles = self._roles.get(anki_compat.card_note_type_name(card))
+        if roles is None or self._runner is None:
+            return
+        stages = {}
+        if shown is not None and shown.card_id == cid:
+            stage = shown.report.card.stage
+            if stage != shown.stored_stage:
+                stages[cid] = int(stage)
+        template = anki_compat.card_template_name(card)
+        gates = bool(roles.relation_templates) and (
+            roles.is_core(template) or roles.is_truth(template)
+        )
+        if gates or stages:
+            self._runner.request(
+                [int(card.nid)],
+                stages=stages,
+                initiator=reviewer,
+                # Read NOW, while the answer is the step on top: the sweep runs later.
+                join_step=anki_compat.undo_last_step(),
+            )
+
+    def _on_card_will_show(self, text: str, card: Any, kind: str) -> str:
+        """Prepend ``window.omniaMastery`` (+ the ``omnia:mastery`` event) to a review side.
+
+        On any failure the card renders exactly as it would without the plugin.
+        """
+        if kind not in _REVIEW_KINDS or card is None:
+            return text
+        try:
+            payload = self._report(card).payload()
+        except Exception:
+            logger.exception("word_mastery: could not compute the template payload")
+            return text
+        return f"<script>{mastery_js(payload)}</script>" + text
+
+    def _report(self, card: Any) -> MasteryReport:
+        """The card's report — computed on the question side, reused on the answer side.
+
+        Reused so both sides say the same thing about one showing (R moves a little while the
+        learner thinks), and so the stage recorded at answer time is the one they were shown.
+        """
+        cid = int(card.id)
+        if self._shown is not None and self._shown.card_id == cid:
+            return self._shown.report
+        reader = CardReader.for_collection(
+            anki_compat.main_window().col, frozenset(self._lapsed)
+        )
+        memory = reader.memory(card)
+        roles = self._roles.get(anki_compat.card_note_type_name(card))
+        if roles is None:
+            word = WordMastery.of(self._policy, [memory])
+        else:
+            siblings = [
+                (anki_compat.card_template_name(c), c)
+                for c in anki_compat.sibling_cards(card)
+            ]
+            word = WordMastery.of(
+                self._policy,
+                (reader.memory(c) for t, c in siblings if roles.is_core(t)),
+                (reader.memory(c) for t, c in siblings if roles.is_truth(t)),
+            )
+        report = MasteryReport(
+            card=self._policy.assess(memory),
+            word=word,
+            format=self._formats.format_for(memory),
+            auto_flip_active=self._auto_flip_grades(card),
+            card_id=cid,
+        )
+        self._shown = _Shown(cid, report, memory.last_stage)
+        return report
+
+    @staticmethod
+    def _auto_flip_grades(card: Any) -> bool:
+        runtime = services.lookup(_AUTO_FLIP_SERVICE)
+        grades = getattr(runtime, "grades", None)
+        if not callable(grades):
+            return False
+        try:
+            return bool(grades(card))
+        except (
+            Exception
+        ):  # another plugin's answer is never worth losing the payload over
+            logger.exception("word_mastery: could not ask auto_flip about the card")
+            return False
+
+    # --- template score -----------------------------------------------------------------
+    def _on_score(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
+        """Stage the grade a template's own quiz earned, for the card on screen.
+
+        Refused unless the message came from the reviewer itself (``context`` is the object
+        whose webview sent it) while it shows a card: Card Layout and the Previewer render the
+        same template, and a score from there must not grade the card the reviewer happens to
+        have open. A report naming a card id must name that card.
+        """
+        reviewer = getattr(anki_compat.main_window(), "reviewer", None)
+        card = getattr(reviewer, "card", None)
+        if reviewer is None or context is not reviewer or card is None:
+            return {"ok": False, "error": "not from the reviewer"}
+        score = TemplateScore.parse(data)
+        if score is None:
+            return {"ok": False, "error": "invalid score"}
+        if score.card_id is not None and score.card_id != int(card.id):
+            return {"ok": False, "error": "score is for another card"}
+        self._scores[int(card.id)] = score
+        _refresh_interval_label()
+        return {"ok": True, "ease": self._grader.ease_for(score)}
+
+    def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
+        """The staged score's grade, as a measurement; nothing when no score was reported.
+
+        The real answer CONSUMES the score (so it grades exactly once); a preview only peeks.
+        """
+        cid = int(card.id)
+        score = self._scores.pop(cid, None) if apply else self._scores.get(cid)
+        if score is None:
+            return None
+        return MeasuredEase(self._grader.ease_for(score))
+
+
+def _refresh_interval_label() -> None:
+    """Ask display_interval to redraw its label for the grade just staged, if it is enabled."""
+    try:
+        label = services.lookup(_INTERVAL_LABEL_SERVICE)
+        refresh = getattr(label, "refresh", None)
+        if callable(refresh):
+            refresh()
+    except Exception:
+        logger.exception("word_mastery: could not refresh the interval label")
