@@ -1,0 +1,347 @@
+"""Word-mastery settings (the plugin's own Pydantic v1 config).
+
+The thresholds are flat numbers the settings form renders from this model. The per-note-type
+roles are a MAP (``{note type: {enabled, core_templates, relation_templates,
+truth_templates}}``) the flat form cannot express, so they are edited by the plugin's own dialog
+and read through :class:`NoteTypeMap`.
+
+ADR-010: every field is defaulted and unknown keys are kept (``PersistedModel``). The map's
+values are typed ``Any`` rather than a nested model for the same reason ``note_maintenance``'s
+are: an entry that is not a table (a newer Omnia reshaping it, a hand edit) would otherwise fail
+validation for the WHOLE section, and the plugin would silently never enable. A malformed entry
+is skipped where it is read and written back untouched.
+"""
+
+from __future__ import annotations
+
+import enum
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from pydantic import Field
+
+from omnia.core.config.base import PersistedModel
+from omnia.plugins.word_mastery.grading import DEFAULT_SLOW_MS
+from omnia.plugins.word_mastery.logic import NoteTypeRoles
+
+_MAX_DAYS = 36500.0
+
+
+class WordMasterySettings(PersistedModel):
+    """Settings for the word-mastery feature."""
+
+    note_types: dict[str, Any] = Field(
+        default_factory=dict,
+        title="Note types",
+        description=(
+            "``{note type: {enabled, core_templates, relation_templates, truth_templates}}``. "
+            "Empty: the relation-card lifecycle is idle; templates are still told each card's "
+            "stage."
+        ),
+    )
+    usage_stability_days: float = Field(
+        4.0,
+        ge=0.0,
+        le=_MAX_DAYS,
+        title="Usage from stability (days)",
+        description=(
+            "A card reaches the USAGE stage (templates show the example instead of the "
+            "definition) once its memory stability is at least this many days…"
+        ),
+    )
+    usage_retrievability: float = Field(
+        0.80,
+        ge=0.0,
+        le=1.0,
+        title="Usage needs recall of",
+        description=(
+            "…and the chance you would recall it right now is at least this (0-1). After a "
+            "break this chance falls, and the card goes back to the definition."
+        ),
+    )
+    transfer_stability_days: float = Field(
+        21.0,
+        ge=0.0,
+        le=_MAX_DAYS,
+        title="Transfer from stability (days)",
+        description="A card reaches the TRANSFER stage at this stability…",
+    )
+    transfer_retrievability: float = Field(
+        0.85,
+        ge=0.0,
+        le=1.0,
+        title="Transfer needs recall of",
+        description="…and at least this chance of recalling it now.",
+    )
+    hysteresis_margin: float = Field(
+        0.03,
+        ge=0.0,
+        le=0.5,
+        title="Stage change margin",
+        description=(
+            "Stops a card switching its template back and forth on alternate days. To move UP "
+            "a stage, the chance of recall must clear the bar by this much; to move DOWN, it "
+            "must fall this much below it. 0 turns it off."
+        ),
+    )
+    demote_below: float = Field(
+        0.70,
+        ge=0.0,
+        le=1.0,
+        title="Drop one stage below",
+        description=(
+            "When the chance of recalling a card falls below this, it drops one stage from "
+            "the stage it earned."
+        ),
+    )
+    reset_below: float = Field(
+        0.50,
+        ge=0.0,
+        le=1.0,
+        title="Back to meaning below",
+        description="When the chance of recalling a card falls below this, it is back to MEANING.",
+    )
+    cued_from: float = Field(
+        0.75,
+        ge=0.0,
+        le=1.0,
+        title="Cued question from recall of",
+        description=(
+            'The question format templates are told ("format"). Below this chance of recall: '
+            '"choice" (one-click multiple choice). From it: "cued" (a hint, or prompt-pause-'
+            'answer when studying hands-free). New and learning cards are always "choice".'
+        ),
+    )
+    produce_from: float = Field(
+        0.90,
+        ge=0.0,
+        le=1.0,
+        title="Free recall from recall of",
+        description='From this chance of recall: "produce" (type it, or say it).',
+    )
+    unlock_stability_days: float = Field(
+        21.0,
+        ge=0.0,
+        le=_MAX_DAYS,
+        title="Unlock relations at stability (days)",
+        description=(
+            "A word's relation cards (synonyms, antonyms, family, phrasal) unlock once its "
+            "truth card (the typed one; the weakest core card until that is reviewed) has "
+            "at least this stability…"
+        ),
+    )
+    unlock_retrievability: float = Field(
+        0.85,
+        ge=0.0,
+        le=1.0,
+        title="Unlock relations at recall of",
+        description="…and at least this chance of being recalled now.",
+    )
+    daily_unlock_cap: int = Field(
+        10,
+        ge=0,
+        le=10000,
+        title="Words unlocked per day",
+        description=(
+            "At most this many words get their relation cards unlocked per day — the "
+            "strongest first — so a first run on a large collection does not flood the "
+            "new-card queue. 0 unlocks nothing."
+        ),
+    )
+    hold_below: float = Field(
+        0.80,
+        ge=0.0,
+        le=1.0,
+        title="Hold relations back below",
+        description=(
+            "An unlocked word whose chance of recall is lower than this (say, after a break), "
+            "or whose card you just failed, has its relation cards buried for the day. They "
+            "come back tomorrow; nothing is rescheduled."
+        ),
+    )
+    slow_answer_ms: int = Field(
+        DEFAULT_SLOW_MS,
+        ge=0,
+        le=600000,
+        title="Slow answer (ms)",
+        description=(
+            "For a card template that reports its own quiz score: all correct grades Good, "
+            "or Hard when it took longer than this. 0: speed never matters."
+        ),
+    )
+    expose_to_templates: bool = Field(
+        True,
+        title="Expose to card templates",
+        description=(
+            "Give card templates `window.omniaMastery` on both sides: the card's stage "
+            '("meaning" / "usage" / "transfer"), the question format, its chance of recall, '
+            "and the word's. Off: templates see nothing and use their own fallback."
+        ),
+    )
+    unlock_counter: dict[str, Any] = Field(
+        default_factory=dict,
+        title="Unlocked today",
+        description="Internal: ``{day, count}`` — words unlocked on that collection day.",
+    )
+
+    def note_type_map(self) -> NoteTypeMap:
+        """The per-note-type roles, read leniently."""
+        return NoteTypeMap(self.note_types)
+
+
+class NoteTypeMap:
+    """The stored ``note_types`` map: read it leniently, write an edit without losing anything.
+
+    One entry's shape is ``{"enabled": bool, "core_templates": [str], "relation_templates":
+    [str], "truth_templates": [str]}``. Unticking a note type writes ``enabled: false`` instead
+    of deleting the entry, so its template lists survive. An edit merges onto the stored entry,
+    so a key a newer Omnia added to it is written back as it was (CONVENTIONS: a map-shaped
+    dialog never rebuilds the map from what this build knows).
+    """
+
+    def __init__(self, stored: Any) -> None:
+        self._stored: dict[str, Any] = dict(stored) if isinstance(stored, dict) else {}
+
+    def raw(self) -> dict[str, Any]:
+        """The stored map as it stands (a shallow copy), malformed entries included."""
+        return dict(self._stored)
+
+    def names(self) -> list[str]:
+        """Every stored note type name, including disabled and malformed entries."""
+        return list(self._stored)
+
+    def is_enabled(self, name: str) -> bool:
+        """The entry exists, is a table, and is not switched off."""
+        entry = self._stored.get(name)
+        return isinstance(entry, dict) and entry.get("enabled", True) is not False
+
+    def roles(self, name: str) -> NoteTypeRoles | None:
+        """``name``'s roles, or None when it is not enabled (or not a readable entry)."""
+        if not self.is_enabled(name):
+            return None
+        return _roles_of(self._stored[name])
+
+    def stored_roles(self, name: str) -> NoteTypeRoles:
+        """``name``'s roles as stored, enabled or not (empty when absent or unreadable)."""
+        entry = self._stored.get(name)
+        return _roles_of(entry) if isinstance(entry, dict) else NoteTypeRoles()
+
+    def enabled_roles(self) -> dict[str, NoteTypeRoles]:
+        """Every enabled note type's roles."""
+        out = {}
+        for name in self._stored:
+            roles = self.roles(name)
+            if roles is not None:
+                out[name] = roles
+        return out
+
+    def with_enabled(self, name: str, enabled: bool) -> dict[str, Any]:
+        """The whole map with only ``name``'s ``enabled`` flag set (the entry otherwise as is).
+
+        An entry that is not a table cannot carry the flag; it is replaced by one holding only
+        the flag, since the user just asked for this note type to be (un)managed.
+        """
+        entry = self._stored.get(name)
+        merged = dict(entry) if isinstance(entry, dict) else {}
+        merged["enabled"] = enabled
+        return {**self._stored, name: merged}
+
+    def with_edit(
+        self,
+        name: str,
+        *,
+        enabled: bool,
+        core: Sequence[str],
+        relation: Sequence[str],
+        truth: Sequence[str],
+    ) -> dict[str, Any]:
+        """The whole map with ``name``'s entry set — every other entry and key untouched."""
+        entry = self._stored.get(name)
+        merged = dict(entry) if isinstance(entry, dict) else {}
+        merged.update(
+            enabled=enabled,
+            core_templates=list(core),
+            relation_templates=list(relation),
+            truth_templates=list(truth),
+        )
+        return {**self._stored, name: merged}
+
+
+class TemplateRole(enum.Enum):
+    """What one card template is for — the choice the settings dialog offers per template."""
+
+    CORE = "Core"
+    TRUTH = "Truth (typed card)"
+    RELATION = "Relation"
+    UNUSED = "Not used"
+
+    @classmethod
+    def assign(
+        cls,
+        templates: Sequence[str],
+        roles: NoteTypeRoles,
+        *,
+        typed: Sequence[str] = (),
+        configured: bool = True,
+    ) -> dict[str, TemplateRole]:
+        """The role of every template, for the editor to show.
+
+        Args:
+            templates: The note type's templates, in order.
+            roles: Its stored roles.
+            typed: Its templates that ask to type the answer — the truth templates offered for a
+                note type that was never configured.
+            configured: The note type has a stored entry. A new one is offered typed → Truth,
+                the rest → Core, nothing as Relation (relation cards are the user's call).
+
+        A template the stored lists name but the note type no longer has is kept at the end
+        with its role: renaming a template must not silently drop it from the settings.
+        """
+        if not configured:
+            truth = set(typed)
+            return {t: cls.TRUTH if t in truth else cls.CORE for t in templates}
+        stale = [name for name in sorted(roles.named()) if name not in templates]
+        return {t: cls._role_of(roles, t) for t in [*templates, *stale]}
+
+    @classmethod
+    def _role_of(cls, roles: NoteTypeRoles, template: str) -> TemplateRole:
+        if roles.is_relation(template):
+            return cls.RELATION
+        if roles.is_truth(template):
+            return cls.TRUTH
+        if roles.is_core(template):
+            return cls.CORE
+        return cls.UNUSED
+
+    @staticmethod
+    def to_lists(assigned: Mapping[str, TemplateRole]) -> dict[str, list[str]]:
+        """``core`` / ``relation`` / ``truth`` lists for :meth:`NoteTypeMap.with_edit`.
+
+        A truth template is listed as core too: it measures the word, so it is one of the cards
+        the word falls back on as well.
+        """
+        return {
+            "core": [
+                t
+                for t, r in assigned.items()
+                if r in (TemplateRole.CORE, TemplateRole.TRUTH)
+            ],
+            "relation": [t for t, r in assigned.items() if r is TemplateRole.RELATION],
+            "truth": [t for t, r in assigned.items() if r is TemplateRole.TRUTH],
+        }
+
+
+def _roles_of(entry: dict[str, Any]) -> NoteTypeRoles:
+    """Read one stored entry. An ABSENT list (or one that is not a list) is "not configured"."""
+    return NoteTypeRoles.of(
+        core=_names(entry.get("core_templates")),
+        relation=_names(entry.get("relation_templates")) or [],
+        truth=_names(entry.get("truth_templates")),
+    )
+
+
+def _names(value: Any) -> list[str] | None:
+    """The strings in ``value`` when it is a list (possibly empty); None otherwise."""
+    if not isinstance(value, list):
+        return None
+    return [item for item in value if isinstance(item, str) and item]
