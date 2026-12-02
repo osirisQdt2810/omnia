@@ -4,11 +4,17 @@ thresholds.
 The generic settings form renders a plugin's FLAT options, but the per-note-type roles are a map
 (``{note type: {enabled, core_templates, relation_templates, truth_templates}}``) whose values
 name card TEMPLATES, which only exist inside one note type. So the plugin declares this dialog,
-and draws its flat thresholds here too with the same :class:`ConfigFieldEditor` the other
-bespoke panels use.
+and draws its flat thresholds here too.
 
-Shape: note types down the left (ticked = managed); for the highlighted one, one row per card
-template with its role (Core / Truth / Relation / Not used); the thresholds below.
+Shape: an EN / VI switch and the glossary in the header; note types and their templates' roles
+(Core / Truth / Relation / Not used) on top, with what the roles mean beside them; the
+thresholds below, grouped into titled sections (:data:`~.fields.SECTIONS`). Each threshold's
+name is a link that opens its explanation in a non-modal help window — what it is, what it
+changes, a worked example, the terms it uses — whose terms link on to the glossary. The words
+live in :mod:`.help_content` and the per-language modules; this module only draws them.
+
+Numbers are SHOWN in the learner's units (85 %, 12 s) and STORED as before (0.85, 12000), with
+an untouched value written back exactly as it was read (:class:`~.fields.ShownValue`).
 
 What it must never do (CONVENTIONS Part 2): rebuild the stored map from what this build knows.
 It reads the RAW section and merges each edit onto the stored entry
@@ -18,21 +24,33 @@ a key a newer Omnia added and a template that was renamed all survive a save.
 
 from __future__ import annotations
 
+import html
+import json
+from collections.abc import Callable
 from typing import Any, Optional
 
 from aqt.qt import (  # type: ignore[attr-defined]
     QAbstractItemView,
+    QButtonGroup,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QFormLayout,
+    QDoubleSpinBox,
+    QFrame,
+    QGridLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QLocale,
+    QPushButton,
     QScrollArea,
     QStackedWidget,
     Qt,
+    QTextBrowser,
+    QUrl,
     QVBoxLayout,
     QWidget,
 )
@@ -40,8 +58,17 @@ from aqt.qt import (  # type: ignore[attr-defined]
 from omnia.core import anki_compat
 from omnia.core.config.schema import schema_from_model
 from omnia.core.logging import get_logger
-from omnia.gui.config_form import ConfigFieldEditor
+from omnia.core.plugin import ConfigField
 from omnia.gui.widgets import hint_label
+from omnia.gui.word_mastery.fields import SECTIONS, SettingRow, ShownValue, Unit
+from omnia.gui.word_mastery.help_content import (
+    LANGUAGES,
+    SETTING_SCHEME,
+    TERM_SCHEME,
+    HelpBook,
+    HelpLanguage,
+    HelpText,
+)
 from omnia.plugins.word_mastery.config import (
     NoteTypeMap,
     TemplateRole,
@@ -51,8 +78,185 @@ from omnia.plugins.word_mastery.config import (
 logger = get_logger("word_mastery")
 
 _PLUGIN_ID = "word_mastery"
-_MISSING_SUFFIX = " — not in this collection"
-_STALE_SUFFIX = " — not in this note type"
+#: The sections drawn in each of the two columns, by id (reading order: down, then across).
+_COLUMNS = (("stages", "format"), ("relations", "grading", "templates"))
+_CONTROL_WIDTH = 124
+_HELP_WIDTH = 560
+_GLOSSARY = "glossary"
+
+
+class _NumberBox(QDoubleSpinBox):
+    """A spin box that writes its number the way :meth:`Unit.text` does: a dot, no padding.
+
+    The C locale, whatever the system's: a Vietnamese or German locale would otherwise show
+    ``4,00`` next to percentages, the mix the old form had.
+    """
+
+    def __init__(self, unit: Unit, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self._unit = unit
+        self.setLocale(QLocale.c())
+        self.setDecimals(unit.decimals)
+        self.setSingleStep(1.0)
+        self.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.setFixedWidth(_CONTROL_WIDTH)
+
+    def textFromValue(self, value: float) -> str:  # noqa: N802 (Qt override)
+        return self._unit.text(value)
+
+
+class _SettingControl:
+    """One threshold: its link-styled label and its control, in the learner's units."""
+
+    def __init__(
+        self,
+        row: SettingRow,
+        field: ConfigField,
+        stored: Any,
+        on_help: Callable[[str], None],
+    ) -> None:
+        self.key = row.key
+        self.unit = row.unit
+        self._field = field
+        self._value = ShownValue.of(row.unit, stored, field.default)
+        self.label = QLabel()
+        self.label.setTextFormat(Qt.TextFormat.RichText)
+        self.label.setWordWrap(True)
+        self.label.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+        )
+        self.label.linkActivated.connect(lambda _href: on_help(self.key))
+        self.widget: QWidget
+        if row.unit is Unit.SWITCH:
+            self.widget = QCheckBox()
+            self.widget.setChecked(bool(self._value.original))
+        else:
+            box = _NumberBox(row.unit)
+            low = 0.0 if field.minimum is None else float(field.minimum)
+            high = 1_000_000.0 if field.maximum is None else float(field.maximum)
+            box.setRange(row.unit.shown(low), row.unit.shown(high))
+            box.setValue(self._value.shown)
+            self.widget = box
+
+    def value(self) -> Any:
+        """The value to store (the original one when the control was not changed)."""
+        if self.unit is Unit.SWITCH:
+            return self.widget.isChecked()
+        return self._value.to_store(self.widget.value())
+
+    def retranslate(self, text: HelpText) -> None:
+        """Label, suffix and tooltip in ``text``'s language."""
+        label = html.escape(text.settings[self.key].label)
+        self.label.setText(
+            f'<a href="{SETTING_SCHEME}:{self.key}" style="text-decoration:none">'
+            f"{label}&nbsp;ⓘ</a>"
+        )
+        tip = text.ui["link_tip"]
+        self.label.setToolTip(tip)
+        self.widget.setToolTip(tip)
+        if isinstance(self.widget, _NumberBox):
+            self.widget.setSuffix(text.units[self.unit.value])
+
+    def facts(self, text: HelpText) -> str:
+        """The line under a help page's title: now, default, and how it is stored."""
+        suffix = text.units[self.unit.value]
+        if self.unit is Unit.SWITCH:
+            current, default = self.widget.isChecked(), bool(self._field.default)
+            shown = {True: "✓", False: "✗"}
+            now_text, default_text = shown[current], shown[default]
+        else:
+            now_text = self.unit.text(self.widget.value(), suffix)
+            default_text = self.unit.text(self.unit.shown(self._field.default), suffix)
+        return text.ui["facts"].format(
+            current=now_text,
+            default=default_text,
+            key=self.key,
+            stored=json.dumps(self.value()),
+        )
+
+
+class _HelpWindow(QDialog):
+    """A non-modal reader for setting pages, glossary entries and the glossary itself.
+
+    One window per settings dialog: following a term link replaces the page, Back returns to
+    the previous one.
+    """
+
+    def __init__(
+        self,
+        book: HelpBook,
+        facts: Callable[[str, str], str],
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        super().__init__(parent)
+        self._book = book
+        self._facts = facts
+        self._language = "en"
+        self._history: list[tuple[str, str]] = []
+        self.setModal(False)
+        self.setMaximumWidth(_HELP_WIDTH)
+        self.resize(_HELP_WIDTH, 640)
+        layout = QVBoxLayout(self)
+        self._browser = QTextBrowser(self)
+        self._browser.setOpenLinks(False)
+        self._browser.document().setDocumentMargin(10)
+        self._browser.anchorClicked.connect(self._follow)
+        layout.addWidget(self._browser, 1)
+        row = QHBoxLayout()
+        self._back = QPushButton(self)
+        self._back.clicked.connect(self._go_back)
+        self._glossary = QPushButton(self)
+        self._glossary.clicked.connect(lambda: self.open_page(_GLOSSARY, ""))
+        close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        close.rejected.connect(self.close)
+        row.addWidget(self._back)
+        row.addWidget(self._glossary)
+        row.addStretch(1)
+        row.addWidget(close)
+        layout.addLayout(row)
+
+    def set_language(self, language: str) -> None:
+        """Re-render the open page in ``language``."""
+        self._language = language
+        text = self._book.text(language)
+        self.setWindowTitle(text.ui["help_window"])
+        self._back.setText(text.ui["back"])
+        self._glossary.setText(text.ui["glossary_button"])
+        if self._history:
+            self._render(*self._history[-1])
+
+    def open_page(self, kind: str, target: str) -> None:
+        """Show a page (``setting``/``term``/``glossary``) and bring the window forward."""
+        if not self._history or self._history[-1] != (kind, target):
+            self._history.append((kind, target))
+        self._render(kind, target)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def _render(self, kind: str, target: str) -> None:
+        book, language = self._book, self._language
+        if kind == SETTING_SCHEME:
+            page = book.setting_markdown(
+                target, language, self._facts(target, language)
+            )
+        elif kind == TERM_SCHEME:
+            page = book.term_markdown(target, language)
+        else:
+            page = book.glossary_markdown(language)
+        self._browser.setMarkdown(page)
+        self._back.setEnabled(len(self._history) > 1)
+
+    def _follow(self, url: QUrl) -> None:
+        scheme, target = url.scheme(), url.path()
+        if scheme in (SETTING_SCHEME, TERM_SCHEME) and target:
+            self.open_page(scheme, target)
+
+    def _go_back(self) -> None:
+        if len(self._history) > 1:
+            self._history.pop()
+            self._render(*self._history[-1])
 
 
 class _RolesEditor(QWidget):
@@ -75,17 +279,33 @@ class _RolesEditor(QWidget):
         super().__init__(parent)
         self._initial = dict(assigned)
         self._combos: dict[str, QComboBox] = {}
-        form = QFormLayout(self)
+        self._stale: dict[str, QLabel] = {}
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setColumnStretch(0, 1)
         roles = [role.value for role in TemplateRole]
-        for template, role in assigned.items():
+        for row, (template, role) in enumerate(assigned.items()):
             combo = QComboBox()
             combo.addItems(roles)
             combo.setCurrentText(role.value)
             self._combos[template] = combo
-            label = template if template in present else template + _STALE_SUFFIX
-            form.addRow(QLabel(label), combo)
-        if not assigned:
-            form.addRow(QLabel("This note type has no card templates here."))
+            label = QLabel(template)
+            label.setWordWrap(True)
+            if template not in present:
+                self._stale[template] = label
+            grid.addWidget(label, row, 0)
+            grid.addWidget(combo, row, 1)
+        self._empty = QLabel()
+        self._empty.setWordWrap(True)
+        self._empty.setVisible(not assigned)
+        grid.addWidget(self._empty, len(assigned), 0, 1, 2)
+        grid.setRowStretch(len(assigned) + 1, 1)
+
+    def retranslate(self, text: HelpText) -> None:
+        """Stale-template labels and the empty message in ``text``'s language."""
+        for template, label in self._stale.items():
+            label.setText(template + text.ui["stale_suffix"])
+        self._empty.setText(text.ui["no_templates"])
 
     def assigned(self) -> dict[str, TemplateRole]:
         """Every template's chosen role."""
@@ -104,13 +324,13 @@ class WordMasteryDialog(QDialog):
         """Build the dialog from the plugin's saved settings.
 
         Args:
-            repo: The ``ConfigRepository`` (read on open, written on Save).
+            repo: The ``ConfigRepository`` (read on open, written on Save; the EN / VI switch
+                writes its choice at once).
             parent: Parent widget.
         """
         super().__init__(parent)
         self._repo = repo
-        self.setWindowTitle("Word Mastery — settings")
-        self.resize(900, 680)
+        self.resize(940, 800)
         self._section = repo.raw_section(_PLUGIN_ID)
         self._map = NoteTypeMap(self._section.get("note_types"))
         self._editors: dict[str, _RolesEditor] = {}
@@ -118,23 +338,19 @@ class WordMasteryDialog(QDialog):
         self._names = self._in_collection + [
             n for n in self._map.names() if n not in self._in_collection
         ]
+        self._book = HelpBook.shipped()
+        self._language_store = HelpLanguage(repo)
+        self._language = self._language_store.get()
+        self._controls: dict[str, _SettingControl] = {}
+        self._sections: dict[str, tuple[QGroupBox, QLabel]] = {}
+        self._help = _HelpWindow(self._book, self._facts, self)
 
         root = QVBoxLayout(self)
-        root.addWidget(
-            hint_label(
-                self,
-                "Tick the note types whose relation cards Word Mastery manages, then give each "
-                "card template a role. Core cards measure the word; the Truth card (the one you "
-                "type) decides how well it is known; Relation cards (synonyms, antonyms, word "
-                "family) stay locked until the word is secure. Card templates of every note "
-                "type are told the card's stage either way.",
-            )
-        )
-        columns = QHBoxLayout()
-        columns.addWidget(self._note_type_column(), 1)
-        self._stack = QStackedWidget()
-        columns.addWidget(self._stack, 2)
-        root.addLayout(columns, 1)
+        root.setSpacing(10)
+        root.addLayout(self._header())
+        self._intro = hint_label(self, "")
+        root.addWidget(self._intro)
+        root.addLayout(self._roles_area())
         root.addWidget(self._threshold_area(), 1)
 
         buttons = QDialogButtonBox(
@@ -144,6 +360,7 @@ class WordMasteryDialog(QDialog):
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
+        self._retranslate()
         if self._list.count():
             self._list.setCurrentRow(0)
 
@@ -157,16 +374,46 @@ class WordMasteryDialog(QDialog):
             logger.exception("word_mastery: could not read note type names")
             return []
 
-    def _note_type_column(self) -> QWidget:
-        holder = QWidget()
-        layout = QVBoxLayout(holder)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(QLabel("<b>Note types</b>"))
+    def _header(self) -> QHBoxLayout:
+        row = QHBoxLayout()
+        self._title = QLabel()
+        font = self._title.font()
+        if font.pointSizeF() > 0:
+            font.setPointSizeF(font.pointSizeF() * 1.35)
+        font.setBold(True)
+        self._title.setFont(font)
+        row.addWidget(self._title)
+        row.addStretch(1)
+        self._glossary_button = QPushButton()
+        self._glossary_button.clicked.connect(
+            lambda: self._help.open_page(_GLOSSARY, "")
+        )
+        row.addWidget(self._glossary_button)
+        row.addSpacing(12)
+        self._language_label = hint_label(self, "")
+        self._language_label.setWordWrap(False)
+        row.addWidget(self._language_label)
+        group = QButtonGroup(self)
+        group.setExclusive(True)
+        for code in LANGUAGES:
+            button = QPushButton(code.upper())
+            button.setCheckable(True)
+            button.setChecked(code == self._language)
+            button.setFixedWidth(44)
+            button.clicked.connect(lambda _on, c=code: self._on_language(c))
+            group.addButton(button)
+            row.addWidget(button)
+        return row
+
+    def _roles_area(self) -> QHBoxLayout:
+        row = QHBoxLayout()
+        self._types_box = QGroupBox()
+        types = QVBoxLayout(self._types_box)
         self._list = QListWidget()
         self._list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        present = set(self._in_collection)
+        self._list.setMinimumHeight(150)
         for name in self._names:
-            item = QListWidgetItem(name if name in present else name + _MISSING_SUFFIX)
+            item = QListWidgetItem(name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(
                 Qt.CheckState.Checked
@@ -175,42 +422,151 @@ class WordMasteryDialog(QDialog):
             )
             self._list.addItem(item)
         self._list.currentRowChanged.connect(self._on_note_type_changed)
-        layout.addWidget(self._list, 1)
-        layout.addWidget(
-            hint_label(
-                self,
-                "Unticked note types are left alone — their roles are kept, not deleted.",
-            )
-        )
-        return holder
+        types.addWidget(self._list, 1)
+        self._types_hint = hint_label(self, "")
+        types.addWidget(self._types_hint)
+        row.addWidget(self._types_box, 2)
 
-    def _threshold_area(self) -> QWidget:
-        """The flat thresholds, drawn from the settings model like the generic form."""
-        holder = QWidget()
-        form = QFormLayout(holder)
-        self._fields: dict[str, ConfigFieldEditor] = {}
-        for field in schema_from_model(WordMasterySettings):
-            editor = ConfigFieldEditor(
-                field, self._section.get(field.key, field.default)
-            )
-            editor.widget.setToolTip(field.help)
-            label = QLabel(field.label)
-            label.setToolTip(field.help)
-            form.addRow(label, editor.widget)
-            self._fields[field.key] = editor
+        self._roles_box = QGroupBox()
+        roles = QHBoxLayout(self._roles_box)
+        self._stack = QStackedWidget()
+        self._no_selection = QLabel()
+        self._no_selection.setWordWrap(True)
+        self._no_selection.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self._stack.addWidget(self._no_selection)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(self._stack)
+        roles.addWidget(scroll, 3)
+        explain = QVBoxLayout()
+        self._roles_title = QLabel()
+        bold = self._roles_title.font()
+        bold.setBold(True)
+        self._roles_title.setFont(bold)
+        explain.addWidget(self._roles_title)
+        self._roles_text = QLabel()
+        self._roles_text.setTextFormat(Qt.TextFormat.MarkdownText)
+        self._roles_text.setWordWrap(True)
+        self._roles_text.linkActivated.connect(self._on_link)
+        explain.addWidget(self._roles_text)
+        explain.addStretch(1)
+        roles.addLayout(explain, 2)
+        row.addWidget(self._roles_box, 5)
+        return row
+
+    def _threshold_area(self) -> QScrollArea:
+        """The flat thresholds, grouped into sections, two columns of them."""
+        fields = {f.key: f for f in schema_from_model(WordMasterySettings)}
+        sections = {section.id: section for section in SECTIONS}
+        holder = QWidget()
+        columns = QHBoxLayout(holder)
+        columns.setContentsMargins(0, 0, 6, 0)
+        columns.setSpacing(12)
+        for ids in _COLUMNS:
+            column = QVBoxLayout()
+            column.setSpacing(12)
+            for section_id in ids:
+                box, blurb = self._section_box(sections[section_id].rows, fields)
+                self._sections[section_id] = (box, blurb)
+                column.addWidget(box)
+            column.addStretch(1)
+            columns.addLayout(column, 1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(holder)
         return scroll
 
+    def _section_box(
+        self, rows: tuple[SettingRow, ...], fields: dict[str, ConfigField]
+    ) -> tuple[QGroupBox, QLabel]:
+        """One titled section: its blurb, then a label | control grid."""
+        box = QGroupBox()
+        layout = QVBoxLayout(box)
+        blurb = hint_label(self, "")
+        layout.addWidget(blurb)
+        grid = QGridLayout()
+        grid.setColumnStretch(0, 1)
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(8)
+        for index, row in enumerate(rows):
+            field = fields[row.key]
+            control = _SettingControl(
+                row,
+                field,
+                self._section.get(row.key, field.default),
+                self._show_setting,
+            )
+            self._controls[row.key] = control
+            grid.addWidget(control.label, index, 0)
+            grid.addWidget(control.widget, index, 1, Qt.AlignmentFlag.AlignRight)
+        layout.addLayout(grid)
+        return box, blurb
+
+    # --- language and help ------------------------------------------------------------
+    def _retranslate(self) -> None:
+        """Every string the dialog shows, in the chosen language."""
+        text = self._book.text(self._language)
+        ui = text.ui
+        self.setWindowTitle(ui["window_title"])
+        self._title.setText(ui["heading"])
+        self._intro.setText(ui["intro"])
+        self._glossary_button.setText(ui["glossary_button"])
+        self._language_label.setText(ui["language"])
+        self._types_box.setTitle(ui["note_types"])
+        self._types_hint.setText(ui["note_types_hint"])
+        self._roles_box.setTitle(ui["templates"])
+        self._roles_title.setText(ui["roles_title"])
+        self._roles_text.setText(ui["roles"])
+        self._no_selection.setText(ui["no_note_type"])
+        present = set(self._in_collection)
+        for row, name in enumerate(self._names):
+            suffix = "" if name in present else ui["missing_suffix"]
+            self._list.item(row).setText(name + suffix)
+        for editor in self._editors.values():
+            editor.retranslate(text)
+        for section_id, (box, blurb) in self._sections.items():
+            title, description = text.sections[section_id]
+            box.setTitle(title.replace("&", "&&"))  # a lone "&" is a mnemonic marker
+            blurb.setText(description)
+        for control in self._controls.values():
+            control.retranslate(text)
+        self._help.set_language(self._language)
+
+    def _on_language(self, language: str) -> None:
+        """Switch the dialog to ``language`` and remember it for next time."""
+        self._language = language
+        try:
+            self._language_store.set(language)
+        # The choice is a convenience: a config write that fails must not stop the reading.
+        except Exception:
+            logger.exception("word_mastery: could not remember the help language")
+        self._retranslate()
+
+    def _show_setting(self, key: str) -> None:
+        self._help.open_page(SETTING_SCHEME, key)
+
+    def _on_link(self, href: str) -> None:
+        url = QUrl(href)
+        if url.scheme() in (SETTING_SCHEME, TERM_SCHEME):
+            self._help.open_page(url.scheme(), url.path())
+
+    def _facts(self, key: str, language: str) -> str:
+        control = self._controls.get(key)
+        return control.facts(self._book.text(language)) if control else ""
+
+    # --- note types -------------------------------------------------------------------
     def _on_note_type_changed(self, row: int) -> None:
         if not 0 <= row < len(self._names):
+            self._stack.setCurrentWidget(self._no_selection)
             return
         name = self._names[row]
         editor = self._editors.get(name)
         if editor is None:
             templates = self._templates_of(name)
             editor = _RolesEditor(self._assigned(name, templates), set(templates))
+            editor.retranslate(self._book.text(self._language))
             self._editors[name] = editor
             self._stack.addWidget(editor)
         self._stack.setCurrentWidget(editor)
@@ -241,7 +597,7 @@ class WordMasteryDialog(QDialog):
         from aqt.utils import showWarning
 
         values: dict[str, Any] = {
-            key: editor.value() for key, editor in self._fields.items()
+            key: control.value() for key, control in self._controls.items()
         }
         values["note_types"] = self._note_types_to_save()
         rejected = self._repo.section_rejects(_PLUGIN_ID, values)
@@ -256,6 +612,7 @@ class WordMasteryDialog(QDialog):
             logger.exception("word_mastery: could not save settings")
             showWarning(f"Omnia: could not save the Word Mastery settings.\n\n{exc}")
             return
+        self._help.close()
         self.accept()
 
     def _note_types_to_save(self) -> dict[str, Any]:
