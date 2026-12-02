@@ -64,6 +64,8 @@ is marked `integration` + `live_endpoint`). In Anki: Smart Notes → a sound row
 `edge_tts` → Voice "Random voice (Vietnamese)"; hover shows "HoaiMy · Female, NamMinh · Male";
 batch-generate a few notes and hear both voices; regenerate one and hear the same voice again.
 
+**Region note:** Microsoft's Edge voice list differs by region (fr-FR: Denise/Henri from Asia, Yvette/Yves from the US), so French keeps its single curated voice and is not offered a random choice; the live-manifest test checks only languages with two or more voices.
+
 **Notes / rollback:** An older build loads `random:vi` unchanged and shows it as
 "random:vi (saved)"; generation there treats it as a pinned id. For `edge_tts` and
 `google_cloud` that one field fails loudly while its siblings generate; for `viettts` an older

@@ -160,12 +160,15 @@ class TestEdgeCuratedVoices:
 
     _EDGE_PREFIX = {"no": "nb"}  # Norwegian's voices are Bokmål ones
 
-    def test_every_language_has_at_least_two_voices(self):
+    def test_every_language_but_french_has_two_voices(self):
         by_lang: dict[str, set[str]] = {}
         for voice in EdgeTTS.CURATED_VOICES:
             by_lang.setdefault(voice.lang_code, set()).add(voice.voice)
 
-        assert all(len(ids) >= 2 for ids in by_lang.values()), by_lang
+        # French is the deliberate exception: Microsoft serves different fr-FR voices by region,
+        # so it keeps its one voice and is never offered a random choice.
+        single = {lang for lang, ids in by_lang.items() if len(ids) < 2}
+        assert single == {"fr"}, by_lang
         assert {"vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural"} <= by_lang["vi"]
 
     def test_ids_are_unique(self):
@@ -188,7 +191,13 @@ class TestEdgeCuratedVoices:
         except ProviderError as exc:
             pytest.skip(f"Edge voices/list unreachable: {exc}")
 
-        missing = [v.voice for v in EdgeTTS.CURATED_VOICES if v.voice not in live]
+        # Only voices a random choice can land on must be served: a language with one curated
+        # voice is never picked automatically (and the manifest differs by region — the fr-FR
+        # voices served from the US and from Asia do not overlap).
+        by_lang: dict[str, list[str]] = {}
+        for voice in EdgeTTS.CURATED_VOICES:
+            by_lang.setdefault(voice.lang_code, []).append(voice.voice)
+        missing = [v for ids in by_lang.values() if len(ids) >= 2 for v in ids if v not in live]
         assert missing == []
 
 
