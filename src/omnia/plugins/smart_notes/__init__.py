@@ -154,6 +154,26 @@ class SmartNotesPlugin(FeaturePlugin):
         "Generate note fields (text/image) and audio (TTS) with an AI provider."
     )
     group = "AI"
+    tooltip = (
+        "**What it is**\n"
+        "- AI that fills in your notes: you add the word, it writes the rest, using "
+        "the provider set up in its Configure dialog.\n"
+        "\n"
+        "**What it does on your cards**\n"
+        "- Per note type, a base field is the input; every other field gets its own "
+        "prompt and type: text, image or audio.\n"
+        "- A field that already holds text is skipped unless it is set to "
+        "Overwrite.\n"
+        "- Run it from the editor's ✨ button, a field's right-click menu, or the "
+        "Browser (right-click, or a deck or note type in its sidebar).\n"
+        "\n"
+        "**Example**\n"
+        "- Add a note with Word = “meticulous”: Smart Notes writes its Meaning, an "
+        "Example sentence and an Audio clip of the word.\n"
+        "\n"
+        "**Tips**\n"
+        "- Each generation is a request to your provider and may cost money."
+    )
     order = 50
     config_model = SmartNotesSettings
 
