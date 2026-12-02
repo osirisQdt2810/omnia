@@ -17,20 +17,17 @@ The moving parts, everything but the dialog unit-testable headless:
 * :mod:`.library` — the facade the dialog drives;
 * :mod:`.exporter` — the developer aid that refreshes a sample from a real collection.
 
-It reads nothing and writes nothing on its own: enabling it only adds a Tools menu entry, which
-is why it is on by default.
+It reads nothing and writes nothing on its own, and adds nothing to Anki's menus: the library
+opens from its card in Omnia's settings (Configure). That is why it is on by default.
 """
 
 from __future__ import annotations
 
 from typing import Any, Optional
 
-from omnia.core import anki_compat
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.plugins.sample_library.config import SampleLibrarySettings
-
-_MENU_LABEL = "Omnia · Samples && study guides…"
 
 
 @register("sample_library")
@@ -48,36 +45,20 @@ class SampleLibraryPlugin(FeaturePlugin):
         "review them in.\n"
         "• Installing never deletes a field, a card type or a note. If a note type with the "
         "same name exists you choose: update it in place or install a copy beside it.\n"
-        "• Open it from Tools → Omnia · Samples & study guides…, or Configure here."
+        "• Press Configure here to open the library."
     )
     order = 70
     enabled_by_default = True
     config_model = SampleLibrarySettings
 
-    def __init__(self) -> None:
-        self._ctx: Optional[PluginContext] = None
-        self._menu_action: Any = None
-
     def on_enable(self, ctx: PluginContext) -> None:
-        self._ctx = ctx
-        self._menu_action = anki_compat.add_tools_menu_action(
-            _MENU_LABEL, lambda _checked: self._open_from_menu()
-        )
+        """Nothing to start: the library is opened from its card in Omnia's settings."""
 
     def on_disable(self, ctx: PluginContext) -> None:
-        anki_compat.remove_tools_menu_action(self._menu_action)
-        self._menu_action = None
-        self._ctx = None
+        """Nothing to stop (see :meth:`on_enable`)."""
 
     def custom_config_dialog(self, repo: Any, parent: Any) -> Optional[Any]:
-        """The library itself: the flat form has nothing to show for this plugin."""
+        """The library itself: Configure on the plugin's card opens it."""
         from omnia.gui.sample_library.dialog import SampleLibraryDialog
 
         return SampleLibraryDialog(repo, parent)
-
-    def _open_from_menu(self) -> None:
-        if self._ctx is None:
-            return
-        dialog = self.custom_config_dialog(self._ctx.config, anki_compat.main_window())
-        if dialog is not None:
-            dialog.exec()

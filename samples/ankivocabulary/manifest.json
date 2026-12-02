@@ -2,12 +2,16 @@
   "manifest_version": 1,
   "id": "ankivocabulary",
   "title": "AnkiVocabulary",
-  "summary": "An English vocabulary note type with three cards per word: Word -> Mean (listen and understand), Mean->Word (type the word) and Word web (synonym, antonym, word family). Smart Notes fills every field from the word alone: definition, examples, Vietnamese meaning, cloze, audio and pictures.",
+  "summary": "An English vocabulary note type with three cards per word: word2mean (listen and understand), mean2word (type the word) and wordweb (synonym, antonym, word family). Smart Notes fills every field from the word alone: definition, examples, Vietnamese meaning, cloze, audio and pictures.",
   "version": "1.0.0",
   "hidden": false,
   "note_type": "note_type.json",
   "smart_notes": "smart_notes.json",
   "guide": "guide.md",
+  "guides": {
+    "en": "guide.md",
+    "vi": "guide.vi.md"
+  },
   "tools": [
     "extract-audio-file-name",
     "extract-primary-meaning",
@@ -15,25 +19,25 @@
     "pick-relation"
   ],
   "word_mastery": {
-    "core_templates": ["Word -> Mean", "Mean->Word"],
-    "truth_templates": ["Mean->Word"],
-    "relation_templates": ["Word web"]
+    "core_templates": ["word2mean", "mean2word"],
+    "truth_templates": ["mean2word"],
+    "relation_templates": ["wordweb"]
   },
   "recommended": [
     {
-      "card": "Word -> Mean",
+      "card": "word2mean",
       "feature": "Auto Flip",
       "setting": "On (auto)",
       "why": "Receptive card: listen, read the focus block, let it flip and grade itself."
     },
     {
-      "card": "Word web",
+      "card": "wordweb",
       "feature": "Auto Flip",
       "setting": "On (auto)",
       "why": "The relation is played and shown; choice rounds need only a click."
     },
     {
-      "card": "Mean->Word",
+      "card": "mean2word",
       "feature": "Auto Flip + Typing Accuracy",
       "setting": "Semi-auto + typing on",
       "why": "You type the word yourself; how well you typed it becomes the grade."
