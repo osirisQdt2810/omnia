@@ -8,6 +8,10 @@
   "note_type": "",
   "smart_notes": "",
   "guide": "guide.md",
+  "guides": {
+    "en": "guide.md",
+    "vi": "guide.vi.md"
+  },
   "tools": [],
   "recommended": []
 }

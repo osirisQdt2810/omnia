@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from aqt.qt import (
+    QButtonGroup,
     QCheckBox,
     QDialog,
     QDialogButtonBox,
@@ -45,6 +46,7 @@ from omnia.plugins.sample_library.installer import (
 )
 from omnia.plugins.sample_library.ledger import ConfigSections, SampleStatus
 from omnia.plugins.sample_library.library import SampleLibrary
+from omnia.plugins.sample_library.note_type import NoteTypeNames
 from omnia.plugins.sample_library.tools import ToolAction, ToolChange, UserToolFolder
 
 logger = get_logger("sample_library")
@@ -56,9 +58,13 @@ _BADGE_RGB: dict[SampleStatus, tuple[int, int, int]] = {
     SampleStatus.OUTDATED: (245, 158, 11),
     SampleStatus.TOOLS_MISSING: (244, 63, 94),
     SampleStatus.NOT_INSTALLED: (91, 110, 245),
+    SampleStatus.IN_COLLECTION: (20, 184, 166),
     SampleStatus.NAME_TAKEN: (139, 92, 246),
     SampleStatus.COMING_SOON: (148, 163, 184),
 }
+
+#: The guide languages the switch offers: ``(code, button label, tooltip)``.
+_LANGUAGES = (("en", "EN", "English"), ("vi", "VI", "Tiếng Việt (Vietnamese)"))
 
 
 class SampleLibraryDialog(QDialog):
@@ -168,7 +174,14 @@ class SampleLibraryDialog(QDialog):
             "your collection already has the note type, so nothing in it changes."
         )
         self._tools_button.clicked.connect(self._on_install_tools)
+        self._mark = QPushButton("Mark as installed", pane)
+        self._mark.setToolTip(
+            "Your note type already is this sample: record it as installed, so the library "
+            "tells you about future updates. Nothing in your collection changes."
+        )
+        self._mark.clicked.connect(self._on_mark_installed)
         heading.addWidget(self._tools_button)
+        heading.addWidget(self._mark)
         heading.addWidget(self._install)
         heading.addWidget(self._update)
         column.addLayout(heading)
@@ -176,6 +189,22 @@ class SampleLibraryDialog(QDialog):
         self._summary = QLabel(pane)
         self._summary.setWordWrap(True)
         column.addWidget(self._summary)
+
+        switch = QHBoxLayout()
+        switch.addStretch(1)
+        switch.addWidget(hint_label(self, "Guide language:"))
+        self._languages = QButtonGroup(pane)
+        self._languages.setExclusive(True)
+        self._language_buttons: dict[str, QPushButton] = {}
+        for code, label, tip in _LANGUAGES:
+            button = QPushButton(label, pane)
+            button.setCheckable(True)
+            button.setToolTip(tip)
+            button.clicked.connect(lambda _on, c=code: self._on_language(c))
+            self._languages.addButton(button)
+            self._language_buttons[code] = button
+            switch.addWidget(button)
+        column.addLayout(switch)
 
         self._guide = QTextBrowser(pane)
         self._guide.setOpenExternalLinks(True)
@@ -191,10 +220,14 @@ class SampleLibraryDialog(QDialog):
         self._list.clear()
         samples = self._library.samples(include_hidden=self._show_hidden.isChecked())
         for sample in samples:
-            status = self._library.status(sample, names)
+            status = self._status(sample, names)
             item = QListWidgetItem(f"{sample.title}\n{status.value}")
             item.setData(Qt.ItemDataRole.UserRole, sample.id)
-            item.setToolTip(sample.manifest.summary)
+            item.setToolTip(
+                "\n\n".join(
+                    t for t in (sample.manifest.summary, status.explanation) if t
+                )
+            )
             self._list.addItem(item)
         self._list.blockSignals(False)
         row = next(
@@ -214,11 +247,15 @@ class SampleLibraryDialog(QDialog):
             for widget in (self._badge, self._version, self._install, self._update):
                 widget.setVisible(False)
             self._tools_button.setVisible(False)
+            self._mark.setVisible(False)
+            for button in self._language_buttons.values():
+                button.setVisible(False)
             self._guide.clear()
             return
-        status = self._library.status(sample, self._note_type_names())
+        status = self._status(sample, self._note_type_names())
         self._title.setText(sample.title)
         self._badge.setText(status.value)
+        self._badge.setToolTip(status.explanation)
         self._badge.setStyleSheet(_badge_css(status))
         self._version.setText(f"version {sample.manifest.version}")
         self._summary.setText(sample.manifest.summary)
@@ -226,6 +263,7 @@ class SampleLibraryDialog(QDialog):
             widget.setVisible(True)
         # Shown only where it is the answer: a computer that got the sample by sync.
         self._tools_button.setVisible(status is SampleStatus.TOOLS_MISSING)
+        self._mark.setVisible(status is SampleStatus.IN_COLLECTION)
         # The collection already has it there: installing again would rewrite a synced note
         # type for nothing, so only the tools are offered.
         synced_here = status is SampleStatus.TOOLS_MISSING
@@ -233,22 +271,48 @@ class SampleLibraryDialog(QDialog):
             status is not SampleStatus.COMING_SOON and not synced_here
         )
         self._update.setEnabled(
-            status in (SampleStatus.INSTALLED, SampleStatus.OUTDATED)
+            status
+            in (
+                SampleStatus.INSTALLED,
+                SampleStatus.OUTDATED,
+                SampleStatus.IN_COLLECTION,
+            )
         )
         if synced_here:
             tip = "Already in your collection — press Install tools for this computer."
         elif self._update.isEnabled():
             tip = (
-                f"Bring “{self._library.installed_as(sample)}” up to this version's card "
+                f"Bring “{self._update_target(sample)}” up to this version's card "
                 "templates, styling and Smart Notes rules. Fields and notes are kept."
             )
         else:
             tip = "Install the sample first."
         self._update.setToolTip(tip)
+        self._show_guide(sample)
+
+    def _show_guide(self, sample: Sample) -> None:
+        """The guide in the chosen language, or in English when the sample lacks that one."""
+        chosen = self._library.guide_language
+        shown = chosen if chosen in sample.languages else "en"
+        for code, button in self._language_buttons.items():
+            button.setVisible(True)
+            button.setEnabled(code in sample.languages)
+            button.setChecked(code == shown)
         recommended = sample.manifest.recommended_markdown()
         self._guide.setMarkdown(
-            sample.guide + ("\n\n" + recommended if recommended else "")
+            sample.guide_in(shown) + ("\n\n" + recommended if recommended else "")
         )
+
+    def _on_language(self, language: str) -> None:
+        """Show the guide in ``language`` and remember the choice for next time."""
+        sample = self._current()
+        try:
+            self._library.choose_guide_language(language)
+        # The choice is a convenience: a config write that fails must not stop the reading.
+        except Exception:
+            logger.exception("sample_library: could not remember the guide language")
+        if sample is not None:
+            self._show_guide(sample)
 
     def _current_id(self) -> str:
         item = self._list.currentItem()
@@ -264,6 +328,33 @@ class SampleLibraryDialog(QDialog):
             ),
             None,
         )
+
+    def _status(self, sample: Sample, names: list[str]) -> SampleStatus:
+        """The sample's status, looking inside a same-name note type to recognise it."""
+        return self._library.status(sample, names, self._same_name(sample, names))
+
+    @staticmethod
+    def _same_name(sample: Sample, names: list[str]) -> Optional[NoteTypeNames]:
+        """The fields and card types of the note type called like the sample, if any."""
+        if sample.note_type is None or sample.note_type.name not in names:
+            return None
+        name = sample.note_type.name
+        try:
+            return NoteTypeNames(
+                fields=tuple(anki_compat.note_type_field_names(name)),
+                templates=tuple(anki_compat.note_type_template_names(name)),
+            )
+        # Decoration like the list itself: unreadable reads as "not the sample".
+        except Exception:
+            logger.exception("sample_library: could not read the note type %r", name)
+            return None
+
+    def _update_target(self, sample: Sample) -> str:
+        """The note type Update rewrites: the one installed, else the sample's own name."""
+        installed = self._library.installed_as(sample)
+        if installed:
+            return installed
+        return sample.note_type.name if sample.note_type else sample.title
 
     @staticmethod
     def _note_type_names() -> list[str]:
@@ -313,6 +404,23 @@ class SampleLibraryDialog(QDialog):
         ):
             return
         self._run(installer, sample, plan, actions, replace)
+
+    def _on_mark_installed(self) -> None:
+        """Record a sample the collection already holds as installed; change nothing in it."""
+        from aqt.utils import showWarning
+
+        sample = self._current()
+        if sample is None:
+            return
+        try:
+            self._library.mark_installed(sample)
+        # Broad at the UI boundary, as in _finish: what a failed config write raises depends
+        # on the storage backend.
+        except Exception as exc:
+            logger.exception("sample_library: marking %r installed failed", sample.id)
+            showWarning(f"The sample could not be recorded:\n\n{exc}", parent=self)
+            return
+        self._refresh(sample.id)
 
     def _on_install_tools(self) -> None:
         """Copy the tools only: for a computer whose collection got the sample by sync."""
