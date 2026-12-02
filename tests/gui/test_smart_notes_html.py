@@ -1501,3 +1501,48 @@ class TestTheConfiguredModelReachesTheCatalog:
                 raise RuntimeError("providers.toml is unreadable")
 
         assert self._models(_Broken()) == ({}, {})
+
+
+class TestRandomVoicesReachTheCatalog:
+    """The page's "Random voice (<Language>)" options come from the catalog the dialog bakes."""
+
+    def test_edge_offers_random_vietnamese(self):
+        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+
+        payload = CatalogInputs([], {}, {}).catalog()
+
+        values = [e["value"] for e in payload["random_voices"]["edge_tts"]]
+        assert "random:vi" in values
+
+    def test_a_refreshed_voice_is_never_a_random_candidate(self):
+        # Generation picks among the curated seed only, so the picker must list just those.
+        from omnia.core.providers.tts import TTSVoice
+        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+
+        fetched = {
+            "edge_tts": [
+                TTSVoice(
+                    "edge_tts", "vi-VN-NewNeural", "vi-VN", "New", "Male", "", "vi"
+                )
+            ]
+        }
+        payload = CatalogInputs([], {}, {}).catalog(fetched)
+
+        vi = next(
+            e for e in payload["random_voices"]["edge_tts"] if e["value"] == "random:vi"
+        )
+        assert vi["voices"] == ["HoaiMy · Female", "NamMinh · Male"]
+
+    def test_the_llm_half_still_carries_only_its_keys(self):
+        # catalog() gained random_voices; the half sent back after an endpoint edit must not
+        # pick it up, or the page would overwrite keys that half never owned.
+        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+
+        half = CatalogInputs([], {}, {}).llm_catalog()
+
+        assert set(half) == {
+            "llm_providers",
+            "image_providers",
+            "text_models",
+            "image_models",
+        }

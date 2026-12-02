@@ -21,6 +21,57 @@ Format for each entry:
 
 ---
 
+## 2026-12-02 — Smart Notes: "Random voice (<Language>)" for sound fields, stable per note
+
+**What:** A sound row's Voice picker offers "Random voice (<Language>)" for each language where
+the row's pinned TTS provider has at least two curated voices. The choice is stored in the
+EXISTING `voice` key as `random:<lang>` (no new key, ADR-010) and turned into an ordinary pinned
+voice at the very start of `GenerationPipeline.run` by `RandomVoiceResolver`
+(`engine/voice_pick.py`), so every path that can generate a random row (batch, editor, review,
+clipper, Preview) and every tool (`ai`, `cloze_audio`, user tools) sees a concrete voice id. The
+pick is rendezvous hashing (sha256) over the provider's curated voices for that language, seeded
+by the note's normalised base-field value plus the target field name. Edge TTS's curated seed
+gains one male voice per language (37), every id checked against the live voices/list manifest;
+the German seed `de-DE-KatjaNeural`, absent from the manifest, became `de-DE-TanjaNeural`.
+The Account tab lists every candidate voice of a random row, so per-voice usage joins.
+
+**Why:** Hearing one speaker on every card makes listening practice monotonous; users wanted a
+mix of voices without a voice changing each time a note is regenerated.
+
+**Design reasoning (ADR-025):** Seeded by the WORD (NFC-normalised), not the note id, because
+the clipper, the Add dialog and Preview all generate before a note has an id, so an id seed
+would give them a different voice from the saved note. Candidates come only from
+`voices_for` (the curated seed, ADR-014), never a Refresh result, so the pick does not depend on
+whether a device refreshed. Resolved in the pipeline rather than `ResolvedVoice` so
+`cloze_audio` splices one voice and the `TTSProvider` interface is untouched (ADR-016). A choice
+that cannot be honoured (malformed, no provider pinned, no candidate) degrades to Auto-detect
+with the language set, logged once per (provider, language). Rejected: a separate
+`random_voice` key (an older dialog rebuilding the row would drop it, pre-ADR-010 builds would
+fail to load it, and the row would carry two controls that can disagree).
+
+**Files:** `src/omnia/plugins/smart_notes/engine/voice_pick.py` (new),
+`src/omnia/plugins/smart_notes/engine/tools/pipeline.py`,
+`src/omnia/core/providers/tts/edge_tts.py`, `src/omnia/gui/smart_notes/catalog_inputs.py`,
+`src/omnia/gui/smart_notes/web/{02-catalog,03-render}.js`,
+`src/omnia/plugins/smart_notes/account.py`, `docs/guidance/smart-notes/README.md`; tests in
+`tests/plugins/smart_notes/test_voice_pick.py` (new), `tests/gui/test_voice_picker_random.py`
+(new, needs `node`), `tests/providers/test_tts.py`, `tests/plugins/smart_notes/test_account.py`,
+`tests/plugins/smart_notes/test_store.py`, `tests/gui/test_smart_notes_html.py`.
+
+**How to verify:** `pytest tests/plugins/smart_notes/test_voice_pick.py
+tests/gui/test_voice_picker_random.py tests/providers/test_tts.py -q` (the live manifest check
+is marked `integration` + `live_endpoint`). In Anki: Smart Notes → a sound row → Provider
+`edge_tts` → Voice "Random voice (Vietnamese)"; hover shows "HoaiMy · Female, NamMinh · Male";
+batch-generate a few notes and hear both voices; regenerate one and hear the same voice again.
+
+**Region note:** Microsoft's Edge voice list differs by region (fr-FR: Denise/Henri from Asia, Yvette/Yves from the US), so French keeps its single curated voice and is not offered a random choice; the live-manifest test checks only languages with two or more voices.
+
+**Notes / rollback:** An older build loads `random:vi` unchanged and shows it as
+"random:vi (saved)"; generation there treats it as a pinned id. For `edge_tts` and
+`google_cloud` that one field fails loudly while its siblings generate; for `viettts` an older
+build may instead speak with the server's default voice. Editing a note's word may change its voice at the next
+regeneration; an empty word always gets the same voice. Rollback: revert the commit; rows saved
+with `random:<lang>` then behave as on an older build until re-picked.
 ## 2026-12-02 — Smart Notes: refresh derived fields after a field is edited during review
 
 **What:** New opt-in setting `refresh_after_review_edit` (default off; Options → General →
