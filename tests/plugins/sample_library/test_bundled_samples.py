@@ -138,3 +138,28 @@ class TestAgainstSmartNotes:
         tool_cls = loader.compile_tool(UserToolSource.parse(slug, text))
 
         assert tool_cls is not None
+
+
+class TestTheRolesParseWithWordMasterysOwnModel:
+    """ADR-027: the library writes Word Mastery's ``note_types`` as raw JSON, so the result is
+    pinned by parsing it with Word Mastery's own settings model."""
+
+    def test_written_roles_read_back_as_the_shipped_card_types(self, catalog):
+        from library_fakes import FakeRepo
+
+        from omnia.plugins.sample_library.ledger import WordMasteryRolesLink
+        from omnia.plugins.word_mastery.config import WordMasterySettings
+
+        [sample] = catalog.samples()
+        repo = FakeRepo()
+        assert WordMasteryRolesLink(repo).write(
+            sample.note_type.name, sample.manifest.word_mastery
+        )
+
+        settings = WordMasterySettings(**repo.raw_section("word_mastery"))
+        roles = settings.note_type_map().roles(sample.note_type.name)
+
+        assert roles is not None
+        assert set(roles.relation_templates) == {"Word web"}
+        assert set(roles.truth_templates) == {"Mean->Word"}
+        assert set(roles.core_templates) == {"Word -> Mean", "Mean->Word"}

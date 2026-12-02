@@ -33,7 +33,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, services
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.web_injector import WebAsset
@@ -53,6 +53,22 @@ _EASE_GOOD = 3
 _DECK_MENU_HOOK = "deck_browser_will_show_options_menu"
 _TOOLS_ACTION_LABEL = "Omnia · Auto-Flip (Ctrl+J)"
 _TOOLS_ACTION_SHORTCUT = "Ctrl+J"
+
+#: Published while this plugin is enabled: an object with ``grades(card) -> bool``, for a
+#: plugin that must know whether the card on screen will be graded by timer (word_mastery
+#: tells card templates, so a template does not wait for a click that will never come).
+RUNTIME_SERVICE = "auto_flip.runtime"
+
+
+class _Runtime:
+    """What :data:`RUNTIME_SERVICE` hands out: one question, not the plugin."""
+
+    def __init__(self, grades: Callable[[Any], bool]) -> None:
+        self._grades = grades
+
+    def grades(self, card: Any) -> bool:
+        """Auto Flip is switched on (Ctrl+J) and will grade ``card``'s deck by timer."""
+        return self._grades(card)
 
 
 @register("auto_flip")
@@ -128,8 +144,10 @@ class AutoFlipPlugin(FeaturePlugin):
             shortcut=_TOOLS_ACTION_SHORTCUT,
         )
         anki_compat.wrap_reviewer_enter_key(self._on_enter_key)
+        services.provide(RUNTIME_SERVICE, _Runtime(self._grades))
 
     def on_disable(self, ctx: PluginContext) -> None:
+        services.revoke(RUNTIME_SERVICE)
         self._cancel()
         web = getattr(ctx, "web", None)
         if web is not None:
@@ -274,6 +292,10 @@ class AutoFlipPlugin(FeaturePlugin):
         extra_ms = self._mpv_extra_ms(card, "answer")
         self._pending_side = "answer"
         self._schedule(a_delay + extra_ms, self._grade)
+
+    def _grades(self, card: Any) -> bool:
+        """The runtime toggle is on and ``card``'s deck auto-flips."""
+        return self._active and self._delays_for(card)[0]
 
     def _flips_question(self) -> bool:
         settings = self._ctx.settings if self._ctx is not None else None
