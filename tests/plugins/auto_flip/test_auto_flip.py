@@ -1110,3 +1110,30 @@ class TestModeSetting:
         fields = {f.key: f for f in schema_from_model(AutoFlipSettings)}
         assert fields["mode"].kind == "choice"
         assert fields["mode"].choices == ("auto", "semi_auto")
+
+
+class TestRuntimeService:
+    """Another plugin may ask whether a card will be graded by timer — by name, not import."""
+
+    def test_published_while_enabled_and_answers_from_the_toggle(
+        self, gui_hooks, monkeypatch
+    ):
+        from omnia.core import services
+        from omnia.plugins.auto_flip import RUNTIME_SERVICE
+
+        _fake_mw(monkeypatch, [], [])
+        ctx = types.SimpleNamespace(settings=_settings(wait_for_audio=False))
+        card = types.SimpleNamespace(did=1, odid=0)
+        plugin = AutoFlipPlugin()
+        plugin.on_enable(ctx)
+        runtime = services.lookup(RUNTIME_SERVICE)
+
+        # The name IS the contract: word_mastery asks for it by this string, never by import.
+        assert RUNTIME_SERVICE == "auto_flip.runtime"
+        assert runtime is not None
+        assert runtime.grades(card) is False  # every session starts suspended
+        plugin._on_toggle(True)
+        assert runtime.grades(card) is True
+
+        plugin.on_disable(ctx)
+        assert services.lookup(RUNTIME_SERVICE) is None

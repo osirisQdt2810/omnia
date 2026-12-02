@@ -1,0 +1,288 @@
+"""The install record, the Word Mastery hand-off, and a whole install end to end.
+
+Both writers go through the config repository by SECTION NAME — this plugin may not import
+Word Mastery (ADR-019) — so the shape they write is the contract, and it is pinned here.
+"""
+
+from __future__ import annotations
+
+import pytest
+from library_fakes import FakeCollection, FakeRepo, write_sample
+
+from omnia.plugins.sample_library.catalog import SampleCatalog, WordMasteryRoles
+from omnia.plugins.sample_library.installer import InstallMode
+from omnia.plugins.sample_library.ledger import (
+    InstalledRecord,
+    InstallLedger,
+    SampleStatus,
+    WordMasteryRolesLink,
+)
+from omnia.plugins.sample_library.library import SampleLibrary
+from omnia.plugins.sample_library.tools import ToolChange, UserToolFolder, fingerprint
+
+ROLES = WordMasteryRoles(
+    core_templates=("A", "B"), truth_templates=("B",), relation_templates=("C",)
+)
+
+
+@pytest.fixture()
+def catalog(tmp_path):
+    write_sample(tmp_path / "samples")
+    return SampleCatalog(tmp_path / "samples")
+
+
+@pytest.fixture()
+def sample(catalog):
+    return catalog.get("vocab")
+
+
+class TestStatus:
+    def _status(self, sample, sections, names):
+        return InstallLedger(FakeRepo(sections)).status(sample, names)
+
+    def test_not_installed(self, sample):
+        assert self._status(sample, {}, []) is SampleStatus.NOT_INSTALLED
+
+    def test_a_name_in_use_by_a_note_type_the_library_did_not_install(self, sample):
+        assert self._status(sample, {}, ["Vocab"]) is SampleStatus.NAME_TAKEN
+
+    def test_installed_at_this_version(self, sample):
+        record = InstalledRecord("1.0.0", "Vocab").to_dict()
+        sections = {"sample_library": {"installed": {"vocab": record}}}
+
+        assert self._status(sample, sections, ["Vocab"]) is SampleStatus.INSTALLED
+
+    def test_installed_at_an_older_version_offers_the_update(self, sample):
+        record = InstalledRecord("0.9", "Vocab (Omnia sample)").to_dict()
+        sections = {"sample_library": {"installed": {"vocab": record}}}
+
+        assert (
+            self._status(sample, sections, ["Vocab (Omnia sample)"])
+            is SampleStatus.OUTDATED
+        )
+
+    def test_tools_missing_on_this_computer_while_the_collection_has_it(self, sample):
+        # The record and the note type arrive by sync; the tool files never do.
+        record = InstalledRecord("1.0.0", "Vocab").to_dict()
+        sections = {"sample_library": {"installed": {"vocab": record}}}
+        ledger = InstallLedger(FakeRepo(sections))
+
+        assert (
+            ledger.status(sample, ["Vocab"], missing_tools=["say-it"])
+            is SampleStatus.TOOLS_MISSING
+        )
+
+    def test_an_update_outranks_missing_tools_because_it_writes_them(self, sample):
+        record = InstalledRecord("0.9", "Vocab").to_dict()
+        sections = {"sample_library": {"installed": {"vocab": record}}}
+
+        assert (
+            InstallLedger(FakeRepo(sections)).status(sample, ["Vocab"], ["say-it"])
+            is SampleStatus.OUTDATED
+        )
+
+    def test_a_record_whose_note_type_was_deleted_is_not_installed(self, sample):
+        record = InstalledRecord("1.0.0", "Vocab").to_dict()
+        sections = {"sample_library": {"installed": {"vocab": record}}}
+
+        assert self._status(sample, sections, []) is SampleStatus.NOT_INSTALLED
+
+    def test_an_unreadable_record_is_ignored(self, sample):
+        sections = {"sample_library": {"installed": {"vocab": "garbage"}}}
+
+        assert self._status(sample, sections, []) is SampleStatus.NOT_INSTALLED
+
+
+class TestInstallLedger:
+    def test_saving_keeps_other_samples_and_other_keys(self):
+        repo = FakeRepo(
+            {"sample_library": {"installed": {"other": {"x": 1}}, "future": True}}
+        )
+
+        InstallLedger(repo).save("vocab", InstalledRecord("1.0.0", "Vocab", {"t": "h"}))
+
+        section = repo.sections["sample_library"]
+        assert section["installed"]["other"] == {"x": 1}
+        assert section["future"] is True
+        assert InstallLedger(repo).record("vocab") == InstalledRecord(
+            "1.0.0", "Vocab", {"t": "h"}
+        )
+
+
+class TestWordMasteryRolesLink:
+    def test_a_new_entry_is_enabled_with_the_samples_roles(self):
+        repo = FakeRepo()
+
+        assert WordMasteryRolesLink(repo).write("Vocab", ROLES)
+
+        assert repo.sections["word_mastery"]["note_types"]["Vocab"] == {
+            "enabled": True,
+            "core_templates": ["A", "B"],
+            "truth_templates": ["B"],
+            "relation_templates": ["C"],
+        }
+
+    def test_the_users_roles_and_other_note_types_are_kept(self):
+        stored = {
+            "note_types": {
+                "Vocab": {"enabled": False, "core_templates": ["Mine"], "x": 1},
+                "Other": {"enabled": True},
+            },
+            "usage_stability_days": 5.0,
+        }
+        repo = FakeRepo({"word_mastery": stored})
+
+        WordMasteryRolesLink(repo).write("Vocab", ROLES)
+
+        section = repo.sections["word_mastery"]
+        assert section["note_types"]["Vocab"] == {
+            "enabled": False,
+            "core_templates": ["Mine"],
+            "x": 1,
+            "truth_templates": ["B"],
+            "relation_templates": ["C"],
+        }
+        assert section["note_types"]["Other"] == {"enabled": True}
+        assert section["usage_stability_days"] == 5.0
+
+    def test_nothing_is_written_when_nothing_would_change(self):
+        repo = FakeRepo()
+        link = WordMasteryRolesLink(repo)
+        link.write("Vocab", ROLES)
+
+        assert not link.write("Vocab", ROLES)
+        assert len(repo.writes) == 1
+
+    def test_no_roles_write_nothing(self):
+        repo = FakeRepo()
+
+        assert not WordMasteryRolesLink(repo).write("Vocab", WordMasteryRoles())
+        assert repo.writes == []
+
+    def test_a_note_types_value_that_is_not_a_map_is_left_alone(self):
+        repo = FakeRepo({"word_mastery": {"note_types": ["newer", "shape"]}})
+
+        assert not WordMasteryRolesLink(repo).write("Vocab", ROLES)
+        assert repo.sections["word_mastery"]["note_types"] == ["newer", "shape"]
+
+
+class TestAWholeInstall:
+    @pytest.fixture()
+    def repo(self):
+        return FakeRepo()
+
+    @pytest.fixture()
+    def library(self, repo, catalog, tmp_path):
+        return SampleLibrary.build(
+            repo, catalog, UserToolFolder(tmp_path / "user_files" / "tools")
+        )
+
+    def _install(self, library, sample, col, mode=InstallMode.CREATE, replace=()):
+        installer = library.installer(sample)
+        plan = installer.plan(col, mode)
+        installer.apply(col, plan)
+        actions = library.tool_plan(sample)
+        return library.finish(sample, plan, actions, replace=replace)
+
+    def test_tools_roles_and_the_record_land_and_the_report_says_so(
+        self, library, sample, tmp_path
+    ):
+        col = FakeCollection()
+
+        report = self._install(library, sample, col)
+
+        tool = tmp_path / "user_files" / "tools" / "say-it.py"
+        assert tool.read_text(encoding="utf-8").startswith("# omnia-user-tool:")
+        assert library.status(sample, col.models.names()) is SampleStatus.INSTALLED
+        assert library.installed_as(sample) == "Vocab"
+        assert report.roles_written
+        assert report.needs_restart
+        assert report.lines()[-1] == "Restart Anki so Smart Notes loads the new tools."
+
+    def test_reinstalling_an_untouched_tool_needs_no_question(
+        self, library, sample, tmp_path
+    ):
+        col = FakeCollection()
+        self._install(library, sample, col)
+
+        [action] = library.tool_plan(sample)
+
+        assert action.change is ToolChange.SAME
+        assert not self._install(library, sample, col, InstallMode.UPDATE).needs_restart
+
+    def test_an_edited_tool_is_a_conflict_and_keeping_it_is_remembered(
+        self, library, sample, tmp_path
+    ):
+        col = FakeCollection()
+        self._install(library, sample, col)
+        tool = tmp_path / "user_files" / "tools" / "say-it.py"
+        tool.write_text("# my version\n", encoding="utf-8")
+
+        assert library.conflicts(library.tool_plan(sample)) == ["say-it"]
+        report = self._install(library, sample, col, InstallMode.UPDATE)
+
+        assert report.tools.kept == ["say-it"]
+        assert tool.read_text(encoding="utf-8") == "# my version\n"
+        assert "Your own versions kept: say-it." in report.lines()
+        # Not recorded as the library's: the next update must ask again, not overwrite.
+        assert library.conflicts(library.tool_plan(sample)) == ["say-it"]
+
+    def test_the_record_fingerprints_what_was_written(self, repo, library, sample):
+        col = FakeCollection()
+        self._install(library, sample, col)
+
+        record = InstallLedger(repo).record("vocab")
+
+        assert record.tools == {"say-it": fingerprint(sample.tools["say-it"])}
+
+
+class TestASecondComputer:
+    """Computer A installed the sample; computer B has the synced collection and config but
+    an empty tools folder. B must be told so, and fixed WITHOUT touching its collection.
+    """
+
+    @pytest.fixture()
+    def synced(self, catalog, sample, tmp_path):
+        computer_a = UserToolFolder(tmp_path / "a" / "tools")
+        repo = FakeRepo()
+        col = FakeCollection()
+        library_a = SampleLibrary.build(repo, catalog, computer_a)
+        installer = library_a.installer(sample)
+        plan = installer.plan(col, InstallMode.CREATE)
+        installer.apply(col, plan)
+        library_a.finish(sample, plan, library_a.tool_plan(sample))
+        computer_b = UserToolFolder(tmp_path / "b" / "tools")
+        return SampleLibrary.build(repo, catalog, computer_b), col, computer_b
+
+    def test_b_sees_its_tools_missing(self, synced, sample):
+        library_b, col, _ = synced
+
+        assert library_b.missing_tools(sample) == ["say-it"]
+        assert library_b.status(sample, col.models.names()) is (
+            SampleStatus.TOOLS_MISSING
+        )
+
+    def test_install_tools_fixes_b_without_a_collection_change(self, synced, sample):
+        library_b, col, tools_b = synced
+        log_before = list(col.log)
+
+        report = library_b.install_tools(sample, library_b.tool_plan(sample))
+
+        assert col.log == log_before  # no undo entry, no note type rewrite
+        assert tools_b.read("say-it") == sample.tools["say-it"]
+        assert library_b.status(sample, col.models.names()) is SampleStatus.INSTALLED
+        assert report.lines()[0] == "“Vocab”: its tools are on this computer now."
+        assert report.needs_restart
+
+    def test_install_tools_keeps_the_record_and_respects_a_kept_conflict(
+        self, synced, sample, tmp_path
+    ):
+        library_b, _, tools_b = synced
+        tools_b.directory.mkdir(parents=True)
+        tools_b.path_for("say-it").write_text("# B's own\n", encoding="utf-8")
+
+        report = library_b.install_tools(sample, library_b.tool_plan(sample))
+
+        assert report.tools.kept == ["say-it"]
+        assert library_b.installed_as(sample) == "Vocab"
+        assert library_b.conflicts(library_b.tool_plan(sample)) == ["say-it"]

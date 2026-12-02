@@ -11,6 +11,10 @@ log_level = "INFO"
 
 # Which feature plugins are enabled by default. Ticking a plugin in Tools → Omnia flips its
 # flag (persisted to config/omnia.toml).
+#
+# A plugin NOT listed here falls back to its class's `enabled_by_default` (False unless the
+# plugin says otherwise — Sample Library says True). That is the default that counts with the
+# collection-backed config, which never reads this template; an entry here still wins.
 [plugins.auto_flip]
 enabled = false
 
@@ -33,4 +37,7 @@ enabled = false
 enabled = false
 
 [plugins.cultivation]
+enabled = false
+
+[plugins.word_mastery]
 enabled = false

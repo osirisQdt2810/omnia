@@ -1,0 +1,218 @@
+"""Relation-card sweep planning: lock, release, hold back — and what it must never touch."""
+
+from __future__ import annotations
+
+import itertools
+
+import pytest
+
+from omnia.plugins.word_mastery.logic import (
+    CardMemory,
+    CardState,
+    MasteryPolicy,
+    NoteTypeRoles,
+    Recall,
+    RelationAction,
+    RelationGate,
+)
+from omnia.plugins.word_mastery.sweep import (
+    Mark,
+    SweepCard,
+    SweepNote,
+    SweepPlanner,
+    UnlockBudget,
+)
+
+_ROLES = NoteTypeRoles.of(relation=["Synonym", "Antonym"], truth=["Typed"])
+_IDS = itertools.count(1000)
+
+STRONG = CardMemory(CardState.REVIEW, Recall(40.0, 2.0))  # S 40, R ~0.99
+WEAK = CardMemory(CardState.REVIEW, Recall(3.0, 1.0))  # S 3: not ready
+AFTER_BREAK = CardMemory(CardState.REVIEW, Recall(30.0, 200.0))  # R ~0.70
+NEW = CardMemory(CardState.NEW, Recall(0.0, 0.0))
+STUDIED = CardMemory(CardState.REVIEW, Recall(5.0, 1.0))
+
+
+def _card(template: str, memory: CardMemory = NEW, **state) -> SweepCard:
+    return SweepCard(next(_IDS), template, memory, **state)
+
+
+def _note(word: CardMemory, *relations: SweepCard, note_id: int = 1) -> SweepNote:
+    return SweepNote(note_id, _ROLES, (_card("Typed", word), *relations))
+
+
+@pytest.fixture
+def planner() -> SweepPlanner:
+    return SweepPlanner(MasteryPolicy(), RelationGate())
+
+
+class TestAdoption:
+    """Relation cards added in bulk (a new template on an existing note type)."""
+
+    def test_a_weak_words_fresh_cards_are_locked(self, planner):
+        syn, ant = _card("Synonym"), _card("Antonym")
+
+        plan = planner.plan([_note(WEAK, syn, ant)])
+
+        assert plan.lock == [syn.card_id, ant.card_id]
+        assert plan.release == plan.unsuspend == plan.bury == []
+
+    def test_a_secure_words_fresh_cards_stay_active_and_are_marked_unlocked(
+        self, planner
+    ):
+        syn = _card("Synonym")
+
+        plan = planner.plan([_note(STRONG, syn)])
+
+        assert plan.release == [syn.card_id]
+        assert plan.unsuspend == []  # never suspended: left active
+        assert plan.lock == []
+        assert plan.released_notes == 1
+
+    def test_a_card_the_user_suspended_is_never_touched(self, planner):
+        mine = _card("Synonym", suspended=True)  # suspended, no mark: the user's
+
+        for word in (WEAK, STRONG):
+            plan = planner.plan([_note(word, mine)])
+            assert plan.is_empty, word
+
+    def test_a_studied_relation_card_is_never_locked(self, planner):
+        studied = _card("Synonym", STUDIED, due_today=False)
+
+        plan = planner.plan([_note(WEAK, studied)])
+
+        assert studied.card_id not in plan.lock
+
+    def test_a_locked_card_is_not_locked_again(self, planner):
+        locked = _card("Synonym", suspended=True, mark=Mark.LOCKED)
+
+        assert planner.plan([_note(WEAK, locked)]).is_empty
+
+
+class TestUnlock:
+    def test_a_secure_word_releases_its_locked_cards(self, planner):
+        locked = _card("Synonym", suspended=True, mark=Mark.LOCKED)
+
+        plan = planner.plan([_note(STRONG, locked)])
+
+        assert plan.release == [locked.card_id]
+        assert plan.unsuspend == [locked.card_id]
+
+    def test_a_locked_card_the_user_unsuspended_is_released_without_unsuspending(
+        self, planner
+    ):
+        unsuspended = _card("Synonym", mark=Mark.LOCKED)
+
+        plan = planner.plan([_note(STRONG, unsuspended)])
+
+        assert plan.release == [unsuspended.card_id]
+        assert plan.unsuspend == []
+
+    def test_an_unlocked_but_unstudied_card_is_never_relocked(self, planner):
+        # Released yesterday, not yet introduced, and the word dipped today.
+        released = _card("Synonym", mark=Mark.UNLOCKED)
+
+        assert planner.plan([_note(WEAK, released)]).lock == []
+
+    def test_the_daily_cap_takes_the_strongest_words_first(self, planner):
+        notes = [
+            _note(
+                CardMemory(CardState.REVIEW, Recall(s, 1.0)),
+                _card("Synonym", suspended=True, mark=Mark.LOCKED),
+                note_id=nid,
+            )
+            for nid, s in ((1, 25.0), (2, 90.0), (3, 50.0))
+        ]
+
+        plan = planner.plan(notes, unlock_budget=2)
+
+        released = {
+            note.note_id
+            for note in notes
+            if note.relation_cards()[0].card_id in plan.release
+        }
+        assert released == {2, 3}
+        assert plan.released_notes == 2
+
+    def test_over_the_cap_a_fresh_card_is_locked_to_wait(self, planner):
+        fresh = _card("Synonym")
+
+        plan = planner.plan([_note(STRONG, fresh)], unlock_budget=0)
+
+        assert plan.lock == [fresh.card_id]
+        assert plan.released_notes == 0
+
+    def test_a_note_with_nothing_to_release_spends_no_budget(self, planner):
+        released = _card("Synonym", STUDIED, due_today=False)
+
+        plan = planner.plan([_note(STRONG, released)], unlock_budget=5)
+
+        assert plan.released_notes == 0
+        assert plan.is_empty
+
+
+class TestHold:
+    def test_a_released_word_after_a_break_buries_todays_relation_cards(self, planner):
+        due = _card("Synonym", STUDIED, due_today=True)
+        not_due = _card("Antonym", STUDIED, due_today=False)
+
+        plan = planner.plan([_note(AFTER_BREAK, due, not_due)])
+
+        assert plan.bury == [due.card_id]
+
+    def test_a_word_failed_this_session_holds_its_relations(self, planner):
+        failed = CardMemory(
+            CardState.REVIEW, Recall(40.0, 1.0), lapsed_this_session=True
+        )
+        due = _card("Synonym", mark=Mark.UNLOCKED, due_today=True)
+
+        assert planner.plan([_note(failed, due)]).bury == [due.card_id]
+
+    def test_hold_never_buries_a_suspended_or_buried_card(self, planner):
+        cards = (
+            _card("Synonym", STUDIED, suspended=True, due_today=True),
+            _card("Antonym", STUDIED, buried=True, due_today=True),
+        )
+
+        assert planner.plan([_note(AFTER_BREAK, *cards)]).bury == []
+
+    def test_decide_reports_the_gate_action(self, planner):
+        note = _note(AFTER_BREAK, _card("Synonym", STUDIED))
+        assert planner.decide(note) is RelationAction.HOLD
+
+
+class TestStrays:
+    def test_marked_cards_outside_the_configuration_are_cleared(self, planner):
+        locked = _card("Old", suspended=True, mark=Mark.LOCKED)
+        unlocked = _card("Old", mark=Mark.UNLOCKED)
+        unmarked = _card("Old", suspended=True)
+
+        plan = planner.plan([], [locked, unlocked, unmarked])
+
+        assert plan.clear == [locked.card_id, unlocked.card_id]
+        assert plan.unsuspend == [locked.card_id]
+
+
+class TestUnlockBudget:
+    def test_counts_per_collection_day(self):
+        budget = UnlockBudget(10, day=5, count=4)
+
+        assert budget.remaining(5) == 6
+        assert budget.remaining(6) == 10  # a new day starts fresh
+
+    def test_spending_carries_or_restarts_the_count(self):
+        budget = UnlockBudget(10, day=5, count=4)
+
+        assert budget.spent(5, 3).stored() == {"day": 5, "count": 7}
+        assert budget.spent(6, 3).stored() == {"day": 6, "count": 3}
+
+    def test_never_negative(self):
+        assert UnlockBudget(2, day=1, count=9).remaining(1) == 0
+
+    @pytest.mark.parametrize("stored", [None, "x", {"day": "?", "count": 1}])
+    def test_unreadable_storage_is_a_fresh_day(self, stored):
+        assert UnlockBudget.from_stored(10, stored).remaining(3) == 10
+
+    def test_round_trips_through_storage(self):
+        stored = UnlockBudget(10, 7, 2).stored()
+        assert UnlockBudget.from_stored(10, stored) == UnlockBudget(10, 7, 2)

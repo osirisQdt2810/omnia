@@ -8,6 +8,14 @@ Bridge message format (one JSON object after a fixed prefix)::
 
     omnia:{"plugin": "<plugin_id>", "op": "<op>", "data": {...}}
 
+or, for a CARD TEMPLATE author writing ``pycmd`` by hand, the compact colon form::
+
+    omnia:<plugin_id>:<op>[:<arg>...]
+
+which arrives as ``data = {"args": ["<arg>", ...]}`` (strings; the handler validates them).
+Template code is written by users in Anki's card editor, where hand-building a JSON envelope is
+error-prone; the compact form is one string they can read.
+
 The parsing/routing logic (:func:`parse_message`, :class:`MessageRouter`) is pure and
 unit-tested; :class:`WebInjector` is the thin Anki glue.
 """
@@ -15,11 +23,14 @@ unit-tested; :class:`WebInjector` is the thin Anki glue.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
 
 MESSAGE_PREFIX = "omnia:"
+# A plugin id or op in the compact form: snake_case, as plugin ids are registered.
+_NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 
 # A pycmd op handler: (data, context) -> result. The result is returned to JS.
 PycmdHandler = Callable[[dict[str, Any], Any], Any]
@@ -51,6 +62,8 @@ def parse_message(message: str) -> Optional[ParsedMessage]:
     if not message.startswith(MESSAGE_PREFIX):
         return None
     raw = message[len(MESSAGE_PREFIX) :]
+    if not raw.lstrip().startswith("{"):
+        return _parse_compact(raw)
     try:
         payload = json.loads(raw)
     except (ValueError, TypeError):
@@ -63,6 +76,15 @@ def parse_message(message: str) -> Optional[ParsedMessage]:
         return None
     data = payload.get("data")
     return ParsedMessage(plugin, op, data if isinstance(data, dict) else {})
+
+
+def _parse_compact(raw: str) -> Optional[ParsedMessage]:
+    """Parse the compact ``<plugin>:<op>[:<arg>...]`` form, or None if it is not one."""
+    plugin, _, rest = raw.partition(":")
+    op, _, tail = rest.partition(":")
+    if not (_NAME.match(plugin) and _NAME.match(op)):
+        return None
+    return ParsedMessage(plugin, op, {"args": tail.split(":") if tail else []})
 
 
 def build_message(plugin: str, op: str, data: Optional[dict[str, Any]] = None) -> str:

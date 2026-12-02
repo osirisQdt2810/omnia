@@ -52,6 +52,33 @@ class TestConfigRepository:
         ):
             assert config_repo.is_enabled(pid) is False
 
+    def test_a_plugin_enabled_by_default_is_on_until_switched_off(self, config_dir):
+        # The collection backend never reads omnia.example.toml, so the plugin CLASS is the
+        # only place a default-on can live; a stored toggle still wins.
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        assert repo.is_enabled("sample_library") is True
+
+        repo.set_enabled("sample_library", False)
+
+        assert repo.is_enabled("sample_library") is False
+        assert (
+            ConfigRepository(ConfigLoader(config_dir)).is_enabled("sample_library")
+            is False
+        )
+
+    def test_a_stored_table_without_enabled_still_falls_back_to_the_default(
+        self, config_dir
+    ):
+        # A table holding only a key a newer Omnia wrote is not a decision to switch off.
+        (config_dir / "omnia.toml").write_text(
+            "[plugins.sample_library]\nnewer_key = 1\n", encoding="utf-8"
+        )
+
+        assert ConfigRepository(ConfigLoader(config_dir)).is_enabled("sample_library")
+
+    def test_an_unregistered_plugin_without_a_toggle_is_off(self, config_repo):
+        assert config_repo.is_enabled("no_such_plugin") is False
+
     def test_set_enabled_persists_and_reloads(self, config_dir):
         tmp_cfg = config_dir
         repo = ConfigRepository(ConfigLoader(tmp_cfg))

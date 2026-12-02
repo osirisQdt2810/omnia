@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, Optional, TypeVar
 
 T = TypeVar("T")
@@ -66,6 +66,212 @@ def card_last_review_ms(card: Any, col: Optional[Any] = None) -> Optional[int]:
     return int(mod) * 1000 if mod else None
 
 
+# --- card memory, queue and custom data ------------------------------------------------
+_SECS_PER_DAY = 86_400
+# card.type / card.queue values (stable across Anki versions).
+_TYPE_REVIEW = 2
+_QUEUE_SUSPENDED = -1
+_QUEUES_BURIED = (-2, -3)
+# Shown today whenever present: new, (intraday) learning, preview. Day-learning (3) is due on a
+# day number, like a review.
+_QUEUES_ALWAYS_DUE = (0, 1, 4)
+_QUEUES_DUE_BY_DAY = (2, 3)
+#: The backend refuses a card whose serialized custom data reaches this many bytes.
+CUSTOM_DATA_MAX_BYTES = 100
+
+
+def fsrs_enabled(col: Optional[Any] = None) -> bool:
+    """Whether the collection schedules with FSRS (the global ``fsrs`` config flag).
+
+    Asked before trusting a card's memory state: with FSRS switched off, Anki stops updating
+    the states cards already carry, so they go stale rather than missing.
+    """
+    if col is None:
+        col = main_window().col
+    return bool(col.get_config("fsrs", False))
+
+
+def card_stability_days(card: Any) -> Optional[float]:
+    """The card's FSRS stability in days, or None when it has no memory state."""
+    state = getattr(card, "memory_state", None)
+    stability = getattr(state, "stability", None) if state is not None else None
+    return float(stability) if stability else None
+
+
+def card_decay(card: Any) -> Optional[float]:
+    """The card's FSRS-6 decay (``card.decay``, Anki 25.07+), or None."""
+    decay = getattr(card, "decay", None)
+    return float(decay) if decay else None
+
+
+def card_elapsed_days(
+    card: Any, col: Optional[Any] = None, now_secs: Optional[float] = None
+) -> Optional[float]:
+    """Days since the card was last reviewed, or None when that cannot be told cheaply.
+
+    ``card.last_review_time`` (Anki 25.07+) when the card carries it. Otherwise, for a review
+    card, the day it was last reviewed is its due day minus its interval (``odue`` in a filtered
+    deck) — the scheduler's own arithmetic, with no revlog query, so it is cheap enough for a
+    whole-collection sweep. New and learning cards without the timestamp give None.
+    """
+    import time
+
+    last = getattr(card, "last_review_time", None)
+    if last:
+        now = time.time() if now_secs is None else now_secs
+        return max(0.0, (now - float(last)) / _SECS_PER_DAY)
+    if int(getattr(card, "type", 0)) != _TYPE_REVIEW:
+        return None
+    if col is None:
+        col = main_window().col
+    due = card.odue if getattr(card, "odid", 0) else card.due
+    return float(max(0, int(col.sched.today) - (int(due) - int(card.ivl))))
+
+
+def card_is_suspended(card: Any) -> bool:
+    """``queue == -1``."""
+    return int(getattr(card, "queue", 0)) == _QUEUE_SUSPENDED
+
+
+def card_is_buried(card: Any) -> bool:
+    """Buried by the scheduler (siblings) or by the user."""
+    return int(getattr(card, "queue", 0)) in _QUEUES_BURIED
+
+
+def card_due_today(card: Any, col: Optional[Any] = None) -> bool:
+    """Whether the card would be shown in today's queue.
+
+    New and intraday-learning cards always are (the daily limits decide WHICH new cards, not
+    whether one may appear); a review or day-learning card is when its due day has come.
+    Suspended and buried cards never are. In a filtered deck a review card's ``due`` is a sort
+    position below today, so it counts as due, which is what studying that deck means.
+    """
+    queue = int(getattr(card, "queue", 0))
+    if queue in _QUEUES_ALWAYS_DUE:
+        return True
+    if queue not in _QUEUES_DUE_BY_DAY:
+        return False
+    if col is None:
+        col = main_window().col
+    return int(card.due) <= int(col.sched.today)
+
+
+def undo_last_step(col: Optional[Any] = None) -> int:
+    """The id of the step on top of the undo stack (0 when empty), to join a follow-up write to.
+
+    Read it at the moment of the action being followed up — on the main thread, right after it —
+    and hand it to :func:`apply_card_changes` later.
+    """
+    if col is None:
+        col = main_window().col
+    return int(col.undo_status().last_step or 0)
+
+
+def collection_today(col: Optional[Any] = None) -> int:
+    """The collection's day number (``sched.today``) — what "today" means to the scheduler."""
+    if col is None:
+        col = main_window().col
+    return int(col.sched.today)
+
+
+def card_template_name(card: Any) -> str:
+    """The name of the card template ``card`` was generated from."""
+    return str(card.template()["name"])
+
+
+def card_note_type_name(card: Any) -> str:
+    """The name of ``card``'s note type."""
+    return str(card.note_type()["name"])
+
+
+def sibling_cards(card: Any) -> list[Any]:
+    """Every card of ``card``'s note, ``card`` itself included (freshly loaded)."""
+    return list(card.note().cards())
+
+
+def card_custom_data(card: Any) -> dict[str, Any]:
+    """The card's custom data as a dict (``{}`` when empty or unreadable).
+
+    Anki keeps it as a JSON object string; the v3 scheduler's custom scheduling code reads and
+    writes the same object, so callers own one key each and must keep the others.
+    """
+    import json
+
+    raw = getattr(card, "custom_data", "") or ""
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def set_card_custom_data(card: Any, data: dict[str, Any]) -> bool:
+    """Set ``card.custom_data`` from ``data`` in memory; the caller saves the card.
+
+    Returns:
+        False, changing nothing, when the serialized object would reach
+        :data:`CUSTOM_DATA_MAX_BYTES` — the backend rejects such a card, and inside a batch
+        ``update_cards`` that one card would fail every other card's write with it.
+    """
+    import json
+
+    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False) if data else ""
+    if len(text.encode("utf-8")) >= CUSTOM_DATA_MAX_BYTES:
+        return False
+    card.custom_data = text
+    return True
+
+
+def apply_card_changes(
+    col: Any,
+    *,
+    undo_label: str,
+    updated: Sequence[Any] = (),
+    suspend: Sequence[int] = (),
+    unsuspend: Sequence[int] = (),
+    bury: Sequence[int] = (),
+    join_step: Optional[int] = None,
+) -> Any:
+    """Write a batch of card changes as ONE undo step, or as nothing at all when empty.
+
+    Each backend call below would otherwise be its own undo entry, and a background job that
+    writes four of them after every answer buries the user's own last action under steps they
+    never took. Merging into one named custom entry keeps Ctrl+Z honest: one press undoes the
+    whole batch. An empty batch returns an empty ``OpChanges`` without opening an entry.
+
+    ``join_step`` merges the batch into that undo step instead — for a write that is a
+    CONSEQUENCE of it (cards an answer unlocked or held back): a separate entry on top would
+    make the user's next Ctrl+Z silently undo Omnia's follow-up instead of the answer they
+    meant. Only while that step is still on top of the stack: if anything happened since, the
+    batch gets its own named entry rather than being folded into someone else's action.
+
+    ``updated`` (cards whose fields were changed in memory) is saved FIRST: the queue changes
+    that follow are made by id in the backend, and saving a card object loaded before them
+    would write its old queue back over them.
+
+    Returns:
+        The ``OpChanges`` of the merged step, for a ``CollectionOp``.
+    """
+    if not (updated or suspend or unsuspend or bury):
+        from anki.collection import OpChanges
+
+        return OpChanges()
+    entry = 0
+    if join_step and int(col.undo_status().last_step or 0) == int(join_step):
+        entry = int(join_step)
+    if not entry:
+        entry = col.add_custom_undo_entry(undo_label)
+    if updated:
+        col.update_cards(list(updated))
+    if suspend:
+        col.sched.suspend_cards(list(suspend))
+    if unsuspend:
+        col.sched.unsuspend_cards(list(unsuspend))
+    if bury:
+        col.sched.bury_cards(list(bury), manual=True)
+    return col.merge_undo_entries(entry)
+
+
 # --- threading / scheduling (keep network & heavy work off the Qt main thread) ---------
 def run_in_background(
     op: Callable[[], T],
@@ -116,6 +322,40 @@ def run_in_background(
     if on_failure is not None and hasattr(query, "failure"):
         query = query.failure(on_failure)
     query.run_in_background()
+
+
+def run_collection_op(
+    op: Callable[[Any], Any],
+    *,
+    on_success: Optional[Callable[[Any], None]] = None,
+    on_failure: Optional[Callable[[Exception], None]] = None,
+    parent: Optional[Any] = None,
+    initiator: Optional[Any] = None,
+) -> None:
+    """Run a collection WRITE ``op(col) -> OpChanges`` on the collection thread.
+
+    Wraps ``aqt.operations.CollectionOp``, which, unlike :func:`run_in_background`, tells the
+    rest of Anki what changed when it finishes, so the deck list, the Browser and the reviewer's
+    queue refresh themselves.
+
+    Args:
+        op: Receives the collection; returns the ``OpChanges`` it produced.
+        on_success: Main-thread callback receiving that ``OpChanges``.
+        on_failure: Main-thread callback receiving the exception. Without one, Anki shows its
+            own error dialog.
+        parent: Qt parent (defaults to ``mw``).
+        initiator: The screen the change came from. That screen is NOT asked to refresh — pass
+            the reviewer for a write made while it is on screen, or it reloads the card being
+            studied (its audio replays, an auto-flip timer restarts).
+    """
+    from aqt.operations import CollectionOp
+
+    collection_op = CollectionOp(parent=parent or main_window(), op=op)
+    if on_success is not None:
+        collection_op = collection_op.success(on_success)
+    if on_failure is not None:
+        collection_op = collection_op.failure(on_failure)
+    collection_op.run_in_background(initiator=initiator)
 
 
 def update_progress(label: str) -> None:
@@ -224,12 +464,19 @@ def set_mpv_speed(rate: float) -> bool:
     return True
 
 
-def show_tooltip(text: str) -> None:
-    """Show Anki's transient tooltip; a no-op outside Anki or if Qt is not up yet."""
+def show_tooltip(text: str, period_ms: Optional[int] = None) -> None:
+    """Show Anki's transient tooltip; a no-op outside Anki or if Qt is not up yet.
+
+    ``period_ms`` is how long it stays up; ``None`` keeps Anki's own default (about 3 s), which
+    is too short for a summary that names fields and reasons.
+    """
     with contextlib.suppress(Exception):
         from aqt.utils import tooltip
 
-        tooltip(text)
+        if period_ms is None:
+            tooltip(text)
+        else:
+            tooltip(text, period=period_ms)
 
 
 def reviewer_show_answer() -> None:
@@ -441,6 +688,59 @@ def note_type_field_names(note_type: str, col: Optional[Any] = None) -> list[str
     return [field["name"] for field in model["flds"]]
 
 
+def note_type_template_names(note_type: str, col: Optional[Any] = None) -> list[str]:
+    """Return the card-template names of ``note_type`` (empty if the note type is unknown)."""
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    if model is None:
+        return []
+    return [template["name"] for template in model["tmpls"]]
+
+
+def note_type_typed_template_names(
+    note_type: str, col: Optional[Any] = None
+) -> list[str]:
+    """Return the templates of ``note_type`` whose FRONT asks to type the answer.
+
+    A ``{{type:Field}}`` on the question side is the one place Anki itself checks recall
+    character by character, so these are the cards whose grades mean the most.
+    """
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    if model is None:
+        return []
+    return [t["name"] for t in model["tmpls"] if "{{type:" in str(t.get("qfmt", ""))]
+
+
+def note_type_id(note_type: str, col: Optional[Any] = None) -> Optional[int]:
+    """Return the id of the note type NAMED exactly ``note_type``, or None.
+
+    For searches: ``note:"<name>"`` is a GLOB in Anki's search grammar (``_`` and ``*`` are
+    wildcards), so ``note:"Vocab_EN"`` also matches a note type named ``Vocab EN``. ``mid:<id>``
+    matches one note type only.
+    """
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    return int(model["id"]) if model is not None else None
+
+
+def find_card_ids(query: str, col: Optional[Any] = None) -> list[int]:
+    """Return the ids of the cards matching a search ``query``."""
+    if col is None:
+        col = main_window().col
+    return [int(cid) for cid in col.find_cards(query)]
+
+
+def get_card(cid: int, col: Optional[Any] = None) -> Any:
+    """Return the card with id ``cid``."""
+    if col is None:
+        col = main_window().col
+    return col.get_card(cid)
+
+
 def add_note_type_field(
     note_type: str, field_name: str, col: Optional[Any] = None
 ) -> list[str]:
@@ -462,6 +762,56 @@ def add_note_type_field(
     col.models.add_field(model, field)
     col.models.update_dict(model)
     return [field["name"] for field in model["flds"]]
+
+
+def add_field_to_note_types(
+    note_types: list[str],
+    field_name: str,
+    *,
+    on_done: Optional[Callable[[list[str]], None]] = None,
+) -> None:
+    """Add ``field_name`` to each of ``note_types`` OFF the UI thread, as Anki's Fields dialog does.
+
+    One ``CollectionOp`` for all of them: a schema change rewrites every note of the note type,
+    which on a large collection is long enough to freeze Anki if done on the main thread. Field
+    names compare case-insensitively (as Anki's do), so a note type that already has the field
+    in another spelling is left alone. ``on_done`` receives the note types actually changed.
+    """
+    from aqt.operations import CollectionOp
+
+    added: list[str] = []
+
+    def op(col: Any) -> Any:
+        changes, done = add_field_to_note_types_now(col, note_types, field_name)
+        added.extend(done)
+        return changes
+
+    def success(_changes: Any) -> None:
+        if on_done is not None:
+            on_done(list(added))
+
+    CollectionOp(parent=main_window(), op=op).success(success).run_in_background()
+
+
+def add_field_to_note_types_now(
+    col: Any, note_types: list[str], field_name: str
+) -> tuple[Any, list[str]]:
+    """The body of :func:`add_field_to_note_types`; returns ``(OpChanges, note types changed)``."""
+    from anki.collection import OpChanges
+
+    changes: Any = OpChanges()
+    added: list[str] = []
+    wanted = field_name.strip().lower()
+    for name in note_types:
+        model = col.models.by_name(name)
+        if model is None or any(
+            str(f["name"]).strip().lower() == wanted for f in model["flds"]
+        ):
+            continue
+        col.models.add_field(model, col.models.new_field(field_name))
+        changes = col.models.update_dict(model)
+        added.append(name)
+    return changes, added
 
 
 def deck_names(col: Optional[Any] = None) -> list[tuple[int, str]]:

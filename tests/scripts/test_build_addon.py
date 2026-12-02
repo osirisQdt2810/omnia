@@ -105,3 +105,22 @@ def _built_version(monkeypatch, tmp_path) -> str:
     """The ``human_version`` the build actually wrote into the archive."""
     with zipfile.ZipFile(_build_into(monkeypatch, tmp_path)) as archive:
         return json.loads(archive.read("manifest.json"))["human_version"]
+
+
+class TestTheSamplesShip:
+    """The Sample Library's data lives at the repo root, like ``models/``; a build that
+    skipped it would ship a library with nothing in it."""
+
+    def test_every_sample_file_is_in_the_archive(self, monkeypatch, tmp_path):
+        output = _build_into(monkeypatch, tmp_path)
+        expected = {
+            "samples/" + path.relative_to(build_addon.SAMPLES_DIR).as_posix()
+            for path in build_addon.SAMPLES_DIR.rglob("*")
+            if path.is_file() and not build_addon._should_skip(path)
+        }
+
+        with zipfile.ZipFile(output) as archive:
+            names = set(archive.namelist())
+
+        assert "samples/ankivocabulary/manifest.json" in expected
+        assert expected <= names

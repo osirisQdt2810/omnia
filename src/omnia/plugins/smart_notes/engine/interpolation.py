@@ -11,6 +11,7 @@ import re
 from collections.abc import Mapping
 
 from omnia.core.providers.llm.base import PromptParts
+from omnia.plugins.smart_notes.gen_status import is_status_field
 from omnia.plugins.smart_notes.provenance import unstamp
 
 # {{FieldName}} placeholders, but NOT Anki cloze deletions ({{c1::...}}).
@@ -138,10 +139,18 @@ def interpolate(prompt: str, fields: dict[str, str]) -> str:
     mark is stripped here instead, at the one boundary where a stored value becomes something a
     model reads. Stamping at the write keeps the comment out of a chained tool's prompt within a
     single run, but says nothing about the NEXT run, which loads the stamped value from the note.
+
+    A ``{{Omnia (gen status)}}`` reference reads as empty: that field is Omnia's record of how
+    the last run went, and feeding it to a model would make the content depend on the bookkeeping.
     """
-    return _FIELD_RE.sub(
-        lambda m: unstamp(str(fields.get(m.group(1).strip(), ""))), prompt
-    )
+    return _FIELD_RE.sub(lambda m: _value(m.group(1).strip(), fields), prompt)
+
+
+def _value(name: str, fields: dict[str, str]) -> str:
+    """The value a ``{{name}}`` placeholder becomes (see :func:`interpolate`)."""
+    if is_status_field(name):
+        return ""
+    return unstamp(str(fields.get(name, "")))
 
 
 def split_prompt(prompt: str, fields: dict[str, str]) -> PromptParts:

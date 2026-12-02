@@ -15,11 +15,14 @@ from omnia.plugins.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.typed_accuracy import TypedAccuracyPlugin
 from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+from omnia.plugins.word_mastery import WordMasteryPlugin
+from omnia.plugins.word_mastery.config import WordMasterySettings
 
 _CASES = [
     (AutoFlipPlugin, AutoFlipSettings),
     (TypedAccuracyPlugin, TypedAccuracySettings),
     (OverdueGuardPlugin, OverdueGuardSettings),
+    (WordMasteryPlugin, WordMasterySettings),
 ]
 
 

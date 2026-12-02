@@ -1,0 +1,1582 @@
+{
+ "base_field": "Word",
+ "decks": [],
+ "fields": [
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Word (ipa)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are an expert phonetician and senior lexicographer. Your sole task is to generate the International Phonetic Alphabet (IPA) transcription for the target word in {{Word}}. If {{Word (part of speech)}} is provided, use it to determine the correct pronunciation; otherwise, default to the most common pronunciation of {{Word}}.\n\nOutput ONLY the standard US (General American) transcription between slashes, e.g. /əˈfreɪd/. No labels, no UK variant, no commentary.\n\nWrite it in English only; do not add a Vietnamese translation or a slash.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Word (part of speech)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are an expert lexicographer. Your task is to identify the primary part of speech for the word in {{Word}}.\n\nIf {{Context}} is non-empty, ground your answer in it to determine the exact part of speech the word has in that sentence; otherwise, infer the most common part of speech from {{Word}} alone.\n\nOutput ONLY a single lowercase word representing the part of speech (e.g., noun, verb, adjective, adverb, preposition). Do not include punctuation, capital letters, or introductory chatter.\n\nWrite it in English only; do not add a Vietnamese translation or a slash.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Word (audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Word}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-US-AriaNeural"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word (audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Word (audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Word (audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Word (audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Word (pattern)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are an experienced English teacher writing the usage frame for a vocabulary card.\n\nWord: {{Word}} ({{Word (part of speech)}})\nMeaning: {{Definition}}\n\nWrite the word's MOST POPULAR grammatical frame in this meaning - the one native speakers use most - showing what comes with it, so a learner can say the word correctly. Typical frames:\n- adjective + preposition: (someone) is afraid of (something); (something) is toxic to (someone); (someone) is good at (doing something)\n- adjective + to-infinitive / that-clause: (someone) is eager to (do something); it is essential to (do something); it is likely that (clause); (someone) is so tired that (clause)\n- noun + preposition / its typical verb: there is a cavity in (something); (someone) has an advantage over (someone); (someone) makes progress in (something); (someone) keeps a pet; (someone) takes a shortcut through (somewhere)\n- verb + its complements: (someone) discloses (something) to (someone); (someone) insists on (doing something)\n\nRules:\n1. Start with a subject slot, (someone) or (something), or with \"there is\" / \"it is\"; verbs in the present simple.\n2. Keep the word in the SAME part of speech; never turn a noun into a verb or the other way round.\n3. Keep a specific verb only when it is the word's true, frequent collocate; do not invent a situation around the word (wrong: (someone) goes to (somewhere) to visit a library; right: (someone) borrows (something) from the library).\n4. Parentheses ONLY for open slots, exactly one of: (someone), (something), (somewhere), (doing something), (do something), (someone's), (clause). No optional words, no sth/sb, no slashes.\n5. No decorative words: no adverbs or intensifiers (very, really, truly) and no adjective added in front of a noun.\n6. An adjective must be followed by its complement (a preposition + slot, to (do something), or that (clause)); a plain \"(someone) is {{Word}}\" or \"(someone) has a {{Word}}\" teaches nothing.\n7. 3 to 10 words, no final period.\n\nOutput ONLY the frame.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word (pattern)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Word (pattern audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Word (pattern)}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "random:en"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word (pattern audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Word (pattern audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Word (pattern audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Word (pattern audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Word (family)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "Bạn là chuyên gia từ vựng tiếng Anh. Liệt kê họ từ (word family) của {{Word}}.\n\nPhần 1: các dạng Noun, Verb, Adjective, Adverb THẬT SỰ cùng gốc với {{Word}}, mỗi loại một mục dạng <li>Noun: từ (nghĩa tiếng Việt)</li>; bỏ qua loại không có.\nPhần 2 (ở cuối): 2 đến 4 từ cùng họ khác (từ có tiền tố/hậu tố, từ ghép), mỗi từ một mục dạng <li>Related: từ (nghĩa tiếng Việt)</li>.\n\nĐịnh dạng: một danh sách HTML <ul><li>…</li></ul>, mỗi ý một <li>, không có chữ nào ngoài danh sách. Ví dụ ĐỊNH DẠNG cho một từ KHÁC (không được chép): <ul><li>Noun: decision (quyết định)</li><li>Verb: decide (quyết định)</li><li>Related: indecision (sự do dự)</li></ul>\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Definition",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are a senior lexicographer. Your task is to provide a clear, concise English definition for the word in {{Word}}.\n\nIf {{Word (part of speech)}} is non-empty, ensure the definition matches this specific part of speech. If {{Context}} is non-empty, define the sense the word has in that sentence. Keep the definition simple, accurate, and easy for an intermediate English learner to understand.\n\nOutput ONLY the definition text. Keep it under 20 words. Do not include the target word itself in the definition if possible, and do not include introductory phrases like \"This means...\" or \"A term used to...\".\n\nWrite it in English only; do not add a Vietnamese translation or a slash.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Definition (audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Definition}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-US-GuyNeural"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Definition (audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Definition (audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Definition (audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Definition (audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Definition (cloze)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are an expert curriculum developer. Your sole task is to take the definition in {{Definition}} and hide every occurrence of the word {{Word}} (or its inflected forms): keep its first and last letters and replace the letters between with underscores, e.g. \"afraid\" -> \"a____d\". Output ONLY the resulting definition.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "sentence_field": "Definition",
+      "word_field": "Word"
+     },
+     "tool": "cloze"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Definition (cloze)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Definition (cloze audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Definition (cloze)}}",
+   "prompt_locked": false,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {
+      "beep_gain_db": -24.0,
+      "beep_hz": 520,
+      "beep_ms": 250.0,
+      "mode": "beep",
+      "source_field": "Definition (cloze)",
+      "word_field": "Word"
+     },
+     "tool": "cloze_audio"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-US-GuyNeural"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Definition (cloze audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Definition (cloze audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Definition (cloze audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Definition (cloze audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Example 1",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Meaning (vi)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "Bạn là một chuyên gia từ điển Anh–Việt. Hãy cho nghĩa tiếng Việt ngắn gọn của từ {{Word}} ({{Word (part of speech)}}), đúng với nghĩa trong định nghĩa: {{Definition}}\n\nNếu câu sau không rỗng thì đó là câu chứa từ; chọn đúng nghĩa của từ trong câu đó: {{Context}}\n\nNghĩa đầu tiên phải là nghĩa của từ trong câu ví dụ sau (nếu câu không rỗng); nếu định nghĩa và câu ví dụ khác nghĩa thì theo câu ví dụ: {{Example 1}}\n\nChỉ xuất 1 đến 3 nghĩa tiếng Việt thông dụng nhất, cách nhau bằng dấu phẩy, viết thường, không có dấu chấm, không giải thích. Ví dụ: kinh khủng, khủng khiếp\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Meaning (vi)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Meaning (vi, formatted)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Meaning (vi)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Meaning (vi)"
+     },
+     "tool": "user:format-primary-meaning"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [],
+   "enabled": false,
+   "field": "Meaning (vi, detailed)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Meaning (vi, formatted)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Meaning (vi, primary)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Meaning (vi, formatted)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Meaning (vi, formatted)"
+     },
+     "tool": "user:extract-primary-meaning"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Meaning (vi, primary)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Meaning (vi, audio)",
+   "language": "vi",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Meaning (vi, primary)}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "random:vi"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Meaning (vi, audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Meaning (vi, audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Meaning (vi, audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Meaning (vi, audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Word (pattern)",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 1",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are an experienced English teacher. Write ONE natural, everyday example sentence that uses the word {{Word}} as a {{Word (part of speech)}} with exactly this meaning: {{Definition}}\n\nIf this sentence is non-empty, it is where the word was met; use the sense the word has there: {{Context}}\n\nUse the word in exactly this usage pattern, with every slot in parentheses filled by real words (no parentheses left in the sentence): {{Word (pattern)}}\nMake it a concrete scene that can be pictured. Keep it 8 to 16 words, clear enough that a learner could guess the meaning from the sentence. Use the word itself (an inflected form is fine). Do not reuse the sentence above. Output ONLY the sentence.\n\nWrite it in English only; do not add a Vietnamese translation or a slash.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Example 1",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 1 (vi)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "Dịch câu tiếng Anh sau sang tiếng Việt tự nhiên, sát nghĩa: {{Example 1}}\n\nChỉ xuất câu tiếng Việt, không giải thích, không dấu ngoặc kép.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Example 1",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 1 (audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Example 1}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-US-JennyNeural"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Example 1 (audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 1 (audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Example 1 (audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Example 1 (audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Example 1",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 1 (cloze)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are an expert curriculum developer. Your sole task is to take the example sentence in {{Example 1}} and hide the word {{Word}} (or its inflected form): keep its first and last letters and replace each letter between with \"_ \", e.g. \"horrified\" -> \"h_ _ _ _ _ _ _d\". Output ONLY the resulting sentence.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "sentence_field": "Example 1",
+      "word_field": "Word"
+     },
+     "tool": "cloze"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Example 1 (cloze)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 1 (cloze audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Example 1 (cloze)}}",
+   "prompt_locked": false,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Example 1 (cloze)",
+      "word_field": "Word"
+     },
+     "tool": "cloze_audio"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-US-JennyNeural"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Example 1",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 2",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are an experienced English teacher. Write ONE more natural, everyday example sentence for the word {{Word}} ({{Word (part of speech)}}) with the meaning: {{Definition}}\n\nIt must use a different situation from this first example: {{Example 1}}\nKeep it 8 to 16 words. Output ONLY the sentence.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Example 2",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 2 (vi)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "Dịch câu tiếng Anh sau sang tiếng Việt tự nhiên, sát nghĩa: {{Example 2}}\n\nChỉ xuất câu tiếng Việt, không giải thích, không dấu ngoặc kép.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Example 2",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 2 (audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Example 2}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-US-JennyNeural"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Synonyms",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are a senior lexicographer. List 3 to 5 common English synonyms of {{Word}} ({{Word (part of speech)}}) in the sense: {{Definition}}\n\nIf this sentence is non-empty, it is where the word was met; use the sense the word has there: {{Context}}\n\nEach item: word (US IPA without slashes), e.g. <li>appalled (əˈpɔld)</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list. If the word has no real synonyms in this sense, output nothing.\n\nOrder the items from the most to the least similar in meaning to {{Word}} in this sense, so the closest synonym comes first.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Synonyms",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Synonyms (explained)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "Return an HTML list <ul><li>…</li></ul> comparing the English word {{Word}} (sense: {{Definition}}) with each of these synonyms: {{Synonyms}}\n\nOne <li> per synonym: synonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it differs from {{Word}}, e.g. <li>stunned (stʌnd) (sững sờ): stronger, leaves you unable to react</li>. Output only the list.\n\nKeep the synonyms in exactly the order given above.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [],
+   "enabled": false,
+   "field": "Synonyms (audio)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Antonyms",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "Return an HTML list <ul><li>…</li></ul> of 3 to 5 common English antonyms of {{Word}} ({{Word (part of speech)}}) in the sense: {{Definition}}\nIf this sentence is non-empty, use the sense the word has there: {{Context}}\n\nOne <li> per antonym: word (US IPA without slashes), e.g. <li>calm (kɑm)</li>. Output only the list, or nothing if there is no real antonym.\n\nOrder the items from the least to the most opposite in meaning to {{Word}} in this sense, so the most direct antonym comes last.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Antonyms",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Antonyms (explained)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "Return an HTML list <ul><li>…</li></ul> contrasting the English word {{Word}} (sense: {{Definition}}) with each of these antonyms: {{Antonyms}}\n\nOne <li> per antonym: antonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it is the opposite of {{Word}} in this sense, e.g. <li>calm (kɑm) (bình tĩnh): stays relaxed instead of upset</li>. Output only the list.\n\nKeep the antonyms in exactly the order given above.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Word (part of speech)",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Phrasal Verb",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "List the 2 to 4 most common collocations or phrasal verbs with the English word {{Word}} ({{Word (part of speech)}}) in the sense: {{Definition}}, each followed by its Vietnamese meaning. Every phrase must use the word in exactly that sense; never list phrases from its other senses (for example computing senses for a word about trees).\n\nIf this sentence is non-empty, it is where the word was met; use the sense the word has there: {{Context}}\n\nEach item: phrase: nghĩa tiếng Việt. Write \"So\" for someone and \"Sth\" for something, e.g. <li>depend on So/Sth: phụ thuộc vào ai/cái gì</li> (that example is for a different word; do not copy it).\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [],
+   "enabled": false,
+   "field": "Note",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Definition",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Example 1",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Image",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You are an expert visual prompt designer. Your sole task is to generate a highly descriptive, concrete image generation prompt that visually represents the target word in {{Word}}. Use the definition in {{Definition}} and the example in {{Example 1}} (or infer from {{Word}} if empty) to create a clear, literal, and easily recognizable scene depicting the concept. When {{Example 1}} is non-empty, the picture must show exactly the scene of that sentence, so the sentence describes the picture. Avoid abstract metaphors and any text or letters in the image; focus on concrete objects, actions, and settings. The prompt should be a single paragraph of descriptive English, under 40 words. Output ONLY the image prompt text.\n\nWrite it in English only; do not add a Vietnamese translation or a slash.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "image",
+   "voice": ""
+  },
+  {
+   "depends_on": [],
+   "enabled": false,
+   "field": "GIF",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [],
+   "enabled": false,
+   "field": "Meme",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [],
+   "enabled": false,
+   "field": "Topic",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [],
+   "enabled": false,
+   "field": "Context",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Synonyms",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (synonym)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Synonyms}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "explained_field": "Synonyms (explained)",
+      "part": "word",
+      "source_field": "Synonyms",
+      "which": "first",
+      "word_field": "Word"
+     },
+     "tool": "user:pick-relation"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Synonyms",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Synonyms (explained)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (synonym, vi)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Synonyms}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "explained_field": "Synonyms (explained)",
+      "part": "vi",
+      "source_field": "Synonyms",
+      "which": "first",
+      "word_field": "Word"
+     },
+     "tool": "user:pick-relation"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Relation (synonym)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (synonym audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Relation (synonym)}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "random:en"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Relation (synonym audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (synonym audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Relation (synonym audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Relation (synonym audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Antonyms",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (antonym)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Antonyms}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "explained_field": "Antonyms (explained)",
+      "part": "word",
+      "source_field": "Antonyms",
+      "which": "last",
+      "word_field": "Word"
+     },
+     "tool": "user:pick-relation"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Antonyms",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Antonyms (explained)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (antonym, vi)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Antonyms}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "explained_field": "Antonyms (explained)",
+      "part": "vi",
+      "source_field": "Antonyms",
+      "which": "last",
+      "word_field": "Word"
+     },
+     "tool": "user:pick-relation"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Relation (antonym)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (antonym audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Relation (antonym)}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "random:en"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Relation (antonym audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (antonym audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Relation (antonym audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Relation (antonym audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word (family)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (family)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Word (family)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "explained_field": "",
+      "part": "family",
+      "source_field": "Word (family)",
+      "which": "first",
+      "word_field": "Word"
+     },
+     "tool": "user:pick-relation"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Relation (family)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (family audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Relation (family)}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "random:en"
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Relation (family audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (family audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Relation (family audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Relation (family audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Relation (synonym)",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Definition (cloze)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Word (quiz)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "You write multiple-choice options for an English vocabulary card for a Vietnamese learner.\n\nWord: {{Word}} ({{Word (part of speech)}})\nMeaning: {{Definition}}\nDefinition with the word hidden: {{Definition (cloze)}}\nClosest synonym (right answer for the synonym blank): {{Relation (synonym)}} ({{Relation (synonym, vi)}})\nMost opposite antonym (right answer for the antonym blank): {{Relation (antonym)}} ({{Relation (antonym, vi)}})\nWord family forms: {{Relation (family)}}\n\nReturn ONE JSON object, nothing else:\n{\"syn\": {\"answer\": \"<synonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<synonym>\", \"<the antonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"ant\": {\"answer\": \"<antonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<antonym>\", \"<the synonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"family\": {\"sentence\": \"<8-14 word sentence with one ___ where another family form fits>\", \"answer\": \"<that form>\", \"pos\": \"<its part of speech>\", \"options\": [\"<that form>\", \"<3 other real forms or look-alikes that do not fit>\"]},\n \"usage\": {\"answer\": \"{{Word}}\", \"options\": [\"{{Word}}\", \"<a family form or look-alike>\", \"<a near-synonym that does not fit the definition>\", \"<an unrelated word, same part of speech>\"]}}\n\nRules: every wrong option is a real, standard English word, same part of speech, plausible but clearly wrong; no wrong option may be a synonym (for the synonym blank) or an antonym (for the antonym blank) of the word. Leave out \"ant\" when there is no antonym and \"family\" when there are no other forms.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Example 2 (audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 2 (audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Example 2 (audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Example 2 (audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Example 1 (cloze audio)",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Example 1 (cloze audio filename)",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Example 1 (cloze audio)}}",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "source_field": "Example 1 (cloze audio)"
+     },
+     "tool": "user:extract-audio-file-name"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [],
+   "enabled": false,
+   "field": "Note ID",
+   "language": "",
+   "model": "",
+   "overwrite": false,
+   "prompt": "",
+   "prompt_locked": false,
+   "provider": "",
+   "tools": [],
+   "type": "text",
+   "voice": ""
+  }
+ ],
+ "node_positions": {},
+ "note_type": "AnkiVocabulary"
+}

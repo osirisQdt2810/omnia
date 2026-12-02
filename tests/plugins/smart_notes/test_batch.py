@@ -256,6 +256,24 @@ def _generator(settings: SmartNotesSettings) -> GenerationService:
     return GenerationService(_StubHub(FakeLLMProvider(text="generated")))
 
 
+def _bare_generator() -> BatchGenerator:
+    """A generator with no providers behind it, for tests that drive ``_apply`` directly."""
+    return BatchGenerator(_CannedService(), SmartNotesSettings())
+
+
+def _outcome_of(nid, *, blocked=0, field_failures=0, failed=False, **kw):
+    """A ``_NoteOutcome`` whose verdict is built from counts (fields named B0…, F0…)."""
+    from omnia.plugins.smart_notes.gen_status import GenerationStatus
+    from omnia.plugins.smart_notes.integration.batch import _NoteOutcome
+
+    status = GenerationStatus(
+        failed_fields=tuple(f"F{i}" for i in range(field_failures)),
+        blocked_fields=tuple(f"B{i}" for i in range(blocked)),
+        broken=failed,
+    )
+    return _NoteOutcome(nid, status=status, **kw)
+
+
 class _CannedRun:
     """A :class:`NoteRun` stand-in that finishes in one empty round with a fixed triple."""
 
@@ -844,7 +862,7 @@ class TestAFailedWriteRollsBackOnlyWhatItCounted:
 
     def _apply(self, outcomes, *, write_fails: bool):
         """Count these outcomes, with the batched write either landing or raising."""
-        gen = BatchGenerator.__new__(BatchGenerator)
+        gen = _bare_generator()
         gen._prepare_note = (  # type: ignore[method-assign]
             lambda outcome, *, counted_as_processed: _PreparedNote(
                 _FakeNote(outcome.nid, "Basic", {}), counted_as_processed
@@ -867,12 +885,10 @@ class TestAFailedWriteRollsBackOnlyWhatItCounted:
             batch_module.anki_compat.update_notes = original
 
     def _outcomes(self):
-        from omnia.plugins.smart_notes.integration.batch import _NoteOutcome
-
         return [
             # Broke mid-note, but produced something on the way — written, counted `failed`.
-            _NoteOutcome(1, failed=True, results=[("rule", "result")]),
-            _NoteOutcome(2, results=[("rule", "result")]),  # counted `processed`
+            _outcome_of(1, failed=True, results=[("rule", "result")]),
+            _outcome_of(2, results=[("rule", "result")]),  # counted `processed`
         ]
 
     def test_a_successful_write_counts_each_note_once(self):
@@ -1214,7 +1230,7 @@ class TestReadingWhichMediaAFieldIsGivingUp:
     """Pure: given a field's old HTML, which files may be trashed."""
 
     def _read(self, previous):
-        from omnia.plugins.smart_notes.integration.batch import superseded_media
+        from omnia.plugins.smart_notes.provenance import superseded_media
 
         return superseded_media(previous)
 
@@ -1682,9 +1698,7 @@ class TestEmptyNoteTracking:
     """Notes that generation tried and produced nothing for, so a clip can be discarded."""
 
     def _outcome(self, nid, **kw):
-        from omnia.plugins.smart_notes.integration.batch import _NoteOutcome
-
-        return _NoteOutcome(nid, **kw)
+        return _outcome_of(nid, **kw)
 
     def _apply(self, outcomes):
         """Count these outcomes without writing anything.
@@ -1694,7 +1708,7 @@ class TestEmptyNoteTracking:
         talk to. Preparation is left alone: whether a note came out with content in it is part
         of what is being counted.
         """
-        gen = BatchGenerator.__new__(BatchGenerator)
+        gen = _bare_generator()
         gen._persist = lambda prepared, summary: None  # type: ignore[method-assign]
         return gen._apply(outcomes)
 
@@ -1733,9 +1747,7 @@ class TestErroredNotesAreKeptForRetry:
     """
 
     def _outcome(self, nid, **kw):
-        from omnia.plugins.smart_notes.integration.batch import _NoteOutcome
-
-        return _NoteOutcome(nid, **kw)
+        return _outcome_of(nid, **kw)
 
     def _apply(self, outcomes):
         """Count these outcomes without writing anything.
@@ -1745,7 +1757,7 @@ class TestErroredNotesAreKeptForRetry:
         talk to. Preparation is left alone: whether a note came out with content in it is part
         of what is being counted.
         """
-        gen = BatchGenerator.__new__(BatchGenerator)
+        gen = _bare_generator()
         gen._persist = lambda prepared, summary: None  # type: ignore[method-assign]
         return gen._apply(outcomes)
 
@@ -1803,14 +1815,12 @@ class TestToolChainCounters:
         talk to. Preparation is left alone: whether a note came out with content in it is part
         of what is being counted.
         """
-        gen = BatchGenerator.__new__(BatchGenerator)
+        gen = _bare_generator()
         gen._persist = lambda prepared, summary: None  # type: ignore[method-assign]
         return gen._apply(outcomes)
 
     def _outcome(self, nid, **kw):
-        from omnia.plugins.smart_notes.integration.batch import _NoteOutcome
-
-        return _NoteOutcome(nid, **kw)
+        return _outcome_of(nid, **kw)
 
     def _rule(self, *tools: str):
         from omnia.plugins.smart_notes.config import (
@@ -2134,3 +2144,220 @@ class TestNoteMaterializer:
 
         with _pytest.raises(RuntimeError, match="no materializer"):
             _unmaterialized(self._rule(), GenerationResult("tts", data=b"x", ext="mp3"))
+
+
+class TestGenerationStatusTags:
+    """Each note a batch ends is tagged with how it ended, inside the write it already makes."""
+
+    def _run(
+        self, monkeypatch, notes, *, results=(), blocked=(), failed=(), **settings_kw
+    ):
+        """Plan ``notes``, walk them against a canned outcome, write back; return the fake."""
+        fake = _FakeCompat({note.id: note for note in notes})
+        _patch_compat(monkeypatch, fake)
+        settings = SmartNotesSettings(note_types=[_note_type_config()], **settings_kw)
+        gen = BatchGenerator(_CannedService(results, blocked, failed), settings)
+        plans, _skipped = gen._build_plans([note.id for note in notes])
+        gen._apply(gen._run_cohort(plans, force_overwrite=False))
+        return fake
+
+    def _note(self, nid, tags=(), **fields):
+        note = _FakeNote(nid, "Basic", {"Word": "cat", "Def": "", **fields})
+        note.tags = list(tags)
+        return note
+
+    def _filled(self):
+        from omnia.plugins.smart_notes.config import SmartNotesFieldRule
+        from omnia.plugins.smart_notes.engine import GenerationResult
+
+        return [
+            (
+                SmartNotesFieldRule(target_field="Def"),
+                GenerationResult("text", text="x"),
+            )
+        ]
+
+    def test_a_note_with_an_errored_field_is_tagged_failed(self, monkeypatch):
+        from omnia.plugins.smart_notes.engine import FailedField
+
+        note = self._note(1)
+        fake = self._run(
+            monkeypatch, [note], failed=[FailedField("Def", "ai: HTTP 401", "error")]
+        )
+
+        assert note.tags == ["omnia::gen::failed"]
+        assert fake.updated == [1]
+
+    def test_a_note_with_a_blocked_field_is_tagged_blocked(self, monkeypatch):
+        from omnia.plugins.smart_notes.engine import BlockedField
+
+        note = self._note(2)
+        self._run(monkeypatch, [note], blocked=[BlockedField("Def", ["Word"])])
+
+        assert note.tags == ["omnia::gen::blocked"]
+
+    def test_an_unproductive_cloze_is_not_tagged(self, monkeypatch):
+        from omnia.plugins.smart_notes.engine import FailedField
+
+        note = self._note(3)
+        fake = self._run(
+            monkeypatch,
+            [note],
+            failed=[FailedField("Def", "cloze: word not found", "unproductive")],
+        )
+
+        assert note.tags == []
+        assert fake.updated == []
+
+    def test_a_clean_run_removes_the_tags_in_the_same_write(self, monkeypatch):
+        note = self._note(
+            4, tags=["vocab", "omnia::gen::failed", "omnia::gen::blocked"]
+        )
+        fake = self._run(monkeypatch, [note], results=self._filled())
+
+        assert note.tags == ["vocab"]
+        assert fake.updated == [4]  # ONE update: the content and the tags together
+
+    def test_a_skipped_note_still_loses_stale_tags(self, monkeypatch):
+        note = self._note(5, tags=["omnia::gen::failed"])
+        fake = self._run(monkeypatch, [note])
+
+        assert note.tags == []
+        assert fake.updated == [5]
+
+    def test_no_churn_when_the_tags_already_match(self, monkeypatch):
+        from omnia.plugins.smart_notes.engine import FailedField
+
+        failed_before = self._note(6, tags=["omnia::gen::failed"])
+        clean_before = self._note(7)
+        fake = self._run(
+            monkeypatch,
+            [failed_before],
+            failed=[FailedField("Def", "ai: HTTP 401", "error")],
+        )
+        fake_clean = self._run(monkeypatch, [clean_before])
+
+        assert failed_before.tags == ["omnia::gen::failed"]
+        assert fake.updated == []
+        assert fake_clean.updated == []
+
+    def test_the_status_field_rides_the_content_write(self, monkeypatch):
+        from omnia.plugins.smart_notes.gen_status import STATUS_FIELD
+
+        note = self._note(8, **{STATUS_FIELD: ""})
+        fake = self._run(
+            monkeypatch, [note], results=self._filled(), gen_status_field=True
+        )
+
+        assert note[STATUS_FIELD].startswith("ok · ")
+        assert fake.updated == [8]
+
+    def test_the_status_field_option_off_writes_nothing_extra(self, monkeypatch):
+        from omnia.plugins.smart_notes.gen_status import STATUS_FIELD
+
+        note = self._note(9, **{STATUS_FIELD: ""})
+        self._run(monkeypatch, [note], results=self._filled())
+
+        assert note[STATUS_FIELD] == ""
+
+    def test_a_note_without_the_status_field_is_not_written_for_it(self, monkeypatch):
+        from omnia.plugins.smart_notes.engine import FailedField
+
+        # Attempted (a field declined) with the option on: the note is read for its status
+        # field, has none, and so is left unwritten.
+        note = self._note(10)
+        fake = self._run(
+            monkeypatch,
+            [note],
+            failed=[FailedField("Def", "cloze: word not found", "unproductive")],
+            gen_status_field=True,
+        )
+
+        assert fake.updated == []
+
+
+class TestGenerationStatusOnTheEdges:
+    """What the status recording does when a note, the recording or the write breaks."""
+
+    def _settings(self):
+        return SmartNotesSettings(note_types=[_note_type_config()])
+
+    def _note(self, nid, tags=()):
+        note = _FakeNote(nid, "Basic", {"Word": "cat", "Def": ""})
+        note.tags = list(tags)
+        return note
+
+    def test_a_broken_note_is_tagged_failed_with_its_blocked_tag_untouched(
+        self, monkeypatch
+    ):
+        note = self._note(1, tags=["omnia::gen::blocked"])
+        fake = _FakeCompat({1: note})
+        _patch_compat(monkeypatch, fake)
+
+        class _Unplannable(_CannedService):
+            def make_run(self, config, fields, **kwargs):
+                raise RuntimeError("cyclic config")
+
+        gen = BatchGenerator(_Unplannable(), self._settings())
+        plans, _ = gen._build_plans([1])
+        summary = gen._apply(gen._run_cohort(plans, force_overwrite=False))
+
+        assert summary.failed == 1
+        assert sorted(note.tags) == ["omnia::gen::blocked", "omnia::gen::failed"]
+        assert fake.updated == [1]
+
+    def test_a_status_that_cannot_be_recorded_still_writes_the_content(
+        self, monkeypatch
+    ):
+        from omnia.plugins.smart_notes.config import SmartNotesFieldRule
+        from omnia.plugins.smart_notes.engine import GenerationResult
+        from omnia.plugins.smart_notes.gen_status import StatusRecorder
+
+        def refuse(*_a, **_k):
+            raise RuntimeError("tags are read-only today")
+
+        monkeypatch.setattr(StatusRecorder, "apply", refuse)
+        note = self._note(2)
+        fake = _FakeCompat({2: note})
+        _patch_compat(monkeypatch, fake)
+        results = [
+            (
+                SmartNotesFieldRule(target_field="Def"),
+                GenerationResult("text", text="x"),
+            )
+        ]
+
+        gen = BatchGenerator(_CannedService(results), self._settings())
+        plans, _ = gen._build_plans([2])
+        summary = gen._apply(gen._run_cohort(plans, force_overwrite=False))
+
+        assert summary.processed == 1
+        assert fake.updated == [2]
+        assert "x" in note["Def"]
+
+    def test_a_failed_write_counts_only_the_notes_with_content(self, monkeypatch):
+        import omnia.plugins.smart_notes.integration.batch as batch_module
+
+        def refuse(notes, col=None):
+            raise RuntimeError("collection is locked")
+
+        status_only = _outcome_of(
+            3, blocked=1
+        )  # nothing generated; only its tag changes
+        with_content = _outcome_of(4, results=[("rule", "result")])
+        notes = {3: self._note(3), 4: self._note(4)}
+        fake = _FakeCompat(notes)
+        _patch_compat(monkeypatch, fake)
+        monkeypatch.setattr(batch_module.anki_compat, "update_notes", refuse)
+        gen = _bare_generator()
+        monkeypatch.setattr(
+            gen,
+            "_prepare_note",
+            lambda outcome, *, counted_as_processed: _PreparedNote(
+                notes[outcome.nid], counted_as_processed
+            ),
+        )
+
+        summary = gen._apply([status_only, with_content])
+
+        assert (summary.processed, summary.failed, summary.blocked) == (0, 1, 1)

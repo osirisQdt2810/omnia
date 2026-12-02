@@ -1,0 +1,468 @@
+"""The built-in sample library: what ships under ``samples/<id>/`` and how it is read.
+
+A sample is a folder of DATA next to the add-on package (like ``models/`` and ``config/``,
+assembled in by ``scripts/install_addon.py`` / ``scripts/build_addon.py``)::
+
+    samples/<id>/
+        manifest.json     what the sample is, and which of the files below it uses
+        note_type.json    the note type's shape (see :mod:`.note_type`)
+        smart_notes.json  ONE Smart Notes ``note_types[]`` entry for it
+        tools/<slug>.py   the user tools that entry's chains name (``user:<slug>``)
+        guide.md          the study guide shown in the library
+
+A sample is validated as a whole when the catalog is read, and a broken one is left out of the
+list with a log line rather than offered: an install that fails half-way through is worse than
+a sample that is not there. In particular a Smart Notes chain naming a ``user:`` tool the
+sample does not ship would install cleanly and then fail every generation that reaches it.
+
+Pure logic — no ``aqt``/``anki`` — so every rule here unit-tests headless.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Optional
+
+from omnia.core.logging import get_logger
+from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
+from omnia.plugins.sample_library.smart_notes_entry import (
+    TOOL_SLUG_RE,
+    referenced_user_tools,
+)
+
+MANIFEST_FILE = "manifest.json"
+#: Bumped when a manifest gains something an older Omnia could not simply ignore. A HIGHER one
+#: is refused (the sample is left out) rather than half-understood.
+MANIFEST_VERSION = 1
+
+#: A sample id is a folder name and a key in the synced install record: lowercase letters,
+#: digits and inner dashes keep it safe as both on every platform.
+_SAMPLE_ID_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
+_VERSION_RE = re.compile(r"^\d+(?:\.\d+){0,3}$")
+
+logger = get_logger("sample_library")
+
+
+class ManifestError(ValueError):
+    """A sample folder is not a usable sample (the message names what is wrong)."""
+
+
+def parse_version(text: str) -> tuple[int, ...]:
+    """``"1.2.0"`` → ``(1, 2, 0)``, comparable; trailing zeros do not make a version newer.
+
+    Raises:
+        ManifestError: ``text`` is not dotted digits.
+    """
+    if not _VERSION_RE.match(text or ""):
+        raise ManifestError(f"version {text!r} must look like 1.0.0")
+    parts = [int(p) for p in text.split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+@dataclass(frozen=True)
+class RecommendedSetting:
+    """One line of a sample's recommended setup (shown in the library, never applied)."""
+
+    card: str
+    feature: str
+    setting: str
+    why: str = ""
+
+
+@dataclass(frozen=True)
+class WordMasteryRoles:
+    """What each of the sample's card templates is for, in the ``word_mastery`` vocabulary.
+
+    The shape is that plugin's ``note_types`` entry (``core_templates`` /
+    ``truth_templates`` / ``relation_templates``); see :class:`~omnia.plugins.sample_library.
+    ledger.WordMasteryRolesLink` for how it gets there without importing that plugin.
+    """
+
+    core_templates: tuple[str, ...] = ()
+    truth_templates: tuple[str, ...] = ()
+    relation_templates: tuple[str, ...] = ()
+
+    @property
+    def is_empty(self) -> bool:
+        """True when the sample declares no roles at all."""
+        return not (
+            self.core_templates or self.truth_templates or self.relation_templates
+        )
+
+    def template_names(self) -> set[str]:
+        """Every template the roles name."""
+        return {
+            *self.core_templates,
+            *self.truth_templates,
+            *self.relation_templates,
+        }
+
+    def merged_into(self, stored: Any) -> dict[str, Any]:
+        """Return ``stored`` (one stored entry) with only its MISSING role lists filled in.
+
+        A role list the user already has is their decision and is kept, as is everything else
+        in the entry (``enabled``, keys a newer Omnia added). A brand-new entry is enabled.
+        """
+        entry = dict(stored) if isinstance(stored, Mapping) else {"enabled": True}
+        for key, names in (
+            ("core_templates", self.core_templates),
+            ("truth_templates", self.truth_templates),
+            ("relation_templates", self.relation_templates),
+        ):
+            if names and not entry.get(key):
+                entry[key] = list(names)
+        return entry
+
+    @classmethod
+    def from_dict(cls, data: Any) -> WordMasteryRoles:
+        """Parse the manifest's ``word_mastery`` object (absent → no roles)."""
+        if data is None:
+            return cls()
+        if not isinstance(data, Mapping):
+            raise ManifestError("'word_mastery' must be an object")
+        return cls(
+            core_templates=_names(data, "core_templates"),
+            truth_templates=_names(data, "truth_templates"),
+            relation_templates=_names(data, "relation_templates"),
+        )
+
+
+@dataclass(frozen=True)
+class SampleManifest:
+    """``manifest.json``: what a sample is and which of its files it uses.
+
+    ``note_type`` / ``smart_notes`` / ``guide`` are file names inside the sample folder; an
+    empty ``note_type`` means the sample has nothing to install yet (a guide-only placeholder).
+    """
+
+    id: str
+    title: str
+    summary: str
+    version: str
+    hidden: bool = False
+    note_type_file: str = ""
+    smart_notes_file: str = ""
+    guide_file: str = "guide.md"
+    tools: tuple[str, ...] = ()
+    word_mastery: WordMasteryRoles = field(default_factory=WordMasteryRoles)
+    recommended: tuple[RecommendedSetting, ...] = ()
+
+    @classmethod
+    def from_dict(cls, data: Any, *, folder_name: str) -> SampleManifest:
+        """Parse and validate ``manifest.json``.
+
+        Args:
+            data: The decoded JSON.
+            folder_name: The sample folder's name, which the manifest's ``id`` must match —
+                the id is what the install record is keyed by, and two folders claiming one id
+                would share it.
+
+        Raises:
+            ManifestError: Anything is missing, mistyped, or inconsistent.
+        """
+        if not isinstance(data, Mapping):
+            raise ManifestError("manifest.json must hold a JSON object")
+        schema = data.get("manifest_version", 1)
+        if not isinstance(schema, int) or schema > MANIFEST_VERSION:
+            raise ManifestError(
+                f"manifest_version {schema!r} is newer than this Omnia reads "
+                f"({MANIFEST_VERSION}); update Omnia"
+            )
+        sample_id = _string(data, "id")
+        if not _SAMPLE_ID_RE.match(sample_id) or sample_id != folder_name:
+            raise ManifestError(
+                f"id {sample_id!r} must be the folder's name ({folder_name!r}) in "
+                "lowercase letters, digits and dashes"
+            )
+        version = _string(data, "version")
+        parse_version(version)
+        hidden = data.get("hidden", False)
+        if not isinstance(hidden, bool):
+            raise ManifestError("'hidden' must be true or false")
+        tools = _names(data, "tools")
+        bad = [slug for slug in tools if not TOOL_SLUG_RE.match(slug)]
+        if bad:
+            raise ManifestError(f"not usable tool names: {bad}")
+        return cls(
+            id=sample_id,
+            title=_string(data, "title"),
+            summary=_string(data, "summary", required=False),
+            version=version,
+            hidden=hidden,
+            note_type_file=_string(data, "note_type", required=False),
+            smart_notes_file=_string(data, "smart_notes", required=False),
+            guide_file=_string(data, "guide", required=False) or "guide.md",
+            tools=tools,
+            word_mastery=WordMasteryRoles.from_dict(data.get("word_mastery")),
+            recommended=_recommended(data.get("recommended", [])),
+        )
+
+    def recommended_markdown(self) -> str:
+        """The recommended setup as a Markdown table ("" when there is none)."""
+        if not self.recommended:
+            return ""
+        rows = [
+            "| Card | Feature | Setting | Why |",
+            "|---|---|---|---|",
+            *(
+                "| "
+                + " | ".join(_cell(v) for v in (r.card, r.feature, r.setting, r.why))
+                + " |"
+                for r in self.recommended
+            ),
+        ]
+        return "## Recommended setup\n\n" + "\n".join(rows) + "\n"
+
+    def is_newer_than(self, version: str) -> bool:
+        """Whether this manifest's version is newer than ``version`` (an unparsable one: yes)."""
+        try:
+            installed = parse_version(version)
+        except ManifestError:
+            return True
+        return parse_version(self.version) > installed
+
+
+@dataclass(frozen=True)
+class Sample:
+    """One validated sample: its manifest and everything it would install, already read."""
+
+    manifest: SampleManifest
+    directory: Path
+    note_type: Optional[NoteTypeSpec]
+    smart_notes_entry: Optional[dict[str, Any]]
+    tools: dict[str, str]
+    guide: str
+
+    @property
+    def id(self) -> str:
+        """The sample's id (its folder name)."""
+        return self.manifest.id
+
+    @property
+    def title(self) -> str:
+        """The title the library lists."""
+        return self.manifest.title
+
+    @property
+    def installable(self) -> bool:
+        """Whether there is a note type to install (a placeholder sample has none)."""
+        return self.note_type is not None
+
+    @classmethod
+    def load(cls, directory: Path) -> Sample:
+        """Read and validate the sample in ``directory``.
+
+        Raises:
+            ManifestError: The folder is not a usable sample.
+        """
+        manifest = SampleManifest.from_dict(
+            _read_json(directory / MANIFEST_FILE), folder_name=directory.name
+        )
+        note_type: Optional[NoteTypeSpec] = None
+        entry: Optional[dict[str, Any]] = None
+        if manifest.note_type_file:
+            try:
+                note_type = NoteTypeSpec.from_dict(
+                    _read_json(_inside(directory, manifest.note_type_file))
+                )
+            except NoteTypeSpecError as exc:
+                raise ManifestError(f"{manifest.note_type_file}: {exc}") from exc
+        elif (
+            manifest.smart_notes_file
+            or manifest.tools
+            or not manifest.word_mastery.is_empty
+        ):
+            raise ManifestError(
+                "Smart Notes settings, tools and roles need a note type"
+            )
+        if manifest.smart_notes_file and note_type is not None:
+            entry = _smart_notes_entry(
+                _read_json(_inside(directory, manifest.smart_notes_file)), note_type
+            )
+        tools = {
+            slug: _read_text(directory / "tools" / f"{slug}.py")
+            for slug in manifest.tools
+        }
+        if entry is not None:
+            _require_shipped_tools(entry, manifest.tools)
+        if note_type is not None:
+            _require_known_templates(manifest.word_mastery, note_type)
+        guide_path = _inside(directory, manifest.guide_file)
+        return cls(
+            manifest=manifest,
+            directory=directory,
+            note_type=note_type,
+            smart_notes_entry=entry,
+            tools=tools,
+            guide=_read_text(guide_path) if guide_path.is_file() else "",
+        )
+
+
+class SampleCatalog:
+    """Every sample under one root folder, read and validated once.
+
+    A broken sample is logged and left out of the list (and kept in :attr:`broken` for a
+    diagnostic), never offered: the library must not be the thing that half-installs a note
+    type.
+    """
+
+    def __init__(self, root: Path, log: Optional[logging.Logger] = None) -> None:
+        self._root = Path(root)
+        self._log = log or logger
+        self._samples: list[Sample] = []
+        self.broken: dict[str, str] = {}
+        self._load()
+
+    @property
+    def root(self) -> Path:
+        """The folder the samples were read from."""
+        return self._root
+
+    def samples(self, *, include_hidden: bool = False) -> list[Sample]:
+        """The valid samples, by title; hidden ones only when asked for."""
+        return [s for s in self._samples if include_hidden or not s.manifest.hidden]
+
+    def get(self, sample_id: str) -> Optional[Sample]:
+        """The sample with ``sample_id`` (hidden or not), or None."""
+        return next((s for s in self._samples if s.id == sample_id), None)
+
+    @staticmethod
+    def default_root() -> Path:
+        """Locate ``samples/`` beside the add-on (deployed) or at the repo root (dev).
+
+        ``samples`` is not inside the source package. Deployed, it is a sibling of the package
+        items, three levels above this file (``<addon>/plugins/sample_library/catalog.py``) —
+        reached through the UNRESOLVED path, so the ``plugins`` symlink of a dev install is not
+        followed back into ``src/omnia`` where no ``samples`` sibling exists. In a checkout it
+        is at the repo root, two levels further up. The same two-layout rule as
+        ``core/providers/tts/voice_models.bundled_models_dir``.
+        """
+        here = Path(__file__)
+        candidates = (here.parents[2] / "samples", here.parents[4] / "samples")
+        return next((c for c in candidates if c.is_dir()), candidates[0])
+
+    def _load(self) -> None:
+        if not self._root.is_dir():
+            self._log.warning("sample_library: no samples folder at %s", self._root)
+            return
+        for directory in sorted(p for p in self._root.iterdir() if p.is_dir()):
+            if not (directory / MANIFEST_FILE).is_file():
+                continue
+            try:
+                self._samples.append(Sample.load(directory))
+            except ManifestError as exc:
+                self.broken[directory.name] = str(exc)
+                self._log.warning(
+                    "sample_library: skipped the sample %r: %s", directory.name, exc
+                )
+        self._samples.sort(key=lambda s: s.title.casefold())
+
+
+# --- helpers -----------------------------------------------------------------------------
+def _cell(text: str) -> str:
+    """``text`` safe inside one Markdown table cell (a pipe or newline would split it)."""
+    return text.replace("|", "\\|").replace("\n", " ")
+
+
+def _read_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ManifestError(f"cannot read {path.name}: {exc}") from exc
+    except ValueError as exc:
+        raise ManifestError(f"{path.name} is not valid JSON: {exc}") from exc
+
+
+def _read_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ManifestError(f"cannot read {path.name}: {exc}") from exc
+
+
+def _inside(directory: Path, name: str) -> Path:
+    """``directory / name``, refusing a name that leaves the sample folder."""
+    path = (directory / name).resolve()
+    if directory.resolve() not in path.parents:
+        raise ManifestError(f"{name!r} is outside the sample folder")
+    return path
+
+
+def _string(data: Mapping[str, Any], key: str, *, required: bool = True) -> str:
+    value = data.get(key, "")
+    if not isinstance(value, str) or (required and not value.strip()):
+        raise ManifestError(f"{key!r} must be a non-empty string")
+    return value
+
+
+def _names(data: Mapping[str, Any], key: str) -> tuple[str, ...]:
+    value = data.get(key, [])
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ManifestError(f"{key!r} must be a list of names")
+    return tuple(value)
+
+
+def _recommended(value: Any) -> tuple[RecommendedSetting, ...]:
+    if not isinstance(value, list) or not all(isinstance(v, Mapping) for v in value):
+        raise ManifestError("'recommended' must be a list of objects")
+    return tuple(
+        RecommendedSetting(
+            card=_string(item, "card"),
+            feature=_string(item, "feature"),
+            setting=_string(item, "setting"),
+            why=_string(item, "why", required=False),
+        )
+        for item in value
+    )
+
+
+def _smart_notes_entry(data: Any, note_type: NoteTypeSpec) -> dict[str, Any]:
+    """Validate one Smart Notes ``note_types[]`` entry against the sample's note type.
+
+    Only what an install relies on is checked — the rows are a list of objects, each naming a
+    real field once, and the base field is real. Everything else in a row is Smart Notes' to
+    interpret and is carried through verbatim.
+    """
+    if not isinstance(data, Mapping):
+        raise ManifestError("the Smart Notes file must hold one note type entry")
+    rows = data.get("fields", [])
+    if not isinstance(rows, list) or not all(isinstance(r, Mapping) for r in rows):
+        raise ManifestError(
+            "the Smart Notes entry's 'fields' must be a list of objects"
+        )
+    known = set(note_type.fields)
+    seen: set[str] = set()
+    for row in rows:
+        name = row.get("field")
+        if not isinstance(name, str) or name not in known:
+            raise ManifestError(f"a Smart Notes row names an unknown field: {name!r}")
+        if name in seen:
+            raise ManifestError(f"two Smart Notes rows for the field {name!r}")
+        seen.add(name)
+    base = data.get("base_field", "")
+    if base and base not in known:
+        raise ManifestError(f"the Smart Notes base field {base!r} is not a field")
+    return dict(data)
+
+
+def _require_shipped_tools(entry: Mapping[str, Any], shipped: Sequence[str]) -> None:
+    missing = sorted(set(referenced_user_tools(entry)) - set(shipped))
+    if missing:
+        raise ManifestError(
+            f"Smart Notes chains use user tools the sample does not ship: {missing}"
+        )
+
+
+def _require_known_templates(roles: WordMasteryRoles, note_type: NoteTypeSpec) -> None:
+    unknown = sorted(roles.template_names() - {t.name for t in note_type.templates})
+    if unknown:
+        raise ManifestError(
+            f"word_mastery names templates that do not exist: {unknown}"
+        )
