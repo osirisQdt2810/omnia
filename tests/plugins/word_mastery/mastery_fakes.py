@@ -29,9 +29,13 @@ class FakeCard:
         stability: Optional[float] = None,
         days_since_review: Optional[float] = None,
         custom: Optional[dict] = None,
+        reps: int = 0,
+        lapses: int = 0,
         col: Optional[FakeCollection] = None,
     ) -> None:
         self.id = cid
+        self.reps = reps
+        self.lapses = lapses
         self.nid = nid
         self.type = ctype
         self.queue = ctype if queue is None else queue
@@ -82,6 +86,7 @@ class FakeCollection:
             suspend_cards=lambda ids: self._queue("suspend", ids, -1),
             unsuspend_cards=lambda ids: self._unsuspend(ids),
             bury_cards=lambda ids, manual: self._queue("bury", ids, -3, manual),
+            reposition_new_cards=self._reposition,
         )
         self._fsrs = fsrs
         self._last_step = 0
@@ -139,6 +144,14 @@ class FakeCollection:
         self.calls.append(("unsuspend", sorted(ids)))
         for cid in ids:
             self.cards[cid].queue = self.cards[cid].type
+
+    def _reposition(self, ids: list, **options: Any) -> None:
+        # Order kept: it is the order the cards are placed in. Like the backend, only a new
+        # card moves, but every id takes a slot.
+        self.calls.append(("to_front", list(ids), options))
+        for slot, cid in enumerate(ids):
+            if self.cards[cid].type == 0:
+                self.cards[cid].due = options["starting_from"] + slot
 
     def add_custom_undo_entry(self, name: str) -> int:
         self.calls.append(("undo_entry", name))

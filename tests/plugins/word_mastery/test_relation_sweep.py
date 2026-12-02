@@ -181,6 +181,65 @@ class TestHold:
         assert planner.decide(note) is RelationAction.HOLD
 
 
+class TestReleaseToFront:
+    @pytest.fixture
+    def front(self) -> SweepPlanner:
+        return SweepPlanner(MasteryPolicy(), RelationGate(), release_to_front=True)
+
+    def test_released_new_cards_move_to_the_front_in_release_order(self, front):
+        locked = _card("Synonym", suspended=True, mark=Mark.LOCKED)
+        fresh = _card("Antonym")
+
+        plan = front.plan([_note(STRONG, locked, fresh)])
+
+        assert plan.release == plan.front == [locked.card_id, fresh.card_id]
+
+    def test_a_released_card_already_studied_is_never_repositioned(self, front):
+        # Omnia locked it, the user unsuspended and studied it: it has no queue position.
+        studied = _card("Synonym", STUDIED, mark=Mark.LOCKED)
+
+        plan = front.plan([_note(STRONG, studied)])
+
+        assert plan.release == [studied.card_id]
+        assert plan.front == []
+
+    def test_off_releases_without_repositioning(self, planner):
+        locked = _card("Synonym", suspended=True, mark=Mark.LOCKED)
+
+        plan = planner.plan([_note(STRONG, locked)])
+
+        assert plan.release == [locked.card_id]
+        assert plan.front == []
+
+    def test_a_word_waiting_over_the_cap_is_not_moved(self, front):
+        locked = _card("Synonym", suspended=True, mark=Mark.LOCKED)
+
+        assert front.plan([_note(STRONG, locked)], unlock_budget=0).front == []
+
+    def test_catch_up_brings_earlier_releases_forward_once_asked(self, front):
+        waiting = _card("Synonym", mark=Mark.UNLOCKED)
+        held = _card("Antonym", mark=Mark.UNLOCKED, buried=True)
+        studied = _card("Family", STUDIED, mark=Mark.UNLOCKED)
+        users = _card("Phrasal", mark=Mark.UNLOCKED, suspended=True)
+        roles = NoteTypeRoles.of(
+            relation=["Synonym", "Antonym", "Family", "Phrasal"], truth=["Typed"]
+        )
+        note = SweepNote(
+            1, roles, (_card("Typed", WEAK), waiting, held, studied, users)
+        )
+
+        assert front.plan([note]).front == []
+        plan = front.plan([note], catch_up=True)
+
+        assert plan.front == [waiting.card_id, held.card_id]
+        assert plan.release == []  # moved, not released again
+
+    def test_catch_up_alone_is_something_to_write(self, front):
+        waiting = _card("Synonym", mark=Mark.UNLOCKED)
+
+        assert not front.plan([_note(STRONG, waiting)], catch_up=True).is_empty
+
+
 class TestStrays:
     def test_marked_cards_outside_the_configuration_are_cleared(self, planner):
         locked = _card("Old", suspended=True, mark=Mark.LOCKED)

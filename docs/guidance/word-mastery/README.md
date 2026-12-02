@@ -50,7 +50,7 @@ computers.
 
 Values are shown in everyday units: a chance of recall as a percentage (85 %, stored as 0.85), the
 stage change margin in percentage points (3 pts), durations in days or seconds (the slow answer
-limit is shown as 12 s), and the daily unlock limit in words. Decimals always use a dot. A value
+limit is shown as 60 s), and the daily unlock limit in words. Decimals always use a dot. A value
 you do not touch is saved exactly as it was.
 
 ## Set it up
@@ -83,6 +83,14 @@ receive each card's own stage.
 - A word is secure when its truth card has a stability of at least **21 days** and at least an
   **85%** chance of recall right now. Each day at most **10** words are unlocked, the strongest
   first, so a large collection does not flood your new-card queue in one go.
+- **Unlocked cards go to the front of the new-card queue.** When you add a relation template
+  to notes you already have, Anki puts the new cards at the very end of the queue, behind every
+  other new card in the deck, so an unlocked card could wait weeks before it is shown. With
+  **Unlocked cards go first** on (the default), a word's relation cards move to the front when
+  they unlock and come up in your next session, alongside the word's other cards. Only cards
+  you have never studied move; the rest of your new cards keep their order. Cards that were
+  unlocked before this option existed are moved to the front once, at the first check after the
+  update. Switch the option off to leave unlocked cards where Anki put them.
 - Once unlocked, a word's relation cards are never locked again. On a day when the word is shaky
   (below an **80%** chance of recall, or you just failed one of its cards) its relation cards that
   are due today are **buried until tomorrow**. Nothing is rescheduled.
@@ -171,6 +179,12 @@ your template a fallback for that case.
 | truth_stage | the truth card's stage, or null while no truth card has been reviewed |
 | truth_retrievability | the truth card's chance of recall now, or null |
 | auto_flip_active | true when Auto Flip is switched on and will grade this card by timer |
+| reps | how many times you have answered this card before (0 the first time you see it) |
+| lapses | how many times you have forgotten this card (answered Again on a review) |
+
+A relation card that asks one of several items (synonyms, antonyms) can use **reps** to choose
+which: the first showing asks the closest pair, the next showing the next one, and so on. Unlike
+the date, this moves on every time the card is shown, even twice in one day.
 
 To report the result of your template's own check, send the bridge message
 **omnia:word_mastery:score:CORRECT:TOTAL:MILLISECONDS:CARD_ID** through Anki's pycmd function,
@@ -182,13 +196,30 @@ from there is ignored; only the reviewer's own card is graded. The card is then 
 
 | Result | Grade |
 |---|---|
-| all correct | Good, or Hard if it took longer than **Slow answer after** (12 seconds) |
+| all correct | Good, or Hard if it took longer than **Slow answer after** (60 seconds) |
 | some correct | Hard |
 | none correct | Again |
 
 The grade applies to whichever answer button is pressed next, including Auto Flip's. A report is
 forgotten when the next card appears, and a card with no report is graded as usual. If Display
 Interval is on, its label updates to the reported grade.
+
+The time counts from the moment the card appears, its audio included. The default became 60
+seconds because a quiz with several blanks, some with several right answers, takes longer than
+a single click; a value you saved before is kept.
+
+How a reported score works with Omnia's other grading features:
+
+- It replaces any button press, Again and Easy included, and Auto Flip's Good.
+- **Typing Accuracy** measures Anki's own typing box. If one card had both a reported score and a
+  typed answer, the reported score wins.
+- **Overdue Guard** leaves a reported score alone, however late the card is; it only lowers a
+  grade nothing measured.
+- An answer key pressed while the question is still showing grades nothing, and leaves the report
+  in place for the real answer.
+
+The AnkiVocabulary sample's guide (*Samples & study guides*) has the full picture for its three
+cards, card by card.
 
 ## When it looks wrong
 
@@ -203,6 +234,11 @@ Interval is on, its label updates to the reported grade.
   cards graded by Auto Flip do not count while a reviewed truth card exists.
 - **Cards you expected today are missing.** They were held back because the word is shaky today;
   they come back tomorrow. *Browser → search "is:buried"* lists them.
+- **An unlocked relation card never comes up.** Check that **Unlocked cards go first** is on.
+  Your daily new-card limit still applies, so unlocked cards share it with the other new cards
+  at the front. If the relation cards live in their own subdeck, the deck option *New card
+  gather order* decides which subdeck is drawn from first: with "Deck", a subdeck further down
+  the list is only reached after the ones above it, whatever the card's position.
 - **The template shows the same thing every time.** The template needs to read
   window.omniaMastery; check that **Tell card templates the stage** is on and that you are in the
   reviewer, not the previewer.

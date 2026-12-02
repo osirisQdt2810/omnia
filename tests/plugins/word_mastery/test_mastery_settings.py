@@ -18,6 +18,7 @@ class TestSettingsRoundTrip:
         assert settings.unlock_stability_days == 21.0
         assert settings.daily_unlock_cap == 10
         assert settings.expose_to_templates is True
+        assert settings.release_to_front is True
 
     def test_unknown_keys_survive_a_round_trip(self):
         # A newer Omnia on another device wrote keys this build does not know (ADR-010).
@@ -42,6 +43,8 @@ class TestSettingsRoundTrip:
         assert "hold_below" in keys
         assert "note_types" not in keys
         assert "unlock_counter" not in keys
+        assert "release_to_front" in keys
+        assert "front_catch_up" not in keys
 
 
 class TestNoteTypeMap:
