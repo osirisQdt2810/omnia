@@ -85,6 +85,56 @@ and share the glob hazard. **Follow-up:** typed_accuracy and word_mastery each s
 grade that arrives after the answer is shown" (a per-card dict, popped on apply, cleared on the
 next question, plus the display_interval refresh); fold them into one shared ease-pipeline seam.
 
+## 2026-12-02 — Smart Notes: clip feedback tooltips + generation-status tags and field
+
+**What:** A clipper batch now announces itself ("Omnia: generating 1 clipped note “cat”…" /
+"… N clipped notes…"), and its closing summary stays up 12 s when anything failed, was blocked,
+errored or was cancelled (5 s when clean) — via `anki_compat.show_tooltip(text, period_ms=None)`,
+which gained the optional period. Every write-back path — the batch (gateway, Browser, sidebar),
+the editor ✨ button, review pre-generation and the clipper / review-edit regeneration — records
+the run's `GenerationStatus` through ONE shared `GeneratedNoteWriter` (`integration/notes.py`),
+inside the update it already makes: `omnia::gen::failed` (a field's chain errored, or the whole
+note broke — then the blocked tag is left alone) and `omnia::gen::blocked`. Only a run that
+judged the whole note (`judges_whole_note`: every generatable field attempted or already filled)
+may CLEAR tags; a partial one only adds them and writes `partial:` in the status line. An
+"unproductive" chain is not a failure (`kind == "error"` is decided once, in
+`GenerationStatus.of`). While reviewing (review-edit refresh, review pre-generation) a write that
+would only change the status is skipped, so the card is not redrawn for a tag. Opt-in
+`gen_status_field` (default off; absent key = off) also writes a one-line verdict into an
+`Omnia (gen status)` field (matched case-insensitively) when the note type has it. The settings
+save offers that field — all missing note types when the option is first ticked, else the note
+type just saved — behind one question that warns about the one-way full sync, and adds it off
+the UI thread in one `CollectionOp` (`anki_compat.add_field_to_note_types`). The field is never a
+target (`generatable_fields`), never an input (`smart_field_names` in every controller and in a
+whole-note regeneration; `interpolate` renders `{{Omnia (gen status)}}` as empty) and never a
+review edit (`FieldEdit.between`).
+
+**Why:** Clipped words generated invisibly in the background, the summary tooltip vanished in
+~3 s before its "blocked — missing prerequisites" detail could be read, and nothing on a note
+recorded that it did not fully generate, so incomplete notes could not be found later.
+
+**Files:** `src/omnia/plugins/smart_notes/gen_status.py` (new, pure: verdict, scope, tags,
+status text, field lists, which note types need the field), `integration/notes.py`
+(`GeneratedNoteWriter`), `integration/batch.py` (`_NoteOutcome.status` is the single verdict;
+counts derived from it; `_mark_status` returns a status-only write), `integration/regen.py`,
+`integration/review.py`, `plugins/smart_notes/__init__.py` (editor), `integration/gateway.py`,
+`config.py`, `engine/staleness.py`, `engine/interpolation.py`, `core/anki_compat.py`,
+`gui/smart_notes/dialogs/{context.py,controllers/config.py,controllers/graph.py,
+controllers/authoring.py}`, `gui/smart_notes/web/{page.html,01-bridge.js,05-handlers.js}`,
+`docs/guidance/smart-notes/README.md`; tests in `tests/plugins/smart_notes/test_gen_status.py`,
+`test_batch.py`, `test_gateway.py`, `test_regen.py`, `test_review.py`, `test_smart_notes.py`,
+`test_provenance.py`, `tests/gui/test_smart_notes_status_field.py`, `tests/core/test_seam_glue.py`.
+
+**How to verify:** `pytest tests/plugins/smart_notes tests/gui/test_smart_notes_status_field.py
+tests/core/test_seam_glue.py -q`. In Anki: clip a word (tooltip at start), break a provider key,
+clip again → note tagged `omnia::gen::failed`, search `tag:omnia::gen::*`; fix the key and
+regenerate → tag gone.
+
+**Notes / rollback:** A note that was clean and stays clean costs no read and no write (its tags
+and status-field presence are carried from planning). Tags are written whatever the option says.
+Declining the field question keeps the option on; saving a note type that lacks the field asks
+again. Rollback: revert the commit; leftover tags/fields are inert.
+
 ## 2026-12-02 — Smart Notes: "Random voice (<Language>)" for sound fields, stable per note
 
 **What:** A sound row's Voice picker offers "Random voice (<Language>)" for each language where

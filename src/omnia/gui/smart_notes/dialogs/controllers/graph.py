@@ -22,7 +22,10 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
-from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
+from omnia.gui.smart_notes.dialogs.context import (
+    SmartNotesContext,
+    smart_note_type_fields,
+)
 from omnia.gui.smart_notes.html import graph_payload, note_type_config_from_payload
 
 logger = get_logger("smart_notes")
@@ -314,7 +317,7 @@ class GraphController:
             intended = self._deps_from_payload_pairs(
                 data.get("intended_depends_on", [])
             )
-            known = anki_compat.note_type_field_names(str(data.get("note_type", "")))
+            known = smart_note_type_fields(str(data.get("note_type", "")))
             # The intended edge set: derive from a synthetic prompt that references every intended
             # dep (so the full intended REF set is captured) UNIONed with the deps (so each edge
             # carries its intended kind), mirroring PromptAuthor._guarded_rewrite's gate.
@@ -361,7 +364,7 @@ class GraphController:
         if hub is None:
             self._push_rewrite(error="Provider config error — see logs.")
             return
-        known = anki_compat.note_type_field_names(note_type)
+        known = smart_note_type_fields(note_type)
 
         from omnia.plugins.smart_notes.authoring import PromptAuthor
 
@@ -434,7 +437,7 @@ class GraphController:
             self._push_improve_pinned(field, error="Provider config error — see logs.")
             return
         fixed_deps = self._deps_from_payload_pairs(data.get("fixed_deps", []))
-        known = anki_compat.note_type_field_names(note_type)
+        known = smart_note_type_fields(note_type)
 
         from omnia.plugins.smart_notes.authoring import PromptAuthor
 

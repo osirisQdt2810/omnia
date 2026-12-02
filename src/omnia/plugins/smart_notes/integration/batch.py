@@ -43,16 +43,18 @@ from omnia.plugins.smart_notes.engine import (
     dedupe_preserving_order,
 )
 from omnia.plugins.smart_notes.engine.batching import SOLO_PLANNER, run_wave
+from omnia.plugins.smart_notes.gen_status import (
+    GenerationStatus,
+    NoteMarks,
+    StatusRecorder,
+)
+from omnia.plugins.smart_notes.integration.notes import GeneratedNoteWriter
 from omnia.plugins.smart_notes.integration.progress import (
     ModalDialog,
     ProgressSurface,
     Silent,
 )
-from omnia.plugins.smart_notes.provenance import (
-    ALWAYS,
-    superseded_media,
-    to_store,
-)
+from omnia.plugins.smart_notes.provenance import ALWAYS
 
 if TYPE_CHECKING:
     from omnia.core.concurrency.dispatch import Dispatch
@@ -127,6 +129,9 @@ class _NotePlan:
     nid: int
     config: SmartNotesNoteTypeConfig
     fields: dict[str, str]
+    # The note's tags + status field as read here, so the write-back can tell whether recording
+    # its verdict changes anything without re-reading every note that has nothing else to write.
+    marks: NoteMarks = field(default_factory=NoteMarks)
 
 
 # How many named examples ("<field> needs <prereq>", "<field> — <chain trace>") the summary
@@ -286,24 +291,51 @@ class _NoteOutcome:
     results: list[tuple[SmartNotesFieldRule, GenerationResult]] = field(
         default_factory=list
     )
-    blocked: int = 0
+    # The note's verdict: which fields ERRORED (``kind == "error"``, decided once in
+    # ``GenerationStatus.of``) and which were blocked — the counts below are derived from it —
+    # or ``broken``: the note broke partway through (a gate, a commit or a media write raised).
+    # Whatever a broken note DID generate before that is still carried here and still written:
+    # the provider was already paid for it, and a note whose fourth field could not be stored
+    # is not a reason to throw away the three that could. It is counted as ``failed`` either
+    # way, so the user is told; the difference is whether the work survives.
+    status: GenerationStatus = field(default_factory=GenerationStatus)
     blocked_examples: list[str] = field(default_factory=list)
     # "<field> — <chain trace>" for this note's failed/unproductive fields (bounded; see
     # ``BatchSummary``), so the summary can name one instead of only counting it.
     error_examples: list[str] = field(default_factory=list)
     unfilled_examples: list[str] = field(default_factory=list)
-    # Count of this note's fields whose generation raised and was isolated (siblings still ran).
-    field_failures: int = 0
     # Count of this note's fields whose chain declined all the way through (nothing broke).
     unfilled: int = 0
     # Count of this note's fields a non-first tool in the chain produced.
     tool_fallbacks: int = 0
-    # The note broke partway through — a gate, a commit or a media write raised. Whatever it
-    # DID generate before that is still carried here and still written: the provider was
-    # already paid for it, and a note whose fourth field could not be stored is not a reason to
-    # throw away the three that could. The note is counted as ``failed`` either way, so the
-    # user is told; the difference is whether the work survives.
-    failed: bool = False
+    # The note's tags + status field when it was planned (see ``_NotePlan.marks``).
+    marks: NoteMarks = field(default_factory=NoteMarks)
+
+    @property
+    def failed(self) -> bool:
+        """The whole note broke (see ``status``)."""
+        return self.status.broken
+
+    @property
+    def blocked(self) -> int:
+        """How many of this note's fields waited on a missing prerequisite."""
+        return len(self.status.blocked_fields)
+
+    @property
+    def field_failures(self) -> int:
+        """How many of this note's fields errored and were isolated (siblings still ran)."""
+        return len(self.status.failed_fields)
+
+    @property
+    def attempted(self) -> bool:
+        """Whether the run had any work for this note (False for a plain "skipped")."""
+        return bool(
+            self.failed
+            or self.results
+            or self.blocked
+            or self.field_failures
+            or self.unfilled
+        )
 
 
 class _LiveNote:
@@ -367,7 +399,8 @@ class _LiveNote:
                 self.plan.nid,
                 materialize=self.materialize,
                 results=results,
-                failed=True,
+                status=GenerationStatus(broken=True),
+                marks=self.plan.marks,
             )
         for item in failed:
             # WARNING for a chain that BROKE, INFO for one that merely declined — and never
@@ -385,7 +418,9 @@ class _LiveNote:
             self.plan.nid,
             materialize=self.materialize,
             results=results,
-            blocked=len(blocked),
+            # The batch judges every generatable field (a filled one it skips is not pending),
+            # so the verdict is complete and may clear tags.
+            status=GenerationStatus.of(blocked, failed),
             blocked_examples=[
                 f"{item.target_field} needs {', '.join(item.missing)}"
                 for item in blocked[:_MAX_EXAMPLES]
@@ -396,11 +431,11 @@ class _LiveNote:
             unfilled_examples=_examples(failed, "unproductive"),
             # A chain that ended empty-handed is only an ERROR when a tool actually broke;
             # "every tool declined" is its own, blameless outcome.
-            field_failures=sum(1 for item in failed if item.kind == "error"),
             unfilled=sum(1 for item in failed if item.kind != "error"),
             tool_fallbacks=sum(
                 1 for rule, result in results if _fell_back(rule, result)
             ),
+            marks=self.plan.marks,
         )
 
 
@@ -482,6 +517,7 @@ class BatchGenerator:
     ) -> None:
         self._service = service
         self._settings = settings
+        self._writer = GeneratedNoteWriter(StatusRecorder.for_settings(settings))
 
     def run(
         self,
@@ -606,7 +642,7 @@ class BatchGenerator:
                 deck_skipped += 1
                 continue
             fields = {name: note[name] for name in note.keys()}  # noqa: SIM118
-            plans.append(_NotePlan(nid, config, fields))
+            plans.append(_NotePlan(nid, config, fields, NoteMarks.read(note)))
         return plans, deck_skipped
 
     def _generate(
@@ -718,7 +754,13 @@ class BatchGenerator:
             progress.advance(finished - counted)
             counted = finished
         return [
-            _NoteOutcome(plan.nid, failed=True) if note is None else note.outcome()
+            (
+                _NoteOutcome(
+                    plan.nid, status=GenerationStatus(broken=True), marks=plan.marks
+                )
+                if note is None
+                else note.outcome()
+            )
             for plan, note in entries
         ]
 
@@ -872,30 +914,18 @@ class BatchGenerator:
         # history becomes 1500 steps deep. `update_notes` is the same write as one batch.
         pending: list[_PreparedNote] = []
         for outcome in outcomes:
+            prepared: Optional[_PreparedNote]
             if outcome.failed:
                 # Write whatever it managed before it broke (usually nothing), then count it as
                 # failed. It must NOT reach ``empty_note_ids``: we do not know there was nothing
                 # to make here, and that list's consumer DELETES the note.
                 prepared = self._prepare_note(outcome, counted_as_processed=False)
-                if prepared is not None:
-                    pending.append(prepared)
                 summary.failed += 1
-                continue
-            summary.blocked += outcome.blocked
-            _merge_examples(summary.blocked_examples, outcome.blocked_examples)
-            _merge_examples(summary.error_examples, outcome.error_examples)
-            _merge_examples(summary.unfilled_examples, outcome.unfilled_examples)
-            summary.field_failures += outcome.field_failures
-            summary.unfilled += outcome.unfilled
-            summary.tool_fallbacks += outcome.tool_fallbacks
-            if not outcome.results:
+            elif not outcome.results:
+                self._count(outcome, summary)
                 # A note with only blocked/errored/unfilled fields counts as such, not skipped
                 # (skipped means there was genuinely nothing to generate).
-                if (
-                    not outcome.blocked
-                    and not outcome.field_failures
-                    and not outcome.unfilled
-                ):
+                if not outcome.attempted:
                     summary.skipped += 1
                 if outcome.field_failures:
                     # Something broke, so we do NOT know there was nothing to make. Keep the
@@ -903,15 +933,61 @@ class BatchGenerator:
                     summary.errored_note_ids.append(outcome.nid)
                 else:
                     summary.empty_note_ids.append(outcome.nid)
-                continue
-            prepared = self._prepare_note(outcome, counted_as_processed=True)
+                prepared = self._mark_status(outcome)
+            else:
+                self._count(outcome, summary)
+                prepared = self._prepare_note(outcome, counted_as_processed=True)
+                if prepared is not None and prepared.counted_as_processed:
+                    summary.processed += 1
+                else:
+                    summary.failed += 1
             if prepared is not None:
                 pending.append(prepared)
-                summary.processed += 1
-            else:
-                summary.failed += 1
         self._persist(pending, summary)
         return summary
+
+    @staticmethod
+    def _count(outcome: _NoteOutcome, summary: BatchSummary) -> None:
+        """Add a (non-broken) note's field counts and examples to ``summary``."""
+        summary.blocked += outcome.blocked
+        _merge_examples(summary.blocked_examples, outcome.blocked_examples)
+        _merge_examples(summary.error_examples, outcome.error_examples)
+        _merge_examples(summary.unfilled_examples, outcome.unfilled_examples)
+        summary.field_failures += outcome.field_failures
+        summary.unfilled += outcome.unfilled
+        summary.tool_fallbacks += outcome.tool_fallbacks
+
+    def _mark_status(self, outcome: _NoteOutcome) -> Optional[_PreparedNote]:
+        """A status-only write for a note with no content to write, or ``None``.
+
+        The note is read ONLY when its verdict would change it — tags that disagree, or an
+        opt-in status field it actually has (both known from planning) — so a note that was
+        clean and stays clean costs no read and no update at all. Best-effort: a failure is
+        logged and never fails the batch.
+        """
+        recorder = self._writer.recorder
+        if not recorder.needs_write(
+            outcome.status, outcome.marks, attempted=outcome.attempted
+        ):
+            return None
+        try:
+            note = anki_compat.get_note(outcome.nid)
+        except Exception:
+            logger.exception(
+                "smart_notes: could not read note %s to record its status", outcome.nid
+            )
+            return None
+        applied = self._writer.apply(
+            note,
+            outcome.nid,
+            [],
+            outcome.materialize,
+            outcome.status,
+            attempted=outcome.attempted,
+        )
+        return (
+            _PreparedNote(note, counted_as_processed=False) if applied.marked else None
+        )
 
     def _persist(self, prepared: list[_PreparedNote], summary: BatchSummary) -> None:
         """Write the prepared notes as ONE batch, and count them as failed if that will not.
@@ -972,39 +1048,27 @@ class BatchGenerator:
         """
         try:
             note = anki_compat.get_note(outcome.nid)
-            superseded: list[str] = []
-            wrote = False
-            for rule, result in outcome.results:
-                if rule.target_field not in note:
-                    continue
-                # What the field pointed at BEFORE this run, so the file it is about to stop
-                # referencing can be trashed once the new value is safely stored. Collected
-                # here because this is the only moment both values are in hand.
-                was = superseded_media(note[rule.target_field])
-                # `to_store`, not `stamp` directly, and not inside `materialize`: every path
-                # that writes generated content goes through that one function, so the editor
-                # button, review pre-generation and the clipper cannot drift out of marking.
-                value = to_store(
-                    outcome.materialize(rule, result), getattr(result, "kind", "text")
-                )
-                note[rule.target_field] = value
-                # Only what the field STOPPED referencing. A regeneration does not always
-                # produce a new filename: Anki's `add_data_to_folder_uniquely` hashes first and
-                # returns the EXISTING name unchanged when the bytes are identical, renaming
-                # only on a real collision. `materialize` asks for a deterministic name
-                # (omnia-<nid>-<field>.<ext>), so re-running a batch over unchanged text with a
-                # deterministic engine gets the same name back — and that name is then both the
-                # note's new reference and a member of this list. Diffing against the new value
-                # is what keeps a re-run from silencing the notes it just regenerated.
-                now = set(superseded_media(value))
-                superseded.extend(name for name in was if name not in now)
-                wrote = True
-            if not wrote:
-                return None
-            return _PreparedNote(note, counted_as_processed, tuple(superseded))
+            # Content and the run's generation status go onto the note together, through the
+            # writer every write-back path shares. `to_store` stamps the provenance mark there,
+            # and the superseded filenames are worked out there, at the only moment both the
+            # old and the new value are in hand. `isolate_fields=False`: one field that cannot
+            # be written fails the note, which the summary then counts.
+            applied = self._writer.apply(
+                note,
+                outcome.nid,
+                outcome.results,
+                outcome.materialize,
+                outcome.status,
+                attempted=outcome.attempted,
+                isolate_fields=False,
+            )
         except Exception:
             logger.exception("smart_notes: failed to fill note %s", outcome.nid)
             return None
+        if applied.written:
+            return _PreparedNote(note, counted_as_processed, tuple(applied.superseded))
+        # No rule targeted a field the note has; still write a changed status, uncounted.
+        return _PreparedNote(note, False) if applied.marked else None
 
 
 def _fell_back(rule: SmartNotesFieldRule, result: GenerationResult) -> bool:

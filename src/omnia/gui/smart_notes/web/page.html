@@ -332,6 +332,10 @@
         <input type="checkbox" id="sn-opt-allow-empty" class="sn-check">
         <span><b>Allow empty sources</b> — generate even when every referenced field is blank.</span>
       </label>
+      <label class="sn-opt-row" title="Notes that did not fully generate are always tagged omnia::gen::failed or omnia::gen::blocked — search tag:omnia::gen::* in the Browser.&#10;ON: also write a one-line status with the time into a field named &quot;Omnia (gen status)&quot;, e.g. &quot;failed: Image; blocked: Definition · 2026-12-02 16:40&quot; or &quot;ok · …&quot;.&#10;&#10;After you tick this and save, Omnia asks before adding that field to your configured note types. Adding a field changes the note type, so the next sync is a one-way full sync. Unticking never removes the field.">
+        <input type="checkbox" id="sn-opt-gen-status-field" class="sn-check">
+        <span><b>Record generation status in a field</b> — write each note&#39;s last generation result into an &quot;Omnia (gen status)&quot; field.</span>
+      </label>
     </div>
     <div class="sn-tabpane" data-pane="integrations" hidden>
       <div class="sn-modal-fields">Let external tools auto-fill Smart Notes fields. Each is OFF until you opt in — auto-generation makes AI (LLM/TTS) calls that cost money.</div>

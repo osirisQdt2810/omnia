@@ -72,6 +72,31 @@ and **⤒ Import**. Press **Save** to keep your changes.
 | When overwriting, replace | Whose work a regeneration may replace (below) |
 | Regenerate from clippers | The Web and Desktop Clippers may regenerate a note's fields |
 | Allow empty sources | A field is generated even when every field its prompt uses is empty |
+| Record generation status in a field | Each note's last result is also written into an `Omnia (gen status)` field (below) |
+
+### Finding notes that did not fully generate
+
+A note whose field failed is tagged `omnia::gen::failed`; a note with a blocked field is tagged
+`omnia::gen::blocked`. A field whose tools found nothing to make (a cloze whose word is not in
+the sentence) is not a failure and adds no tag. Generating or regenerating the note again
+removes the tag once nothing fails or waits any more. Generating only some fields (for example
+**Generate this field**) can add a tag but removes one only when every other empty field was
+part of that run, because Omnia cannot tell whether a field it did not try still fails. While
+you review, a refresh or pre-generation that wrote nothing also changes no tag, so the card on
+screen is not redrawn just for a tag.
+
+To also see the result on the note itself, tick **Record generation status in a field** and
+save. Omnia then asks before adding a field named `Omnia (gen status)` to your Smart Notes note
+types. Adding a field changes the note type, so your next sync is a one-way full sync (Anki asks
+which side to keep). After that, every run writes a line such as
+`failed: Image; blocked: Definition · 2026-12-02 16:40` or `ok · 2026-12-02 16:40` into it; a
+run that covered only some fields starts with `partial:`. If you say no, the option stays on and
+only the tags are written. Omnia asks again whenever you save the settings of a note type that
+still lacks the field, which is also how a note type you set up later gets it. Unticking never
+removes the field. Omnia never generates into this field and never uses it as an input.
+
+When you send a word from a clipper, a tooltip says that generation started. The summary at
+the end stays up longer when something failed or was blocked.
 
 ### When a field waits
 
@@ -160,4 +185,7 @@ languages where that provider has at least two voices.
 | "Omnia: couldn't refresh … field(s) after your edit" | The provider failed for those fields. The log names them; regenerate them by hand once the provider works again |
 | Undo right after answering brought back the old dependent fields, not the card | The refresh after a review edit is its own undo step ("Update Note"), recorded after "Answer Card". The first undo reverses the refresh; undo again to take back the answer |
 | A field you wrote by hand was replaced after a review edit | **When overwriting, replace** is set to *Anything*. Set it to *Only what Omnia generated* to protect your own writing |
+| You need the notes that did not fully generate | In the Browser, search `tag:omnia::gen::*` (or `tag:omnia::gen::failed`, `tag:omnia::gen::blocked`). Regenerating a note removes its tag once it generates cleanly |
+| **Record generation status in a field** is on but nothing is written | The note type has no `Omnia (gen status)` field: you said no when asked. Save that note type's settings again to be asked again |
+| A note keeps its `omnia::gen::failed` tag after you regenerated a field | Another field of the note is still empty and was not part of that run. Regenerate the whole note, or that field too |
 | A message is too short to tell what went wrong | Anki → *Tools → Add-ons* → Omnia → **View Files** → `user_files/omnia.log` has the full story |
