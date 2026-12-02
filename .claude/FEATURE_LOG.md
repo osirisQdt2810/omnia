@@ -52,6 +52,36 @@ Overdue Guard leaves a measured grade alone.
 
 ---
 
+## 2026-12-03 — Word Mastery settings: grouped sections, learner units, EN / VI help popups
+
+**What:** The Word Mastery dialog is redrawn: an EN / VI switch and a Glossary button in the
+header; note types beside their templates' roles with a short explanation of the roles; the
+thresholds in five titled sections (Stages, Question format, Relation cards, Grading, Templates)
+in two columns, label left, control right. Numbers are shown in the learner's units with a dot
+whatever the locale (85 %, 3 pts, 21 days, 12 s, 10 words) and stored exactly as before;
+`ShownValue` writes an untouched value back as it was read. Every setting's name is a link
+opening a non-modal help window (What it is · What it changes · Example · Terms used); term
+links open glossary entries (26 terms), with Back. The texts live in pure modules: `help_en.py`
+/ `help_vi.py` (data), `help_content.py` (`HelpBook` renders Markdown for `QTextBrowser`;
+"Terms used" is derived from the term links in the text) and `fields.py` (sections, `Unit`
+conversions). The language is remembered in Word Mastery's OWN new key
+`word_mastery.help_language` (`HelpLanguage`), not read from `sample_library.guide_language`:
+the two plugins switch on independently and a cross-plugin read would be another restated
+contract to pin (ADR-027) for a one-click preference.
+**Why:** learner feedback: a long centred column of terse spin boxes, help only as tooltips that
+ran off the window, decimals shown as `4,00` next to `0,85`, and no explanation of the terms
+(stability, retrievability, hysteresis, truth/relation card, ...).
+**Files:** `src/omnia/gui/word_mastery/{dialog,fields,help_content,help_en,help_vi}.py`,
+`src/omnia/plugins/word_mastery/config.py` (`help_language`), `config/features.example.toml`,
+`docs/guidance/word-mastery/README.md`, `tests/plugins/word_mastery/test_settings_dialog.py`.
+**How to verify:** `pytest tests/plugins/word_mastery -q`; in Anki, Tools → Omnia → Word
+Mastery → Configure…: click a setting's name (help opens beside the dialog), follow a term, Back,
+Glossary; switch VI, reopen (kept); Save without edits writes every value back unchanged.
+**Notes / rollback:** the examples quote R values computed with decay 0.15; a changed default in
+`config.py` must be changed in both text modules. The dialog no longer uses
+`ConfigFieldEditor` (it needed suffixes, unit conversion and the C locale). Rollback = revert the
+listed files; a stored `help_language` is then an unknown key kept by ADR-010.
+
 ## 2026-12-03 — Sample Library polish: card names, bilingual guides, "already in your collection"
 
 **What:** AnkiVocabulary's card types are renamed `word2mean` / `mean2word` / `wordweb` (note
