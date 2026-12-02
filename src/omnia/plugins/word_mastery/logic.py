@@ -381,6 +381,8 @@ class MasteryReport:
     format: RecallFormat
     auto_flip_active: bool = False
     card_id: int = 0
+    reps: int = 0
+    lapses: int = 0
 
     def payload(self) -> dict[str, Any]:
         """The ``window.omniaMastery`` object, JSON-ready.
@@ -398,6 +400,10 @@ class MasteryReport:
                 when none has been reviewed yet.
             auto_flip_active: Auto Flip will grade this card by timer, so a template should
                 not wait for a click.
+            reps / lapses: how many times the card on screen was answered, and forgotten,
+                before this showing (Anki's own counts). A template can rotate what it asks by
+                ``reps`` — the n-th showing asks the n-th item — where the calendar day would
+                repeat the same item when a card comes back on the same day.
         """
         truth = self.word.truth
         return {
@@ -414,6 +420,8 @@ class MasteryReport:
                 round(truth.retrievability, _R_ROUND) if truth else None
             ),
             "auto_flip_active": self.auto_flip_active,
+            "reps": self.reps,
+            "lapses": self.lapses,
         }
 
 
