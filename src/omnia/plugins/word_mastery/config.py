@@ -188,6 +188,14 @@ class WordMasterySettings(PersistedModel):
             "and the word's. Off: templates see nothing and use their own fallback."
         ),
     )
+    help_language: str = Field(
+        "en",
+        title="Settings language",
+        description=(
+            'The language of the settings window and its explanations: "en" or "vi". Set by '
+            "the EN / VI switch in the window; anything else reads as English."
+        ),
+    )
     unlock_counter: dict[str, Any] = Field(
         default_factory=dict,
         title="Unlocked today",
