@@ -298,6 +298,10 @@
         <input type="checkbox" id="sn-opt-gen-review" class="sn-check">
         <span><b>Pre-generate at review</b> — when a card is shown, fill its empty smart fields in the background.</span>
       </label>
+      <label class="sn-opt-row" title="ON: when you answer a card after changing one of its fields during that review (with Edit Field During Review, the Edit window or the Browser), Omnia makes every field that depends on what you changed again — audio, extracted text, cloze and AI fields — in the background. The field you changed is never overwritten, and &quot;When overwriting, replace&quot; still decides whose content may be replaced: with Anything (the default), a remade field replaces whatever it held, including text you typed into it yourself.&#10;OFF: edited notes keep their old derived fields until you regenerate them.&#10;&#10;Example: you fix a typo in Example 1 → Example 1 (vi), Example 1 (audio) and Example 1 (cloze) are made again from the corrected sentence. Editing the base field remakes almost the whole note, which costs provider calls.">
+        <input type="checkbox" id="sn-opt-refresh-edit" class="sn-check">
+        <span><b>Refresh after a review edit</b> — when you change a field while reviewing, remake the fields that depend on it after you answer.</span>
+      </label>
       <label class="sn-opt-row" title="ON: a batch started from the browser runs quietly in the background — you can keep reviewing while your cards are generated. Its progress shows on the Smart Notes card in Omnia settings, where you can also stop it.&#10;OFF: Anki&#39;s own progress window opens, with a bar and a Cancel button. That window is modal: nothing else accepts input until the batch finishes.&#10;&#10;Example: 200 cards at a few seconds each is several minutes of waiting with it OFF, and several minutes of studying with it ON.">
         <input type="checkbox" id="sn-opt-batch-background" class="sn-check">
         <span><b>Generate in the background</b> — keep studying while a batch runs, instead of waiting behind Anki&#39;s progress window.</span>

@@ -72,6 +72,70 @@ batch-generate a few notes and hear both voices; regenerate one and hear the sam
 build may instead speak with the server's default voice. Editing a note's word may change its voice at the next
 regeneration; an empty word always gets the same voice. Rollback: revert the commit; rows saved
 with `random:<lang>` then behave as on an older build until re-picked.
+## 2026-12-02 — Smart Notes: refresh derived fields after a field is edited during review
+
+**What:** New opt-in setting `refresh_after_review_edit` (default off; Options → General →
+"Refresh after a review edit"). `ReviewEditRefresher` (`integration/review_edit.py`) snapshots the
+note on `reviewer_did_show_question` (a redraw of the same card keeps the snapshot), diffs it
+after `reviewer_did_answer_card` plus a 400 ms settle delay (so a blur-triggered save from Edit
+Field During Review lands first), and regenerates the enabled downstream closure of the edited
+fields in the background (`uses_collection=False`), never the edited fields themselves. When the
+refreshed note is the one on screen, the reviewer is redrawn so it drops its cached note
+(`anki_compat.redraw_reviewer_if_showing`, now shared with review pre-generation). The pure
+`FieldEdit` value object (`engine/staleness.py`) owns the diff, the merge and the closure walk.
+The diff is markup-sensitive (moving `<b>`/`<u>` with the same visible text IS an edit; only
+`&nbsp;`, whitespace runs and trailing breaks are normalised) and provenance-aware (Omnia's own
+writes — stamped untouched text, `omnia-` media — are never edits, which is what prevents a
+refresh loop). The closure walks `rule_prerequisites` (ordering-only edges included, on purpose)
+plus the base field for promptless rows and for rows whose chain does not read the prompt.
+`RegenerationService` grows `refresh()`, sharing the clipper `regenerate()` body through
+`_regenerate(note_id, fields, policy)` and a frozen `_Policy` (`_CLIPPER_POLICY`,
+`_REVIEW_EDIT_POLICY`). Refresh adds a compare-and-set in `_write_back`: a target changed while
+generating is kept and reported `STATUS_SKIPPED`. Every settings read in the service now goes
+through `_on_main`, which also fixes the clipper path reading config from an HTTP worker. The
+evaluator and the refresher share one `NoteLocks` (`integration/notes.py`, together with the
+shared `note_type_name`/`note_fields` helpers). A busy note is re-armed until it is free (one
+timer per note), and edits that arrive meanwhile are merged into one follow-up. New engine
+helper `in_deck_scope(config, deck_ids)`. The plugin reads the settings once per shown card for
+both review-time features.
+
+**Why:** Fixing a field while reviewing (a typo in an example sentence, or which words of a
+formatted meaning are emphasised) left its translation, audio and cloze describing the old text
+until the user regenerated them by hand.
+
+**Files:** `src/omnia/plugins/smart_notes/engine/staleness.py` (new),
+`src/omnia/plugins/smart_notes/integration/review_edit.py` (new),
+`src/omnia/plugins/smart_notes/integration/notes.py` (new),
+`src/omnia/plugins/smart_notes/integration/{regen,review,__init__}.py`,
+`src/omnia/plugins/smart_notes/engine/{rules,__init__}.py`,
+`src/omnia/plugins/smart_notes/{__init__,config}.py`, `src/omnia/core/anki_compat.py`,
+`src/omnia/gui/smart_notes/dialogs/controllers/config.py`,
+`src/omnia/gui/smart_notes/web/{page.html,01-bridge.js,05-handlers.js}`,
+`docs/guidance/smart-notes/README.md`, `docs/guide.md`; tests in
+`tests/plugins/smart_notes/test_{staleness,review_edit,notes,regen,review,smart_notes}.py`,
+`tests/conftest.py` (fake `reviewer_did_answer_card` / `reviewer_will_end` hooks).
+
+**How to verify:** `pytest tests/plugins/smart_notes/test_staleness.py
+tests/plugins/smart_notes/test_review_edit.py tests/plugins/smart_notes/test_notes.py
+tests/plugins/smart_notes/test_regen.py tests/plugins/smart_notes/test_review.py -q`. In Anki:
+turn the option on, review a card of a configured note type, change a field that other rows read
+(Edit window or Edit Field During Review), answer; the dependent fields are remade a moment later
+and the Omnia log has one "refreshed note … after a review edit" line.
+
+**Notes / rollback:** ADR-010: plain bool, always serialized (not in `_PRUNE_WHILE_UNSET`), a
+legacy blob loads `False`. ADR-019: the clipper contract (`regenerate`/`can_regenerate`/
+`field_states`/`STATUS_*`) is unchanged; `regenerate` does not compare-and-set, and
+`can_regenerate` still raises when the settings cannot be read. Decided behaviours, documented
+in the guidance: (1) the refresh is its own undoable "Update Note" step recorded after "Answer
+Card", so an undo right after answering reverses the refresh first and a second undo takes back
+the answer; (2) under the default "When overwriting, replace: Anything", a remade dependent
+replaces hand-written text too (the user asked for every dependent; the scope stays as
+configured, and the tooltip says so). Not done (follow-ups): trashing superseded `omnia-` media
+per refresh; refreshing when the reviewer is left without answering; folding the refresh into
+the answer's undo step. Rollback: revert the commit; the stored key is ignored by older builds
+(`extra="allow"`).
+
+---
 
 ## 2026-12-01 — Typing Accuracy: one track, four fixed bands, each switchable to No
 
