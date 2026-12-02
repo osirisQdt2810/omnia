@@ -130,8 +130,9 @@ class CardReader:
 class CollectionSweeper:
     """One sweep over the collection, run inside a ``CollectionOp``.
 
-    After :meth:`run` returns, :attr:`plan` holds what was planned and :attr:`budget` what the
-    daily unlock budget became (for the plugin to persist).
+    After :meth:`run` returns, :attr:`plan` holds what was planned, :attr:`budget` what the
+    daily unlock budget became, and :attr:`caught_up` whether the one-off catch-up ran (both
+    for the plugin to persist).
     """
 
     def __init__(
@@ -141,6 +142,7 @@ class CollectionSweeper:
         *,
         lapsed: frozenset[int] = frozenset(),
         budget: Optional[UnlockBudget] = None,
+        catch_up: bool = False,
     ) -> None:
         """Create a sweeper.
 
@@ -149,12 +151,18 @@ class CollectionSweeper:
             planner: Decides the plan.
             lapsed: Ids of cards answered Again this session.
             budget: The daily unlock cap and today's count so far; None for no cap.
+            catch_up: Bring every earlier-released, still-new card to the front of the new-card
+                queue, if this is a FULL sweep (see ``catch_up`` of
+                :meth:`~.sweep.SweepPlanner.plan`). A per-note sweep ignores it: it sees one
+                note, and the catch-up is for the whole collection.
         """
         self._roles = dict(roles)
         self._planner = planner
         self._lapsed = lapsed
+        self._catch_up = catch_up
         self.budget = budget
         self.plan = SweepPlan()
+        self.caught_up = False
 
     def run(
         self,
@@ -185,7 +193,11 @@ class CollectionSweeper:
             strays = []
         today = anki_compat.collection_today(col)
         remaining = None if self.budget is None else self.budget.remaining(today)
-        self.plan = self._planner.plan(notes, strays, unlock_budget=remaining)
+        catch_up = self._catch_up and note_ids is None
+        self.plan = self._planner.plan(
+            notes, strays, unlock_budget=remaining, catch_up=catch_up
+        )
+        self.caught_up = catch_up
         if self.budget is not None and self.plan.released_notes:
             self.budget = self.budget.spent(today, self.plan.released_notes)
         return self._apply(col, self.plan, stages or {}, join_step=join_step)
@@ -296,7 +308,7 @@ class CollectionSweeper:
         # A card whose mark could not be written must not change state either: suspended
         # without the lock mark it would be indistinguishable from the user's suspension, and
         # unsuspended while still marked locked it would be locked by nothing.
-        for ids in (plan.lock, plan.release, plan.unsuspend):
+        for ids in (plan.lock, plan.release, plan.unsuspend, plan.front):
             ids[:] = [cid for cid in ids if cid not in refused]
         if refused:
             logger.warning(
@@ -311,6 +323,7 @@ class CollectionSweeper:
             suspend=plan.lock,
             unsuspend=plan.unsuspend,
             bury=plan.bury,
+            to_front=plan.front,
             join_step=join_step,
         )
 

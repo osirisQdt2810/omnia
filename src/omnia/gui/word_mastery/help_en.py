@@ -353,6 +353,24 @@ _SETTINGS = {
             recall the truth card, R jumps to about 100 % and the cards are unlocked.
             """),
     ),
+    "release_to_front": SettingHelp(
+        label="Unlocked cards go first",
+        what=_md("""
+            When a word's [relation cards](term:relation_card) are [unlocked](term:unlock), they
+            move to the front of the new-card queue instead of waiting at its end.
+            """),
+        effect=_md("""
+            Relation cards are usually created long after your other cards (by adding a card
+            type to notes you already have), so Anki puts them behind every other new card. With
+            this on, a word unlocked today is introduced at your next study session, next to its
+            other cards. No other card moves.
+            """),
+        example=_md("""
+            You have 3,000 new word2mean cards waiting. "promise" is unlocked today: with this on,
+            its wordweb card is among the first new cards you see; with it off it would come
+            after all 3,000.
+            """),
+    ),
     "daily_unlock_cap": SettingHelp(
         label="Words unlocked per day",
         what=_md("""

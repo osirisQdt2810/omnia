@@ -138,6 +138,7 @@ produce_from = 0.90              # …"produce" from here
 unlock_stability_days = 21.0     # relation cards unlock at this truth-card stability…
 unlock_retrievability = 0.85     # …and this chance of recall now
 daily_unlock_cap = 10            # words unlocked per collection day (strongest first)
+release_to_front = true          # unlocked relation cards jump to the front of the new-card queue
 hold_below = 0.80                # an unlocked word below this recall: relations buried today
 slow_answer_ms = 60000           # a template's all-correct quiz score slower than this grades Hard
 expose_to_templates = true       # window.omniaMastery + the omnia:mastery event

@@ -16,6 +16,7 @@ from omnia.gui.settings_html import (
     build_settings_html,
     category_key,
     category_models,
+    render_tip,
     status_text,
 )
 
@@ -57,6 +58,16 @@ def _page_js(html: str) -> str:
 def _css_rule(css: str, selector: str) -> str:
     """The declarations of the ONE rule whose selector list starts with ``selector``."""
     match = re.search(re.escape(selector) + r"[^{,]*\{([^}]*)\}", css)
+    assert match, f"no rule found for {selector}"
+    return match.group(1)
+
+
+def _css_block(css: str, selector: str) -> str:
+    """The declarations of the rule whose WHOLE selector list is exactly ``selector``.
+
+    :func:`_css_rule` matches a prefix, which cannot tell ``.omnia-card`` from ``.omnia-cards``.
+    """
+    match = re.search(r"(?m)^" + re.escape(selector) + r"\s*\{([^}]*)\}", css)
     assert match, f"no rule found for {selector}"
     return match.group(1)
 
@@ -369,6 +380,149 @@ class TestCards:
         assert "a &amp; b" in html
 
 
+class TestTipMarkup:
+    """The popover's tiny markdown subset: headings, bullets, paragraphs — and nothing else."""
+
+    def test_a_bold_only_line_is_a_heading(self):
+        assert (
+            render_tip("**What it is**") == '<div class="omnia-tip-h">What it is</div>'
+        )
+
+    def test_consecutive_bullets_become_one_list(self):
+        html = render_tip("- one\n- two")
+        assert html == '<ul class="omnia-tip-list"><li>one</li><li>two</li></ul>'
+
+    def test_a_blank_line_splits_a_list_into_two(self):
+        assert render_tip("- one\n\n- two").count("<ul") == 2
+
+    def test_plain_lines_form_a_paragraph_with_line_breaks(self):
+        assert render_tip("a\nb") == '<div class="omnia-tip-p">a<br>b</div>'
+
+    def test_sections_render_in_order(self):
+        html = render_tip("**What it is**\n- a thing\n\n**Example**\nA case.")
+        assert html == (
+            '<div class="omnia-tip-h">What it is</div>'
+            '<ul class="omnia-tip-list"><li>a thing</li></ul>'
+            '<div class="omnia-tip-h">Example</div>'
+            '<div class="omnia-tip-p">A case.</div>'
+        )
+
+    def test_inline_bold_inside_a_bullet(self):
+        assert "<li><b>Interval</b> — the gap</li>" in render_tip(
+            "- **Interval** — the gap"
+        )
+
+    def test_markup_in_the_text_is_escaped_everywhere(self):
+        html = render_tip(
+            '**<script>x</script>**\n- <img src=x onerror=1>\n<b>raw</b> & "q"'
+        )
+        assert "<script>" not in html
+        assert "<img" not in html
+        assert "<b>raw</b>" not in html
+        assert "&lt;script&gt;x&lt;/script&gt;" in html
+        assert "&lt;img src=x onerror=1&gt;" in html
+        assert "&lt;b&gt;raw&lt;/b&gt; &amp; &quot;q&quot;" in html
+
+    def test_bold_markers_cannot_smuggle_a_tag(self):
+        # The bold is applied to ESCAPED text, so its contents stay text.
+        assert render_tip("- **<i>x</i>**") == (
+            '<ul class="omnia-tip-list"><li><b>&lt;i&gt;x&lt;/i&gt;</b></li></ul>'
+        )
+
+    def test_a_dash_without_a_space_is_not_a_bullet(self):
+        assert render_tip("-5 days") == '<div class="omnia-tip-p">-5 days</div>'
+
+    def test_the_card_popover_carries_the_rendered_sections(self):
+        html = build_settings_html(
+            [("Grading", [_card("x", tooltip="**What it is**\n- a thing")])],
+            dark=False,
+        )
+        assert (
+            '<div class="omnia-tip" role="tooltip"><div class="omnia-tip-body">'
+            '<div class="omnia-tip-h">What it is</div>'
+        ) in html
+
+
+def _tip_sections(tooltip: str) -> list[tuple[str, list[str]]]:
+    """A tooltip as ``[(heading, [its lines])]``, read the way :func:`render_tip` reads it."""
+    sections: list[tuple[str, list[str]]] = []
+    for raw in tooltip.strip().splitlines():
+        line = raw.strip()
+        heading = re.fullmatch(r"\*\*([^*]+)\*\*", line)
+        if heading:
+            sections.append((heading.group(1), []))
+        elif line:
+            assert sections, f"text before the first heading: {line!r}"
+            sections[-1][1].append(line)
+    return sections
+
+
+#: Every heading a popover may use, in the order they may appear. "What it does" may carry a
+#: suffix ("… on your cards") for a feature that acts in the reviewer.
+_TIP_HEADINGS = ("What it is", "What it does", "Example", "Tips", "Terms")
+
+
+def _heading_rank(heading: str) -> int:
+    for rank, known in enumerate(_TIP_HEADINGS):
+        if heading == known or (known == "What it does" and heading.startswith(known)):
+            return rank
+    raise AssertionError(f"unknown popover heading: {heading!r}")
+
+
+class TestEveryPluginTooltipIsStructured:
+    """Every registered plugin's popover reads alike: headed sections, bullets, an example.
+
+    A paragraph blob is what the popovers were before; a learner reported them as unreadable.
+    Pinned per plugin, so a new plugin that writes one fails here rather than in review.
+    """
+
+    @pytest.fixture(scope="class")
+    def plugins(self) -> list:
+        import omnia.plugins  # noqa: F401 - the import is what runs every @register
+        from omnia.core.registry import FEATURE_REGISTRY
+
+        return [cls() for cls in FEATURE_REGISTRY.values()]
+
+    def test_every_plugin_has_a_tooltip(self, plugins):
+        missing = [plugin.id for plugin in plugins if not plugin.tooltip.strip()]
+        assert not missing, f"no (i) help: {missing}"
+
+    def test_it_opens_with_what_it_is_then_what_it_does_then_an_example(self, plugins):
+        for plugin in plugins:
+            headings = [heading for heading, _ in _tip_sections(plugin.tooltip)]
+            assert headings[0] == "What it is", plugin.id
+            assert headings[1].startswith("What it does"), plugin.id
+            assert "Example" in headings, plugin.id
+
+    def test_headings_are_known_unique_and_in_order(self, plugins):
+        for plugin in plugins:
+            ranks = [_heading_rank(h) for h, _ in _tip_sections(plugin.tooltip)]
+            assert ranks == sorted(set(ranks)), plugin.id
+
+    def test_what_it_is_and_what_it_does_are_bullets(self, plugins):
+        for plugin in plugins:
+            for heading, lines in _tip_sections(plugin.tooltip)[:2]:
+                assert lines, f"{plugin.id}: {heading!r} is empty"
+                assert all(
+                    line.startswith("- ") for line in lines
+                ), f"{plugin.id}: {heading!r} should be bullets"
+
+    def test_no_section_is_empty(self, plugins):
+        for plugin in plugins:
+            for heading, lines in _tip_sections(plugin.tooltip):
+                assert lines, f"{plugin.id}: {heading!r} has nothing under it"
+
+    def test_no_bullet_glyphs_left_from_the_old_format(self, plugins):
+        # "•" lines render as paragraphs, not a list: the old blobs' bullets must be "- " now.
+        for plugin in plugins:
+            assert "•" not in plugin.tooltip, plugin.id
+
+    def test_it_says_more_than_the_card_already_does(self, plugins):
+        # A tooltip equal to the description renders no (i) at all.
+        for plugin in plugins:
+            assert plugin.tooltip.strip() != plugin.description.strip(), plugin.id
+
+
 class TestPageAssets:
     """Weak string assertions on the inlined JS/CSS.
 
@@ -459,6 +613,42 @@ class TestPageAssets:
         used = set(re.findall(r"var\(\s*(--[a-z0-9-]+)", css))
 
         assert not (used - defined), f"undefined: {sorted(used - defined)}"
+
+    def test_the_hovered_card_rises_above_its_siblings(self):
+        # The Word Mastery popover was painted UNDER the next card: every card's text layer
+        # sits at z-index 1, so a later card wins. The hovered/focused card must go higher —
+        # but stay under the sticky header, which the popover placement avoids instead.
+        css = _page_css(build_settings_html([], dark=False))
+
+        def z_index(selector: str) -> int:
+            rule = _css_block(css, selector)
+            return int(re.search(r"z-index:\s*(\d+)", rule).group(1))
+
+        lifted = z_index(".omnia-card:hover, .omnia-card:focus-within")
+        layer = z_index(
+            ".omnia-card > .omnia-card-text,\n.omnia-card > .omnia-card-actions"
+        )
+        assert layer < lifted < z_index(".omnia-header")
+
+    def test_the_card_never_clips_its_popover(self):
+        css = _page_css(build_settings_html([], dark=False))
+        assert "overflow" not in _css_block(css, ".omnia-card")
+
+    def test_the_popover_is_placed_inside_the_window_by_script(self):
+        js = _page_js(build_settings_html([], dark=False))
+        assert "omnia-tip-above" in js  # flips above when there is no room below
+        assert "--tip-dx" in js  # nudged back inside the window's side edges
+        assert "omnia-tip-pinned" in js  # slid inside the window when neither side fits
+        assert (
+            "maxHeight" in js
+        )  # scrolls only when the window is shorter than the popover
+        assert ".omnia-header" in js  # an upward popover stops at the sticky header
+
+    def test_the_popover_width_stays_readable(self):
+        css = _page_css(build_settings_html([], dark=False))
+        rule = _css_block(css, ".omnia-tip")
+        width = int(re.search(r"max-width:\s*min\((\d+)px", rule).group(1))
+        assert 360 <= width <= 420
 
     def test_no_stylesheet_rule_is_left_without_a_producer(self):
         # The flat-list markup is gone; its rules must not linger as dead weight.

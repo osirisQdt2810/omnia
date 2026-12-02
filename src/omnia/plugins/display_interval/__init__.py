@@ -102,6 +102,27 @@ class DisplayIntervalPlugin(FeaturePlugin):
     name = "Display Interval"
     description = "Show the predicted next interval on the answer side."
     group = "Reviewing"
+    tooltip = (
+        "**What it is**\n"
+        "- A small “interval: X” label: when you will see the card again if you "
+        "press Good.\n"
+        "\n"
+        "**What it does on your cards**\n"
+        "- Shows on the answer side, at the bottom-right of the Again / Hard / Good "
+        "/ Easy bar.\n"
+        "- Counts Omnia's own grading: if Overdue Guard or Typing Accuracy will "
+        "change the grade, it shows the interval the card will really get.\n"
+        "- While one of those is on, it can also hand the numbers to card templates "
+        "(window.omniaIntervals).\n"
+        "\n"
+        "**Example**\n"
+        "- An overdue card with Overdue Guard on: instead of Good's long interval, "
+        "the label shows the shorter one the capped grade gives — before you "
+        "answer.\n"
+        "\n"
+        "**Terms**\n"
+        "- **Interval** — time until the card is due again: <5m, 3h, 4d, 2mo, 1.3y."
+    )
     order = 30
     config_model = DisplayIntervalSettings
 

@@ -13,7 +13,7 @@ from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.word_mastery import WordMasteryPlugin, mastery_js
 from omnia.plugins.word_mastery.config import WordMasterySettings
-from omnia.plugins.word_mastery.sweeper import STAGE_KEY
+from omnia.plugins.word_mastery.sweeper import MARK_KEY, STAGE_KEY
 
 _NOTE_TYPES = {
     "Vocab": {
@@ -99,7 +99,15 @@ def _payload(html: str) -> dict:
 class TestTemplatePayload:
     def test_both_sides_get_the_global_and_the_event(self, plugin, col, gui_hooks):
         card = col.add(
-            1, 1, "Typed", ctype=2, ivl=30, stability=30.0, days_since_review=30
+            1,
+            1,
+            "Typed",
+            ctype=2,
+            ivl=30,
+            stability=30.0,
+            days_since_review=30,
+            reps=5,
+            lapses=1,
         )
 
         for kind in ("reviewQuestion", "reviewAnswer"):
@@ -112,6 +120,7 @@ class TestTemplatePayload:
             assert payload["format"] == "produce"
             assert payload["truth_stage"] == "transfer"
             assert payload["auto_flip_active"] is False
+            assert (payload["reps"], payload["lapses"]) == (5, 1)
 
     def test_other_render_kinds_are_left_alone(self, plugin, col, gui_hooks):
         card = col.add(1, 1, "Typed", ctype=2, ivl=30, stability=30.0)
@@ -501,6 +510,7 @@ class TestLifecycle:
         sweeper = types.SimpleNamespace(
             budget=types.SimpleNamespace(stored=lambda: {"day": TODAY, "count": 3}),
             plan=types.SimpleNamespace(released_notes=3),
+            caught_up=False,
         )
 
         plugin._on_swept(sweeper)
@@ -604,3 +614,59 @@ class TestQuizDescriber:
         ctx = plugin._ctx
         plugin.on_disable(ctx)
         assert ctx.ease.describe_all(col.add(1, 1, "Typed", ctype=2)) == []
+
+
+def _secure_word_released_earlier(col: FakeCollection, nid: int) -> object:
+    """A secure word whose Synonym card was released earlier but sits at the queue's end."""
+    col.add(
+        nid * 10,
+        nid,
+        "Typed",
+        ctype=2,
+        ivl=40,
+        due=TODAY + 30,
+        stability=40.0,
+        days_since_review=1,
+    )
+    return col.add(
+        nid * 10 + 1, nid, "Synonym", due=4200, custom={MARK_KEY: "unlocked"}
+    )
+
+
+class TestReleaseToFront:
+    def test_the_first_full_sweep_catches_up_once(self, plugin, col):
+        earlier = _secure_word_released_earlier(col, 1)
+        sweeper = plugin._make_sweeper()
+
+        sweeper.run(col)
+        plugin._on_swept(sweeper)
+
+        assert earlier.due == 0
+        assert plugin._ctx.config.writes == [
+            ("word_mastery", {"front_catch_up": {"done": True}})
+        ]
+        later = _secure_word_released_earlier(col, 2)
+        col.calls.clear()
+        again = plugin._make_sweeper()
+        again.run(col)
+        assert later.due == 4200  # the catch-up is once per collection
+        assert again.caught_up is False and col.calls == []
+
+    def test_off_neither_catches_up_nor_moves_releases(self, gui_hooks, col, ops):
+        instance = WordMasteryPlugin()
+        ctx = _ctx(release_to_front=False)
+        instance.on_enable(ctx)
+        earlier = _secure_word_released_earlier(col, 1)
+        locked = col.add(
+            12, 1, "Synonym", queue=-1, due=4201, custom={MARK_KEY: "locked"}
+        )
+        sweeper = instance._make_sweeper()
+
+        sweeper.run(col)
+        instance._on_swept(sweeper)
+
+        assert locked.queue == 0  # still released…
+        assert (earlier.due, locked.due) == (4200, 4201)  # …but nothing moved
+        assert "to_front" not in col.names()
+        assert all("front_catch_up" not in values for _id, values in ctx.config.writes)
+        instance.on_disable(ctx)
