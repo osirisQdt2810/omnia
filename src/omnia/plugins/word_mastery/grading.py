@@ -23,8 +23,10 @@ EASE_AGAIN = 1
 EASE_HARD = 2
 EASE_GOOD = 3
 
-#: An answer slower than this is a struggle, even when it is right.
-DEFAULT_SLOW_MS = 12_000
+#: An answer slower than this is a struggle, even when it is right. A minute, not seconds: a
+#: template's quiz can ask several blanks, some with several right answers to tick, and its clock
+#: runs from the moment the card appears, audio included.
+DEFAULT_SLOW_MS = 60_000
 
 
 @dataclass(frozen=True)
