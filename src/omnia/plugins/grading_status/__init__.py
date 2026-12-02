@@ -76,13 +76,25 @@ class GradingStatusPlugin(FeaturePlugin):
     )
     group = "Grading"
     tooltip = (
-        "A small label in a corner of the card area.\n"
-        "• Question side: the features that will grade this card, e.g. "
-        "“⚖ Typing · Overdue · Auto-flip Good”.\n"
-        "• Answer side: the grade the card is about to get, e.g. “→ Hard by Overdue Guard”.\n"
-        "• Hover or click it for each feature's state and reason, and the previous card's "
-        "outcome.\n"
-        "Features that are switched off are not listed."
+        "**What it is**\n"
+        "- A small label in a corner of the card area that names the features "
+        "able to change this card's grade.\n"
+        "\n"
+        "**What it does on your cards**\n"
+        "- Question side: the active graders, e.g. ⚖ Typing · Overdue · Auto-flip Good.\n"
+        "- Answer side: the grade the card is about to get and who decides it, "
+        "e.g. → Hard by Overdue Guard.\n"
+        "- Hover or click it for each feature's state and reason, and the previous "
+        "card's outcome.\n"
+        "- Features that are switched off are not listed; with none on, no label.\n"
+        "\n"
+        "**Example**\n"
+        "- A card 12 days late on a 10-day interval, Auto Flip on: the label reads "
+        "→ Hard by Overdue Guard, and the panel says why.\n"
+        "\n"
+        "**Tips**\n"
+        "- Pick the corner (or icon only) in Configure; switch the feature off to "
+        "hide the label completely.\n"
     )
     order = 50
     enabled_by_default = True
