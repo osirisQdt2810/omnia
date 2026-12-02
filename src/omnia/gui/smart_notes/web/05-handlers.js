@@ -89,6 +89,7 @@
   function applyOptions(opts) {
     opts = opts || {};
     optGenReview.checked = !!opts.generate_at_review;
+    if (optRefreshEdit) optRefreshEdit.checked = !!opts.refresh_after_review_edit;
     optBatchBackground.checked = !!opts.batch_in_background;
     // Falls back to "always" — what Overwrite did before this setting existed — so a config
     // written by an older Omnia does not land on whichever option happens to be first.
@@ -403,6 +404,7 @@
     if (optRegenClippers) {
       opts.regenerate_from_clippers = optRegenClippers.checked;
     }
+    if (optRefreshEdit) opts.refresh_after_review_edit = optRefreshEdit.checked;
     // OMITTED, not defaulted, when the control is missing. The controller's contract is that an
     // ABSENT key keeps the stored value verbatim — which is what a device whose Advanced pane
     // failed to render needs, so it does not overwrite a number set on another device. Posting

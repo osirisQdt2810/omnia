@@ -52,6 +52,7 @@ from omnia.plugins.smart_notes.engine import (
     convert_markdown_to_html,
     dedupe_preserving_order,
     extract_field_refs,
+    in_deck_scope,
     interpolate,
     order_rules,
     should_skip_rule,
@@ -356,6 +357,18 @@ class TestAppliesToDeck:
         assert applies_to_deck(config, 1) is True
         assert applies_to_deck(config, 2) is True
         assert applies_to_deck(config, 3) is False
+
+
+class TestInDeckScope:
+    def test_an_unscoped_config_applies_even_to_a_note_with_no_cards(self):
+        config = SmartNotesNoteTypeConfig(note_type="Basic", base_field="W")
+        assert in_deck_scope(config, []) is True
+
+    def test_a_note_is_in_scope_when_any_of_its_cards_is(self):
+        config = SmartNotesNoteTypeConfig(note_type="Basic", base_field="W", decks=[2])
+        assert in_deck_scope(config, [1, 2]) is True
+        assert in_deck_scope(config, [1, 3]) is False
+        assert in_deck_scope(config, []) is False
 
 
 class TestCompileNoteTypeRules:

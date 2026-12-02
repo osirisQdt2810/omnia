@@ -32,6 +32,7 @@ from omnia.plugins.smart_notes.integration import (
     BatchGenerator,
     BatchSummary,
     IntegrationGateway,
+    ReviewEditRefresher,
     ReviewTimeEvaluator,
     SmartNotesStore,
     add_generate_button,
@@ -40,6 +41,7 @@ from omnia.plugins.smart_notes.integration import (
     set_button_enabled,
 )
 from omnia.plugins.smart_notes.integration.batch import flush_pending_writes
+from omnia.plugins.smart_notes.integration.notes import NoteLocks
 from omnia.plugins.smart_notes.integration.progress import surface_for
 from omnia.plugins.smart_notes.integration.regen import (
     REGENERATION_SERVICE,
@@ -114,6 +116,10 @@ _SIDEBAR_HOOK = "browser_sidebar_will_show_context_menu"
 _EDITOR_HOOK = "editor_did_init_buttons"
 _EDITOR_MENU_HOOK = "editor_will_show_context_menu"
 _REVIEW_HOOK = "reviewer_did_show_question"
+# Fired from Reviewer._after_answering once the answer op has succeeded, and on leaving the
+# reviewer: the two ends of the review-edit refresh (diff the shown note / forget it).
+_ANSWER_HOOK = "reviewer_did_answer_card"
+_REVIEW_END_HOOK = "reviewer_will_end"
 # Backend (anki.hooks) hook — fires on EVERY col.add_note, incl. AnkiConnect's addNote — that
 # lets the integration gateway auto-generate externally-clipped cards (Feature B).
 _NOTE_ADD_HOOK = "note_will_be_added"
@@ -155,6 +161,7 @@ class SmartNotesPlugin(FeaturePlugin):
         self._store: Optional[SmartNotesStore] = None
         self._user_tools: Optional[UserToolLoader] = None
         self._regen: Optional[RegenerationService] = None
+        self._refresher: Optional[ReviewEditRefresher] = None
 
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx
@@ -162,7 +169,10 @@ class SmartNotesPlugin(FeaturePlugin):
         self._service = GenerationService(ctx.providers)
         # Rules persist in the collection (synced), read fresh each card via self._settings.
         self._store = SmartNotesStore()
-        self._review = ReviewTimeEvaluator(self._service, self._settings)
+        # ONE set of per-note locks, shared by the two review-time writers, so pre-generation
+        # and the review-edit refresh never generate the same note at once.
+        locks = NoteLocks()
+        self._review = ReviewTimeEvaluator(self._service, self._settings, locks)
         self._gateway = IntegrationGateway(self._service, self._settings)
         # Offer regeneration to whoever asks for it BY NAME (the clippers, via word_lookup).
         # Publishing it here and revoking it in on_disable is the whole mechanism behind
@@ -170,6 +180,7 @@ class SmartNotesPlugin(FeaturePlugin):
         # a consumer holds no import of this plugin, only a name that stops resolving.
         self._regen = RegenerationService(self._settings, self._service)
         services.provide(REGENERATION_SERVICE, self._regen)
+        self._refresher = ReviewEditRefresher(self._regen, self._settings, locks)
         # Published for as long as the feature is on, not just while a batch runs: a reader
         # polls it, and one that has to cope with the name appearing and disappearing under it
         # would need to re-look-up on every tick. An idle tracker answers "nothing running",
@@ -180,6 +191,8 @@ class SmartNotesPlugin(FeaturePlugin):
         anki_compat.subscribe_hook(_EDITOR_HOOK, self._on_editor_buttons)
         anki_compat.subscribe_hook(_EDITOR_MENU_HOOK, self._on_editor_context_menu)
         anki_compat.subscribe_hook(_REVIEW_HOOK, self._on_review_question)
+        anki_compat.subscribe_hook(_ANSWER_HOOK, self._refresher.on_card_answered)
+        anki_compat.subscribe_hook(_REVIEW_END_HOOK, self._refresher.on_review_end)
         anki_compat.subscribe_anki_hook(
             _NOTE_ADD_HOOK, self._gateway.on_note_will_be_added
         )
@@ -198,6 +211,13 @@ class SmartNotesPlugin(FeaturePlugin):
         anki_compat.unsubscribe_hook(_EDITOR_HOOK, self._on_editor_buttons)
         anki_compat.unsubscribe_hook(_EDITOR_MENU_HOOK, self._on_editor_context_menu)
         anki_compat.unsubscribe_hook(_REVIEW_HOOK, self._on_review_question)
+        if self._refresher is not None:
+            anki_compat.unsubscribe_hook(_ANSWER_HOOK, self._refresher.on_card_answered)
+            anki_compat.unsubscribe_hook(
+                _REVIEW_END_HOOK, self._refresher.on_review_end
+            )
+            # Disarms the settle/retry timers and any follow-up already armed this session.
+            self._refresher.teardown()
         if self._gateway is not None:
             # Neutralize any QTimer.singleShot closures armed before disable so a leftover batch
             # queued this session can't fire after a disable → re-enable.
@@ -217,6 +237,7 @@ class SmartNotesPlugin(FeaturePlugin):
         self._store = None
         self._user_tools = None
         self._regen = None
+        self._refresher = None
 
     def _load_user_tools(self) -> None:
         """Import every ``user_files/tools/*.py`` so its ``@register_tool`` runs.
@@ -437,8 +458,15 @@ class SmartNotesPlugin(FeaturePlugin):
 
     # --- review-time pre-generation --------------------------------------------------
     def _on_review_question(self, card: Any) -> None:
+        # Read ONCE for both features: each read parses the whole synced settings blob, and
+        # this runs on every card shown.
+        settings = self._settings()
+        # The refresher snapshots FIRST, so the note it records is the one the user sees —
+        # never one review pre-generation has already started changing.
+        if self._refresher is not None:
+            self._refresher.on_question_shown(card, settings)
         if self._review is not None:
-            self._review.on_card_shown(card)
+            self._review.on_card_shown(card, settings)
 
     # --- shared helpers --------------------------------------------------------------
     def _settings(self) -> Any:
