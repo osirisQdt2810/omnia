@@ -12,6 +12,7 @@ compiles a note type's enabled, generatable fields into self-contained
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from omnia.core.lang.text import strip_markup
@@ -377,6 +378,15 @@ def compile_note_type_rules(
 def applies_to_deck(config: SmartNotesNoteTypeConfig, deck_id: int) -> bool:
     """Whether this note-type config applies to a card in ``deck_id`` ([] decks = all decks)."""
     return not config.decks or int(deck_id) in config.decks
+
+
+def in_deck_scope(config: SmartNotesNoteTypeConfig, deck_ids: Iterable[int]) -> bool:
+    """Whether this config applies to a NOTE whose cards live in ``deck_ids``.
+
+    A note is in scope when any of its cards is. A config with no deck list applies everywhere
+    — even to a note with no cards, which ``any`` over an empty list would otherwise refuse.
+    """
+    return not config.decks or any(applies_to_deck(config, d) for d in deck_ids)
 
 
 def dedupe_preserving_order(ids: list[int]) -> list[int]:

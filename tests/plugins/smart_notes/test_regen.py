@@ -861,6 +861,30 @@ class TestThreading:
         # The expensive part stayed off it: an LLM call inside run_on_main would freeze Anki.
         assert llm.depths == [0, 0]
 
+    def test_settings_are_read_on_the_main_thread_by_every_entry_point(
+        self, monkeypatch
+    ):
+        # The provider reads the collection's config; every public method may run off the
+        # main thread (an HTTP worker, a background op without the collection).
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": "", "Example": ""})
+        compat = _FakeCompat({1: note})
+        _patch(monkeypatch, compat)
+        settings = _settings(refresh_after_review_edit=True)
+        depths = []
+
+        def provider():
+            depths.append(compat.depth)
+            return settings
+
+        service = RegenerationService(provider, _service(compat))
+        service.can_regenerate()
+        service.field_states(1)
+        service.regenerate(1, ["Definition"])
+        service.refresh(1, ["Example"])
+
+        assert len(depths) == 4
+        assert all(depth > 0 for depth in depths), depths
+
     def test_a_wedged_main_thread_raises_instead_of_hanging(self, monkeypatch):
         note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": ""})
         compat = _FakeCompat({1: note})
@@ -1241,3 +1265,134 @@ class TestAPromptlessRowIsHeldToTheSameRule:
 
         assert cloned == {"backup"}
         assert aied == {"word"}
+
+
+class TestTheRefreshSetting:
+    def test_defaults_off_and_is_always_serialized(self):
+        # Off: every refresh is provider spend the user did not explicitly ask for. Always
+        # serialized (not in _PRUNE_WHILE_UNSET), like regenerate_from_clippers.
+        settings = SmartNotesSettings()
+        assert settings.refresh_after_review_edit is False
+        assert settings.dict()["refresh_after_review_edit"] is False
+
+    def test_survives_a_round_trip_through_the_collection_blob(self):
+        stored = SmartNotesSettings(refresh_after_review_edit=True).dict()
+        assert SmartNotesSettings.parse_obj(stored).refresh_after_review_edit is True
+
+    def test_a_blob_from_before_the_setting_loads_with_the_default(self):
+        legacy = {"note_types": [], "regenerate_from_clippers": True}
+        assert SmartNotesSettings.parse_obj(legacy).refresh_after_review_edit is False
+
+
+class TestRefresh:
+    """``refresh`` is ``regenerate`` behind its own switch, plus compare-and-set."""
+
+    def _refresh_settings(self, config=None, **overrides):
+        values = {"refresh_after_review_edit": True}
+        values.update(overrides)
+        return _settings(config, **values)
+
+    def _chain(self):
+        return _config(
+            fields=[
+                _row("Definition", prompt="define {{Word}}"),
+                _row("Example", prompt="use {{Definition}}"),
+            ]
+        )
+
+    def test_works_with_the_clipper_switch_off(self, monkeypatch):
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": "", "Example": ""})
+        settings = self._refresh_settings(regenerate_from_clippers=False)
+        service, compat = _build(monkeypatch, note, settings)
+        assert _statuses(service.refresh(1, ["Definition"])) == {
+            "Definition": "generated"
+        }
+        assert compat.updated == [1]
+
+    def test_refused_when_its_own_switch_is_off(self, monkeypatch):
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": "old"})
+        service, compat = _build(monkeypatch, note, _settings())
+        (outcome,) = service.refresh(1, ["Definition"])
+        assert outcome.status == "blocked"
+        assert "review edit" in outcome.message
+        assert note["Definition"] == "old"
+        assert compat.updated == []
+
+    def test_regenerates_a_filled_dependent_whose_overwrite_is_off(self, monkeypatch):
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": "stale"})
+        service, _ = _build(monkeypatch, note, self._refresh_settings())
+        assert service.refresh(1, ["Definition"])[0].status == "generated"
+        assert unstamp(note["Definition"]) == "generated"
+
+    def test_ours_only_keeps_a_hand_written_dependent(self, monkeypatch):
+        note = _FakeNote(
+            1, "Vocab", {"Word": "cat", "Definition": "mine", "Example": ""}
+        )
+        settings = self._refresh_settings(overwrite_scope=OURS_ONLY)
+        service, _ = _build(monkeypatch, note, settings)
+        assert service.refresh(1, ["Definition"])[0].status == "skipped"
+        assert note["Definition"] == "mine"
+
+    def test_ours_only_regenerates_a_stamped_dependent(self, monkeypatch):
+        note = _FakeNote(
+            1, "Vocab", {"Word": "cat", "Definition": to_store("older", "text")}
+        )
+        settings = self._refresh_settings(overwrite_scope=OURS_ONLY)
+        service, _ = _build(monkeypatch, note, settings)
+        assert service.refresh(1, ["Definition"])[0].status == "generated"
+        assert unstamp(note["Definition"]) == "generated"
+
+    def test_a_rule_off_dependent_is_not_generated(self, monkeypatch):
+        config = _config(
+            fields=[_row("Definition", prompt="define {{Word}}", enabled=False)]
+        )
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": "old"})
+        service, _ = _build(monkeypatch, note, self._refresh_settings(config))
+        assert service.refresh(1, ["Definition"])[0].status == "rule_off"
+        assert note["Definition"] == "old"
+
+    def test_an_upstream_regenerated_in_the_same_request_feeds_its_downstream(
+        self, monkeypatch
+    ):
+        note = _FakeNote(
+            1, "Vocab", {"Word": "cat", "Definition": "stale", "Example": "stale"}
+        )
+        llm = FakeLLMProvider(text="ok")
+        seen: list[str] = []
+        llm.generate_text = lambda prompt, **kw: (seen.append(prompt), "fresh")[1]
+        service, _ = _build(
+            monkeypatch, note, self._refresh_settings(self._chain()), llm=llm
+        )
+        service.refresh(1, ["Definition", "Example"])
+        assert "use fresh" in seen  # not "use stale"
+
+    def _editing_llm(self, note):
+        """An LLM during whose call the user edits Definition (on a sibling card, say)."""
+        llm = FakeLLMProvider(text="generated")
+
+        def generate(prompt, **kwargs):
+            note["Definition"] = "my fix"
+            return "generated"
+
+        llm.generate_text = generate
+        return llm
+
+    def test_a_target_edited_while_generating_is_kept(self, monkeypatch):
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": "stale"})
+        service, compat = _build(
+            monkeypatch, note, self._refresh_settings(), llm=self._editing_llm(note)
+        )
+        (outcome,) = service.refresh(1, ["Definition"])
+        assert outcome.status == "skipped"
+        assert "your edit was kept" in outcome.message
+        assert note["Definition"] == "my fix"
+        assert compat.updated == []  # nothing else to write, so no write at all
+
+    def test_regenerate_does_not_compare_and_set(self, monkeypatch):
+        # The clipper's contract is unchanged: it always overwrites what it was asked for.
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": "stale"})
+        service, _ = _build(
+            monkeypatch, note, self._refresh_settings(), llm=self._editing_llm(note)
+        )
+        assert service.regenerate(1, ["Definition"])[0].status == "generated"
+        assert unstamp(note["Definition"]) == "generated"
