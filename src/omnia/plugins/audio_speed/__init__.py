@@ -91,12 +91,23 @@ class AudioSpeedPlugin(FeaturePlugin):
     )
     group = "Reviewing"
     tooltip = (
-        "Default ] speeds up and [ slows down — both sides at once, by one step each, so any "
-        "difference you set between them is kept. Ctrl+] resets both.\n"
-        "Alt+] / Alt+[ move only the FRONT side, Shift+] / Shift+[ only the BACK — a one-word "
-        "prompt and a long example sentence rarely want the same speed.\n"
-        "Both sides are covered, unlike per-element speed add-ons, and the speeds are kept "
-        "between sessions."
+        "**What it is**\n"
+        "- Shortcuts that play card audio faster or slower, with separate speeds "
+        "for the front and the back.\n"
+        "\n"
+        "**What it does on your cards**\n"
+        "- Works on [sound:] clips and on audio the template plays itself.\n"
+        "- ] faster, [ slower (0.1× a step), Ctrl+] back to 1× — both sides "
+        "together, keeping any difference between them.\n"
+        "- Alt+] / Alt+[ change only the front; Shift+] / Shift+[ only the back.\n"
+        "- The speeds are kept between sessions.\n"
+        "\n"
+        "**Example**\n"
+        "- A one-word prompt on the front, a long sentence on the back: press "
+        "Shift+[ twice and only the back plays at 0.8×.\n"
+        "\n"
+        "**Tips**\n"
+        "- Every shortcut can be changed in Configure."
     )
     order = 45
     config_model = AudioSpeedSettings
