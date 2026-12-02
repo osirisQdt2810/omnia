@@ -1,7 +1,8 @@
-"""The plugin shell: registration, its default, and the Tools menu entry it owns.
+"""The plugin shell: registration, its default, and how the library is opened.
 
-Enabling the library must do nothing but add one menu entry, and disabling it must take that
-entry away again — the plugin is on by default precisely because that is all it does.
+The library opens from its card in Omnia's settings (Configure) and nowhere else: enabling it
+adds nothing to Anki's menus — the plugin is on by default precisely because it does nothing
+on its own.
 """
 
 from __future__ import annotations
@@ -31,27 +32,24 @@ class TestRegistration:
 
         assert plugin.enabled_by_default
         assert not plugin.always_on  # still a card the user can switch off
+        # Configure opens the library dialog, which wins over the flat form; the only flat
+        # key is the guide language, and the dialog's own EN / VI switch writes it.
         assert plugin.has_custom_config_dialog()
-        assert plugin.config_schema() == []  # nothing for the flat form to show
+        assert [f.key for f in plugin.config_schema()] == ["guide_language"]
 
 
-class TestMenuEntry:
-    def test_enable_adds_one_menu_entry_and_disable_removes_it(self, window):
+class TestNoMenuEntry:
+    def test_enabling_and_disabling_touch_no_menu(self, window):
         from aqt.qt import QAction
 
         plugin = SampleLibraryPlugin()
-        plugin.on_enable(object())  # the context is only stored, never read on enable
+        plugin.on_enable(object())
 
-        [action] = window.findChildren(QAction)
-        assert action.label == "Omnia · Samples && study guides…"
+        assert window.findChildren(QAction) == []
 
         plugin.on_disable(object())
 
         assert window.findChildren(QAction) == []
-
-    def test_the_menu_does_nothing_without_a_context(self, window):
-        # A late trigger after teardown must not open a dialog over a disabled feature.
-        SampleLibraryPlugin()._open_from_menu()
 
 
 class TestTheDialogModule:

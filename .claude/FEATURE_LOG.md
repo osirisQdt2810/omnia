@@ -21,6 +21,37 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Sample Library polish: card names, bilingual guides, "already in your collection"
+
+**What:** AnkiVocabulary's card types are renamed `word2mean` / `mean2word` / `wordweb` (note
+type, manifest roles + recommended setup, guide, tests; the template HTML only names them in
+JS comments, left as exported). The Tools-menu entry is gone; the library opens only from its
+tile's Configure (the settings grid has no per-plugin button label, so it stays "Configure…").
+Manifests gain an optional `guides` map (`{"en": "guide.md", "vi": "guide.vi.md"}`; `guide`
+stays the English one for older manifests; two-letter codes; paths must stay inside the
+folder) and both samples ship a Vietnamese guide; the dialog has an EN / VI switch remembered
+in `sample_library.guide_language` (a sample without that language shows English). A
+same-name note type that has every sample field and card type (exact names) is now **In your
+collection** (Update offered; **Mark as installed** writes the install record without touching
+the collection, fingerprinting only tools already byte-identical to the sample's); one that
+does not match reads **Another note type uses this name**, with a tooltip on the choices. The
+AnkiVocabulary guide gained "How Omnia measures memory" (S, R, the mean2word yardstick, the
+format/stage/unlock numbers, a worked S = 30 example); Word Mastery's user guide got the same
+example.
+**Why:** learner feedback: the sample's card names did not match theirs, the extra menu entry
+was unwanted, they wanted the guide in Vietnamese, and their own (source) note type showed the
+confusing "Name in use".
+**Files:** `samples/ankivocabulary/{note_type,manifest}.json`, `samples/*/guide.vi.md`,
+`samples/ankivocabulary/guide.md`, `src/omnia/plugins/sample_library/{__init__,catalog,config,
+ledger,library,note_type}.py`, `src/omnia/gui/sample_library/dialog.py`,
+`docs/guidance/{sample-library,word-mastery}/README.md`, `tests/plugins/sample_library/*`.
+**How to verify:** `pytest tests/plugins/sample_library -q`; in Anki, Tools → Omnia → Sample
+Library → Configure…: switch EN / VI, reopen (choice kept); a collection holding the exported
+AnkiVocabulary shows "In your collection" → Mark as installed → "Installed".
+**Notes / rollback:** the sample version stays 1.0.0 on purpose: a bump would offer an Update
+that, under the old card names, ADDS three new card types (an update never renames or deletes).
+`SampleStatus.NAME_TAKEN` keeps its member name; only its label changed.
+
 ## 2026-12-02 — Sample Library: ready-made note types with study guides (new plugin)
 
 **What:** A new `sample_library` plugin (group Editing, **on by default** through a new generic
