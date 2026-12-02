@@ -66,6 +66,7 @@ and **⤒ Import**. Press **Save** to keep your changes.
 | Option | On |
 |---|---|
 | Pre-generate at review | When a card is shown, its empty smart fields are filled in the background |
+| Refresh after a review edit | When you change a field while reviewing, the fields made from it are made again after you answer (below) |
 | Generate in the background | A batch runs without Anki's progress window, so you can keep studying. Its progress shows on the Smart Notes tile in Omnia's settings, where you can also stop it |
 | Regenerate when batching | A batch also regenerates fields that already have content |
 | When overwriting, replace | Whose work a regeneration may replace (below) |
@@ -105,10 +106,43 @@ Omnia's.
 When an image or audio field is regenerated, the old file goes to Anki's media trash only if
 Omnia made it. An image you pasted, or another add-on's audio, is never removed.
 
+### When you edit a field while reviewing
+
+Turn on **Refresh after a review edit** to keep a note's generated fields in step with your
+corrections. Change a field while a card is on screen (with Edit Field During Review, the Edit
+window or the Browser), then answer the card as usual. In the background, Omnia makes again every
+field that is generated from what you changed, and every field generated from those: fix a typo
+in *Example 1*, and *Example 1 (vi)*, *Example 1 (audio)* and *Example 1 (cloze)* are remade
+from the corrected sentence.
+
+- The field you changed is never overwritten, and neither is a field you change while the
+  refresh is still running.
+- **When overwriting, replace** still decides whose content may be replaced, and a field whose
+  **Generate** is unticked is left alone. With *Anything* (the default), a remade field replaces
+  whatever it held, including text you typed into it yourself. Choose *Only what Omnia
+  generated* to keep your own writing in the fields that get remade.
+- Nothing happens until you answer. Leaving the review without answering keeps your edit and
+  remakes nothing.
+- Editing the base field remakes almost the whole note, and every remade field is a request to
+  your provider. The option is off by default for that reason.
+
 ### The pace of generated audio
 
 In a sound row's **Voice** cell, the speed picker slows the voice down (0.7× to 0.9×) or speeds
 it up (1.1× to 1.5×). **Speed: inherit** uses the add-on's default rate.
+
+### Mixing voices
+
+To hear more than one speaker across your cards, pick a provider in a sound row's **Provider**
+cell, then choose **Random voice (<Language>)** in its **Voice** cell. Each note is then read by
+one of that provider's voices for the language: hover over the choice to see which ones.
+
+The voice follows the note's word, so a note keeps the same voice every time it is regenerated,
+whether from a batch, the editor, review or a clipper. Changing the word may change the voice.
+Two random sound fields on one card choose independently, so they may differ.
+
+The choice is only offered when a provider is picked (not with **(inherit)**) and only for
+languages where that provider has at least two voices.
 
 ## When it looks wrong
 
@@ -120,4 +154,10 @@ it up (1.1× to 1.5×). **Speed: inherit** uses the add-on's default rate.
 | Audio fails with `403 … billing` | The `google_cloud` voices need billing; enable it, or switch the row to `edge_tts` |
 | An image field fails but text works | The provider has no image model. Set **Image model** on its Keys card |
 | A regeneration kept an old value | Neither **Overwrite** nor **Regenerate when batching** is on, or **When overwriting, replace** protects that field |
+| Every note uses the same voice with **Random voice** | The notes' word field is empty: the voice follows the word, so an empty one always gets the same voice |
+| A **Random voice** row speaks with the **Auto-detect** voice | The row's provider has no voice for that language any more, so it falls back to your **Auto-detect voices** setting for it |
+| A field you edited while reviewing did not update the fields made from it | **Refresh after a review edit** is off, the card was not answered, the dependent field's **Generate** is unticked, or **When overwriting, replace** protects it |
+| "Omnia: couldn't refresh … field(s) after your edit" | The provider failed for those fields. The log names them; regenerate them by hand once the provider works again |
+| Undo right after answering brought back the old dependent fields, not the card | The refresh after a review edit is its own undo step ("Update Note"), recorded after "Answer Card". The first undo reverses the refresh; undo again to take back the answer |
+| A field you wrote by hand was replaced after a review edit | **When overwriting, replace** is set to *Anything*. Set it to *Only what Omnia generated* to protect your own writing |
 | A message is too short to tell what went wrong | Anki → *Tools → Add-ons* → Omnia → **View Files** → `user_files/omnia.log` has the full story |

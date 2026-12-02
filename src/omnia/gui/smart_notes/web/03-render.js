@@ -8,8 +8,9 @@
    * text & image, Voice to sound. The Voice COLUMN only shows when at least one row is a sound
    * field; within a row the not-applicable cells are faded. The editable prompt/model/voice
    * live on the row's data-* attributes so collectRows reads a single source of truth. There is
-   * no Language picker: a pinned voice fixes the language, and a voice left on "(provider
-   * default)" lets the engine auto-detect it (the field's saved `language` is preserved as-is).
+   * no Language picker: a pinned voice fixes the language, a "Random voice (<Language>)" choice
+   * (stored as "random:<lang>") names it, and a voice left on "Auto-detect" lets the engine
+   * detect it (the field's saved `language` is preserved as-is).
    */
 
   /**
@@ -273,26 +274,50 @@
   }
 
   /**
-   * Rebuild the Voice picker for a TTS provider (blank = the provider's default voice).
+   * The hover text for a "Random voice" choice: who may speak, and why it stays put.
+   * @param {string} value A Voice picker value.
+   * @param {!Array<!Object>} randoms The provider's randomVoiceEntries.
+   * @return {string} The tooltip, or "" when `value` is not one of `randoms`.
+   */
+  function voiceTitle(value, randoms) {
+    const hit = randoms.find(function (r) {
+      return r.value === value;
+    });
+    if (!hit) {
+      return "";
+    }
+    return "Each note is spoken by one of: " + hit.voices.join(", ") + ". The pick " +
+      "follows the note's word, so regenerating keeps the same voice.";
+  }
+
+  /**
+   * Rebuild the Voice picker for a TTS provider: Auto-detect, its Random choices, its voices.
    * @param {!HTMLTableRowElement} tr The row.
    * @param {string} provider The selected TTS provider.
    */
   function rebuildVoice(tr, provider, providerChanged) {
     const entries = voiceEntries(provider);
+    const randoms = randomVoiceEntries(provider);
     if (providerChanged) {
       // The previously saved voice belongs to the PREVIOUS provider. fillCellSelect keeps an
       // unknown value alive as "<voice> (saved)" — right on first paint (the provider's voice
       // list may not have been fetched yet), but wrong here: the row would keep showing a voice
       // the new provider has never heard of, and Preview would fail on it. Drop it unless the
-      // new provider genuinely offers it.
+      // new provider genuinely offers it — a random choice included: "random:vi" on a provider
+      // with one Vietnamese voice, or none, is not a choice the user can see or make.
       const known = entries.some(function (v) {
         return v.voice === tr.dataset.voice;
+      }) || randoms.some(function (r) {
+        return r.value === tr.dataset.voice;
       });
       if (!known) {
         tr.dataset.voice = "";
       }
     }
     const options = [{value: "", label: "Auto-detect"}].concat(
+      randoms.map(function (r) {
+        return {value: r.value, label: r.label};
+      }),
       entries.map(function (v) {
         return {value: v.voice, label: v.label};
       })
@@ -305,8 +330,19 @@
       tr.dataset.voice || "",
       function (value) {
         tr.dataset.voice = value;
+        cellEl.querySelector(".sn-voice").title = voiceTitle(value, randoms);
       }
     );
+    // The candidates are named on hover rather than in the label: the label is what the
+    // closed picker shows, and a list of names there would crowd the row.
+    const voiceSel = cellEl.querySelector(".sn-voice");
+    Array.prototype.forEach.call(voiceSel.options, function (o) {
+      const title = voiceTitle(o.value, randoms);
+      if (title) {
+        o.title = title;
+      }
+    });
+    voiceSel.title = voiceTitle(tr.dataset.voice || "", randoms);
     // Appended INSIDE the voice cell rather than given a column of its own: pace applies under
     // exactly the same condition as voice (a sound field), so a column would be blank on every
     // row that Voice is blank on, and the table is already wide. Added here because

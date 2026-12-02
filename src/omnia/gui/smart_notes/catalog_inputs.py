@@ -18,6 +18,8 @@ from typing import Any, Optional
 from omnia.core.logging import get_logger
 from omnia.core.providers.catalog import catalog_payload
 from omnia.core.providers.llm import LLM_PROVIDERS
+from omnia.core.providers.tts import TTS_PROVIDERS
+from omnia.plugins.smart_notes.engine.voice_pick import random_voice_catalog
 
 logger = get_logger(__name__)
 
@@ -75,10 +77,18 @@ class CatalogInputs:
     def catalog(
         self, fetched_voices: Optional[dict[str, Any]] = None
     ) -> dict[str, object]:
-        """The full catalog the page bakes in."""
-        return catalog_payload(
+        """The full catalog the page bakes in, plus each provider's "Random voice" options.
+
+        The random options are added here, not in the core catalog, because what a random
+        choice means belongs to Smart Notes (core never imports a plugin). They are built from
+        the curated seed only, never ``fetched_voices``: generation picks among the curated
+        voices, so the picker must list exactly those.
+        """
+        payload = catalog_payload(
             fetched_voices, self.text_models, self.image_models, self.custom_providers
         )
+        payload["random_voices"] = random_voice_catalog(TTS_PROVIDERS)
+        return payload
 
     def llm_catalog(self) -> dict[str, object]:
         """Just the parts an endpoint being added or removed invalidates.
