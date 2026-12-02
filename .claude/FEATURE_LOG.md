@@ -21,6 +21,189 @@ Format for each entry:
 
 ---
 
+## 2026-12-02 — Sample Library: ready-made note types with study guides (new plugin)
+
+**What:** A new `sample_library` plugin (group Editing, **on by default** through a new generic
+`FeaturePlugin.enabled_by_default` — the collection-backed config never reads
+`omnia.example.toml`, so `ConfigRepository.is_enabled` now falls back to the class attribute
+when no `enabled` is stored — read via `__fields_set__`, so a table holding only a newer key
+still falls back; a stored toggle still wins). It ships SAMPLES as repo-root data,
+`samples/<id>/` (manifest.json, note_type.json, smart_notes.json, tools/*.py, guide.md),
+assembled next to the package by `install_addon.py` (`SIBLING_LINKS`) and `build_addon.py`
+(`samples/` in the archive). Two samples: `ankivocabulary` (the 57-field AnkiVocabulary note
+type with **Word first** and Note ID last — Anki refuses a note whose first field is empty —, 3
+templates, CSS, its Smart Notes entry, 4 user tools, Word Mastery roles, recommended setup, a
+learner-facing study guide that marks what needs Word Mastery) and a hidden placeholder `interview-speaking` (guide only,
+install disabled). The dialog (*Tools → Omnia · Samples & study guides…* or Configure) lists
+samples with a status badge (Not installed / Installed / Update available / **Tools missing on
+this computer** / Name in use / Coming soon), Install / Update / **Install tools**, and renders
+the guide with `QTextBrowser.setMarkdown`. The install record syncs but tools are per-device
+files, so status checks this computer's tools folder; "Install tools" copies tools only (no
+collection op) for a computer that got the sample by sync. Install = plan,
+then ONE `CollectionOp` with a custom undo entry (`add_custom_undo_entry` → `merge_undo_entries`):
+create the note type through Anki's constructors, or — when the name is taken — update it in
+place (add missing fields, rewrite shared templates + CSS, add missing templates, never delete a
+field/template/note, keep the sort field; the plan always states a CSS replacement, new cards
+for N existing notes, and new fields the templates render blank; a case-only name clash is
+refused; the confirmation defaults to No) or install a copy `<name> (Omnia sample)`. A backend
+failure mid-op merges and undoes the step, leaving no half-install and no empty undo entry. The Smart
+Notes entry merges into `omnia:smart_notes` as RAW JSON (an existing — or stale — entry gets
+the sample's rows, keeping the user's provider/model/voice; unknown keys survive). Then, on the main
+thread: tools are copied with fingerprint-based conflict detection (`.bak` on replace), Word
+Mastery roles are written into the `word_mastery` section via `ConfigRepository` (no import),
+and the install is recorded in the plugin's own `installed` map. `SampleExporter` (developer aid,
+debug console) writes a collection's note type back out as a sample folder, byte-identical on an
+unchanged round trip (verified against a real Anki 25.09 collection); it clears decks and graph
+layout, blanks non-public providers (`custom:`, the self-hosted slot) with their model/voice, and
+refuses cloze note types.
+
+**Why:** A learner's rich vocabulary note type could not be moved to another machine, or handed
+to a new user, without rebuilding it by hand; and there was no place inside Omnia that explained
+how its cards are meant to be studied.
+
+**Files:** `src/omnia/plugins/sample_library/` (`__init__.py`, `config.py`, `catalog.py`,
+`note_type.py`, `installer.py`, `smart_notes_entry.py`, `tools.py`, `ledger.py`, `library.py`,
+`exporter.py`), `src/omnia/gui/sample_library/dialog.py`, `src/omnia/plugins/__init__.py`,
+`src/omnia/core/plugin.py` + `core/config/repository.py` (`enabled_by_default`), `samples/`,
+`scripts/install_addon.py`, `scripts/build_addon.py`, `pyproject.toml` +
+`.pre-commit-config.yaml` (samples/ excluded from black/isort/ruff: shipped tools are verbatim
+data), `docs/ankiweb.md`, `docs/guidance/README.md`, `docs/guidance/sample-library/README.md`;
+tests in `tests/plugins/sample_library/` (catalog, merge, tool copy, installer, install record,
+exporter round trip, shipped samples vs Smart Notes' own model + tool loader, plugin shell),
+`tests/core/test_config.py`, `tests/scripts/test_install_addon.py`,
+`tests/scripts/test_build_addon.py`.
+
+**How to verify:** `pytest tests/plugins/sample_library tests/core/test_config.py
+tests/scripts -q`; in Anki: *Tools → Omnia · Samples & study guides…* → AnkiVocabulary →
+Install → the note type appears with 57 fields / 3 card types, *Edit → Undo* removes it in one
+step.
+
+**Notes / rollback:** Plugins may not import each other (ADR-019), so three Smart Notes contracts
+(`omnia:smart_notes`, the `user:` prefix, the slug regex) are restated in `smart_notes_entry.py`
+and pinned to Smart Notes' definitions by tests. Word Mastery is not on main yet; the roles land
+in `word_mastery.note_types` (`{enabled, core_templates, truth_templates, relation_templates}`,
+the shape that plugin's `NoteTypeMap` reads) and lie dormant until it ships. Newly written tools
+need an Anki restart (Smart Notes loads `user_files/tools` on enable) — the report says so.
+Tools, roles and the install record are not part of the undo step. To refresh the shipped
+sample: run `SampleExporter` in the debug console, bump `version` in its manifest. Rollback:
+revert the branch; installed note types are ordinary note types and stay.
+
+---
+
+## 2026-12-02 — Word Mastery: templates and relation cards follow current recall, not the interval
+
+**What:** New plugin `word_mastery`. (1) Both review sides get `window.omniaMastery` (prepended via
+`card_will_show`, plus an `omnia:mastery` event): the card's stage (meaning/usage/transfer), a
+question `format` (choice/cued/produce), R and S, the word's stage/R, the truth card's stage/R and
+`auto_flip_active`. (2) For configured note types, relation templates are locked (suspend + card
+custom-data mark `omwl: locked`) until the word's truth card has S >= 21 d and R >= 0.85, released
+within a daily cap (10 words per collection day, strongest first, count kept in the plugin's
+config) and marked `omwl: unlocked`, and held back (manual bury, today only) when the word is
+shaky. Fresh cards from a newly added relation template are adopted on the first sweep. Sweeps run
+in a `CollectionOp` on profile open, after sync, and after answering a core/truth card (that note
+only); one undo step per sweep, and a post-answer sweep joins the answer's own undo step.
+(3) A template can report `omnia:word_mastery:score:<correct>:<total>:<ms>`; an ease transformer
+(priority 110, `MeasuredEase`) grades from it: all → Good (Hard if slower than 12 s), some → Hard,
+none → Again. Works under Auto Flip's timed Good.
+
+**Why:** Templates switched emphasis on a static interval, which treats a word abandoned for weeks
+as well known. Retrievability falls during a break; the interval does not. Auto-flipped cards are
+graded Good by a timer, so the typed "truth" card speaks for the word.
+
+**Design reasoning:** Pure rules in `logic.py` (FSRS-6 curve, default decay 0.5 = FSRS-4.5;
+`MasteryPolicy` with a 0.03 hysteresis margin anchored on the stage last shown, stored as
+`omws` in card custom data; `FormatPolicy`; `WordMastery` truth-then-weakest-core; `RelationGate`
+with unlock bar 0.85 above hold bar 0.80), planning in `sweep.py` (`SweepPlanner`, `Mark`,
+`UnlockBudget`), grading in `grading.py`; glue in `sweeper.py`. Locks are marked so a card the
+user suspended (no mark) is never touched; released cards keep an `unlocked` mark so they are never
+relocked and the cap counts a word once. Switching the plugin off (flag already false in
+`on_disable`) clears every mark and unsuspends what it locked; profile close/reload keep them.
+New generic core helpers: card memory/queue/custom-data/undo-batch shims and `run_collection_op`
+in `anki_compat`; `parse_message` accepts the compact `omnia:<plugin>:<op>[:args]` form for
+hand-written template `pycmd`; auto_flip publishes `auto_flip.runtime` (`grades(card)`) through
+`core.services`. With the shipped thresholds `demote_below`/`reset_below` are subsumed by the
+stage gates (0.80/0.85 > 0.70); they act when a gate is set lower.
+
+**Files:** `src/omnia/plugins/word_mastery/{__init__,config,logic,sweep,sweeper,grading}.py`,
+`src/omnia/gui/word_mastery/{__init__,dialog}.py`, `src/omnia/core/anki_compat.py`,
+`src/omnia/core/reviewer/web_injector.py`, `src/omnia/plugins/auto_flip/__init__.py`,
+`src/omnia/plugins/__init__.py`, `config/{omnia,features}.example.toml`, `docs/ankiweb.md`,
+`docs/guidance/word-mastery/README.md`; tests in `tests/plugins/word_mastery/` (new),
+`tests/core/test_anki_compat.py`, `tests/core/test_web_injector.py`,
+`tests/plugins/auto_flip/test_auto_flip.py`, `tests/plugins/test_config_schema.py`,
+`tests/conftest.py` (`sync_did_finish` stub).
+
+**How to verify:** `pytest tests/plugins/word_mastery -q`; in Anki, tick a vocabulary note type in
+Tools → Omnia → Word Mastery → Configure, set relation templates, and check the Browser for
+`has-cd:omwl` after a couple of seconds.
+
+**Review fixes (same branch):** a score is accepted only from the reviewer's own webview for
+the card it shows (`context is mw.reviewer`, optional `card_id` 4th arg checked against
+`window.omniaMastery.card_id`); sweeps query `mid:<id>`, never the glob `note:"<name>"` that also
+matched look-alike note types; the post-answer undo target is captured at answer time and joined
+only while still on top (mixed coalesced batches get their own step); session lapses expire at
+`day_did_change` and when a review card is answered Good again; day-learning cards count as due by
+day; absent vs explicit-empty `core_templates`/`truth_templates` are distinct; custom-data keys
+renamed to `omwl`/`omws`; hook handlers never raise. Recorded in ADR-026 (templates as bridge
+clients, per-card custom-data state, two measured transformers: later priority wins).
+
+**Notes / rollback:** Disable the plugin from the settings tile to unsuspend everything it locked
+before removing it. The settings dialog is a bespoke Qt dialog (not covered by headless tests).
+Debt: other read-only callers still build `note:"<name>"` searches (smart_notes, `anki_compat.random_note_of_type`)
+and share the glob hazard. **Follow-up:** typed_accuracy and word_mastery each stage a "measured
+grade that arrives after the answer is shown" (a per-card dict, popped on apply, cleared on the
+next question, plus the display_interval refresh); fold them into one shared ease-pipeline seam.
+
+## 2026-12-02 — Smart Notes: clip feedback tooltips + generation-status tags and field
+
+**What:** A clipper batch now announces itself ("Omnia: generating 1 clipped note “cat”…" /
+"… N clipped notes…"), and its closing summary stays up 12 s when anything failed, was blocked,
+errored or was cancelled (5 s when clean) — via `anki_compat.show_tooltip(text, period_ms=None)`,
+which gained the optional period. Every write-back path — the batch (gateway, Browser, sidebar),
+the editor ✨ button, review pre-generation and the clipper / review-edit regeneration — records
+the run's `GenerationStatus` through ONE shared `GeneratedNoteWriter` (`integration/notes.py`),
+inside the update it already makes: `omnia::gen::failed` (a field's chain errored, or the whole
+note broke — then the blocked tag is left alone) and `omnia::gen::blocked`. Only a run that
+judged the whole note (`judges_whole_note`: every generatable field attempted or already filled)
+may CLEAR tags; a partial one only adds them and writes `partial:` in the status line. An
+"unproductive" chain is not a failure (`kind == "error"` is decided once, in
+`GenerationStatus.of`). While reviewing (review-edit refresh, review pre-generation) a write that
+would only change the status is skipped, so the card is not redrawn for a tag. Opt-in
+`gen_status_field` (default off; absent key = off) also writes a one-line verdict into an
+`Omnia (gen status)` field (matched case-insensitively) when the note type has it. The settings
+save offers that field — all missing note types when the option is first ticked, else the note
+type just saved — behind one question that warns about the one-way full sync, and adds it off
+the UI thread in one `CollectionOp` (`anki_compat.add_field_to_note_types`). The field is never a
+target (`generatable_fields`), never an input (`smart_field_names` in every controller and in a
+whole-note regeneration; `interpolate` renders `{{Omnia (gen status)}}` as empty) and never a
+review edit (`FieldEdit.between`).
+
+**Why:** Clipped words generated invisibly in the background, the summary tooltip vanished in
+~3 s before its "blocked — missing prerequisites" detail could be read, and nothing on a note
+recorded that it did not fully generate, so incomplete notes could not be found later.
+
+**Files:** `src/omnia/plugins/smart_notes/gen_status.py` (new, pure: verdict, scope, tags,
+status text, field lists, which note types need the field), `integration/notes.py`
+(`GeneratedNoteWriter`), `integration/batch.py` (`_NoteOutcome.status` is the single verdict;
+counts derived from it; `_mark_status` returns a status-only write), `integration/regen.py`,
+`integration/review.py`, `plugins/smart_notes/__init__.py` (editor), `integration/gateway.py`,
+`config.py`, `engine/staleness.py`, `engine/interpolation.py`, `core/anki_compat.py`,
+`gui/smart_notes/dialogs/{context.py,controllers/config.py,controllers/graph.py,
+controllers/authoring.py}`, `gui/smart_notes/web/{page.html,01-bridge.js,05-handlers.js}`,
+`docs/guidance/smart-notes/README.md`; tests in `tests/plugins/smart_notes/test_gen_status.py`,
+`test_batch.py`, `test_gateway.py`, `test_regen.py`, `test_review.py`, `test_smart_notes.py`,
+`test_provenance.py`, `tests/gui/test_smart_notes_status_field.py`, `tests/core/test_seam_glue.py`.
+
+**How to verify:** `pytest tests/plugins/smart_notes tests/gui/test_smart_notes_status_field.py
+tests/core/test_seam_glue.py -q`. In Anki: clip a word (tooltip at start), break a provider key,
+clip again → note tagged `omnia::gen::failed`, search `tag:omnia::gen::*`; fix the key and
+regenerate → tag gone.
+
+**Notes / rollback:** A note that was clean and stays clean costs no read and no write (its tags
+and status-field presence are carried from planning). Tags are written whatever the option says.
+Declining the field question keeps the option on; saving a note type that lacks the field asks
+again. Rollback: revert the commit; leftover tags/fields are inert.
+
 ## 2026-12-02 — Smart Notes: "Random voice (<Language>)" for sound fields, stable per note
 
 **What:** A sound row's Voice picker offers "Random voice (<Language>)" for each language where

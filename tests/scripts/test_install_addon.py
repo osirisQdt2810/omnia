@@ -404,3 +404,23 @@ class TestAJunctionCountsAsALink:
 
         assert not (target / "core").exists()
         assert (source / "registry.py").read_text(encoding="utf-8") == "KEEP ME\n"
+
+
+class TestTheSamplesShipBesideThePackage:
+    """The Sample Library reads ``samples/`` as a sibling of the package items, three levels
+    above ``plugins/sample_library/catalog.py``. An install that left it out — or put it
+    anywhere else — would open the library to an empty list with nothing to say why."""
+
+    def test_samples_is_assembled_as_a_sibling_data_dir(self):
+        assert (
+            install_addon.SIBLING_LINKS["samples"]
+            == install_addon.REPO_ROOT / "samples"
+        )
+
+    @pytest.mark.usefixtures("real_symlinks")
+    def test_the_library_finds_it_where_the_install_puts_it(self, tmp_path, capsys):
+        target = install_addon.install(target=tmp_path / "addons21" / "omnia")
+
+        catalog_py = target / "plugins" / "sample_library" / "catalog.py"
+        samples = catalog_py.parents[2] / "samples"  # SampleCatalog.default_root's rule
+        assert (samples / "ankivocabulary" / "manifest.json").is_file()

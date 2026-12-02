@@ -12,6 +12,7 @@ Open it from **Tools → Omnia**.
 | **Auto Flip** | Advances question → answer → grade after a delay you choose, waiting for the card's audio to finish first. |
 | **Typing Accuracy** | Grades a typed card Again/Hard/Good/Easy from how accurately you typed it, with a stats panel on the Statistics screen. |
 | **Display Interval** | Shows the next interval on the answer side — and reflects the grade your typing is about to produce, not an ungraded Good. |
+| **Word Mastery** | Tells your card templates how well each word is remembered right now (meaning, usage or transfer, and how to ask it), so a word you have not seen for weeks goes back to its definition; keeps synonym and antonym cards locked until the word is secure. |
 | **Overdue Guard** | Caps the grade on a card you left sitting for months, so one lucky answer does not send it away for a year. |
 | **Audio Speed** | Separate playback speeds for the front and the back, with shortcuts to nudge either side. |
 | **Note Maintenance** | Batch, deterministic clean-up of text your notes already contain — strip IPA, reformat synonyms, find-and-replace across fields — with a diff preview before anything is written. No AI, no network. |
@@ -19,6 +20,7 @@ Open it from **Tools → Omnia**.
 | **Word Lookup** | Answers "is this word already in my collection?" for the companion web and desktop clippers. |
 | **Phrase Check** | Corrects a phrase you select in a clipper: every mistake as its own card with its own reason, then the sentence rewritten with the changes marked. |
 | **Cultivation** | Your English level as CEFR (A1–C2) from what your Anki cards show you can recall, and your DSA level as an Elo rating from your LeetCode solutions — both named as cultivation realms, rising with practice and falling with neglect. Read-only on your collection. |
+| **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. |
 
 ## Sync — two computers, a few decks, no export files
 

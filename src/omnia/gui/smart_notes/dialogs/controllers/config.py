@@ -16,7 +16,10 @@ from omnia import addon_user_files_dir
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
 from omnia.core.providers import available_llm_providers
-from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
+from omnia.gui.smart_notes.dialogs.context import (
+    SmartNotesContext,
+    smart_note_type_fields,
+)
 from omnia.gui.smart_notes.html import (
     cycle_error_for_config,
     graph_payload,
@@ -31,6 +34,11 @@ from omnia.plugins.smart_notes.config import (
     MAX_WORKERS,
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
+)
+from omnia.plugins.smart_notes.gen_status import (
+    STATUS_FIELD,
+    note_types_needing_status_field,
+    smart_field_names,
 )
 from omnia.plugins.smart_notes.integration.installer import (
     ClipperInstaller,
@@ -104,7 +112,7 @@ class ConfigController:
         payload = load_payload(
             note_type,
             self._stored_config(note_type),
-            anki_compat.note_type_field_names(note_type),
+            smart_note_type_fields(note_type),
             available_llm_providers(),
             all_decks=self._ctx.all_decks(),
         )
@@ -139,7 +147,7 @@ class ConfigController:
         note_type = str(data.get("note_type", ""))
         base_field = str(data.get("base_field", ""))
         config = self._stored_config(note_type)
-        all_fields = anki_compat.note_type_field_names(note_type)
+        all_fields = smart_note_type_fields(note_type)
         rows = rows_for_note_type(config, all_fields, base_field)
         row_payloads = [row_to_payload(row) for row in rows]
         return {
@@ -175,7 +183,7 @@ class ConfigController:
         except Exception as exc:
             logger.exception("smart_notes: failed to add field %r", field_name)
             return {"error": f"Could not add the field: {exc}"}
-        return {"all_fields": all_fields}
+        return {"all_fields": smart_field_names(all_fields)}
 
     def on_save(self, data: dict[str, Any]) -> dict[str, Any]:
         # Per-note-type rules persist in the COLLECTION (synced), not the TOML config. The
@@ -249,6 +257,9 @@ class ConfigController:
                             "discard_unfilled_clips", settings.discard_unfilled_clips
                         )
                     ),
+                    "gen_status_field": bool(
+                        opts.get("gen_status_field", settings.gen_status_field)
+                    ),
                     # The two performance knobs are handled by _performance_updates above, and
                     # deliberately not here: naming a key in this dict marks it SET on the model,
                     # which is exactly what decides whether SmartNotesSettings.dict serializes it.
@@ -260,7 +271,54 @@ class ConfigController:
                 }
             )
         )
+        if bool(opts.get("gen_status_field", settings.gen_status_field)):
+            # Ticked just now: every configured note type. Already on: only the note type
+            # this save configured, so one set up after the opt-in is offered the field too.
+            # Posted to the next tick so the question is not asked from inside the page's
+            # bridge callback, which is still waiting for this save's answer.
+            only = [note_type] if settings.gen_status_field else None
+            anki_compat.single_shot(0, lambda: self._offer_status_field(only))
         return {"ok": True}
+
+    def _offer_status_field(self, only: list[str] | None = None) -> None:
+        """Ask ONCE, then add the status field to the configured note types lacking it.
+
+        Adding a field is a schema change — the next sync becomes a one-way full sync — so it
+        happens only from a save with the option on, only for note types that lack it, and only
+        with the user's yes. The add runs off the UI thread, like Anki's own Fields dialog.
+        Declining leaves the option on (the tags are still written; the field just is not) and
+        is logged. Unticking never removes the field: that would delete what it holds.
+
+        Args:
+            only: Narrow the question to these note types; ``None`` asks about all of them.
+        """
+        try:
+            missing = note_types_needing_status_field(
+                self._ctx.settings(), anki_compat.note_type_field_names, only
+            )
+            if not missing:
+                return
+            if not self._confirm(_status_field_question(missing)):
+                logger.info(
+                    "smart_notes: user declined adding %r to %s", STATUS_FIELD, missing
+                )
+                return
+            anki_compat.add_field_to_note_types(
+                missing,
+                STATUS_FIELD,
+                on_done=lambda added: logger.info(
+                    "smart_notes: added %r to %s", STATUS_FIELD, added
+                ),
+            )
+        except Exception:  # a timer callback: nothing above us would report it
+            logger.exception("smart_notes: could not add the %r field", STATUS_FIELD)
+
+    @staticmethod
+    def _confirm(question: str) -> bool:
+        """Anki's Yes/No question (a seam, so tests can answer it)."""
+        from aqt.utils import askUser
+
+        return bool(askUser(question))
 
     @staticmethod
     def _performance_updates(
@@ -563,6 +621,7 @@ class ConfigController:
             "allow_empty_fields": settings.allow_empty_fields,
             "regenerate_from_clippers": settings.regenerate_from_clippers,
             "discard_unfilled_clips": settings.discard_unfilled_clips,
+            "gen_status_field": settings.gen_status_field,
             "max_concurrent_generations": settings.max_concurrent_generations,
             "batch_notes_per_call": settings.batch_notes_per_call,
             "auto_generate_integrations": settings.auto_generate_integrations,
@@ -601,3 +660,15 @@ class ConfigController:
                 )
                 status[integration.key] = 0
         return status
+
+
+def _status_field_question(note_types: list[str]) -> str:
+    """The one confirmation asked before adding the status field."""
+    return (
+        f"Recording the generation status needs a field named “{STATUS_FIELD}” on: "
+        f"{', '.join(note_types)}.\n\n"
+        "Add it now? Adding a field changes the note type, so your next sync will be a "
+        "one-way full sync (Anki asks which side to keep).\n\n"
+        "If you choose No, the option stays on and Omnia still tags notes that did not "
+        "fully generate. Omnia asks again the next time you save a note type that lacks it."
+    )

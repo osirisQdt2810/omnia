@@ -102,6 +102,7 @@
     if (optDiscardUnfilled) {
       optDiscardUnfilled.checked = opts.discard_unfilled_clips !== false;
     }
+    if (optGenStatusField) optGenStatusField.checked = !!opts.gen_status_field;
     // Seeding matters as much as reading back: an unseeded control posts its own blank value
     // on the next save and silently resets what another device set.
     //
@@ -405,6 +406,7 @@
       opts.regenerate_from_clippers = optRegenClippers.checked;
     }
     if (optRefreshEdit) opts.refresh_after_review_edit = optRefreshEdit.checked;
+    if (optGenStatusField) opts.gen_status_field = optGenStatusField.checked;
     // OMITTED, not defaulted, when the control is missing. The controller's contract is that an
     // ABSENT key keeps the stored value verbatim — which is what a device whose Advanced pane
     // failed to render needs, so it does not overwrite a number set on another device. Posting
