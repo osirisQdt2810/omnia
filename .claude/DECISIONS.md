@@ -2472,3 +2472,86 @@ Smart Notes can give a sound field a mix of speakers: each note is voiced by one
 ### Alternatives considered
 - **A separate `random_voice` key, with `voice` keeping a fixed fallback voice**: rejected. Builds from before ADR-010 reject the unknown key and stop loading Smart Notes settings, an older dialog drops it on save, and it needs two controls per row.
 - **Seeding by note id**: rejected. A note voiced in the Add dialog has no id yet, so it would usually change voice on its first regeneration after saving.
+
+## ADR-026: Card templates are bridge clients, and Omnia keeps per-card state in custom data
+
+**Date**: 2026-12-02
+**Status**: Accepted — extends ADR-003 and ADR-023
+
+### Context
+Word Mastery is the first feature whose other end is the user's own CARD TEMPLATE, not Omnia's
+JavaScript. A template reads what Omnia tells it about the card on screen (`window.omniaMastery`)
+and reports the result of its own quiz back (`pycmd`), so the template's grade replaces the button
+press — including Auto Flip's timed Good. Templates are written by hand in Anki's card editor, are
+synced to every device, and are not upgraded when the add-on is. They are also rendered outside
+the reviewer: Card Layout and the Previewer draw the same HTML and provide the same `pycmd`.
+
+The same feature keeps per-card state across sessions and devices: which relation cards Omnia
+suspended (so it can unsuspend them, and never anything the user suspended), which ones it already
+released, and the stage each card last showed (the anchor of the stage hysteresis). That state must
+sync, must cost no schema, and must be undoable with the action that caused it.
+
+### Decision
+**(a) Templates as bridge clients.**
+- The web injector's router also accepts a compact message, `omnia:<plugin>:<op>[:<arg>...]`
+  (snake_case names), delivered as `data = {"args": [...]}` — a template author can write one
+  readable string instead of a JSON envelope. The JSON form is unchanged.
+- What Omnia publishes to templates is a contract: `window.omniaMastery`'s keys are APPEND-ONLY.
+  A key may be added; none is renamed, removed or changes meaning, because a template written
+  against it cannot be upgraded with the add-on.
+- A message from a template that changes anything (a score that grades the card) is accepted only
+  when its sender is the reviewer itself (`context is mw.reviewer`) while it shows a card, and,
+  when the message names a card id (the payload carries `card_id` for this), only for that card.
+  Anything else is refused with `{ok: false, error}`.
+
+**(b) Per-card state in card custom data.**
+- Omnia stores its per-card state in the card's `custom_data` object under short keys prefixed
+  `omw` (word mastery: `omwl` the relation-card mark, `omws` the last stage shown). The backend caps
+  a key at 8 bytes and the whole object at 100 bytes, shared with a v3 custom-scheduling script;
+  Omnia keeps every other key it finds, and a write that would exceed the budget is not made — and
+  then neither is the state change that depended on it (a suspension without its mark would be
+  indistinguishable from the user's).
+- A suspension Omnia makes carries a mark; Omnia only ever unsuspends cards carrying its mark, and
+  never touches an unmarked suspended card. Switching the feature off removes every mark and
+  unsuspends what Omnia locked; a profile close or settings reload does not.
+- A write CAUSED by an answer joins that answer's undo step (captured at answer time, joined only
+  while it is still on top of the stack); every other batch is one named undo step of its own; an
+  empty batch opens no step.
+
+**(c) Addendum to ADR-023: two measured transformers.** When two transformers both return a
+`MeasuredEase` for one answer, the later priority wins, as the fold already does: word_mastery
+(110) over typed_accuracy (100). A template that reports its own score knows more about the card
+than a character diff of the type-in box. Rules of thumb (`yields_to_measured`) still step aside
+for either.
+
+### Rationale
+- A template is a third-party client of Omnia shipped on its own release cycle; treating its
+  interface like a public API (additive only, validated input) is the only way it stays working.
+- The context check is the cheapest proof of origin the bridge offers: the `context` handed to the
+  `pycmd` handler is the object owning the sending webview. A score from the previewer would
+  otherwise grade whatever card the reviewer has open behind it.
+- Custom data is synced, per card, schema-free and covered by Anki's own undo; a mark there is
+  what lets "Omnia's suspension" and "the user's suspension" be told apart at all.
+- Joining the causing step keeps Ctrl+Z honest: undoing an answer also undoes the locking or
+  burying it triggered, and a background follow-up never becomes the thing the next Ctrl+Z undoes.
+
+### Consequences
+- (+) Template authors get a readable message format and a stable payload; scores cannot leak
+  across cards or from the editor.
+- (+) Omnia's suspensions are reversible by Omnia and only by Omnia; the user's are never touched.
+- (−) Two keys of a 100-byte budget are Omnia's; a custom-scheduling script that already uses most
+  of it can leave a relation card unlocked (logged, retried on the next sweep).
+- (−) Removing the add-on while the feature is on leaves its locked cards suspended; the guide says
+  to switch it off first.
+- (−) Staging a "measured grade that arrives after the answer is shown" is now implemented twice
+  (typed_accuracy, word_mastery); a shared seam for it is a recorded follow-up, not done here.
+
+### Alternatives considered
+- **Only the JSON envelope for templates**: rejected — hand-built JSON inside a card template is
+  error-prone, and a malformed message is silently not routed.
+- **A far-future due date instead of suspension**: rejected — it rewrites scheduling data and is
+  invisible as "locked" in the Browser.
+- **Omnia state in a tag or a field**: rejected — notes, not cards, carry tags and fields, and a
+  relation card's state is per card; editing notes also triggers note-change redraws.
+- **A separate undo step after every answer**: rejected — Ctrl+Z after an answer would undo
+  Omnia's follow-up instead of the answer.

@@ -19,3 +19,4 @@ from omnia.plugins.phrase_check import PhraseCheckPlugin
 from omnia.plugins.smart_notes import SmartNotesPlugin
 from omnia.plugins.typed_accuracy import TypedAccuracyPlugin
 from omnia.plugins.word_lookup import WordLookupPlugin
+from omnia.plugins.word_mastery import WordMasteryPlugin

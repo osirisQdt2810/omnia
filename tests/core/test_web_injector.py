@@ -26,6 +26,26 @@ class TestMessageParsing:
         assert parse_message("omnia:[1,2]") is None
         assert parse_message('omnia:{"op": "x"}') is None  # missing plugin
 
+    def test_parse_compact_form_for_template_authors(self):
+        parsed = parse_message("omnia:word_mastery:score:3:4:5200")
+        assert parsed is not None
+        assert (parsed.plugin, parsed.op) == ("word_mastery", "score")
+        assert parsed.data == {"args": ["3", "4", "5200"]}
+
+    def test_parse_tolerates_whitespace_before_json(self):
+        parsed = parse_message('omnia: {"plugin": "p", "op": "o"}')
+        assert parsed is not None and (parsed.plugin, parsed.op) == ("p", "o")
+
+    def test_parse_compact_form_without_args(self):
+        parsed = parse_message("omnia:auto_flip:media_idle")
+        assert parsed is not None
+        assert parsed.data == {"args": []}
+
+    def test_parse_compact_form_rejects_names_that_are_not_ids(self):
+        assert parse_message("omnia:Word Mastery:score") is None
+        assert parse_message("omnia:word_mastery") is None  # no op
+        assert parse_message("omnia::score:1") is None
+
 
 class TestMessageRouter:
     def test_router_dispatch_routes_to_handler(self):
