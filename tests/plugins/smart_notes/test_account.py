@@ -88,6 +88,25 @@ class TestModelsInUse:
         assert {"provider": "google_translate", "model": "alloy"} in models["sound"]
         assert {"provider": "google_translate", "model": "(default)"} in models["sound"]
 
+    def test_a_random_voice_lists_every_candidate(self):
+        # Each note is spoken by one of them, and usage is recorded per concrete voice, so the
+        # tab must list each one or the recorded calls never join to a row.
+        fields = [
+            SmartNotesFieldConfig(
+                field="Audio", type="tts", provider="edge_tts", voice="random:vi"
+            )
+        ]
+        sound = models_in_use(_settings(fields), _llm(), TTSSettings())["sound"]
+        assert {"provider": "edge_tts", "model": "vi-VN-HoaiMyNeural"} in sound
+        assert {"provider": "edge_tts", "model": "vi-VN-NamMinhNeural"} in sound
+        assert all(row["model"] != "random:vi" for row in sound)
+
+    def test_a_random_voice_without_a_provider_is_the_default(self):
+        # Generation degrades it to Auto-detect, so that is what it calls.
+        fields = [SmartNotesFieldConfig(field="Audio", type="tts", voice="random:vi")]
+        sound = models_in_use(_settings(fields), _llm(), TTSSettings())["sound"]
+        assert sound == [{"provider": "google_translate", "model": "(default)"}]
+
     def test_distinct_pairs_are_deduped(self):
         fields = [
             SmartNotesFieldConfig(field="A", type="text"),

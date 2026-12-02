@@ -47,51 +47,82 @@ if TYPE_CHECKING:
 
 _DEFAULT_VOICES = {"en": "en-US-AriaNeural", "vi": "vi-VN-HoaiMyNeural"}
 
-# One real female Azure/Edge neural voice per supported language (the offline seed). A
-# slightly-off seed id is acceptable — Refresh (the voices/list manifest) corrects it and the
-# user re-picks. Each carries its ISO 639-1 lang_code so the Auto-detect editor groups it.
+# Two real voices per language (one female, one male). Every id must be in the live voices/list
+# manifest (pinned by an integration test): a consumer may choose among these ids with no user in
+# the loop, so a stale id fails silently instead of being re-picked. Editing this list changes
+# which voice ~1/n of such choices land on (see ADR-025). Each carries its ISO 639-1 lang_code
+# so the Auto-detect editor groups it.
 CURATED_VOICES: list[TTSVoice] = [
     TTSVoice("edge_tts", "ar-EG-SalmaNeural", "Arabic", "Salma", "Female", "", "ar"),
+    TTSVoice("edge_tts", "ar-EG-ShakirNeural", "Arabic", "Shakir", "Male", "", "ar"),
     TTSVoice(
         "edge_tts", "bn-BD-NabanitaNeural", "Bengali", "Nabanita", "Female", "", "bn"
     ),
+    TTSVoice("edge_tts", "bn-BD-PradeepNeural", "Bengali", "Pradeep", "Male", "", "bn"),
     TTSVoice(
         "edge_tts", "bg-BG-KalinaNeural", "Bulgarian", "Kalina", "Female", "", "bg"
     ),
+    TTSVoice(
+        "edge_tts", "bg-BG-BorislavNeural", "Bulgarian", "Borislav", "Male", "", "bg"
+    ),
     TTSVoice("edge_tts", "ca-ES-JoanaNeural", "Catalan", "Joana", "Female", "", "ca"),
+    TTSVoice("edge_tts", "ca-ES-EnricNeural", "Catalan", "Enric", "Male", "", "ca"),
     TTSVoice(
         "edge_tts", "zh-CN-XiaoxiaoNeural", "Chinese", "Xiaoxiao", "Female", "", "zh"
     ),
+    TTSVoice("edge_tts", "zh-CN-YunxiNeural", "Chinese", "Yunxi", "Male", "", "zh"),
     TTSVoice(
         "edge_tts", "hr-HR-GabrijelaNeural", "Croatian", "Gabrijela", "Female", "", "hr"
     ),
+    TTSVoice("edge_tts", "hr-HR-SreckoNeural", "Croatian", "Srecko", "Male", "", "hr"),
     TTSVoice("edge_tts", "cs-CZ-VlastaNeural", "Czech", "Vlasta", "Female", "", "cs"),
+    TTSVoice("edge_tts", "cs-CZ-AntoninNeural", "Czech", "Antonin", "Male", "", "cs"),
     TTSVoice(
         "edge_tts", "da-DK-ChristelNeural", "Danish", "Christel", "Female", "", "da"
     ),
+    TTSVoice("edge_tts", "da-DK-JeppeNeural", "Danish", "Jeppe", "Male", "", "da"),
     TTSVoice("edge_tts", "nl-NL-ColetteNeural", "Dutch", "Colette", "Female", "", "nl"),
+    TTSVoice("edge_tts", "nl-NL-MaartenNeural", "Dutch", "Maarten", "Male", "", "nl"),
     TTSVoice("edge_tts", "en-US-AriaNeural", "English", "Aria", "Female", "", "en"),
+    TTSVoice("edge_tts", "en-US-GuyNeural", "English", "Guy", "Male", "", "en"),
     TTSVoice("edge_tts", "fi-FI-NooraNeural", "Finnish", "Noora", "Female", "", "fi"),
+    TTSVoice("edge_tts", "fi-FI-HarriNeural", "Finnish", "Harri", "Male", "", "fi"),
     TTSVoice("edge_tts", "fr-FR-DeniseNeural", "French", "Denise", "Female", "", "fr"),
-    TTSVoice("edge_tts", "de-DE-KatjaNeural", "German", "Katja", "Female", "", "de"),
+    TTSVoice("edge_tts", "fr-FR-HenriNeural", "French", "Henri", "Male", "", "fr"),
+    TTSVoice("edge_tts", "de-DE-TanjaNeural", "German", "Tanja", "Female", "", "de"),
+    TTSVoice(
+        "edge_tts", "de-DE-ChristophNeural", "German", "Christoph", "Male", "", "de"
+    ),
     TTSVoice("edge_tts", "el-GR-AthinaNeural", "Greek", "Athina", "Female", "", "el"),
+    TTSVoice("edge_tts", "el-GR-NestorasNeural", "Greek", "Nestoras", "Male", "", "el"),
     TTSVoice("edge_tts", "he-IL-HilaNeural", "Hebrew", "Hila", "Female", "", "he"),
+    TTSVoice("edge_tts", "he-IL-AvriNeural", "Hebrew", "Avri", "Male", "", "he"),
     TTSVoice("edge_tts", "hi-IN-SwaraNeural", "Hindi", "Swara", "Female", "", "hi"),
+    TTSVoice("edge_tts", "hi-IN-MadhurNeural", "Hindi", "Madhur", "Male", "", "hi"),
     TTSVoice("edge_tts", "hu-HU-NoemiNeural", "Hungarian", "Noemi", "Female", "", "hu"),
+    TTSVoice("edge_tts", "hu-HU-TamasNeural", "Hungarian", "Tamas", "Male", "", "hu"),
     TTSVoice(
         "edge_tts", "id-ID-GadisNeural", "Indonesian", "Gadis", "Female", "", "id"
     ),
+    TTSVoice("edge_tts", "id-ID-ArdiNeural", "Indonesian", "Ardi", "Male", "", "id"),
     TTSVoice("edge_tts", "it-IT-ElsaNeural", "Italian", "Elsa", "Female", "", "it"),
+    TTSVoice("edge_tts", "it-IT-DiegoNeural", "Italian", "Diego", "Male", "", "it"),
     TTSVoice(
         "edge_tts", "ja-JP-NanamiNeural", "Japanese", "Nanami", "Female", "", "ja"
     ),
+    TTSVoice("edge_tts", "ja-JP-KeitaNeural", "Japanese", "Keita", "Male", "", "ja"),
     TTSVoice("edge_tts", "ko-KR-SunHiNeural", "Korean", "SunHi", "Female", "", "ko"),
+    TTSVoice("edge_tts", "ko-KR-InJoonNeural", "Korean", "InJoon", "Male", "", "ko"),
     TTSVoice("edge_tts", "ms-MY-YasminNeural", "Malay", "Yasmin", "Female", "", "ms"),
+    TTSVoice("edge_tts", "ms-MY-OsmanNeural", "Malay", "Osman", "Male", "", "ms"),
     TTSVoice(
         "edge_tts", "nb-NO-PernilleNeural", "Norwegian", "Pernille", "Female", "", "no"
     ),
+    TTSVoice("edge_tts", "nb-NO-FinnNeural", "Norwegian", "Finn", "Male", "", "no"),
     TTSVoice("edge_tts", "fa-IR-DilaraNeural", "Persian", "Dilara", "Female", "", "fa"),
+    TTSVoice("edge_tts", "fa-IR-FaridNeural", "Persian", "Farid", "Male", "", "fa"),
     TTSVoice("edge_tts", "pl-PL-ZofiaNeural", "Polish", "Zofia", "Female", "", "pl"),
+    TTSVoice("edge_tts", "pl-PL-MarekNeural", "Polish", "Marek", "Male", "", "pl"),
     TTSVoice(
         "edge_tts",
         "pt-BR-FranciscaNeural",
@@ -101,26 +132,42 @@ CURATED_VOICES: list[TTSVoice] = [
         "",
         "pt",
     ),
+    TTSVoice(
+        "edge_tts", "pt-BR-AntonioNeural", "Portuguese", "Antonio", "Male", "", "pt"
+    ),
     TTSVoice("edge_tts", "ro-RO-AlinaNeural", "Romanian", "Alina", "Female", "", "ro"),
+    TTSVoice("edge_tts", "ro-RO-EmilNeural", "Romanian", "Emil", "Male", "", "ro"),
     TTSVoice(
         "edge_tts", "ru-RU-SvetlanaNeural", "Russian", "Svetlana", "Female", "", "ru"
     ),
+    TTSVoice("edge_tts", "ru-RU-DmitryNeural", "Russian", "Dmitry", "Male", "", "ru"),
     TTSVoice(
         "edge_tts", "sk-SK-ViktoriaNeural", "Slovak", "Viktoria", "Female", "", "sk"
     ),
+    TTSVoice("edge_tts", "sk-SK-LukasNeural", "Slovak", "Lukas", "Male", "", "sk"),
     TTSVoice("edge_tts", "es-ES-ElviraNeural", "Spanish", "Elvira", "Female", "", "es"),
+    TTSVoice("edge_tts", "es-ES-AlvaroNeural", "Spanish", "Alvaro", "Male", "", "es"),
     TTSVoice("edge_tts", "sv-SE-SofieNeural", "Swedish", "Sofie", "Female", "", "sv"),
+    TTSVoice("edge_tts", "sv-SE-MattiasNeural", "Swedish", "Mattias", "Male", "", "sv"),
     TTSVoice("edge_tts", "ta-IN-PallaviNeural", "Tamil", "Pallavi", "Female", "", "ta"),
+    TTSVoice("edge_tts", "ta-IN-ValluvarNeural", "Tamil", "Valluvar", "Male", "", "ta"),
     TTSVoice("edge_tts", "te-IN-ShrutiNeural", "Telugu", "Shruti", "Female", "", "te"),
+    TTSVoice("edge_tts", "te-IN-MohanNeural", "Telugu", "Mohan", "Male", "", "te"),
     TTSVoice(
         "edge_tts", "th-TH-PremwadeeNeural", "Thai", "Premwadee", "Female", "", "th"
     ),
+    TTSVoice("edge_tts", "th-TH-NiwatNeural", "Thai", "Niwat", "Male", "", "th"),
     TTSVoice("edge_tts", "tr-TR-EmelNeural", "Turkish", "Emel", "Female", "", "tr"),
+    TTSVoice("edge_tts", "tr-TR-AhmetNeural", "Turkish", "Ahmet", "Male", "", "tr"),
     TTSVoice(
         "edge_tts", "uk-UA-PolinaNeural", "Ukrainian", "Polina", "Female", "", "uk"
     ),
+    TTSVoice("edge_tts", "uk-UA-OstapNeural", "Ukrainian", "Ostap", "Male", "", "uk"),
     TTSVoice(
         "edge_tts", "vi-VN-HoaiMyNeural", "Vietnamese", "HoaiMy", "Female", "", "vi"
+    ),
+    TTSVoice(
+        "edge_tts", "vi-VN-NamMinhNeural", "Vietnamese", "NamMinh", "Male", "", "vi"
     ),
 ]
 

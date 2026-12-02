@@ -47,6 +47,7 @@ from omnia.plugins.smart_notes.engine.tools.base import (
     ToolRequest,
 )
 from omnia.plugins.smart_notes.engine.tools.registry import resolve_tool
+from omnia.plugins.smart_notes.engine.voice_pick import RandomVoiceResolver
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -166,8 +167,12 @@ class ToolChainError(ProviderError):
 class GenerationPipeline:
     """Runs a rule's ordered tool chain against the shared :class:`ToolContext`."""
 
-    def __init__(self, ctx: ToolContext) -> None:
+    def __init__(
+        self, ctx: ToolContext, voices: Optional[RandomVoiceResolver] = None
+    ) -> None:
         self._ctx = ctx
+        # Turns a "random:<lang>" voice into this note's concrete one before any tool runs.
+        self._voices = voices or RandomVoiceResolver(ctx.logger)
 
     def run(
         self,
@@ -190,6 +195,11 @@ class GenerationPipeline:
             when the chain was refused outright, or when every tool declined, came up empty,
             or broke.
         """
+        # First, so every tool sees a concrete voice: a "Random voice" choice becomes the
+        # pinned voice THIS note gets (see voice_pick). Resolving it here rather than inside
+        # ResolvedVoice is what makes `cloze_audio` speak all its pieces in one voice and a
+        # user tool reading `request.rule.voice` never meet the "random:" form.
+        rule = self._voices.resolve(rule, fields, note_id)
         attempts: list[ToolAttempt] = []
         for spec in rule.tools:
             try:

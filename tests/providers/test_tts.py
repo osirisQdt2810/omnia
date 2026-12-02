@@ -151,6 +151,47 @@ class TestEdgeListVoices:
             EdgeTTS.list_voices(http, refresh=True)
 
 
+class TestEdgeCuratedVoices:
+    """The Edge seed is what "Random voice (<Language>)" picks from, with no user in the loop.
+
+    So every language needs two voices to pick between, and every id must be one Edge serves:
+    a stale id would silently fail its share of a language's notes.
+    """
+
+    _EDGE_PREFIX = {"no": "nb"}  # Norwegian's voices are Bokmål ones
+
+    def test_every_language_has_at_least_two_voices(self):
+        by_lang: dict[str, set[str]] = {}
+        for voice in EdgeTTS.CURATED_VOICES:
+            by_lang.setdefault(voice.lang_code, set()).add(voice.voice)
+
+        assert all(len(ids) >= 2 for ids in by_lang.values()), by_lang
+        assert {"vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural"} <= by_lang["vi"]
+
+    def test_ids_are_unique(self):
+        ids = [voice.voice for voice in EdgeTTS.CURATED_VOICES]
+
+        assert len(ids) == len(set(ids))
+
+    def test_each_id_belongs_to_its_language(self):
+        for voice in EdgeTTS.CURATED_VOICES:
+            prefix = self._EDGE_PREFIX.get(voice.lang_code, voice.lang_code)
+            assert voice.voice.startswith(f"{prefix}-"), voice
+
+    @pytest.mark.integration
+    @pytest.mark.live_endpoint
+    def test_every_id_is_in_the_live_manifest(self):
+        from omnia.core.network.http import DEFAULT_HTTP_CLIENT
+
+        try:
+            live = {v.voice for v in EdgeTTS._fetch_voices(DEFAULT_HTTP_CLIENT)}
+        except ProviderError as exc:
+            pytest.skip(f"Edge voices/list unreachable: {exc}")
+
+        missing = [v.voice for v in EdgeTTS.CURATED_VOICES if v.voice not in live]
+        assert missing == []
+
+
 class TestAggregatedVoices:
     """The tts-package aggregation is the single voice source (no concrete-provider import)."""
 
