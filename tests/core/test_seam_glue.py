@@ -129,3 +129,71 @@ class TestRunInBackground:
         )
         assert len(errors) == 1
         assert isinstance(errors[0], ValueError)
+
+
+class TestShowTooltipPeriod:
+    """``show_tooltip`` passes an optional period through, and keeps Anki's default otherwise."""
+
+    def _install_tooltip(self, monkeypatch):
+        import sys
+        import types
+
+        calls: list[tuple[str, dict]] = []
+        utils = types.ModuleType("aqt.utils")
+        utils.tooltip = lambda text, **kw: calls.append((text, kw))
+        monkeypatch.setitem(sys.modules, "aqt.utils", utils)
+        return calls
+
+    def test_the_default_period_is_anki_s(self, monkeypatch):
+        calls = self._install_tooltip(monkeypatch)
+        anki_compat.show_tooltip("hi")
+        assert calls == [("hi", {})]
+
+    def test_a_period_is_passed_through(self, monkeypatch):
+        calls = self._install_tooltip(monkeypatch)
+        anki_compat.show_tooltip("hi", period_ms=12_000)
+        assert calls == [("hi", {"period": 12_000})]
+
+
+class TestAddingAFieldToNoteTypes:
+    """The body of the background op that adds Omnia's status field to note types."""
+
+    def _col(self, models):
+        import types
+
+        updated: list = []
+
+        class _Models:
+            def by_name(self, name):
+                return models.get(name)
+
+            def new_field(self, name):
+                return {"name": name}
+
+            def add_field(self, model, field):
+                model["flds"].append(field)
+
+            def update_dict(self, model):
+                updated.append(model["name"])
+                return "changes"
+
+        return types.SimpleNamespace(models=_Models()), updated
+
+    def test_adds_it_where_missing_and_skips_any_spelling_already_there(self):
+        models = {
+            "Vocab": {"name": "Vocab", "flds": [{"name": "Word"}]},
+            "Has": {"name": "Has", "flds": [{"name": "omnia (GEN status)"}]},
+        }
+        col, updated = self._col(models)
+
+        changes, added = anki_compat.add_field_to_note_types_now(
+            col, ["Vocab", "Has", "Gone"], "Omnia (gen status)"
+        )
+
+        assert added == ["Vocab"] and updated == ["Vocab"]
+        assert changes == "changes"
+        assert [f["name"] for f in models["Vocab"]["flds"]] == [
+            "Word",
+            "Omnia (gen status)",
+        ]
+        assert len(models["Has"]["flds"]) == 1

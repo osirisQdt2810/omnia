@@ -24,15 +24,16 @@ from omnia.plugins.smart_notes.engine import (
     GenerationService,
     applies_to_deck,
 )
+from omnia.plugins.smart_notes.gen_status import GenerationStatus, StatusRecorder
 from omnia.plugins.smart_notes.integration.batch import (
     note_materializer,
 )
 from omnia.plugins.smart_notes.integration.notes import (
+    GeneratedNoteWriter,
     NoteLocks,
     note_fields,
     note_type_name,
 )
-from omnia.plugins.smart_notes.provenance import to_store
 
 if TYPE_CHECKING:
     from omnia.plugins.smart_notes.config import SmartNotesFieldRule, SmartNotesSettings
@@ -115,18 +116,22 @@ class ReviewTimeEvaluator:
             return
 
         service = self._service
+        writer = GeneratedNoteWriter(StatusRecorder.for_settings(settings))
 
         # One per note, shared with the write below: media written once, and the reference the
         # chain handed downstream is the one the note keeps.
         materialize_once = note_materializer(nid)
 
-        def op() -> list[tuple[SmartNotesFieldRule, GenerationResult]]:
+        def op() -> (
+            tuple[list[tuple[SmartNotesFieldRule, GenerationResult]], GenerationStatus]
+        ):
             # Review-time pre-generation only fills empty fields; blocked fields stay empty and
-            # are simply not written (the next show re-evaluates), so the block list is unused.
+            # are not written (the next show re-evaluates), but they and the failed ones ride
+            # along as the generation status of any write this run does make.
             # The card is already on screen, so the note's independent fields overlap here too;
             # the pool lives and dies inside op().
             with pooled_dispatch(settings.workers()) as dispatch:
-                results, _blocked, _failed = service.generate_note(
+                results, blocked, failed = service.generate_note(
                     config,
                     fields,
                     allow_empty_fields=settings.allow_empty_fields,
@@ -134,12 +139,15 @@ class ReviewTimeEvaluator:
                     note_id=nid,
                     dispatch=dispatch,
                 )
-            return results
+            # The whole config ran, so this judges the whole note.
+            return results, GenerationStatus.of(blocked, failed)
 
         try:
             anki_compat.run_in_background(
                 op,
-                on_success=lambda results: self._apply(nid, results, materialize_once),
+                on_success=lambda outcome: self._apply(
+                    nid, outcome[0], materialize_once, writer, outcome[1]
+                ),
                 on_failure=lambda exc: self._on_failure(nid, exc),
             )
         except Exception:
@@ -153,21 +161,17 @@ class ReviewTimeEvaluator:
         nid: int,
         results: list[tuple[SmartNotesFieldRule, GenerationResult]],
         materialize_once: Callable[[SmartNotesFieldRule, GenerationResult], str],
+        writer: GeneratedNoteWriter,
+        status: GenerationStatus,
     ) -> None:
         self._locks.release(nid)
+        # No content, no write — not even for the status. Any note write redraws the card the
+        # user is looking at, and a tag is not worth that; the next content write carries it.
         if not results:
             return
         try:
             note = anki_compat.get_note(nid)
-            wrote = False
-            for rule, result in results:
-                if rule.target_field not in note:
-                    continue
-                note[rule.target_field] = to_store(
-                    materialize_once(rule, result), getattr(result, "kind", "text")
-                )
-                wrote = True
-            if wrote:
+            if writer.apply(note, nid, results, materialize_once, status).written:
                 anki_compat.update_note(note)
                 # Mark BEFORE the redraw so the redraw's re-fire (same nid) is skipped.
                 self._generated_for = nid

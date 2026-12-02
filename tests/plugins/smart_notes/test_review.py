@@ -311,3 +311,57 @@ class TestReviewTimeEvaluator:
 
         ReviewTimeEvaluator(_service(), must_not_read).on_card_shown(card, settings)
         assert fake.updated == [1]
+
+
+class _PartlyBrokenLLM(FakeLLMProvider):
+    """Generates, except for prompts naming ``BOOM``."""
+
+    def generate_text(self, prompt, **kwargs):
+        if "BOOM" in prompt:
+            from omnia.core.providers import ProviderError
+
+            raise ProviderError("HTTP 401")
+        return super().generate_text(prompt, **kwargs)
+
+
+class TestReviewTimeGenerationRecordsTheStatus:
+    """Status rides on a content write; alone, it is not worth redrawing the card."""
+
+    def _config(self, *prompts):
+        return SmartNotesNoteTypeConfig(
+            note_type="Basic",
+            base_field="Word",
+            fields=[
+                SmartNotesFieldConfig(field=name, enabled=True, type="text", prompt=p)
+                for name, p in prompts
+            ],
+        )
+
+    def _show(self, monkeypatch, note, config):
+        card = _FakeCard(note)
+        fake = _FakeCompat({note.id: note}, current=card)
+        _patch(monkeypatch, fake)
+        settings = SmartNotesSettings(note_types=[config], generate_at_review=True)
+        service = GenerationService(_StubHub(_PartlyBrokenLLM(text="generated")))
+        ReviewTimeEvaluator(service, lambda: settings).on_card_shown(card)
+        return fake
+
+    def test_a_content_write_carries_the_failed_tag(self, monkeypatch):
+        note = _FakeNote(1, "Basic", {"Word": "cat", "Def": "", "Pic": ""})
+        note.tags = []
+        config = self._config(("Def", "define {{Word}}"), ("Pic", "BOOM {{Word}}"))
+
+        fake = self._show(monkeypatch, note, config)
+
+        assert fake.updated == [1]
+        assert note.tags == ["omnia::gen::failed"]
+
+    def test_a_run_that_generated_nothing_writes_nothing(self, monkeypatch):
+        note = _FakeNote(1, "Basic", {"Word": "cat", "Pic": ""})
+        note.tags = []
+
+        fake = self._show(monkeypatch, note, self._config(("Pic", "BOOM {{Word}}")))
+
+        assert fake.updated == []
+        assert note.tags == []
+        assert fake.redraws == 0

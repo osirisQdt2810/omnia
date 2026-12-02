@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.logging import get_logger
 from omnia.core.providers import ProviderError, ProviderHub
+from omnia.plugins.smart_notes.gen_status import smart_field_names
 
 if TYPE_CHECKING:
     from omnia.core.config import ConfigRepository
@@ -28,6 +29,18 @@ if TYPE_CHECKING:
     from omnia.plugins.smart_notes.integration import SmartNotesStore
 
 logger = get_logger("smart_notes")
+
+
+def smart_note_type_fields(note_type: str) -> list[str]:
+    """``note_type``'s field names as Smart Notes may use them — never its status field.
+
+    The one list every controller offers (rows, base field, ``{{ref}}`` choices, the graph's
+    known fields, the prompt helpers), so Omnia's bookkeeping field cannot become an input or
+    a target through any of them.
+    """
+    from omnia.core import anki_compat
+
+    return smart_field_names(anki_compat.note_type_field_names(note_type))
 
 
 class SmartNotesContext:

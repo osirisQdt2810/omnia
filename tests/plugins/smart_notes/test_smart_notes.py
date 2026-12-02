@@ -1771,6 +1771,72 @@ class TestEditorGeneratePath:
         assert captured.get("note") is note
 
 
+class TestEditorGenerateRecordsTheStatus:
+    """The editor ✨ button records the run's generation status, like every other path."""
+
+    def _run(self, monkeypatch, note, config, llm, one_field=None):
+        import types
+
+        from omnia.core import anki_compat
+        from omnia.plugins.smart_notes import SmartNotesPlugin
+        from omnia.plugins.smart_notes.integration.field_menu import (
+            single_field_config,
+        )
+
+        settings = SmartNotesSettings(note_types=[config])
+        plugin = SmartNotesPlugin()
+        plugin._service = GenerationService(_stub_hub(llm=llm))
+        plugin._settings = lambda: settings
+        updated: list = []
+        monkeypatch.setattr(anki_compat, "update_note", updated.append)
+        monkeypatch.setitem(
+            __import__("sys").modules,
+            "aqt.utils",
+            types.SimpleNamespace(
+                tooltip=lambda *_a, **_k: None, showWarning=lambda *_a, **_k: None
+            ),
+        )
+        run_config = single_field_config(config, one_field) if one_field else config
+        plugin._generate_into_note(_FakeEditor(note), note, run_config)
+        return updated
+
+    def _config(self):
+        return _config(
+            "Word",
+            [
+                ("Def", dict(enabled=True, type="text", prompt="define {{Word}}")),
+                ("Pic", dict(enabled=True, type="text", prompt="BOOM {{Word}}")),
+            ],
+        )
+
+    def test_a_failed_field_tags_the_note_in_the_same_write(self, monkeypatch):
+        note = _FakeNote({"Word": "cat", "Def": "", "Pic": ""})
+
+        updated = self._run(monkeypatch, note, self._config(), _FailingLLM("BOOM"))
+
+        assert unstamp(note["Def"]) == "generated:define cat"
+        assert note.tags == ["omnia::gen::failed"]
+        assert updated == [note]
+
+    def test_a_clean_whole_note_run_clears_the_tags(self, monkeypatch):
+        note = _FakeNote({"Word": "cat", "Def": "", "Pic": ""})
+        note.tags = ["omnia::gen::failed", "omnia::gen::blocked"]
+
+        self._run(monkeypatch, note, self._config(), _RecordingLLM())
+
+        assert note.tags == []
+
+    def test_one_field_never_clears_a_tag_another_empty_field_may_own(
+        self, monkeypatch
+    ):
+        note = _FakeNote({"Word": "cat", "Def": "", "Pic": ""})
+        note.tags = ["omnia::gen::failed"]
+
+        self._run(monkeypatch, note, self._config(), _RecordingLLM(), one_field="Def")
+
+        assert note.tags == ["omnia::gen::failed"]
+
+
 class TestBatchSummary:
     def test_message_reports_each_count(self):
         from omnia.plugins.smart_notes.integration.batch import BatchSummary
