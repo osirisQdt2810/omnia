@@ -18,7 +18,7 @@ Layout:
   :mod:`.streak` (unit-tested headless);
 * :mod:`.store` — the plugin's own SQLite file in ``user_files/cultivation/``;
 * :mod:`.reader` + :mod:`.service` — the daily run (collection passed in);
-* this module — the only part that touches Anki: the Tools menu entry, the start day, the
+* this module — the only part that touches Anki: the window opened from Omnia's settings, the start day, the
   refresh triggers and the window (:mod:`omnia.gui.cultivation`).
 """
 
@@ -40,7 +40,6 @@ from omnia.plugins.cultivation.store import CultivationStore
 
 logger = get_logger("cultivation")
 
-_MENU_LABEL = "Cultivation"
 _STATE_FILE = ("cultivation", "state.db")
 # Leaving these screens means reviews may have changed the numbers.
 _REVIEW_STATES = ("review", "overview")
@@ -48,7 +47,7 @@ _REVIEW_STATES = ("review", "overview")
 
 @register("cultivation")
 class CultivationPlugin(FeaturePlugin):
-    """Tools → Cultivation: realms, power and trials for vocabulary and DSA."""
+    """Cultivation (opened from Omnia's settings): realms, power and trials for vocabulary and DSA."""
 
     name = "Cultivation"
     description = "Your English (CEFR) and DSA (Elo) level, cultivation-novel style."
@@ -56,7 +55,7 @@ class CultivationPlugin(FeaturePlugin):
         "A daily level for two learning streams: English vocabulary from your Anki collection "
         "(read-only), shown as CEFR, and DSA from the dsa-journey repo, shown as an Elo rating. "
         "Both rise with real practice and fall with neglect, each named as a cultivation realm. "
-        "Open it from Tools → Cultivation."
+        "Open it from Omnia's settings (the Cultivation card)."
     )
     group = "Progress"
     order = 70
@@ -66,7 +65,6 @@ class CultivationPlugin(FeaturePlugin):
         self._ctx: Optional[PluginContext] = None
         self._settings: Optional[CultivationSettings] = None
         self._service: Optional[CultivationService] = None
-        self._action: Any = None
         self._window: Any = None
         self._listeners: list[Callable[[str, dict[str, Any]], None]] = []
 
@@ -84,9 +82,6 @@ class CultivationPlugin(FeaturePlugin):
         if self._settings.start() is None:
             # The first enable is day one: nothing before it counts until the user says so.
             self._write({"start_date": date.today().isoformat()})
-        self._action = anki_compat.add_tools_menu_action(
-            _MENU_LABEL, lambda _checked: self.open_window()
-        )
         anki_compat.subscribe_hook("state_did_change", self._on_state_change)
         anki_compat.subscribe_hook("sync_did_finish", self._on_sync)
         # Record today even if the window is never opened (the history chart needs the days).
@@ -95,8 +90,6 @@ class CultivationPlugin(FeaturePlugin):
     def on_disable(self, ctx: PluginContext) -> None:
         anki_compat.unsubscribe_hook("state_did_change", self._on_state_change)
         anki_compat.unsubscribe_hook("sync_did_finish", self._on_sync)
-        anki_compat.remove_tools_menu_action(self._action)
-        self._action = None
         if self._window is not None:
             with contextlib.suppress(RuntimeError):  # already deleted by Qt
                 self._window.close()
@@ -190,6 +183,14 @@ class CultivationPlugin(FeaturePlugin):
         self.refresh_anki()
 
     # -- the window ----------------------------------------------------------------------
+
+    def custom_config_dialog(self, repo: Any, parent: Any) -> Optional[Any]:
+        """Omnia's settings window opens the Cultivation window (there is no Tools menu entry)."""
+        if self._ctx is None:  # switched off: nothing to show
+            return None
+        from omnia.gui.cultivation import CultivationWindow
+
+        return CultivationWindow(self, parent)
 
     def open_window(self) -> None:
         """Show the Cultivation window (one at a time)."""

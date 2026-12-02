@@ -95,7 +95,7 @@ picks up the change within a few seconds.
 
 - *Tools → Omnia* → **Progress** → **Cultivation**: the switch, and *Configure…* for the start
   day, the DSA file location and whether suspended cards count.
-- *Tools → Cultivation*: the window itself.
+- *Omnia settings → the Cultivation card → Configure*: the window itself.
   - **Overview**: both levels, today's change, streak, lifetime and the history chart.
   - **DSA**: open debts and your latest solutions, each with the problem's rating and how much it
     moved yours.
