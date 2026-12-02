@@ -37,7 +37,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional, TypeVar
 
 from omnia.core import anki_compat
@@ -51,9 +51,20 @@ from omnia.plugins.smart_notes.engine import (
 from omnia.plugins.smart_notes.engine.rules import (
     rule_source_fields,
 )
+from omnia.plugins.smart_notes.gen_status import (
+    GenerationStatus,
+    NoteMarks,
+    StatusRecorder,
+    judges_whole_note,
+    smart_field_names,
+)
 from omnia.plugins.smart_notes.integration.batch import note_materializer
-from omnia.plugins.smart_notes.integration.notes import note_fields, note_type_name
-from omnia.plugins.smart_notes.provenance import ALWAYS, may_overwrite, to_store
+from omnia.plugins.smart_notes.integration.notes import (
+    GeneratedNoteWriter,
+    note_fields,
+    note_type_name,
+)
+from omnia.plugins.smart_notes.provenance import ALWAYS, may_overwrite
 
 if TYPE_CHECKING:
     from omnia.plugins.smart_notes.config import (
@@ -106,12 +117,14 @@ class _Policy:
     ``allowed`` is the caller's own switch, read from the CURRENT settings on every request.
     ``off_message`` is what every attempted field reports when that switch is off.
     ``compare_and_set`` keeps (rather than overwrites) a target that changed between the read
-    and the write-back — see :meth:`RegenerationService._write_back`.
+    and the write-back — see :meth:`RegenerationService._write_back`. ``status_alone`` lets a
+    run that wrote no content still write the note to record its generation status.
     """
 
     allowed: Callable[[SmartNotesSettings], bool]
     off_message: str
     compare_and_set: bool
+    status_alone: bool = True
 
 
 # The clippers' regenerate buttons: their own switch, and an unconditional write (the clipper
@@ -129,6 +142,9 @@ _REVIEW_EDIT_POLICY = _Policy(
     off_message="Refreshing after a review edit is switched off "
     "(Tools → Omnia → Smart Notes).",
     compare_and_set=True,
+    # This runs while the user reviews, and ANY note write redraws the card on screen. A run
+    # that changed no content is not worth that for a tag; content writes still carry it.
+    status_alone=False,
 )
 
 
@@ -161,6 +177,7 @@ class _NoteSnapshot:
     note_type: str
     fields: dict[str, str]
     deck_ids: list[int]
+    marks: NoteMarks = field(default_factory=NoteMarks)
 
 
 class RegenerationService:
@@ -326,6 +343,7 @@ class RegenerationService:
             refusals,
             candidates,
             compare_and_set=policy.compare_and_set,
+            status_alone=policy.status_alone,
         )
 
     # --- classification (shared by both public methods) -------------------------------------
@@ -363,7 +381,9 @@ class RegenerationService:
         user needed to read. A note-derived order can emit the whole vocabulary; a
         config-derived one cannot.
         """
-        order = requested if requested is not None else list(snapshot.fields)
+        order = (
+            requested if requested is not None else smart_field_names(snapshot.fields)
+        )
         if config is None:
             return (
                 order,
@@ -460,12 +480,15 @@ class RegenerationService:
         candidates: list[str],
         *,
         compare_and_set: bool = False,
+        status_alone: bool = True,
     ) -> list[FieldOutcome]:
         """Generate the candidate fields, write them back, and account for every one of them.
 
         ``compare_and_set`` turns on the write-back's compare-and-set (see
         :meth:`_write_back`): a target that changed since ``snapshot`` was read is kept.
+        ``status_alone`` allows a write that only records the generation status.
         """
+        writer = GeneratedNoteWriter(StatusRecorder.for_settings(settings))
         rows = {row.field: row for row in config.fields}
         # A one-off config holding ONLY the requested rows, exactly as they are configured. Not
         # ``single_field_config``: that forces ``enabled=True`` for the editor menu, which here
@@ -517,15 +540,26 @@ class RegenerationService:
                 "smart_notes: regeneration of note %s failed outright", snapshot.note_id
             )
             reason = str(exc) or exc.__class__.__name__
+            self._record_broken(snapshot, writer, materialize_once, status_alone)
             return [
                 refusals.get(name) or FieldOutcome(name, STATUS_ERROR, reason)
                 for name in order
             ]
+        # Only a run that judged every generatable field may CLEAR tags; a partial one (one
+        # field regenerated while another is still empty and failed) can only add them.
+        status = GenerationStatus.of(
+            blocked,
+            failed,
+            complete=judges_whole_note(config, candidates, snapshot.fields),
+        )
         written, kept = self._write_back(
-            snapshot.note_id,
+            snapshot,
             results,
             materialize_once,
+            writer,
+            status,
             unchanged_since=snapshot.fields if compare_and_set else None,
+            status_alone=status_alone,
         )
         outcomes = dict(refusals)
         for rule, _result in results:
@@ -603,6 +637,28 @@ class RegenerationService:
                 ),
             )
 
+    def _record_broken(
+        self,
+        snapshot: _NoteSnapshot,
+        writer: GeneratedNoteWriter,
+        materialize: Callable[[Any, GenerationResult], str],
+        status_alone: bool,
+    ) -> None:
+        """Tag a note whose whole run raised as failed — never at the cost of the reply."""
+        try:
+            self._write_back(
+                snapshot,
+                [],
+                materialize,
+                writer,
+                GenerationStatus(broken=True),
+                status_alone=status_alone,
+            )
+        except Exception:  # the caller is already reporting the run's own failure
+            self._logger.exception(
+                "smart_notes: could not record the failure of note %s", snapshot.note_id
+            )
+
     # --- Anki glue: everything below touches the collection ------------------------------------
     def _read_note(self, note_id: int) -> _NoteSnapshot:
         """Read the note on the Qt main thread and flatten it for use off that thread."""
@@ -614,69 +670,67 @@ class RegenerationService:
                 note_type=note_type_name(note),
                 fields=note_fields(note),
                 deck_ids=anki_compat.note_deck_ids(note),
+                marks=NoteMarks.read(note),
             )
 
         return self._on_main(read)
 
     def _write_back(
         self,
-        note_id: int,
+        snapshot: _NoteSnapshot,
         results: list[tuple[SmartNotesFieldRule, GenerationResult]],
         materialize: Callable[[Any, GenerationResult], str],
+        writer: GeneratedNoteWriter,
+        status: GenerationStatus,
+        *,
         unchanged_since: Optional[Mapping[str, str]] = None,
+        status_alone: bool = True,
     ) -> tuple[dict[str, str], set[str]]:
-        """Write every generated result into the note.
+        """Write every generated result into the note, with the run's generation status.
 
         Re-reads the note rather than reusing the snapshot: generation took as long as the
         providers took, and the user may have edited the note meanwhile. A field that has gone
         missing since is left out of the returned map, which the caller turns into an error for
-        that field alone.
+        that field alone. One field that cannot be materialized never discards its siblings.
 
         Args:
-            note_id: The note to write.
+            snapshot: The note as the run read it (its id, and the marks that say whether
+                recording ``status`` would change anything).
             results: What the run generated, one entry per target field.
             materialize: Turns a result into the field's text (media written once).
+            writer: Puts the results and ``status`` onto the note.
+            status: The run's verdict (tags, opt-in status field) — recorded in the SAME update.
             unchanged_since: The field values the run started from, to compare-and-set
                 against. A target whose current value differs was changed by somebody while
                 it was being generated, and is KEPT rather than overwritten. ``None`` (the
                 clipper's regenerate) writes unconditionally, as it always has.
+            status_alone: Whether a run that wrote no content may still write the note just to
+                record ``status``.
 
         Returns:
-            ``(written, kept)``: ``{field: text}`` for what stuck, and the names kept because
-            they changed under the run.
+            ``(written, kept)``: ``{field: text}`` for what stuck (unmarked — the REPORTED value
+            is what the clipper shows a human), and the names kept because they changed under
+            the run.
         """
-        if not results:
+        status_due = status_alone and writer.recorder.needs_write(
+            status, snapshot.marks, attempted=True
+        )
+        if not results and not status_due:
             return {}, set()
 
         def write() -> tuple[dict[str, str], set[str]]:
-            note = anki_compat.get_note(note_id)
-            written: dict[str, str] = {}
-            kept: set[str] = set()
-            for rule, result in results:
-                name = rule.target_field
-                if name not in note:
-                    continue
-                if unchanged_since is not None and note[name] != unchanged_since.get(
-                    name, note[name]
-                ):
-                    kept.add(name)
-                    continue
-                try:
-                    text = materialize(rule, result)
-                except Exception:  # one unwritable field must not discard its siblings
-                    self._logger.exception(
-                        "smart_notes: could not materialize field %s of note %s",
-                        name,
-                        note_id,
-                    )
-                    continue
-                note[name] = to_store(text, getattr(result, "kind", "text"))
-                # The REPORTED value stays unmarked: it is what the clipper shows a human, and
-                # the mark is bookkeeping for the next regeneration, not content.
-                written[name] = text
-            if written:
+            note = anki_compat.get_note(snapshot.note_id)
+            applied = writer.apply(
+                note,
+                snapshot.note_id,
+                results,
+                materialize,
+                status,
+                unchanged_since=unchanged_since,
+            )
+            if applied.written or (applied.marked and status_alone):
                 anki_compat.update_note(note)
-            return written, kept
+            return applied.written, applied.kept
 
         return self._on_main(write)
 

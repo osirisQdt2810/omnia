@@ -224,12 +224,19 @@ def set_mpv_speed(rate: float) -> bool:
     return True
 
 
-def show_tooltip(text: str) -> None:
-    """Show Anki's transient tooltip; a no-op outside Anki or if Qt is not up yet."""
+def show_tooltip(text: str, period_ms: Optional[int] = None) -> None:
+    """Show Anki's transient tooltip; a no-op outside Anki or if Qt is not up yet.
+
+    ``period_ms`` is how long it stays up; ``None`` keeps Anki's own default (about 3 s), which
+    is too short for a summary that names fields and reasons.
+    """
     with contextlib.suppress(Exception):
         from aqt.utils import tooltip
 
-        tooltip(text)
+        if period_ms is None:
+            tooltip(text)
+        else:
+            tooltip(text, period=period_ms)
 
 
 def reviewer_show_answer() -> None:
@@ -462,6 +469,56 @@ def add_note_type_field(
     col.models.add_field(model, field)
     col.models.update_dict(model)
     return [field["name"] for field in model["flds"]]
+
+
+def add_field_to_note_types(
+    note_types: list[str],
+    field_name: str,
+    *,
+    on_done: Optional[Callable[[list[str]], None]] = None,
+) -> None:
+    """Add ``field_name`` to each of ``note_types`` OFF the UI thread, as Anki's Fields dialog does.
+
+    One ``CollectionOp`` for all of them: a schema change rewrites every note of the note type,
+    which on a large collection is long enough to freeze Anki if done on the main thread. Field
+    names compare case-insensitively (as Anki's do), so a note type that already has the field
+    in another spelling is left alone. ``on_done`` receives the note types actually changed.
+    """
+    from aqt.operations import CollectionOp
+
+    added: list[str] = []
+
+    def op(col: Any) -> Any:
+        changes, done = add_field_to_note_types_now(col, note_types, field_name)
+        added.extend(done)
+        return changes
+
+    def success(_changes: Any) -> None:
+        if on_done is not None:
+            on_done(list(added))
+
+    CollectionOp(parent=main_window(), op=op).success(success).run_in_background()
+
+
+def add_field_to_note_types_now(
+    col: Any, note_types: list[str], field_name: str
+) -> tuple[Any, list[str]]:
+    """The body of :func:`add_field_to_note_types`; returns ``(OpChanges, note types changed)``."""
+    from anki.collection import OpChanges
+
+    changes: Any = OpChanges()
+    added: list[str] = []
+    wanted = field_name.strip().lower()
+    for name in note_types:
+        model = col.models.by_name(name)
+        if model is None or any(
+            str(f["name"]).strip().lower() == wanted for f in model["flds"]
+        ):
+            continue
+        col.models.add_field(model, col.models.new_field(field_name))
+        changes = col.models.update_dict(model)
+        added.append(name)
+    return changes, added
 
 
 def deck_names(col: Optional[Any] = None) -> list[tuple[int, str]]:

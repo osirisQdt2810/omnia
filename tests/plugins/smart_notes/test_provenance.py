@@ -281,8 +281,9 @@ class TestEveryPathThatWritesGeneratedTextMarksIt:
     exists for, and text is what these four write.
 
     A source-reading test, because the alternative is four integration harnesses to pin one
-    property, and the property is "this call goes through `to_store`". A path that stops doing
-    so fails here with the name of the file that dropped it.
+    property, and the property is "this call goes through `to_store`" — directly, or through
+    the shared ``GeneratedNoteWriter`` that the four run write-backs use (and that calls it). A
+    path that stops doing so fails here with the name of the file that dropped it.
     """
 
     #: Every module that turns a generation result into a value stored on a note.
@@ -314,9 +315,14 @@ class TestEveryPathThatWritesGeneratedTextMarksIt:
 
     @pytest.mark.parametrize("label,path", WRITE_PATHS)
     def test_it_goes_through_to_store(self, label, path):
-        assert "to_store(" in self._source(
-            path
+        source = self._source(path)
+        assert (
+            "to_store(" in source or "GeneratedNoteWriter" in source
         ), f"{label} writes generated content without marking it as Omnia's"
+
+    def test_the_shared_writer_marks_what_it_writes(self):
+        source = self._source("src/omnia/plugins/smart_notes/integration/notes.py")
+        assert "to_store(" in source
 
     def test_to_store_marks_text(self):
         assert is_untouched(to_store("a definition", "text"))

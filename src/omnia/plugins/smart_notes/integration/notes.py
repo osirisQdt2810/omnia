@@ -4,11 +4,23 @@ Three writers can touch the note a reviewer is looking at — the clipper regene
 (:mod:`.regen`), review-time pre-generation (:mod:`.review`) and the review-edit refresh
 (:mod:`.review_edit`). They read a note the same way, and the last two must not generate the
 same note at once, so the reading and the per-note lock live here once.
+
+Every path that writes a run back — the batch, the editor button, review pre-generation and the
+regeneration service — puts the results AND the run's generation status onto the note through
+:class:`GeneratedNoteWriter`, so none of them can forget the status again.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+from omnia.core.logging import get_logger
+from omnia.plugins.smart_notes.gen_status import GenerationStatus, StatusRecorder
+from omnia.plugins.smart_notes.provenance import superseded_media, to_store
+
+logger = get_logger("smart_notes")
 
 
 def note_type_name(note: Any) -> str:
@@ -58,3 +70,101 @@ class NoteLocks:
     def __contains__(self, note_id: object) -> bool:
         """Whether ``note_id`` is held right now."""
         return note_id in self._held
+
+
+@dataclass
+class AppliedRun:
+    """What :meth:`GeneratedNoteWriter.apply` changed on the note (in memory)."""
+
+    #: ``{field: text}`` for every field written; the text is the materialized value WITHOUT
+    #: Omnia's provenance mark — what a human is shown.
+    written: dict[str, str] = field(default_factory=dict)
+    #: Targets left alone because they changed under the run (compare-and-set).
+    kept: set[str] = field(default_factory=set)
+    #: Media files the written fields STOPPED referencing, to trash once the write has landed.
+    superseded: list[str] = field(default_factory=list)
+    #: Whether recording the generation status changed the note (tags or status field).
+    marked: bool = False
+
+
+class GeneratedNoteWriter:
+    """Puts one run's generated results and its generation status onto a note, in memory.
+
+    The caller persists the note (or not) — one update for content and status together, which
+    is what keeps a run at one write per note.
+
+    Args:
+        recorder: Records the run's :class:`GenerationStatus` (tags, opt-in status field).
+    """
+
+    def __init__(self, recorder: StatusRecorder) -> None:
+        self._recorder = recorder
+
+    @property
+    def recorder(self) -> StatusRecorder:
+        """The status recorder, for callers deciding whether a status-only write is due."""
+        return self._recorder
+
+    def apply(
+        self,
+        note: Any,
+        nid: int,
+        results: Sequence[tuple[Any, Any]],
+        materialize: Callable[[Any, Any], str],
+        status: GenerationStatus,
+        *,
+        attempted: bool = True,
+        unchanged_since: Optional[Mapping[str, str]] = None,
+        isolate_fields: bool = True,
+    ) -> AppliedRun:
+        """Write ``results`` into ``note``, then record ``status`` on it.
+
+        Args:
+            note: The note, freshly read.
+            nid: Its id (for the log; a new note in the Add window is still 0).
+            results: ``(rule, GenerationResult)`` pairs; a rule whose target the note lacks is
+                skipped.
+            materialize: Turns a result into the field's text (media written once).
+            status: The run's verdict.
+            attempted: Whether the run had work for this note (a skipped note keeps its field).
+            unchanged_since: The values the run started from; a target that differs now was
+                edited meanwhile and is KEPT (compare-and-set). ``None`` writes unconditionally.
+            isolate_fields: Log and skip a field that cannot be written (the interactive
+                paths), or let it raise and fail the whole note (the batch, which counts it).
+        """
+        applied = AppliedRun()
+        for rule, result in results:
+            name = rule.target_field
+            if name not in note:
+                continue
+            if unchanged_since is not None and note[name] != unchanged_since.get(
+                name, note[name]
+            ):
+                applied.kept.add(name)
+                continue
+            try:
+                was = superseded_media(note[name])
+                text = materialize(rule, result)
+                value = to_store(text, getattr(result, "kind", "text"))
+            except Exception:
+                if not isolate_fields:
+                    raise
+                logger.exception(
+                    "smart_notes: could not write field %s of note %s", name, nid
+                )
+                continue
+            note[name] = value
+            # Only what the field STOPPED referencing: an identical regeneration can hand back
+            # the same filename, which is then both the new reference and an old one.
+            now = set(superseded_media(value))
+            applied.superseded.extend(n for n in was if n not in now)
+            applied.written[name] = text
+        try:
+            applied.marked = self._recorder.apply(
+                note, nid, status, attempted=attempted
+            )
+        except Exception:  # bookkeeping must never cost the generated fields
+            logger.exception(
+                "smart_notes: could not record the generation status of note %s", nid
+            )
+        return applied

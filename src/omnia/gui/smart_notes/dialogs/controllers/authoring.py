@@ -19,7 +19,10 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
-from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
+from omnia.gui.smart_notes.dialogs.context import (
+    SmartNotesContext,
+    smart_note_type_fields,
+)
 from omnia.gui.smart_notes.dialogs.controllers.graph import GraphController
 from omnia.gui.smart_notes.html import note_type_config_from_payload, row_to_payload
 
@@ -129,9 +132,7 @@ class AuthoringController:
             self._push_improve(field, error="Provider config error — see logs.")
             return
         other_fields = [
-            name
-            for name in anki_compat.note_type_field_names(note_type)
-            if name != field
+            name for name in smart_note_type_fields(note_type) if name != field
         ]
 
         from omnia.plugins.smart_notes.authoring import PromptAuthor
@@ -335,7 +336,7 @@ class AuthoringController:
         if note is not None:
             fields = {name: note[name] for name in note.keys()}  # noqa: SIM118
         else:
-            fields = {name: "" for name in anki_compat.note_type_field_names(note_type)}
+            fields = {name: "" for name in smart_note_type_fields(note_type)}
         if base_field and not str(fields.get(base_field, "")).strip():
             fields[base_field] = "example"
         return fields

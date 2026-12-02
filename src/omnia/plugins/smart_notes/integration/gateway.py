@@ -18,9 +18,12 @@ unit-tests headless.
 
 from __future__ import annotations
 
+import html
+import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core import anki_compat
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine import GenerationService, applies_to_deck
 from omnia.plugins.smart_notes.integration.batch import BatchGenerator, BatchSummary
@@ -34,6 +37,15 @@ if TYPE_CHECKING:
     from omnia.plugins.smart_notes.config import SmartNotesSettings
 
 logger = get_logger("smart_notes")
+
+# How long the closing summary stays up. Anki's default (~3 s) is gone before a summary that
+# names a blocked field and its missing prerequisite can be read, which is precisely the one the
+# user needs to act on — so a run that went wrong lingers; a clean one gets out of the way.
+_PROBLEM_TOOLTIP_MS = 12_000
+_CLEAN_TOOLTIP_MS = 5_000
+# How much of the clipped word the "generating…" tooltip quotes.
+_MAX_WORD_CHARS = 40
+_TAG_RE = re.compile(r"<[^>]*>")
 
 
 class IntegrationGateway:
@@ -180,6 +192,11 @@ class IntegrationGateway:
         # Silent: background auto-gen must not open a modal dialog (that is what froze Anki when
         # many clips ran back-to-back); a summary tooltip still reports the result.
         try:
+            # Say it started: a clip otherwise vanishes into a Silent background run, and the
+            # user cannot tell "generating" from "the clipper did nothing" until the summary.
+            anki_compat.show_tooltip(
+                _start_message(len(nids), _base_word(nids[0], settings) if nids else "")
+            )
             BatchGenerator(self._service, settings).run(nids, done, surface=Silent())
         except Exception:
             # run() does synchronous work (build plans / read notes) before dispatching; if it
@@ -229,12 +246,50 @@ def _discard_unfilled(note_ids: list[int]) -> int:
 
 def _on_done(summary: BatchSummary, discarded: int = 0) -> None:
     """Report the one-shot generation outcome as a tooltip (matches the batch summary)."""
-    from aqt.utils import tooltip
-
     message = summary.message()
     if discarded:
         message += f" Discarded {discarded} empty clip(s)."
-    tooltip(f"Omnia: {message}")
+    anki_compat.show_tooltip(f"Omnia: {message}", period_ms=_summary_period_ms(summary))
+
+
+def _summary_period_ms(summary: BatchSummary) -> int:
+    """How long the summary stays up: long when something needs reading, short when clean."""
+    went_wrong = (
+        summary.failed
+        or summary.blocked
+        or summary.field_failures
+        or summary.errored_note_ids
+        or summary.cancelled
+    )
+    return _PROBLEM_TOOLTIP_MS if went_wrong else _CLEAN_TOOLTIP_MS
+
+
+def _start_message(count: int, word: str = "") -> str:
+    """The "generating…" tooltip: the word for a single clip, the count for a burst."""
+    if count == 1:
+        quoted = f" “{word}”" if word else ""
+        return f"Omnia: generating 1 clipped note{quoted}…"
+    return f"Omnia: generating {count} clipped notes…"
+
+
+def _base_word(nid: int, settings: SmartNotesSettings) -> str:
+    """The clipped word of note ``nid`` as plain text, or "" when it cannot be read.
+
+    The configured base field when the note type names one, else the note's first field.
+    Cosmetic only, so any failure degrades to "" (the tooltip then shows just the count).
+    """
+    try:
+        note = anki_compat.get_note(nid)
+        names = list(note.keys())
+        config = settings.note_type_config(_note_type_name(note))
+        name = config.base_field if config and config.base_field in names else names[0]
+        text = " ".join(html.unescape(_TAG_RE.sub(" ", str(note[name]))).split())
+    except Exception:  # a tooltip is not worth failing a batch over
+        logger.debug("smart_notes: no base word for note %s", nid, exc_info=True)
+        return ""
+    if len(text) > _MAX_WORD_CHARS:
+        text = text[: _MAX_WORD_CHARS - 1].rstrip() + "…"
+    return text
 
 
 def _has_tag(note: Any, tag: str) -> bool:
