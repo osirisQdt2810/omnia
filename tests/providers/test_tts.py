@@ -197,7 +197,9 @@ class TestEdgeCuratedVoices:
         by_lang: dict[str, list[str]] = {}
         for voice in EdgeTTS.CURATED_VOICES:
             by_lang.setdefault(voice.lang_code, []).append(voice.voice)
-        missing = [v for ids in by_lang.values() if len(ids) >= 2 for v in ids if v not in live]
+        missing = [
+            v for ids in by_lang.values() if len(ids) >= 2 for v in ids if v not in live
+        ]
         assert missing == []
 
 
