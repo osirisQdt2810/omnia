@@ -36,7 +36,7 @@ never asked for.
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional, TypeVar
 
@@ -44,14 +44,15 @@ from omnia.core import anki_compat
 from omnia.core.concurrency.pool import pooled_dispatch
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine import (
-    applies_to_deck,
     blocking_prerequisites,
     compile_note_type_rules,
+    in_deck_scope,
 )
 from omnia.plugins.smart_notes.engine.rules import (
     rule_source_fields,
 )
 from omnia.plugins.smart_notes.integration.batch import note_materializer
+from omnia.plugins.smart_notes.integration.notes import note_fields, note_type_name
 from omnia.plugins.smart_notes.provenance import ALWAYS, may_overwrite, to_store
 
 if TYPE_CHECKING:
@@ -74,7 +75,10 @@ REGENERATION_SERVICE = "smart_notes.regeneration"
 # Exactly these strings, and only these. They are the wire format between Omnia and the
 # clippers: renaming one is a breaking protocol change, not a refactor.
 STATUS_GENERATED = "generated"  # produced and written to the note
-STATUS_SKIPPED = "skipped"  # the engine's skip gate dropped it (nothing to work from)
+# The engine's skip gate dropped it (nothing to work from). The review-edit refresh ALSO uses
+# it for "kept, because the user edited it while it was being regenerated" — the message says
+# which; the clipper path never produces that one (it does not compare-and-set).
+STATUS_SKIPPED = "skipped"
 STATUS_BLOCKED = "blocked"  # a precondition outside the field itself refused it
 STATUS_ERROR = "error"  # it was attempted and the tool chain produced nothing
 # No generation row targets this field (or it IS the base field, which is never generated).
@@ -93,6 +97,39 @@ STATUS_READY = "ready"
 _MAIN_THREAD_TIMEOUT_SECONDS = 30.0
 
 logger = get_logger("smart_notes")
+
+
+@dataclass(frozen=True)
+class _Policy:
+    """What distinguishes one caller of the shared regeneration path from another.
+
+    ``allowed`` is the caller's own switch, read from the CURRENT settings on every request.
+    ``off_message`` is what every attempted field reports when that switch is off.
+    ``compare_and_set`` keeps (rather than overwrites) a target that changed between the read
+    and the write-back — see :meth:`RegenerationService._write_back`.
+    """
+
+    allowed: Callable[[SmartNotesSettings], bool]
+    off_message: str
+    compare_and_set: bool
+
+
+# The clippers' regenerate buttons: their own switch, and an unconditional write (the clipper
+# contract, ADR-019, is unchanged by the review-edit refresh).
+_CLIPPER_POLICY = _Policy(
+    allowed=lambda settings: bool(settings.regenerate_from_clippers),
+    off_message="Regeneration from the clippers is switched off "
+    "(Tools → Omnia → Smart Notes).",
+    compare_and_set=False,
+)
+# The review-edit refresh: a separate switch, and compare-and-set, because it runs in the
+# background while the user goes on reviewing — possibly a sibling card of the same note.
+_REVIEW_EDIT_POLICY = _Policy(
+    allowed=lambda settings: bool(settings.refresh_after_review_edit),
+    off_message="Refreshing after a review edit is switched off "
+    "(Tools → Omnia → Smart Notes).",
+    compare_and_set=True,
+)
 
 
 @dataclass(frozen=True)
@@ -162,8 +199,13 @@ class RegenerationService:
         Note-independent, so a caller asks it once to decide whether to offer the buttons at
         all; :meth:`regenerate` re-checks it anyway, because the answer can change between the
         render and the click.
+
+        Raises:
+            Exception: The settings could not be read (see :meth:`_settings`). Deliberately
+                not swallowed: the clipper's write path turns that into a server error rather
+                than telling the user they switched the buttons off.
         """
-        settings = self._settings_provider()
+        settings = self._settings()
         return bool(settings is not None and settings.regenerate_from_clippers)
 
     def field_states(self, note_id: int) -> dict[str, str]:
@@ -229,29 +271,62 @@ class RegenerationService:
             Exception: Only when the note itself cannot be read (it was deleted, or Anki's main
                 thread never answered). Everything after that point is an outcome, not a raise.
         """
+        return self._regenerate(note_id, fields, _CLIPPER_POLICY)
+
+    def refresh(self, note_id: int, fields: Sequence[str]) -> list[FieldOutcome]:
+        """Remake ``fields`` because a field they depend on was edited while reviewing.
+
+        Called by the review-edit refresher
+        (:class:`~omnia.plugins.smart_notes.integration.review_edit.ReviewEditRefresher`) with
+        the stale closure of the user's edit, never with the edited fields themselves. Runs the
+        SAME path as :meth:`regenerate` — always overwrites, honours ``overwrite_scope`` and the
+        per-field Generate box — with two differences:
+
+        * gated by ``refresh_after_review_edit``, not by ``regenerate_from_clippers``: turning
+          the clipper buttons off must not silently stop this, nor the other way round;
+        * **compare-and-set.** A target the user changed while it was being generated is kept
+          and reported :data:`STATUS_SKIPPED`. The refresh runs in the background while the
+          user goes on reviewing, so the next card may well be a sibling of this note — and a
+          field they fix there must survive the write-back of a refresh they never watched.
+
+        Raises:
+            Exception: Only when the note itself cannot be read (see :meth:`regenerate`).
+        """
+        return self._regenerate(note_id, list(fields), _REVIEW_EDIT_POLICY)
+
+    def _regenerate(
+        self, note_id: int, fields: Optional[Sequence[str]], policy: _Policy
+    ) -> list[FieldOutcome]:
+        """The body :meth:`regenerate` and :meth:`refresh` share, parameterised by ``policy``.
+
+        ``fields`` of ``None`` means every field the note has.
+        """
         snapshot = self._read_note(note_id)
-        settings = self._settings_provider()
+        settings = self._settings()
         config = self._config_for(snapshot, settings)
         order, refusals, candidates = self._classify(
             config, snapshot, None if fields is None else list(fields)
         )
-        if settings is None or not settings.regenerate_from_clippers:
+        if settings is None or not policy.allowed(settings):
             # Refusals are kept as they are: "there is no rule for this field" stays true
             # whatever the switch says, and pointing the user at a setting that would not help
             # them is worse than saying nothing.
             return [
                 refusals.get(name)
-                or FieldOutcome(
-                    name,
-                    STATUS_BLOCKED,
-                    "Regeneration from the clippers is switched off "
-                    "(Tools → Omnia → Smart Notes).",
-                )
+                or FieldOutcome(name, STATUS_BLOCKED, policy.off_message)
                 for name in order
             ]
         if config is None or not candidates:
             return [refusals[name] for name in order]
-        return self._run(snapshot, config, settings, order, refusals, candidates)
+        return self._run(
+            snapshot,
+            config,
+            settings,
+            order,
+            refusals,
+            candidates,
+            compare_and_set=policy.compare_and_set,
+        )
 
     # --- classification (shared by both public methods) -------------------------------------
     def _config_for(
@@ -261,7 +336,7 @@ class RegenerationService:
     ) -> Optional[SmartNotesNoteTypeConfig]:
         """Return the note type's smart-notes config, or ``None`` when it has none."""
         if settings is None:
-            settings = self._settings_provider()
+            settings = self._settings()
         if settings is None:
             return None
         return settings.note_type_config(snapshot.note_type)
@@ -306,9 +381,7 @@ class RegenerationService:
         rows = {row.field: row for row in config.fields}
         # Deck scope is a property of the whole config, not of one field, so it refuses every
         # candidate at once: the rules do not apply to the deck this note lives in.
-        in_scope = not config.decks or any(
-            applies_to_deck(config, deck_id) for deck_id in snapshot.deck_ids
-        )
+        in_scope = in_deck_scope(config, snapshot.deck_ids)
         refusals: dict[str, FieldOutcome] = {}
         candidates: list[str] = []
         for name in order:
@@ -385,8 +458,14 @@ class RegenerationService:
         order: list[str],
         refusals: dict[str, FieldOutcome],
         candidates: list[str],
+        *,
+        compare_and_set: bool = False,
     ) -> list[FieldOutcome]:
-        """Generate the candidate fields, write them back, and account for every one of them."""
+        """Generate the candidate fields, write them back, and account for every one of them.
+
+        ``compare_and_set`` turns on the write-back's compare-and-set (see
+        :meth:`_write_back`): a target that changed since ``snapshot`` was read is kept.
+        """
         rows = {row.field: row for row in config.fields}
         # A one-off config holding ONLY the requested rows, exactly as they are configured. Not
         # ``single_field_config``: that forces ``enabled=True`` for the editor menu, which here
@@ -442,10 +521,22 @@ class RegenerationService:
                 refusals.get(name) or FieldOutcome(name, STATUS_ERROR, reason)
                 for name in order
             ]
-        written = self._write_back(snapshot.note_id, results, materialize_once)
+        written, kept = self._write_back(
+            snapshot.note_id,
+            results,
+            materialize_once,
+            unchanged_since=snapshot.fields if compare_and_set else None,
+        )
         outcomes = dict(refusals)
         for rule, _result in results:
             name = rule.target_field
+            if name in kept:
+                outcomes[name] = FieldOutcome(
+                    name,
+                    STATUS_SKIPPED,
+                    "Edited while it was being regenerated — your edit was kept.",
+                )
+                continue
             outcomes[name] = (
                 FieldOutcome(name, STATUS_GENERATED, "", written[name])
                 if name in written
@@ -520,8 +611,8 @@ class RegenerationService:
             note = anki_compat.get_note(note_id)
             return _NoteSnapshot(
                 note_id=note_id,
-                note_type=_note_type_name(note),
-                fields={name: note[name] for name in note.keys()},  # noqa: SIM118
+                note_type=note_type_name(note),
+                fields=note_fields(note),
                 deck_ids=anki_compat.note_deck_ids(note),
             )
 
@@ -532,23 +623,43 @@ class RegenerationService:
         note_id: int,
         results: list[tuple[SmartNotesFieldRule, GenerationResult]],
         materialize: Callable[[Any, GenerationResult], str],
-    ) -> dict[str, str]:
-        """Write every generated result into the note; return ``{field: text}`` for what stuck.
+        unchanged_since: Optional[Mapping[str, str]] = None,
+    ) -> tuple[dict[str, str], set[str]]:
+        """Write every generated result into the note.
 
         Re-reads the note rather than reusing the snapshot: generation took as long as the
         providers took, and the user may have edited the note meanwhile. A field that has gone
         missing since is left out of the returned map, which the caller turns into an error for
         that field alone.
+
+        Args:
+            note_id: The note to write.
+            results: What the run generated, one entry per target field.
+            materialize: Turns a result into the field's text (media written once).
+            unchanged_since: The field values the run started from, to compare-and-set
+                against. A target whose current value differs was changed by somebody while
+                it was being generated, and is KEPT rather than overwritten. ``None`` (the
+                clipper's regenerate) writes unconditionally, as it always has.
+
+        Returns:
+            ``(written, kept)``: ``{field: text}`` for what stuck, and the names kept because
+            they changed under the run.
         """
         if not results:
-            return {}
+            return {}, set()
 
-        def write() -> dict[str, str]:
+        def write() -> tuple[dict[str, str], set[str]]:
             note = anki_compat.get_note(note_id)
             written: dict[str, str] = {}
+            kept: set[str] = set()
             for rule, result in results:
                 name = rule.target_field
                 if name not in note:
+                    continue
+                if unchanged_since is not None and note[name] != unchanged_since.get(
+                    name, note[name]
+                ):
+                    kept.add(name)
                     continue
                 try:
                     text = materialize(rule, result)
@@ -565,9 +676,19 @@ class RegenerationService:
                 written[name] = text
             if written:
                 anki_compat.update_note(note)
-            return written
+            return written, kept
 
         return self._on_main(write)
+
+    def _settings(self) -> Optional[SmartNotesSettings]:
+        """Read the CURRENT settings on the Qt main thread.
+
+        The provider reads the collection's config (``col.get_config``), and every public
+        method here may be running off the main thread — the clippers call from an HTTP worker,
+        the review-edit refresh from a background op that does not hold the collection. Read
+        there, it would be two threads in the backend at once.
+        """
+        return self._on_main(self._settings_provider)
 
     def _on_main(self, work: Callable[[], _T]) -> _T:
         """Run ``work`` on the Qt main thread and return its value (or re-raise its exception).
@@ -694,14 +815,3 @@ def _join(names: list[str]) -> str:
 def _is_are(names: list[str]) -> str:
     """The verb that agrees with a :func:`_join`-ed list of ``names``."""
     return "is" if len(names) == 1 else "are"
-
-
-def _note_type_name(note: Any) -> str:
-    """Return the note's note-type name across Anki versions (``note_type`` / ``model``)."""
-    for attr in ("note_type", "model"):
-        getter = getattr(note, attr, None)
-        if callable(getter):
-            data = getter()
-            if isinstance(data, dict):
-                return str(data.get("name", ""))
-    return ""

@@ -29,6 +29,7 @@ from omnia.plugins.smart_notes.integration.integrations import (
     integration_for_tags,
 )
 from omnia.plugins.smart_notes.integration.review import ReviewTimeEvaluator
+from omnia.plugins.smart_notes.integration.review_edit import ReviewEditRefresher
 from omnia.plugins.smart_notes.integration.store import SmartNotesStore
 
 __all__ = [
@@ -38,6 +39,7 @@ __all__ = [
     "BatchSummary",
     "Integration",
     "IntegrationGateway",
+    "ReviewEditRefresher",
     "ReviewTimeEvaluator",
     "SmartNotesStore",
     "add_generate_button",
