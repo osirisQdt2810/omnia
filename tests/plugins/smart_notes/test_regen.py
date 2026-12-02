@@ -712,7 +712,10 @@ class TestRegenerateRunOutcomes:
         assert (
             outcome.message == "ai: HTTP 401"
         )  # the field row names the field; this names the tool
-        assert compat.updated == []
+        # Nothing generated, so the field is untouched — the one write is the failed tag.
+        assert note["Definition"] == ""
+        assert compat.updated == [1]
+        assert note.tags == ["omnia::gen::failed"]
 
     def test_one_failing_field_does_not_stop_the_others(self, monkeypatch):
         # "gen all" must run to the end and report what broke, not abort at the first failure.
@@ -1396,3 +1399,144 @@ class TestRefresh:
         )
         assert service.regenerate(1, ["Definition"])[0].status == "generated"
         assert unstamp(note["Definition"]) == "generated"
+
+
+class TestRegenerationRecordsTheGenerationStatus:
+    """A clipper regeneration retags the note in the SAME update that writes the fields."""
+
+    def test_a_clean_regeneration_clears_the_tags_in_one_write(self, monkeypatch):
+        config = _config(fields=[_row("Definition", prompt="define {{Word}}")])
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": ""})
+        note.tags = ["vocab", "omnia::gen::failed"]
+        service, compat = _build(monkeypatch, note, _settings(config))
+
+        assert service.regenerate(1, ["Definition"])[0].status == "generated"
+        assert note.tags == ["vocab"]
+        assert compat.updated == [1]
+
+    def test_the_status_field_is_written_when_opted_in(self, monkeypatch):
+        from omnia.plugins.smart_notes.gen_status import STATUS_FIELD
+
+        config = _config(fields=[_row("Definition", prompt="define {{Word}}")])
+        note = _FakeNote(
+            1, "Vocab", {"Word": "cat", "Definition": "", STATUS_FIELD: "failed: x"}
+        )
+        service, compat = _build(
+            monkeypatch, note, _settings(config, gen_status_field=True)
+        )
+
+        service.regenerate(1, ["Definition"])
+
+        assert note[STATUS_FIELD].startswith("ok · ")
+        assert compat.updated == [1]
+
+    def test_matching_tags_on_a_failed_run_write_nothing(self, monkeypatch):
+        config = _config(fields=[_row("Definition", prompt="define {{Word}}")])
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": ""})
+        note.tags = ["omnia::gen::failed"]
+        service, compat = _build(
+            monkeypatch, note, _settings(config), llm=_BrokenLLM("define", "HTTP 401")
+        )
+
+        service.regenerate(1, ["Definition"])
+
+        assert compat.updated == []
+
+
+class TestARegenerationOnlyClearsWhatItJudged:
+    """A partial regeneration may add status tags but never clear them (it knows too little)."""
+
+    def _config(self):
+        return _config(
+            fields=[
+                _row("Definition", prompt="define {{Word}}"),
+                _row("Image", prompt="picture {{Word}}"),
+            ]
+        )
+
+    def test_a_definition_only_run_keeps_the_failed_image_tag(self, monkeypatch):
+        # Image failed earlier and is still empty; regenerating Definition alone says nothing
+        # about it, so the note must stay findable under omnia::gen::failed.
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": "", "Image": ""})
+        note.tags = ["omnia::gen::failed"]
+        service, compat = _build(monkeypatch, note, _settings(self._config()))
+
+        assert service.regenerate(1, ["Definition"])[0].status == "generated"
+        assert note.tags == ["omnia::gen::failed"]
+        assert compat.updated == [1]  # the content write, nothing extra
+
+    def test_regenerating_the_failed_field_clears_it(self, monkeypatch):
+        # Every other generatable field already holds content, so this run judged the note.
+        note = _FakeNote(
+            1, "Vocab", {"Word": "cat", "Definition": "a feline", "Image": ""}
+        )
+        note.tags = ["omnia::gen::failed"]
+        service, _ = _build(monkeypatch, note, _settings(self._config()))
+
+        assert service.regenerate(1, ["Image"])[0].status == "generated"
+        assert note.tags == []
+
+    def test_a_partial_run_writes_a_partial_status_line(self, monkeypatch):
+        from omnia.plugins.smart_notes.gen_status import STATUS_FIELD
+
+        note = _FakeNote(
+            1, "Vocab", {"Word": "cat", "Definition": "", "Image": "", STATUS_FIELD: ""}
+        )
+        service, _ = _build(
+            monkeypatch, note, _settings(self._config(), gen_status_field=True)
+        )
+
+        service.regenerate(1, ["Definition"])
+
+        assert note[STATUS_FIELD].startswith("partial: ok · ")
+
+
+class TestARefreshDuringReviewWritesNoStatusAlone:
+    """Any note write redraws the card under review; a tag alone is not worth that."""
+
+    def test_a_refresh_that_generated_nothing_writes_nothing(self, monkeypatch):
+        config = _config(fields=[_row("Definition", prompt="define {{Word}}")])
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": ""})
+        service, compat = _build(
+            monkeypatch,
+            note,
+            _settings(config, refresh_after_review_edit=True),
+            llm=_BrokenLLM("define", "HTTP 401"),
+        )
+
+        assert service.refresh(1, ["Definition"])[0].status == "error"
+        assert compat.updated == []
+
+    def test_a_refresh_that_wrote_content_carries_the_status(self, monkeypatch):
+        config = _config(fields=[_row("Definition", prompt="define {{Word}}")])
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": "stale"})
+        note.tags = ["omnia::gen::blocked"]
+        service, compat = _build(
+            monkeypatch, note, _settings(config, refresh_after_review_edit=True)
+        )
+
+        service.refresh(1, ["Definition"])
+
+        assert note.tags == []
+        assert compat.updated == [1]
+
+
+class TestAWholeNoteFailureIsRecorded:
+    def test_the_note_is_tagged_failed_and_its_blocked_tag_left_alone(
+        self, monkeypatch
+    ):
+        config = _config(fields=[_row("Definition", prompt="define {{Word}}")])
+        note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": ""})
+        note.tags = ["omnia::gen::blocked"]
+        service, compat = _build(monkeypatch, note, _settings(config))
+
+        def explode(*_a, **_k):
+            raise RuntimeError("cycle in the rules")
+
+        monkeypatch.setattr(service._service, "generate_note", explode)
+
+        (outcome,) = service.regenerate(1, ["Definition"])
+
+        assert outcome.status == "error" and "cycle" in outcome.message
+        assert sorted(note.tags) == ["omnia::gen::blocked", "omnia::gen::failed"]
+        assert compat.updated == [1]

@@ -23,6 +23,7 @@ from pydantic import Field, validator
 
 from omnia import envs
 from omnia.core.config.base import PersistedModel, StrictModel
+from omnia.plugins.smart_notes.gen_status import is_status_field
 from omnia.plugins.smart_notes.provenance import ALWAYS
 
 _GENERATION_TYPES = {"text", "image", "tts"}
@@ -324,11 +325,14 @@ class SmartNotesNoteTypeConfig(PersistedModel):
         version never generates the WRONG content into a field the newer version means to fill
         differently — while the row itself syncs back untouched.
         """
+        # Omnia's status field is excluded too: it is rewritten after every run, so generating
+        # INTO it would overwrite the verdict with content, and the next run would clobber that.
         return [
             field
             for field in self.fields
             if field.enabled
             and field.field != self.base_field
+            and not is_status_field(field.field)
             and field.supports_generation()
         ]
 
@@ -467,6 +471,12 @@ class SmartNotesSettings(PersistedModel):
     # a note type with no smart-notes config never reaches this, and a note whose generation
     # RAISED is kept so a provider hiccup cannot throw a capture away.
     discard_unfilled_clips: bool = True
+    # Also write each run's verdict ("ok", "failed: Image; blocked: Definition", + a timestamp)
+    # into the note's "Omnia (gen status)" field, when the note type has one. The status TAGS
+    # are written regardless; this is the opt-in, readable-in-the-editor half. Off by default,
+    # and an absent key reads as off (ADR-010), because the field it needs is a schema change
+    # the settings dialog only makes after the user confirms the full sync it costs.
+    gen_status_field: bool = False
     # How many generation units (one field's tool chain) may run at once, and — via the
     # limiter, which ``pooled_dispatch`` narrows to exactly this for the duration of a run — how
     # hard the PROVIDER is hit. Exactly this, not "this + 1": a reserved lane for an interactive

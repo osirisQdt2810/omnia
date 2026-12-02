@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 
 from omnia.plugins.smart_notes.engine.rules import rule_prerequisites
 from omnia.plugins.smart_notes.engine.tools.registry import chain_reads_prompt
+from omnia.plugins.smart_notes.gen_status import is_status_field
 from omnia.plugins.smart_notes.provenance import is_ours, unstamp
 
 if TYPE_CHECKING:
@@ -68,13 +69,17 @@ class FieldEdit:
 
         Only names present in BOTH maps are compared: a field that appeared or vanished means
         the note type changed under the snapshot, which is not an edit the caller can act on.
+        The generation-status field is never an edit either: Omnia rewrites it after every run,
+        and a refresh triggered by its own bookkeeping would loop.
         """
         return cls(
             note_id,
             frozenset(
                 name
                 for name in before
-                if name in after and _is_user_edit(str(before[name]), str(after[name]))
+                if name in after
+                and not is_status_field(name)
+                and _is_user_edit(str(before[name]), str(after[name]))
             ),
         )
 
