@@ -9,6 +9,7 @@ assembled in by ``scripts/install_addon.py`` / ``scripts/build_addon.py``)::
         smart_notes.json  ONE Smart Notes ``note_types[]`` entry for it
         tools/<slug>.py   the user tools that entry's chains name (``user:<slug>``)
         guide.md          the study guide shown in the library
+        guide.<lang>.md   the same guide in another language (listed in ``guides``)
 
 A sample is validated as a whole when the catalog is read, and a broken one is left out of the
 list with a log line rather than offered: an install that fails half-way through is worse than
@@ -44,6 +45,10 @@ MANIFEST_VERSION = 1
 #: digits and inner dashes keep it safe as both on every platform.
 _SAMPLE_ID_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
 _VERSION_RE = re.compile(r"^\d+(?:\.\d+){0,3}$")
+#: A guide's language: a two-letter ISO 639-1 code (``en``, ``vi``).
+_LANGUAGE_RE = re.compile(r"^[a-z]{2}$")
+#: The language a guide is shown in when the reader's choice has no version of its own.
+DEFAULT_LANGUAGE = "en"
 
 logger = get_logger("sample_library")
 
@@ -140,6 +145,10 @@ class SampleManifest:
 
     ``note_type`` / ``smart_notes`` / ``guide`` are file names inside the sample folder; an
     empty ``note_type`` means the sample has nothing to install yet (a guide-only placeholder).
+
+    ``guide_files`` is ``{language: file name}``. ``guide`` is the English guide (what a
+    manifest written before translations names); the optional ``guides`` map adds the other
+    languages and may restate or replace the English one.
     """
 
     id: str
@@ -149,7 +158,9 @@ class SampleManifest:
     hidden: bool = False
     note_type_file: str = ""
     smart_notes_file: str = ""
-    guide_file: str = "guide.md"
+    guide_files: dict[str, str] = field(
+        default_factory=lambda: {DEFAULT_LANGUAGE: "guide.md"}
+    )
     tools: tuple[str, ...] = ()
     word_mastery: WordMasteryRoles = field(default_factory=WordMasteryRoles)
     recommended: tuple[RecommendedSetting, ...] = ()
@@ -198,7 +209,7 @@ class SampleManifest:
             hidden=hidden,
             note_type_file=_string(data, "note_type", required=False),
             smart_notes_file=_string(data, "smart_notes", required=False),
-            guide_file=_string(data, "guide", required=False) or "guide.md",
+            guide_files=_guide_files(data),
             tools=tools,
             word_mastery=WordMasteryRoles.from_dict(data.get("word_mastery")),
             recommended=_recommended(data.get("recommended", [])),
@@ -238,7 +249,23 @@ class Sample:
     note_type: Optional[NoteTypeSpec]
     smart_notes_entry: Optional[dict[str, Any]]
     tools: dict[str, str]
-    guide: str
+    guides: dict[str, str]
+
+    @property
+    def guide(self) -> str:
+        """The English study guide (the one every sample has)."""
+        return self.guide_in(DEFAULT_LANGUAGE)
+
+    @property
+    def languages(self) -> tuple[str, ...]:
+        """The languages the guide can be read in, English first."""
+        return tuple(
+            sorted(self.guides, key=lambda lang: (lang != DEFAULT_LANGUAGE, lang))
+        )
+
+    def guide_in(self, language: str) -> str:
+        """The guide in ``language``; in English when it has no such version ("" for none)."""
+        return self.guides.get(language) or self.guides.get(DEFAULT_LANGUAGE, "")
 
     @property
     def id(self) -> str:
@@ -294,14 +321,20 @@ class Sample:
             _require_shipped_tools(entry, manifest.tools)
         if note_type is not None:
             _require_known_templates(manifest.word_mastery, note_type)
-        guide_path = _inside(directory, manifest.guide_file)
+        guides = {}
+        for language, name in manifest.guide_files.items():
+            path = _inside(directory, name)
+            # A missing translation is simply not offered; the English guide is optional too
+            # (a sample with none shows an empty pane rather than being left out).
+            if path.is_file():
+                guides[language] = _read_text(path)
         return cls(
             manifest=manifest,
             directory=directory,
             note_type=note_type,
             smart_notes_entry=entry,
             tools=tools,
-            guide=_read_text(guide_path) if guide_path.is_file() else "",
+            guides=guides,
         )
 
 
@@ -407,6 +440,23 @@ def _names(data: Mapping[str, Any], key: str) -> tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
         raise ManifestError(f"{key!r} must be a list of names")
     return tuple(value)
+
+
+def _guide_files(data: Mapping[str, Any]) -> dict[str, str]:
+    """``{language: file}`` from ``guide`` (English) and the optional ``guides`` map."""
+    files = {DEFAULT_LANGUAGE: _string(data, "guide", required=False) or "guide.md"}
+    guides = data.get("guides", {})
+    if not isinstance(guides, Mapping):
+        raise ManifestError("'guides' must map a language code to a file name")
+    for language, name in guides.items():
+        if not isinstance(language, str) or not _LANGUAGE_RE.match(language):
+            raise ManifestError(
+                f"'guides' key {language!r} must be a two-letter language code"
+            )
+        if not isinstance(name, str) or not name.strip():
+            raise ManifestError(f"'guides' must name a file for {language!r}")
+        files[language] = name
+    return files
 
 
 def _recommended(value: Any) -> tuple[RecommendedSetting, ...]:

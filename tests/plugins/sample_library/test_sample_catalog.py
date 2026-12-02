@@ -108,6 +108,45 @@ class TestPlaceholderSample:
             Sample.load(folder)
 
 
+class TestGuideLanguages:
+    """``guide`` is the English guide; ``guides`` adds translations, inside the folder."""
+
+    def test_an_older_manifest_has_its_english_guide_only(self, tmp_path):
+        write_sample(tmp_path)
+
+        sample = SampleCatalog(tmp_path).get("vocab")
+
+        assert sample.languages == ("en",)
+        assert sample.guide_in("vi") == sample.guide
+
+    def test_a_translation_is_read_and_listed_after_english(self, tmp_path):
+        folder = write_sample(
+            tmp_path,
+            manifest={"guides": {"vi": "guide.vi.md", "en": "guide.md"}},
+        )
+        (folder / "guide.vi.md").write_text("# Hướng dẫn\n", encoding="utf-8")
+
+        sample = SampleCatalog(tmp_path).get("vocab")
+
+        assert sample.languages == ("en", "vi")
+        assert sample.guide_in("vi") == "# Hướng dẫn\n"
+        assert sample.guide.startswith("# Guide")
+
+    def test_a_missing_translation_is_simply_not_offered(self, tmp_path):
+        write_sample(tmp_path, manifest={"guides": {"vi": "guide.vi.md"}})
+
+        sample = SampleCatalog(tmp_path).get("vocab")
+
+        assert sample.languages == ("en",)
+        assert sample.guide_in("vi").startswith("# Guide")
+
+    def test_guides_may_name_the_english_file_too(self, tmp_path):
+        folder = write_sample(tmp_path, manifest={"guides": {"en": "intro.md"}})
+        (folder / "intro.md").write_text("# Intro\n", encoding="utf-8")
+
+        assert SampleCatalog(tmp_path).get("vocab").guide == "# Intro\n"
+
+
 class TestBrokenSamplesAreSkipped:
     """Each case is one way a sample can be broken; each must cost only that sample."""
 
@@ -121,6 +160,13 @@ class TestBrokenSamplesAreSkipped:
             ({"manifest": {"title": ""}}, "'title'"),
             ({"manifest": {"tools": ["../evil"]}}, "not usable tool names"),
             ({"manifest": {"note_type": "../../x.json"}}, "outside the sample folder"),
+            (
+                {"manifest": {"guides": {"vi": "../guide.vi.md"}}},
+                "outside the sample folder",
+            ),
+            ({"manifest": {"guides": {"vie": "guide.vi.md"}}}, "language code"),
+            ({"manifest": {"guides": {"vi": ""}}}, "name a file"),
+            ({"manifest": {"guides": ["guide.vi.md"]}}, "'guides' must map"),
             ({"tools": {}}, "does not ship"),
             (
                 {"manifest": {"word_mastery": {"core_templates": ["No such card"]}}},

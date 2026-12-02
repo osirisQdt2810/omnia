@@ -174,6 +174,29 @@ class NoteTypeSpec:
         )
 
 
+@dataclass(frozen=True)
+class NoteTypeNames:
+    """The field and card type names of a note type in the collection.
+
+    All the library needs to recognise a note type that already IS a sample — typically the
+    one the sample was exported from, on the computer it was built on.
+    """
+
+    fields: tuple[str, ...]
+    templates: tuple[str, ...]
+
+    def carries(self, spec: NoteTypeSpec) -> bool:
+        """Every field and card type of ``spec`` is here, spelled exactly the same.
+
+        Exact, not Anki's case-insensitive match: Smart Notes rules and Word Mastery roles
+        match names exactly, so a case-only difference is not the sample. Extra fields and
+        card types of the user's own do not matter.
+        """
+        return set(spec.fields) <= set(self.fields) and {
+            t.name for t in spec.templates
+        } <= set(self.templates)
+
+
 def same_name(a: str, b: str) -> bool:
     """Whether two field / template names are the same name to Anki (case-insensitive)."""
     return a.strip().casefold() == b.strip().casefold()

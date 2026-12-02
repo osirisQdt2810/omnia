@@ -34,9 +34,9 @@ class TestTheShippedLibrary:
         assert visible.installable
         assert visible.note_type.name == "AnkiVocabulary"
         assert [t.name for t in visible.note_type.templates] == [
-            "Word -> Mean",
-            "Mean->Word",
-            "Word web",
+            "word2mean",
+            "mean2word",
+            "wordweb",
         ]
 
     def test_interview_speaking_is_hidden_and_not_installable(self, catalog):
@@ -50,19 +50,45 @@ class TestTheShippedLibrary:
         guide = catalog.get("ankivocabulary").guide
 
         for heading in (
-            "Word -> Mean",
-            "Mean->Word",
-            "Word web",
+            "word2mean",
+            "mean2word",
+            "wordweb",
             "Speaking (coming soon)",
         ):
             assert heading in guide
 
+    def test_the_guide_explains_how_memory_is_measured(self, catalog):
+        guide = catalog.get("ankivocabulary").guide
+
+        assert "## How Omnia measures memory" in guide
+        for fact in ("S = 30 days", "about 0.99", "about 0.74", "decay of about 0.15"):
+            assert fact in guide
+
+    @pytest.mark.parametrize("sample_id", ["ankivocabulary", "interview-speaking"])
+    def test_every_guide_has_a_vietnamese_version_of_the_same_shape(
+        self, catalog, sample_id
+    ):
+        sample = catalog.get(sample_id)
+
+        assert sample.languages == ("en", "vi")
+        english, vietnamese = sample.guide_in("en"), sample.guide_in("vi")
+        assert vietnamese != english
+        # same structure: the same number of sections and sub-sections, tables and rows
+        for prefix in ("# ", "## ", "### ", "| "):
+            assert _count_lines(vietnamese, prefix) == _count_lines(english, prefix)
+
+    def test_the_vietnamese_guide_keeps_the_card_names_and_the_numbers(self, catalog):
+        guide = catalog.get("ankivocabulary").guide_in("vi")
+
+        for kept in ("word2mean", "mean2word", "wordweb", "FSRS", "Auto Flip", "0.85"):
+            assert kept in guide
+
     def test_the_roles_match_word_masterys_vocabulary(self, catalog):
         roles = catalog.get("ankivocabulary").manifest.word_mastery
 
-        assert roles.core_templates == ("Word -> Mean", "Mean->Word")
-        assert roles.truth_templates == ("Mean->Word",)
-        assert roles.relation_templates == ("Word web",)
+        assert roles.core_templates == ("word2mean", "mean2word")
+        assert roles.truth_templates == ("mean2word",)
+        assert roles.relation_templates == ("wordweb",)
 
 
 class TestTheVocabularyNoteTypeWorksInAnki:
@@ -160,6 +186,10 @@ class TestTheRolesParseWithWordMasterysOwnModel:
         roles = settings.note_type_map().roles(sample.note_type.name)
 
         assert roles is not None
-        assert set(roles.relation_templates) == {"Word web"}
-        assert set(roles.truth_templates) == {"Mean->Word"}
-        assert set(roles.core_templates) == {"Word -> Mean", "Mean->Word"}
+        assert set(roles.relation_templates) == {"wordweb"}
+        assert set(roles.truth_templates) == {"mean2word"}
+        assert set(roles.core_templates) == {"word2mean", "mean2word"}
+
+
+def _count_lines(text: str, prefix: str) -> int:
+    return sum(1 for line in text.splitlines() if line.startswith(prefix))

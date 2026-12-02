@@ -96,6 +96,37 @@ The question format follows the chance of recall of the card on screen:
 | cued | 75% up to 90% | a hint (first letter, a gap), or prompt, pause, answer when studying hands-free |
 | produce | 90% and above | typing or saying the answer |
 
+## Reading the numbers, with an example
+
+- **S, stability (days):** roughly how many days until your chance of recalling the card drops
+  to 90%. It grows each time you recall the card and shrinks when you forget it. Time away does
+  not change it.
+- **R, chance of recall (0 to 1):** your chance of recalling it right now. Close to 1 just after
+  a review, then falling every day along your own forgetting curve. A long break lowers R and
+  leaves S as it was.
+
+A card you answered Again today counts as meaning until tomorrow, or until you recall it in a
+review. The word as a whole (what unlocks and holds back its relation cards) is judged by its
+truth card; each card's own stage and format follow that card's own numbers.
+
+Take a truth card with **S = 30 days**:
+
+| When | R | Format | Stage | Relation cards |
+|---|---|---|---|---|
+| reviewed yesterday | about 0.99 | produce | transfer | unlocked |
+| 2 months away | about 0.85 | cued | at the transfer bar: stays transfer if it showed transfer last time, otherwise usage | still available |
+| 6 months away | about 0.74 | choice | meaning | held back for the day |
+
+S stays 30 days in every row; only R changed. These R values assume a fairly flat forgetting
+curve (an FSRS decay of about 0.15). On a steeper curve (decay 0.5, the older FSRS default, also
+assumed for a card with no decay value) R falls faster: about 0.82 after two months and 0.64
+after six.
+
+Every threshold is a **starting value**. Study with the defaults for a few weeks, then adjust
+them under *Configure…*: for example, if transfer cards feel too hard, raise **Transfer from
+stability** (say from 21 to 30 days); if words you know well keep getting multiple choice, lower
+**Cued question from recall of**.
+
 ## For template authors
 
 Word Mastery gives the template a JavaScript object named **window.omniaMastery** on both the

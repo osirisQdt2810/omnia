@@ -26,16 +26,19 @@ from omnia.plugins.sample_library.installer import (
 )
 from omnia.plugins.sample_library.ledger import (
     ConfigSections,
+    GuideLanguage,
     InstalledRecord,
     InstallLedger,
     SampleStatus,
     WordMasteryRolesLink,
 )
+from omnia.plugins.sample_library.note_type import NoteTypeNames
 from omnia.plugins.sample_library.tools import (
     ToolAction,
     ToolChange,
     ToolCopyResult,
     UserToolFolder,
+    fingerprint,
 )
 
 
@@ -79,26 +82,56 @@ class SampleLibrary:
         ledger: InstallLedger,
         roles: WordMasteryRolesLink,
         tools: UserToolFolder,
+        language: GuideLanguage,
     ) -> None:
         self._catalog = catalog
         self._ledger = ledger
         self._roles = roles
         self._tools = tools
+        self._language = language
 
     @classmethod
     def build(
         cls, repo: ConfigSections, catalog: SampleCatalog, tools: UserToolFolder
     ) -> SampleLibrary:
         """The library over ``repo`` (the config seam) — what the glue constructs."""
-        return cls(catalog, InstallLedger(repo), WordMasteryRolesLink(repo), tools)
+        return cls(
+            catalog,
+            InstallLedger(repo),
+            WordMasteryRolesLink(repo),
+            tools,
+            GuideLanguage(repo),
+        )
 
     def samples(self, *, include_hidden: bool = False) -> list[Sample]:
         """The samples to list."""
         return self._catalog.samples(include_hidden=include_hidden)
 
-    def status(self, sample: Sample, note_type_names: Collection[str]) -> SampleStatus:
-        """Where ``sample`` stands in this collection AND on this computer."""
-        return self._ledger.status(sample, note_type_names, self.missing_tools(sample))
+    def status(
+        self,
+        sample: Sample,
+        note_type_names: Collection[str],
+        same_name: Optional[NoteTypeNames] = None,
+    ) -> SampleStatus:
+        """Where ``sample`` stands in this collection AND on this computer.
+
+        Args:
+            sample: The sample.
+            note_type_names: The collection's note types.
+            same_name: The names inside the note type called like the sample, if any.
+        """
+        return self._ledger.status(
+            sample, note_type_names, self.missing_tools(sample), same_name
+        )
+
+    @property
+    def guide_language(self) -> str:
+        """The language the reader last chose for the guides."""
+        return self._language.get()
+
+    def choose_guide_language(self, language: str) -> None:
+        """Remember ``language`` for the next time the library opens."""
+        self._language.set(language)
 
     def missing_tools(self, sample: Sample) -> list[str]:
         """The sample's tools with no file on this computer (tools never sync)."""
@@ -158,6 +191,31 @@ class SampleLibrary:
             tools=copied,
             roles_written=roles_written,
         )
+
+    def mark_installed(self, sample: Sample) -> InstalledRecord:
+        """Record ``sample`` as installed as the note type of its own name — and change nothing.
+
+        For a collection that already holds the sample (status ``IN_COLLECTION``). Only a tool
+        whose file already holds the sample's exact text is recorded as the library's, so a
+        tool the user wrote or edited still counts as theirs at the next update.
+
+        Raises:
+            ValueError: The sample has no note type (a placeholder).
+        """
+        if sample.note_type is None:
+            raise ValueError(f"“{sample.title}” has no note type to record.")
+        actions = self._tools.plan(sample.tools, {})
+        record = InstalledRecord(
+            version=sample.manifest.version,
+            note_type=sample.note_type.name,
+            tools={
+                a.slug: fingerprint(sample.tools[a.slug])
+                for a in actions
+                if a.change is ToolChange.SAME
+            },
+        )
+        self._ledger.save(sample.id, record)
+        return record
 
     def install_tools(
         self,
