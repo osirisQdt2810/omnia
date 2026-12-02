@@ -303,6 +303,7 @@ class TestToolContract:
             "mode",
             "beep_hz",
             "beep_gain_db",
+            "beep_ms",
             "strategy",
         }
         assert properties["mode"]["enum"] == ["silence", "beep"]
@@ -748,6 +749,8 @@ class TestNeverSpeaksTheAnswer:
             # …and the one the picker itself can write: Number("1e999") is Infinity, which
             # JSON.stringify serialises as null.
             {"source_field": "Sentence", "beep_gain_db": None},
+            # A beep cannot last a negative time.
+            {"source_field": "Sentence", "mode": "beep", "beep_ms": -5},
         ],
     )
     def test_unreadable_params_fail_the_field_terminally(self, params):
@@ -864,6 +867,36 @@ class TestSplice:
         quiet = self._clip(mode="beep", beep_gain_db=-30.0)
         peak = lambda clip: max(abs(s) for s in clip.samples())  # noqa: E731
         assert peak(quiet) < peak(loud)
+
+    def test_a_short_beep_is_centred_in_the_gap_and_the_rest_is_silent(self):
+        word_frames = len("sat") * _FRAMES_PER_CHAR
+        gap_ms = word_frames * 1000 / _RATE
+        clip = self._clip(mode="beep", beep_ms=gap_ms / 3)
+        start = len("The cat") * _FRAMES_PER_CHAR
+        gap = clip.samples()[start : start + word_frames]
+        third = word_frames // 3
+        # the gap keeps the word's length; only its middle third carries the tone
+        assert (
+            clip.frame_count
+            == (len("The cat") + len("down.") + len("sat")) * _FRAMES_PER_CHAR
+        )
+        assert set(gap[: third - 2]) == {0}
+        assert set(gap[-(third - 2) :]) == {0}
+        assert set(gap[third + 5 : 2 * third - 5]) != {0}
+
+    def test_a_beep_longer_than_the_gap_fills_it_as_before(self):
+        whole = self._clip(mode="beep")
+        capped = self._clip(mode="beep", beep_ms=60_000)
+        assert capped.samples() == whole.samples()
+
+    def test_a_zero_beep_length_keeps_the_whole_gap_tone(self):
+        assert (
+            self._clip(mode="beep", beep_ms=0).samples()
+            == self._clip(mode="beep").samples()
+        )
+
+    def test_beep_length_does_not_change_silence_mode(self):
+        assert self._clip(beep_ms=100).samples() == self._clip().samples()
 
     def test_splice_joins_are_faded(self):
         clip = self._clip()

@@ -50,7 +50,7 @@ This is what separates Omnia from a plain "call ChatGPT" add-on. Every generated
 | Tool | Cost | What it does |
 |---|---|---|
 | `cloze` | free | Hides the target word in its example sentence, in the one format you pick: a letter hint (`s______`, `s_____e`) or Anki's own `{{c1::…}}` markup, with or without the hint. Matches inflections both ways (`run` ⇄ `ran`, `survive` ⇄ `survived`). |
-| `cloze_audio` | TTS only | Speaks the sentence with the answer replaced by silence or a beep — a listening cloze. It never speaks the answer: if it cannot mask it, it fails rather than giving the answer away. |
+| `cloze_audio` | TTS only | Speaks the sentence with the answer replaced by silence or a beep — a listening cloze. The beep fills the whole gap, or with **Beep length** set (e.g. 250 ms) is a short blip in the middle of it, the rest silent. It never speaks the answer: if it cannot mask it, it fails rather than giving the answer away. |
 | `ai` | tokens | The LLM path. |
 | `user:<yours>` | free | A tool you describe once in plain words. The generated Python is shown to you, tested, and saved as a file that then runs offline forever. |
 
