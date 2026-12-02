@@ -174,7 +174,11 @@ class FeaturePlugin:
     description: str = ""
     # Which settings-UI section this feature belongs to (e.g. "Reviewing", "Grading", "AI").
     group: str = "General"
-    # A longer hover hint for the settings UI; falls back to ``description`` when empty.
+    # The settings card's (i) popover; none when empty (``description`` is already on the card).
+    # A plain string in a tiny markdown subset (``gui.settings_html.render_tip``): a line that is
+    # only ``**Heading**``, ``- `` bullets, and paragraphs. Every plugin uses the same sections —
+    # **What it is**, **What it does…**, **Example**, then optionally **Tips** and **Terms** —
+    # which a test pins, so the popovers read alike.
     tooltip: str = ""
     # Lower sorts earlier in the settings list (within its group).
     order: int = 100
