@@ -1,0 +1,189 @@
+"""What the library remembers, and what it hands to Word Mastery — both through config.
+
+Two small writers over the :class:`~omnia.core.config.repository.ConfigRepository` (the config
+seam; never ``mw.addonManager``, never another plugin's module):
+
+* :class:`InstallLedger` — this plugin's OWN section: which version of which sample is
+  installed, as which note type, and the fingerprint of each tool it wrote. That is what turns
+  "a note type with this name exists" into "installed", "update available" or "someone else's
+  note type with the same name".
+* :class:`WordMasteryRolesLink` — the ``word_mastery`` section's ``note_types`` map, which is
+  where the Word Mastery plugin reads which card template plays which role. Written by section
+  name only: this plugin never imports Word Mastery (ADR-019), so the roles are in place whether
+  or not that plugin is installed, enabled, or even shipped in this build — it reads them when
+  it is. The entry shape is pinned by a test on this side.
+
+Both merge onto the RAW stored section and write back only the sub-map they own, so an entry
+this build does not understand survives (CONVENTIONS, "a dialog that rewrites a whole sub-map").
+"""
+
+from __future__ import annotations
+
+import enum
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass, field, replace
+from typing import Any, Optional, Protocol
+
+from omnia.core.logging import get_logger
+from omnia.plugins.sample_library.catalog import Sample, WordMasteryRoles
+
+logger = get_logger("sample_library")
+
+#: This plugin's config namespace (its registry id).
+SECTION = "sample_library"
+#: Word Mastery's config namespace — a contract with that plugin, not an import.
+WORD_MASTERY_SECTION = "word_mastery"
+
+
+class ConfigSections(Protocol):
+    """The slice of :class:`~omnia.core.config.repository.ConfigRepository` used here."""
+
+    def raw_section(self, section: str) -> dict[str, Any]:
+        """The stored section, unvalidated."""
+        ...
+
+    def update_section(self, section: str, values: dict[str, Any]) -> None:
+        """Merge ``values`` into the stored section."""
+        ...
+
+
+class SampleStatus(enum.Enum):
+    """Where a sample stands in this collection; the value is the badge text."""
+
+    NOT_INSTALLED = "Not installed"
+    INSTALLED = "Installed"
+    OUTDATED = "Update available"
+    #: Installed (the record and the note type arrived by sync) but the tools, which are files
+    #: on each computer and never sync, are not on THIS one — its Smart Notes chains fail.
+    TOOLS_MISSING = "Tools missing on this computer"
+    NAME_TAKEN = "Name in use"
+    COMING_SOON = "Coming soon"
+
+
+@dataclass(frozen=True)
+class InstalledRecord:
+    """One sample's install record.
+
+    Attributes:
+        version: The sample version installed.
+        note_type: The note type it was installed as (a copy's own name for a copy).
+        tools: ``{slug: fingerprint}`` of the tool text the library wrote.
+    """
+
+    version: str
+    note_type: str
+    tools: dict[str, str] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """The stored shape."""
+        return {
+            "version": self.version,
+            "note_type": self.note_type,
+            "tools": dict(self.tools),
+        }
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Optional[InstalledRecord]:
+        """Parse a stored record; None when it is absent or unreadable."""
+        if not isinstance(data, Mapping):
+            return None
+        version, note_type = data.get("version"), data.get("note_type")
+        if not isinstance(version, str) or not isinstance(note_type, str):
+            return None
+        tools = data.get("tools")
+        return cls(
+            version=version,
+            note_type=note_type,
+            tools=(
+                {str(k): str(v) for k, v in tools.items()}
+                if isinstance(tools, Mapping)
+                else {}
+            ),
+        )
+
+
+class InstallLedger:
+    """The ``sample_library`` section's ``installed`` map: ``{sample id: record}``.
+
+    The record lives in config that SYNCS, so it says what the COLLECTION holds. What a single
+    computer holds — the tool files — is checked against the disk by the caller and passed in.
+    """
+
+    def __init__(self, repo: ConfigSections) -> None:
+        self._repo = repo
+
+    def record(self, sample_id: str) -> Optional[InstalledRecord]:
+        """The stored record for ``sample_id``, or None."""
+        return InstalledRecord.from_dict(self._installed().get(sample_id))
+
+    def save(self, sample_id: str, record: InstalledRecord) -> None:
+        """Store ``record``, leaving every other sample's entry exactly as stored."""
+        installed = self._installed()
+        installed[sample_id] = record.to_dict()
+        self._repo.update_section(SECTION, {"installed": installed})
+
+    def save_tools(self, sample_id: str, fingerprints: Mapping[str, str]) -> None:
+        """Replace the record's tool fingerprints, leaving its version and note type alone."""
+        record = self.record(sample_id)
+        if record is not None:
+            self.save(sample_id, replace(record, tools=dict(fingerprints)))
+
+    def status(
+        self,
+        sample: Sample,
+        note_type_names: Collection[str],
+        missing_tools: Collection[str] = (),
+    ) -> SampleStatus:
+        """Where ``sample`` stands.
+
+        Args:
+            sample: The sample.
+            note_type_names: The collection's note types.
+            missing_tools: The sample's tools that have no file on this computer.
+        """
+        if sample.note_type is None:  # a placeholder: nothing to install yet
+            return SampleStatus.COMING_SOON
+        record = self.record(sample.id)
+        if record is not None and record.note_type in note_type_names:
+            if sample.manifest.is_newer_than(record.version):
+                return SampleStatus.OUTDATED  # Update writes the tools too
+            if missing_tools:
+                return SampleStatus.TOOLS_MISSING
+            return SampleStatus.INSTALLED
+        if sample.note_type.name in note_type_names:
+            return SampleStatus.NAME_TAKEN
+        return SampleStatus.NOT_INSTALLED
+
+    def _installed(self) -> dict[str, Any]:
+        stored = self._repo.raw_section(SECTION).get("installed")
+        return dict(stored) if isinstance(stored, Mapping) else {}
+
+
+class WordMasteryRolesLink:
+    """Writes a note type's template roles into Word Mastery's ``note_types`` map."""
+
+    def __init__(self, repo: ConfigSections) -> None:
+        self._repo = repo
+
+    def write(self, note_type: str, roles: WordMasteryRoles) -> bool:
+        """Fill in ``note_type``'s roles where the stored entry has none; return if it wrote.
+
+        A role list the user already set is kept (see :meth:`WordMasteryRoles.merged_into`).
+        A ``note_types`` value that is not a map is left alone and logged — replacing it would
+        destroy whatever a newer Omnia keeps there.
+        """
+        if roles.is_empty:
+            return False
+        stored = self._repo.raw_section(WORD_MASTERY_SECTION).get("note_types")
+        if stored is not None and not isinstance(stored, Mapping):
+            logger.warning(
+                "sample_library: word_mastery.note_types is not a map; roles not written"
+            )
+            return False
+        note_types = dict(stored or {})
+        entry = roles.merged_into(note_types.get(note_type))
+        if note_types.get(note_type) == entry:
+            return False
+        note_types[note_type] = entry
+        self._repo.update_section(WORD_MASTERY_SECTION, {"note_types": note_types})
+        return True

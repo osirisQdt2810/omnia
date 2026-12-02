@@ -18,6 +18,7 @@ Open it from **Tools → Omnia**.
 | **Smart Notes** | Fills note fields with an LLM or TTS — definitions, examples, cloze, images, audio — with a dependency graph so each field waits for what it reads. |
 | **Word Lookup** | Answers "is this word already in my collection?" for the companion web and desktop clippers. |
 | **Phrase Check** | Corrects a phrase you select in a clipper: every mistake as its own card with its own reason, then the sentence rewritten with the changes marked. |
+| **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. |
 
 ## Sync — two computers, a few decks, no export files
 
