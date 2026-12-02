@@ -107,6 +107,8 @@ STRATEGY_SIDECAR = "sidecar"
 #: Length of the linear ramp applied at every splice join. Cutting speech at an arbitrary
 #: sample leaves a step in the waveform, which plays back as a click.
 _FADE_MS = 10.0
+#: Fade on a short beep's edges (capped at a third of the beep): long enough to soften it.
+_BLIP_FADE_MS = 40.0
 
 
 def _voices_named(ext: str) -> str:
@@ -154,6 +156,18 @@ class ClozeAudioParams(PersistedModel):
         -3.0,
         description=(
             "Beep loudness relative to full scale, in dB (negative is quieter)."
+        ),
+    )
+    # A tone as long as the hidden word (0.5–1 s for most words) reads as an alarm, not a
+    # placeholder. A short blip centred in the gap marks the hole and leaves the rest of it
+    # silent, so the sentence keeps its rhythm. 0 keeps the old whole-gap tone, which is what
+    # an older release does with this key anyway (it does not know it).
+    beep_ms: float = Field(
+        0.0,
+        ge=0.0,
+        description=(
+            "Beep length in milliseconds (mode = beep). 0 = the whole gap. A shorter beep is "
+            "centred in the gap and the rest of it stays silent; e.g. 250 for a short, soft blip."
         ),
     )
     strategy: str = Field(
@@ -492,6 +506,7 @@ class MaskedAudioBuilder:
         mode: str = MODE_SILENCE,
         beep_hz: int = 1000,
         beep_gain_db: float = -3.0,
+        beep_ms: float = 0.0,
     ) -> None:
         """Initialise the builder.
 
@@ -501,12 +516,15 @@ class MaskedAudioBuilder:
             mode: :data:`MODE_BEEP` to replace the answer with a tone; anything else is silence.
             beep_hz: Beep frequency.
             beep_gain_db: Beep attenuation in dB relative to full scale.
+            beep_ms: Beep length; 0 (or longer than the gap) fills the whole gap, anything
+                shorter is centred in the gap with silence either side.
         """
         self._voice = voice
         self._codec = codec
         self._mode = mode
         self._beep_hz = beep_hz
         self._beep_gain_db = beep_gain_db
+        self._beep_ms = beep_ms
 
     def build(self, speech: MaskedSpeech) -> bytes:
         """Return the masked sentence as a playable media file.
@@ -559,14 +577,25 @@ class MaskedAudioBuilder:
 
     def _mask(self, measured: WavClip) -> WavClip:
         """Return the replacement for one hidden word: same length, no words in it."""
-        if self._mode == MODE_BEEP:
+        total = measured.duration_ms
+        if self._mode != MODE_BEEP:
+            return WavClip.silence(total, like=measured)
+        if not 0 < self._beep_ms < total:
             return WavClip.sine_beep(
-                measured.duration_ms,
-                self._beep_hz,
-                like=measured,
-                gain_db=self._beep_gain_db,
+                total, self._beep_hz, like=measured, gain_db=self._beep_gain_db
             ).fade_edges(_FADE_MS)
-        return WavClip.silence(measured.duration_ms, like=measured)
+        # A short blip: a longer fade than the splice joins get, so its edges are soft.
+        blip = WavClip.sine_beep(
+            self._beep_ms, self._beep_hz, like=measured, gain_db=self._beep_gain_db
+        ).fade_edges(min(_BLIP_FADE_MS, self._beep_ms / 3))
+        before = (total - self._beep_ms) / 2
+        return WavClip.concat(
+            [
+                WavClip.silence(before, like=measured),
+                blip,
+                WavClip.silence(total - self._beep_ms - before, like=measured),
+            ]
+        )
 
     @staticmethod
     def _verify_params(pieces: list[WavClip]) -> None:
@@ -785,6 +814,7 @@ class ClozeAudioTool(Tool):
             mode=str(params.get("mode", MODE_SILENCE) or MODE_SILENCE),
             beep_hz=int(params.get("beep_hz", 1000) or 1000),
             beep_gain_db=float(params.get("beep_gain_db", -3.0)),
+            beep_ms=float(params.get("beep_ms", 0.0) or 0.0),
         ).build(speech)
         return Produced(GenerationResult("tts", data=data, ext=codec.ext))
 
