@@ -36,7 +36,7 @@ from omnia.core import anki_compat, services
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
-from omnia.core.reviewer.ease_pipeline import MeasuredEase
+from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.plugins.word_mastery.config import WordMasterySettings
 from omnia.plugins.word_mastery.grading import ScoreGrader, TemplateScore
 from omnia.plugins.word_mastery.logic import (
@@ -70,7 +70,6 @@ _REVIEW_KINDS = ("reviewQuestion", "reviewAnswer")
 _FIRST_SWEEP_DELAY_MS = 2000
 # Published by other plugins (core.services, ADR-019) — asked for by NAME, never imported.
 _AUTO_FLIP_SERVICE = "auto_flip.runtime"
-_INTERVAL_LABEL_SERVICE = "display_interval.interval_label"
 
 
 def mastery_js(payload: dict[str, Any]) -> str:
@@ -159,11 +158,13 @@ class WordMasteryPlugin(FeaturePlugin):
         if settings.expose_to_templates:
             anki_compat.subscribe_hook("card_will_show", self._on_card_will_show)
         anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
+        anki_compat.subscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.subscribe_hook("reviewer_did_answer_card", self._on_answer)
         anki_compat.subscribe_hook("sync_did_finish", self._on_sync)
         anki_compat.subscribe_hook("day_did_change", self._on_new_day)
         ctx.web.add_handler(self.id, "score", self._on_score)
         ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
+        ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
         self._generation += 1
         generation = self._generation
         anki_compat.single_shot(
@@ -172,9 +173,11 @@ class WordMasteryPlugin(FeaturePlugin):
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.ease.remove_transformer(self.id)
+        ctx.ease.remove_describer(self.id)
         ctx.web.remove(self.id)
         anki_compat.unsubscribe_hook("card_will_show", self._on_card_will_show)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
+        anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.unsubscribe_hook("reviewer_did_answer_card", self._on_answer)
         anki_compat.unsubscribe_hook("sync_did_finish", self._on_sync)
         anki_compat.unsubscribe_hook("day_did_change", self._on_new_day)
@@ -292,8 +295,20 @@ class WordMasteryPlugin(FeaturePlugin):
     # --- reviewer hooks ---------------------------------------------------------------
     def _on_question(self, card: Any) -> None:
         # A new card is on screen: a score staged for the previous one must not grade this one.
-        self._scores.clear()
         self._asked = (int(card.id), int(getattr(card, "type", 0))) if card else None
+        if self._scores:
+            self._scores.clear()
+            # The question may already have been described with it (the web injector draws
+            # before this hook runs).
+            self._announce()
+
+    def _on_review_end(self) -> None:
+        """Leaving the reviewer: a staged score belongs to no card of the next session."""
+        self._scores.clear()
+
+    def _announce(self) -> None:
+        if self._ctx is not None:
+            self._ctx.ease.announce_status_change()
 
     def _on_answer(self, reviewer: Any, card: Any, ease: int) -> None:
         """Remember a lapse, record the stage shown, and re-sweep the note if it matters.
@@ -421,7 +436,9 @@ class WordMasteryPlugin(FeaturePlugin):
         if score.card_id is not None and score.card_id != int(card.id):
             return {"ok": False, "error": "score is for another card"}
         self._scores[int(card.id)] = score
-        _refresh_interval_label()
+        # Drawn before this grade existed: the interval label and the grading-status pill
+        # listen on the pipeline's status bus and redraw.
+        self._announce()
         return {"ok": True, "ease": self._grader.ease_for(score)}
 
     def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
@@ -435,13 +452,12 @@ class WordMasteryPlugin(FeaturePlugin):
             return None
         return MeasuredEase(self._grader.ease_for(score))
 
-
-def _refresh_interval_label() -> None:
-    """Ask display_interval to redraw its label for the grade just staged, if it is enabled."""
-    try:
-        label = services.lookup(_INTERVAL_LABEL_SERVICE)
-        refresh = getattr(label, "refresh", None)
-        if callable(refresh):
-            refresh()
-    except Exception:
-        logger.exception("word_mastery: could not refresh the interval label")
+    def _status(self, card: Any) -> Optional[GraderStatus]:
+        """Describer: the staged quiz grade, or that one is awaited on a reporting template."""
+        front, back = anki_compat.card_template_sources(card)
+        return self._grader.status(
+            self.id,
+            self.name,
+            self._scores.get(int(card.id)),
+            reports_scores=TemplateScore.reported_by(front + back),
+        )

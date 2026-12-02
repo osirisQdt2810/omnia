@@ -8,6 +8,7 @@ from typing import Any, Optional
 from omnia.core import anki_compat
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
+from omnia.core.reviewer.ease_pipeline import GraderStatus
 from omnia.plugins.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.overdue_guard.logic import OverdueRule
 
@@ -66,13 +67,46 @@ class OverdueGuardPlugin(FeaturePlugin):
         ctx.ease.add_transformer(
             self.id, transform, priority=_PRIORITY, yields_to_measured=True
         )
+        ctx.ease.add_describer(
+            self.id, lambda card: self._status(rule, card), priority=_PRIORITY
+        )
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.ease.remove_transformer(self.id)
+        ctx.ease.remove_describer(self.id)
 
     @staticmethod
     def _forced_ease(rule: OverdueRule, card: Any, ease: int) -> Optional[int]:
         """Gather card timing from Anki and ask the pure rule for the forced ease."""
+        timing = OverdueGuardPlugin._timing(card)
+        if timing is None:
+            return None
+        ivl_days, late_days = timing
+        # The scheduler is asked for Hard's interval only when it matters.
+        if not rule.is_overdue(ivl_days, late_days):
+            return None
+        return rule.forced_ease(ease, ivl_days, late_days, _hard_ivl_days(card))
+
+    def _status(self, rule: OverdueRule, card: Any) -> GraderStatus:
+        """Whether ``card`` is overdue by the rule, and what that would do to its grade."""
+        timing = self._timing(card)
+        if timing is None:
+            return GraderStatus(
+                self.id,
+                self.name,
+                "Overdue",
+                "not overdue",
+                "Never reviewed yet.",
+                applies=False,
+            )
+        ivl_days, late_days = timing
+        # The scheduler is asked for Hard's interval only when it matters (an overdue card).
+        hard = _hard_ivl_days(card) if rule.is_overdue(ivl_days, late_days) else 0.0
+        return rule.status(self.id, self.name, ivl_days, late_days, hard)
+
+    @staticmethod
+    def _timing(card: Any) -> Optional[tuple[float, float]]:
+        """``(interval days, days late)`` for ``card``, or None when it was never reviewed."""
         last_review_ms = anki_compat.card_last_review_ms(card)
         if last_review_ms is None:
             return None
@@ -82,6 +116,9 @@ class OverdueGuardPlugin(FeaturePlugin):
         # matching the config tooltip ("0.8 ≈ 80% past due") and OverdueRule's docstring — not
         # raw elapsed days, which would flag every on-time mature card.
         elapsed_days = (time.time() * 1000 - last_review_ms) / _MS_PER_DAY
-        late_days = elapsed_days - ivl_days
-        hard_secs = anki_compat.next_interval_seconds(card, 2) or 0
-        return rule.forced_ease(ease, ivl_days, late_days, hard_secs / _SECS_PER_DAY)
+        return ivl_days, elapsed_days - ivl_days
+
+
+def _hard_ivl_days(card: Any) -> float:
+    """The interval, in days, a Hard press would give ``card``."""
+    return (anki_compat.next_interval_seconds(card, 2) or 0) / _SECS_PER_DAY

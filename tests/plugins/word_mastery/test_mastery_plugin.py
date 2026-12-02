@@ -521,6 +521,101 @@ class TestLifecycle:
         assert plugin._budget().remaining(TODAY) == 7
 
 
+class TestQuizDescriber:
+    """Word Mastery tells the grading-status label about the quiz on the card."""
+
+    def _reporting(self, monkeypatch, reports: bool) -> None:
+        source = 'pycmd("omnia:word_mastery:score:1:1")' if reports else "{{Front}}"
+        monkeypatch.setattr(
+            anki_compat, "card_template_sources", lambda c: (source, "")
+        )
+
+    def test_a_reporting_template_is_waiting_for_the_quiz(
+        self, plugin, col, monkeypatch
+    ):
+        self._reporting(monkeypatch, True)
+        card = col.add(1, 1, "Typed", ctype=2)
+        [status] = plugin._ctx.ease.describe_all(card)
+        assert status.state == "waiting for a quiz answer"
+
+    def test_other_cards_are_not_listed(self, plugin, col, monkeypatch):
+        self._reporting(monkeypatch, False)
+        card = col.add(1, 1, "Typed", ctype=2)
+        assert plugin._ctx.ease.describe_all(card) == []
+
+    def test_a_reported_score_is_described_and_announced(
+        self, plugin, col, monkeypatch
+    ):
+        self._reporting(monkeypatch, True)
+        heard: list = []
+        plugin._ctx.ease.add_status_listener("probe", lambda: heard.append(True))
+        card = col.add(1, 1, "Typed", ctype=2)
+        col.window.reviewer.card = card
+
+        plugin._ctx.web._router.dispatch(
+            "omnia:word_mastery:score:0:2:900", col.window.reviewer
+        )
+
+        [status] = plugin._ctx.ease.describe_all(card)
+        assert status.state == "measured: Again"
+        assert heard == [True]
+
+    def _score(self, plugin, col):
+        card = col.add(1, 1, "Typed", ctype=2)
+        col.window.reviewer.card = card
+        plugin._ctx.web._router.dispatch(
+            "omnia:word_mastery:score:0:2:900", col.window.reviewer
+        )
+        return card
+
+    def test_the_slow_limit_in_the_reason_is_the_setting(
+        self, plugin, col, monkeypatch
+    ):
+        self._reporting(monkeypatch, True)
+        card = col.add(1, 1, "Typed", ctype=2)
+        col.window.reviewer.card = card
+        plugin._ctx.web._router.dispatch(
+            "omnia:word_mastery:score:4:4:61000", col.window.reviewer
+        )
+
+        [status] = plugin._ctx.ease.describe_all(card)
+        assert status.state == "measured: Hard"
+        assert (
+            "slower than 60 s" in status.reason
+        )  # the 60 s default, read off settings
+
+    def test_a_new_question_clears_a_staged_score_and_says_so(
+        self, plugin, col, monkeypatch, gui_hooks
+    ):
+        self._reporting(monkeypatch, True)
+        card = self._score(plugin, col)
+        heard: list = []
+        plugin._ctx.ease.add_status_listener("probe", lambda: heard.append(True))
+
+        gui_hooks.reviewer_did_show_question.fire(card)
+
+        assert plugin._ctx.ease.describe_all(card)[0].state == (
+            "waiting for a quiz answer"
+        )
+        assert heard == [True]
+
+    def test_leaving_the_reviewer_drops_a_staged_score(
+        self, plugin, col, monkeypatch, gui_hooks
+    ):
+        self._reporting(monkeypatch, True)
+        card = self._score(plugin, col)
+
+        gui_hooks.reviewer_will_end.fire()
+
+        assert plugin._ctx.ease.compute_ease(card, 3) == 3
+
+    def test_disable_removes_the_describer(self, plugin, col, monkeypatch):
+        self._reporting(monkeypatch, True)
+        ctx = plugin._ctx
+        plugin.on_disable(ctx)
+        assert ctx.ease.describe_all(col.add(1, 1, "Typed", ctype=2)) == []
+
+
 def _secure_word_released_earlier(col: FakeCollection, nid: int) -> object:
     """A secure word whose Synonym card was released earlier but sits at the queue's end."""
     col.add(

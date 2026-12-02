@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from omnia.core.reviewer.ease_pipeline import GraderStatus
 
 if TYPE_CHECKING:
     from omnia.plugins.auto_flip.config import AutoFlipSettings
+
+_EASE_GOOD = 3
 
 
 def delay_ms(seconds: float) -> int:
@@ -99,3 +104,58 @@ def parse_mpv_range_extra_seconds(av_arg_or_command: str) -> float:
         end = _srt_to_seconds(stamps[index + 1])
         total += end - start
     return total
+
+
+@dataclass(frozen=True)
+class FlipState:
+    """Auto Flip's runtime state for the card on screen, as far as its grade is concerned.
+
+    Attributes:
+        active: The session toggle (Ctrl+J) is on.
+        deck_enabled: The card's home deck auto-flips (no override switched it off).
+        flips_question: The question is flipped for the learner (``auto``, not ``semi_auto``).
+        question_ms / answer_ms: The delays that apply to this card's deck.
+        cancelled: The learner pressed Enter to cancel the pending flip or grade.
+    """
+
+    active: bool
+    deck_enabled: bool
+    flips_question: bool
+    question_ms: int
+    answer_ms: int
+    cancelled: bool = False
+
+    def status(self, plugin_id: str, name: str) -> GraderStatus:
+        """Whether Auto Flip will grade this card Good by timer, and if not, why not."""
+
+        def off(state: str, reason: str) -> GraderStatus:
+            return GraderStatus(plugin_id, name, "Auto-flip", state, reason, False)
+
+        if not self.active:
+            return off(
+                "paused (Ctrl+J)",
+                "Auto Flip starts paused each session; press Ctrl+J to let it grade "
+                "Good by timer.",
+            )
+        if not self.deck_enabled:
+            return off("off for this deck", "This deck's Auto Flip override is off.")
+        if self.cancelled:
+            return off(
+                "cancelled (Enter)",
+                "You pressed Enter: this card waits for your own answer.",
+            )
+        answer = f"the answer is graded Good after {self.answer_ms / 1000:g} s"
+        if self.flips_question:
+            flow = (
+                f"Flips the question after {self.question_ms / 1000:g} s, then {answer}"
+            )
+        else:
+            flow = f"You flip the question; {answer}"
+        return GraderStatus(
+            plugin_id,
+            name,
+            "Auto-flip Good",
+            "will grade Good",
+            flow + ". Enter cancels.",
+            presses=_EASE_GOOD,
+        )

@@ -36,6 +36,7 @@ from typing import Any, Optional
 from omnia.core import anki_compat, services
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
+from omnia.core.reviewer.ease_pipeline import GraderStatus
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.plugins.auto_flip.config import AutoFlipSettings
 from omnia.plugins.auto_flip.countdown import (
@@ -44,6 +45,7 @@ from omnia.plugins.auto_flip.countdown import (
     mark_countdown_cancelled_js,
 )
 from omnia.plugins.auto_flip.logic import (
+    FlipState,
     effective_delays,
     parse_mpv_range_extra_seconds,
 )
@@ -53,6 +55,8 @@ _EASE_GOOD = 3
 _DECK_MENU_HOOK = "deck_browser_will_show_options_menu"
 _TOOLS_ACTION_LABEL = "Omnia · Auto-Flip (Ctrl+J)"
 _TOOLS_ACTION_SHORTCUT = "Ctrl+J"
+# Listed before every ease transformer: the Good it presses is what they then rewrite.
+_DESCRIBER_PRIORITY = 0
 
 #: Published while this plugin is enabled: an object with ``grades(card) -> bool``, for a
 #: plugin that must know whether the card on screen will be graded by timer (word_mastery
@@ -167,9 +171,11 @@ class AutoFlipPlugin(FeaturePlugin):
         )
         anki_compat.wrap_reviewer_enter_key(self._on_enter_key)
         services.provide(RUNTIME_SERVICE, _Runtime(self._grades))
+        ctx.ease.add_describer(self.id, self._status, priority=_DESCRIBER_PRIORITY)
 
     def on_disable(self, ctx: PluginContext) -> None:
         services.revoke(RUNTIME_SERVICE)
+        ctx.ease.remove_describer(self.id)
         self._cancel()
         web = getattr(ctx, "web", None)
         if web is not None:
@@ -319,6 +325,24 @@ class AutoFlipPlugin(FeaturePlugin):
         """The runtime toggle is on and ``card``'s deck auto-flips."""
         return self._active and self._delays_for(card)[0]
 
+    def _status(self, card: Any) -> GraderStatus:
+        """Describer: will the timer grade ``card`` Good, and if not, why not."""
+        deck_enabled, q_delay, a_delay = self._delays_for(card)
+        state = FlipState(
+            active=self._active,
+            deck_enabled=deck_enabled,
+            flips_question=self._flips_question(),
+            question_ms=q_delay,
+            answer_ms=a_delay,
+            cancelled=self._enter_cancelled,
+        )
+        return state.status(self.id, self.name)
+
+    def _announce_status(self) -> None:
+        """Tell whoever shows the graders' status that Auto Flip's changed on screen."""
+        if self._ctx is not None:
+            self._ctx.ease.announce_status_change()
+
     def _flips_question(self) -> bool:
         settings = self._ctx.settings if self._ctx is not None else None
         return settings is not None and bool(settings.flips_question)
@@ -353,6 +377,7 @@ class AutoFlipPlugin(FeaturePlugin):
     # --- Ctrl+J runtime toggle ------------------------------------------------------
     def _on_toggle(self, active: bool) -> None:
         self._active = active
+        self._announce_status()
         if not active:
             self._cancel()
             return
@@ -387,6 +412,7 @@ class AutoFlipPlugin(FeaturePlugin):
             self._timer = None
             self._action = None
             anki_compat.reviewer_eval(mark_countdown_cancelled_js())
+            self._announce_status()
             return
         # Second Enter: perform Anki's real action.
         original()
