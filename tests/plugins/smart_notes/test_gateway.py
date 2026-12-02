@@ -358,3 +358,77 @@ class TestDiscardUnfilledClips:
 
         monkeypatch.setattr(aqt, "mw", types.SimpleNamespace(col=Boom()), raising=False)
         assert self._discard()([9]) == 0
+
+
+class TestClipFeedbackTooltips:
+    """The clip says it started, and a summary that went wrong stays up long enough to read."""
+
+    def _tooltips(self, monkeypatch):
+        import omnia.plugins.smart_notes.integration.gateway as gw
+
+        shown: list[tuple[str, object]] = []
+        monkeypatch.setattr(
+            gw.anki_compat,
+            "show_tooltip",
+            lambda text, period_ms=None: shown.append((text, period_ms)),
+        )
+        return shown
+
+    def _settings(self):
+        return SmartNotesSettings(
+            note_types=[_note_type_config()],
+            auto_generate_integrations={"web_clipper": True},
+        )
+
+    def test_one_clip_names_its_word(self, monkeypatch):
+        note = _FakeNote(1, "Basic", {"Word": "<b>cat</b>&nbsp;", "Def": ""}, [])
+        _install(monkeypatch, {1: note})
+        shown = self._tooltips(monkeypatch)
+
+        _gateway(self._settings())._run_batch([1])
+
+        assert shown == [("Omnia: generating 1 clipped note “cat”…", None)]
+
+    def test_several_clips_are_counted(self, monkeypatch):
+        notes = {
+            nid: _FakeNote(nid, "Basic", {"Word": "w", "Def": ""}, [])
+            for nid in (1, 2, 3)
+        }
+        _install(monkeypatch, notes)
+        shown = self._tooltips(monkeypatch)
+
+        _gateway(self._settings())._run_batch([1, 2, 3])
+
+        assert shown == [("Omnia: generating 3 clipped notes…", None)]
+
+    def test_an_unreadable_word_still_announces_the_start(self, monkeypatch):
+        _install(monkeypatch, {})  # note 42 is gone: every read of it raises
+        shown = self._tooltips(monkeypatch)
+
+        _gateway(self._settings())._run_batch([42])
+
+        assert shown == [("Omnia: generating 1 clipped note…", None)]
+
+    def test_a_clean_summary_shows_for_five_seconds(self, monkeypatch):
+        from omnia.plugins.smart_notes.integration.batch import BatchSummary
+        from omnia.plugins.smart_notes.integration.gateway import _on_done
+
+        shown = self._tooltips(monkeypatch)
+        _on_done(BatchSummary(processed=2))
+
+        assert shown == [("Omnia: Processed 2 note(s).", 5_000)]
+
+    def test_a_summary_with_problems_shows_for_twelve_seconds(self, monkeypatch):
+        from omnia.plugins.smart_notes.integration.batch import BatchSummary
+        from omnia.plugins.smart_notes.integration.gateway import _on_done
+
+        shown = self._tooltips(monkeypatch)
+        for summary in (
+            BatchSummary(processed=1, failed=1),
+            BatchSummary(blocked=1, blocked_examples=["Def needs Word"]),
+            BatchSummary(processed=1, field_failures=1),
+        ):
+            _on_done(summary)
+
+        assert [period for _text, period in shown] == [12_000, 12_000, 12_000]
+        assert "blocked — missing prerequisites (Def needs Word)" in shown[1][0]
