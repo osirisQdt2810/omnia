@@ -21,6 +21,75 @@ Format for each entry:
 
 ---
 
+## 2026-12-02 — Sample Library: ready-made note types with study guides (new plugin)
+
+**What:** A new `sample_library` plugin (group Editing, **on by default** through a new generic
+`FeaturePlugin.enabled_by_default` — the collection-backed config never reads
+`omnia.example.toml`, so `ConfigRepository.is_enabled` now falls back to the class attribute
+when no `enabled` is stored — read via `__fields_set__`, so a table holding only a newer key
+still falls back; a stored toggle still wins). It ships SAMPLES as repo-root data,
+`samples/<id>/` (manifest.json, note_type.json, smart_notes.json, tools/*.py, guide.md),
+assembled next to the package by `install_addon.py` (`SIBLING_LINKS`) and `build_addon.py`
+(`samples/` in the archive). Two samples: `ankivocabulary` (the 57-field AnkiVocabulary note
+type with **Word first** and Note ID last — Anki refuses a note whose first field is empty —, 3
+templates, CSS, its Smart Notes entry, 4 user tools, Word Mastery roles, recommended setup, a
+learner-facing study guide that marks what needs Word Mastery) and a hidden placeholder `interview-speaking` (guide only,
+install disabled). The dialog (*Tools → Omnia · Samples & study guides…* or Configure) lists
+samples with a status badge (Not installed / Installed / Update available / **Tools missing on
+this computer** / Name in use / Coming soon), Install / Update / **Install tools**, and renders
+the guide with `QTextBrowser.setMarkdown`. The install record syncs but tools are per-device
+files, so status checks this computer's tools folder; "Install tools" copies tools only (no
+collection op) for a computer that got the sample by sync. Install = plan,
+then ONE `CollectionOp` with a custom undo entry (`add_custom_undo_entry` → `merge_undo_entries`):
+create the note type through Anki's constructors, or — when the name is taken — update it in
+place (add missing fields, rewrite shared templates + CSS, add missing templates, never delete a
+field/template/note, keep the sort field; the plan always states a CSS replacement, new cards
+for N existing notes, and new fields the templates render blank; a case-only name clash is
+refused; the confirmation defaults to No) or install a copy `<name> (Omnia sample)`. A backend
+failure mid-op merges and undoes the step, leaving no half-install and no empty undo entry. The Smart
+Notes entry merges into `omnia:smart_notes` as RAW JSON (an existing — or stale — entry gets
+the sample's rows, keeping the user's provider/model/voice; unknown keys survive). Then, on the main
+thread: tools are copied with fingerprint-based conflict detection (`.bak` on replace), Word
+Mastery roles are written into the `word_mastery` section via `ConfigRepository` (no import),
+and the install is recorded in the plugin's own `installed` map. `SampleExporter` (developer aid,
+debug console) writes a collection's note type back out as a sample folder, byte-identical on an
+unchanged round trip (verified against a real Anki 25.09 collection); it clears decks and graph
+layout, blanks non-public providers (`custom:`, the self-hosted slot) with their model/voice, and
+refuses cloze note types.
+
+**Why:** A learner's rich vocabulary note type could not be moved to another machine, or handed
+to a new user, without rebuilding it by hand; and there was no place inside Omnia that explained
+how its cards are meant to be studied.
+
+**Files:** `src/omnia/plugins/sample_library/` (`__init__.py`, `config.py`, `catalog.py`,
+`note_type.py`, `installer.py`, `smart_notes_entry.py`, `tools.py`, `ledger.py`, `library.py`,
+`exporter.py`), `src/omnia/gui/sample_library/dialog.py`, `src/omnia/plugins/__init__.py`,
+`src/omnia/core/plugin.py` + `core/config/repository.py` (`enabled_by_default`), `samples/`,
+`scripts/install_addon.py`, `scripts/build_addon.py`, `pyproject.toml` +
+`.pre-commit-config.yaml` (samples/ excluded from black/isort/ruff: shipped tools are verbatim
+data), `docs/ankiweb.md`, `docs/guidance/README.md`, `docs/guidance/sample-library/README.md`;
+tests in `tests/plugins/sample_library/` (catalog, merge, tool copy, installer, install record,
+exporter round trip, shipped samples vs Smart Notes' own model + tool loader, plugin shell),
+`tests/core/test_config.py`, `tests/scripts/test_install_addon.py`,
+`tests/scripts/test_build_addon.py`.
+
+**How to verify:** `pytest tests/plugins/sample_library tests/core/test_config.py
+tests/scripts -q`; in Anki: *Tools → Omnia · Samples & study guides…* → AnkiVocabulary →
+Install → the note type appears with 57 fields / 3 card types, *Edit → Undo* removes it in one
+step.
+
+**Notes / rollback:** Plugins may not import each other (ADR-019), so three Smart Notes contracts
+(`omnia:smart_notes`, the `user:` prefix, the slug regex) are restated in `smart_notes_entry.py`
+and pinned to Smart Notes' definitions by tests. Word Mastery is not on main yet; the roles land
+in `word_mastery.note_types` (`{enabled, core_templates, truth_templates, relation_templates}`,
+the shape that plugin's `NoteTypeMap` reads) and lie dormant until it ships. Newly written tools
+need an Anki restart (Smart Notes loads `user_files/tools` on enable) — the report says so.
+Tools, roles and the install record are not part of the undo step. To refresh the shipped
+sample: run `SampleExporter` in the debug console, bump `version` in its manifest. Rollback:
+revert the branch; installed note types are ordinary note types and stay.
+
+---
+
 ## 2026-12-02 — Word Mastery: templates and relation cards follow current recall, not the interval
 
 **What:** New plugin `word_mastery`. (1) Both review sides get `window.omniaMastery` (prepended via

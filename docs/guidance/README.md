@@ -5,6 +5,7 @@ How to use Omnia's larger features, step by step.
 | Feature | Guide | What it covers |
 |---|---|---|
 | Self-hosted models | [local-server](local-server/README.md) | Connecting Omnia to your own model server, running one, and building your own |
+| Sample Library | [sample-library](sample-library/README.md) | Installing a ready-made note type, updating it, and reading its study guide |
 | Smart Notes | [smart-notes](smart-notes/README.md) | Generating a note's fields: providers, tools, batches, and what a regeneration may replace |
 | Sync | [sync](sync/README.md) | Copying decks, note types and settings from another computer |
 | Typing Accuracy | [typed-accuracy](typed-accuracy/README.md) | Turning how well you typed an answer into the review grade |
