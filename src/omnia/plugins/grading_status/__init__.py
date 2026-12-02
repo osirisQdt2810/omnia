@@ -1,0 +1,182 @@
+"""Grading Status feature: a small label in the reviewer saying who will grade the card.
+
+Typing Accuracy, Word Mastery's quiz score, Overdue Guard and Auto Flip can all decide the grade
+a card gets, and with several of them on a learner cannot tell why a card was graded Hard. This
+plugin draws a compact label in a corner of the card area:
+
+* question side — the active graders for this card ("⚖ Typing · Overdue · Auto-flip Good"),
+  and the previous card's outcome when a grader decided it ("Last card: Hard by Overdue Guard");
+* answer side — the grade the card is about to get and from whom ("→ Hard by Overdue Guard");
+* hover or click — a panel listing each active grader with its state and one-line reason.
+
+It knows nothing about those plugins. Each one describes itself to the shared ease pipeline
+(``ctx.ease.add_describer``), the pipeline traces every fold, and a grader whose description
+changes after the card is drawn (a typed answer measured, a quiz score reported, Ctrl+J) calls
+``ctx.ease.announce_status_change()``, which this plugin listens to. A disabled grader has no
+describer, so it simply is not listed.
+
+Drawn through the web injector: the CSS as a static asset, the label as per-card JS. The label
+is ``position:fixed`` outside Anki's ``#qa``, so the card's layout never moves.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Optional, cast
+
+import omnia.gui.grading_status as _gs_gui
+from omnia.core import anki_compat
+from omnia.core.logging import get_logger
+from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.registry import get_registered, register
+from omnia.core.reviewer.ease_pipeline import (
+    EaseDecision,
+    EasePipeline,
+    GraderStatus,
+)
+from omnia.core.reviewer.web_injector import WebAsset
+from omnia.gui.assets import read_asset
+from omnia.plugins.grading_status.config import GradingStatusSettings
+from omnia.plugins.grading_status.logic import ANSWER, QUESTION, GradingReport
+
+# What a learner presses when nothing presses for them: the preview is phrased for Good, as
+# display_interval's label is.
+_EASE_GOOD = 3
+
+
+def _section(name: str) -> str:
+    """Return the body of the ``// ===<name>===`` section of ``pill.js``, trimmed."""
+    text = read_asset(_gs_gui.__file__, "web", "pill.js")
+    for block in text.split("// ===")[1:]:
+        header, _, body = block.partition("\n")
+        if header.strip() == f"{name}===":
+            return body.strip()
+    raise KeyError(f"pill.js section not found: {name}")
+
+
+_CSS = read_asset(_gs_gui.__file__, "web", "pill.css")
+_RENDER_JS = _section("RENDER")
+_CLEAR_JS = _section("CLEAR")
+_REMOVE_JS = _section("REMOVE")
+
+
+def render_js(payload: dict[str, Any]) -> str:
+    """The self-contained statement that draws (or redraws) the label from ``payload``."""
+    return _RENDER_JS.replace("__PAYLOAD__", json.dumps(payload))
+
+
+@register("grading_status")
+class GradingStatusPlugin(FeaturePlugin):
+    """Shows which features will change the grade of the card on screen, and why."""
+
+    name = "Grading Status"
+    description = (
+        "Show, in a corner of the reviewer, which features will change the card's grade "
+        "and why."
+    )
+    group = "Grading"
+    tooltip = (
+        "A small label in a corner of the card area.\n"
+        "• Question side: the features that will grade this card, e.g. "
+        "“⚖ Typing · Overdue · Auto-flip Good”.\n"
+        "• Answer side: the grade the card is about to get, e.g. “→ Hard by Overdue Guard”.\n"
+        "• Hover or click it for each feature's state and reason, and the previous card's "
+        "outcome.\n"
+        "Features that are switched off are not listed."
+    )
+    order = 50
+    enabled_by_default = True
+    config_model = GradingStatusSettings
+
+    def __init__(self) -> None:
+        self._ctx: Optional[PluginContext] = None
+        self._settings = GradingStatusSettings()
+        self._names: dict[str, str] = {}
+        # The statuses drawn on the last ANSWER side, by card id: the reason behind the
+        # "Last card" line, which is drawn after that card is gone.
+        self._answered: tuple[Any, dict[str, GraderStatus]] = (None, {})
+
+    def on_enable(self, ctx: PluginContext) -> None:
+        self._ctx = ctx
+        self._settings = cast(GradingStatusSettings, ctx.settings)
+        self._names = {pid: cls.name for pid, cls in get_registered().items()}
+        ctx.web.add_asset(self.id, WebAsset(css=_CSS))
+        ctx.web.add_dynamic(
+            self.id,
+            on_question=lambda card: self._render(card, QUESTION),
+            on_answer=lambda card: self._render(card, ANSWER),
+        )
+        ctx.ease.add_status_listener(self.id, self._refresh)
+
+    def on_disable(self, ctx: PluginContext) -> None:
+        ctx.web.remove(self.id)
+        ctx.ease.remove_status_listener(self.id)
+        anki_compat.reviewer_eval(_REMOVE_JS)
+        self._ctx = None
+        self._answered = (None, {})
+
+    # --- drawing ----------------------------------------------------------------------
+    def _render(self, card: Any, side: str) -> Optional[str]:
+        """The JS drawing the label for ``card`` on ``side`` (or clearing it).
+
+        None when there is no card, or when building the report failed: that is logged, and
+        the card shows without a label rather than the reviewer losing its other scripts.
+        """
+        if self._ctx is None or card is None:
+            return None
+        try:
+            report = self._report(self._ctx.ease, card, side)
+            if report.is_empty():
+                return _CLEAR_JS
+            return render_js(
+                report.payload(
+                    position=self._settings.position, compact=self._settings.compact
+                )
+            )
+        # Broad at this boundary: it runs on every card shown, and a describer or preview bug
+        # must cost the label, never the review.
+        except Exception:
+            get_logger().exception("grading_status: could not build the label")
+            return None
+
+    def _refresh(self) -> None:
+        """Redraw for the card on screen: a grader's description changed (listener)."""
+        side = anki_compat.reviewer_side()
+        if side not in (QUESTION, ANSWER):
+            return
+        js = self._render(anki_compat.current_card(), side)
+        if js:
+            anki_compat.reviewer_eval(js)
+
+    def _report(self, ease: EasePipeline, card: Any, side: str) -> GradingReport:
+        """Gather what the pipeline says about ``card`` on ``side``."""
+        statuses = tuple(ease.describe_all(card))
+        if side == ANSWER:
+            presser = GradingReport.presser_of(statuses)
+            preview = ease.decide(
+                card,
+                presser.presses if presser and presser.presses else _EASE_GOOD,
+                apply=False,
+            )
+            self._answered = (
+                getattr(card, "id", None),
+                {s.plugin_id: s for s in statuses},
+            )
+            return GradingReport(ANSWER, statuses, self._names, preview=preview)
+        last = ease.last_decision
+        return GradingReport(
+            QUESTION,
+            statuses,
+            self._names,
+            last=last,
+            last_reason=self._last_reason(last),
+        )
+
+    def _last_reason(self, last: Optional[EaseDecision]) -> str:
+        """The deciding grader's reason as drawn on the previous card's answer side."""
+        step = last.decided_by if last is not None else None
+        card_id, statuses = self._answered
+        if last is None or step is None or last.card_id != card_id:
+            return ""
+        status = statuses.get(step.plugin_id)
+        return status.reason if status is not None else ""

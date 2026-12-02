@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import types
 
+from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.plugins.auto_flip import AutoFlipPlugin
 from omnia.plugins.auto_flip.config import AutoFlipDeckOverride, AutoFlipSettings
 from omnia.plugins.auto_flip.countdown import (
@@ -12,6 +13,7 @@ from omnia.plugins.auto_flip.countdown import (
     mark_countdown_cancelled_js,
 )
 from omnia.plugins.auto_flip.logic import (
+    FlipState,
     delay_ms,
     effective_delays,
     parse_mpv_range_extra_seconds,
@@ -209,12 +211,13 @@ class TestAutoFlipPlugin:
         evals = _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(
                 delay_question_seconds=3,
                 delay_answer_seconds=2,
                 wait_for_audio=False,
                 show_timer=True,
-            )
+            ),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -246,9 +249,10 @@ class TestAutoFlipPlugin:
         evals = _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(
                 delay_question_seconds=3, wait_for_audio=False, show_timer=False
-            )
+            ),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -270,10 +274,11 @@ class TestAutoFlipPlugin:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=False,
                 per_deck={"99": AutoFlipDeckOverride(enabled=False)},
-            )
+            ),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -293,7 +298,8 @@ class TestAutoFlipPlugin:
         _fake_mw(monkeypatch, schedule, calls)
 
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=False, delay_question_seconds=5)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False, delay_question_seconds=5),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -317,7 +323,9 @@ class TestAutoFlipPlugin:
         calls: list = []
         _fake_mw(monkeypatch, schedule, calls)
 
-        ctx = types.SimpleNamespace(settings=_settings(wait_for_audio=False))
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(), settings=_settings(wait_for_audio=False)
+        )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
         plugin._on_toggle(
@@ -341,7 +349,8 @@ class TestAudioAwareArming:
         _fake_mw(monkeypatch, schedule, calls)
 
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=True, delay_question_seconds=4)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=True, delay_question_seconds=4),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -361,7 +370,8 @@ class TestAudioAwareArming:
         _fake_mw(monkeypatch, schedule, calls, card=object())
 
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=True, delay_question_seconds=5)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=True, delay_question_seconds=5),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -386,7 +396,8 @@ class TestAudioAwareArming:
         _fake_mw(monkeypatch, schedule, calls, card=object())
 
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=True, delay_question_seconds=5)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=True, delay_question_seconds=5),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -411,7 +422,9 @@ class TestAudioAwareArming:
         calls: list = []
         _fake_mw(monkeypatch, schedule, calls)
 
-        ctx = types.SimpleNamespace(settings=_settings(wait_for_audio=True))
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(), settings=_settings(wait_for_audio=True)
+        )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
         plugin._on_toggle(
@@ -440,10 +453,11 @@ class TestFilteredDeckResolution:
         # Card is in a filtered deck (did=999) but its home deck (odid=42) is configured.
         card = types.SimpleNamespace(did=999, odid=42)
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=False,
                 per_deck={"42": AutoFlipDeckOverride(enabled=False)},
-            )
+            ),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -464,10 +478,11 @@ class TestFilteredDeckResolution:
 
         card = types.SimpleNamespace(did=42, odid=0)
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=False,
                 per_deck={"42": AutoFlipDeckOverride(enabled=False)},
-            )
+            ),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -494,7 +509,8 @@ class TestMpvRangeWiring:
             answer=lambda: "",
         )
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=False, delay_question_seconds=2)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False, delay_question_seconds=2),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -516,7 +532,8 @@ class TestRuntimeToggle:
         _fake_mw(monkeypatch, schedule, calls)
 
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=False, delay_question_seconds=5)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False, delay_question_seconds=5),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -543,7 +560,8 @@ class TestRuntimeToggle:
         mw.reviewer.state = "answer"
 
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=False, delay_answer_seconds=4)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False, delay_answer_seconds=4),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -568,7 +586,8 @@ class TestTwoStageEnterCancel:
         evals = _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=False, delay_question_seconds=5)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False, delay_question_seconds=5),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -599,7 +618,9 @@ class TestTwoStageEnterCancel:
         calls: list = []
         _fake_mw(monkeypatch, schedule, calls)
 
-        ctx = types.SimpleNamespace(settings=_settings(wait_for_audio=False))
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(), settings=_settings(wait_for_audio=False)
+        )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
         plugin._on_toggle(
@@ -621,7 +642,9 @@ class TestTwoStageEnterCancel:
         _fake_mw(monkeypatch, schedule, calls)
 
         original = aqt.reviewer.Reviewer.onEnterKey
-        ctx = types.SimpleNamespace(settings=_settings(wait_for_audio=False))
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(), settings=_settings(wait_for_audio=False)
+        )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
         plugin._on_toggle(
@@ -650,11 +673,12 @@ class TestAutoGradeChain:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=False,
                 delay_question_seconds=3,
                 delay_answer_seconds=2,
-            )
+            ),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -707,11 +731,12 @@ class TestAudioEnterCancelThenNextSide:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=True,
                 delay_question_seconds=5,
                 delay_answer_seconds=4,
-            )
+            ),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -747,7 +772,8 @@ class TestReviewerExitTeardown:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=False, delay_question_seconds=5)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False, delay_question_seconds=5),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -774,7 +800,8 @@ class TestToggleRespectsWaitForAudio:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=True, delay_question_seconds=5)
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=True, delay_question_seconds=5),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -835,7 +862,9 @@ class TestHtml5MediaWait:
     def test_registers_watcher_when_wait_for_audio(self, gui_hooks, monkeypatch):
         _fake_mw(monkeypatch, [], [])
         web = _FakeWeb()
-        ctx = types.SimpleNamespace(settings=_settings(wait_for_audio=True), web=web)
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(), settings=_settings(wait_for_audio=True), web=web
+        )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
         asset = web.assets["auto_flip"]
@@ -848,7 +877,9 @@ class TestHtml5MediaWait:
     def test_no_watcher_when_wait_for_audio_off(self, gui_hooks, monkeypatch):
         _fake_mw(monkeypatch, [], [])
         web = _FakeWeb()
-        ctx = types.SimpleNamespace(settings=_settings(wait_for_audio=False), web=web)
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(), settings=_settings(wait_for_audio=False), web=web
+        )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
         assert web.assets == {} and web.handlers == {}
@@ -861,6 +892,7 @@ class TestHtml5MediaWait:
         evals = _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=4),
             web=_FakeWeb(),
         )
@@ -893,6 +925,7 @@ class TestHtml5MediaWait:
         mw = _fake_mw(monkeypatch, schedule, [], card=object())
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_answer_seconds=3),
             web=_FakeWeb(),
         )
@@ -919,6 +952,7 @@ class TestHtml5MediaWait:
         mw = _fake_mw(monkeypatch, schedule, [], card=object())
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=5),
             web=_FakeWeb(),
         )
@@ -948,6 +982,7 @@ class TestHtml5MediaWait:
         _fake_mw(monkeypatch, schedule, [], card=object())
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=5),
             web=_FakeWeb(),
         )
@@ -973,6 +1008,7 @@ class TestHtml5MediaWait:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=4),
             web=_FakeWeb(),
         )
@@ -998,6 +1034,7 @@ class TestHtml5MediaWait:
         _fake_mw(monkeypatch, schedule, [], card=object())
 
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=2),
             web=_FakeWeb(),
         )
@@ -1023,9 +1060,10 @@ class TestSemiAutoMode:
         mw = _fake_mw(monkeypatch, schedule, calls, card=object())
         _record_reviewer_eval(monkeypatch)
         ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
             settings=_settings(
                 mode="semi_auto", delay_question_seconds=3, delay_answer_seconds=2, **kw
-            )
+            ),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -1122,7 +1160,9 @@ class TestRuntimeService:
         from omnia.plugins.auto_flip import RUNTIME_SERVICE
 
         _fake_mw(monkeypatch, [], [])
-        ctx = types.SimpleNamespace(settings=_settings(wait_for_audio=False))
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(), settings=_settings(wait_for_audio=False)
+        )
         card = types.SimpleNamespace(did=1, odid=0)
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -1137,3 +1177,97 @@ class TestRuntimeService:
 
         plugin.on_disable(ctx)
         assert services.lookup(RUNTIME_SERVICE) is None
+
+
+class TestFlipState:
+    """What Auto Flip says about a card, for the grading-status label."""
+
+    def _state(self, **kw):
+        values = dict(
+            active=True,
+            deck_enabled=True,
+            flips_question=True,
+            question_ms=3000,
+            answer_ms=2500,
+        )
+        values.update(kw)
+        return FlipState(**values).status("auto_flip", "Auto Flip")
+
+    def test_auto_mode_will_grade_good(self):
+        status = self._state()
+        assert (status.label, status.state, status.presses) == (
+            "Auto-flip Good",
+            "will grade Good",
+            3,
+        )
+        assert status.reason == (
+            "Flips the question after 3 s, then the answer is graded Good after 2.5 s. "
+            "Enter cancels."
+        )
+
+    def test_semi_auto_leaves_the_question_to_you(self):
+        status = self._state(flips_question=False)
+        assert status.reason.startswith("You flip the question; the answer is graded")
+
+    def test_paused_until_ctrl_j(self):
+        status = self._state(active=False)
+        assert (status.applies, status.state, status.presses) == (
+            False,
+            "paused (Ctrl+J)",
+            None,
+        )
+
+    def test_off_for_the_deck(self):
+        assert self._state(deck_enabled=False).state == "off for this deck"
+
+    def test_cancelled_by_enter(self):
+        status = self._state(cancelled=True)
+        assert (status.applies, status.state) == (False, "cancelled (Enter)")
+
+
+class TestAutoFlipDescriber:
+    def _enable(self, monkeypatch, **settings):
+        from omnia.core.reviewer.ease_pipeline import EasePipeline
+
+        _fake_mw(monkeypatch, [], [])
+        _record_reviewer_eval(monkeypatch)
+        ease = EasePipeline()
+        ctx = types.SimpleNamespace(
+            settings=_settings(wait_for_audio=False, **settings), ease=ease
+        )
+        plugin = AutoFlipPlugin()
+        plugin.on_enable(ctx)
+        return plugin, ctx, ease
+
+    def test_describes_the_runtime_toggle(self, gui_hooks, monkeypatch):
+        plugin, ctx, ease = self._enable(monkeypatch, mode="semi_auto")
+        card = types.SimpleNamespace(did=1, odid=0)
+
+        assert ease.describe_all(card)[0].state == "paused (Ctrl+J)"
+        plugin._on_toggle(True)
+        [status] = ease.describe_all(card)
+        assert status.state == "will grade Good"
+        assert status.reason.startswith("You flip the question")
+        plugin.on_disable(ctx)
+
+    def test_the_toggle_and_an_enter_cancel_are_announced(self, gui_hooks, monkeypatch):
+        import aqt
+
+        plugin, ctx, ease = self._enable(monkeypatch, delay_question_seconds=5)
+        heard: list = []
+        ease.add_status_listener("probe", lambda: heard.append(True))
+
+        plugin._on_toggle(True)
+        assert heard == [True]
+        gui_hooks.reviewer_did_show_question.fire(types.SimpleNamespace(did=1, odid=0))
+        aqt.reviewer.Reviewer().onEnterKey()  # first Enter cancels the pending flip
+        assert heard == [True, True]
+        assert ease.describe_all(types.SimpleNamespace(did=1, odid=0))[0].state == (
+            "cancelled (Enter)"
+        )
+        plugin.on_disable(ctx)
+
+    def test_disable_removes_the_describer(self, gui_hooks, monkeypatch):
+        plugin, ctx, ease = self._enable(monkeypatch)
+        plugin.on_disable(ctx)
+        assert ease.describe_all(object()) == []

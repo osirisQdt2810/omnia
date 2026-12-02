@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
 from omnia.plugins.typed_accuracy.store import (
     RESULT_BAD,
     RESULT_EMPTY,
@@ -145,6 +146,45 @@ class GradingBands:
     @staticmethod
     def _stage(toggle: str, ease: int) -> Optional[int]:
         return None if toggle == BAND_OFF else ease
+
+    def status(
+        self,
+        plugin_id: str,
+        name: str,
+        *,
+        has_typing_box: bool,
+        ratio: Optional[float],
+    ) -> GraderStatus:
+        """What these bands will do (or did) to one card, for the learner to read.
+
+        Args:
+            has_typing_box: Whether the card's front asks to type the answer; without one
+                nothing is measured and the grader never acts.
+            ratio: The accuracy measured for the card on screen, or None before the answer.
+        """
+
+        def said(state: str, reason: str, applies: bool = True) -> GraderStatus:
+            return GraderStatus(plugin_id, name, "Typing", state, reason, applies)
+
+        if not has_typing_box:
+            return said("will not apply", "This card has no typing box.", False)
+        if ratio is None:
+            return said(
+                "on",
+                f"Your typed answer will set the grade (pass mark {self.threshold:.0%}).",
+            )
+        ease = self.ease_for(ratio)
+        if ease is None:
+            return said(
+                "band off",
+                f"{ratio:.0%} typed correctly falls in a band switched to No: "
+                "your own press stands.",
+                False,
+            )
+        return said(
+            f"measured: {EASE_NAMES[ease]}",
+            f"{ratio:.0%} typed correctly; this replaces the button you press.",
+        )
 
 
 def result_code(has_good: bool, has_bad: bool, has_miss: bool) -> int:

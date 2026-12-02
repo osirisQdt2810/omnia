@@ -201,13 +201,25 @@ class WebInjector:
         self._installed = False
 
     def _dynamic_js(self, side: str, card: Any) -> str:
-        """Collect per-card JS from the dynamic providers for ``side``."""
+        """Collect per-card JS from the dynamic providers for ``side``.
+
+        Each provider runs isolated: one that raises is logged and skipped, so a bug in one
+        plugin's per-card JS never takes every other plugin's off the card.
+        """
         chunks: list[str] = []
-        for providers in self._dynamic.values():
+        for plugin_id, providers in self._dynamic.items():
             provider = providers.get(side)
             if provider is None:
                 continue
-            out = provider(card)
+            try:
+                out = provider(card)
+            except Exception:
+                from omnia.core.logging import get_logger
+
+                get_logger().exception(
+                    "web injector: %s %s-side provider failed", plugin_id, side
+                )
+                continue
             if out:
                 chunks.append(out)
         return "\n".join(chunks)

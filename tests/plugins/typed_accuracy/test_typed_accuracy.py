@@ -565,37 +565,30 @@ class TestTypedAccuracyPlugin:
         assert plugin._injector is not None
         assert style_hook.count() == before + 1
 
-    def test_staging_asks_for_the_interval_label_to_be_redrawn(self, fake_mw):
-        # The label is computed at show-answer, BEFORE this measurement exists, so a mistyped
-        # answer left the grading bar showing the interval for an ungraded Good next to a
-        # button about to grade the card Hard.
-        from omnia.core import services
+    def test_staging_announces_the_grade_for_a_redraw(self, fake_mw):
+        # The interval label is computed at show-answer, BEFORE this measurement exists, so a
+        # mistyped answer left the grading bar showing the interval for an ungraded Good next
+        # to a button about to grade the card Hard. It listens on the pipeline's status bus.
         from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
 
         redraws: list[int] = []
-        services.provide(
-            "display_interval.interval_label",
-            types.SimpleNamespace(refresh=lambda: redraws.append(1)),
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.ease.add_status_listener("display_interval", lambda: redraws.append(1))
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.1, "hasGood": False, "hasBad": True, "hasMiss": False},
+            ),
+            None,
         )
-        try:
-            ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
-            TypedAccuracyPlugin().on_enable(ctx)
-            ctx.web._router.dispatch(
-                build_message(
-                    "typed_accuracy",
-                    "rated",
-                    {"ratio": 0.1, "hasGood": False, "hasBad": True, "hasMiss": False},
-                ),
-                None,
-            )
-        finally:
-            services.revoke("display_interval.interval_label")
 
         assert redraws == [1], "the staged grade never reached the label"
 
     def test_no_display_interval_is_not_a_failure(self, fake_mw):
-        # Nobody offering the capability is the normal state with that plugin switched off:
-        # the grade still stages and the answer still comes back ok.
+        # Nobody listening is the normal state with that plugin switched off: the grade still
+        # stages and the answer still comes back ok.
         from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
 
         ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
@@ -1095,3 +1088,117 @@ class TestOverdueGuardLeavesATypedGradeAlone:
     def test_an_overdue_card_nobody_typed_is_still_capped(self, fake_mw, monkeypatch):
         ctx = self._both(fake_mw, monkeypatch)
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 2
+
+
+class TestTypingStatus:
+    """What the bands say about one card, for the grading-status label."""
+
+    def _status(self, *, box=True, ratio=None, **bands):
+        return GradingBands(**bands).status(
+            "typed_accuracy", "Typing Accuracy", has_typing_box=box, ratio=ratio
+        )
+
+    def test_a_card_without_a_typing_box_is_not_graded(self):
+        status = self._status(box=False)
+        assert status.applies is False
+        assert status.state == "will not apply"
+
+    def test_before_the_answer_it_is_on(self):
+        status = self._status(threshold=0.7)
+        assert (status.applies, status.label, status.state) == (True, "Typing", "on")
+        assert "pass mark 70%" in status.reason
+
+    def test_once_measured_it_says_the_band(self):
+        status = self._status(ratio=0.5)
+        assert status.state == "measured: Hard"
+        assert status.reason.startswith("50% typed correctly")
+
+    def test_a_band_switched_off_leaves_the_press(self):
+        status = self._status(ratio=0.5, fail_ease="no")
+        assert status.applies is False
+        assert status.state == "band off"
+
+
+def _typed_card(cid=42, qfmt="{{Front}} {{type:Back}}"):
+    return types.SimpleNamespace(id=cid, template=lambda: {"qfmt": qfmt, "afmt": ""})
+
+
+class TestTypedAccuracyDescriber:
+    def _rate(self, ctx, ratio):
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": ratio, "hasGood": True, "hasBad": True, "hasMiss": False},
+            ),
+            None,
+        )
+
+    def test_the_status_follows_the_measurement(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        card = _typed_card()
+
+        assert ctx.ease.describe_all(card)[0].state == "on"
+        self._rate(ctx, 0.5)
+        assert ctx.ease.describe_all(card)[0].state == "measured: Hard"
+
+    def test_a_card_without_a_typing_box(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        [status] = ctx.ease.describe_all(_typed_card(qfmt="{{Front}}"))
+        assert status.applies is False
+
+    def test_a_measurement_is_announced(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        heard: list = []
+        ctx.ease.add_status_listener("probe", lambda: heard.append(True))
+
+        self._rate(ctx, 0.9)
+        assert heard == [True]
+
+    def test_the_answer_consumes_the_explanation_with_the_grade(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        card = _typed_card()
+        self._rate(ctx, 0.5)
+
+        ctx.ease.compute_ease(card, 3)  # the real answer
+        assert ctx.ease.describe_all(card)[0].state == "on"
+
+    def test_disable_removes_the_describer(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        plugin.on_disable(ctx)
+        assert ctx.ease.describe_all(_typed_card()) == []
+
+    def test_a_new_question_clears_a_stale_measurement_and_says_so(
+        self, fake_mw, gui_hooks
+    ):
+        # The web injector describes the question BEFORE this hook clears, so the clear is
+        # announced for a redraw.
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        heard: list = []
+        ctx.ease.add_status_listener("probe", lambda: heard.append(True))
+        self._rate(ctx, 0.5)  # measured, never answered through the pipeline
+        heard.clear()
+
+        gui_hooks.reviewer_did_show_question.fire(_typed_card())
+
+        assert ctx.ease.describe_all(_typed_card())[0].state == "on"
+        assert heard == [True]
+        gui_hooks.reviewer_did_show_question.fire(_typed_card())
+        assert heard == [True]  # nothing cleared, nothing to say
+
+    def test_leaving_the_reviewer_drops_the_measurement(self, fake_mw, gui_hooks):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        self._rate(ctx, 0.5)
+
+        gui_hooks.reviewer_will_end.fire()
+
+        assert ctx.ease.describe_all(_typed_card())[0].state == "on"
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 3  # nothing staged either
