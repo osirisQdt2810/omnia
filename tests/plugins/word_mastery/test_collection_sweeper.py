@@ -34,6 +34,11 @@ def _sweeper(budget: UnlockBudget | None = None) -> CollectionSweeper:
     )
 
 
+def _front_sweeper(*, catch_up: bool = False) -> CollectionSweeper:
+    planner = SweepPlanner(MasteryPolicy(), RelationGate(), release_to_front=True)
+    return CollectionSweeper(_ROLES, planner, catch_up=catch_up)
+
+
 def _word(col: FakeCollection, nid: int, *, stability: float) -> None:
     """A note whose typed card was reviewed yesterday with ``stability``."""
     col.add(
@@ -237,6 +242,88 @@ class TestPerNoteSweep:
         sweeper.run(col, [1], {1: 0}, join_step=42)
 
         assert card.custom() == {STAGE_KEY: 0}
+
+
+class TestReleaseToFront:
+    def test_released_cards_move_to_the_front_in_the_releases_undo_step(self):
+        col = FakeCollection()
+        _word(col, 1, stability=40.0)
+        locked = col.add(
+            11, 1, "Synonym", queue=-1, due=4200, custom={MARK_KEY: "locked"}
+        )
+        fresh = col.add(12, 1, "Antonym", due=4201)
+        roles = {
+            "Vocab": NoteTypeRoles.of(relation=["Synonym", "Antonym"], truth=["Typed"])
+        }
+        planner = SweepPlanner(MasteryPolicy(), RelationGate(), release_to_front=True)
+
+        CollectionSweeper(roles, planner).run(col)
+
+        assert locked.queue == 0 and (locked.due, fresh.due) == (0, 1)
+        assert col.names() == ["undo_entry", "update", "unsuspend", "to_front", "merge"]
+        assert col.calls[3][2]["shift_existing"] is False
+
+    def test_a_studied_card_released_is_never_repositioned(self):
+        col = FakeCollection()
+        _word(col, 1, stability=40.0)
+        studied = col.add(
+            11, 1, "Synonym", ctype=2, ivl=3, due=TODAY + 2, custom={MARK_KEY: "locked"}
+        )
+
+        _front_sweeper().run(col)
+
+        assert studied.custom() == {MARK_KEY: "unlocked"}
+        assert studied.due == TODAY + 2
+        assert "to_front" not in col.names()
+
+    def test_off_keeps_the_old_place_in_the_queue(self):
+        col = FakeCollection()
+        _word(col, 1, stability=40.0)
+        locked = col.add(
+            11, 1, "Synonym", queue=-1, due=4200, custom={MARK_KEY: "locked"}
+        )
+
+        _sweeper().run(col)
+
+        assert locked.queue == 0 and locked.due == 4200
+        assert "to_front" not in col.names()
+
+    def test_a_release_with_no_room_for_its_mark_is_not_moved(self):
+        col = FakeCollection()
+        _word(col, 1, stability=40.0)
+        pad = "x" * (98 - len('{"omwl":"locked","p":""}'))
+        stuck = col.add(
+            11, 1, "Synonym", queue=-1, due=4200, custom={MARK_KEY: "locked", "p": pad}
+        )
+
+        _front_sweeper().run(col)
+
+        assert stuck.due == 4200
+        assert "to_front" not in col.names()
+
+    def test_the_catch_up_moves_earlier_releases_on_a_full_sweep(self):
+        col = FakeCollection()
+        _word(col, 1, stability=40.0)
+        earlier = col.add(11, 1, "Synonym", due=4200, custom={MARK_KEY: "unlocked"})
+        sweeper = _front_sweeper(catch_up=True)
+
+        sweeper.run(col)
+
+        assert earlier.due == 0
+        assert sweeper.caught_up is True
+        assert col.names() == ["undo_entry", "to_front", "merge"]
+
+    def test_a_per_note_sweep_never_catches_up(self):
+        col = FakeCollection()
+        _word(col, 1, stability=40.0)
+        earlier = col.add(11, 1, "Synonym", due=4200, custom={MARK_KEY: "unlocked"})
+        sweeper = _front_sweeper(catch_up=True)
+
+        sweeper.run(col, [1], {}, join_step=col.answered())
+
+        assert earlier.due == 4200
+        assert sweeper.caught_up is False
+        assert col.calls == []
 
 
 class TestClearAll:

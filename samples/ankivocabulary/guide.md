@@ -26,6 +26,8 @@ other words.
   **Definition** first, then **Example 1** (which uses the word's pattern), then
   **Example 2** (a new context).
 - Made for hands-free review: with Auto Flip on, the card plays, flips and grades itself.
+- Under the word, the **≈ / ≠ line** shows a synonym and an antonym with their Vietnamese gloss
+  (see *Synonyms and antonyms that rotate* below). The **≈≠** button reads them aloud too.
 
 ### mean2word: produce it
 
@@ -38,7 +40,7 @@ through it.
   click types the answer and flips, so the grade still comes from what you picked.
 - **Once the word is strong**, the definition is replaced by **Example 1 with the word
   hidden**: you have to produce the word inside the pattern you will actually use it in.
-- The back plays the word and its usage pattern.
+- The back plays the word and its usage pattern, and shows the same ≈ / ≠ line as word2mean.
 
 ### wordweb: connect it
 
@@ -53,8 +55,30 @@ One card asks for three things:
 - **≠** the most opposite antonym,
 - a **word-family form**, used in a sentence.
 
-How you answer follows your memory: **choice** (click one of four) → **cued** (first letter and
-the Vietnamese gloss; recall silently) → **typed** (type each word).
+How you answer follows your memory: **choice** (click the right option) → **cued** (first letter
+and the Vietnamese gloss; recall silently) → **typed** (type each word in its own box).
+
+- **Several right answers.** When a blank has more than one word that fits, it says *select all
+  that fit*: tick every one of them, then press **✓ check**. The blank counts as right only if
+  you ticked all the right words and none of the others.
+- **When you finish**, the card shows how many you got right, reports it to Omnia and flips by
+  itself (see *How your answers are graded*).
+- **The back** puts the synonym table at the top left, facing the antonyms, and your note under
+  Example 1.
+
+### Synonyms and antonyms that rotate
+
+The ≈ and ≠ words are not always the same two. Each day they are picked from the note's
+synonym and antonym lists in a random walk that overlaps with the last one: **one word from last
+time**, by chance **up to two more** words you met earlier, and a **55 % chance of a new word**,
+at most four in all. Closer words come up a little more often. On wordweb these are the words
+that count as right, which is why a blank can have several right answers.
+
+A rotated word is played from a shared audio file, one per word, made by Smart Notes' rule for
+the **Synonyms (audio)** field (its *relation-audio-pack* tool). It voices every synonym and
+antonym of the note once and reuses a file another note already made. Until it has run for a
+note, a rotated word stays silent; the synonym and antonym saved in the note's own relation
+fields keep their own audio either way.
 
 ## How Omnia measures memory
 
@@ -111,8 +135,9 @@ What that looks like on each card:
 - **mean2word:** choice shows four words, and one click types the answer and flips, so the
   grade still comes from what you picked. Cued and produce both ask you to type the word; the
   Vietnamese meaning on the front is the hint.
-- **wordweb:** choice shows four options for each relation; cued shows the first letter and the
-  Vietnamese gloss, and you recall silently; produce asks you to type each word.
+- **wordweb:** choice shows options for each relation (tick every one that fits when several
+  do); cued shows the first letter and the Vietnamese gloss, and you recall silently; produce
+  asks you to type each word.
 
 ### The stage: what the yellow-outlined focus shows
 
@@ -171,6 +196,96 @@ Study with the defaults for a few weeks, then tune. For example, if transfer car
 hard, raise the transfer stability (say from 21 to 30 days) so a word stays longer at usage;
 if words you know well keep getting multiple choice, lower the cued threshold.
 
+## How your answers are graded
+
+Four Omnia features can set the grade (Again, Hard, Good or Easy) a card is answered with. They
+act one after another, always in this order, and each either leaves the grade alone or
+replaces it:
+
+1. **Your button**, or **Auto Flip**, which presses **Good** for you once the answer side has
+   been up for its delay.
+2. **Typing Accuracy** replaces it with a grade read off how much of the word you typed was
+   right. It acts only on a card with Anki's typing box: on AnkiVocabulary, mean2word.
+3. **Word Mastery** replaces it with the score of the card's own quiz: the wordweb choice and
+   typing rounds.
+4. **Overdue Guard** lowers the grade of a card you answer very late, but only when nothing
+   measured the answer. A grade from Typing Accuracy or a quiz score is left alone.
+
+**Display Interval** only shows the interval the coming grade will give; it never changes it.
+
+A measured grade (steps 2 and 3) replaces whatever was pressed: your own button, Again
+included, or Auto Flip's Good. If both measured the same answer, the quiz score would win; no
+AnkiVocabulary card does both.
+
+### What decides each card's grade
+
+| Card and round | Decided by | Grade |
+|---|---|---|
+| word2mean | your button, or Auto Flip's Good; Overdue Guard may lower it | what was pressed |
+| mean2word, typed, Typing Accuracy on | Typing Accuracy | 70 % of the letters right or more: Good; less, or nothing typed: Hard |
+| mean2word, choice round, Typing Accuracy on | Typing Accuracy: your click types the word | the right word: Good; a wrong word: usually Hard |
+| mean2word, Typing Accuracy off | your button, or Auto Flip's Good; Overdue Guard may lower it | what was pressed, whatever you typed or clicked |
+| wordweb, choice round finished | Word Mastery's quiz score | all right: Good, or Hard if it took over 60 seconds; some right: Hard; none right: Again |
+| wordweb, typing round finished | Word Mastery's quiz score (Typing Accuracy plays no part) | as for the choice round |
+| wordweb, cued round | your button, or Auto Flip's Good; Overdue Guard may lower it | what was pressed |
+| wordweb, flipped before the quiz was finished | as for the cued round | what was pressed |
+
+- **Typing Accuracy** is shown with its defaults: a pass mark of 0.70 and no Again or Easy
+  band. If you open an Again band or an Easy band in its settings, those grades appear too.
+- **Overdue Guard** counts a card as overdue when it is at least **2 days** late and the delay
+  is at least **0.8** of its interval (a 10-day card reviewed 8 or more days late). Its grade
+  then becomes **Hard**, or **Again** when even Hard would schedule it more than **7 days**
+  away; an Again you pressed stays Again. A card with a long interval usually crosses the 7
+  days, so Auto Flip's Good on a word2mean card after a break is usually recorded as Again.
+- **The wordweb typing round** checks each box itself, word for word (capitals and extra
+  spaces do not matter); Anki's typing box is not used, so Typing Accuracy never sees it.
+- **mean2word's choice round** types the word you click into Anki's typing box and flips, so
+  Typing Accuracy grades the click exactly like typing. A wrong word spelled almost like the
+  right one can still reach the pass mark.
+
+### Edge cases
+
+- **The wordweb quiz flips by itself.** After your last answer it reports the score and flips:
+  after about 1 second when everything was right, 2 seconds otherwise. The score then decides
+  the grade, whichever button comes next.
+- **Auto Flip flips before you finish.** In auto mode the question flips once its delay has run
+  out (counted after the audio). An unfinished quiz reports nothing, and the card is graded
+  like a cued round: Auto Flip's Good, which Overdue Guard may lower.
+- **Enter stops Auto Flip's countdown, not a measurement.** The first Enter while the ring is
+  counting cancels it; then you press a button, or Enter again for Good. If the card was
+  measured, the measured grade still replaces your press: Easy after a perfect quiz is recorded
+  as Good. To grade typed cards yourself, set that Typing Accuracy band to No.
+- **A number key on the question side** (1 to 4 before the card has flipped) grades nothing,
+  and leaves a reported score in place for the real answer.
+- **Card Layout and the Previewer** run the same quiz, but a score sent from there is ignored:
+  only the card on screen in the reviewer is graded.
+- **A late score for another card is refused.** The quiz names its card; a score that arrives
+  after you have moved on is not counted for the next card, and an unused score is forgotten
+  when the next card appears.
+- **Late cards with a measured grade.** Overdue Guard never touches a typed grade or a quiz
+  score: a late card you answered right is recorded as right.
+- **Typing Accuracy off.** mean2word is then graded by your button, so with Auto Flip every
+  mean2word answer is Good, even a wrong word, and Overdue Guard may lower it.
+- **An answer delay of 0 on mean2word.** Auto Flip grades before Typing Accuracy has measured
+  the answer, so the card gets a plain Good. Keep the answer delay at 1 second or more.
+- **A card you answered Again earlier today** is asked in the choice round until tomorrow, or
+  until you recall it in a review. Overdue Guard leaves it alone, since it was just reviewed.
+- **Slow answers.** The 60 seconds count from the moment the card appears, its audio included.
+  Change them under Word Mastery → **Slow answer after**; a value you saved before is kept.
+- **Undo** puts the card back as it was before you answered; its next answer is measured afresh
+  (you redo the quiz or retype the word). Word Mastery still counts an Again you undid as a
+  failure for the rest of the day, so the card keeps the choice round.
+- **Word Mastery off.** wordweb shows only the cued round and mean2word always asks you to
+  type; no quiz reports a score.
+
+### What we recommend
+
+- **Turn Typing Accuracy on for mean2word.** mean2word is the yardstick card: whether wordweb
+  opens and how the whole word is rated come from its grades. Without Typing Accuracy a wrong
+  answer is recorded as Good, and the word looks stronger than it is.
+- **Give wordweb's quiz time.** Use Auto Flip's semi-auto mode, or a longer question delay, on
+  the wordweb deck, so a choice or typing round is finished before the card flips.
+
 ## Daily routine
 
 1. **New words: word2mean first.** Review them hands-free with Auto Flip. Listen, read the
@@ -189,6 +304,8 @@ if words you know well keep getting multiple choice, lower the cued threshold.
   clips. Remembered until Anki closes.
 - **Pattern**: the same kind of toggle, for the word's usage pattern; switching it on plays it
   once.
+- **≈≠** (word2mean): the same kind of toggle; while it is on, the back also reads the ≈ synonym
+  and the ≠ antonym before the Vietnamese meaning.
 - **📝 Note**: your own note on the word. Empty, it folds into a button; editing it during
   review needs the "Edit Field During Review" add-on.
 
@@ -200,7 +317,8 @@ if words you know well keep getting multiple choice, lower the cued threshold.
 - **Auto Flip** (Tools → Omnia → Auto Flip): on for decks holding **word2mean** and
   **wordweb**, with question and answer delays of about 3 seconds and "wait for audio" on.
   For **mean2word** use **semi-auto**, together with **Typing Accuracy** so how well you typed
-  becomes the grade.
+  becomes the grade. On **wordweb**, a 3-second question delay is too short for a choice or
+  typing round: use semi-auto there too, or press Enter once to stop the countdown.
 
 Putting each card type in its own subdeck, named after it, makes these per-deck settings easy:
 for example *English::word2mean*, *English::mean2word* and *English::wordweb*.
