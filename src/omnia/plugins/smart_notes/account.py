@@ -13,9 +13,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from omnia.core.providers.tts import voices_for
+from omnia.plugins.smart_notes.engine.voice_pick import RandomVoice
+
 if TYPE_CHECKING:
     from omnia.core.config.models import LLMSettings, TTSSettings
-    from omnia.plugins.smart_notes.config import SmartNotesSettings
+    from omnia.plugins.smart_notes.config import (
+        SmartNotesFieldConfig,
+        SmartNotesSettings,
+    )
 
 # A field's stored ``type`` (text / image / tts) → the usage "kind" the recorder uses.
 _TYPE_TO_KIND = {"text": "text", "image": "image", "tts": "sound"}
@@ -49,6 +55,21 @@ def _canonical_llm_provider(provider: str) -> str:
 
     cls = get_llm("openai_compatible" if custom_provider_label(provider) else provider)
     return cls.name if cls is not None else provider
+
+
+def _sound_voices(field: SmartNotesFieldConfig) -> list[str]:
+    """The voice ids a sound field may call, as the usage recorder will name them.
+
+    One for a pinned voice, ``"(default)"`` for Auto-detect, and EVERY candidate for a
+    "Random voice" choice — each note is spoken by one of them, so each collects its own usage
+    row. A random choice generation would degrade to Auto-detect (malformed, no provider
+    pinned, no candidate) is listed as ``"(default)"``, which is what it then calls.
+    """
+    choice = RandomVoice.parse(field.voice)
+    if choice is None:
+        return [field.voice or "(default)"]
+    picks = choice.candidates(voices_for(field.provider)) if field.provider else []
+    return [pick.voice for pick in picks] or ["(default)"]
 
 
 def models_in_use(
@@ -105,7 +126,8 @@ def models_in_use(
                 continue
             if kind == "sound":
                 provider = field.provider or tts.provider
-                add("sound", provider, field.voice or "(default)")
+                for voice in _sound_voices(field):
+                    add("sound", provider, voice)
             else:
                 provider = field.provider or llm.provider
                 model = field.model or _llm_default_model(llm, kind) or "(default)"
