@@ -52,6 +52,7 @@ from omnia.plugins.smart_notes.engine.rules import (
     compile_field_rule,
     compile_note_type_rules,
     dedupe_preserving_order,
+    in_deck_scope,
     reconcile_field_deps,
     should_skip_rule,
 )
@@ -119,6 +120,7 @@ __all__ = [
     "convert_markdown_to_html",
     "dedupe_preserving_order",
     "extract_field_refs",
+    "in_deck_scope",
     "interpolate",
     "order_rule_levels",
     "order_rules",
