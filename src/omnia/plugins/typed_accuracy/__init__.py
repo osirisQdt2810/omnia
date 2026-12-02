@@ -93,10 +93,24 @@ class TypedAccuracyPlugin(FeaturePlugin):
     )
     group = "Grading"
     tooltip = (
-        "Sets the grade from how accurately you typed the answer.\n"
-        "Cooperates with Overdue Guard: Typing Accuracy decides the grade first, then "
-        "Overdue Guard may cap it for very overdue cards.\n"
-        "Both can be on at once — they do not conflict and need not be mutually exclusive."
+        "**What it is**\n"
+        "- Grades a typing card for you from how accurately you typed the answer.\n"
+        "\n"
+        "**What it does on your cards**\n"
+        "- Scores the characters Anki's comparison marks right, wrong and missing, "
+        "and turns the score into a grade.\n"
+        "- By default under 70% is Hard and 70% or more is Good; the Again and Easy "
+        "bands are off until you set them.\n"
+        "- Adds an accuracy panel to Anki's Statistics screen.\n"
+        "\n"
+        "**Example**\n"
+        "- The answer is “necessary” and you type “neccesary”: about 80% right, so "
+        "the card is graded Good whichever button you press.\n"
+        "\n"
+        "**Tips**\n"
+        "- Overdue Guard leaves a typed grade alone, so the two can be on together.\n"
+        "- In Configure, click a band to switch it to “No”: your own press then "
+        "stands."
     )
     order = 20
     config_model = TypedAccuracySettings

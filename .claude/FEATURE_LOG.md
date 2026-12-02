@@ -21,6 +21,37 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Settings popovers: always on top, inside the window, and structured
+
+**What:** The (i) popover on each settings card is now (1) painted above every other card — the
+hovered/focused card and its text column rise to `z-index: 2` (still under the sticky header);
+(2) placed by `placeTip` in `settings.js`: below the icon, else above it (stopping at the sticky
+header), else *pinned* inside the window (may cover its own icon; arrow hidden), nudged
+sideways via `--tip-dx` so it never leaves the window's edge; its body scrolls only when the
+window is shorter than the popover; (3) `display: none` while closed, so a long closed popover
+no longer stretches the page into empty scroll space. `FeaturePlugin.tooltip` stays a plain
+string, rendered by `settings_html.render_tip` from a tiny escaped markdown subset (a
+`**Heading**` line, `- ` bullets, paragraphs, inline `**bold**`). Every plugin's tooltip was
+rewritten to the same sections — **What it is**, **What it does…**, **Example**, optional
+**Tips** / **Terms** — and Auto Flip, Display Interval and Smart Notes got one for the first time.
+**Why:** A learner reported the Word Mastery popover drawn under the Audio Speed card (every
+card's text layer sat at the same z-index, so the later card won; the hover `transform` made the
+card its own stacking context), and that the popovers were unreadable paragraph blobs.
+**Files:** `src/omnia/gui/settings_html.py` (`render_tip`, `_tip_html` → div + `.omnia-tip-body`),
+`src/omnia/gui/web/settings.css`, `src/omnia/gui/web/settings.js` (`placeTip`),
+`src/omnia/core/plugin.py` (tooltip comment), every `src/omnia/plugins/*/__init__.py` tooltip,
+`tests/gui/test_settings_html.py` (`TestTipMarkup`, `TestEveryPluginTooltipIsStructured`, asset
+guards).
+**How to verify:** `pytest tests/gui/test_settings_html.py -q`; open Tools → Omnia, open each
+category and hover each (i) — the whole popover is visible and on top, at 720×620 and larger.
+**Notes / rollback:** `:has()` would key the lift to the popover alone but is above the
+QtWebEngine floor (`tests/gui/test_css_floor.py`). The structure test rejects unknown headings
+and "•" bullets, so a new plugin's tooltip must use the same sections. Tooltip facts were checked
+against each plugin's code; the old Typing Accuracy text ("Overdue Guard may cap it") was stale —
+Overdue Guard leaves a measured grade alone.
+
+---
+
 ## 2026-12-03 — Grading reviewed end to end; a question-side key press no longer eats a staged grade; AnkiVocabulary 1.1.0
 
 **What:** (1) The ease pipeline's `_answerCard` wrap folds the transformers only while the

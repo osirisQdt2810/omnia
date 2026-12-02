@@ -78,6 +78,28 @@ class AutoFlipPlugin(FeaturePlugin):
     name = "Auto Flip"
     description = "Auto-advance question -> answer -> grade after a configurable delay."
     group = "Reviewing"
+    tooltip = (
+        "**What it is**\n"
+        "- Hands-free reviewing: the card is turned over and graded for you after a "
+        "delay.\n"
+        "\n"
+        "**What it does on your cards**\n"
+        "- Shows the question for its delay, flips to the answer, then grades Good "
+        "after the answer's delay.\n"
+        "- Waits for the card's audio to finish first, and shows a countdown ring "
+        "in the corner.\n"
+        "- Semi-auto mode: you flip the question yourself; only the answer is "
+        "graded for you.\n"
+        "\n"
+        "**Example**\n"
+        "- With 3 s / 3 s: the front's audio plays, 3 s later the back appears, its "
+        "audio plays, and 3 s later the card is graded Good.\n"
+        "\n"
+        "**Tips**\n"
+        "- Ctrl+J pauses or resumes it; it starts paused each time Anki opens.\n"
+        "- Press Enter once to cancel the pending step, again to do it yourself.\n"
+        "- Per-deck delays: deck gear menu → Omnia: Auto-Flip…"
+    )
     order = 10
     config_model = AutoFlipSettings
 
