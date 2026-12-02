@@ -311,6 +311,8 @@ class TestMasteryReport:
             format=RecallFormat.CUED,
             auto_flip_active=True,
             card_id=1234,
+            reps=7,
+            lapses=2,
         )
 
         payload = report.payload()
@@ -327,6 +329,8 @@ class TestMasteryReport:
             "truth_stage": "usage",
             "truth_retrievability": 0.9123,
             "auto_flip_active": True,
+            "reps": 7,
+            "lapses": 2,
         }
         json.dumps(payload)  # template-bound: must serialize
 
@@ -340,6 +344,7 @@ class TestMasteryReport:
         assert payload["truth_stage"] is None
         assert payload["truth_retrievability"] is None
         assert payload["auto_flip_active"] is False
+        assert (payload["reps"], payload["lapses"]) == (0, 0)
 
 
 class TestNoteTypeRoles:

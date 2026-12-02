@@ -167,6 +167,7 @@ SECTIONS: tuple[SettingsSection, ...] = (
             SettingRow("unlock_retrievability", Unit.PERCENT),
             SettingRow("daily_unlock_cap", Unit.WORDS),
             SettingRow("hold_below", Unit.PERCENT),
+            SettingRow("release_to_front", Unit.SWITCH),
         ),
     ),
     SettingsSection("grading", (SettingRow("slow_answer_ms", Unit.SECONDS),)),

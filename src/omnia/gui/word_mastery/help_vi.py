@@ -345,6 +345,24 @@ _SETTINGS = {
             100 % và các thẻ được mở khóa.
             """),
     ),
+    "release_to_front": SettingHelp(
+        label="Card vừa mở được học trước",
+        what=_md("""
+            Khi [relation card](term:relation_card) của một từ được [mở khoá](term:unlock), card
+            đó được đưa lên đầu hàng đợi card mới thay vì nằm ở cuối.
+            """),
+        effect=_md("""
+            Relation card thường được tạo rất lâu sau các card khác (khi thêm một card type vào
+            các note đã có), nên Anki xếp chúng sau mọi card mới khác. Bật mục này thì từ vừa mở
+            hôm nay sẽ xuất hiện ngay trong buổi học tới, cạnh các card khác của nó. Không card
+            nào khác bị dời chỗ.
+            """),
+        example=_md("""
+            Bạn còn 3.000 card word2mean mới đang chờ. Hôm nay "promise" được mở: bật mục này thì
+            card wordweb của nó nằm trong số card mới đầu tiên bạn gặp; tắt thì nó đứng sau cả
+            3.000 card kia.
+            """),
+    ),
     "daily_unlock_cap": SettingHelp(
         label="Số từ mở khóa mỗi ngày",
         what=_md("""
