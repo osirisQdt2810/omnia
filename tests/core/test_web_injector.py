@@ -96,3 +96,18 @@ class TestWebInjector:
         assert inj.collect_js("question") == ""
         handled, _ = inj._router.dispatch(build_message("p", "op", {}), None)
         assert handled is False
+
+
+class TestDynamicProviderIsolation:
+    """One plugin's failing per-card JS must never take the others' off the card."""
+
+    def test_a_failing_provider_is_skipped_and_the_rest_still_inject(self):
+        def broken(_card):
+            raise RuntimeError("boom")
+
+        inj = WebInjector()
+        inj.add_dynamic("first", on_question=lambda card: "first();")
+        inj.add_dynamic("broken", on_question=broken)
+        inj.add_dynamic("last", on_question=lambda card: "last();")
+
+        assert inj._dynamic_js("question", object()) == "first();\nlast();"

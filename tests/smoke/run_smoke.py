@@ -217,8 +217,8 @@ class AnkiStandIn(QMainWindow):
             # webview. Without ``bottom``, ``anki_compat.reviewer_bottom_eval`` silently no-ops
             # and the whole feature produces nothing observable.
             bottom=SimpleNamespace(web=self.bottom_web),
-            # ``EasePipeline._answer_button_count`` reads reviewer.mw.col.sched.answerButtons();
-            # without this it falls back to 4 and the clamp is never really exercised.
+            # The pipeline's clamp reads mw.col.sched.answerButtons() through
+            # ``anki_compat.answer_button_count``; ``aqt.mw`` is this stand-in (see build()).
             mw=self,
             _showAnswer=lambda: None,
         )

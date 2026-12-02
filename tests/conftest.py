@@ -64,6 +64,8 @@ class FakeReviewer:
 
     def __init__(self, card=None) -> None:
         self.card = card
+        # Anki's own _answerCard grades only while the answer side is showing.
+        self.state = "answer"
         self.answered_with: list = []
         self.enter_calls = 0
 

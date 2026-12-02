@@ -1,0 +1,151 @@
+/* Grading Status: a small label in a corner of the reviewer's CARD webview.
+ *
+ * position:fixed and appended to <body>, outside Anki's #qa: it floats over the card and never
+ * moves it. Anki's answer buttons live in a SEPARATE webview, so nothing here can cover them.
+ * Every rule is scoped under the element's id, so card CSS written against bare tags
+ * (div { text-align: center } and the like) does not restyle the label.
+ */
+#omnia-grading-status {
+  position: fixed;
+  z-index: 2147483646;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  max-width: min(340px, calc(100vw - 24px));
+  margin: 0;
+  padding: 0;
+  font: 500 11px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  color: #1f2937;
+  opacity: 0.72;
+  transition: opacity 0.15s ease;
+  user-select: none;
+  cursor: default;
+}
+/* Card CSS on bare tags (div { text-align: center; color: … }) beats inheritance; reset every
+ * descendant so only the rules below style the label. */
+#omnia-grading-status * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: inherit;
+}
+#omnia-grading-status:hover,
+#omnia-grading-status.omnia-gs--open {
+  opacity: 1;
+}
+/* The top corners start below Anki's own flag (#_flag, top right) and mark star (#_mark, top
+ * left), which sit in the first ~40px of the card area. */
+#omnia-grading-status.omnia-gs--top_right { top: 44px; right: 8px; }
+#omnia-grading-status.omnia-gs--top_left { top: 44px; left: 8px; align-items: flex-start; }
+/* Clear of Auto Flip's countdown ring (48px at 16px from the bottom-right corner). */
+#omnia-grading-status.omnia-gs--bottom_right {
+  bottom: 8px; right: 72px; flex-direction: column-reverse;
+}
+#omnia-grading-status.omnia-gs--bottom_left {
+  bottom: 8px; left: 8px; align-items: flex-start; flex-direction: column-reverse;
+}
+
+#omnia-grading-status .omnia-gs__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 9px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#omnia-grading-status .omnia-gs__icon { font-size: 12px; flex: none; }
+#omnia-grading-status .omnia-gs__text { overflow: hidden; text-overflow: ellipsis; }
+#omnia-grading-status .omnia-gs__last {
+  padding: 0 9px;
+  font-size: 10px;
+  color: #6b7280;
+  white-space: nowrap;
+}
+#omnia-grading-status.omnia-gs--compact .omnia-gs__text,
+#omnia-grading-status.omnia-gs--compact .omnia-gs__last {
+  display: none;
+}
+
+#omnia-grading-status .omnia-gs__panel {
+  display: none;
+  width: 290px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  white-space: normal;
+}
+#omnia-grading-status:hover .omnia-gs__panel,
+#omnia-grading-status.omnia-gs--open .omnia-gs__panel {
+  display: block;
+}
+#omnia-grading-status .omnia-gs__title {
+  margin: 0 0 5px;
+  font-weight: 700;
+}
+#omnia-grading-status .omnia-gs__row { margin: 0 0 5px; }
+#omnia-grading-status .omnia-gs__row--off { opacity: 0.55; }
+#omnia-grading-status .omnia-gs__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+#omnia-grading-status .omnia-gs__name { font-weight: 600; }
+#omnia-grading-status .omnia-gs__state { white-space: nowrap; }
+#omnia-grading-status .omnia-gs__reason,
+#omnia-grading-status .omnia-gs__note { color: #6b7280; }
+#omnia-grading-status .omnia-gs__prev {
+  margin: 6px 0 0;
+  padding: 5px 0 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* Anki's night mode: the card body carries nightMode / night_mode, the page night-mode. */
+.nightMode #omnia-grading-status,
+.night_mode #omnia-grading-status,
+.night-mode #omnia-grading-status {
+  color: #e5e7eb;
+}
+.nightMode #omnia-grading-status .omnia-gs__pill,
+.night_mode #omnia-grading-status .omnia-gs__pill,
+.night-mode #omnia-grading-status .omnia-gs__pill {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(32, 33, 38, 0.8);
+}
+.nightMode #omnia-grading-status .omnia-gs__panel,
+.night_mode #omnia-grading-status .omnia-gs__panel,
+.night-mode #omnia-grading-status .omnia-gs__panel {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(32, 33, 38, 0.97);
+}
+.nightMode #omnia-grading-status .omnia-gs__last,
+.nightMode #omnia-grading-status .omnia-gs__reason,
+.nightMode #omnia-grading-status .omnia-gs__note,
+.night_mode #omnia-grading-status .omnia-gs__last,
+.night_mode #omnia-grading-status .omnia-gs__reason,
+.night_mode #omnia-grading-status .omnia-gs__note,
+.night-mode #omnia-grading-status .omnia-gs__last,
+.night-mode #omnia-grading-status .omnia-gs__reason,
+.night-mode #omnia-grading-status .omnia-gs__note {
+  color: #9ca3af;
+}
+.nightMode #omnia-grading-status .omnia-gs__prev,
+.night_mode #omnia-grading-status .omnia-gs__prev,
+.night-mode #omnia-grading-status .omnia-gs__prev {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}

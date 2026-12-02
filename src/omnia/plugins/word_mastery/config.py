@@ -148,6 +148,16 @@ class WordMasterySettings(PersistedModel):
             "new-card queue. 0 unlocks nothing."
         ),
     )
+    release_to_front: bool = Field(
+        True,
+        title="Unlocked cards go first",
+        description=(
+            "Move a word's unlocked relation cards to the front of the new-card queue, so "
+            "they come up in your next session alongside the word's other cards. Cards added "
+            "to notes you already had otherwise wait behind every other new card in the deck. "
+            "Off: they keep their place in the queue."
+        ),
+    )
     hold_below: float = Field(
         0.80,
         ge=0.0,
@@ -178,10 +188,26 @@ class WordMasterySettings(PersistedModel):
             "and the word's. Off: templates see nothing and use their own fallback."
         ),
     )
+    help_language: str = Field(
+        "en",
+        title="Settings language",
+        description=(
+            'The language of the settings window and its explanations: "en" or "vi". Set by '
+            "the EN / VI switch in the window; anything else reads as English."
+        ),
+    )
     unlock_counter: dict[str, Any] = Field(
         default_factory=dict,
         title="Unlocked today",
         description="Internal: ``{day, count}`` — words unlocked on that collection day.",
+    )
+    front_catch_up: dict[str, Any] = Field(
+        default_factory=dict,
+        title="Unlocked cards moved forward",
+        description=(
+            "Internal: ``{done: true}`` once the cards unlocked before releases went to the "
+            "front were moved there (once per collection)."
+        ),
     )
 
     def note_type_map(self) -> NoteTypeMap:
