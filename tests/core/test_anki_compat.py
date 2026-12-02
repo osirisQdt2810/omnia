@@ -674,6 +674,9 @@ class _UndoCol:
             suspend_cards=lambda ids: self.calls.append(("suspend", ids)),
             unsuspend_cards=lambda ids: self.calls.append(("unsuspend", ids)),
             bury_cards=lambda ids, manual: self.calls.append(("bury", ids, manual)),
+            reposition_new_cards=lambda ids, **kw: self.calls.append(
+                ("reposition", ids, kw)
+            ),
         )
 
     def add_custom_undo_entry(self, name):
@@ -712,6 +715,41 @@ class TestApplyCardChanges:
             ("merge", 9),
         ]
         assert result == "changes"
+
+    def test_to_front_repositions_without_shifting_inside_the_same_step(self):
+        from omnia.core.anki_compat import apply_card_changes
+
+        col = _UndoCol()
+
+        apply_card_changes(
+            col, undo_label="L", unsuspend=[2], bury=[3], to_front=[2, 5]
+        )
+
+        assert col.calls == [
+            ("entry", "L"),
+            ("unsuspend", [2]),
+            (
+                "reposition",
+                [2, 5],  # in the order given: that is the order they are studied in
+                {
+                    "starting_from": 0,
+                    "step_size": 1,
+                    "randomize": False,
+                    "shift_existing": False,  # never rewrite every other new card
+                },
+            ),
+            ("bury", [3], True),
+            ("merge", 9),
+        ]
+
+    def test_to_front_alone_is_a_batch(self):
+        from omnia.core.anki_compat import apply_card_changes
+
+        col = _UndoCol()
+
+        apply_card_changes(col, undo_label="L", to_front=[5])
+
+        assert [call[0] for call in col.calls] == ["entry", "reposition", "merge"]
 
     def test_an_empty_batch_opens_no_undo_step(self):
         from anki.collection import OpChanges
@@ -805,3 +843,42 @@ class TestTemplateNames:
         from omnia.core.anki_compat import note_type_typed_template_names
 
         assert note_type_typed_template_names("Vocab", self._col()) == ["Mean->Word"]
+
+
+class TestCardTemplateSources:
+    def test_reads_the_front_and_back_source(self):
+        import types
+
+        from omnia.core.anki_compat import card_template_sources
+
+        card = types.SimpleNamespace(
+            template=lambda: {"qfmt": "{{type:Front}}", "afmt": "{{Back}}"}
+        )
+        assert card_template_sources(card) == ("{{type:Front}}", "{{Back}}")
+
+    def test_an_unreadable_template_is_empty(self):
+        import types
+
+        from omnia.core.anki_compat import card_template_sources
+
+        assert card_template_sources(object()) == ("", "")
+        partial = types.SimpleNamespace(template=lambda: {"name": "Card 1"})
+        assert card_template_sources(partial) == ("", "")
+
+
+class TestAnswerButtonCount:
+    def test_asks_the_scheduler(self, monkeypatch):
+        import types
+
+        from omnia.core import anki_compat
+
+        sched = types.SimpleNamespace(answerButtons=lambda card: 3)
+        window = types.SimpleNamespace(col=types.SimpleNamespace(sched=sched))
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+        assert anki_compat.answer_button_count(object()) == 3
+
+    def test_falls_back_to_four_outside_a_review(self, monkeypatch):
+        from omnia.core import anki_compat
+
+        monkeypatch.setattr(anki_compat, "main_window", lambda: None)
+        assert anki_compat.answer_button_count(object()) == 4

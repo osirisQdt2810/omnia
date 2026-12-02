@@ -2593,3 +2593,42 @@ mirror test is added when both plugins are on main.
 - `always_on`: removes the user's ability to switch the feature off and hides its card.
 - A core service per owner (ADR-019 style): fits runtime calls, but here the data is persisted config
   that the owner reads anyway; a service would add lifecycle coupling for no gain.
+
+---
+
+## ADR-028: The ease pipeline explains itself — describers, a status bus, a traced answer-side decision
+
+**Date**: 2026-12-03
+**Status**: Accepted (extends ADR-003 and ADR-023)
+
+### Context
+Several features change the grade a card gets (Typing Accuracy, Word Mastery's template score, Overdue
+Guard, plus Auto Flip pressing Good on a timer). A learner could not tell which ones were on, nor why
+a card ended up Hard. Features that redraw on a grade change (Display Interval) found each other through
+`core.services` lookups copied into every grader.
+
+### Decision
+1. A grader may register a **describer** (`card -> GraderStatus | None`) beside its transformer.
+   `GraderStatus` is a value object carrying display strings (plugin, label, state, reason, `applies`,
+   and `presses` — the button a feature presses on the learner's behalf, so Auto Flip can be credited
+   without core knowing it). `describe_all(card)` lists them in priority order; a raising describer is
+   logged and skipped.
+2. **The fold is traced** (`trace_ease` → `EaseDecision` with steps, `yielded`, `decided_by`).
+   `decided_by` is the last step that measured or changed the ease — a rule that hands back the ease
+   it was given decided nothing.
+3. **The fold runs only on the answer side** (`reviewer.state == "answer"`): a question-side key press
+   reaches Anki untouched and consumes no staged grade. `last_decision` is the trace of the last real
+   answer, cleared when the reviewer ends.
+4. **A status bus** (`add_status_listener` / `announce_status_change`) is the one way to say "the grade
+   for the card on screen changed"; display consumers (Grading Status, Display Interval) listen to it
+   and never look graders up through `services`.
+
+### Consequences
++ The Grading Status label and Display Interval stay correct with no plugin-to-plugin coupling.
++ One place owns "which grade wins and why", testable without Anki.
+- Display strings live in a core value object; translations would need a key-based variant later.
+- Every grader must keep its describer in step with its transformer (each is unit-tested beside it).
+
+### Alternatives considered
+- Each display feature re-deriving the rules: duplicates every grader's logic and drifts.
+- Keeping `services` lookups for the refresh: two copies already existed; the bus replaces both.

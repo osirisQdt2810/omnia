@@ -12,8 +12,9 @@ an interactive donut panel on the Statistics screen queries.
 The grade lands LATE, and that is visible. The JS measures on the answer side and reports over
 ``pycmd``, which is after ``reviewer_did_show_answer`` — so display_interval has already drawn
 its "interval: …" label for an ungraded Good by the time the ease is staged. Staging therefore
-asks that label to be drawn again (``core.services``, by name — plugins never import each
-other), and with display_interval switched off nobody answers and nothing happens.
+announces it on the ease pipeline's status bus (``announce_status_change``); whoever draws from
+the pipeline (display_interval's label, the grading-status pill) listens there and redraws, and
+with nobody listening nothing happens. Plugins never import each other.
 
 Single-application note: the cooperative ease pipeline is the one place an answer's ease is
 rewritten. Pressing any review button (Enter included — Anki maps it to a button) routes
@@ -33,7 +34,7 @@ from omnia.core import anki_compat
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
-from omnia.core.reviewer.ease_pipeline import MeasuredEase
+from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.gui.assets import read_asset
 from omnia.gui.typed_accuracy.stats_injector import StatsInjector
@@ -44,13 +45,6 @@ from omnia.plugins.typed_accuracy.store import SessionTracker, TypedAnswerLog
 logger = get_logger()
 
 _PRIORITY = 100  # before overdue_guard (200), which steps aside for this measured grade
-
-# display_interval's redraw, asked for by NAME (core.services) once this plugin has staged its
-# ease. The string is repeated here rather than imported: a plugin may not import a sibling —
-# an import would bind the module for the life of the process, so a feature the user switched
-# off would still answer. The name IS the contract (see core/services.py), and word_lookup
-# declares smart_notes' service name the same way.
-_INTERVAL_LABEL_SERVICE = "display_interval.interval_label"
 
 # The panel's web assets now live in the feature GUI package's ``web/`` folder
 # (``gui/typed_accuracy/web/``) and are read directly off disk (module-relative paths, not
@@ -65,23 +59,6 @@ _WEB_DIR = Path(_ta_gui.__file__).resolve().parent / "web"
 _ANSWER_JS = read_asset(_ta_gui.__file__, "web", "answer.js").strip()
 
 
-def _refresh_interval_label() -> None:
-    """Ask display_interval to redraw its label, if that plugin is enabled right now.
-
-    A ``None`` from ``lookup`` is the whole answer: nobody is offering the capability, which is
-    the normal state when display_interval is switched off. Nothing here is worth an exception
-    reaching the pycmd handler that grades the card.
-    """
-    try:
-        from omnia.core import services
-
-        label = services.lookup(_INTERVAL_LABEL_SERVICE)
-        if label is not None:
-            label.refresh()
-    except Exception:
-        logger.exception("typed_accuracy: could not refresh the interval label")
-
-
 @register("typed_accuracy")
 class TypedAccuracyPlugin(FeaturePlugin):
     """Auto-grades typed cards (again/hard/good/easy) and shows an interactive stats panel."""
@@ -93,16 +70,34 @@ class TypedAccuracyPlugin(FeaturePlugin):
     )
     group = "Grading"
     tooltip = (
-        "Sets the grade from how accurately you typed the answer.\n"
-        "Cooperates with Overdue Guard: Typing Accuracy decides the grade first, then "
-        "Overdue Guard may cap it for very overdue cards.\n"
-        "Both can be on at once — they do not conflict and need not be mutually exclusive."
+        "**What it is**\n"
+        "- Grades a typing card for you from how accurately you typed the answer.\n"
+        "\n"
+        "**What it does on your cards**\n"
+        "- Scores the characters Anki's comparison marks right, wrong and missing, "
+        "and turns the score into a grade.\n"
+        "- By default under 70% is Hard and 70% or more is Good; the Again and Easy "
+        "bands are off until you set them.\n"
+        "- Adds an accuracy panel to Anki's Statistics screen.\n"
+        "\n"
+        "**Example**\n"
+        "- The answer is “necessary” and you type “neccesary”: about 80% right, so "
+        "the card is graded Good whichever button you press.\n"
+        "\n"
+        "**Tips**\n"
+        "- Overdue Guard leaves a typed grade alone, so the two can be on together.\n"
+        "- In Configure, click a band to switch it to “No”: your own press then "
+        "stands."
     )
     order = 20
     config_model = TypedAccuracySettings
 
     def __init__(self) -> None:
         self._pending: dict[int, int] = {}
+        # The accuracy measured per card, kept beside the staged ease so the grade can be
+        # explained ("82% typed correctly"); cleared with it.
+        self._ratios: dict[Optional[int], float] = {}
+        self._ease: Optional[EasePipeline] = None
         self._sessions = SessionTracker()
         self._injector: Optional[StatsInjector] = None
         self._bands = GradingBands()
@@ -123,10 +118,13 @@ class TypedAccuracyPlugin(FeaturePlugin):
         )
         ctx.web.add_handler(self.id, "dbg", self._on_dbg)
         ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
+        ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
+        self._ease = ctx.ease
 
         # Clear any stale pending ease when a card's question is shown, so a score from a
         # prior (abandoned) review can never leak onto a later answer of the same card.
         anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
+        anki_compat.subscribe_hook("reviewer_will_end", self._on_review_end)
         # Record the session-open time per deck when review begins (for the "current" range).
         anki_compat.subscribe_hook("state_did_change", self._on_state_change)
         # Mount the interactive panel onto the Statistics screen (only when show_stats is on).
@@ -138,12 +136,16 @@ class TypedAccuracyPlugin(FeaturePlugin):
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.web.remove(self.id)
         ctx.ease.remove_transformer(self.id)
+        ctx.ease.remove_describer(self.id)
+        self._ease = None
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
+        anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.unsubscribe_hook("state_did_change", self._on_state_change)
         anki_compat.unsubscribe_hook(
             "webview_did_inject_style_into_page", self._on_inject_style
         )
         self._pending.clear()
+        self._ratios.clear()
         self._sessions.clear()
         self._injector = None
 
@@ -157,7 +159,20 @@ class TypedAccuracyPlugin(FeaturePlugin):
         # rules of thumb later in the pipeline (overdue_guard) leave it alone.
         cid = getattr(card, "id", None)
         ease = self._pending.pop(cid, None) if apply else self._pending.get(cid)
+        if apply:
+            # Its explanation goes with it: a card shown again at once (Again) is unmeasured.
+            self._ratios.pop(cid, None)
         return None if ease is None else MeasuredEase(ease)
+
+    def _status(self, card: Any) -> GraderStatus:
+        """Describer: applies to cards with a typing box; says the band result once measured."""
+        front, _back = anki_compat.card_template_sources(card)
+        return self._bands.status(
+            self.id,
+            self.name,
+            has_typing_box="{{type:" in front,
+            ratio=self._ratios.get(getattr(card, "id", None)),
+        )
 
     # --- pycmd handlers (data, context) -> result ----------------------------------
     def _on_rated(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -168,6 +183,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
 
         ratio = float(data.get("ratio", 0.0))
         ease = self._bands.ease_for(ratio)
+        self._ratios[cid] = ratio
         if ease is not None:
             self._pending[cid] = ease
         else:
@@ -175,10 +191,10 @@ class TypedAccuracyPlugin(FeaturePlugin):
             self._pending.pop(cid, None)
 
         # The label in the grading bar was drawn at show-answer, BEFORE this measurement
-        # existed, so it is showing the interval for an ungraded Good. Ask for it to be drawn
-        # again now that the real ease is staged; without this a mistyped answer read "1mo"
-        # next to a button about to grade the card Hard.
-        _refresh_interval_label()
+        # existed, so it is showing the interval for an ungraded Good. Announce the staged
+        # ease so it is drawn again; without this a mistyped answer read "1mo" next to a
+        # button about to grade the card Hard. The grading-status pill redraws the same way.
+        self._announce()
 
         result = result_code(
             bool(data.get("hasGood")),
@@ -234,6 +250,21 @@ class TypedAccuracyPlugin(FeaturePlugin):
     # --- hooks ----------------------------------------------------------------------
     def _on_question(self, card: Any) -> None:
         self._pending.pop(getattr(card, "id", None), None)
+        # Only the card on screen has anything to explain; nothing else pops these. The
+        # question may already have been described from them (the web injector draws before
+        # this hook runs), so a cleared measurement is announced.
+        if self._ratios:
+            self._ratios.clear()
+            self._announce()
+
+    def _on_review_end(self) -> None:
+        """Leaving the reviewer: nothing staged or measured belongs to the next session."""
+        self._pending.clear()
+        self._ratios.clear()
+
+    def _announce(self) -> None:
+        if self._ease is not None:
+            self._ease.announce_status_change()
 
     def _on_state_change(self, new_state: str, old_state: str) -> None:
         """Record the session-open time when entering the review state."""

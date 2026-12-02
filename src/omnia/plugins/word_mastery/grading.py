@@ -19,12 +19,16 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
+
 EASE_AGAIN = 1
 EASE_HARD = 2
 EASE_GOOD = 3
 
-#: An answer slower than this is a struggle, even when it is right.
-DEFAULT_SLOW_MS = 12_000
+#: An answer slower than this is a struggle, even when it is right. A minute, not seconds: a
+#: template's quiz can ask several blanks, some with several right answers to tick, and its clock
+#: runs from the moment the card appears, audio included.
+DEFAULT_SLOW_MS = 60_000
 
 
 @dataclass(frozen=True)
@@ -76,6 +80,14 @@ class TemplateScore:
             return None
         return cls(correct, total, elapsed, card_id)
 
+    @staticmethod
+    def reported_by(template_source: str) -> bool:
+        """Whether a card template's source sends a score report."""
+        # ponytail: only the compact form (the documented one, and what the samples use) is
+        # recognised -- a template building the JSON envelope is not seen as reporting until a
+        # score arrives; match '"op": "score"' too if such templates turn up.
+        return "omnia:word_mastery:score" in template_source
+
 
 @dataclass(frozen=True)
 class ScoreGrader:
@@ -100,3 +112,42 @@ class ScoreGrader:
         if self.slow_ms > 0 and score.elapsed_ms > self.slow_ms:
             return EASE_HARD
         return EASE_GOOD
+
+    def status(
+        self,
+        plugin_id: str,
+        name: str,
+        score: Optional[TemplateScore],
+        *,
+        reports_scores: bool,
+    ) -> Optional[GraderStatus]:
+        """What the template's quiz will do (or did) to the card on screen; None: nothing.
+
+        Args:
+            score: The report staged for this card, or None before one arrives.
+            reports_scores: Whether the card's template sends reports at all; a card whose
+                template does not is not this grader's business, so it is not listed.
+        """
+        if score is None:
+            if not reports_scores:
+                return None
+            return GraderStatus(
+                plugin_id,
+                name,
+                "Quiz",
+                "waiting for a quiz answer",
+                "This card's template runs its own quiz; its score will set the grade.",
+            )
+        ease = self.ease_for(score)
+        reason = (
+            f"{score.correct}/{score.total} right in {score.elapsed_ms / 1000:.1f} s"
+        )
+        if score.correct == score.total and ease == EASE_HARD:
+            reason += f", slower than {self.slow_ms / 1000:g} s"
+        return GraderStatus(
+            plugin_id,
+            name,
+            "Quiz",
+            f"measured: {EASE_NAMES[ease]}",
+            reason + "; this replaces the button you press.",
+        )

@@ -25,11 +25,17 @@ import html
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import groupby
 
 from omnia.gui.assets import read_asset
 from omnia.gui.settings_categories import CategoryStyle, category_style
 
 _NON_SLUG = re.compile(r"[^a-z0-9]+")
+#: A popover heading: a line that is bold and nothing else, e.g. ``**What it is**``.
+_TIP_HEADING = re.compile(r"^\*\*([^*]+)\*\*$")
+#: Inline bold inside a bullet or a paragraph. Applied AFTER escaping, which leaves ``*`` alone.
+_TIP_BOLD = re.compile(r"\*\*([^*]+?)\*\*")
+_TIP_BULLET = "- "
 
 
 @dataclass(frozen=True)
@@ -320,23 +326,88 @@ def _category_view_html(category: CategoryModel) -> str:
     )
 
 
+def render_tip(text: str) -> str:
+    """Render a plugin's ``tooltip`` — a tiny, safe markdown subset — as popover HTML.
+
+    ``FeaturePlugin.tooltip`` stays a plain string (anything that reads it as text still
+    can), and the popover gives it structure with exactly three line kinds:
+
+    * ``**Heading**`` — a line that is bold and nothing else → a section heading;
+    * ``- item`` — consecutive bullet lines → one list;
+    * anything else → a paragraph, consecutive lines joined by ``<br>``.
+
+    A blank line only separates. ``**bold**`` inside a bullet or a paragraph is the one inline
+    mark. EVERYTHING is escaped before any of it is turned into markup, so a ``<`` in a
+    tooltip is a ``<`` on screen and never a tag: the subset adds tags, it never lets one in.
+
+    The grammar is deliberately this small. A popover is read in a few seconds; headings and
+    bullets are what make it scannable, and every further feature (links, nesting, code) is a
+    way for one plugin's help to stop looking like the others'.
+    """
+    blocks: list[str] = []
+    lines = (line.strip() for line in text.strip().splitlines())
+    for kind, run in groupby(lines, key=_tip_line_kind):
+        items = list(run)
+        if kind == "heading":
+            blocks.extend(
+                f'<div class="omnia-tip-h">{html.escape(_heading_text(line))}</div>'
+                for line in items
+            )
+        elif kind == "bullet":
+            entries = "".join(
+                f"<li>{_tip_inline(line[len(_TIP_BULLET) :])}</li>" for line in items
+            )
+            blocks.append(f'<ul class="omnia-tip-list">{entries}</ul>')
+        elif kind == "text":
+            body = "<br>".join(_tip_inline(line) for line in items)
+            blocks.append(f'<div class="omnia-tip-p">{body}</div>')
+    return "".join(blocks)
+
+
+def _tip_line_kind(line: str) -> str:
+    """Classify one stripped tooltip line: heading, bullet, blank or text."""
+    if not line:
+        return "blank"
+    if _TIP_HEADING.match(line):
+        return "heading"
+    if line.startswith(_TIP_BULLET):
+        return "bullet"
+    return "text"
+
+
+def _heading_text(line: str) -> str:
+    """The words inside a ``**Heading**`` line (the caller already classified it)."""
+    match = _TIP_HEADING.match(line)
+    return match.group(1).strip() if match else line
+
+
+def _tip_inline(text: str) -> str:
+    """Escape ``text``, then turn its ``**bold**`` spans into ``<b>``."""
+    return _TIP_BOLD.sub(r"<b>\1</b>", html.escape(text))
+
+
 def _tip_html(tooltip: str, description: str) -> str:
     """Render the styled (i) help popover for a card, or "" when there's no extended help.
 
     Only shown when the plugin declares a ``tooltip`` that adds something beyond the inline
     ``description`` (avoids a redundant popover that just repeats the visible text). The body
-    keeps the author's line breaks (``\\n`` → ``<br>``) so multi-line/bulleted help reads as
-    written instead of one wrapped paragraph.
+    is :func:`render_tip`'s headed sections and bullets, inside a body element of its own: when
+    a window is too short for the whole popover, settings.js caps THAT element's height and it
+    scrolls, while the popover box keeps its arrow (an ``overflow`` on the box would clip it).
+
+    ``div`` rather than ``span`` for both: the popover now holds lists and blocks, which a
+    ``span`` may not contain.
     """
     extra = tooltip.strip()
     if not extra or extra == description.strip():
         return ""
-    body = "<br>".join(html.escape(line) for line in extra.split("\n"))
     return (
-        '<span class="omnia-info" tabindex="0" aria-label="More about this feature">'
+        '<div class="omnia-info" tabindex="0" aria-label="More about this feature">'
         '<span class="omnia-info-icon">i</span>'
-        f'<span class="omnia-tip" role="tooltip">{body}</span>'
-        "</span>"
+        '<div class="omnia-tip" role="tooltip">'
+        f'<div class="omnia-tip-body">{render_tip(extra)}</div>'
+        "</div>"
+        "</div>"
     )
 
 

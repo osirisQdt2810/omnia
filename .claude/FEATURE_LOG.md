@@ -21,6 +21,183 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Grading Status: a reviewer label saying which features grade the card, and why
+
+**What:** A new default-on plugin `grading_status` (Grading group) draws a small pill in a corner
+of the reviewer's card webview: on the question side the active graders ("⚖ Auto-flip Good ·
+Typing · Overdue") plus "Last card: Hard by Overdue Guard" when a grader decided the previous
+card; on the answer side the outcome of a non-destructive preview fold ("→ Hard by Overdue
+Guard"); hover/click opens a panel with each grader's state and one-line reason. With no grader
+on and no previous card to report the label is taken off the page. Settings: `position`
+(top_right default, top_left, bottom_right, bottom_left; unknown values drawn top-right; the top
+corners start 44px down, below Anki's flag and mark star; bottom-right clears Auto Flip's ring)
+and `compact` (icon only). The ease pipeline (ADR-003 seam) gains an optional
+description API: `GraderStatus` value object, `add_describer`/`remove_describer`/`describe_all`
+(priority order, a failing describer is logged and skipped), `add_status_listener` /
+`announce_status_change` (for grades that land after the card is drawn), and every fold is now
+traced (`trace_ease` -> `EaseDecision` with `steps`, `yielded`, `decided_by` = the last step
+that changed the ease or measured it; `EasePipeline.decide`, whose `ease_max` defaults to the
+card's answer-button count via the one `anki_compat.answer_button_count` shim — the pipeline's
+private copy is gone). Merged with the answer-side guard from the grading-guide PR: the whole
+fold runs only when `reviewer.state == "answer"`, with no "any transformers?" shortcut, and
+records `last_decision` inside that gate before the next card shows; `reviewer_will_end` clears
+it. `fold_ease`/`compute_ease` keep their signatures. `WebInjector._dynamic_js` now isolates
+each provider (one failing plugin no longer removes the others' per-card JS). Describers:
+typed_accuracy (typing box or not, band result once measured — the ratio is kept beside the
+staged ease), word_mastery (quiz score measured / waiting on a template that sends the compact
+score message / not listed), overdue_guard (`OverdueRule.status`: late vs. interval, Hard or
+Again), auto_flip (`FlipState`: paused, off for the deck, cancelled by Enter, will grade Good;
+`presses=3` so the verdict can credit it). typed_accuracy, word_mastery and auto_flip (Ctrl+J,
+Enter cancel) announce changes; typed_accuracy and word_mastery also announce when a new
+question clears a stale measurement, and drop it on `reviewer_will_end`. The status bus replaces
+the `display_interval.interval_label` service: display_interval listens with
+`add_status_listener`, and the two duplicated `_refresh_interval_label` lookups are gone.
+overdue_guard asks the scheduler for Hard's interval only for an overdue card. New shims:
+`anki_compat.card_template_sources`, `answer_button_count`.
+**Why:** with several graders on, a learner could not tell why a card was graded Hard or Good.
+**Files:** `src/omnia/core/reviewer/{ease_pipeline,web_injector}.py`, `src/omnia/core/anki_compat.py`,
+`src/omnia/plugins/grading_status/{__init__,config,logic}.py`,
+`src/omnia/gui/grading_status/web/{pill.css,pill.js}`, describers in
+`src/omnia/plugins/{typed_accuracy,word_mastery,overdue_guard,auto_flip}/`,
+`src/omnia/plugins/display_interval/__init__.py` (status-bus listener),
+`config/features.example.toml`, `docs/ankiweb.md`, `docs/guidance/grading-status/README.md`,
+tests under `tests/core/` and `tests/plugins/{grading_status,typed_accuracy,word_mastery,overdue_guard,auto_flip}/`.
+**How to verify:** `pytest tests/core/test_ease_pipeline.py tests/plugins/grading_status -q`; in
+Anki, turn on Overdue Guard + Typing Accuracy, review an overdue typed card: the pill lists
+"Typing · Overdue", the answer side reads "→ Good by Typing Accuracy" once typed (Overdue Guard
+"steps aside" in the panel), the next question shows "Last card: …".
+**Notes / rollback:** the pill's REMOVE script names the web injector's style id
+(`omnia-style-grading_status`), pinned by a test. A grade Auto Flip pressed is attributed only on
+the answer-side preview; the recorded last decision cannot tell a timer's Good from a button.
+The seam extension is recorded as ADR-028 (written by the main session). Rollback = revert the listed files; a stored `grading_status`
+section is then an unknown key kept by ADR-010.
+
+## 2026-12-03 — Settings popovers: always on top, inside the window, and structured
+
+**What:** The (i) popover on each settings card is now (1) painted above every other card — the
+hovered/focused card and its text column rise to `z-index: 2` (still under the sticky header);
+(2) placed by `placeTip` in `settings.js`: below the icon, else above it (stopping at the sticky
+header), else *pinned* inside the window (may cover its own icon; arrow hidden), nudged
+sideways via `--tip-dx` so it never leaves the window's edge; its body scrolls only when the
+window is shorter than the popover; (3) `display: none` while closed, so a long closed popover
+no longer stretches the page into empty scroll space. `FeaturePlugin.tooltip` stays a plain
+string, rendered by `settings_html.render_tip` from a tiny escaped markdown subset (a
+`**Heading**` line, `- ` bullets, paragraphs, inline `**bold**`). Every plugin's tooltip was
+rewritten to the same sections — **What it is**, **What it does…**, **Example**, optional
+**Tips** / **Terms** — and Auto Flip, Display Interval and Smart Notes got one for the first time.
+**Why:** A learner reported the Word Mastery popover drawn under the Audio Speed card (every
+card's text layer sat at the same z-index, so the later card won; the hover `transform` made the
+card its own stacking context), and that the popovers were unreadable paragraph blobs.
+**Files:** `src/omnia/gui/settings_html.py` (`render_tip`, `_tip_html` → div + `.omnia-tip-body`),
+`src/omnia/gui/web/settings.css`, `src/omnia/gui/web/settings.js` (`placeTip`),
+`src/omnia/core/plugin.py` (tooltip comment), every `src/omnia/plugins/*/__init__.py` tooltip,
+`tests/gui/test_settings_html.py` (`TestTipMarkup`, `TestEveryPluginTooltipIsStructured`, asset
+guards).
+**How to verify:** `pytest tests/gui/test_settings_html.py -q`; open Tools → Omnia, open each
+category and hover each (i) — the whole popover is visible and on top, at 720×620 and larger.
+**Notes / rollback:** `:has()` would key the lift to the popover alone but is above the
+QtWebEngine floor (`tests/gui/test_css_floor.py`). The structure test rejects unknown headings
+and "•" bullets, so a new plugin's tooltip must use the same sections. Tooltip facts were checked
+against each plugin's code; the old Typing Accuracy text ("Overdue Guard may cap it") was stale —
+Overdue Guard leaves a measured grade alone.
+
+---
+
+## 2026-12-03 — Grading reviewed end to end; a question-side key press no longer eats a staged grade; AnkiVocabulary 1.1.0
+
+**What:** (1) The ease pipeline's `_answerCard` wrap folds the transformers only while the
+reviewer shows the answer side (`reviewer.state == "answer"`); any other call is passed to Anki
+untouched. (2) Word Mastery's `slow_answer_ms` default is 60000 (was 12000). (3) The
+AnkiVocabulary sample ships the learner's v12 templates and CSS (≈ / ≠ line, ≈≠ audio toggle,
+rotating overlapping synonym/antonym walk, multi-answer choice blanks, wordweb back with the
+synonyms top-left facing the antonyms and the note under Example 1), a new user tool
+`relation-audio-pack` with its `Synonyms (audio)` Smart Notes row (one shared `_ow-<word>.mp3`
+per synonym/antonym), version 1.1.0. (4) Both sample guides gain "How your answers are graded":
+the order the four grading features act in, a card × round matrix, edge cases, and a
+recommendation (Typing Accuracy on for mean2word, the yardstick card; semi-auto for wordweb).
+**Why:** The learner asked how Again/Hard/Good/Easy is decided when several plugins are on. The
+review found that Anki's answer keys stay bound on the question side and land in the wrapped
+`_answerCard`, which Anki then ignores — but the wrap had already folded with `apply=True`, so a
+transformer CONSUMED its staged grade. A wordweb quiz reports its score before the card flips
+(0.9–2.2 s later), so a 1–4 press in that window turned the real answer into an unmeasured Good
+that Overdue Guard could then cap. 12 s was too short for a multi-blank, multi-answer quiz.
+**Files:** `src/omnia/core/reviewer/ease_pipeline.py`, `tests/conftest.py` (`FakeReviewer.state =
+"answer"`), `tests/core/test_ease_pipeline.py`, `src/omnia/plugins/word_mastery/grading.py`,
+`config/features.example.toml`, `tests/plugins/word_mastery/test_score_grading.py`,
+`samples/ankivocabulary/{note_type.json,smart_notes.json,manifest.json,guide.md,guide.vi.md,
+tools/relation-audio-pack.py}`, `tests/plugins/sample_library/test_bundled_samples.py`,
+`docs/guidance/word-mastery/README.md`.
+**How to verify:** `pytest tests/core/test_ease_pipeline.py tests/plugins/word_mastery
+tests/plugins/sample_library -q`; in Anki, on a wordweb choice round, answer the last blank and
+press 3 before the card flips: the card is still graded from the quiz score.
+**Notes / rollback:** ADR-010: a stored `slow_answer_ms` (e.g. 12000) is kept. The Word Mastery
+help texts (`gui/word_mastery/help_en.py` / `help_vi.py`) still use "slower than 12 s" in an
+example and were left for the open settings-UI PR. A `reviewer_will_answer_card` filter that
+cancels an answer (another add-on) still consumes the staged grade — not reached by Omnia.
+Rollback: revert the three-line guard in `EasePipeline.install`.
+
+## 2026-12-03 — Word Mastery: unlocked relation cards go to the front of the new-card queue; `reps`/`lapses` for templates
+
+**What:** When a sweep releases relation cards (unsuspend + mark unlocked), the ones still new
+are also moved to the front of the new-card queue (positions 0, 1, … in release order, no other
+card shifted), inside the release's own undo step. New setting `release_to_front` (default
+true, ADR-010; off = the old behaviour). A one-off catch-up moves every card released before
+this existed (marked unlocked, still new, not suspended by the user) to the front on the first
+FULL sweep with the option on; per-note sweeps never run it. It is tracked by an internal
+config flag `front_catch_up = {done: true}` (per collection, synced) rather than a third
+custom-data key (ADR-026's 100-byte budget) or a position heuristic (a "behind the median"
+rule would keep pulling forward a card the user moved back on purpose). Core seam:
+`anki_compat.apply_card_changes` gained `to_front=` (`col.sched.reposition_new_cards(...,
+starting_from=0, step_size=1, randomize=False, shift_existing=False)`).
+**Why:** relation templates are added to thousands of existing notes, so Anki gives their cards
+positions at the END of the new queue; a released card then sat behind every other new card and
+the learner never met it while studying the word's core cards.
+**Files:** `src/omnia/core/anki_compat.py`, `src/omnia/plugins/word_mastery/{logic,sweep,sweeper,
+config,__init__}.py`, `config/features.example.toml`, `docs/guidance/word-mastery/README.md`,
+`tests/core/test_anki_compat.py`, `tests/plugins/word_mastery/{mastery_fakes,test_relation_sweep,
+test_collection_sweeper,test_mastery_logic,test_mastery_plugin,test_mastery_settings}.py`.
+**How to verify:** `pytest tests/plugins/word_mastery tests/core/test_anki_compat.py -q`.
+Real backend (Anki 25.09.2's Python, throwaway collection): 30 notes, a Synonym template added
+afterwards (cards of reviewed notes land at positions 31-33); a sweep releases them to 0-2,
+leaves the other new cards at 4-30, and one undo reverts the release and the move together.
+**Notes / rollback:** the backend repositions only NEW-type cards (suspended/buried included)
+but gives every passed id a slot, so only new cards are passed. Cards released while the option
+is off are not caught up when it is switched back on (ponytail note in `_caught_up`). Rollback:
+set `release_to_front = false`; positions already moved stay where they are.
+**Also in this change:** `window.omniaMastery` gains `reps` and `lapses` (the shown card's own
+Anki counts, ints; appended per ADR-026, no existing key changed), so a relation template can
+rotate which synonym/antonym it asks by showing count instead of by calendar day.
+
+## 2026-12-03 — Word Mastery settings: grouped sections, learner units, EN / VI help popups
+
+**What:** The Word Mastery dialog is redrawn: an EN / VI switch and a Glossary button in the
+header; note types beside their templates' roles with a short explanation of the roles; the
+thresholds in five titled sections (Stages, Question format, Relation cards, Grading, Templates)
+in two columns, label left, control right. Numbers are shown in the learner's units with a dot
+whatever the locale (85 %, 3 pts, 21 days, 12 s, 10 words) and stored exactly as before;
+`ShownValue` writes an untouched value back as it was read. Every setting's name is a link
+opening a non-modal help window (What it is · What it changes · Example · Terms used); term
+links open glossary entries (26 terms), with Back. The texts live in pure modules: `help_en.py`
+/ `help_vi.py` (data), `help_content.py` (`HelpBook` renders Markdown for `QTextBrowser`;
+"Terms used" is derived from the term links in the text) and `fields.py` (sections, `Unit`
+conversions). The language is remembered in Word Mastery's OWN new key
+`word_mastery.help_language` (`HelpLanguage`), not read from `sample_library.guide_language`:
+the two plugins switch on independently and a cross-plugin read would be another restated
+contract to pin (ADR-027) for a one-click preference.
+**Why:** learner feedback: a long centred column of terse spin boxes, help only as tooltips that
+ran off the window, decimals shown as `4,00` next to `0,85`, and no explanation of the terms
+(stability, retrievability, hysteresis, truth/relation card, ...).
+**Files:** `src/omnia/gui/word_mastery/{dialog,fields,help_content,help_en,help_vi}.py`,
+`src/omnia/plugins/word_mastery/config.py` (`help_language`), `config/features.example.toml`,
+`docs/guidance/word-mastery/README.md`, `tests/plugins/word_mastery/test_settings_dialog.py`.
+**How to verify:** `pytest tests/plugins/word_mastery -q`; in Anki, Tools → Omnia → Word
+Mastery → Configure…: click a setting's name (help opens beside the dialog), follow a term, Back,
+Glossary; switch VI, reopen (kept); Save without edits writes every value back unchanged.
+**Notes / rollback:** the examples quote R values computed with decay 0.15; a changed default in
+`config.py` must be changed in both text modules. The dialog no longer uses
+`ConfigFieldEditor` (it needed suffixes, unit conversion and the C locale). Rollback = revert the
+listed files; a stored `help_language` is then an unknown key kept by ADR-010.
+
 ## 2026-12-03 — Sample Library polish: card names, bilingual guides, "already in your collection"
 
 **What:** AnkiVocabulary's card types are renamed `word2mean` / `mean2word` / `wordweb` (note

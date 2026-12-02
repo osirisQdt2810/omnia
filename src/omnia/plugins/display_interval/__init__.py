@@ -3,14 +3,15 @@
 The label asks the shared ease pipeline (``ctx.ease.compute_ease(card, Good)``) so every
 transformer is reflected in the shown interval — overdue_guard synchronously, typed_accuracy on
 a second pass. typed_accuracy's grade arrives over the async ``pycmd`` bridge AFTER show-answer
-has already computed and drawn the label, so the first draw cannot see it; the plugin publishes
-:data:`INTERVAL_LABEL_SERVICE` while it is enabled and typed_accuracy asks for a redraw once it
-has staged its ease. Without that the label said "1mo" while the card was about to be graded
-Hard — the number was a correct interval for the ease it was computed with, and a wrong answer
-to the only question the reader is asking it.
+has already computed and drawn the label, so the first draw cannot see it; a late grader
+announces it on the ease pipeline's status bus (``ctx.ease.announce_status_change()``), and
+this plugin listens there and draws again. Without that the label said "1mo" while the card was
+about to be graded Hard — the number was a correct interval for the ease it was computed with,
+and a wrong answer to the only question the reader is asking it.
 
-The capability is published by NAME (``core.services``) rather than imported, so neither plugin
-knows the other exists and a disabled display_interval simply stops being asked. Rendered into the reviewer's PERSISTENT bottom (grading) bar webview — the
+Neither side knows the other exists: the grader announces to the pipeline, whoever listens
+redraws, and a disabled display_interval simply is not listening. Rendered into the reviewer's
+PERSISTENT bottom (grading) bar webview — the
 Again/Hard/Good/Easy button area — as a fixed bottom-right, non-interactive label reading
 ``interval: <X>`` in the configured colour. The label ``<div>`` survives across cards (per-card
 updates only touch an inner element of the bar), so it is driven directly off the reviewer
@@ -48,7 +49,7 @@ import json
 from typing import Any, Optional
 
 import omnia.gui.display_interval as _di_gui
-from omnia.core import anki_compat, services
+from omnia.core import anki_compat
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -60,28 +61,8 @@ logger = get_logger()
 
 _EASE_GOOD = 3
 
-#: Published while this plugin is enabled: an object with ``refresh()``, for a plugin whose
-#: ease lands AFTER show-answer (typed_accuracy) to ask for the label to be drawn again.
-INTERVAL_LABEL_SERVICE = "display_interval.interval_label"
-
 # card.type -> template-facing state name (Anki: 0=new 1=learning 2=review 3=relearning).
 _CARD_STATES = {0: "new", 1: "learning", 2: "review", 3: "relearning"}
-
-
-class _IntervalLabel:
-    """What :data:`INTERVAL_LABEL_SERVICE` hands out: one verb, not the plugin.
-
-    A consumer gets the capability it needs and no way to reach into the rest of the feature —
-    and, because the object is withdrawn at ``on_disable``, a stale handle cannot outlive the
-    switch the way an import would.
-    """
-
-    def __init__(self, refresh: Any) -> None:
-        self._refresh = refresh
-
-    def refresh(self) -> None:
-        """Draw the interval label again for the card currently on screen."""
-        self._refresh()
 
 
 def _intervals_js(payload: dict) -> str:
@@ -121,6 +102,27 @@ class DisplayIntervalPlugin(FeaturePlugin):
     name = "Display Interval"
     description = "Show the predicted next interval on the answer side."
     group = "Reviewing"
+    tooltip = (
+        "**What it is**\n"
+        "- A small “interval: X” label: when you will see the card again if you "
+        "press Good.\n"
+        "\n"
+        "**What it does on your cards**\n"
+        "- Shows on the answer side, at the bottom-right of the Again / Hard / Good "
+        "/ Easy bar.\n"
+        "- Counts Omnia's own grading: if Overdue Guard or Typing Accuracy will "
+        "change the grade, it shows the interval the card will really get.\n"
+        "- While one of those is on, it can also hand the numbers to card templates "
+        "(window.omniaIntervals).\n"
+        "\n"
+        "**Example**\n"
+        "- An overdue card with Overdue Guard on: instead of Good's long interval, "
+        "the label shows the shorter one the capped grade gives — before you "
+        "answer.\n"
+        "\n"
+        "**Terms**\n"
+        "- **Interval** — time until the card is due again: <5m, 3h, 4d, 2mo, 1.3y."
+    )
     order = 30
     config_model = DisplayIntervalSettings
 
@@ -138,10 +140,11 @@ class DisplayIntervalPlugin(FeaturePlugin):
         anki_compat.subscribe_hook("reviewer_did_show_answer", self._on_answer)
         # Filter hook: prepend window.omniaIntervals into the answer HTML for templates.
         anki_compat.subscribe_hook("card_will_show", self._on_card_will_show)
-        services.provide(INTERVAL_LABEL_SERVICE, _IntervalLabel(self._refresh))
+        # A grade that lands after show-answer (typed, quizzed) is announced on this bus.
+        ctx.ease.add_status_listener(self.id, self._refresh)
 
     def on_disable(self, ctx: PluginContext) -> None:
-        services.revoke(INTERVAL_LABEL_SERVICE)
+        ctx.ease.remove_status_listener(self.id)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.unsubscribe_hook("reviewer_did_show_answer", self._on_answer)
         anki_compat.unsubscribe_hook("card_will_show", self._on_card_will_show)
@@ -176,7 +179,7 @@ class DisplayIntervalPlugin(FeaturePlugin):
         )
 
     def _refresh(self) -> None:
-        """Say the interval again for the card on screen — the published capability.
+        """Say the interval again for the card on screen — the status-bus listener.
 
         BOTH consumers, because both were computed before the late grade existed: the label in
         the grading bar, and ``window.omniaIntervals`` in the card webview. The template value

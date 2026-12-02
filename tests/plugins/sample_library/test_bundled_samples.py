@@ -64,6 +64,16 @@ class TestTheShippedLibrary:
         for fact in ("S = 30 days", "about 0.99", "about 0.74", "decay of about 0.15"):
             assert fact in guide
 
+    def test_the_guide_explains_how_answers_are_graded(self, catalog):
+        guide = catalog.get("ankivocabulary").guide
+
+        assert "## How your answers are graded" in guide
+        # the numbers it quotes are the plugins' defaults: keep them in step
+        for fact in ("over 60 seconds", "at least **2 days**", "**0.8**", "**7 days**"):
+            assert fact in guide
+        for plugin in ("Typing Accuracy", "Word Mastery", "Overdue Guard", "Auto Flip"):
+            assert plugin in guide
+
     @pytest.mark.parametrize("sample_id", ["ankivocabulary", "interview-speaking"])
     def test_every_guide_has_a_vietnamese_version_of_the_same_shape(
         self, catalog, sample_id
@@ -147,6 +157,7 @@ class TestAgainstSmartNotes:
             "extract-primary-meaning",
             "format-primary-meaning",
             "pick-relation",
+            "relation-audio-pack",
         ],
     )
     def test_each_tool_compiles_with_smart_notes_own_loader(

@@ -929,16 +929,35 @@
    "voice": ""
   },
   {
-   "depends_on": [],
-   "enabled": false,
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Synonyms",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Antonyms",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
    "field": "Synonyms (audio)",
    "language": "",
    "model": "",
    "overwrite": false,
-   "prompt": "",
+   "prompt": "{{Synonyms}}",
    "prompt_locked": false,
    "provider": "",
-   "tools": [],
+   "tools": [
+    {
+     "params": {
+      "provider": "edge_tts",
+      "sources": "Synonyms, Antonyms"
+     },
+     "tool": "user:relation-audio-pack"
+    }
+   ],
    "type": "text",
    "voice": ""
   },

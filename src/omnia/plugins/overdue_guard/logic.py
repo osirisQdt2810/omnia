@@ -9,8 +9,11 @@ from __future__ import annotations
 
 from typing import Optional
 
+from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
+
 EASE_AGAIN = 1
 EASE_HARD = 2
+EASE_GOOD = 3
 
 
 class OverdueRule:
@@ -62,3 +65,56 @@ class OverdueRule:
         ):
             return EASE_AGAIN
         return EASE_HARD
+
+    def status(
+        self,
+        plugin_id: str,
+        name: str,
+        ivl_days: float,
+        late_days: float,
+        hard_ivl_days: float,
+    ) -> GraderStatus:
+        """What this rule will do to a card with these values, for the learner to read.
+
+        Phrased for a Good press, the grade the rule exists to cap. A measured grade is left
+        alone whatever this says (ADR-023); the display learns that from the pipeline's trace.
+
+        Args:
+            ivl_days / late_days / hard_ivl_days: As for :meth:`forced_ease`;
+                ``hard_ivl_days`` is only read when the card is overdue.
+        """
+        forced = self.forced_ease(EASE_GOOD, ivl_days, late_days, hard_ivl_days)
+        if late_days >= 1:
+            lateness = (
+                f"{_days(late_days)} late on a {round(ivl_days, 1):g}-day interval"
+            )
+        else:
+            lateness = "On time" if late_days <= 0 else "Less than a day late"
+        if forced is None:
+            if ivl_days <= 0:
+                reason = "Not on a day interval yet."
+            else:
+                needed = max(float(self._min_days), self._ratio * ivl_days)
+                reason = f"{lateness}; it counts as overdue from {_days(needed)} late."
+            return GraderStatus(
+                plugin_id, name, "Overdue", "not overdue", reason, applies=False
+            )
+        reason = f"{lateness}: a grade nothing measured is capped to Hard"
+        if forced == EASE_AGAIN:
+            reason += (
+                f", and Hard would still wait {_days(hard_ivl_days)} "
+                f"(over {self._force_again_after_days}), so Again"
+            )
+        return GraderStatus(
+            plugin_id,
+            name,
+            "Overdue",
+            f"overdue → {EASE_NAMES[forced]}",
+            reason + ".",
+        )
+
+
+def _days(value: float) -> str:
+    """``"1 day"``, ``"2.4 days"``: a day count as a learner reads it."""
+    shown = round(value, 1)
+    return f"{shown:g} day" if shown == 1 else f"{shown:g} days"

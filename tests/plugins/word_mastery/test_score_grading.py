@@ -65,3 +65,61 @@ class TestScoreGrader:
 
     def test_zero_slow_ms_ignores_speed(self):
         assert ScoreGrader(slow_ms=0).ease_for(TemplateScore(1, 1, 99_999)) == 3
+
+
+class TestSlowAnswerDefault:
+    """A minute by default: a quiz with several blanks, some with several right answers, took
+    longer than the old 12 seconds to answer correctly, and was graded Hard for it."""
+
+    def test_the_default_is_a_minute(self):
+        from omnia.plugins.word_mastery.config import WordMasterySettings
+
+        assert ScoreGrader().slow_ms == 60_000
+        assert WordMasterySettings().slow_answer_ms == 60_000
+
+    def test_an_all_correct_quiz_under_a_minute_is_good(self):
+        assert ScoreGrader().ease_for(TemplateScore(4, 4, 45_000)) == 3
+        assert ScoreGrader().ease_for(TemplateScore(4, 4, 61_000)) == 2
+
+    def test_a_stored_value_is_kept(self):
+        # ADR-010: a new default never rewrites what a learner already saved.
+        from omnia.plugins.word_mastery.config import WordMasterySettings
+
+        assert WordMasterySettings(slow_answer_ms=12_000).slow_answer_ms == 12_000
+
+
+class TestScoreStatus:
+    """What a template's quiz says about the card, for the grading-status label."""
+
+    def test_a_template_that_reports_is_recognised(self):
+        source = 'pycmd("omnia:word_mastery:score:" + right + ":" + asked)'
+        assert TemplateScore.reported_by(source) is True
+        assert TemplateScore.reported_by("{{Front}}") is False
+
+    def test_a_card_whose_template_does_not_report_is_not_listed(self):
+        assert (
+            ScoreGrader().status("wm", "Word Mastery", None, reports_scores=False)
+            is None
+        )
+
+    def test_waiting_for_the_quiz(self):
+        status = ScoreGrader().status("wm", "Word Mastery", None, reports_scores=True)
+        assert (status.label, status.state, status.applies) == (
+            "Quiz",
+            "waiting for a quiz answer",
+            True,
+        )
+
+    def test_a_staged_score_is_the_measured_grade(self):
+        status = ScoreGrader().status(
+            "wm", "Word Mastery", TemplateScore(2, 4, 3000), reports_scores=True
+        )
+        assert status.state == "measured: Hard"
+        assert status.reason.startswith("2/4 right in 3.0 s;")
+
+    def test_a_slow_perfect_answer_says_why_it_is_hard(self):
+        status = ScoreGrader(slow_ms=12_000).status(
+            "wm", "Word Mastery", TemplateScore(4, 4, 15_000), reports_scores=False
+        )
+        assert status.state == "measured: Hard"
+        assert "4/4 right in 15.0 s, slower than 12 s;" in status.reason

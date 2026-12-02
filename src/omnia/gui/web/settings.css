@@ -179,36 +179,78 @@ body {
 }
 .omnia-info:hover .omnia-info-icon,
 .omnia-info:focus .omnia-info-icon { color: var(--accent); border-color: var(--accent); }
+/* The card under the pointer (or holding focus) goes above every other card, and so does its
+   popover. Without this the popover loses to the NEXT card: each card's text layer is
+   `z-index: 1` in the page's stacking context (so it paints over the progress fill), the
+   popover's own z-index only counts INSIDE its card's layer, and a later card's layer at the
+   same z-index paints over an earlier one — which is how Word Mastery's popover ended up under
+   the Audio Speed card. The hover lift (`transform`) made it worse: it turns the card into a
+   stacking context of its own, at layer 0.
+   Still below the sticky header (5), on purpose: a card scrolled under the header must not
+   rise over it on hover. settings.js keeps an upward popover clear of the header instead.
+   (`:has()` would key this to the popover alone, but it is above the QtWebEngine floor.) */
+.omnia-card:hover, .omnia-card:focus-within { z-index: 2; }
+/* And inside that card, the text column (which holds the popover) above the actions column, or
+   a popover wider than the title would slide under the card's own Configure button and switch. */
+.omnia-card:hover > .omnia-card-text,
+.omnia-card:focus-within > .omnia-card-text { z-index: 2; }
 .omnia-tip {
-  position: absolute; top: calc(100% + 8px); left: -2px; z-index: 20;
-  width: max-content; max-width: 320px; padding: 10px 12px;
-  border-radius: 10px; border: 1px solid var(--card-border);
+  /* Horizontal nudge, set by settings.js so the popover never runs off the window's side. */
+  --tip-dx: 0px;
+  position: absolute; top: calc(100% + 8px); left: calc(-2px + var(--tip-dx)); z-index: 20;
+  width: max-content; max-width: min(420px, calc(100vw - 16px)); padding: 11px 14px 12px;
+  border-radius: 12px; border: 1px solid var(--card-border);
   background: var(--bg-top); color: var(--fg);
-  box-shadow: 0 10px 28px var(--shadow);
-  font-size: 12.5px; font-weight: 400; line-height: 1.5;
-  white-space: normal; text-align: left;
-  opacity: 0; visibility: hidden; transform: translateY(-4px);
-  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s;
+  box-shadow: 0 12px 32px var(--shadow);
+  font-size: 12.5px; font-weight: 400; line-height: 1.5; letter-spacing: 0;
+  white-space: normal; text-align: left; cursor: auto;
+  /* NOT laid out while closed. A closed popover that is merely invisible still hangs below its
+     card and stretches the page, so a category with a long popover near its end could be
+     scrolled into empty space. Opening fades it in instead of transitioning a visibility. */
+  display: none;
 }
 .omnia-info:hover .omnia-tip,
 .omnia-info:focus .omnia-tip {
-  opacity: 1; visibility: visible; transform: translateY(0);
+  display: block; animation: omnia-tip-in 0.12s ease backwards;
+}
+@keyframes omnia-tip-in {
+  from { opacity: 0; }
 }
 .omnia-tip::before {
-  content: ""; position: absolute; bottom: 100%; left: 12px;
+  content: ""; position: absolute; bottom: 100%; left: calc(12px - var(--tip-dx));
   border: 6px solid transparent; border-bottom-color: var(--card-border);
 }
+/* An invisible bridge over the gap between the icon and the popover, so the pointer can travel
+   into a popover that scrolls (a short window) without the hover dropping on the way. It belongs
+   to the popover, so it exists only while the popover is open. */
+.omnia-tip::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 10px;
+}
+.omnia-tip-body { overflow-y: auto; overscroll-behavior: contain; }
+/* The popover body: headed sections and bullets, rendered from the plugin's tooltip by
+   settings_html.render_tip. Spacing does the grouping, so there are no rules or boxes. */
+.omnia-tip-h {
+  margin: 10px 0 3px; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.5px; text-transform: uppercase; color: var(--accent);
+}
+.omnia-tip-h:first-child { margin-top: 0; }
+.omnia-tip-list { margin: 0; padding-left: 17px; }
+.omnia-tip-list li { margin: 2px 0; }
+.omnia-tip-list li::marker { color: var(--muted); }
+.omnia-tip-p { margin: 2px 0; }
+.omnia-tip b { font-weight: 650; }
 /* Flip the popover above its icon when there isn't room below (settings.js toggles this on a
    card near the dialog's bottom edge, where a bottom-anchored tip would clip). */
-.omnia-info.omnia-tip-above .omnia-tip {
-  top: auto; bottom: calc(100% + 8px); transform: translateY(4px);
-}
-.omnia-info.omnia-tip-above:hover .omnia-tip,
-.omnia-info.omnia-tip-above:focus .omnia-tip { transform: translateY(0); }
+.omnia-info.omnia-tip-above .omnia-tip { top: auto; bottom: calc(100% + 8px); }
 .omnia-info.omnia-tip-above .omnia-tip::before {
   bottom: auto; top: 100%;
   border-bottom-color: transparent; border-top-color: var(--card-border);
 }
+.omnia-info.omnia-tip-above .omnia-tip::after { bottom: auto; top: 100%; }
+/* Pinned (settings.js): fits on neither side, so it is slid inside the window and may cover its
+   own icon. An arrow would point at nothing, and there is no gap left to bridge. */
+.omnia-info.omnia-tip-pinned .omnia-tip::before,
+.omnia-info.omnia-tip-pinned .omnia-tip::after { display: none; }
 .omnia-card-desc { color: var(--muted); margin-top: 2px; line-height: 1.35; }
 .omnia-card-status { font-size: 11px; color: var(--muted); margin-top: 6px; }
 .omnia-card.omnia-failed .omnia-card-status { color: var(--fail); font-weight: 600; }
@@ -377,7 +419,8 @@ body {
   .omnia-category.omnia-enter .omnia-card { animation: none; }
   .omnia-tile, .omnia-tile::before, .omnia-tile-count,
   .omnia-card, .omnia-configure, .omnia-back, .omnia-back-arrow,
-  .omnia-slider, .omnia-slider::before, .omnia-tip { transition: none; }
+  .omnia-slider, .omnia-slider::before { transition: none; }
+  .omnia-info:hover .omnia-tip, .omnia-info:focus .omnia-tip { animation: none; }
 }
 
 /* ======================================================================================

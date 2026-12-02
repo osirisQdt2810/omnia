@@ -28,8 +28,30 @@ card's interval stands in for stability and the results are rougher.
 
 *Tools → Omnia* → the **Word Mastery** tile → switch it on → *Configure…*.
 
-The settings window has three parts: note types on the left, the card templates of the selected
-note type on the right, and the thresholds underneath. Hover any threshold for what it does.
+The settings window has three parts:
+
+- **At the top**, your note types on the left and the card templates of the selected note type
+  beside them, each with its role. A short reminder of what the roles mean sits next to them.
+- **Below**, the thresholds, grouped into five sections: *Stages*, *Question format*, *Relation
+  cards (wordweb): unlock & hold-back*, *Grading of interactive cards* and *Templates*. Scroll
+  if the window is small.
+- **In the header**, a **Glossary** button and an **EN / VI** switch.
+
+**Every setting's name is a link.** Click it (or the small ⓘ after it) and a help window opens
+beside the settings, with four parts: what the setting is, what it changes on your cards, a
+worked example with real numbers, and the terms it uses. Each term is a link to its glossary
+entry; **Back** returns to the previous page. The help window stays open while you change values,
+so you can read and adjust side by side. The top line of each page shows the current value, the
+default, and how the value is stored in Omnia's configuration.
+
+**EN / VI** switches the whole window and its explanations between English and Vietnamese. Your
+choice is remembered the next time you open it, and follows your collection to your other
+computers.
+
+Values are shown in everyday units: a chance of recall as a percentage (85 %, stored as 0.85), the
+stage change margin in percentage points (3 pts), durations in days or seconds (the slow answer
+limit is shown as 60 s), and the daily unlock limit in words. Decimals always use a dot. A value
+you do not touch is saved exactly as it was.
 
 ## Set it up
 
@@ -61,6 +83,14 @@ receive each card's own stage.
 - A word is secure when its truth card has a stability of at least **21 days** and at least an
   **85%** chance of recall right now. Each day at most **10** words are unlocked, the strongest
   first, so a large collection does not flood your new-card queue in one go.
+- **Unlocked cards go to the front of the new-card queue.** When you add a relation template
+  to notes you already have, Anki puts the new cards at the very end of the queue, behind every
+  other new card in the deck, so an unlocked card could wait weeks before it is shown. With
+  **Unlocked cards go first** on (the default), a word's relation cards move to the front when
+  they unlock and come up in your next session, alongside the word's other cards. Only cards
+  you have never studied move; the rest of your new cards keep their order. Cards that were
+  unlocked before this option existed are moved to the front once, at the first check after the
+  update. Switch the option off to leave unlocked cards where Anki put them.
 - Once unlocked, a word's relation cards are never locked again. On a day when the word is shaky
   (below an **80%** chance of recall, or you just failed one of its cards) its relation cards that
   are due today are **buried until tomorrow**. Nothing is rescheduled.
@@ -86,7 +116,7 @@ changes that answer caused are part of the answer's own undo step, so one undo t
 After a break the chance of recall drops, so a transfer card drops back to usage, and after a
 long break to meaning. To keep a card from switching back and forth on alternate days, it needs
 a little more than the threshold to move up and a little less than it to move down (the **Stage
-change margin**, 0.03).
+change margin**, 3 percentage points).
 
 The question format follows the chance of recall of the card on screen:
 
@@ -123,9 +153,9 @@ assumed for a card with no decay value) R falls faster: about 0.82 after two mon
 after six.
 
 Every threshold is a **starting value**. Study with the defaults for a few weeks, then adjust
-them under *Configure…*: for example, if transfer cards feel too hard, raise **Transfer from
-stability** (say from 21 to 30 days); if words you know well keep getting multiple choice, lower
-**Cued question from recall of**.
+them under *Configure…*: for example, if transfer cards feel too hard, raise **Transfer stage:
+stability at least** (say from 21 to 30 days); if words you know well keep getting multiple
+choice, lower **Cued question from recall**. Click either name first to see what it will change.
 
 ## For template authors
 
@@ -149,6 +179,12 @@ your template a fallback for that case.
 | truth_stage | the truth card's stage, or null while no truth card has been reviewed |
 | truth_retrievability | the truth card's chance of recall now, or null |
 | auto_flip_active | true when Auto Flip is switched on and will grade this card by timer |
+| reps | how many times you have answered this card before (0 the first time you see it) |
+| lapses | how many times you have forgotten this card (answered Again on a review) |
+
+A relation card that asks one of several items (synonyms, antonyms) can use **reps** to choose
+which: the first showing asks the closest pair, the next showing the next one, and so on. Unlike
+the date, this moves on every time the card is shown, even twice in one day.
 
 To report the result of your template's own check, send the bridge message
 **omnia:word_mastery:score:CORRECT:TOTAL:MILLISECONDS:CARD_ID** through Anki's pycmd function,
@@ -160,7 +196,7 @@ from there is ignored; only the reviewer's own card is graded. The card is then 
 
 | Result | Grade |
 |---|---|
-| all correct | Good, or Hard if it took longer than **Slow answer** (12 seconds) |
+| all correct | Good, or Hard if it took longer than **Slow answer after** (60 seconds) |
 | some correct | Hard |
 | none correct | Again |
 
@@ -168,21 +204,43 @@ The grade applies to whichever answer button is pressed next, including Auto Fli
 forgotten when the next card appears, and a card with no report is graded as usual. If Display
 Interval is on, its label updates to the reported grade.
 
+The time counts from the moment the card appears, its audio included. The default became 60
+seconds because a quiz with several blanks, some with several right answers, takes longer than
+a single click; a value you saved before is kept.
+
+How a reported score works with Omnia's other grading features:
+
+- It replaces any button press, Again and Easy included, and Auto Flip's Good.
+- **Typing Accuracy** measures Anki's own typing box. If one card had both a reported score and a
+  typed answer, the reported score wins.
+- **Overdue Guard** leaves a reported score alone, however late the card is; it only lowers a
+  grade nothing measured.
+- An answer key pressed while the question is still showing grades nothing, and leaves the report
+  in place for the real answer.
+
+The AnkiVocabulary sample's guide (*Samples & study guides*) has the full picture for its three
+cards, card by card.
+
 ## When it looks wrong
 
 - **Nothing is ever locked.** Check that the note type is ticked and its relation templates are set
   to Relation, and that the plugin tile reads active. A relation card you suspended yourself, or
   one you have already studied, is never locked.
 - **Too many or too few relation cards unlock.** Lower or raise **Words unlocked per day**, or the
-  two **Unlock relations at…** thresholds. Remember the word's strength comes from its truth card:
+  two **Unlock relations: …** thresholds. Remember the word's strength comes from its truth card:
   if that card is new, the weakest core card decides instead.
 - **A word stays at "meaning" although you know it.** Look at its truth card in the Browser: if
   you failed it recently, it is still in relearning, or its stability is still low. Hands-free
   cards graded by Auto Flip do not count while a reviewed truth card exists.
 - **Cards you expected today are missing.** They were held back because the word is shaky today;
   they come back tomorrow. *Browser → search "is:buried"* lists them.
+- **An unlocked relation card never comes up.** Check that **Unlocked cards go first** is on.
+  Your daily new-card limit still applies, so unlocked cards share it with the other new cards
+  at the front. If the relation cards live in their own subdeck, the deck option *New card
+  gather order* decides which subdeck is drawn from first: with "Deck", a subdeck further down
+  the list is only reached after the ones above it, whatever the card's position.
 - **The template shows the same thing every time.** The template needs to read
-  window.omniaMastery; check that **Expose to card templates** is on and that you are in the
+  window.omniaMastery; check that **Tell card templates the stage** is on and that you are in the
   reviewer, not the previewer.
 - **A locked card should be studied now.** Unsuspend it in the Browser as usual. Word Mastery
   does not suspend it again.
