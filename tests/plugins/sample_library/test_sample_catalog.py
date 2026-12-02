@@ -1,0 +1,302 @@
+"""Reading ``samples/<id>/``: what makes a sample valid, and what happens to one that is not.
+
+A broken sample must never be offered: the library would then be the thing that half-installs
+a note type, or installs Smart Notes chains that call a tool nobody shipped. So every rule the
+catalog enforces is pinned here, and so is the other half — that one broken folder costs only
+itself, never the list.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+
+import pytest
+from library_fakes import write_sample
+
+from omnia.plugins.sample_library.catalog import (
+    ManifestError,
+    Sample,
+    SampleCatalog,
+    parse_version,
+)
+from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
+
+
+class TestCatalogListing:
+    def test_a_valid_sample_is_listed_with_everything_it_installs(self, tmp_path):
+        write_sample(tmp_path)
+
+        [sample] = SampleCatalog(tmp_path).samples()
+
+        assert sample.id == "vocab"
+        assert sample.installable
+        assert sample.note_type is not None
+        assert sample.note_type.fields[0] == "Word"
+        assert sample.smart_notes_entry["base_field"] == "Word"
+        assert set(sample.tools) == {"say-it"}
+        assert sample.guide.startswith("# Guide")
+
+    def test_hidden_samples_are_listed_only_when_asked_for(self, tmp_path):
+        write_sample(tmp_path, "vocab")
+        write_sample(tmp_path, "secret", manifest={"hidden": True, "title": "Secret"})
+        catalog = SampleCatalog(tmp_path)
+
+        assert [s.id for s in catalog.samples()] == ["vocab"]
+        assert [s.id for s in catalog.samples(include_hidden=True)] == [
+            "secret",
+            "vocab",
+        ]
+
+    def test_get_finds_a_hidden_sample_too(self, tmp_path):
+        write_sample(tmp_path, "secret", manifest={"hidden": True})
+
+        assert SampleCatalog(tmp_path).get("secret") is not None
+        assert SampleCatalog(tmp_path).get("nope") is None
+
+    def test_samples_are_sorted_by_title(self, tmp_path):
+        write_sample(tmp_path, "b-sample", manifest={"title": "zeta"})
+        write_sample(tmp_path, "a-sample", manifest={"title": "Alpha"})
+
+        assert [s.title for s in SampleCatalog(tmp_path).samples()] == ["Alpha", "zeta"]
+
+    def test_a_folder_without_a_manifest_is_not_a_sample(self, tmp_path):
+        (tmp_path / "notes").mkdir()
+
+        catalog = SampleCatalog(tmp_path)
+
+        assert catalog.samples() == []
+        assert catalog.broken == {}
+
+    def test_a_missing_root_is_an_empty_library(self, tmp_path):
+        assert SampleCatalog(tmp_path / "absent").samples() == []
+
+
+class TestPlaceholderSample:
+    def test_a_guide_only_sample_lists_but_cannot_install(self, tmp_path):
+        folder = tmp_path / "soon"
+        folder.mkdir()
+        (folder / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "id": "soon",
+                    "title": "Soon",
+                    "version": "0.1.0",
+                    "hidden": True,
+                    "note_type": "",
+                }
+            ),
+            encoding="utf-8",
+        )
+        (folder / "guide.md").write_text("coming soon", encoding="utf-8")
+
+        sample = SampleCatalog(tmp_path).get("soon")
+
+        assert sample is not None
+        assert not sample.installable
+        assert sample.guide == "coming soon"
+
+    def test_tools_without_a_note_type_are_refused(self, tmp_path):
+        folder = tmp_path / "soon"
+        folder.mkdir()
+        (folder / "manifest.json").write_text(
+            json.dumps({"id": "soon", "title": "Soon", "version": "1", "tools": ["x"]}),
+            encoding="utf-8",
+        )
+
+        with pytest.raises(ManifestError, match="need a note type"):
+            Sample.load(folder)
+
+
+class TestBrokenSamplesAreSkipped:
+    """Each case is one way a sample can be broken; each must cost only that sample."""
+
+    @pytest.mark.parametrize(
+        ("overrides", "reason"),
+        [
+            ({"manifest": {"id": "other"}}, "must be the folder's name"),
+            ({"manifest": {"version": "one"}}, "must look like 1.0.0"),
+            ({"manifest": {"manifest_version": 99}}, "newer than this Omnia"),
+            ({"manifest": {"hidden": "yes"}}, "'hidden'"),
+            ({"manifest": {"title": ""}}, "'title'"),
+            ({"manifest": {"tools": ["../evil"]}}, "not usable tool names"),
+            ({"manifest": {"note_type": "../../x.json"}}, "outside the sample folder"),
+            ({"tools": {}}, "does not ship"),
+            (
+                {"manifest": {"word_mastery": {"core_templates": ["No such card"]}}},
+                "templates that do not exist",
+            ),
+            (
+                {
+                    "entry": {
+                        "note_type": "Vocab",
+                        "fields": [{"field": "Not a field"}],
+                    }
+                },
+                "unknown field",
+            ),
+            (
+                {
+                    "entry": {
+                        "note_type": "Vocab",
+                        "fields": [{"field": "Meaning"}, {"field": "Meaning"}],
+                    }
+                },
+                "two Smart Notes rows",
+            ),
+            (
+                {
+                    "entry": {
+                        "note_type": "Vocab",
+                        "base_field": "Ghost",
+                        "fields": [],
+                    }
+                },
+                "base field",
+            ),
+            (
+                {"note_type": {"name": "Vocab", "fields": [], "templates": []}},
+                "has no fields",
+            ),
+        ],
+    )
+    def test_a_broken_sample_is_left_out_with_its_reason(
+        self, tmp_path, overrides, reason
+    ):
+        write_sample(tmp_path, "good")
+        write_sample(tmp_path, "bad", **overrides)
+
+        catalog = SampleCatalog(tmp_path)
+
+        assert [s.id for s in catalog.samples(include_hidden=True)] == ["good"]
+        assert reason in catalog.broken["bad"]
+
+    def test_invalid_json_is_skipped_and_logged(self, tmp_path, caplog):
+        write_sample(tmp_path, "bad")
+        (tmp_path / "bad" / "manifest.json").write_text("{nope", encoding="utf-8")
+
+        with caplog.at_level(logging.WARNING):
+            catalog = SampleCatalog(tmp_path, log=logging.getLogger("test.samples"))
+
+        assert catalog.samples() == []
+        assert "not valid JSON" in catalog.broken["bad"]
+        assert "skipped the sample 'bad'" in caplog.text
+
+
+class TestVersions:
+    def test_versions_compare_numerically(self):
+        assert parse_version("1.10.0") > parse_version("1.9.3")
+
+    def test_trailing_zeros_do_not_make_a_version_newer(self):
+        assert parse_version("1.0.0") == parse_version("1")
+
+    def test_a_newer_manifest_is_newer_than_the_installed_version(self, tmp_path):
+        write_sample(tmp_path, manifest={"version": "1.2.0"})
+        manifest = SampleCatalog(tmp_path).get("vocab").manifest
+
+        assert manifest.is_newer_than("1.1.9")
+        assert not manifest.is_newer_than("1.2")
+        assert manifest.is_newer_than(
+            "garbage"
+        )  # an unreadable record offers the update
+
+
+class TestRecommendedMarkdown:
+    def test_a_pipe_in_a_cell_does_not_split_the_row(self, tmp_path):
+        write_sample(tmp_path)
+        text = SampleCatalog(tmp_path).get("vocab").manifest.recommended_markdown()
+
+        assert "## Recommended setup" in text
+        assert "| Recognise | Auto Flip | On | a\\|b |" in text
+
+    def test_no_recommendations_render_nothing(self, tmp_path):
+        write_sample(tmp_path, manifest={"recommended": []})
+
+        assert (
+            SampleCatalog(tmp_path).get("vocab").manifest.recommended_markdown() == ""
+        )
+
+
+class TestNoteTypeSpec:
+    def _data(self, **overrides):
+        data = {
+            "name": "N",
+            "fields": ["A", "B"],
+            "templates": [{"name": "Card", "front": "{{A}}", "back": "{{B}}"}],
+            "css": "",
+            "sort_field": "B",
+        }
+        data.update(overrides)
+        return data
+
+    def test_round_trips_through_its_json_shape(self):
+        spec = NoteTypeSpec.from_dict(self._data())
+
+        assert NoteTypeSpec.from_dict(spec.to_dict()) == spec
+        assert spec.sort_index == 1
+
+    def test_a_missing_sort_field_defaults_to_the_first_field(self):
+        assert NoteTypeSpec.from_dict(self._data(sort_field="")).sort_field == "A"
+
+    @pytest.mark.parametrize(
+        ("overrides", "message"),
+        [
+            ({"fields": ["A", "a"]}, "appears twice"),
+            ({"sort_field": "Z"}, "sort field"),
+            ({"templates": []}, "no card templates"),
+            ({"name": " "}, "no name"),
+            ({"fields": "A"}, "list of field names"),
+            ({"css": 3}, "'css' must be a string"),
+        ],
+    )
+    def test_an_unusable_shape_is_refused(self, overrides, message):
+        with pytest.raises(NoteTypeSpecError, match=message):
+            NoteTypeSpec.from_dict(self._data(**overrides))
+
+    def test_reads_the_shape_out_of_ankis_note_type_dict(self):
+        model = {
+            "name": "N",
+            "id": 123,
+            "usn": 5,
+            "flds": [{"name": "A", "ord": 0}, {"name": "B", "ord": 1}],
+            "tmpls": [{"name": "Card", "qfmt": "Q", "afmt": "A"}],
+            "css": ".c{}",
+            "sortf": 1,
+        }
+
+        spec = NoteTypeSpec.from_anki_model(model)
+
+        assert spec.fields == ("A", "B")
+        assert spec.templates[0].front == "Q"
+        assert spec.sort_field == "B"
+        assert "id" not in spec.to_dict()  # the collection's own stamps never travel
+
+    def test_a_cloze_note_type_is_refused(self):
+        # A spec carries no kind yet; rebuilt as standard, a cloze note type loses its cards.
+        model = {"name": "C", "type": 1, "flds": [{"name": "Text"}], "tmpls": []}
+
+        with pytest.raises(NoteTypeSpecError, match="cloze"):
+            NoteTypeSpec.from_anki_model(model)
+
+    def test_field_refs_read_every_tag_form(self):
+        spec = NoteTypeSpec.from_dict(
+            self._data(
+                templates=[
+                    {
+                        "name": "Card",
+                        "front": "{{A}} {{#B}}x{{/B}} {{^C}}y{{/C}}",
+                        "back": "{{FrontSide}}{{text:D}} {{edit:hint:E}}",
+                    }
+                ]
+            )
+        )
+
+        assert {"A", "B", "C", "D", "E"} <= spec.templates[0].field_refs()
+
+
+class TestSampleIds:
+    def test_a_long_id_is_fine_even_past_the_tool_slug_limit(self, tmp_path):
+        long_id = "a-" + "x" * 50
+        write_sample(tmp_path, long_id)
+
+        assert SampleCatalog(tmp_path).get(long_id) is not None

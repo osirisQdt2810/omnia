@@ -3,13 +3,15 @@
 
 An ``.ankiaddon`` is a zip whose members live at the archive root (``__init__.py`` at the top,
 not nested under a folder). The repo keeps the package under ``src/omnia/`` and its non-source
-data at the repo root (``vendor/``, ``models/``, ``config/``), so this script assembles them
-into one archive:
+data at the repo root (``vendor/``, ``models/``, ``config/``, ``samples/``), so this script
+assembles them into one archive:
 
 * ``src/omnia/**`` at the archive root (``__init__.py`` at the top),
 * ``vendor/**`` under ``vendor/`` (shipped vendored deps),
 * ``models/**`` under ``models/`` MINUS the ``.onnx`` weights (see below), and
-* ``config/*.example.toml`` under ``config/`` (tracked templates the add-on seeds from).
+* ``config/*.example.toml`` under ``config/`` (tracked templates the add-on seeds from), and
+* ``samples/**`` under ``samples/`` (the Sample Library's note types, Smart Notes setups, user
+  tools and study guides).
 
 It EXCLUDES everything that must not ship: tests/requirements/docs/deploy/scripts, the live
 ``*.toml`` config + ``.secrets/``, ``user_files/``, caches, ``meta.json``, ``.DS_Store``, and
@@ -42,6 +44,7 @@ ADDON_DIR = REPO_ROOT / "src" / "omnia"
 VENDOR_DIR = REPO_ROOT / "vendor"
 MODELS_DIR = REPO_ROOT / "models"
 CONFIG_DIR = REPO_ROOT / "config"
+SAMPLES_DIR = REPO_ROOT / "samples"
 DIST_DIR = REPO_ROOT / "dist"
 OUTPUT = DIST_DIR / "omnia.ankiaddon"
 
@@ -159,6 +162,8 @@ def build() -> Path:
         if CONFIG_DIR.is_dir():
             # Only the tracked templates ship (live *.toml are excluded by _is_live_toml).
             count += _add_tree(zf, CONFIG_DIR, "config")
+        if SAMPLES_DIR.is_dir():
+            count += _add_tree(zf, SAMPLES_DIR, "samples")
 
     print(f"Built {OUTPUT} ({count} files, version {version})")
     return OUTPUT

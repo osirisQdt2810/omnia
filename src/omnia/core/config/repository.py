@@ -79,9 +79,19 @@ class ConfigRepository:
 
     # --- enabled state --------------------------------------------------------------
     def is_enabled(self, plugin_id: str) -> bool:
-        """Return whether ``plugin_id`` is enabled (default False)."""
+        """Return whether ``plugin_id`` is enabled.
+
+        A stored ``enabled`` decides. Without one — no table, or a table that holds other
+        keys but not ``enabled`` (``__fields_set__`` tells the two apart from a stored
+        ``false``) — the plugin's ``enabled_by_default`` does (False for an unregistered id),
+        read through the registry like ``feature_settings`` so this module still never
+        imports ``plugins/*``.
+        """
         toggle = self._config.plugins.get(plugin_id)
-        return bool(toggle and toggle.enabled)
+        if toggle is None or "enabled" not in toggle.__fields_set__:
+            plugin_cls = get_registered().get(plugin_id)
+            return bool(getattr(plugin_cls, "enabled_by_default", False))
+        return bool(toggle.enabled)
 
     def set_enabled(self, plugin_id: str, enabled: bool) -> None:
         """Persist the enabled flag for ``plugin_id`` (in ``omnia.toml``) and reload."""

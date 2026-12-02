@@ -189,6 +189,13 @@ class FeaturePlugin:
     # purpose: `word_lookup` serves the clippers over loopback, reads nothing on its own and
     # writes nothing a page can reach.
     always_on: bool = False
+    # Enabled until the user switches it off, for a feature that is passive UI (it acts only
+    # when the user opens it), so a new user finds it without first hunting for a switch.
+    #
+    # Only the DEFAULT: a stored toggle always wins, including ``enabled = false``. It has to
+    # live here rather than in ``omnia.example.toml``, because the default collection-backed
+    # config never reads that template — a plugin with no stored toggle is simply off.
+    enabled_by_default: bool = False
     # The plugin's own Pydantic settings model (co-located in ``plugins/<plugin>/config.py``).
     # The default :meth:`config_schema` derives the generic settings form from it, so a plugin
     # declares its model once instead of re-listing every field. Typed under TYPE_CHECKING to

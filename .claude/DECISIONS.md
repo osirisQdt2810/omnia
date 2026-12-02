@@ -2555,3 +2555,41 @@ for either.
   relation card's state is per card; editing notes also triggers note-change redraws.
 - **A separate undo step after every answer**: rejected — Ctrl+Z after an answer would undo
   Omnia's follow-up instead of the answer.
+
+---
+
+## ADR-027: A plugin's default-on lives on its class; cross-plugin data is written as merged raw JSON
+
+**Date**: 2026-12-02
+**Status**: Accepted
+
+### Context
+Sample Library is passive UI and should be on for a new user. The default collection-backed config
+never reads `config/omnia.example.toml` (only providers.toml is seeded), so a template entry cannot
+make a plugin default-on; a plugin with no stored toggle was simply off. Separately, installing a
+sample must write into data another plugin owns — Smart Notes' `omnia:smart_notes` blob and Word
+Mastery's `word_mastery.note_types` — while ADR-019 forbids plugin-to-plugin imports.
+
+### Decision
+(a) `FeaturePlugin.enabled_by_default` (default False) is a second default source next to the example
+TOML. `ConfigRepository.is_enabled` uses it only when no `enabled` is stored (checked through
+`__fields_set__`, so a table holding only a newer key still falls back). It is never persisted: a
+stored toggle, including `false`, always wins, and turning the plugin off writes `false`.
+(b) A plugin may write another plugin's persisted data only as RAW JSON, by merging onto what is
+stored (never rebuilding it from its own model), through the config seam or the collection-config
+key — never through an import. Every restated contract (key, prefix, entry shape) is pinned by a
+test that parses the result with the OWNER's model (Sample Library: the shipped Smart Notes entry
+parses with `SmartNotesNoteTypeConfig`; Smart Notes' key/prefix/slug are pinned). Word Mastery's
+mirror test is added when both plugins are on main.
+
+### Consequences
++ Passive features can be default-on under both config backends without a migration.
++ Cross-plugin writes keep unknown keys (ADR-010) and stay decoupled (ADR-019).
+- The default now has two sources (class attribute, example TOML); the TOML still wins where read.
+- A restated contract can drift silently without its pin test; each one needs one.
+
+### Alternatives considered
+- Seed `omnia.toml` in the collection on first run: writes synced config on every device for a default.
+- `always_on`: removes the user's ability to switch the feature off and hides its card.
+- A core service per owner (ADR-019 style): fits runtime calls, but here the data is persisted config
+  that the owner reads anyway; a service would add lifecycle coupling for no gain.
