@@ -72,6 +72,37 @@ the answer-side preview; the recorded last decision cannot tell a timer's Good f
 The seam extension is recorded as ADR-028 (written by the main session). Rollback = revert the listed files; a stored `grading_status`
 section is then an unknown key kept by ADR-010.
 
+## 2026-12-03 — Settings popovers: always on top, inside the window, and structured
+
+**What:** The (i) popover on each settings card is now (1) painted above every other card — the
+hovered/focused card and its text column rise to `z-index: 2` (still under the sticky header);
+(2) placed by `placeTip` in `settings.js`: below the icon, else above it (stopping at the sticky
+header), else *pinned* inside the window (may cover its own icon; arrow hidden), nudged
+sideways via `--tip-dx` so it never leaves the window's edge; its body scrolls only when the
+window is shorter than the popover; (3) `display: none` while closed, so a long closed popover
+no longer stretches the page into empty scroll space. `FeaturePlugin.tooltip` stays a plain
+string, rendered by `settings_html.render_tip` from a tiny escaped markdown subset (a
+`**Heading**` line, `- ` bullets, paragraphs, inline `**bold**`). Every plugin's tooltip was
+rewritten to the same sections — **What it is**, **What it does…**, **Example**, optional
+**Tips** / **Terms** — and Auto Flip, Display Interval and Smart Notes got one for the first time.
+**Why:** A learner reported the Word Mastery popover drawn under the Audio Speed card (every
+card's text layer sat at the same z-index, so the later card won; the hover `transform` made the
+card its own stacking context), and that the popovers were unreadable paragraph blobs.
+**Files:** `src/omnia/gui/settings_html.py` (`render_tip`, `_tip_html` → div + `.omnia-tip-body`),
+`src/omnia/gui/web/settings.css`, `src/omnia/gui/web/settings.js` (`placeTip`),
+`src/omnia/core/plugin.py` (tooltip comment), every `src/omnia/plugins/*/__init__.py` tooltip,
+`tests/gui/test_settings_html.py` (`TestTipMarkup`, `TestEveryPluginTooltipIsStructured`, asset
+guards).
+**How to verify:** `pytest tests/gui/test_settings_html.py -q`; open Tools → Omnia, open each
+category and hover each (i) — the whole popover is visible and on top, at 720×620 and larger.
+**Notes / rollback:** `:has()` would key the lift to the popover alone but is above the
+QtWebEngine floor (`tests/gui/test_css_floor.py`). The structure test rejects unknown headings
+and "•" bullets, so a new plugin's tooltip must use the same sections. Tooltip facts were checked
+against each plugin's code; the old Typing Accuracy text ("Overdue Guard may cap it") was stale —
+Overdue Guard leaves a measured grade alone.
+
+---
+
 ## 2026-12-03 — Grading reviewed end to end; a question-side key press no longer eats a staged grade; AnkiVocabulary 1.1.0
 
 **What:** (1) The ease pipeline's `_answerCard` wrap folds the transformers only while the
@@ -104,6 +135,38 @@ help texts (`gui/word_mastery/help_en.py` / `help_vi.py`) still use "slower than
 example and were left for the open settings-UI PR. A `reviewer_will_answer_card` filter that
 cancels an answer (another add-on) still consumes the staged grade — not reached by Omnia.
 Rollback: revert the three-line guard in `EasePipeline.install`.
+
+## 2026-12-03 — Word Mastery: unlocked relation cards go to the front of the new-card queue; `reps`/`lapses` for templates
+
+**What:** When a sweep releases relation cards (unsuspend + mark unlocked), the ones still new
+are also moved to the front of the new-card queue (positions 0, 1, … in release order, no other
+card shifted), inside the release's own undo step. New setting `release_to_front` (default
+true, ADR-010; off = the old behaviour). A one-off catch-up moves every card released before
+this existed (marked unlocked, still new, not suspended by the user) to the front on the first
+FULL sweep with the option on; per-note sweeps never run it. It is tracked by an internal
+config flag `front_catch_up = {done: true}` (per collection, synced) rather than a third
+custom-data key (ADR-026's 100-byte budget) or a position heuristic (a "behind the median"
+rule would keep pulling forward a card the user moved back on purpose). Core seam:
+`anki_compat.apply_card_changes` gained `to_front=` (`col.sched.reposition_new_cards(...,
+starting_from=0, step_size=1, randomize=False, shift_existing=False)`).
+**Why:** relation templates are added to thousands of existing notes, so Anki gives their cards
+positions at the END of the new queue; a released card then sat behind every other new card and
+the learner never met it while studying the word's core cards.
+**Files:** `src/omnia/core/anki_compat.py`, `src/omnia/plugins/word_mastery/{logic,sweep,sweeper,
+config,__init__}.py`, `config/features.example.toml`, `docs/guidance/word-mastery/README.md`,
+`tests/core/test_anki_compat.py`, `tests/plugins/word_mastery/{mastery_fakes,test_relation_sweep,
+test_collection_sweeper,test_mastery_logic,test_mastery_plugin,test_mastery_settings}.py`.
+**How to verify:** `pytest tests/plugins/word_mastery tests/core/test_anki_compat.py -q`.
+Real backend (Anki 25.09.2's Python, throwaway collection): 30 notes, a Synonym template added
+afterwards (cards of reviewed notes land at positions 31-33); a sweep releases them to 0-2,
+leaves the other new cards at 4-30, and one undo reverts the release and the move together.
+**Notes / rollback:** the backend repositions only NEW-type cards (suspended/buried included)
+but gives every passed id a slot, so only new cards are passed. Cards released while the option
+is off are not caught up when it is switched back on (ponytail note in `_caught_up`). Rollback:
+set `release_to_front = false`; positions already moved stay where they are.
+**Also in this change:** `window.omniaMastery` gains `reps` and `lapses` (the shown card's own
+Anki counts, ints; appended per ADR-026, no existing key changed), so a relation template can
+rotate which synonym/antonym it asks by showing count instead of by calendar day.
 
 ## 2026-12-03 — Word Mastery settings: grouped sections, learner units, EN / VI help popups
 

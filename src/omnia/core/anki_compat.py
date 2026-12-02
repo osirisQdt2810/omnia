@@ -254,6 +254,7 @@ def apply_card_changes(
     suspend: Sequence[int] = (),
     unsuspend: Sequence[int] = (),
     bury: Sequence[int] = (),
+    to_front: Sequence[int] = (),
     join_step: Optional[int] = None,
 ) -> Any:
     """Write a batch of card changes as ONE undo step, or as nothing at all when empty.
@@ -273,10 +274,15 @@ def apply_card_changes(
     that follow are made by id in the backend, and saving a card object loaded before them
     would write its old queue back over them.
 
+    ``to_front`` moves NEW cards to the front of the new-card queue: positions 0, 1, 2, … in
+    the order given, and no other card is shifted (shifting would rewrite, and re-sync, every
+    new card behind them). The backend leaves a card that is not new where it is but still
+    gives it a slot, so pass new cards only, or the positions get gaps.
+
     Returns:
         The ``OpChanges`` of the merged step, for a ``CollectionOp``.
     """
-    if not (updated or suspend or unsuspend or bury):
+    if not (updated or suspend or unsuspend or bury or to_front):
         from anki.collection import OpChanges
 
         return OpChanges()
@@ -291,6 +297,14 @@ def apply_card_changes(
         col.sched.suspend_cards(list(suspend))
     if unsuspend:
         col.sched.unsuspend_cards(list(unsuspend))
+    if to_front:
+        col.sched.reposition_new_cards(
+            list(to_front),
+            starting_from=0,
+            step_size=1,
+            randomize=False,
+            shift_existing=False,
+        )
     if bury:
         col.sched.bury_cards(list(bury), manual=True)
     return col.merge_undo_entries(entry)

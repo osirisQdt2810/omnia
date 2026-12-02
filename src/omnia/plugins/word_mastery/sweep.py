@@ -21,6 +21,14 @@ A relation card is in one of three states, recorded by a :class:`Mark` in its cu
 **Hold = Anki's manual bury**, for today only: Anki unburies at the next day rollover and the
 card's schedule is untouched. Only cards that would actually be shown today are buried, so a
 sweep does not rewrite (and re-sync) every relation card of every shaky word.
+
+**Release to the front.** A relation template added to thousands of existing notes gives its
+new cards positions at the END of the new-card queue, so a released card would wait behind
+every other new card in the deck and never be met while the word is studied. A release
+therefore also moves the card to the front (:attr:`SweepPlan.front`) — new cards only: a
+studied card has no queue position. Cards released before this existed are brought forward
+ONCE by a catch-up sweep (``catch_up``): every released, still-new card the user has not
+suspended.
 """
 
 from __future__ import annotations
@@ -177,6 +185,8 @@ class SweepPlan:
         release: Mark unlocked.
         clear: Remove the mark (a card no configuration covers any more).
         unsuspend: Unsuspend — Omnia-locked cards among ``release`` and ``clear``.
+        front: Move to the front of the new-card queue, in this order — released cards still
+            new.
         bury: Bury for today.
         released_notes: Notes that spent the daily unlock budget.
     """
@@ -185,27 +195,36 @@ class SweepPlan:
     release: list[int] = field(default_factory=list)
     clear: list[int] = field(default_factory=list)
     unsuspend: list[int] = field(default_factory=list)
+    front: list[int] = field(default_factory=list)
     bury: list[int] = field(default_factory=list)
     released_notes: int = 0
 
     @property
     def is_empty(self) -> bool:
         """Nothing to write."""
-        return not (self.lock or self.release or self.clear or self.bury)
+        return not (self.lock or self.release or self.clear or self.front or self.bury)
 
     def summary(self) -> str:
         """Counts only — no card content — for the one log line a sweep writes."""
         return (
             f"locked={len(self.lock)} released={len(self.release)} "
             f"cleared={len(self.clear)} unsuspended={len(self.unsuspend)} "
-            f"held={len(self.bury)} notes_released={self.released_notes}"
+            f"to_front={len(self.front)} held={len(self.bury)} "
+            f"notes_released={self.released_notes}"
         )
 
-    def add_release(self, card: SweepCard) -> None:
-        """Mark ``card`` unlocked, unsuspending it if Omnia had locked it."""
+    def add_release(self, card: SweepCard, *, to_front: bool = False) -> None:
+        """Mark ``card`` unlocked, unsuspending it if Omnia had locked it.
+
+        Args:
+            card: The card to release.
+            to_front: Also move it to the front of the new-card queue, when it is still new.
+        """
         self.release.append(card.card_id)
         if card.mark is Mark.LOCKED and card.suspended:
             self.unsuspend.append(card.card_id)
+        if to_front and card.memory.is_new:
+            self.front.append(card.card_id)
 
     def add_clear(self, card: SweepCard) -> None:
         """Remove ``card``'s mark, unsuspending it if Omnia had locked it."""
@@ -217,9 +236,25 @@ class SweepPlan:
 class SweepPlanner:
     """Plans a sweep from snapshots (see the module docstring for the states it uses)."""
 
-    def __init__(self, policy: MasteryPolicy, gate: RelationGate) -> None:
+    def __init__(
+        self,
+        policy: MasteryPolicy,
+        gate: RelationGate,
+        *,
+        release_to_front: bool = False,
+    ) -> None:
+        """Create a planner.
+
+        Args:
+            policy: How strong a word is.
+            gate: What its relation cards do about it.
+            release_to_front: A released card that is still new also moves to the front of the
+                new-card queue. Off by default here, so the planner writes only what it is told
+                to; the plugin passes its setting (on by default).
+        """
         self._policy = policy
         self._gate = gate
+        self._release_to_front = release_to_front
 
     def plan(
         self,
@@ -227,6 +262,7 @@ class SweepPlanner:
         strays: Iterable[SweepCard] = (),
         *,
         unlock_budget: Optional[int] = None,
+        catch_up: bool = False,
     ) -> SweepPlan:
         """Plan every note, and clear the marks no configuration covers any more.
 
@@ -238,6 +274,9 @@ class SweepPlanner:
             unlock_budget: How many notes may be released by this sweep (None: no cap). The
                 strongest words go first; a ready note over the cap waits, locked, for a later
                 day.
+            catch_up: Also move every card released EARLIER (marked unlocked), still new and
+                not suspended by the user, to the front of the new-card queue — the one-off for
+                cards released before releases went to the front.
         """
         plan = SweepPlan()
         decided = [(note, *self._decide(note)) for note in notes]
@@ -251,7 +290,9 @@ class SweepPlanner:
             )
             if waits:  # ready, but over today's cap: as if not ready yet
                 action = RelationAction.KEEP if note.released else RelationAction.LOCK
-            self._apply(note, action, plan)
+            self._apply(note, action, plan, to_front=self._release_to_front)
+            if catch_up:
+                plan.front.extend(self._released_and_new(note))
         for card in strays:
             if card.mark is not None:
                 plan.add_clear(card)
@@ -296,12 +337,27 @@ class SweepPlanner:
         return not note.released and any(card.never_seen for card in relations)
 
     @staticmethod
-    def _apply(note: SweepNote, action: RelationAction, plan: SweepPlan) -> None:
+    def _released_and_new(note: SweepNote) -> list[int]:
+        """Cards released before, never studied, and not suspended by the user since.
+
+        Disjoint from what this sweep releases: a release is of a card marked locked or of an
+        unmarked one, never of one already marked unlocked.
+        """
+        return [
+            card.card_id
+            for card in note.relation_cards()
+            if card.mark is Mark.UNLOCKED and card.memory.is_new and not card.suspended
+        ]
+
+    @staticmethod
+    def _apply(
+        note: SweepNote, action: RelationAction, plan: SweepPlan, *, to_front: bool
+    ) -> None:
         released = note.released
         for card in note.relation_cards():
             if action is RelationAction.UNLOCK:
                 if card.mark is Mark.LOCKED or (card.never_seen and not released):
-                    plan.add_release(card)
+                    plan.add_release(card, to_front=to_front)
             elif action is RelationAction.LOCK:
                 # Only a never-seen card. A studied card is never locked — that would hide its
                 # review history — and an unmarked suspended one is the user's.
