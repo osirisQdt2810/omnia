@@ -1,0 +1,288 @@
+"""The Word Mastery settings dialog's pure parts: help coverage, unit conversions, language.
+
+The dialog itself needs Qt; what it shows is decided here, headless: every setting it draws has
+a full explanation in every language, every term those explanations link to is defined, the
+units the learner sees convert back to exactly what is stored, and the EN / VI choice is kept.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import math
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from omnia.core.config.schema import schema_from_model
+from omnia.gui.word_mastery.fields import (
+    NOT_IN_SECTIONS,
+    SECTIONS,
+    ShownValue,
+    Unit,
+)
+from omnia.gui.word_mastery.help_content import (
+    DEFAULT_LANGUAGE,
+    LANGUAGES,
+    SETTING_SCHEME,
+    TERM_SCHEME,
+    HelpBook,
+    HelpLanguage,
+)
+from omnia.plugins.word_mastery.config import WordMasterySettings
+
+_BOOK = HelpBook.shipped()
+_DRAWN = [key for section in SECTIONS for key in section.keys]
+_FIELDS = {field.key: field for field in schema_from_model(WordMasterySettings)}
+
+
+def _all_markdown(language: str) -> dict[str, str]:
+    """Every authored text of ``language``, by a name that says where it came from."""
+    text = _BOOK.text(language)
+    found = {}
+    for key, help_ in text.settings.items():
+        for part, body in zip(
+            ("what", "effect", "example"), help_.sections(), strict=True
+        ):
+            found[f"setting {key} {part}"] = body
+    for term, entry in text.glossary.items():
+        found[f"term {term}"] = entry.definition + "\n" + entry.more
+    for key, value in text.ui.items():
+        found[f"ui {key}"] = value
+    return found
+
+
+class _Repo:
+    """Just the two config calls :class:`HelpLanguage` makes."""
+
+    def __init__(self, sections: dict[str, dict[str, Any]] | None = None) -> None:
+        self.sections = sections or {}
+        self.writes: list[tuple[str, dict[str, Any]]] = []
+
+    def raw_section(self, section: str) -> dict[str, Any]:
+        return dict(self.sections.get(section, {}))
+
+    def update_section(self, section: str, values: dict[str, Any]) -> None:
+        self.writes.append((section, dict(values)))
+        self.sections.setdefault(section, {}).update(values)
+
+
+class TestSections:
+    def test_every_flat_setting_is_drawn_exactly_once(self):
+        # A field added to the model without a row would silently never be editable.
+        assert len(_DRAWN) == len(set(_DRAWN))
+        assert set(_DRAWN) == set(_FIELDS) - NOT_IN_SECTIONS
+
+    def test_units_match_the_stored_types(self):
+        for section in SECTIONS:
+            for row in section.rows:
+                field = _FIELDS[row.key]
+                if row.unit in (Unit.PERCENT, Unit.POINTS):
+                    assert field.kind == "float" and field.maximum <= 1.0, row.key
+                elif row.unit is Unit.SWITCH:
+                    assert field.kind == "bool", row.key
+                elif row.unit in (Unit.SECONDS, Unit.WORDS):
+                    assert field.kind == "int", row.key
+                else:
+                    assert field.kind == "float", row.key
+
+
+class TestHelpCoverage:
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_every_drawn_setting_has_all_four_sections(self, language):
+        text = _BOOK.text(language)
+        assert text.code == language
+        assert set(text.settings) == set(_DRAWN)
+        for key in _DRAWN:
+            help_ = text.settings[key]
+            assert help_.label.strip(), key
+            assert all(part.strip() for part in help_.sections()), key
+            # The fourth section, "Terms used", is read off the text: it must not be empty.
+            assert _BOOK.terms_used(key, language), key
+
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_a_setting_page_has_every_heading_and_term(self, language):
+        ui = _BOOK.text(language).ui
+        for key in _DRAWN:
+            page = _BOOK.setting_markdown(key, language, facts="Now: 85 %")
+            for heading in ("what", "effect", "example", "terms"):
+                assert f"### {ui[heading]}" in page, (key, heading)
+            assert "*Now: 85 %*" in page
+            for term in _BOOK.terms_used(key, language):
+                assert f"](term:{term})**" in page
+
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_every_linked_term_and_setting_exists(self, language):
+        text = _BOOK.text(language)
+        for where, body in _all_markdown(language).items():
+            for scheme, target in HelpBook.links(body):
+                if scheme == TERM_SCHEME:
+                    assert target in text.glossary, (where, target)
+                else:
+                    assert scheme == SETTING_SCHEME
+                    assert target in text.settings, (where, target)
+
+    def test_every_language_covers_the_same_terms_and_strings(self):
+        english = _BOOK.text("en")
+        for language in LANGUAGES:
+            text = _BOOK.text(language)
+            assert list(text.glossary) == list(english.glossary), language
+            assert set(text.ui) == set(english.ui), language
+            assert set(text.sections) == {s.id for s in SECTIONS}, language
+            assert set(text.units) == {unit.value for unit in Unit}, language
+            for term, entry in text.glossary.items():
+                assert entry.title.strip() and entry.definition.strip(), term
+
+    def test_vietnamese_is_not_a_copy_of_english(self):
+        english, vietnamese = _BOOK.text("en"), _BOOK.text("vi")
+        for key in _DRAWN:
+            assert vietnamese.settings[key].what != english.settings[key].what, key
+
+    def test_the_facts_line_takes_every_placeholder(self):
+        for language in LANGUAGES:
+            line = (
+                _BOOK.text(language)
+                .ui["facts"]
+                .format(current="85 %", default="80 %", key="k", stored="0.85")
+            )
+            assert "85 %" in line and "0.85" in line
+
+    def test_terms_used_follow_first_mention_without_repeats(self):
+        terms = _BOOK.terms_used("transfer_retrievability", "en")
+        assert terms == ["retrievability", "stage", "desired_retention"]
+
+    def test_a_term_page_links_related_terms_but_not_itself(self):
+        page = _BOOK.term_markdown("retrievability", "en")
+        assert "## Retrievability" in page
+        assert "(term:stability)" in page
+        assert "(term:retrievability)" not in page
+
+    def test_the_glossary_links_every_term(self):
+        for language in LANGUAGES:
+            page = _BOOK.glossary_markdown(language)
+            for term in _BOOK.text(language).glossary:
+                assert f"](term:{term})" in page, (language, term)
+
+    def test_an_unknown_language_reads_as_english(self):
+        assert _BOOK.text("fr") is _BOOK.text(DEFAULT_LANGUAGE)
+
+
+class TestUnits:
+    def test_percentages_round_trip_every_stored_permille(self):
+        for permille in range(1001):
+            stored = permille / 1000
+            for unit in (Unit.PERCENT, Unit.POINTS):
+                assert unit.stored(unit.shown(stored)) == stored, (unit, stored)
+
+    def test_every_shown_percentage_round_trips(self):
+        for tenths in range(1001):
+            shown = tenths / 10
+            assert Unit.PERCENT.shown(Unit.PERCENT.stored(shown)) == shown
+
+    def test_the_shipped_defaults_show_as_learners_read_them(self):
+        assert Unit.PERCENT.shown(0.85) == 85.0
+        assert Unit.POINTS.shown(0.03) == 3.0
+        assert Unit.SECONDS.shown(12000) == 12.0
+        assert Unit.DAYS.shown(21.0) == 21.0
+
+    def test_seconds_round_trip_to_whole_milliseconds(self):
+        for ms in range(0, 600_001, 100):
+            stored = Unit.SECONDS.stored(Unit.SECONDS.shown(ms))
+            assert stored == ms and isinstance(stored, int)
+        assert Unit.SECONDS.stored(12.5) == 12500
+
+    def test_days_and_words_round_trip(self):
+        for tenths in range(0, 5001):
+            days = tenths / 10
+            assert Unit.DAYS.stored(Unit.DAYS.shown(days)) == days
+        assert Unit.WORDS.stored(Unit.WORDS.shown(10)) == 10
+        assert isinstance(Unit.WORDS.stored(10.0), int)
+
+    def test_numbers_use_a_dot_and_no_padding(self):
+        assert Unit.PERCENT.text(85.0, " %") == "85 %"
+        assert Unit.PERCENT.text(85.5, " %") == "85.5 %"
+        assert Unit.DAYS.text(4.0, " days") == "4 days"
+        assert Unit.WORDS.text(10, " words") == "10 words"
+        assert Unit.POINTS.text(0.0) == "0"
+        assert Unit.DAYS.text(-0.0) == "0"
+
+
+class TestShownValue:
+    def test_an_untouched_value_is_stored_back_exactly(self):
+        # More precision than the box shows: rounding it would rewrite it on every Save.
+        value = ShownValue.of(Unit.PERCENT, 0.8555, 0.8)
+        assert value.to_store(value.shown) == 0.8555
+
+    def test_a_changed_value_is_converted(self):
+        value = ShownValue.of(Unit.PERCENT, 0.85, 0.8)
+        assert value.to_store(90.0) == 0.9
+        assert ShownValue.of(Unit.SECONDS, 12000, 12000).to_store(15.0) == 15000
+
+    def test_a_value_that_is_not_a_number_shows_the_default(self):
+        for junk in ("0.85", None, True, [1], math.nan, math.inf):
+            assert ShownValue.of(Unit.PERCENT, junk, 0.8).original == 0.8, junk
+
+    def test_an_int_stored_for_a_float_setting_is_read(self):
+        assert ShownValue.of(Unit.DAYS, 4, 4.0).shown == 4.0
+
+    def test_a_switch_keeps_a_bool_and_falls_back_otherwise(self):
+        assert ShownValue.of(Unit.SWITCH, False, True).original is False
+        assert ShownValue.of(Unit.SWITCH, "no", True).original is True
+
+
+class TestHelpLanguage:
+    def test_english_until_one_is_chosen(self):
+        assert HelpLanguage(_Repo()).get() == "en"
+
+    def test_a_stored_choice_is_read(self):
+        repo = _Repo({"word_mastery": {"help_language": "vi"}})
+        assert HelpLanguage(repo).get() == "vi"
+
+    def test_an_unreadable_value_reads_as_english(self):
+        for junk in (3, "fr", "", None, ["vi"]):
+            repo = _Repo({"word_mastery": {"help_language": junk}})
+            assert HelpLanguage(repo).get() == "en", junk
+
+    def test_a_choice_round_trips_and_writes_once(self):
+        repo = _Repo({"word_mastery": {"hold_below": 0.7}})
+        store = HelpLanguage(repo)
+
+        store.set("vi")
+        store.set("vi")
+
+        assert store.get() == "vi"
+        assert repo.writes == [("word_mastery", {"help_language": "vi"})]
+        assert (
+            repo.sections["word_mastery"]["hold_below"] == 0.7
+        )  # merged, not replaced
+
+    def test_an_unoffered_language_is_refused(self):
+        repo = _Repo()
+        with pytest.raises(ValueError):
+            HelpLanguage(repo).set("fr")
+        assert repo.writes == []
+
+    def test_the_key_is_a_field_of_the_plugins_own_model(self):
+        # HelpLanguage restates the section and key; the model must agree, or the value is
+        # dropped as unknown on the next round trip through the settings model.
+        assert HelpLanguage.SECTION == "word_mastery"
+        assert HelpLanguage.KEY in WordMasterySettings.__fields__
+        assert WordMasterySettings.parse_obj({}).help_language == DEFAULT_LANGUAGE
+        stored = WordMasterySettings.parse_obj({"help_language": "vi"})
+        assert stored.help_language == "vi"
+
+
+class TestTheDialogModule:
+    def test_imports_against_the_qt_stubs(self):
+        # load the shared Qt stubs by path: "tests" is not a package and tests/gui is only on
+        # sys.path when that folder happens to be collected first
+        stubs = Path(__file__).resolve().parents[2] / "gui" / "aqt_stubs.py"
+        spec = importlib.util.spec_from_file_location("aqt_stubs", stubs)
+        aqt_stubs = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(aqt_stubs)
+        aqt_stubs.install_gui_stubs()
+        from omnia.gui.word_mastery import dialog
+
+        assert dialog.WordMasteryDialog.__name__ == "WordMasteryDialog"
+        drawn = [section_id for column in dialog._COLUMNS for section_id in column]
+        assert sorted(drawn) == sorted(section.id for section in SECTIONS)
