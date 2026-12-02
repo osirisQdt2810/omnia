@@ -1,0 +1,13 @@
+{
+  "manifest_version": 1,
+  "id": "interview-speaking",
+  "title": "Interview Speaking",
+  "summary": "Speaking practice for job interviews: answer a question out loud, then compare with a model answer. Being prepared; there is no note type to install yet.",
+  "version": "0.1.0",
+  "hidden": true,
+  "note_type": "",
+  "smart_notes": "",
+  "guide": "guide.md",
+  "tools": [],
+  "recommended": []
+}

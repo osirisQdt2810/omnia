@@ -1,0 +1,272 @@
+"""A note type as a sample carries it: fields in order, card templates, CSS, the sort field.
+
+``note_type.json`` deliberately holds only what defines the note type's SHAPE, not Anki's own
+legacy dict. That dict carries ids, ``usn``/``mod`` sync stamps, ordinals and per-field editor
+settings that belong to the collection it came from; copying them into another collection is
+how an install grafts itself onto an unrelated note type or trips the backend's sync checks
+(the smart-notes bundle import had to zero three of those keys for exactly that reason). A
+sample is rebuilt through Anki's own constructors instead, which mint everything else fresh.
+
+Pure logic — no ``aqt``/``anki`` — so the format unit-tests headless.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+#: Anki's note type kinds. A sample carries no kind yet, so it can only describe a STANDARD
+#: note type; a cloze one would be rebuilt as standard and lose its cloze cards.
+STANDARD_KIND = 0
+CLOZE_KIND = 1
+
+_TAG_RE = re.compile(r"\{\{([^{}]+)\}\}")
+
+
+class NoteTypeSpecError(ValueError):
+    """``note_type.json`` does not describe a usable note type (message names what is wrong)."""
+
+
+@dataclass(frozen=True)
+class TemplateSpec:
+    """One card template: its name and the question / answer HTML."""
+
+    name: str
+    front: str
+    back: str
+
+    def to_dict(self) -> dict[str, str]:
+        """The JSON shape (``name``, ``front``, ``back``)."""
+        return {"name": self.name, "front": self.front, "back": self.back}
+
+    def field_refs(self) -> set[str]:
+        """The field names this template renders, on either side.
+
+        A tag is ``{{Field}}``, ``{{#Field}}``/``{{^Field}}``/``{{/Field}}`` (sections) or
+        ``{{filter:...:Field}}``; the field is what follows the last colon. ``FrontSide`` and
+        the like come out too, which is harmless: callers intersect with real field names.
+        """
+        refs = set()
+        for tag in _TAG_RE.findall(self.front + self.back):
+            refs.add(tag.strip().lstrip("#^/").split(":")[-1].strip())
+        return refs
+
+
+@dataclass(frozen=True)
+class NoteTypeSpec:
+    """The shape of one note type, validated on construction.
+
+    Attributes:
+        name: The note type's name as the sample installs it.
+        fields: Field names, in the editor's order.
+        templates: Card templates, in Anki's card order.
+        css: The shared card styling.
+        sort_field: The field the Browser sorts by; one of :attr:`fields`.
+    """
+
+    name: str
+    fields: tuple[str, ...]
+    templates: tuple[TemplateSpec, ...]
+    css: str
+    sort_field: str
+
+    def __post_init__(self) -> None:
+        if not self.name.strip():
+            raise NoteTypeSpecError("the note type has no name")
+        if not self.fields:
+            raise NoteTypeSpecError(f"{self.name!r} has no fields")
+        if not self.templates:
+            raise NoteTypeSpecError(f"{self.name!r} has no card templates")
+        # Anki compares field and template names case-insensitively, so a pair differing only
+        # in case would be refused at install — after the user had already said yes.
+        _require_unique("field", self.fields)
+        _require_unique("template", [t.name for t in self.templates])
+        if self.sort_field not in self.fields:
+            raise NoteTypeSpecError(
+                f"sort field {self.sort_field!r} is not one of {self.name!r}'s fields"
+            )
+
+    @property
+    def sort_index(self) -> int:
+        """The sort field's position in :attr:`fields`."""
+        return self.fields.index(self.sort_field)
+
+    def template(self, name: str) -> TemplateSpec | None:
+        """The template called ``name``, or None."""
+        return next((t for t in self.templates if t.name == name), None)
+
+    def to_dict(self) -> dict[str, Any]:
+        """The ``note_type.json`` shape (key order kept stable so two exports diff cleanly)."""
+        return {
+            "name": self.name,
+            "fields": list(self.fields),
+            "templates": [t.to_dict() for t in self.templates],
+            "css": self.css,
+            "sort_field": self.sort_field,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Any) -> NoteTypeSpec:
+        """Parse ``note_type.json``.
+
+        Raises:
+            NoteTypeSpecError: A key is missing or has the wrong type, or the shape is invalid.
+        """
+        if not isinstance(data, Mapping):
+            raise NoteTypeSpecError("note_type.json must hold a JSON object")
+        fields = data.get("fields")
+        templates = data.get("templates")
+        if not isinstance(fields, list) or not all(isinstance(f, str) for f in fields):
+            raise NoteTypeSpecError("'fields' must be a list of field names")
+        if not isinstance(templates, list) or not all(
+            isinstance(t, Mapping) for t in templates
+        ):
+            raise NoteTypeSpecError("'templates' must be a list of objects")
+        # A sample that names no sort field sorts by its first field, as Anki does.
+        sort_field = _text(data, "sort_field", required=False)
+        if not sort_field and fields:
+            sort_field = fields[0]
+        return cls(
+            name=_text(data, "name"),
+            fields=tuple(fields),
+            templates=tuple(
+                TemplateSpec(
+                    name=_text(t, "name"),
+                    front=_text(t, "front"),
+                    back=_text(t, "back"),
+                )
+                for t in templates
+            ),
+            css=_text(data, "css", required=False),
+            sort_field=sort_field,
+        )
+
+    @classmethod
+    def from_anki_model(cls, model: Mapping[str, Any]) -> NoteTypeSpec:
+        """Read the shape out of Anki's legacy note type dict (what the exporter starts from).
+
+        Raises:
+            NoteTypeSpecError: The dict does not describe a usable note type, or is a cloze
+                note type (which a spec cannot describe yet — see :data:`CLOZE_KIND`).
+        """
+        if int(model.get("type", STANDARD_KIND) or STANDARD_KIND) == CLOZE_KIND:
+            raise NoteTypeSpecError(
+                f"{model.get('name')!r} is a cloze note type; samples can only carry "
+                "standard note types for now"
+            )
+        fields = [str(f.get("name", "")) for f in model.get("flds", [])]
+        sort_index = int(model.get("sortf", 0) or 0)
+        return cls(
+            name=str(model.get("name", "")),
+            fields=tuple(fields),
+            templates=tuple(
+                TemplateSpec(
+                    name=str(t.get("name", "")),
+                    front=str(t.get("qfmt", "")),
+                    back=str(t.get("afmt", "")),
+                )
+                for t in model.get("tmpls", [])
+            ),
+            css=str(model.get("css", "")),
+            sort_field=fields[sort_index] if 0 <= sort_index < len(fields) else "",
+        )
+
+
+def same_name(a: str, b: str) -> bool:
+    """Whether two field / template names are the same name to Anki (case-insensitive)."""
+    return a.strip().casefold() == b.strip().casefold()
+
+
+def _require_unique(kind: str, names: Any) -> None:
+    seen: set[str] = set()
+    for name in names:
+        if not str(name).strip():
+            raise NoteTypeSpecError(f"a {kind} has no name")
+        key = str(name).strip().casefold()
+        if key in seen:
+            raise NoteTypeSpecError(f"the {kind} {name!r} appears twice")
+        seen.add(key)
+
+
+def _text(data: Mapping[str, Any], key: str, *, required: bool = True) -> str:
+    value = data.get(key, None if required else "")
+    if not isinstance(value, str):
+        raise NoteTypeSpecError(f"{key!r} must be a string")
+    return value
+
+
+@dataclass(frozen=True)
+class NoteTypeDiff:
+    """How an existing note type differs from a sample's (what an update would change).
+
+    Attributes:
+        fields_to_add: Sample fields the note type lacks, in the sample's order.
+        templates_to_add: Sample card types it lacks.
+        templates_to_update: Card types both have (their front/back would be rewritten).
+        templates_kept: The user's own card types, which an update leaves alone.
+        css_changes: The styling differs, so an update would replace the user's.
+        case_mismatches: ``(theirs, the sample's)`` names that differ only in case. Anki
+            treats them as one name, but Smart Notes rules and Word Mastery roles match
+            names exactly, so an update over them would configure fields that do not exist.
+        blank_fields: Added fields that the rewritten/added templates render — existing
+            notes have them empty, so those cards show a gap until they are generated.
+    """
+
+    fields_to_add: tuple[str, ...] = ()
+    templates_to_add: tuple[str, ...] = ()
+    templates_to_update: tuple[str, ...] = ()
+    templates_kept: tuple[str, ...] = ()
+    css_changes: bool = False
+    case_mismatches: tuple[tuple[str, str], ...] = ()
+    blank_fields: tuple[str, ...] = ()
+
+    @classmethod
+    def between(cls, model: Mapping[str, Any], spec: NoteTypeSpec) -> NoteTypeDiff:
+        """Compare Anki's note type dict ``model`` with ``spec``."""
+        fields = [str(f.get("name", "")) for f in model.get("flds", [])]
+        templates = [str(t.get("name", "")) for t in model.get("tmpls", [])]
+        sample_templates = [t.name for t in spec.templates]
+        fields_to_add = tuple(f for f in spec.fields if _match(f, fields) is None)
+        rendered = set().union(*(t.field_refs() for t in spec.templates))
+        return cls(
+            fields_to_add=fields_to_add,
+            templates_to_add=tuple(
+                t for t in sample_templates if _match(t, templates) is None
+            ),
+            templates_to_update=tuple(
+                t for t in sample_templates if _match(t, templates) is not None
+            ),
+            templates_kept=tuple(
+                t for t in templates if _match(t, sample_templates) is None
+            ),
+            css_changes=str(model.get("css", "")) != spec.css,
+            case_mismatches=(
+                *_case_only(spec.fields, fields),
+                *_case_only(sample_templates, templates),
+            ),
+            blank_fields=tuple(f for f in fields_to_add if f in rendered),
+        )
+
+    @property
+    def changes_schema(self) -> bool:
+        """Adding a field or a card type is a schema change: AnkiWeb then needs a full sync."""
+        return bool(self.fields_to_add or self.templates_to_add)
+
+
+def _match(name: str, names: list[str]) -> str | None:
+    """The entry of ``names`` that is ``name`` to Anki (case-insensitively), or None."""
+    return next((n for n in names if same_name(n, name)), None)
+
+
+def _case_only(
+    ours: list[str] | tuple[str, ...], theirs: list[str]
+) -> list[tuple[str, str]]:
+    """``(their name, our name)`` for every name both have, spelled with different case."""
+    pairs = []
+    for name in ours:
+        match = _match(name, theirs)
+        if match is not None and match != name:
+            pairs.append((match, name))
+    return pairs
