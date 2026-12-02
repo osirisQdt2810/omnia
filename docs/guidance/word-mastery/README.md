@@ -50,7 +50,7 @@ computers.
 
 Values are shown in everyday units: a chance of recall as a percentage (85 %, stored as 0.85), the
 stage change margin in percentage points (3 pts), durations in days or seconds (the slow answer
-limit is shown as 12 s), and the daily unlock limit in words. Decimals always use a dot. A value
+limit is shown as 60 s), and the daily unlock limit in words. Decimals always use a dot. A value
 you do not touch is saved exactly as it was.
 
 ## Set it up
@@ -182,13 +182,30 @@ from there is ignored; only the reviewer's own card is graded. The card is then 
 
 | Result | Grade |
 |---|---|
-| all correct | Good, or Hard if it took longer than **Slow answer after** (12 seconds) |
+| all correct | Good, or Hard if it took longer than **Slow answer after** (60 seconds) |
 | some correct | Hard |
 | none correct | Again |
 
 The grade applies to whichever answer button is pressed next, including Auto Flip's. A report is
 forgotten when the next card appears, and a card with no report is graded as usual. If Display
 Interval is on, its label updates to the reported grade.
+
+The time counts from the moment the card appears, its audio included. The default became 60
+seconds because a quiz with several blanks, some with several right answers, takes longer than
+a single click; a value you saved before is kept.
+
+How a reported score works with Omnia's other grading features:
+
+- It replaces any button press, Again and Easy included, and Auto Flip's Good.
+- **Typing Accuracy** measures Anki's own typing box. If one card had both a reported score and a
+  typed answer, the reported score wins.
+- **Overdue Guard** leaves a reported score alone, however late the card is; it only lowers a
+  grade nothing measured.
+- An answer key pressed while the question is still showing grades nothing, and leaves the report
+  in place for the real answer.
+
+The AnkiVocabulary sample's guide (*Samples & study guides*) has the full picture for its three
+cards, card by card.
 
 ## When it looks wrong
 

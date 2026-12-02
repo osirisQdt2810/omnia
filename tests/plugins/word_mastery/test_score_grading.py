@@ -65,3 +65,24 @@ class TestScoreGrader:
 
     def test_zero_slow_ms_ignores_speed(self):
         assert ScoreGrader(slow_ms=0).ease_for(TemplateScore(1, 1, 99_999)) == 3
+
+
+class TestSlowAnswerDefault:
+    """A minute by default: a quiz with several blanks, some with several right answers, took
+    longer than the old 12 seconds to answer correctly, and was graded Hard for it."""
+
+    def test_the_default_is_a_minute(self):
+        from omnia.plugins.word_mastery.config import WordMasterySettings
+
+        assert ScoreGrader().slow_ms == 60_000
+        assert WordMasterySettings().slow_answer_ms == 60_000
+
+    def test_an_all_correct_quiz_under_a_minute_is_good(self):
+        assert ScoreGrader().ease_for(TemplateScore(4, 4, 45_000)) == 3
+        assert ScoreGrader().ease_for(TemplateScore(4, 4, 61_000)) == 2
+
+    def test_a_stored_value_is_kept(self):
+        # ADR-010: a new default never rewrites what a learner already saved.
+        from omnia.plugins.word_mastery.config import WordMasterySettings
+
+        assert WordMasterySettings(slow_answer_ms=12_000).slow_answer_ms == 12_000
