@@ -448,7 +448,7 @@ _SETTINGS = {
             """),
         example=_md("""
             A wordweb card asks for a synonym, an antonym and a word-family form. You get all 3
-            right in 8.4 seconds: Good. All 3 right in 15 seconds: Hard (slower than 12 s).
+            right in 25 seconds: Good. All 3 right in 75 seconds: Hard (slower than 60 s).
             2 of 3: Hard, however fast. 0 of 3: Again. The time is measured by the template,
             from showing its quiz to your last answer.
             """),

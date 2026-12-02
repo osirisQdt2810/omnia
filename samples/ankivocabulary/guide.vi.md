@@ -25,6 +25,8 @@ những từ khác.
   khối được đọc to. Nó tiến dần lên khi bạn nhớ từ chắc hơn: đầu tiên là **Definition**, sau đó
   **Example 1** (câu dùng đúng mẫu câu của từ), rồi **Example 2** (một ngữ cảnh mới).
 - Làm ra để ôn rảnh tay: khi bật Auto Flip, thẻ tự phát âm, tự lật và tự chấm điểm.
+- Ngay dưới từ, **dòng ≈ / ≠** hiện một từ đồng nghĩa và một từ trái nghĩa kèm nghĩa tiếng Việt
+  (xem *Từ đồng nghĩa và trái nghĩa xoay vòng* bên dưới). Nút **≈≠** đọc to cả hai từ này.
 
 ### mean2word: tự viết ra từ
 
@@ -36,7 +38,7 @@ những từ khác.
   bấm sẽ gõ đáp án và lật thẻ, nên điểm vẫn tính theo lựa chọn của bạn.
 - **Khi đã nhớ chắc**, định nghĩa được thay bằng **Example 1 có giấu từ**: bạn phải tự đưa từ
   vào đúng mẫu câu mà bạn sẽ thật sự dùng.
-- Mặt sau phát âm từ và mẫu câu của nó.
+- Mặt sau phát âm từ và mẫu câu của nó, và có cùng dòng ≈ / ≠ như word2mean.
 
 ### wordweb: nối từ
 
@@ -51,8 +53,30 @@ Một thẻ hỏi ba thứ:
 - **≠** từ trái nghĩa rõ nhất,
 - một **dạng trong word family**, dùng trong một câu.
 
-Cách bạn trả lời đi theo trí nhớ của bạn: **choice** (bấm chọn một trong bốn) → **cued** (chữ
-cái đầu và gợi ý tiếng Việt; nhớ thầm) → **typed** (gõ từng từ).
+Cách bạn trả lời đi theo trí nhớ của bạn: **choice** (bấm chọn đáp án đúng) → **cued** (chữ cái
+đầu và gợi ý tiếng Việt; nhớ thầm) → **typed** (gõ từng từ vào ô riêng của nó).
+
+- **Nhiều đáp án đúng.** Khi một chỗ trống có hơn một từ phù hợp, thẻ ghi *select all that fit*:
+  hãy tích hết các từ đó, rồi bấm **✓ check**. Chỗ trống chỉ được tính đúng khi bạn tích đủ mọi
+  từ đúng và không tích từ nào sai.
+- **Khi bạn làm xong**, thẻ hiện số câu đúng, báo kết quả cho Omnia và tự lật (xem *Câu trả lời
+  của bạn được chấm điểm thế nào*).
+- **Mặt sau** đặt bảng từ đồng nghĩa ở góc trên bên trái, đối diện với các từ trái nghĩa, và ghi
+  chú của bạn nằm dưới Example 1.
+
+### Từ đồng nghĩa và trái nghĩa xoay vòng
+
+Từ ≈ và ≠ không phải lúc nào cũng là hai từ cũ. Mỗi ngày chúng được chọn từ danh sách đồng nghĩa
+và trái nghĩa của note theo một đường đi ngẫu nhiên có gối lên lần trước: **một từ của lần
+trước**, tùy may rủi **thêm tối đa hai từ** bạn đã gặp trước đó, và **55 % khả năng có một từ
+mới**, tổng cộng tối đa bốn từ. Từ càng gần nghĩa thì càng hay được chọn hơn một chút. Trên thẻ
+wordweb đây chính là các từ được tính là đúng, nên một chỗ trống có thể có nhiều đáp án đúng.
+
+Từ xoay vòng được phát từ một file âm thanh dùng chung, mỗi từ một file, do quy tắc Smart Notes
+của trường **Synonyms (audio)** tạo ra (công cụ *relation-audio-pack* của nó). Quy tắc này đọc
+mọi từ đồng nghĩa và trái nghĩa của note đúng một lần, và dùng lại file mà một note khác đã tạo.
+Khi quy tắc chưa chạy cho một note, từ xoay vòng sẽ không có tiếng; từ đồng nghĩa và trái nghĩa
+lưu trong các trường relation của chính note vẫn có âm thanh riêng của chúng.
 
 ## Omnia đo trí nhớ của bạn như thế nào
 
@@ -106,8 +130,8 @@ Trên từng thẻ, điều đó trông như sau:
 - **mean2word:** choice hiện bốn từ, một cú bấm sẽ gõ đáp án và lật thẻ, nên điểm vẫn tính theo
   lựa chọn của bạn. Cued và produce đều yêu cầu bạn gõ từ; nghĩa tiếng Việt ở mặt trước chính là
   gợi ý.
-- **wordweb:** choice hiện bốn lựa chọn cho mỗi quan hệ; cued hiện chữ cái đầu và gợi ý tiếng
-  Việt, bạn nhớ thầm; produce yêu cầu bạn gõ từng từ.
+- **wordweb:** choice hiện các lựa chọn cho mỗi quan hệ (tích mọi từ phù hợp khi có nhiều từ
+  đúng); cued hiện chữ cái đầu và gợi ý tiếng Việt, bạn nhớ thầm; produce yêu cầu bạn gõ từng từ.
 
 ### Giai đoạn: khối viền vàng hiện gì
 
@@ -167,6 +191,101 @@ Hãy học với mặc định vài tuần, rồi mới tinh chỉnh. Ví dụ, 
 tăng độ ổn định cho transfer (chẳng hạn từ 21 lên 30 ngày) để từ ở lâu hơn trong giai đoạn
 usage; nếu những từ bạn đã thuộc vẫn cứ bị hỏi dạng chọn đáp án, hãy hạ ngưỡng cued xuống.
 
+## Câu trả lời của bạn được chấm điểm thế nào
+
+Có bốn tính năng của Omnia có thể quyết định mức chấm (Again, Hard, Good hoặc Easy) cho một thẻ.
+Chúng chạy lần lượt, luôn theo thứ tự dưới đây, và mỗi tính năng hoặc để nguyên mức chấm, hoặc
+thay nó:
+
+1. **Nút bạn bấm**, hoặc **Auto Flip**, tự bấm **Good** thay bạn khi mặt đáp đã hiện đủ thời
+   gian chờ.
+2. **Typing Accuracy** thay nó bằng mức chấm tính theo phần từ bạn gõ đúng được bao nhiêu. Nó
+   chỉ chạy trên thẻ có ô gõ của Anki: với AnkiVocabulary là mean2word.
+3. **Word Mastery** thay nó bằng điểm bài kiểm tra riêng của thẻ: lượt chọn đáp án và lượt gõ từ
+   của wordweb.
+4. **Overdue Guard** hạ mức chấm của thẻ bạn trả lời quá trễ, nhưng chỉ khi không có gì đo câu
+   trả lời. Mức chấm từ Typing Accuracy hay điểm bài kiểm tra thì được giữ nguyên.
+
+**Display Interval** chỉ hiện khoảng cách ôn mà mức chấm sắp tới sẽ cho; nó không bao giờ thay
+đổi mức chấm.
+
+Mức chấm có đo (bước 2 và 3) thay cho bất kỳ nút nào được bấm: nút của chính bạn, kể cả Again,
+hay nút Good của Auto Flip. Nếu cả hai cùng đo một câu trả lời thì điểm bài kiểm tra thắng;
+không thẻ nào của AnkiVocabulary làm cả hai.
+
+### Điều gì quyết định mức chấm của từng thẻ
+
+| Thẻ và lượt hỏi | Do ai quyết định | Mức chấm |
+|---|---|---|
+| word2mean | nút bạn bấm, hoặc Good của Auto Flip; Overdue Guard có thể hạ nó | nút đã bấm |
+| mean2word, gõ từ, Typing Accuracy bật | Typing Accuracy | đúng từ 70 % số chữ cái trở lên: Good; ít hơn, hoặc không gõ gì: Hard |
+| mean2word, lượt chọn đáp án, Typing Accuracy bật | Typing Accuracy: cú bấm của bạn gõ từ vào ô | đúng từ: Good; sai từ: thường là Hard |
+| mean2word, Typing Accuracy tắt | nút bạn bấm, hoặc Good của Auto Flip; Overdue Guard có thể hạ nó | nút đã bấm, dù bạn gõ hay chọn gì |
+| wordweb, làm xong lượt chọn đáp án | điểm bài kiểm tra của Word Mastery | đúng hết: Good, hoặc Hard nếu mất hơn 60 giây; đúng một phần: Hard; sai hết: Again |
+| wordweb, làm xong lượt gõ từ | điểm bài kiểm tra của Word Mastery (Typing Accuracy không tham gia) | như lượt chọn đáp án |
+| wordweb, lượt cued | nút bạn bấm, hoặc Good của Auto Flip; Overdue Guard có thể hạ nó | nút đã bấm |
+| wordweb, bị lật khi chưa làm xong bài | như lượt cued | nút đã bấm |
+
+- **Typing Accuracy** được ghi theo mặc định của nó: điểm đạt 0.70, không có dải Again hay dải
+  Easy. Nếu bạn mở dải Again hoặc dải Easy trong phần cài đặt của nó, các mức chấm đó cũng xuất
+  hiện.
+- **Overdue Guard** coi một thẻ là quá hạn khi nó trễ ít nhất **2 ngày** và độ trễ bằng ít nhất
+  **0.8** lần interval của nó (thẻ có interval 10 ngày mà ôn trễ từ 8 ngày trở lên). Khi đó mức
+  chấm thành **Hard**, hoặc **Again** nếu ngay cả Hard cũng xếp lịch xa hơn **7 ngày**; Again do
+  bạn tự bấm thì vẫn là Again. Thẻ có interval dài thường vượt quá 7 ngày, nên Good của Auto Flip
+  trên thẻ word2mean sau một đợt nghỉ thường bị ghi thành Again.
+- **Lượt gõ từ của wordweb** tự kiểm tra từng ô, đúng từng từ (chữ hoa và khoảng trắng thừa
+  không tính); nó không dùng ô gõ của Anki, nên Typing Accuracy không bao giờ thấy nó.
+- **Lượt chọn đáp án của mean2word** gõ từ bạn bấm vào ô gõ của Anki rồi lật thẻ, nên Typing
+  Accuracy chấm cú bấm y như khi bạn gõ. Một từ sai nhưng viết gần giống từ đúng vẫn có thể đạt
+  điểm đạt.
+
+### Các trường hợp đặc biệt
+
+- **Bài kiểm tra của wordweb tự lật thẻ.** Sau câu trả lời cuối, nó báo điểm rồi lật: khoảng 1
+  giây nếu đúng hết, 2 giây nếu không. Từ đó điểm này quyết định mức chấm, dù nút nào được bấm
+  tiếp theo.
+- **Auto Flip lật thẻ trước khi bạn làm xong.** Ở chế độ auto, mặt hỏi tự lật khi hết thời gian
+  chờ (tính sau khi phát xong âm thanh). Bài làm dở không báo gì cả, và thẻ được chấm như lượt
+  cued: Good của Auto Flip, mà Overdue Guard có thể hạ xuống.
+- **Enter dừng đếm ngược của Auto Flip, không dừng được mức chấm có đo.** Lần nhấn Enter đầu tiên
+  khi vòng tròn đang đếm sẽ hủy nó; sau đó bạn bấm một nút, hoặc nhấn Enter lần nữa để chọn Good.
+  Nếu thẻ đã được đo, mức chấm có đo vẫn thay cho nút bạn bấm: bấm Easy sau một bài làm đúng hết
+  vẫn được ghi là Good. Muốn tự chấm thẻ gõ từ, hãy đặt dải tương ứng của Typing Accuracy thành
+  No.
+- **Phím số ở mặt hỏi** (1 đến 4 trước khi thẻ lật) không chấm gì cả, và giữ nguyên điểm đã báo
+  cho lần trả lời thật.
+- **Card Layout và Previewer** chạy cùng bài kiểm tra, nhưng điểm gửi từ đó bị bỏ qua: chỉ thẻ
+  đang hiện trong màn hình ôn mới được chấm.
+- **Điểm đến trễ cho thẻ khác bị từ chối.** Bài kiểm tra ghi rõ nó thuộc thẻ nào; điểm đến sau
+  khi bạn đã sang thẻ khác không được tính cho thẻ kế tiếp, và điểm chưa dùng sẽ bị bỏ khi thẻ kế
+  tiếp hiện ra.
+- **Thẻ trễ hạn có mức chấm có đo.** Overdue Guard không bao giờ đụng vào mức chấm từ việc gõ hay
+  điểm bài kiểm tra: thẻ trễ mà bạn trả lời đúng thì được ghi là đúng.
+- **Typing Accuracy tắt.** Khi đó mean2word được chấm theo nút bấm, nên với Auto Flip mọi câu trả
+  lời mean2word đều là Good, kể cả khi sai từ, và Overdue Guard có thể hạ nó.
+- **Thời gian chờ mặt đáp bằng 0 trên mean2word.** Auto Flip chấm trước khi Typing Accuracy kịp đo
+  câu trả lời, nên thẻ chỉ nhận một nút Good bình thường. Hãy để thời gian chờ mặt đáp từ 1 giây
+  trở lên.
+- **Thẻ bạn trả lời Again trước đó trong ngày** được hỏi bằng lượt chọn đáp án cho đến ngày mai,
+  hoặc đến khi bạn nhớ đúng nó trong một lần ôn. Overdue Guard để yên nó, vì nó vừa được ôn.
+- **Trả lời chậm.** 60 giây được tính từ lúc thẻ hiện ra, kể cả thời gian phát âm thanh. Chỉnh nó
+  ở Word Mastery → **Slow answer after**; giá trị bạn đã lưu trước đó được giữ nguyên.
+- **Undo** đưa thẻ về như trước khi bạn trả lời; lần trả lời tiếp theo được đo lại từ đầu (bạn
+  làm lại bài kiểm tra hoặc gõ lại từ). Word Mastery vẫn tính lần Again bạn đã undo là một lần
+  quên cho đến hết ngày, nên thẻ vẫn được hỏi bằng lượt chọn đáp án.
+- **Word Mastery tắt.** wordweb chỉ còn lượt cued và mean2word luôn yêu cầu bạn gõ từ; không bài
+  kiểm tra nào báo điểm.
+
+### Nên làm gì
+
+- **Bật Typing Accuracy cho mean2word.** mean2word là thẻ thước đo: wordweb có mở hay không và cả
+  từ được đánh giá ra sao đều dựa vào mức chấm của nó. Không có Typing Accuracy, một câu trả lời
+  sai vẫn được ghi là Good, và từ trông chắc hơn thực tế.
+- **Cho bài kiểm tra của wordweb đủ thời gian.** Dùng chế độ semi-auto của Auto Flip, hoặc thời
+  gian chờ mặt hỏi dài hơn, cho bộ thẻ wordweb, để lượt chọn đáp án hay lượt gõ từ xong trước khi
+  thẻ lật.
+
 ## Lịch học mỗi ngày
 
 1. **Từ mới: word2mean trước.** Ôn rảnh tay với Auto Flip. Nghe, đọc khối có viền, để nó tự
@@ -184,6 +303,8 @@ usage; nếu những từ bạn đã thuộc vẫn cứ bị hỏi dạng chọn
 - **VI**: nút bật/tắt. Khi bật, mặt sau đọc thêm nghĩa tiếng Việt sau các đoạn âm thanh của nó.
   Được nhớ cho đến khi đóng Anki.
 - **Pattern**: nút bật/tắt tương tự, cho mẫu câu của từ; bật lên sẽ phát nó một lần.
+- **≈≠** (word2mean): cũng là nút bật/tắt; khi bật, mặt sau đọc thêm từ đồng nghĩa ≈ và từ trái
+  nghĩa ≠ trước nghĩa tiếng Việt.
 - **📝 Note**: ghi chú riêng của bạn về từ. Khi trống, nó thu lại thành một nút; muốn sửa trong
   lúc ôn thì cần add-on "Edit Field During Review".
 
@@ -195,7 +316,8 @@ usage; nếu những từ bạn đã thuộc vẫn cứ bị hỏi dạng chọn
 - **Auto Flip** (Tools → Omnia → Auto Flip): bật cho các bộ thẻ chứa **word2mean** và
   **wordweb**, với thời gian chờ mặt hỏi và mặt đáp khoảng 3 giây và bật "wait for audio".
   Với **mean2word** hãy dùng **semi-auto**, kèm **Typing Accuracy** để mức độ gõ đúng trở thành
-  điểm.
+  điểm. Với **wordweb**, 3 giây ở mặt hỏi là quá ngắn cho lượt chọn đáp án hay lượt gõ từ: hãy
+  dùng semi-auto ở đó luôn, hoặc nhấn Enter một lần để dừng đếm ngược.
 
 Đặt mỗi loại thẻ vào một bộ thẻ con riêng, đặt tên theo loại thẻ, sẽ giúp chỉnh các cài đặt
 theo bộ thẻ này dễ hơn: ví dụ *English::word2mean*, *English::mean2word* và *English::wordweb*.

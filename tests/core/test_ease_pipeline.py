@@ -153,6 +153,30 @@ class TestEasePipeline:
         finally:
             p.uninstall()
 
+    def test_a_press_on_the_question_side_leaves_a_staged_grade_for_the_answer(self):
+        # A template reports its quiz score while its question is still showing; an answer key
+        # pressed before the card flips reaches _answerCard, which Anki ignores there. That press
+        # must not use up the score: the real answer after the flip is the one it grades.
+        from aqt.reviewer import Reviewer
+
+        staged = {"score": MeasuredEase(1)}
+
+        def consume(card, ease, *, apply=True):
+            return staged.pop("score", None) if apply else staged.get("score")
+
+        p = EasePipeline()
+        p.add_transformer("template_score", consume, priority=110)
+        p.install()
+        try:
+            r = Reviewer(card=object())
+            r.state = "question"
+            r._answerCard(3)  # passed on untouched; Anki itself ignores it
+            r.state = "answer"
+            r._answerCard(3)
+            assert r.answered_with == [3, 1]
+        finally:
+            p.uninstall()
+
     def test_install_is_idempotent(self):
         from aqt.reviewer import Reviewer
 
