@@ -418,7 +418,7 @@ class ProviderHub:
             return TTS_NORMAL_SPEED
         return tts_speed_module.clamp(getattr(settings, "speed", TTS_NORMAL_SPEED))
 
-    def resolve_auto_voice(self, lang: str, *, reason: str = "") -> tuple[str, str]:
+    def resolve_auto_voice(self, lang: str, *, reason: object = "") -> tuple[str, str]:
         """Resolve the global Auto-detect ``(provider, voice)`` for a language code.
 
         Looks ``lang`` up in ``[tts.auto_voices]`` and splits the stored ``"provider:voice"``
