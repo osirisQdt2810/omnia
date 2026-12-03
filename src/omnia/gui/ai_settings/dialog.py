@@ -2,9 +2,10 @@
 
 A thin :class:`~omnia.gui.web_dialog.WebDialog` shell. It builds the shared
 :class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the three controllers (the third
-being Per feature, ADR-034), and hands the page their ``ops()``; everything that decides anything lives in the controllers and in
-``html.py``. Not a FeaturePlugin: it is reached from the AI category of the settings page and
-from Smart Notes, and it works whichever AI features are switched on. Only loaded inside Anki.
+being Per feature, ADR-034), and hands the page their ``ops()``; everything that decides
+anything lives in the controllers and in ``html.py``. Not a FeaturePlugin: it is reached from
+the AI category of the settings page and from Smart Notes, and it works whichever AI features
+are switched on. Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -71,16 +72,14 @@ class AiSettingsDialog(WebDialog):
             # Baked so the first paint needs no bridge round trip. Read-only and synchronous
             # (config + the usage snapshot, no network).
             initial: dict[str, Any] | None = self._account.on_account_data({})
-        except (
-            Exception
-        ):  # boundary: the page can still ask for it once the bridge is up
+        # Boundary: the page can still ask for it once the bridge is up.
+        except Exception:
             logger.exception("ai_settings: could not read the usage tables to bake")
             initial = None
         try:
             presets: dict[str, Any] | None = self._presets.on_presets_data({})
-        except (
-            Exception
-        ):  # boundary: the page can still ask for them, as for the tables
+        # Boundary: the page can still ask for them, as for the tables.
+        except Exception:
             logger.exception(
                 "ai_settings: could not read the per-feature choices to bake"
             )

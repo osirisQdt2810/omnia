@@ -103,8 +103,10 @@ class FeaturePresetController:
         return self.on_presets_data({})
 
     def _provider_names(self, kind: str) -> set[str]:
-        """Every provider a ``kind`` row may name: the speech engines for ``stt``; otherwise
-        every registered LLM provider plus the endpoints the learner added on this computer.
+        """Every provider a ``kind`` row may name on this computer.
+
+        The speech engines for ``stt``; otherwise every registered LLM provider plus the
+        endpoints the learner added here.
         """
         if kind == "stt":
             from omnia.core.providers.stt import available_stt_providers
