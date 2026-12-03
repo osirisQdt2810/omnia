@@ -1,0 +1,177 @@
+"""The AI settings page: what it is built from, and that every control reaches a handler.
+
+Pure — the builder imports nothing from ``aqt``, and the controllers are built over a tiny fake
+context (they touch nothing until an op runs), so this runs headless.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import types
+
+import pytest
+
+from omnia.gui.ai_settings.controllers import AccountController, NativeRuntimeController
+from omnia.gui.ai_settings.html import TABS, build_ai_settings_html
+
+
+def _page(**kwargs) -> str:
+    return build_ai_settings_html(dark=False, **kwargs)
+
+
+def _page_js(html: str) -> str:
+    """The page's main script only — the last inline ``<script>`` (the first two bake data)."""
+    return html.rsplit("<script>", 1)[1].split("</script>", 1)[0]
+
+
+def _baked_tab(html: str) -> str:
+    match = re.search(r"window\.__AI_TAB = (.*?);</script>", html)
+    assert match, "the opening tab is not baked into the page"
+    return json.loads(match.group(1))
+
+
+class TestTheOpeningTab:
+    def test_it_opens_on_text_by_default(self):
+        assert _baked_tab(_page()) == "text"
+
+    @pytest.mark.parametrize("tab", TABS)
+    def test_each_subtab_can_be_opened_directly(self, tab):
+        assert _baked_tab(_page(tab=tab)) == tab
+
+    def test_an_unknown_tab_opens_text_rather_than_nothing(self):
+        """A link written by a newer build, or a typo, must not open an empty window."""
+        assert _baked_tab(_page(tab="usage-and-keys")) == "text"
+
+    def test_every_tab_has_a_button(self):
+        html = _page()
+
+        for tab in TABS:
+            assert f'data-subtab="{tab}"' in html, tab
+
+    def test_the_subtabs_are_the_ones_the_window_promises(self):
+        html = _page()
+
+        labels = re.findall(r'data-subtab="[a-z]+">([^<]+)</button>', html)
+        assert labels == ["Text", "Image", "Sound", "🔑 Keys", "Native runtimes"]
+
+
+class TestThePage:
+    def test_both_palettes_render(self):
+        assert 'class="omnia-light"' in _page()
+        assert 'class="omnia-dark"' in build_ai_settings_html(dark=True)
+
+    def test_the_catalog_is_baked_and_script_safe(self):
+        html = _page(catalog={"llm_providers": ["</script><b>x"]})
+
+        assert "</script><b>x" not in html
+        assert "<\\/script><b>x" in html
+
+    def test_without_a_catalog_the_shipped_one_is_baked(self):
+        assert '"llm_providers"' in _page()
+
+    def test_it_speaks_its_own_envelope(self):
+        # The router matches on the plugin name; a page posting "smart_notes" would be talking
+        # to a window that is not there.
+        js = _page_js(_page())
+
+        assert 'plugin: "ai_settings"' in js
+        assert '"smart_notes"' not in js
+
+    def test_a_send_waits_for_the_bridge(self):
+        """`pycmd` exists only once Anki's QWebChannel connects, after this script first runs;
+        the window opens straight onto a tab that loads data, so a bare call would throw.
+        """
+        js = _page_js(_page())
+        send = js[js.index("function send(") :]
+        send = send[: send.index("\n  }\n")]
+
+        assert 'typeof pycmd !== "function"' in send
+        assert "setTimeout" in send
+
+    def test_every_element_the_script_looks_up_is_in_the_markup(self):
+        html = _page()
+        js = _page_js(html)
+
+        for element_id in set(re.findall(r'getElementById\("([^"]+)"\)', js)):
+            assert f'id="{element_id}"' in html, element_id
+
+    @pytest.mark.parametrize(
+        "hook",
+        [
+            "__snCreditResult",
+            "__snAccountTestResult",
+            "__snVoicesRefreshed",
+            "__snKeysCreditResult",
+            "__snEndpointModels",
+            "__snEndpointServer",
+            "__snNativeRuntimeProgress",
+            "__snNativeRuntimeDone",
+        ],
+    )
+    def test_every_push_hook_the_controllers_call_is_defined(self, hook):
+        assert f"window.{hook} = function" in _page_js(_page())
+
+
+def _fake_ctx() -> types.SimpleNamespace:
+    return types.SimpleNamespace(eval_js=lambda js: None)
+
+
+class TestAiSettingsOps:
+    """The two controllers answer exactly what the page sends, and nothing else."""
+
+    _EXPECTED_OPS = {
+        "account_data",
+        "account_credit",
+        "account_test",
+        "account_keys",
+        "account_keys_credit",
+        "list_endpoint_models",
+        "endpoint_server_settings",
+        "endpoint_stop_gpu",
+        "add_endpoint",
+        "remove_endpoint",
+        "set_default_model",
+        "set_auto_voice",
+        "refresh_voices",
+        "set_secrets",
+        "browse_file",
+        "open_url",
+        "replay_audio",
+        "native_runtimes",
+        "set_native_runtime",
+    }
+
+    @staticmethod
+    def _ops() -> list[str]:
+        ctx = _fake_ctx()
+        keys: list[str] = []
+        for controller in (AccountController(ctx), NativeRuntimeController(ctx)):
+            keys.extend(controller.ops())
+        return keys
+
+    def test_the_two_controllers_cover_exactly_the_19_ops(self):
+        keys = self._ops()
+
+        assert len(keys) == len(set(keys)), "an op is registered by both controllers"
+        assert set(keys) == self._EXPECTED_OPS
+        assert len(keys) == 19
+
+    def test_every_op_the_page_sends_has_a_handler(self):
+        # WebDialog drops an unrouted op without a word, so a control whose op nothing
+        # answers is clickable and inert. `sendEndpointServer` passes its op through a
+        # parameter, so its literal call sites are read too.
+        js = _page_js(_page())
+        sent = set(re.findall(r'send\(\s*"([a-z_]+)"', js))
+        sent |= set(re.findall(r'sendEndpointServer\(\s*"([a-z_]+)"', js))
+
+        assert sent, "no literal op found in the page JS"
+        assert sent <= set(self._ops()), sorted(sent - set(self._ops()))
+
+    def test_every_handler_is_reachable_from_the_page(self):
+        """A handler nothing sends is dead weight that reads as a feature."""
+        js = _page_js(_page())
+        sent = set(re.findall(r'send\(\s*"([a-z_]+)"', js))
+        sent |= set(re.findall(r'sendEndpointServer\(\s*"([a-z_]+)"', js))
+
+        assert set(self._ops()) <= sent, sorted(set(self._ops()) - sent)
