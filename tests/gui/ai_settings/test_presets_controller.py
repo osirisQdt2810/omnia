@@ -41,7 +41,7 @@ def _card(res: dict, plugin_id: str) -> dict:
 
 
 class TestTheCards:
-    def test_every_ai_feature_and_the_speech_choices(self, controller):
+    def test_every_ai_feature_has_a_card(self, controller):
         res = controller.on_presets_data({})
 
         assert {card["id"] for card in res["features"]} == {
@@ -49,7 +49,6 @@ class TestTheCards:
             "phrase_check",
             "voice_answer",
         }
-        assert "faster_whisper" in res["stt"]["providers"]
 
     def test_an_older_setting_shows_as_the_starting_choice(self, controller):
         controller._ctx.repo.update_section("phrase_check", {"model": "gpt-4o"})

@@ -51,7 +51,8 @@
   // Set here rather than in the template: the static-text pass has no `alt` twin.
   lightboxImg.alt = t("Generated image preview", "Xem trước ảnh đã tạo");
 
-  // Provider / model / voice catalog baked into the page (see core/providers/catalog.py).
+  // Provider / model / voice catalog baked into the page (see core/providers/catalog.py), with
+  // the speech-to-text engines and local sizes under `stt` (gui/ai_settings/catalog_inputs.py).
   const CATALOG = window.__SN_CATALOG || {};
 
   /**

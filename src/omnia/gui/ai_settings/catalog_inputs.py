@@ -80,11 +80,21 @@ class CatalogInputs:
 
         Provider-level only. Smart Notes adds its "Random voice" options on top
         (:func:`~omnia.gui.smart_notes.html.smart_notes_catalog`), because what a random choice
-        means belongs to that feature and this window must not depend on it.
+        means belongs to that feature and this window must not depend on it. ``stt`` carries the
+        speech-to-text engines and the local model sizes, for the Speech recognition default
+        and the Per feature rows alike.
         """
-        return catalog_payload(
-            fetched_voices, self.text_models, self.image_models, self.custom_providers
-        )
+        from omnia.core.providers.accounts import stt_options
+
+        return {
+            **catalog_payload(
+                fetched_voices,
+                self.text_models,
+                self.image_models,
+                self.custom_providers,
+            ),
+            "stt": stt_options(),
+        }
 
     def llm_catalog(self) -> dict[str, object]:
         """Just the parts an endpoint being added or removed invalidates.

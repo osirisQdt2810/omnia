@@ -55,6 +55,14 @@ class TestTheShell:
         } <= set(seen["handlers"])
         assert len(seen["handlers"]) == 22
 
+    def test_it_bakes_the_speech_engines_into_the_catalog(
+        self, monkeypatch, config_dir
+    ):
+        seen = _build(monkeypatch, config_dir)
+
+        catalog = seen["html"].split("window.__SN_CATALOG = ", 1)[1]
+        assert '"stt": {"providers": ["faster_whisper"' in catalog
+
     def test_it_bakes_the_per_feature_cards(self, monkeypatch, config_dir):
         import omnia.plugins  # noqa: F401  (registration side effect)
 
