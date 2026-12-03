@@ -32,8 +32,8 @@ class TestErrorsCarryTheirVietnamese:
 
     def test_no_detail_points_at_the_ai_settings(self):
         failure = _provider_failure(RuntimeError(""))
-        assert failure.endswith("Tools → Omnia → AI → AI settings.")
+        assert failure.endswith("Tools → Omnia → AI → Settings.")
         i18n.set_language("vi")
         assert message_of(PhraseCheckError(failure)).endswith(
-            "Tools → Omnia → AI → Cài đặt AI."
+            "Tools → Omnia → AI → Cài đặt."
         )

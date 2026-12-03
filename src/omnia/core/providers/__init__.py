@@ -56,10 +56,10 @@ _NO_AUTO_VOICE = Text(
 )
 _RETIRED_SLOT = Text(
     "“Self-hosted / OpenAI-compatible” is now a named endpoint. Add your server under "
-    "Tools → Omnia → AI → AI settings → 🔑 Keys → Add endpoint, then choose it for "
+    "Tools → Omnia → AI → Settings → 🔑 Keys → Add endpoint, then choose it for "
     "this field or as the Default model.",
     "“Self-hosted / OpenAI-compatible” giờ là một endpoint có tên. Hãy thêm server của bạn "
-    "trong Tools → Omnia → AI → Cài đặt AI → 🔑 Key → Thêm endpoint, rồi chọn nó cho "
+    "trong Tools → Omnia → AI → Cài đặt → 🔑 Key → Thêm endpoint, rồi chọn nó cho "
     "field này hoặc làm model mặc định.",
 )
 

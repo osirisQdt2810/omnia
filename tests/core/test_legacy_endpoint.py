@@ -797,9 +797,7 @@ class TestTheRetiredIdResolves:
         """Keys is a subtab of a window opened from one category: "Keys" alone finds nothing."""
         from omnia.core.providers import _RETIRED_SLOT
 
-        assert (
-            "Tools → Omnia → AI → AI settings → 🔑 Keys → Add endpoint" in _RETIRED_SLOT
-        )
+        assert "Tools → Omnia → AI → Settings → 🔑 Keys → Add endpoint" in _RETIRED_SLOT
 
 
 class TestAWriteThroughTheRetiredIdFollowsIt:

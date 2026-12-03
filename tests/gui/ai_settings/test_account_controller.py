@@ -1,4 +1,4 @@
-"""The AI settings window's usage + keys controller, over a real config repository.
+"""The Settings window's usage + keys controller, over a real config repository.
 
 Moved with the controller from the Smart Notes dialog tests: adding and removing an endpoint,
 what the reply refreshes, the catalog reader both windows bake from, saving a card for an

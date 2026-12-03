@@ -1,4 +1,4 @@
-"""The AI settings page: what it is built from, and that every control reaches a handler.
+"""The Settings page: what it is built from, and that every control reaches a handler.
 
 Pure — the builder imports nothing from ``aqt``, and the controllers are built over a tiny fake
 context (they touch nothing until an op runs), so this runs headless.

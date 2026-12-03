@@ -20,7 +20,7 @@ Good to know:
 - **Some fields cost nothing.** A cloze is made from your own example sentence without asking the
   AI, and the free voices (`edge_tts`, `google_translate`) need no key.
 - **Natural voices on your own computer.** Kokoro (English, American and British accents), Piper
-  and VietTTS (Vietnamese) run offline once installed from AI settings.
+  and VietTTS (Vietnamese) run offline once installed from **AI → Settings**.
 - **Your edits are safe.** A field you wrote yourself is not overwritten unless you ask.
 
 ## Where
@@ -28,7 +28,7 @@ Good to know:
 | To… | Go to |
 |---|---|
 | Set it up | *Tools → Omnia* → **Smart Notes** → *Configure…* (the "Smart Notes ✨" window) |
-| Choose providers, enter keys, see usage, try a prompt | [AI settings](../ai-settings/README.md): *Tools → Omnia* → **AI** → **AI settings**, or that window → **⚙ Options** → **AI settings ↗** |
+| Choose providers, enter keys, see usage, try a prompt | [Settings](../ai-settings/README.md): *Tools → Omnia* → **AI** → **Settings**, or that window → **⚙ Options** → **Settings ↗** |
 | Change how generation behaves | That window → **⚙ Options** → **General** |
 | Fill one note | In the Add or Browse editor: the **✨** button, or `Ctrl+Shift+G` |
 | Fill one field | Right-click inside the field → **✨ Omnia · Generate this field** |
@@ -48,7 +48,7 @@ Press **Save** to keep your changes.
 
 ### Set it up
 
-1. **A provider.** In [AI settings](../ai-settings/README.md), enter keys under **🔑 Keys**, pick a
+1. **A provider.** In [Settings](../ai-settings/README.md), enter keys under **🔑 Keys**, pick a
    default for each kind on the **Text**, **Image** and **Sound** tabs, and check each with
    **Run test**:
    - *Text and images:* a hosted provider with its API key, or your own server (see
@@ -57,7 +57,7 @@ Press **Save** to keep your changes.
      WaveNet voices) needs a Google Cloud project with **billing enabled**. `kokoro` gives
      natural English voices on your own computer (see [Kokoro voices](../kokoro/README.md)).
    - *A model of its own:* to give Smart Notes a different text or image model from the rest of
-     Omnia, set it on Smart Notes' card under **AI settings → Per feature**.
+     Omnia, set it on Smart Notes' card under **Settings → Per feature**.
 2. **A note type.** In *Tools → Omnia* → **AI**, switch on **Smart Notes** and press
    *Configure…*. Pick the note type and its base field, for example `Word`. **Decks** limits
    generation to some decks; with none ticked, every deck counts.
@@ -77,7 +77,7 @@ Press **Save** to keep your changes.
    - **Tools** can fill a field without an AI: a cloze made from another field, or a tool of your
      own from **⚙ Options → Tools**. The default is the AI alone.
    - On a text or image row, **Provider** and **Model** left on *(inherit)* use Smart Notes'
-     choice under **AI settings → Per feature**, or Omnia's default when it has none.
+     choice under **Settings → Per feature**, or Omnia's default when it has none.
    - **Preview** tries a row's prompt on a random note.
 4. **Save.**
 
@@ -92,7 +92,7 @@ Press **Save** to keep your changes.
 - **Many notes:** select them in the Browser and run **✨ Omnia · Generate Smart Fields**. When it
   finishes, a summary counts the fields that were generated, skipped, blocked and failed.
 - **One field:** right-click it → **✨ Omnia · Generate this field**.
-- The usage table in **AI settings** (on its **Text**, **Image** and **Sound** tabs) counts each
+- The usage table in **AI → Settings** (on its **Text**, **Image** and **Sound** tabs) counts each
   call against the provider that made it.
 - When you send a word from a clipper, a tooltip says that generation started. The summary at the
   end stays up longer when something failed or was blocked.
@@ -253,10 +253,10 @@ To hear more than one speaker across your cards:
 | You see | What to do |
 |---|---|
 | Nothing happens on ✨ | The note type is not set up in Smart Notes, or no row has **Generate** ticked |
-| Every field of a batch failed | The provider: check it with **Run test** in **AI settings** |
+| Every field of a batch failed | The provider: check it with **Run test** in **AI → Settings** |
 | A field is blocked | The message names the missing field its tool reads. Fill that field, or change the tool |
 | Audio fails with `403 … billing` | The `google_cloud` voices need billing; enable it, or switch the row to `edge_tts` |
-| An image field fails but text works | The provider has no image model. Set **Image model** on its card in **AI settings → 🔑 Keys** |
+| An image field fails but text works | The provider has no image model. Set **Image model** on its card in **Settings → 🔑 Keys** |
 | A regeneration kept an old value | Neither **Overwrite** nor **Regenerate when batching** is on, or **When overwriting, replace** protects that field |
 | Every note uses the same voice with **Random voice** | The notes' word field is empty: the voice follows the word, so an empty one always gets the same voice |
 | A **Random voice** row speaks with the **Auto-detect** voice | The row's provider has no voice for that language any more, so it falls back to your **Auto-detect voices** setting for it |

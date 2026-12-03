@@ -110,9 +110,9 @@ class PhraseCheckPlugin(FeaturePlugin):
         "type đó ở lần đầu.",
     )
     usage = Text(
-        "Set up a text model in AI settings, then select a phrase and click a "
+        "Set up a text model in AI → Settings, then select a phrase and click a "
         "clipper's green wand to check it.",
-        "Thiết lập model văn bản trong Cài đặt AI, rồi bôi đen một cụm từ và nhấn cây "
+        "Thiết lập model văn bản trong AI → Cài đặt, rồi bôi đen một cụm từ và nhấn cây "
         "đũa thần xanh của clipper.",
     )
     guide = "phrase-check"

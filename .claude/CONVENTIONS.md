@@ -291,7 +291,7 @@ model names, Omnia, Anki and its buttons and menus (Again, Hard, Good, Easy, Bro
 type, card template, deck, field, FSRS, stability, retrievability, the Memory Stages formats and
 roles (cued, produce, choice, Core, Truth, Relation), and the brand/acronym list in
 `tests/i18n/i18n_collect.PROTECTED_TERMS`. Keyboard shortcuts and `{placeholders}` are copied
-exactly. A `→` path translates step by step: `Tools → Omnia → AI → Cài đặt AI`.
+exactly. A `→` path translates step by step: `Tools → Omnia → AI → Cài đặt`.
 
 | English | Tiếng Việt | English | Tiếng Việt |
 |---|---|---|---|
@@ -316,7 +316,7 @@ exactly. A `→` path translates step by step: `Tools → Omnia → AI → Cài 
 | Try again | Thử lại | Error | Lỗi |
 | Preview | Xem trước | Status | Trạng thái |
 | Sync | Đồng bộ | Why this matters / Show less | Vì sao nên quan tâm / Thu gọn |
-| AI settings | Cài đặt AI | Copied | Đã sao chép |
+| Settings | Cài đặt | Copied | Đã sao chép |
 | Done | Xong | Running… | Đang chạy… |
 | Generate | Tạo | Installing… / Not installed | Đang cài… / Chưa cài |
 | Import | Nhập | Provider | Nhà cung cấp |

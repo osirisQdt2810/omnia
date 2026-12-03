@@ -1,4 +1,4 @@
-"""The AI settings window speaks Omnia's language: its page, its payloads, its errors.
+"""The Settings window speaks Omnia's language: its page, its payloads, its errors.
 
 Every word the page shows is either in the static template (``data-vi``), in the bundle
 (``t()``), or handed over by Python already resolved — this pins the Python half, and that an
@@ -59,7 +59,7 @@ class TestAnOpenWindowFollowsTheSwitch:
         i18n.set_language("vi")
         panel.relanguage()
 
-        assert drawn["title"] == "Omnia — Cài đặt AI"
+        assert drawn["title"] == "Omnia — Cài đặt"
         assert 'window.__OMNIA_LANG = "vi"' in drawn["html"]
         # Still on the subtab it was opened on.
         assert 'window.__AI_TAB = "keys"' in drawn["html"]
@@ -170,10 +170,10 @@ class TestCoreErrorsCarryTheirVietnamese:
         except ProviderError as exc:
             error = exc
 
-        assert "AI settings → Native runtimes" in str(error)
+        assert "Settings → Native runtimes" in str(error)
         assert message_of(error) == (
             "Nhận dạng giọng nói (faster-whisper, chạy trên máy) chưa được cài — hãy bật nó "
-            "trong Tools → Omnia → AI → Cài đặt AI → Runtime cục bộ."
+            "trong Tools → Omnia → AI → Cài đặt → Runtime cục bộ."
         )
 
     def test_install_progress_is_reported_in_the_language_and_logged_in_english(

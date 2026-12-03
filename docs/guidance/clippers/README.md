@@ -70,7 +70,7 @@ lost by the time you open Anki. Smart Notes then writes the rest of the card.
 > - Anki must be open: the clippers talk to it while you read.
 > - **(+)** needs the AnkiConnect add-on; the Web Clipper also needs AnkiConnect to allow it.
 > - **🪄** needs Phrase Check switched on and a text model set up in
->   [AI settings](../ai-settings/README.md).
+>   [Settings](../ai-settings/README.md).
 > - Smart Notes fills a new note only for a note type it is set up for (see the
 >   [Smart Notes guide](../smart-notes/README.md)).
 

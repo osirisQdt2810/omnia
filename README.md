@@ -138,9 +138,9 @@ recall today, as a CEFR level (A1 to C2) and a cultivation realm. It only reads 
 ## Setting up AI
 
 Smart Notes and Phrase Check need a language model, and the voice features need a voice. Every AI
-feature shares one window: **Tools → Omnia → AI → AI settings** (top right).
+feature shares one window: **Tools → Omnia → AI → Settings** (top right).
 
-![AI settings, Keys tab: one card per provider](docs/guidance/ai-settings/images/keys.png)
+![Settings, Keys tab: one card per provider](docs/guidance/ai-settings/images/keys.png)
 
 **[Full guide →](docs/guidance/ai-settings/README.md)** · Running models on a machine of your own?
 See [Self-hosted models](docs/guidance/local-server/README.md).
