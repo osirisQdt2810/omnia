@@ -36,7 +36,7 @@ class SampleLibraryPlugin(FeaturePlugin):
 
     name = "Sample Library"
     description = "Install ready-made note types and read how to study with them."
-    group = "Editing"
+    group = "Samples & study"
     tooltip = (
         "**What it is**\n"
         "- Ready-made note types: fields, card templates, styling and the Smart "
