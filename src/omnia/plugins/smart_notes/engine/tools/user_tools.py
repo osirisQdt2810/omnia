@@ -77,7 +77,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Final, Optional
 
-from omnia.core.i18n import Text, t, text_of, tr
+from omnia.core.i18n import Text, join, text_of, tr
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.smart_notes.engine.tools.base import (
@@ -1093,16 +1093,16 @@ class UserToolTester:
         ]
         if not missing:
             return result
-        note = t(
+        note = Text(
             "It reads {fields}, which this form did not offer a box for: the fields its "
             "`input_kinds` declares and the fields its params point at do not match. Make "
             "one agree with the other and run it again.",
             "Nó đọc {fields}, nhưng biểu mẫu này không có ô cho chúng: các field mà "
             "`input_kinds` của nó khai báo và các field mà tham số của nó trỏ tới không "
             "khớp nhau. Hãy sửa cho khớp rồi chạy lại.",
-            fields=", ".join(missing),
-        )
-        detail = f"{result.detail} {note}" if result.detail else note
+        ).format(fields=", ".join(missing))
+        # Joined as a pair: the dialog resolves it whole, and neither half mixes languages.
+        detail = join(" ", (result.detail, note)) if result.detail else note
         return replace(result, detail=detail)
 
     def _rule(self, cls: type[Tool], fields: Mapping[str, str]) -> SmartNotesFieldRule:
