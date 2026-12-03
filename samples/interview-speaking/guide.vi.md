@@ -9,9 +9,27 @@ Deck chạy trên **Memory Stages**: thẻ chính hỏi bạn theo những cách
 tới đâu. Câu trả lời còn yếu là một câu chọn đáp án, câu nhớ được một nửa thì nói dựa vào gợi ý, câu
 đã vững thì nói trọn. Câu hỏi dễ khó dần khi bạn thuộc, rồi dễ lại khi bạn quên.
 
-> **Về hướng dẫn này.** Deck được dựng từ kinh nghiệm của chính bạn, nên nó không đi kèm Omnia và
-> không có gì để cài từ danh sách này. Hướng dẫn giải thích các thẻ của nó hoạt động thế nào khi bạn
-> đã có deck. Mọi ví dụ bên dưới đều là ví dụ bịa ra.
+Note type đi kèm Omnia; câu hỏi và câu trả lời là của bạn, dựng từ kinh nghiệm của chính bạn. Mọi
+ví dụ bên dưới đều là ví dụ bịa ra.
+
+## Cài đặt
+
+1. *Tools → Omnia* → ô **Sample Library** → *Thiết lập…*, chọn **Interview Speaking** rồi bấm
+   **Install**.
+2. Install tạo note type **Interview Speaking** (các field, bốn card template và giao diện của
+   chúng) và thiết lập nó trong **Memory Stages**: thẻ nào là thẻ nào, và thẻ Ask hỏi thế nào (xem
+   *Cài đặt nên dùng*). Những cài đặt bạn đã tự chọn ở đó được giữ.
+3. Bật **Memory Stages** (*Tools → Omnia*, trong *Ôn tập*) nếu nó đang tắt: không có nó, thẻ Ask chỉ
+   hiện câu hỏi.
+4. Thêm câu hỏi và câu trả lời của bạn, hoặc nhập một deck có sẵn. Mỗi note tạo một thẻ: điền chữ bất
+   kỳ (một chữ *x* là đủ) vào **AskCard**, **OrderCard**, **ShadowCard** hoặc **RunCard**, rồi điền các
+   field thẻ đó dùng (xem *Các field*).
+
+Nếu bạn đã có một note type tên **Interview Speaking** với đủ mọi field và loại thẻ của mẫu (một deck
+nhập vào sẽ mang theo nó), thư viện hiện **In your collection** (Có trong bộ sưu tập của bạn). Bấm
+**Update** để đưa template và giao diện của nó lên phiên bản này và thiết lập Memory Stages, hoặc
+**Mark as installed** để chỉ ghi nhận, không đổi gì; khi đó Memory Stages được để nguyên, nên hãy
+thiết lập nó như trong *Cài đặt nên dùng*.
 
 ## Tra nhanh
 
@@ -53,8 +71,8 @@ thứ tự trước khi bấm.
 
 ### Mỗi ngày một buổi phỏng vấn thử
 
-Thẻ mới được xếp theo một vòng phỏng vấn thật. Khoảng **17 thẻ mới làm thành một buổi phỏng vấn
-thử**, lấy từ các phần theo thứ tự này:
+Hãy xếp thẻ mới theo một vòng phỏng vấn thật (một deck nhập vào có thể đã được xếp sẵn). Khoảng
+**17 thẻ mới làm thành một buổi phỏng vấn thử**, lấy từ các phần theo thứ tự này:
 
 | Thứ tự | Phần | Số câu hỏi mỗi buổi |
 |---|---|---|
@@ -75,8 +93,13 @@ thì stage dễ hơn đến trước. Một câu trả lời nhiều phần đư
 2. Học hết từ đầu đến cuối, trong một lần ngồi nếu được.
 3. Hôm sau, bấm vào nó rồi nhấn **Rebuild** để lấy buổi phỏng vấn kế tiếp.
 
-Các deck phỏng vấn dùng chung một preset tùy chọn deck, **Interview (in order)**, lấy thẻ mới theo
-thứ tự đã đặt mà không sắp xếp lại, nên học thẳng deck Interview chính cũng đi theo thứ tự phỏng vấn.
+Tạo filtered deck đó một lần: *Tools → Create Filtered Deck*, đặt tên *Interview::▶ Mock interview*,
+tìm `deck:Interview is:new -is:suspended` (tên deck của bạn), giới hạn **17**, thứ tự **Order due**,
+và giữ việc xếp lịch lại.
+
+Cho các deck phỏng vấn một preset tùy chọn deck lấy thẻ mới theo thứ tự đã đặt, để học thẳng deck
+Interview chính cũng đi theo thứ tự phỏng vấn: *New card gather order*: **Ascending position**, *New
+card sort order*: **Order gathered**.
 
 ### Deck chủ đề để luyện có mục tiêu
 
@@ -310,7 +333,9 @@ Mỗi note có một stage, và các stage nên được đi qua theo thứ tự
 Trong mọi stage, dạng của thẻ Ask vẫn theo độ nhớ của bạn: thẻ stage 2 bạn biết rõ được hỏi dạng
 *say*, thẻ bạn đã quên lại là một câu chọn đáp án.
 
-Không có gì tự bỏ tạm ngưng stage 3 và 4. Mỗi tuần một lần, mở chúng theo các quy tắc này:
+Tạm ngưng các thẻ stage 3 và 4 khi bạn thêm hoặc nhập chúng (*Browse*, tìm
+`tag:stage::3 OR tag:stage::4`, rồi *Cards → Toggle Suspend*). Không có gì tự bỏ tạm ngưng chúng. Mỗi
+tuần một lần, mở chúng theo các quy tắc này:
 
 - **Một thẻ Run** được mở khi mọi thẻ phần của câu trả lời đó có **interval từ 7 ngày trở lên** và
   không thẻ nào còn mới.
@@ -456,8 +481,9 @@ sẽ tác động; ở mặt đáp án, mức chấm thẻ sắp nhận và ai q
 
 ### Memory Stages
 
-Thiết lập Memory Stages như sau: *Tools → Omnia → Memory Stages → Thiết lập…*, thêm **Interview
-Speaking** từ ô tìm kiếm, chọn nó, rồi chọn:
+**Install** thiết lập Memory Stages như sau. Để kiểm tra, hoặc để thiết lập cho một note type bạn
+thêm theo cách khác: *Tools → Omnia → Memory Stages → Thiết lập…*, thêm **Interview Speaking** từ ô tìm
+kiếm nếu nó chưa có trong danh sách, chọn nó, rồi chọn:
 
 | Cài đặt | Giá trị |
 |---|---|

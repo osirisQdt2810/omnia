@@ -10,9 +10,27 @@ know its answer. A weak answer is a multiple choice, a medium one is said from a
 one is said in full. Easy questions get harder as you learn them, and easier again after you
 forget.
 
-> **About this guide.** The deck is built from your own experience, so it does not ship with
-> Omnia and there is nothing to install from this list. The guide explains how its cards work
-> once you have it. Every example below is invented.
+The note type ships with Omnia; the questions and answers are yours, built from your own
+experience. Every example below is invented.
+
+## Install
+
+1. *Tools → Omnia* → the **Sample Library** tile → *Configure…*, select **Interview Speaking**
+   and press **Install**.
+2. Install creates the note type **Interview Speaking** (its fields, the four card templates and
+   their styling) and sets it up in **Memory Stages**: which card is which, and how the Ask card
+   asks (see *Recommended settings*). Settings you already chose there are kept.
+3. Switch on **Memory Stages** (*Tools → Omnia*, under *Reviewing*) if it is off: without it the
+   Ask card shows only its question.
+4. Add your questions and answers, or import a deck of them. Each note fills one card: put any
+   text (an *x* will do) in **AskCard**, **OrderCard**, **ShadowCard** or **RunCard**, then fill
+   the fields that card uses (see *The fields*).
+
+If you already have a note type called **Interview Speaking** with every field and card type of
+the sample (an imported deck brings one), the library shows **In your collection**. Press
+**Update** to bring its templates and styling to this version and set up Memory Stages, or
+**Mark as installed** to record it without changing anything; Memory Stages is then left as it
+is, so set it up as in *Recommended settings*.
 
 ## Quick reference
 
@@ -55,8 +73,8 @@ say the order before you tap it.
 
 ### One mock interview a day
 
-New cards are ordered like a real interview loop. About **17 new cards make one mock
-interview**, taken from the sections in this order:
+Order your new cards like a real interview loop (an imported deck may already be). About
+**17 new cards make one mock interview**, taken from the sections in this order:
 
 | Order | Section | Questions per interview |
 |---|---|---|
@@ -78,9 +96,13 @@ easier stages come first. A multi-part answer counts as one question.
 2. Study it from start to end, in one sitting if you can.
 3. The next day, click it and press **Rebuild** to pull the next interview.
 
-The interview decks share a deck options preset, **Interview (in order)**, that takes new cards
-in their set order without re-sorting them, so studying the main Interview deck follows the
-interview order too.
+To make that filtered deck once: *Tools → Create Filtered Deck*, name it
+*Interview::▶ Mock interview*, search `deck:Interview is:new -is:suspended` (your deck's name),
+limit **17**, order **Order due**, and keep rescheduling on.
+
+Give the interview decks a deck options preset that takes new cards in their set order, so the
+main Interview deck follows the interview order too: *New card gather order*: **Ascending
+position**, *New card sort order*: **Order gathered**.
 
 ### Topic decks for targeted practice
 
@@ -319,7 +341,9 @@ Every note has a stage, and the stages are meant to be met in order:
 Inside every stage, the Ask card's own format still follows your memory: a stage 2 card you
 know well is asked *say*, one you have forgotten is a choice again.
 
-Nothing unsuspends stage 3 and 4 by itself. Once a week, open them by these rules:
+Suspend stage 3 and 4 cards when you add or import them (*Browse*, search
+`tag:stage::3 OR tag:stage::4`, then *Cards → Toggle Suspend*). Nothing unsuspends them by
+itself. Once a week, open them by these rules:
 
 - **A Run card** opens when every part card of its answer has an **interval of 7 days or more**
   and none of them is still new.
@@ -467,8 +491,9 @@ On every row measured by nothing, Overdue Guard may lower the grade of a late ca
 
 ### Memory Stages
 
-Set Memory Stages up like this: *Tools → Omnia → Memory Stages → Configure…*, add **Interview
-Speaking** from the search box, select it, and choose:
+**Install** sets Memory Stages up like this. To check it, or to set it up for a note type you
+added another way: *Tools → Omnia → Memory Stages → Configure…*, add **Interview Speaking** from
+the search box if it is not listed, select it, and choose:
 
 | Setting | Value |
 |---|---|

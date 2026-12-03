@@ -447,6 +447,6 @@ for example *English::word2mean*, *English::mean2word* and *English::wordweb*.
 ## Speaking
 
 Interview speaking practice (answer common interview questions out loud, then compare with a
-model answer) is its own sample: select **Interview Speaking** in this list to read its study
-guide. It runs on Memory Stages too: an answer you know poorly is a multiple choice, a better
+model answer) is its own sample: select **Interview Speaking** in this list to install it and
+read its study guide. It runs on Memory Stages too: an answer you know poorly is a multiple choice, a better
 known one is said from a hint with its key phrases hidden, and a strong one is said in full.
