@@ -468,7 +468,7 @@ class ProviderHub:
                         "tự nhận diện.{detail} Hãy ghim một giọng cho field, đặt Ngôn ngữ cho "
                         "field, hoặc bảo đảm đã cấu hình một nhà cung cấp văn bản để nhận diện "
                         "ngôn ngữ.",
-                    ).format(detail=tr(detail))
+                    ).format(detail=detail)
                 )
         else:
             value = mapping.get(lang, "")
