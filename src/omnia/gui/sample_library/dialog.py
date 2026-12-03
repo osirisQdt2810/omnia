@@ -17,7 +17,6 @@ from pathlib import Path
 from typing import Any, Optional
 
 from aqt.qt import (
-    QButtonGroup,
     QCheckBox,
     QDialog,
     QDialogButtonBox,
@@ -29,13 +28,13 @@ from aqt.qt import (
     QPushButton,
     QSplitter,
     Qt,
-    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
 
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
+from omnia.gui.guides.view import GuideView
 from omnia.gui.widgets import hint_label
 from omnia.plugins.sample_library.catalog import Sample, SampleCatalog
 from omnia.plugins.sample_library.installer import (
@@ -62,9 +61,6 @@ _BADGE_RGB: dict[SampleStatus, tuple[int, int, int]] = {
     SampleStatus.NAME_TAKEN: (139, 92, 246),
     SampleStatus.COMING_SOON: (148, 163, 184),
 }
-
-#: The guide languages the switch offers: ``(code, button label, tooltip)``.
-_LANGUAGES = (("en", "EN", "English"), ("vi", "VI", "Tiếng Việt (Vietnamese)"))
 
 
 class SampleLibraryDialog(QDialog):
@@ -190,24 +186,7 @@ class SampleLibraryDialog(QDialog):
         self._summary.setWordWrap(True)
         column.addWidget(self._summary)
 
-        switch = QHBoxLayout()
-        switch.addStretch(1)
-        switch.addWidget(hint_label(self, "Guide language:"))
-        self._languages = QButtonGroup(pane)
-        self._languages.setExclusive(True)
-        self._language_buttons: dict[str, QPushButton] = {}
-        for code, label, tip in _LANGUAGES:
-            button = QPushButton(label, pane)
-            button.setCheckable(True)
-            button.setToolTip(tip)
-            button.clicked.connect(lambda _on, c=code: self._on_language(c))
-            self._languages.addButton(button)
-            self._language_buttons[code] = button
-            switch.addWidget(button)
-        column.addLayout(switch)
-
-        self._guide = QTextBrowser(pane)
-        self._guide.setOpenExternalLinks(True)
+        self._guide = GuideView(pane, on_language=self._on_language)
         column.addWidget(self._guide, 1)
         return pane
 
@@ -248,8 +227,6 @@ class SampleLibraryDialog(QDialog):
                 widget.setVisible(False)
             self._tools_button.setVisible(False)
             self._mark.setVisible(False)
-            for button in self._language_buttons.values():
-                button.setVisible(False)
             self._guide.clear()
             return
         status = self._status(sample, self._note_type_names())
@@ -292,15 +269,12 @@ class SampleLibraryDialog(QDialog):
 
     def _show_guide(self, sample: Sample) -> None:
         """The guide in the chosen language, or in English when the sample lacks that one."""
-        chosen = self._library.guide_language
-        shown = chosen if chosen in sample.languages else "en"
-        for code, button in self._language_buttons.items():
-            button.setVisible(True)
-            button.setEnabled(code in sample.languages)
-            button.setChecked(code == shown)
         recommended = sample.manifest.recommended_markdown()
-        self._guide.setMarkdown(
-            sample.guide_in(shown) + ("\n\n" + recommended if recommended else "")
+        self._guide.show_texts(
+            sample.guides,
+            self._library.guide_language,
+            base_dir=sample.directory,
+            suffix=("\n\n" + recommended) if recommended else "",
         )
 
     def _on_language(self, language: str) -> None:
