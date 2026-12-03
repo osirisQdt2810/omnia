@@ -440,8 +440,8 @@ class WavCodec(SpeechCodec):
         except WavFormatError as exc:
             raise ToolError(
                 f"cloze_audio cannot cut this voice's audio ({exc}). Use a WAV voice "
-                f"({_voices_named('wav')}), or install the audio runtime in Smart Notes → "
-                "Options → Advanced to handle compressed voices."
+                f"({_voices_named('wav')}), or install the audio runtime in Tools → Omnia → "
+                "AI → AI settings → Native runtimes to handle compressed voices."
             ) from exc
 
     def encode(self, clip: WavClip) -> bytes:
@@ -703,7 +703,7 @@ class ClozeAudioTool(Tool):
         return (
             f"WAV voices ({_voices_named('wav')}) work as-is; MP3 voices "
             f"({_voices_named('mp3')}) need the audio runtime — install it in "
-            "Options → Advanced"
+            "Tools → Omnia → AI → AI settings → Native runtimes"
         )
 
     @classmethod
