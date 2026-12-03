@@ -282,7 +282,7 @@
   });
 
   // Details (in a card's (i) popover) opens the plugin's guide in a window of its own; nothing
-  // comes back to the page. The click must not reach the card underneath.
+  // comes back to the page. stopPropagation is defensive: nothing on the card listens today.
   document.querySelectorAll(".omnia-guide").forEach(function (btn) {
     btn.addEventListener("click", function (event) {
       event.stopPropagation();
