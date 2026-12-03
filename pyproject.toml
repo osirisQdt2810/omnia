@@ -64,6 +64,11 @@ classmethod-decorators = ["pydantic.validator", "validator"]
 [tool.isort]
 profile = "black"
 skip_glob = ["vendor/*", "models/*", "samples/*", "references/*"]
+# Engines that only exist inside managed runtime venvs (ADR-005). Without this, isort guesses
+# from the checkout (core/providers/tts/kokoro.py looks like a local "kokoro") and CI, which
+# lacks both, sorts the same import differently.
+known_third_party = ["kokoro", "misaki", "torch", "numpy", "faster_whisper", "ctranslate2",
+                     "onnxruntime", "tokenizers", "huggingface_hub", "espeakng_loader"]
 
 [tool.mypy]
 python_version = "3.13"

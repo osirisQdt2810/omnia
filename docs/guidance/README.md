@@ -7,6 +7,7 @@ How to use Omnia's larger features, step by step.
 | AI settings | [ai-settings](ai-settings/README.md) | Choosing the language models and voices every AI feature uses: keys, defaults, usage, a test run, and the optional local engines |
 | Cultivation | [cultivation](cultivation/README.md) | Your English (CEFR) and DSA (Elo) level, named as cultivation realms: what it measures, setup |
 | Grading Status | [grading-status](grading-status/README.md) | The reviewer label that says which features will change a card's grade, and why |
+| Kokoro voices | [kokoro](kokoro/README.md) | Natural English voices that run on your own computer, for Smart Notes audio |
 | Self-hosted models | [local-server](local-server/README.md) | Connecting Omnia to your own model server, running one, and building your own |
 | Sample Library | [sample-library](sample-library/README.md) | Installing a ready-made note type, updating it, and reading its study guide |
 | Smart Notes | [smart-notes](smart-notes/README.md) | Generating a note's fields: providers, tools, batches, and what a regeneration may replace |

@@ -95,6 +95,8 @@ _TTS_BUILD_CONFIGS = {
     "edge_tts": {"provider": "edge_tts"},
     "viettts": {"provider": "viettts", "autostart": False},
     "piper": {"provider": "piper", "model": "voice.onnx"},
+    # A base_url so the sweep posts to "a server elsewhere" instead of starting the runtime.
+    "kokoro": {"provider": "kokoro", "base_url": "http://127.0.0.1:9/v1"},
 }
 # The subset whose transport is HTTP (driven through the routing fake). viettts POSTs the same
 # OpenAI-compatible /audio/speech as the openai family, so it sweeps through the routing fake
@@ -106,6 +108,7 @@ _TTS_HTTP = (
     "openai_compatible",
     "google_cloud",
     "viettts",
+    "kokoro",
 )
 
 
