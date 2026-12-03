@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Optional, TypeVar, cast
 
 from pydantic import BaseModel
 
+from omnia.core.ai_presets import AIChoice, AIPreset
 from omnia.core.i18n import Text, tr
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm import (
@@ -149,6 +150,11 @@ class ProviderHub:
     the active ``[llm.<provider>]`` subsection and flattens it into the dict the registry
     expects (``text_model`` → ``model``). ``google_cloud`` TTS reuses the Google auth that
     lives under ``[llm.gemini_vertex]``, so the hub bridges those fields in.
+
+    Each plugin is handed a VIEW of the one hub (:meth:`for_plugin`): the same settings, HTTP
+    client, usage recorder and provider cache, plus the plugin's id. A view's calls that pin
+    neither a provider nor a model follow that plugin's AI preset before Omnia's default
+    (ADR-034); an unscoped hub — the AI settings window's own — only ever knows the default.
     """
 
     def __init__(
@@ -159,6 +165,7 @@ class ProviderHub:
         recorder: Optional[UsageRecorder] = None,
         *,
         config: Any = None,
+        scope: str = "",
         cache: Optional[ProviderCache] = None,
     ) -> None:
         # ``config`` is a ConfigRepository-like object exposing ``llm_settings()`` /
@@ -176,8 +183,50 @@ class ProviderHub:
         # bootstrap (a no-op until then).
         self._recorder = recorder if recorder is not None else default_recorder()
         # The built providers (the recording wrapper included, so it is reused too). Repeated
-        # rules reuse one instance instead of rebuilding it for every note; see ProviderCache.
+        # rules reuse one instance instead of rebuilding it for every note, and every view of
+        # this hub shares them; see ProviderCache.
         self._cache = cache if cache is not None else ProviderCache()
+        # The plugin this hub serves ("" for none): whose AI preset an unpinned call follows.
+        self._scope = scope
+
+    def for_plugin(self, plugin_id: str) -> ProviderHub:
+        """This hub as ``plugin_id`` sees it: an unpinned call follows that plugin's AI preset.
+
+        Everything else is shared — settings, HTTP client, usage recorder and the provider
+        cache — so a provider two plugins resolve to is built once, and a live config change
+        reaches every view.
+        """
+        return ProviderHub(
+            self._llm_settings_static,
+            self._tts_settings_static,
+            self._http,
+            self._recorder,
+            config=self._config,
+            scope=plugin_id,
+            cache=self._cache,
+        )
+
+    def preset_choice(self, kind: str) -> AIChoice:
+        """This hub's plugin's own choice for ``kind`` (Omnia's default when it has none).
+
+        For a caller that must know what an unpinned call will reach before making it — a
+        cache keyed on the model, say. Always Omnia's default on an unscoped hub.
+        """
+        return self._preset().choice(kind)
+
+    def _request(self, kind: str, provider: str, model: str) -> AIChoice:
+        """What to build for a ``kind`` call: the caller's pin as a pair, else the preset."""
+        return self._preset().request(kind, provider, model)
+
+    def _preset(self) -> AIPreset:
+        """This hub's plugin's AI preset, read fresh so an edit applies to the next call.
+
+        Nothing for an unscoped hub, or for one over a config that keeps no presets (a snapshot
+        hub, a test double): those follow Omnia's default, as every hub did before presets.
+        """
+        if not self._scope or not hasattr(self._config, "ai_preset"):
+            return AIPreset()
+        return cast("AIPreset", self._config.ai_preset(self._scope))
 
     @property
     def _llm_settings(self) -> Optional[LLMSettings]:
@@ -286,19 +335,39 @@ class ProviderHub:
     ) -> LLMProvider:
         """Build an LLM provider, optionally pinned to a different ``provider``/model.
 
-        With everything empty, returns the configured active provider. A smart-notes rule may
-        pin its own ``provider`` and model; the model is fixed at construction (never threaded
-        per call), so the hub builds a provider whose config has the model (and ``provider``)
-        overridden — caching by ``(provider, model, image_model)`` so repeated rules reuse one
-        instance. ``model`` overrides the text/chat model; ``image_model`` overrides the image
-        model — they are distinct fields on the same provider, so an image rule pins
-        ``image_model`` (a text rule pins ``model``) and never clobbers the other.
+        With everything empty, returns the plugin's own text choice on a plugin's view
+        (:meth:`for_plugin`), else the configured active provider. A smart-notes rule may pin
+        its own ``provider`` and model, and a pin wins as a pair — the preset is not consulted.
+        The model is fixed at construction (never threaded per call), so the hub builds a
+        provider whose config has the model (and ``provider``) overridden — caching by
+        ``(provider, model, image_model)`` so repeated rules reuse one instance. ``model``
+        overrides the text/chat model; ``image_model`` overrides the image model — they are
+        distinct fields on the same provider, so an image rule pins ``image_model`` (a text rule
+        pins ``model``) and never clobbers the other. An image call goes through
+        :meth:`image_llm`, which follows the IMAGE preset instead.
 
         Args:
             provider: Override the active provider name (empty = the configured one).
             model: Override the text model id (empty = the subsection's configured model).
             image_model: Override the image model id (empty = the subsection's configured one).
         """
+        if not image_model:
+            choice = self._request("text", provider, model)
+            provider, model = choice.provider, choice.model
+        return self._build_llm(provider, model, image_model)
+
+    def image_llm(self, *, provider: str = "", model: str = "") -> LLMProvider:
+        """Build the LLM provider an image is generated with.
+
+        ``provider``/``model`` pin it (``model`` is the IMAGE model); unpinned, a plugin's view
+        follows that plugin's image choice, and otherwise the configured active provider with
+        its configured image model — the text choice is never used for an image.
+        """
+        choice = self._request("image", provider, model)
+        return self._build_llm(choice.provider, "", choice.model)
+
+    def _build_llm(self, provider: str, model: str, image_model: str) -> LLMProvider:
+        """The cached LLM provider for exactly this request (no preset is consulted here)."""
         # Construction is CHEAP but not always network-free: a gemini_vertex provider resolves a
         # service-account token source, whose first use signs an RS256 JWT and POSTs for an
         # access token. That is exactly why the unpinned path is cached too — see the key below.
@@ -362,7 +431,8 @@ class ProviderHub:
     def stt(self, *, provider: str = "", model: str = "") -> STTProvider:
         """Build a speech-to-text provider, optionally pinned to a ``provider``/``model``.
 
-        Empty ``provider`` builds the configured active ``[stt].provider``. Not cached, unlike
+        Unpinned, a plugin's view follows that plugin's speech-to-text choice and otherwise the
+        configured active ``[stt].provider``; a pin wins as a pair. Not cached, unlike
         :meth:`llm`/:meth:`tts`: it is called once per recording rather than once per field of
         a batch, building one is pure construction (no token source to warm), and the local
         engine's server — the expensive part — is reused by the runtime manager anyway. Not
@@ -375,9 +445,10 @@ class ProviderHub:
         Raises:
             ProviderError: If the provider name is unknown or its config cannot build it.
         """
-        config = self._stt_config(provider)
-        if model:
-            config["model"] = model
+        choice = self._request("stt", provider, model)
+        config = self._stt_config(choice.provider)
+        if choice.model:
+            config["model"] = choice.model
         return create_stt_provider(config, self._http)
 
     def active_stt_provider(self) -> str:

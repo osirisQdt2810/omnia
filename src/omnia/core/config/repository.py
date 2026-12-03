@@ -20,6 +20,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel
 
+from omnia.core.ai_presets import AI_PRESETS_SECTION, AIChoice, AIPreset, AIPresetBook
 from omnia.core.config.legacy_endpoint import LegacyEndpointMigration
 from omnia.core.config.loader import BaseConfigLoader
 from omnia.core.config.models import (
@@ -181,6 +182,64 @@ class ConfigRepository:
         """
         value = self._merged.get(section)
         return deepcopy(value) if isinstance(value, dict) else {}
+
+    # --- per-feature AI presets (ADR-034) ----------------------------------------------
+    def stored_ai_preset(self, plugin_id: str) -> AIPreset:
+        """The choices stored for ``plugin_id`` under AI settings → Per feature, and only those."""
+        return AIPresetBook(self.raw_section(AI_PRESETS_SECTION)).preset(plugin_id)
+
+    def ai_preset(self, plugin_id: str) -> AIPreset:
+        """``plugin_id``'s effective preset: what is stored, over its translated older setting.
+
+        Read fresh on every call — a plugin's provider hub asks per generation — so an edit
+        applies to the next request without a reload of the plugin.
+        """
+        return self.stored_ai_preset(plugin_id).over(self._legacy_ai_preset(plugin_id))
+
+    def _legacy_ai_preset(self, plugin_id: str) -> AIPreset:
+        """The plugin's older provider/model setting, translated by its own class (ADR-024).
+
+        A hook that raises costs only the translation, never the generation: the failure is
+        logged and the feature follows what is stored, or Omnia's default.
+        """
+        plugin_cls = get_registered().get(plugin_id)
+        if plugin_cls is None:
+            return AIPreset()
+        try:
+            choices = plugin_cls.legacy_ai_choices(
+                self.raw_section(plugin_id), self._active_providers()
+            )
+        except Exception:  # boundary: an older setting must not stop a generation
+            _logger.exception("%s: could not read its older AI setting", plugin_id)
+            return AIPreset()
+        return AIPreset(dict(choices))
+
+    def set_ai_choice(self, plugin_id: str, kind: str, choice: AIChoice) -> None:
+        """Store ``choice`` for ``plugin_id``'s ``kind`` (a blank one too) and reload.
+
+        Merged onto the stored section, so other features, kinds and keys — another device's
+        included — survive the write.
+
+        Raises:
+            ValueError: ``plugin_id`` is not registered or declares no ``kind`` need: nothing
+                would ever read the choice.
+        """
+        plugin_cls = get_registered().get(plugin_id)
+        kinds = {need.kind for need in getattr(plugin_cls, "ai_needs", ())}
+        if kind not in kinds:
+            raise ValueError(f"{plugin_id!r} has no {kind!r} AI need")
+        fname = self._file_for(AI_PRESETS_SECTION)
+        data = self._loader.read_file(fname)
+        data[AI_PRESETS_SECTION] = AIPresetBook(
+            data.get(AI_PRESETS_SECTION)
+        ).with_choice(plugin_id, kind, choice)
+        self._loader.write_file(fname, data)
+        self._reload()
+
+    def _active_providers(self) -> dict[str, str]:
+        """Omnia's default provider per AI kind on this machine."""
+        llm = str(self._config.llm.provider)
+        return {"text": llm, "image": llm, "stt": str(self._config.stt.provider)}
 
     def llm_settings(self) -> LLMSettings:
         """Return the LLM provider settings."""
