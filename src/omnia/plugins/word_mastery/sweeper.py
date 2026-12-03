@@ -49,7 +49,7 @@ MARK_KEY = "omwl"
 #: Custom-data key of the stage a card last showed (0-2).
 STAGE_KEY = "omws"
 #: The one undo step a full sweep's writes are merged into.
-UNDO_LABEL = "Omnia: Word Mastery"
+UNDO_LABEL = "Omnia: Memory Stages"
 
 
 def card_mark(card: Any) -> Optional[Mark]:

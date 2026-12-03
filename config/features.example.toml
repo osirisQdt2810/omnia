@@ -116,15 +116,17 @@ default_mode = "written"
 # trade-off from generating a whole card.
 model = ""
 
-# Word Mastery — card templates and relation cards follow how well a word is remembered NOW
-# (FSRS retrievability), not how long its interval is. Idle for relation cards until a note
-# type is set up (Tools → Omnia → Word Mastery → Configure…), which writes, per note type:
+# Memory Stages (section id `word_mastery`, kept: it is persisted) — card templates and relation
+# cards of any note type follow how well a card is remembered NOW (FSRS retrievability), not how
+# long its interval is. Idle for relation cards until a note type is set up
+# (Tools → Omnia → Memory Stages → Configure…), which writes, per note type:
 #
 #   [word_mastery.note_types."Vocabulary"]
 #   enabled = true
 #   core_templates = ["Word->Mean", "Mean->Word"]      # empty = every non-relation template
 #   relation_templates = ["Synonym", "Antonym"]        # locked until the word is secure
 #   truth_templates = ["Mean->Word"]                   # empty = the typed ({{type:}}) templates
+#   formats = ["cued", "produce"]                      # optional; absent = all three
 [word_mastery]
 usage_stability_days = 4.0       # USAGE stage from this stability…
 usage_retrievability = 0.80      # …and this chance of recall now

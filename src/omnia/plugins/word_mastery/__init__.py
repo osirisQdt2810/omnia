@@ -1,4 +1,8 @@
-"""Word Mastery feature: card templates and relation cards follow how well a word is known NOW.
+"""Memory Stages feature: card templates and relation cards follow how well a note is known NOW.
+
+Shown to learners as "Memory Stages"; the id ``word_mastery`` (config section, pycmd prefix
+``omnia:word_mastery:``, custom-data keys) is persisted and a template contract (ADR-010/026),
+so it keeps its original name. Works for any note type: nothing here reads a field.
 
 Three things, all driven by the forgetting curve (see :mod:`.logic`) rather than the interval:
 
@@ -47,6 +51,7 @@ from omnia.plugins.word_mastery.logic import (
     MasteryStage,
     NoteTypeRoles,
     RelationGate,
+    SupportedFormats,
     WordMastery,
 )
 from omnia.plugins.word_mastery.sweep import SweepPlanner, UnlockBudget
@@ -95,33 +100,35 @@ class _Shown:
 class WordMasteryPlugin(FeaturePlugin):
     """Drives template emphasis and relation cards from current recall."""
 
-    name = "Word Mastery"
+    name = "Memory Stages"
     description = (
-        "Let card templates and relation cards follow how well each word is remembered "
-        "now, not how long its interval is."
+        "Let card templates and relation cards of any note type follow how well each card "
+        "is remembered now, not how long its interval is."
     )
     group = "Reviewing"
     tooltip = (
         "**What it is**\n"
-        "- Card templates and relation cards follow how well you remember each word "
-        "right now — a chance that falls during a break, unlike the interval.\n"
+        "- Card templates and relation cards follow how well you remember each card "
+        "right now — a chance that falls during a break, unlike the interval. Works "
+        "with any note type you tick; no special field is needed.\n"
         "\n"
         "**What it does on your cards**\n"
         "- Tells templates each card's stage and question format (see Terms).\n"
-        "- Relation cards (synonyms, antonyms, …) of the note types you set up stay "
-        "locked until the word is secure, then unlock up to 10 words a day. When "
-        "the word gets shaky, they wait a day.\n"
+        "- Relation cards (synonyms, related phrases, …) of the note types you set up "
+        "stay locked until the note is secure, then unlock up to 10 notes a day. When "
+        "the note gets shaky, they wait a day.\n"
         "- A template can report its own quiz score; the card is graded from it.\n"
         "\n"
         "**Example**\n"
-        "- A word with 30 days' stability has a 90% recall chance on its due day: "
+        "- A card with 30 days' stability has a 90% recall chance on its due day: "
         "transfer. 60 days after that review it is 83%: usage, so its template "
         "shows the example sentence again.\n"
         "\n"
         "**Terms**\n"
-        "- **Meaning / usage / transfer** — show the definition / the word in use / "
+        "- **Meaning / usage / transfer** — show the definition / the item in use / "
         "harder prompts.\n"
-        "- **Choice / cued / produce** — multiple choice / a hint / type or say it.\n"
+        "- **Choice / cued / produce** — pick from options / recall with a hint / type "
+        "or say it with no hint.\n"
         "- **Secure** — 21 days' stability and an 85% recall chance (default)."
     )
     order = 35
@@ -135,6 +142,8 @@ class WordMasteryPlugin(FeaturePlugin):
         self._gate = RelationGate()
         self._grader = ScoreGrader()
         self._roles: dict[str, NoteTypeRoles] = {}
+        # Per enabled note type: the question formats its templates can show.
+        self._supported: dict[str, SupportedFormats] = {}
         self._lapsed: set[int] = set()
         self._scores: dict[int, TemplateScore] = {}
         self._shown: Optional[_Shown] = None
@@ -154,6 +163,8 @@ class WordMasteryPlugin(FeaturePlugin):
         self._gate = RelationGate.from_settings(settings)
         self._grader = ScoreGrader(slow_ms=settings.slow_answer_ms)
         self._roles = self._resolve_roles(settings)
+        note_types = settings.note_type_map()
+        self._supported = {name: note_types.formats(name) for name in self._roles}
         self._runner = SweepRunner(self._make_sweeper, ctx.log, self._on_swept)
         if settings.expose_to_templates:
             anki_compat.subscribe_hook("card_will_show", self._on_card_will_show)
@@ -192,6 +203,7 @@ class WordMasteryPlugin(FeaturePlugin):
         self._runner = None
         self._ctx = None
         self._roles = {}
+        self._supported = {}
         self._lapsed.clear()
         self._scores.clear()
         self._shown = None
@@ -289,7 +301,7 @@ class WordMasteryPlugin(FeaturePlugin):
     def _clear_failed(exc: Exception) -> None:
         logger.error("word_mastery: could not release locked cards: %s", exc)
         anki_compat.show_tooltip(
-            "Omnia: Word Mastery could not unsuspend its locked cards — see the Omnia log."
+            "Omnia: Memory Stages could not unsuspend its locked cards — see the Omnia log."
         )
 
     # --- reviewer hooks ---------------------------------------------------------------
@@ -378,7 +390,8 @@ class WordMasteryPlugin(FeaturePlugin):
             anki_compat.main_window().col, frozenset(self._lapsed)
         )
         memory = reader.memory(card)
-        roles = self._roles.get(anki_compat.card_note_type_name(card))
+        note_type = anki_compat.card_note_type_name(card)
+        roles = self._roles.get(note_type)
         if roles is None:
             word = WordMastery.of(self._policy, [memory])
         else:
@@ -391,10 +404,13 @@ class WordMasteryPlugin(FeaturePlugin):
                 (reader.memory(c) for t, c in siblings if roles.is_core(t)),
                 (reader.memory(c) for t, c in siblings if roles.is_truth(t)),
             )
+        wanted = self._formats.format_for(memory)
+        supported = self._supported.get(note_type, SupportedFormats())
         report = MasteryReport(
             card=self._policy.assess(memory),
             word=word,
-            format=self._formats.format_for(memory),
+            format=supported.fit(wanted),
+            format_wanted=wanted,
             auto_flip_active=self._auto_flip_grades(card),
             card_id=cid,
             reps=int(getattr(card, "reps", 0) or 0),

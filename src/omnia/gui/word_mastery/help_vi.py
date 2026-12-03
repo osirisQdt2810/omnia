@@ -1,4 +1,4 @@
-"""Vietnamese texts of the Word Mastery settings dialog (see :mod:`.help_content`).
+"""Vietnamese texts of the Memory Stages settings dialog (see :mod:`.help_content`).
 
 The same content as :mod:`.help_en`, written for a Vietnamese learner rather than translated
 word for word. Technical terms (FSRS, stability, retrievability, stage names, card states)
@@ -31,7 +31,7 @@ _SETTINGS = {
             """),
         effect=_md("""
             Khi stability của thẻ còn thấp hơn giá trị này, thẻ ở **meaning**: một
-            [mẫu thẻ](term:card_template) có theo Word Mastery sẽ hiện định nghĩa. Khi
+            [mẫu thẻ](term:card_template) có theo Memory Stages sẽ hiện định nghĩa. Khi
             stability đạt mức này (và khả năng nhớ đủ cao), thẻ lên **usage** và mẫu thẻ hiện từ
             trong một câu ví dụ thay cho định nghĩa.
 
@@ -65,7 +65,7 @@ _SETTINGS = {
             là cài đặt "nhận ra" bạn vừa nghỉ học một thời gian.
             """),
         effect=_md("""
-            Mỗi lần thẻ hiện ra, Word Mastery đọc R của nó. Dưới ngưỡng này thẻ ở **meaning**
+            Mỗi lần thẻ hiện ra, Memory Stages đọc R của nó. Dưới ngưỡng này thẻ ở **meaning**
             dù stability lớn đến đâu, nên sau một kỳ nghỉ mẫu thẻ tự quay về định nghĩa. Lần ôn
             đúng tiếp theo đẩy R lên lại và câu ví dụ quay trở lại.
 
@@ -242,7 +242,7 @@ _SETTINGS = {
               gợi ý như chữ cái đầu hoặc một chỗ trống (khi học rảnh tay: hỏi, dừng, rồi đáp
               án).
 
-            Mẫu thẻ tự quyết định mỗi dạng trông thế nào; Word Mastery chỉ báo cho nó dạng nào
+            Mẫu thẻ tự quyết định mỗi dạng trông thế nào; Memory Stages chỉ báo cho nó dạng nào
             ([window.omniaMastery](term:omnia_mastery)).
             """),
         effect=_md("""
@@ -479,7 +479,7 @@ _GLOSSARY = {
             "ngày đến hạn tiếp theo từ đó."
         ),
         more=_md("""
-            Word Mastery chỉ đọc hai con số này; nó không thay đổi cách FSRS xếp lịch.
+            Memory Stages chỉ đọc hai con số này; nó không thay đổi cách FSRS xếp lịch.
 
             FSRS-6 (Anki hiện nay) còn học độ dốc của
             [đường cong quên](term:forgetting_curve) của bạn, theo từng preset. Không có FSRS
@@ -531,10 +531,10 @@ _GLOSSARY = {
             "decay lớn (0.5) là đường cong dốc."
         ),
         more=_md("""
-            Word Mastery dùng đường cong của FSRS-6: R = (1 + f · t / S) ^ (−decay), trong đó t
+            Memory Stages dùng đường cong của FSRS-6: R = (1 + f · t / S) ^ (−decay), trong đó t
             là số ngày từ lần ôn trước và f được chọn sao cho R = 90 % khi t = S. Anki lưu decay
             trên từng thẻ. Với thẻ không có giá trị này (Anki đời cũ, hoặc thẻ FSRS chưa xử lý),
-            Word Mastery giả định 0.5, đường cong của FSRS-4.5.
+            Memory Stages giả định 0.5, đường cong của FSRS-4.5.
 
             Cùng một thẻ (S = 30 ngày) trên hai đường cong:
 
@@ -551,7 +551,7 @@ _GLOSSARY = {
             "90 %). Vì vậy thẻ ôn đúng ngày đến hạn có R xấp xỉ con số này khi hiện ra."
         ),
         more=_md("""
-            Hãy so các ngưỡng khả năng nhớ của Word Mastery với nó: ngưỡng cao hơn desired
+            Hãy so các ngưỡng khả năng nhớ của Memory Stages với nó: ngưỡng cao hơn desired
             retention chỉ đạt được với thẻ ôn sớm, còn ngưỡng thấp hơn nhiều chỉ chạm tới khi
             bạn bị trễ hoặc nghỉ học.
             """),
@@ -560,7 +560,7 @@ _GLOSSARY = {
         title="Interval (khoảng cách ôn)",
         definition=(
             "Số ngày giữa một lần ôn và ngày đến hạn tiếp theo, được chọn ở lần ôn trước. Không "
-            "có gì làm nó giảm khi bạn nghỉ học, vì thế Word Mastery không dùng nó để đánh giá "
+            "có gì làm nó giảm khi bạn nghỉ học, vì thế Memory Stages không dùng nó để đánh giá "
             "hôm nay bạn nhớ từ tới đâu."
         ),
     ),
@@ -572,7 +572,7 @@ _GLOSSARY = {
             "([trạng thái thẻ](term:card_states))."
         ),
         more=_md("""
-            Word Mastery coi thẻ bạn quên hôm nay là lung lay, bất kể các con số, cho tới khi
+            Memory Stages coi thẻ bạn quên hôm nay là lung lay, bất kể các con số, cho tới khi
             bạn nhớ ra nó trong một lần review hoặc hết ngày: thẻ ở giai đoạn meaning, được hỏi
             dạng choice, và các thẻ quan hệ của từ đó bị tạm giữ trong ngày.
             """),
@@ -585,7 +585,7 @@ _GLOSSARY = {
             "review, quay lại các bước ngắn."
         ),
         more=_md("""
-            Word Mastery coi thẻ new, learning, relearning và thẻ bạn quên hôm nay là chưa thuộc:
+            Memory Stages coi thẻ new, learning, relearning và thẻ bạn quên hôm nay là chưa thuộc:
             chúng ở [giai đoạn](term:stage) meaning và được hỏi dạng choice
             ([dạng câu hỏi](term:question_format)), bất kể các con số.
             """),
@@ -643,21 +643,49 @@ _GLOSSARY = {
             Được chọn theo [khả năng nhớ ra](term:retrievability) của thẻ ngay lúc này, để câu
             hỏi đủ khó cho đáng trả lời mà không khó hơn: bắt tự nhớ một từ bạn gần như đã quên
             chỉ đem lại một thẻ sai, còn bốn lựa chọn cho một từ bạn thuộc lòng thì chẳng dạy gì.
+            Mẫu thẻ không vẽ được đủ mọi dạng thì khai báo theo từng note type: xem
+            [dạng câu hỏi thẻ hiển thị được](term:supported_formats).
+            """),
+    ),
+    "supported_formats": TermHelp(
+        title="Dạng câu hỏi thẻ hiển thị được",
+        definition=(
+            "Những [dạng câu hỏi](term:question_format) mà mẫu thẻ của một note type thật sự "
+            "vẽ được, đánh dấu ngay dưới các mẫu thẻ của nó. Mặc định cả ba. Thẻ luôn được hỏi "
+            "bằng một trong các dạng đã đánh dấu."
+        ),
+        more=_md("""
+            Dạng câu hỏi trước hết được chọn theo
+            [khả năng nhớ ra](term:retrievability) của thẻ. Nếu mẫu thẻ không hiện được dạng
+            đó, Omnia dùng dạng đã đánh dấu gần nhất: từ choice thì lên dần (cued, rồi
+            produce), từ produce thì xuống dần (cued, rồi choice). Thẻ cần cued mà mẫu thẻ chỉ
+            có choice và produce thì nhận choice, dạng dễ hơn: hỏi quá dễ chỉ tốn một câu trả
+            lời dễ, hỏi quá khó thì thành một thẻ sai. Chỉ đánh dấu một dạng thì mọi thẻ đều
+            được hỏi dạng đó. Không bỏ được dấu của dạng cuối cùng.
+
+            Mẫu thẻ được báo cả hai: **format**, dạng cần hiện, và **format_wanted**, dạng mà
+            riêng khả năng nhớ ra gợi ý.
+
+            Ví dụ: một note type Phrasal Verbs mà thẻ không có danh sách phương án thì chỉ đánh
+            dấu cued và produce. Một phrasal verb bạn gần như đã quên (R = 60 %, lẽ ra là
+            choice) khi đó được hỏi dạng cued: hiện chữ cái đầu, thay cho một câu trắc nghiệm
+            mà thẻ không vẽ được.
             """),
     ),
     "note_type": TermHelp(
         title="Note type (loại ghi chú)",
         definition=(
             "Loại của một ghi chú: các trường và các [mẫu thẻ](term:card_template) của nó, ví "
-            "dụ AnkiVocabulary. Word Mastery chỉ quản lý thẻ quan hệ cho các note type bạn đánh "
+            "dụ AnkiVocabulary hay một note type Phrasal Verbs của riêng bạn; note type nào "
+            "cũng được. Memory Stages chỉ quản lý thẻ quan hệ cho các note type bạn đánh "
             "dấu trong cửa sổ này."
         ),
     ),
     "card_template": TermHelp(
         title="Mẫu thẻ (card template)",
         definition=(
-            "Đoạn HTML biến một ghi chú thành một loại thẻ, ví dụ word2mean, mean2word hay "
-            "wordweb. Mỗi mẫu thẻ tạo một thẻ cho mỗi ghi chú. Trong cửa sổ này mỗi mẫu thẻ được "
+            "Đoạn HTML biến một ghi chú thành một loại thẻ, ví dụ từ → nghĩa, nghĩa → gõ lại "
+            "từ, hay thẻ từ đồng nghĩa. Mỗi mẫu thẻ tạo một thẻ cho mỗi ghi chú. Trong cửa sổ này mỗi mẫu thẻ được "
             "giao một vai trò: Core, Truth, Relation hoặc Not used."
         ),
     ),
@@ -672,7 +700,8 @@ _GLOSSARY = {
     "truth_card": TermHelp(
         title="Thẻ truth (thẻ đo thật)",
         definition=(
-            "Thẻ đo khả năng nhớ thật sự, thường là thẻ bạn phải gõ lại từ (mean2word). "
+            "Thẻ đo khả năng nhớ thật sự, thường là thẻ bạn phải gõ lại đáp án (mean2word trong "
+            "AnkiVocabulary). "
             "[Độ vững của từ](term:word_strength) được đọc từ thẻ này."
         ),
         more=_md("""
@@ -684,10 +713,10 @@ _GLOSSARY = {
             """),
     ),
     "relation_card": TermHelp(
-        title="Thẻ quan hệ (relation card, wordweb)",
+        title="Thẻ quan hệ (relation card)",
         definition=(
             'Thẻ về các từ "hàng xóm": đồng nghĩa, trái nghĩa, word family, phrasal verb. Chỉ '
-            "có ích khi bản thân từ đã vững, nên Word Mastery [khóa](term:unlock) nó tới lúc đó."
+            "có ích khi bản thân từ đã vững, nên Memory Stages [khóa](term:unlock) nó tới lúc đó."
         ),
         more=_md("""
             Học quá sớm, thẻ quan hệ là nhiễu, tranh chỗ với nghĩa của từ trong cùng một trí
@@ -719,7 +748,7 @@ _GLOSSARY = {
         more=_md("""
             Chỉ thẻ quan hệ còn mới và chưa được xử lý mới có thể bị khóa; thẻ bạn đã học thì
             không bao giờ bị khóa lại. Omnia chỉ bỏ suspend những thẻ mang dấu của nó: thẻ bạn tự
-            suspend thì không bao giờ bị đụng tới. Tắt Word Mastery sẽ bỏ suspend mọi thẻ nó đã
+            suspend thì không bao giờ bị đụng tới. Tắt Memory Stages sẽ bỏ suspend mọi thẻ nó đã
             khóa và xóa dấu.
             """),
     ),
@@ -747,12 +776,12 @@ _GLOSSARY = {
     "check": TermHelp(
         title="Lần kiểm tra",
         definition=(
-            "Lúc Word Mastery khóa, mở khóa và tạm giữ thẻ quan hệ: vài giây sau khi mở profile, "
+            "Lúc Memory Stages khóa, mở khóa và tạm giữ thẻ quan hệ: vài giây sau khi mở profile, "
             "sau mỗi lần đồng bộ, và ngay sau khi bạn trả lời một thẻ core hoặc truth (chỉ từ "
             "đó)."
         ),
         more=_md("""
-            Mỗi lần kiểm tra là một bước trong Edit → Undo, tên "Omnia: Word Mastery". Những thay
+            Mỗi lần kiểm tra là một bước trong Edit → Undo, tên "Omnia: Memory Stages". Những thay
             đổi do một câu trả lời gây ra được gộp vào bước undo của chính câu trả lời đó, nên
             một lần undo lấy lại cả hai.
             """),
@@ -779,13 +808,13 @@ _GLOSSARY = {
     "omnia_mastery": TermHelp(
         title="window.omniaMastery",
         definition=(
-            "Đối tượng Word Mastery đưa cho mẫu thẻ ở cả hai mặt thẻ: giai đoạn, dạng câu hỏi, "
+            "Đối tượng Memory Stages đưa cho mẫu thẻ ở cả hai mặt thẻ: giai đoạn, dạng câu hỏi, "
             "khả năng nhớ và stability của thẻ, cùng giai đoạn và khả năng nhớ của cả từ. Mẫu "
             "thẻ đọc nó để quyết định hiện gì."
         ),
         more=_md("""
-            Nó không có trong trình sửa thẻ, previewer, và khi Word Mastery tắt, nên mẫu thẻ cần
-            cách dự phòng cho những lúc đó. Người viết mẫu thẻ: hướng dẫn Word Mastery liệt kê
+            Nó không có trong trình sửa thẻ, previewer, và khi Memory Stages tắt, nên mẫu thẻ cần
+            cách dự phòng cho những lúc đó. Người viết mẫu thẻ: hướng dẫn Memory Stages liệt kê
             đủ mọi khóa.
             """),
     ),
@@ -807,7 +836,7 @@ TEXT = HelpText(
             "ra.",
         ),
         "relations": (
-            "Thẻ quan hệ (wordweb): mở khóa và tạm giữ",
+            "Thẻ quan hệ: mở khóa và tạm giữ",
             "Khi nào thẻ đồng nghĩa, trái nghĩa, word family của một từ được mở, và khi nào "
             "chúng phải chờ một ngày.",
         ),
@@ -829,11 +858,13 @@ TEXT = HelpText(
         "switch": "",
     },
     ui={
-        "window_title": "Word Mastery — cài đặt",
-        "heading": "Word Mastery",
+        "window_title": "Memory Stages — cài đặt",
+        "heading": "Memory Stages",
         "intro": (
-            "Mẫu thẻ và thẻ quan hệ đi theo việc bạn nhớ từng từ tới đâu ngay lúc này, không "
-            "theo interval dài bao nhiêu. Bấm vào tên một cài đặt để xem giải thích đầy đủ."
+            "Mẫu thẻ và thẻ quan hệ đi theo việc bạn nhớ từng thẻ tới đâu ngay lúc này, không "
+            "theo interval dài bao nhiêu. Note type nào cũng dùng được, không cần trường đặc "
+            "biệt nào: đánh dấu nó và gán vai trò cho từng mẫu thẻ. Bấm vào tên một cài đặt để "
+            "xem giải thích đầy đủ."
         ),
         "language": "Ngôn ngữ:",
         "glossary_button": "Thuật ngữ",
@@ -845,6 +876,7 @@ TEXT = HelpText(
         "templates": "Mẫu thẻ và vai trò",
         "no_templates": "Note type này không có mẫu thẻ nào ở đây.",
         "no_note_type": "Chọn một note type ở bên trái.",
+        "formats_label": "Dạng câu hỏi thẻ hiển thị được",
         "roles_title": "Các vai trò",
         "roles": _md("""
             - **[Core](term:core_card)**: kiểm tra chính từ đó (từ → nghĩa, điền chỗ trống).
@@ -857,7 +889,7 @@ TEXT = HelpText(
         "stale_suffix": " — không có trong note type này",
         "link_tip": "Bấm để xem giải thích đầy đủ",
         "facts": "Hiện tại: {current} · Mặc định: {default} · Lưu là `{key} = {stored}`",
-        "help_window": "Word Mastery — giải thích",
+        "help_window": "Memory Stages — giải thích",
         "back": "Quay lại",
         "what": "Đây là gì",
         "effect": "Nó thay đổi gì trên thẻ của bạn",

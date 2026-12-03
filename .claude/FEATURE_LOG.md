@@ -77,6 +77,47 @@ two new modules; `max_python` and `_extra_payload` are inert without it. A synce
 `provider = "kokoro"` on an older device fails loudly with "Unknown provider" (ADR-014). The
 default Auto-detect map is not changed (English still resolves to whatever the user set).
 `cloze_audio` treats kokoro as an MP3 voice (needs the audio runtime for splicing).
+## 2026-12-03 — Word Mastery shown as "Memory Stages"; per-note-type supported question formats
+
+**What:** (1) The `word_mastery` plugin is now displayed as **Memory Stages**: plugin `name`,
+description and tooltip, the settings dialog (EN/VI title, heading, intro, warnings), the undo
+step label ("Omnia: Memory Stages"), the grading-status label (it uses `plugin.name`), Sample
+Library's messages, `docs/ankiweb.md`, the guide index, the grading-status and sample-library
+guides, the AnkiVocabulary sample guides (EN/VI) and `config/features.example.toml`. The guide
+moved to `docs/guidance/memory-stages/README.md` (no stub left at the old path: no test or
+in-repo link pointed there) and gained "Use it for any note type": what is and is not required
+(no special field; FSRS or the SM-2 interval fallback; ticking the note type and giving roles),
+the three formats defined with one example each, a fully worked Phrasal Verbs note type (roles,
+week-by-week stages/formats/unlock/hold-back with R values from the decay-0.15 curve) and a
+minimal template snippet that switches its hint by `format`. Dialog texts dropped the
+AnkiVocabulary card names from their generic definitions ("Relation cards: unlock & hold-back").
+(2) New optional per-note-type key `word_mastery.note_types.<name>.formats` (list of
+"choice"/"cued"/"produce"; absent = all three). `logic.SupportedFormats.fit` maps the format
+memory suggests to the nearest supported one (up from choice, down from produce, the easier one
+on a tie, the only one when one is ticked). `window.omniaMastery` gains `format_wanted` (what
+memory alone suggests); `format` is now always a supported one. The dialog draws a "Formats
+these cards can show" checkbox row under each note type's templates (the last one cannot be
+unticked), linked to a new `supported_formats` glossary entry in EN and VI.
+**Why:** Learners read the old name and docs as tied to the AnkiVocabulary note type, though the
+mechanism (stages, formats, gated relation cards) is generic. And a template that cannot draw a
+format (no options list) was still told to ask in it.
+**Files:** `src/omnia/plugins/word_mastery/{__init__,logic,config,sweeper}.py`,
+`src/omnia/gui/word_mastery/{dialog,help_en,help_vi}.py`,
+`src/omnia/plugins/sample_library/{library,installer}.py`, `config/features.example.toml`,
+`docs/ankiweb.md`, `docs/guidance/{README.md,memory-stages/README.md,grading-status/README.md,
+sample-library/README.md}`, `samples/ankivocabulary/guide{,.vi}.md`; tests in
+`tests/plugins/word_mastery/{test_mastery_logic,test_mastery_settings,test_mastery_plugin,
+test_settings_dialog,test_score_grading}.py`, `tests/plugins/sample_library/test_bundled_samples.py`,
+`tests/core/test_web_injector.py`.
+**How to verify:** `pytest tests/plugins/word_mastery -q`; in Anki, *Tools → Omnia* shows the
+**Memory Stages** tile; *Configure…* → select a note type → untick *choice* → a new card of that
+note type reports `format: "cued"`, `format_wanted: "choice"` in `window.omniaMastery`.
+**Notes / rollback:** Display rename only. The id `word_mastery` (config section, enable-map
+key), the pycmd prefix `omnia:word_mastery:`, `window.omniaMastery`, the `omnia:mastery` event,
+the payload keys and the custom-data keys `omwl`/`omws` are unchanged: they are persisted or
+template contracts (ADR-010/026). `format_wanted` is append-only (ADR-026). Older Omnia builds
+keep the new `formats` key (PersistedModel + merge-on-edit) and ignore it. Code identifiers and
+docstrings still say "word mastery" (the package name); only learner-facing text changed.
 
 ## 2026-12-03 — Grading Status: a reviewer label saying which features grade the card, and why
 
