@@ -444,12 +444,15 @@ class TestIsolation:
             stderr=subprocess.DEVNULL,
             env=env,
         )
+        # No proxies: macOS's urllib consults the system proxy settings, which on a CI runner can
+        # stall a loopback request. Slow runners need the generous deadline to start Python.
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
-            deadline = time.monotonic() + 20
+            deadline = time.monotonic() + 60
             while True:
                 try:
                     url = f"http://127.0.0.1:{port}/health"
-                    with urllib.request.urlopen(url, timeout=2) as response:
+                    with opener.open(url, timeout=5) as response:
                         assert json.loads(response.read()) == {"ok": True}
                     break
                 except OSError:
