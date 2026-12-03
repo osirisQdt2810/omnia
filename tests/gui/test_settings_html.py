@@ -1007,6 +1007,144 @@ class TestACategoryCarriesItsOwnActions:
         assert 'data-action="ai-settings"' not in header
 
 
+class TestTheGradingCategoryOpensGradingStatusSettings:
+    """Grading Status is always on, so its settings open from the Grading category's button."""
+
+    @staticmethod
+    def _page() -> str:
+        return build_settings_html(
+            [
+                ("Reviewing", [_card("a")]),
+                ("Grading", [_card("typed_accuracy")]),
+                ("AI", [_card("smart_notes")]),
+            ],
+            dark=False,
+        )
+
+    @staticmethod
+    def _section(html: str, key: str) -> str:
+        start = html.index(f'<section class="omnia-category" data-category="{key}"')
+        return html[start : html.index("</section>", start)]
+
+    @staticmethod
+    def _dialog(repo):
+        """A dialog over ``repo`` with the real Grading Status, and the page's categories."""
+        import types
+
+        from aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.gui.settings_dialog import SettingsDialog
+        from omnia.plugins.grading_status import GradingStatusPlugin
+
+        dialog = SettingsDialog.__new__(SettingsDialog)
+        dialog._manager = types.SimpleNamespace(
+            config=repo, plugins=lambda: [GradingStatusPlugin()]
+        )
+        dialog._category_names = ["Reviewing", "Grading", "AI"]
+        return dialog
+
+    @staticmethod
+    def _repo(config_dir, *, switched_off: bool = False):
+        from omnia.core.config import ConfigLoader, ConfigRepository
+
+        if switched_off:  # what an earlier build stored when its switch was turned off
+            with (config_dir / "omnia.toml").open("a", encoding="utf-8") as handle:
+                handle.write("\n[plugins.grading_status]\nenabled = false\n")
+        return ConfigRepository(ConfigLoader(config_dir))
+
+    def test_the_grading_category_has_the_button(self):
+        [(op, label, _style)] = CATEGORY_ACTIONS["Grading"]
+
+        assert op == "grading-status"
+        assert (label, label.vi) == ("Grading status", "Trạng thái chấm điểm")
+
+    def test_it_renders_in_the_grading_header_and_nowhere_else(self):
+        html = self._page()
+        grading = self._section(html, "grading-1")
+        head = grading[: grading.index("omnia-cards")]
+        landing = html[html.index('id="omnia-landing"') :]
+        landing = landing[: landing.index("</section>")]
+
+        assert html.count('data-action="grading-status"') == 1
+        assert 'data-action="grading-status"' in head
+        assert "Grading status" in head
+        assert 'data-action="grading-status"' not in landing
+        for other in ("reviewing-0", "ai-2"):
+            assert 'data-action="grading-status"' not in self._section(html, other)
+
+    def test_it_reads_vietnamese_in_vietnamese(self):
+        from omnia.core import i18n
+
+        i18n.set_language("vi")
+
+        assert "Trạng thái chấm điểm" in self._section(self._page(), "grading-1")
+
+    def test_it_is_wired_in_the_handlers(self):
+        from aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+
+        assert HANDLERS["grading-status"] == "_on_grading_status"
+        assert callable(getattr(SettingsDialog, "_on_grading_status", None))
+
+    def test_pressing_it_opens_grading_status_settings(self, config_dir):
+        payload = self._dialog(self._repo(config_dir))._on_grading_status({})
+
+        assert payload["id"] == "grading_status"
+        # Back returns to the Grading category.
+        assert payload["category"] == "grading-1"
+        fields = {field["key"]: field for field in payload["fields"]}
+        assert list(fields) == ["show_label", "position", "compact"]
+        assert (fields["show_label"]["control"], fields["show_label"]["value"]) == (
+            "switch",
+            True,
+        )
+
+    def test_a_learner_who_had_switched_it_off_finds_the_label_hidden(self, config_dir):
+        dialog = self._dialog(self._repo(config_dir, switched_off=True))
+
+        fields = {f["key"]: f for f in dialog._on_grading_status({})["fields"]}
+
+        assert fields["show_label"]["value"] is False
+
+    def test_the_page_draws_the_answer_as_a_panel_in_place(self):
+        # The [data-action] handler opens what comes back, exactly as Configure… does; an
+        # action that opens a window answers nothing and the panel stays shut.
+        js = _page_js(self._page())
+        start = js.index('querySelectorAll("[data-action]")')
+        handler = js[start : js.index("});\n  });", start)]
+
+        assert "payload && payload.fields" in handler
+        assert "openConfig(payload, button)" in handler
+
+    def test_the_grading_category_shows_and_counts_only_its_features(self):
+        import omnia.plugins  # noqa: F401  (runs every @register)
+        from omnia.core.manager import group_plugins
+        from omnia.core.registry import get_registered
+        from omnia.gui.settings_categories import category_order
+
+        features = [cls() for cls in get_registered().values()]
+        grouped = group_plugins(features, order=category_order())
+        real = sorted(
+            p.id for p in features if p.group == "Grading" and not p.always_on
+        )
+        html = build_settings_html(
+            [(name, [_card(p.id) for p in members]) for name, members in grouped],
+            dark=False,
+        )
+        key = category_key("Grading", [name for name, _ in grouped])
+        shown = re.findall(
+            r'class="omnia-card[^"]*" data-id="([^"]+)"', self._section(html, key)
+        )
+        total = re.search(rf'data-category="{key}" data-total="(\d+)"', html)
+
+        assert "grading_status" not in shown
+        assert sorted(shown) == real and real
+        assert total and int(total.group(1)) == len(real)
+
+
 class TestTheConfigPanelIsReachable:
     """The panel is a third view of this page, so the page has to carry it and wire it."""
 

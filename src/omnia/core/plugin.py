@@ -217,6 +217,13 @@ class FeaturePlugin:
     # purpose: `word_lookup` serves the clippers over loopback, reads nothing on its own and
     # writes nothing a page can reach.
     always_on: bool = False
+    # For an :attr:`always_on` plugin that USED to be a card with a switch: the bool field of its
+    # ``config_model`` that took the switch's place (Grading Status' ``show_label``). Until that
+    # field is stored, it starts from the old stored ``enabled`` flag, so whoever had switched
+    # the plugin off finds it off still; with no stored flag the model's own default applies.
+    # The old flag is only ever read: a device still running a build with the switch keeps
+    # reading and writing it (ADR-010).
+    switch_setting: str = ""
     # Enabled until the user switches it off, for a feature that is passive UI (it acts only
     # when the user opens it), so a new user finds it without first hunting for a switch.
     #

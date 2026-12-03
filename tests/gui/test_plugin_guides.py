@@ -62,7 +62,8 @@ class TestEveryPluginHasAGuide:
         return _grid_plugins()
 
     def test_the_grid_has_plugins(self, plugins):
-        assert len(plugins) >= 13
+        # 12 cards: Grading Status left the grid for the Grading category's button (ADR-035).
+        assert len(plugins) >= 12
 
     def test_every_card_has_a_one_line_usage_in_both_languages(self, plugins):
         for plugin in plugins:
