@@ -4,6 +4,7 @@ How to use Omnia's larger features, step by step.
 
 | Feature | Guide | What it covers |
 |---|---|---|
+| Cultivation | [cultivation](cultivation/README.md) | Your English (CEFR) and DSA (Elo) level, named as cultivation realms: what it measures, setup |
 | Grading Status | [grading-status](grading-status/README.md) | The reviewer label that says which features will change a card's grade, and why |
 | Self-hosted models | [local-server](local-server/README.md) | Connecting Omnia to your own model server, running one, and building your own |
 | Sample Library | [sample-library](sample-library/README.md) | Installing a ready-made note type, updating it, and reading its study guide |
