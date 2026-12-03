@@ -40,12 +40,12 @@ also need a provider key or a local engine; see [Setting up AI](#setting-up-ai).
 ## The standout features
 
 - [Smart Notes: a whole card from one word](#smart-notes-a-whole-card-from-one-word)
+- [Note clippers: send any word to Anki from wherever you read](#note-clippers-send-any-word-to-anki-from-wherever-you-read)
 - [Memory Stages: cards that ask the way your memory needs today](#memory-stages-cards-that-ask-the-way-your-memory-needs-today)
 - [Hands-free review that still grades you honestly](#hands-free-review-that-still-grades-you-honestly)
 - [Voice Answer: say the answer out loud](#voice-answer-say-the-answer-out-loud)
 - [Sample Library: a ready-made vocabulary deck with a study guide](#sample-library-a-ready-made-vocabulary-deck-with-a-study-guide)
 - [Cultivation: see your level grow](#cultivation-see-your-level-grow)
-- [Capture words from anything you read](#capture-words-from-anything-you-read)
 
 ### Smart Notes: a whole card from one word
 
@@ -84,6 +84,70 @@ Good to know:
 - **Your edits are safe.** A field you wrote yourself is not overwritten unless you ask.
 
 Full guide: [Smart Notes](docs/guidance/smart-notes/README.md).
+
+### Note clippers: send any word to Anki from wherever you read
+
+*Companion apps.* Most new words do not turn up in Anki. They turn up in an article, a PDF, an
+email, a video's subtitles. By the time you open Anki and type them in, the word and the sentence
+it came from are gone. The clippers fix that: select the word where you found it and send it to
+Anki in one click, with its sentence. Smart Notes then writes the rest of the card.
+
+There are two, and they work the same way:
+
+- **Omnia Web Clipper**: a Chrome extension for any web page.
+- **Omnia Desktop Clipper**: an app for macOS, Windows and Linux. It works over any program on
+  your computer (a PDF reader, Word, an e-book app), and it can even read text that you cannot
+  select, such as words in a picture or a scanned page.
+
+Double-click a word, or drag across a phrase. A small pill with three buttons appears next to it:
+
+![The Web Clipper's pill under a selected word: add, look up (with a 1 badge) and fix](docs/images/readme/web-clipper-pill.png)
+
+- **(+) Add**: sends the word to Anki as a new note, with the sentence it came from. Smart Notes
+  fills in the definition, the audio, the picture and the rest.
+- **🔍 Look up** (Word Lookup): *is this word already in my collection?* The button already
+  answers before you click it: a small number means you have that many cards for the word, and a
+  faded button means you have none yet. Click it to see the note itself, with every field, and to
+  play its audio or open it in Anki.
+- **🪄 Fix** (Phrase Check): *is this sentence right?* You get each mistake as its own small fix,
+  the reason behind a **Why?** button, and then the whole phrase rewritten. **Copy** it, or
+  **Save to Anki** to practise it later.
+
+![Word Lookup: the note for "resilient" that is already in the collection, with its fields](docs/images/readme/web-clipper-lookup.png)
+
+![Phrase Check: "I am agree with you" becomes "I agree with you", with the reason](docs/images/readme/web-clipper-fix.png)
+
+The Desktop Clipper shows the same three buttons and the same panels, but over any program instead of
+inside Chrome.
+
+**How to use it**
+
+1. In Anki, go to **Tools → Omnia → AI → Smart Notes → Configure… → ⚙ Options → Integrations**.
+2. Press **Install app** next to the Desktop Clipper, or **Set up…** next to the Web Clipper,
+   and follow the steps on screen. (The Web Clipper asks you to load it once in Chrome's
+   extensions page; the page that opens shows you how.)
+3. The **(+)** button adds notes through **AnkiConnect**, a free add-on: install it with
+   **Tools → Add-ons → Get Add-ons…** and the code **`2055492159`**, then restart Anki. The Web
+   Clipper also needs AnkiConnect to allow the extension; the steps are on the
+   [Web Clipper's page](https://github.com/osirisQdt2810/omnia-web-clipper#ankiconnect-setup-required).
+4. For the 🪄 button, switch on **Phrase Check** in **Tools → Omnia → AI**. Word Lookup is always
+   on.
+5. Keep Anki open while you read. Double-click a word or drag across a phrase, and pick a button.
+   In the Desktop Clipper you can also press `Ctrl+Shift+A` (`Cmd+Shift+A` on a Mac) to capture
+   what you selected, or `Ctrl+Shift+O` (`Cmd+Shift+O`) and draw a box around text on screen.
+
+**Example.** You are reading an article and meet *resilient*. You double-click it, and the 🔍
+button shows a **1**: you already have this word. One click shows you its card, so you check the
+meaning and keep reading. A line later you meet *ubiquitous*. Its 🔍 button is faded, so you press
+**(+)**: a new note arrives in Anki with the word and its sentence, and Smart Notes fills in the
+definition, audio and picture. Later you write *I am agree with you* in a reply, select it and
+press 🪄: it suggests *I agree with you*, and **Why?** explains that *agree* is already a verb, so it
+needs no *am*.
+
+Each clipper has its own page:
+[Omnia Web Clipper](https://github.com/osirisQdt2810/omnia-web-clipper) ·
+[Omnia Desktop Clipper](https://github.com/osirisQdt2810/omnia-desktop-clipper).
+Full walkthrough: [the user guide](docs/guide.md#5-installing-the-clippers).
 
 ### Memory Stages: cards that ask the way your memory needs today
 
@@ -238,35 +302,6 @@ If you also practise coding problems, Cultivation can show a second level, a rat
 LeetCode's, from the companion `dsa-journey` repository.
 
 Full guide: [Cultivation](docs/guidance/cultivation/README.md).
-
-### Capture words from anything you read
-
-*Companion apps.* Most new words turn up outside Anki: in an article, a PDF, a video's
-subtitles. The **Omnia Web Clipper** (a Chrome extension) and the **Omnia Desktop Clipper** (an
-app for macOS, Windows and Linux) let you select a word wherever you are and send it, with the
-sentence around it, to Anki. Smart Notes then fills in the rest of the card.
-
-- **Word Lookup** tells you first whether the word is already in your collection, and shows
-  that note.
-- **Phrase Check** answers a different question: *is this sentence right?* Select a phrase and
-  you get each mistake as its own small fix, with the reason behind a button, and then the whole
-  phrase rewritten.
-
-**How to use it**
-
-1. Go to **Tools → Omnia → AI → Smart Notes → Configure… → ⚙ Options → Integrations**.
-2. Press **Install app** (Desktop Clipper) or **Set up…** (Web Clipper) and follow the steps.
-3. Switch on **Word Lookup** (and **Phrase Check**, if you want it) in **Tools → Omnia**.
-4. While reading, double-click a word or drag across a phrase. A small button appears: **(+)**
-   adds it to Anki, the search icon looks it up first.
-
-**Example.** Reading an article, you double-click *ubiquitous*. The lookup shows it is not in
-your collection yet, so you press **(+)**: a new note arrives with the word and the sentence it
-came from, and Smart Notes fills in the definition, audio and picture. Later you write
-*I am agree with you* in an email, select it and run Phrase Check: it suggests *I agree with
-you* and explains that *agree* is a verb, so it needs no *am*.
-
-Full walkthrough: [the user guide](docs/guide.md#5-installing-the-clippers).
 
 ---
 

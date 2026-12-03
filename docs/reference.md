@@ -6,7 +6,6 @@ your settings and keys, and where developers start.
 - [Install](#install)
 - [Where your settings and data live](#where-your-settings-and-data-live)
 - [AI providers and keys](#ai-providers-and-keys)
-- [Companion clippers](#companion-clippers)
 - [For developers](#for-developers)
 
 ## Install
@@ -24,6 +23,9 @@ two copies at once means every feature runs twice.
 | **A copy of the source** | developers | see [For developers](#for-developers) | by updating the copy |
 
 All three end in the same place: **Tools → Omnia**.
+
+The Web Clipper and the Desktop Clipper are separate apps, installed from inside Omnia: see
+[Note clippers](../README.md#note-clippers-send-any-word-to-anki-from-wherever-you-read).
 
 ### From AnkiWeb (the normal way)
 
@@ -105,19 +107,6 @@ Guides: [AI settings](guidance/ai-settings/README.md) ·
 
 Keys are kept in `user_files/config/providers.toml` and `user_files/config/.secrets/`. You
 never need to edit these by hand; AI settings writes them for you.
-
-## Companion clippers
-
-The Web Clipper (Chrome) and the Desktop Clipper (macOS, Windows, Linux) are installed from
-inside Omnia: **Tools → Omnia → AI → Smart Notes → Configure… → ⚙ Options → Integrations**.
-Each has its own repository:
-
-| Clipper | Captures from | Source |
-|---|---|---|
-| Omnia Web Clipper | any web page | <https://github.com/osirisQdt2810/omnia-web-clipper> |
-| Omnia Desktop Clipper | any desktop app, plus text on screen | <https://github.com/osirisQdt2810/omnia-desktop-clipper> |
-
-Step-by-step install and use: [the user guide, sections 5 and 6](guide.md#5-installing-the-clippers).
 
 ## For developers
 
