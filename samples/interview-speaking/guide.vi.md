@@ -227,7 +227,7 @@ Một câu hỏi có sẵn phương án riêng (kiểm tra khái niệm, "chọn
 
 Câu trả lời hiện ra với các cụm từ chính bị che, mỗi chữ còn thiếu là một dấu gạch dưới:
 
-> *I enjoy my current team, but I want to o__ a p______ e__ t_ e__, and this role gives me
+> *I enjoy my current team, but I want to o__ _ p______ e__ t_ e__, and this role gives me
 > that.*
 
 1. Nói to **cả** câu trả lời, điền vào chỗ trống.

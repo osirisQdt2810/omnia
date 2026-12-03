@@ -93,6 +93,21 @@ class TestTheShippedLibrary:
             label = LABELS[key].vi if language == "vi" else str(LABELS[key])
             assert label in guide, (name, key)
 
+    @pytest.mark.parametrize("name", ["guide.md", "guide.vi.md"])
+    def test_the_interview_guides_cued_example_is_what_the_panel_shows(self, name):
+        from omnia.plugins.word_mastery.quiz import AnswerText, PhraseCue
+
+        answer = (
+            "I enjoy my current team, but I want to own a product end to end, and this "
+            "role gives me that."
+        )
+        masked, phrases = PhraseCue().mask(
+            AnswerText(answer, split_long=False), ["own a product", "end to end"]
+        )
+        guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+        assert masked.split(", and")[0] in guide
+        assert phrases == ("own a product", "end to end")
+
     def test_the_interview_grading_order_is_the_ease_pipelines(self):
         # The guide numbers the graders; the pipeline orders them by their priorities.
         from omnia.plugins import (
