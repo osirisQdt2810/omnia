@@ -8,11 +8,15 @@ and draws its flat thresholds here too.
 
 Shape: an EN / VI switch and the glossary in the header; note types and their templates' roles
 (Core / Truth / Relation / Not used) on top, with the question formats the note type's
-templates can show under them and what the roles mean beside them; the
-thresholds below, grouped into titled sections (:data:`~.fields.SECTIONS`). Each threshold's
+templates can show under them and what the roles mean beside them, and the note type's
+answer overlay (:mod:`.overlay_editor`: which field to recall, its hint and its options, and
+what the setup check found) under those; the thresholds below, grouped into titled sections (:data:`~.fields.SECTIONS`). Each threshold's
 name is a link that opens its explanation in a non-modal help window — what it is, what it
 changes, a worked example, the terms it uses — whose terms link on to the glossary. The words
 live in :mod:`.help_content` and the per-language modules; this module only draws them.
+
+Save runs the setup check over every ticked note type and lists what looks wrong, with
+"Save anyway" and "Go back".
 
 Numbers are SHOWN in the learner's units (85 %, 12 s) and STORED as before (0.85, 12000), with
 an untouched value written back exactly as it was read (:class:`~.fields.ShownValue`).
@@ -43,6 +47,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
     QHBoxLayout,
     QLabel,
     QLocale,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QStackedWidget,
@@ -69,12 +74,20 @@ from omnia.gui.word_mastery.help_content import (
     HelpLanguage,
     HelpText,
 )
+from omnia.gui.word_mastery.overlay_editor import (
+    OverlayEditor,
+    SetupInspector,
+    setting_link,
+)
 from omnia.plugins.word_mastery.config import (
     NoteTypeMap,
+    OverlayEdit,
     TemplateRole,
     WordMasterySettings,
 )
-from omnia.plugins.word_mastery.logic import SupportedFormats
+from omnia.plugins.word_mastery.logic import NoteTypeRoles, SupportedFormats
+from omnia.plugins.word_mastery.overlay_settings import OVERLAY_TEMPLATES, OverlaySpec
+from omnia.plugins.word_mastery.setup_checks import SetupWarning
 
 logger = get_logger("word_mastery")
 
@@ -83,6 +96,7 @@ _PLUGIN_ID = "word_mastery"
 _COLUMNS = (("stages", "format"), ("relations", "grading", "templates"))
 _CONTROL_WIDTH = 124
 _HELP_WIDTH = 560
+_PAGE_MIN_HEIGHT = 430
 _GLOSSARY = "glossary"
 
 
@@ -261,7 +275,7 @@ class _HelpWindow(QDialog):
 
 
 class _RolesEditor(QWidget):
-    """One note type's templates, each with its role, and the formats they can show."""
+    """One note type's templates, each with its role and overlay switch, and the formats."""
 
     def __init__(
         self,
@@ -270,6 +284,9 @@ class _RolesEditor(QWidget):
         formats: SupportedFormats,
         on_link: Callable[[str], None],
         parent: Optional[QWidget] = None,
+        *,
+        overlay: Optional[OverlaySpec] = None,
+        on_change: Callable[[], None] = lambda: None,
     ) -> None:
         """Build the rows.
 
@@ -280,33 +297,78 @@ class _RolesEditor(QWidget):
             formats: The question formats the note type's templates can show, as stored.
             on_link: Opens a ``term:``/``setting:`` link in the help window.
             parent: Parent widget.
+            overlay: The note type's stored overlay settings (each template's switch); None:
+                none stored.
+            on_change: Called after a role or an overlay switch changes.
         """
         super().__init__(parent)
+        overlay = overlay or OverlaySpec()
         self._initial = dict(assigned)
         self._initial_formats = formats.values()
         self._combos: dict[str, QComboBox] = {}
         self._stale: dict[str, QLabel] = {}
+        # Overlay switches: a template with a stored switch, or one the user clicked, keeps its
+        # own; every other one follows its role (on for Core and Truth).
+        self._overlay_boxes: dict[str, QCheckBox] = {}
+        self._own_switch = set(overlay.templates)
+        self._clicked: set[str] = set()
+        self._on_change = on_change
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setColumnStretch(0, 1)
+        self._overlay_header = QLabel()
+        self._overlay_header.setTextFormat(Qt.TextFormat.RichText)
+        self._overlay_header.linkActivated.connect(on_link)
+        grid.addWidget(self._overlay_header, 0, 2, Qt.AlignmentFlag.AlignHCenter)
         roles = [role.value for role in TemplateRole]
-        for row, (template, role) in enumerate(assigned.items()):
+        for row, (template, role) in enumerate(assigned.items(), start=1):
             combo = QComboBox()
             combo.addItems(roles)
             combo.setCurrentText(role.value)
+            combo.currentTextChanged.connect(
+                lambda _text, t=template: self._role_changed(t)
+            )
             self._combos[template] = combo
             label = QLabel(template)
             label.setWordWrap(True)
             if template not in present:
                 self._stale[template] = label
+            box = QCheckBox()
+            box.setChecked(overlay.templates.get(template, role.overlay_default))
+            box.clicked.connect(lambda _on, t=template: self._overlay_clicked(t))
+            self._overlay_boxes[template] = box
             grid.addWidget(label, row, 0)
             grid.addWidget(combo, row, 1)
+            grid.addWidget(box, row, 2, Qt.AlignmentFlag.AlignHCenter)
+        rows = len(assigned) + 1
         self._empty = QLabel()
         self._empty.setWordWrap(True)
         self._empty.setVisible(not assigned)
-        grid.addWidget(self._empty, len(assigned), 0, 1, 2)
-        grid.addLayout(self._formats_row(on_link), len(assigned) + 1, 0, 1, 2)
-        grid.setRowStretch(len(assigned) + 2, 1)
+        grid.addWidget(self._empty, rows, 0, 1, 3)
+        grid.addLayout(self._formats_row(on_link), rows + 1, 0, 1, 3)
+        grid.setRowStretch(rows + 2, 1)
+
+    def _role_changed(self, template: str) -> None:
+        if template not in self._own_switch and template not in self._clicked:
+            role = TemplateRole(self._combos[template].currentText())
+            self._overlay_boxes[template].setChecked(role.overlay_default)
+        self._on_change()
+
+    def _overlay_clicked(self, template: str) -> None:
+        self._clicked.add(template)
+        self._on_change()
+
+    def overlay_switches(self) -> dict[str, bool]:
+        """The templates with their own overlay switch (stored or clicked), as shown now."""
+        return {
+            t: box.isChecked()
+            for t, box in self._overlay_boxes.items()
+            if t in self._own_switch or t in self._clicked
+        }
+
+    def overlay_changes(self) -> dict[str, bool]:
+        """The switches the user clicked, to merge onto the stored ``overlay_templates``."""
+        return {t: self._overlay_boxes[t].isChecked() for t in sorted(self._clicked)}
 
     def _formats_row(self, on_link: Callable[[str], None]) -> QHBoxLayout:
         """The link-styled label, then one checkbox per question format."""
@@ -335,6 +397,10 @@ class _RolesEditor(QWidget):
         for template, label in self._stale.items():
             label.setText(template + text.ui["stale_suffix"])
         self._empty.setText(text.ui["no_templates"])
+        self._overlay_header.setText(
+            setting_link(OVERLAY_TEMPLATES, text.ui["overlay_column"])
+        )
+        self._overlay_header.setToolTip(text.ui["link_tip"])
         label = html.escape(text.ui["formats_label"])
         self._formats_label.setText(
             f'<a href="{TERM_SCHEME}:supported_formats" style="text-decoration:none">'
@@ -374,10 +440,12 @@ class WordMasteryDialog(QDialog):
         """
         super().__init__(parent)
         self._repo = repo
-        self.resize(940, 800)
+        self.resize(980, 900)
         self._section = repo.raw_section(_PLUGIN_ID)
         self._map = NoteTypeMap(self._section.get("note_types"))
         self._editors: dict[str, _RolesEditor] = {}
+        self._overlay_editors: dict[str, OverlayEditor] = {}
+        self._inspector = SetupInspector(repo)
         self._in_collection = self._collection_note_types()
         self._names = self._in_collection + [
             n for n in self._map.names() if n not in self._in_collection
@@ -394,7 +462,8 @@ class WordMasteryDialog(QDialog):
         root.addLayout(self._header())
         self._intro = hint_label(self, "")
         root.addWidget(self._intro)
-        root.addLayout(self._roles_area())
+        # The note type part grew the answer overlay: it shares the height with the thresholds.
+        root.addLayout(self._roles_area(), 1)
         root.addWidget(self._threshold_area(), 1)
 
         buttons = QDialogButtonBox(
@@ -473,6 +542,8 @@ class WordMasteryDialog(QDialog):
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(self._stack)
+        # Tall enough for a few templates and the answer overlay's fields without scrolling.
+        scroll.setMinimumHeight(_PAGE_MIN_HEIGHT)
         roles.addWidget(scroll, 3)
         explain = QVBoxLayout()
         self._roles_title = QLabel()
@@ -486,7 +557,7 @@ class WordMasteryDialog(QDialog):
         self._roles_text.linkActivated.connect(self._on_link)
         explain.addWidget(self._roles_text)
         explain.addStretch(1)
-        roles.addLayout(explain, 2)
+        roles.addLayout(explain, 1)
         row.addWidget(self._roles_box, 5)
         return row
 
@@ -567,6 +638,9 @@ class WordMasteryDialog(QDialog):
         )
         for editor in self._editors.values():
             editor.retranslate(text)
+        for name, overlay in self._overlay_editors.items():
+            overlay.retranslate(text)
+            self._refresh_checks(name)
         for section_id, (box, blurb) in self._sections.items():
             title, description = text.sections[section_id]
             box.setTitle(title.replace("&", "&&"))  # a lone "&" is a mnemonic marker
@@ -606,19 +680,74 @@ class WordMasteryDialog(QDialog):
         if name is None:
             self._stack.setCurrentWidget(self._no_selection)
             return
-        editor = self._editors.get(name)
-        if editor is None:
-            templates = self._templates_of(name)
-            editor = _RolesEditor(
-                self._assigned(name, templates),
-                set(templates),
-                self._map.formats(name),
-                self._on_link,
+        if name not in self._editors:
+            self._stack.addWidget(self._note_type_page(name))
+        self._stack.setCurrentWidget(self._editors[name].parentWidget())
+
+    def _note_type_page(self, name: str) -> QWidget:
+        """The templates' roles, then the answer overlay, of one note type."""
+        templates = self._templates_of(name)
+        spec = self._map.overlay(name)
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        editor = _RolesEditor(
+            self._assigned(name, templates),
+            set(templates),
+            self._map.formats(name),
+            self._on_link,
+            page,
+            overlay=spec,
+            on_change=lambda: self._refresh_checks(name),
+        )
+        overlay = OverlayEditor(
+            self._fields_of(name),
+            spec,
+            self._on_link,
+            lambda: self._refresh_checks(name),
+            page,
+        )
+        layout.addWidget(editor)
+        layout.addWidget(overlay)
+        layout.addStretch(1)
+        self._editors[name] = editor
+        self._overlay_editors[name] = overlay
+        text = self._book.text(self._language)
+        editor.retranslate(text)
+        overlay.retranslate(text)
+        self._refresh_checks(name)
+        return page
+
+    def _refresh_checks(self, name: str) -> None:
+        """Re-run ``name``'s setup check on what its controls show now."""
+        overlay = self._overlay_editors.get(name)
+        if overlay is not None:
+            overlay.show_checks(self._checks_of(name), self._book.text(self._language))
+
+    def _checks_of(self, name: str) -> list[SetupWarning]:
+        """``name``'s setup check: on its controls when it was opened, else as stored."""
+        editor, overlay = self._editors.get(name), self._overlay_editors.get(name)
+        if editor is not None and overlay is not None:
+            lists = TemplateRole.to_lists(editor.assigned())
+            spec = overlay.spec(editor.overlay_switches())
+        else:
+            if name in self._map.names():
+                roles = self._map.stored_roles(name)
+                return self._inspector.check(name, roles, self._map.overlay(name))
+            lists = TemplateRole.to_lists(
+                self._assigned(name, self._templates_of(name))
             )
-            editor.retranslate(self._book.text(self._language))
-            self._editors[name] = editor
-            self._stack.addWidget(editor)
-        self._stack.setCurrentWidget(editor)
+            spec = OverlaySpec()
+        roles = NoteTypeRoles.of(lists["core"], lists["relation"], lists["truth"])
+        return self._inspector.check(name, roles, spec)
+
+    @staticmethod
+    def _fields_of(name: str) -> list[str]:
+        try:
+            return list(anki_compat.note_type_field_names(name))
+        except Exception:
+            logger.exception("word_mastery: could not read the fields of %r", name)
+            return []
 
     def _assigned(self, name: str, templates: list[str]) -> dict[str, TemplateRole]:
         typed: list[str] = []
@@ -645,6 +774,8 @@ class WordMasteryDialog(QDialog):
         """Write the note-type map and the thresholds back; stay open on any refusal."""
         from aqt.utils import showWarning
 
+        if not self._setup_confirmed():
+            return
         values: dict[str, Any] = {
             key: control.value() for key, control in self._controls.items()
         }
@@ -663,6 +794,40 @@ class WordMasteryDialog(QDialog):
             return
         self._help.close()
         self.accept()
+
+    def _setup_confirmed(self) -> bool:
+        """Check the chosen note types; ask "Save anyway" or "Go back" only for edited ones.
+
+        A note type added or changed in this dialog session blocks the save on a problem; the
+        problems of the others (unchanged since they were last saved) are listed below them
+        for information, and never stop a save on their own.
+        """
+        present, chosen = set(self._in_collection), self._ticked_names()
+        edited = self._edited_names()
+        found = [
+            (name, warning)
+            for name in self._names
+            if name in present and name in chosen
+            for warning in self._checks_of(name)
+        ]
+        blocking = [(name, w) for name, w in found if name in edited]
+        if not blocking:
+            return True
+        ui = self._book.text(self._language).ui
+        lines = [f"• {name}: {w.text(ui)}" for name, w in blocking]
+        others = [f"• {name}: {w.text(ui)}" for name, w in found if name not in edited]
+        if others:
+            lines += ["", ui["save_check_others"], *others]
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle(ui["save_check_title"])
+        box.setText(ui["save_check_intro"])
+        box.setInformativeText("\n".join(lines))
+        save = box.addButton(ui["save_anyway"], QMessageBox.ButtonRole.AcceptRole)
+        back = box.addButton(ui["go_back"], QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(back)
+        box.exec()
+        return box.clickedButton() is save
 
     def _note_types_to_save(self) -> dict[str, Any]:
         """The whole map: what was stored, with only what the user changed written over it.
@@ -699,4 +864,35 @@ class WordMasteryDialog(QDialog):
                     formats=editor.formats() if editor is not None else None,
                 )
             )
-        return current.raw()
+        return self._with_overlay_changes(current).raw()
+
+    def _with_overlay_changes(self, current: NoteTypeMap) -> NoteTypeMap:
+        """``current`` with each opened note type's overlay edit merged onto its entry."""
+        chosen = self._ticked_names()
+        for name in self._names:
+            current = self._overlay_edit(name).merge_onto(
+                current, name, enabled=name in chosen
+            )
+        return current
+
+    def _overlay_edit(self, name: str) -> OverlayEdit:
+        """What the user changed of ``name``'s overlay (nothing when its page never opened)."""
+        overlay, editor = self._overlay_editors.get(name), self._editors.get(name)
+        if overlay is None or editor is None:
+            return OverlayEdit()
+        return OverlayEdit(overlay.changes(), editor.overlay_changes())
+
+    def _edited_names(self) -> set[str]:
+        """The chosen note types added or changed in this dialog session."""
+        opened = set(self._chosen_on_open())
+        edited = set()
+        for name in self._ticked_names():
+            editor = self._editors.get(name)
+            touched = editor is not None and editor.is_touched
+            if name not in opened or touched or not self._overlay_edit(name).is_empty:
+                edited.add(name)
+        return edited
+
+    def _ticked_names(self) -> set[str]:
+        """The note types chosen in the picker now."""
+        return set(self._picker.chosen())

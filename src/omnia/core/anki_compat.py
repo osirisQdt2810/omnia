@@ -522,6 +522,20 @@ def reviewer_show_answer() -> None:
     main_window().reviewer._showAnswer()
 
 
+def reviewer_reveal_answer() -> None:
+    """Turn the current card over as Anki's own Show Answer does.
+
+    Through ``_getTypedAnswer`` when the reviewer has it: that reads the card's ``{{type:}}``
+    box first, so the answer side compares what was typed (``_showAnswer`` alone skips it).
+    """
+    reviewer = main_window().reviewer
+    reveal = getattr(reviewer, "_getTypedAnswer", None)
+    if callable(reveal):
+        reveal()
+    else:
+        reviewer._showAnswer()
+
+
 def reviewer_answer_card(ease: int) -> None:
     """Grade the current card at ``ease`` (routes through the ease pipeline)."""
     main_window().reviewer._answerCard(ease)
@@ -749,7 +763,109 @@ def note_type_typed_template_names(
     model = col.models.by_name(note_type)
     if model is None:
         return []
-    return [t["name"] for t in model["tmpls"] if "{{type:" in str(t.get("qfmt", ""))]
+    from omnia.core.lang.card_template import asks_typing
+
+    return [t["name"] for t in model["tmpls"] if asks_typing(str(t.get("qfmt", "")))]
+
+
+def note_type_template_sources(
+    note_type: str, col: Optional[Any] = None
+) -> list[tuple[str, str, str]]:
+    """Return ``(template name, front source, back source)`` per template, in order."""
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    if model is None:
+        return []
+    return [
+        (t["name"], str(t.get("qfmt", "") or ""), str(t.get("afmt", "") or ""))
+        for t in model["tmpls"]
+    ]
+
+
+def note_type_is_cloze(note_type: str, col: Optional[Any] = None) -> bool:
+    """Whether ``note_type`` is a cloze note type (False when unknown)."""
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    return model is not None and model.get("type") == 1
+
+
+def note_type_template_deck_ids(
+    note_type: str, col: Optional[Any] = None
+) -> dict[str, set[int]]:
+    """Return, per template of ``note_type``, the home decks its cards are in.
+
+    The HOME deck (``odid`` for a card in a filtered deck), as Anki resolves deck options. A
+    cloze note type has one template whose cards carry every ``ord``; they all count for it.
+    """
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    if model is None:
+        return {}
+    names = {int(t["ord"]): t["name"] for t in model["tmpls"]}
+    out: dict[str, set[int]] = {name: set() for name in names.values()}
+    rows = col.db.all(
+        "select distinct c.ord, case when c.odid then c.odid else c.did end "
+        "from cards c join notes n on c.nid = n.id where n.mid = ?",
+        model["id"],
+    )
+    cloze = model.get("type") == 1
+    for ord_, deck_id in rows:
+        name = names.get(0) if cloze else names.get(int(ord_))
+        if name is not None:
+            out[name].add(int(deck_id))
+    return out
+
+
+def note_type_field_values(
+    note_type: str,
+    fields: Sequence[str],
+    *,
+    limit: Optional[int] = None,
+    col: Optional[Any] = None,
+) -> list[tuple[int, dict[str, str]]]:
+    """Return ``(note id, {field: stored value})`` for the notes of ``note_type``.
+
+    One query over the notes table rather than a ``get_note`` per note: the answer overlay reads
+    one field of every note of a note type for its distractors, and the settings dialog samples
+    a few hundred notes. Each field is cut out in SQL with the backend's ``field_at_index``, so
+    only the fields asked for cross into Python. A field the note type does not have is left
+    out.
+
+    Args:
+        fields: The field names to read.
+        limit: Read at most this many notes, picked at random; None: all of them.
+    """
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    if model is None:
+        return []
+    ords = {f["name"]: int(f["ord"]) for f in model["flds"]}
+    wanted = [(name, ords[name]) for name in fields if name in ords]
+    if not wanted:
+        return []
+    columns = ", ".join("field_at_index(flds, ?)" for _ in wanted)
+    sql = f"select id, {columns} from notes where mid = ?"
+    args: list[Any] = [o for _name, o in wanted] + [model["id"]]
+    if limit is not None:
+        sql += " order by random() limit ?"
+        args.append(int(limit))
+    names = [name for name, _o in wanted]
+    return [
+        (
+            int(row[0]),
+            {name: str(v or "") for name, v in zip(names, row[1:], strict=True)},
+        )
+        for row in col.db.all(sql, *args)
+    ]
+
+
+def card_note_fields(card: Any) -> dict[str, str]:
+    """The fields of ``card``'s note, by name (stored values, markup included)."""
+    return {str(name): str(value) for name, value in card.note().items()}
 
 
 def note_type_id(note_type: str, col: Optional[Any] = None) -> Optional[int]:

@@ -17,6 +17,7 @@ import pytest
 from omnia.core.config.schema import schema_from_model
 from omnia.gui.word_mastery.fields import (
     NOT_IN_SECTIONS,
+    NOTE_TYPE_SETTINGS,
     SECTIONS,
     ShownValue,
     Unit,
@@ -33,6 +34,8 @@ from omnia.plugins.word_mastery.config import NoteTypeMap, WordMasterySettings
 
 _BOOK = HelpBook.shipped()
 _DRAWN = [key for section in SECTIONS for key in section.keys]
+# Every setting with a help page: the flat ones and the per-note-type ones.
+_HELPED = [*_DRAWN, *NOTE_TYPE_SETTINGS]
 _FIELDS = {field.key: field for field in schema_from_model(WordMasterySettings)}
 
 
@@ -106,8 +109,8 @@ class TestHelpCoverage:
     def test_every_drawn_setting_has_all_four_sections(self, language):
         text = _BOOK.text(language)
         assert text.code == language
-        assert set(text.settings) == set(_DRAWN)
-        for key in _DRAWN:
+        assert set(text.settings) == set(_HELPED)
+        for key in _HELPED:
             help_ = text.settings[key]
             assert help_.label.strip(), key
             assert all(part.strip() for part in help_.sections()), key
@@ -117,7 +120,7 @@ class TestHelpCoverage:
     @pytest.mark.parametrize("language", LANGUAGES)
     def test_a_setting_page_has_every_heading_and_term(self, language):
         ui = _BOOK.text(language).ui
-        for key in _DRAWN:
+        for key in _HELPED:
             page = _BOOK.setting_markdown(key, language, facts="Now: 85 %")
             for heading in ("what", "effect", "example", "terms"):
                 assert f"### {ui[heading]}" in page, (key, heading)
@@ -157,7 +160,7 @@ class TestHelpCoverage:
 
     def test_vietnamese_is_not_a_copy_of_english(self):
         english, vietnamese = _BOOK.text("en"), _BOOK.text("vi")
-        for key in _DRAWN:
+        for key in _HELPED:
             assert vietnamese.settings[key].what != english.settings[key].what, key
 
     def test_the_facts_line_takes_every_placeholder(self):
@@ -322,6 +325,7 @@ def _mastery_dialog(stored: dict[str, Any], collection: list[str]) -> Any:
     dialog._section = {"note_types": stored}
     dialog._map = NoteTypeMap(stored)
     dialog._editors = {}
+    dialog._overlay_editors = {}
     dialog._in_collection = list(collection)
     dialog._names = dialog._in_collection + [
         n for n in dialog._map.names() if n not in dialog._in_collection
@@ -414,3 +418,41 @@ class TestNoteTypeList:
         assert dialog._picker.chosen() == ["Gone"]
         assert dialog._picker.is_missing("Gone")
         assert dialog._note_types_to_save() == stored
+
+
+class TestSaveCheck:
+    """Save stops only for note types added or changed in this dialog session."""
+
+    _ENTRY = {"enabled": True, "core_templates": ["Typing"], "truth_templates": []}
+
+    def _dialog(self, monkeypatch, found: dict[str, list[str]]):
+        from omnia.plugins.word_mastery.setup_checks import SetupWarning
+
+        dialog = _mastery_dialog(
+            {"Vocab": dict(self._ENTRY), "Verbs": dict(self._ENTRY)},
+            ["Vocab", "Verbs", "Basic"],
+        )
+        monkeypatch.setattr(
+            dialog,
+            "_checks_of",
+            lambda name: [SetupWarning.of(code) for code in found.get(name, [])],
+        )
+        return dialog
+
+    def test_problems_of_untouched_note_types_do_not_stop_the_save(self, monkeypatch):
+        dialog = self._dialog(monkeypatch, {"Vocab": ["no_main"]})
+        assert dialog._edited_names() == set()
+        assert dialog._setup_confirmed() is True  # no box: nothing was changed
+
+    def test_an_added_note_type_counts_as_edited(self, monkeypatch, templates):
+        dialog = self._dialog(monkeypatch, {})
+        dialog._picker.add("Basic")
+        assert dialog._edited_names() == {"Basic"}
+
+    def test_a_touched_editor_counts_as_edited(self, monkeypatch):
+        dialog = self._dialog(monkeypatch, {})
+        touched = _FakeEditor()
+        touched.is_touched = True
+        dialog._editors["Verbs"] = touched
+        dialog._editors["Vocab"] = _FakeEditor()
+        assert dialog._edited_names() == {"Verbs"}
