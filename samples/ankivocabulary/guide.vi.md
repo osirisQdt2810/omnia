@@ -393,6 +393,72 @@ Các con số (mốc đạt và các dải) đổi được trong **Thiết lậ
   gian chờ mặt hỏi dài hơn, cho deck wordweb, để lượt chọn đáp án hay lượt gõ từ xong trước khi
   thẻ lật.
 
+## Nên bật tính năng chấm điểm nào cho note type này
+
+Từng tính năng chấm điểm của Omnia, theo từng thẻ. **Dùng**: bật nó cho thẻ này. **Tránh**: để tắt
+ở đây, vì nó sẽ không quyết định được gì có ích. Dấu gạch nghĩa là tính năng không bao giờ tác động
+lên thẻ đó.
+
+| Tính năng | word2mean | mean2word | wordweb |
+|---|---|---|---|
+| **Typing Accuracy** | – không có ô gõ | **Dùng**: thẻ thước đo | – lượt gõ từ có ô riêng |
+| **Memory Stages** | **Dùng** | **Dùng** | **Dùng**: bài kiểm tra chấm nó |
+| **Auto Flip** | **Dùng**, chế độ *Tự động* | **Dùng**, *Bán tự động* | **Dùng**, *Bán tự động* (tránh *Tự động* với thời gian chờ mặt hỏi ngắn) |
+| **Overdue Guard** | **Dùng** | – mức chấm gõ không bao giờ bị đụng tới | **Dùng**: chỉ lượt cued và bài kiểm tra chưa xong |
+| **Voice Answer** | **Tránh** khi chấm điểm | chỉ để nói từ vào ô gõ | **Tránh** khi chấm điểm |
+
+**Typing Accuracy**
+
+- **Dùng cho mean2word.** Đó là thẻ thước đo: wordweb có mở hay không và cả từ được đánh giá ra sao
+  đều dựa vào mức chấm của nó. Không có Typing Accuracy, một câu trả lời sai vẫn được ghi là Good, và
+  từ trông chắc hơn thực tế.
+- Với mặc định, đúng từ 70 % số chữ cái trở lên (mốc đạt, 0.70) là **Good**; ít hơn, hoặc không gõ
+  gì, là **Hard**.
+- Lượt chọn đáp án gõ từ bạn nhấn vào ô gõ của Anki, nên cú nhấn được chấm y như khi gõ: một từ sai
+  thường dưới 70 % và là Hard.
+- Nó không bao giờ thấy word2mean (không có ô gõ) hay lượt gõ từ của wordweb (các ô đó không phải ô
+  của Anki).
+
+**Memory Stages**
+
+- **Dùng cho cả ba thẻ.** Nó chọn dạng câu hỏi của từng thẻ (chọn đáp án, cued, gõ), mở wordweb khi
+  mean2word cho thấy từ đã vững, và chấm lượt chọn đáp án và lượt gõ từ của wordweb theo điểm của
+  chúng.
+- Để **khung hỏi đáp** của nó tắt với note type này (field đáp án ở (không chọn)): template đã tự vẽ
+  các lựa chọn, và một câu hỏi thứ hai sẽ hỏi hai lần.
+- Không có nó, wordweb chỉ hiện lượt cued, mean2word luôn bắt bạn gõ, và không bài kiểm tra nào báo
+  điểm.
+
+**Auto Flip** (*Chế độ* là một cài đặt chung cho mọi deck)
+
+- **word2mean: Tự động.** Rảnh tay, khoảng 3 giây mỗi mặt, bật **Chờ âm thanh**.
+- **mean2word: Bán tự động.** Bạn tự lật thẻ khi đã gõ xong; sau đó khoảng chờ đáp án chạy, và mức
+  chấm của Typing Accuracy thay cho Good của Auto Flip. Giữ khoảng chờ đáp án từ 1 giây trở lên: ở
+  0, Auto Flip chấm trước khi Typing Accuracy kịp đo câu trả lời, và thẻ chỉ nhận Good bình thường.
+- **wordweb: Bán tự động, hoặc thời gian chờ mặt hỏi dài hơn.** Ở chế độ *Tự động* với thời gian chờ
+  mặt hỏi 3 giây, thẻ lật trước khi lượt chọn đáp án hay lượt gõ từ xong; bài kiểm tra chưa xong thì
+  không báo điểm, và thẻ chỉ nhận Good bình thường của Auto Flip (Overdue Guard có thể hạ nó). Nhấn
+  Enter một lần cũng dừng đếm ngược.
+- Vì chế độ là chung, hãy chuyển sang *Bán tự động* khi học mean2word và wordweb, hoặc giữ *Tự động*
+  và đặt khoảng chờ dài hơn cho các deck đó (menu bánh răng của deck → **Omnia: Auto-Flip…**).
+
+**Overdue Guard**
+
+- **Dùng nó.** Nó chỉ hạ mức chấm của thẻ trễ hạn khi không gì đo câu trả lời: word2mean, và các lượt
+  cued hay bài kiểm tra chưa xong của wordweb.
+- Mức chấm gõ của mean2word và điểm bài kiểm tra của wordweb không bao giờ bị đụng tới, dù thẻ trễ bao
+  lâu.
+- Sau một kỳ nghỉ, Good của Auto Flip trên một thẻ word2mean trễ hạn thường được ghi là Again. Với
+  FSRS, hãy cân nhắc đặt **Ép Again sau số ngày** về `0`.
+
+**Voice Answer**
+
+- **Tránh dùng nó để chấm điểm ở đây.** Note AnkiVocabulary không liệt kê cụm từ khóa nào, nên chấm
+  theo độ bao phủ không bao giờ áp dụng, và nó không bao giờ chấm thẻ có ô gõ.
+- Với mean2word nó vẫn là một cách để trả lời: nó gõ lời bạn nói vào ô, và Typing Accuracy chấm phần
+  đó.
+- Muốn luyện nói, hãy dùng mẫu **Interview Speaking** (xem *Speaking (luyện nói)* bên dưới).
+
 ## Lịch học mỗi ngày
 
 1. **Từ mới: word2mean trước.** Ôn rảnh tay với Auto Flip. Nghe, đọc khối có viền, để nó tự

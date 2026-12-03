@@ -49,7 +49,7 @@ class TestThePanelScript:
             + "\n})();\nconsole.log(JSON.stringify(window.__OMNIA_LANG === undefined));"
         )
         result = subprocess.run(
-            ["node", "-e", script], capture_output=True, text=True, timeout=60
+            ["node", "-e", script], capture_output=True, encoding="utf-8", timeout=60
         )
 
         assert result.returncode == 0, result.stderr

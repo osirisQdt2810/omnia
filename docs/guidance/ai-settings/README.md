@@ -1,10 +1,18 @@
 # AI settings
 
-Every AI feature in Omnia (Smart Notes, Phrase Check, and the voice features to come) uses the
-same language models and voices. **AI settings** is the one window where you choose them, enter
-their keys, see how much each has been used, try one out, and install the optional local engines.
-It works whether or not any AI feature is switched on, so you can set a provider up before you
-turn on the feature that needs it.
+Every AI feature in Omnia (Smart Notes, Phrase Check, and the voice features) uses the same
+language models and voices. **AI settings** is the one window where you set them up.
+
+![AI settings, Keys tab: one card per provider](images/keys.png)
+
+## What it does
+
+- **One place for every provider:** choose the models and voices, enter their keys, see how much
+  each has been used, and try one out.
+- **Optional local engines:** install the engines that run on your own computer, such as offline
+  voices and speech recognition.
+- **Works on its own:** it works whether or not any AI feature is switched on, so you can set a
+  provider up before you turn on the feature that needs it.
 
 ## Where it is
 
@@ -49,11 +57,13 @@ else that has been called, so a one-off test shows up too.
 
 ## Native runtimes
 
-A native runtime is installed into its own folder inside Omnia's data, apart from Anki. The first
-install downloads it, which can take a few minutes (VietTTS is the largest); the switch shows the
-progress and turns on when it is done. Nothing is installed until you switch it on.
+![AI settings, Native runtimes tab: audio codec, speech recognition, Kokoro, Piper and VietTTS](images/native-runtimes.png)
 
-When a feature needs a runtime you have not installed, its message names this tab.
+- **Switch one on to install it, off to remove it.** Nothing is installed until you switch it on.
+- A native runtime is installed into its own folder inside Omnia's data, apart from Anki.
+- The first install downloads it, which can take a few minutes (VietTTS is the largest); the switch
+  shows the progress and turns on when it is done.
+- When a feature needs a runtime you have not installed, its message names this tab.
 
 ## When something looks wrong
 

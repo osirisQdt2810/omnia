@@ -25,7 +25,7 @@ two copies at once means every feature runs twice.
 All three end in the same place: **Tools → Omnia**.
 
 The Web Clipper and the Desktop Clipper are separate apps, installed from inside Omnia: see
-[Note clippers](../README.md#note-clippers-send-any-word-to-anki-from-wherever-you-read).
+[Note clippers](guidance/clippers/README.md).
 
 ### From AnkiWeb (the normal way)
 
