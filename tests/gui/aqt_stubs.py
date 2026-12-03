@@ -38,6 +38,11 @@ def install_gui_stubs() -> None:
     sys.modules.setdefault("aqt.theme", _theme)
 
     _qt = sys.modules.get("aqt.qt") or types.ModuleType("aqt.qt")
+    # A signal is declared at class level WITH arguments (``pyqtSignal(list)``), which the
+    # argument-less stand-in classes below cannot take. Checked through ``vars`` because
+    # ``hasattr`` would ask the ``__getattr__`` fallback, which manufactures one.
+    if "pyqtSignal" not in vars(_qt):
+        _qt.pyqtSignal = lambda *_types: None  # type: ignore[attr-defined]
     # Any Qt name a dialog module imports resolves to a throwaway class, rather than a list that
     # has to be extended every time a dialog grows an import. These tests never BUILD a widget —
     # there is no Qt here to build one with — so the only thing the symbol has to do is exist,
