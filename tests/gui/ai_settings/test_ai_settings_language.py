@@ -7,6 +7,7 @@ open window redraws itself when the language is switched.
 
 from __future__ import annotations
 
+import contextlib
 import sys
 from pathlib import Path
 
@@ -150,3 +151,74 @@ class TestErrorsReachThePageInVietnamese:
             _native_error(ProviderError(Text("No Python.", "Không có Python.")))
             == "Cài không được: Không có Python."
         )
+
+
+class TestCoreErrorsCarryTheirVietnamese:
+    """Errors raised in core log English and read in Vietnamese at a window (message_of)."""
+
+    def test_a_runtime_that_is_not_installed_names_the_vietnamese_path(self, tmp_path):
+        from omnia.core.i18n import message_of
+        from omnia.core.runtime.native_runtime import NativeRuntimeManager
+        from omnia.core.runtime.speech.sidecar import SPEC
+
+        manager = NativeRuntimeManager(tmp_path)
+        # Raised while Omnia speaks Vietnamese: the runtime's label is filled in as it reads
+        # then (``Text.format`` puts one value in both halves).
+        i18n.set_language("vi")
+        try:
+            manager.require_installed(SPEC)
+        except ProviderError as exc:
+            error = exc
+
+        assert "AI settings → Native runtimes" in str(error)
+        assert message_of(error) == (
+            "Nhận dạng giọng nói (faster-whisper, chạy trên máy) chưa được cài — hãy bật nó "
+            "trong Tools → Omnia → AI → Cài đặt AI → Runtime cục bộ."
+        )
+
+    def test_install_progress_is_reported_in_the_language_and_logged_in_english(
+        self, tmp_path, monkeypatch
+    ):
+        from omnia.core.runtime import native_runtime
+        from omnia.core.runtime.speech.sidecar import SPEC
+
+        manager = native_runtime.NativeRuntimeManager(tmp_path)
+        monkeypatch.setattr(manager, "host_python", lambda *_a: "python3")
+        monkeypatch.setattr(manager._runner, "run", lambda *_a, **_k: 1)
+        logged: list[str] = []
+        monkeypatch.setattr(
+            native_runtime._logger, "info", lambda fmt, *a: logged.append(fmt % a)
+        )
+        said: list[str] = []
+
+        i18n.set_language("vi")
+        with contextlib.suppress(ProviderError):  # the venv step is made to fail
+            manager.ensure_installed(SPEC, on_progress=said.append)
+
+        assert said[0].startswith("đang tạo môi trường runtime tại ")
+        assert "creating runtime environment at " in logged[0]
+
+    def test_a_missing_endpoint_is_said_in_vietnamese(self, config_dir):
+        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.repository import ConfigRepository
+        from omnia.core.i18n import message_of
+
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        try:
+            repo.add_custom_provider("llm", " ")
+        except ValueError as exc:
+            error = exc
+
+        i18n.set_language("vi")
+        assert message_of(error) == "Hãy đặt tên cho endpoint."
+
+    def test_a_job_summary_is_worded_in_the_language(self):
+        from omnia.core.progress import JobProgress
+
+        progress = JobProgress(
+            done=2, total=5, label=Text("Filling", "Đang điền"), active=True
+        )
+
+        assert progress.summary() == "Filling 2 of 5"
+        i18n.set_language("vi")
+        assert progress.summary() == "Đang điền 2/5"

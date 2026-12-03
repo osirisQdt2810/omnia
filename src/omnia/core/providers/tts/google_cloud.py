@@ -224,7 +224,9 @@ class GoogleCloudTTS(TTSProvider):
         resp = self._http.post_json(_ENDPOINT, payload, headers=headers)
         encoded = resp.get("audioContent")
         if not encoded:
-            raise ProviderError(f"Google Cloud TTS returned no audioContent: {resp}")
+            raise ProviderError(  # i18n: keep (the service's own reply)
+                f"Google Cloud TTS returned no audioContent: {resp}"
+            )
         return base64.b64decode(encoded)
 
     def _resolve_lang(self, lang: Optional[str], voice: str = "") -> str:

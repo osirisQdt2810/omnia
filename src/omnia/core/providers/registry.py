@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping
 from typing import TYPE_CHECKING, Any, Optional, TypeVar, cast
 
+from omnia.core.i18n import Text
 from omnia.core.providers.base import ProviderBase
 from omnia.core.providers.errors import ProviderError
 
@@ -152,7 +153,10 @@ class ProviderRegistry(Mapping[str, type[P]]):
         cls = self.get(name)
         if cls is None:
             raise ProviderError(
-                f"Unknown {self._kind} provider {name!r}; known: {self.names()}"
+                Text(
+                    "Unknown {kind} provider {name}; known: {known}",
+                    "Không có nhà cung cấp {kind} tên {name}; các tên đã biết: {known}",
+                ).format(kind=self._kind, name=repr(name), known=self.names())
             )
         # ``from_config`` is declared on ProviderBase returning ProviderBase; each concrete
         # class narrows it to itself. ``typing.Self`` would express this but needs 3.11+ and

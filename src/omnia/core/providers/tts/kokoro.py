@@ -155,8 +155,13 @@ def kokoro_lang_code(voice: str) -> str:
     code = _LANG_CODES.get(voice[:1])
     if code is None:
         raise ProviderError(
-            f"Kokoro voice {voice!r} is not an English voice. Omnia's Kokoro speaks American "
-            "(af_*/am_*) and British (bf_*/bm_*) English; pick one in the voice picker."
+            Text(
+                "Kokoro voice {voice} is not an English voice. Omnia's Kokoro speaks American "
+                "(af_*/am_*) and British (bf_*/bm_*) English; pick one in the voice picker.",
+                "Giọng Kokoro {voice} không phải giọng tiếng Anh. Kokoro của Omnia nói tiếng "
+                "Anh Mỹ (af_*/am_*) và Anh Anh (bf_*/bm_*); hãy chọn một giọng trong ô chọn "
+                "giọng.",
+            ).format(voice=repr(voice))
         )
     return code
 
@@ -268,8 +273,12 @@ class KokoroTTS(ManagedServerTTS):
         kokoro_lang_code(voice)  # the clearer message for a non-English voice
         if voice not in VOICE_FILES:
             raise ProviderError(
-                f"{voice!r} is not a Kokoro voice. Pick one in the voice picker "
-                "(American af_*/am_*, British bf_*/bm_*)."
+                Text(
+                    "{voice} is not a Kokoro voice. Pick one in the voice picker "
+                    "(American af_*/am_*, British bf_*/bm_*).",
+                    "{voice} không phải giọng Kokoro. Hãy chọn một giọng trong ô chọn giọng "
+                    "(Mỹ af_*/am_*, Anh bf_*/bm_*).",
+                ).format(voice=repr(voice))
             )
 
     def _extra_payload(self, voice: str) -> dict[str, object]:
@@ -303,21 +312,35 @@ class KokoroTTS(ManagedServerTTS):
                 return
             if state == "failed":
                 raise ProviderError(
-                    f"Kokoro could not prepare its voice model: {status.get('message')}"
+                    Text(
+                        "Kokoro could not prepare its voice model: {reason}",
+                        "Kokoro không chuẩn bị được model giọng: {reason}",
+                    ).format(reason=status.get("message"))
                 )
             if self._feedback.cancelled():
                 raise ProviderError(
-                    "Kokoro's voice model download was cancelled; it carries on in the "
-                    "background and the next synthesis picks it up."
+                    Text(
+                        "Kokoro's voice model download was cancelled; it carries on in the "
+                        "background and the next synthesis picks it up.",
+                        "Đã hủy chờ tải model giọng Kokoro; việc tải vẫn chạy ngầm và lần đọc "
+                        "kế tiếp sẽ dùng được nó.",
+                    )
                 )
             if self._clock() >= deadline:
                 raise ProviderError(
-                    "Kokoro's voice model is still downloading; try again in a few minutes."
+                    Text(
+                        "Kokoro's voice model is still downloading; try again in a few "
+                        "minutes.",
+                        "Model giọng Kokoro vẫn đang tải; hãy thử lại sau vài phút.",
+                    )
                 )
             done = int(status.get("done_bytes") or 0) // 1_000_000
             total = int(status.get("total_bytes") or 0) // 1_000_000
             self._feedback.report(
-                f"Kokoro: downloading its voice model, {done} of {total} MB "
-                "(first use only)…"
+                Text(
+                    "Kokoro: downloading its voice model, {done} of {total} MB "
+                    "(first use only)…",
+                    "Kokoro: đang tải model giọng, {done}/{total} MB (chỉ lần dùng đầu)…",
+                ).format(done=done, total=total)
             )
             self._sleep(_READY_POLL_INTERVAL)

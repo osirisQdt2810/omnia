@@ -126,3 +126,37 @@ class TestProgressAndOutcome:
         assert job.result.startswith("Something went wrong")
         i18n.set_language("vi")
         assert job.result.startswith("Đã có lỗi trên máy tính này")
+
+
+class TestWhyAConnectionFailed:
+    def test_a_wrong_code_is_said_in_vietnamese(self):
+        from omnia.core.sync.client import _from_status
+
+        i18n.set_language("vi")
+
+        assert i18n.tr(_from_status(403, "")).startswith(
+            "Mã truy cập này không mở được"
+        )
+
+    def test_a_mistyped_id_is_said_in_vietnamese(self):
+        from omnia.core.i18n import message_of
+        from omnia.core.sync import PairingError, parse_machine_id
+
+        try:
+            parse_machine_id("")
+        except PairingError as exc:
+            error = exc
+
+        assert str(error) == "no ID was entered"
+        i18n.set_language("vi")
+        assert message_of(error) == "chưa nhập ID"
+
+    def test_the_inventorys_own_sentence_survives_the_client(self):
+        from omnia.core.i18n import message_of
+        from omnia.core.sync.client import SyncError
+        from omnia.core.sync.inventory import OLDER_OMNIA, InventoryError
+
+        wrapped = SyncError(*InventoryError(OLDER_OMNIA).args)
+
+        i18n.set_language("vi")
+        assert message_of(wrapped).startswith("máy kia chạy Omnia cũ hơn máy này")

@@ -26,6 +26,13 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from omnia.core.i18n import Text
+
+_NO_PACKAGE = Text(
+    "the other machine did not answer with a package",
+    "máy kia không trả lời bằng một gói dữ liệu",
+)
+
 
 class PackageError(ValueError):
     """A request that cannot be packed, with a reason a person can act on."""
@@ -69,10 +76,15 @@ class PackageRequest:
             and not self.definitions
             and not self.config
         ):
-            raise PackageError("nothing was chosen to copy")
+            raise PackageError(
+                Text("nothing was chosen to copy", "chưa chọn gì để chép")
+            )
         if self.decks and not self.note_types:
             raise PackageError(
-                "every note type was left behind, so those decks would arrive empty"
+                Text(
+                    "every note type was left behind, so those decks would arrive empty",
+                    "mọi note type đều bị bỏ lại, nên các deck đó sẽ tới mà không có gì",
+                )
             )
 
     @property
@@ -166,11 +178,9 @@ class PackageOffer:
         try:
             raw = json.loads(text)
         except ValueError as exc:
-            raise PackageError(
-                "the other machine did not answer with a package"
-            ) from exc
+            raise PackageError(_NO_PACKAGE) from exc
         if not isinstance(raw, dict) or "id" not in raw:
-            raise PackageError("the other machine did not answer with a package")
+            raise PackageError(_NO_PACKAGE)
         config = raw.get("config")
         note_types = raw.get("note_types")
         return cls(

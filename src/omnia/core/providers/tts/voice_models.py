@@ -47,6 +47,7 @@ from pathlib import Path
 from typing import Optional, Protocol, runtime_checkable
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, message_of
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 
@@ -244,7 +245,9 @@ class UrllibByteStreamer:
                         return
                     yield chunk
         except urllib.error.HTTPError as exc:
-            raise ProviderError(f"HTTP {exc.code} from {url}") from exc
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"HTTP {exc.code} from {url}"
+            ) from exc
         except (
             urllib.error.URLError,
             TimeoutError,
@@ -255,7 +258,10 @@ class UrllibByteStreamer:
             http.client.HTTPException,
         ) as exc:
             raise ProviderError(
-                f"network error reaching {url}: {_reason(exc)}"
+                Text(
+                    "network error reaching {url}: {reason}",
+                    "lỗi mạng khi kết nối tới {url}: {reason}",
+                ).format(url=url, reason=_reason(exc))
             ) from exc
 
 
@@ -325,9 +331,19 @@ class PiperVoiceStore:
                 return directory / f"{voice}.onnx"
         if model is None:
             raise ProviderError(
-                f"piper voice {voice!r} is not installed and is not one of the voices Omnia "
-                f"can download ({', '.join(sorted(self._catalog)) or 'none'}). Pick a listed "
-                f"voice, or put {voice}.onnx (+ {voice}.onnx.json) in {self._user_dir}."
+                Text(
+                    "piper voice {quoted} is not installed and is not one of the voices Omnia "
+                    "can download ({voices}). Pick a listed voice, or put {voice}.onnx "
+                    "(+ {voice}.onnx.json) in {folder}.",
+                    "giọng piper {quoted} chưa được cài và không nằm trong các giọng Omnia "
+                    "tải được ({voices}). Hãy chọn một giọng trong danh sách, hoặc đặt "
+                    "{voice}.onnx (+ {voice}.onnx.json) vào {folder}.",
+                ).format(
+                    quoted=repr(voice),
+                    voices=", ".join(sorted(self._catalog)) or "—",
+                    voice=voice,
+                    folder=self._user_dir,
+                )
             )
         return self._download(
             model, feedback if feedback is not None else DownloadFeedback()
@@ -408,13 +424,19 @@ class PiperVoiceStore:
                 self._user_dir,
             )
             feedback.report(
-                f"Downloading the piper voice {model.voice} "
-                f"({model.size_label}) — this happens once."
+                Text(
+                    "Downloading the piper voice {voice} ({size}) — this happens once.",
+                    "Đang tải giọng piper {voice} ({size}) — chỉ tải một lần.",
+                ).format(voice=model.voice, size=model.size_label)
             )
             for asset in model.assets:
                 self._fetch(asset, model.voice, feedback)
             _logger.info("piper voice %s is ready", model.voice)
-            feedback.report(f"Piper voice {model.voice} ready.")
+            feedback.report(
+                Text(
+                    "Piper voice {voice} ready.", "Giọng Piper {voice} đã sẵn sàng."
+                ).format(voice=model.voice)
+            )
             return self._user_dir / model.weights.filename
 
     def _sweep_stale_parts(self, model: PiperVoiceModel) -> None:
@@ -477,8 +499,11 @@ class PiperVoiceStore:
             landed = True
         except _CancelledError:
             raise ProviderError(
-                f"Downloading the piper voice {voice!r} was cancelled — nothing partial "
-                f"was kept."
+                Text(
+                    "Downloading the piper voice {voice} was cancelled — nothing partial "
+                    "was kept.",
+                    "Đã hủy tải giọng piper {voice} — không giữ lại phần nào tải dở.",
+                ).format(voice=repr(voice))
             ) from None
         except Exception as exc:
             # ONE funnel for every failure class, because the ones that hurt are the ones we
@@ -531,8 +556,10 @@ class PiperVoiceStore:
                     # large write, a broken proxy or a hostile server must not be able to fill
                     # the user's disk with bytes we already know we are going to throw away.
                     raise ProviderError(
-                        f"the download is larger than the expected "
-                        f"{asset.size / 1_000_000:.1f} MB"
+                        Text(
+                            "the download is larger than the expected {size} MB",
+                            "bản tải lớn hơn mức {size} MB dự kiến",
+                        ).format(size=f"{asset.size / 1_000_000:.1f}")
                     )
                 out.write(chunk)
                 digest.update(chunk)
@@ -549,17 +576,25 @@ class PiperVoiceStore:
             os.fsync(out.fileno())
         return digest.hexdigest(), written
 
-    def _failure(self, voice: str, asset: RemoteAsset, reason: str) -> str:
+    def _failure(self, voice: str, asset: RemoteAsset, reason: str) -> Text:
         """Compose the one message a failed voice download is allowed to show the user.
 
         It names the voice (there may be several, and a bare URL says nothing about which one
         failed), states the reason, promises nothing partial was kept, and gives the manual way
         out — which is the only actionable advice for a user behind a blocking proxy.
         """
-        return (
-            f"Could not download the piper voice {voice!r}: {reason}. Nothing partial was "
-            f"kept — check your internet connection and try again. To install it by hand, "
-            f"download {asset.url.split('?')[0]} and put it in {self._user_dir}."
+        return Text(
+            "Could not download the piper voice {voice}: {reason}. Nothing partial was "
+            "kept — check your internet connection and try again. To install it by hand, "
+            "download {url} and put it in {folder}.",
+            "Không tải được giọng piper {voice}: {reason}. Không giữ lại phần nào tải dở — "
+            "hãy kiểm tra kết nối mạng rồi thử lại. Để tự cài, hãy tải {url} và đặt vào "
+            "{folder}.",
+        ).format(
+            voice=repr(voice),
+            reason=reason,
+            url=asset.url.split("?")[0],
+            folder=self._user_dir,
         )
 
     def _lock_for(self, voice: str) -> threading.Lock:
@@ -579,7 +614,7 @@ def _reason(exc: BaseException) -> str:
     (a bare ``http.client.IncompleteRead`` subclass, some ``socket`` errors), and "Could not
     download the piper voice 'x': ." tells nobody anything.
     """
-    return str(exc) or type(exc).__name__
+    return message_of(exc) or type(exc).__name__
 
 
 def _progress_line(asset: RemoteAsset, written: int, percent: int) -> str:
@@ -598,12 +633,15 @@ def _mismatch(asset: RemoteAsset, written: int, digest: str) -> str:
     digest then catches the rarer silent corruption a correct byte count would hide.
     """
     if written != asset.size:
-        return (
-            f"the download stopped early (got {written / 1_000_000:.1f} of "
-            f"{asset.size / 1_000_000:.1f} MB)"
-        )
+        return Text(
+            "the download stopped early (got {got} of {size} MB)",
+            "bản tải dừng giữa chừng (mới được {got} trên {size} MB)",
+        ).format(got=f"{written / 1_000_000:.1f}", size=f"{asset.size / 1_000_000:.1f}")
     if digest != asset.sha256:
-        return "the downloaded file is corrupted (checksum mismatch)"
+        return Text(
+            "the downloaded file is corrupted (checksum mismatch)",
+            "tệp tải về bị hỏng (checksum không khớp)",
+        )
     return ""
 
 
