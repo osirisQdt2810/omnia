@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import Field
@@ -24,7 +25,11 @@ from pydantic import Field
 from omnia.core.config.base import PersistedModel
 from omnia.plugins.word_mastery.grading import DEFAULT_SLOW_MS
 from omnia.plugins.word_mastery.logic import NoteTypeRoles, SupportedFormats
-from omnia.plugins.word_mastery.overlay import OVERLAY_TEMPLATES, OverlaySpec
+from omnia.plugins.word_mastery.overlay_settings import (
+    OVERLAY_DEFAULT_ROLES,
+    OVERLAY_TEMPLATES,
+    OverlaySpec,
+)
 
 _MAX_DAYS = 36500.0
 
@@ -345,6 +350,42 @@ class NoteTypeMap:
         return {**self._stored, name: merged}
 
 
+@dataclass(frozen=True)
+class OverlayEdit:
+    """What the user changed of one note type's overlay in the dialog, ready to save.
+
+    Attributes:
+        values: The changed overlay keys (fields and the ``overlay`` switch).
+        switches: The card types whose overlay switch the user clicked, with their state.
+    """
+
+    values: Mapping[str, Any] = field(default_factory=dict)
+    switches: Mapping[str, bool] = field(default_factory=dict)
+
+    @property
+    def is_empty(self) -> bool:
+        """Nothing was changed."""
+        return not self.values and not self.switches
+
+    def merge_onto(
+        self, note_types: NoteTypeMap, name: str, *, enabled: bool
+    ) -> NoteTypeMap:
+        """``note_types`` with this edit merged onto ``name``'s entry (only what changed).
+
+        Args:
+            enabled: Whether ``name`` is chosen in the dialog. Written only when the edit
+                creates the entry: an entry without ``enabled`` reads as enabled.
+        """
+        if self.is_empty:
+            return note_types
+        values = dict(self.values)
+        if self.switches:
+            values[OVERLAY_TEMPLATES] = dict(self.switches)
+        if name not in note_types.names():
+            values["enabled"] = enabled
+        return NoteTypeMap(note_types.with_overlay(name, values))
+
+
 class TemplateRole(enum.Enum):
     """What one card template is for — the choice the settings dialog offers per template."""
 
@@ -352,6 +393,16 @@ class TemplateRole(enum.Enum):
     TRUTH = "Truth (typed card)"
     RELATION = "Relation"
     UNUSED = "Not used"
+
+    @property
+    def key(self) -> str:
+        """The role key :data:`~.overlay_settings.OVERLAY_DEFAULT_ROLES` is written in."""
+        return self.name.lower()
+
+    @property
+    def overlay_default(self) -> bool:
+        """A card type with this role gets the answer overlay unless switched."""
+        return self.key in OVERLAY_DEFAULT_ROLES
 
     @classmethod
     def assign(

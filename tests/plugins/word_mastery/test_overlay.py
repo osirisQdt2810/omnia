@@ -7,20 +7,25 @@ import re
 
 import pytest
 
+from omnia.plugins.word_mastery.answer_overlay import (
+    CLEAR_JS,
+    OVERLAY_CSS,
+    OVERLAY_LIB_JS,
+    REMOVE_JS,
+)
+from omnia.plugins.word_mastery.config import TemplateRole
 from omnia.plugins.word_mastery.logic import (
     NoteTypeRoles,
     RecallFormat,
     SupportedFormats,
 )
-from omnia.plugins.word_mastery.overlay import (
-    CLEAR_JS,
-    FLIP_DELAY_MS,
-    OVERLAY_CSS,
-    OVERLAY_LIB_JS,
-    REMOVE_JS,
-    OverlayBuilder,
+from omnia.plugins.word_mastery.overlay import FLIP_DELAY_MS, OverlayBuilder
+from omnia.plugins.word_mastery.overlay_settings import (
+    OVERLAY_DEFAULT_ROLES,
     OverlaySpec,
+    role_key,
 )
+from omnia.plugins.word_mastery.quiz import DistractorPool
 
 _SPEC = OverlaySpec(answer_field="Phrasal", cue_field="Meaning (vi)")
 _FIELDS = {"Phrasal": "give up", "Meaning (vi)": "từ bỏ", "Choices": ""}
@@ -37,8 +42,24 @@ CHOICE, CUED, PRODUCE = RecallFormat.CHOICE, RecallFormat.CUED, RecallFormat.PRO
 def _build(fmt, spec=_SPEC, fields=None, **kwargs):
     kwargs.setdefault("card_id", 11)
     kwargs.setdefault("seed", "11:0")
-    kwargs.setdefault("pool", _POOL)
+    kwargs["pool"] = DistractorPool(kwargs.get("pool", _POOL))
     return OverlayBuilder().build(spec, fmt, fields or _FIELDS, **kwargs)
+
+
+class TestDefaultRoles:
+    def test_one_rule_for_the_spec_and_the_dialog(self):
+        # The dialog shows TemplateRole; the reviewer reads NoteTypeRoles: both go through
+        # OVERLAY_DEFAULT_ROLES, so they cannot disagree.
+        for role in TemplateRole:
+            assert role.overlay_default is (role.key in OVERLAY_DEFAULT_ROLES)
+        assert {role_key(t, _ROLES) for t in ("Meaning → Phrasal", "Example")} == {
+            "truth",
+            "core",
+        }
+        assert role_key("Other particles", _ROLES) == "relation"
+        assert TemplateRole.CORE.overlay_default and TemplateRole.TRUTH.overlay_default
+        assert not TemplateRole.RELATION.overlay_default
+        assert not TemplateRole.UNUSED.overlay_default
 
 
 class TestOverlaySpec:
@@ -123,7 +144,10 @@ class TestChoice:
         question = _build(CHOICE, pool=[], supported=produce_only)
         assert question.kind is PRODUCE
         # ... and on a card with its own typing box there is then nothing to draw.
-        assert _build(CHOICE, pool=[], supported=produce_only, type_box=True) is None
+        assert (
+            _build(CHOICE, pool=[], supported=produce_only, typed_fields=("Phrasal",))
+            is None
+        )
 
 
 class TestCued:
@@ -149,10 +173,17 @@ class TestProduce:
         assert question.kind is PRODUCE and question.reports_score
 
     def test_no_second_box_on_a_card_with_its_own(self):
-        assert _build(PRODUCE, type_box=True) is None
+        assert _build(PRODUCE, typed_fields=("Phrasal",)) is None
+        # Any typing box counts, even one asking for another field: one box is enough.
+        assert _build(PRODUCE, typed_fields=("Meaning",)) is None
 
     def test_a_cued_question_still_draws_on_a_card_with_a_box(self):
-        assert _build(CUED, type_box=True).cue == "từ bỏ"
+        assert _build(CUED, typed_fields=("Phrasal",)).cue == "từ bỏ"
+
+    def test_a_choice_fills_the_box_only_when_it_asks_for_the_answer_field(self):
+        assert _build(CHOICE, typed_fields=("Phrasal",)).fill_type_box
+        assert not _build(CHOICE, typed_fields=("Meaning",)).fill_type_box
+        assert not _build(CHOICE).fill_type_box
 
 
 class TestNothingToAsk:
@@ -196,6 +227,9 @@ class TestAssets:
         for name in ("render", "clear", "remove"):
             assert f"{name}: {name}" in OVERLAY_LIB_JS
         assert 'omnia:" + PLUGIN + ":score:' in OVERLAY_LIB_JS
+        # The card is turned over by Python, never by a bare pycmd("ans").
+        assert 'omnia:" + PLUGIN + ":flip:' in OVERLAY_LIB_JS
+        assert '"ans"' not in OVERLAY_LIB_JS
         assert "omnia-style-word_mastery" in OVERLAY_LIB_JS
 
     def test_every_css_rule_is_scoped_to_the_panel(self):

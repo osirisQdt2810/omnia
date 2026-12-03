@@ -23,49 +23,75 @@ Format for each entry:
 
 ## 2026-12-03 — Memory Stages answer overlay (any note type, no template editing) + setup check on Save
 
-**What:** (1) Per-note-type keys in `word_mastery.note_types.<name>`, all optional (ADR-010):
-`answer_field`, `cue_field`, `choices_field`, `overlay` (bool; absent = on when an answer field
-is set) and `overlay_templates` (`{card type: bool}`; absent = on for Core/Truth, off for
-Relation/Not used). (2) With an answer field set, a panel is drawn through the web injector on
-the QUESTION side of the note type's cards (fixed at the bottom of the card area, outside `#qa`,
-scoped CSS, light/dark; cleared on the answer side): **choice** = answer + 3 distractors (the
-choices field parsed from `a || b || c` / one per line / JSON `options` incl. AnkiVocabulary's
-`{"usage":{"options":[...]}}`, topped up from other notes' answers ranked by first letter, word
-count and length, seeded per card+reps), click reports `omnia:word_mastery:score:…:<card_id>`
-and flips after 1 s; **cued** = the cue field with the answer masked in any inflection (shared
-`core.lang` de-inflector) or the letter hint `g___ u_`, plus Show answer; **produce** = a box
-whose Enter sends `omnia:word_mastery:check`, compared in Python (case/space/punctuation
-folded, `;`/`,` spellings accepted) and staged through the same path as a template score. A
-card whose front has `{{type:}}` gets no second box (produce draws nothing). Fewer than 3
-distractors falls back to the nearest other supported format. The describer reports an
-overlay quiz as "waiting for a quiz answer". (3) Settings dialog: per note type an *Answer
-overlay* group (switch + three field combos) and an *Overlay* column per card template; a live
-*Check of this note type*; on Save every ticked note type is checked
-(`plugins/word_mastery/setup_checks.py`: no Truth/Core, untyped Truth in an Auto-Flip deck,
-Relation card that asks the main question, answer field missing/empty >20 %, choices
-unreadable >20 %, cue = answer, cue/choices field missing) with *Save anyway* / *Go back*. EN/VI
-help pages for the five new settings + an `answer_overlay` glossary term. New `anki_compat`
-reads: `note_type_template_fronts`, `note_type_template_deck_ids`, `note_type_field_values`
-(one SQL query), `card_note_fields`.
+**What:** (1) Per-note-type keys in `word_mastery.note_types.<name>`, all optional (ADR-010),
+read by `plugins/word_mastery/overlay_settings.py` (`OverlaySpec`, the key constants and
+`OVERLAY_DEFAULT_ROLES`, the one rule the reviewer and the dialog share): `answer_field`,
+`cue_field`, `choices_field`, `overlay` (bool; absent = on when an answer field is set) and
+`overlay_templates` (`{card type: bool}`; absent = on for Core/Truth, off for Relation/Not
+used). (2) With an answer field set, a panel is drawn through the web injector on the QUESTION
+side of the note type's cards (fixed at the bottom of the card area, outside `#qa`, scoped CSS,
+light/dark, a matching bottom padding on `<body>` while it shows; cleared on the answer side):
+**choice** = answer + 3 distractors (the choices field parsed from `a || b || c` / one per
+line / JSON `options` incl. AnkiVocabulary's `{"usage":{"options":[...]}}`, topped up from a
+`DistractorPool` of the other notes' answers ranked by first letter, word count and length,
+seeded per card+reps), a click reports `omnia:word_mastery:score:…:<card_id>`; **cued** = the
+cue field with the answer masked in any inflection and through apostrophes/French elision
+(shared `core.lang` de-inflector) or the letter hint `g___ u_`, plus Show answer; **produce** =
+a box whose Enter sends `omnia:word_mastery:check`, compared in Python (case/space/punctuation
+folded; spellings separated by `;` or a spaced `/`, never by a comma) and staged through the
+same path as a template score; Enter on an empty box is "I don't know" (0/1). The card is
+turned over by `omnia:word_mastery:flip:<card_id>`, honoured only from the reviewer, on the
+question side, for that card (`anki_compat.reviewer_reveal_answer`, which reads Anki's typing
+box first). A card whose front has `{{type:}}` gets no second box; a choice fills `#typeans`
+only when that box asks for the answer field. A card type whose template reports its own
+score never gets the panel. Fewer than 3 distractors falls back to the nearest other supported
+format. (3) **Auto Flip:** its runtime service gains `hold_question(card_id)` (ADR-019
+capability), reusing the stop-but-keep-the-side hold of the media watcher; Memory Stages calls
+it whenever it draws a choice or a typing box, so the question timer never flips (and the
+answer timer never grades Good, unmeasured) while the learner answers. The hold ends with the
+answer. (4) Settings dialog: per note type an *Answer overlay* group (switch + three field
+combos, cue/choices greyed out without an answer field) and an *Overlay* column per card
+template; a live *Check of this note type*; on Save every chosen note type is checked
+(`setup_checks.py`: no Truth/Core, untyped Truth in an Auto-Flip deck unless the overlay asks on
+it, Relation card that asks the main question, answer field missing/empty >20 %, choices
+unreadable >20 %, cue = answer, cue/choices field missing, overlay on a cloze note type, overlay
+on a card type that runs its own quiz). Only note types added or changed in this dialog session
+block the save (*Save anyway* / *Go back*); the others are listed for information. The edit is
+saved through the pure, tested `config.OverlayEdit.merge_onto`. EN/VI help pages for the five
+new settings + an `answer_overlay` glossary term. (5) `core/lang/card_template.py`: the one
+`{{type:...}}` reader, used by `anki_compat.note_type_typed_template_names`, the setup check and
+the overlay. New `anki_compat`: `note_type_template_sources`, `note_type_is_cloze`,
+`note_type_template_deck_ids`, `note_type_field_values` (cuts the asked fields in SQL with the
+backend's `field_at_index`), `card_note_fields`, `reviewer_reveal_answer`.
 **Why:** Memory Stages only computed stage/format and left the question UI to each template's
-own JS and special fields, which an ordinary note type does not have. Ticking a note type and
-picking a few fields now gives it choice/cued/produce questions, and setup mistakes are named.
-**Files:** `src/omnia/plugins/word_mastery/{quiz,overlay,answer_overlay,setup_checks}.py` (new),
-`src/omnia/plugins/word_mastery/{__init__,config}.py`,
+own JS and special fields, which an ordinary note type does not have. Choosing a few fields now
+gives any note type choice/cued/produce questions, and setup mistakes are named.
+**Files:** `src/omnia/plugins/word_mastery/{quiz,overlay,overlay_settings,answer_overlay,
+setup_checks}.py` (new), `src/omnia/plugins/word_mastery/{__init__,config}.py`,
+`src/omnia/plugins/auto_flip/__init__.py`, `src/omnia/core/lang/card_template.py` (new),
+`src/omnia/core/anki_compat.py`,
 `src/omnia/gui/word_mastery/{overlay_editor.py,web/overlay.css,web/overlay.js}` (new),
-`src/omnia/gui/word_mastery/{dialog,fields,help_en,help_vi}.py`, `src/omnia/core/anki_compat.py`,
-`docs/guidance/memory-stages/README.md`; tests `tests/plugins/word_mastery/{test_quiz,
-test_overlay,test_overlay_plugin,test_setup_checks}.py` (new), `test_mastery_settings.py`,
-`test_settings_dialog.py`, `tests/core/test_anki_compat.py`.
-**How to verify:** `pytest tests/plugins/word_mastery tests/core/test_anki_compat.py -q`; in
+`src/omnia/gui/word_mastery/{dialog,fields,help_en,help_vi}.py`,
+`docs/guidance/memory-stages/README.md`, `config/features.example.toml`; tests
+`tests/plugins/word_mastery/{test_quiz,test_overlay,test_overlay_plugin,test_setup_checks}.py`
+(new), `test_mastery_settings.py`, `test_settings_dialog.py`,
+`tests/plugins/auto_flip/test_auto_flip.py`, `tests/core/{test_anki_compat,test_card_template}.py`.
+**How to verify:** `pytest tests/plugins/word_mastery tests/plugins/auto_flip tests/core -q`; in
 Anki: *Memory Stages → Configure…* → a note type → *Answer field* = the field to recall → Save
 → review a new card of it: four buttons under the card; a click marks it and flips; Grading
-Status shows the quiz grade.
-**Notes / rollback:** Auto Flip's deck gate is restated in `AutoFlipDecks` (ADR-019/027) and
-pinned to `auto_flip.logic.effective_delays` by a test. The distractor pool is read once per
-review session (a note added mid-session is not a distractor until the reviewer is reopened).
-Panel labels are English, like every other reviewer label. Rollback: clear the answer field
-(or untick *Draw the overlay*) per note type; nothing else changes without it.
+Status shows the quiz grade; with Auto Flip on (Ctrl+J) the question waits for the click.
+**Notes / rollback:** **The overlay's produce is an exact match after normalising** (case,
+spaces, punctuation): a typo is wrong and grades Again, where Typing Accuracy grades a near
+miss by its character ratio (Hard). Measured at 100 000 notes (Anki 25.09's Python, M-series
+Mac): reading the answer field with `field_at_index` 60 ms for short notes / 216 ms for ~2 KB
+notes (the whole `flds` column: 35 / 407 ms); indexing the pool ~220 ms, done off the main
+thread on enable and after each review session (built on the spot only if not ready yet); per
+choice card ~0.07 ms median (0.08 ms p95) for options + order + payload. Auto Flip's deck gate
+is restated in `AutoFlipDecks` (ADR-019/027) and pinned to `auto_flip.logic.effective_delays` by
+a test. A note added mid-session is not a distractor until the next session. Panel labels are
+English, like every other reviewer label. `typed_accuracy` still has its own `"{{type:" in
+front` test (not changed here). Rollback: clear the answer field (or untick *Draw the overlay*)
+per note type; nothing else changes without it.
 
 ---
 

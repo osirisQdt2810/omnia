@@ -500,8 +500,10 @@ _SETTINGS = {
         example=_md("""
             A Phrasal Verbs note type with the fields Phrasal (*give up*), Meaning and
             Meaning (vi): choose **Phrasal**. When you type it, *Give Up!* counts as *give up*
-            (case, spaces and punctuation are ignored). A field holding *colour; color*
-            accepts either spelling.
+            (case, spaces and punctuation are ignored), but a typo does not: *giev up* is
+            wrong (unlike Typing Accuracy, which grades a near miss Hard). Separate other
+            accepted spellings with a semicolon: *colour; color* accepts either. A comma does
+            not separate spellings, so *Yes, please* and *1,000* are one answer each.
             """),
     ),
     "cue_field": SettingHelp(
@@ -957,9 +959,10 @@ _GLOSSARY = {
             never moves the card. A choice click or a typed answer is checked at once: the
             panel shows whether it was right and the answer, then turns the card over after
             about a second, and the card is graded from the result as a
-            [template score](term:template_score) would be. A cued card is graded by you, or
-            by [Auto Flip](term:auto_flip). The panel is not drawn in the previewer or the
-            card editor.
+            [template score](term:template_score) would be. While a choice or a typing box
+            waits for you, [Auto Flip](term:auto_flip) does not turn the card over. A cued card
+            is graded by you, or by Auto Flip. A card type whose template runs its own quiz
+            gets no panel. The panel is not drawn in the previewer or the card editor.
             """),
     ),
 }
@@ -1063,6 +1066,9 @@ TEXT = HelpText(
         "checks_none": "No problems found.",
         "save_check_title": "Memory Stages — check your setup",
         "save_check_intro": "Some settings look wrong:",
+        "save_check_others": (
+            "Note types you did not change (for information; they do not stop the save):"
+        ),
         "save_anyway": "Save anyway",
         "go_back": "Go back",
         "warn_no_main": (
@@ -1095,6 +1101,14 @@ TEXT = HelpText(
         ),
         "warn_choices_missing": (
             "The choices field \u201c{field}\u201d is not a field of this note " "type."
+        ),
+        "warn_overlay_cloze": (
+            "This is a cloze note type: each card hides a different part of one field, which "
+            "one answer field cannot hold. The overlay is not useful here; switch it off."
+        ),
+        "warn_template_reports": (
+            "The card type \u201c{template}\u201d runs its own quiz and reports its score, so "
+            "the overlay is not drawn on it (two quizzes would ask twice)."
         ),
         "warn_choices_unreadable": (
             "The choices field \u201c{field}\u201d cannot be read in {percent} % "

@@ -418,3 +418,41 @@ class TestNoteTypeList:
         assert dialog._picker.chosen() == ["Gone"]
         assert dialog._picker.is_missing("Gone")
         assert dialog._note_types_to_save() == stored
+
+
+class TestSaveCheck:
+    """Save stops only for note types added or changed in this dialog session."""
+
+    _ENTRY = {"enabled": True, "core_templates": ["Typing"], "truth_templates": []}
+
+    def _dialog(self, monkeypatch, found: dict[str, list[str]]):
+        from omnia.plugins.word_mastery.setup_checks import SetupWarning
+
+        dialog = _mastery_dialog(
+            {"Vocab": dict(self._ENTRY), "Verbs": dict(self._ENTRY)},
+            ["Vocab", "Verbs", "Basic"],
+        )
+        monkeypatch.setattr(
+            dialog,
+            "_checks_of",
+            lambda name: [SetupWarning.of(code) for code in found.get(name, [])],
+        )
+        return dialog
+
+    def test_problems_of_untouched_note_types_do_not_stop_the_save(self, monkeypatch):
+        dialog = self._dialog(monkeypatch, {"Vocab": ["no_main"]})
+        assert dialog._edited_names() == set()
+        assert dialog._setup_confirmed() is True  # no box: nothing was changed
+
+    def test_an_added_note_type_counts_as_edited(self, monkeypatch, templates):
+        dialog = self._dialog(monkeypatch, {})
+        dialog._picker.add("Basic")
+        assert dialog._edited_names() == {"Basic"}
+
+    def test_a_touched_editor_counts_as_edited(self, monkeypatch):
+        dialog = self._dialog(monkeypatch, {})
+        touched = _FakeEditor()
+        touched.is_touched = True
+        dialog._editors["Verbs"] = touched
+        dialog._editors["Vocab"] = _FakeEditor()
+        assert dialog._edited_names() == {"Verbs"}

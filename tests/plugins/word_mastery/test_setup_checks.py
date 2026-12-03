@@ -66,15 +66,26 @@ class TestMainCardTypes:
 
 
 class TestTruthTyping:
-    def _untyped_truth(self, flipped: frozenset[str]) -> list[SetupWarning]:
+    def _untyped_truth(
+        self, flipped: frozenset[str], spec: OverlaySpec | None = None
+    ) -> list[SetupWarning]:
         roles = NoteTypeRoles.of(
             core=[_TYPED.name, _EXAMPLE.name], relation=[], truth=[_EXAMPLE.name]
         )
-        return _checks(roles=roles, auto_flipped=flipped).truth_typing()
+        return _checks(
+            roles=roles, spec=spec or OverlaySpec(), auto_flipped=flipped
+        ).truth_typing()
 
     def test_an_untyped_truth_card_in_an_auto_flipped_deck(self):
         warnings = self._untyped_truth(frozenset({_EXAMPLE.name}))
         assert warnings == [SetupWarning.of("truth_untyped", template="Example")]
+
+    def test_fine_when_the_overlay_asks_on_it(self):
+        # The overlay's choice or typing box measures it, and holds Auto Flip's timer.
+        flipped = frozenset({_EXAMPLE.name})
+        assert self._untyped_truth(flipped, _SPEC) == []
+        switched_off = OverlaySpec(answer_field="Phrasal", templates={"Example": False})
+        assert _codes(self._untyped_truth(flipped, switched_off)) == ["truth_untyped"]
 
     def test_fine_while_auto_flip_does_not_grade_its_deck(self):
         assert self._untyped_truth(frozenset({_TYPED.name})) == []
@@ -129,6 +140,27 @@ class TestRelationCards:
             OverlaySpec(answer_field="Word"),
         )
         assert checks.run() == []
+
+
+class TestOverlayCardTypes:
+    def test_a_cloze_note_type_cannot_take_the_overlay(self):
+        model = NoteTypeModel("Cloze", _FIELDS, (_TYPED,), is_cloze=True)
+        assert _codes(_checks(model=model).overlay_card_types()) == ["overlay_cloze"]
+        assert _checks(model=model, spec=OverlaySpec()).overlay_card_types() == []
+
+    def test_a_card_type_running_its_own_quiz(self):
+        quiz = TemplateFront(
+            _EXAMPLE.name, _EXAMPLE.source, 'pycmd("omnia:word_mastery:score:1:1")'
+        )
+        model = NoteTypeModel("P", _FIELDS, (_TYPED, quiz, _FAMILY))
+        assert _checks(model=model).overlay_card_types() == [
+            SetupWarning.of("template_reports", template="Example")
+        ]
+
+    def test_not_listed_where_the_overlay_is_off(self):
+        quiz = TemplateFront(_FAMILY.name, "{{Family}}", "omnia:word_mastery:score")
+        model = NoteTypeModel("P", _FIELDS, (_TYPED, quiz))
+        assert _checks(model=model).overlay_card_types() == []  # a relation card type
 
 
 class TestTemplateFront:
@@ -251,6 +283,8 @@ class TestWarningText:
             SetupWarning.of(
                 "choices_unreadable", field="F", count=2, total=5, percent=40
             ),
+            SetupWarning.of("overlay_cloze"),
+            SetupWarning.of("template_reports", template="T"),
         ]
         for warning in samples:
             assert warning.text(ui).strip(), warning.code
