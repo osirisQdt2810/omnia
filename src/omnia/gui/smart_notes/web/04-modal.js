@@ -49,13 +49,13 @@
     const wrap = document.createElement("div");
     wrap.className = "sn-img-result";
     const line = document.createElement("div");
-    line.textContent = "🖼️ " + (payload.message || t("Image generated.", "Đã tạo hình ảnh."));
+    line.textContent = "🖼️ " + (payload.message || t("Image generated.", "Đã tạo ảnh."));
     wrap.appendChild(line);
     if (payload.image) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sn-btn sn-img-preview";
-      btn.textContent = t("🔍 Preview image", "🔍 Xem hình ảnh");
+      btn.textContent = t("🔍 Preview image", "🔍 Xem ảnh");
       btn.addEventListener("click", function () {
         openLightbox(payload.image);
       });
@@ -537,7 +537,7 @@
     } else if (res.kind === "tts") {
       out.textContent = "🔊 " + (res.message || t("Audio preview played.", "Đã phát bản nghe thử."));
     } else {
-      out.textContent = "🖼️ " + (res.message || t("Image generated.", "Đã tạo hình ảnh."));
+      out.textContent = "🖼️ " + (res.message || t("Image generated.", "Đã tạo ảnh."));
     }
     container.appendChild(out);
   };

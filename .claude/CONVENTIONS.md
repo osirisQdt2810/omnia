@@ -309,12 +309,17 @@ exactly. A `→` path translates step by step: `Tools → Omnia → AI → Cài 
 | Try again | Thử lại | Error | Lỗi |
 | Preview | Xem trước | Status | Trạng thái |
 | Sync | Đồng bộ | Why this matters / Show less | Vì sao nên quan tâm / Thu gọn |
-| AI settings | Cài đặt AI | | |
+| AI settings | Cài đặt AI | Copied | Đã sao chép |
+| Done | Xong | Running… | Đang chạy… |
+| Generate | Tạo | Installing… / Not installed | Đang cài… / Chưa cài |
+| Import | Nhập | Provider | Nhà cung cấp |
+| (default) | (mặc định) | (not set) | (chưa đặt) |
 
 Recurring words inside sentences: card → thẻ; note → note; review → ôn (a review → lượt ôn);
 collection → bộ sưu tập; feature → tính năng; provider → nhà cung cấp; model → model; key / API
 key → key / API key; interval → interval; computer → máy tính; see the Omnia log → xem log của
-Omnia. Category names: Reviewing → Ôn tập, Grading → Chấm điểm, AI → AI, Editing → Chỉnh sửa,
+Omnia; see logs → xem log; image → ảnh; a TTS voice → giọng; overdue → quá hạn; measured →
+đã đo. Category names: Reviewing → Ôn tập, Grading → Chấm điểm, AI → AI, Editing → Chỉnh sửa,
 Samples & study → Mẫu & cách học, Progress → Tiến độ, General → Chung. The whole-string rows above
 are enforced (`STANDARD_VI` in `tests/i18n/i18n_collect.py` is the machine copy — change both).
 

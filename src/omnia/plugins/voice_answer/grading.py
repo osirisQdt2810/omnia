@@ -52,7 +52,8 @@ class CoverageGrader:
         self, plugin_id: str, name: str, report: Optional[CoverageReport]
     ) -> GraderStatus:
         """What grading will do to the card on screen (waiting, or the measured grade)."""
-        label = t("Voice", "Giọng nói")
+        # The grader's tag beside Typing → "Gõ": a spoken answer, not a TTS "Voice" ("Giọng").
+        label = t("Voice", "Nói")  # i18n: keep
         if report is None or report.grade_score is None:
             return GraderStatus(
                 plugin_id,

@@ -39,7 +39,7 @@
   const lightbox = document.getElementById("sn-lightbox");
   const lightboxImg = document.getElementById("sn-lightbox-img");
   // Set here rather than in the template: the static-text pass has no `alt` twin.
-  lightboxImg.alt = t("Generated image preview", "Ảnh vừa tạo, xem cỡ lớn");
+  lightboxImg.alt = t("Generated image preview", "Xem trước ảnh đã tạo");
 
   // Provider / model / voice catalog baked into the page (see core/providers/catalog.py).
   const CATALOG = window.__SN_CATALOG || {};

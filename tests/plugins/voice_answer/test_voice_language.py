@@ -57,5 +57,5 @@ class TestInVietnamese:
             )
         )
         status = CoverageGrader().status("voice_answer", "Voice Answer", report)
-        assert status.label == "Giọng nói"
+        assert status.label == "Nói"
         assert status.reason == "1/2 cụm từ khóa (50%); điểm này thay cho nút bạn nhấn."
