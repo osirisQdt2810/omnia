@@ -4,10 +4,10 @@ Mỗi từ bạn thêm vào sẽ thành **ba thẻ**. Mỗi thẻ luyện một 
 theo thứ tự: trước hết hiểu từ, sau đó tự nói ra (viết ra) được từ, cuối cùng nối từ đó với
 những từ khác.
 
-> **Cần Word Mastery.** Mọi thứ bên dưới có thay đổi theo trí nhớ của bạn (khối được tô viền
+> **Cần Memory Stages.** Mọi thứ bên dưới có thay đổi theo trí nhớ của bạn (khối được tô viền
 > di chuyển, các dạng hỏi choice / cued / typed, wordweb tự mở khóa) đều cần tính năng
-> **Word Mastery**: bật nó trong *Tools → Omnia* và đánh dấu **AnkiVocabulary** trong phần cài
-> đặt của nó. Không có Word Mastery, word2mean dời khối trọng tâm theo interval của thẻ, các thẻ
+> **Memory Stages**: bật nó trong *Tools → Omnia* và đánh dấu **AnkiVocabulary** trong phần cài
+> đặt của nó. Không có Memory Stages, word2mean dời khối trọng tâm theo interval của thẻ, các thẻ
 > còn lại giữ dạng hỏi cố định, và thẻ wordweb đến như thẻ mới bình thường.
 
 | Thẻ | Kỹ năng | Bạn… | Nên ôn với |
@@ -42,7 +42,7 @@ những từ khác.
 
 ### wordweb: nối từ
 
-Khi bật Word Mastery, thẻ wordweb lúc đầu bị ẩn. Nó **tự mở khóa khi mean2word đã vững**:
+Khi bật Memory Stages, thẻ wordweb lúc đầu bị ẩn. Nó **tự mở khóa khi mean2word đã vững**:
 độ ổn định trí nhớ ít nhất **21 ngày** và khả năng nhớ ra ngay lúc này ít nhất **0.85**. Mỗi
 ngày mở khóa tối đa **10 từ mới**, từ nào chắc nhất mở trước, nên hàng thẻ mới của bạn không bao
 giờ bị dồn ứ.
@@ -80,7 +80,7 @@ lưu trong các trường relation của chính note vẫn có âm thanh riêng 
 
 ## Omnia đo trí nhớ của bạn như thế nào
 
-Khi bật Word Mastery, Omnia đọc hai con số mà bộ lập lịch FSRS của Anki lưu cho **từng thẻ**, và
+Khi bật Memory Stages, Omnia đọc hai con số mà bộ lập lịch FSRS của Anki lưu cho **từng thẻ**, và
 dùng chúng để quyết định mỗi thẻ hỏi theo cách nào và hiện gì.
 
 ### S, độ ổn định (tính bằng ngày)
@@ -182,8 +182,8 @@ leo lên lại khi bạn ôn.
 
 ### Mọi con số đều chỉnh được
 
-Tất cả các con số ở trên là mặc định của Word Mastery: chỉ là **giá trị khởi đầu**, không phải
-luật cứng. Chỉnh chúng trong phần cài đặt của Omnia (*Tools → Omnia*) → **Word Mastery** →
+Tất cả các con số ở trên là mặc định của Memory Stages: chỉ là **giá trị khởi đầu**, không phải
+luật cứng. Chỉnh chúng trong phần cài đặt của Omnia (*Tools → Omnia*) → **Memory Stages** →
 **Configure…**, nơi cũng chứa vai trò của từng thẻ cho mỗi note type (với AnkiVocabulary:
 word2mean và mean2word là thẻ core, mean2word là thước đo, wordweb là thẻ relation).
 
@@ -201,7 +201,7 @@ thay nó:
    gian chờ.
 2. **Typing Accuracy** thay nó bằng mức chấm tính theo phần từ bạn gõ đúng được bao nhiêu. Nó
    chỉ chạy trên thẻ có ô gõ của Anki: với AnkiVocabulary là mean2word.
-3. **Word Mastery** thay nó bằng điểm bài kiểm tra riêng của thẻ: lượt chọn đáp án và lượt gõ từ
+3. **Memory Stages** thay nó bằng điểm bài kiểm tra riêng của thẻ: lượt chọn đáp án và lượt gõ từ
    của wordweb.
 4. **Overdue Guard** hạ mức chấm của thẻ bạn trả lời quá trễ, nhưng chỉ khi không có gì đo câu
    trả lời. Mức chấm từ Typing Accuracy hay điểm bài kiểm tra thì được giữ nguyên.
@@ -221,8 +221,8 @@ không thẻ nào của AnkiVocabulary làm cả hai.
 | mean2word, gõ từ, Typing Accuracy bật | Typing Accuracy | đúng từ 70 % số chữ cái trở lên: Good; ít hơn, hoặc không gõ gì: Hard |
 | mean2word, lượt chọn đáp án, Typing Accuracy bật | Typing Accuracy: cú bấm của bạn gõ từ vào ô | đúng từ: Good; sai từ: thường là Hard |
 | mean2word, Typing Accuracy tắt | nút bạn bấm, hoặc Good của Auto Flip; Overdue Guard có thể hạ nó | nút đã bấm, dù bạn gõ hay chọn gì |
-| wordweb, làm xong lượt chọn đáp án | điểm bài kiểm tra của Word Mastery | đúng hết: Good, hoặc Hard nếu mất hơn 60 giây; đúng một phần: Hard; sai hết: Again |
-| wordweb, làm xong lượt gõ từ | điểm bài kiểm tra của Word Mastery (Typing Accuracy không tham gia) | như lượt chọn đáp án |
+| wordweb, làm xong lượt chọn đáp án | điểm bài kiểm tra của Memory Stages | đúng hết: Good, hoặc Hard nếu mất hơn 60 giây; đúng một phần: Hard; sai hết: Again |
+| wordweb, làm xong lượt gõ từ | điểm bài kiểm tra của Memory Stages (Typing Accuracy không tham gia) | như lượt chọn đáp án |
 | wordweb, lượt cued | nút bạn bấm, hoặc Good của Auto Flip; Overdue Guard có thể hạ nó | nút đã bấm |
 | wordweb, bị lật khi chưa làm xong bài | như lượt cued | nút đã bấm |
 
@@ -270,11 +270,11 @@ không thẻ nào của AnkiVocabulary làm cả hai.
 - **Thẻ bạn trả lời Again trước đó trong ngày** được hỏi bằng lượt chọn đáp án cho đến ngày mai,
   hoặc đến khi bạn nhớ đúng nó trong một lần ôn. Overdue Guard để yên nó, vì nó vừa được ôn.
 - **Trả lời chậm.** 60 giây được tính từ lúc thẻ hiện ra, kể cả thời gian phát âm thanh. Chỉnh nó
-  ở Word Mastery → **Slow answer after**; giá trị bạn đã lưu trước đó được giữ nguyên.
+  ở Memory Stages → **Slow answer after**; giá trị bạn đã lưu trước đó được giữ nguyên.
 - **Undo** đưa thẻ về như trước khi bạn trả lời; lần trả lời tiếp theo được đo lại từ đầu (bạn
-  làm lại bài kiểm tra hoặc gõ lại từ). Word Mastery vẫn tính lần Again bạn đã undo là một lần
+  làm lại bài kiểm tra hoặc gõ lại từ). Memory Stages vẫn tính lần Again bạn đã undo là một lần
   quên cho đến hết ngày, nên thẻ vẫn được hỏi bằng lượt chọn đáp án.
-- **Word Mastery tắt.** wordweb chỉ còn lượt cued và mean2word luôn yêu cầu bạn gõ từ; không bài
+- **Memory Stages tắt.** wordweb chỉ còn lượt cued và mean2word luôn yêu cầu bạn gõ từ; không bài
   kiểm tra nào báo điểm.
 
 ### Nên làm gì
@@ -292,7 +292,7 @@ không thẻ nào của AnkiVocabulary làm cả hai.
    chuyển tiếp.
 2. **Cùng ngày hoặc hôm sau: mean2word.** Gõ từ. Auto Flip ở chế độ **semi-auto** để bạn tự
    lật thẻ, rồi nó chấm điểm giúp bạn.
-3. **Sau đó: wordweb.** Không cần sắp lịch gì. Khi bật Word Mastery, nó tự mở khi mean2word cho
+3. **Sau đó: wordweb.** Không cần sắp lịch gì. Khi bật Memory Stages, nó tự mở khi mean2word cho
    thấy bạn đã nhớ chắc từ đó.
 4. Ôn thẻ đến hạn trước khi học thẻ mới. Khi thẻ ôn dồn nhiều, hãy giảm số thẻ mới mỗi ngày thay
    vì bỏ ngày.

@@ -42,7 +42,7 @@ class TestMessageParsing:
         assert parsed.data == {"args": []}
 
     def test_parse_compact_form_rejects_names_that_are_not_ids(self):
-        assert parse_message("omnia:Word Mastery:score") is None
+        assert parse_message("omnia:Memory Stages:score") is None
         assert parse_message("omnia:word_mastery") is None  # no op
         assert parse_message("omnia::score:1") is None
 
