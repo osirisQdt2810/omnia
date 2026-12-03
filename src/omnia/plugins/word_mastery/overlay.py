@@ -188,7 +188,9 @@ class OverlayBuilder:
         None when there is no answer to ask (an empty answer field), and for produce on a card
         with its own typing box (that box is the question, in either answer mode).
         """
-        answer = AnswerText(fields.get(spec.answer_field, ""))
+        answer = AnswerText(
+            fields.get(spec.answer_field, ""), split_long=not spec.spoken
+        )
         if answer.is_empty:
             return None
         question = OverlayQuestion(

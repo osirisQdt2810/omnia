@@ -365,9 +365,8 @@ theo vai trò bạn gán cho loại thẻ.
 - **produce**: một ô gõ. Gõ đáp án rồi nhấn Enter (hoặc **Kiểm tra**). Chữ hoa, khoảng trắng và dấu
   câu không quan trọng: *Give Up!* là *give up*. Chính tả thì có: gõ sai một chữ là sai, trong khi
   Typing Accuracy sẽ chấm Hard cho một lần suýt đúng. Một field chứa nhiều cách viết ngăn cách bằng
-  dấu chấm phẩy (*colour; color*) chấp nhận bất kỳ cách nào, miễn mỗi phần không quá bốn từ; trong
-  một câu dài hơn, dấu chấm phẩy chỉ là dấu câu. Dấu phẩy không ngăn cách các cách viết, nên
-  *Yes, please* và *1,000* đều là một đáp án. Không biết? Nhấn Enter khi ô trống: đáp án được hiện
+  dấu chấm phẩy (*colour; color*) chấp nhận bất kỳ cách nào; dấu phẩy không ngăn cách các cách viết,
+  nên *Yes, please* và *1,000* đều là một đáp án. Không biết? Nhấn Enter khi ô trống: đáp án được hiện
   ra và thẻ bị chấm Again. Ô chuyển xanh hoặc đỏ, đáp án được hiện, thẻ lật sang, và được chấm giống
   như dạng choice.
 
@@ -412,6 +411,10 @@ choice giữ nguyên.
   bấm **Xong**. Khoảng một giây sau thẻ lật sang và được chấm theo đánh dấu của bạn, giống dạng
   choice: giữ chọn cả là Good (Hard nếu bạn nói lâu hơn **Trả lời chậm khi quá**), giữ một phần là
   Hard, không giữ ô nào là Again. Nếu đáp án không có cụm nào bị che, chỉ có một ô cho cả đáp án.
+
+Với **Say**, dấu chấm phẩy hay dấu gạch chéo có khoảng trắng nằm trong một câu chỉ là dấu câu: đáp
+án chỉ được đọc thành nhiều cách viết khi mọi phần đều không quá bốn từ (*look forward to it / can't
+wait*).
 
 **Với Auto Flip.** Khi một thẻ cued tự đánh dấu đang chờ bạn, Auto Flip không lật thẻ. Nhưng khi
 Auto Flip đang chấm deck của thẻ, thẻ cued được hỏi kiểu rảnh tay: gợi ý, khoảng dừng của Auto Flip,
