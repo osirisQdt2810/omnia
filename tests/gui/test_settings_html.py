@@ -395,18 +395,57 @@ def _one_card(html: str, plugin_id: str) -> str:
 
 
 class TestCardGuide:
-    """The card's "How to use" line and its Details button (the guide window)."""
+    """How to use + Details live in the card's (i) popover; the card itself stays short."""
 
-    def test_the_usage_line_sits_under_the_description(self):
+    def test_the_usage_line_is_the_popovers_last_section(self):
         html = build_settings_html(
-            [("Grading", [_card("x", description="the desc", usage="Type it.")])],
+            [
+                (
+                    "Grading",
+                    [
+                        _card(
+                            "x", tooltip="**What it is**\n- A thing.", usage="Type it."
+                        )
+                    ],
+                )
+            ],
             dark=False,
         )
-        card = _one_card(html, "x")
+        tip = _one_card(html, "x")
+        tip = tip[tip.index('class="omnia-tip"') :]
 
-        line = '<div class="omnia-card-usage"><b>How to use</b> · Type it.</div>'
-        assert line in card
-        assert card.index("the desc") < card.index(line)
+        assert '<div class="omnia-tip-h">How to use</div>' in tip
+        assert '<div class="omnia-tip-p">Type it.</div>' in tip
+        assert tip.index("What it is") < tip.index("How to use")
+
+    def test_no_usage_line_on_the_card_itself(self):
+        html = build_settings_html(
+            [("Grading", [_card("x", usage="Type it.")])], dark=False
+        )
+        card = _one_card(html, "x")
+        body = card.replace(
+            card[
+                card.index('<div class="omnia-info"') : card.index(
+                    '<div class="omnia-card-desc">'
+                )
+            ],
+            "",
+        )
+
+        assert "Type it." not in body
+        assert 'class="omnia-card-usage"' not in html
+
+    def test_a_usage_line_alone_still_gets_a_popover(self):
+        html = build_settings_html(
+            [("Grading", [_card("x", usage="Do it.")])], dark=False
+        )
+
+        assert 'class="omnia-info"' in _one_card(html, "x")
+
+    def test_no_popover_without_tooltip_usage_or_guide(self):
+        html = build_settings_html([("Grading", [_card("x")])], dark=False)
+
+        assert 'class="omnia-info"' not in _one_card(html, "x")
 
     def test_the_usage_line_is_escaped(self):
         html = build_settings_html(
@@ -417,39 +456,37 @@ class TestCardGuide:
         assert "<script>x()</script>" not in html
         assert "&lt;script&gt;x()&lt;/script&gt; &amp; go" in html
 
-    def test_no_usage_line_without_usage(self):
-        html = build_settings_html([("Grading", [_card("x")])], dark=False)
-
-        assert 'class="omnia-card-usage"' not in html
-
-    def test_details_only_when_the_guide_ships(self):
+    def test_details_sits_in_the_popover_only_when_the_guide_ships(self):
         html = build_settings_html(
-            [("Grading", [_card("a", has_guide=True), _card("b")])], dark=False
-        )
-
-        assert '<button class="omnia-guide" data-id="a">Details</button>' in (
-            _one_card(html, "a")
-        )
-        assert 'class="omnia-guide"' not in _one_card(html, "b")
-
-    def test_details_sits_in_the_controls_before_configure(self):
-        html = build_settings_html(
-            [("AI", [_card("a", has_guide=True, configurable=True)])], dark=False
+            [
+                (
+                    "Grading",
+                    [
+                        _card("a", has_guide=True, configurable=True),
+                        _card("b", usage="u"),
+                    ],
+                )
+            ],
+            dark=False,
         )
         card = _one_card(html, "a")
-        controls = card[card.index('<div class="omnia-card-controls">') :]
+        tip = card[
+            card.index('class="omnia-tip"') : card.index(
+                '<div class="omnia-card-desc">'
+            )
+        ]
 
-        assert 'class="omnia-guide"' in controls
-        assert controls.index('class="omnia-guide"') < controls.index(
-            'class="omnia-configure"'
-        )
+        assert '<button class="omnia-guide" data-id="a">Details →</button>' in tip
+        controls = card[card.index('<div class="omnia-card-controls">') :]
+        assert 'class="omnia-guide"' not in controls
+        assert 'class="omnia-guide"' not in _one_card(html, "b")
 
     def test_the_details_id_is_escaped(self):
         html = build_settings_html(
             [("Grading", [_card('x"><i>', has_guide=True)])], dark=False
         )
 
-        assert 'data-id="x&quot;&gt;&lt;i&gt;">Details</button>' in html
+        assert 'data-id="x&quot;&gt;&lt;i&gt;">Details →</button>' in html
 
     def test_no_native_tooltip_on_the_new_markup(self):
         html = build_settings_html(
@@ -462,13 +499,29 @@ class TestCardGuide:
         css = _page_css(build_settings_html([], dark=False))
 
         assert ".omnia-configure, .omnia-guide {" in css
-        assert ".omnia-configure:hover, .omnia-guide:hover" in css
+        assert ".omnia-tip .omnia-guide {" in css
+
+    def test_the_popover_stays_open_while_details_has_keyboard_focus(self):
+        css = _page_css(build_settings_html([], dark=False))
+
+        assert ".omnia-info:focus-within .omnia-tip {" in css
+        assert ".omnia-info:focus .omnia-tip" not in css
+
+    def test_a_popover_with_details_is_a_group_not_a_tooltip(self):
+        html = build_settings_html(
+            [("Grading", [_card("a", has_guide=True), _card("b", usage="u")])],
+            dark=False,
+        )
+
+        assert 'class="omnia-tip" role="group"' in _one_card(html, "a")
+        assert 'class="omnia-tip" role="tooltip"' in _one_card(html, "b")
 
     def test_the_page_sends_the_guide_op_with_the_card_id(self):
         js = _page_js(build_settings_html([], dark=False))
 
         assert '.querySelectorAll(".omnia-guide")' in js
         assert 'send("guide", {id: btn.getAttribute("data-id")}' in js
+        assert "event.stopPropagation()" in js
 
     def test_the_dialog_answers_the_guide_op(self):
         from aqt_stubs import install_gui_stubs

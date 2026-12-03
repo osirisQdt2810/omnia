@@ -275,9 +275,11 @@
     });
   });
 
-  // Details opens the plugin's guide in a window of its own; nothing comes back to the page.
+  // Details (in a card's (i) popover) opens the plugin's guide in a window of its own; nothing
+  // comes back to the page. stopPropagation is defensive: nothing on the card listens today.
   document.querySelectorAll(".omnia-guide").forEach(function (btn) {
-    btn.addEventListener("click", function () {
+    btn.addEventListener("click", function (event) {
+      event.stopPropagation();
       send("guide", {id: btn.getAttribute("data-id")}, null);
     });
   });
