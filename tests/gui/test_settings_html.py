@@ -501,6 +501,21 @@ class TestCardGuide:
         assert ".omnia-configure, .omnia-guide {" in css
         assert ".omnia-tip .omnia-guide {" in css
 
+    def test_the_popover_stays_open_while_details_has_keyboard_focus(self):
+        css = _page_css(build_settings_html([], dark=False))
+
+        assert ".omnia-info:focus-within .omnia-tip {" in css
+        assert ".omnia-info:focus .omnia-tip" not in css
+
+    def test_a_popover_with_details_is_a_group_not_a_tooltip(self):
+        html = build_settings_html(
+            [("Grading", [_card("a", has_guide=True), _card("b", usage="u")])],
+            dark=False,
+        )
+
+        assert 'class="omnia-tip" role="group"' in _one_card(html, "a")
+        assert 'class="omnia-tip" role="tooltip"' in _one_card(html, "b")
+
     def test_the_page_sends_the_guide_op_with_the_card_id(self):
         js = _page_js(build_settings_html([], dark=False))
 
