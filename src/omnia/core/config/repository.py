@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextlib
 from copy import deepcopy
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Optional
 
 from pydantic import BaseModel
@@ -82,6 +83,8 @@ class ConfigRepository:
         self._resolve_secrets()
         # Retained so a plugin's namespace can be validated by its own config_model.
         self._merged: dict[str, Any] = loader.load_merged()
+        # Plugins whose older-AI-setting hook has raised: said once, not on every generation.
+        self._broken_legacy_hooks: set[str] = set()
 
     @property
     def config(self) -> OmniaConfig:
@@ -185,8 +188,12 @@ class ConfigRepository:
 
     # --- per-feature AI presets (ADR-034) ----------------------------------------------
     def stored_ai_preset(self, plugin_id: str) -> AIPreset:
-        """The choices stored for ``plugin_id`` under AI settings → Per feature, and only those."""
-        return AIPresetBook(self.raw_section(AI_PRESETS_SECTION)).preset(plugin_id)
+        """The choices stored for ``plugin_id`` under AI settings → Per feature, and only those.
+
+        Read through a view of the merged config, never a copy: a provider hub asks this once
+        per generation, and the parse it feeds only reads.
+        """
+        return AIPresetBook(self._merged.get(AI_PRESETS_SECTION)).preset(plugin_id)
 
     def ai_preset(self, plugin_id: str) -> AIPreset:
         """``plugin_id``'s effective preset: what is stored, over its translated older setting.
@@ -199,20 +206,32 @@ class ConfigRepository:
     def _legacy_ai_preset(self, plugin_id: str) -> AIPreset:
         """The plugin's older provider/model setting, translated by its own class (ADR-024).
 
-        A hook that raises costs only the translation, never the generation: the failure is
-        logged and the feature follows what is stored, or Omnia's default.
+        The hook reads a read-only view of the plugin's raw section (no copy per generation).
+        Only ``{kind: AIChoice}`` entries are taken from what it returns. A hook that raises
+        costs only the translation, never the generation: the feature follows what is stored,
+        or Omnia's default, and the failure is logged the first time only.
         """
         plugin_cls = get_registered().get(plugin_id)
         if plugin_cls is None:
             return AIPreset()
+        section = self._merged.get(plugin_id)
         try:
-            choices = plugin_cls.legacy_ai_choices(
-                self.raw_section(plugin_id), self._active_providers()
+            returned = plugin_cls.legacy_ai_choices(
+                MappingProxyType(section if isinstance(section, dict) else {}),
+                self._active_providers(),
             )
-        except Exception:  # boundary: an older setting must not stop a generation
-            _logger.exception("%s: could not read its older AI setting", plugin_id)
+            choices = {
+                kind: choice
+                for kind, choice in dict(returned).items()
+                if isinstance(kind, str) and isinstance(choice, AIChoice)
+            }
+        # Boundary: an older setting must not stop a generation.
+        except Exception:
+            if plugin_id not in self._broken_legacy_hooks:
+                self._broken_legacy_hooks.add(plugin_id)
+                _logger.exception("%s: could not read its older AI setting", plugin_id)
             return AIPreset()
-        return AIPreset(dict(choices))
+        return AIPreset(choices)
 
     def set_ai_choice(self, plugin_id: str, kind: str, choice: AIChoice) -> None:
         """Store ``choice`` for ``plugin_id``'s ``kind`` (a blank one too) and reload.
