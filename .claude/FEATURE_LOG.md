@@ -21,6 +21,39 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Per-feature AI presets: each AI feature can have its own provider and model
+
+**What:** Features declare `ai_needs` (`AINeed(kind, purpose)`, kinds text / image / stt). The
+learner gives a feature its own provider + model per kind under AI settings → **Per feature**;
+anything left alone follows Omnia's default. Choices live in the synced `[ai_presets]` section of
+`features.toml`. Each plugin gets `ProviderHub.for_plugin(id)`, a view over one shared
+`ProviderCache` whose `llm()` / `image_llm()` / `stt()` follow its choice (a caller pin wins as a
+pair). Phrase Check's `model` and Voice Answer's `speech_provider` / `local_model` are translated
+on read as the starting choice and leave the forms. AI settings also gains a **Speech recognition**
+subtab for Omnia's `[stt]` default.
+**Why:** One global default decided for every AI feature, and two features had grown their own,
+differently-behaving model knobs. See ADR-034.
+**Files:** `src/omnia/core/ai_presets.py`, `core/providers/__init__.py` (`ProviderCache`,
+`for_plugin`, `image_llm`, `preset_choice`), `core/plugin.py` (`ai_needs`, `legacy_ai_choices`),
+`core/config/repository.py` (`ai_preset`, `set_ai_choice`, `set_active_stt`), `core/manager.py`,
+`core/providers/accounts.py` (`feature_preset_cards`, `stt_options`, `default_models` stt),
+`gui/ai_settings/controllers/presets.py`, `gui/ai_settings/web/05-features.js` (+ `06-init.js`,
+renumbered), `plugins/{smart_notes,phrase_check,voice_answer}`; tests in
+`tests/core/test_ai_presets.py`, `tests/providers/test_provider_hub.py`,
+`tests/gui/ai_settings/test_presets_controller.py`, `tests/plugins/test_ai_needs.py`; guides
+`docs/guidance/ai-settings/README.md` + `README.vi.md`, `voice-answer`, `smart-notes`.
+**How to verify:** `pytest tests/core/test_ai_presets.py tests/providers/test_provider_hub.py
+tests/gui/ai_settings -q`; in Anki, Tools → Omnia → AI → AI settings → Per feature: set Phrase
+Check's Text to another provider, check a phrase from a clipper, and see the call in that
+provider's usage row.
+**Notes / rollback:** The old plugin fields are kept (read, never written), so reverting the
+branch leaves every device's settings as they were; `[ai_presets]` is then an ignored section.
+Phrase Check's cache key gains the provider once one is named; a miss also reads the old
+bare-model key, so remembered corrections survive. The AI settings, Smart Notes, Voice Answer
+and Phrase Check guides (EN + VI) say where each choice now lives.
+
+---
+
 ## 2026-12-03 — Memory Stages: spoken answers, key-phrase cues, scoped wrong options
 
 **What:** The answer overlay gains four optional per-note-type keys (`word_mastery.note_types`):

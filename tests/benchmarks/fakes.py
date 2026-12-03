@@ -391,6 +391,9 @@ class BenchHub:
     def llm(self, *, model: str = "", image_model: str = "", provider: str = ""):
         return self.llm_provider
 
+    def image_llm(self, *, provider: str = "", model: str = ""):
+        return self.llm_provider
+
     def tts(self, *, provider: str = ""):
         return self.tts_provider
 

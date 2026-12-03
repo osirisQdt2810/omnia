@@ -11,14 +11,21 @@ from __future__ import annotations
 import pytest
 from conftest import FakeHttpClient
 
+from omnia.core.ai_presets import AIChoice, AIPreset
 from omnia.core.config.models import (
     GeminiLLMSettings,
     GeminiVertexLLMSettings,
     LLMSettings,
     OpenAICompatibleLLMSettings,
+    STTSettings,
     TTSSettings,
 )
-from omnia.core.providers import ProviderError, ProviderHub, split_provider_voice
+from omnia.core.providers import (
+    ProviderCache,
+    ProviderError,
+    ProviderHub,
+    split_provider_voice,
+)
 
 
 class TestProviderHub:
@@ -242,6 +249,202 @@ class TestProviderHub:
         assert auth["access_token"] == "tok"
         # model ids are NOT auth — they must not leak into the TTS auth bridge
         assert "text_model" not in auth and "image_model" not in auth
+
+
+class TestProviderCache:
+    """One cache behind a hub and every view of it: a provider is built once, wherever asked."""
+
+    def test_two_hubs_sharing_a_cache_return_the_same_instance(self):
+        settings = LLMSettings(
+            provider="openai", openai=OpenAICompatibleLLMSettings(api_key="k")
+        )
+        cache = ProviderCache()
+        first = ProviderHub(settings, http=FakeHttpClient(), cache=cache)
+        second = ProviderHub(settings, http=FakeHttpClient(), cache=cache)
+
+        assert first.llm(model="m") is second.llm(model="m")
+        assert ProviderHub(settings, http=FakeHttpClient()).llm(model="m") is not (
+            first.llm(model="m")
+        )
+
+    def test_it_builds_once_per_key(self):
+        cache, built = ProviderCache(), []
+        settings = object()
+
+        def build() -> object:
+            built.append(1)
+            return object()
+
+        one = cache.get_or_build("llm", settings, ("p", "m", ""), build)
+
+        assert cache.get_or_build("llm", settings, ("p", "m", ""), build) is one
+        assert len(built) == 1
+
+    def test_new_settings_drop_only_that_kinds_entries(self):
+        # A voice edit must not throw away LLM providers whose token sources are still warm.
+        cache = ProviderCache()
+        llm_settings, tts_settings = object(), object()
+        text = cache.get_or_build("llm", llm_settings, "p", object)
+        voice = cache.get_or_build("tts", tts_settings, "edge_tts", object)
+
+        assert cache.get_or_build("tts", object(), "edge_tts", object) is not voice
+        assert cache.get_or_build("llm", llm_settings, "p", object) is text
+
+
+class _PresetConfig:
+    """A repository stand-in: the provider settings plus each plugin's AI preset."""
+
+    def __init__(self, presets: dict | None = None) -> None:
+        self.llm = LLMSettings(
+            provider="openai",
+            openai=OpenAICompatibleLLMSettings(
+                api_key="k", text_model="gpt-text", image_model="gpt-image"
+            ),
+            gemini=GeminiLLMSettings(
+                api_key="g", text_model="gemini-text", image_model="gemini-image"
+            ),
+        )
+        self.presets = presets or {}
+
+    def llm_settings(self) -> LLMSettings:
+        return self.llm
+
+    def tts_settings(self) -> TTSSettings:
+        return TTSSettings()
+
+    def stt_settings(self) -> STTSettings:
+        return STTSettings()
+
+    def ai_preset(self, plugin_id: str) -> AIPreset:
+        return AIPreset(self.presets.get(plugin_id, {}))
+
+
+class TestPerPluginViews:
+    """A plugin's hub asks for its own choice when a call pins nothing (ADR-034)."""
+
+    @staticmethod
+    def _hub(presets: dict | None = None) -> ProviderHub:
+        return ProviderHub(http=FakeHttpClient(), config=_PresetConfig(presets))
+
+    def test_an_unscoped_hub_never_reads_a_preset(self):
+        hub = self._hub({"checker": {"text": AIChoice("gemini", "flash")}})
+
+        assert hub.llm().name == "openai_compatible"
+        assert hub.preset_choice("text") == AIChoice()
+
+    def test_a_plugins_view_follows_its_text_choice(self):
+        view = self._hub({"checker": {"text": AIChoice("gemini", "flash")}}).for_plugin(
+            "checker"
+        )
+
+        provider = view.llm()
+
+        assert provider.name == "gemini"
+        assert provider._model == "flash"
+        assert view.preset_choice("text") == AIChoice("gemini", "flash")
+
+    def test_a_pin_wins_as_a_pair(self):
+        # A field pinned to openai keeps openai's own model, never the preset's gemini one.
+        view = self._hub({"checker": {"text": AIChoice("gemini", "flash")}}).for_plugin(
+            "checker"
+        )
+
+        provider = view.llm(provider="openai")
+
+        assert provider.name == "openai_compatible"
+        assert provider._model == "gpt-text"
+
+    def test_a_view_shares_the_hubs_cache(self):
+        hub = self._hub({"checker": {"text": AIChoice("gemini", "flash")}})
+
+        assert hub.for_plugin("checker").llm() is hub.llm(
+            provider="gemini", model="flash"
+        )
+
+    def test_another_plugin_without_a_choice_gets_omnias_default(self):
+        hub = self._hub({"checker": {"text": AIChoice("gemini", "flash")}})
+
+        assert hub.for_plugin("other").llm() is hub.llm()
+
+    def test_an_image_follows_the_image_choice_never_the_text_one(self):
+        text_only = self._hub({"checker": {"text": AIChoice("gemini", "flash")}})
+        image = self._hub({"checker": {"image": AIChoice("gemini", "imagen")}})
+
+        unpinned = text_only.for_plugin("checker").image_llm()
+        chosen = image.for_plugin("checker").image_llm()
+
+        assert (unpinned.name, unpinned._image_model) == (
+            "openai_compatible",
+            "gpt-image",
+        )
+        assert (chosen.name, chosen._image_model) == ("gemini", "imagen")
+
+    def test_an_image_asked_of_llm_follows_the_image_choice(self):
+        # However an image is asked for, the text choice never answers it.
+        view = self._hub(
+            {
+                "checker": {
+                    "text": AIChoice("openai", "gpt-text"),
+                    "image": AIChoice("gemini", "imagen"),
+                }
+            }
+        ).for_plugin("checker")
+
+        unpinned = view.llm(image_model="")
+        pinned = view.llm(image_model="gpt-image", provider="openai")
+
+        assert (unpinned.name, unpinned._image_model) == ("gemini", "imagen")
+        assert unpinned is view.image_llm()
+        assert (pinned.name, pinned._image_model) == ("openai_compatible", "gpt-image")
+
+    def test_an_image_pin_wins_as_a_pair(self):
+        view = self._hub(
+            {"checker": {"image": AIChoice("gemini", "imagen")}}
+        ).for_plugin("checker")
+
+        provider = view.image_llm(provider="openai")
+
+        assert (provider.name, provider._image_model) == (
+            "openai_compatible",
+            "gpt-image",
+        )
+
+    def test_speech_to_text_follows_its_choice_and_a_pin_wins(self):
+        from omnia.core.providers.stt.faster_whisper import FasterWhisperSTT
+
+        view = self._hub(
+            {"checker": {"stt": AIChoice("faster_whisper", "tiny.en")}}
+        ).for_plugin("checker")
+
+        chosen = view.stt()
+        pinned = view.stt(provider="faster_whisper")
+
+        assert isinstance(chosen, FasterWhisperSTT) and chosen._model == "tiny.en"
+        assert (
+            pinned._model == STTSettings().faster_whisper.model
+        )  # its own, not the preset's
+
+    def test_an_edit_applies_to_the_next_call(self):
+        config = _PresetConfig()
+        view = ProviderHub(http=FakeHttpClient(), config=config).for_plugin("checker")
+        assert view.llm().name == "openai_compatible"
+
+        config.presets = {"checker": {"text": AIChoice("gemini", "")}}
+
+        assert view.llm().name == "gemini"
+
+    def test_a_config_that_keeps_no_presets_follows_the_default(self):
+        class _Plain:
+            def llm_settings(self):
+                return _PresetConfig().llm
+
+            def tts_settings(self):
+                return TTSSettings()
+
+        view = ProviderHub(http=FakeHttpClient(), config=_Plain()).for_plugin("checker")
+
+        assert view.llm().name == "openai_compatible"
+        assert view.preset_choice("text") == AIChoice()
 
 
 class TestSplitProviderVoice:

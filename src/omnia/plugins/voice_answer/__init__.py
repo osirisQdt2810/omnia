@@ -23,13 +23,16 @@ an ``omnia:voice`` event (cancelable) carries it; a template that draws it itsel
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Optional, cast
 
 from omnia.core import anki_compat
+from omnia.core.ai_presets import AIChoice, AINeed
 from omnia.core.audio.recorder import MicRecorder
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
-from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.plugin import ConfigField, FeaturePlugin, PluginContext
+from omnia.core.providers.stt import LOCAL_STT_PROVIDER
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
@@ -47,6 +50,9 @@ logger = get_logger("voice_answer")
 #: not graded here), and before word_mastery (110): a template's own quiz knows more than a
 #: word count. Before overdue_guard (200), which yields to any measured grade.
 _PRIORITY = 105
+#: Its settings from before presets: kept on the model for older builds and read as the first
+#: speech-to-text choice (:meth:`VoiceAnswerPlugin.legacy_ai_choices`), never offered on the form.
+_LEGACY_SPEECH_FIELDS = ("speech_provider", "local_model")
 
 
 @register("voice_answer")
@@ -120,6 +126,24 @@ class VoiceAnswerPlugin(FeaturePlugin):
     guide = "voice-answer"
     order = 45
     config_model = VoiceAnswerSettings
+    # Chosen under AI settings → Per feature (ADR-034); a device or compute type stays the
+    # machine's, under [stt.faster_whisper].
+    ai_needs = (
+        AINeed(
+            "stt",
+            Text(
+                "Turns your spoken answer into text.",
+                "Chuyển câu trả lời bạn nói thành chữ.",
+            ),
+        ),
+        AINeed(
+            "text",
+            Text(
+                "Writes the AI feedback, when it is switched on.",
+                "Viết nhận xét của AI, khi bạn bật nó.",
+            ),
+        ),
+    )
 
     def __init__(self) -> None:
         self._controller: Optional[VoiceController] = None
@@ -127,6 +151,32 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._bridge = ReviewerBridge()
         self._grader = CoverageGrader()
         self._warned_shortcut = False
+
+    @classmethod
+    def legacy_ai_choices(
+        cls, section: Mapping[str, Any], active: Mapping[str, str]
+    ) -> dict[str, AIChoice]:
+        """Its ``speech_provider`` / ``local_model`` from before presets, as the stt choice.
+
+        The same table every recording used to apply: the provider set here, else this
+        machine's; the local size only when that provider is the local engine. Nothing set — or
+        only a size the machine's own cloud provider would never use — is no choice at all.
+        """
+        provider = str(section.get("speech_provider") or "").strip()
+        resolved = provider or str(active.get("stt", ""))
+        size = str(section.get("local_model") or "").strip()
+        model = size if resolved == LOCAL_STT_PROVIDER else ""
+        if not provider and not model:
+            return {}
+        return {"stt": AIChoice(resolved, model)}
+
+    def config_schema(self, repo: Any = None) -> list[ConfigField]:
+        """The declared fields, without the two speech settings chosen under Per feature now."""
+        return [
+            field
+            for field in super().config_schema(repo)
+            if field.key not in _LEGACY_SPEECH_FIELDS
+        ]
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = cast(VoiceAnswerSettings, ctx.settings)
@@ -138,7 +188,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
             settings,
             bridge=self._bridge,
             recorder=MicRecorder(),
-            transcriber=lambda: self._transcriber(ctx, settings),
+            # Resolved per recording rather than once at enable: Voice Answer's choice and this
+            # machine's [stt] are read fresh, so a change applies to the next answer.
+            transcriber=lambda: ctx.providers.stt(),
             checker=AnswerChecker(
                 settings,
                 embedder=ctx.providers.embedder,
@@ -174,16 +226,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # The button lives on <body>, outside the card's HTML, so the next render would not
         # take it away; a feature switched off mid-review must leave nothing on screen.
         anki_compat.reviewer_eval(VoiceView.remove_js())
-
-    @staticmethod
-    def _transcriber(ctx: PluginContext, settings: VoiceAnswerSettings) -> Any:
-        """The speech provider for the next recording, resolved against this computer.
-
-        Per recording rather than once at enable: the machine's ``[stt]`` is read fresh, so a
-        provider or model changed in ``providers.toml`` applies to the next answer.
-        """
-        provider, model = settings.speech_request(ctx.providers.active_stt_provider())
-        return ctx.providers.stt(provider=provider, model=model)
 
     # --- reviewer hooks ---------------------------------------------------------------
     def _on_question(self, card: Any) -> None:

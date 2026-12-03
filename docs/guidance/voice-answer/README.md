@@ -51,7 +51,7 @@ press it again. Omnia turns your speech into text, then:
    - This needs Python 3.10 or newer installed on your computer; if Omnia cannot find one, it
      says so.
 2. **Switch on Voice Answer** in *Tools → Omnia* → **Reviewing**.
-3. **Pick a model size** if you want another one (*Local model* in *Configure…*):
+3. **Pick a model size** if you want another one (in *AI settings*, below):
 
    | Model | Good for |
    |---|---|
@@ -60,10 +60,12 @@ press it again. Omnia turns your speech into text, then:
    | `medium`, `large-v3` | more accurate, slower |
    | a model without `.en` | another language: also set *Language* |
 
-   Models ending in `.en` understand English only and are better at it for their size. Leave
-   *Local model* on *Omnia's default* to let each computer keep its own size (set in the `[stt]`
-   section of that computer's `providers.toml`), which suits a slow laptop next to a fast
-   desktop; a size chosen here applies to every computer you sync.
+   Models ending in `.en` understand English only and are better at it for their size.
+   - **This computer's size:** *AI settings → Speech recognition*.
+   - **One size for Voice Answer on every computer you sync:** *AI settings → Per feature* → on
+     Voice Answer's card, set **Speech recognition** to `faster_whisper` and choose the size.
+   - Leave that row on *Omnia's default* to let each computer keep its own, which suits a slow
+     laptop next to a fast desktop.
 4. **Speak your first answer.** The first time, the model downloads into the speech runtime's own
    folder (from about 80 MB for `tiny` to about 3.1 GB for `large-v3`) and a progress window says
    so. Every file is checked against a fixed checksum before it is used. After that, everything
@@ -91,10 +93,11 @@ press it again. Omnia turns your speech into text, then:
 ### Using a cloud or self-hosted service instead
 
 - Fill in the service's address and key in Omnia's provider settings file (`providers.toml`, the
-  `[stt]` section, which has a commented example for OpenAI, Groq and a server of your own), and
-  choose it there as that computer's provider.
-- Or set *Speech recognition* in Voice Answer's settings to `openai` or `openai_compatible` to use
-  it on every computer you sync.
+  `[stt]` section, which has a commented example for OpenAI, Groq and a server of your own).
+- Then choose it in *AI settings*:
+  - on **Speech recognition**, as this computer's default;
+  - or under **Per feature** on Voice Answer's card, to use it on every computer you sync. Type
+    the service's model name there (for example `whisper-1`).
 - With these, your recording is sent to that service.
 
 ## Example
@@ -127,7 +130,7 @@ The check comes in three tiers. Only the first is on by default.
 |---|---|---|---|
 | Key phrases | always on | nothing | Each key phrase is ✓ when enough of its words were said (*Phrase match*, default 60%). In English, word forms count: *invest*, *invested*, *investing*. Without key phrases, the panel shows the share of the model answer's words you used. |
 | Meaning | *Also check meaning (local model)* | the speech runtime; a ~90 MB model downloads once; English answers | Counts paraphrases: “over time” can cover “in the long run” (marked *in other words*), and shows how close your answer's meaning is to the model answer. Offline. |
-| AI feedback | *Ask the AI for feedback* | Omnia's default text model (AI settings → Text) | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
+| AI feedback | *Ask the AI for feedback* | Voice Answer's text model: Omnia's default, unless you choose one under AI settings → Per feature | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
 
 ## Grading
 
@@ -194,8 +197,7 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 |---|---|
 | **Record shortcut** | The key that starts and stops a recording (default Ctrl+Shift+R). A new shortcut takes effect from the next review session. |
 | **Show the answer after transcribing** | On: the card is answered (or its back opened) as soon as your words are in. Off: they wait until you press Enter or Show Answer. |
-| **Speech recognition** | The engine: the local one, or `openai` / `openai_compatible` for every computer you sync. |
-| **Local model** / **Language** | The model size and the language you answer in (see *Set it up*). |
+| **Language** | The language you answer in. The engine and its model size are chosen in *AI settings* (see *Set it up*). |
 | **Model answer fields** / **Key phrases field** | Where the model answer (default `Back, Say`) and the key phrases (default `KeyPhrases`) are read from. |
 | **Phrase match** | How much of a key phrase must be said for a ✓ (default 60%). |
 | **Also check meaning (local model)** / **Ask the AI for feedback** | The two optional check tiers. |
