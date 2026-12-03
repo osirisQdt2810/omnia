@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 
+from omnia.core import registry
 from omnia.core.ai_presets import (
     AI_KINDS,
     LEGACY_FIELD_NOTE,
@@ -13,6 +16,7 @@ from omnia.core.ai_presets import (
     AIPresetBook,
 )
 from omnia.core.i18n import Text
+from omnia.core.plugin import FeaturePlugin
 
 
 class TestAINeed:
@@ -165,3 +169,135 @@ class TestTheOlderSettingsNote:
     def test_it_names_the_window_in_both_languages(self):
         assert "AI settings → Per feature" in LEGACY_FIELD_NOTE
         assert "Cài đặt AI → Theo tính năng" in LEGACY_FIELD_NOTE.vi
+
+
+@pytest.fixture
+def checker():
+    """A registered plugin that does text work and once had a ``model`` setting of its own."""
+    snapshot = dict(registry.FEATURE_REGISTRY)
+    registry.FEATURE_REGISTRY.clear()
+
+    @registry.register("checker")
+    class Checker(FeaturePlugin):
+        ai_needs = (AINeed("text", Text("Checks.", "Kiểm tra.")),)
+
+        @classmethod
+        def legacy_ai_choices(cls, section, active):
+            model = str(section.get("model") or "")
+            return {"text": AIChoice(active["text"], model)} if model else {}
+
+        def on_enable(self, ctx):
+            pass
+
+        def on_disable(self, ctx):
+            pass
+
+    @registry.register("broken")
+    class Broken(Checker):
+        @classmethod
+        def legacy_ai_choices(cls, section, active):
+            raise RuntimeError("cannot read its own section")
+
+    yield Checker
+    registry.FEATURE_REGISTRY.clear()
+    registry.FEATURE_REGISTRY.update(snapshot)
+
+
+@pytest.fixture
+def repo(config_dir):
+    from omnia.core.config import ConfigLoader, ConfigRepository
+
+    return ConfigRepository(ConfigLoader(config_dir))
+
+
+class TestTheRepositoryReadsPresets:
+    def test_nothing_stored_and_no_older_setting_is_omnias_default(self, checker, repo):
+        assert repo.ai_preset("checker").choice("text") == AIChoice()
+
+    def test_an_older_setting_is_translated_on_read(self, checker, repo):
+        repo.update_section("checker", {"model": "gpt-4o"})
+
+        active = repo.llm_settings().provider
+        assert repo.ai_preset("checker").choice("text") == AIChoice(active, "gpt-4o")
+
+    def test_the_translation_is_never_written_back(self, checker, repo):
+        repo.update_section("checker", {"model": "gpt-4o"})
+
+        repo.ai_preset("checker")
+
+        assert repo.raw_section("ai_presets") == {}
+        assert repo.raw_section("checker") == {"model": "gpt-4o"}
+        assert repo.stored_ai_preset("checker") == AIPreset()
+
+    def test_a_stored_blank_beats_the_older_setting(self, checker, repo):
+        repo.update_section("checker", {"model": "gpt-4o"})
+
+        repo.set_ai_choice("checker", "text", AIChoice())
+
+        assert repo.ai_preset("checker").choice("text") == AIChoice()
+
+    def test_an_unreadable_stored_entry_leaves_the_older_setting_in_charge(
+        self, checker, repo
+    ):
+        repo.update_section("checker", {"model": "gpt-4o"})
+        repo.update_section("ai_presets", {"checker": "junk"})
+
+        assert repo.ai_preset("checker").choice("text").model == "gpt-4o"
+
+    def test_a_hook_that_raises_is_logged_and_ignored(self, checker, repo, caplog):
+        with caplog.at_level(logging.ERROR):
+            preset = repo.ai_preset("broken")
+
+        assert preset == AIPreset()
+        assert "broken: could not read its older AI setting" in caplog.text
+
+    def test_an_unregistered_plugin_has_only_what_is_stored(self, checker, repo):
+        repo.update_section("ai_presets", {"gone": {"text": {"provider": "gemini"}}})
+
+        assert repo.ai_preset("gone").choice("text") == AIChoice("gemini", "")
+
+    def test_a_plugins_hub_reads_it(self, checker, repo):
+        from omnia.core.providers import ProviderHub
+
+        repo.set_ai_choice("checker", "text", AIChoice("gemini", "flash"))
+
+        view = ProviderHub(config=repo).for_plugin("checker")
+
+        assert view.preset_choice("text") == AIChoice("gemini", "flash")
+
+
+class TestTheRepositoryWritesPresets:
+    def test_a_choice_is_stored_in_the_synced_features_section(self, checker, repo):
+        repo.set_ai_choice("checker", "text", AIChoice("gemini", "flash"))
+
+        assert repo._file_for("ai_presets") == "features.toml"
+        assert repo.raw_section("ai_presets") == {
+            "checker": {"text": {"provider": "gemini", "model": "flash"}}
+        }
+
+    def test_a_write_keeps_what_another_device_stored(self, checker, repo):
+        repo.update_section(
+            "ai_presets",
+            {
+                "newer_feature": {"text": {"provider": "x", "model": "y"}},
+                "checker": {"embedding": {"provider": "local", "model": ""}},
+            },
+        )
+
+        repo.set_ai_choice("checker", "text", AIChoice("gemini", ""))
+
+        stored = repo.raw_section("ai_presets")
+        assert stored["newer_feature"] == {"text": {"provider": "x", "model": "y"}}
+        assert stored["checker"]["embedding"] == {"provider": "local", "model": ""}
+        assert stored["checker"]["text"] == {"provider": "gemini", "model": ""}
+
+    @pytest.mark.parametrize(
+        ("plugin_id", "kind"), [("gone", "text"), ("checker", "stt")]
+    )
+    def test_a_choice_nothing_would_read_is_refused(
+        self, checker, repo, plugin_id, kind
+    ):
+        with pytest.raises(ValueError):
+            repo.set_ai_choice(plugin_id, kind, AIChoice("gemini", ""))
+
+        assert repo.raw_section("ai_presets") == {}

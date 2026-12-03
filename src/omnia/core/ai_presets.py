@@ -3,7 +3,7 @@
 A feature declares what it needs (:class:`AINeed`, on ``FeaturePlugin.ai_needs``); the learner
 may give it its own choice per kind in the AI settings window, under Per feature; whatever is
 left alone follows Omnia's default — the ``[llm]`` / ``[stt]`` provider and that provider's
-model, exactly as every feature did before presets existed (ADR-033).
+model, exactly as every feature did before presets existed (ADR-034).
 
 The choices live in ONE core-owned section of ``features.toml``, :data:`AI_PRESETS_SECTION`, so
 they sync with the collection: ``{plugin_id: {kind: {provider, model}}}``. It is read raw and
