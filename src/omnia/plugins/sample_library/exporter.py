@@ -183,6 +183,10 @@ def public_provider_names() -> frozenset[str]:
 
 
 def _write_json(path: Path, data: Any, *, sort_keys: bool = False) -> None:
-    """The shipped samples' JSON style: one-space indent, real Unicode, a final newline."""
+    """The shipped samples' JSON style: one-space indent, real Unicode, a final newline.
+
+    Written as bytes, so the line ends are ``\n`` on every platform: ``write_text`` would turn
+    them into ``\r\n`` on Windows, and the export would no longer match the shipped file.
+    """
     text = json.dumps(data, ensure_ascii=False, indent=1, sort_keys=sort_keys)
-    path.write_text(text + "\n", encoding="utf-8")
+    path.write_bytes((text + "\n").encode("utf-8"))
