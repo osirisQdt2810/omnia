@@ -31,8 +31,9 @@ press it again. Omnia turns your speech into text, then:
 - Cards with a typing box: Voice Answer never grades them; they are always left to Typing Accuracy.
 - Notes without key phrases: what you said is shown, and nothing is graded.
 - Answers in Japanese, Chinese or Thai: they are shown with no score and no grade.
-- Cards whose spoken cue you mark yourself in Memory Stages (*Answer mode: Say*): Memory Stages
-  comes later, so your marks replace Voice Answer's grade.
+- Cards whose spoken cue you mark yourself in Memory Stages (*Answer mode: Say*, with Auto Flip
+  in Semi-auto or paused): Memory Stages comes later, so your marks replace Voice Answer's grade.
+  In Auto Flip's Auto mode the cue is not measured, and Voice Answer's grade stands.
 
 ## Where
 

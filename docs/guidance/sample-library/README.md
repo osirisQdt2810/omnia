@@ -132,8 +132,10 @@ Do not press **Install** there: the note type is already in your collection.
 
 - A sample can say what each of its card types is for. For AnkiVocabulary: word2mean and
   mean2word are the core cards, mean2word is the honest test, wordweb is unlocked later.
+- It can also say how Memory Stages' answer panel asks its cards. For Interview Speaking: the
+  answer field, answers said aloud, the key phrases to hide, where wrong options come from.
 - The library hands that to the Memory Stages feature when you install or update.
-- Roles you already set yourself are kept.
+- Settings you already chose yourself are kept.
 
 ## Watch out
 

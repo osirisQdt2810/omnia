@@ -9,6 +9,7 @@ loader — a tool that fails there installs cleanly and then fails every generat
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -39,39 +40,98 @@ class TestTheShippedLibrary:
             "wordweb",
         ]
 
-    def test_interview_speaking_is_a_listed_guide_with_nothing_to_install(
-        self, catalog
-    ):
-        # Listed so its study guide can be read inside Omnia; the deck itself is the learner's.
+    def test_interview_speaking_is_listed_and_installable(self, catalog):
         speaking = catalog.get("interview-speaking")
 
         assert speaking in catalog.samples()
         assert not speaking.manifest.hidden
-        assert not speaking.installable
-        assert "coming soon" not in speaking.guide.lower()
+        assert speaking.installable
+        assert speaking.note_type.name == "Interview Speaking"
+        assert [t.name for t in speaking.note_type.templates] == [
+            "Ask",
+            "Order",
+            "Shadow",
+            "Run",
+        ]
+        for field in ("Answer", "KeyPhrases", "Options", "Section", "Topic", "Cue"):
+            assert field in speaking.note_type.fields
+        for name in ("guide.md", "guide.vi.md"):
+            text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+            for gone in ("coming soon", "sắp có", "guide only", "nothing to install"):
+                assert gone not in text.lower(), (name, gone)
+        assert "## Install" in speaking.guide
+
+    def test_interview_speaking_has_no_template_quizzing_the_ask_card(self, catalog):
+        # The Ask card is asked by the overlay; a template reporting its own score there would
+        # turn the panel off (two quizzes). Order reports its taps, and is meant to.
+        from omnia.plugins.word_mastery.grading import TemplateScore
+
+        templates = {
+            t.name: t for t in catalog.get("interview-speaking").note_type.templates
+        }
+        assert not TemplateScore.reported_by(
+            templates["Ask"].front + templates["Ask"].back
+        )
+        assert TemplateScore.reported_by(templates["Order"].front)
 
     def test_the_interview_guide_describes_the_memory_stages_design(self, catalog):
         guide = catalog.get("interview-speaking").guide
 
         for template in ("**Ask**", "**Order**", "**Shadow**", "**Run**"):
             assert template in guide
-        for fact in (
-            "Show the missing parts",
-            "Say the answer out loud",
-            "▶ Mock interview",
-        ):
-            assert fact in guide
-        # The grading order it quotes is the ease pipeline's: keep them in step.
-        order = [
-            guide.index(f"| {step} | **{name}**")
-            for step, name in (
-                (1, "Typing Accuracy"),
-                (2, "Voice Answer"),
-                (3, "Memory Stages"),
-                (4, "Overdue Guard"),
-            )
-        ]
-        assert order == sorted(order)
+        assert "▶ Mock interview" in guide
+
+    @pytest.mark.parametrize(
+        ("name", "language"), [("guide.md", "en"), ("guide.vi.md", "vi")]
+    )
+    def test_the_interview_guide_quotes_the_panel_as_drawn(self, name, language):
+        # The words the panel shows come from the overlay's own labels, in each language.
+        from omnia.plugins.word_mastery.overlay import LABELS
+
+        guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+        for key in ("say", "show_parts", "done", "said_it", "show_answer"):
+            label = LABELS[key].vi if language == "vi" else str(LABELS[key])
+            assert label in guide, (name, key)
+
+    @pytest.mark.parametrize("name", ["guide.md", "guide.vi.md"])
+    def test_the_interview_guides_cued_example_is_what_the_panel_shows(self, name):
+        from omnia.plugins.word_mastery.quiz import AnswerText, PhraseCue
+
+        answer = (
+            "I enjoy my current team, but I want to own a product end to end, and this "
+            "role gives me that."
+        )
+        masked, phrases = PhraseCue().mask(
+            AnswerText(answer, split_long=False), ["own a product", "end to end"]
+        )
+        guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+        assert masked.split(", and")[0] in guide
+        assert phrases == ("own a product", "end to end")
+
+    def test_the_interview_grading_order_is_the_ease_pipelines(self):
+        # The guide numbers the graders; the pipeline orders them by their priorities.
+        from omnia.plugins import (
+            overdue_guard,
+            typed_accuracy,
+            voice_answer,
+            word_mastery,
+        )
+
+        priorities = {
+            "Typing Accuracy": typed_accuracy._PRIORITY,
+            "Voice Answer": voice_answer._PRIORITY,
+            "Memory Stages": word_mastery._PRIORITY,
+            "Overdue Guard": overdue_guard._PRIORITY,
+        }
+        for name in ("guide.md", "guide.vi.md"):
+            text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+            steps = {
+                match[1]: int(match[0])
+                for match in re.findall(r"^\| (\d) \| \*\*([^*]+)\*\* \|", text, re.M)
+            }
+            assert set(priorities) <= set(steps), (name, steps)
+            by_step = sorted(priorities, key=steps.__getitem__)
+            assert by_step == sorted(priorities, key=priorities.__getitem__), name
 
     def test_both_interview_guides_have_the_same_headings(self):
         folder = SHIPPED / "interview-speaking"
@@ -237,6 +297,57 @@ class TestTheRolesParseWithWordMasterysOwnModel:
         assert set(roles.relation_templates) == {"wordweb"}
         assert set(roles.truth_templates) == {"mean2word"}
         assert set(roles.core_templates) == {"word2mean", "mean2word"}
+
+
+class TestInterviewSpeakingSetsUpMemoryStages:
+    """ADR-027: the sample's ``word_mastery`` block is written as raw JSON, so what it sets is
+    pinned by reading it back with Memory Stages' own model."""
+
+    def test_roles_and_overlay_read_back_with_word_masterys_model(self, catalog):
+        from library_fakes import FakeRepo
+
+        from omnia.plugins.sample_library.ledger import WordMasteryRolesLink
+        from omnia.plugins.word_mastery.config import WordMasterySettings
+        from omnia.plugins.word_mastery.setup_checks import (
+            NoteTypeModel,
+            SetupChecks,
+            TemplateFront,
+        )
+
+        sample = catalog.get("interview-speaking")
+        name = sample.note_type.name
+        repo = FakeRepo()
+        assert WordMasteryRolesLink(repo).write(name, sample.manifest.word_mastery)
+
+        note_types = WordMasterySettings(
+            **repo.raw_section("word_mastery")
+        ).note_type_map()
+        roles = note_types.roles(name)
+        spec = note_types.overlay(name)
+
+        assert roles is not None
+        assert set(roles.truth_templates) == {"Ask"}
+        assert set(roles.core_templates) == {"Order", "Shadow", "Run"}
+        assert spec.active and spec.spoken
+        assert spec.pool_fields() == ("Answer", "Section", "Topic")
+        assert (spec.cue_field, spec.cue_phrases_field, spec.choices_field) == (
+            "Cue",
+            "KeyPhrases",
+            "Options",
+        )
+        assert [
+            t for t in ("Ask", "Order", "Shadow", "Run") if spec.applies_to(t, roles)
+        ] == ["Ask"]
+        # Memory Stages' own save check finds nothing wrong with what was installed.
+        model = NoteTypeModel(
+            name,
+            tuple(sample.note_type.fields),
+            tuple(
+                TemplateFront(t.name, t.front, t.back)
+                for t in sample.note_type.templates
+            ),
+        )
+        assert SetupChecks(model, roles, spec).run() == []
 
 
 def _count_lines(text: str, prefix: str) -> int:

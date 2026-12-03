@@ -2,10 +2,10 @@
   "manifest_version": 1,
   "id": "interview-speaking",
   "title": "Interview Speaking",
-  "summary": "Practise job-interview answers out loud with Memory Stages: how the Ask, Order, Shadow and Run cards, the daily mock interview and the grading work. Guide only: the deck is built from your own experience, so there is nothing to install.",
-  "version": "0.2.0",
+  "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; plus Order, Shadow and Run cards. Add your own questions and answers, or import a deck.",
+  "version": "1.0.0",
   "hidden": false,
-  "note_type": "",
+  "note_type": "note_type.json",
   "smart_notes": "",
   "guide": "guide.md",
   "guides": {
@@ -13,5 +13,49 @@
     "vi": "guide.vi.md"
   },
   "tools": [],
-  "recommended": []
+  "word_mastery": {
+    "core_templates": ["Order", "Shadow", "Run"],
+    "truth_templates": ["Ask"],
+    "relation_templates": [],
+    "answer_field": "Answer",
+    "answer_mode": "say",
+    "cue_field": "Cue",
+    "cue_phrases_field": "KeyPhrases",
+    "choices_field": "Options",
+    "group_field": "Section",
+    "distinct_field": "Topic",
+    "overlay": true,
+    "overlay_templates": {
+      "Ask": true,
+      "Order": false,
+      "Shadow": false,
+      "Run": false
+    }
+  },
+  "recommended": [
+    {
+      "card": "Ask, Order",
+      "feature": "Memory Stages",
+      "setting": "On (set up by Install)",
+      "why": "It asks each Ask card by memory strength and grades choices, cued marks and Order taps."
+    },
+    {
+      "card": "All cards",
+      "feature": "Auto Flip",
+      "setting": "Semi-auto",
+      "why": "You flip the question yourself, so cued cards ask for your marks; the answer side is still graded for you."
+    },
+    {
+      "card": "Shadow, Run, say",
+      "feature": "Overdue Guard",
+      "setting": "On",
+      "why": "It lowers only grades nothing measured: these cards, after a long break."
+    },
+    {
+      "card": "All cards",
+      "feature": "Deck options",
+      "setting": "FSRS on, desired retention 0.90",
+      "why": "The Ask card's format follows FSRS stability and current recall."
+    }
+  ]
 }

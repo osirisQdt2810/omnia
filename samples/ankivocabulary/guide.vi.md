@@ -507,6 +507,6 @@ theo từng deck này dễ hơn: ví dụ *English::word2mean*, *English::mean2w
 ## Speaking (luyện nói)
 
 Phần luyện nói cho phỏng vấn (trả lời to các câu hỏi phỏng vấn thường gặp, rồi so với câu trả
-lời mẫu) là một sample riêng: chọn **Interview Speaking** trong danh sách này để đọc hướng dẫn học
-của nó. Nó cũng chạy trên Memory Stages: câu trả lời bạn còn nhớ kém là một câu chọn đáp án, câu nhớ
+lời mẫu) là một sample riêng: chọn **Interview Speaking** trong danh sách này để cài nó và đọc
+hướng dẫn học của nó. Nó cũng chạy trên Memory Stages: câu trả lời bạn còn nhớ kém là một câu chọn đáp án, câu nhớ
 khá hơn được nói dựa vào gợi ý với các cụm từ chính bị che, và câu đã vững thì nói trọn.

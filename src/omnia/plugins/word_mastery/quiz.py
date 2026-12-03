@@ -28,8 +28,10 @@ import json
 import random
 import re
 import unicodedata
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Optional
 
 from omnia.core.lang.word_forms import (
@@ -43,8 +45,9 @@ DISTRACTOR_COUNT = 3
 #: An answer of at least this many words is a sentence: its distractors are compared by word
 #: count rather than by first letter, and its options are stacked one per line.
 SENTENCE_WORDS = 4
-# ";" and " / " separate spellings only when every part is this short: in a sentence-long
-# answer ("I listened first; then I proposed a fix") they are punctuation, not alternatives.
+# In a SPOKEN answer, ";" and " / " separate spellings only when every part is this short: in
+# a sentence ("I listened first; then I proposed a fix") they are punctuation, not alternatives.
+# A typed answer keeps splitting at them whatever the length ("come to terms with it; accept").
 _VARIANT_MAX_WORDS = 4
 # A sentence's distractors match its word count within this share.
 _SENTENCE_WORDS_SLACK = 0.3
@@ -101,22 +104,31 @@ def is_sentence(text: str) -> bool:
     return word_count(text) >= SENTENCE_WORDS
 
 
-def _variants(text: str) -> list[str]:
-    """``text``'s spellings: its parts when it lists several short ones, else ``[text]``."""
+def _variants(text: str, *, split_long: bool) -> list[str]:
+    """``text``'s spellings: its parts at ``;`` / `` / ``, else ``[text]``.
+
+    Without ``split_long``, the parts count only when every one is at most
+    :data:`_VARIANT_MAX_WORDS` words.
+    """
     parts = _VARIANT_SPLIT.split(text)
-    if len(parts) > 1 and all(word_count(p) <= _VARIANT_MAX_WORDS for p in parts):
+    if len(parts) > 1 and (
+        split_long or all(word_count(p) <= _VARIANT_MAX_WORDS for p in parts)
+    ):
         return parts
     return [text]
 
 
-def _letters_hint(text: str) -> str:
+def _letters_hint(text: str, *, hide_single: bool = False) -> str:
     """Every word of ``text`` reduced to its first letter, the rest of its letters underscored.
 
-    Apostrophes and hyphens stay where they are: ``don't`` → ``d__'_``.
+    Apostrophes and hyphens stay where they are: ``don't`` → ``d__'_``. With ``hide_single``
+    a one-character word is masked whole (``5`` → ``_``): its first letter IS the word.
     """
 
     def hint(match: re.Match[str]) -> str:
         word = match.group(0)
+        if hide_single and len(word) == 1:
+            return _MASK
         return word[0] + "".join(c if c == "'" else _MASK for c in word[1:])
 
     return _TOKEN.sub(hint, text.translate(_APOSTROPHES))
@@ -128,9 +140,14 @@ class AnswerText:
 
     Attributes:
         text: The answer field's plain text (``"give up"``, ``"colour; color"``).
+        split_long: ``;`` and a spaced slash separate spellings however long the parts are
+            (a typed answer). False for a spoken answer, whose sentences use them as
+            punctuation: there the parts are spellings only when each is at most
+            :data:`_VARIANT_MAX_WORDS` words.
     """
 
     text: str
+    split_long: bool = True
 
     @property
     def shown(self) -> str:
@@ -147,11 +164,10 @@ class AnswerText:
 
         The whole answer, and each part of it separated by ``;`` or a spaced slash: a field
         holding "colour; color" accepts either spelling, and the whole string too. A comma
-        does NOT separate spellings (see :data:`_VARIANT_SPLIT`), and neither does a ``;`` in
-        a sentence: the parts are spellings only when each is at most
-        :data:`_VARIANT_MAX_WORDS` words.
+        does NOT separate spellings (see :data:`_VARIANT_SPLIT`); in a spoken answer neither
+        does a ``;`` inside a sentence (see :attr:`split_long`).
         """
-        parts = [self.text, *_variants(self.text)]
+        parts = [self.text, *_variants(self.text, split_long=self.split_long)]
         return frozenset(p for p in (normalize(part) for part in parts) if p)
 
     def matches(self, typed: str) -> bool:
@@ -165,7 +181,7 @@ class AnswerText:
         ``give up`` → ``g___ u_``. Only the first accepted spelling is hinted: a hint for
         "colour; color" spelling out both would give the answer away.
         """
-        first = _variants(self.shown)[0]
+        first = _variants(self.shown, split_long=self.split_long)[0]
         return _SPACES.sub(" ", _letters_hint(first)).strip()
 
 
@@ -193,6 +209,8 @@ class CueMasker:
         default_factory=lambda: Deinflector(irregular=UNAMBIGUOUS_IRREGULAR)
     )
     hint_forms: Deinflector = DEFAULT_DEINFLECTOR
+    #: Mask a one-character word whole instead of showing it as its own first letter.
+    hide_single: bool = False
 
     def mask(self, hint: str, answer: AnswerText) -> str:
         """``hint`` with every occurrence of ``answer`` masked."""
@@ -218,7 +236,8 @@ class CueMasker:
                 index += 1
                 continue
             end = words[index + len(targets) - 1].end()
-            out += [hint[cursor:start], _letters_hint(hint[start:end])]
+            masked = _letters_hint(hint[start:end], hide_single=self.hide_single)
+            out += [hint[cursor:start], masked]
             cursor = end
             index += len(targets)
         return "".join([*out, hint[cursor:]])
@@ -266,10 +285,12 @@ class PhraseCue:
     must contain): showing the answer with exactly those phrases masked asks the learner to
     say the whole answer and to recall what is missing. Each phrase is found as
     :class:`CueMasker` finds an answer in a hint, in any inflection; a phrase the answer does
-    not contain is skipped.
+    not contain is skipped. The longest phrases are masked first, so a short phrase inside a
+    longer one ("cause" in "root cause") cannot take its words and leave the longer one unfound.
+    A one-character word is masked whole: "5" or the "5" of "5 %" would otherwise show as itself.
     """
 
-    masker: CueMasker = field(default_factory=CueMasker)
+    masker: CueMasker = field(default_factory=lambda: CueMasker(hide_single=True))
 
     def mask(
         self, answer: AnswerText, phrases: Iterable[str]
@@ -283,7 +304,7 @@ class PhraseCue:
         shown = answer.shown
         masked = shown.translate(_APOSTROPHES)
         found: list[tuple[int, str]] = []
-        for phrase in phrases:
+        for phrase in sorted(phrases, key=lambda p: len(normalize(p)), reverse=True):
             before = masked
             masked = self.masker.mask(before, AnswerText(phrase)).translate(
                 _APOSTROPHES
@@ -435,6 +456,7 @@ class DistractorPool:
         *,
         count: int = DISTRACTOR_COUNT,
         exclude: Iterable[str] = (),
+        excluded_keys: AbstractSet[str] = frozenset(),
     ) -> list[str]:
         """Up to ``count`` distractors; fewer when the pool has fewer usable ones.
 
@@ -442,8 +464,10 @@ class DistractorPool:
             answer: The answer to keep out and to compare candidates with.
             seed: Varies the pick between reviews; the same seed gives the same pick.
             exclude: Options already chosen (from the choices field), kept out as well.
+            excluded_keys: More to keep out, already normalised (:func:`normalize`): a set
+                built once and reused for many picks is not normalised again each time.
         """
-        taken = set(answer.accepted()) | {normalize(e) for e in exclude}
+        taken = set(answer.accepted()) | {normalize(e) for e in exclude} | excluded_keys
         target = normalize(answer.shown)
         if not target or count <= 0:
             return []
@@ -504,30 +528,47 @@ class ScopedPool:
     answer whose note shares the asked note's distinct value (two answers to questions on the
     same topic are often both right), and draws from the notes of the same group first (a
     wrong option from the same interview section is the confusable one), then from the whole
-    pool. An empty group or distinct value never forms a group: it scopes nothing. Each
-    group's own pool is indexed the first time a card of that group asks, then kept.
+    pool. An empty group or distinct value never forms a group: it scopes nothing.
+
+    Everything is indexed in the constructor, which runs off the main thread when the pool is
+    warmed: every group's own pool (the whole pool itself when one group holds every row) and
+    every distinct value's normalised answers, so a pick normalises and indexes nothing.
     """
 
     def __init__(self, rows: Iterable[tuple[str, str, str]], *, cap: int = 64) -> None:
         """Index ``rows`` of plain-text ``(answer, group, distinct)``."""
-        self._cap = cap
         by_group: dict[str, list[str]] = {}
         by_distinct: dict[str, set[str]] = {}
         answers: list[str] = []
         for answer, group, distinct in rows:
             answers.append(answer)
-            group_key, distinct_key = normalize(group), normalize(distinct)
+            group_key, distinct_key, answer_key = (
+                normalize(group),
+                normalize(distinct),
+                normalize(answer),
+            )
             if group_key:
                 by_group.setdefault(group_key, []).append(answer)
-            if distinct_key and normalize(answer):
-                by_distinct.setdefault(distinct_key, set()).add(normalize(answer))
+            if distinct_key and answer_key:
+                by_distinct.setdefault(distinct_key, set()).add(answer_key)
         self._whole = DistractorPool(answers, cap=cap)
-        self._by_group = by_group
-        self._by_distinct = by_distinct
-        self._group_pools: dict[str, DistractorPool] = {}
+        self._groups = {
+            key: (
+                self._whole
+                if len(members) == len(answers)
+                else DistractorPool(members, cap=cap)
+            )
+            for key, members in by_group.items()
+        }
+        self._distinct = {key: frozenset(keys) for key, keys in by_distinct.items()}
 
     def __len__(self) -> int:
         return len(self._whole)
+
+    @property
+    def groups(self) -> Mapping[str, DistractorPool]:
+        """Each normalised group value's pool (read-only view, for inspection)."""
+        return MappingProxyType(self._groups)
 
     def pick(
         self,
@@ -548,20 +589,22 @@ class ScopedPool:
             group: The asked note's group value (empty: no group).
             distinct: The asked note's distinct value (empty: nothing is kept out for it).
         """
-        taken = [*exclude, *self._by_distinct.get(normalize(distinct), ())]
+        exclude = list(exclude)
+        same_distinct = self._distinct.get(normalize(distinct), frozenset())
+        scoped = self._groups.get(normalize(group))
         picked: list[str] = []
-        scoped = self._group_pool(normalize(group))
         if scoped is not None:
-            picked = scoped.pick(answer, seed, count=count, exclude=taken)
+            picked = scoped.pick(
+                answer, seed, count=count, exclude=exclude, excluded_keys=same_distinct
+            )
+            if scoped is self._whole:
+                return picked
         if len(picked) < count:
             picked += self._whole.pick(
-                answer, seed, count=count - len(picked), exclude=[*taken, *picked]
+                answer,
+                seed,
+                count=count - len(picked),
+                exclude=[*exclude, *picked],
+                excluded_keys=same_distinct,
             )
         return picked
-
-    def _group_pool(self, key: str) -> Optional[DistractorPool]:
-        if not key or key not in self._by_group:
-            return None
-        if key not in self._group_pools:
-            self._group_pools[key] = DistractorPool(self._by_group[key], cap=self._cap)
-        return self._group_pools[key]

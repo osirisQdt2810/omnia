@@ -10,19 +10,37 @@ know its answer. A weak answer is a multiple choice, a medium one is said from a
 one is said in full. Easy questions get harder as you learn them, and easier again after you
 forget.
 
-> **About this guide.** The deck is built from your own experience, so it does not ship with
-> Omnia and there is nothing to install from this list. The guide explains how its cards work
-> once you have it. Every example below is invented.
+The note type ships with Omnia; the questions and answers are yours, built from your own
+experience. Every example below is invented.
+
+## Install
+
+1. *Tools → Omnia* → the **Sample Library** tile → *Configure…*, select **Interview Speaking**
+   and press **Install**.
+2. Install creates the note type **Interview Speaking** (its fields, the four card templates and
+   their styling) and sets it up in **Memory Stages**: which card is which, and how the Ask card
+   asks (see *Recommended settings*). Settings you already chose there are kept.
+3. Switch on **Memory Stages** (*Tools → Omnia*, under *Reviewing*) if it is off: without it the
+   Ask card shows only its question.
+4. Add your questions and answers, or import a deck of them. Each note fills one card: put any
+   text (an *x* will do) in **AskCard**, **OrderCard**, **ShadowCard** or **RunCard**, then fill
+   the fields that card uses (see *The fields*).
+
+If you already have a note type called **Interview Speaking** with every field and card type of
+the sample (an imported deck brings one), the library shows **In your collection**. Press
+**Update** to bring its templates and styling to this version and set up Memory Stages, or
+**Mark as installed** to record it without changing anything; Memory Stages is then left as it
+is, so set it up as in *Recommended settings*.
 
 ## Quick reference
 
 | Card | What you do | Who grades |
 |---|---|---|
 | **Ask**, answer still weak (choice) | pick the right answer among four, then say it aloud | your pick |
-| **Ask**, answer half known (cued) | say the whole answer from a hint, then untick the parts you missed | your marks; with Auto Flip grading, you |
+| **Ask**, answer half known (cued) | say the whole answer from a hint, then untick the parts you missed | your marks; in Auto Flip's Auto mode, you |
 | **Ask**, answer strong (say) | say the whole answer, then show it and compare | you |
 | **Ask** without a model answer (pronunciation) | say the term, then a sentence that uses it | you |
-| **Order** | tap the parts of an answer in the order you would say them | your taps |
+| **Order** | tap the parts of an answer in the order you would say them | your taps, if you finish before Auto Flip turns the card over |
 | **Shadow** | listen, then repeat twice with the same rhythm | you |
 | **Run** | tell the whole answer from its cues, in 60 to 120 seconds | you |
 
@@ -55,8 +73,8 @@ say the order before you tap it.
 
 ### One mock interview a day
 
-New cards are ordered like a real interview loop. About **17 new cards make one mock
-interview**, taken from the sections in this order:
+Order your new cards like a real interview loop (an imported deck may already be). About
+**17 new cards make one mock interview**, taken from the sections in this order:
 
 | Order | Section | Questions per interview |
 |---|---|---|
@@ -78,9 +96,13 @@ easier stages come first. A multi-part answer counts as one question.
 2. Study it from start to end, in one sitting if you can.
 3. The next day, click it and press **Rebuild** to pull the next interview.
 
-The interview decks share a deck options preset, **Interview (in order)**, that takes new cards
-in their set order without re-sorting them, so studying the main Interview deck follows the
-interview order too.
+To make that filtered deck once: *Tools → Create Filtered Deck*, name it
+*Interview::▶ Mock interview*, search `deck:Interview is:new -is:suspended` (your deck's name),
+limit **17**, order **Order due**, and keep rescheduling on.
+
+Give the interview decks a deck options preset that takes new cards in their set order, so the
+main Interview deck follows the interview order too: *New card gather order*: **Ascending
+position**, *New card sort order*: **Order gathered**.
 
 ### Topic decks for targeted practice
 
@@ -146,18 +168,19 @@ trade-offs, what breaks, how you measure it.
 | **Prompt** | the interviewer's question or instruction: the main block on the front, read aloud |
 | **Cue** | a few words that remind you of the answer; on a drill-down chain, the chain's title |
 | **Answer** | what an Ask card asks you to recall: the model answer, or the missing phrase; empty on a pronunciation card |
-| **Back** | the model answer as the back shows it |
+| **Back** | the model answer; on an Ask card's back it shows only when it adds to Answer: the reason (a choice question), the whole sentence (a missing phrase) or notes |
 | **KeyPhrases** | the phrases or numbers a good answer contains: hidden on a cued Ask card, shown as chips on the back |
 | **Options**, **AnswerKey** | a question's own options and the right one; an Order card's parts, in order |
 | **Section**, **Topic** | the interview round and the topic: they decide which wrong options a choice shows |
 | **ViCue** | the Vietnamese idea on a "say it in English" card |
-| **Say** | what the back reads aloud when it is not the model answer (a pronunciation, the parts in order) |
+| **Say** | the text the answer audio is made from, when it is not the model answer (a pronunciation, the parts in order) |
 | **FollowUps** | questions an interviewer may ask next |
 | **RunCues** | the cues of a Run card |
 | **StoryID**, **Beat** | which longer answer or chain the card belongs to, and its place in it, such as 2/5 |
 | **Stage** | 1 to 4: see *Stages: what opens when* |
 | **Format** | the practice format, shown as a chip and in the footer |
 | **Prompt audio**, **Answer audio** | the recorded question and model answer |
+| **AskCard**, **OrderCard**, **ShadowCard**, **RunCard** | which template the note fills: exactly one of them holds text, so the note makes that one card |
 | **ID**, **Source**, **Grading** | bookkeeping: a unique key, where the text came from, how the format is graded |
 
 ### Tags
@@ -181,10 +204,11 @@ answer in one of three formats. Which one depends on the card's **chance of reca
 | The card is | Format | What the panel shows |
 |---|---|---|
 | new, still being learned, failed today, or below 75% | **choice** | four answers to pick from |
-| from 75% | **cued** | the answer with its key phrases hidden |
-| from 90% | **say** | a prompt to say the whole answer |
+| 75% to about 90% | **cued** | the answer with its key phrases hidden |
+| about 90% and above | **say** (Memory Stages calls it *produce*) | a prompt to say the whole answer |
 
-Right after you answer a card well, its chance is near 100%: the next time it is due you say the
+Near 90% a card can come up cued one day and say the next: the chance moves a little every day,
+and both are right for it. Right after you answer a card well, its chance is near 100%: the next time it is due you say the
 whole answer. After a break the chance falls, and the card comes back as cued, then as a
 choice. When you forget it, it starts again from choice. The thresholds are Memory Stages'
 settings; the guide uses their defaults.
@@ -208,7 +232,7 @@ those first; when it has fewer than four, other answers fill in.
 
 The answer is shown with its key phrases hidden, one underscore per missing letter:
 
-> *I enjoy my current team, but I want to o__ a p______ e__ t_ e__, and this role gives me
+> *I enjoy my current team, but I want to o__ _ p______ e__ t_ e__, and this role gives me
 > that.*
 
 1. Say the **whole** answer aloud, filling in the gaps.
@@ -221,11 +245,14 @@ more than a minute to say it), some ticked is Hard, none is Again. Be honest: a 
 half said is a phrase you missed.
 
 A note without key phrases (or whose phrases are not in its answer) shows its cue or the
-answer's first letters as the hint instead, and has one chip: the whole answer.
+answer's first letters as the hint instead, and has one chip, *I said it*: untick it if you
+could not say the answer.
 
-**While Auto Flip grades the deck**, the cued card is hands-free instead: you see the hint, Auto
-Flip pauses, the card turns over and the back plays the model answer. Nothing is measured, so
-Auto Flip's Good is the grade. Pause Auto Flip (Ctrl+J) when you want to mark your answers.
+**With Auto Flip.** In **Semi-auto** mode you turn the question over yourself, so the panel asks
+for your marks and Auto Flip waits for them; the answer side is then timed and graded from your
+marks. In **Auto** mode the question turns over by itself, so the cued card is hands-free
+instead: you see the hint, Auto Flip pauses, the card turns over and the back plays the model
+answer. Nothing is measured, so Auto Flip's Good is the grade.
 
 ### Say: the whole answer, no help
 
@@ -275,6 +302,9 @@ and grade yourself.
 - **Back:** the right order, read aloud. Tell the answer once from it.
 - **Graded by your taps:** every part in place is Good (Hard if slow), some in place is Hard,
   none is Again.
+- **With Auto Flip in Auto mode:** an Order card is not held. It turns over after its question
+  delay like any other card, so finish tapping before it does: taps you have not finished are
+  not reported, and the card gets Auto Flip's Good. In Semi-auto mode the card waits for you.
 
 ### Shadow
 
@@ -311,7 +341,9 @@ Every note has a stage, and the stages are meant to be met in order:
 Inside every stage, the Ask card's own format still follows your memory: a stage 2 card you
 know well is asked *say*, one you have forgotten is a choice again.
 
-Nothing unsuspends stage 3 and 4 by itself. Once a week, open them by these rules:
+Suspend stage 3 and 4 cards when you add or import them (*Browse*, search
+`tag:stage::3 OR tag:stage::4`, then *Cards → Toggle Suspend*). Nothing unsuspends them by
+itself. Once a week, open them by these rules:
 
 - **A Run card** opens when every part card of its answer has an **interval of 7 days or more**
   and none of them is still new.
@@ -367,22 +399,25 @@ it, such as *→ Again by Memory Stages*, *→ Hard by Overdue Guard* or *→ yo
 
 | Card | Measured by | You press nothing (Auto Flip on) | You press a button |
 |---|---|---|---|
-| Ask, choice | your pick | the measured grade | the measured grade |
-| Ask, cued, Auto Flip paused | your marks | (Auto Flip is paused) | the measured grade |
-| Ask, cued, Auto Flip grading | nothing; Voice Answer if its coverage grading is on | Good | your button |
+| Ask, choice | your pick | the measured grade (Auto Flip waits for your pick) | the measured grade |
+| Ask, cued, Semi-auto (or Auto Flip paused) | your marks | the measured grade | the measured grade |
+| Ask, cued, Auto mode | nothing; Voice Answer if its coverage grading is on | Good | your button |
 | Ask, say | nothing; Voice Answer if its coverage grading is on | Good | your button |
-| Order | your taps | the measured grade | the measured grade |
+| Order, tapped to the end | your taps | the measured grade | the measured grade |
+| Order, turned over by Auto mode first | nothing | Good | your button |
 | Shadow, Run, pronunciation | nothing; Voice Answer if its coverage grading is on | Good | your button |
 
 On every row measured by nothing, Overdue Guard may lower the grade of a late card.
 
 ### Edge cases
 
-- **Auto Flip waits for a choice and for your marks.** While four answers or the cued chips are
-  on screen, Auto Flip does not turn the card over; the card turns when you answer, and Auto
-  Flip then times the back as usual. The grade stays the measured one.
-- **Hands-free cued cards are not measured.** With Auto Flip grading the deck, a cued card is
-  hint, pause, answer, and gets Auto Flip's Good. Pause Auto Flip (Ctrl+J) to mark it.
+- **Auto Flip waits for a choice and for your marks, not for an Order card.** While four answers
+  or the cued chips are on screen, Auto Flip does not turn the card over; the card turns when you
+  answer, and Auto Flip then times the back as usual. The grade stays the measured one. An Order
+  card draws its own buttons, so in Auto mode its question delay runs while you tap.
+- **Hands-free cued cards are not measured.** In Auto Flip's Auto mode a cued card is hint,
+  pause, answer, and gets Auto Flip's Good. Switch Auto Flip to Semi-auto mode, or pause it
+  (Ctrl+J), to mark it.
 - **A *say* card is graded by you.** Saying the whole answer is not measured: the grade is the
   button you press, or Auto Flip's Good. Press **Again** before the ring ends when you could not
   say it; the first **Enter** while the ring is counting stops the countdown.
@@ -399,12 +434,66 @@ On every row measured by nothing, Overdue Guard may lower the grade of a late ca
   part 3 does not touch the other parts.
 - **Auto Flip starts paused** every time Anki opens; Ctrl+J starts or pauses it.
 
+## Which graders to turn on for this note type
+
+| Feature | Use or avoid | Why |
+|---|---|---|
+| **Memory Stages** | use: the deck needs it | it chooses each Ask card's format and measures choices, cued marks and Order taps |
+| **Auto Flip** | use, in Semi-auto mode; Auto mode only for hands-free review | Semi-auto keeps every measurement and still grades the answer side for you |
+| **Typing Accuracy** | no effect: leave it as it is | no card of this note type has a typing box |
+| **Voice Answer** | optional; coverage grading only if you want *say*, Shadow and Run cards graded from key phrases | it can never outrank Memory Stages' measurements |
+| **Overdue Guard** | use | it lowers only grades nothing measured |
+
+- **Memory Stages: use.**
+  - It chooses each Ask card's format from your memory: choice, cued or say.
+  - It measures three things and turns them into the grade: your pick on a choice, your marks
+    on a cued card, your taps on an Order card. Each replaces the button pressed afterwards,
+    Auto Flip's Good included.
+  - Without it, an Ask card shows only its question and cue: no panel, nothing measured, and the
+    format never changes.
+- **Auto Flip: use Semi-auto mode; Auto mode only for hands-free review.**
+  - **Semi-auto** (*Auto Flip → Configure… → Mode*): you turn the question over yourself (Enter
+    or Space, or the panel does it when you finish), and the answer side is graded Good after
+    its delay unless something measured it. Nothing is lost: choices, cued marks and Order taps
+    are all measured.
+  - **Auto**: the question turns over by itself after its delay. What you lose: cued cards
+    become hint, pause, answer and get Good instead of your marks; Order cards turn over on the
+    timer, so taps you have not finished are not reported and the card gets Good; *say*, Shadow
+    and Run cards turn over on the timer too. Choice cards still wait for your pick.
+  - The mode applies to every deck. Per deck, the deck's gear menu → **Omnia: Auto-Flip…** sets
+    the delays, or switches Auto Flip off for that deck.
+- **Typing Accuracy: no effect here.**
+  - It grades only cards with Anki's typing box, and no card of this note type has one. Leaving
+    it on for your other decks changes nothing in this one.
+- **Voice Answer: optional.**
+  - Record your answer (**Ctrl+Shift+R**) to see on the back which key phrases you said ✓ or
+    missed ✗.
+  - Its coverage grading (*Grade speaking cards from coverage*, off by default) grades a card
+    from the share of key phrases you said: only notes that have key phrases, never a card with
+    a typing box.
+  - It acts before Memory Stages (step 2, then step 3 above): when both measure the same answer,
+    Memory Stages' measurement counts. So coverage grading decides only the cards Memory Stages
+    does not measure: *say*, Shadow and Run cards, and cued cards in Auto mode.
+  - Avoid recording on a choice, cued or Order card: with *Submit after transcribing* on (the
+    default) Voice Answer turns the card over as soon as it has transcribed you, before you
+    pick, mark or tap. Memory Stages then measures nothing, and the card gets Voice Answer's
+    grade if coverage grading is on, otherwise your button or Auto Flip's Good.
+  - Leave coverage grading off if you prefer to grade *say*, Shadow and Run cards yourself; your
+    cued marks are used either way.
+- **Overdue Guard: use.**
+  - On a late card it lowers an unmeasured Hard, Good or Easy to Hard, or to Again when even
+    Hard would wait more than 7 days. A choice, your marks and your taps are measured: it never
+    touches them.
+  - So it mainly affects Shadow and Run cards, *say* cards and hands-free cued cards: the ones
+    graded by your button or Auto Flip's Good.
+
 ## Recommended settings
 
 ### Memory Stages
 
-The deck's setup adds **Interview Speaking** to Memory Stages. Under *Tools → Omnia → Memory
-Stages → Configure…*, select it to check what the setup chose:
+**Install** sets Memory Stages up like this. To check it, or to set it up for a note type you
+added another way: *Tools → Omnia → Memory Stages → Configure…*, add **Interview Speaking** from
+the search box if it is not listed, select it, and choose:
 
 | Setting | Value |
 |---|---|
@@ -418,17 +507,18 @@ Stages → Configure…*, select it to check what the setup chose:
 | Group field | Section |
 | Distinct field | Topic |
 
-**Check of this note type** should read *No problems found*, apart from a note that Auto Flip
-grades the deck (see below).
+**Check of this note type** should then read *No problems found*. In Auto Flip's Auto mode it
+also notes that cued cards are asked hands-free.
 
 ### Two kinds of session
 
-- **Marking sessions (most days).** Pause Auto Flip (Ctrl+J). Choice, cued and Order cards are
-  measured; *say*, Shadow and Run cards wait for your button. This is where the honest grades
-  come from.
-- **Hands-free sessions** (on a walk, in the kitchen). Start Auto Flip. Choice and Order cards
-  still wait for your tap; cued and *say* cards play hint, pause, answer, and get Good. Keep
-  these for answers you already know.
+- **Marking sessions (most days).** Auto Flip in Semi-auto mode. Choice, cued and Order cards
+  are measured; you turn each question over yourself, and the answer side is graded for you.
+  This is where the honest grades come from.
+- **Hands-free sessions** (on a walk, in the kitchen). Auto Flip in Auto mode. Choice cards still
+  wait for your pick; cued and *say* cards play hint, pause, answer, and get Good; Order cards
+  turn over after the question delay, so finish tapping before it ends. Keep these for answers
+  you already know.
 
 For hands-free sessions, give the decks enough time: the deck's gear menu → **Omnia:
 Auto-Flip…** sets the question and answer delays for the cards in that deck (a parent deck's
