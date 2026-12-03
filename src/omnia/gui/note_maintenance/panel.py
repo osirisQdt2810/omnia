@@ -5,8 +5,8 @@ of maps of maps — ``{note type: {tasks: {task id: {enable, order, …that task
 and the options that matter name FIELDS, which only exist inside one note type. So the plugin
 declares this dialog instead (the same reason Word Lookup has one).
 
-Shape: note types down the left (ticked = maintained; tick as many as you like), and for
-whichever one is highlighted, its tasks and the highlighted task's options — with every field
+Shape: the maintained note types down the left (search for one to add it; add as many as you
+like), and for whichever one is highlighted, its tasks and the highlighted task's options — with every field
 option a dropdown of THAT note type's real fields, so a field name is picked, never typed.
 
 Two things this dialog must never do, both of which it has done before (CONVENTIONS Part 2):
@@ -46,6 +46,7 @@ from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
 from omnia.gui.config_form import ConfigFieldEditor
 from omnia.gui.note_maintenance.field_editors import FieldMapEditor, NoteFieldCombo
+from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.widgets import hint_label
 from omnia.plugins.note_maintenance.base import MaintenanceTask, OptionKind
 from omnia.plugins.note_maintenance.field_choices import FieldChoices
@@ -67,9 +68,6 @@ logger = get_logger("note_maintenance")
 _ORDER_STEP = 10
 
 _PLUGIN_ID = "note_maintenance"
-#: Marks a configured note type this collection does not have (renamed, deleted, or another
-#: device's). Listed rather than dropped: its settings are the user's, not this build's to bin.
-_MISSING_SUFFIX = " — not in this collection"
 
 
 class _TaskOptionsEditor(QWidget):
@@ -331,7 +329,7 @@ class NoteMaintenanceSettingsDialog(QDialog):
         root.addWidget(
             hint_label(
                 self,
-                "Tick every note type a maintenance run should cover — each keeps its own "
+                "Add every note type a maintenance run should cover — each keeps its own "
                 "tasks and its own fields, and one run maintains them all. Select a note type "
                 "to configure it.",
             )
@@ -340,6 +338,9 @@ class NoteMaintenanceSettingsDialog(QDialog):
         columns = QHBoxLayout()
         columns.addWidget(self._note_type_column(), 1)
         self._note_type_editors = QStackedWidget()
+        self._no_note_type = QLabel("Add a note type on the left to configure it.")
+        self._no_note_type.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self._note_type_editors.addWidget(self._no_note_type)
         columns.addWidget(self._note_type_editors, 3)
         root.addLayout(columns, 1)
 
@@ -359,8 +360,8 @@ class NoteMaintenanceSettingsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
 
-        if self._note_type_list.count():
-            self._note_type_list.setCurrentRow(0)
+        if self._chosen_on_open:
+            self._picker.select(self._chosen_on_open[0])
 
     # -- construction helpers -------------------------------------------------------------
 
@@ -379,12 +380,15 @@ class NoteMaintenanceSettingsDialog(QDialog):
         # tasks of its own, so an upgrade does not throw away what the user had configured.
         self._legacy_tasks = _table(section.get("tasks"))
         self._scope = NoteTypeScope(self._stored_note_types)
-        collection_names = self._all_note_types()
-        known = {name.strip().lower() for name in collection_names}
+        self._collection_names = self._all_note_types()
+        known = {name.strip().lower() for name in self._collection_names}
         self._missing = [
             name for name in self._scope.names if name.strip().lower() not in known
         ]
-        self._note_type_names = list(collection_names) + self._missing
+        self._note_type_names = list(self._collection_names) + self._missing
+        self._chosen_on_open = [
+            name for name in self._note_type_names if self._scope.is_enabled(name)
+        ]
 
     def _note_type_column(self) -> QWidget:
         holder = QWidget()
@@ -392,37 +396,22 @@ class NoteMaintenanceSettingsDialog(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(QLabel("<b>Note types</b>"))
 
-        self._note_type_list = QListWidget()
-        self._note_type_list.setSelectionMode(
-            QAbstractItemView.SelectionMode.SingleSelection
-        )
-        missing = set(self._missing)
-        for name in self._note_type_names:
-            item = QListWidgetItem(
-                f"{name}{_MISSING_SUFFIX}" if name in missing else name
-            )
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(
-                Qt.CheckState.Checked
-                if self._scope.is_enabled(name)
-                else Qt.CheckState.Unchecked
-            )
-            self._note_type_list.addItem(item)
-        self._note_type_list.currentRowChanged.connect(self._on_note_type_changed)
-        layout.addWidget(self._note_type_list, 1)
+        self._picker = NoteTypePicker(self._collection_names, self._chosen_on_open)
+        self._picker.currentChanged.connect(self._on_note_type_changed)
+        layout.addWidget(self._picker, 1)
         layout.addWidget(
             hint_label(
                 self,
-                "Unticked note types are left alone — their settings are kept, not deleted.",
+                "Removed note types are left alone — their settings are kept, not deleted.",
             )
         )
         return holder
 
-    def _on_note_type_changed(self, row: int) -> None:
+    def _on_note_type_changed(self, name: Optional[str]) -> None:
         """Show the highlighted note type's tasks, building its editor the first time."""
-        if not 0 <= row < len(self._note_type_names):
+        if name is None:
+            self._note_type_editors.setCurrentWidget(self._no_note_type)
             return
-        name = self._note_type_names[row]
         editor = self._editors.get(name)
         if editor is None:
             editor = _NoteTypeTasksEditor(
@@ -486,33 +475,32 @@ class NoteMaintenanceSettingsDialog(QDialog):
     def _note_types_to_save(self) -> dict[str, Any]:
         """The whole ``note_types`` map to persist: what was stored, updated with what changed.
 
-        Only note types the user actually touched are written: a ticked one, one whose tasks
-        they CHANGED, or one that already holds readable settings (whose tick may just have
-        been cleared). Everything else is left exactly as stored — so a never-configured note
-        type gets no entry at all, and an entry this build could not read as settings is not
-        overwritten by a tick the user never set.
+        Only note types the user actually touched are written: a listed one, one whose tasks
+        they CHANGED, or one that already holds readable settings (which may just have been
+        removed from the list). Everything else is left exactly as stored — so a
+        never-configured note type gets no entry at all, and an entry this build could not read
+        as settings is not overwritten by a choice the user never made.
 
         "Changed", not "opened": the dialog builds the first note type's editor itself so the
         pane is not blank on open (and builds one for every note type the user clicks through),
         and none of that is a decision — see :attr:`_NoteTypeTasksEditor.is_untouched`.
 
-        A note type that IS ticked still saves its editor's whole map even when untouched, and
+        A note type that IS listed still saves its editor's whole map even when untouched, and
         that is the point: for a note type with no settings of its own the editor was seeded
-        from the legacy global map, so ticking it is what carries an upgrade's existing
+        from the legacy global map, so adding it is what carries an upgrade's existing
         configuration over.
         """
         merge = NoteTypeSectionMerge(self._stored_note_types)
-        for row, name in enumerate(self._note_type_names):
-            ticked = (
-                self._note_type_list.item(row).checkState() == Qt.CheckState.Checked
-            )
+        chosen = {name.strip().lower() for name in self._picker.chosen()}
+        for name in self._note_type_names:
+            ticked = name.strip().lower() in chosen
             editor = self._editors.get(name)
             touched = editor is not None and not editor.is_untouched
             if not ticked and not touched and not self._scope.is_configured(name):
                 continue
             stored_name = self._scope.stored_name(name)
             merge.apply(
-                # Write under the STORED spelling where there is one, so ticking a note type
+                # Write under the STORED spelling where there is one, so adding a note type
                 # cannot fork its settings into a second entry differing only in case.
                 stored_name or name,
                 enable=ticked,
