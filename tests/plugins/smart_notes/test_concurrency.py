@@ -104,6 +104,9 @@ class _CountingTransport(HttpClient):
     def post_form(self, url, fields, *, headers=None):
         return self._send()
 
+    def post_multipart(self, url, fields, files, *, headers=None):
+        return self._send()
+
     def post_json_for_bytes(self, url, payload, *, headers=None):
         self._send()
         return b""

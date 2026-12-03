@@ -17,6 +17,7 @@ from omnia.core.providers.tts import (
     edge_tts,
     google_cloud,
     google_translate,
+    kokoro,
     openai_compatible,
     piper,
     viettts,
@@ -40,6 +41,7 @@ TTS_PROVIDERS: list[str] = [
     "google_translate",
     "viettts",
     "piper",
+    "kokoro",
 ]
 
 # TTS providers with NO named voices that nonetheless serve ANY language (keyless, free): they

@@ -41,3 +41,6 @@ enabled = false
 
 [plugins.word_mastery]
 enabled = false
+
+[plugins.voice_answer]
+enabled = false

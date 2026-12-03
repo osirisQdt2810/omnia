@@ -70,6 +70,148 @@ heading anchors; `# ponytail:` note). The three guide-language keys are a `# pon
 `GuideLanguage`. Rollback: revert the branch; the only persisted state is the `[guides]` section
 in `features.toml`, which older builds ignore (`extra="allow"`).
 
+---
+
+## 2026-12-03 — Voice Answer + the STT provider kind (local faster-whisper runtime)
+
+**What:** A third provider kind, speech-to-text, on the generic `ProviderRegistry` (ADR-014):
+`core/providers/stt/{base,registry,__init__}.py` (`STTProvider.transcribe(audio, *, mime,
+language) -> Transcript(text, confidence, language)`, plus a concrete `pending_download()` that
+names a first-use model download). Providers: `openai`/`openai_compatible` (`OpenAICompatibleSTT`,
+multipart POST to `{base_url}/audio/transcriptions` — `base_url` ends in `/v1` like the rest of
+the openai family; OpenAI, Groq, self-hosted; own transport with a 180 s timeout and no retry, so
+a timeout never re-uploads a paid recording; a server's `{"error": {"message"}}` is shown in its
+own words via the new `errors.readable`) and `faster_whisper` (`FasterWhisperSTT`, keyless,
+registry default, sends only a model NAME + device/precision). The local engine is a new `speech`
+native runtime in `core/runtime/speech/` (ADR-005; `faster-whisper>=1.1,<2`, `huggingface_hub<3`,
+Python >= 3.10, server mode): `sidecar.py` (spec, `SpeechSidecar` — `require_installed` first,
+then `ensure_running` — and `LocalEmbedder`) and `server/speech_server.py`, alone in its folder
+and started as `python -I … --exit-with-stdin --idle-exit 900` (kokoro's stdin-pipe watchdog, so
+no orphan on Windows either; an idle server exits and frees Whisper's memory, and the manager
+restarts it on the next request). Following ADR-029 the server holds the pin table — 9 Whisper
+sizes + all-MiniLM-L6-v2's ONNX export, one commit each, size + SHA-256 for EVERY file
+(config/tokenizer/vocabulary/preprocessor too) — downloads with `hf_hub_download` into
+`<venv>/models`, deletes a mismatched file AND its `blobs/` entry (so the hub cannot re-link it),
+reports one message naming the file, writes `models/verified/<name>` once all files match (later
+starts check sizes only; the add-on reads the marker for "downloading ~N MB"). The client never
+sends a repo, revision or path: an unknown model name is refused. Request guards: `Origin` header
+-> 403, absent/negative/oversized `Content-Length` -> 411, embedding batch/length caps. Sentence
+vectors use onnxruntime + tokenizers that faster-whisper already installs: one venv, no extra
+package. Core: `HttpClient.post_multipart` (+ pure `encode_multipart`); `[stt]` settings
+(`STTSettings`) in `providers.toml`; one `PROVIDER_SECTIONS = {"llm","tts","stt"}` constant used by
+the repository (domain checks, file routing, secret resolution, default provider) and the three
+sync never-offer/send/apply sets; `ProviderHub.stt(provider=, model=)`, `active_stt_provider()`,
+`embedder()`; `core/providers/embedding.Embedder` Protocol (not a registry kind);
+`core/audio/recorder.MicRecorder` over Anki's own recorders (NativeMacRecorder on Apple Silicon,
+QtAudioInputRecorder elsewhere — Anki's RecordDialog choice), a unique temp file per take;
+`anki_compat.card_has_typing_box` (typed_accuracy uses it too).
+New opt-in plugin `voice_answer` (Reviewing): a reviewer shortcut (default Ctrl+Shift+R, via
+`state_shortcuts_will_change`, refused with a one-time message when Anki or a menu action holds
+it) and a 🎤 button toggle recording; transcription runs in a QueryOp without the collection (a
+first-use model download gets a labelled progress dialog). Typing card on its question: the
+cleaned transcript is typed into `#typeans` and, by default, answered with `pycmd("ans")` —
+Anki's own Enter path, so Typing Accuracy measures it as typed. Any other card: the answer side
+publishes `window.omniaVoice` + a cancelable `omnia:voice` event (ADR-026 contract, append-only)
+and draws a panel unless the template prevents it. Tiered check: Tier 1 key-phrase coverage
+(offline; NFC + casefold, Unicode words; English stopwords/stemmer only for `en`/unset language;
+ja/zh/th and other unspaced scripts get no score), Tier 2 meaning (local embeddings, English
+only), Tier 3 AI feedback (the configured LLM; never graded). `speech_provider`/`local_model`
+default to "" = this computer's `[stt]` (machine properties; the plugin section syncs). Every
+recording is a new take token, checked by the auto-stop, the watchdog and every late result.
+Grading is display-only unless "grade speaking cards from coverage" is on: then key-PHRASE
+coverage only (no key phrases -> no grade; word overlap is display-only) is a `MeasuredEase`
+(>= 0.8 Good, >= 0.5 Hard, else Again, never Easy), never on a card with a typing box, with a
+describer for Grading Status. **Priority 105:** after typed_accuracy (100), which it never meets
+on the same card (typing cards are skipped here), before word_mastery (110) so a template's own
+quiz score outranks a word count (ADR-026's "later measured wins"), and before overdue_guard
+(200), which yields to any measured grade (ADR-023).
+**Why:** the learner practises interview speaking and vocabulary and wants to answer aloud:
+transcribed into the typing box where there is one, and on speaking cards to see what they said
+and whether it covered the answer's key points — offline and free by default.
+**Files:** `src/omnia/core/providers/stt/*`, `src/omnia/core/runtime/speech/{__init__,sidecar}.py`,
+`src/omnia/core/runtime/speech/server/{__init__,speech_server}.py`,
+`src/omnia/core/providers/{__init__,embedding,errors}.py`, `src/omnia/core/network/http.py`,
+`src/omnia/core/config/{models,repository}.py`, `src/omnia/core/audio/recorder.py`,
+`src/omnia/core/anki_compat.py`, `src/omnia/gui/sync/{collect,export,apply}.py`,
+`src/omnia/plugins/typed_accuracy/__init__.py`, `src/omnia/plugins/voice_answer/*`,
+`src/omnia/gui/voice_answer/web/voice.{js,css}`, `config/{providers,features,omnia}.example.toml`,
+`docs/guidance/voice-answer/README.md`, `docs/ankiweb.md`; tests `tests/providers/test_stt.py`,
+`tests/providers/test_speech_server.py` (incl. a real `python -I` subprocess: `/health`, exit on
+stdin EOF, no `omnia`/`aqt`/`anki` import, no shadowing sibling), `tests/core/test_audio_recorder.py`,
+`tests/plugins/voice_answer/*`.
+**How to verify:** `pytest tests/providers/test_stt.py tests/providers/test_speech_server.py
+tests/core/test_audio_recorder.py tests/plugins/voice_answer -q`. Live: enable *Speech
+recognition (faster-whisper, local)* in Smart Notes → Options → Advanced, switch Voice Answer on,
+answer a `{{type:}}` card and a KeyPhrases card with Ctrl+Shift+R.
+**Notes / rollback:** Not live-tested in Anki yet (recorder, venv install, model download and
+transcription are exercised through fakes plus the server's own process smoke test). Follow-up
+(deferred, D1): this is the third copy of "a measured grade staged after the answer is shown"
+(typed_accuracy, word_mastery, voice_answer) — the shared StagedGrades seam ADR-026 records.
+STT usage is not recorded in the Account tab, and `[stt]` keys have no key card yet (edit
+`providers.toml`). A shortcut change applies from the next review session. Rollback: drop the
+plugin import line in `plugins/__init__.py`; the STT kind is inert without a consumer.
+
+---
+
+## 2026-12-03 — Kokoro-82M TTS provider (managed local runtime, optional remote server)
+
+**What:** A new TTS provider `kokoro` (`KokoroTTS`, `@register_tts("kokoro")`, MP3) offering 13
+curated Kokoro-82M English voices (af_heart default; American `a*`, British `b*`; `lang_code`
+`"en"`, so they appear in the English Auto-detect row and `random:en` picks among them). It and
+`VietTTS` now share a new `ManagedServerTTS(OpenAICompatibleTTS)` base
+(`core/providers/tts/managed_server.py`: managed → `ensure_running` → `_after_start` hook →
+POST at the returned address via `_server_http`; unmanaged → `base_url`; failures name the
+server; an optional per-class `REQUEST_GATE`). With `[tts.kokoro] base_url` empty it starts/reuses
+a managed-venv server (`kokoro` runtime: `kokoro==0.9.4`, `misaki[en]==0.9.4`, spaCy
+`en_core_web_sm` 3.8.0 so misaki never pip-installs it at first use, `av`, `huggingface_hub<3`,
+`numpy<2` on Intel Macs), validates the voice against the server's pinned list BEFORE starting
+anything, polls `/health` while the ~330 MB weights download on first use (progress + Cancel
+through `AnkiProgressFeedback`, moved from `piper.py` to `voice_models.py`; piper still imports
+it), and holds Kokoro's process-wide gate so exactly one request is in flight — the server
+serialises inference, and with the shared 60 s timeout + retries, 8 concurrent long fields timed
+out and were re-sent while still being synthesised. Local requests use a no-retry client whose
+timeout is 120 s + 0.25 s/char. It then POSTs `/v1/audio/speech`
+with two private fields (`lang_code` a/b from the voice prefix, `device`
+auto|cpu|cuda|mps; `auto` = CUDA else CPU, because MPS measured 2-3x slower than the CPU on an
+M-series Mac). With `base_url` set it posts the plain OpenAI shape to that server
+(Kokoro-FastAPI) and starts nothing. The server (`core/providers/tts/kokoro_server.py`, stdlib
+`ThreadingHTTPServer`, torch/kokoro imported lazily, never in Anki's process; run as
+`python -I` so its own folder's `kokoro.py` cannot shadow the package; exits when its stdin pipe
+closes, so an Anki crash leaves no orphan; requires JSON, caps the body, clamps speed; sets a
+short relative `ESPEAK_DATA_PATH` because espeakng-loader honours at most 160 chars) pins every file
+to one HF revision plus exact size and SHA-256 (ADR-015), caches them in `<venv>/models`
+(unticking the runtime frees them), serialises inference, joins Kokoro's own chunks, and
+encodes MP3 with the add-on's one encoder (`core/audio/sidecar_cli.encode`, now public; the old
+`_encode` name stays as an alias). Seam changes: `NativeRuntimeSpec.max_python` (exclusive
+ceiling) + `host_python(min, max)` — kokoro declares `<3.13` while the bootstrap ranks 3.13 best —
+plus Windows discovery globs (`%LOCALAPPDATA%\Programs\Python\Python3*`, `%ProgramFiles%\Python3*`,
+`%LOCALAPPDATA%\Python\pythoncore-3.*`), because `py`/`python` only ever answer with the newest;
+`SubprocessRunner` strips `PYTHONPATH`/`PYTHONHOME` from every child and gives `popen` a stdin
+pipe; `OpenAICompatibleTTS._extra_payload` hook (empty by default; extras can only ADD keys) and
+`_post_speech(base_url=, http=)` so a managed call never rewrites shared instance state.
+**Why:** The learner chose Kokoro over Edge's neural voices for an English interview-speaking
+deck and wanted it inside Smart Notes, including a random voice per note.
+**Files:** `src/omnia/core/providers/tts/{kokoro,kokoro_server,managed_server}.py` (new),
+`src/omnia/core/providers/tts/{__init__,openai_compatible,viettts,piper,voice_models}.py`,
+`src/omnia/core/audio/sidecar_cli.py`,
+`src/omnia/core/runtime/native_runtime.py`, `src/omnia/core/config/models.py`
+(`KokoroTTSSettings`), `config/providers.example.toml`, `tests/providers/test_kokoro.py` (new),
+`tests/{core/test_native_runtime,providers/test_provider_metadata,providers/test_sweep,
+providers/test_anki_runtime,providers/test_tts,plugins/smart_notes/test_voice_pick,conftest}.py`,
+`docs/guidance/kokoro/README.md` (new), `docs/guidance/{README,smart-notes/README}.md`,
+`docs/guide.md`.
+**How to verify:** `pytest tests/providers/test_kokoro.py tests/core/test_native_runtime.py
+tests/plugins/smart_notes/test_voice_pick.py -q`; manually: Smart Notes → Options → Advanced →
+tick *Kokoro (English neural, local)*, set a sound row to `kokoro` / *Random voice (English)*,
+generate.
+**Notes / rollback:** Remove `kokoro` from the tts `__init__` import + `TTS_PROVIDERS` and the
+two new modules; `max_python` and `_extra_payload` are inert without it. A synced
+`provider = "kokoro"` on an older device fails loudly with "Unknown provider" (ADR-014). The
+default Auto-detect map is not changed (English still resolves to whatever the user set).
+`cloze_audio` treats kokoro as an MP3 voice (needs the audio runtime for splicing).
+
+---
+
 ## 2026-12-03 — AI settings: provider configuration moves out of Smart Notes into an Omnia window
 
 **What:** Smart Notes' "Usage & Keys" tab (Text / Image / Sound / 🔑 Keys subtabs, the Auto-detect

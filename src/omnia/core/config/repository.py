@@ -24,8 +24,10 @@ from omnia.core.config.legacy_endpoint import LegacyEndpointMigration
 from omnia.core.config.loader import BaseConfigLoader
 from omnia.core.config.models import (
     LEGACY_ENDPOINT_PROVIDER,
+    PROVIDER_SECTIONS,
     LLMSettings,
     OmniaConfig,
+    STTSettings,
     TTSSettings,
     label_in_use,
 )
@@ -180,6 +182,10 @@ class ConfigRepository:
         """Return the TTS provider settings."""
         return self._config.tts
 
+    def stt_settings(self) -> STTSettings:
+        """Return the speech-to-text provider settings."""
+        return self._config.stt
+
     # --- writes (used by the settings GUI) ------------------------------------------
     def update_section(self, section: str, values: dict[str, Any]) -> None:
         """Merge ``values`` into ``section`` in its owning live file and reload.
@@ -265,7 +271,7 @@ class ConfigRepository:
     ) -> None:
         """Set one NON-secret provider field inline (e.g. ``project`` / ``location``).
 
-        ``domain`` is ``"llm"`` or ``"tts"``. For actual secrets use
+        ``domain`` is one of :data:`PROVIDER_SECTIONS`. For actual secrets use
         :meth:`set_provider_fields` / :meth:`set_provider_credential_file`, which route the
         value into the secrets store instead of writing it to the TOML.
         """
@@ -284,7 +290,7 @@ class ConfigRepository:
         files are imported via :meth:`set_provider_credential_file` on Browse), or anything
         else (written inline). One file write + reload for the whole card.
         """
-        if domain not in ("llm", "tts"):
+        if domain not in PROVIDER_SECTIONS:
             raise ValueError(f"unknown provider domain: {domain}")
         # Resolved once, here, so the secret below is named for the table it lands in.
         provider = self._write_target(domain, provider)
@@ -529,9 +535,7 @@ class ConfigRepository:
     @staticmethod
     def _default_provider(domain: str) -> str:
         """The provider a domain falls back to, read from the settings model's own default."""
-        from omnia.core.config.models import LLMSettings, TTSSettings
-
-        model = LLMSettings if domain == "llm" else TTSSettings
+        model = {"llm": LLMSettings, "tts": TTSSettings, "stt": STTSettings}[domain]
         return str(model.__fields__["provider"].default)
 
     #: Characters Windows forbids in a filename. A custom endpoint's provider id contains a
@@ -563,7 +567,7 @@ class ConfigRepository:
         self, domain: str, provider: str, field: str, value: str
     ) -> None:
         """Write one raw value to ``[<domain>.<provider>].<field>`` and reload."""
-        if domain not in ("llm", "tts"):
+        if domain not in PROVIDER_SECTIONS:
             raise ValueError(f"unknown provider domain: {domain}")
         data = self._loader.read_file("providers.toml")
         # Through `_provider_table` like every other writer: a custom endpoint nests, and the
@@ -576,7 +580,7 @@ class ConfigRepository:
         self._reload()
 
     def _resolve_secrets(self) -> None:
-        """Replace any ``secret:`` / ``secret-file:`` reference in [llm]/[tts] with its value.
+        """Replace any ``secret:`` / ``secret-file:`` reference in a provider section.
 
         Runs after every load so providers receive plain credentials; the reference scheme is
         an on-disk concern only.
@@ -586,7 +590,8 @@ class ConfigRepository:
         ``secret:`` reference was handed to the provider verbatim — it authenticated with the
         literal string ``secret:llm.custom-mine.api_key`` and every request was rejected.
         """
-        for section in (self._config.llm, self._config.tts):
+        for domain in sorted(PROVIDER_SECTIONS):
+            section = getattr(self._config, domain)
             for name in type(section).__fields__:
                 self._resolve_in(getattr(section, name, None))
 
@@ -628,7 +633,8 @@ class ConfigRepository:
     @staticmethod
     def _file_for(section: str) -> str:
         """Return the live file that owns ``section``."""
-        if section in ("llm", "tts"):
+        if section in PROVIDER_SECTIONS:
+            # Provider sections can hold a key, so they never go to the synced collection.
             return "providers.toml"
         if section in ("log_level", "plugins"):
             return "omnia.toml"

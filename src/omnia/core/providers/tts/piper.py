@@ -28,15 +28,13 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
-from omnia.core import anki_compat
-from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.providers.tts.speed import NORMAL
 from omnia.core.providers.tts.voice_models import (
-    DownloadFeedback,
+    AnkiProgressFeedback,
     PiperVoiceStore,
     default_voice_store,
 )
@@ -49,8 +47,6 @@ from omnia.core.runtime.native_runtime import (
 
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
-
-_logger = get_logger("piper")
 
 # The default Vietnamese voice; its weights are fetched on first use, not packaged.
 _DEFAULT_VOICE = "vi_VN-vais1000-medium"
@@ -72,33 +68,6 @@ def _require_model_file(model_path: str) -> None:
             "the voice picker (it downloads itself the first time you use it), or point the "
             "voice at an existing .onnx file whose .onnx.json sits next to it."
         )
-
-
-class AnkiProgressFeedback(DownloadFeedback):
-    """Wires a voice download to the progress dialog synthesis is already running under.
-
-    The interactive paths (the editor button, the Studio preview, the account voice test) run
-    synthesis off the Qt main thread inside a ``QueryOp`` **with** an indeterminate progress
-    dialog: its label is the one channel a 60 MB download has to say how far it has got, and
-    its Cancel button the one way out of a multi-minute fetch on a slow link. The review-time
-    pre-generation path deliberately runs without a dialog (it must not interrupt a review), so
-    there both directions are no-ops — as they are outside Anki, in tests and headless imports.
-    Neither is a failure worth aborting a working download for, so both are swallowed here.
-    """
-
-    def report(self, message: str) -> None:
-        # Boundary: a cosmetic label must never break an otherwise working download.
-        try:
-            anki_compat.progress_label(message)
-        except Exception:
-            _logger.debug("piper: could not update the progress dialog", exc_info=True)
-
-    def cancelled(self) -> bool:
-        try:
-            return anki_compat.progress_was_cancelled()
-        except Exception:  # no dialog / no Anki: nobody can have clicked Cancel
-            _logger.debug("piper: could not read the cancel flag", exc_info=True)
-            return False
 
 
 # The managed-venv spec (ADR-005): a one-shot CLI run in the venv via piper's console script.

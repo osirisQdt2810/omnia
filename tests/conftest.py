@@ -102,6 +102,7 @@ def _install_anki_stubs() -> None:
         overview_will_render_content=FakeHook(),
         deck_browser_will_show_options_menu=FakeHook(),
         state_did_change=FakeHook(),
+        state_shortcuts_will_change=FakeHook(),
         webview_did_inject_style_into_page=FakeHook(),
         sync_did_finish=FakeHook(),
         day_did_change=FakeHook(),
@@ -387,6 +388,14 @@ class FakeHttpClient:
             return self._responder("post_form", url, fields, headers)
         return self._json
 
+    def post_multipart(self, url, fields, files, *, headers=None):
+        self.calls.append(
+            ("post_multipart", url, {"fields": fields, "files": files}, headers)
+        )
+        if self._responder:
+            return self._responder("post_multipart", url, fields, headers)
+        return self._json
+
     def post_json_for_bytes(self, url, payload, *, headers=None):
         self.calls.append(("post_json_for_bytes", url, payload, headers))
         if self._responder:
@@ -632,6 +641,21 @@ def _tts_unavailable_reason(provider: str, repo, user_file) -> Optional[str]:
             None
             if _can_reach(host, port, timeout=1.0)
             else "viet-tts server not running (start it / pip install viet-tts)"
+        )
+    if provider == "kokoro":
+        # The managed runtime lives in Anki's user_files, which the suite does not touch; the
+        # live case runs only against a Kokoro server [tts.kokoro] base_url points at.
+        from urllib.parse import urlsplit
+
+        base = getattr(repo.tts_settings().kokoro, "base_url", "")
+        if not base:
+            return "no [tts.kokoro] base_url (the managed runtime is not used by tests)"
+        parts = urlsplit(base)
+        host, port = parts.hostname or "127.0.0.1", parts.port or 80
+        return (
+            None
+            if _can_reach(host, port, timeout=1.0)
+            else f"no Kokoro server reachable at {base}"
         )
     if provider == "piper":
         # piper synthesizes via the native `piper-tts` package (onnxruntime), which can't be

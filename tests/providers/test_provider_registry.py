@@ -18,6 +18,8 @@ from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.base import LLMProvider
 from omnia.core.providers.llm.registry import LLM_REGISTRY
 from omnia.core.providers.registry import ProviderRegistry
+from omnia.core.providers.stt.base import STTProvider
+from omnia.core.providers.stt.registry import STT_REGISTRY
 from omnia.core.providers.tts.base import TTSProvider
 from omnia.core.providers.tts.registry import TTS_REGISTRY
 
@@ -113,8 +115,12 @@ class TestProviderRegistryMechanics:
 
 @pytest.mark.parametrize(
     ("registry", "base"),
-    [(LLM_REGISTRY, LLMProvider), (TTS_REGISTRY, TTSProvider)],
-    ids=["llm", "tts"],
+    [
+        (LLM_REGISTRY, LLMProvider),
+        (TTS_REGISTRY, TTSProvider),
+        (STT_REGISTRY, STTProvider),
+    ],
+    ids=["llm", "tts", "stt"],
 )
 class TestBothKindsConformToTheRegistry:
     """The same guarantees must hold for every kind bound onto the generic registry."""

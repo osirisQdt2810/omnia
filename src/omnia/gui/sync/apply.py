@@ -26,14 +26,15 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from omnia.core.config.models import PROVIDER_SECTIONS
 from omnia.core.logging import get_logger
 
 logger = get_logger("sync")
 
-#: Never applied, whatever a source says it is offering. ``llm``/``tts`` hold credentials;
-#: ``sync`` is this machine's own identity and would hand two machines one ID; ``plugins`` is the
-#: enable-map, which rides the collection already.
-_NEVER_APPLIED = frozenset({"llm", "tts", "sync", "plugins", "log_level"})
+#: Never applied, whatever a source says it is offering. ``llm``/``tts``/``stt`` hold
+#: credentials; ``sync`` is this machine's own identity and would hand two machines one ID;
+#: ``plugins`` is the enable-map, which rides the collection already.
+_NEVER_APPLIED = PROVIDER_SECTIONS | {"sync", "plugins", "log_level"}
 
 
 class ApplyResult:
