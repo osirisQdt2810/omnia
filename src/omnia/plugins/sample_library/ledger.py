@@ -24,6 +24,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Protocol
 
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.plugins.sample_library.catalog import Sample, WordMasteryRoles
 from omnia.plugins.sample_library.note_type import NoteTypeNames
@@ -49,7 +50,7 @@ class ConfigSections(Protocol):
 
 
 class SampleStatus(enum.Enum):
-    """Where a sample stands in this collection; the value is the badge text."""
+    """Where a sample stands in this collection; the value is the badge's English text."""
 
     NOT_INSTALLED = "Not installed"
     INSTALLED = "Installed"
@@ -65,22 +66,53 @@ class SampleStatus(enum.Enum):
     COMING_SOON = "Coming soon"
 
     @property
+    def label(self) -> str:
+        """The badge text (a ``Text``: resolve it with ``tr`` where it is shown)."""
+        return _LABELS[self]
+
+    @property
     def explanation(self) -> str:
-        """What the status means and what to do about it ("" when the label says it all)."""
+        """What the status means and what to do about it ("" when the label says it all).
+
+        A ``Text``: resolve it with ``tr`` where it is shown.
+        """
         return _EXPLANATIONS.get(self, "")
 
 
+_LABELS = {
+    SampleStatus.NOT_INSTALLED: Text("Not installed", "Chưa cài"),
+    SampleStatus.INSTALLED: Text("Installed", "Đã cài"),
+    SampleStatus.OUTDATED: Text("Update available", "Có bản cập nhật"),
+    # "Tools" opens the sentence here: the sample's tools, not Anki's Tools menu.
+    SampleStatus.TOOLS_MISSING: Text(  # i18n: keep
+        "Tools missing on this computer", "Máy tính này thiếu công cụ của mẫu"
+    ),
+    SampleStatus.IN_COLLECTION: Text(
+        "In your collection", "Có trong bộ sưu tập của bạn"
+    ),
+    SampleStatus.NAME_TAKEN: Text(
+        "Another note type uses this name", "Một note type khác đang dùng tên này"
+    ),
+    SampleStatus.COMING_SOON: Text("Coming soon", "Sắp có"),
+}
+
 _EXPLANATIONS = {
-    SampleStatus.IN_COLLECTION: (
+    SampleStatus.IN_COLLECTION: Text(
         "A note type with this name already has every field and card type of the sample. "
         "Press Update to bring its card templates, styling and Smart Notes rules to this "
         "version (your fields and notes are kept), or Mark as installed to just record it, "
-        "changing nothing."
+        "changing nothing.",
+        "Một note type trùng tên đã có đủ mọi field và loại thẻ của mẫu. Bấm Cập nhật để "
+        "đưa card template, giao diện và quy tắc Smart Notes của nó lên phiên bản này (field "
+        "và note của bạn được giữ), hoặc Đánh dấu đã cài để chỉ ghi nhận, không đổi gì.",
     ),
-    SampleStatus.NAME_TAKEN: (
+    SampleStatus.NAME_TAKEN: Text(
         "You have a note type with this name, but its fields or card types differ from the "
         "sample's. Press Install to choose: update it (its fields are kept and the missing "
-        "ones added), or install the sample as a copy beside it, leaving yours untouched."
+        "ones added), or install the sample as a copy beside it, leaving yours untouched.",
+        "Bạn có một note type trùng tên, nhưng field hoặc loại thẻ của nó khác với mẫu. "
+        "Bấm Cài để chọn: cập nhật nó (field được giữ và field còn thiếu được thêm), hoặc "
+        "cài mẫu thành một bản sao bên cạnh, để nguyên note type của bạn.",
     ),
 }
 

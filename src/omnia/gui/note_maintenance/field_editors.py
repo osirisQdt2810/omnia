@@ -27,10 +27,11 @@ from aqt.qt import (  # type: ignore[attr-defined]
     QWidget,
 )
 
+from omnia.core.i18n import Text, t
 from omnia.plugins.note_maintenance.field_choices import FieldChoices
 
 #: What an empty target means in a ``{source: target}`` map — the option's own blank.
-_IN_PLACE_LABEL = "(rewrite the source field)"
+_IN_PLACE_LABEL = Text("(rewrite the source field)", "(ghi đè field nguồn)")
 
 
 class NoteFieldCombo(QComboBox):
@@ -95,7 +96,10 @@ class FieldMapEditor(QWidget):
 
         self._table = QTableWidget(0, 2)
         self._table.setHorizontalHeaderLabels(
-            ["Read field", "Write to (empty = in place)"]
+            [
+                t("Read field", "Đọc field"),
+                t("Write to (empty = in place)", "Ghi vào (trống = tại chỗ)"),
+            ]
         )
         self._table.horizontalHeader().setSectionResizeMode(
             QHeaderView.ResizeMode.Stretch
@@ -106,9 +110,9 @@ class FieldMapEditor(QWidget):
             self._add_row(str(source), str(target or ""))
 
         buttons = QHBoxLayout()
-        add = QPushButton("Add field")
+        add = QPushButton(t("Add field", "Thêm field"))
         add.clicked.connect(lambda: self._add_row("", ""))
-        remove = QPushButton("Remove")
+        remove = QPushButton(t("Remove", "Gỡ"))
         remove.clicked.connect(self._remove_selected)
         buttons.addWidget(add)
         buttons.addWidget(remove)
