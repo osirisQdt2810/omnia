@@ -30,7 +30,7 @@
    * @return {!Promise<void>}
    */
   async function boot() {
-    dbg(`[JS] boot href=${location.href}`);
+    dbg(`[JS] boot href=${location.href}`); // i18n: keep (a log line)
 
     let tries = 0;
     const tick = async () => {

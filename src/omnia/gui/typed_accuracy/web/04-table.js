@@ -128,7 +128,7 @@
         card.classList.remove("ta-narrow", "ta-medium", "ta-wide");
         card.classList.add(mode);
         card.__taResponsiveMode = mode;
-        dbg(`[UI] responsive mode=${mode} w=${w}`);
+        dbg(`[UI] responsive mode=${mode} w=${w}`); // i18n: keep (a log line)
       }
       return mode;
     } catch (e) {
@@ -195,7 +195,9 @@
 
       const res = await pycmdAsync("query", {did, includeSubdecks, startMs, endMs});
       if (!res || !res.ok) {
-        setText("ta_err", "Query failed: " + (res?.error ?? "unknown"));
+        setText("ta_err", t("Query failed: {error}", "Truy vấn thất bại: {error}", {
+          error: res?.error ?? t("unknown", "không rõ"),
+        }));
         return;
       }
       setText("ta_err", "");
@@ -215,7 +217,9 @@
 
       setText("ta_total_val", fmtInt(view.total));
       setText("ta_center_num", fmtInt(view.total));
-      setText("ta_center_label", state.viewMode === "attempts" ? "attempts" : "unique");
+      setText(
+          "ta_center_label",
+          state.viewMode === "attempts" ? t("attempts", "lượt") : t("unique", "thẻ"));
 
       const donut = document.getElementById("ta_donut");
       if (donut) {

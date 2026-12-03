@@ -32,6 +32,16 @@ _JS_PARTS = (
 )
 
 
+def _scoped(js: str) -> str:
+    """``js`` inside a function of its own.
+
+    The panel is evaluated into pages Anki owns (the Statistics screen, and every other styled
+    webview, where it stands down): its translator ``t()`` and ``applyStaticText()`` must stay
+    the panel's, not become globals of those pages.
+    """
+    return "(function () {\n" + js + "\n})();"
+
+
 class StatsInjector:
     """Loads the panel assets and evaluates them into a stats webview."""
 
@@ -59,7 +69,7 @@ class StatsInjector:
         try:
             css = self._read("typed_accuracy.css")
             html = self._read("typed_accuracy.html")
-            js = with_i18n(self._read_js())
+            js = _scoped(with_i18n(self._read_js()))
         except OSError:
             logger.exception("typed_accuracy: failed to read panel assets")
             return
