@@ -14,9 +14,9 @@ from typing import Optional
 
 from pydantic import Field
 
-from omnia.core.ai_presets import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
+from omnia.core.labels import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
 from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
 from omnia.plugins.voice_answer.answer import AnswerFields, parse_field_list
 

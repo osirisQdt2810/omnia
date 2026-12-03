@@ -9,7 +9,6 @@ import pytest
 from omnia.core import registry
 from omnia.core.ai_presets import (
     AI_KINDS,
-    LEGACY_FIELD_NOTE,
     AIChoice,
     AINeed,
     AIPreset,
@@ -163,12 +162,6 @@ class TestAIPresetBook:
         AIPresetBook(raw).with_choice("phrase_check", "text", AIChoice())
 
         assert raw["phrase_check"]["text"] == {"provider": "openai", "model": "gpt"}
-
-
-class TestTheOlderSettingsNote:
-    def test_it_names_the_window_in_both_languages(self):
-        assert "AI settings → Per feature" in LEGACY_FIELD_NOTE
-        assert "Cài đặt AI → Theo tính năng" in LEGACY_FIELD_NOTE.vi
 
 
 @pytest.fixture

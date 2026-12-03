@@ -26,8 +26,6 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.core.i18n import Text
-
 #: The kinds of AI work a feature can be given its own provider for. Sound is not one: Smart
 #: Notes' inherited voice is the per-language Auto-detect map, which a per-feature choice would
 #: only shadow.
@@ -35,17 +33,6 @@ AI_KINDS = ("text", "image", "stt")
 
 #: The ``features.toml`` section the choices are stored in (synced with the collection).
 AI_PRESETS_SECTION = "ai_presets"
-
-#: The window the presets are edited in, for any sentence that sends the learner there. One
-#: constant, so renaming the window is a one-line change for everything written against it.
-AI_SETTINGS_WINDOW = Text("AI settings", "Cài đặt AI")
-
-#: The help of a feature's own older model setting, kept only so an older build that still
-#: reads it finds it (ADR-024): the choice is made in the window now.
-LEGACY_FIELD_NOTE = Text(
-    "Read only by older Omnia; set in {window} → Per feature.",
-    "Chỉ Omnia bản cũ còn đọc; hãy đặt trong {window} → Theo tính năng.",
-).format(window=AI_SETTINGS_WINDOW)
 
 
 @dataclass(frozen=True)
