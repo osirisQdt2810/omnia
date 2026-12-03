@@ -4,7 +4,8 @@ The generic settings form can render flat values, but this plugin's useful setti
 **per note type** — which fields to search in, and which to show — which is a mapping the flat
 form cannot express. So the plugin declares this dialog instead.
 
-Shape: note types down the left (ticked = searchable), and for whichever one is highlighted, two
+Shape: the searchable note types down the left (search for one to add it), and for whichever
+one is highlighted, two
 field lists on the right — *Search in* and *Show* — each with an **Auto** button. Auto is what
 makes a 35-field note type usable: it ticks the sensible default (the headword field for search;
 the first ``max_fields`` for display) so nobody has to reason about 35 checkboxes.
@@ -18,7 +19,6 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from aqt.qt import (  # type: ignore[attr-defined]
-    QAbstractItemView,
     QCheckBox,
     QDialog,
     QDialogButtonBox,
@@ -35,6 +35,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
 
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
+from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.widgets import hint_with_details, rich_tooltip
 from omnia.plugins.word_lookup.config import (
     LookupProfile,
@@ -100,8 +101,8 @@ class WordLookupSettingsDialog(QDialog):
                 "What the desktop clipper's magnifier searches.",
                 "Double-clicking a word anywhere on your screen opens a lookup panel. This "
                 "decides which notes it searches and what it shows.\n\n"
-                "Tick the note types to include, then select one (click its name, not its "
-                "box) to choose which of its fields are searched and previewed.",
+                "Add the note types to include, then select one to choose which of its "
+                "fields are searched and previewed.",
             )
         )
 
@@ -172,8 +173,9 @@ class WordLookupSettingsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
 
-        if self._note_types.count():
-            self._note_types.setCurrentRow(0)
+        chosen = self._note_types.chosen()
+        if chosen:
+            self._note_types.select(chosen[0])
 
     # -- construction helpers -------------------------------------------------------------
 
@@ -190,33 +192,37 @@ class WordLookupSettingsDialog(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(QLabel("<b>Note types</b>"))
 
-        self._note_types = QListWidget()
-        self._note_types.setSelectionMode(
-            QAbstractItemView.SelectionMode.SingleSelection
+        collection = self._all_note_types()
+        self._note_types = NoteTypePicker(
+            collection, self._chosen_on_open(collection, profile.note_types)
         )
-        enabled = {name.strip().lower() for name in profile.note_types}
-        for name in self._all_note_types():
-            item = QListWidgetItem(name)
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(
-                Qt.CheckState.Checked
-                if name.strip().lower() in enabled
-                else Qt.CheckState.Unchecked
-            )
-            self._note_types.addItem(item)
-        self._note_types.currentItemChanged.connect(self._on_note_type_changed)
+        self._note_types.currentChanged.connect(self._on_note_type_changed)
         layout.addWidget(self._note_types, 1)
         layout.addWidget(
             hint_with_details(
                 self,
-                "None ticked = whole collection.",
-                "Tick the note types the magnifier should look in. With none ticked it "
+                "None added = whole collection.",
+                "Add the note types the magnifier should look in. With none added it "
                 "searches every note in the collection.\n\n"
-                "Select a row (rather than ticking it) to choose which of that note type's "
-                "fields are searched and shown.",
+                "Select one in the list to choose which of that note type's fields are "
+                "searched and shown.",
             )
         )
         return holder
+
+    @staticmethod
+    def _chosen_on_open(collection: list[str], stored: list[str]) -> list[str]:
+        """The profile's note types as the list starts: collection spelling, then the missing.
+
+        A stored name is matched case-insensitively and written back in the collection's
+        spelling, as the tick-list did. One the collection lacks is kept (and marked by the
+        picker) rather than silently dropped from the next save.
+        """
+        wanted = {name.strip().lower() for name in stored}
+        present = {name.strip().lower() for name in collection}
+        return [name for name in collection if name.strip().lower() in wanted] + [
+            name for name in stored if name.strip().lower() not in present
+        ]
 
     def _field_column(
         self, title: str, hint: tuple[str, str], on_auto: Any, attr: str
@@ -259,18 +265,19 @@ class WordLookupSettingsDialog(QDialog):
 
     # -- per-note-type field editing ------------------------------------------------------
 
-    def _on_note_type_changed(
-        self, current: Optional[QListWidgetItem], previous: Optional[QListWidgetItem]
-    ) -> None:
+    def _on_note_type_changed(self, current: Optional[str]) -> None:
         """Persist the outgoing note type's ticks, then load the incoming one's."""
-        if previous is not None:
-            self._remember(previous.text())
-        self._current = current.text() if current is not None else ""
+        self._remember(self._current)
+        self._current = current or ""
         self._load_fields(self._current)
 
     def _remember(self, note_type: str) -> None:
-        """Copy the two field lists back into the in-memory maps for ``note_type``."""
-        if not note_type:
+        """Copy the two field lists back into the in-memory maps for ``note_type``.
+
+        Skipped for a note type the collection lacks: its lists show no fields, and copying
+        those back would erase the field choices stored for it.
+        """
+        if not note_type or not self._fields_of(note_type):
             return
         self._search_fields[note_type] = self._checked(self._search_list)
         self._display_fields[note_type] = self._checked(self._display_list)
@@ -327,11 +334,7 @@ class WordLookupSettingsDialog(QDialog):
     def _save(self) -> None:
         """Write every setting back into the plugin's config section and close."""
         self._remember(self._current)  # the visible note type has unsaved ticks
-        note_types = [
-            self._note_types.item(row).text()
-            for row in range(self._note_types.count())
-            if self._note_types.item(row).checkState() == Qt.CheckState.Checked
-        ]
+        note_types = self._note_types.chosen()
         # Drop empty entries so the config stays a record of real choices only.
         search = {k: v for k, v in self._search_fields.items() if v}
         display = {k: v for k, v in self._display_fields.items() if v}
