@@ -20,7 +20,7 @@ import json
 import re
 from typing import Any, Optional
 
-from omnia.core.i18n import Text, message_of
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.plugins.phrase_check import prompt as prompt_module
 from omnia.plugins.phrase_check.cache import CacheKey, CorrectionCache
@@ -235,10 +235,11 @@ def _provider_failure(exc: BaseException) -> Text:
 
     The provider's own message is kept where there is one: it carries the status and the
     provider's own explanation, which is the difference between "check your key" and "you are out
-    of credit" — and both are things only the user can fix. It is read in Omnia's language
-    (``message_of``), so the sentence around it is one pair too.
+    of credit" — and both are things only the user can fix. A detail that is itself a pair fills
+    each half of the sentence with its own language, so the English half stays English.
     """
-    detail = message_of(exc).strip()
+    first = exc.args[0] if exc.args else None
+    detail = first if isinstance(first, Text) and first.strip() else str(exc).strip()
     if not detail:
         return Text(
             "Could not reach the language model. Check Tools → Omnia → AI → AI settings.",

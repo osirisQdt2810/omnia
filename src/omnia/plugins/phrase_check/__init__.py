@@ -273,7 +273,7 @@ class PhraseCheckPlugin(FeaturePlugin):
         try:
             saved = on_main(write) if on_main is not None else write()
         except library.SaveError as exc:
-            # The pair travels on: the clipper's endpoint reads it with ``message_of``.
+            # The pair travels on; the clipper's loopback reply reads its English (``str``).
             raise PhraseCheckError(*(exc.args or (str(exc),))) from exc
         return {
             "note_id": saved.note_id,

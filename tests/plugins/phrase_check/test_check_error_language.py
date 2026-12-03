@@ -23,6 +23,12 @@ class TestErrorsCarryTheirVietnamese:
         assert message_of(PhraseCheckError(failure)) == (
             "Không kiểm tra được cụm từ đó — HTTP 401: API key không hợp lệ"
         )
+        # The clipper's loopback reply reads the English half, which stays all English.
+        assert str(failure) == "Could not check that phrase — HTTP 401: invalid api key"
+
+    def test_a_plain_detail_is_kept_as_it_is(self):
+        failure = _provider_failure(RuntimeError("HTTP 429: quota"))
+        assert failure == "Could not check that phrase — HTTP 429: quota"
 
     def test_no_detail_points_at_the_ai_settings(self):
         failure = _provider_failure(RuntimeError(""))

@@ -284,10 +284,12 @@ class VoiceController:
             return
         label = None
         if pending:
+            # ``pending`` is a whole phrase in the current language ("the speech model … (~480
+            # MB)"), so it fills one placeholder of one sentence rather than being glued on.
             label = t(
-                "Downloading {model} — first use only, then everything is offline…",
-                "Đang tải {model} — chỉ lần đầu, sau đó mọi thứ chạy không cần mạng…",
-                model=pending,
+                "Downloading {what} — first use only, then everything is offline…",
+                "Đang tải {what} — chỉ lần đầu, sau đó mọi thứ chạy không cần mạng…",
+                what=pending,
             )
         self._busy = True
         language = self._settings.language.strip()

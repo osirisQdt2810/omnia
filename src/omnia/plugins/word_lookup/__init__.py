@@ -228,7 +228,7 @@ class WordLookupPlugin(FeaturePlugin):
         "trạng thái của thẻ.\n"
         "- Mỗi clipper có hồ sơ riêng: các note type nó tìm, các field nó hiện.\n"
         "- Yêu cầu tạo lại một field từ clipper được chuyển cho Smart Notes, và chỉ khi "
-        "“Regenerate from clippers” đang bật; một trang web không bao giờ tự khởi động "
+        "“Tạo lại từ clipper” đang bật; một trang web không bao giờ tự khởi động "
         "được việc này.\n"
         "\n"
         "**Ví dụ**\n"
@@ -236,8 +236,8 @@ class WordLookupPlugin(FeaturePlugin):
         "có và những field còn trống.\n"
         "\n"
         "**Mẹo**\n"
-        "- Sửa hồ sơ của một clipper ở Tools → Omnia → Smart Notes → Integrations, bằng "
-        "nút “Lookup…” của nó.",
+        "- Sửa hồ sơ của một clipper ở Tools → Omnia → Smart Notes → Tích hợp, bằng "
+        "nút “Tra cứu…” của nó.",
     )
     order = 50
     config_model = WordLookupSettings
