@@ -11,6 +11,7 @@ import pytest
 from omnia.core.plugin import Band, Bands, ConfigField
 from omnia.gui.settings_categories import CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE
 from omnia.gui.settings_html import (
+    CATEGORY_ACTIONS,
     HEADER_ACTIONS,
     PluginCardModel,
     build_settings_html,
@@ -685,6 +686,113 @@ class TestEveryTileIsWiredToSomething:
 
         for op, method in HANDLERS.items():
             assert hasattr(SettingsDialog, method), f"{op!r} names a missing {method}"
+
+
+class TestACategoryCarriesItsOwnActions:
+    """The AI category's "AI settings" button: on that category's header, and nowhere else."""
+
+    @staticmethod
+    def _page() -> str:
+        return build_settings_html(
+            [("Reviewing", [_card("a")]), ("AI", [_card("smart_notes")])], dark=False
+        )
+
+    @staticmethod
+    def _section(html: str, key: str) -> str:
+        start = html.index(f'<section class="omnia-category" data-category="{key}"')
+        return html[start : html.index("</section>", start)]
+
+    def test_every_category_action_has_a_handler_on_the_dialog(self):
+        from aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+
+        for actions in CATEGORY_ACTIONS.values():
+            for op, name, _style in actions:
+                assert (
+                    op in HANDLERS
+                ), f"the {name} button sends {op!r} and nothing answers it"
+                assert callable(getattr(SettingsDialog, HANDLERS[op], None))
+
+    def test_every_keyed_category_is_one_a_plugin_declares(self):
+        """Keyed by group NAME: a typo, or a group renamed on the plugin side, would drop the
+        button from the page with nothing to say so."""
+        import omnia.plugins  # noqa: F401  (runs every @register)
+        from omnia.core.registry import get_registered
+
+        groups = {cls.group for cls in get_registered().values()}
+
+        assert set(CATEGORY_ACTIONS) <= groups, sorted(set(CATEGORY_ACTIONS) - groups)
+
+    def test_the_ai_category_offers_the_ai_settings_window(self):
+        assert [op for op, _n, _s in CATEGORY_ACTIONS["AI"]] == ["ai-settings"]
+
+    def test_it_renders_in_its_category_header(self):
+        ai = self._section(self._page(), "ai-1")
+        head = ai[ai.index('<div class="omnia-cat-head">') : ai.index("omnia-cards")]
+
+        assert 'data-action="ai-settings"' in head
+        assert "omnia-cat-actions" in head
+        assert "AI settings" in head
+
+    def test_it_renders_only_there(self):
+        html = self._page()
+        landing = html[html.index('id="omnia-landing"') :]
+        landing = landing[: landing.index("</section>")]
+
+        assert html.count('data-action="ai-settings"') == 1
+        assert 'data-action="ai-settings"' not in landing
+        assert 'data-action="ai-settings"' not in self._section(html, "reviewing-0")
+
+    def test_a_category_without_actions_renders_no_container(self):
+        assert "omnia-cat-actions" not in self._section(self._page(), "reviewing-0")
+
+    def test_no_tile_contains_a_button(self):
+        """A tile IS a <button>; a button inside it is invalid and splits the tile in two."""
+        html = self._page()
+
+        for tile in re.findall(
+            r'<button type="button" class="omnia-tile.*?</button>', html, re.S
+        ):
+            assert "<button" not in tile[len("<button") :], tile
+
+    def test_it_is_bound_by_the_same_handler_as_the_header_actions(self):
+        # settings.js binds every [data-action] — so a button that wears it needs no JS of its
+        # own, and one that did not would be inert.
+        js = _page_js(self._page())
+
+        assert 'querySelectorAll("[data-action]")' in js
+
+    def test_pressing_it_opens_the_window_with_the_config(self, monkeypatch):
+        import types
+
+        from aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        import omnia.gui.ai_settings.dialog as ai_dialog
+        from omnia.gui.settings_dialog import SettingsDialog
+
+        opened: list = []
+        monkeypatch.setattr(
+            ai_dialog,
+            "open_ai_settings",
+            lambda repo, parent=None, **kw: opened.append((repo, parent)),
+        )
+        dialog = SettingsDialog.__new__(SettingsDialog)
+        dialog._manager = types.SimpleNamespace(config="the-repo")
+
+        # The root conftest's QTimer runs its closure inline, standing in for the next turn
+        # of the event loop the real one defers to.
+        assert dialog._on_ai_settings({}) is None
+        assert opened == [("the-repo", dialog)]
+
+    def test_the_header_row_is_unchanged(self):
+        header = build_settings_html([], dark=False)
+        header = header[: header.index('id="omnia-landing"')]
+
+        assert 'data-action="sync"' in header
+        assert 'data-action="ai-settings"' not in header
 
 
 class TestTheConfigPanelIsReachable:

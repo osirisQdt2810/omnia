@@ -709,8 +709,8 @@ class NativeRuntimeManager:
         """
         if not self.is_installed(spec):
             raise ProviderError(
-                f"{spec.label} isn't installed — enable it in Smart Notes → Options → "
-                f"Advanced (native runtimes)."
+                f"{spec.label} isn't installed — enable it in Tools → Omnia → AI → "
+                f"AI settings → Native runtimes."
             )
 
     # -- server (mode='server') -----------------------------------------------------------

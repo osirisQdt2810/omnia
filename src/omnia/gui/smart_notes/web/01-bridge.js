@@ -68,30 +68,6 @@
   const optBatchNotes = document.getElementById("sn-opt-batch-notes");
   // Integrations tab: the per-integration auto-generate toggle + its "Detected N cards" line.
   const integrationsList = document.getElementById("sn-integrations-list");
-  const nativeListEl = document.getElementById("sn-native-list");
-
-  // Tabbed Options dialog: General (the flags above) + Account (usage tables, OpenRouter
-  // credit, and a test playground). Handles for the tab strip, the per-kind sub-tabs, and the
-  // account panes live here; the logic is in 05-handlers.js (which owns the Options modal).
-  const acctKindEl = document.getElementById("sn-acct-kind");
-  const acctDefaultEl = document.getElementById("sn-acct-default");
-  // The global "Auto-detect voices" editor (sound subtab only): one row per language mapping
-  // its detected language to a concrete provider·voice in [tts.auto_voices].
-  const acctAutoVoicesEl = document.getElementById("sn-acct-autovoices");
-  // The per-language voice map lives in its own modal (the section shows only two buttons).
-  const autovoicesModal = document.getElementById("sn-autovoices-modal");
-  const autovoicesListEl = document.getElementById("sn-autovoices-list");
-  const autovoicesClose = document.getElementById("sn-autovoices-close");
-  const autovoicesDone = document.getElementById("sn-autovoices-done");
-  const acctUsageEl = document.getElementById("sn-acct-usage");
-  const acctCreditEl = document.getElementById("sn-acct-credit");
-  const acctInput = document.getElementById("sn-acct-input");
-  const acctRunBtn = document.getElementById("sn-acct-run");
-  const acctMsgEl = document.getElementById("sn-acct-msg");
-  const acctOutEl = document.getElementById("sn-acct-out");
-  // Keys subtab: provider credential cards (masked key/secret fields, eye reveal, save,
-  // file-browse, an honest quota story). Rendered by 05-handlers from the account_keys op.
-  const keysEl = document.getElementById("sn-keys");
 
   // Full-screen image lightbox: a generated image is never rendered inline (it can be huge and
   // overflow the dialog) — the result shows a line + a Preview button that opens this borderless

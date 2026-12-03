@@ -69,9 +69,10 @@ exactly what will run, and when, before anything is generated.
 
 ### Setting up a provider
 
-**Tools → Omnia** → the **Smart Notes** plugin's **Configure** → the **Usage & Keys** tab. Pick
-your LLM and TTS provider, choose a model, paste your API key. The dialog writes the config for
-you; you never create or edit a file by hand.
+**Tools → Omnia** → the **AI** category → **AI settings**. Paste your API key under **🔑 Keys**,
+then pick your LLM and TTS provider and model on the **Text**, **Image** and **Sound** tabs. The
+window writes the config for you; you never create or edit a file by hand. See
+[AI settings](guidance/ai-settings/README.md).
 
 | Kind | Supported |
 |---|---|

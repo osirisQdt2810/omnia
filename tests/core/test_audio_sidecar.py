@@ -2,7 +2,7 @@
 runs (``sidecar_cli.py``).
 
 The wrapper's tests fake the :class:`~omnia.core.runtime.native_runtime.NativeRuntimeManager`
-and assert the CONTRACT around it — the spec the Advanced tab renders, the file-based argv
+and assert the CONTRACT around it — the spec Native runtimes renders, the file-based argv
 (never stdin/stdout, which Windows would corrupt), and the actionable error a caller gets when
 the runtime is missing.
 
@@ -45,8 +45,8 @@ class _FakeManager:
         self.calls.append(list(extra_argv))
         if not self.installed:
             raise ProviderError(
-                f"{spec.label} isn't installed — enable it in Smart Notes → Options → "
-                "Advanced (native runtimes)."
+                f"{spec.label} isn't installed — enable it in Tools → Omnia → AI → "
+                "AI settings → Native runtimes."
             )
         self.seen_input = Path(extra_argv[1]).read_bytes()
         if self.output is not None:
@@ -55,7 +55,7 @@ class _FakeManager:
 
 
 class TestSpec:
-    """What the Advanced tab and ADR-005 require of the declared runtime."""
+    """What the Native runtimes panel and ADR-005 require of the declared runtime."""
 
     def test_is_registered_in_its_own_audio_section(self):
         assert NATIVE_RUNTIMES["audio"] is SPEC
@@ -233,7 +233,7 @@ class TestInstallState:
 
         assert AudioSidecar(_Broken()).is_installed() is False
 
-    def test_transcoding_without_the_runtime_names_the_advanced_tab(self):
+    def test_transcoding_without_the_runtime_names_the_native_runtimes(self):
         sidecar = AudioSidecar(_FakeManager(installed=False))
-        with pytest.raises(ProviderError, match="Advanced"):
+        with pytest.raises(ProviderError, match="AI settings → Native runtimes"):
             sidecar.decode(b"x")
