@@ -1,19 +1,70 @@
 """Pure builders for the AI settings window: its page, and the native-runtime decisions.
 
 The AI settings dialog (``dialog.py``) is thin Qt/webview glue; this module holds what can be
-decided without Qt — the native-runtime panel's payload and the install/uninstall routing — so
-both unit-test headless with a fake manager.
+decided without Qt — the page assembled from the sibling ``web/`` folder, the native-runtime
+panel's payload and the install/uninstall routing — so all of it unit-tests headless.
+Everything is inlined into one document (no external <link>/<script src>) because the host
+:class:`~omnia.gui.web_dialog.WebDialog` applies a strict CSP.
+
+The page talks back through the WebDialog bridge with the ``ai_settings`` envelope; the ops are
+the two controllers' (``controllers/account.py``, ``controllers/native_runtime.py``). Results
+computed off the Qt thread come back through the ``window.__sn*`` hooks, named for the Smart
+Notes page this code was moved out of.
 
 This module imports nothing from ``aqt``/``anki``.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.providers.catalog import catalog_payload
+from omnia.gui.assets import read_asset, read_assets, script_safe
+
 if TYPE_CHECKING:
     from omnia.core.runtime.native_runtime import NativeRuntimeManager
+
+#: The subtabs, in display order. ``tab`` is one of these; anything else opens the first.
+TABS = ("text", "image", "sound", "keys", "runtimes")
+
+# The page script is split into cohesive pieces under ``web/``; they are concatenated in this
+# exact order (a single IIFE opened by 01 and closed by 05).
+_PAGE_JS_PARTS = [
+    "01-bridge.js",
+    "02-account.js",
+    "03-keys.js",
+    "04-runtimes.js",
+    "05-init.js",
+]
+
+
+def build_ai_settings_html(
+    *, dark: bool, catalog: dict[str, object] | None = None, tab: str = ""
+) -> str:
+    """Build the full AI settings page, opened on ``tab``.
+
+    Args:
+        dark: Render the dark palette (Anki night mode) when True, else the light palette.
+        catalog: The provider/model/voice catalog (``window.__SN_CATALOG``) the pickers read.
+            Defaults to the plain :func:`~omnia.core.providers.catalog.catalog_payload`; the
+            dialog passes the user's own endpoints and configured models in.
+        tab: The subtab to open on (see :data:`TABS`). A link that names a subtab this build
+            does not have opens Text rather than an empty window.
+
+    Returns:
+        A complete, self-contained HTML document string.
+    """
+    return read_asset(__file__, "web", "page.html").format(
+        theme_class="omnia-dark" if dark else "omnia-light",
+        css=read_asset(__file__, "web", "page.css"),
+        catalog_json=script_safe(
+            json.dumps(catalog if catalog is not None else catalog_payload())
+        ),
+        tab_json=json.dumps(tab if tab in TABS else TABS[0]),
+        js=read_assets(__file__, "web", names=_PAGE_JS_PARTS),
+    )
 
 
 def native_runtimes_payload(manager: NativeRuntimeManager) -> dict[str, Any]:

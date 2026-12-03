@@ -1,0 +1,466 @@
+
+  /**
+   * AI settings page — part 2 of 5 of the page IIFE.
+   * The Text / Image / Sound panes: the central default picker, the Auto-detect voice map,
+   * the usage table with the credit line, and the one-off test playground.
+   */
+
+  // The per-language Auto-detect voice map opens in its own popup (✕ / Done / backdrop close).
+  function closeAutoVoices() {
+    autovoicesModal.hidden = true;
+  }
+  autovoicesClose.addEventListener("click", closeAutoVoices);
+  autovoicesDone.addEventListener("click", closeAutoVoices);
+  autovoicesModal.addEventListener("click", function (e) {
+    if (e.target === autovoicesModal) {
+      closeAutoVoices();
+    }
+  });
+
+  // --- Text / Image / Sound -------------------------------------------------------------
+  // The merged models-in-use + usage tables (per kind), the OpenRouter credit line, and the
+  // playground. Loaded once when the window opens (05-init.js).
+  let acctModels = {text: [], image: [], sound: []};
+  let acctDefaults = {
+    text: {provider: "", model: ""},
+    image: {provider: "", model: ""},
+    sound: {provider: "", model: ""}
+  };
+  let acctSubtab = "text";
+  // The saved global Auto-detect map (lang -> "provider:voice"), cached from account_data. The
+  // SOURCE OF TRUTH for generation; the catalog's auto_voice_options only populate the picker.
+  let acctAutoVoices = {};
+  // Keys subtab: lazily loaded provider credential cards.
+  let keysLoaded = false;
+  let keysData = [];
+  // Each kind sub-tab has its OWN playground (input + last result) — switching tabs must not
+  // carry one kind's prompt/result into another. Keyed by sub-tab name (text/image/sound).
+  const pgState = {
+    text: {input: "", result: null},
+    image: {input: "", result: null},
+    sound: {input: "", result: null}
+  };
+
+  /** Map a generation kind (text/image/tts) to its sub-tab name. */
+  function kindToSub(kind) {
+    return kind === "tts" ? "sound" : kind;
+  }
+
+  /** Stash the current playground prompt into the active kind's state (no-op on Keys). */
+  function savePlayground() {
+    if (pgState[acctSubtab]) {
+      pgState[acctSubtab].input = acctInput.value;
+    }
+  }
+
+  /** Restore the active kind's playground prompt + last result (clears on Keys). */
+  function restorePlayground() {
+    const st = pgState[acctSubtab];
+    acctInput.value = st ? st.input : "";
+    acctMsgEl.textContent = "";
+    renderPlaygroundResult(st ? st.result : null);
+  }
+
+  /**
+   * Receive the account_data response: cache the merged models + central defaults and render
+   * the active kind pane.
+   * @param {?Object} res {models: {text, image, sound}, defaults: {text, image, sound}}.
+   */
+  function renderAccount(res) {
+    acctModels = (res && res.models) || {text: [], image: [], sound: []};
+    if (res && res.defaults) {
+      acctDefaults = res.defaults;
+    }
+    if (res && res.auto_voices) {
+      acctAutoVoices = res.auto_voices;
+    }
+    renderAccountPane();
+  }
+
+  /** Render a kind sub-tab: the default-model picker, the Auto-detect editor (sound), the usage table. */
+  function renderAccountPane() {
+    renderDefaultPicker();
+    renderAutoVoices();
+    renderUsageTable();
+  }
+
+  /**
+   * Render the global "Auto-detect voices" editor (sound subtab only): one row per language
+   * mapping its detected language to a concrete provider·voice. The map is the source of truth
+   * for generation; this editor only writes lang -> "provider:voice" via set_auto_voice. A
+   * saved value not in the current options is preserved as a trailing "… (saved)" option so a
+   * seed/refresh difference (or a value picked elsewhere) never silently drops the mapping.
+   */
+  function renderAutoVoices() {
+    const isSound = acctSubtab === "sound";
+    acctAutoVoicesEl.hidden = !isSound;
+    acctAutoVoicesEl.innerHTML = "";
+    if (!isSound) {
+      return;
+    }
+
+    const head = document.createElement("div");
+    head.className = "sn-acct-default-title";
+    head.textContent =
+      "Auto-detect voices — a sound field left on “Auto-detect” speaks in the detected " +
+      "language using the voice you map here.";
+    acctAutoVoicesEl.appendChild(head);
+
+    // The section stays compact: one button to open the per-language map popup. (Refresh
+    // voices lives in the Default-voice section above.)
+    const configure = document.createElement("button");
+    configure.type = "button";
+    configure.className = "sn-btn sn-btn-magic";
+    configure.textContent = "Choose voices…";
+    configure.addEventListener("click", openAutoVoices);
+    acctAutoVoicesEl.appendChild(configure);
+  }
+
+  /** Open the per-language Auto-detect voice-map popup and render its rows. */
+  function openAutoVoices() {
+    renderAutoVoicesList();
+    autovoicesModal.hidden = false;
+  }
+
+  /** Render one row per language (label + cross-provider voice select) into the popup list. */
+  function renderAutoVoicesList() {
+    autovoicesListEl.innerHTML = "";
+    (CATALOG.languages || []).forEach(function (lang) {
+      if (!lang.code) {
+        return;
+      }
+      autovoicesListEl.appendChild(autoVoiceRow(lang));
+    });
+  }
+
+  /**
+   * Build one language's Auto-detect row: the language label + a select of its cross-provider
+   * voice options (with a leading "(not set)" and the saved value preserved).
+   * @param {!Object} lang {code, label}.
+   * @return {!HTMLElement}
+   */
+  function autoVoiceRow(lang) {
+    const opts = (CATALOG.auto_voice_options && CATALOG.auto_voice_options[lang.code]) || [];
+    const options = [{value: "", label: "(not set)"}].concat(opts);
+    const wrap = labeledCell(lang.label);
+    wrap.label.classList.add("sn-acct-autovoice-row");
+    fillCellSelect(
+      wrap.cell,
+      "sn-acct-autovoice-sel",
+      options,
+      acctAutoVoices[lang.code] || "",
+      function (value) {
+        acctAutoVoices[lang.code] = value;
+        send("set_auto_voice", {lang: lang.code, value: value}, function (res) {
+          if (res && res.auto_voices) {
+            acctAutoVoices = res.auto_voices;
+          }
+        });
+      }
+    );
+    return wrap.label;
+  }
+
+  /**
+   * Receive the refreshed voices (off-thread): merge the Auto-detect options AND the per-provider
+   * voices into the catalog, then re-render the editor. NEVER touches the saved map — purely
+   * additive to the pickers.
+   * @param {?Object} res {auto_voice_options, voices} on success, {error} on failure.
+   */
+  window.__snVoicesRefreshed = function (res) {
+    if (res && res.auto_voice_options) {
+      CATALOG.auto_voice_options = res.auto_voice_options;
+    }
+    // Merge the refreshed per-provider voices so the Default/row voice pickers (voiceEntries →
+    // CATALOG.voices) reflect them too, not just the Auto-detect dropdowns.
+    if (res && res.voices) {
+      CATALOG.voices = Object.assign({}, CATALOG.voices || {}, res.voices);
+    }
+    if (acctSubtab === "sound") {
+      renderDefaultPicker();  // re-enables the Refresh button in the default-voice section
+      if (!autovoicesModal.hidden) {
+        renderAutoVoicesList();  // refresh the open popup's dropdowns
+      }
+    }
+  };
+
+  /**
+   * Render the central default-model picker for the active kind: a provider select + a
+   * model/voice select, seeded from the cached defaults. Changing either persists the central
+   * [llm]/[tts] default (used for detect-language, Auto-prompt, Improve, and inherited fields).
+   */
+  function renderDefaultPicker() {
+    if (!pgState[acctSubtab]) {
+      return;  // Keys / Native runtimes: no default picker
+    }
+    const kind = acctSubtab;
+    const def = acctDefaults[kind] || {provider: "", model: ""};
+    const isSound = kind === "sound";
+    const provOpts = providerNames(isSound ? "tts" : kind).map(function (p) {
+      return {value: p, label: p};
+    });
+    const modelOpts = isSound
+      ? voiceEntries(def.provider).map(function (v) {
+          return {value: v.voice, label: v.label};
+        })
+      : modelValues(kind, def.provider).map(function (m) {
+          return {value: m, label: m};
+        });
+
+    acctDefaultEl.innerHTML = "";
+    const title = document.createElement("div");
+    title.className = "sn-acct-default-title";
+    title.textContent =
+      "Default " +
+      (isSound ? "voice" : "model") +
+      " — used for detect-language, ✨ Auto-prompt, ✦ Improve, and any field left on “(inherit)”.";
+    acctDefaultEl.appendChild(title);
+
+    const row = document.createElement("div");
+    row.className = "sn-acct-default-row";
+    const prov = labeledCell("Provider");
+    fillCellSelect(prov.cell, "sn-acct-default-sel", provOpts, def.provider, function (value) {
+      applyDefaultModel(kind, value, "");
+    });
+    const mdl = labeledCell(isSound ? "Voice" : "Model");
+    if (isSound && modelOpts.length === 0) {
+      // This provider exposes no selectable voice (e.g. google_translate picks by language /
+      // TLD, not a named voice). Show a muted note instead of an empty, unusable dropdown.
+      const note = document.createElement("span");
+      note.className = "sn-acct-default-note";
+      note.textContent = "— this provider has no selectable voice —";
+      mdl.cell.appendChild(note);
+    } else {
+      fillCellSelect(mdl.cell, "sn-acct-default-sel", modelOpts, def.model, function (value) {
+        applyDefaultModel(kind, def.provider, value);
+      });
+    }
+    row.appendChild(prov.label);
+    row.appendChild(mdl.label);
+    acctDefaultEl.appendChild(row);
+
+    if (isSound) {
+      const refresh = document.createElement("button");
+      refresh.type = "button";
+      refresh.className = "sn-btn sn-acct-refresh-voices";
+      refresh.textContent = "↻ Refresh voices";
+      refresh.title =
+        "Re-fetch the provider's full voice list (e.g. edge_tts) so more voices are " +
+        "available to pick — for this default and the Auto-detect map. Needs internet.";
+      refresh.addEventListener("click", function () {
+        refresh.disabled = true;
+        refresh.textContent = "↻ Refreshing…";
+        send("refresh_voices", {}, null);
+      });
+      acctDefaultEl.appendChild(refresh);
+    }
+  }
+
+  /**
+   * Build a labelled control wrapper: a <label> with a caption span + an inner cell the
+   * caller fills (e.g. via fillCellSelect).
+   * @param {string} text The caption.
+   * @return {{label: !HTMLElement, cell: !HTMLElement}}
+   */
+  function labeledCell(text) {
+    const label = document.createElement("label");
+    label.className = "sn-acct-default-field";
+    const span = document.createElement("span");
+    span.className = "sn-acct-default-label";
+    span.textContent = text;
+    const cellDiv = document.createElement("div");
+    label.appendChild(span);
+    label.appendChild(cellDiv);
+    return {label: label, cell: cellDiv};
+  }
+
+  /**
+   * Persist a central default-model change and refresh the picker from the server's response
+   * (the server recomputes both text & image since they share one LLM provider).
+   * @param {string} kind text | image | sound
+   * @param {string} provider The chosen provider.
+   * @param {string} model The chosen model/voice ("" = keep the provider's stored model).
+   */
+  function applyDefaultModel(kind, provider, model) {
+    send(
+      "set_default_model",
+      {kind: kind, provider: provider, model: model},
+      function (res) {
+        if (res && res.defaults) {
+          acctDefaults = res.defaults;
+        }
+        if (res && res.error) {
+          acctMsgEl.className = "sn-msg sn-err";
+          acctMsgEl.textContent = res.error;
+        }
+        renderDefaultPicker();
+      }
+    );
+  }
+
+  /** Render the usage table for the active sub-tab (kind) from the cached models. */
+  function renderUsageTable() {
+    const rows = acctModels[acctSubtab] || [];
+    if (!rows.length) {
+      acctUsageEl.innerHTML = '<div class="sn-acct-empty">No models in use for this kind yet.</div>';
+      return;
+    }
+    let html =
+      '<table class="sn-acct-table"><thead><tr>' +
+      "<th>Provider</th><th>Model</th><th>Calls</th><th>In</th><th>Out</th><th>Last</th>" +
+      "</tr></thead><tbody>";
+    rows.forEach(function (r) {
+      html +=
+        "<tr><td>" +
+        esc(r.provider) +
+        "</td><td>" +
+        esc(r.model) +
+        '</td><td class="sn-acct-num">' +
+        (r.calls || 0) +
+        '</td><td class="sn-acct-num">' +
+        amount(r.in_tokens, r.in_chars) +
+        '</td><td class="sn-acct-num">' +
+        amount(r.out_tokens, r.out_chars) +
+        "</td><td>" +
+        fmtTime(r.last_used_ts) +
+        "</td></tr>";
+    });
+    acctUsageEl.innerHTML = html + "</tbody></table>";
+  }
+
+  /**
+   * Format a usage amount: exact tokens when the provider reported them, else the rough
+   * character count (TTS / google_translate don't return tokens).
+   * @param {?number} tokens Exact token count (0/absent → fall back to chars).
+   * @param {?number} chars Character count.
+   * @return {string}
+   */
+  function amount(tokens, chars) {
+    if (tokens) {
+      return tokens + " tok";
+    }
+    return chars ? "~" + chars + " ch" : "0";
+  }
+
+  /**
+   * Format a unix timestamp (seconds) for the "Last" column ("—" when never used).
+   * @param {?number} ts Epoch seconds, or null.
+   * @return {string}
+   */
+  function fmtTime(ts) {
+    if (!ts) {
+      return "—";
+    }
+    return new Date(ts * 1000).toLocaleString();
+  }
+
+  /**
+   * Receive the OpenRouter credit (off-thread). Shows remaining/total or hides on error.
+   * @param {?Object} res {remaining, total, used} or {error}.
+   */
+  window.__snCreditResult = function (res) {
+    if (res && typeof res.remaining === "number") {
+      acctCreditEl.className = "sn-acct-credit sn-acct-credit-ok";
+      acctCreditEl.textContent =
+        "OpenRouter credit: " +
+        res.remaining.toFixed(2) +
+        " remaining of " +
+        (res.total || 0).toFixed(2) +
+        " (used " +
+        (res.used || 0).toFixed(2) +
+        ").";
+      return;
+    }
+    // No fetchable balance — show the honest per-provider note (not a blank line).
+    acctCreditEl.className = "sn-acct-credit";
+    acctCreditEl.textContent = (res && (res.note || res.error)) || "";
+  };
+
+  // Playground: run the active kind's provider once with the typed input.
+  acctRunBtn.addEventListener("click", function () {
+    const input = acctInput.value;
+    if (!input.trim()) {
+      acctMsgEl.className = "sn-msg sn-err";
+      acctMsgEl.textContent = "Type something to test first.";
+      return;
+    }
+    savePlayground();  // keep this kind's prompt
+    acctRunBtn.disabled = true;
+    acctMsgEl.className = "sn-msg";
+    acctMsgEl.innerHTML = '<span class="sn-spin"></span>Running…';
+    acctOutEl.className = "sn-acct-out";
+    acctOutEl.innerHTML = "";
+    // The engine dispatches on the generation kind, where sound is "tts".
+    const kind = acctSubtab === "sound" ? "tts" : acctSubtab;
+    // Test exactly what the picker shows (its first option may not be a saved default yet),
+    // not the stored config: read the live provider + model/voice selects.
+    const sels = acctDefaultEl.querySelectorAll(".sn-acct-default-sel");
+    const provider = sels[0] ? sels[0].value : "";
+    const pick = sels[1] ? sels[1].value : "";
+    const isSound = acctSubtab === "sound";
+    send(
+      "account_test",
+      {
+        kind: kind,
+        input: input,
+        provider: provider,
+        model: isSound ? "" : pick,
+        voice: isSound ? pick : "",
+      },
+      null
+    );
+  });
+
+  /**
+   * Receive an account-test result (off-thread): render it + remember it for its kind's tab.
+   * @param {?Object} res {kind, text|image|message} on success, {kind, error} on failure.
+   */
+  window.__snAccountTestResult = function (res) {
+    acctRunBtn.disabled = false;
+    acctMsgEl.textContent = "";
+    renderPlaygroundResult(res);
+    if (res && res.kind) {
+      pgState[kindToSub(res.kind)].result = res;
+    }
+  };
+
+  /**
+   * Render a playground result into the output area: text HTML, the generated image, or a
+   * sound line with a "Play again" button. Null clears it.
+   * @param {?Object} res The result payload (or null to clear).
+   */
+  function renderPlaygroundResult(res) {
+    if (!res) {
+      acctOutEl.className = "sn-acct-out";
+      acctOutEl.innerHTML = "";
+      return;
+    }
+    if (res.error) {
+      acctOutEl.className = "sn-acct-out sn-err";
+      acctOutEl.textContent = res.error;
+      return;
+    }
+    acctOutEl.className = "sn-acct-out";
+    acctOutEl.innerHTML = "";
+    if (res.kind === "text") {
+      acctOutEl.textContent = res.text || "(empty result)"; // model output as TEXT (XSS guard)
+    } else if (res.kind === "image") {
+      // A generated image can be several MB and would overflow the dialog if rendered inline —
+      // show a line + a Preview button that opens the borderless full-screen lightbox.
+      acctOutEl.appendChild(imageResultNode(res));
+    } else if (res.kind === "tts") {
+      const line = document.createElement("div");
+      line.textContent = "🔊 " + (res.message || "Audio played.");
+      acctOutEl.appendChild(line);
+      if (res.can_replay) {
+        const replay = document.createElement("button");
+        replay.type = "button";
+        replay.className = "sn-btn sn-acct-replay";
+        replay.textContent = "🔊 Play again";
+        replay.addEventListener("click", function () {
+          send("replay_audio", {}, null);
+        });
+        acctOutEl.appendChild(replay);
+      }
+    }
+  }

@@ -14,7 +14,6 @@ from omnia.core.runtime.native_runtime import (
     native_runtimes_by_section,
 )
 from omnia.gui.ai_settings import html
-from omnia.gui.smart_notes import html as sn_html
 
 
 class _FakeManager:
@@ -198,7 +197,7 @@ class TestSetNativeRuntimeRouting:
 
 class TestPageMarkup:
     def test_native_runtimes_panel_baked(self):
-        markup = sn_html.build_smart_notes_html(dark=False)
+        markup = html.build_ai_settings_html(dark=False, tab="runtimes")
         assert "sn-native-list" in markup
         assert "Native runtimes" in markup
         assert "set_native_runtime" in markup
