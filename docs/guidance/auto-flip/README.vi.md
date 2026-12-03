@@ -17,12 +17,17 @@ Auto Flip ôn giúp bạn, rảnh tay: nó hiện câu hỏi trong vài giây, l
 
 - Deck luyện nghe và những lúc ôn thụ động: thẻ bạn chỉ nhìn và nghe.
 - Thẻ gõ, ở chế độ **Bán tự động**: bạn tự lật thẻ sau khi gõ, rồi mặt đáp án mới được tính giờ.
+- Thẻ cued nói to của Memory Stages (*Cách trả lời: Say*), ở chế độ **Bán tự động**: khi bạn lật mặt
+  câu hỏi, thẻ hỏi bạn đánh dấu, Auto Flip chờ bạn, và thẻ được chấm theo đánh dấu đó.
 
 **Tránh dùng cho**
 
 - Thẻ có template chạy một bài kiểm tra lâu hơn khoảng chờ ở câu hỏi, ở chế độ *Tự động*: bài kiểm
-  tra chưa xong thì không báo điểm, nên thẻ chỉ nhận Good bình thường. (Bảng trả lời của Memory
-  Stages thì khác: Auto Flip chờ lựa chọn hoặc ô gõ của nó.)
+  tra chưa xong thì không báo điểm, nên thẻ chỉ nhận Good bình thường. Thẻ Order của mẫu Interview
+  Speaking là một ví dụ: nó không được chờ. (Bảng trả lời của Memory Stages thì khác: Auto Flip chờ
+  lựa chọn hoặc ô gõ của nó.)
+- Thẻ cued nói to của Memory Stages, ở chế độ *Tự động*: Auto Flip tự lật mặt câu hỏi, nên gợi ý chỉ
+  là gợi ý thường, không có gì được đo, và thẻ nhận Good của Auto Flip.
 - Thẻ **Truth** của Memory Stages không có ô gõ: đồng hồ chấm nó Good, điều đó không nói gì về việc
   bạn có nhớ hay không.
 - Thẻ bạn trả lời bằng giọng nói: đồng hồ vẫn chạy trong lúc bạn ghi âm.

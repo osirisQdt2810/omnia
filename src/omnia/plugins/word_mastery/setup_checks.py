@@ -119,12 +119,19 @@ class AutoFlipDecks:
 
     enabled: bool = False
     per_deck: Mapping[str, Any] = field(default_factory=dict)
+    #: The question side is turned over by timer too (every mode but ``semi_auto``, as
+    #: ``AutoFlipSettings.flips_question`` reads it).
+    flips_question: bool = True
 
     @classmethod
     def from_section(cls, enabled: bool, section: Mapping[str, Any]) -> AutoFlipDecks:
         """Read Auto Flip's enable flag and its raw section."""
         per_deck = section.get("per_deck")
-        return cls(enabled, per_deck if isinstance(per_deck, Mapping) else {})
+        return cls(
+            enabled,
+            per_deck if isinstance(per_deck, Mapping) else {},
+            flips_question=section.get("mode") != "semi_auto",
+        )
 
     def flips(self, deck_id: int) -> bool:
         """Auto Flip grades the cards of ``deck_id``."""
@@ -152,6 +159,8 @@ class SetupChecks:
         spec: Its overlay settings.
         notes: A sample of its notes: field name -> stored value.
         auto_flipped: Its card types with cards in a deck Auto Flip grades.
+        auto_flips_question: Auto Flip turns those cards' questions over too (Auto mode);
+            False in Semi-auto, where the learner flips the question.
     """
 
     model: NoteTypeModel
@@ -159,6 +168,7 @@ class SetupChecks:
     spec: OverlaySpec
     notes: Sequence[Mapping[str, str]] = ()
     auto_flipped: frozenset[str] = frozenset()
+    auto_flips_question: bool = True
 
     def run(self) -> list[SetupWarning]:
         """Every warning, card types first, then fields."""
@@ -217,13 +227,14 @@ class SetupChecks:
         return found
 
     def spoken_auto_flip(self) -> list[SetupWarning]:
-        """Spoken answers on a card type whose deck Auto Flip grades by timer.
+        """Spoken answers on a card type whose questions Auto Flip turns over by timer.
 
-        Not wrong, but worth knowing: while Auto Flip grades a card, a cued card is asked
-        hands-free (the hint, a pause, the answer) and nothing measures it; the learner marks
-        the parts they said only while Auto Flip is paused or off for that deck.
+        Not wrong, but worth knowing: while Auto Flip turns a card's question over, a cued
+        card is asked hands-free (the hint, a pause, the answer) and nothing measures it. In
+        Semi-auto mode the learner flips the question, so they are asked to mark it: no
+        warning then.
         """
-        if not self.spec.spoken:
+        if not self.spec.spoken or not self.auto_flips_question:
             return []
         return [
             SetupWarning.of("spoken_auto_flip", template=front.name)
@@ -312,7 +323,10 @@ class SetupChecks:
         bad = sum(
             1
             for answer, phrases in filled
-            if not cue.mask(AnswerText(answer), ChoiceList.parse(phrases) or [])[1]
+            if not cue.mask(
+                AnswerText(answer, split_long=not self.spec.spoken),
+                ChoiceList.parse(phrases) or [],
+            )[1]
         )
         return self._share("cue_phrases_unmatched", name, bad, len(filled))
 

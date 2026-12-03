@@ -64,17 +64,27 @@ class TestAnswerComparison:
         assert normalize("Don't give up!") == "dont give up"
         assert AnswerText("don't").matches("dont")
 
-    def test_a_semicolon_in_a_sentence_is_punctuation_not_a_spelling(self):
-        answer = AnswerText("I listened to both sides first; then I proposed a fix")
-        assert not answer.matches("then I proposed a fix")
-        assert answer.matches("I listened to both sides first; then I proposed a fix")
+    def test_a_typed_answer_splits_at_a_semicolon_however_long_the_parts(self):
+        answer = AnswerText("come to terms with something; accept")
+        assert answer.matches("accept")
+        assert answer.matches("come to terms with something")
+        assert ChoiceList.without_answer(["accept", "deny"], answer) == ["deny"]
+        assert answer.letter_cue() == "c___ t_ t____ w___ s________"
 
-    def test_short_parts_are_spellings_up_to_four_words_each(self):
-        answer = AnswerText("look forward to it / can't wait for it")
-        assert answer.matches("can't wait for it") and answer.matches(
-            "look forward to it"
+    def test_in_a_spoken_answer_a_semicolon_in_a_sentence_is_punctuation(self):
+        text = "I listened to both sides first; then I proposed a fix"
+        answer = AnswerText(text, split_long=False)
+        assert not answer.matches("then I proposed a fix")
+        assert answer.matches(text)
+        assert AnswerText(text).matches("then I proposed a fix")  # typed: two spellings
+
+    def test_spoken_short_parts_are_spellings_up_to_four_words_each(self):
+        answer = AnswerText("look forward to it / can't wait for it", split_long=False)
+        assert answer.matches("can't wait for it")
+        assert answer.matches("look forward to it")
+        longer = AnswerText(
+            "I look forward to it / I really cannot wait for it", split_long=False
         )
-        longer = AnswerText("I look forward to it / I really cannot wait for it")
         assert not longer.matches("I look forward to it")
 
     def test_an_answer_of_only_markup_or_spaces_is_empty(self):
@@ -90,9 +100,12 @@ class TestLetterCue:
     def test_only_the_first_spelling_is_hinted(self):
         assert AnswerText("colour; color").letter_cue() == "c_____"
 
-    def test_a_sentence_with_a_semicolon_is_hinted_whole(self):
-        answer = AnswerText("I listened first; then I fixed it myself")
+    def test_a_spoken_sentence_with_a_semicolon_is_hinted_whole(self):
+        answer = AnswerText(
+            "I listened first; then I fixed it myself", split_long=False
+        )
         assert answer.letter_cue() == "I l_______ f____; t___ I f____ i_ m_____"
+        assert AnswerText(answer.text).letter_cue() == "I l_______ f____"
 
     def test_an_apostrophe_is_kept(self):
         assert AnswerText("don't give up").letter_cue() == "d__'_ g___ u_"
@@ -196,6 +209,24 @@ class TestPhraseCue:
     def test_a_phrase_inside_an_already_masked_one_is_not_found_twice(self):
         _masked, phrases = PhraseCue().mask(self._ANSWER, ["two weeks", "weeks"])
         assert phrases == ("two weeks",)
+
+    @pytest.mark.parametrize(
+        "phrases", [["cause", "root cause"], ["root cause", "cause"]]
+    )
+    def test_a_longer_phrase_wins_over_one_inside_it_in_any_order(self, phrases):
+        answer = AnswerText("We found the root cause in a day")
+        masked, found = PhraseCue().mask(answer, phrases)
+        assert masked == "We found the r___ c____ in a day"
+        assert found == ("root cause",)
+
+    def test_a_one_character_word_is_masked_whole(self):
+        masked, found = PhraseCue().mask(
+            AnswerText("Latency fell by 5 x in a week"), ["5 x", "a week"]
+        )
+        assert masked == "Latency fell by _ _ in _ w___"
+        assert found == ("5 x", "a week")
+        # The letter cue and a cue field keep a one-letter word as it is.
+        assert CueMasker().mask("give a hand", AnswerText("a hand")) == "give a h___"
 
     def test_typographic_apostrophes_do_not_hide_a_phrase(self):
         masked, phrases = PhraseCue().mask(
@@ -391,13 +422,23 @@ class TestScopedPool:
         first = self._pick(group="System design", distinct="Deadlines")
         assert self._pick(group="System design", distinct="Deadlines") == first
 
-    def test_a_group_is_indexed_once(self):
+    def test_a_warmed_pool_has_every_group_built(self):
         pool = ScopedPool(self._ROWS)
-        pool.pick(self._ANSWER, "1", group="Behavioural")
-        indexed = dict(pool._group_pools)
-        pool.pick(self._ANSWER, "2", group="behavioural")  # the same group, any case
-        assert pool._group_pools == indexed and len(indexed) == 1
-        assert len(pool) == len(self._ROWS)
+        assert set(pool.groups) == {"behavioural", "system design"}
+        assert len(pool.groups["behavioural"]) == 4 and len(pool) == len(self._ROWS)
+        before = dict(pool.groups)
+        pool.pick(self._ANSWER, "2", group="BEHAVIOURAL")  # any case: the same group
+        assert dict(pool.groups) == before
+
+    def test_one_group_holding_every_row_is_the_whole_pool(self):
+        rows = [(answer, "Behavioural", topic) for answer, _g, topic in self._ROWS]
+        pool = ScopedPool(rows)
+        [whole] = pool.groups.values()
+        assert whole is pool._whole  # no second index of the same rows
+        picked = pool.pick(
+            self._ANSWER, "1:0", group="Behavioural", distinct="Deadlines"
+        )
+        assert len(picked) == 3 and "we shipped in two weeks" not in picked
 
 
 class TestSeededOrder:

@@ -576,9 +576,10 @@ _SETTINGS = {
             - **cued**: you say the whole answer from the hint, press **Show the missing
               parts**, untick the parts you did not say and press **Done**. The share you
               ticked grades the card, like a [template score](term:template_score): all of them
-              is Good (Hard when slow), some is Hard, none is Again. While Auto Flip grades the
-              card, the cued card is asked hands-free instead: the hint, a pause, the answer,
-              and nothing is measured.
+              is Good (Hard when slow), some is Hard, none is Again. When Auto Flip turns the
+              card's question over by itself (its Auto mode), the cued card is asked hands-free
+              instead: the hint, a pause, the answer, and nothing is measured. In Semi-auto
+              mode you turn the question over yourself, so you are asked to mark it.
 
             **choice** stays the same. With **Type**, the panel works as described under
             [answer field](setting:answer_field).
@@ -1054,8 +1055,9 @@ _GLOSSARY = {
             [template score](term:template_score) would be. While a choice or a typing box
             waits for you, [Auto Flip](term:auto_flip) does not turn the card over. A cued card
             is graded by you, or by Auto Flip; when the answers are said aloud, you mark the
-            parts you said and that is the grade (unless Auto Flip grades the card: it is then
-            asked hands-free). A card type whose template runs its own quiz
+            parts you said and that is the grade (unless Auto Flip, in its Auto mode, turns the
+            question over by itself: it is then asked hands-free). A card type whose template
+            runs its own quiz
             gets no panel. The panel is not drawn in the previewer or the card editor.
             """),
     ),
@@ -1237,9 +1239,10 @@ TEXT = HelpText(
             "group is never used. Choose a different field for one of them."
         ),
         "warn_spoken_auto_flip": (
-            "Answers are said aloud and Auto Flip grades the deck of \u201c{template}\u201d. "
-            "While it does, a cued card is asked hands-free and nothing measures it; pause "
-            "Auto Flip (Ctrl+J) to mark the parts you said."
+            "Answers are said aloud and Auto Flip, in its Auto mode, turns the questions of "
+            "\u201c{template}\u201d over by itself. While it does, a cued card is asked "
+            "hands-free and nothing measures it. To mark the parts you said, switch Auto Flip "
+            "to Semi-auto mode, or pause it (Ctrl+J)."
         ),
     },
 )

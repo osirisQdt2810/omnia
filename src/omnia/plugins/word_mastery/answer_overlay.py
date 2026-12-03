@@ -30,7 +30,11 @@ from omnia.plugins.word_mastery.logic import (
     RecallFormat,
     SupportedFormats,
 )
-from omnia.plugins.word_mastery.overlay import OverlayBuilder, OverlayQuestion
+from omnia.plugins.word_mastery.overlay import (
+    PANEL_TYPE,
+    OverlayBuilder,
+    OverlayQuestion,
+)
 from omnia.plugins.word_mastery.overlay_settings import OverlaySpec
 from omnia.plugins.word_mastery.quiz import ScopedPool
 
@@ -58,6 +62,7 @@ class AnswerOverlay:
         supported: Mapping[str, SupportedFormats],
         report: Callable[[Any], MasteryReport],
         builder: Optional[OverlayBuilder] = None,
+        hands_free: Callable[[Any], bool] = lambda _card: False,
     ) -> None:
         """Set up for one enable.
 
@@ -68,12 +73,15 @@ class AnswerOverlay:
             report: The plugin's report of a card (stage, format, reps), shared with
                 ``window.omniaMastery`` so both say the same thing about one showing.
             builder: Decides what to ask (injected in tests).
+            hands_free: Whether a timer will turn the card's question over (Auto Flip in its
+                Auto mode): a spoken cue is then a plain hint, never a panel to mark.
         """
         self._specs = {name: spec for name, spec in specs.items() if spec.active}
         self._roles = roles
         self._supported = supported
         self._report = report
         self._builder = builder or OverlayBuilder()
+        self._hands_free = hands_free
         self._question: Optional[OverlayQuestion] = None
         self._pools: dict[tuple[str, tuple[str, str, str]], ScopedPool] = {}
 
@@ -141,8 +149,7 @@ class AnswerOverlay:
         if (
             question is None
             or question.card_id != int(card.id)
-            or question.kind is not RecallFormat.PRODUCE
-            or question.spoken
+            or question.panel != PANEL_TYPE
         ):
             # An "error" here is read by the overlay's script (it unlocks the box), never shown.
             return None, {
@@ -229,7 +236,7 @@ class AnswerOverlay:
             pool=pool,
             supported=self._supported.get(note_type),
             typed_fields=tuple(type_answer_fields(front)),
-            hands_free=report.auto_flip_active,
+            hands_free=self._hands_free(card),
         )
 
     def _pool(self, note_type: str, fields: tuple[str, str, str]) -> ScopedPool:

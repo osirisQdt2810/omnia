@@ -82,62 +82,136 @@ class RecommendedSetting:
     why: str = ""
 
 
+_ROLE_KEYS = ("core_templates", "truth_templates", "relation_templates")
+#: The answer-overlay keys a sample may set on its Word Mastery entry, restated from
+#: ``word_mastery.overlay_settings`` (never imported, ADR-019; pinned by a test, ADR-027). The
+#: ``*_field`` keys name fields of the sample's note type.
+OVERLAY_FIELD_KEYS = (
+    "answer_field",
+    "cue_field",
+    "cue_phrases_field",
+    "choices_field",
+    "group_field",
+    "distinct_field",
+)
+OVERLAY_TEXT_KEYS = (*OVERLAY_FIELD_KEYS, "answer_mode")
+OVERLAY_SWITCH_KEY = "overlay"
+OVERLAY_TEMPLATES_KEY = "overlay_templates"
+
+
 @dataclass(frozen=True)
 class WordMasteryRoles:
-    """What each of the sample's card templates is for, in the ``word_mastery`` vocabulary.
+    """The sample's Word Mastery entry: its card templates' roles, and its answer overlay.
 
     The shape is that plugin's ``note_types`` entry (``core_templates`` /
-    ``truth_templates`` / ``relation_templates``); see :class:`~omnia.plugins.sample_library.
-    ledger.WordMasteryRolesLink` for how it gets there without importing that plugin.
+    ``truth_templates`` / ``relation_templates``, plus the optional overlay keys
+    :data:`OVERLAY_TEXT_KEYS`, ``overlay`` and ``overlay_templates``); see
+    :class:`~omnia.plugins.sample_library.ledger.WordMasteryRolesLink` for how it gets there
+    without importing that plugin.
+
+    Attributes:
+        overlay: The overlay keys the manifest sets, as stored (strings, a bool, a
+            ``{card type: bool}`` map).
     """
 
     core_templates: tuple[str, ...] = ()
     truth_templates: tuple[str, ...] = ()
     relation_templates: tuple[str, ...] = ()
+    overlay: Mapping[str, Any] = field(default_factory=dict)
 
     @property
     def is_empty(self) -> bool:
-        """True when the sample declares no roles at all."""
+        """True when the sample declares no roles and no overlay key at all."""
         return not (
-            self.core_templates or self.truth_templates or self.relation_templates
+            self.core_templates
+            or self.truth_templates
+            or self.relation_templates
+            or self.overlay
         )
 
     def template_names(self) -> set[str]:
-        """Every template the roles name."""
+        """Every template the roles and the overlay switches name."""
+        switches = self.overlay.get(OVERLAY_TEMPLATES_KEY, {})
         return {
             *self.core_templates,
             *self.truth_templates,
             *self.relation_templates,
+            *switches,
+        }
+
+    def field_names(self) -> set[str]:
+        """Every field the overlay keys name."""
+        return {
+            value
+            for key, value in self.overlay.items()
+            if key in OVERLAY_FIELD_KEYS and value
         }
 
     def merged_into(self, stored: Any) -> dict[str, Any]:
-        """Return ``stored`` (one stored entry) with only its MISSING role lists filled in.
+        """Return ``stored`` (one stored entry) with only what it LACKS filled in.
 
-        A role list the user already has is their decision and is kept, as is everything else
-        in the entry (``enabled``, keys a newer Omnia added). A brand-new entry is enabled.
+        A role list the user already has, an overlay key already stored (even an empty field
+        name: "(none)" is a choice) and a card type's stored overlay switch are their decisions
+        and are kept, as is everything else in the entry (``enabled``, keys a newer Omnia
+        added). A stored ``overlay_templates`` that is not a map is left alone. A brand-new
+        entry is enabled.
         """
         entry = dict(stored) if isinstance(stored, Mapping) else {"enabled": True}
-        for key, names in (
-            ("core_templates", self.core_templates),
-            ("truth_templates", self.truth_templates),
-            ("relation_templates", self.relation_templates),
+        for key, names in zip(
+            _ROLE_KEYS,
+            (self.core_templates, self.truth_templates, self.relation_templates),
+            strict=True,
         ):
             if names and not entry.get(key):
                 entry[key] = list(names)
+        for key, value in self.overlay.items():
+            if key == OVERLAY_TEMPLATES_KEY and key in entry:
+                switches = entry[key]
+                if isinstance(switches, Mapping):
+                    entry[key] = {**value, **switches}
+            elif key not in entry:
+                entry[key] = dict(value) if isinstance(value, Mapping) else value
         return entry
 
     @classmethod
     def from_dict(cls, data: Any) -> WordMasteryRoles:
-        """Parse the manifest's ``word_mastery`` object (absent → no roles)."""
+        """Parse the manifest's ``word_mastery`` object (absent → nothing to set up)."""
         if data is None:
             return cls()
         if not isinstance(data, Mapping):
             raise ManifestError("'word_mastery' must be an object")
+        known = {*_ROLE_KEYS, *OVERLAY_TEXT_KEYS, OVERLAY_SWITCH_KEY}
+        unknown = sorted(set(data) - known - {OVERLAY_TEMPLATES_KEY})
+        if unknown:
+            raise ManifestError(f"word_mastery has unknown keys: {unknown}")
         return cls(
             core_templates=_names(data, "core_templates"),
             truth_templates=_names(data, "truth_templates"),
             relation_templates=_names(data, "relation_templates"),
+            overlay=_overlay_keys(data),
         )
+
+
+def _overlay_keys(data: Mapping[str, Any]) -> dict[str, Any]:
+    """The overlay keys of a manifest's ``word_mastery`` object, type-checked."""
+    overlay: dict[str, Any] = {}
+    for key in OVERLAY_TEXT_KEYS:
+        if key in data:
+            overlay[key] = _string(data, key)
+    if OVERLAY_SWITCH_KEY in data:
+        if not isinstance(data[OVERLAY_SWITCH_KEY], bool):
+            raise ManifestError("word_mastery 'overlay' must be true or false")
+        overlay[OVERLAY_SWITCH_KEY] = data[OVERLAY_SWITCH_KEY]
+    if OVERLAY_TEMPLATES_KEY in data:
+        switches = data[OVERLAY_TEMPLATES_KEY]
+        if not isinstance(switches, Mapping) or not all(
+            isinstance(k, str) and isinstance(v, bool) for k, v in switches.items()
+        ):
+            raise ManifestError(
+                "word_mastery 'overlay_templates' must map card types to true or false"
+            )
+        overlay[OVERLAY_TEMPLATES_KEY] = dict(switches)
+    return overlay
 
 
 @dataclass(frozen=True)
@@ -521,3 +595,6 @@ def _require_known_templates(roles: WordMasteryRoles, note_type: NoteTypeSpec) -
         raise ManifestError(
             f"word_mastery names templates that do not exist: {unknown}"
         )
+    missing = sorted(roles.field_names() - set(note_type.fields))
+    if missing:
+        raise ManifestError(f"word_mastery names fields that do not exist: {missing}")

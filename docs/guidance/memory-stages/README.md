@@ -58,8 +58,8 @@ Good to know:
   answer field cannot hold.
 - The **Relation** role for a card that asks for the answer the same way as a Truth or Core card:
   locked, it would hide the card that makes the note secure.
-- Self-marked spoken cues in a deck Auto Flip grades: they are asked hands-free there, and
-  nothing measures them.
+- Self-marked spoken cues with Auto Flip in its **Auto** mode: Auto Flip turns the question over by
+  itself, so they are asked hands-free, and nothing measures them. Use **Semi-auto** instead.
 
 ## Where
 
@@ -192,8 +192,11 @@ locked until *give up* is secure. The full day-by-day picture is in
 > - While a choice or a typing box of the answer panel waits for you, Auto Flip does not turn the
 >   card over: the card turns when you answer, graded from your answer.
 > - A hint (cued) does not wait: Auto Flip turns it over on its timer, and nothing is measured.
-> - A spoken cue you would mark yourself is asked hands-free while Auto Flip grades its deck. To
->   mark your answers, pause Auto Flip (Ctrl+J) or switch it off for that deck.
+> - A spoken cue (*Answer mode: Say*) depends on Auto Flip's mode. In **Semi-auto** you turn the
+>   question over yourself, the cued card asks for your marks, Auto Flip waits for them, and the
+>   card is graded from them. In **Auto** it is asked hands-free (the hint, Auto Flip's pause,
+>   then the answer) and nothing is measured. To mark your answers, switch Auto Flip to
+>   Semi-auto, or pause it (Ctrl+J).
 
 ## Settings
 
@@ -485,9 +488,8 @@ ones; until you click a switch yourself, it follows the role you give the card t
 - **produce**: a box. Type the answer and press Enter (or **Check**). Case, spaces and
   punctuation do not matter: *Give Up!* is *give up*. Spelling does: a typo is wrong, where
   Typing Accuracy would grade a near miss Hard. A field holding several spellings separated by
-  a semicolon (*colour; color*) accepts any of them, as long as each part is four words or
-  fewer; in a longer sentence a semicolon is only punctuation. A comma does not separate
-  spellings, so *Yes, please* and *1,000* are one answer each. Don't know it? Press Enter on the empty box:
+  a semicolon (*colour; color*) accepts any of them; a comma does not separate spellings, so
+  *Yes, please* and *1,000* are one answer each. Don't know it? Press Enter on the empty box:
   the answer is shown and the card is graded Again. The box turns green or red, the answer is
   shown, the card turns over, and it is graded like a choice.
 
@@ -536,12 +538,20 @@ as it is.
   the ones you did not say, and press **Done**. The card turns over a second later and is graded
   from your marks, the way a choice is: all ticked is Good (Hard if you took longer than **Slow
   answer after** to say it), some ticked is Hard, none is Again. If the answer had no hidden
-  phrase, there is one chip for the whole answer.
+  phrase, there is one chip, *I said it*: untick it if you could not say the answer.
 
-**With Auto Flip.** While a self-marked cue waits for your marks, Auto Flip does not turn the
-card over. But when Auto Flip is grading the card's deck, the cued card is asked hands-free
-instead: the hint, Auto Flip's pause, then the answer, and nothing is measured. To mark your
-answers, pause Auto Flip (Ctrl+J) or switch it off for that deck.
+With **Say**, a semicolon or a spaced slash inside a sentence is punctuation: the answer is read
+as several spellings only when every part is four words or fewer (*look forward to it / can't
+wait*).
+
+**With Auto Flip.** It depends on its mode:
+
+- **Semi-auto**: you turn the question over yourself, so the cued card asks for your marks, and
+  Auto Flip waits for them. After **Done** the answer side is timed and graded as usual, from
+  your marks.
+- **Auto**: Auto Flip turns the question over by itself, so the cued card is asked hands-free
+  instead: the hint, Auto Flip's pause, then the answer, and nothing is measured. To mark your
+  answers, switch Auto Flip to Semi-auto, or pause it (Ctrl+J).
 
 ### Key-phrase cues
 
@@ -613,7 +623,7 @@ updates while you change things.
 | the cue phrases field is not in the note type, or none of its phrases is found in the answer in more than 20% of the notes that fill it | those cards get the cue field or the first letters as their hint |
 | the group field or the distinct field is not in the note type | it scopes nothing |
 | the group field is also the distinct field | the group would never be used |
-| answers are said aloud, and Auto Flip grades the deck of a card type that gets the panel | while it does, cued cards are asked hands-free and nothing measures them |
+| answers are said aloud, and Auto Flip in its Auto mode turns over the questions of a card type that gets the panel | while it does, cued cards are asked hands-free and nothing measures them |
 
 The fields are checked on a sample of up to 300 notes of the note type.
 
@@ -705,6 +715,6 @@ cards, card by card.
 | The answer panel does not appear | Check that the note type is ticked, that an **Answer field** is chosen and **Draw the overlay** is on, that the card type's **Overlay** switch is on, and that this note's answer field is not empty. A card with Anki's own typing box shows no panel when it is due for produce. The panel is not drawn in the previewer or the card editor. |
 | The panel asks with a hint instead of multiple choice | There were not three wrong options for this card: write some in a **Choices field**, or add more notes to the note type. |
 | A typed answer is marked wrong although it is right | Only the answer field's text (and the spellings in it separated by a semicolon) is accepted, exactly; add the other spelling to the field, separated by `;`. |
-| A spoken cued card has no parts to mark | Auto Flip is grading that card's deck, so the card is asked hands-free. Pause Auto Flip (Ctrl+J) to mark your answers. |
+| A spoken cued card has no parts to mark | Auto Flip, in its Auto mode, is turning that card's question over by itself, so the card is asked hands-free. Switch Auto Flip to Semi-auto mode, or pause it (Ctrl+J), to mark your answers. |
 | The hint shows first letters instead of the hidden phrases | None of the note's listed phrases was found in its answer: check the spelling in the **Cue phrases field**. |
 | Save shows a list of problems | Read each line; **Go back** to fix it, or **Save anyway** if it is what you meant. |

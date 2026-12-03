@@ -19,12 +19,18 @@ over, and a few seconds later answers **Good**.
 - Listening decks and passive review: cards you only look at and listen to.
 - Typing cards, in **Semi-auto** mode: you turn the card over yourself after typing, and the
   answer side is then timed.
+- Memory Stages' spoken cues (*Answer mode: Say*), in **Semi-auto** mode: when you turn the
+  question over, the card asks for your marks, Auto Flip waits for them, and the card is graded
+  from them.
 
 **Avoid it on**
 
 - Cards whose template runs a quiz that takes longer than the question delay, in *Auto* mode: an
-  unfinished quiz reports nothing, so the card gets a plain Good. (Memory Stages' own answer
-  panel is different: Auto Flip waits for its choice or typing box.)
+  unfinished quiz reports nothing, so the card gets a plain Good. The Interview Speaking sample's
+  Order card is one: it is not held. (Memory Stages' own answer panel is different: Auto Flip waits
+  for its choice or typing box.)
+- Memory Stages' spoken cues, in *Auto* mode: Auto Flip turns the question over by itself, so the
+  cue is a plain hint, nothing is measured, and the card gets Auto Flip's Good.
 - A Memory Stages **Truth** card with no typing box: the timer grades it Good, which says nothing
   about recall.
 - Cards you answer by voice: the timer keeps running while you record.

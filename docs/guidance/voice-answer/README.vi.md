@@ -31,8 +31,10 @@ nói của bạn thành chữ, rồi:
 - Note không có cụm từ khóa: những gì bạn nói được hiện ra, và không có gì được chấm.
 - Câu trả lời tiếng Nhật, tiếng Trung hay tiếng Thái: được hiện ra nhưng không có điểm số và không
   chấm điểm.
-- Thẻ mà bạn tự đánh dấu câu nói ở dạng cued của Memory Stages (*Cách trả lời: Say*): Memory Stages
-  đến sau, nên đánh dấu của bạn thay cho điểm của Voice Answer.
+- Thẻ mà bạn tự đánh dấu câu nói ở dạng cued của Memory Stages (*Cách trả lời: Say*, khi Auto Flip ở
+  Bán tự động hoặc đang tạm dừng): Memory Stages đến sau, nên đánh dấu của bạn thay cho điểm của
+  Voice Answer. Ở chế độ Tự động của Auto Flip, thẻ cued không được đo, và điểm của Voice Answer giữ
+  nguyên.
 
 ## Ở đâu
 

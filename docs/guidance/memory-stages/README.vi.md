@@ -57,8 +57,8 @@ Nên biết:
   field đáp án không chứa được.
 - Vai trò **Relation** cho một thẻ hỏi đáp án giống hệt một thẻ Truth hay Core: bị khóa, nó sẽ giấu
   đi chính thẻ giúp note trở nên vững.
-- Thẻ cued nói to tự đánh dấu trong deck mà Auto Flip đang chấm: ở đó chúng được hỏi kiểu rảnh tay,
-  và không có gì đo chúng.
+- Thẻ cued nói to tự đánh dấu khi Auto Flip ở chế độ **Auto**: Auto Flip tự lật mặt câu hỏi, nên
+  chúng được hỏi kiểu rảnh tay, và không có gì đo chúng. Hãy dùng **Semi-auto** thay vào.
 
 ## Ở đâu
 
@@ -190,8 +190,10 @@ khóa cho tới khi *give up* đã vững. Bức tranh đầy đủ theo từng 
 > - Khi một câu chọn đáp án hay một ô gõ của khung hỏi đáp đang chờ bạn, Auto Flip không lật thẻ:
 >   thẻ lật khi bạn trả lời, và được chấm theo câu trả lời của bạn.
 > - Một gợi ý (cued) thì không chờ: Auto Flip lật thẻ theo đồng hồ của nó, và không có gì được đo.
-> - Một thẻ cued nói to mà bạn sẽ tự đánh dấu được hỏi kiểu rảnh tay khi Auto Flip đang chấm deck
->   của nó. Muốn tự đánh dấu, hãy tạm dừng Auto Flip (Ctrl+J) hoặc tắt nó cho deck đó.
+> - Thẻ cued nói to (*Cách trả lời: Say*) tùy chế độ của Auto Flip. Ở **Semi-auto** bạn tự lật mặt
+>   câu hỏi, thẻ cued hỏi bạn đánh dấu, Auto Flip chờ bạn, và thẻ được chấm theo đánh dấu đó. Ở
+>   **Auto** thẻ được hỏi kiểu rảnh tay (gợi ý, khoảng dừng của Auto Flip, rồi đáp án) và không có
+>   gì được đo. Muốn tự đánh dấu, hãy chuyển Auto Flip sang Semi-auto, hoặc tạm dừng nó (Ctrl+J).
 
 ## Cài đặt
 
@@ -474,9 +476,8 @@ theo vai trò bạn gán cho loại thẻ.
 - **produce**: một ô gõ. Gõ đáp án rồi nhấn Enter (hoặc **Kiểm tra**). Chữ hoa, khoảng trắng và dấu
   câu không quan trọng: *Give Up!* là *give up*. Chính tả thì có: gõ sai một chữ là sai, trong khi
   Typing Accuracy sẽ chấm Hard cho một lần suýt đúng. Một field chứa nhiều cách viết ngăn cách bằng
-  dấu chấm phẩy (*colour; color*) chấp nhận bất kỳ cách nào, miễn mỗi phần không quá bốn từ; trong
-  một câu dài hơn, dấu chấm phẩy chỉ là dấu câu. Dấu phẩy không ngăn cách các cách viết, nên
-  *Yes, please* và *1,000* đều là một đáp án. Không biết? Nhấn Enter khi ô trống: đáp án được hiện
+  dấu chấm phẩy (*colour; color*) chấp nhận bất kỳ cách nào; dấu phẩy không ngăn cách các cách viết,
+  nên *Yes, please* và *1,000* đều là một đáp án. Không biết? Nhấn Enter khi ô trống: đáp án được hiện
   ra và thẻ bị chấm Again. Ô chuyển xanh hoặc đỏ, đáp án được hiện, thẻ lật sang, và được chấm giống
   như dạng choice.
 
@@ -520,12 +521,20 @@ choice giữ nguyên.
   bộ đáp án hiện ra, kèm mỗi cụm bị che một ô đã được chọn. Bỏ chọn những cụm bạn chưa nói được, rồi
   bấm **Xong**. Khoảng một giây sau thẻ lật sang và được chấm theo đánh dấu của bạn, giống dạng
   choice: giữ chọn cả là Good (Hard nếu bạn nói lâu hơn **Trả lời chậm khi quá**), giữ một phần là
-  Hard, không giữ ô nào là Again. Nếu đáp án không có cụm nào bị che, chỉ có một ô cho cả đáp án.
+  Hard, không giữ ô nào là Again. Nếu đáp án không có cụm nào bị che, chỉ có
+  một ô, *Tôi đã nói được*: bỏ chọn nó nếu bạn không nói được câu trả lời.
 
-**Với Auto Flip.** Khi một thẻ cued tự đánh dấu đang chờ bạn, Auto Flip không lật thẻ. Nhưng khi
-Auto Flip đang chấm deck của thẻ, thẻ cued được hỏi kiểu rảnh tay: gợi ý, khoảng dừng của Auto Flip,
-rồi đáp án, và không có gì được đo. Muốn tự đánh dấu, hãy tạm dừng Auto Flip (Ctrl+J) hoặc tắt nó cho
-deck đó.
+Với **Say**, dấu chấm phẩy hay dấu gạch chéo có khoảng trắng nằm trong một câu chỉ là dấu câu: đáp
+án chỉ được đọc thành nhiều cách viết khi mọi phần đều không quá bốn từ (*look forward to it / can't
+wait*).
+
+**Với Auto Flip.** Tùy chế độ của nó:
+
+- **Semi-auto**: bạn tự lật mặt câu hỏi, nên thẻ cued hỏi bạn đánh dấu, và Auto Flip chờ bạn. Sau
+  **Xong**, mặt đáp án được tính giờ và chấm như thường, theo đánh dấu của bạn.
+- **Auto**: Auto Flip tự lật mặt câu hỏi, nên thẻ cued được hỏi kiểu rảnh tay: gợi ý, khoảng dừng
+  của Auto Flip, rồi đáp án, và không có gì được đo. Muốn tự đánh dấu, hãy chuyển Auto Flip sang
+  Semi-auto, hoặc tạm dừng nó (Ctrl+J).
 
 ### Gợi ý bằng cụm từ chính
 
@@ -594,7 +603,7 @@ cập nhật ngay khi bạn thay đổi.
 | field cụm từ gợi ý không có trong note type, hoặc không cụm nào của nó có trong đáp án ở hơn 20% số note có điền nó | những thẻ đó lấy field gợi ý hoặc chữ cái đầu làm gợi ý |
 | field nhóm hoặc field phân biệt không có trong note type | nó không phân nhóm gì cả |
 | field nhóm cũng là field phân biệt | nhóm sẽ không bao giờ được dùng |
-| đáp án được nói to, và Auto Flip chấm deck của một loại thẻ có khung | trong lúc đó, thẻ cued được hỏi kiểu rảnh tay và không có gì đo nó |
+| đáp án được nói to, và Auto Flip ở chế độ Auto tự lật mặt câu hỏi của một loại thẻ có khung | trong lúc đó, thẻ cued được hỏi kiểu rảnh tay và không có gì đo nó |
 
 Các field được kiểm tra trên một mẫu tối đa 300 note của note type.
 
@@ -685,6 +694,6 @@ một.
 | Khung hỏi đáp không xuất hiện | Kiểm tra note type đã được chọn, đã chọn một **Field đáp án** và **Hiện khung hỏi đáp** đang bật, công tắc **Khung** của loại thẻ đang bật, và field đáp án của note này không trống. Thẻ có ô gõ của chính Anki không hiện khung khi đến lượt produce. Khung không được vẽ trong màn hình xem trước hay trình sửa thẻ. |
 | Khung hỏi bằng gợi ý thay vì chọn đáp án | Thẻ này không có đủ ba lựa chọn sai: viết vài lựa chọn vào một **Field lựa chọn**, hoặc thêm note vào note type. |
 | Một câu trả lời gõ bị chấm sai dù đúng | Chỉ phần chữ của field đáp án (và các cách viết trong đó ngăn cách bằng dấu chấm phẩy) được chấp nhận, đúng chính xác; hãy thêm cách viết kia vào field, ngăn cách bằng `;`. |
-| Thẻ cued nói to không có phần nào để đánh dấu | Auto Flip đang chấm deck của thẻ đó, nên thẻ được hỏi kiểu rảnh tay. Tạm dừng Auto Flip (Ctrl+J) để tự đánh dấu. |
+| Thẻ cued nói to không có phần nào để đánh dấu | Auto Flip ở chế độ Auto đang tự lật mặt câu hỏi của thẻ đó, nên thẻ được hỏi kiểu rảnh tay. Chuyển Auto Flip sang Semi-auto, hoặc tạm dừng nó (Ctrl+J), để tự đánh dấu. |
 | Gợi ý hiện chữ cái đầu thay vì che các cụm từ chính | Không cụm nào được liệt kê của note có trong đáp án: kiểm tra chính tả trong **Field cụm từ gợi ý**. |
 | Lưu thì hiện một danh sách vấn đề | Đọc từng dòng; **Quay lại sửa** để sửa, hoặc **Vẫn lưu** nếu đó đúng là điều bạn muốn. |

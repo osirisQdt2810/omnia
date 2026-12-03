@@ -115,11 +115,7 @@
     root.appendChild(row);
   }
 
-  function cued(root, p, started) {
-    if (p.self_mark) {
-      selfMark(root, p, started);
-      return;
-    }
+  function hint(root, p) {
     var row = el("div", "omw-ov__row");
     row.appendChild(el("span", "omw-ov__label", p.labels.hint));
     row.appendChild(el("span", "omw-ov__cue", p.cue));
@@ -248,24 +244,17 @@
 
   function render(p) {
     clear();
-    var root = el("div", "omw-ov--" + p.kind);
+    var root = el("div", "omw-ov--" + p.panel);
     root.id = ID;
     root.setAttribute("role", "group");
-    var started = Date.now();
-    if (p.kind === "choice") {
-      choice(root, p, started);
-    } else if (p.kind === "produce") {
-      if (p.spoken) {
-        say(root, p);
-      } else {
-        produce(root, p, started);
-      }
-    } else {
-      cued(root, p, started);
-    }
+    // p.panel is decided in Python (OverlayQuestion.panel): the page never re-derives it.
+    var draw = PANELS[p.panel] || hint;
+    draw(root, p, Date.now());
     document.body.appendChild(root);
     makeRoom(root);
   }
+
+  var PANELS = { choice: choice, hint: hint, self_mark: selfMark, type: produce, say: say };
 
   function remove() {
     clear();
