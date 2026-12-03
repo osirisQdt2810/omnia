@@ -208,9 +208,10 @@ def _registry_terms() -> list[str]:
         pass
     try:
         from omnia.core.providers.llm import _TEXT_MODELS, LLM_PROVIDERS
+        from omnia.core.providers.stt import available_stt_providers
         from omnia.core.providers.tts import TTS_PROVIDERS
 
-        terms += [*LLM_PROVIDERS, *TTS_PROVIDERS]
+        terms += [*LLM_PROVIDERS, *TTS_PROVIDERS, *available_stt_providers()]
         for models in _TEXT_MODELS.values():
             terms += list(models)
     except Exception:  # pragma: no cover
@@ -1363,9 +1364,24 @@ class RegistryScanner:
             )
 
 
+def _model_ids() -> frozenset[str]:
+    """Model ids offered as choices that are also plain English words (``small``, ``base``).
+
+    Ids, not protected terms: as terms the glossary would demand "small" stay English inside
+    every Vietnamese sentence that says "small". A choice that IS one needs no label.
+    """
+    try:
+        from omnia.core.providers.stt import LOCAL_STT_MODELS
+    except Exception:  # pragma: no cover - the completeness test reports a broken import
+        return frozenset()
+    return frozenset(LOCAL_STT_MODELS)
+
+
 def _needs_label(choice: str) -> bool:
     """Whether a stored choice reads as words (``semi_auto``) rather than an id (``gpt-4o``)."""
     if not choice or any(c.isdigit() for c in choice) or "/" in choice:
+        return False
+    if choice in _model_ids():
         return False
     return bool(_LETTERS.search(strip_protected(choice.replace("_", " "))))
 
