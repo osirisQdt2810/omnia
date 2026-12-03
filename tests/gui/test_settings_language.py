@@ -117,7 +117,7 @@ class TestTheVietnamesePage:
         body = _body(html)
         label = HEADER_ACTIONS[0][1]
         assert f"<span>{label.vi}</span>" in body
-        assert "Bộ công cụ tất cả trong một" in body
+        assert "Bộ công cụ đa năng" in body
         assert "Cài đặt AI" in body
 
     def test_the_card_furniture_is_vietnamese(self, html):
@@ -243,7 +243,7 @@ class TestSetLanguage:
         assert i18n.language() == "vi"
         assert repo.sections == {"ui": {"language": "vi"}}
         assert window.rendered == ["ai-1"]
-        assert window.titles == ["Omnia — Bộ công cụ tất cả trong một"]
+        assert window.titles == ["Omnia — Bộ công cụ đa năng"]
         assert [c.relanguaged for c in window.children[:1]] == [1]
 
     def test_what_was_pushed_into_the_old_page_is_pushed_again(self, dialog):

@@ -149,7 +149,7 @@ class TestErrorsReachThePageInVietnamese:
 
         assert (
             _native_error(ProviderError(Text("No Python.", "Không có Python.")))
-            == "Cài không được: Không có Python."
+            == "Không cài được: Không có Python."
         )
 
 

@@ -134,7 +134,7 @@ class ManagedServerTTS(OpenAICompatibleTTS):
             raise ProviderError(
                 Text(
                     "{error}. Is the {server} server reachable at {url}?",
-                    "{error}. Server {server} có kết nối được tại {url} không?",
+                    "{error}. Có kết nối được tới server {server} ở {url} không?",
                 ).format(error=exc, server=self.SERVER_LABEL, url=base_url),
                 status_code=exc.status_code,
             ) from exc

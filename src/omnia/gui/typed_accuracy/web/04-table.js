@@ -195,7 +195,7 @@
 
       const res = await pycmdAsync("query", {did, includeSubdecks, startMs, endMs});
       if (!res || !res.ok) {
-        setText("ta_err", t("Query failed: {error}", "Truy vấn thất bại: {error}", {
+        setText("ta_err", t("Query failed: {error}", "Không truy vấn được: {error}", {
           error: res?.error ?? t("unknown", "không rõ"),
         }));
         return;

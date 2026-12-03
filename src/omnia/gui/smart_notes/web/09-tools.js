@@ -419,12 +419,12 @@
       order.textContent = String(index + 1);
       head.appendChild(order);
       head.appendChild(
-        moveButton("▲", t("Run earlier", "Chạy sớm hơn"), index > 0, function () {
+        moveButton("▲", t("Run earlier", "Chạy trước"), index > 0, function () {
           moveTool(index, -1);
         })
       );
       head.appendChild(
-        moveButton("▼", t("Run later", "Chạy muộn hơn"), index < toolsDraft.length - 1, function () {
+        moveButton("▼", t("Run later", "Chạy sau"), index < toolsDraft.length - 1, function () {
           moveTool(index, 1);
         })
       );

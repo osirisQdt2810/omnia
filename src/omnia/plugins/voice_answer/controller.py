@@ -273,7 +273,7 @@ class VoiceController:
         if take != self._take:
             return
         if error or not data:
-            self._fail(error or t("Nothing was recorded.", "Chưa ghi được gì."))
+            self._fail(error or t("Nothing was recorded.", "Không ghi âm được gì."))
             return
         try:
             provider = self._transcriber()

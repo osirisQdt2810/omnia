@@ -108,7 +108,7 @@
         : t("{n} note types", "{n} note type", types));
     }
     if (tally.dropped) {
-      parts.push(t("{n} left behind", "{n} để lại", {n: tally.dropped}));
+      parts.push(t("{n} left behind", "bỏ lại {n}", {n: tally.dropped}));
     }
     if (tally.features) {
       const features = {n: tally.features};
