@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+try:  # stdlib on Python 3.11+; the vendored tomli covers 3.10 (same fallback as loader.py)
+    import tomllib  # noqa: TID251 - guarded below for Python 3.10
+except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
+    import tomli as tomllib  # type: ignore[no-redef]
+
 import json
 import logging
 import types
@@ -247,13 +252,49 @@ def _drawn(web: WebInjector, side: str, card) -> dict:
 
 
 class TestGradingStatusPlugin:
-    def test_is_registered_on_by_default_under_grading(self):
+    def test_is_always_on_with_no_card_in_the_grading_category(self):
+        # It explains how the grading features combine; it is not one of them to turn on.
+        from omnia.core.manager import group_plugins
         from omnia.core.registry import get_registered
 
         cls = get_registered()["grading_status"]
         assert cls is GradingStatusPlugin
-        assert cls.enabled_by_default is True
-        assert cls.group == "Grading"
+        assert cls.always_on is True
+        assert cls.group == "Grading"  # where its settings button sits
+        assert cls.switch_setting == "show_label"
+        assert "show_label" in GradingStatusSettings.__fields__
+        assert group_plugins([cls()]) == []
+
+    def test_the_label_is_shown_by_default(self):
+        assert GradingStatusSettings().show_label is True
+
+    def test_a_hidden_label_draws_and_hooks_nothing(self, overdue, monkeypatch):
+        evals: list = []
+        monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
+        monkeypatch.setattr(anki_compat, "reviewer_side", lambda: "answer")
+        monkeypatch.setattr(anki_compat, "current_card", lambda: _card())
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_describer("auto_flip", lambda card: _FLIP)
+        settings = GradingStatusSettings(show_label=False)
+        GradingStatusPlugin().on_enable(_ctx("grading_status", settings, ease, web))
+
+        assert web.collect_js("question") == ""
+        assert web._dynamic_js("question", _card()) == ""
+        ease.announce_status_change()  # no listener redraws it either
+        assert evals == []
+
+    def test_a_hidden_label_still_tears_down(self, monkeypatch):
+        # Showing it again reloads the plugin: on_disable runs on an enable that hooked nothing.
+        evals: list = []
+        monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
+        ease, web = EasePipeline(), WebInjector()
+        ctx = _ctx("grading_status", GradingStatusSettings(show_label=False), ease, web)
+        plugin = GradingStatusPlugin()
+        plugin.on_enable(ctx)
+
+        plugin.on_disable(ctx)
+
+        assert evals == [_REMOVE_JS]
 
     def test_the_css_is_injected_on_both_sides(self, seams):
         css = seams.web.collect_js("question")
@@ -415,3 +456,100 @@ class TestAQuestionSidePress:
             seams.ease.uninstall()
         assert reviewer.answered_with == [3, 1]
         assert seams.ease.last_decision.decided_by.plugin_id == "word_mastery"
+
+
+# --- the switch it used to have -----------------------------------------------------------
+def _write_switch(config_dir, enabled: bool) -> None:
+    """Store the old ``[plugins.grading_status]`` switch, as an earlier build wrote it."""
+    with (config_dir / "omnia.toml").open("a", encoding="utf-8") as handle:
+        handle.write(f"\n[plugins.grading_status]\nenabled = {str(enabled).lower()}\n")
+
+
+def _repo(config_dir):
+    from omnia.core.config import ConfigLoader, ConfigRepository
+
+    return ConfigRepository(ConfigLoader(config_dir))
+
+
+@pytest.fixture
+def only_grading_status():
+    """A registry holding Grading Status alone, so a real manager starts nothing else."""
+    from omnia.core import registry
+
+    snapshot = dict(registry.FEATURE_REGISTRY)
+    registry.FEATURE_REGISTRY.clear()
+    registry.FEATURE_REGISTRY["grading_status"] = GradingStatusPlugin
+    yield
+    registry.FEATURE_REGISTRY.clear()
+    registry.FEATURE_REGISTRY.update(snapshot)
+
+
+class TestTheSwitchItUsedToHave:
+    """``show_label`` replaced the on/off switch, and starts from what that switch said."""
+
+    def test_switched_off_before_means_the_label_starts_hidden(self, config_dir):
+        _write_switch(config_dir, False)
+
+        assert _repo(config_dir).feature_settings("grading_status").show_label is False
+
+    def test_switched_on_before_or_never_touched_means_shown(self, config_dir):
+        assert _repo(config_dir).feature_settings("grading_status").show_label is True
+        _write_switch(config_dir, True)
+        assert _repo(config_dir).feature_settings("grading_status").show_label is True
+
+    def test_a_saved_setting_wins_and_the_old_flag_is_never_rewritten(self, config_dir):
+        _write_switch(config_dir, False)
+        repo = _repo(config_dir)
+
+        repo.update_section("grading_status", {"show_label": True})
+
+        assert _repo(config_dir).feature_settings("grading_status").show_label is True
+        stored = tomllib.loads((config_dir / "omnia.toml").read_text(encoding="utf-8"))
+        assert stored["plugins"]["grading_status"] == {"enabled": False}
+
+    def test_it_runs_with_the_old_switch_off_and_draws_nothing(
+        self, config_dir, tmp_path, only_grading_status
+    ):
+        from omnia.core.manager import PluginManager
+        from omnia.core.plugin import AddonPaths
+
+        _write_switch(config_dir, False)
+        web = WebInjector()
+        manager = PluginManager(
+            _repo(config_dir),
+            AddonPaths(tmp_path, tmp_path / "web", tmp_path / "uf"),
+            web=web,
+        )
+        manager.setup()
+        try:
+            assert manager.is_active("grading_status") is True
+            assert "omnia-style-grading_status" not in web.collect_js("question")
+            # The switch cannot be pressed any more, and pressing it through the API writes
+            # nothing: the old flag stays what the user left it.
+            manager.set_enabled("grading_status", True)
+            assert manager.config.feature_settings("grading_status").show_label is False
+        finally:
+            manager.teardown()
+
+    def test_showing_it_again_from_the_settings_draws_it(
+        self, config_dir, tmp_path, only_grading_status
+    ):
+        from omnia.core.manager import PluginManager
+        from omnia.core.plugin import AddonPaths
+
+        _write_switch(config_dir, False)
+        web = WebInjector()
+        manager = PluginManager(
+            _repo(config_dir),
+            AddonPaths(tmp_path, tmp_path / "web", tmp_path / "uf"),
+            web=web,
+        )
+        manager.setup()
+        try:
+            # What saving the settings panel does: write the section, then reload.
+            manager.config.update_section("grading_status", {"show_label": True})
+            manager.reload("grading_status")
+
+            assert "omnia-style-grading_status" in web.collect_js("question")
+        finally:
+            manager.teardown()

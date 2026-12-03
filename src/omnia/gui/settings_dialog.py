@@ -35,6 +35,9 @@ if TYPE_CHECKING:
 
 logger = get_logger()
 
+#: The always-on plugin whose settings the Grading category's button opens.
+_GRADING_STATUS = "grading_status"
+
 
 #: Every ``pycmd`` op the page can send, and the method that answers it. Declared rather than
 #: written inline so the page and the router can be checked against each other: the landing grid
@@ -49,6 +52,7 @@ HANDLERS = {
     "save-config": "_on_save_config",
     "sync": "_on_sync",
     "ai-settings": "_on_ai_settings",
+    "grading-status": "_on_grading_status",
     "stop-job": "_on_stop_job",
     "guide": "_on_guide",
     "set-language": "_on_set_language",
@@ -398,6 +402,15 @@ class SettingsDialog(WebDialog):
         from omnia.gui.ai_settings.dialog import open_ai_settings
 
         open_ai_settings(self._manager.config, self)
+
+    def _on_grading_status(self, _data: dict[str, Any]) -> Optional[dict[str, Any]]:
+        """Open Grading Status' settings — the Grading category's own button.
+
+        Grading Status is always on, so it has no card and no Configure… button; this is that
+        button. Answered exactly as Configure… is, so the page draws the same panel in place
+        and Back returns to the Grading category.
+        """
+        return self._on_configure({"id": _GRADING_STATUS})
 
     def _on_guide(self, data: dict[str, Any]) -> None:
         """Open a plugin's guide (its card's Details button).
