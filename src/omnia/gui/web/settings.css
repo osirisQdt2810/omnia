@@ -371,6 +371,10 @@ body {
 .omnia-back-arrow { transition: transform 0.15s ease; }
 .omnia-back:hover .omnia-back-arrow { transform: translateX(-2px); }
 .omnia-cat-heading { min-width: 0; }
+/* A category's own buttons (the AI settings window), pushed hard right of its heading.
+   `margin-left: auto` on a flex child, nothing newer: this sheet stays inside the
+   QtWebEngine 6.6 floor. */
+.omnia-cat-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
 .omnia-cat-name {
   display: flex; align-items: center; gap: 10px; margin: 0;
   font-size: 18px; font-weight: 700;
