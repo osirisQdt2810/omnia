@@ -20,7 +20,7 @@ there is no key to set up. A cloud or self-hosted service can be chosen instead.
 
 ## Set it up
 
-1. **Turn on the speech runtime, once.** Open *Smart Notes → ⚙ Options → Advanced* and switch on
+1. **Turn on the speech runtime, once.** Open *Tools → Omnia*, press **AI settings** in the AI section, and switch on
    **Speech recognition (faster-whisper, local)** under *Native runtimes*. Omnia sets up a small
    private environment for it (about 250 MB). This needs Python 3.10 or newer installed on your
    computer; if Omnia cannot find one, it says so.
@@ -86,7 +86,7 @@ score and no grade.
 |---|---|---|---|
 | Key phrases | always on | nothing | Each key phrase is ✓ when enough of its words were said (*Phrase match*, default 60%). In English, word forms count: *invest*, *invested*, *investing*. Without key phrases, the panel shows the share of the model answer's words you used. |
 | Meaning | *Also check meaning (local model)* | the speech runtime; a ~90 MB model downloads once; English answers | Counts paraphrases: “over time” can cover “in the long run” (marked *in other words*), and shows how close your answer's meaning is to the model answer. Offline. |
-| AI feedback | *Ask the AI for feedback* | the AI model set up for Smart Notes | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
+| AI feedback | *Ask the AI for feedback* | Omnia's default text model (AI settings → Text) | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
 
 ## Grading
 
@@ -115,7 +115,7 @@ away. Any other template simply gets Omnia's panel under the answer.
 
 ## When something looks wrong
 
-- **“… isn't installed — enable it in Smart Notes → Options → Advanced”**: the speech runtime is
+- **“… isn't installed — enable it in Tools → Omnia → AI → AI settings → Native runtimes”**: the speech runtime is
   off (step 1 above), or Voice Answer is set to the local engine on a computer where it was never
   set up. The runtime is per computer.
 - **“Could not open the microphone”**: check the system's microphone permission for Anki, and that
