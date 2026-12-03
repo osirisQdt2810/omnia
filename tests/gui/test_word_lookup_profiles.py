@@ -142,3 +142,49 @@ class TestReadingBack:
         settings = WordLookupSettings.parse_obj({"max_results": 7})
         assert settings.profile_for(WEB_CLIPPER).max_results == 7
         assert settings.profile_for("").max_results == 7
+
+
+def _dialog_class() -> type:
+    """The dialog class, imported against the shared Qt stubs (there is no Qt to build it)."""
+    import importlib.util
+    from pathlib import Path
+
+    stubs = Path(__file__).resolve().parent / "aqt_stubs.py"
+    spec = importlib.util.spec_from_file_location("aqt_stubs", stubs)
+    aqt_stubs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aqt_stubs)
+    aqt_stubs.install_gui_stubs()
+    from omnia.gui.word_lookup.dialog import WordLookupSettingsDialog
+
+    return WordLookupSettingsDialog
+
+
+class TestTheNoteTypeList:
+    """The picker that replaced the tick-list: what it starts with, and what it keeps."""
+
+    def test_stored_names_open_in_collection_spelling_and_order(self):
+        chosen = _dialog_class()._chosen_on_open(
+            ["Basic", "Vocab", "Kanji"], ["kanji", " vocab "]
+        )
+
+        assert chosen == ["Vocab", "Kanji"]
+
+    def test_a_note_type_the_collection_lacks_is_kept_after_the_others(self):
+        # The tick-list could not show it, so every save silently dropped it.
+        chosen = _dialog_class()._chosen_on_open(["Vocab"], ["Gone", "Vocab"])
+
+        assert chosen == ["Vocab", "Gone"]
+
+    def test_selecting_away_from_a_missing_note_type_keeps_its_fields(self):
+        # It shows no fields (the collection has none for it); copying those empty lists back
+        # would erase the field choices stored for it.
+        cls = _dialog_class()
+        dialog = cls.__new__(cls)
+        dialog._search_fields = {"Gone": ["Term"]}
+        dialog._display_fields = {"Gone": ["Term", "Gloss"]}
+        dialog._fields_of = lambda _name: []
+
+        dialog._remember("Gone")
+
+        assert dialog._search_fields == {"Gone": ["Term"]}
+        assert dialog._display_fields == {"Gone": ["Term", "Gloss"]}
