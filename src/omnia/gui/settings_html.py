@@ -443,8 +443,15 @@ def _tip_inline(text: str) -> str:
     return _TIP_BOLD.sub(r"<b>\1</b>", html.escape(text))
 
 
-def _tip_html(tooltip: str, description: str) -> str:
+def _tip_html(
+    tooltip: str, description: str, *, usage: str = "", guide_id: str = ""
+) -> str:
     """Render the styled (i) help popover for a card, or "" when there's no extended help.
+
+    The popover is where a reader goes to learn the feature, so it also ends with the plugin's
+    one-line ``usage`` under a **How to use** heading and, when its guide ships, a **Details →**
+    button opening the full guide window (``guide`` op, ``data-id`` = ``guide_id``). The card
+    itself stays as short as it was.
 
     Only shown when the plugin declares a ``tooltip`` that adds something beyond the inline
     ``description`` (avoids a redundant popover that just repeats the visible text). The body
@@ -456,13 +463,27 @@ def _tip_html(tooltip: str, description: str) -> str:
     ``span`` may not contain.
     """
     extra = tooltip.strip()
-    if not extra or extra == description.strip():
+    if extra == description.strip():
+        extra = ""
+    how = ""
+    if usage.strip() or guide_id:
+        how = '<div class="omnia-tip-h">How to use</div>'
+        if usage.strip():
+            how += f'<div class="omnia-tip-p">{html.escape(usage.strip())}</div>'
+        if guide_id:
+            how += (
+                f'<button class="omnia-guide" data-id="{html.escape(guide_id)}">'
+                "Details →</button>"
+            )
+        how = f'<div class="omnia-tip-how">{how}</div>'
+    if not extra and not how:
         return ""
     return (
         '<div class="omnia-info" tabindex="0" aria-label="More about this feature">'
         '<span class="omnia-info-icon">i</span>'
-        '<div class="omnia-tip" role="tooltip">'
-        f'<div class="omnia-tip-body">{render_tip(extra)}</div>'
+        # A popover holding Details → is interactive, which role="tooltip" may not be.
+        f'<div class="omnia-tip" role="{"group" if guide_id else "tooltip"}">'
+        f'<div class="omnia-tip-body">{render_tip(extra) if extra else ""}{how}</div>'
         "</div>"
         "</div>"
     )
@@ -470,23 +491,17 @@ def _tip_html(tooltip: str, description: str) -> str:
 
 def _card_html(card: PluginCardModel, index: int) -> str:
     checked = " checked" if card.enabled else ""
+    # The usage line and the Details button (the guide window) live in the (i) popover.
+    tip = _tip_html(
+        card.tooltip,
+        card.description,
+        usage=card.usage,
+        guide_id=card.id if card.has_guide else "",
+    )
     failed = " omnia-failed" if (card.enabled and not card.active) else ""
     configure = (
         f'<button class="omnia-configure" data-id="{html.escape(card.id)}">Configure…</button>'
         if card.configurable
-        else ""
-    )
-    # Opens the plugin's guide in its own window (SettingsDialog._on_guide). No `title=`: the
-    # page bans native tooltips, and the label says what it does.
-    guide = (
-        f'<button class="omnia-guide" data-id="{html.escape(card.id)}">Details</button>'
-        if card.has_guide
-        else ""
-    )
-    usage = (
-        '<div class="omnia-card-usage"><b>How to use</b> · '
-        f"{html.escape(card.usage)}</div>"
-        if card.usage
         else ""
     )
     return (
@@ -501,10 +516,9 @@ def _card_html(card: PluginCardModel, index: int) -> str:
         '<div class="omnia-card-text">'
         '<div class="omnia-card-title">'
         f"{html.escape(card.name or card.id)}"
-        f"{_tip_html(card.tooltip, card.description)}"
+        f"{tip}"
         "</div>"
         f'<div class="omnia-card-desc">{html.escape(card.description)}</div>'
-        f"{usage}"
         f'<div class="omnia-card-status">{html.escape(status_text(enabled=card.enabled, active=card.active))}</div>'
         "</div>"
         '<div class="omnia-card-actions">'
@@ -521,7 +535,6 @@ def _card_html(card: PluginCardModel, index: int) -> str:
         "Stop</button>"
         "</div>"
         '<div class="omnia-card-controls">'
-        f"{guide}"
         f"{configure}"
         '<label class="omnia-switch">'
         f'<input type="checkbox" data-id="{html.escape(card.id)}"{checked}>'

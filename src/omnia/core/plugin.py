@@ -181,8 +181,8 @@ class FeaturePlugin:
     # which a test pins, so the popovers read alike.
     tooltip: str = ""
     # ONE plain-text sentence, imperative, saying how to start using the feature ("Turn it on,
-    # then type the answer on the front of a card."). Shown under the card's description as
-    # "How to use"; nothing is shown when empty. Plain text, escaped — not the tooltip markup.
+    # then type the answer on the front of a card."). Shown in the card's (i) popover under
+    # "How to use", above Details →; nothing is shown when empty. Plain text, escaped — not the tooltip markup.
     usage: str = ""
     # The folder of this feature's user guide under ``docs/guidance`` (shipped as ``guidance/``
     # beside the package), e.g. ``"typed-accuracy"``. Its ``README.md`` is the English guide and
