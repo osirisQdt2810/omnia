@@ -18,7 +18,12 @@ from omnia.core.config.models import (
     OpenAICompatibleLLMSettings,
     TTSSettings,
 )
-from omnia.core.providers import ProviderError, ProviderHub, split_provider_voice
+from omnia.core.providers import (
+    ProviderCache,
+    ProviderError,
+    ProviderHub,
+    split_provider_voice,
+)
 
 
 class TestProviderHub:
@@ -242,6 +247,46 @@ class TestProviderHub:
         assert auth["access_token"] == "tok"
         # model ids are NOT auth — they must not leak into the TTS auth bridge
         assert "text_model" not in auth and "image_model" not in auth
+
+
+class TestProviderCache:
+    """One cache behind a hub and every view of it: a provider is built once, wherever asked."""
+
+    def test_two_hubs_sharing_a_cache_return_the_same_instance(self):
+        settings = LLMSettings(
+            provider="openai", openai=OpenAICompatibleLLMSettings(api_key="k")
+        )
+        cache = ProviderCache()
+        first = ProviderHub(settings, http=FakeHttpClient(), cache=cache)
+        second = ProviderHub(settings, http=FakeHttpClient(), cache=cache)
+
+        assert first.llm(model="m") is second.llm(model="m")
+        assert ProviderHub(settings, http=FakeHttpClient()).llm(model="m") is not (
+            first.llm(model="m")
+        )
+
+    def test_it_builds_once_per_key(self):
+        cache, built = ProviderCache(), []
+        settings = object()
+
+        def build() -> object:
+            built.append(1)
+            return object()
+
+        one = cache.get_or_build("llm", settings, ("p", "m", ""), build)
+
+        assert cache.get_or_build("llm", settings, ("p", "m", ""), build) is one
+        assert len(built) == 1
+
+    def test_new_settings_drop_only_that_kinds_entries(self):
+        # A voice edit must not throw away LLM providers whose token sources are still warm.
+        cache = ProviderCache()
+        llm_settings, tts_settings = object(), object()
+        text = cache.get_or_build("llm", llm_settings, "p", object)
+        voice = cache.get_or_build("tts", tts_settings, "edge_tts", object)
+
+        assert cache.get_or_build("tts", object(), "edge_tts", object) is not voice
+        assert cache.get_or_build("llm", llm_settings, "p", object) is text
 
 
 class TestSplitProviderVoice:

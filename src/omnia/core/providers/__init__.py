@@ -9,7 +9,8 @@ the ``PluginContext``.
 from __future__ import annotations
 
 import threading
-from typing import TYPE_CHECKING, Any, Optional, cast
+from collections.abc import Callable, Hashable
+from typing import TYPE_CHECKING, Any, Optional, TypeVar, cast
 
 from pydantic import BaseModel
 
@@ -62,6 +63,67 @@ _RETIRED_SLOT = Text(
 )
 
 
+#: What :meth:`ProviderCache.get_or_build` returns: whatever its ``build`` makes.
+_Built = TypeVar("_Built")
+
+
+class ProviderCache:
+    """The providers a hub has built, shared by the hub and every per-plugin view of it.
+
+    Building a provider is not always free (a gemini_vertex or google_cloud rebuild mints a
+    token source with an EMPTY cache: an RS256 sign plus an OAuth round trip), which is why the
+    hub caches what it builds. A view scoped to one plugin (:meth:`ProviderHub.for_plugin`)
+    resolves which provider and model to ask for differently, but the instance it ends up with
+    is the same one any other view would build for that request — so all of them share this
+    one cache instead of each warming its own.
+
+    Per kind (``"llm"``, ``"tts"``), the entries remember the settings object they were built
+    against: a config reload yields a NEW settings object, so a mismatch means every entry of
+    that kind is stale and is dropped. The two kinds reload independently, so a voice edit does
+    not throw away LLM providers whose token sources are still warm, and vice versa.
+    """
+
+    def __init__(self) -> None:
+        # ``llm()``/``tts()`` run on background generation threads (QueryOp), so every read and
+        # write of the entries and their refs holds this. ONE lock for both kinds: construction
+        # is short, the two are never held nested, and two locks would be two things to reason
+        # about for no measurable gain.
+        self._lock = threading.Lock()
+        self._entries: dict[str, dict[Hashable, Any]] = {}
+        self._refs: dict[str, object] = {}
+
+    def get_or_build(
+        self,
+        kind: str,
+        settings_ref: object,
+        key: Hashable,
+        build: Callable[[], _Built],
+    ) -> _Built:
+        """The provider cached under ``(kind, key)``, built and kept on first use.
+
+        The lock is held across invalidate + get + build + set, so two workers asking for the
+        same provider at once build it once.
+
+        Args:
+            kind: Which family of entries (``"llm"`` / ``"tts"``).
+            settings_ref: The settings object the caller resolved ``key`` against. When it is
+                not the one this kind's entries were built against, they are all dropped first.
+            key: What identifies one built provider within the kind.
+            build: Makes the provider when there is no entry yet. Must be pure construction
+                (ADR-014): it runs under the lock.
+        """
+        with self._lock:
+            entries = self._entries.setdefault(kind, {})
+            if kind not in self._refs or self._refs[kind] is not settings_ref:
+                entries.clear()
+                self._refs[kind] = settings_ref
+            cached = entries.get(key)
+            if cached is None:
+                cached = build()
+                entries[key] = cached
+            return cast("_Built", cached)
+
+
 def split_provider_voice(value: str) -> tuple[str, str]:
     """Split a ``"provider:voice"`` Auto-detect mapping into its parts.
 
@@ -97,6 +159,7 @@ class ProviderHub:
         recorder: Optional[UsageRecorder] = None,
         *,
         config: Any = None,
+        cache: Optional[ProviderCache] = None,
     ) -> None:
         # ``config`` is a ConfigRepository-like object exposing ``llm_settings()`` /
         # ``tts_settings()``. When given, the hub reads settings FRESH on every access, so a live
@@ -112,27 +175,9 @@ class ProviderHub:
         # char counts) for the Account dialog. Defaults to the process-wide recorder set at
         # bootstrap (a no-op until then).
         self._recorder = recorder if recorder is not None else default_recorder()
-        # Providers built for a per-rule (provider, model, image_model) override, cached so
-        # repeated rules reuse one instance instead of rebuilding it for every note (the wrapped
-        # instance is cached, so the recording wrapper is reused too).
-        self._llm_cache: dict[tuple[str, str, str], LLMProvider] = {}
-        # The LLMSettings object the override cache was populated against. A config reload yields a
-        # NEW settings object, so a mismatch means the cached providers are stale (built for old
-        # config) and must be dropped. Stays None for snapshot hubs (config is None).
-        self._llm_cache_ref: Optional[LLMSettings] = None
-        # The same treatment for TTS, and for the same measured reason: ``tts()`` is called once
-        # per audio FIELD (ResolvedVoice.for_rule), and for google_cloud each rebuild mints a
-        # fresh ServiceAccountTokenSource with an empty token cache — an RS256 sign in pure
-        # Python plus an OAuth round trip per synthesis. Keyed on the provider name alone: unlike
-        # llm(), a TTS provider carries no per-rule model/voice on the instance (the voice is a
-        # per-call argument), so one instance serves every rule that names that provider.
-        self._tts_cache: dict[str, TTSProvider] = {}
-        self._tts_cache_ref: Optional[TTSSettings] = None
-        # ``llm()``/``tts()`` run on background generation threads (QueryOp); guard every
-        # read/mutate of the provider caches + their refs so concurrent callers can't corrupt a
-        # dict or double-build. ONE lock for both: construction is short, the two are never held
-        # nested, and two locks would be two things to reason about for no measurable gain.
-        self._cache_lock = threading.Lock()
+        # The built providers (the recording wrapper included, so it is reused too). Repeated
+        # rules reuse one instance instead of rebuilding it for every note; see ProviderCache.
+        self._cache = cache if cache is not None else ProviderCache()
 
     @property
     def _llm_settings(self) -> Optional[LLMSettings]:
@@ -158,34 +203,6 @@ class ProviderHub:
             # See :attr:`_llm_settings`: ``_config`` is Any; the repo returns TTSSettings here.
             return cast("TTSSettings", self._config.tts_settings())
         return self._tts_settings_static
-
-    def _maybe_invalidate_cache(self) -> None:
-        """Drop the per-rule override cache when the LLM settings object changed.
-
-        A config reload rebuilds ``LLMSettings`` into a new object; providers cached against the
-        old one are stale. No-op for snapshot hubs (``config`` is None), whose settings never
-        change under them.
-        """
-        if self._config is None:
-            return
-        cur = self._llm_settings  # fresh
-        if cur is not self._llm_cache_ref:
-            self._llm_cache.clear()
-            self._llm_cache_ref = cur
-
-    def _maybe_invalidate_tts_cache(self) -> None:
-        """The TTS twin of :meth:`_maybe_invalidate_cache`.
-
-        Separate from the LLM one because the two settings objects reload independently: a voice
-        edit rebuilds ``TTSSettings`` and must not throw away LLM providers whose token sources
-        are still warm, and vice versa.
-        """
-        if self._config is None:
-            return
-        cur = self._tts_settings  # fresh
-        if cur is not self._tts_cache_ref:
-            self._tts_cache.clear()
-            self._tts_cache_ref = cur
 
     def _llm_config(self, provider: str = "") -> dict[str, Any]:
         """Flatten the active (or named ``provider``) ``[llm.<provider>]`` subsection.
@@ -282,31 +299,27 @@ class ProviderHub:
             model: Override the text model id (empty = the subsection's configured model).
             image_model: Override the image model id (empty = the subsection's configured one).
         """
-        # Hold the cache lock across invalidate + get + build + set so concurrent generation
-        # threads can't race the dict. Construction is CHEAP but not always network-free: a
-        # gemini_vertex provider resolves a service-account token source, whose first use signs
-        # an RS256 JWT and POSTs for an access token. That is exactly why the unpinned path is
-        # cached too — see the key below.
-        with self._cache_lock:
-            self._maybe_invalidate_cache()
-            # The UNPINNED call (a rule that pins neither provider nor model — the default for
-            # every field) resolves to the active provider, so it keys the same cache entry an
-            # explicitly-pinned call to that provider would. Leaving it uncached rebuilt the
-            # provider — and with it a token source holding an EMPTY token cache — for every
-            # single field of every single note, turning one JWT sign + OAuth round trip per
-            # generation into the dominant cost of a batch.
-            key = (provider or self._active_llm_name(), model, image_model)
-            cached = self._llm_cache.get(key)
-            if cached is None:
-                config = self._llm_config(provider)
-                if model:
-                    config["model"] = model
-                if image_model:
-                    config["image_model"] = image_model
-                built = create_llm_provider(config, self._http)
-                cached = self._record_llm(built, config)
-                self._llm_cache[key] = cached
-            return cached
+        # Construction is CHEAP but not always network-free: a gemini_vertex provider resolves a
+        # service-account token source, whose first use signs an RS256 JWT and POSTs for an
+        # access token. That is exactly why the unpinned path is cached too — see the key below.
+        #
+        # The UNPINNED call (a rule that pins neither provider nor model — the default for every
+        # field) resolves to the active provider, so it keys the same cache entry an
+        # explicitly-pinned call to that provider would. Leaving it uncached rebuilt the provider
+        # — and with it a token source holding an EMPTY token cache — for every single field of
+        # every single note, turning one JWT sign + OAuth round trip per generation into the
+        # dominant cost of a batch.
+        key = (provider or self._active_llm_name(), model, image_model)
+
+        def build() -> LLMProvider:
+            config = self._llm_config(provider)
+            if model:
+                config["model"] = model
+            if image_model:
+                config["image_model"] = image_model
+            return self._record_llm(create_llm_provider(config, self._http), config)
+
+        return self._cache.get_or_build("llm", self._llm_settings, key, build)
 
     def _active_llm_name(self) -> str:
         """The configured active LLM provider name (empty when there are no settings)."""
@@ -330,15 +343,16 @@ class ProviderHub:
         Args:
             provider: Override the active provider name (empty = the configured one).
         """
-        with self._cache_lock:
-            self._maybe_invalidate_tts_cache()
-            key = provider or self._active_tts_name()
-            cached = self._tts_cache.get(key)
-            if cached is None:
-                built = create_tts_provider(self._tts_config(provider), self._http)
-                cached = RecordingTTSProvider(built, self._recorder)
-                self._tts_cache[key] = cached
-            return cached
+
+        # Keyed on the provider name alone: unlike llm(), a TTS provider carries no per-rule
+        # model/voice on the instance (the voice is a per-call argument), so one instance serves
+        # every rule that names that provider.
+        def build() -> TTSProvider:
+            built = create_tts_provider(self._tts_config(provider), self._http)
+            return RecordingTTSProvider(built, self._recorder)
+
+        key = provider or self._active_tts_name()
+        return self._cache.get_or_build("tts", self._tts_settings, key, build)
 
     def _active_tts_name(self) -> str:
         """The configured active TTS provider name (empty when there are no settings)."""
@@ -496,6 +510,7 @@ class ProviderHub:
 
 __all__ = [
     "LLMProvider",
+    "ProviderCache",
     "ProviderError",
     "ProviderHub",
     "STTProvider",
