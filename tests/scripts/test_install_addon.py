@@ -424,3 +424,26 @@ class TestTheSamplesShipBesideThePackage:
         catalog_py = target / "plugins" / "sample_library" / "catalog.py"
         samples = catalog_py.parents[2] / "samples"  # SampleCatalog.default_root's rule
         assert (samples / "ankivocabulary" / "manifest.json").is_file()
+
+
+class TestTheGuidesShipBesideThePackage:
+    """The guides are read from ``guidance/``, a sibling of the package items two levels above
+    ``gui/guides/catalog.py``. Left out, every settings card would quietly lose its Details
+    button."""
+
+    def test_guidance_is_assembled_from_docs_guidance(self):
+        assert (
+            install_addon.SIBLING_LINKS["guidance"]
+            == install_addon.REPO_ROOT / "docs" / "guidance"
+        )
+
+    @pytest.mark.usefixtures("real_symlinks")
+    def test_the_catalog_finds_it_where_the_install_puts_it(self, tmp_path, capsys):
+        target = install_addon.install(target=tmp_path / "addons21" / "omnia")
+
+        catalog_py = target / "gui" / "guides" / "catalog.py"
+        guidance = (
+            catalog_py.parents[2] / "guidance"
+        )  # GuideCatalog.default_root's rule
+        assert (guidance / "README.md").is_file()
+        assert (guidance / "typed-accuracy" / "README.md").is_file()

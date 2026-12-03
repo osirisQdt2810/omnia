@@ -275,6 +275,15 @@
     });
   });
 
+  // Details (in a card's (i) popover) opens the plugin's guide in a window of its own; nothing
+  // comes back to the page. stopPropagation is defensive: nothing on the card listens today.
+  document.querySelectorAll(".omnia-guide").forEach(function (btn) {
+    btn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      send("guide", {id: btn.getAttribute("data-id")}, null);
+    });
+  });
+
   /**
    * Re-state one card from Python. Configuring a plugin reloads it, and a reload can fail —
    * leaving a card that says "active" and a tile that counts it. There is no re-render to lean
