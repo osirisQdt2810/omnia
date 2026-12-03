@@ -79,7 +79,7 @@ Installing **AnkiVocabulary**:
 
 **EN / VI** is the same switch as **EN | VI** beside **Sync** at the top of Omnia's settings: the
 study guide and the rest of Omnia change together, and the choice follows your collection to your
-other computers. A sample without a Vietnamese guide shows its English one, and VI is greyed out.
+other computers. A sample without a Vietnamese guide shows its English one, with a note above it saying so.
 
 ## A sample that is already in your collection
 
