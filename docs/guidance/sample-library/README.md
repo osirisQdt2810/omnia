@@ -113,9 +113,11 @@ collection.
 ## Card roles for Memory Stages
 
 A sample can say what each of its card types is for (for AnkiVocabulary: word2mean and
-mean2word are the core cards, mean2word is the honest test, wordweb is unlocked later). The
-library hands that to the Memory Stages feature when you install or update. Roles you already
-set yourself are kept.
+mean2word are the core cards, mean2word is the honest test, wordweb is unlocked later), and how
+Memory Stages' answer panel asks its cards (for Interview Speaking: the answer field, answers
+said aloud, the key phrases to hide, where wrong options come from). The library hands that to
+the Memory Stages feature when you install or update. Settings you already chose yourself are
+kept.
 
 ## What to do when something looks wrong
 
