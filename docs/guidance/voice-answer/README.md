@@ -35,7 +35,7 @@ there is no key to set up. A cloud or self-hosted service can be chosen instead.
 3. **Speak your first answer.** The first time, the model downloads into the speech runtime's
    own folder (from about 80 MB for `tiny` to about 3.1 GB for `large-v3`) and a progress window
    says so. Every file is checked against a fixed checksum before it is used. After that,
-   everything works offline. Switching the runtime off in *Advanced* removes the models too.
+   everything works offline. Switching the runtime off in *AI settings → Native runtimes* removes the models too.
 
 The first time you record, your system may ask whether Anki may use the microphone: allow it.
 
