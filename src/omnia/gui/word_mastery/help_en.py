@@ -168,7 +168,7 @@ _SETTINGS = {
             the definition and the example sentence every other day. 0 turns the buffer off.
 
             The last stage is stored on the card itself (so it syncs) and only for the
-            [note types](term:note_type) you tick, and only while
+            [note types](term:note_type) you add, and only while
             [Tell card templates the stage](setting:expose_to_templates) is on. Other cards
             always meet the plain bars. It does not affect the stability conditions or the
             [question format](term:question_format).
@@ -315,7 +315,7 @@ _SETTINGS = {
             - **Higher**: relation cards arrive later, only for words you know well.
             - **Lower**: they arrive sooner.
 
-            This only affects the [note types](term:note_type) you tick that have a template
+            This only affects the [note types](term:note_type) you add that have a template
             set to Relation. Once a word's relation cards are released they are never locked
             again; on a shaky day they are [held back](term:hold_back) instead. Unlocking
             happens during a [check](term:check), within the
@@ -690,7 +690,7 @@ _GLOSSARY = {
             "The kind of note: its fields and its [card templates](term:card_template), such "
             "as AnkiVocabulary or a Phrasal Verbs note type of your own; any note type works. "
             "Memory Stages manages relation cards only for the note types you "
-            "tick in this window."
+            "add in this window."
         ),
     ),
     "card_template": TermHelp(
@@ -874,14 +874,22 @@ TEXT = HelpText(
         "intro": (
             "Card templates and relation cards follow how well you remember each card right "
             "now, not how long its interval is. Any note type works, with no special field: "
-            "tick it and give each card template a role. Click a setting's name for a full "
+            "add it and give each card template a role. Click a setting's name for a full "
             "explanation."
         ),
         "language": "Language:",
         "glossary_button": "Glossary",
         "note_types": "Note types",
         "note_types_hint": (
-            "Ticked note types are managed. Unticking one keeps its roles for later."
+            "Listed note types are managed. Removing one keeps its roles for later."
+        ),
+        "note_types_search": "Search note types…",
+        "note_types_add": "Add",
+        "note_types_empty": "Search for a note type above to add it.",
+        "note_types_remove": "Remove from the list",
+        "note_types_missing_tip": (
+            "This note type is not in this collection (renamed, deleted, or another "
+            "device's). Its roles are kept."
         ),
         "templates": "Card templates and their roles",
         "no_templates": "This note type has no card templates here.",
