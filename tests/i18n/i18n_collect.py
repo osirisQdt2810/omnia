@@ -208,9 +208,10 @@ def _registry_terms() -> list[str]:
         pass
     try:
         from omnia.core.providers.llm import _TEXT_MODELS, LLM_PROVIDERS
+        from omnia.core.providers.stt import available_stt_providers
         from omnia.core.providers.tts import TTS_PROVIDERS
 
-        terms += [*LLM_PROVIDERS, *TTS_PROVIDERS]
+        terms += [*LLM_PROVIDERS, *TTS_PROVIDERS, *available_stt_providers()]
         for models in _TEXT_MODELS.values():
             terms += list(models)
     except Exception:  # pragma: no cover
@@ -557,6 +558,8 @@ class PythonScanner(ast.NodeVisitor):
         self._aliases: dict[str, str] = {}
         self._modules: set[str] = set()
         self._ui_dicts = self.file.startswith(("gui/", "plugins/"))
+        #: Calls a ``localize_buttons(…)`` / ``.setText(…)`` around them already relabels.
+        self._localized: set[int] = set()
 
     def scan(self) -> Inventory:
         tree = ast.parse(self.source, filename=str(self.path))
@@ -608,7 +611,39 @@ class PythonScanner(ast.NodeVisitor):
         elif name != "tr":
             for expr in self._shown_arguments(node):
                 self._bare(expr, node.lineno)
+        self._standard_buttons(node)
         self.generic_visit(node)
+
+    def _standard_buttons(self, node: ast.Call) -> None:
+        """A Qt standard button is labelled in ANKI's language unless Omnia relabels it.
+
+        ``QDialogButtonBox(<StandardButton…>)`` must be wrapped in ``localize_buttons(…)``
+        (``gui/widgets``); ``QMessageBox.addButton(<StandardButton>)`` must be followed by
+        ``.setText(…)``. The wrapper and the setter are visited first, so each marks the call
+        it covers.
+        """
+        func = node.func
+        callee = func.id if isinstance(func, ast.Name) else ""
+        if callee == "localize_buttons" or (
+            isinstance(func, ast.Attribute) and func.attr == "setText"
+        ):
+            inner = (
+                node.args[0] if callee and node.args else getattr(func, "value", None)
+            )
+            if isinstance(inner, ast.Call):
+                self._localized.add(id(inner))
+            return
+        builds_box = callee == "QDialogButtonBox"
+        adds_one = isinstance(func, ast.Attribute) and func.attr == "addButton"
+        if not (builds_box or adds_one) or id(node) in self._localized:
+            return
+        standard = any("StandardButton" in ast.unparse(arg) for arg in node.args[:1])
+        if standard and not self._kept(node, node.lineno):
+            self._find(
+                node.lineno,
+                "standard button labelled in Anki's language (localize_buttons / setText)",
+                ast.unparse(node.args[0])[:60],
+            )
 
     def visit_Dict(self, node: ast.Dict) -> None:
         if self._ui_dicts:
@@ -1363,9 +1398,26 @@ class RegistryScanner:
             )
 
 
+def _model_ids() -> frozenset[str]:
+    """Model ids offered as choices that are also plain English words (``small``, ``base``).
+
+    Ids, not protected terms: as terms the glossary would demand "small" stay English inside
+    every Vietnamese sentence that says "small". A choice that IS one needs no label.
+    """
+    try:
+        from omnia.core.providers.stt import LOCAL_STT_MODELS
+    except (
+        Exception
+    ):  # pragma: no cover - the completeness test reports a broken import
+        return frozenset()
+    return frozenset(LOCAL_STT_MODELS)
+
+
 def _needs_label(choice: str) -> bool:
     """Whether a stored choice reads as words (``semi_auto``) rather than an id (``gpt-4o``)."""
     if not choice or any(c.isdigit() for c in choice) or "/" in choice:
+        return False
+    if choice in _model_ids():
         return False
     return bool(_LETTERS.search(strip_protected(choice.replace("_", " "))))
 

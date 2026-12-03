@@ -135,7 +135,7 @@ class ScoreGrader:
             return GraderStatus(
                 plugin_id,
                 name,
-                t("Quiz", "Bài kiểm tra"),
+                t("Quiz", "Đố"),
                 t("waiting for a quiz answer", "đang chờ trả lời bài kiểm tra"),
                 t(
                     "This card's template runs its own quiz; its score will set the grade.",
@@ -168,7 +168,7 @@ class ScoreGrader:
         return GraderStatus(
             plugin_id,
             name,
-            t("Quiz", "Bài kiểm tra"),
+            t("Quiz", "Đố"),
             t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[ease]),
             reason,
         )

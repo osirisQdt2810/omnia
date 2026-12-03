@@ -177,6 +177,9 @@ def _install_anki_stubs() -> None:
         def text(self) -> str:
             return self.label
 
+        def setText(self, value) -> None:
+            self.label = value
+
         def setParent(self, parent) -> None:
             self.parent = parent
             if parent is None and self in _FakeMainWindow.registry:

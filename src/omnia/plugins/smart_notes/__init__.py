@@ -517,7 +517,7 @@ class SmartNotesPlugin(FeaturePlugin):
             t(
                 "Omnia smart_notes generation failed:\n{error}",
                 "Omnia: smart_notes tạo không thành công:\n{error}",
-                error=message_of(exc),
+                error=exc,
             )
         )
 

@@ -22,7 +22,7 @@ from omnia.core.i18n import UiLanguage, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.guides.catalog import GuideCatalog, GuideDocument
 from omnia.gui.guides.view import GuideView
-from omnia.gui.widgets import hint_label
+from omnia.gui.widgets import hint_label, localize_buttons
 
 if TYPE_CHECKING:
     from omnia.core.config import ConfigRepository
@@ -91,9 +91,11 @@ class GuideDialog(QDialog):
         )
         layout.addWidget(self._view, 1)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        self._buttons = localize_buttons(
+            QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        )
+        self._buttons.rejected.connect(self.reject)
+        layout.addWidget(self._buttons)
 
     def open_document(self, path: str) -> bool:
         """Show the page at ``path`` (relative to the catalog root); False when there is none."""
@@ -112,6 +114,7 @@ class GuideDialog(QDialog):
         self._usage_label.setText(
             t("How to use · {usage}", "Cách dùng · {usage}", usage=tr(self._usage))
         )
+        localize_buttons(self._buttons)
         self._view.relanguage()
         self._show()
 

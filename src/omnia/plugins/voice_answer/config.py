@@ -24,12 +24,6 @@ from omnia.plugins.voice_answer.answer import AnswerFields, parse_field_list
 LOCAL_PROVIDER = "faster_whisper"
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
-#: Provider names and model sizes are names, shown as they are in either language.
-_AS_NAMED = {
-    name: Text(name, name)  # i18n: keep (a name, the same in both languages)
-    for name in (*SPEECH_PROVIDERS, *LOCAL_STT_MODELS)
-    if name
-}
 
 
 class NoteTypeFields(PersistedModel):
@@ -69,7 +63,6 @@ class VoiceAnswerSettings(PersistedModel):
         "",
         title=Text("Speech recognition", "Nhận dạng giọng nói"),
         choices=SPEECH_PROVIDERS,
-        choice_labels=_AS_NAMED,
         description=Text(
             "Who turns your voice into text. Leave on Omnia's default to use what each "
             "computer is set up with (its [stt] provider; out of the box the local engine).\n"
@@ -93,7 +86,6 @@ class VoiceAnswerSettings(PersistedModel):
         "",
         title=Text("Local model", "Model trên máy"),
         choices=("", *LOCAL_STT_MODELS),
-        choice_labels=_AS_NAMED,
         description=Text(
             "The size of the local model (faster_whisper only). Leave on Omnia's default to "
             "use each computer's own choice ([stt.faster_whisper], small.en out of the box).\n"

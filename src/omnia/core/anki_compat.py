@@ -1402,6 +1402,28 @@ def unsubscribe_anki_hook(hook_name: str, callback: Callable[..., Any]) -> None:
 
 
 # --- Tools-menu action + shortcut (used by auto_flip's Ctrl+J toggle) ------------------
+#: Omnia's live Tools-menu actions and the label each was made with (a ``Text`` pair), so a
+#: language switch reaches them: the menu relabels them every time it opens.
+_tools_labels: dict[Any, str] = {}
+#: The Tools menu whose ``aboutToShow`` already relabels them (connected once per menu).
+_relabelling_menu: Any = None
+
+
+def relabel_tools_menu_actions() -> None:
+    """Show every Omnia Tools-menu action in the current language."""
+    for action, label in list(_tools_labels.items()):
+        action.setText(tr(label))
+
+
+def _relabel_when_shown(menu: Any) -> None:
+    global _relabelling_menu
+    signal = getattr(menu, "aboutToShow", None)
+    if menu is _relabelling_menu or signal is None:
+        return
+    signal.connect(relabel_tools_menu_actions)
+    _relabelling_menu = menu
+
+
 def add_tools_menu_action(
     label: str,
     callback: Callable[[bool], None],
@@ -1413,7 +1435,8 @@ def add_tools_menu_action(
     """Add a ``QAction`` to Anki's Tools menu and return it (for later removal).
 
     Args:
-        label: The menu item text.
+        label: The menu item text; a ``Text`` pair follows the interface language (the menu
+            relabels its actions as it opens).
         callback: Invoked on trigger with the action's checked state (always ``False`` for
             a non-checkable action).
         checkable: Whether the action is a toggle.
@@ -1434,6 +1457,8 @@ def add_tools_menu_action(
         action.setShortcut(QKeySequence(shortcut))
     action.triggered.connect(lambda *_a: callback(action.isChecked()))
     mw.form.menuTools.addAction(action)
+    _tools_labels[action] = label
+    _relabel_when_shown(mw.form.menuTools)
     return action
 
 
@@ -1492,6 +1517,7 @@ def remove_tools_menu_action(action: Any) -> None:
     """
     if action is None:
         return
+    _tools_labels.pop(action, None)
     main_window().form.menuTools.removeAction(action)
     action.setParent(None)
     action.deleteLater()

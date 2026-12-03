@@ -595,7 +595,8 @@ class RegenerationService:
             outcomes[failure.field] = FieldOutcome(
                 failure.field,
                 STATUS_ERROR,
-                failure.error or "The generation chain produced nothing.",
+                # English (``str``): the outcome is a clipper's loopback reply (ADR-032).
+                str(failure.error) or "The generation chain produced nothing.",
             )
         self._account_for_skips(sub_config, snapshot, candidates, outcomes, scope)
         return [outcomes[name] for name in order]

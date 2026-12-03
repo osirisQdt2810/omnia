@@ -39,7 +39,7 @@ from dataclasses import field as dataclass_field
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Optional
 
-from omnia.core.i18n import Text, message_of, tr
+from omnia.core.i18n import Text, join, text_of
 from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.tools.base import (
     Empty,
@@ -106,6 +106,14 @@ class ToolAttempt:
         return self.detail or _STATUS_SENTENCES.get(self.status, self.status)
 
 
+_NO_TOOLS = Text(
+    "no tools configured for this field", "field này chưa thiết lập công cụ nào"
+)
+_ATTEMPT = Text(
+    "{tool}: {why}", "{tool}: {why}"
+)  # i18n: keep (no words; keeps the pair)
+
+
 def summarize_attempts(attempts: tuple[ToolAttempt, ...]) -> str:
     """Render a chain trace as one line: ``"cloze: word not found; ai: HTTP 401"``.
 
@@ -118,15 +126,16 @@ def summarize_attempts(attempts: tuple[ToolAttempt, ...]) -> str:
 
     An attempt with no detail of its own falls back to a sentence rather than to its status
     token (see :attr:`ToolAttempt.text`).
+
+    A :class:`~omnia.core.i18n.Text` pair, never resolved here: the trace reaches the log and
+    the clippers' loopback replies (English, ``str``) as well as Omnia's own windows (``tr``).
     """
     if not attempts:
-        return tr(
-            Text(
-                "no tools configured for this field",
-                "field này chưa thiết lập công cụ nào",
-            )
-        )
-    return "; ".join(f"{attempt.tool}: {tr(attempt.text)}" for attempt in attempts)
+        return _NO_TOOLS
+    return join(
+        "; ",
+        (_ATTEMPT.format(tool=attempt.tool, why=attempt.text) for attempt in attempts),
+    )
 
 
 @dataclass(frozen=True)
@@ -227,7 +236,7 @@ class GenerationPipeline:
                     note_id,
                 )
                 attempt, result = (
-                    ToolAttempt(spec.name, "error", message_of(exc), error=exc),
+                    ToolAttempt(spec.name, "error", text_of(exc), error=exc),
                     None,
                 )
             attempts.append(attempt)

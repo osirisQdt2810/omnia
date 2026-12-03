@@ -260,6 +260,29 @@ class TestTheToolsMenuSeam:
         self._window(monkeypatch)
         remove_tools_menu_action(None)  # must not raise
 
+    def test_the_menu_relabels_its_actions_in_the_current_language(self, monkeypatch):
+        # A language switch reaches the Tools menu without reloading the plugins that own
+        # its actions (which would reset Auto Flip's session toggle): it relabels on open.
+        from omnia.core import anki_compat, i18n
+        from omnia.core.i18n import Text
+
+        window = self._window(monkeypatch)
+        shown: list = []
+        window.form.menuTools.aboutToShow = types.SimpleNamespace(connect=shown.append)
+        monkeypatch.setattr(anki_compat, "_relabelling_menu", None)
+        action = anki_compat.add_tools_menu_action(
+            Text("Audio: speed up", "Âm thanh: tăng tốc"), lambda _c: None
+        )
+        assert action.text() == "Audio: speed up"
+
+        i18n.set_language("vi")
+        (on_show,) = shown
+        on_show()
+
+        assert action.text() == "Âm thanh: tăng tốc"
+        anki_compat.remove_tools_menu_action(action)
+        assert action not in anki_compat._tools_labels
+
 
 class TestShortcutAlreadyTaken:
     """Whether a key sequence is spoken for, asked before a plugin binds its own."""

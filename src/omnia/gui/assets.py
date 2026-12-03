@@ -73,7 +73,7 @@ def script_safe(s: str) -> str:
     )
 
 
-def with_i18n(js: str) -> str:
+def with_i18n(js: str, *, page: bool = True) -> str:
     """``js`` with Omnia's interface language in front of it — what every page builder runs.
 
     Prepends ``window.__OMNIA_LANG`` (the language now), ``web/i18n.js`` (the global ``t()`` and
@@ -81,11 +81,21 @@ def with_i18n(js: str) -> str:
     of the static template (``data-vi…`` attributes) in place BEFORE the page's own script runs —
     so a script that reads or clones a static element sees the language it will show.
 
+    ``page=False`` is for a PANEL evaluated into a page Anki owns (the Typing Accuracy stats
+    panel): the language becomes a local of the panel's scope rather than a property of Anki's
+    ``window``, and no static-text pass runs over Anki's document — the panel applies it to what
+    it mounts. The caller wraps the result in a function of its own.
+
     The language is read when the page is BUILT: a switch re-renders the page.
     """
+    lang = json.dumps(i18n.language())
+    translator = read_asset(__file__, "web", "i18n.js")
+    if not page:
+        local = translator.replace("window.__OMNIA_LANG", "__OMNIA_LANG")
+        return f"const __OMNIA_LANG = {lang};\n" + local + "\n" + js
     return (
-        f"window.__OMNIA_LANG = {json.dumps(i18n.language())};\n"
-        + read_asset(__file__, "web", "i18n.js")
+        f"window.__OMNIA_LANG = {lang};\n"
+        + translator
         + "\napplyStaticText(document.body);\n"
         + js
     )

@@ -117,7 +117,7 @@ class TestTheVietnamesePage:
         body = _body(html)
         label = HEADER_ACTIONS[0][1]
         assert f"<span>{label.vi}</span>" in body
-        assert "Bộ công cụ tất cả trong một" in body
+        assert "Bộ công cụ đa năng" in body
         assert "Cài đặt AI" in body
 
     def test_the_card_furniture_is_vietnamese(self, html):
@@ -243,7 +243,7 @@ class TestSetLanguage:
         assert i18n.language() == "vi"
         assert repo.sections == {"ui": {"language": "vi"}}
         assert window.rendered == ["ai-1"]
-        assert window.titles == ["Omnia — Bộ công cụ tất cả trong một"]
+        assert window.titles == ["Omnia — Bộ công cụ đa năng"]
         assert [c.relanguaged for c in window.children[:1]] == [1]
 
     def test_what_was_pushed_into_the_old_page_is_pushed_again(self, dialog):
@@ -343,3 +343,46 @@ console.log(JSON.stringify({{texts: built.node.children.map((b) => b.textContent
         out = self._run({"value": "a", "choices": ["a", "b"]})
 
         assert out["texts"] == ["a", "b"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+class TestASwitchMadeElsewhereWaitsForTheOpenPanel:
+    """settings.js keeps a language chosen while a config panel is open — shipped source, node."""
+
+    def test_it_is_applied_once_the_panel_closes(self):
+        from test_settings_html import _extract, _run_js
+
+        script = (
+            """
+const sent = [];
+const timers = [];
+const buttons = [{disabled: true}];
+const window = {setTimeout(cb) { timers.push(cb); }};
+const document = {
+  body: {dataset: {view: "config"}},
+  querySelectorAll: () => buttons,
+  querySelector: () => ({getAttribute: () => "grading-1"}),
+};
+function send(op, data) { sent.push([op, data]); }
+let pendingLang = "";
+"""
+            + _extract("currentView", "setLanguage", "lockLanguage", "releaseLanguage")
+            + """
+setLanguage("vi");                       // another window switched; the panel is open
+const whileOpen = sent.length;
+releaseLanguage();                       // the panel closes...
+document.body.dataset.view = "category"; // ...and its caller shows the category again
+timers.forEach((cb) => cb());
+releaseLanguage();                       // a second close has nothing left to apply
+timers.slice(1).forEach((cb) => cb());
+console.log(JSON.stringify({whileOpen, sent, unlocked: !buttons[0].disabled}));
+"""
+        )
+
+        out = _run_js(script)
+
+        assert out["whileOpen"] == 0
+        assert out["sent"] == [
+            ["set-language", {"language": "vi", "view": "grading-1"}]
+        ]
+        assert out["unlocked"]
