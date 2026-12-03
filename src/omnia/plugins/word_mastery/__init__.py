@@ -29,8 +29,10 @@ Four things, all driven by the forgetting curve (see :mod:`.logic`) rather than 
 4. **Answer overlay.** A ticked note type that names an answer field gets a panel on the
    question side of its Core and Truth cards that asks in the chosen format itself — no
    template editing (:mod:`.overlay`, :mod:`.answer_overlay`). Drawn through the web injector
-   outside the card's own HTML; a choice reports through the template-score seam, a typed
-   attempt is checked here (``omnia:word_mastery:check``) and staged the same way.
+   outside the card's own HTML; a choice (and a spoken answer's self-marked cue) reports
+   through the template-score seam, a typed attempt is checked here
+   (``omnia:word_mastery:check``) and staged the same way. A spoken produce card only prompts
+   to say the answer; the grade stays the learner's (or Auto Flip's).
 
 The stage a card showed is recorded on the card when it is answered (configured note types
 only), as the anchor of the stage hysteresis; that write joins the answer's own undo step.
@@ -136,7 +138,8 @@ class WordMasteryPlugin(FeaturePlugin):
         "the note gets shaky, they wait a day.\n"
         "- A template can report its own quiz score; the card is graded from it.\n"
         "- Choose a note type's answer field and it asks the question itself, in a "
-        "panel under the card: buttons, a hint or a typing box, no template editing.\n"
+        "panel under the card: buttons, a hint, a typing box or a prompt to say it, no "
+        "template editing.\n"
         "\n"
         "**Example**\n"
         "- A card with 30 days' stability has a 90% recall chance on its due day: "
@@ -161,7 +164,7 @@ class WordMasteryPlugin(FeaturePlugin):
         "lung lay, chúng chờ một ngày.\n"
         "- Template có thể tự báo điểm bài kiểm tra của nó; thẻ được chấm theo điểm đó.\n"
         "- Chọn field đáp án của một note type là nó tự đặt câu hỏi, trong một khung dưới "
-        "thẻ: nút bấm, gợi ý hoặc ô gõ, không cần sửa template.\n"
+        "thẻ: nút bấm, gợi ý, ô gõ hoặc lời nhắc nói to đáp án, không cần sửa template.\n"
         "\n"
         "**Ví dụ**\n"
         "- Thẻ có stability 30 ngày thì vào ngày đến hạn có 90% khả năng nhớ: transfer. "
@@ -222,6 +225,7 @@ class WordMasteryPlugin(FeaturePlugin):
             self._roles,
             self._supported,
             self._report,
+            hands_free=self._auto_flip_flips_question,
         )
         self._overlay = overlay if overlay.active else None
         self._runner = SweepRunner(self._make_sweeper, ctx.log, self._on_swept)
@@ -502,14 +506,36 @@ class WordMasteryPlugin(FeaturePlugin):
         self._shown = _Shown(cid, report, memory.last_stage)
         return report
 
+    @classmethod
+    def _auto_flip_grades(cls, card: Any) -> bool:
+        return cls._ask_auto_flip(("grades",), card)
+
+    @classmethod
+    def _auto_flip_flips_question(cls, card: Any) -> bool:
+        """A timer will turn ``card``'s question over (Auto mode, not Semi-auto).
+
+        An Auto Flip without ``flips_question`` (an older build) is asked ``grades`` instead:
+        in its Semi-auto mode a spoken cue is then a plain hint, which costs a measurement
+        but never leaves a panel waiting under a question the timer turns over.
+        """
+        return cls._ask_auto_flip(("flips_question", "grades"), card)
+
     @staticmethod
-    def _auto_flip_grades(card: Any) -> bool:
+    def _ask_auto_flip(calls: tuple[str, ...], card: Any) -> bool:
+        """The answer of the first of ``calls`` Auto Flip's runtime offers; False: none."""
         runtime = services.lookup(_AUTO_FLIP_SERVICE)
-        grades = getattr(runtime, "grades", None)
-        if not callable(grades):
+        ask = next(
+            (
+                getattr(runtime, name)
+                for name in calls
+                if callable(getattr(runtime, name, None))
+            ),
+            None,
+        )
+        if ask is None:
             return False
         try:
-            return bool(grades(card))
+            return bool(ask(card))
         except (
             Exception
         ):  # another plugin's answer is never worth losing the payload over
@@ -584,8 +610,9 @@ class WordMasteryPlugin(FeaturePlugin):
     def _draw_overlay(self, card: Any) -> Optional[str]:
         """Question side: the panel's JS; a quiz drawn on it holds Auto Flip's question timer.
 
-        A choice or a typing box waits for the learner. Auto Flip's timer would otherwise turn
-        the card over mid-answer and its answer timer would grade Good, unmeasured.
+        A choice, a typing box or a self-marked cue waits for the learner. Auto Flip's timer
+        would otherwise turn the card over mid-answer and its answer timer would grade Good,
+        unmeasured. A plain cue and a prompt to say the answer measure nothing: no hold.
         """
         if self._overlay is None:
             return None

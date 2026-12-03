@@ -237,6 +237,92 @@ class TestChoicesField:
         assert _codes(_checks(spec=spec).choices_field()) == ["choices_missing"]
 
 
+class TestCuePhrasesField:
+    _SPEC = OverlaySpec(answer_field="Example", cue_phrases_field="Family")
+
+    @staticmethod
+    def _note(example: str, phrases: str) -> dict[str, str]:
+        return {"Phrasal": "give up", "Example": example, "Family": phrases}
+
+    def test_a_cue_phrases_field_the_note_type_does_not_have(self):
+        spec = OverlaySpec(answer_field="Phrasal", cue_phrases_field="KeyPhrases")
+        assert _checks(spec=spec).cue_phrases_field() == [
+            SetupWarning.of("cue_phrases_missing", field="KeyPhrases")
+        ]
+
+    def test_phrases_missing_the_answer_in_more_than_a_fifth_of_the_notes(self):
+        notes = (
+            [self._note("she gave up smoking", "give up || smoking") for _ in range(3)]
+            + [self._note("she gave up smoking", "carry on") for _ in range(2)]
+            + [self._note("she gave up smoking", "") for _ in range(5)]
+        )
+        assert _checks(spec=self._SPEC, notes=notes).cue_phrases_field() == [
+            SetupWarning.of(
+                "cue_phrases_unmatched", field="Family", count=2, total=5, percent=40
+            )
+        ]
+
+    def test_phrases_found_in_any_inflection_are_fine(self):
+        notes = [self._note("she gave up smoking", "give up") for _ in range(10)]
+        assert _checks(spec=self._SPEC, notes=notes).cue_phrases_field() == []
+
+    def test_notes_without_an_answer_are_not_counted(self):
+        notes = [self._note("", "carry on") for _ in range(10)]
+        assert _checks(spec=self._SPEC, notes=notes).cue_phrases_field() == []
+
+
+class TestScopeFields:
+    def test_group_and_distinct_fields_the_note_type_does_not_have(self):
+        spec = OverlaySpec(
+            answer_field="Phrasal", group_field="Section", distinct_field="Topic"
+        )
+        assert _checks(spec=spec).scope_fields() == [
+            SetupWarning.of("group_missing", field="Section"),
+            SetupWarning.of("distinct_missing", field="Topic"),
+        ]
+
+    def test_one_field_cannot_be_both(self):
+        spec = OverlaySpec(
+            answer_field="Phrasal", group_field="Family", distinct_field="Family"
+        )
+        assert _checks(spec=spec).scope_fields() == [
+            SetupWarning.of("group_is_distinct", field="Family")
+        ]
+
+    def test_existing_distinct_fields_are_fine(self):
+        spec = OverlaySpec(
+            answer_field="Phrasal", group_field="Family", distinct_field="Meaning"
+        )
+        assert _checks(spec=spec).scope_fields() == []
+
+
+class TestSpokenAutoFlip:
+    _SPOKEN = OverlaySpec(answer_field="Phrasal", answer_mode="say")
+
+    def test_spoken_answers_on_an_auto_flipped_overlay_card_type(self):
+        flipped = frozenset({_TYPED.name, _FAMILY.name})
+        warnings = _checks(spec=self._SPOKEN, auto_flipped=flipped).spoken_auto_flip()
+        # The relation card type gets no panel, so only the Truth card type is listed.
+        assert warnings == [SetupWarning.of("spoken_auto_flip", template=_TYPED.name)]
+
+    def test_typed_answers_or_no_auto_flip_say_nothing(self):
+        flipped = frozenset({_TYPED.name})
+        assert _checks(auto_flipped=flipped).spoken_auto_flip() == []
+        assert _checks(spec=self._SPOKEN).spoken_auto_flip() == []
+
+    def test_nothing_to_say_in_semi_auto_where_the_learner_flips(self):
+        flipped = frozenset({_TYPED.name})
+        checks = _checks(
+            spec=self._SPOKEN, auto_flipped=flipped, auto_flips_question=False
+        )
+        assert checks.spoken_auto_flip() == []
+
+    def test_it_is_part_of_the_full_run(self):
+        flipped = frozenset({_TYPED.name})
+        codes = _codes(_checks(spec=self._SPOKEN, auto_flipped=flipped).run())
+        assert codes == ["spoken_auto_flip"]
+
+
 class TestAutoFlipDecks:
     _SECTION = {
         "per_deck": {
@@ -256,6 +342,13 @@ class TestAutoFlipDecks:
         }
         owner = effective_delays(AutoFlipSettings.parse_obj(section), deck_id)[0]
         assert AutoFlipDecks.from_section(True, section).flips(deck_id) is owner
+
+    @pytest.mark.parametrize("mode", ["auto", "semi_auto", "a newer mode"])
+    def test_the_mode_matches_auto_flips_own(self, mode):
+        # ADR-027: the restated mode rule is pinned to the owner's model.
+        owner = AutoFlipSettings.parse_obj({"mode": mode}).flips_question
+        assert AutoFlipDecks.from_section(True, {"mode": mode}).flips_question is owner
+        assert AutoFlipDecks.from_section(True, {}).flips_question
 
     def test_an_unreadable_row_reads_as_no_override(self):
         assert AutoFlipDecks.from_section(True, self._SECTION).flips(5)
@@ -286,6 +379,18 @@ class TestWarningText:
             ),
             SetupWarning.of("overlay_cloze"),
             SetupWarning.of("template_reports", template="T"),
+            SetupWarning.of("cue_phrases_missing", field="F"),
+            SetupWarning.of(
+                "cue_phrases_unmatched", field="F", count=2, total=5, percent=40
+            ),
+            SetupWarning.of("group_missing", field="F"),
+            SetupWarning.of("distinct_missing", field="F"),
+            SetupWarning.of("group_is_distinct", field="F"),
+            SetupWarning.of("spoken_auto_flip", template="T"),
         ]
         for warning in samples:
             assert warning.text(ui).strip(), warning.code
+        # Every sentence the language files hold is reachable from a sample above.
+        assert {f"warn_{w.code}" for w in samples} == {
+            key for key in ui if key.startswith("warn_")
+        }

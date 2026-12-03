@@ -398,3 +398,93 @@ class TestSaveCheck:
         dialog._editors["Verbs"] = touched
         dialog._editors["Vocab"] = _FakeEditor()
         assert dialog._edited_names() == {"Verbs"}
+
+
+class _FakeCombo:
+    """A picker showing ``value`` (only what the overlay editor reads back)."""
+
+    def __init__(self, value: str) -> None:
+        self._value = value
+
+    def currentData(self) -> str:
+        return self._value
+
+
+class _FakeSwitch:
+    def __init__(self, on: bool) -> None:
+        self._on = on
+
+    def isChecked(self) -> bool:
+        return self._on
+
+
+class TestOverlayEditorValues:
+    """The editor's pickers become the spec it checks and the keys it saves.
+
+    Built with ``__new__`` (there is no Qt to build the widget): the pickers are stood in for
+    by what they answer.
+    """
+
+    _STORED = {
+        "answer_field": "Back",
+        "cue_field": "Cue",
+        "answer_mode": "a mode from the future",
+    }
+
+    def _editor(self, **shown: str) -> Any:
+        _dialog_module()
+        from omnia.gui.word_mastery import overlay_editor
+        from omnia.plugins.word_mastery.overlay_settings import OverlaySpec
+
+        spec = OverlaySpec.of(self._STORED)
+        editor = overlay_editor.OverlayEditor.__new__(overlay_editor.OverlayEditor)
+        editor._spec = spec
+        initial = {
+            "answer_field": spec.answer_field,
+            "cue_field": spec.cue_field,
+            "cue_phrases_field": "",
+            "choices_field": "",
+            "group_field": "",
+            "distinct_field": "",
+        }
+        editor._initial = {**initial, "answer_mode": spec.answer_mode}
+        editor._combos = {
+            key: _FakeCombo(shown.get(key, value)) for key, value in initial.items()
+        }
+        editor._mode = _FakeCombo(shown.get("answer_mode", spec.answer_mode))
+        editor._switch = _FakeSwitch(True)
+        return editor
+
+    def test_an_untouched_editor_changes_nothing(self):
+        # The unknown stored mode shows as Type and is left as stored.
+        assert self._editor().changes() == {}
+
+    def test_the_new_pickers_are_saved_when_changed(self):
+        editor = self._editor(
+            answer_mode="say",
+            cue_phrases_field="KeyPhrases",
+            group_field="Section",
+            distinct_field="Topic",
+        )
+        assert editor.changes() == {
+            "answer_mode": "say",
+            "cue_phrases_field": "KeyPhrases",
+            "group_field": "Section",
+            "distinct_field": "Topic",
+        }
+
+    def test_the_checked_spec_reads_the_pickers(self):
+        spec = self._editor(answer_mode="say", group_field="Section").spec({})
+        assert spec.spoken and spec.group_field == "Section"
+        assert spec.answer_field == "Back" and spec.cue_field == "Cue"
+
+    def test_every_picker_has_its_none_text_and_help_page(self):
+        _dialog_module()
+        from omnia.gui.word_mastery import overlay_editor
+
+        for language in LANGUAGES:
+            text = _BOOK.text(language)
+            for key, ui_key in overlay_editor._NONE_TEXT.items():
+                assert text.ui[ui_key].strip() and key in text.settings, key
+            for ui_key in overlay_editor._MODE_TEXT.values():
+                assert text.ui[ui_key].strip()
