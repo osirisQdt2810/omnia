@@ -28,7 +28,7 @@ import enum
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.i18n import Text, t
+from omnia.core.i18n import Text, join, t
 from omnia.plugins.sample_library.catalog import Sample
 from omnia.plugins.sample_library.note_type import NoteTypeDiff, NoteTypeSpec
 from omnia.plugins.sample_library.smart_notes_entry import (
@@ -308,14 +308,15 @@ class SampleInstaller:
             NoteTypeDiff.between(model, self._spec).case_mismatches if model else ()
         )
         if mismatches:
-            pairs = ", ".join(
-                t(
-                    "“{theirs}” (the sample says “{ours}”)",
-                    "“{theirs}” (mẫu ghi “{ours}”)",
-                    theirs=theirs,
-                    ours=ours,
-                )
-                for theirs, ours in mismatches
+            pairs = join(
+                ", ",
+                (
+                    Text(
+                        "“{theirs}” (the sample says “{ours}”)",
+                        "“{theirs}” (mẫu ghi “{ours}”)",
+                    ).format(theirs=theirs, ours=ours)
+                    for theirs, ours in mismatches
+                ),
             )
             raise InstallError(
                 Text(

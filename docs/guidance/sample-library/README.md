@@ -39,7 +39,7 @@ Omnia's settings. Nothing changes in your collection until you press **Install**
 - **EN / VI:** above the guide. Switches Omnia's language, the same switch as **EN | VI** beside
   **Sync** at the top of Omnia's settings: the study guide and the rest of Omnia change together,
   and the choice follows your collection to your other computers. A sample without a Vietnamese
-  guide shows its English one, and VI is greyed out.
+  guide shows its English one, with a note above it saying so.
 
 ## Install a sample
 
