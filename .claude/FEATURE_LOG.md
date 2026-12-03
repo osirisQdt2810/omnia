@@ -21,6 +21,34 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Grading Status becomes a setting of the Grading category, not a card
+
+**What:** Grading Status is `always_on`: no card and no switch in the Grading category, whose tile
+now counts only Typing Accuracy and Overdue Guard. A **Grading status** button on the Grading
+category's header (`CATEGORY_ACTIONS["Grading"]`, op `grading-status`) opens its settings in the
+same in-page panel Configure… uses. A new `show_label` setting (first in the panel) hides or shows
+the label. New core hook `FeaturePlugin.switch_setting`: until that setting is stored,
+`ConfigRepository.feature_settings` seeds it from the plugin's old stored `enabled` flag, so a
+learner who had switched Grading Status off keeps the label hidden. The old flag is only read.
+**Why:** the label explains how the grading features combine; it is not a feature to turn on, and
+its card read as one. The switch's job (hiding the label) moved into its settings.
+**Files:** `src/omnia/core/plugin.py` (`switch_setting`), `src/omnia/core/config/repository.py`
+(`feature_settings`, `_stored_enabled`), `src/omnia/plugins/grading_status/{__init__,config}.py`,
+`src/omnia/gui/settings_html.py` (`CATEGORY_ACTIONS`), `src/omnia/gui/settings_dialog.py`
+(`_on_grading_status`), `src/omnia/gui/web/settings.js` (an action answered with a panel payload
+opens it), `tests/i18n/i18n_collect.py` (always-on forms are checked unless drawn nowhere),
+`config/features.example.toml`, `docs/guidance/grading-status/README{,.vi}.md`, `docs/guide.md`;
+tests in `tests/core/test_config.py`, `tests/plugins/grading_status/`, `tests/gui/test_settings_html.py`.
+**How to verify:** `pytest tests/plugins/grading_status tests/gui/test_settings_html.py
+tests/core/test_config.py -q`; in Anki, Tools → Omnia → Grading: two cards, a "Grading status"
+button top right; press it, turn off "Show the label", Save, review: no label.
+**Notes / rollback:** no key renamed or dropped (ADR-010): `[grading_status]` gains `show_label`,
+`[plugins.grading_status] enabled` is left as it was and an older build still reads it. Rolling
+back restores the card; `show_label` is then an unknown key carried along. The VI guide is new on
+this branch and overlaps `docs/plugin-guides-content`'s translation (same text, updated sections).
+
+---
+
 ## 2026-12-03 — Omnia speaks English or Vietnamese: one EN | VI switch, every string paired
 
 **What:** Every user-visible string in Omnia carries its Vietnamese inline (`core/i18n.Text` /

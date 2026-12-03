@@ -285,7 +285,30 @@ HEADER_ACTIONS: tuple[tuple[str, str, CategoryStyle], ...] = (
 #: shared by every AI feature, so they cannot live inside any one of them, and must stay
 #: reachable with all of them switched off. Keyed by the group NAME (what a plugin declares);
 #: the op is answered by ``SettingsDialog.HANDLERS`` like a header action's.
+#:
+#: Grading's opens the settings of Grading Status, which is always on and so has no card to
+#: carry a Configure… button: the label explains how that category's features combine. Its
+#: handler answers with the same panel payload Configure… does, and the page draws it in place.
 CATEGORY_ACTIONS: dict[str, tuple[tuple[str, str, CategoryStyle], ...]] = {
+    "Grading": (
+        (
+            "grading-status",
+            Text("Grading status", "Trạng thái chấm điểm"),
+            CategoryStyle(
+                icon=(
+                    "M12 3v18 M7 21h10 M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2 "
+                    "M2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z "
+                    "M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z"
+                ),  # scales, as on the label
+                blurb=Text(
+                    "Show or hide the reviewer's grading label, and choose its corner.",
+                    "Hiện hoặc ẩn nhãn chấm điểm trong màn hình ôn, và chọn góc của nó.",
+                ),
+                accent_from="#10b981",
+                accent_to="#22d3ee",
+            ),
+        ),
+    ),
     "AI": (
         (
             "ai-settings",

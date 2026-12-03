@@ -177,6 +177,73 @@ class TestRawSection:
         assert repo.raw_section("auto_flip")["per_deck"]["1"]["enabled"] is False
 
 
+class TestASettingThatReplacedASwitch:
+    """``FeaturePlugin.switch_setting``: until it is stored, it reads the old ``enabled`` flag."""
+
+    @pytest.fixture(autouse=True)
+    def former_card(self):
+        from omnia.core import registry
+        from omnia.core.config.base import PersistedModel
+        from omnia.core.plugin import FeaturePlugin
+
+        class _Settings(PersistedModel):
+            visible: bool = True
+            corner: str = "top"
+
+        class _FormerCard(FeaturePlugin):
+            always_on = True
+            switch_setting = "visible"
+            config_model = _Settings
+
+        registry.FEATURE_REGISTRY["former_card"] = _FormerCard
+        _FormerCard.id = "former_card"
+        yield
+        registry.FEATURE_REGISTRY.pop("former_card", None)
+
+    @staticmethod
+    def _repo(config_dir, omnia: str = "", features: str = "") -> ConfigRepository:
+        for name, text in (("omnia.toml", omnia), ("features.toml", features)):
+            with (config_dir / name).open("a", encoding="utf-8") as handle:
+                handle.write("\n" + text)
+        return ConfigRepository(ConfigLoader(config_dir))
+
+    def test_a_stored_off_switch_is_the_starting_value(self, config_dir):
+        repo = self._repo(config_dir, omnia="[plugins.former_card]\nenabled = false\n")
+
+        assert repo.feature_settings("former_card").visible is False
+
+    def test_without_a_stored_switch_the_model_default_applies(self, config_dir):
+        # A table holding only a newer key is not a switch, as in ``is_enabled``.
+        repo = self._repo(config_dir, omnia="[plugins.former_card]\nnewer_key = 1\n")
+
+        assert repo.feature_settings("former_card").visible is True
+
+    def test_a_stored_setting_wins_over_the_switch(self, config_dir):
+        repo = self._repo(
+            config_dir,
+            omnia="[plugins.former_card]\nenabled = false\n",
+            features="[former_card]\nvisible = true\n",
+        )
+
+        assert repo.feature_settings("former_card").visible is True
+
+    def test_the_other_settings_and_the_raw_section_are_untouched(self, config_dir):
+        repo = self._repo(
+            config_dir,
+            omnia="[plugins.former_card]\nenabled = false\n",
+            features='[former_card]\ncorner = "bottom"\n',
+        )
+
+        assert repo.feature_settings("former_card").corner == "bottom"
+        assert repo.raw_section("former_card") == {"corner": "bottom"}
+
+    def test_a_plugin_without_one_gets_nothing_added(self, config_repo):
+        # The template stores ``enabled = false`` for Typing Accuracy; nothing may ride along.
+        settings = config_repo.feature_settings("typed_accuracy")
+
+        assert set(settings.dict()) <= set(type(settings).__fields__)
+
+
 class TestSectionRejects:
     """The check `update_section` does not do, for the caller that has to do it.
 

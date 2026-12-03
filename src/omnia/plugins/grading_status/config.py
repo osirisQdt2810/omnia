@@ -16,6 +16,22 @@ from omnia.plugins.grading_status.logic import DEFAULT_POSITION, POSITIONS
 class GradingStatusSettings(PersistedModel):
     """Settings for the reviewer's grading-status label."""
 
+    # Where the plugin's old on/off switch went (``GradingStatusPlugin.switch_setting``): until
+    # it is saved, it reads the old ``[plugins.grading_status] enabled`` flag, so a learner who
+    # had switched Grading Status off keeps the label hidden.
+    show_label: bool = Field(
+        True,
+        title=Text("Show the label", "Hiện nhãn"),
+        description=Text(
+            "Draw the label in a corner of the reviewer.\n"
+            "• Off: no label at all; the features it describes grade exactly as before.\n"
+            "• To keep it at hand but small, leave this on and turn on Icon only.",
+            "Vẽ nhãn ở một góc màn hình ôn.\n"
+            "• Tắt: không có nhãn nào; các tính năng mà nhãn mô tả vẫn chấm điểm y như "
+            "trước.\n"
+            "• Muốn giữ nhãn trong tầm tay mà gọn, hãy để bật và bật Chỉ biểu tượng.",
+        ),
+    )
     # A plain ``str`` with ``choices`` rather than a ``Literal`` (ADR-010): a corner added by a
     # newer build must not make this one refuse the section; an unknown value is drawn in the
     # default corner (``logic.normalize_position``).
@@ -48,9 +64,9 @@ class GradingStatusSettings(PersistedModel):
         description=Text(
             "Hide the label's text and keep only its ⚖ icon.\n"
             "• Hover over the icon, or click it, to see which features grade the card.\n"
-            "• To remove the label completely, switch Grading Status off.",
+            "• To remove the label completely, turn off Show the label.",
             "Ẩn chữ của nhãn, chỉ giữ biểu tượng ⚖.\n"
             "• Rê chuột lên biểu tượng, hoặc bấm vào nó, để xem tính năng nào chấm thẻ.\n"
-            "• Muốn bỏ hẳn nhãn, hãy tắt Grading Status.",
+            "• Muốn bỏ hẳn nhãn, hãy tắt Hiện nhãn.",
         ),
     )
