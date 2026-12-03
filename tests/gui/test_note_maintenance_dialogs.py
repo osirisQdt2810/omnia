@@ -26,6 +26,7 @@ for _name in (
     "QColor",
     "QColorDialog",
     "QComboBox",
+    "QCompleter",
     "QDialog",
     "QDialogButtonBox",
     "QDoubleSpinBox",
@@ -62,6 +63,9 @@ for _name in (
 ):
     if not hasattr(_qt, _name):
         setattr(_qt, _name, type(_name, (), {}))
+# A signal is declared at class level with arguments, which a bare stub class cannot take.
+if "pyqtSignal" not in vars(_qt):
+    _qt.pyqtSignal = lambda *_types: None
 
 
 class _CheckState(enum.Enum):
@@ -96,6 +100,7 @@ from omnia.gui.note_maintenance.preview_dialog import (  # noqa: E402
     _DiffPalette,
     _PreviewTree,
 )
+from omnia.gui.note_type_selection import NoteTypeSelection  # noqa: E402
 from omnia.plugins.note_maintenance.field_choices import FieldChoices  # noqa: E402
 from omnia.plugins.note_maintenance.registry import build_tasks  # noqa: E402
 from omnia.plugins.note_maintenance.runner import in_run_order  # noqa: E402
@@ -320,14 +325,14 @@ def _dialog(repo: Any) -> NoteMaintenanceSettingsDialog:
 
     ``__new__`` skips ``QDialog.__init__`` (no Qt headless); everything :meth:`_save` touches
     is then filled in the same order — and with the same values — the real constructor does.
+    The note-type picker is stood in for by the selection model it draws, which answers the
+    same ``chosen()`` the save reads.
     """
     dialog = NoteMaintenanceSettingsDialog.__new__(NoteMaintenanceSettingsDialog)
     dialog._repo = repo
     dialog._load()
     dialog._editors = {}
-    dialog._note_type_list = _FakeCheckList(
-        [dialog._scope.is_enabled(name) for name in dialog._note_type_names]
-    )
+    dialog._picker = NoteTypeSelection(dialog._collection_names, dialog._chosen_on_open)
     dialog.accepted = []
     dialog.accept = lambda: dialog.accepted.append(True)
     return dialog
@@ -353,10 +358,11 @@ def _configure(dialog: NoteMaintenanceSettingsDialog, note_type: str) -> None:
 
 
 def _tick(dialog: NoteMaintenanceSettingsDialog, note_type: str, checked: bool) -> None:
-    """Tick or untick ``note_type``'s row."""
-    dialog._note_type_list.item(dialog._note_type_names.index(note_type)).setChecked(
-        checked
-    )
+    """Add ``note_type`` to the picker's list, or remove it (the old tick and untick)."""
+    if checked:
+        dialog._picker.add(note_type)
+    else:
+        dialog._picker.remove(note_type)
 
 
 @pytest.fixture
@@ -374,7 +380,7 @@ def warnings(monkeypatch):
 
 
 class TestNoteTypeColumn:
-    """Which note types the panel offers, and which of them are ticked."""
+    """Which note types the panel offers, and which of them are listed as chosen."""
 
     def test_the_collections_note_types_are_listed(self, config_repo, collection):
         collection({"Vocab": ["Word"], "Basic": ["Front", "Back"]})
@@ -395,8 +401,10 @@ class TestNoteTypeColumn:
 
         assert dialog._note_type_names == ["Vocab", "Gone"]
         assert dialog._missing == ["Gone"]
+        assert dialog._picker.chosen() == ["Gone"]
+        assert dialog._picker.is_missing("Gone")
 
-    def test_the_ticks_follow_the_stored_enable(self, config_repo, collection):
+    def test_the_chosen_list_follows_the_stored_enable(self, config_repo, collection):
         collection({"Vocab": ["Word"], "Basic": ["Front"]})
         config_repo.update_section(
             _PLUGIN_ID,
@@ -405,10 +413,28 @@ class TestNoteTypeColumn:
 
         dialog = _dialog(config_repo)
 
-        assert dialog._note_type_list.item(0).checkState() == _qt.Qt.CheckState.Checked
-        assert (
-            dialog._note_type_list.item(1).checkState() == _qt.Qt.CheckState.Unchecked
+        assert dialog._picker.chosen() == ["Vocab"]
+        # A disabled one is offered by the search, to be added back with its settings.
+        assert dialog._picker.addable() == ["Basic"]
+
+    def test_a_missing_note_type_removed_from_the_list_is_kept_disabled(
+        self, config_repo, collection, warnings
+    ):
+        # Removing it is the old untick: its settings stay, switched off — never deleted.
+        collection({"Vocab": ["Word"]})
+        config_repo.update_section(
+            _PLUGIN_ID,
+            {"note_types": {"Gone": {"enable": True, "tasks": {"strip_ipa": {}}}}},
         )
+        dialog = _dialog(config_repo)
+        _tick(dialog, "Gone", False)
+
+        dialog._save()
+
+        assert _saved(config_repo)["Gone"] == {
+            "enable": False,
+            "tasks": {"strip_ipa": {}},
+        }
 
 
 class TestFieldDropdowns:
