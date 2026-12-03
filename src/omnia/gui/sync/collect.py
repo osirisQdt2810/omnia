@@ -15,6 +15,7 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from omnia.core import anki_compat
+from omnia.core.config.models import PROVIDER_SECTIONS
 from omnia.core.logging import get_logger
 from omnia.core.sync.inventory import (
     ConfigSummary,
@@ -31,7 +32,7 @@ T = TypeVar("T")
 #: Config sections that are never offered, never mind pulled. Credentials do not travel (the
 #: owner's decision, recorded with the feature), and the plugin enable-map is a property of the
 #: collection rather than of a machine.
-_NEVER_OFFERED = frozenset({"llm", "tts", "sync", "plugins", "log_level"})
+_NEVER_OFFERED = PROVIDER_SECTIONS | {"sync", "plugins", "log_level"}
 
 
 def inventory_reader(repo: Any) -> Callable[[], Inventory]:

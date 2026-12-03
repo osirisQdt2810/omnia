@@ -166,11 +166,10 @@ class TypedAccuracyPlugin(FeaturePlugin):
 
     def _status(self, card: Any) -> GraderStatus:
         """Describer: applies to cards with a typing box; says the band result once measured."""
-        front, _back = anki_compat.card_template_sources(card)
         return self._bands.status(
             self.id,
             self.name,
-            has_typing_box="{{type:" in front,
+            has_typing_box=anki_compat.card_has_typing_box(card),
             ratio=self._ratios.get(getattr(card, "id", None)),
         )
 

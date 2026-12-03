@@ -1,8 +1,9 @@
-"""Provider layer: LLM + TTS abstractions and a small hub that builds them from config.
+"""Provider layer: LLM + TTS + STT abstractions and a small hub that builds them from config.
 
 Features depend on the :class:`~omnia.core.providers.llm.LLMProvider` /
-:class:`~omnia.core.providers.tts.TTSProvider` interfaces, never on a concrete SDK
-(ADR-004). The :class:`ProviderHub` is handed to plugins via the ``PluginContext``.
+:class:`~omnia.core.providers.tts.TTSProvider` / :class:`~omnia.core.providers.stt.STTProvider`
+interfaces, never on a concrete SDK (ADR-004). The :class:`ProviderHub` is handed to plugins via
+the ``PluginContext``.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from omnia.core.providers.llm import (
     available_llm_providers_requiring_api,
     create_llm_provider,
 )
+from omnia.core.providers.stt import STTProvider, create_stt_provider
 from omnia.core.providers.tts import (
     TTSProvider,
     available_keyless_tts_providers,
@@ -37,8 +39,9 @@ from omnia.core.providers.usage import (
 )
 
 if TYPE_CHECKING:
-    from omnia.core.config.models import LLMSettings, TTSSettings
+    from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
     from omnia.core.network.http import HttpClient
+    from omnia.core.providers.embedding import Embedder
 
 #: What a use of the retired ``openai_compatible`` slot is told when the slot had no address,
 #: so there was nothing to move into a named endpoint (ADR-022).
@@ -332,6 +335,67 @@ class ProviderHub:
         settings = self._tts_settings
         return str(settings.provider) if settings is not None else ""
 
+    def stt(self, *, provider: str = "", model: str = "") -> STTProvider:
+        """Build a speech-to-text provider, optionally pinned to a ``provider``/``model``.
+
+        Empty ``provider`` builds the configured active ``[stt].provider``. Not cached, unlike
+        :meth:`llm`/:meth:`tts`: it is called once per recording rather than once per field of
+        a batch, building one is pure construction (no token source to warm), and the local
+        engine's server — the expensive part — is reused by the runtime manager anyway. Not
+        wrapped for usage recording either: transcription has no row in the Account tab.
+
+        Args:
+            provider: Override the active provider name (empty = the configured one).
+            model: Override the provider's configured model (empty = its own).
+
+        Raises:
+            ProviderError: If the provider name is unknown or its config cannot build it.
+        """
+        config = self._stt_config(provider)
+        if model:
+            config["model"] = model
+        return create_stt_provider(config, self._http)
+
+    def active_stt_provider(self) -> str:
+        """This machine's ``[stt].provider`` (the registry default when nothing is configured).
+
+        A feature whose synced settings leave the provider to the machine asks this to know
+        which provider a recording will reach — e.g. whether a local model size applies.
+        """
+        settings = self._stt_settings()
+        return str(settings.provider) if settings is not None else "faster_whisper"
+
+    def embedder(self) -> Embedder:
+        """Sentence vectors from the local ``speech`` runtime (built per call; it is cheap).
+
+        Raises nothing here: an uninstalled runtime is reported by the first ``embed``.
+        """
+        from omnia.core.runtime.speech.sidecar import LocalEmbedder
+
+        return LocalEmbedder()
+
+    def _stt_config(self, provider: str = "") -> dict[str, Any]:
+        """Flatten the active (or named ``provider``) ``[stt.<provider>]`` subsection."""
+        settings = self._stt_settings()
+        if settings is None:
+            return {"provider": provider} if provider else {}
+        name = provider or settings.provider
+        config: dict[str, Any] = {"provider": name}
+        sub = getattr(settings, name, None)
+        if isinstance(sub, BaseModel):
+            config.update(sub.dict())
+        return config
+
+    def _stt_settings(self) -> Optional[STTSettings]:
+        """The STT settings, read fresh from the repo (None for a snapshot hub without them).
+
+        A snapshot hub predates the STT kind and is only built by Smart Notes dialogs, which
+        never transcribe; it therefore has no STT snapshot and builds from defaults.
+        """
+        if self._config is None or not hasattr(self._config, "stt_settings"):
+            return None
+        return cast("STTSettings", self._config.stt_settings())
+
     def tts_speed(self) -> float:
         """The configured pace for every generated voice, ``1.0`` being the voice's own.
 
@@ -418,6 +482,7 @@ __all__ = [
     "LLMProvider",
     "ProviderError",
     "ProviderHub",
+    "STTProvider",
     "TTSProvider",
     "available_keyless_llm_providers",
     "available_keyless_tts_providers",

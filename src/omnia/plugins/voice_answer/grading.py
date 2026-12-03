@@ -1,0 +1,69 @@
+"""Grading a speaking card from its key-phrase coverage — only when the learner asks (pure).
+
+Off by default: a spoken answer is shown and compared, and the button the learner presses
+stands. With "grade speaking cards from coverage" on, the share of KEY PHRASES covered
+(paraphrases Tier 2 accepted before the answer included) becomes a MEASURED grade through the
+ease pipeline, like a typed answer's accuracy (ADR-023). A note without key phrases is never
+graded: the overlap with the model answer's words is shown, but it says too little about
+whether the answer was right to teach FSRS anything:
+
+* score >= ``good_from`` (default 0.8) -> Good;
+* score >= ``hard_from`` (default 0.5) -> Hard;
+* below -> Again.
+
+Never Easy: covering the key phrases says the answer was complete, not that it was effortless.
+Tier 3's opinion and Tier 2's whole-answer similarity are never graded.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
+from omnia.plugins.voice_answer.coverage import CoverageReport
+
+EASE_AGAIN = 1
+EASE_HARD = 2
+EASE_GOOD = 3
+
+
+@dataclass(frozen=True)
+class CoverageGrader:
+    """Maps a coverage score to an ease.
+
+    A ``hard_from`` above ``good_from`` is read as ``good_from`` (no Hard band) rather than
+    refused: the values are synced settings, and a grader that refuses to load is worse.
+    """
+
+    good_from: float = 0.8
+    hard_from: float = 0.5
+
+    def ease_for(self, score: float) -> int:
+        """The ease for a ``0.0``-``1.0`` score."""
+        if score >= self.good_from:
+            return EASE_GOOD
+        if score >= min(self.hard_from, self.good_from):
+            return EASE_HARD
+        return EASE_AGAIN
+
+    def status(
+        self, plugin_id: str, name: str, report: Optional[CoverageReport]
+    ) -> GraderStatus:
+        """What grading will do to the card on screen (waiting, or the measured grade)."""
+        if report is None or report.grade_score is None:
+            return GraderStatus(
+                plugin_id,
+                name,
+                "Voice",
+                "waiting for a spoken answer",
+                "Speak your answer; its key-phrase coverage will set the grade.",
+            )
+        ease = self.ease_for(report.grade_score)
+        return GraderStatus(
+            plugin_id,
+            name,
+            "Voice",
+            f"measured: {EASE_NAMES[ease]}",
+            f"{report.summary()}; this replaces the button you press.",
+        )
