@@ -27,7 +27,7 @@ from typing import Any, Optional, cast
 
 from omnia.core import anki_compat
 from omnia.core.audio.recorder import MicRecorder
-from omnia.core.i18n import Text
+from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -211,19 +211,31 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if self._warned_shortcut:
             return
         self._warned_shortcut = True
-        who = " and ".join(holders) if holders else "one of Anki's reviewer keys"
-        message = (
-            f"Voice Answer: {sequence} is already used by {who}, so it was not bound. "
-            "Pick another key in Voice Answer's settings; the 🎤 button still works."
-        )
-        logger.warning(message)
-        anki_compat.show_tooltip(message, 8000)
+        if holders:
+            message = Text(
+                "Voice Answer: {key} is already used by {holders}, so it was not bound. "
+                "Pick another key in Voice Answer's settings; the 🎤 button still works.",
+                "Voice Answer: {key} đã được dùng cho {holders}, nên không được gán. "
+                "Hãy chọn phím khác trong cài đặt của Voice Answer; nút 🎤 vẫn dùng được.",
+            ).format(key=sequence, holders=", ".join(holders))
+        else:
+            message = Text(
+                "Voice Answer: {key} is already used by one of Anki's reviewer keys, so it "
+                "was not bound. Pick another key in Voice Answer's settings; the 🎤 button "
+                "still works.",
+                "Voice Answer: {key} trùng với một phím của màn hình ôn trong Anki, nên "
+                "không được gán. Hãy chọn phím khác trong cài đặt của Voice Answer; nút 🎤 "
+                "vẫn dùng được.",
+            ).format(key=sequence)
+        logger.warning(message)  # a Text logs its English
+        anki_compat.show_tooltip(tr(message), 8000)
 
     # --- pycmd ------------------------------------------------------------------------
     def _on_toggle(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
         """The 🎤 button. Only from the reviewer itself (not a preview of the same card)."""
         if self._controller is None or not self._from_reviewer(context):
-            return {"ok": False, "error": "not from the reviewer"}
+            # Not shown: the button ignores the reply.
+            return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
         self._controller.toggle()
         return {"ok": True, "phase": self._controller.phase}
 

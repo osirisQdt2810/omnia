@@ -6,12 +6,16 @@ import time
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text
+from omnia.core.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 from omnia.plugins.overdue_guard.config import OverdueGuardSettings
-from omnia.plugins.overdue_guard.logic import OverdueRule
+from omnia.plugins.overdue_guard.logic import (
+    OverdueRule,
+    not_overdue_state,
+    overdue_label,
+)
 
 # Runs after typed_accuracy (priority 100). Lateness only suggests a weaker memory, so this is
 # registered as a rule of thumb: it caps a grade nobody measured (a button press, an auto-flip
@@ -115,9 +119,9 @@ class OverdueGuardPlugin(FeaturePlugin):
             return GraderStatus(
                 self.id,
                 self.name,
-                "Overdue",
-                "not overdue",
-                "Never reviewed yet.",
+                overdue_label(),
+                not_overdue_state(),
+                t("Never reviewed yet.", "Thẻ chưa được ôn lần nào."),
                 applies=False,
             )
         ivl_days, late_days = timing

@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
 from omnia.plugins.typed_accuracy.store import (
     RESULT_BAD,
@@ -164,26 +165,45 @@ class GradingBands:
         """
 
         def said(state: str, reason: str, applies: bool = True) -> GraderStatus:
-            return GraderStatus(plugin_id, name, "Typing", state, reason, applies)
+            label = t("Typing", "Gõ")
+            return GraderStatus(plugin_id, name, label, state, reason, applies)
 
         if not has_typing_box:
-            return said("will not apply", "This card has no typing box.", False)
+            return said(
+                t("will not apply", "không áp dụng"),
+                t("This card has no typing box.", "Thẻ này không có ô gõ đáp án."),
+                False,
+            )
         if ratio is None:
             return said(
-                "on",
-                f"Your typed answer will set the grade (pass mark {self.threshold:.0%}).",
+                t("on", "đang bật"),
+                t(
+                    "Your typed answer will set the grade (pass mark {mark}).",
+                    "Câu trả lời bạn gõ sẽ quyết định điểm (mốc đạt {mark}).",
+                    mark=f"{self.threshold:.0%}",
+                ),
             )
         ease = self.ease_for(ratio)
+        typed = f"{ratio:.0%}"
         if ease is None:
             return said(
-                "band off",
-                f"{ratio:.0%} typed correctly falls in a band switched to No: "
-                "your own press stands.",
+                t("band off", "dải đang tắt"),
+                t(
+                    "{typed} typed correctly falls in a band switched to No: "
+                    "your own press stands.",
+                    "Gõ đúng {typed}, rơi vào dải đã chuyển sang Không: "
+                    "nút bạn nhấn được giữ nguyên.",
+                    typed=typed,
+                ),
                 False,
             )
         return said(
-            f"measured: {EASE_NAMES[ease]}",
-            f"{ratio:.0%} typed correctly; this replaces the button you press.",
+            t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[ease]),
+            t(
+                "{typed} typed correctly; this replaces the button you press.",
+                "Gõ đúng {typed}; điểm này thay cho nút bạn nhấn.",
+                typed=typed,
+            ),
         )
 
 
