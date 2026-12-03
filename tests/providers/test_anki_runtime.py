@@ -70,6 +70,7 @@ class TestAnkiLikeRuntime:
                 {'provider': 'edge_tts'},
                 {'provider': 'viettts', 'autostart': False},
                 {'provider': 'piper', 'model': 'v.onnx'},
+                {'provider': 'kokoro'},
             ):
                 p = create_tts_provider(cfg)
                 assert p is not None
