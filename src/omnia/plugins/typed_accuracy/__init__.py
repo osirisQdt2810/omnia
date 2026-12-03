@@ -111,6 +111,13 @@ class TypedAccuracyPlugin(FeaturePlugin):
         "- Trong Thiết lập, bấm vào một dải để chuyển nó sang “Không”: khi đó nút bạn "
         "nhấn được giữ nguyên.",
     )
+    usage = Text(
+        "Turn it on and type the answer on a card with a typing box; the grade then "
+        "follows how accurately you typed.",
+        "Bật tính năng rồi gõ đáp án trên thẻ có ô gõ; điểm sẽ theo mức bạn gõ chính "
+        "xác tới đâu.",
+    )
+    guide = "typed-accuracy"
     order = 20
     config_model = TypedAccuracySettings
 

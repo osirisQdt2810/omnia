@@ -75,6 +75,13 @@ class SampleLibraryPlugin(FeaturePlugin):
         "**Mẹo**\n"
         "- Bấm Thiết lập… trên thẻ này để mở thư viện.",
     )
+    usage = Text(
+        "Press Configure…, pick a sample on the left and press Install; its study "
+        "guide is on the right.",
+        "Nhấn Thiết lập…, chọn một mẫu bên trái rồi nhấn Cài; hướng dẫn học của mẫu "
+        "nằm bên phải.",
+    )
+    guide = "sample-library"
     order = 70
     enabled_by_default = True
     config_model = SampleLibrarySettings

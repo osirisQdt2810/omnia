@@ -2,8 +2,9 @@
 
 Deliberately small. Almost everything about a correction is decided by the phrase and the register
 the user picked at the moment they asked; what is left here is what they would not want to answer
-twice — which language the phrase is corrected into, which language the explanations come back
-in, and which model to spend.
+twice — which language the phrase is corrected into, and which language the explanations come
+back in. Which model to spend is chosen with every other AI feature's, under AI settings → Per
+feature; ``model`` stays only for older builds.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
+from omnia.core.labels import LEGACY_FIELD_NOTE
 from omnia.plugins.phrase_check.card import NOTE_TYPE_NAME
 from omnia.plugins.phrase_check.correction import (
     DEFAULT_FIXES_SHOWN,
@@ -170,15 +172,10 @@ class PhraseCheckSettings(PersistedModel):
             "theo các field.",
         ),
     )
+    # Kept for older builds and read as the first text choice (ADR-024/034); the form no longer
+    # offers it — Phrase Check's model is chosen under AI settings → Per feature.
     model: str = Field(
         default="",
         title=Text("Model", "Model"),
-        description=Text(
-            "Leave empty to use the model configured for Omnia. Set one to pin this feature to "
-            "something cheaper or stronger than the rest of the add-on uses — corrections are "
-            "short and frequent, which is a different trade-off from generating a whole card.",
-            "Để trống để dùng model đã cấu hình cho Omnia. Đặt một model để ghim tính năng này "
-            "vào model rẻ hơn hoặc mạnh hơn phần còn lại của add-on — bản sửa ngắn và thường "
-            "xuyên, một sự đánh đổi khác với việc tạo cả một thẻ.",
-        ),
+        description=LEGACY_FIELD_NOTE,
     )

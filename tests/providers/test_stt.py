@@ -15,6 +15,7 @@ from omnia.core.network.http import MultipartFile, UrllibHttpClient, encode_mult
 from omnia.core.providers import ProviderHub
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.stt import (
+    LOCAL_STT_PROVIDER,
     STT_REGISTRY,
     Transcript,
     available_keyless_stt_providers,
@@ -92,6 +93,10 @@ class TestRegistration:
 
     def test_the_registry_default_is_the_local_engine(self):
         assert isinstance(STT_REGISTRY.create({}), FasterWhisperSTT)
+
+    def test_the_local_engine_is_registered_under_its_one_name(self):
+        # The pickers and Voice Answer's older settings name it through this constant.
+        assert STT_REGISTRY[LOCAL_STT_PROVIDER] is FasterWhisperSTT
 
     def test_an_unknown_provider_fails_loudly(self):
         with pytest.raises(ProviderError, match="Unknown STT provider"):
@@ -387,12 +392,6 @@ class TestHubSTT:
 
 
 class TestHubExtras:
-    def test_active_stt_provider_is_this_machines(self, config_repo):
-        hub = ProviderHub(config=config_repo)
-        assert hub.active_stt_provider() == "faster_whisper"
-        config_repo.update_section("stt", {"provider": "openai"})
-        assert hub.active_stt_provider() == "openai"
-
     def test_embedder_is_the_local_runtimes(self, config_repo):
         assert isinstance(ProviderHub(config=config_repo).embedder(), LocalEmbedder)
 

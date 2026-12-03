@@ -1,0 +1,218 @@
+# Voice Answer
+
+Nói câu trả lời thay vì gõ. Nói là một kỹ năng khác với nhận ra, và mặc định giọng nói của bạn được
+nhận dạng **ngay trên máy tính của bạn**: không gì được gửi đi đâu và không cần thiết lập key nào.
+
+![Sau khi nói: "Bạn đã nói:", 3 trên 4 cụm từ khóa, và cụm bị bỏ sót](images/speaking-card.png)
+
+## Tác dụng
+
+Nhấn phím ghi âm (hoặc nút 🎤 ở góc dưới bên trái của thẻ), nói, rồi nhấn lần nữa. Omnia chuyển giọng
+nói của bạn thành chữ, rồi:
+
+- **Với thẻ có ô gõ**, nó gõ lời bạn vào ô và trả lời thẻ, y như bạn đã gõ rồi nhấn Enter. Nếu
+  Typing Accuracy đang bật, thẻ được chấm điểm từ câu trả lời đó đúng như với câu gõ tay.
+- **Với mọi thẻ khác** (thẻ luyện nói, như một câu hỏi phỏng vấn), nó mở mặt sau của thẻ, hiện những
+  gì bạn đã nói bên dưới đáp án mẫu, và cho biết bạn đã nói tới ✓ hay bỏ sót ✗ cụm từ khóa nào của
+  thẻ.
+- **Tùy chọn, nó chấm thẻ luyện nói** theo các cụm từ khóa bạn đã nói tới (xem *Chấm điểm* bên
+  dưới). Bạn cũng có thể chọn một dịch vụ nhận dạng trên đám mây hoặc máy chủ riêng thay cho bản chạy
+  trên máy.
+
+**Nên dùng cho**
+
+- Thẻ có ô gõ, như một cách gõ khác: khi đó Typing Accuracy chấm lời bạn nói.
+- Thẻ luyện nói có note liệt kê cụm từ khóa, trả lời bằng một ngôn ngữ viết có khoảng trắng giữa các
+  từ. Khi bật *Chấm thẻ nói theo độ bao phủ*, điểm số cụm từ khóa sẽ chấm các thẻ đó.
+
+**Tránh dùng cho** (khi chấm điểm)
+
+- Thẻ có ô gõ: Voice Answer không bao giờ chấm chúng; chúng luôn để cho Typing Accuracy.
+- Note không có cụm từ khóa: những gì bạn nói được hiện ra, và không có gì được chấm.
+- Câu trả lời tiếng Nhật, tiếng Trung hay tiếng Thái: được hiện ra nhưng không có điểm số và không
+  chấm điểm.
+- Thẻ mà bạn tự đánh dấu câu nói ở dạng cued của Memory Stages (*Cách trả lời: Say*, khi Auto Flip ở
+  Bán tự động hoặc đang tạm dừng): Memory Stages đến sau, nên đánh dấu của bạn thay cho điểm của
+  Voice Answer. Ở chế độ Tự động của Auto Flip, thẻ cued không được đo, và điểm của Voice Answer giữ
+  nguyên.
+
+## Ở đâu
+
+- *Tools → Omnia* → ô **Ôn tập** → **Voice Answer** → bật công tắc → *Thiết lập…*.
+- Runtime nhận dạng giọng nói: *Tools → Omnia* → **AI** → **Cài đặt AI** → *Runtime cục bộ*.
+- Trong màn hình ôn: **Ctrl+Shift+R**, hoặc nút 🎤 ở góc dưới bên trái của thẻ.
+
+## Cách dùng
+
+### Thiết lập, một lần
+
+1. **Bật runtime nhận dạng giọng nói.** Mở *Tools → Omnia*, nhấn **Cài đặt AI** trong mục AI, và bật
+   **Nhận dạng giọng nói (faster-whisper, chạy trên máy)** trong *Runtime cục bộ*.
+   - Omnia dựng một môi trường riêng nhỏ cho nó (khoảng 250 MB).
+   - Việc này cần Python 3.10 trở lên được cài trên máy tính của bạn; nếu Omnia không tìm thấy, nó sẽ
+     báo cho bạn.
+2. **Bật Voice Answer** trong *Tools → Omnia* → **Ôn tập**.
+3. **Chọn cỡ model** nếu bạn muốn cỡ khác (trong *Cài đặt AI*, xem bên dưới):
+
+   | Model | Hợp với |
+   |---|---|
+   | `small.en` (mặc định của mỗi máy tính) | cân bằng tốt cho tiếng Anh |
+   | `tiny`, `base` | nhanh hơn, kém chính xác hơn |
+   | `medium`, `large-v3` | chính xác hơn, chậm hơn |
+   | model không có `.en` | ngôn ngữ khác: đặt thêm *Ngôn ngữ* |
+
+   Model có đuôi `.en` chỉ hiểu tiếng Anh và giỏi tiếng Anh hơn so với cỡ của nó.
+   - **Cỡ của máy tính này:** *Cài đặt AI → Nhận dạng giọng nói*.
+   - **Một cỡ cho Voice Answer trên mọi máy tính bạn đồng bộ:** *Cài đặt AI → Theo tính năng* → trên
+     thẻ của Voice Answer, đặt **Nhận dạng giọng nói** là `faster_whisper` rồi chọn cỡ.
+   - Để dòng đó ở *Mặc định của Omnia* thì mỗi máy tự giữ cỡ của riêng nó, hợp khi bạn có một laptop
+     chậm bên cạnh một máy bàn mạnh.
+4. **Nói câu trả lời đầu tiên.** Lần đầu, model được tải về thư mục riêng của runtime nhận dạng giọng
+   nói (từ khoảng 80 MB cho `tiny` tới khoảng 3.1 GB cho `large-v3`) và một cửa sổ tiến trình báo cho
+   bạn biết. Mỗi file đều được kiểm tra với một checksum cố định trước khi dùng. Sau đó mọi thứ chạy
+   được khi không có mạng.
+5. Lần đầu bạn ghi âm, hệ thống có thể hỏi bạn có cho Anki dùng micro không: hãy cho phép.
+
+### Trả lời một thẻ
+
+| Bạn làm gì | Chuyện gì xảy ra |
+|---|---|
+| Nhấn **Ctrl+Shift+R** (hoặc nhấn 🎤) | Nút chuyển sang màu đỏ: **Đang ghi âm…** |
+| Nhấn lần nữa | **Đang chép lời…**, rồi kết quả hiện ra |
+| Thẻ có ô gõ | Lời bạn điền vào ô và thẻ được trả lời |
+| Thẻ luyện nói | Mặt sau mở ra với **Bạn đã nói:**, các cụm từ khóa, và một điểm số như *2/3 cụm từ khóa (67%)* |
+
+- Bản ghi âm để chạy quá lâu sẽ tự dừng sau hai phút.
+- Chuyển sang thẻ khác khi đang ghi âm hoặc đang chép lời sẽ bỏ lượt đó: một kết quả đến muộn không
+  bao giờ rơi vào thẻ tiếp theo.
+- Muốn xem lại phần chép lời trước khi trả lời, tắt **Hiện đáp án sau khi chép lời**: lời bạn chờ sẵn
+  trong ô gõ (hoặc trên nút) cho tới khi bạn tự nhấn Enter hoặc Show Answer.
+- Với thẻ luyện nói, thêm một field `KeyPhrases` vào note và liệt kê các ý cần nói tới, ngăn cách
+  bằng `||`.
+
+### Dùng dịch vụ đám mây hoặc máy chủ riêng
+
+- Điền địa chỉ và key của dịch vụ vào file cài đặt nhà cung cấp của Omnia (`providers.toml`, mục
+  `[stt]`, có sẵn ví dụ được chú thích cho OpenAI, Groq và một máy chủ của riêng bạn).
+- Rồi chọn nó trong *Cài đặt AI*:
+  - ở **Nhận dạng giọng nói**, làm mặc định của máy tính này;
+  - hoặc ở **Theo tính năng** trên thẻ của Voice Answer, để dùng nó trên mọi máy tính bạn đồng bộ. Gõ
+    tên model của dịch vụ ở đó (ví dụ `whisper-1`).
+- Với những lựa chọn này, bản ghi âm của bạn được gửi tới dịch vụ đó.
+
+## Ví dụ
+
+Thẻ hỏi *Describe your morning routine.* Các cụm từ khóa của nó là
+`wake up || have breakfast || take the bus || listen to a podcast`. Bạn nói "I wake up around seven,
+eat breakfast quickly and then I take the bus to work". Mặt sau hiện **3/4 cụm từ khóa (75%)**, với
+*listen to a podcast* được đánh dấu là bỏ sót.
+
+## Thẻ luyện nói: kiểm tra những gì
+
+Voice Answer đọc hai thứ từ note:
+
+- **đáp án mẫu**, từ các field ghi trong *Field đáp án mẫu* (mặc định `Back, Say`; field nào note
+  không có thì bỏ qua);
+- **các cụm từ khóa**, từ *Field cụm từ khóa* (mặc định `KeyPhrases`), ngăn cách bằng `||` hoặc mỗi
+  cụm một dòng.
+
+Note type đặt tên field khác có thể được cho tên field riêng trong cấu hình của Voice Answer; hai cài
+đặt trên áp dụng cho mọi note type còn lại.
+
+Nó hoạt động với mọi ngôn ngữ viết có khoảng trắng giữa các từ (tiếng Anh, tiếng Việt, tiếng Pháp …);
+đặt *Ngôn ngữ* là ngôn ngữ bạn dùng để trả lời. Với tiếng Nhật, tiếng Trung hay tiếng Thái, vốn viết
+không có khoảng trắng, phần kiểm tra cụm từ khóa không tách được các từ: những gì bạn nói được hiện
+ra, nhưng không có điểm số và không chấm điểm.
+
+Việc kiểm tra có ba tầng. Mặc định chỉ tầng đầu tiên được bật.
+
+| Tầng | Cài đặt | Cần gì | Thêm được gì |
+|---|---|---|---|
+| Cụm từ khóa | luôn bật | không cần gì | Mỗi cụm từ khóa được ✓ khi bạn nói đủ số từ của nó (*Khớp cụm từ*, mặc định 60%). Trong tiếng Anh, các dạng của từ đều được tính: *invest*, *invested*, *investing*. Khi không có cụm từ khóa, bảng hiện tỉ lệ số từ của đáp án mẫu mà bạn đã dùng. |
+| Nghĩa | *Kiểm tra cả nghĩa (model trên máy)* | runtime nhận dạng giọng nói; một model khoảng 90 MB tải về một lần; câu trả lời tiếng Anh | Tính cả cách nói khác: “over time” có thể thay cho “in the long run” (được đánh dấu *(nói cách khác)*), và cho biết nghĩa câu trả lời của bạn gần đáp án mẫu tới đâu. Chạy không cần mạng. |
+| Nhận xét của AI | *Nhờ AI nhận xét* | model văn bản của Voice Answer: mặc định của Omnia, trừ khi bạn chọn model khác ở Cài đặt AI → Theo tính năng | Liệt kê những ý bạn đã nói và đã bỏ sót, kèm một mẹo cho lần sau. Gửi phần chép lời và đáp án mẫu tới dịch vụ AI đó; mỗi câu trả lời một lượt gọi. |
+
+## Chấm điểm
+
+Mặc định Voice Answer không bao giờ đổi điểm của thẻ luyện nói: những gì bạn nói được hiện ra, và nút
+bạn nhấn quyết định điểm của thẻ.
+
+Bật **Chấm thẻ nói theo độ bao phủ** để điểm số cụm từ khóa quyết định điểm:
+
+| Điểm số | Điểm ôn |
+|---|---|
+| từ *Good từ* trở lên (mặc định 0.8) | Good |
+| từ *Hard từ* trở lên (mặc định 0.5) | Hard |
+| dưới *Hard từ* | Again |
+
+- Chỉ thẻ có note liệt kê cụm từ khóa mới được chấm; với mọi thẻ khác, những gì bạn nói được hiện ra
+  và nút bạn nhấn được tính.
+- Nó không bao giờ chấm Easy.
+- Những cụm từ được phần kiểm tra nghĩa chấp nhận sẽ được tính là đã nói tới nếu phần kiểm tra đó xong
+  trước khi bạn trả lời; nhận xét của AI không bao giờ ảnh hưởng tới điểm.
+- Thẻ có ô gõ luôn để cho Typing Accuracy.
+- Khi **Grading Status** đang bật, nhãn của nó cho biết khi nào Voice Answer sẽ chấm một thẻ, và vì
+  sao.
+
+## Card template
+
+- Ở mặt sau của thẻ luyện nói, kết quả cũng được đưa cho card template của thẻ, nên một template được
+  viết cho việc này có thể hiện những gì bạn nói theo cách riêng của nó; khi đó bảng của Omnia không
+  hiện.
+- Mọi template khác đơn giản là có bảng của Omnia bên dưới đáp án.
+
+## Lưu ý
+
+> **⚠ Ai quyết định mức chấm**
+>
+> Các tính năng chấm điểm của Omnia chạy theo một thứ tự cố định. Mỗi tính năng bắt đầu từ mức
+> chấm mà tính năng trước để lại, nên **tính năng sau thắng**:
+>
+> - **0 · Nút bạn bấm**, hoặc **Good** của Auto Flip: mức chấm ban đầu.
+> - **1 · Typing Accuracy**: thẻ có ô gõ.
+> - **2 · Voice Answer**: chỉ khi bật *Chấm thẻ nói theo độ bao phủ*, và không bao giờ trên thẻ
+>   có ô gõ.
+> - **3 · Memory Stages**: điểm bài kiểm tra: bài kiểm tra riêng của template (như thẻ Order của
+>   mẫu Interview Speaking), hoặc lựa chọn, ô gõ hay phần tự đánh dấu câu nói (cued) của bảng
+>   trả lời.
+> - **4 · Overdue Guard**: cuối cùng. Nó chỉ hạ mức chấm mà không gì đo được (bước 1 đến 3).
+>
+> *Tính năng sau thắng:* bạn gõ đáp án của một thẻ đúng 89% (Typing Accuracy: **Good**), và bài
+> kiểm tra trong template của thẻ được 1 trên 2 (Memory Stages: **Hard**). Memory Stages đến
+> sau, nên **Hard** được ghi lại, dù bạn bấm nút nào. Overdue Guard không đụng tới, kể cả khi
+> thẻ trễ hạn.
+>
+> **Grading Status** hiện quyết định này ngay trên thẻ, ở một góc.
+
+> **⚠ Trước khi nói**
+>
+> - Runtime nhận dạng giọng nói là riêng cho từng máy tính: bật nó trong *Cài đặt AI → Runtime cục
+>   bộ* trên mỗi máy bạn ôn. Tắt runtime ở đó cũng xóa luôn các model.
+> - Dịch vụ đám mây hoặc máy chủ riêng nhận bản ghi âm của bạn; engine trên máy thì không gửi gì cả.
+> - Đồng hồ của Auto Flip vẫn chạy khi bạn ghi âm: tạm dừng nó (Ctrl+J) hoặc đặt khoảng chờ dài hơn
+>   cho những thẻ này.
+
+## Cài đặt
+
+| Cài đặt | Tác dụng |
+|---|---|
+| **Phím ghi âm** | Phím bắt đầu và dừng một lần ghi âm (mặc định Ctrl+Shift+R). Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
+| **Hiện đáp án sau khi chép lời** | Bật: thẻ được trả lời (hoặc mở mặt sau) ngay khi lời bạn đã vào. Tắt: lời bạn chờ tới khi bạn nhấn Enter hoặc Show Answer. |
+| **Ngôn ngữ** | Ngôn ngữ bạn dùng để trả lời. Engine và cỡ model của nó được chọn trong *Cài đặt AI* (xem *Thiết lập, một lần*). |
+| **Field đáp án mẫu** / **Field cụm từ khóa** | Nơi đọc đáp án mẫu (mặc định `Back, Say`) và các cụm từ khóa (mặc định `KeyPhrases`). |
+| **Khớp cụm từ** | Phải nói được bao nhiêu phần của một cụm từ khóa thì được ✓ (mặc định 60%). |
+| **Kiểm tra cả nghĩa (model trên máy)** / **Nhờ AI nhận xét** | Hai tầng kiểm tra tùy chọn. |
+| **Chấm thẻ nói theo độ bao phủ** / **Good từ** / **Hard từ** | Để điểm số cụm từ khóa chấm thẻ luyện nói (mặc định 0.8 và 0.5). |
+
+## Khi có gì đó không đúng
+
+| Bạn thấy | Nên làm gì |
+|---|---|
+| *“… chưa được cài — hãy bật nó trong Tools → Omnia → AI → Cài đặt AI → Runtime cục bộ”* | Runtime nhận dạng giọng nói đang tắt (bước 1 ở trên), hoặc Voice Answer được đặt dùng engine trên máy ở một máy tính chưa từng thiết lập nó. Runtime là riêng cho từng máy tính. |
+| *“Không mở được micro”* | Kiểm tra quyền dùng micro của Anki trong hệ thống, và có thiết bị thu âm đang được kết nối. |
+| *“Chưa ghi được gì”* | Bản ghi âm ngắn hơn khoảng một giây. Nói lâu hơn một chút rồi mới nhấn lại phím tắt. |
+| *“Không nghe thấy gì”* | Bản ghi âm im lặng hoặc quá nhỏ; hãy nói gần micro hơn. |
+| Phím tắt không có tác dụng | Một phím khác (của Anki hoặc của một add-on) đang dùng nó, và Omnia đã hiện một thông báo nêu tên khi bạn bắt đầu ôn. Chọn phím khác ở *Phím ghi âm*. Nút 🎤 vẫn dùng được trong mọi trường hợp. Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
+| Lần chép lời đầu tiên rất lâu | Model đang được tải về (cửa sổ tiến trình cho biết). Những lần sau chỉ mất vài giây; model nhỏ hơn thì nhanh hơn. |
+| Thẻ tự lật trong lúc bạn đang nói | Đồng hồ của Auto Flip vẫn chạy khi bạn ghi âm. Tạm dừng nó (Ctrl+J) hoặc đặt khoảng chờ dài hơn cho những thẻ này. |
+| Một cụm từ khóa bạn đã nói lại bị đánh ✗ | Bộ nhận dạng có thể đã nghe ra một từ khác (xem *Bạn đã nói:*), hoặc *Khớp cụm từ* quá chặt. Hạ nó xuống một chút, hoặc bật phần kiểm tra nghĩa. |

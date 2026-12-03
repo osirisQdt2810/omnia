@@ -16,10 +16,12 @@ from __future__ import annotations
 import contextlib
 from copy import deepcopy
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Optional
 
 from pydantic import BaseModel
 
+from omnia.core.ai_presets import AI_PRESETS_SECTION, AIChoice, AIPreset, AIPresetBook
 from omnia.core.config.legacy_endpoint import LegacyEndpointMigration
 from omnia.core.config.loader import BaseConfigLoader
 from omnia.core.config.models import (
@@ -77,10 +79,11 @@ class ConfigRepository:
         # injected (bootstrap injects it explicitly; tests pass their own). The reference scheme
         # keeps keys/JSON out of providers.toml.
         self._secrets = secrets or SecretsStore(loader.config_dir / ".secrets")
-        self._config: OmniaConfig = loader.load()
-        self._resolve_secrets()
+        self._config: OmniaConfig = self._resolved(loader.load())
         # Retained so a plugin's namespace can be validated by its own config_model.
         self._merged: dict[str, Any] = loader.load_merged()
+        # Plugins whose older-AI-setting hook has raised: said once, not on every generation.
+        self._broken_legacy_hooks: set[str] = set()
 
     @property
     def config(self) -> OmniaConfig:
@@ -199,6 +202,80 @@ class ConfigRepository:
         value = self._merged.get(section)
         return deepcopy(value) if isinstance(value, dict) else {}
 
+    # --- per-feature AI presets (ADR-034) ----------------------------------------------
+    def stored_ai_preset(self, plugin_id: str) -> AIPreset:
+        """The choices stored for ``plugin_id`` under AI settings → Per feature, and only those.
+
+        Read through a view of the merged config, never a copy: a provider hub asks this once
+        per generation, and the parse it feeds only reads.
+        """
+        return AIPresetBook(self._merged.get(AI_PRESETS_SECTION)).preset(plugin_id)
+
+    def ai_preset(self, plugin_id: str) -> AIPreset:
+        """``plugin_id``'s effective preset: what is stored, over its translated older setting.
+
+        Read fresh on every call — a plugin's provider hub asks per generation — so an edit
+        applies to the next request without a reload of the plugin.
+        """
+        return self.stored_ai_preset(plugin_id).over(self._legacy_ai_preset(plugin_id))
+
+    def _legacy_ai_preset(self, plugin_id: str) -> AIPreset:
+        """The plugin's older provider/model setting, translated by its own class (ADR-024).
+
+        The hook reads a read-only view of the plugin's raw section (no copy per generation).
+        Only ``{kind: AIChoice}`` entries are taken from what it returns. A hook that raises
+        costs only the translation, never the generation: the feature follows what is stored,
+        or Omnia's default, and the failure is logged the first time only.
+        """
+        plugin_cls = get_registered().get(plugin_id)
+        if plugin_cls is None:
+            return AIPreset()
+        section = self._merged.get(plugin_id)
+        try:
+            returned = plugin_cls.legacy_ai_choices(
+                MappingProxyType(section if isinstance(section, dict) else {}),
+                self._active_providers(),
+            )
+            choices = {
+                kind: choice
+                for kind, choice in dict(returned).items()
+                if isinstance(kind, str) and isinstance(choice, AIChoice)
+            }
+        # Boundary: an older setting must not stop a generation.
+        except Exception:
+            if plugin_id not in self._broken_legacy_hooks:
+                self._broken_legacy_hooks.add(plugin_id)
+                _logger.exception("%s: could not read its older AI setting", plugin_id)
+            return AIPreset()
+        return AIPreset(choices)
+
+    def set_ai_choice(self, plugin_id: str, kind: str, choice: AIChoice) -> None:
+        """Store ``choice`` for ``plugin_id``'s ``kind`` (a blank one too) and reload.
+
+        Merged onto the stored section, so other features, kinds and keys — another device's
+        included — survive the write.
+
+        Raises:
+            ValueError: ``plugin_id`` is not registered or declares no ``kind`` need: nothing
+                would ever read the choice.
+        """
+        plugin_cls = get_registered().get(plugin_id)
+        kinds = {need.kind for need in getattr(plugin_cls, "ai_needs", ())}
+        if kind not in kinds:
+            raise ValueError(f"{plugin_id!r} has no {kind!r} AI need")
+        fname = self._file_for(AI_PRESETS_SECTION)
+        data = self._loader.read_file(fname)
+        data[AI_PRESETS_SECTION] = AIPresetBook(
+            data.get(AI_PRESETS_SECTION)
+        ).with_choice(plugin_id, kind, choice)
+        self._loader.write_file(fname, data)
+        self._reload()
+
+    def _active_providers(self) -> dict[str, str]:
+        """Omnia's default provider per AI kind on this machine."""
+        llm = str(self._config.llm.provider)
+        return {"text": llm, "image": llm, "stt": str(self._config.stt.provider)}
+
     def llm_settings(self) -> LLMSettings:
         """Return the LLM provider settings."""
         return self._config.llm
@@ -269,6 +346,20 @@ class ConfigRepository:
         field = self._tts_voice_field(provider)
         if voice and field:
             tts.setdefault(provider, {})[field] = voice
+        self._loader.write_file("providers.toml", data)
+        self._reload()
+
+    def set_active_stt(self, provider: str, *, model: Optional[str] = None) -> None:
+        """Set the active speech-to-text provider (and optionally its model), keeping the rest.
+
+        Writes ``[stt].provider`` plus, when given, ``model`` on that provider's subsection in
+        providers.toml, then reloads. A blank/None ``model`` only switches the provider. Used by
+        the AI settings Speech recognition default picker.
+        """
+        data = self._loader.read_file("providers.toml")
+        data.setdefault("stt", {})["provider"] = provider
+        if model:
+            self._provider_table(data, "stt", provider)["model"] = model
         self._loader.write_file("providers.toml", data)
         self._reload()
 
@@ -611,11 +702,16 @@ class ConfigRepository:
         self._loader.write_file("providers.toml", data)
         self._reload()
 
-    def _resolve_secrets(self) -> None:
-        """Replace any ``secret:`` / ``secret-file:`` reference in a provider section.
+    def _resolved(self, config: OmniaConfig) -> OmniaConfig:
+        """``config`` with every credential reference resolved (see :meth:`_resolve_secrets`)."""
+        self._resolve_secrets(config)
+        return config
 
-        Runs after every load so providers receive plain credentials; the reference scheme is
-        an on-disk concern only.
+    def _resolve_secrets(self, config: OmniaConfig) -> None:
+        """Replace any ``secret:`` / ``secret-file:`` reference in ``config``'s provider sections.
+
+        Runs on every load, BEFORE the config is published, so providers receive plain
+        credentials; the reference scheme is an on-disk concern only.
 
         Walks the DICT-valued subsections too, which is where the user's own endpoints live.
         Only direct ``BaseModel`` attributes were visited before, so a custom endpoint's
@@ -623,7 +719,7 @@ class ConfigRepository:
         literal string ``secret:llm.custom-mine.api_key`` and every request was rejected.
         """
         for domain in sorted(PROVIDER_SECTIONS):
-            section = getattr(self._config, domain)
+            section = getattr(config, domain)
             for name in type(section).__fields__:
                 self._resolve_in(getattr(section, name, None))
 
@@ -678,9 +774,16 @@ class ConfigRepository:
         return "features.toml"
 
     def _reload(self) -> None:
-        self._config = self._loader.load()
-        self._resolve_secrets()
-        self._merged = self._loader.load_merged()
+        """Re-read the config, and publish it only once its credentials are resolved.
+
+        A provider hub reads the settings from generation threads. Assigned first and resolved
+        after, a thread reading in between could build a provider whose key is the literal
+        ``secret:`` reference, and the request would be rejected for a key that is fine.
+        """
+        config = self._resolved(self._loader.load())
+        merged = self._loader.load_merged()
+        self._config = config
+        self._merged = merged
 
 
 def _rejection(exc: Exception) -> str:

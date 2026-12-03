@@ -61,24 +61,35 @@ _DESCRIBER_PRIORITY = 0
 
 #: Published while this plugin is enabled: an object with ``grades(card) -> bool``, for a
 #: plugin that must know whether the card on screen will be graded by timer (word_mastery
-#: tells card templates, so a template does not wait for a click that will never come), and
-#: ``hold_question(card_id)``, for a plugin that draws a question on the card which the learner
-#: must answer before it may be turned over (word_mastery's answer overlay).
+#: tells card templates, so a template does not wait for a click that will never come),
+#: ``flips_question(card) -> bool``, for one that must know whether a timer will turn THIS
+#: question over (false in Semi-auto mode, where the learner flips it: word_mastery's answer
+#: overlay asks the learner to mark a spoken answer only then), and ``hold_question(card_id)``,
+#: for a plugin that draws a question on the card which the learner must answer before it may
+#: be turned over (word_mastery's answer overlay). Calls are only ever added to it.
 RUNTIME_SERVICE = "auto_flip.runtime"
 
 
 class _Runtime:
-    """What :data:`RUNTIME_SERVICE` hands out: two calls, not the plugin."""
+    """What :data:`RUNTIME_SERVICE` hands out: three calls, not the plugin."""
 
     def __init__(
-        self, grades: Callable[[Any], bool], hold: Callable[[int], None]
+        self,
+        grades: Callable[[Any], bool],
+        hold: Callable[[int], None],
+        flips_question: Callable[[Any], bool],
     ) -> None:
         self._grades = grades
         self._hold = hold
+        self._flips_question = flips_question
 
     def grades(self, card: Any) -> bool:
         """Auto Flip is switched on (Ctrl+J) and will grade ``card``'s deck by timer."""
         return self._grades(card)
+
+    def flips_question(self, card: Any) -> bool:
+        """A timer will turn ``card``'s question over: on, its deck flips, and not Semi-auto."""
+        return self._flips_question(card)
 
     def hold_question(self, card_id: int) -> None:
         """Never turn ``card_id``'s question over by timer: something on it awaits an answer.
@@ -138,6 +149,13 @@ class AutoFlipPlugin(FeaturePlugin):
         "- Nhấn Enter một lần để hủy bước đang chờ, nhấn lần nữa để tự làm.\n"
         "- Khoảng chờ riêng cho từng deck: menu bánh răng của deck → Omnia: Auto-Flip…",
     )
+    usage = Text(
+        "Turn it on, start reviewing and press Ctrl+J to start or pause the hands-free "
+        "countdown.",
+        "Bật tính năng, bắt đầu ôn rồi nhấn Ctrl+J để chạy hoặc tạm dừng việc tự lật "
+        "thẻ.",
+    )
+    guide = "auto-flip"
     order = 10
     config_model = AutoFlipSettings
 
@@ -207,7 +225,10 @@ class AutoFlipPlugin(FeaturePlugin):
             shortcut=_TOOLS_ACTION_SHORTCUT,
         )
         anki_compat.wrap_reviewer_enter_key(self._on_enter_key)
-        services.provide(RUNTIME_SERVICE, _Runtime(self._grades, self._hold_question))
+        services.provide(
+            RUNTIME_SERVICE,
+            _Runtime(self._grades, self._hold_question, self._flips_card_question),
+        )
         ctx.ease.add_describer(self.id, self._status, priority=_DESCRIBER_PRIORITY)
 
     def on_disable(self, ctx: PluginContext) -> None:
@@ -391,6 +412,10 @@ class AutoFlipPlugin(FeaturePlugin):
     def _grades(self, card: Any) -> bool:
         """The runtime toggle is on and ``card``'s deck auto-flips."""
         return self._active and self._delays_for(card)[0]
+
+    def _flips_card_question(self, card: Any) -> bool:
+        """The question timer will run for ``card`` (the same gate as :meth:`_arm_question`)."""
+        return self._grades(card) and self._flips_question()
 
     def _status(self, card: Any) -> GraderStatus:
         """Describer: will the timer grade ``card`` Good, and if not, why not."""

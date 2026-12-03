@@ -406,6 +406,27 @@ class TestSecretsOutOfConfig:
         # But the loaded config resolves it back to the real key for the providers.
         assert repo.config.llm.gemini.api_key == "AIza-XYZ"
 
+    def test_a_reload_never_publishes_an_unresolved_key(
+        self, config_dir, tmp_path, monkeypatch
+    ):
+        # A generation thread reads the settings while a write reloads them: whatever config
+        # it can see must already hold the real key, never the `secret:` reference.
+        repo, _tmp_cfg = self._repo(config_dir, tmp_path)
+        repo.set_provider_fields("llm", "gemini", [("api_key", "secret", "AIza-XYZ")])
+        seen_while_resolving: list = []
+        resolve = ConfigRepository._resolve_secrets
+
+        def spy(self, config):
+            seen_while_resolving.append(self.config.llm.gemini.api_key)
+            resolve(self, config)
+
+        monkeypatch.setattr(ConfigRepository, "_resolve_secrets", spy)
+
+        repo.update_section("stt", {"provider": "openai"})
+
+        assert seen_while_resolving == ["AIza-XYZ"]
+        assert repo.config.llm.gemini.api_key == "AIza-XYZ"
+
     def test_secret_resolves_on_a_fresh_repo(self, config_dir, tmp_path):
         from omnia.core.config.secrets import SecretsStore
 

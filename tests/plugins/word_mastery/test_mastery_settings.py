@@ -306,3 +306,11 @@ class TestOverlayEdit:
         edit = OverlayEdit({"overlay": False})
         merged = edit.merge_onto(NoteTypeMap(self._STORED), "P", enabled=False).raw()
         assert merged["P"]["enabled"] is True and merged["P"]["overlay"] is False
+
+    def test_an_answer_mode_this_version_does_not_know_survives_an_edit(self):
+        stored = {"P": {**self._STORED["P"], "answer_mode": "sing"}}
+        edit = OverlayEdit({"group_field": "Section", "distinct_field": "Topic"})
+        merged = edit.merge_onto(NoteTypeMap(stored), "P", enabled=True).raw()
+        assert merged["P"]["answer_mode"] == "sing"
+        assert merged["P"]["group_field"] == "Section"
+        assert NoteTypeMap(merged).overlay("P").answer_mode == "type"

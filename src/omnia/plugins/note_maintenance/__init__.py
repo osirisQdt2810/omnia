@@ -108,6 +108,13 @@ class NoteMaintenancePlugin(FeaturePlugin):
         "**Mẹo**\n"
         "- Note có note type bạn chưa thiết lập sẽ được báo lại, không bao giờ bị đoán.",
     )
+    usage = Text(
+        "In Configure…, add note types and tick tasks; then select notes in Browse and "
+        "right-click → Omnia · Maintain Notes…",
+        "Trong Thiết lập…, thêm note type và chọn tác vụ; rồi chọn note trong Browse, "
+        "chuột phải → Omnia · Dọn dẹp note…",
+    )
+    guide = "note-maintenance"
     order = 60
     config_model = NoteMaintenanceSettings
 

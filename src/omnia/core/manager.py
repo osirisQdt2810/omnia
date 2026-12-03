@@ -73,7 +73,9 @@ class PluginManager:
                 log=get_logger(plugin_id),
                 ease=self._ease,
                 web=self._web,
-                providers=self._providers,
+                # The plugin's own view of the one hub: its unpinned calls follow its AI preset
+                # (ADR-034), and every view shares the hub's built providers.
+                providers=self._providers.for_plugin(plugin_id),
                 paths=self._paths,
                 config=self._config,
                 reload_self=lambda pid=plugin_id: self.reload(pid),

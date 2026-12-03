@@ -17,6 +17,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat, services
+from omnia.core.ai_presets import AINeed
 from omnia.core.concurrency.pool import pooled_dispatch
 from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
@@ -197,8 +198,36 @@ class SmartNotesPlugin(FeaturePlugin):
         "**Mẹo**\n"
         "- Mỗi lần tạo là một yêu cầu gửi tới nhà cung cấp của bạn và có thể tốn tiền.",
     )
+    usage = Text(
+        "In Configure…, pick a note type and give each field a prompt; then press ✨ in "
+        "the editor or batch from Browse.",
+        "Trong Thiết lập…, chọn note type và đặt prompt cho từng field; rồi nhấn ✨ "
+        "trong trình soạn thảo hoặc chạy từ Browse.",
+    )
+    guide = "smart-notes"
     order = 50
     config_model = SmartNotesSettings
+    # What a field left on "(inherit)" reaches, chosen under AI settings → Per feature
+    # (ADR-034). A field that pins its own provider keeps it. Sound has no entry: an inherited
+    # voice is the per-language Auto-detect map.
+    ai_needs = (
+        AINeed(
+            "text",
+            Text(
+                "Writes the text fields left on “(inherit)”, and runs language detection, "
+                "✨ Auto-prompt and ✦ Improve.",
+                "Viết các field văn bản để ở “(kế thừa)”, và chạy nhận diện ngôn ngữ, "
+                "✨ Auto-prompt và ✦ Improve.",
+            ),
+        ),
+        AINeed(
+            "image",
+            Text(
+                "Draws the image fields left on “(inherit)”.",
+                "Vẽ các field hình ảnh để ở “(kế thừa)”.",
+            ),
+        ),
+    )
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None

@@ -122,6 +122,13 @@ class GradingStatusPlugin(FeaturePlugin):
         "- Chọn góc, chỉ hiện biểu tượng, hoặc ẩn nhãn bằng nút Trạng thái chấm điểm "
         "ở mục Chấm điểm.\n",
     )
+    usage = Text(
+        "Keep it on and review: the label in a corner names the features that will "
+        "change the grade; hover it for why.",
+        "Cứ để bật rồi ôn: nhãn ở một góc nêu những tính năng sẽ đổi điểm; rê chuột "
+        "lên nhãn để xem vì sao.",
+    )
+    guide = "grading-status"
     order = 50
     # No card and no switch: the label explains how the grading features combine, so it is
     # not one of them to turn on. Hiding it is a setting (``show_label``), which inherits the
