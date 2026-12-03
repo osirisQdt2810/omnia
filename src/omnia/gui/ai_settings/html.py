@@ -41,7 +41,11 @@ _PAGE_JS_PARTS = [
 
 
 def build_ai_settings_html(
-    *, dark: bool, catalog: dict[str, object] | None = None, tab: str = ""
+    *,
+    dark: bool,
+    catalog: dict[str, object] | None = None,
+    tab: str = "",
+    account: dict[str, object] | None = None,
 ) -> str:
     """Build the full AI settings page, opened on ``tab``.
 
@@ -52,6 +56,10 @@ def build_ai_settings_html(
             dialog passes the user's own endpoints and configured models in.
         tab: The subtab to open on (see :data:`TABS`). A link that names a subtab this build
             does not have opens Text rather than an empty window.
+        account: The ``account_data`` reply (usage tables, defaults, Auto-detect map), baked
+            into ``window.__AI_ACCOUNT`` so the first paint needs no ``pycmd`` round trip —
+            Anki's bridge connects only after the page's first script has run. ``None`` makes
+            the page ask for it instead.
 
     Returns:
         A complete, self-contained HTML document string.
@@ -63,6 +71,7 @@ def build_ai_settings_html(
             json.dumps(catalog if catalog is not None else catalog_payload())
         ),
         tab_json=json.dumps(tab if tab in TABS else TABS[0]),
+        account_json=script_safe(json.dumps(account)) if account else "null",
         js=read_assets(__file__, "web", names=_PAGE_JS_PARTS),
     )
 

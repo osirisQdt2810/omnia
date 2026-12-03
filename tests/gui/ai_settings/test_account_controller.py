@@ -423,3 +423,54 @@ class TestTheUsageTablesOpenWithoutSmartNotes:
         res = self._controller(config_dir).on_account_data({})
 
         assert "pinned-model" in [row["model"] for row in res["models"]["text"]]
+
+
+class TestThePlaygroundAlwaysAnswers:
+    """The page shows "Running…" until a result is pushed; an engine that will not load must
+    still push one, or the button stays disabled for the life of the window."""
+
+    def test_an_engine_that_cannot_load_answers_with_a_message(self, monkeypatch):
+        import sys
+
+        # A `None` entry makes the import raise, as a broken or absent module would.
+        monkeypatch.setitem(sys.modules, "omnia.plugins.smart_notes.engine", None)
+        evals: list[str] = []
+        controller = AccountController(_fake_ctx(eval_js=evals.append))
+
+        controller.on_account_test({"kind": "text", "input": "hello"})
+
+        assert len(evals) == 1
+        assert evals[0].startswith("window.__snAccountTestResult(")
+        assert "Test unavailable" in evals[0]
+
+    def test_an_empty_prompt_is_refused_before_anything_loads(self, monkeypatch):
+        import sys
+
+        monkeypatch.setitem(sys.modules, "omnia.plugins.smart_notes.engine", None)
+        evals: list[str] = []
+        controller = AccountController(_fake_ctx(eval_js=evals.append))
+
+        controller.on_account_test({"kind": "text", "input": "  "})
+
+        assert "Type something to test first." in evals[0]
+
+
+class TestTheCreditFetch:
+    def test_it_stays_off_the_collection_thread(self, monkeypatch):
+        """Network only: every review and sync queues on the one collection thread."""
+        from omnia.core import anki_compat
+
+        calls: list[dict] = []
+        monkeypatch.setattr(
+            anki_compat, "run_in_background", lambda op, **kw: calls.append(kw)
+        )
+        ctx = _fake_ctx(
+            build_hub=lambda: object(),
+            repo=types.SimpleNamespace(
+                llm_settings=lambda: types.SimpleNamespace(provider="gemini")
+            ),
+        )
+
+        AccountController(ctx).on_account_credit({})
+
+        assert calls and calls[0]["uses_collection"] is False

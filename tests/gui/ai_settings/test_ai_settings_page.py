@@ -96,6 +96,40 @@ class TestThePage:
         assert 'typeof pycmd !== "function"' in send
         assert "setTimeout" in send
 
+    def test_a_send_the_bridge_never_takes_is_reported(self):
+        js = _page_js(_page())
+        send = js[js.index("function send(") :]
+        send = send[: send.index("\n  }\n")]
+
+        assert "console.warn(" in send
+
+    def test_the_credit_line_is_asked_once_and_only_by_a_pane_that_shows_it(self):
+        """It is a network round trip; opening the window on Keys or Native runtimes must not
+        cost one, and switching between Text, Image and Sound must not repeat it."""
+        js = _page_js(_page())
+
+        assert js.count('send("account_credit"') == 1
+        show = js[js.index("function showSubtab(") :]
+        show = show[: show.index("\n  }\n")]
+        branch = show[show.index("} else {") :]
+        assert 'send("account_credit"' in branch, "only the kind panes ask for it"
+        assert "if (!creditLoaded)" in branch and "creditLoaded = true" in branch
+
+    def test_the_usage_tables_are_baked_so_the_first_paint_needs_no_bridge(self):
+        html = _page(
+            account={"models": {"text": [{"provider": "p", "model": "</script>"}]}}
+        )
+
+        assert 'window.__AI_ACCOUNT = {"models"' in html
+        assert "<\\/script>" in html  # escaped: a model id cannot end the script
+        assert "renderAccount(window.__AI_ACCOUNT)" in _page_js(html)
+
+    def test_without_baked_tables_the_page_asks_for_them(self):
+        html = _page()
+
+        assert "window.__AI_ACCOUNT = null;" in html
+        assert 'send("account_data", {}, renderAccount)' in _page_js(html)
+
     def test_every_element_the_script_looks_up_is_in_the_markup(self):
         html = _page()
         js = _page_js(html)

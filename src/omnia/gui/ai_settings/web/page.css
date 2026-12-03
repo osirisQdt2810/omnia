@@ -334,6 +334,8 @@ select:disabled { opacity: 0.7; }
   background: var(--overlay);
 }
 #sn-autovoices-modal { z-index: 60; }
+/* The width the Auto-detect voices popup had in Smart Notes, whose deck-picker card it borrowed. */
+.sn-decks-card { max-width: 620px; }
 .sn-acct-refresh-voices { margin-top: 10px; }
 .sn-modal[hidden] { display: none; }
 .sn-modal-card {

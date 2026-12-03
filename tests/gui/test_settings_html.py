@@ -715,6 +715,16 @@ class TestACategoryCarriesItsOwnActions:
                 ), f"the {name} button sends {op!r} and nothing answers it"
                 assert callable(getattr(SettingsDialog, HANDLERS[op], None))
 
+    def test_every_keyed_category_is_one_a_plugin_declares(self):
+        """Keyed by group NAME: a typo, or a group renamed on the plugin side, would drop the
+        button from the page with nothing to say so."""
+        import omnia.plugins  # noqa: F401  (runs every @register)
+        from omnia.core.registry import get_registered
+
+        groups = {cls.group for cls in get_registered().values()}
+
+        assert set(CATEGORY_ACTIONS) <= groups, sorted(set(CATEGORY_ACTIONS) - groups)
+
     def test_the_ai_category_offers_the_ai_settings_window(self):
         assert [op for op, _n, _s in CATEGORY_ACTIONS["AI"]] == ["ai-settings"]
 

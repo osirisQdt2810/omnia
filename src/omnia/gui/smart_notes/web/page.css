@@ -123,6 +123,9 @@ select:disabled { opacity: 0.7; }
 }
 .sn-tab:hover { color: var(--accent); }
 .sn-tab.sn-tab-active { color: var(--fg); border-bottom-color: var(--accent); }
+/* "AI settings ↗" sits in the strip but opens a window: the accent says it leads elsewhere. */
+.sn-tab.sn-tab-link { color: var(--accent); }
+.sn-tab.sn-tab-link:hover { text-decoration: underline; }
 .sn-tabpane[hidden] { display: none; }
 .sn-tabpane { padding-top: 6px; }
 

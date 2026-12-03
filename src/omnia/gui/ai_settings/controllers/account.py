@@ -137,6 +137,8 @@ class AccountController:
                 error=self._ctx.friendly(exc, "Credit fetch failed")
             ),
             label="Omnia: checking credit…",
+            # Network only: off the single collection thread every review and sync queues on.
+            uses_collection=False,
         )
 
     def on_account_test(self, data: dict[str, Any]) -> None:
@@ -145,14 +147,22 @@ class AccountController:
         Builds a self-contained rule from the playground input (the prompt is used verbatim;
         for sound the input is the spoken text) and runs it through the generation service.
         The result returns through ``window.__snAccountTestResult``.
-        """
-        from omnia.plugins.smart_notes.config import SmartNotesFieldRule
-        from omnia.plugins.smart_notes.engine import GenerationService
 
+        The engine is Smart Notes', imported here and only here, behind a boundary: this window
+        opens with every feature off, and an engine that cannot load must answer the page with
+        a message rather than leave it on "Running…" (ADR-030).
+        """
         kind = str(data.get("kind", "text"))
         prompt = str(data.get("input", ""))
         if not prompt.strip():
             self._push_account_test(kind, error="Type something to test first.")
+            return
+        try:
+            from omnia.plugins.smart_notes.config import SmartNotesFieldRule
+            from omnia.plugins.smart_notes.engine import GenerationService
+        except Exception:  # boundary: the page must hear back either way
+            logger.exception("ai_settings: playground engine unavailable")
+            self._push_account_test(kind, error="Test unavailable — see logs.")
             return
         rule = SmartNotesFieldRule(
             kind=kind,
