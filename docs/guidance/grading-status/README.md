@@ -57,12 +57,18 @@ Features that are switched off are never listed.
 
 ## Where
 
-*Tools → Omnia* → the **Grading Status** tile, in the **Grading** section. It is on by default.
-Press *Configure…* to change:
+*Tools → Omnia* → the **Grading** category → the **Grading status** button at the top right,
+beside the category name. Grading Status is not a feature you switch on: the label is always
+available, and this button opens its settings:
 
+- **Show the label**: on by default; switch it off to remove the label. If you had switched
+  Grading Status off in an earlier version of Omnia, the label starts hidden; switch this on to
+  bring it back.
 - **Position**: the corner of the card area the label sits in: top right (the default), top
   left, bottom right or bottom left. Bottom right leaves room for Auto Flip's countdown ring.
 - **Icon only**: show just the ⚖ icon; hover or click it for everything else.
+
+Press **Save**; the label follows the new settings from the next card.
 
 The label floats over the card without moving it. It never covers Anki's answer buttons, and
 the top corners leave room for Anki's flag and mark star.
@@ -70,13 +76,14 @@ the top corners leave room for Anki's flag and mark star.
 ## Hide it
 
 - To keep it out of the way but still at hand, switch on **Icon only**.
-- To remove it completely, switch the **Grading Status** tile off.
+- To remove it completely, switch off **Show the label**.
 
 ## When it looks wrong
 
-- **The label is missing.** Check that the Grading Status tile is on and that at least one
-  grading feature (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) is on, then show the
-  next card: the label is drawn when a card is shown.
+- **The label is missing.** Check that **Show the label** is on (the **Grading status** button
+  in the Grading category) and that at least one grading feature (Typing Accuracy, Memory Stages,
+  Overdue Guard, Auto Flip) is on, then show the next card: the label is drawn when a card is
+  shown.
 - **A feature you switched on is not listed.** It is only listed while it is on; a feature that
   is on but will not act on this card appears in the details panel, dimmed, with the reason.
 - **Typing is listed as "will not apply".** The card's front has no typing box, so there is
