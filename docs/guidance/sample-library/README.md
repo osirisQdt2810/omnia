@@ -109,11 +109,11 @@ Press **Install tools**. That copies the tools only and changes nothing in your 
 Then restart Anki. Do not press **Install** there: the note type is already in your
 collection.
 
-## Card roles for Word Mastery
+## Card roles for Memory Stages
 
 A sample can say what each of its card types is for (for AnkiVocabulary: word2mean and
 mean2word are the core cards, mean2word is the honest test, wordweb is unlocked later). The
-library hands that to the Word Mastery feature when you install or update. Roles you already
+library hands that to the Memory Stages feature when you install or update. Roles you already
 set yourself are kept.
 
 ## What to do when something looks wrong
