@@ -1,9 +1,15 @@
 # Sync
 
-Sync copies the parts of one computer's collection you choose (decks with their cards and
-media, note types, and Omnia's own feature settings) onto another computer, directly between
-the two. It is not AnkiWeb and goes through no server. The computer that **shares** only
-answers; the computer that **pulls** is the only one that changes.
+Sync copies the decks you choose straight from one of your computers to another, with their media
+and your Omnia settings, without AnkiWeb or export files.
+
+## What it does
+
+- **Copies what you choose:** decks with their cards and media, note types, and Omnia's own feature
+  settings, from one computer's collection onto another.
+- **Directly between the two computers.** It is not AnkiWeb and goes through no server.
+- **Only one side changes.** The computer that **shares** only answers; the computer that **pulls**
+  is the only one that changes.
 
 ## Where
 
