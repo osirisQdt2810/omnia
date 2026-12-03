@@ -272,7 +272,9 @@ class OverlayEditor(QGroupBox):
         return values
 
 
-_Loaded = tuple[NoteTypeModel, list[dict[str, str]], frozenset[str]]
+# The note type, a sample of its notes, its Auto-Flipped card types, and whether Auto Flip
+# turns their questions over (not in Semi-auto).
+_Loaded = tuple[NoteTypeModel, list[dict[str, str]], frozenset[str], bool]
 
 
 class SetupInspector:
@@ -297,10 +299,15 @@ class SetupInspector:
         loaded = self._cache[name]
         if loaded is None:
             return []
-        model, notes, flipped = loaded
+        model, notes, flipped, flips_question = loaded
         typed = [f.name for f in model.fronts if f.asks_typing]
         return SetupChecks(
-            model, roles.with_default_truth(typed), spec, notes, flipped
+            model,
+            roles.with_default_truth(typed),
+            spec,
+            notes,
+            flipped,
+            auto_flips_question=flips_question,
         ).run()
 
     def _read(self, name: str) -> Optional[_Loaded]:
@@ -321,9 +328,10 @@ class SetupInspector:
                     name, fields, limit=SAMPLE_SIZE
                 )
             ]
-            flipped = AutoFlipDecks.from_section(
+            decks = AutoFlipDecks.from_section(
                 self._repo.is_enabled(_AUTO_FLIP), self._repo.raw_section(_AUTO_FLIP)
-            ).templates(anki_compat.note_type_template_deck_ids(name))
+            )
+            flipped = decks.templates(anki_compat.note_type_template_deck_ids(name))
         # Broad at this boundary: a check reads the collection and another plugin's config; any
         # failure there must cost the check, never the dialog.
         except Exception:
@@ -331,4 +339,4 @@ class SetupInspector:
                 "word_mastery: could not read %r for the setup check", name
             )
             return None
-        return model, notes, flipped
+        return model, notes, flipped, decks.flips_question

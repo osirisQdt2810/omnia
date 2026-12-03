@@ -347,6 +347,20 @@ class _PausedRuntime(_Runtime):
         return False
 
 
+class _SemiAutoRuntime(_Runtime):
+    """Semi-auto: the answer side is graded by timer, the learner flips the question."""
+
+    def flips_question(self, _card) -> bool:
+        return False
+
+
+class _AutoRuntime(_Runtime):
+    """Auto mode: a timer turns the question over, then grades the answer."""
+
+    def flips_question(self, _card) -> bool:
+        return True
+
+
 @pytest.fixture
 def paused_auto_flip():
     runtime = _PausedRuntime()
@@ -388,6 +402,26 @@ class TestSpokenAnswers:
         assert payload["kind"] == "cued" and payload["self_mark"] is False
         assert auto_flip.held == []
         assert spoken._ctx.ease.describe_all(card) == []
+
+    @pytest.mark.parametrize(
+        ("runtime", "self_mark", "held"),
+        [
+            (_SemiAutoRuntime, True, [11]),  # the learner flips: marks are asked for
+            (_AutoRuntime, False, []),  # the timer flips: a plain hint
+            (_Runtime, False, []),  # an Auto Flip without flips_question: grades()
+        ],
+    )
+    def test_the_marks_follow_whether_a_timer_flips_the_question(
+        self, spoken, col, runtime, self_mark, held
+    ):
+        instance = runtime()
+        services.provide("auto_flip.runtime", instance)
+        try:
+            payload = _drawn(_question_js(spoken, _known_card(col, cid=11, days=60)))
+        finally:
+            services.revoke("auto_flip.runtime")
+        assert payload["kind"] == "cued" and payload["self_mark"] is self_mark
+        assert instance.held == held
 
     def test_a_choice_is_held_in_either_mode(self, spoken, col, auto_flip):
         _question_js(spoken, _new_card(col, cid=9))
@@ -614,6 +648,20 @@ class TestWithTheRealAutoFlip:
         card = _known_card(col, days=60)
         self._show(plugin, col, gui_hooks, card, draw_first=False)
         assert auto._timer is not None and timers[-1].ms == 3000
+
+    @pytest.mark.parametrize(
+        ("mode", "self_mark"), [("auto", False), ("semi_auto", True)]
+    )
+    def test_a_spoken_cue_is_marked_only_when_the_learner_flips(
+        self, gui_hooks, col, flipper, mode, self_mark
+    ):
+        auto, _timers = flipper
+        auto._ctx.settings.mode = mode
+        plugin = _enable(_SPOKEN_ENTRY)
+        card = _known_card(col, days=60)
+        self._show(plugin, col, gui_hooks, card, draw_first=True)
+        assert _drawn(_question_js(plugin, card))["self_mark"] is self_mark
+        plugin.on_disable(plugin._ctx)
 
     def test_the_answer_releases_the_hold(self, plugin, col, gui_hooks, flipper):
         auto, _timers = flipper

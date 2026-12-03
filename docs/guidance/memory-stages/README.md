@@ -432,10 +432,14 @@ With **Say**, a semicolon or a spaced slash inside a sentence is punctuation: th
 as several spellings only when every part is four words or fewer (*look forward to it / can't
 wait*).
 
-**With Auto Flip.** While a self-marked cue waits for your marks, Auto Flip does not turn the
-card over. But when Auto Flip is grading the card's deck, the cued card is asked hands-free
-instead: the hint, Auto Flip's pause, then the answer, and nothing is measured. To mark your
-answers, pause Auto Flip (Ctrl+J) or switch it off for that deck.
+**With Auto Flip.** It depends on its mode:
+
+- **Semi-auto**: you turn the question over yourself, so the cued card asks for your marks, and
+  Auto Flip waits for them. After **Done** the answer side is timed and graded as usual, from
+  your marks.
+- **Auto**: Auto Flip turns the question over by itself, so the cued card is asked hands-free
+  instead: the hint, Auto Flip's pause, then the answer, and nothing is measured. To mark your
+  answers, switch Auto Flip to Semi-auto, or pause it (Ctrl+J).
 
 ### Key-phrase cues
 
@@ -507,7 +511,7 @@ updates while you change things.
 | the cue phrases field is not in the note type, or none of its phrases is found in the answer in more than 20% of the notes that fill it | those cards get the cue field or the first letters as their hint |
 | the group field or the distinct field is not in the note type | it scopes nothing |
 | the group field is also the distinct field | the group would never be used |
-| answers are said aloud, and Auto Flip grades the deck of a card type that gets the panel | while it does, cued cards are asked hands-free and nothing measures them |
+| answers are said aloud, and Auto Flip in its Auto mode turns over the questions of a card type that gets the panel | while it does, cued cards are asked hands-free and nothing measures them |
 
 The fields are checked on a sample of up to 300 notes of the note type.
 
@@ -619,8 +623,9 @@ cards, card by card.
 - **A typed answer is marked wrong although it is right.** Only the answer field's text (and the
   spellings in it separated by a semicolon) is accepted, exactly; add the other spelling to the
   field, separated by `;`.
-- **A spoken cued card has no parts to mark.** Auto Flip is grading that card's deck, so the card
-  is asked hands-free. Pause Auto Flip (Ctrl+J) to mark your answers.
+- **A spoken cued card has no parts to mark.** Auto Flip, in its Auto mode, is turning that
+  card's question over by itself, so the card is asked hands-free. Switch Auto Flip to Semi-auto
+  mode, or pause it (Ctrl+J), to mark your answers.
 - **The hint shows first letters instead of the hidden phrases.** None of the note's listed phrases
   was found in its answer: check the spelling in the **Cue phrases field**.
 - **Save shows a list of problems.** Read each line; **Go back** to fix it, or **Save anyway**

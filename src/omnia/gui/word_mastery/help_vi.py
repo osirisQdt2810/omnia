@@ -561,9 +561,10 @@ _SETTINGS = {
             - **cued**: bạn nói cả câu trả lời dựa vào gợi ý, bấm **Xem các phần còn thiếu**, bỏ
               chọn những phần bạn chưa nói được rồi bấm **Xong**. Tỉ lệ phần bạn giữ chọn
               chấm thẻ, như một [điểm từ card template](term:template_score): đủ cả là Good
-              (Hard nếu chậm), được một phần là Hard, không phần nào là Again. Trong lúc Auto
-              Flip chấm thẻ, thẻ cued được hỏi kiểu rảnh tay: gợi ý, một khoảng dừng, rồi đáp
-              án, và không có gì được đo.
+              (Hard nếu chậm), được một phần là Hard, không phần nào là Again. Khi Auto Flip tự
+              lật mặt câu hỏi của thẻ (chế độ Auto), thẻ cued được hỏi kiểu rảnh tay: gợi ý,
+              một khoảng dừng, rồi đáp án, và không có gì được đo. Ở chế độ Semi-auto bạn tự
+              lật mặt câu hỏi, nên bạn vẫn được hỏi để đánh dấu.
 
             **choice** giữ nguyên. Với **Type**, khung hoạt động như mô tả ở
             [field đáp án](setting:answer_field).
@@ -1034,8 +1035,9 @@ _GLOSSARY = {
             một [điểm từ card template](term:template_score). Trong lúc nút chọn hay ô gõ đang chờ
             bạn, [Auto Flip](term:auto_flip) không lật thẻ. Thẻ cued do bạn chấm, hoặc Auto Flip
             chấm; khi đáp án được nói to, bạn đánh dấu những phần đã nói và đó là mức chấm (trừ
-            khi Auto Flip đang chấm thẻ: khi đó thẻ được hỏi kiểu rảnh tay). Loại thẻ có card template tự chạy bài kiểm tra thì không có khung. Khung không hiện
-            trong previewer hay trình sửa thẻ.
+            khi Auto Flip, ở chế độ Auto, tự lật mặt câu hỏi: khi đó thẻ được hỏi kiểu rảnh
+            tay). Loại thẻ có card template tự chạy bài kiểm tra thì không có khung. Khung
+            không hiện trong previewer hay trình sửa thẻ.
             """),
     ),
 }
@@ -1215,9 +1217,10 @@ TEXT = HelpText(
             "giờ được dùng. Hãy chọn field khác cho một trong hai."
         ),
         "warn_spoken_auto_flip": (
-            "Đáp án được nói to và Auto Flip chấm deck của \u201c{template}\u201d. Trong lúc "
-            "đó, thẻ cued được hỏi kiểu rảnh tay và không có gì đo nó; tạm dừng Auto Flip "
-            "(Ctrl+J) để đánh dấu những phần bạn đã nói."
+            "Đáp án được nói to và Auto Flip, ở chế độ Auto, tự lật mặt câu hỏi của "
+            "\u201c{template}\u201d. Trong lúc đó, thẻ cued được hỏi kiểu rảnh tay và không "
+            "có gì đo nó. Để đánh dấu những phần bạn đã nói, chuyển Auto Flip sang chế độ "
+            "Semi-auto, hoặc tạm dừng nó (Ctrl+J)."
         ),
     },
 )
