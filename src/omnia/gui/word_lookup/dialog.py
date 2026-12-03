@@ -38,7 +38,7 @@ from omnia.core import anki_compat
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.gui.note_type_picker import NoteTypePicker
-from omnia.gui.widgets import hint_with_details, rich_tooltip
+from omnia.gui.widgets import hint_with_details, localize_buttons, rich_tooltip
 from omnia.plugins.word_lookup.config import (
     LookupProfile,
     WordLookupSettings,
@@ -202,9 +202,11 @@ class WordLookupSettingsDialog(QDialog):
         numbers.addStretch(1)
         root.addLayout(numbers)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+        buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)

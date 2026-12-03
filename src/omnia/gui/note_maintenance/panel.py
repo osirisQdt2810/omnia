@@ -49,7 +49,7 @@ from omnia.core.plugin import ConfigField
 from omnia.gui.config_form import ConfigFieldEditor
 from omnia.gui.note_maintenance.field_editors import FieldMapEditor, NoteFieldCombo
 from omnia.gui.note_type_picker import NoteTypePicker
-from omnia.gui.widgets import hint_label
+from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.note_maintenance.base import MaintenanceTask, OptionKind
 from omnia.plugins.note_maintenance.field_choices import FieldChoices
 from omnia.plugins.note_maintenance.note_types import NoteTypeScope
@@ -382,9 +382,11 @@ class NoteMaintenanceSettingsDialog(QDialog):
             )
         )
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+        buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)

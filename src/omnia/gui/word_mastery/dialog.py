@@ -65,7 +65,7 @@ from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
 from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.note_type_selection import PickerTexts
-from omnia.gui.widgets import hint_label
+from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.gui.word_mastery.fields import SECTIONS, SettingRow, ShownValue, Unit
 from omnia.gui.word_mastery.help_content import (
     SETTING_SCHEME,
@@ -222,7 +222,10 @@ class _HelpWindow(QDialog):
         self._back.clicked.connect(self._go_back)
         self._glossary = QPushButton(self)
         self._glossary.clicked.connect(lambda: self.open_page(_GLOSSARY, ""))
-        close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        close = localize_buttons(
+            QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        )
+        self._close_buttons = close
         close.rejected.connect(self.close)
         row.addWidget(self._back)
         row.addWidget(self._glossary)
@@ -237,6 +240,7 @@ class _HelpWindow(QDialog):
         self.setWindowTitle(text.ui["help_window"])
         self._back.setText(text.ui["back"])
         self._glossary.setText(text.ui["glossary_button"])
+        localize_buttons(self._close_buttons)
         if self._history:
             self._render(*self._history[-1])
 
@@ -471,13 +475,15 @@ class WordMasteryDialog(QDialog):
         root.addLayout(self._roles_area(), 1)
         root.addWidget(self._threshold_area(), 1)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+        self._buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
-        buttons.accepted.connect(self._save)
-        buttons.rejected.connect(self.reject)
-        root.addWidget(buttons)
+        self._buttons.accepted.connect(self._save)
+        self._buttons.rejected.connect(self.reject)
+        root.addWidget(self._buttons)
         self._retranslate()
         chosen = self._picker.chosen()
         if chosen:
@@ -669,6 +675,7 @@ class WordMasteryDialog(QDialog):
         self._language = i18n.language()
         for code, button in self._language_buttons.items():
             button.setChecked(code == self._language)
+        localize_buttons(self._buttons)
         self._retranslate()
 
     def _show_setting(self, key: str) -> None:
