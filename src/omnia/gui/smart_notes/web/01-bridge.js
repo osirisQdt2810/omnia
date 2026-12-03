@@ -94,7 +94,11 @@
 
   // Display labels for the Type dropdown ("tts" reads as "sound" in the UI; the stored value
   // stays "tts" so the config model / engine are unchanged).
-  const TYPE_LABELS = {text: "text", image: "image", tts: "sound"};
+  const TYPE_LABELS = {
+    text: t("text", "văn bản"),
+    image: t("image", "hình ảnh"),
+    tts: t("sound", "âm thanh"),
+  };
 
   /**
    * Post an Omnia envelope to Python via the WebDialog bridge.
@@ -200,7 +204,7 @@
     const s = document.createElement("select");
     s.className = cls;
     values.forEach(function (v) {
-      s.appendChild(opt(v, v === "" ? "(inherit)" : v, v === current));
+      s.appendChild(opt(v, v === "" ? t("(inherit)", "(kế thừa)") : v, v === current));
     });
     return s;
   }

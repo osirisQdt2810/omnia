@@ -72,6 +72,7 @@ from pydantic import BaseModel, Field, ValidationError
 from omnia.core.audio.sidecar import AudioSidecar
 from omnia.core.audio.wav import WavClip, WavFormatError
 from omnia.core.config.base import PersistedModel
+from omnia.core.i18n import Text, t
 from omnia.core.lang.text import CLOZE_RE, strip_markup
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts.registry import tts_providers_with_ext
@@ -132,30 +133,51 @@ class ClozeAudioParams(PersistedModel):
 
     source_field: str = Field(
         "",
-        description=(
+        title=Text("Source Field", "Field nguồn"),
+        description=Text(
             "Field holding the sentence to speak. Blank = the field's first prompt "
-            "reference, else the note type's base field."
+            "reference, else the note type's base field.",
+            "Field chứa câu cần đọc. Để trống = field đầu tiên mà prompt của field này "
+            "tham chiếu, nếu không có thì là field gốc của note type.",
         ),
     )
     word_field: str = Field(
         "",
-        description=(
+        title=Text("Word Field", "Field từ"),
+        description=Text(
             "Field holding the word to hide, used only when the sentence carries no "
-            "{{c1::…}} markers. Blank = the note type's base field."
+            "{{c1::…}} markers. Blank = the note type's base field.",
+            "Field chứa từ cần ẩn, chỉ dùng khi câu không có dấu {{c1::…}}. Để trống = "
+            "field gốc của note type.",
         ),
     )
     mode: str = Field(
         MODE_SILENCE,
-        description="Replace the hidden word with silence, or with a beep.",
+        title=Text("Mode", "Chế độ"),
+        description=Text(
+            "Replace the hidden word with silence, or with a beep.",
+            "Thay từ bị ẩn bằng khoảng lặng, hoặc bằng tiếng bíp.",
+        ),
         # Not a Literal: an unrecognised value must stay loadable on an older release (ADR-010)
         # and simply falls back to silence, while the picker still renders a dropdown.
         enum=[MODE_SILENCE, MODE_BEEP],
+        # Read by the params form, which would otherwise show the raw config tokens.
+        enum_labels=[Text("silence", "khoảng lặng"), Text("beep", "tiếng bíp")],
     )
-    beep_hz: int = Field(1000, description="Beep frequency in Hz (mode = beep).")
+    beep_hz: int = Field(
+        1000,
+        title=Text("Beep Hz", "Tần số bíp (Hz)"),
+        description=Text(
+            "Beep frequency in Hz (mode = beep).",
+            "Tần số tiếng bíp, tính bằng Hz (chế độ = bíp).",
+        ),
+    )
     beep_gain_db: float = Field(
         -3.0,
-        description=(
-            "Beep loudness relative to full scale, in dB (negative is quieter)."
+        title=Text("Beep Gain Db", "Độ lớn tiếng bíp (dB)"),
+        description=Text(
+            "Beep loudness relative to full scale, in dB (negative is quieter).",
+            "Độ lớn tiếng bíp so với mức tối đa, tính bằng dB (số âm là nhỏ hơn).",
         ),
     )
     # A tone as long as the hidden word (0.5–1 s for most words) reads as an alarm, not a
@@ -165,16 +187,23 @@ class ClozeAudioParams(PersistedModel):
     beep_ms: float = Field(
         0.0,
         ge=0.0,
-        description=(
+        title=Text("Beep Ms", "Độ dài tiếng bíp (ms)"),
+        description=Text(
             "Beep length in milliseconds (mode = beep). 0 = the whole gap. A shorter beep is "
-            "centred in the gap and the rest of it stays silent; e.g. 250 for a short, soft blip."
+            "centred in the gap and the rest of it stays silent; e.g. 250 for a short, soft blip.",
+            "Độ dài tiếng bíp, tính bằng mili giây (chế độ = bíp). 0 = cả khoảng trống. Tiếng "
+            "bíp ngắn hơn sẽ nằm giữa khoảng trống, phần còn lại im lặng; ví dụ 250 cho một "
+            "tiếng bíp ngắn, nhẹ.",
         ),
     )
     strategy: str = Field(
         STRATEGY_AUTO,
-        description=(
+        title=Text("Strategy", "Cách cắt"),
+        description=Text(
             "How to cut the audio: auto picks by the voice's format, segments is the "
-            "built-in WAV splice, sidecar uses the installed audio codec."
+            "built-in WAV splice, sidecar uses the installed audio codec.",
+            "Cách cắt âm thanh: auto chọn theo định dạng của giọng, segments là cách ghép WAV "
+            "có sẵn, sidecar dùng codec âm thanh đã cài.",
         ),
         enum=[STRATEGY_AUTO, STRATEGY_SEGMENTS, STRATEGY_SIDECAR],
     )
@@ -633,10 +662,12 @@ class ClozeAudioTool(Tool):
     """
 
     name: ClassVar[str] = "cloze_audio"
-    label: ClassVar[str] = "Cloze audio"
-    description: ClassVar[str] = (
+    label: ClassVar[str] = Text("Cloze audio", "Cloze âm thanh")
+    description: ClassVar[str] = Text(
         "Speak a sentence with the cloze answer replaced by silence or a beep. It fails "
-        "rather than speak the answer — so put no other tts tool after it on this field."
+        "rather than speak the answer — so put no other tts tool after it on this field.",
+        "Đọc một câu với đáp án cloze được thay bằng khoảng lặng hoặc tiếng bíp. Thà báo lỗi "
+        "chứ không đọc ra đáp án — nên đừng đặt công cụ tts nào khác sau nó trên field này.",
     )
     kinds: ClassVar[frozenset[str]] = frozenset({"tts"})
     # It calls TTS, never an LLM: the text is the note's own, so there is nothing to think up.
@@ -700,10 +731,13 @@ class ClozeAudioTool(Tool):
         """
         if ctx.audio.is_installed():
             return None
-        return (
-            f"WAV voices ({_voices_named('wav')}) work as-is; MP3 voices "
-            f"({_voices_named('mp3')}) need the audio runtime — install it in "
-            "Tools → Omnia → AI → AI settings → Native runtimes"
+        return t(
+            "WAV voices ({wav}) work as-is; MP3 voices ({mp3}) need the audio runtime — "
+            "install it in Tools → Omnia → AI → AI settings → Native runtimes",
+            "Giọng WAV ({wav}) dùng được ngay; giọng MP3 ({mp3}) cần runtime âm thanh — cài "
+            "nó ở Tools → Omnia → AI → Cài đặt AI → Runtime cục bộ",
+            wav=_voices_named("wav"),
+            mp3=_voices_named("mp3"),
         )
 
     @classmethod

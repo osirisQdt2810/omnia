@@ -940,7 +940,7 @@ class TestBuildSmartNotesHtml:
     def test_per_field_voice_empty_option_reads_auto_detect(self):
         # The per-row Voice picker's blank option is relabeled to "Auto-detect" in rebuildVoice.
         html = build_smart_notes_html(dark=False)
-        assert 'label: "Auto-detect"' in html
+        assert 'label: t("Auto-detect", ' in html
 
     def test_classify_deps_op_and_push_hook_wired(self):
         # Feature 1 (prompt → graph): modalSave posts classify_deps; the result recolours via
@@ -1227,7 +1227,13 @@ class TestEveryOfferedPaceComesBackSelected:
                 for speed in stored_speeds
             ]
         )
+        # The labels are `t(en, vi)` pairs: the page's own translator answers them, in English.
+        from omnia.gui import assets
+
+        translator = assets.read_asset(assets.__file__, "web", "i18n.js")
         script = f"""
+var window = {{__OMNIA_LANG: "en"}};
+{translator}
 {choices.group(0)}
 {fn.group(0)}
 const rows = {payload};
@@ -1354,7 +1360,7 @@ class TestTheSpeedPickerIsOnThePage:
     def test_inherit_is_offered_and_is_the_blank_one(self):
         js = self._js()
 
-        assert 'value: "", label: "Speed: inherit"' in js
+        assert 'value: "", label: t("Speed: inherit", ' in js
 
     def test_the_pace_is_collected_into_the_payload(self):
         # Without this the picker would look like it worked and change nothing on save.

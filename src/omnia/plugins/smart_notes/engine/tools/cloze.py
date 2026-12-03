@@ -53,6 +53,7 @@ from typing import TYPE_CHECKING, ClassVar, Optional
 from pydantic import BaseModel, Field
 
 from omnia.core.config.base import PersistedModel
+from omnia.core.i18n import Text
 from omnia.core.lang.text import strip_markup
 from omnia.core.lang.word_forms import (
     UNAMBIGUOUS_IRREGULAR,
@@ -105,10 +106,15 @@ _LEGACY_FORMATS = {
 #: on purpose: they are read inside a half-width control in a two-column grid, and the example is
 #: the part that has to survive — hence "word" rather than a real headword.
 FORMAT_LABELS = {
-    FORMAT_ANKI: "Anki cloze — {{c1::word}}",
-    FORMAT_ANKI_HINT: "Anki cloze + hint — {{c1::word::w___d}}",
-    FORMAT_LETTERS_FIRST: "Letters, first — w______",
-    FORMAT_LETTERS_FIRST_LAST: "Letters, first & last — w_____d",
+    FORMAT_ANKI: Text("Anki cloze — {{c1::word}}", "Cloze của Anki — {{c1::word}}"),
+    FORMAT_ANKI_HINT: Text(
+        "Anki cloze + hint — {{c1::word::w___d}}",
+        "Cloze của Anki + gợi ý — {{c1::word::w___d}}",
+    ),
+    FORMAT_LETTERS_FIRST: Text("Letters, first — w______", "Chữ cái đầu — w______"),
+    FORMAT_LETTERS_FIRST_LAST: Text(
+        "Letters, first & last — w_____d", "Chữ cái đầu & cuối — w_____d"
+    ),
 }
 
 
@@ -342,29 +348,42 @@ class ClozeParams(PersistedModel):
 
     sentence_field: str = Field(
         "",
-        description=(
+        title=Text("Sentence Field", "Field câu"),
+        description=Text(
             "Field holding the sentence to cloze. Blank = the field's first prompt "
-            "reference, else the note type's base field."
+            "reference, else the note type's base field.",
+            "Field chứa câu cần cloze. Để trống = field đầu tiên mà prompt của field này "
+            "tham chiếu, nếu không có thì là field gốc của note type.",
         ),
     )
     word_field: str = Field(
         "",
-        description="Field holding the word to hide. Blank = the note type's base field.",
+        title=Text("Word Field", "Field từ"),
+        description=Text(
+            "Field holding the word to hide. Blank = the note type's base field.",
+            "Field chứa từ cần ẩn. Để trống = field gốc của note type.",
+        ),
     )
     separate_cards: bool = Field(
         False,
-        description=(
+        title=Text("Separate Cards", "Tách thẻ riêng"),
+        description=Text(
             "Anki formats only: give each occurrence its own card (c1, c2, …) instead of "
             "hiding them all on c1. The letter formats make text, not cards, so it does "
-            "nothing there."
+            "nothing there.",
+            "Chỉ với định dạng của Anki: mỗi lần xuất hiện có một thẻ riêng (c1, c2, …) thay "
+            "vì ẩn hết trên c1. Các định dạng chữ cái tạo ra văn bản chứ không tạo thẻ, nên "
+            "tùy chọn này không có tác dụng ở đó.",
         ),
     )
     mask: str = Field(
         FORMAT_DEFAULT,
-        title="Format",
-        description=(
+        title=Text("Format", "Định dạng"),
+        description=Text(
             "Which ONE format the field gets: Anki's {{c1::…}} markup (optionally with a "
-            "letter hint), or the word itself replaced by a letter hint."
+            "letter hint), or the word itself replaced by a letter hint.",
+            "Field nhận MỘT định dạng nào: markup {{c1::…}} của Anki (có thể kèm gợi ý chữ "
+            "cái), hoặc chính từ đó được thay bằng gợi ý chữ cái.",
         ),
         # Not a Literal: the runtime stays tolerant of a value a newer release added (see the
         # class docstring), while the picker still renders a dropdown from this schema enum.
@@ -610,11 +629,14 @@ class ClozeTool(Tool):
     """Hides a word inside a sentence field behind a letter hint — deterministic, no provider."""
 
     name: ClassVar[str] = "cloze"
-    label: ClassVar[str] = "Cloze"
-    description: ClassVar[str] = (
+    label: ClassVar[str] = Text("Cloze", "Cloze")
+    description: ClassVar[str] = Text(
         "Hide the word inside a sentence — as a letter hint (s______) or as Anki's "
         "{{c1::…}} markup, whichever the Format option says. No AI call. Declines (and lets "
-        "the next tool try) when the word is not in the sentence."
+        "the next tool try) when the word is not in the sentence.",
+        "Ẩn từ trong một câu — bằng gợi ý chữ cái (s______) hoặc bằng markup {{c1::…}} của "
+        "Anki, tùy tùy chọn Định dạng. Không gọi AI. Bỏ qua (để công cụ kế tiếp thử) khi từ "
+        "không có trong câu.",
     )
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = True

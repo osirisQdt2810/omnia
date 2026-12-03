@@ -249,6 +249,8 @@ function makeElement(tag) {
 }
 
 const document = {createElement: makeElement};
+// The page's translator reads the language it was built in; these renderers run in English.
+const window = {__OMNIA_LANG: "en"};
 const utOutMediaEl = makeElement("div");
 const utInputsEl = makeElement("div");
 const utSourceEl = makeElement("textarea");
@@ -364,6 +366,8 @@ console.log(JSON.stringify(out));
 #: The page functions the scenarios exercise — lifted from the BUILT page, so what runs here is
 #: what ships, not a copy.
 _RENDERERS = (
+    # The page's translator, lifted with the renderers: every label they write goes through it.
+    "function t(",
     "function renderToolInputs(",
     "function refreshInputsFromEditor(",
     "function sameToolInputs(",

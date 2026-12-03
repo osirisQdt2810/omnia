@@ -14,6 +14,7 @@ from typing import Any
 
 from omnia import addon_user_files_dir
 from omnia.core import anki_compat
+from omnia.core.i18n import tr
 from omnia.core.logging import get_logger
 from omnia.core.providers import available_llm_providers
 from omnia.gui.smart_notes.dialogs.context import (
@@ -633,7 +634,7 @@ class ConfigController:
                 {
                     "key": integration.key,
                     "name": integration.name,
-                    "description": integration.description,
+                    "description": tr(integration.description),
                     "install_kind": integration.install_kind,
                 }
                 for integration in INTEGRATIONS
