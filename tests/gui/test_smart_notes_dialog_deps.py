@@ -1236,3 +1236,29 @@ class TestTheHubFollowsSmartNotesOwnChoice:
         )
 
         assert ctx.build_hub().preset_choice("text") == AIChoice()
+
+
+class TestTheOneOffPromptUsesSmartNotesHub:
+    """The field menu's custom prompt generates with the plugin's own hub (ADR-034)."""
+
+    def test_it_is_handed_the_plugins_providers(self, monkeypatch):
+        import omnia.gui.smart_notes.dialogs as dialogs
+        from omnia.plugins.smart_notes.integration import field_menu
+
+        made: list = []
+
+        class _Dialog:
+            def __init__(self, providers, **_kwargs) -> None:
+                made.append(providers)
+
+            def exec(self) -> None:
+                pass
+
+        monkeypatch.setattr(dialogs, "CustomPromptDialog", _Dialog)
+        ctx = types.SimpleNamespace(providers="smart-notes-hub", config="the-repo")
+
+        field_menu._open_custom_prompt(
+            ctx, object(), {}, "Basic", ["Front", "Back"], "Back", "text"
+        )
+
+        assert made == ["smart-notes-hub"]

@@ -24,13 +24,10 @@ from aqt.qt import (
 
 from omnia.core import anki_compat
 from omnia.core.i18n import Text, t, tr
-from omnia.core.logging import get_logger
 from omnia.gui.widgets import localize_buttons
 
 if TYPE_CHECKING:
-    from omnia.core.config import ConfigRepository
-
-logger = get_logger("smart_notes")
+    from omnia.core.providers import ProviderHub
 
 _TITLES = {
     "text": Text("💬 Custom Text", "💬 Văn bản tùy chỉnh"),
@@ -44,7 +41,7 @@ class CustomPromptDialog(QDialog):
 
     def __init__(
         self,
-        repo: ConfigRepository,
+        providers: ProviderHub,
         *,
         kind: str,
         note_type: str,
@@ -54,7 +51,9 @@ class CustomPromptDialog(QDialog):
         parent: Any = None,
     ) -> None:
         super().__init__(parent)
-        self._repo = repo
+        # Smart Notes' own hub (its PluginContext's): an inherited one-off reaches the provider
+        # its generations reach (ADR-034), and shares their warm providers.
+        self._providers = providers
         self._kind = kind
         self._note_type = note_type
         self._field_names = field_names
@@ -129,8 +128,6 @@ class CustomPromptDialog(QDialog):
         self._buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(enabled)
 
     def _on_generate(self) -> None:
-        from aqt.utils import showWarning
-
         from omnia.plugins.smart_notes.config import (
             SmartNotesFieldRule,
             default_tool_chain,
@@ -163,10 +160,7 @@ class CustomPromptDialog(QDialog):
         if self._kind == "tts" and source:
             fields[source] = prompt
 
-        hub = self._build_hub(showWarning)
-        if hub is None:
-            return
-        service = GenerationService(hub)
+        service = GenerationService(self._providers)
         self._generate_button.setEnabled(False)
 
         def op() -> Any:
@@ -229,25 +223,6 @@ class CustomPromptDialog(QDialog):
         # batch. Both silent — the same two outcomes the other four paths had.
         self._on_save(to_store(value, getattr(self._result, "kind", "text")))
         self.accept()
-
-    def _build_hub(self, show_warning: Callable[[str], None]) -> Any:
-        from omnia.core.providers import ProviderHub
-        from omnia.plugins.smart_notes import SmartNotesPlugin
-
-        try:
-            # Smart Notes' own view: an inherited one-off reaches the provider its
-            # generations reach (ADR-034).
-            return ProviderHub(config=self._repo, scope=SmartNotesPlugin.id)
-        except Exception as exc:  # boundary: surface bad provider config to the user
-            logger.exception("smart_notes: could not build provider hub")
-            show_warning(
-                t(
-                    "Omnia: provider config error:\n{error}",
-                    "Omnia: lỗi cấu hình nhà cung cấp:\n{error}",
-                    error=exc,
-                )
-            )
-            return None
 
 
 class _Target:
