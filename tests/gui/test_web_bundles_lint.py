@@ -1,6 +1,6 @@
 """`no-undef` over the assembled page bundles.
 
-There are ~4k lines of JavaScript behind the settings, Smart Notes and AI settings dialogs, and until this
+There are ~4k lines of JavaScript behind the settings, Smart Notes and Settings dialogs, and until this
 they had no linter at all. The bug that prompted it: a refactor removed a `const` and left one
 of its two readers behind, so the gen-order animation threw a `ReferenceError` inside the
 timeout callback — before the line that reschedules it. The animation stopped dead on the

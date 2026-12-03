@@ -143,20 +143,20 @@ class AudioSidecar:
                     (
                         Text(
                             "the audio runtime could not decode this clip (exit={code}). "
-                            "Re-install it in Tools → Omnia → AI → AI settings → Native "
+                            "Re-install it in Tools → Omnia → AI → Settings → Native "
                             "runtimes if this persists.",
                             "runtime âm thanh không giải mã được đoạn âm thanh này "
                             "(exit={code}). Nếu vẫn bị, hãy cài lại nó trong Tools → Omnia → "
-                            "AI → Cài đặt AI → Runtime cục bộ.",
+                            "AI → Cài đặt → Runtime cục bộ.",
                         )
                         if command == "decode"
                         else Text(
                             "the audio runtime could not encode this clip (exit={code}). "
-                            "Re-install it in Tools → Omnia → AI → AI settings → Native "
+                            "Re-install it in Tools → Omnia → AI → Settings → Native "
                             "runtimes if this persists.",
                             "runtime âm thanh không mã hóa được đoạn âm thanh này "
                             "(exit={code}). Nếu vẫn bị, hãy cài lại nó trong Tools → Omnia → "
-                            "AI → Cài đặt AI → Runtime cục bộ.",
+                            "AI → Cài đặt → Runtime cục bộ.",
                         )
                     ).format(code=code)
                 )

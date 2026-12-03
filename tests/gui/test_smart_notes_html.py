@@ -904,11 +904,11 @@ class TestBuildSmartNotesHtml:
         assert "sn-sort-field" in html and "sortByField" in html
 
     def test_tabbed_options_link_to_ai_settings(self):
-        # Providers, keys, usage and native runtimes moved to Omnia's AI settings window
+        # Providers, keys, usage and native runtimes moved to Omnia's Settings window
         # (tests/gui/ai_settings); the Options strip keeps a link where "Usage & Keys" was.
         html = build_smart_notes_html(dark=False)
         assert "sn-tabs" in html and 'id="sn-open-ai-settings"' in html
-        assert "AI settings ↗" in html
+        assert "Settings ↗" in html
         assert 'data-tab="account"' not in html and "Usage &amp; Keys" not in html
 
     def test_the_link_opens_the_window_on_keys(self):
@@ -919,7 +919,7 @@ class TestBuildSmartNotesHtml:
         html = build_smart_notes_html(dark=False)
         assert "Native runtimes" in html and 'id="sn-open-ai-runtimes"' in html
         assert 'send("open_ai_settings", {tab: "runtimes"}' in html
-        # The panel itself is the AI settings window's now.
+        # The panel itself is the Settings window's now.
         assert "sn-native-list" not in html and "set_native_runtime" not in html
 
     def test_the_link_is_not_wired_as_a_pane(self):
@@ -1549,7 +1549,7 @@ class TestRandomVoicesReachTheCatalog:
         assert vi["voices"] == ["HoaiMy · Female", "NamMinh · Male"]
 
     def test_the_provider_catalog_carries_no_feature_options(self):
-        # The AI settings window bakes this one; a random choice means nothing there.
+        # The Settings window bakes this one; a random choice means nothing there.
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         assert "random_voices" not in CatalogInputs([], {}, {}).catalog()

@@ -704,7 +704,7 @@ def test_both_language_settings_are_dropdowns_of_the_prompt_languages():
 
 
 class TestItsModelIsChosenPerFeature:
-    """The model moved to AI settings → Per feature; the old field is read, never offered."""
+    """The model moved to Settings → Per feature; the old field is read, never offered."""
 
     _ACTIVE = {"text": "openai", "image": "openai", "stt": "faster_whisper"}
 

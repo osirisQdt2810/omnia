@@ -65,7 +65,7 @@ class TestPluginManager:
             mgr.teardown()
 
     def test_each_plugin_gets_its_own_view_of_the_one_hub(self, make_manager):
-        # Its unpinned AI calls follow ITS choice under AI settings → Per feature (ADR-034).
+        # Its unpinned AI calls follow ITS choice under Settings → Per feature (ADR-034).
         seen = {}
 
         @registry.register("ai_user")

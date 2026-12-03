@@ -118,7 +118,7 @@ class TestAServerYouRunYourselfHasNoDefault:
             require_base_url("")
 
         assert "Base URL" in str(caught.value)
-        assert "AI settings → 🔑 Keys" in str(
+        assert "Settings → 🔑 Keys" in str(
             caught.value
         ), "the message must say where to fix it"
 

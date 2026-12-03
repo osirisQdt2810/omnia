@@ -12,8 +12,9 @@ from __future__ import annotations
 from omnia.core.i18n import Text
 
 #: The window where providers, keys, Omnia's defaults and each feature's own AI choices are
-#: edited.
-AI_SETTINGS_WINDOW = Text("AI settings", "Cài đặt AI")
+#: edited. It opens from the AI category, so its label is just "Settings"; the code keeps
+#: calling it the AI settings window (``gui/ai_settings``).
+AI_SETTINGS_WINDOW = Text("Settings", "Cài đặt")
 
 #: The help of a feature's own older model setting, kept on its settings model only so an older
 #: build still finds it (ADR-024): the choice is made under Per feature now (ADR-034).

@@ -38,20 +38,20 @@ press it again. Omnia turns your speech into text, then:
 ## Where
 
 - *Tools → Omnia* → the **Reviewing** tile → **Voice Answer** → switch it on → *Configure…*.
-- The speech runtime: *Tools → Omnia* → **AI** → **AI settings** → *Native runtimes*.
+- The speech runtime: *Tools → Omnia* → **AI** → **Settings** → *Native runtimes*.
 - In the reviewer: **Ctrl+Shift+R**, or the 🎤 button in the card's bottom-left corner.
 
 ## How to use
 
 ### Set it up, once
 
-1. **Turn on the speech runtime.** Open *Tools → Omnia*, press **AI settings** in the AI section,
+1. **Turn on the speech runtime.** Open *Tools → Omnia*, press **Settings** in the AI section,
    and switch on **Speech recognition (faster-whisper, local)** under *Native runtimes*.
    - Omnia sets up a small private environment for it (about 250 MB).
    - This needs Python 3.10 or newer installed on your computer; if Omnia cannot find one, it
      says so.
 2. **Switch on Voice Answer** in *Tools → Omnia* → **Reviewing**.
-3. **Pick a model size** if you want another one (in *AI settings*, below):
+3. **Pick a model size** if you want another one (in *AI → Settings*, below):
 
    | Model | Good for |
    |---|---|
@@ -61,8 +61,8 @@ press it again. Omnia turns your speech into text, then:
    | a model without `.en` | another language: also set *Language* |
 
    Models ending in `.en` understand English only and are better at it for their size.
-   - **This computer's size:** *AI settings → Speech recognition*.
-   - **One size for Voice Answer on every computer you sync:** *AI settings → Per feature* → on
+   - **This computer's size:** *Settings → Speech recognition*.
+   - **One size for Voice Answer on every computer you sync:** *Settings → Per feature* → on
      Voice Answer's card, set **Speech recognition** to `faster_whisper` and choose the size.
    - Leave that row on *Omnia's default* to let each computer keep its own, which suits a slow
      laptop next to a fast desktop.
@@ -94,7 +94,7 @@ press it again. Omnia turns your speech into text, then:
 
 - Fill in the service's address and key in Omnia's provider settings file (`providers.toml`, the
   `[stt]` section, which has a commented example for OpenAI, Groq and a server of your own).
-- Then choose it in *AI settings*:
+- Then choose it in *AI → Settings*:
   - on **Speech recognition**, as this computer's default;
   - or under **Per feature** on Voice Answer's card, to use it on every computer you sync. Type
     the service's model name there (for example `whisper-1`).
@@ -130,7 +130,7 @@ The check comes in three tiers. Only the first is on by default.
 |---|---|---|---|
 | Key phrases | always on | nothing | Each key phrase is ✓ when enough of its words were said (*Phrase match*, default 60%). In English, word forms count: *invest*, *invested*, *investing*. Without key phrases, the panel shows the share of the model answer's words you used. |
 | Meaning | *Also check meaning (local model)* | the speech runtime; a ~90 MB model downloads once; English answers | Counts paraphrases: “over time” can cover “in the long run” (marked *in other words*), and shows how close your answer's meaning is to the model answer. Offline. |
-| AI feedback | *Ask the AI for feedback* | Voice Answer's text model: Omnia's default, unless you choose one under AI settings → Per feature | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
+| AI feedback | *Ask the AI for feedback* | Voice Answer's text model: Omnia's default, unless you choose one under Settings → Per feature | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
 
 ## Grading
 
@@ -184,7 +184,7 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 
 > **⚠ Before you speak**
 >
-> - The speech runtime is per computer: switch it on in *AI settings → Native runtimes* on each
+> - The speech runtime is per computer: switch it on in *Settings → Native runtimes* on each
 >   computer you review on. Switching it off there removes the models too.
 > - A cloud or self-hosted service sends your recording to that service; the local engine sends
 >   nothing.
@@ -197,7 +197,7 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 |---|---|
 | **Record shortcut** | The key that starts and stops a recording (default Ctrl+Shift+R). A new shortcut takes effect from the next review session. |
 | **Show the answer after transcribing** | On: the card is answered (or its back opened) as soon as your words are in. Off: they wait until you press Enter or Show Answer. |
-| **Language** | The language you answer in. The engine and its model size are chosen in *AI settings* (see *Set it up*). |
+| **Language** | The language you answer in. The engine and its model size are chosen in *AI → Settings* (see *Set it up*). |
 | **Model answer fields** / **Key phrases field** | Where the model answer (default `Back, Say`) and the key phrases (default `KeyPhrases`) are read from. |
 | **Phrase match** | How much of a key phrase must be said for a ✓ (default 60%). |
 | **Also check meaning (local model)** / **Ask the AI for feedback** | The two optional check tiers. |
@@ -207,7 +207,7 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 
 | You see | What to do |
 |---|---|
-| *"… isn't installed — enable it in Tools → Omnia → AI → AI settings → Native runtimes"* | The speech runtime is off (step 1 above), or Voice Answer is set to the local engine on a computer where it was never set up. The runtime is per computer. |
+| *"… isn't installed — enable it in Tools → Omnia → AI → Settings → Native runtimes"* | The speech runtime is off (step 1 above), or Voice Answer is set to the local engine on a computer where it was never set up. The runtime is per computer. |
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that an input device is connected. |
 | *"Nothing was recorded"* | The recording was shorter than about a second. Speak a little longer before pressing the shortcut again. |
 | *"Nothing was heard"* | The recording was silent, or too quiet; move closer to the microphone. |
