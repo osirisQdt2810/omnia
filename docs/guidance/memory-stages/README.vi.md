@@ -342,7 +342,11 @@ Trong cài đặt, chọn note type, rồi trong **Khung hỏi đáp**:
 |---|---|---|
 | **Field đáp án** | field bạn cần nhớ ra | note type này không có khung |
 | **Field gợi ý** | một gợi ý: bản dịch, định nghĩa | các chữ cái đầu của đáp án, *give up* → *g___ u_* |
+| **Cách trả lời** | **Type** (gõ), hoặc **Say** (nói) cho những đáp án bạn nói to | Type |
+| **Field cụm từ gợi ý** | các cụm từ chính của một đáp án dài cả câu | field gợi ý làm gợi ý |
 | **Field lựa chọn** | các lựa chọn sai do bạn tự viết | đáp án của các note khác |
+| **Field nhóm** | field chia note thành nhóm: một phần, một bài | mọi note như nhau |
+| **Field phân biệt** | field mà không lựa chọn sai nào được trùng: một chủ đề | không loại gì |
 | **Hiện khung hỏi đáp** | bật (ngay khi đã chọn field đáp án) | |
 
 Cạnh mỗi card template, cột **Khung** bật hoặc tắt khung cho loại thẻ đó. Mặc định nó bật cho các
@@ -351,7 +355,8 @@ theo vai trò bạn gán cho loại thẻ.
 
 ### Bạn thấy gì
 
-- **choice**: đáp án và ba lựa chọn sai dưới dạng nút. Nhấn một nút: nó chuyển xanh nếu đúng, đỏ nếu
+- **choice**: đáp án và ba lựa chọn sai dưới dạng nút (mỗi nút một dòng khi chúng là câu). Nhấn một
+  nút: nó chuyển xanh nếu đúng, đỏ nếu
   sai kèm nút đúng chuyển xanh, đáp án được hiện ra, và khoảng một giây sau thẻ lật sang. Thẻ được
   chấm theo cú nhấn của bạn: đúng là Good (Hard nếu mất lâu hơn **Trả lời chậm khi quá**), sai là
   Again, bất kể nút nào được nhấn sau đó, kể cả nút của Auto Flip.
@@ -360,8 +365,9 @@ theo vai trò bạn gán cho loại thẻ.
 - **produce**: một ô gõ. Gõ đáp án rồi nhấn Enter (hoặc **Kiểm tra**). Chữ hoa, khoảng trắng và dấu
   câu không quan trọng: *Give Up!* là *give up*. Chính tả thì có: gõ sai một chữ là sai, trong khi
   Typing Accuracy sẽ chấm Hard cho một lần suýt đúng. Một field chứa nhiều cách viết ngăn cách bằng
-  dấu chấm phẩy (*colour; color*) chấp nhận bất kỳ cách nào; dấu phẩy không ngăn cách các cách viết,
-  nên *Yes, please* và *1,000* đều là một đáp án. Không biết? Nhấn Enter khi ô trống: đáp án được hiện
+  dấu chấm phẩy (*colour; color*) chấp nhận bất kỳ cách nào, miễn mỗi phần không quá bốn từ; trong
+  một câu dài hơn, dấu chấm phẩy chỉ là dấu câu. Dấu phẩy không ngăn cách các cách viết, nên
+  *Yes, please* và *1,000* đều là một đáp án. Không biết? Nhấn Enter khi ô trống: đáp án được hiện
   ra và thẻ bị chấm Again. Ô chuyển xanh hoặc đỏ, đáp án được hiện, thẻ lật sang, và được chấm giống
   như dạng choice.
 
@@ -375,7 +381,8 @@ AnkiVocabulary) không bao giờ nhận khung: nó sẽ hỏi hai lần.
 
 **Với Auto Flip.** Khi một câu chọn đáp án hay một ô gõ đang chờ bạn, Auto Flip không lật thẻ: thẻ lật
 khi bạn trả lời, rồi Auto Flip tính giờ mặt đáp án như thường, chấm theo câu trả lời của bạn. Một gợi
-ý (cued) thì không chờ: Auto Flip lật thẻ theo đồng hồ của nó, như khi không có khung.
+ý (cued) thì không chờ: Auto Flip lật thẻ theo đồng hồ của nó, như khi không có khung. Đáp án nói
+có quy tắc riêng: xem *Đáp án nói to* bên dưới.
 
 ### Gợi ý và các lựa chọn
 
@@ -390,6 +397,54 @@ khi bạn trả lời, rồi Auto Flip tính giờ mặt đáp án như thườn
   nguyên khi thẻ đang hiện và thay đổi giữa các lượt ôn. Note type có ít hơn bốn note có đáp án thì
   không dựng được câu chọn đáp án, và thẻ được hỏi bằng gợi ý thay vào.
 - Khung tôn trọng **Dạng câu hỏi thẻ hiển thị được**: dạng bạn bỏ chọn không bao giờ được vẽ.
+
+### Đáp án nói to (Cách trả lời: Say)
+
+Có những đáp án bạn luyện bằng cách nói to: câu trả lời phỏng vấn, một bài nói ngắn, một định nghĩa
+bạn phải giải thích được. Với chúng, đặt **Cách trả lời** là **Say**. Hai dạng câu hỏi thay đổi;
+choice giữ nguyên.
+
+- **produce: nói ra.** Không có ô gõ. Khung ghi *Nói to câu trả lời, rồi xem đáp án*, kèm nút
+  **Xem đáp án**. Không có gì được đo: thẻ nhận nút bạn bấm ở mặt đáp án, hoặc Good của Auto Flip.
+- **cued: nói ra, rồi tự đánh dấu.** Khung hiện gợi ý (thường là chính đáp án với các cụm từ chính bị
+  che, xem mục kế tiếp) và nút **Xem các phần còn thiếu**. Nói to cả câu trả lời, rồi bấm nút đó: toàn
+  bộ đáp án hiện ra, kèm mỗi cụm bị che một ô đã được chọn. Bỏ chọn những cụm bạn chưa nói được, rồi
+  bấm **Xong**. Khoảng một giây sau thẻ lật sang và được chấm theo đánh dấu của bạn, giống dạng
+  choice: giữ chọn cả là Good (Hard nếu bạn nói lâu hơn **Trả lời chậm khi quá**), giữ một phần là
+  Hard, không giữ ô nào là Again. Nếu đáp án không có cụm nào bị che, chỉ có một ô cho cả đáp án.
+
+**Với Auto Flip.** Khi một thẻ cued tự đánh dấu đang chờ bạn, Auto Flip không lật thẻ. Nhưng khi
+Auto Flip đang chấm deck của thẻ, thẻ cued được hỏi kiểu rảnh tay: gợi ý, khoảng dừng của Auto Flip,
+rồi đáp án, và không có gì được đo. Muốn tự đánh dấu, hãy tạm dừng Auto Flip (Ctrl+J) hoặc tắt nó cho
+deck đó.
+
+### Gợi ý bằng cụm từ chính
+
+Chữ cái đầu không phải là gợi ý cho một đáp án dài cả câu. Hãy chọn một **Field cụm từ gợi ý** liệt
+kê các cụm mà một câu trả lời tốt phải có, viết như field lựa chọn (`two weeks || cutting the scope`,
+mỗi dòng một cụm, hoặc JSON). Ở thẻ cued, gợi ý khi đó là chính đáp án với đúng các cụm đó bị che:
+
+> *We shipped it in t__ w____ by c______ t__ s____ early.*
+
+Bạn vừa nói cả câu vừa nhớ ra những chữ còn thiếu. Một cụm được tìm thấy ở bất kỳ dạng nào (cụm
+*give up* cũng che được *gave up*); cụm không có trong đáp án thì bỏ qua. Note không tìm thấy cụm
+nào thì dùng field gợi ý, rồi tới chữ cái đầu. Cách này dùng được với cả hai cách trả lời; với
+**Say**, các cụm bị che cũng là những ô bạn đánh dấu.
+
+### Lựa chọn sai lấy từ đâu (field nhóm / field phân biệt)
+
+Khi không có lựa chọn viết sẵn, dạng choice mượn đáp án của các note khác. Hai field không bắt buộc
+giúp nhắm việc mượn đó:
+
+- **Field nhóm** (một phần, một bài): note cùng nhóm được dùng trước, để các lựa chọn sai trông giống
+  đáp án. Nhóm có quá ít note thì note khác bù vào.
+- **Field phân biệt** (một chủ đề, chính câu hỏi): đáp án của note có cùng giá trị không bao giờ bị
+  đưa ra làm lựa chọn sai. Dùng nó khi nhiều note trả lời cùng một câu hỏi: đáp án của chúng đều
+  đúng, và đưa một cái ra làm "sai" sẽ dạy bạn điều sai.
+
+Note để trống field này không thuộc nhóm nào và không loại gì ra. Hai field không được là cùng một
+field. Khi đáp án là một câu (từ bốn từ trở lên), lựa chọn sai dễ nhầm nhất là những câu có số từ
+tương tự, bất kể bắt đầu bằng chữ gì.
 
 ### Ví dụ: Phrasal Verbs
 
@@ -427,6 +482,10 @@ cập nhật ngay khi bạn thay đổi.
 | field gợi ý chính là field đáp án | gợi ý sẽ là đáp án, nên chữ cái đầu được hiện thay |
 | khung đang bật cho một note type cloze | mỗi thẻ cloze che một phần khác nhau của cùng một field, điều mà một field đáp án không chứa được |
 | khung đang bật cho một loại thẻ có template tự chạy bài kiểm tra | khung không được vẽ trên nó |
+| field cụm từ gợi ý không có trong note type, hoặc không cụm nào của nó có trong đáp án ở hơn 20% số note có điền nó | những thẻ đó lấy field gợi ý hoặc chữ cái đầu làm gợi ý |
+| field nhóm hoặc field phân biệt không có trong note type | nó không phân nhóm gì cả |
+| field nhóm cũng là field phân biệt | nhóm sẽ không bao giờ được dùng |
+| đáp án được nói to, và Auto Flip chấm deck của một loại thẻ có khung | trong lúc đó, thẻ cued được hỏi kiểu rảnh tay và không có gì đo nó |
 
 Các field được kiểm tra trên một mẫu tối đa 300 note của note type.
 
@@ -535,5 +594,9 @@ một.
 - **Một câu trả lời gõ bị chấm sai dù đúng.** Chỉ phần chữ của field đáp án (và các cách viết trong đó
   ngăn cách bằng dấu chấm phẩy) được chấp nhận, đúng chính xác; hãy thêm cách viết kia vào field, ngăn
   cách bằng `;`.
+- **Thẻ cued nói to không có phần nào để đánh dấu.** Auto Flip đang chấm deck của thẻ đó, nên thẻ được
+  hỏi kiểu rảnh tay. Tạm dừng Auto Flip (Ctrl+J) để tự đánh dấu.
+- **Gợi ý hiện chữ cái đầu thay vì che các cụm từ chính.** Không cụm nào được liệt kê của note có
+  trong đáp án: kiểm tra chính tả trong **Field cụm từ gợi ý**.
 - **Lưu thì hiện một danh sách vấn đề.** Đọc từng dòng; **Quay lại sửa** để sửa, hoặc **Vẫn lưu** nếu
   đó đúng là điều bạn muốn.

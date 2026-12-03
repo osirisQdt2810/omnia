@@ -353,7 +353,11 @@ In the settings, select the note type, then under **Answer overlay**:
 |---|---|---|
 | **Answer field** | the field you must recall | no panel for this note type |
 | **Cue field** | a hint: a translation, a definition | the answer's first letters, *give up* → *g___ u_* |
+| **Answer mode** | **Type**, or **Say** for answers you speak aloud | Type |
+| **Cue phrases field** | the key phrases of a sentence-long answer | the cue field is the hint |
 | **Choices field** | wrong options you wrote yourself | other notes' answers |
+| **Group field** | a field that groups notes: a section, a lesson | every note alike |
+| **Distinct field** | a field no wrong option may share: a topic | nothing kept out |
 | **Draw the overlay** | on (as soon as an answer field is chosen) | |
 
 Beside each card template, the **Overlay** column switches the panel on or off for that card
@@ -362,8 +366,8 @@ ones; until you click a switch yourself, it follows the role you give the card t
 
 ### What you see
 
-- **choice**: the answer and three wrong options as buttons. Click one: it turns green if
-  right, red if wrong with the right one in green, the answer is shown, and about a second
+- **choice**: the answer and three wrong options as buttons (one per line when they are
+  sentences). Click one: it turns green if right, red if wrong with the right one in green, the answer is shown, and about a second
   later the card turns over. The card is graded from your click: right is Good (Hard if it
   took longer than **Slow answer after**), wrong is Again, whichever button is pressed next,
   including Auto Flip's.
@@ -372,8 +376,9 @@ ones; until you click a switch yourself, it follows the role you give the card t
 - **produce**: a box. Type the answer and press Enter (or **Check**). Case, spaces and
   punctuation do not matter: *Give Up!* is *give up*. Spelling does: a typo is wrong, where
   Typing Accuracy would grade a near miss Hard. A field holding several spellings separated by
-  a semicolon (*colour; color*) accepts any of them; a comma does not separate spellings, so
-  *Yes, please* and *1,000* are one answer each. Don't know it? Press Enter on the empty box:
+  a semicolon (*colour; color*) accepts any of them, as long as each part is four words or
+  fewer; in a longer sentence a semicolon is only punctuation. A comma does not separate
+  spellings, so *Yes, please* and *1,000* are one answer each. Don't know it? Press Enter on the empty box:
   the answer is shown and the card is graded Again. The box turns green or red, the answer is
   shown, the card turns over, and it is graded like a choice.
 
@@ -389,7 +394,7 @@ A card type whose template already runs its own quiz and reports its score (the 
 **With Auto Flip.** While a choice or a typing box waits for you, Auto Flip does not turn the
 card over: the card turns when you answer, and Auto Flip then times the answer side as usual,
 graded from your answer. A hint (cued) does not wait: Auto Flip turns it over on its timer, as
-it would without the panel.
+it would without the panel. Spoken answers have their own rules: see *Spoken answers* below.
 
 ### The hint and the choices
 
@@ -406,6 +411,57 @@ it would without the panel.
   one review to the next. A note type with fewer than four notes that have an answer cannot make
   a choice, and the card is asked with the hint instead.
 - The panel respects **Formats these cards can show**: a format you untick is never drawn.
+
+### Spoken answers (Answer mode: Say)
+
+Some answers are practised out loud: interview answers, a short speech, a definition you must
+be able to explain. For those, set **Answer mode** to **Say**. Two formats change; choice stays
+as it is.
+
+- **produce: say it.** There is no typing box. The panel reads *Say the answer out loud, then
+  show it*, with a **Show answer** button. Nothing is measured: the card gets the button you
+  press on the answer side, or Auto Flip's Good.
+- **cued: say it, then mark it.** The panel shows the hint (usually the answer with its key
+  phrases hidden, see the next section) and **Show the missing parts**. Say the whole answer
+  aloud, then press it: the full answer appears, with one ticked chip per hidden phrase. Untick
+  the ones you did not say, and press **Done**. The card turns over a second later and is graded
+  from your marks, the way a choice is: all ticked is Good (Hard if you took longer than **Slow
+  answer after** to say it), some ticked is Hard, none is Again. If the answer had no hidden
+  phrase, there is one chip for the whole answer.
+
+**With Auto Flip.** While a self-marked cue waits for your marks, Auto Flip does not turn the
+card over. But when Auto Flip is grading the card's deck, the cued card is asked hands-free
+instead: the hint, Auto Flip's pause, then the answer, and nothing is measured. To mark your
+answers, pause Auto Flip (Ctrl+J) or switch it off for that deck.
+
+### Key-phrase cues
+
+The first letters are no hint for an answer that is a whole sentence. Choose a **Cue phrases
+field** that lists the phrases a good answer must contain, written like a choices field
+(`two weeks || cutting the scope`, one per line, or JSON). On a cued card the hint is then the
+answer itself with exactly those phrases hidden:
+
+> *We shipped it in t__ w____ by c______ t__ s____ early.*
+
+You recall the missing words while saying the whole answer. A phrase is found in any form
+(the phrase *give up* also hides *gave up*); a phrase the answer does not contain is skipped. A note where
+none is found falls back to the cue field, then to the first letters. This works in both answer
+modes; with **Say**, the hidden phrases are also the chips you mark.
+
+### Where wrong options come from (group / distinct field)
+
+Without written options, a choice borrows other notes' answers. Two optional fields aim that
+borrowing:
+
+- **Group field** (a section, a lesson): notes of the same group are used first, so the wrong
+  options look like the answer. Other notes fill in when the group has too few.
+- **Distinct field** (a topic, the question itself): an answer from a note with the same value
+  is never offered as a wrong option. Use it when several notes answer the same question: their
+  answers are all right, and offering one as "wrong" would teach you something false.
+
+Notes with the field empty form no group and keep nothing out. The two cannot be the same
+field. When the answer is a sentence (four words or more), the most confusable wrong options
+are the ones with a similar number of words, whatever letter they start with.
 
 ### Example: Phrasal Verbs
 
@@ -445,6 +501,10 @@ updates while you change things.
 | the cue field is the answer field | the hint would be the answer, so the first letters are shown instead |
 | the panel is on for a cloze note type | each cloze card hides a different part of one field, which one answer field cannot hold |
 | the panel is on for a card type whose template runs its own quiz | the panel is not drawn on it |
+| the cue phrases field is not in the note type, or none of its phrases is found in the answer in more than 20% of the notes that fill it | those cards get the cue field or the first letters as their hint |
+| the group field or the distinct field is not in the note type | it scopes nothing |
+| the group field is also the distinct field | the group would never be used |
+| answers are said aloud, and Auto Flip grades the deck of a card type that gets the panel | while it does, cued cards are asked hands-free and nothing measures them |
 
 The fields are checked on a sample of up to 300 notes of the note type.
 
@@ -556,5 +616,9 @@ cards, card by card.
 - **A typed answer is marked wrong although it is right.** Only the answer field's text (and the
   spellings in it separated by a semicolon) is accepted, exactly; add the other spelling to the
   field, separated by `;`.
+- **A spoken cued card has no parts to mark.** Auto Flip is grading that card's deck, so the card
+  is asked hands-free. Pause Auto Flip (Ctrl+J) to mark your answers.
+- **The hint shows first letters instead of the hidden phrases.** None of the note's listed phrases
+  was found in its answer: check the spelling in the **Cue phrases field**.
 - **Save shows a list of problems.** Read each line; **Go back** to fix it, or **Save anyway**
   if it is what you meant.

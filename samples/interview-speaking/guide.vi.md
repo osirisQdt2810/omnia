@@ -1,11 +1,449 @@
-# Interview Speaking (sắp có)
+# Học với Interview Speaking như thế nào
 
-Bộ thẻ này đang được chuẩn bị. Nó sẽ luyện cho bạn trả lời to bằng tiếng Anh các câu hỏi phỏng
-vấn xin việc thường gặp:
+Deck này luyện cho bạn **trả lời to bằng tiếng Anh các câu hỏi phỏng vấn xin việc**. Nó không bắt
+bạn học thuộc câu trả lời. Nó biến ba thứ thành phản xạ: câu mở đầu của mỗi câu trả lời, bộ khung
+của mỗi câu trả lời dài, và những dữ kiện, con số mà bạn sẽ bị hỏi tới. Phần còn lại bạn tự diễn đạt
+ngay lúc nói, đúng như điều bạn sẽ làm trong buổi phỏng vấn thật.
 
-- thẻ đặt một câu hỏi và đọc to câu hỏi đó;
-- bạn trả lời thành tiếng, không nhìn ghi chú;
-- mặt sau hiện câu trả lời mẫu, các cụm từ chính trong đó và âm thanh của nó, để bạn so sánh.
+Deck chạy trên **Memory Stages**: thẻ chính hỏi bạn theo những cách khác nhau tùy bạn nhớ câu trả lời
+tới đâu. Câu trả lời còn yếu là một câu chọn đáp án, câu nhớ được một nửa thì nói dựa vào gợi ý, câu
+đã vững thì nói trọn. Câu hỏi dễ khó dần khi bạn thuộc, rồi dễ lại khi bạn quên.
 
-Hiện chưa có note type nào để cài. Khi sẵn sàng, nó sẽ xuất hiện trong danh sách này với nút
-**Install**, và hướng dẫn của AnkiVocabulary sẽ dẫn tới nó từ phần Speaking.
+> **Về hướng dẫn này.** Deck được dựng từ kinh nghiệm của chính bạn, nên nó không đi kèm Omnia và
+> không có gì để cài từ danh sách này. Hướng dẫn giải thích các thẻ của nó hoạt động thế nào khi bạn
+> đã có deck. Mọi ví dụ bên dưới đều là ví dụ bịa ra.
+
+## Tra nhanh
+
+| Thẻ | Bạn làm gì | Ai chấm điểm |
+|---|---|---|
+| **Ask**, câu trả lời còn yếu (choice) | chọn câu trả lời đúng trong bốn câu, rồi nói to nó | lựa chọn của bạn |
+| **Ask**, câu trả lời nhớ một nửa (cued) | nói cả câu trả lời dựa vào gợi ý, rồi bỏ chọn những phần bạn nói thiếu | đánh dấu của bạn; khi Auto Flip đang chấm thì là bạn |
+| **Ask**, câu trả lời đã vững (say) | nói cả câu trả lời, rồi xem đáp án và so sánh | bạn |
+| **Ask** không có câu trả lời mẫu (phát âm) | nói thuật ngữ, rồi một câu có dùng nó | bạn |
+| **Order** | bấm các phần của câu trả lời theo thứ tự bạn sẽ nói | các cú bấm của bạn |
+| **Shadow** | nghe, rồi nhắc lại hai lần cùng nhịp điệu | bạn |
+| **Run** | kể cả câu trả lời từ các cue, trong 60 đến 120 giây | bạn |
+
+"Lựa chọn của bạn", "đánh dấu của bạn" và "các cú bấm của bạn" là được đo: Memory Stages biến chúng
+thành mức chấm. "Bạn" nghĩa là nút bạn bấm, hoặc **Good** khi Auto Flip trả lời thay bạn. Xem *Câu
+trả lời của bạn được chấm điểm thế nào*.
+
+## Deck này luyện gì
+
+- **Câu mở đầu và câu chuyển ý**: năm giây đầu của một câu trả lời, và những cụm từ đưa bạn từ phần
+  này sang phần kế ("So what I did was…").
+- **Bộ khung câu trả lời**: mỗi câu trả lời dài gồm ba đến sáu phần ngắn (**beat**), và mỗi beat có
+  một **cue**, vài từ giúp bạn nhớ ra nó. Trong buổi phỏng vấn, cue là thứ bật ra trong đầu; câu nói
+  thì bạn dựng ngay lúc đó.
+- **Dữ kiện ở dạng nói**: giải thích trong một hơi những khái niệm và con số bạn sẽ bị hỏi.
+
+Điều deck không bao giờ cho bạn xem: cả một câu trả lời dài như một đoạn văn. Mỗi câu trả lời mẫu là
+một cụm bạn nói được trong một lần (tối đa khoảng 35 từ, khoảng 12 giây), hoặc một danh sách cue.
+
+Cùng một câu trả lời được luyện từ nhiều phía: nhận ra nó (chọn đáp án, xếp thứ tự), nhớ lại nó
+(cued, một phần, từ tiếng Việt sang tiếng Anh), tự nói ra nó (say, nói trọn, bản 30 giây và 90 giây)
+và bảo vệ nó (bị chất vấn). Đến ngày phỏng vấn bạn đã nói nó theo nhiều cách khác nhau, nên nó không
+nghe như đọc thuộc lòng.
+
+**Nói to mọi thẻ**, kể cả những thẻ chỉ cần bấm là trả lời được: nói câu trả lời bạn đã chọn, nói
+thứ tự trước khi bấm.
+
+## Lịch học mỗi ngày
+
+### Mỗi ngày một buổi phỏng vấn thử
+
+Thẻ mới được xếp theo một vòng phỏng vấn thật. Khoảng **17 thẻ mới làm thành một buổi phỏng vấn
+thử**, lấy từ các phần theo thứ tự này:
+
+| Thứ tự | Phần | Số câu hỏi mỗi buổi |
+|---|---|---|
+| 1 | Vòng gọi điện sàng lọc (mở đầu bằng "Tell me about yourself") | 3 |
+| 2 | Độ phù hợp văn hóa | 2 |
+| 3 | Đào sâu dự án | 2 |
+| 4 | Kiến thức nền tảng | 2 |
+| 5 | Thiết kế hệ thống | 2 |
+| 6 | Giao tiếp khi code | 1 |
+| 7 | Hành vi (behavioural) | 3 |
+| 8 | Công ty bạn đang ứng tuyển | 1 |
+| 9 | Câu bạn hỏi lại họ | 1 |
+
+Các chủ đề lần lượt thay phiên, nên một buổi không bao giờ hỏi một điều hai lần, và trong một chủ đề
+thì stage dễ hơn đến trước. Một câu trả lời nhiều phần được tính là một câu hỏi.
+
+1. Mở filtered deck **▶ Mock interview** trong deck Interview. Nó chứa buổi phỏng vấn kế tiếp.
+2. Học hết từ đầu đến cuối, trong một lần ngồi nếu được.
+3. Hôm sau, bấm vào nó rồi nhấn **Rebuild** để lấy buổi phỏng vấn kế tiếp.
+
+Các deck phỏng vấn dùng chung một preset tùy chọn deck, **Interview (in order)**, lấy thẻ mới theo
+thứ tự đã đặt mà không sắp xếp lại, nên học thẳng deck Interview chính cũng đi theo thứ tự phỏng vấn.
+
+### Deck chủ đề để luyện có mục tiêu
+
+Mỗi phần có một subdeck nhỏ cho từng chủ đề, ví dụ *Phone screen::Why this role*, và các chuỗi hỏi
+sâu của một chủ đề nằm trong subdeck *Drill-down chains* riêng của nó. Trước một vòng cụ thể, học
+deck của phần đó; muốn sửa một câu trả lời yếu, học deck chủ đề của nó.
+
+### Ôn thẻ đến hạn trước
+
+Ôn các thẻ đến hạn của deck Interview trước buổi phỏng vấn thử trong ngày. Khi thẻ ôn dồn nhiều, hãy
+cách một ngày mới Rebuild buổi phỏng vấn thử, thay vì bỏ ôn.
+
+## Các note được tổ chức thế nào
+
+### Một note type, bốn card template
+
+Mọi note đều thuộc một note type, **Interview Speaking**, với bốn card template:
+
+| Template | Dùng cho |
+|---|---|
+| **Ask** | phần lớn deck: một câu hỏi hoặc yêu cầu, và một câu trả lời bạn nói ra |
+| **Order** | các phần của một câu trả lời, bị xáo trộn, để bạn xếp lại |
+| **Shadow** | một cụm mẫu để nghe và nhắc lại |
+| **Run** | cả một câu trả lời dài, kể lại từ các cue |
+
+**Một note là một thẻ**: mỗi note điền đúng một trong bốn template. Memory Stages quản lý note type
+này, nên nó biết mỗi thẻ vững tới đâu và hỏi thẻ Ask cho phù hợp.
+
+### Một câu hỏi, nhiều note
+
+Cùng một câu hỏi xuất hiện trong nhiều note, mỗi note luyện nó theo một cách. Lấy một câu hỏi hành vi
+bịa ra, "Tell me about a time you disagreed with a teammate":
+
+- bốn note Ask, **mỗi note một phần** của câu trả lời;
+- một **Run**: câu hỏi và bốn cue, không có chữ nào khác;
+- một **Order**: bốn phần, bị xáo trộn;
+- các note Ask cho **câu hỏi tiếp** và **chất vấn**: "How did you know you were right?", "Sorry to
+  interrupt – it sounds like you simply overruled them.";
+- các note Ask cho cụm từ khóa của nó, trong một câu tiếng Anh hoặc từ một ý tiếng Việt.
+
+Mỗi note có lịch ôn riêng, nên phần bạn hay quên sẽ quay lại thường hơn những phần bạn đã thuộc.
+
+### Câu trả lời nhiều phần
+
+Một câu trả lời dài được tách thành nhiều note, **mỗi note một phần**. Chúng có chung StoryID, field
+Beat ghi phần thứ mấy trên tổng số (2/5), và chúng được **hỏi liền nhau, đúng thứ tự**. Mỗi phần hiện
+một hàng chấm tròn và dòng **part 2 of 5 · more follows ▸** (còn phần sau), hoặc ở phần cuối,
+**part 5 of 5 · last part ■** (phần cuối).
+
+### Chuỗi hỏi sâu
+
+Một chuỗi là **bốn đến sáu note, mỗi note một câu hỏi tiếp theo**, nối với nhau theo cùng cách đó.
+Bước 1 là một câu hỏi đứng riêng được. Mỗi bước sau mở đầu bằng một câu phản ứng ngắn, tự nhiên với
+câu trả lời trước của bạn ("Mm-hm, okay. And how would you measure that?"), và cue của nó kết thúc
+bằng **(next)**. Các bước đi sâu dần từng nấc: nó là gì, nó hoạt động thế nào, vì sao làm như vậy,
+đánh đổi, cái gì hỏng, đo nó thế nào.
+
+### Các field
+
+| Field | Chứa gì |
+|---|---|
+| **Prompt** | câu hỏi hoặc yêu cầu của người phỏng vấn: khối chính ở mặt trước, được đọc to |
+| **Cue** | vài từ giúp bạn nhớ ra câu trả lời; ở chuỗi hỏi sâu là tên của chuỗi |
+| **Answer** | thứ thẻ Ask bắt bạn nhớ ra: câu trả lời mẫu, hoặc cụm từ còn thiếu; trống ở thẻ phát âm |
+| **Back** | câu trả lời mẫu như mặt sau hiển thị |
+| **KeyPhrases** | các cụm từ hoặc con số mà một câu trả lời tốt có: bị che ở thẻ Ask dạng cued, hiện thành nhãn ở mặt sau |
+| **Options**, **AnswerKey** | các phương án riêng của một câu hỏi và phương án đúng; các phần của thẻ Order, theo đúng thứ tự |
+| **Section**, **Topic** | vòng phỏng vấn và chủ đề: chúng quyết định dạng choice đưa ra những lựa chọn sai nào |
+| **ViCue** | ý tiếng Việt trên thẻ "say it in English" |
+| **Say** | thứ mặt sau đọc to khi không phải câu trả lời mẫu (cách phát âm, các phần theo thứ tự) |
+| **FollowUps** | những câu người phỏng vấn có thể hỏi tiếp |
+| **RunCues** | các cue của một thẻ Run |
+| **StoryID**, **Beat** | thẻ thuộc câu trả lời dài hay chuỗi nào, và vị trí của nó trong đó, ví dụ 2/5 |
+| **Stage** | 1 đến 4: xem *Stage: khi nào thẻ được mở* |
+| **Format** | dạng luyện tập, hiện thành nhãn và ở chân thẻ |
+| **Prompt audio**, **Answer audio** | âm thanh đã ghi của câu hỏi và câu trả lời mẫu |
+| **ID**, **Source**, **Grading** | để quản lý: mã riêng, nguồn của nội dung, cách dạng thẻ được chấm |
+
+### Tag
+
+| Tag | Nghĩa |
+|---|---|
+| `iv::<section>` | vòng phỏng vấn |
+| `fmt::<format>` | dạng luyện tập |
+| `stage::1` đến `stage::4` | stage |
+| `story::<id>` | câu trả lời dài hoặc chuỗi mà thẻ thuộc về |
+| `verify` | một dữ kiện chưa ai xác nhận: kiểm tra và sửa trước khi dựa vào nó (thẻ hiện nhãn **verify**) |
+
+Trong Browse, `tag:story::<id>` liệt kê mọi thẻ của một câu trả lời.
+
+## Thẻ Ask: ba dạng theo độ nhớ
+
+Mặt trước thẻ Ask luôn hiện câu hỏi (được đọc to bằng giọng người phỏng vấn) và cue của note nếu có.
+Dưới thẻ, Memory Stages vẽ một khung hỏi câu trả lời theo một trong ba dạng. Dạng nào là tùy **khả
+năng nhớ** của thẻ ngay lúc này:
+
+| Thẻ đang | Dạng | Khung hiện gì |
+|---|---|---|
+| mới, đang học, vừa sai hôm nay, hoặc dưới 75% | **choice** | bốn câu trả lời để chọn |
+| từ 75% | **cued** | câu trả lời với các cụm từ chính bị che |
+| từ 90% | **say** | lời nhắc nói cả câu trả lời |
+
+Ngay sau khi bạn trả lời tốt một thẻ, khả năng nhớ của nó gần 100%: lần tới đến hạn bạn nói cả câu
+trả lời. Sau một kỳ nghỉ khả năng đó giảm, và thẻ quay lại ở dạng cued, rồi dạng choice. Khi bạn
+quên, nó bắt đầu lại từ choice. Các ngưỡng là cài đặt của Memory Stages; hướng dẫn dùng giá trị mặc
+định.
+
+### Choice: chọn câu trả lời
+
+Bốn câu trả lời, mỗi câu một dòng. Những câu sai là câu trả lời của note khác, ưu tiên **cùng phần**,
+và không bao giờ **cùng chủ đề** (một câu trả lời cho cùng câu hỏi cũng sẽ đúng).
+
+- **Ví dụ.** *Why do you want to leave your current job?* Khung đưa ra bốn câu: câu đúng và ba câu
+  trả lời khác của vòng gọi điện sàng lọc, thuộc chủ đề khác. Bấm một câu: nó chuyển xanh nếu đúng,
+  đỏ nếu sai kèm câu đúng chuyển xanh, và đáp án được hiện ra. Khoảng một giây sau thẻ lật sang.
+- **Sau đó:** nói to câu trả lời đúng trước khi mặt sau đọc nó.
+- **Chấm theo lựa chọn của bạn:** đúng là Good (Hard nếu bạn mất hơn một phút), sai là Again.
+
+Một câu hỏi có sẵn phương án riêng (kiểm tra khái niệm, "chọn câu trả lời tốt hơn") dùng các phương án
+đó trước; khi có ít hơn bốn, câu trả lời khác bù vào.
+
+### Cued: nói ra, rồi đánh dấu chỗ thiếu
+
+Câu trả lời hiện ra với các cụm từ chính bị che, mỗi chữ còn thiếu là một dấu gạch dưới:
+
+> *I enjoy my current team, but I want to o__ a p______ e__ t_ e__, and this role gives me
+> that.*
+
+1. Nói to **cả** câu trả lời, điền vào chỗ trống.
+2. Bấm **Xem các phần còn thiếu**. Toàn bộ câu trả lời hiện ra, kèm mỗi cụm bị che một ô đã được
+   chọn: *own a product*, *end to end*.
+3. Bỏ chọn những cụm bạn chưa nói được (hoặc nói khác đi), rồi bấm **Xong**.
+
+Thẻ lật sang và được chấm theo đánh dấu của bạn: giữ chọn cả là Good (Hard nếu bạn mất hơn một phút
+để nói), giữ một phần là Hard, không giữ ô nào là Again. Hãy thành thật: một cụm bạn chỉ nói được một
+nửa là một cụm bạn nói thiếu.
+
+Note không có cụm từ chính (hoặc các cụm không có trong câu trả lời) thì lấy cue hoặc chữ cái đầu của
+câu trả lời làm gợi ý, và chỉ có một ô: cả câu trả lời.
+
+**Khi Auto Flip đang chấm deck**, thẻ cued được hỏi kiểu rảnh tay: bạn thấy gợi ý, Auto Flip dừng một
+lúc, thẻ lật sang và mặt sau đọc câu trả lời mẫu. Không có gì được đo, nên Good của Auto Flip là mức
+chấm. Tạm dừng Auto Flip (Ctrl+J) khi bạn muốn tự đánh dấu.
+
+### Say: cả câu trả lời, không trợ giúp
+
+Khung ghi *Nói to câu trả lời, rồi xem đáp án*.
+
+- **Bạn:** trả lời thành tiếng, trong một hơi (khoảng 10 đến 15 giây), rồi bấm **Xem đáp án**.
+- **Mặt sau:** câu trả lời mẫu và âm thanh của nó, các nhãn **Key phrases**, và nút **follow-ups**
+  hiện những câu người phỏng vấn có thể hỏi tiếp.
+- **Tự kiểm tra:** bạn có nói đủ mọi cụm từ chính, hoặc một cách nói tương đương rõ ràng không? Có
+  trong một hơi không? Rồi bật câu trả lời mẫu và nói đuổi theo một lần.
+- **Bạn chấm:** nút bạn bấm, hoặc Good của Auto Flip.
+
+### Câu hỏi của thẻ Ask yêu cầu gì
+
+Câu hỏi cho bạn biết nó muốn kiểu trả lời nào; khung hoạt động giống nhau cho tất cả.
+
+| Kiểu | Mặt trước hiện | Bạn nói |
+|---|---|---|
+| speak | một câu hỏi và một cue | một câu trả lời trong một hơi |
+| một phần | cả câu hỏi, nhãn beat và các chấm tròn | chỉ phần đó, rồi dừng |
+| chuỗi | một câu hỏi tiếp trong chuỗi hỏi sâu | bước đó, sâu thêm một nấc |
+| finish | nửa đầu một câu, và tình huống | cả câu |
+| hỏi tiếp | một câu hỏi tiếp để đào sâu | một phần ngắn, rồi dừng |
+| chất vấn | "Sorry to interrupt –" và một lời thách thức | một câu ghi nhận bình tĩnh vài từ, rồi một ý cụ thể |
+| độ dài | câu hỏi, "(30-second version)" hoặc "(90-second version)" | câu trả lời trong 3 hoặc 5 phần |
+| upgrade | một câu đơn giản, yếu | một cách nói mạnh hơn, tự nhiên hơn |
+| con số | một câu về kết quả có chỗ trống | con số, rồi cả câu |
+| red flag | "What is wrong here?" và một câu trả lời yếu | điểm sai, rồi cách sửa |
+| tiếng Việt sang tiếng Anh | một ý tiếng Việt trong khối màu tím | cùng ý đó bằng tiếng Anh tự nhiên |
+| steps | một bài toán thiết kế và "Step 3 of 6" | điều bạn sẽ nói ở bước đó |
+| cụm từ khóa | một câu có chỗ trống, và một gợi ý | cụm từ, rồi cả câu |
+| nghĩ thành tiếng | một khoảnh khắc trong buổi phỏng vấn code | điều cần nói to lúc đó |
+| phát âm | một thuật ngữ, "(say it)" | thuật ngữ, rồi một câu có dùng nó |
+
+Thẻ phát âm không có câu trả lời mẫu để nhớ, nên không có khung nào được vẽ: nói ra, lật thẻ, nghe, và
+tự chấm.
+
+## Các thẻ khác
+
+### Order
+
+- **Mặt trước:** các phần của một câu trả lời, bị xáo trộn. Bấm chúng theo thứ tự bạn sẽ nói; mỗi cú
+  bấm nhận một số, xanh khi đúng chỗ và đỏ khi sai. **reset** làm lại từ đầu. Sau cú bấm cuối, thẻ ghi
+  *perfect order* hoặc *see the right order on the back*, và lật sang một giây sau.
+- **Bạn:** nói to thứ tự khi bấm ("first…, then…").
+- **Mặt sau:** thứ tự đúng, được đọc to. Kể câu trả lời một lần theo đó.
+- **Chấm theo các cú bấm của bạn:** mọi phần đúng chỗ là Good (Hard nếu chậm), một số đúng chỗ là
+  Hard, không phần nào đúng chỗ là Again.
+
+### Shadow
+
+- **Mặt trước:** cụm mẫu tự phát; chữ của nó bị làm mờ. Nút **text** hiện chữ ra; cứ để ẩn cho tới
+  khi bạn nhắc lại được chỉ từ âm thanh.
+- **Bạn:** nhắc lại hai lần, đúng trọng âm và nhịp điệu, rồi lật thẻ.
+- **Mặt sau:** phần chữ, và âm thanh thêm một lần: nói lại, nhanh hơn một chút.
+- **Bạn chấm:** Again = không nhắc lại được · Good = nhắc lại đúng trọng âm · Easy = chỉ từ âm thanh.
+
+### Run
+
+- **Mặt trước:** câu hỏi, các cue của beat được đánh số theo thứ tự, và một đồng hồ ở góc chuyển màu
+  hổ phách ở 90 giây và đỏ ở 120. Nút **cues** ẩn các cue để nói khó hơn.
+- **Bạn:** kể cả câu trả lời, 60 đến 120 giây, không đọc gì.
+- **Mặt sau:** *Did you hit every beat?* (các cue lần nữa), *Numbers you must have said*, và một câu
+  hỏi tiếp chọn ngẫu nhiên: trả lời to nó trước khi chấm.
+- **Bạn chấm:** Again = bạn bỏ sót một beat · Hard = đủ mọi beat, nhưng quá hai phút · Good = đủ mọi
+  beat, đúng giờ · Easy = trôi chảy và dưới 90 giây.
+
+Đồng hồ chạy từ lúc thẻ hiện ra, nên tính cả âm thanh câu hỏi.
+
+## Stage: khi nào thẻ được mở
+
+Mỗi note có một stage, và các stage nên được đi qua theo thứ tự:
+
+| Stage | Luyện gì | Thẻ | Lúc đầu |
+|---|---|---|---|
+| 1 nhận ra | nghe, nhận ra, xếp thứ tự | Shadow, Order, kiểm tra khái niệm, red flag, phát âm | mở |
+| 2 nhớ lại | nói một phần | phần lớn thẻ Ask | mở |
+| 3 tự nói | nói cả câu trả lời | Run, bản 30 và 90 giây | tạm ngưng |
+| 4 chịu áp lực | tiếp tục khi bị chất vấn | chất vấn | tạm ngưng |
+
+Trong mọi stage, dạng của thẻ Ask vẫn theo độ nhớ của bạn: thẻ stage 2 bạn biết rõ được hỏi dạng
+*say*, thẻ bạn đã quên lại là một câu chọn đáp án.
+
+Không có gì tự bỏ tạm ngưng stage 3 và 4. Mỗi tuần một lần, mở chúng theo các quy tắc này:
+
+- **Một thẻ Run** được mở khi mọi thẻ phần của câu trả lời đó có **interval từ 7 ngày trở lên** và
+  không thẻ nào còn mới.
+- **Bản 30 và 90 giây** của một phần được mở khi phần lớn thẻ stage 2 của phần đó đạt 7 ngày trở
+  lên.
+- **Thẻ chất vấn** được mở khi các thẻ Run mà chúng chất vấn (phần lớn thẻ chất vấn thuộc về cả một
+  phần) đạt **14 ngày trở lên**.
+- **Sau một lần quên:** khi một thẻ phần bị sai, tạm ngưng lại thẻ Run và thẻ chất vấn của câu trả lời
+  đó cho tới khi các phần của nó quay về 7 ngày.
+
+Để làm, tìm trong **Browse**, chọn các thẻ, rồi dùng **Cards → Toggle Suspend**:
+
+| Để xem | Tìm |
+|---|---|
+| các phần của một câu trả lời còn dưới 7 ngày | `tag:story::<id> tag:fmt::beat prop:ivl<7` |
+| các phần của một câu trả lời còn mới | `tag:story::<id> tag:fmt::beat is:new` |
+| các thẻ stage 3 của câu trả lời đó | `tag:story::<id> tag:stage::3` |
+| thẻ Run từ 14 ngày trở lên | `tag:fmt::run prop:ivl>=14` |
+| mọi thẻ còn đang chờ | `(tag:stage::3 OR tag:stage::4) is:suspended` |
+
+Thẻ vừa mở là thẻ mới, nên nó vào các buổi phỏng vấn thử ở đúng vị trí đã đặt.
+
+## Câu trả lời của bạn được chấm điểm thế nào
+
+### Ai quyết định, theo thứ tự
+
+Nhiều tính năng của Omnia có thể đặt mức chấm (Again, Hard, Good hoặc Easy). Chúng chạy theo một thứ
+tự cố định, và **tính năng sau thay mức chấm của tính năng trước**, với một ngoại lệ: Overdue Guard
+chỉ hạ một mức chấm mà không gì đo được.
+
+| Bước | Ai | Áp dụng cho | Làm gì |
+|---|---|---|---|
+| 0 | **Nút bạn bấm**, hoặc **Auto Flip** | mọi thẻ | mức chấm ban đầu: nút bạn bấm, hoặc Good khi bộ đếm mặt đáp án của Auto Flip hết giờ |
+| 1 | **Typing Accuracy** | thẻ có ô gõ (deck này không có) | thay bằng mức chấm đo từ những gì bạn gõ |
+| 2 | **Voice Answer** | thẻ nói có note chứa cụm từ chính, chỉ khi phần chấm theo độ bao phủ của nó bật; không bao giờ là thẻ có ô gõ | thay bằng mức chấm đo từ các cụm từ chính bạn đã nói |
+| 3 | **Memory Stages** | thẻ Ask dạng choice, thẻ Ask dạng cued bạn đã đánh dấu, thẻ Order | thay bằng điểm đã đo |
+| 4 | **Overdue Guard** | thẻ trễ mà mức chấm không gì đo được | hạ Hard, Good hoặc Easy xuống Hard, hoặc xuống Again; không bao giờ nâng |
+
+- **Mức chấm đã đo** (bước 1 đến 3) thay cho bất kỳ nút nào đã bấm, kể cả Again và Easy. Nếu hai
+  tính năng cùng đo một câu trả lời, tính năng sau thắng: đánh dấu của bạn ở thẻ cued xếp trên phép
+  đếm của Voice Answer.
+- **Overdue Guard đứng ngoài** ngay khi có gì đó đã đo câu trả lời.
+- **Ví dụ.** Ở một câu chọn đáp án bạn bấm sai, rồi bộ đếm của Auto Flip hết giờ ở mặt sau: Auto Flip
+  cho Good (bước 0), Memory Stages thay bằng **Again** (bước 3), và Overdue Guard không làm gì, kể cả
+  khi thẻ bị trễ. Ở thẻ *say* không gì đo được, nên Good bạn bấm ở một thẻ trễ mười hai ngày có thể bị
+  Overdue Guard hạ xuống **Hard**.
+
+**Grading Status** hiện quyết định này ngay trên thẻ, ở một góc: ở mặt câu hỏi, những tính năng nào
+sẽ tác động; ở mặt đáp án, mức chấm thẻ sắp nhận và ai quyết định, ví dụ *→ Again by Memory Stages*,
+*→ Hard by Overdue Guard* hoặc *→ your press stands*.
+
+### Từng loại thẻ
+
+| Thẻ | Được đo bởi | Bạn không bấm gì (Auto Flip bật) | Bạn bấm một nút |
+|---|---|---|---|
+| Ask, choice | lựa chọn của bạn | mức chấm đã đo | mức chấm đã đo |
+| Ask, cued, Auto Flip tạm dừng | đánh dấu của bạn | (Auto Flip đang tạm dừng) | mức chấm đã đo |
+| Ask, cued, Auto Flip đang chấm | không gì; Voice Answer nếu phần chấm theo độ bao phủ bật | Good | nút của bạn |
+| Ask, say | không gì; Voice Answer nếu phần chấm theo độ bao phủ bật | Good | nút của bạn |
+| Order | các cú bấm của bạn | mức chấm đã đo | mức chấm đã đo |
+| Shadow, Run, phát âm | không gì; Voice Answer nếu phần chấm theo độ bao phủ bật | Good | nút của bạn |
+
+Ở mọi dòng không gì đo được, Overdue Guard có thể hạ mức chấm của một thẻ trễ.
+
+### Trường hợp đặc biệt
+
+- **Auto Flip chờ câu chọn đáp án và chờ bạn đánh dấu.** Khi bốn câu trả lời hoặc các ô của thẻ cued
+  đang hiện, Auto Flip không lật thẻ; thẻ lật khi bạn trả lời, rồi Auto Flip tính giờ mặt sau như
+  thường. Mức chấm vẫn là mức đã đo.
+- **Thẻ cued rảnh tay không được đo.** Khi Auto Flip đang chấm deck, thẻ cued là gợi ý, dừng, đáp án,
+  và nhận Good của Auto Flip. Tạm dừng Auto Flip (Ctrl+J) để tự đánh dấu.
+- **Thẻ *say* do bạn chấm.** Việc nói cả câu trả lời không được đo: mức chấm là nút bạn bấm, hoặc
+  Good của Auto Flip. Bấm **Again** trước khi vòng đếm hết khi bạn không nói được; lần **Enter** đầu
+  tiên khi vòng đang đếm sẽ dừng bộ đếm.
+- **Quay lại sau kỳ nghỉ: Overdue Guard.** Với giá trị mặc định, một thẻ bị coi là quá hạn khi nó trễ
+  ít nhất **2 ngày** và độ trễ ít nhất bằng **0.8** interval của nó. Một Hard, Good hoặc Easy chưa đo
+  khi đó thành Hard, hoặc Again khi ngay cả Hard cũng xếp lịch xa hơn 7 ngày. Lựa chọn, đánh dấu và
+  các cú bấm của bạn đều đã được đo, nên nó không bao giờ đụng tới chúng. Thẻ có interval 10 ngày được
+  ôn trễ 9 ngày là quá hạn (9 ÷ 10 = 0.9).
+- **Phần chấm theo độ bao phủ của Voice Answer.** Mặc định tắt. Khi bật và bạn trả lời bằng giọng nói,
+  tỉ lệ cụm từ chính bạn đã nói chấm thẻ: Good từ 0.8, Hard từ 0.5, Again nếu thấp hơn; không bao giờ
+  là Easy. Nó thay cho nút bạn bấm, và Overdue Guard đứng ngoài. Đánh dấu của bạn ở thẻ cued vẫn có
+  tiếng nói cuối cùng.
+- **Câu trả lời nhiều phần được chấm từng phần.** Mỗi phần giữ lịch ôn riêng; một Again ở phần 3 không
+  ảnh hưởng tới các phần khác.
+- **Auto Flip khởi động ở trạng thái tạm dừng** mỗi lần Anki mở; Ctrl+J bật hoặc tạm dừng nó.
+
+## Cài đặt nên dùng
+
+### Memory Stages
+
+Phần thiết lập của deck thêm **Interview Speaking** vào Memory Stages. Trong *Tools → Omnia → Memory
+Stages → Thiết lập…*, chọn nó để xem phần thiết lập đã chọn gì:
+
+| Cài đặt | Giá trị |
+|---|---|
+| Card template | **Ask**: Truth · **Order**, **Shadow**, **Run**: Core |
+| Cột Khung | chỉ bật cho **Ask** |
+| Field đáp án | Answer |
+| Cách trả lời | Nói (Say) |
+| Field gợi ý | Cue |
+| Field cụm từ gợi ý | KeyPhrases |
+| Field lựa chọn | Options |
+| Field nhóm | Section |
+| Field phân biệt | Topic |
+
+**Kiểm tra note type này** nên ghi *Không thấy vấn đề nào*, ngoài một dòng nhắc rằng Auto Flip chấm
+deck (xem bên dưới).
+
+### Hai kiểu buổi học
+
+- **Buổi tự đánh dấu (hầu hết các ngày).** Tạm dừng Auto Flip (Ctrl+J). Thẻ choice, cued và Order được
+  đo; thẻ *say*, Shadow và Run chờ nút của bạn. Đây là nơi các mức chấm trung thực đến từ.
+- **Buổi rảnh tay** (khi đi bộ, khi nấu ăn). Bật Auto Flip. Thẻ choice và Order vẫn chờ bạn bấm; thẻ
+  cued và *say* chạy gợi ý, dừng, đáp án, và nhận Good. Để dành cho những câu trả lời bạn đã biết.
+
+Cho buổi rảnh tay, hãy cho các deck đủ thời gian: menu bánh răng của deck → **Omnia: Auto-Flip…**
+đặt thời gian chờ ở mặt câu hỏi và mặt đáp án cho các thẻ trong deck đó (cài đặt của deck cha không
+áp xuống subdeck, và ▶ Mock interview dùng deck gốc của từng thẻ). Mức khởi đầu: 12 giây ở câu hỏi và
+6 giây ở đáp án cho stage 1 và 2; 40 giây cho bản 30 giây; 120 giây cho thẻ Run hoặc bản 90 giây; 15
+giây cho thẻ chất vấn.
+
+### Tự chấm: một thang đơn giản
+
+Cho những thẻ bạn chấm bằng nút (*say*, Shadow, Run, phát âm):
+
+| Nút | Khi nào |
+|---|---|
+| Again | bạn bị đứng hình, bỏ sót ý chính hoặc một beat, hoặc phải đọc |
+| Hard | bạn nói được, nhưng ngắt quãng lâu, thiếu một cụm từ chính hoặc con số, hoặc quá giờ |
+| Good | đủ mọi cụm từ chính, đúng giờ, chỉ ngập ngừng chút ít |
+| Easy | trôi chảy và tự nhiên, đúng giờ: bạn sẽ nói y như vậy trong buổi phỏng vấn |
+
+Hãy khắt khe với Good: FSRS học từ mức chấm của bạn, và một Good bạn chưa xứng đáng sẽ đưa thẻ quay lại
+quá muộn. Dùng FSRS với desired retention 0.90.
+
+### Voice Answer (không bắt buộc)
+
+Bật **Voice Answer** (*Tools → Omnia*, trong *Ôn tập*) và runtime giọng nói của nó một lần (*Cài đặt
+AI → Native runtimes*), rồi nhấn **Ctrl+Shift+R** để ghi âm và nhấn lần nữa để dừng: mặt sau hiện
+những gì bạn nói và những cụm từ chính bạn đã nói ✓ hoặc bỏ sót ✗. Để điểm đó chấm thẻ *say*, Shadow
+và Run, bật **Grade speaking cards from coverage** trong cài đặt của nó. Hướng dẫn riêng của nó, ở
+*Chi tiết →* của Voice Answer, có đầy đủ cách thiết lập.
