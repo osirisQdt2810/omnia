@@ -19,21 +19,23 @@ change the grade of the card on screen, and what the card is about to be graded.
 
 **Use it on**
 
-- Any collection where more than one grading feature is on. It is on by default.
+- Any collection where more than one grading feature is on. The label shows by default.
 
 **Avoid it on**
 
-- Nothing needs it off: when it is in the way, switch on **Icon only** rather than switching it
-  off, so the reasons stay one hover away.
+- Nothing needs it hidden: when it is in the way, switch on **Icon only** rather than hiding it,
+  so the reasons stay one hover away.
 
 ## Where
 
-- *Tools → Omnia* → the **Grading** tile → **Grading Status** (on by default) → *Configure…*.
+- *Tools → Omnia* → the **Grading** category → the **Grading status** button at the top right,
+  beside the category name. Grading Status is not a feature you switch on: the label is always
+  available, and this button opens its settings.
 - In the reviewer: a corner of the card area (top right unless you move it).
 
 ## How to use
 
-1. Leave Grading Status on and switch on the grading features you want.
+1. Switch on the grading features you want. The label is on by default.
 2. Review as usual. On the **question side**, the label lists the features that will act on this
    card.
 3. Show the answer. The label now reads the coming grade, for example *→ Good by Typing Accuracy*.
@@ -123,7 +125,7 @@ Also in the panel:
 > **⚠ Hide it, or keep it out of the way**
 >
 > - To keep it out of the way but still at hand, switch on **Icon only**.
-> - To remove it completely, switch the **Grading Status** tile off.
+> - To remove it completely, switch off **Show the label** (the **Grading status** button).
 > - The label floats over the card without moving it. It never covers Anki's answer buttons, and
 >   the top corners leave room for Anki's flag and mark star.
 
@@ -131,14 +133,17 @@ Also in the panel:
 
 | Setting | What it does |
 |---|---|
+| **Show the label** | On by default; switch it off to remove the label. If you had switched Grading Status off in an earlier version of Omnia, the label starts hidden; switch this on to bring it back. |
 | **Position** | The corner of the card area the label sits in: top right (the default), top left, bottom right or bottom left. Bottom right leaves room for Auto Flip's countdown ring. |
 | **Icon only** | Show just the ⚖ icon; hover or click it for everything else. |
+
+Press **Save**; the label follows the new settings from the next card.
 
 ## When something looks wrong
 
 | You see | What to do |
 |---|---|
-| The label is missing | Check that the Grading Status tile is on and that at least one grading feature (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) is on, then show the next card: the label is drawn when a card is shown. |
+| The label is missing | Check that **Show the label** is on (the **Grading status** button in the Grading category) and that at least one grading feature (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) is on, then show the next card: the label is drawn when a card is shown. |
 | A feature you switched on is not listed | It is only listed while it is on; a feature that is on but will not act on this card appears in the details panel, dimmed, with the reason. |
 | Typing is listed as "will not apply" | The card's front has no typing box, so there is nothing to measure. |
 | Memory Stages is not listed for a quiz card | It is listed as soon as the template reports a score. Before that, it is listed as *waiting for a quiz answer* only when the template sends its score the way the [Memory Stages guide](../memory-stages/README.md) describes. |
