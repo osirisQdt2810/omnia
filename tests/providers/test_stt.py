@@ -387,12 +387,6 @@ class TestHubSTT:
 
 
 class TestHubExtras:
-    def test_active_stt_provider_is_this_machines(self, config_repo):
-        hub = ProviderHub(config=config_repo)
-        assert hub.active_stt_provider() == "faster_whisper"
-        config_repo.update_section("stt", {"provider": "openai"})
-        assert hub.active_stt_provider() == "openai"
-
     def test_embedder_is_the_local_runtimes(self, config_repo):
         assert isinstance(ProviderHub(config=config_repo).embedder(), LocalEmbedder)
 

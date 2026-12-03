@@ -1,12 +1,11 @@
 """Voice Answer settings (the plugin's own Pydantic v1 model, rendered by the generic form).
 
 Synced like every feature section, so nothing here is a credential: provider keys and
-addresses live in ``[stt.*]`` of ``providers.toml``. Which engine and which model size a
-computer runs are properties of that COMPUTER (a laptop may not manage ``large-v3``, another
-may have no runtime installed), so both default to ``""`` — "this computer's own ``[stt]``" —
-and a value set here deliberately overrides that on every device. Choice-like fields are
-``str`` with ``choices`` rather than ``Literal``, so a value saved by a newer build still loads
-(ADR-010).
+addresses live in ``[stt.*]`` of ``providers.toml``. Which engine and which model size answer
+a recording are chosen under AI settings → Per feature (ADR-034); ``speech_provider`` and
+``local_model`` stay here only for older builds, and are read as that choice's first value.
+Choice-like fields are ``str`` with ``choices`` rather than ``Literal``, so a value saved by a
+newer build still loads (ADR-010).
 """
 
 from __future__ import annotations
@@ -15,6 +14,7 @@ from typing import Optional
 
 from pydantic import Field
 
+from omnia.core.ai_presets import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
 from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
@@ -59,49 +59,19 @@ class VoiceAnswerSettings(PersistedModel):
             "• Để trống: model tự nhận ra (chậm hơn, và câu trả lời ngắn dễ bị đoán sai).",
         ),
     )
+    # The two settings below are kept for older builds and read as Voice Answer's first
+    # speech-to-text choice (ADR-024/034); the form no longer offers them.
     speech_provider: str = Field(
         "",
         title=Text("Speech recognition", "Nhận dạng giọng nói"),
         choices=SPEECH_PROVIDERS,
-        description=Text(
-            "Who turns your voice into text. Leave on Omnia's default to use what each "
-            "computer is set up with (its [stt] provider; out of the box the local engine).\n"
-            "• faster_whisper: on this computer, offline and free. Enable its runtime once in "
-            "AI settings → Native runtimes; the model downloads the first time you speak.\n"
-            "• openai / openai_compatible: a cloud or self-hosted server, set up under [stt] "
-            "in providers.toml. Your recording is sent there.\n"
-            "• This setting follows you to every computer you sync.",
-            "Ai chuyển giọng nói của bạn thành chữ. Để Mặc định của Omnia để dùng thứ mà mỗi "
-            "máy tính đã thiết lập (nhà cung cấp [stt] của máy; ban đầu là engine chạy trên "
-            "máy).\n"
-            "• faster_whisper: chạy trên máy tính này, không cần mạng và miễn phí. Bật runtime "
-            "của nó một lần trong Cài đặt AI → Runtime cục bộ; model được tải về lần đầu bạn "
-            "nói.\n"
-            "• openai / openai_compatible: một máy chủ đám mây hoặc tự dựng, thiết lập trong "
-            "[stt] của providers.toml. Bản ghi âm của bạn được gửi tới đó.\n"
-            "• Cài đặt này đi theo bạn tới mọi máy tính bạn đồng bộ.",
-        ),
+        description=LEGACY_FIELD_NOTE,
     )
     local_model: str = Field(
         "",
         title=Text("Local model", "Model trên máy"),
         choices=("", *LOCAL_STT_MODELS),
-        description=Text(
-            "The size of the local model (faster_whisper only). Leave on Omnia's default to "
-            "use each computer's own choice ([stt.faster_whisper], small.en out of the box).\n"
-            "• Bigger is more accurate and slower, and downloads once: tiny ~80 MB, base "
-            "~150 MB, small ~490 MB, medium ~1.5 GB, large-v3 ~3.1 GB.\n"
-            "• .en models are English-only and better at English for their size.\n"
-            "• A size set here applies on every computer you sync.",
-            "Kích thước của model chạy trên máy (chỉ cho faster_whisper). Để Mặc định của "
-            "Omnia để dùng lựa chọn riêng của mỗi máy tính ([stt.faster_whisper], ban đầu là "
-            "small.en).\n"
-            "• Lớn hơn thì chính xác hơn nhưng chậm hơn, và chỉ tải về một lần: tiny ~80 MB, "
-            "base ~150 MB, small ~490 MB, medium ~1.5 GB, large-v3 ~3.1 GB.\n"
-            "• Model .en chỉ dùng cho tiếng Anh, và với cùng kích thước thì giỏi tiếng Anh "
-            "hơn.\n"
-            "• Kích thước đặt ở đây áp dụng trên mọi máy tính bạn đồng bộ.",
-        ),
+        description=LEGACY_FIELD_NOTE,
     )
     submit_after_transcribing: bool = Field(
         True,
@@ -187,13 +157,15 @@ class VoiceAnswerSettings(PersistedModel):
         False,
         title=Text("Ask the AI for feedback", "Nhờ AI nhận xét"),
         description=Text(
-            "Sends your transcript and the model answer to Omnia's default text model "
-            "(AI settings → Text), and shows the points you covered, the ones you missed, and one tip.\n"
+            "Sends your transcript and the model answer to Voice Answer's text model, chosen "
+            "in {window} → Per feature (Omnia's default until you pick one), and shows the "
+            "points you covered, the ones you missed, and one tip.\n"
             "• Costs one request per answer; never changes the grade.",
-            "Gửi bản chép lời và đáp án mẫu tới model văn bản mặc định của Omnia "
-            "(Cài đặt AI → Văn bản), rồi hiện các ý bạn đã nói tới, các ý còn thiếu và một mẹo.\n"
+            "Gửi bản chép lời và đáp án mẫu tới model văn bản của Voice Answer, chọn trong "
+            "{window} → Theo tính năng (mặc định của Omnia cho tới khi bạn chọn), rồi hiện các "
+            "ý bạn đã nói tới, các ý còn thiếu và một mẹo.\n"
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
-        ),
+        ).format(window=AI_SETTINGS_WINDOW),
     )
     grade_from_coverage: bool = Field(
         False,
@@ -248,18 +220,3 @@ class VoiceAnswerSettings(PersistedModel):
                 getattr(source, "key_phrases_field", self.key_phrases_field)
             ).strip(),
         )
-
-    def speech_request(self, machine_provider: str) -> tuple[str, str]:
-        """``(provider, model)`` to ask the hub for.
-
-        Args:
-            machine_provider: This computer's ``[stt].provider``, used when this setting is
-                left on the default.
-
-        Returns:
-            The provider name, and the local model size to pin — only when the request goes
-            to the local engine and a size is set here (``""``: the machine's own).
-        """
-        provider = self.speech_provider.strip() or machine_provider
-        model = self.local_model.strip() if provider == LOCAL_PROVIDER else ""
-        return provider, model
