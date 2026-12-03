@@ -138,7 +138,8 @@
    * @return {?Element}
    */
   function findGridContainer() {
-    const todayEl = findTextNodeExact("Today");
+    // Anki's own heading, matched to find the grid; never shown by Omnia.
+    const todayEl = findTextNodeExact("Today"); // i18n: keep
     if (!todayEl) {
       return null;
     }
