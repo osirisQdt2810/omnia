@@ -18,6 +18,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat, services
 from omnia.core.concurrency.pool import pooled_dispatch
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.progress import JobTracker, progress_service
@@ -150,11 +151,13 @@ class SmartNotesPlugin(FeaturePlugin):
     """AI generation of note fields + audio, driven from the Browser, sidebar, and editor."""
 
     name = "Smart Notes"
-    description = (
-        "Generate note fields (text/image) and audio (TTS) with an AI provider."
+    description = Text(
+        "Generate note fields (text/image) and audio (TTS) with an AI provider.",
+        "Tạo nội dung field của note (văn bản/hình ảnh) và âm thanh (TTS) bằng một nhà "
+        "cung cấp AI.",
     )
     group = "AI"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- AI that fills in your notes: you add the word, it writes the rest, using "
         "the provider set up in its Configure dialog.\n"
@@ -172,7 +175,24 @@ class SmartNotesPlugin(FeaturePlugin):
         "Example sentence and an Audio clip of the word.\n"
         "\n"
         "**Tips**\n"
-        "- Each generation is a request to your provider and may cost money."
+        "- Each generation is a request to your provider and may cost money.",
+        "**Đây là gì**\n"
+        "- AI điền note giúp bạn: bạn thêm từ, nó viết phần còn lại, dùng nhà cung cấp đã "
+        "thiết lập trong hộp thoại Thiết lập… của tính năng.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Với mỗi note type, một field gốc là đầu vào; mỗi field còn lại có prompt và kiểu "
+        "riêng: văn bản, hình ảnh hoặc âm thanh.\n"
+        "- Field đã có nội dung sẽ được bỏ qua, trừ khi bật Ghi đè cho field đó.\n"
+        "- Chạy từ nút ✨ trong trình soạn thảo, menu chuột phải của một field, hoặc trong "
+        "Browser (chuột phải, hoặc chọn một deck hay note type ở thanh bên).\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Thêm một note có Word = “meticulous”: Smart Notes viết Meaning, một câu Example "
+        "và một đoạn Audio đọc từ đó.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Mỗi lần tạo là một yêu cầu gửi tới nhà cung cấp của bạn và có thể tốn tiền.",
     )
     order = 50
     config_model = SmartNotesSettings
