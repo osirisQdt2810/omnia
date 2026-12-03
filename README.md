@@ -82,6 +82,12 @@ Good to know:
 - **Natural voices on your own computer.** Kokoro (English, American and British accents),
   Piper and VietTTS (Vietnamese) run offline once installed from AI settings.
 - **Your edits are safe.** A field you wrote yourself is not overwritten unless you ask.
+- **See how your fields build on each other.** The **Dependencies** view draws every field as a
+  node, and an arrow says which field is made first: the word leads to its definition, the
+  example sentence to its audio, cloze and translation. Drag between two fields to add an arrow,
+  and press **▶ Preview gen order** to watch the order the fields will be filled in.
+
+  ![The Dependencies view: each field is a node, arrows show which fields it is made from](docs/images/smart-notes-graph.png)
 
 Full guide: [Smart Notes](docs/guidance/smart-notes/README.md).
 
