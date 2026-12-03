@@ -1,0 +1,123 @@
+"""OpenAI-compatible speech-to-text (``POST {base_url}/audio/transcriptions``, multipart).
+
+One protocol, many servers: OpenAI itself, Groq, and self-hosted faster-whisper / vLLM servers
+all accept the same upload. As on the LLM and TTS sides, ``base_url`` ends in ``/v1`` (the
+openai family's convention), so the request goes to ``{base_url}/audio/transcriptions``.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from omnia.core.network.http import (
+    HttpClient,
+    MultipartFile,
+    RetryPolicy,
+    ThrottledHttpClient,
+    UrllibHttpClient,
+)
+from omnia.core.network.limiter import PROVIDER_LIMITER
+from omnia.core.providers.errors import ProviderError, readable
+from omnia.core.providers.openai_family import (
+    openai_family_base_url,
+    require_base_url,
+)
+from omnia.core.providers.stt.base import STTProvider, Transcript, audio_filename
+from omnia.core.providers.stt.registry import register_stt
+
+_DEFAULT_MODEL = "whisper-1"
+#: An upload of two minutes of audio on a slow link, plus the server's own transcription time.
+UPLOAD_TIMEOUT_SECONDS = 180
+
+
+def upload_http_client() -> HttpClient:
+    """The default transport: a long timeout, and NO retry.
+
+    The shared client retries a POST on a network error, which for a transcription means
+    sending (and paying for) the whole recording again after a timeout the server may have
+    survived. Still throttled: the remote quota is the same one every provider shares.
+    """
+    return ThrottledHttpClient(
+        UrllibHttpClient(
+            timeout=UPLOAD_TIMEOUT_SECONDS, retry=RetryPolicy(max_attempts=1)
+        ),
+        PROVIDER_LIMITER,
+    )
+
+
+@register_stt("openai", "openai_compatible")
+class OpenAICompatibleSTT(STTProvider):
+    """Transcribes through any ``/audio/transcriptions`` compatible API."""
+
+    name = "openai_compatible"
+
+    def __init__(
+        self,
+        api_key: str,
+        base_url: str = "https://api.openai.com/v1",
+        model: str = _DEFAULT_MODEL,
+        http: Optional[HttpClient] = None,
+    ) -> None:
+        if not api_key:
+            raise ProviderError(
+                "OpenAI-compatible speech-to-text requires an api_key (any text for a "
+                "server of your own that does not check one)."
+            )
+        self._api_key = api_key
+        self._base_url = base_url.rstrip("/")
+        self._model = model
+        self._http = http or upload_http_client()
+
+    @classmethod
+    def from_config(
+        cls, config: dict[str, Any], http: Optional[HttpClient] = None
+    ) -> OpenAICompatibleSTT:
+        # Two config names share this class; the name inside the config is what picks the
+        # default base URL (openai -> api.openai.com, openai_compatible -> none, must be set).
+        return cls(
+            api_key=str(config.get("api_key", "") or ""),
+            base_url=openai_family_base_url(config),
+            model=str(config.get("model") or _DEFAULT_MODEL),
+            http=http,
+        )
+
+    def transcribe(
+        self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
+    ) -> Transcript:
+        if not audio:
+            raise ProviderError("There is no recorded audio to transcribe.")
+        fields = {"model": self._model, "response_format": "json"}
+        if language:
+            fields["language"] = language
+        fields.update(self._extra_fields())
+        try:
+            response = self._http.post_multipart(
+                f"{require_base_url(self._base_url)}/audio/transcriptions",
+                fields,
+                {"file": MultipartFile(audio_filename(mime), audio, mime)},
+                headers={"Authorization": f"Bearer {self._api_key}"},
+            )
+        except ProviderError as exc:
+            raise readable(exc) from exc
+        return self._parse(response, language)
+
+    def _extra_fields(self) -> dict[str, str]:
+        """Form fields a subclass adds to the standard request (none for a remote API)."""
+        return {}
+
+    @staticmethod
+    def _parse(response: dict[str, Any], language: str) -> Transcript:
+        """Read the ``json`` response; ``confidence`` is honoured when a server adds one."""
+        text = response.get("text")
+        if not isinstance(text, str):
+            raise ProviderError(
+                "The speech-to-text server answered without a transcript."
+            )
+        confidence = response.get("confidence")
+        return Transcript(
+            text=text,
+            confidence=(
+                float(confidence) if isinstance(confidence, (int, float)) else None
+            ),
+            language=str(response.get("language") or language or ""),
+        )

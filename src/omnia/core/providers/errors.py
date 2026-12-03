@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Optional
 
 
@@ -16,3 +17,27 @@ class ProviderError(RuntimeError):
     def __init__(self, message: str, *, status_code: Optional[int] = None) -> None:
         super().__init__(message)
         self.status_code = status_code
+
+
+def server_message(error: str) -> str:
+    """The server's own ``{"error": {"message": …}}`` out of an HTTP error text, else ``error``.
+
+    Every OpenAI-shaped server (and the add-on's own local servers) explains a refusal that
+    way. "model.bin did not match its pinned checksum" is a sentence a learner can act on, where
+    the raw ``HTTP 502 from http://127.0.0.1:…: {...}`` it arrives wrapped in is not.
+    """
+    start = error.find("{")
+    if start < 0:
+        return error
+    try:
+        body = json.loads(error[start:])
+    except ValueError:
+        return error
+    detail = body.get("error") if isinstance(body, dict) else None
+    message = detail.get("message") if isinstance(detail, dict) else detail
+    return str(message) if isinstance(message, str) and message else error
+
+
+def readable(exc: ProviderError) -> ProviderError:
+    """``exc`` with its message replaced by the server's own, status code kept."""
+    return ProviderError(server_message(str(exc)), status_code=exc.status_code)
