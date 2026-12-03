@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from omnia.plugins.sample_library.catalog import SampleCatalog
+from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
 
 SHIPPED = Path(__file__).resolve().parents[3] / "samples"
 
@@ -196,6 +197,21 @@ class TestTheShippedLibrary:
         assert roles.core_templates == ("word2mean", "mean2word")
         assert roles.truth_templates == ("mean2word",)
         assert roles.relation_templates == ("wordweb",)
+
+
+class TestTheShippedDocuments:
+    """Each ``sample.md`` is exactly what the writer writes: a re-export of an unchanged note
+    type leaves ``git diff`` empty, and a hand edit the next export would not keep fails here
+    rather than vanishing on the next refresh."""
+
+    @pytest.mark.parametrize(
+        "sample_id",
+        sorted(p.parent.name for p in SHIPPED.glob(f"*/{DOCUMENT_FILE}")),
+    )
+    def test_each_document_is_what_the_writer_writes(self, sample_id):
+        path = SHIPPED / sample_id / DOCUMENT_FILE
+
+        assert SampleDocument.read(path).render().encode("utf-8") == path.read_bytes()
 
 
 class TestTheVocabularyNoteTypeWorksInAnki:

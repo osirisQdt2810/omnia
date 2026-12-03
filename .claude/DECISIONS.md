@@ -3062,3 +3062,69 @@ never changed behind the learner's back), and works for any future plugin that b
   (ADR-022) and it loses the old value an older device still reads.
 - **Keep the plugin card and just add the category button**: rejected — two ways to reach one thing, and a
   switch the learner said should not exist.
+
+---
+
+## ADR-036: A sample is one generated Markdown document, read strictly and written byte-exact
+
+**Date**: 2026-12-03
+**Status**: Accepted (changes the sample folder layout ADR-027's cross-plugin writes start from;
+the manifest's raw `word_mastery` block is carried unchanged)
+
+### Context
+A sample shipped as `manifest.json`, `note_type.json` (every card template and the whole
+stylesheet escaped into JSON strings), `smart_notes.json` and one `tools/<slug>.py` per user
+tool. A template change reviewed as a one-line JSON diff of `\n`-escaped HTML, and the parts
+that describe one note type lived in up to eight files. The learner asked for one readable file
+per sample that gathers its scripts, with large data kept apart.
+
+### Decision
+- `samples/<id>/sample.md` holds, in a fixed order: `# <title>` (not read back), `## Manifest`
+  (a `json manifest` block), optionally `## Note type` (a `json note-type` block: the shape
+  minus templates and CSS, unknown keys kept) with `## Card templates` (`### <name>` +
+  `html front` / `html back` blocks, card order) and `## Styling` (`css`), and optionally
+  `## Tools` (`### <slug>` + `python`, sorted). `smart_notes.json` (data, named by the manifest)
+  and the guides stay separate files.
+- `plugins/sample_library/document.py` (`SampleDocument`, pure, stdlib only) is the one reader
+  and writer. Read strictly: outside a block only blank lines, `#`–`###` headings and fence
+  openers; anything else is an error naming its line. Written byte-exact: the fence is one
+  backtick more than the longest run in the body (at least three), a body is written line for
+  line, line ends are `\n`; the writer refuses what it could not read back (a carriage return, a
+  template name a heading cannot carry, a template key beyond name/front/back, a non-slug tool
+  name, a manifest holding a key a section carries).
+- The manifest block never holds `note_type` or `tools` (`SampleDocument.DERIVED_KEYS`); the
+  catalog validates `manifest_data()` (the block plus the Tools slugs). Unknown manifest keys and
+  the `word_mastery` block pass through verbatim (ADR-010, ADR-027).
+- The legacy layout is dropped, not read: the catalog lists a folder only when it holds
+  `sample.md`. Both shipped samples were converted in the same change (a golden test in the
+  converting commit proved the documents equal the old files' raw dicts); their versions were
+  not bumped, as nothing a user installs changed.
+- `.gitattributes`: `samples/** -text`, so no checkout converts line ends.
+
+### Rationale
+- Generated, strict and byte-exact is what keeps the exporter's promise that re-exporting an
+  unchanged note type leaves `git diff` empty. A note someone types between two blocks would
+  vanish on the next export, so it is refused at read time instead of skipped.
+- Markdown with fenced blocks renders with syntax highlighting where the code is reviewed and
+  diffs line by line; JSON blocks keep a machine-checked manifest without a new dependency.
+- One reader for one format: a fallback for the old layout would be a second code path for two
+  samples converted in the same change.
+
+### Consequences
+- (+) A template, the CSS or a tool reads and diffs as itself; a sample is one file to review.
+- (+) No new dependency; the format is pinned by unit tests, and a canonical test holds every
+  shipped `sample.md` to what the writer writes.
+- (−) The file must stay canonical: a hand edit the writer would format differently fails that
+  test (re-render it through `SampleDocument`, or re-export).
+- (−) Anything that read `manifest.json`, `note_type.json` or `tools/` directly must switch to
+  `SampleDocument.read(...)`.
+- (−) A body cannot hold a carriage return.
+
+### Alternatives considered
+- **Pretty-printed JSON**: still escaped HTML, no highlighting, no line diff of a template.
+- **YAML front matter + Markdown**: needs a vendored YAML parser, and YAML's implicit typing can
+  change values (`no` reads as false).
+- **One file per template (`templates/<name>.front.html`…)**: readable, but multiplies files
+  where the request was to gather them.
+- **Lenient parsing that skips prose**: loses text silently on the next export.
+- **Keeping a reader for the old layout**: dead code once both samples are converted.

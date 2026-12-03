@@ -1,11 +1,12 @@
 """A note type as a sample carries it: fields in order, card templates, CSS, the sort field.
 
-``note_type.json`` deliberately holds only what defines the note type's SHAPE, not Anki's own
-legacy dict. That dict carries ids, ``usn``/``mod`` sync stamps, ordinals and per-field editor
-settings that belong to the collection it came from; copying them into another collection is
-how an install grafts itself onto an unrelated note type or trips the backend's sync checks
-(the smart-notes bundle import had to zero three of those keys for exactly that reason). A
-sample is rebuilt through Anki's own constructors instead, which mint everything else fresh.
+A sample's note type (the Note type sections of ``sample.md``) deliberately holds only what
+defines the note type's SHAPE, not Anki's own legacy dict. That dict carries ids,
+``usn``/``mod`` sync stamps, ordinals and per-field editor settings that belong to the
+collection it came from; copying them into another collection is how an install grafts itself
+onto an unrelated note type or trips the backend's sync checks (the smart-notes bundle import
+had to zero three of those keys for exactly that reason). A sample is rebuilt through Anki's
+own constructors instead, which mint everything else fresh.
 
 Pure logic — no ``aqt``/``anki`` — so the format unit-tests headless.
 """
@@ -26,7 +27,7 @@ _TAG_RE = re.compile(r"\{\{([^{}]+)\}\}")
 
 
 class NoteTypeSpecError(ValueError):
-    """``note_type.json`` does not describe a usable note type (message names what is wrong)."""
+    """A sample's note type is not usable (the message names what is wrong)."""
 
 
 @dataclass(frozen=True)
@@ -98,7 +99,7 @@ class NoteTypeSpec:
         return next((t for t in self.templates if t.name == name), None)
 
     def to_dict(self) -> dict[str, Any]:
-        """The ``note_type.json`` shape (key order kept stable so two exports diff cleanly)."""
+        """The raw shape a sample document carries (key order kept stable for clean diffs)."""
         return {
             "name": self.name,
             "fields": list(self.fields),
@@ -109,13 +110,13 @@ class NoteTypeSpec:
 
     @classmethod
     def from_dict(cls, data: Any) -> NoteTypeSpec:
-        """Parse ``note_type.json``.
+        """Parse the raw shape a sample document carries.
 
         Raises:
             NoteTypeSpecError: A key is missing or has the wrong type, or the shape is invalid.
         """
         if not isinstance(data, Mapping):
-            raise NoteTypeSpecError("note_type.json must hold a JSON object")
+            raise NoteTypeSpecError("the note type must be a JSON object")
         fields = data.get("fields")
         templates = data.get("templates")
         if not isinstance(fields, list) or not all(isinstance(f, str) for f in fields):
