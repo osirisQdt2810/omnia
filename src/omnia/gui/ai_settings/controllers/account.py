@@ -1,4 +1,4 @@
-"""The Account-tab controller: Usage, Keys, the playground, defaults, and voices.
+"""The AI settings usage + keys controller: Usage, Keys, the playground, defaults, voices.
 
 Reads the models-in-use + recorded usage tables (synchronous, no network), fetches provider
 credit/quota off-thread, runs the one-off playground generation, manages the central default
@@ -7,8 +7,8 @@ the voice catalog, and the small browse-file / open-url / replay-audio actions.
 
 Every network/LLM/TTS action runs off the Qt main thread and pushes its result back through a
 page hook ONLY from the ``run_in_background`` success/failure callback. The shared
-result→payload conversion (and the replayable last-audio clip) lives on the context, since the
-Preview path uses it too. Only loaded inside Anki.
+result→payload conversion (and the replayable last-audio clip) lives on the context, since
+Smart Notes' Preview path uses it too. Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -19,20 +19,22 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
-from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
+from omnia.core.providers.accounts import credit_note
+from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
+    from omnia.core.providers.accounts import Row
     from omnia.core.providers.server_control import ServerControl
     from omnia.plugins.smart_notes.engine import GenerationResult
 
-logger = get_logger("smart_notes")
+logger = get_logger("ai_settings")
 
 
 class AccountController:
     """Usage / Keys / playground / defaults / voices ops."""
 
-    def __init__(self, ctx: SmartNotesContext) -> None:
+    def __init__(self, ctx: AiSettingsContext) -> None:
         self._ctx = ctx
 
     def ops(self) -> dict[str, Callable[..., Any]]:
@@ -57,21 +59,17 @@ class AccountController:
             "replay_audio": self.on_replay_audio,
         }
 
-    # --- Account tab -----------------------------------------------------------------
+    # --- usage tables ----------------------------------------------------------------
     def on_account_data(self, _data: dict[str, Any]) -> dict[str, Any]:
-        """The Account tab's usage tables: models-in-use merged with the recorded usage.
+        """The usage tables: models-in-use merged with the recorded usage.
 
         Synchronous + main-thread-safe: it only reads config + the recorder's usage snapshot
         (no network). The credit line is fetched separately off-thread (``account_credit``).
         """
         from omnia.core.providers import usage
-        from omnia.plugins.smart_notes.account import merge_usage, models_in_use
+        from omnia.core.providers.accounts import merge_usage
 
-        models = models_in_use(
-            self._ctx.store.load(),
-            self._ctx.repo.llm_settings(),
-            self._ctx.repo.tts_settings(),
-        )
+        models = self._models_in_use()
         rows = usage.default_recorder().snapshot()
         return {
             "models": {
@@ -81,6 +79,33 @@ class AccountController:
             "defaults": self._defaults_payload(),
             "auto_voices": dict(self._ctx.repo.tts_settings().auto_voices),
         }
+
+    def _models_in_use(self) -> dict[str, list[Row]]:
+        """The rows the usage tables list: the central defaults plus what Smart Notes pins.
+
+        Read from Smart Notes' synced rules whether or not the feature is switched on — a
+        disabled feature's pins are still what it will call once it is back on, and the
+        recorded usage they made is still in the table.
+
+        This window must open whatever state Smart Notes is in, so a store that cannot be read
+        (no collection yet, a blob a newer build wrote) costs only those extra rows: the
+        central defaults are listed on their own and the failure is logged.
+        """
+        from omnia.core.providers.accounts import central_models
+
+        llm = self._ctx.repo.llm_settings()
+        tts = self._ctx.repo.tts_settings()
+        # ponytail: only Smart Notes is asked which models it pins; Phrase Check and later AI
+        # features only show up through their recorded usage rows -- when a second feature
+        # pins its own models, have each publish them through core.services instead.
+        try:
+            from omnia.plugins.smart_notes.account import models_in_use
+            from omnia.plugins.smart_notes.integration import SmartNotesStore
+
+            return models_in_use(SmartNotesStore().load(), llm, tts)
+        except Exception:  # boundary: the window must open without Smart Notes' rules
+            logger.exception("ai_settings: could not read Smart Notes' models in use")
+            return central_models(llm, tts)
 
     def on_account_credit(self, _data: dict[str, Any]) -> None:
         """Fetch the OpenRouter credit off-thread; push it via ``window.__snCreditResult``.
@@ -102,7 +127,7 @@ class AccountController:
             # Only OpenRouter exposes a real credit balance to an API key; for everyone else
             # surface an honest note rather than a blank line (the data lives in their console).
             return (
-                credit if credit is not None else {"note": _credit_note(provider_name)}
+                credit if credit is not None else {"note": credit_note(provider_name)}
             )
 
         anki_compat.run_in_background(
@@ -112,6 +137,8 @@ class AccountController:
                 error=self._ctx.friendly(exc, "Credit fetch failed")
             ),
             label="Omnia: checking credit…",
+            # Network only: off the single collection thread every review and sync queues on.
+            uses_collection=False,
         )
 
     def on_account_test(self, data: dict[str, Any]) -> None:
@@ -120,14 +147,22 @@ class AccountController:
         Builds a self-contained rule from the playground input (the prompt is used verbatim;
         for sound the input is the spoken text) and runs it through the generation service.
         The result returns through ``window.__snAccountTestResult``.
-        """
-        from omnia.plugins.smart_notes.config import SmartNotesFieldRule
-        from omnia.plugins.smart_notes.engine import GenerationService
 
+        The engine is Smart Notes', imported here and only here, behind a boundary: this window
+        opens with every feature off, and an engine that cannot load must answer the page with
+        a message rather than leave it on "Running…" (ADR-030).
+        """
         kind = str(data.get("kind", "text"))
         prompt = str(data.get("input", ""))
         if not prompt.strip():
             self._push_account_test(kind, error="Type something to test first.")
+            return
+        try:
+            from omnia.plugins.smart_notes.config import SmartNotesFieldRule
+            from omnia.plugins.smart_notes.engine import GenerationService
+        except Exception:  # boundary: the page must hear back either way
+            logger.exception("ai_settings: playground engine unavailable")
+            self._push_account_test(kind, error="Test unavailable — see logs.")
             return
         rule = SmartNotesFieldRule(
             kind=kind,
@@ -172,13 +207,13 @@ class AccountController:
             else:
                 self._ctx.repo.set_active_llm(provider, text_model=model or None)
         except Exception:  # boundary: a bad write must not crash the dialog
-            logger.exception("smart_notes: failed to set default model")
+            logger.exception("ai_settings: failed to set default model")
             return {"error": "Could not update the default model — see logs."}
         return {"defaults": self._defaults_payload()}
 
     def _defaults_payload(self) -> dict[str, Any]:
         """The central default (provider, model) per kind for the Account default picker."""
-        from omnia.plugins.smart_notes.account import default_models
+        from omnia.core.providers.accounts import default_models
 
         return default_models(
             self._ctx.repo.llm_settings(), self._ctx.repo.tts_settings()
@@ -198,7 +233,7 @@ class AccountController:
         try:
             self._ctx.repo.set_auto_voice(lang, value)
         except Exception:  # boundary: a bad write must not crash the dialog
-            logger.exception("smart_notes: failed to set auto voice")
+            logger.exception("ai_settings: failed to set auto voice")
             return {"error": "Could not update the Auto-detect voice — see logs."}
         return {"auto_voices": dict(self._ctx.repo.tts_settings().auto_voices)}
 
@@ -255,7 +290,7 @@ class AccountController:
 
     def on_account_keys(self, _data: dict[str, Any]) -> dict[str, Any]:
         """The Keys subtab cards: each managed provider's credential fields + state."""
-        from omnia.plugins.smart_notes.account import key_cards
+        from omnia.core.providers.accounts import key_cards
 
         return {"providers": key_cards(self._ctx.repo.llm_settings())}
 
@@ -275,7 +310,7 @@ class AccountController:
             # The user's own mistake — a blank or duplicate name — said back plainly.
             return {"error": str(exc)}
         except Exception:  # boundary: a bad write must not take the dialog down
-            logger.exception("smart_notes: failed to add an endpoint")
+            logger.exception("ai_settings: failed to add an endpoint")
             return {"error": "Could not save — see logs."}
         return {"ok": True, "provider": provider, **self._endpoints_payload()}
 
@@ -288,7 +323,7 @@ class AccountController:
         except ValueError as exc:
             return {"error": str(exc)}
         except Exception:  # boundary: as above
-            logger.exception("smart_notes: failed to remove %s", provider)
+            logger.exception("ai_settings: failed to remove %s", provider)
             return {"error": "Could not remove — see logs."}
         return {"ok": True, **self._endpoints_payload()}
 
@@ -309,8 +344,8 @@ class AccountController:
         * the central defaults, since removing the active endpoint resets the domain's provider
           and the panel would otherwise go on showing the one that is gone.
         """
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
-        from omnia.plugins.smart_notes.account import key_cards
+        from omnia.core.providers.accounts import key_cards
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         return {
             "providers": key_cards(self._ctx.repo.llm_settings()),
@@ -341,7 +376,7 @@ class AccountController:
             # the thing they were editing is gone.
             return {"error": str(exc)}
         except Exception:  # boundary: surface a bad write instead of crashing
-            logger.exception("smart_notes: failed to save secrets for %s", provider)
+            logger.exception("ai_settings: failed to save secrets for %s", provider)
             return {"error": "Could not save — see logs."}
         return {"ok": True}
 
@@ -367,7 +402,7 @@ class AccountController:
                 "llm", provider, field, path
             )
         except Exception:  # boundary: surface a bad copy/write instead of crashing
-            logger.exception("smart_notes: failed to import credential file")
+            logger.exception("ai_settings: failed to import credential file")
             return {"error": "Could not import the file — see logs."}
         return {"path": stored, "ok": True}
 
@@ -687,23 +722,3 @@ class AccountController:
         else:
             payload = self._ctx.result_payload(result)
         self._ctx.eval_js(f"window.__snAccountTestResult({json.dumps(payload)});")
-
-
-# Honest per-provider note for when no credit/quota is fetchable via an API key. Only
-# OpenRouter exposes a real balance; OpenAI deprecated its key billing API, and Google
-# (AI Studio / Vertex) keeps quota in the Cloud Console (Vertex is pay-as-you-go — no
-# prepaid credit). The free TTS providers have nothing to report.
-_CREDIT_NOTES = {
-    "openrouter": "Couldn't reach OpenRouter for the balance — check the key / network.",
-    "openai": "OpenAI doesn't expose credit/quota to an API key — see platform.openai.com.",
-    "openai_compatible": "This endpoint exposes no credit/quota API — see its dashboard.",
-    "gemini": "Gemini (AI Studio) has no key-accessible quota — see Google AI Studio / Cloud Console.",
-    "gemini_vertex": "Vertex AI is pay-as-you-go (no prepaid credit); quota lives in the GCP Console.",
-}
-
-
-def _credit_note(provider: str) -> str:
-    """An honest one-liner explaining why a provider shows no fetchable credit/quota."""
-    return _CREDIT_NOTES.get(
-        provider, "This provider exposes no credit/quota API — check its console."
-    )

@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 #: so there was nothing to move into a named endpoint (ADR-022).
 _RETIRED_SLOT = (
     "“Self-hosted / OpenAI-compatible” is now a named endpoint. Add your server under "
-    "Smart Notes → ⚙ Options → Usage & Keys → 🔑 Keys → Add endpoint, then choose it for "
+    "Tools → Omnia → AI → AI settings → 🔑 Keys → Add endpoint, then choose it for "
     "this field or as the Default model."
 )
 

@@ -1,14 +1,15 @@
-"""What a live Smart Notes context contributes to the provider catalog.
+"""What a live settings context contributes to the provider catalog.
 
 The catalog itself (:mod:`omnia.core.providers.catalog`) is a pure module: it knows the shipped
 providers and their curated model ids, and takes everything user-specific as arguments. This is
-the other half — reading those arguments off a context — and it lives here rather than in the
-dialog shell because two places need it and they must not disagree.
+the other half — reading those arguments off a context — and it lives here, in one place,
+because three readers need it and they must not disagree: the AI settings window bakes it, the
+Smart Notes dialog bakes it, and adding or removing an endpoint rebuilds it.
 
-The dialog bakes the catalog once, when it opens. The Account panel then lets the user add and
-remove their own endpoints while it is open, so it has to rebuild the same thing from the same
-reader; a second derivation of "which providers exist" is how a removed endpoint stayed on
-offer in one picker after it had gone from another.
+The windows bake the catalog once, when they open. The AI settings window then lets the user
+add and remove their own endpoints while it is open, so it has to rebuild the same thing from
+the same reader; a second derivation of "which providers exist" is how a removed endpoint
+stayed on offer in one picker after it had gone from another.
 """
 
 from __future__ import annotations
@@ -18,8 +19,6 @@ from typing import Any, Optional
 from omnia.core.logging import get_logger
 from omnia.core.providers.catalog import catalog_payload
 from omnia.core.providers.llm import LLM_PROVIDERS
-from omnia.core.providers.tts import TTS_PROVIDERS
-from omnia.plugins.smart_notes.engine.voice_pick import random_voice_catalog
 
 logger = get_logger(__name__)
 
@@ -57,7 +56,7 @@ class CatalogInputs:
             llm = ctx.repo.llm_settings()
         except Exception:  # boundary: the dialog must still open
             logger.exception(
-                "smart_notes: could not read the LLM settings for the catalog"
+                "ai_settings: could not read the LLM settings for the catalog"
             )
             return cls([], {}, {})
         custom = list(llm.custom_providers())
@@ -77,18 +76,15 @@ class CatalogInputs:
     def catalog(
         self, fetched_voices: Optional[dict[str, Any]] = None
     ) -> dict[str, object]:
-        """The full catalog the page bakes in, plus each provider's "Random voice" options.
+        """The full provider catalog a page bakes in.
 
-        The random options are added here, not in the core catalog, because what a random
-        choice means belongs to Smart Notes (core never imports a plugin). They are built from
-        the curated seed only, never ``fetched_voices``: generation picks among the curated
-        voices, so the picker must list exactly those.
+        Provider-level only. Smart Notes adds its "Random voice" options on top
+        (:func:`~omnia.gui.smart_notes.html.smart_notes_catalog`), because what a random choice
+        means belongs to that feature and this window must not depend on it.
         """
-        payload = catalog_payload(
+        return catalog_payload(
             fetched_voices, self.text_models, self.image_models, self.custom_providers
         )
-        payload["random_voices"] = random_voice_catalog(TTS_PROVIDERS)
-        return payload
 
     def llm_catalog(self) -> dict[str, object]:
         """Just the parts an endpoint being added or removed invalidates.

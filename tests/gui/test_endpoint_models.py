@@ -95,7 +95,7 @@ class TestTheKeysCardOp:
         from omnia.core import anki_compat
         from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
-        from omnia.gui.smart_notes.dialogs.controllers.account import AccountController
+        from omnia.gui.ai_settings.controllers.account import AccountController
 
         def run_now(
             fn, on_success=None, on_failure=None, label="", uses_collection=True
@@ -299,7 +299,7 @@ class TestTheCardOffersWhatWasListed:
     ):
         source = (
             Path(__file__).resolve().parents[2]
-            / "src/omnia/gui/smart_notes/web/05-handlers.js"
+            / "src/omnia/gui/ai_settings/web/03-keys.js"
         ).read_text(encoding="utf-8")
         receiver = re.search(
             r"  window\.__snEndpointModels = function.*?\n  \};", source, re.S

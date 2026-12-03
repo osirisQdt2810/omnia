@@ -56,5 +56,5 @@ instead.
 
 Piper synthesis needs the **`piper-tts`** package (it wraps native `onnxruntime`, which can't be
 vendored cross-platform, so it is **not** shipped). Omnia installs it into a managed sidecar venv
-from *Smart Notes → Options → Advanced (native runtimes)*. Without it the provider raises a clear,
+from *Tools → Omnia → AI → AI settings → Native runtimes*. Without it the provider raises a clear,
 actionable error — prefer `edge_tts` / `google_translate` for a zero-install voice.

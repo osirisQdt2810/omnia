@@ -2697,3 +2697,58 @@ property of ADR-005.
   it ties a large download to the install, and Kokoro voices are fetched one at a time as they are first
   used.
 - **Bundle the weights.** Rejected: hundreds of MB, far beyond what an add-on package can carry.
+
+---
+
+## ADR-030: Provider-level settings are an Omnia-level window, not a plugin tab; a settings category may carry actions
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+### Context
+Provider choice, keys, usage, the playground and the native runtimes lived inside Smart Notes'
+Options modal ("Usage & Keys" and part of "Advanced"). Phrase Check already used the same
+providers, and Voice Answer (speech-to-text) and Kokoro (TTS) do too. Configuring them meant opening
+a feature the learner might not use; with Smart Notes switched off the controls were unreachable,
+and every message elsewhere had to send users into another feature's settings.
+
+### Decision
+- The provider-level settings are one window, `gui/ai_settings/`. It is not a FeaturePlugin: no
+  `@register`, no `enabled` key, nothing to tear down, and it works whatever is switched on.
+- Its pure helpers live in `core/providers/accounts.py` (Keys card specs, key cards, defaults, usage
+  join, central models, credit notes). Its controllers take an `AiSettingsContext`, which
+  `SmartNotesContext` extends. A feature that pins models (Smart Notes' `models_in_use`) adds rows on
+  top of `accounts.central_models`; the window reads Smart Notes' rules lazily, with a fallback to the
+  central defaults, so it never fails to open.
+- A settings category may carry its own actions: `settings_html.CATEGORY_ACTIONS` maps a group name
+  to `(op, label, style)` buttons, drawn on that category's header and answered by
+  `SettingsDialog.HANDLERS`. The AI category's "AI settings" is the first.
+- A feature keeps a link where the controls were: Smart Notes opens the window on a subtab (deferred
+  off the bridge callback) and, when it closes, pushes the rebuilt catalog through
+  `window.__snCatalogRefreshed`.
+
+### Rationale
+Shared configuration belongs with what shares it: one place to edit providers, reachable from the
+category its features live in, with no feature-to-feature dependency (ADR-019's spirit). Putting the
+button on the category rather than the landing header keeps the header for actions that belong to the
+whole add-on (Sync), and keeps the grid a list of features you switch on.
+
+### Consequences
+- (+) Every AI feature, present and future, sends users to one path: Tools → Omnia → AI →
+  AI settings → 🔑 Keys / Native runtimes.
+- (+) No config key, file or synced value changed (ADR-010/022 untouched).
+- (−) The window's page copies a few of Smart Notes' JS helpers and base CSS (marked `ponytail:`);
+  extract a shared fragment when a third page needs them.
+- (−) The usage table only knows Smart Notes' pinned models; another feature's picks show up through
+  recorded usage until features publish them (a `core.services` capability, ADR-019).
+- (−) The `window.__sn*` hook names outlive their origin.
+- (−) The playground runs through Smart Notes' generation engine (a gui-level import, lazily,
+  with an error boundary); a provider-level one-shot on ProviderHub would remove it.
+
+### Alternatives considered
+- **Keep the tab in Smart Notes and link to it from other features.** Rejected: unreachable with
+  Smart Notes off, and every new AI feature would depend on Smart Notes' UI.
+- **Make it a FeaturePlugin ("AI providers").** Rejected: there is nothing to switch on, and an off
+  switch that hides every AI feature's configuration is a trap.
+- **Put the button on the landing header beside Sync.** Rejected: the header is for actions that
+  belong to the whole add-on; this one belongs to the AI category.
