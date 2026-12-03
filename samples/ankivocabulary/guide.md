@@ -398,6 +398,70 @@ The numbers (the pass mark and the bands) can be changed in Typing Accuracy's **
 - **Give wordweb's quiz time.** Use Auto Flip's semi-auto mode, or a longer question delay, on
   the wordweb deck, so a choice or typing round is finished before the card flips.
 
+## Which graders to turn on for this note type
+
+Each Omnia grading feature, card by card. **Use**: switch it on for this card. **Avoid**: leave it
+off here, or it would decide nothing useful. A dash means the feature never acts on that card.
+
+| Feature | word2mean | mean2word | wordweb |
+|---|---|---|---|
+| **Typing Accuracy** | – no typing box | **Use**: the yardstick | – its typing round has its own boxes |
+| **Memory Stages** | **Use** | **Use** | **Use**: its quizzes grade it |
+| **Auto Flip** | **Use**, *Auto* mode | **Use**, *Semi-auto* | **Use**, *Semi-auto* (avoid *Auto* with a short question delay) |
+| **Overdue Guard** | **Use** | – a typed grade is never touched | **Use**: only cued rounds and unfinished quizzes |
+| **Voice Answer** | **Avoid** for grading | only to say the word into the box | **Avoid** for grading |
+
+**Typing Accuracy**
+
+- **Use it for mean2word.** It is the yardstick card: whether wordweb opens and how the whole word
+  is rated come from its grades. Without Typing Accuracy a wrong answer is recorded as Good, and the
+  word looks stronger than it is.
+- With its defaults, 70 % or more of the letters right (the pass mark, 0.70) is **Good**; less, or
+  nothing typed, is **Hard**.
+- The choice round types the word you click into Anki's typing box, so the click is graded exactly
+  like typing: a wrong word usually falls under 70 % and is Hard.
+- It never sees word2mean (no typing box) or wordweb's typing round (its boxes are not Anki's).
+
+**Memory Stages**
+
+- **Use it for all three cards.** It picks each card's format (choice, cued, typed), unlocks wordweb
+  once mean2word shows the word is solid, and grades wordweb's choice and typing rounds from their
+  score.
+- Leave its **answer overlay** off for this note type (its answer field at (none)): the templates
+  already draw their own options, and a second question would ask twice.
+- Without it, wordweb shows only the cued round, mean2word always asks you to type, and no quiz
+  reports a score.
+
+**Auto Flip** (*Mode* is one setting for every deck)
+
+- **word2mean: Auto.** Hands-free, about 3 seconds on each side, **Wait for audio** on.
+- **mean2word: Semi-auto.** You turn the card over once you have typed; the answer delay then runs
+  and Typing Accuracy's grade replaces Auto Flip's Good. Keep the answer delay at 1 second or more:
+  at 0, Auto Flip grades before Typing Accuracy has measured the answer, and the card gets a plain
+  Good.
+- **wordweb: Semi-auto, or a longer question delay.** In *Auto* mode with a 3-second question delay,
+  the card flips before a choice or typing round is finished; an unfinished quiz reports nothing,
+  and the card gets Auto Flip's plain Good (which Overdue Guard may lower). Pressing Enter once
+  stops the countdown too.
+- Since the mode is shared, switch to *Semi-auto* while you study mean2word and wordweb, or keep
+  *Auto* and give those decks longer delays (the deck's gear menu → **Omnia: Auto-Flip…**).
+
+**Overdue Guard**
+
+- **Use it.** It lowers the grade of a late card only when nothing measured the answer: word2mean,
+  and wordweb's cued rounds or unfinished quizzes.
+- A mean2word typed grade and a wordweb quiz score are never touched, however late the card is.
+- After a break, Auto Flip's Good on a late word2mean card is usually recorded as Again. With FSRS,
+  consider setting **Force overdue as again after days** to `0`.
+
+**Voice Answer**
+
+- **Avoid it as a grader here.** AnkiVocabulary notes list no key phrases, so its coverage grading
+  never applies, and it never grades a card with a typing box.
+- On mean2word it can still be a way to answer: it types what you say into the box, and Typing
+  Accuracy grades it.
+- For speaking practice, use the **Interview Speaking** sample (see *Speaking* below).
+
 ## Daily routine
 
 1. **New words: word2mean first.** Review them hands-free with Auto Flip. Listen, read the
@@ -444,8 +508,9 @@ for example *English::word2mean*, *English::mean2word* and *English::wordweb*.
    it better.
 3. Correct anything that reads wrong, then regenerate the fields that depend on it.
 
-## Speaking (coming soon)
+## Speaking
 
 Interview speaking practice (answer common interview questions out loud, then compare with a
-model answer) is being prepared as its own sample. It will appear in this list when it is
-ready.
+model answer) is its own sample: select **Interview Speaking** in this list to install it and
+read its study guide. It runs on Memory Stages too: an answer you know poorly is a multiple choice, a better
+known one is said from a hint with its key phrases hidden, and a strong one is said in full.

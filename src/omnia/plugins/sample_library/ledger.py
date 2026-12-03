@@ -8,7 +8,8 @@ seam; never ``mw.addonManager``, never another plugin's module):
   "a note type with this name exists" into "installed", "update available", "already in your
   collection" or "someone else's note type with the same name";
 * :class:`WordMasteryRolesLink` — the ``word_mastery`` section's ``note_types`` map, which is
-  where the Word Mastery plugin reads which card template plays which role. Written by section
+  where the Word Mastery plugin reads which card template plays which role, and how its answer
+  overlay asks (answer field, answer mode, cue and choice fields…). Written by section
   name only: this plugin never imports Word Mastery (ADR-019), so the roles are in place whether
   or not that plugin is installed, enabled, or even shipped in this build — it reads them when
   it is. The entry shape is pinned by a test on this side.
@@ -222,15 +223,17 @@ class InstallLedger:
 
 
 class WordMasteryRolesLink:
-    """Writes a note type's template roles into Word Mastery's ``note_types`` map."""
+    """Writes a note type's template roles and overlay keys into Word Mastery's ``note_types``."""
 
     def __init__(self, repo: ConfigSections) -> None:
         self._repo = repo
 
     def write(self, note_type: str, roles: WordMasteryRoles) -> bool:
-        """Fill in ``note_type``'s roles where the stored entry has none; return if it wrote.
+        """Fill in what ``note_type``'s stored entry lacks; return whether it wrote.
 
-        A role list the user already set is kept (see :meth:`WordMasteryRoles.merged_into`).
+        A role list, an overlay key or a card type's overlay switch the user already set is
+        kept, and so is every key this build does not know (see
+        :meth:`WordMasteryRoles.merged_into`).
         A ``note_types`` value that is not a map is left alone and logged — replacing it would
         destroy whatever a newer Omnia keeps there.
         """

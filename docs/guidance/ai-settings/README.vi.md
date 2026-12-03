@@ -1,10 +1,21 @@
 # Cài đặt AI
 
-Mọi tính năng AI trong Omnia (Smart Notes, Phrase Check, Voice Answer) dùng chung các model ngôn
-ngữ, giọng đọc và bộ nhận dạng giọng nói. **Cài đặt AI** là cửa sổ duy nhất để bạn chọn chúng, nhập
-key, cho một tính năng dùng model riêng, xem mỗi model đã được dùng bao nhiêu, chạy thử, và cài các
-engine chạy trên máy (không bắt buộc). Cửa sổ dùng được dù đang bật hay tắt tính năng AI nào, nên bạn
-có thể thiết lập nhà cung cấp trước khi bật tính năng cần đến nó.
+Mọi tính năng AI trong Omnia (Smart Notes, Phrase Check và các tính năng giọng nói) dùng chung các
+model ngôn ngữ, giọng đọc và bộ nhận dạng giọng nói. **Cài đặt AI** là cửa sổ duy nhất để bạn thiết
+lập chúng.
+
+![Cài đặt AI, tab Key: mỗi nhà cung cấp một thẻ](images/keys.png)
+
+## Tác dụng
+
+- **Một chỗ cho mọi nhà cung cấp:** chọn model và giọng đọc, nhập key, xem mỗi model đã được dùng bao
+  nhiêu, và chạy thử.
+- **Model riêng cho từng tính năng:** cho một tính năng nhà cung cấp và model riêng; mọi tính năng
+  khác vẫn theo mặc định của Omnia.
+- **Engine chạy trên máy (không bắt buộc):** cài các engine chạy ngay trên máy tính của bạn, như giọng
+  đọc không cần mạng và nhận dạng giọng nói.
+- **Dùng được độc lập:** cửa sổ dùng được dù đang bật hay tắt tính năng AI nào, nên bạn có thể thiết
+  lập nhà cung cấp trước khi bật tính năng cần đến nó.
 
 ## Ở đâu
 
@@ -39,28 +50,33 @@ Cửa sổ có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm
 ## Cho một tính năng model riêng (Theo tính năng)
 
 Mặc định của Omnia hợp với hầu hết các tính năng. Dùng **Theo tính năng** khi một tính năng nên dùng
-thứ khác: một model rẻ hơn cho việc ngắn mà thường xuyên, một model mạnh hơn ở chỗ câu trả lời quan
-trọng hơn, hoặc một dịch vụ nhận dạng giọng nói trên mạng chỉ cho Voice Answer.
+thứ khác:
+
+- một model rẻ hơn cho việc ngắn mà thường xuyên;
+- một model mạnh hơn ở chỗ câu trả lời quan trọng hơn;
+- một dịch vụ nhận dạng giọng nói trên mạng chỉ cho Voice Answer.
 
 1. Mở **Theo tính năng**. Mỗi tính năng dùng AI có một thẻ, với một dòng cho mỗi loại việc nó làm
    (**Văn bản**, **Hình ảnh**, **Nhận dạng giọng nói**) và một câu nói nó dùng loại đó để làm gì.
    Tính năng đang tắt hiện **Tắt**; lựa chọn của nó có tác dụng khi bạn bật nó lên.
 2. Ở một dòng, chọn **Nhà cung cấp**. Lựa chọn đầu tiên, **Mặc định của Omnia (…)**, cho biết mặc
-   định hiện là gì; để dòng ở đó nghĩa là tính năng theo tab mặc định.
+   định hiện là gì. Dòng để ở đó sẽ theo tab mặc định.
 3. Chọn **Model** cho nhà cung cấp đó, hoặc để ở **(mặc định)** để dùng model đặt trên thẻ của nhà
    cung cấp. Với dịch vụ nhận dạng giọng nói không phải engine chạy trên máy, hãy gõ tên model của nó.
-
-Lựa chọn được lưu ngay và đi cùng bộ sưu tập của bạn tới mọi máy tính bạn đồng bộ. Key thì ở lại trên
-từng máy, nên nhà cung cấp bạn chọn ở đây cần có key trên mọi máy tính dùng tới nó.
 
 **Ví dụ.** Phrase Check được dùng thường xuyên với câu ngắn, nên bạn cho nó một model rẻ: trên thẻ của
 nó, đặt **Văn bản** là `openrouter` và `openai/gpt-4o-mini`. Smart Notes vẫn viết thẻ bằng mặc định
 của Omnia, còn Voice Answer vẫn nhận dạng giọng nói ngay trên máy tính của bạn.
 
-Một field của Smart Notes đã có **Nhà cung cấp** riêng thì giữ nguyên nó; chỉ các field để ở
-*(kế thừa)* mới theo lựa chọn của Smart Notes ở đây. Nếu trước khi có tab này bạn đã đặt model trong
-cài đặt riêng của Phrase Check hoặc Voice Answer, model đó hiện ở đây làm lựa chọn ban đầu của chúng;
-chọn **Mặc định của Omnia** ở dòng đó sẽ thay nó.
+> **⚠ Lưu ý**
+>
+> - **Lựa chọn được đồng bộ; key thì không.** Lựa chọn được lưu ngay và đi cùng bộ sưu tập tới mọi
+>   máy tính bạn đồng bộ. Nhà cung cấp bạn chọn ở đây cần có key trên mọi máy tính dùng tới nó.
+> - **Field của Smart Notes đã có Nhà cung cấp riêng thì giữ nguyên.** Chỉ các field để ở
+>   *(kế thừa)* mới theo lựa chọn của Smart Notes ở đây.
+> - **Cài đặt cũ thành lựa chọn ban đầu.** Model đã đặt trong cài đặt riêng của Phrase Check hoặc
+>   Voice Answer trước khi có tab này sẽ hiện ở đây làm lựa chọn của chúng. Chọn **Mặc định của
+>   Omnia** ở dòng đó sẽ thay nó.
 
 ## Mỗi tab có gì
 
@@ -77,11 +93,13 @@ cứ thứ gì khác đã được gọi, nên một lần chạy thử cũng hi
 
 ## Runtime cục bộ
 
-Một runtime cục bộ được cài vào thư mục riêng trong dữ liệu của Omnia, tách khỏi Anki. Lần cài đầu sẽ
-tải nó về, có thể mất vài phút (VietTTS là lớn nhất); công tắc hiện tiến trình và bật lên khi xong.
-Không có gì được cài cho tới khi bạn bật nó.
+![Cài đặt AI, tab Runtime cục bộ: bộ mã hóa âm thanh, nhận dạng giọng nói, Kokoro, Piper và VietTTS](images/native-runtimes.png)
 
-Khi một tính năng cần một runtime bạn chưa cài, thông báo của nó sẽ nhắc tới tab này.
+- **Bật một runtime để cài, tắt để gỡ.** Không có gì được cài cho tới khi bạn bật nó.
+- Runtime cục bộ được cài vào thư mục riêng trong dữ liệu của Omnia, tách khỏi Anki.
+- Lần cài đầu sẽ tải nó về, có thể mất vài phút (VietTTS là lớn nhất); công tắc hiện tiến trình và
+  bật lên khi xong.
+- Khi một tính năng cần một runtime bạn chưa cài, thông báo của nó sẽ nhắc tới tab này.
 
 ## Khi có gì đó không ổn
 
