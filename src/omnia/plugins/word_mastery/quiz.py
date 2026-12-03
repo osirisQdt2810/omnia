@@ -43,8 +43,9 @@ DISTRACTOR_COUNT = 3
 #: An answer of at least this many words is a sentence: its distractors are compared by word
 #: count rather than by first letter, and its options are stacked one per line.
 SENTENCE_WORDS = 4
-# ";" and " / " separate spellings only when every part is this short: in a sentence-long
-# answer ("I listened first; then I proposed a fix") they are punctuation, not alternatives.
+# In a SPOKEN answer, ";" and " / " separate spellings only when every part is this short: in
+# a sentence ("I listened first; then I proposed a fix") they are punctuation, not alternatives.
+# A typed answer keeps splitting at them whatever the length ("come to terms with it; accept").
 _VARIANT_MAX_WORDS = 4
 # A sentence's distractors match its word count within this share.
 _SENTENCE_WORDS_SLACK = 0.3
@@ -101,10 +102,16 @@ def is_sentence(text: str) -> bool:
     return word_count(text) >= SENTENCE_WORDS
 
 
-def _variants(text: str) -> list[str]:
-    """``text``'s spellings: its parts when it lists several short ones, else ``[text]``."""
+def _variants(text: str, *, split_long: bool) -> list[str]:
+    """``text``'s spellings: its parts at ``;`` / `` / ``, else ``[text]``.
+
+    Without ``split_long``, the parts count only when every one is at most
+    :data:`_VARIANT_MAX_WORDS` words.
+    """
     parts = _VARIANT_SPLIT.split(text)
-    if len(parts) > 1 and all(word_count(p) <= _VARIANT_MAX_WORDS for p in parts):
+    if len(parts) > 1 and (
+        split_long or all(word_count(p) <= _VARIANT_MAX_WORDS for p in parts)
+    ):
         return parts
     return [text]
 
@@ -131,9 +138,14 @@ class AnswerText:
 
     Attributes:
         text: The answer field's plain text (``"give up"``, ``"colour; color"``).
+        split_long: ``;`` and a spaced slash separate spellings however long the parts are
+            (a typed answer). False for a spoken answer, whose sentences use them as
+            punctuation: there the parts are spellings only when each is at most
+            :data:`_VARIANT_MAX_WORDS` words.
     """
 
     text: str
+    split_long: bool = True
 
     @property
     def shown(self) -> str:
@@ -150,11 +162,10 @@ class AnswerText:
 
         The whole answer, and each part of it separated by ``;`` or a spaced slash: a field
         holding "colour; color" accepts either spelling, and the whole string too. A comma
-        does NOT separate spellings (see :data:`_VARIANT_SPLIT`), and neither does a ``;`` in
-        a sentence: the parts are spellings only when each is at most
-        :data:`_VARIANT_MAX_WORDS` words.
+        does NOT separate spellings (see :data:`_VARIANT_SPLIT`); in a spoken answer neither
+        does a ``;`` inside a sentence (see :attr:`split_long`).
         """
-        parts = [self.text, *_variants(self.text)]
+        parts = [self.text, *_variants(self.text, split_long=self.split_long)]
         return frozenset(p for p in (normalize(part) for part in parts) if p)
 
     def matches(self, typed: str) -> bool:
@@ -168,7 +179,7 @@ class AnswerText:
         ``give up`` → ``g___ u_``. Only the first accepted spelling is hinted: a hint for
         "colour; color" spelling out both would give the answer away.
         """
-        first = _variants(self.shown)[0]
+        first = _variants(self.shown, split_long=self.split_long)[0]
         return _SPACES.sub(" ", _letters_hint(first)).strip()
 
 

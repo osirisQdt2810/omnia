@@ -272,6 +272,19 @@ class TestSpokenAnswers:
     def test_a_card_with_its_own_typing_box_still_gets_no_produce_panel(self):
         assert _build(PRODUCE, _SPOKEN, _SPOKEN_FIELDS, typed_fields=("Back",)) is None
 
+    def test_the_spelling_split_follows_the_answer_mode(self):
+        fields = {"Back": "come to terms with something; accept", "Options": "accept"}
+        typed = OverlaySpec(answer_field="Back", choices_field="Options")
+        spoken = OverlaySpec(
+            answer_field="Back", choices_field="Options", answer_mode="say"
+        )
+        pool = ["take it on", "let it go", "face up to it"]
+        # Typed: "accept" is a spelling of the answer, so it is no wrong option.
+        assert "accept" not in _build(CHOICE, typed, fields, pool=pool).options
+        assert _build(CUED, typed, fields).cue == "c___ t_ t____ w___ s________"
+        # Spoken: the whole sentence is the answer, and "accept" is another option.
+        assert "accept" in _build(CHOICE, spoken, fields, pool=pool).options
+
     def test_a_spoken_choice_is_still_scored(self):
         pool = ["We kept it simple", "We asked for more time", "I wrote a short memo"]
         question = _build(CHOICE, _SPOKEN, _SPOKEN_FIELDS, pool=pool)

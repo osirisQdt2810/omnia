@@ -64,17 +64,27 @@ class TestAnswerComparison:
         assert normalize("Don't give up!") == "dont give up"
         assert AnswerText("don't").matches("dont")
 
-    def test_a_semicolon_in_a_sentence_is_punctuation_not_a_spelling(self):
-        answer = AnswerText("I listened to both sides first; then I proposed a fix")
-        assert not answer.matches("then I proposed a fix")
-        assert answer.matches("I listened to both sides first; then I proposed a fix")
+    def test_a_typed_answer_splits_at_a_semicolon_however_long_the_parts(self):
+        answer = AnswerText("come to terms with something; accept")
+        assert answer.matches("accept")
+        assert answer.matches("come to terms with something")
+        assert ChoiceList.without_answer(["accept", "deny"], answer) == ["deny"]
+        assert answer.letter_cue() == "c___ t_ t____ w___ s________"
 
-    def test_short_parts_are_spellings_up_to_four_words_each(self):
-        answer = AnswerText("look forward to it / can't wait for it")
-        assert answer.matches("can't wait for it") and answer.matches(
-            "look forward to it"
+    def test_in_a_spoken_answer_a_semicolon_in_a_sentence_is_punctuation(self):
+        text = "I listened to both sides first; then I proposed a fix"
+        answer = AnswerText(text, split_long=False)
+        assert not answer.matches("then I proposed a fix")
+        assert answer.matches(text)
+        assert AnswerText(text).matches("then I proposed a fix")  # typed: two spellings
+
+    def test_spoken_short_parts_are_spellings_up_to_four_words_each(self):
+        answer = AnswerText("look forward to it / can't wait for it", split_long=False)
+        assert answer.matches("can't wait for it")
+        assert answer.matches("look forward to it")
+        longer = AnswerText(
+            "I look forward to it / I really cannot wait for it", split_long=False
         )
-        longer = AnswerText("I look forward to it / I really cannot wait for it")
         assert not longer.matches("I look forward to it")
 
     def test_an_answer_of_only_markup_or_spaces_is_empty(self):
@@ -90,9 +100,12 @@ class TestLetterCue:
     def test_only_the_first_spelling_is_hinted(self):
         assert AnswerText("colour; color").letter_cue() == "c_____"
 
-    def test_a_sentence_with_a_semicolon_is_hinted_whole(self):
-        answer = AnswerText("I listened first; then I fixed it myself")
+    def test_a_spoken_sentence_with_a_semicolon_is_hinted_whole(self):
+        answer = AnswerText(
+            "I listened first; then I fixed it myself", split_long=False
+        )
         assert answer.letter_cue() == "I l_______ f____; t___ I f____ i_ m_____"
+        assert AnswerText(answer.text).letter_cue() == "I l_______ f____"
 
     def test_an_apostrophe_is_kept(self):
         assert AnswerText("don't give up").letter_cue() == "d__'_ g___ u_"

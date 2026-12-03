@@ -312,7 +312,10 @@ class SetupChecks:
         bad = sum(
             1
             for answer, phrases in filled
-            if not cue.mask(AnswerText(answer), ChoiceList.parse(phrases) or [])[1]
+            if not cue.mask(
+                AnswerText(answer, split_long=not self.spec.spoken),
+                ChoiceList.parse(phrases) or [],
+            )[1]
         )
         return self._share("cue_phrases_unmatched", name, bad, len(filled))
 

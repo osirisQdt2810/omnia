@@ -376,9 +376,8 @@ ones; until you click a switch yourself, it follows the role you give the card t
 - **produce**: a box. Type the answer and press Enter (or **Check**). Case, spaces and
   punctuation do not matter: *Give Up!* is *give up*. Spelling does: a typo is wrong, where
   Typing Accuracy would grade a near miss Hard. A field holding several spellings separated by
-  a semicolon (*colour; color*) accepts any of them, as long as each part is four words or
-  fewer; in a longer sentence a semicolon is only punctuation. A comma does not separate
-  spellings, so *Yes, please* and *1,000* are one answer each. Don't know it? Press Enter on the empty box:
+  a semicolon (*colour; color*) accepts any of them; a comma does not separate spellings, so
+  *Yes, please* and *1,000* are one answer each. Don't know it? Press Enter on the empty box:
   the answer is shown and the card is graded Again. The box turns green or red, the answer is
   shown, the card turns over, and it is graded like a choice.
 
@@ -428,6 +427,10 @@ as it is.
   from your marks, the way a choice is: all ticked is Good (Hard if you took longer than **Slow
   answer after** to say it), some ticked is Hard, none is Again. If the answer had no hidden
   phrase, there is one chip for the whole answer.
+
+With **Say**, a semicolon or a spaced slash inside a sentence is punctuation: the answer is read
+as several spellings only when every part is four words or fewer (*look forward to it / can't
+wait*).
 
 **With Auto Flip.** While a self-marked cue waits for your marks, Auto Flip does not turn the
 card over. But when Auto Flip is grading the card's deck, the cued card is asked hands-free
