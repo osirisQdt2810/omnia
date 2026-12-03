@@ -138,6 +138,13 @@ class AutoFlipPlugin(FeaturePlugin):
         "- Nhấn Enter một lần để hủy bước đang chờ, nhấn lần nữa để tự làm.\n"
         "- Khoảng chờ riêng cho từng deck: menu bánh răng của deck → Omnia: Auto-Flip…",
     )
+    usage = Text(
+        "Turn it on, start reviewing and press Ctrl+J to start or pause the hands-free "
+        "countdown.",
+        "Bật tính năng, bắt đầu ôn rồi nhấn Ctrl+J để chạy hoặc tạm dừng việc tự lật "
+        "thẻ.",
+    )
+    guide = "auto-flip"
     order = 10
     config_model = AutoFlipSettings
 

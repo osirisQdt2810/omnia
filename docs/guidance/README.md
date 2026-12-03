@@ -1,24 +1,37 @@
 # Guides
 
-How to use Omnia's larger features, step by step.
+How to use Omnia's features, step by step. In Omnia, the same guide opens from a feature's card:
+*Tools → Omnia* → its tile → the (i) on the card → **Details →**.
+
+Every guide can be read in English or Vietnamese. The **EN | VI** switch beside **Sync** at the
+top of Omnia's settings changes Omnia's language everywhere, these guides included.
+
+## Features
 
 | Feature | Guide | What it covers |
 |---|---|---|
-| AI settings | [ai-settings](ai-settings/README.md) | Choosing the language models and voices every AI feature uses: keys, defaults, usage, a test run, and the optional local engines |
+| Audio Speed | [audio-speed](audio-speed/README.md) | Playing card audio faster or slower with shortcuts, with a separate speed for the front and the back |
+| Auto Flip | [auto-flip](auto-flip/README.md) | Hands-free review: the timed flip and Good, pausing with Ctrl+J, per-deck delays |
 | Cultivation | [cultivation](cultivation/README.md) | Your English (CEFR) and DSA (Elo) level, named as cultivation realms: what it measures, setup |
+| Display Interval | [display-interval](display-interval/README.md) | The "interval: X" label on the answer side, and why it can differ from Anki's own times |
 | Grading Status | [grading-status](grading-status/README.md) | The reviewer label that says which features will change a card's grade, and why |
-| Kokoro voices | [kokoro](kokoro/README.md) | Natural English voices that run on your own computer, for Smart Notes audio |
-| Self-hosted models | [local-server](local-server/README.md) | Connecting Omnia to your own model server, running one, and building your own |
+| Memory Stages | [memory-stages](memory-stages/README.md) | Templates and relation cards of any note type that follow how well each card is remembered now, a worked example outside vocabulary, and the template reference |
+| Note Maintenance | [note-maintenance](note-maintenance/README.md) | Cleaning up the text of notes you already have, per note type, with a preview and one undo |
+| Overdue Guard | [overdue-guard](overdue-guard/README.md) | Capping the grade of a card reviewed long after it was due, and how "overdue" is decided |
+| Phrase Check | [phrase-check](phrase-check/README.md) | Checking a sentence for grammar and naturalness from the Omnia clippers, and saving the fixes |
 | Sample Library | [sample-library](sample-library/README.md) | Installing a ready-made note type, updating it, and reading its study guide |
 | Smart Notes | [smart-notes](smart-notes/README.md) | Generating a note's fields: providers, tools, batches, and what a regeneration may replace |
-| Sync | [sync](sync/README.md) | Copying decks, note types and settings from another computer |
 | Typing Accuracy | [typed-accuracy](typed-accuracy/README.md) | Turning how well you typed an answer into the review grade |
 | Voice Answer | [voice-answer](voice-answer/README.md) | Answering by voice: local speech recognition, the key-phrase check, and optional grading |
-| Memory Stages | [memory-stages](memory-stages/README.md) | Templates and relation cards of any note type that follow how well each card is remembered now, a worked example outside vocabulary, and the template reference |
 
-The other plugins (Phrase Check, Note Maintenance, Word Lookup, Audio Speed, Auto Flip, Display
-Interval, Overdue Guard) are small enough that their settings explain themselves: hover any
-option in the plugin's panel (*Tools → Omnia* → the plugin → *Configure…*) for what it does.
+## Shared settings and tools
+
+| Topic | Guide | What it covers |
+|---|---|---|
+| AI settings | [ai-settings](ai-settings/README.md) | Choosing the language models and voices every AI feature uses: keys, defaults, usage, a test run, and the optional local engines |
+| Kokoro voices | [kokoro](kokoro/README.md) | Natural English voices that run on your own computer, for Smart Notes audio |
+| Self-hosted models | [local-server](local-server/README.md) | Connecting Omnia to your own model server, running one, and building your own |
+| Sync | [sync](sync/README.md) | Copying decks, note types and settings from another computer |
 
 **Try new things on a spare profile first.** Anki → *File → Switch Profile → Add*. Batch
 generation and Sync change your collection on purpose; a spare profile lets you learn them

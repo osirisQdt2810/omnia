@@ -109,6 +109,13 @@ class PhraseCheckPlugin(FeaturePlugin):
         "**Save to Anki** thêm một note vào deck đặt trong Thiết lập…, tạo deck và note "
         "type đó ở lần đầu.",
     )
+    usage = Text(
+        "Set up a text model in AI settings, then select a phrase and click a "
+        "clipper's green wand to check it.",
+        "Thiết lập model văn bản trong Cài đặt AI, rồi bôi đen một cụm từ và nhấn cây "
+        "đũa thần xanh của clipper.",
+    )
+    guide = "phrase-check"
     order = 60
     config_model = PhraseCheckSettings
     # Its provider and model are chosen under AI settings → Per feature (ADR-034). A correction

@@ -117,6 +117,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "- Đồng hồ của Auto Flip vẫn chạy khi bạn nói: tạm dừng nó bằng Ctrl+J hoặc cho nó "
         "khoảng chờ dài hơn.",
     )
+    usage = Text(
+        "Turn on speech recognition in AI settings → Native runtimes, then press "
+        "Ctrl+Shift+R, speak, and press it again.",
+        "Bật nhận dạng giọng nói trong Cài đặt AI → Runtime cục bộ, rồi nhấn "
+        "Ctrl+Shift+R, nói, và nhấn lần nữa.",
+    )
+    guide = "voice-answer"
     order = 45
     config_model = VoiceAnswerSettings
     # Chosen under AI settings → Per feature (ADR-034); a device or compute type stays the
