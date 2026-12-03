@@ -109,14 +109,17 @@ def _variants(text: str) -> list[str]:
     return [text]
 
 
-def _letters_hint(text: str) -> str:
+def _letters_hint(text: str, *, hide_single: bool = False) -> str:
     """Every word of ``text`` reduced to its first letter, the rest of its letters underscored.
 
-    Apostrophes and hyphens stay where they are: ``don't`` → ``d__'_``.
+    Apostrophes and hyphens stay where they are: ``don't`` → ``d__'_``. With ``hide_single``
+    a one-character word is masked whole (``5`` → ``_``): its first letter IS the word.
     """
 
     def hint(match: re.Match[str]) -> str:
         word = match.group(0)
+        if hide_single and len(word) == 1:
+            return _MASK
         return word[0] + "".join(c if c == "'" else _MASK for c in word[1:])
 
     return _TOKEN.sub(hint, text.translate(_APOSTROPHES))
@@ -193,6 +196,8 @@ class CueMasker:
         default_factory=lambda: Deinflector(irregular=UNAMBIGUOUS_IRREGULAR)
     )
     hint_forms: Deinflector = DEFAULT_DEINFLECTOR
+    #: Mask a one-character word whole instead of showing it as its own first letter.
+    hide_single: bool = False
 
     def mask(self, hint: str, answer: AnswerText) -> str:
         """``hint`` with every occurrence of ``answer`` masked."""
@@ -218,7 +223,8 @@ class CueMasker:
                 index += 1
                 continue
             end = words[index + len(targets) - 1].end()
-            out += [hint[cursor:start], _letters_hint(hint[start:end])]
+            masked = _letters_hint(hint[start:end], hide_single=self.hide_single)
+            out += [hint[cursor:start], masked]
             cursor = end
             index += len(targets)
         return "".join([*out, hint[cursor:]])
@@ -266,10 +272,12 @@ class PhraseCue:
     must contain): showing the answer with exactly those phrases masked asks the learner to
     say the whole answer and to recall what is missing. Each phrase is found as
     :class:`CueMasker` finds an answer in a hint, in any inflection; a phrase the answer does
-    not contain is skipped.
+    not contain is skipped. The longest phrases are masked first, so a short phrase inside a
+    longer one ("cause" in "root cause") cannot take its words and leave the longer one unfound.
+    A one-character word is masked whole: "5" or the "5" of "5 %" would otherwise show as itself.
     """
 
-    masker: CueMasker = field(default_factory=CueMasker)
+    masker: CueMasker = field(default_factory=lambda: CueMasker(hide_single=True))
 
     def mask(
         self, answer: AnswerText, phrases: Iterable[str]
@@ -283,7 +291,7 @@ class PhraseCue:
         shown = answer.shown
         masked = shown.translate(_APOSTROPHES)
         found: list[tuple[int, str]] = []
-        for phrase in phrases:
+        for phrase in sorted(phrases, key=lambda p: len(normalize(p)), reverse=True):
             before = masked
             masked = self.masker.mask(before, AnswerText(phrase)).translate(
                 _APOSTROPHES
