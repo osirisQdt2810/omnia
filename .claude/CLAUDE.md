@@ -138,8 +138,8 @@ must not import `aqt`/`anki` at top level so they unit-test headless.
      and to `config/providers.example.toml` — a registered name with no settings field gets
      built with zero credentials (pinned by `test_provider_metadata`).
    - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/providers/llm/__init__.py`)
-     if it should appear in the picker, and to `_KEY_CARD_SPECS` in
-     `plugins/smart_notes/account.py` or it gets no key-entry UI.
+     if it should appear in the picker, and to `KEY_CARD_SPECS` in
+     `core/providers/accounts.py` or it gets no key-entry card in AI settings.
 4. Add tests with the HTTP layer mocked — never hit a real API in unit tests.
 
 ## Branching & PRs (branch + PR for everything non-trivial — ALL repos)
