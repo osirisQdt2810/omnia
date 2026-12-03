@@ -21,6 +21,38 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Memory Stages: spoken answers, key-phrase cues, scoped wrong options
+
+**What:** The answer overlay gains four optional per-note-type keys (`word_mastery.note_types`):
+`answer_mode` (`"type"` default | `"say"`), `cue_phrases_field`, `group_field`,
+`distinct_field`. With **Say**, produce draws a "say it, then show it" prompt (no box, unmeasured)
+and a cued card is self-marked: say the whole answer from the hint, show the missing parts,
+untick the ones not said, Done → `score:<ticked>:<total>` through the existing template-score seam
+(held from Auto Flip; while Auto Flip grades the card it is hands-free and unscored). A cued hint
+can be the answer with its listed key phrases masked (`quiz.PhraseCue`, inflection-aware). Wrong
+options come from a `quiz.ScopedPool`: same group first, never an answer sharing the distinct
+value; sentence-long answers match distractors by word count and stack their options. `;` / ` / `
+split spellings only when every part is ≤ 4 words. Setup checks, dialog pickers, EN/VI help and the
+Memory Stages guide cover all of it; the Interview Speaking sample is listed again with a study
+guide for the Memory Stages design.
+**Why:** Interview answers are sentences said aloud: a typing box, a first-letter hint and
+first-letter distractors do not fit them, and a choice offering another answer to the same
+question as "wrong" teaches something false. Generic keys, so any spoken note type can use them.
+**Files:** `src/omnia/plugins/word_mastery/{overlay_settings,quiz,overlay,answer_overlay,
+setup_checks,config,__init__}.py`, `src/omnia/gui/word_mastery/{overlay_editor,help_en,help_vi}.py`,
+`src/omnia/gui/word_mastery/web/overlay.{js,css}`, `docs/guidance/memory-stages/README{,.vi}.md`,
+`samples/interview-speaking/*`, `samples/ankivocabulary/guide{,.vi}.md`; tests in
+`tests/plugins/word_mastery/` and `tests/plugins/sample_library/test_bundled_samples.py`.
+**How to verify:** `pytest tests/plugins/word_mastery tests/plugins/sample_library -q`; in Anki,
+set a note type's Answer mode to Say and a Cue phrases field, pause Auto Flip, and study a card at
+75–90 % recall: mark the parts and watch Grading Status show the measured grade.
+**Notes / rollback:** ADR-010: every key is optional and read leniently (an unknown `answer_mode`
+reads as `type` and is kept in storage; the dialog writes only keys the user changed), so an older
+Omnia simply ignores them. A produce card whose front has Anki's own `{{type:}}` box still gets no
+panel in either mode. Rollback: revert the commits; stored keys stay harmless.
+
+---
+
 ## 2026-12-03 — Every feature card has a "How to use" line and a bilingual Details guide
 
 **What:** All 13 grid plugins declare `usage = Text(en, vi)` (one imperative line, shown under
