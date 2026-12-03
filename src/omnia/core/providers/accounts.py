@@ -10,6 +10,8 @@ edits them belongs to none of them.
 * :func:`merge_usage` — left-joins a kind's models with the self-tracked usage rows
   (:meth:`~omnia.core.providers.usage.JsonUsageRecorder.snapshot`), keeping ad-hoc rows too.
 * :func:`default_models` — the central default picker's current values.
+* :func:`feature_preset_cards` / :func:`stt_options` — the Per feature subtab: each AI
+  feature's own provider and model per kind (ADR-034), and the speech-to-text choices.
 * :func:`key_cards` / :data:`KEY_CARD_SPECS` — the 🔑 Keys cards: one per credentialed
   provider we ship, plus one per endpoint the user added.
 * :func:`credit_note` — the honest one-liner for a provider whose quota no API key can read.
@@ -25,7 +27,7 @@ from typing import TYPE_CHECKING, Any
 from omnia.core.i18n import Text, tr
 
 if TYPE_CHECKING:
-    from omnia.core.config.models import LLMSettings, TTSSettings
+    from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
 
 #: One JSON-shaped row or card handed to the page. ``Any`` because the values are whatever the
 #: page renders (names, counts, timestamps, nested field lists), checked by the tests that pin
@@ -141,22 +143,30 @@ def _with_usage(provider: str, model: str, row: Row | None) -> Row:
 
 
 # --- default-model picker --------------------------------------------------------------
-def default_models(llm: LLMSettings, tts: TTSSettings) -> dict[str, Row]:
+def default_models(
+    llm: LLMSettings, tts: TTSSettings, stt: STTSettings
+) -> dict[str, Row]:
     """Return the central default (provider, model) per kind, for the default picker.
 
-    These central defaults drive the meta-tasks (language-detect, Auto-prompt, Improve) and
-    any field left on "(inherit)". ``text``/``image`` read the active LLM provider + its
-    text/image model; ``sound`` reads the active TTS provider + its voice (blank for a
-    provider that has no voice, e.g. google_translate).
+    These central defaults are Omnia's default: what every AI feature not given its own choice
+    under Per feature reaches (ADR-034). ``text``/``image`` read the active LLM provider + its
+    text/image model; ``sound`` reads the active TTS provider + its voice (blank for a provider
+    that has no voice, e.g. google_translate); ``stt`` reads the active speech-to-text provider
+    + its model.
 
     Returns:
-        ``{"text": {provider, model}, "image": {...}, "sound": {provider, model}}`` where the
+        ``{"text": {provider, model}, "image": {...}, "sound": {...}, "stt": {...}}`` where the
         sound ``model`` is the configured voice ("" = the provider's default).
     """
+    stt_active = stt.active()
     return {
         "text": {"provider": llm.provider, "model": llm_default_model(llm, "text")},
         "image": {"provider": llm.provider, "model": llm_default_model(llm, "image")},
         "sound": {"provider": tts.provider, "model": _tts_default_voice(tts.active())},
+        "stt": {
+            "provider": stt.provider,
+            "model": str(getattr(stt_active, "model", "") or ""),
+        },
     }
 
 
@@ -176,6 +186,75 @@ def _tts_default_voice(tts_active: object | None) -> str:
     if hasattr(tts_active, "model"):
         return str(tts_active.model or "")
     return ""
+
+
+# --- Per feature (ADR-034) -------------------------------------------------------------
+#: The speech-to-text engine that runs on this computer: the one whose model is a size picked
+#: from a list. Every other engine is a server, whose model ids are its own to name.
+LOCAL_STT_PROVIDER = "faster_whisper"
+
+
+def stt_options() -> Row:
+    """The speech-to-text picker's choices: every registered engine, and the local model sizes.
+
+    Returns:
+        ``{"providers": [...], "local": <the local engine>, "local_models": [...]}``.
+    """
+    from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
+
+    return {
+        "providers": list(available_stt_providers()),
+        "local": LOCAL_STT_PROVIDER,
+        "local_models": list(LOCAL_STT_MODELS),
+    }
+
+
+def feature_preset_cards(repo: Any) -> list[Row]:
+    """One card per registered feature that does AI work, for AI settings → Per feature.
+
+    Each lists the feature's needs in the order it declares them, with what it does with each
+    and its current choice: the stored one, else its older setting translated on read
+    (ADR-024), so a learner who pinned a model before presets finds it here as the starting
+    point. Read through the registry, which lives in ``core``, so this never imports a plugin.
+    The words are in Omnia's current language: the cards go straight to the page.
+
+    Args:
+        repo: The ``ConfigRepository`` (``ai_preset`` / ``is_enabled``); ``Any`` because only
+            those two methods are read.
+
+    Returns:
+        ``[{id, name, usage, guide, enabled, needs: [{kind, purpose, provider, model}]}]`` in
+        the settings list's order (``order``, then ``name``); ``guide`` is the plugin's guide
+        folder, ``""`` when it names none.
+    """
+    from omnia.core.registry import get_registered
+
+    plugins = sorted(
+        get_registered().items(), key=lambda item: (item[1].order, item[1].name)
+    )
+    cards: list[Row] = []
+    for plugin_id, plugin_cls in plugins:
+        if not plugin_cls.ai_needs:
+            continue
+        preset = repo.ai_preset(plugin_id)
+        cards.append(
+            {
+                "id": plugin_id,
+                "name": plugin_cls.name or plugin_id,
+                "usage": tr(plugin_cls.usage),
+                "guide": plugin_cls.guide,
+                "enabled": bool(repo.is_enabled(plugin_id)),
+                "needs": [
+                    {
+                        "kind": need.kind,
+                        "purpose": tr(need.purpose),
+                        **preset.choice(need.kind).to_raw(),
+                    }
+                    for need in plugin_cls.ai_needs
+                ],
+            }
+        )
+    return cards
 
 
 # --- key / secret management (Keys subtab) ---------------------------------------------

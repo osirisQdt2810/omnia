@@ -130,6 +130,23 @@ select:disabled { opacity: 0.7; }
 /* Shown in place of the Voice dropdown for a provider with no selectable voice. */
 .sn-acct-default-note { color: var(--muted); font-size: 12px; font-style: italic; padding: 6px 0; }
 
+/* Per feature (ADR-034): one card per AI feature — its name, an Off chip while it is switched
+   off, its usage line, Details →, then one provider + model row per kind of AI it uses. */
+#sn-features[hidden] { display: none; }
+.sn-features-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.sn-features-list .sn-acct-section { margin-bottom: 0; }
+.sn-feature-head { display: flex; align-items: center; gap: 10px; }
+.sn-feature-name { font-size: 14px; font-weight: 700; }
+.sn-feature-off {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--muted); border: 1px solid var(--card-border); border-radius: 999px;
+  padding: 2px 8px;
+}
+.sn-feature-details { margin-left: auto; padding: 4px 10px; }
+.sn-feature-usage { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.sn-feature-need { margin-top: 12px; }
+.sn-feature-kind { font-weight: 700; color: var(--fg); }
+
 /* The Auto-detect voice map lives in its own popup: a scrollable column of language → voice
    rows (full-width selects), instead of dumping ~40 dropdowns into the pane. */
 .sn-autovoices-list {

@@ -1,8 +1,9 @@
 
   /**
-   * AI settings page — part 2 of 5 of the page IIFE.
-   * The Text / Image / Sound panes: the central default picker, the Auto-detect voice map,
-   * the usage table with the credit line, and the one-off test playground.
+   * AI settings page — part 2 of 6 of the page IIFE.
+   * The Text / Image / Sound / Speech recognition panes: the central default picker, the
+   * Auto-detect voice map, the usage table with the credit line, and the one-off test
+   * playground (Speech recognition has only its default).
    */
 
   // The per-language Auto-detect voice map opens in its own popup (✕ / Done / backdrop close).
@@ -19,15 +20,19 @@
 
   // --- Text / Image / Sound -------------------------------------------------------------
   // The merged models-in-use + usage tables (per kind), the OpenRouter credit line, and the
-  // playground. Loaded once when the window opens (05-init.js).
+  // playground. Loaded once when the window opens (06-init.js).
   let acctModels = {text: [], image: [], sound: []};
   let acctDefaults = {
     text: {provider: "", model: ""},
     image: {provider: "", model: ""},
-    sound: {provider: "", model: ""}
+    sound: {provider: "", model: ""},
+    stt: {provider: "", model: ""}
   };
+  // The sub-tabs that show a default picker: one per kind of AI work. Omnia's default for
+  // each is what every feature without a choice of its own under Per feature reaches.
+  const KIND_PANES = ["text", "image", "sound", "stt"];
   let acctSubtab = "text";
-  // Whether the credit line has been asked for in this window (05-init.js asks once).
+  // Whether the credit line has been asked for in this window (06-init.js asks once).
   let creditLoaded = false;
   // The saved global Auto-detect map (lang -> "provider:voice"), cached from account_data. The
   // SOURCE OF TRUTH for generation; the catalog's auto_voice_options only populate the picker.
@@ -188,27 +193,78 @@
   };
 
   /**
+   * The provider names a kind can be given: TTS engines for sound, speech-to-text engines for
+   * stt, image-capable LLM providers for image, every LLM provider for text.
+   * @param {string} kind text | image | sound | stt
+   * @return {!Array<string>}
+   */
+  function kindProviders(kind) {
+    if (kind === "stt") {
+      return ((CATALOG.stt && CATALOG.stt.providers) || []).slice();
+    }
+    return providerNames(kind === "sound" ? "tts" : kind);
+  }
+
+  /**
+   * Fill a cell with the model control for one provider of a kind.
+   *
+   * A select of the ids it knows — an LLM provider's curated and configured models, the local
+   * speech engine's sizes — keeping a saved id it does not list; or, for any other speech
+   * engine, a text box: a cloud or self-hosted server names its own models.
+   * @param {!HTMLElement} cell The cell to (re)fill.
+   * @param {string} kind text | image | stt
+   * @param {string} provider The provider the model belongs to.
+   * @param {string} saved The current model id ("" = the provider's configured one).
+   * @param {boolean} withDefault Lead with "(default)", meaning the provider's configured model.
+   * @param {function(string)} onChange Called with the new model id.
+   */
+  function fillModelCell(cell, kind, provider, saved, withDefault, onChange) {
+    const stt = CATALOG.stt || {};
+    if (kind === "stt" && provider !== stt.local) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "sn-acct-default-sel";
+      input.value = saved || "";
+      if (withDefault) {
+        input.placeholder = t("(default)", "(mặc định)");
+      }
+      input.addEventListener("change", function () {
+        onChange(input.value.trim());
+      });
+      cell.innerHTML = "";
+      cell.appendChild(input);
+      return;
+    }
+    const ids = kind === "stt" ? (stt.local_models || []).slice() : modelValues(kind, provider);
+    const options = ids.map(function (m) {
+      return {value: m, label: m};
+    });
+    if (withDefault) {
+      options.unshift({value: "", label: t("(default)", "(mặc định)")});
+    }
+    fillCellSelect(cell, "sn-acct-default-sel", options, saved, onChange);
+  }
+
+  /**
    * Render the central default-model picker for the active kind: a provider select + a
-   * model/voice select, seeded from the cached defaults. Changing either persists the central
-   * [llm]/[tts] default (used for detect-language, Auto-prompt, Improve, and inherited fields).
+   * model/voice control, seeded from the cached defaults. Changing either persists Omnia's
+   * [llm]/[tts]/[stt] default — what every feature without a choice of its own reaches.
    */
   function renderDefaultPicker() {
-    if (!pgState[acctSubtab]) {
-      return;  // Keys / Native runtimes: no default picker
+    if (KIND_PANES.indexOf(acctSubtab) < 0) {
+      return;  // Per feature / Keys / Native runtimes: no default picker
     }
     const kind = acctSubtab;
     const def = acctDefaults[kind] || {provider: "", model: ""};
     const isSound = kind === "sound";
-    const provOpts = providerNames(isSound ? "tts" : kind).map(function (p) {
+    const provOpts = kindProviders(kind).map(function (p) {
       return {value: p, label: p};
     });
-    const modelOpts = isSound
+    const voiceOpts = isSound
       ? voiceEntries(def.provider).map(function (v) {
           return {value: v.voice, label: v.label};
         })
-      : modelValues(kind, def.provider).map(function (m) {
-          return {value: m, label: m};
-        });
+      : [];
 
     acctDefaultEl.innerHTML = "";
     const title = document.createElement("div");
@@ -219,8 +275,8 @@
           "Giọng mặc định — dùng để nhận diện ngôn ngữ, cho ✨ Auto-prompt, ✦ Improve và mọi field để ở “(kế thừa)”."
         )
       : t(
-          "Default model — used for detect-language, ✨ Auto-prompt, ✦ Improve, and any field left on “(inherit)”.",
-          "Model mặc định — dùng để nhận diện ngôn ngữ, cho ✨ Auto-prompt, ✦ Improve và mọi field để ở “(kế thừa)”."
+          "Omnia’s default — used by every AI feature not set otherwise under Per feature.",
+          "Mặc định của Omnia — dùng cho mọi tính năng AI chưa được đặt riêng ở mục Theo tính năng."
         );
     acctDefaultEl.appendChild(title);
 
@@ -231,7 +287,7 @@
       applyDefaultModel(kind, value, "");
     });
     const mdl = labeledCell(isSound ? t("Voice", "Giọng") : t("Model", "Model"));
-    if (isSound && modelOpts.length === 0) {
+    if (isSound && voiceOpts.length === 0) {
       // This provider exposes no selectable voice (e.g. google_translate picks by language /
       // TLD, not a named voice). Show a muted note instead of an empty, unusable dropdown.
       const note = document.createElement("span");
@@ -241,8 +297,12 @@
         "— nhà cung cấp này không có giọng để chọn —"
       );
       mdl.cell.appendChild(note);
+    } else if (isSound) {
+      fillCellSelect(mdl.cell, "sn-acct-default-sel", voiceOpts, def.model, function (value) {
+        applyDefaultModel(kind, def.provider, value);
+      });
     } else {
-      fillCellSelect(mdl.cell, "sn-acct-default-sel", modelOpts, def.model, function (value) {
+      fillModelCell(mdl.cell, kind, def.provider, def.model, false, function (value) {
         applyDefaultModel(kind, def.provider, value);
       });
     }
@@ -289,7 +349,7 @@
   /**
    * Persist a central default-model change and refresh the picker from the server's response
    * (the server recomputes both text & image since they share one LLM provider).
-   * @param {string} kind text | image | sound
+   * @param {string} kind text | image | sound | stt
    * @param {string} provider The chosen provider.
    * @param {string} model The chosen model/voice ("" = keep the provider's stored model).
    */

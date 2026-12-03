@@ -28,16 +28,18 @@ if TYPE_CHECKING:
     from omnia.core.runtime.native_runtime import NativeRuntimeManager
 
 #: The subtabs, in display order. ``tab`` is one of these; anything else opens the first.
-TABS = ("text", "image", "sound", "keys", "runtimes")
+#: ``stt`` is the Speech recognition default; ``features`` is Per feature (ADR-034).
+TABS = ("text", "image", "sound", "stt", "features", "keys", "runtimes")
 
 # The page script is split into cohesive pieces under ``web/``; they are concatenated in this
-# exact order (a single IIFE opened by 01 and closed by 05).
+# exact order (a single IIFE opened by the first and closed by the last).
 _PAGE_JS_PARTS = [
     "01-bridge.js",
     "02-account.js",
     "03-keys.js",
     "04-runtimes.js",
-    "05-init.js",
+    "05-features.js",
+    "06-init.js",
 ]
 
 #: A Native-runtimes section's heading, where its id is not already the word to show (``tts``
@@ -51,6 +53,7 @@ def build_ai_settings_html(
     catalog: dict[str, object] | None = None,
     tab: str = "",
     account: dict[str, object] | None = None,
+    presets: dict[str, object] | None = None,
 ) -> str:
     """Build the full AI settings page, opened on ``tab``.
 
@@ -65,6 +68,9 @@ def build_ai_settings_html(
             into ``window.__AI_ACCOUNT`` so the first paint needs no ``pycmd`` round trip —
             Anki's bridge connects only after the page's first script has run. ``None`` makes
             the page ask for it instead.
+        presets: The ``presets_data`` reply (the Per feature cards and the speech-to-text
+            choices), baked into ``window.__AI_PRESETS`` for the same reason; ``None`` makes the
+            page ask for it.
 
     Returns:
         A complete, self-contained HTML document string.
@@ -77,6 +83,7 @@ def build_ai_settings_html(
         ),
         tab_json=json.dumps(tab if tab in TABS else TABS[0]),
         account_json=script_safe(json.dumps(account)) if account else "null",
+        presets_json=script_safe(json.dumps(presets)) if presets else "null",
         js=with_i18n(read_assets(__file__, "web", names=_PAGE_JS_PARTS)),
     )
 

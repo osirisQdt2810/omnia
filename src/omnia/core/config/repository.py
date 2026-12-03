@@ -314,6 +314,20 @@ class ConfigRepository:
         self._loader.write_file("providers.toml", data)
         self._reload()
 
+    def set_active_stt(self, provider: str, *, model: Optional[str] = None) -> None:
+        """Set the active speech-to-text provider (and optionally its model), keeping the rest.
+
+        Writes ``[stt].provider`` plus, when given, ``model`` on that provider's subsection in
+        providers.toml, then reloads. A blank/None ``model`` only switches the provider. Used by
+        the AI settings Speech recognition default picker.
+        """
+        data = self._loader.read_file("providers.toml")
+        data.setdefault("stt", {})["provider"] = provider
+        if model:
+            self._provider_table(data, "stt", provider)["model"] = model
+        self._loader.write_file("providers.toml", data)
+        self._reload()
+
     def set_auto_voice(self, lang: str, value: str) -> None:
         """Set (or clear) the global Auto-detect voice for ``lang`` in ``[tts.auto_voices]``.
 
