@@ -20,6 +20,7 @@ import re
 
 from pydantic import Field
 
+from omnia.core.i18n import Text
 from omnia.core.lang.text import as_field_html
 from omnia.plugins.note_maintenance.base import (
     MaintenanceTask,
@@ -46,10 +47,12 @@ class ExtractAudioFileNameConfig(TaskConfigBase):
             "Dictionary Definition Audio": "Dictionary Definition AudioNoTag",
             "First Example Audio": "First Example AudioNoTag",
         },
-        title="Audio fields to read",
-        description=(
+        title=Text("Audio fields to read", "Field âm thanh cần đọc"),
+        description=Text(
             "``{audio field: filename field}``. The filename is written to the target field; "
-            "an EMPTY target replaces the sound tag in the source field itself."
+            "an EMPTY target replaces the sound tag in the source field itself.",
+            "``{field âm thanh: field tên file}``. Tên file được ghi vào field đích; để TRỐNG "
+            "field đích thì thay thẻ âm thanh ngay trong field nguồn.",
         ),
         renders_as=OptionKind.FIELD_MAP,
     )
@@ -59,8 +62,11 @@ class ExtractAudioFileNameConfig(TaskConfigBase):
 class ExtractAudioFileNameTask(MaintenanceTask):
     """Writes the filename of a field's ``[sound:…]`` reference to a plain-text field."""
 
-    name = "Extract audio file name"
-    description = "Copy the file name out of a [sound:…] reference into a text field."
+    name = Text("Extract audio file name", "Lấy tên file âm thanh")
+    description = Text(
+        "Copy the file name out of a [sound:…] reference into a text field.",
+        "Chép tên file từ một tham chiếu [sound:…] sang một field chữ.",
+    )
     config_model = ExtractAudioFileNameConfig
 
     def process(self, note: NoteView) -> dict[str, str]:

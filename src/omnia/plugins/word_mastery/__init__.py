@@ -43,6 +43,7 @@ from dataclasses import dataclass
 from typing import Any, Optional, cast
 
 from omnia.core import anki_compat, services
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -115,12 +116,14 @@ class WordMasteryPlugin(FeaturePlugin):
     """Drives template emphasis and relation cards from current recall."""
 
     name = "Memory Stages"
-    description = (
+    description = Text(
         "Let card templates and relation cards of any note type follow how well each card "
-        "is remembered now, not how long its interval is."
+        "is remembered now, not how long its interval is.",
+        "Cho card template và thẻ quan hệ của mọi note type đi theo việc bạn nhớ từng thẻ "
+        "tới đâu ngay lúc này, không theo interval dài bao nhiêu.",
     )
     group = "Reviewing"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Card templates and relation cards follow how well you remember each card "
         "right now — a chance that falls during a break, unlike the interval. Works "
@@ -145,7 +148,31 @@ class WordMasteryPlugin(FeaturePlugin):
         "harder prompts.\n"
         "- **Choice / cued / produce** — pick from options / recall with a hint / type "
         "or say it with no hint.\n"
-        "- **Secure** — 21 days' stability and an 85% recall chance (default)."
+        "- **Secure** — 21 days' stability and an 85% recall chance (default).",
+        "**Đây là gì**\n"
+        "- Card template và thẻ quan hệ đi theo việc bạn nhớ từng thẻ tới đâu ngay lúc "
+        "này — một khả năng nhớ giảm dần khi bạn nghỉ, khác với interval. Dùng được với "
+        "mọi note type bạn chọn; không cần field đặc biệt nào.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Báo cho template giai đoạn và dạng câu hỏi của từng thẻ (xem Thuật ngữ).\n"
+        "- Thẻ Relation (đồng nghĩa, cụm từ liên quan, …) của các note type bạn thiết lập "
+        "bị khóa tới khi note đã vững, rồi mở tối đa 10 note mỗi ngày. Khi note bắt đầu "
+        "lung lay, chúng chờ một ngày.\n"
+        "- Template có thể tự báo điểm bài kiểm tra của nó; thẻ được chấm theo điểm đó.\n"
+        "- Chọn field đáp án của một note type là nó tự đặt câu hỏi, trong một khung dưới "
+        "thẻ: nút bấm, gợi ý hoặc ô gõ, không cần sửa template.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Thẻ có stability 30 ngày thì vào ngày đến hạn có 90% khả năng nhớ: transfer. "
+        "60 ngày sau lượt ôn đó còn 83%: usage, nên template hiện lại câu ví dụ.\n"
+        "\n"
+        "**Thuật ngữ**\n"
+        "- **Meaning / usage / transfer** — hiện định nghĩa / từ trong ngữ cảnh / câu "
+        "hỏi khó hơn.\n"
+        "- **Choice / cued / produce** — chọn trong các phương án / nhớ lại có gợi ý / "
+        "gõ hoặc nói ra không cần gợi ý.\n"
+        "- **Secure** (vững) — stability 21 ngày và 85% khả năng nhớ (mặc định).",
     )
     order = 35
     config_model = WordMasterySettings

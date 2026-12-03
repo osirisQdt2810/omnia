@@ -25,6 +25,7 @@ import re
 
 from pydantic import Field
 
+from omnia.core.i18n import Text
 from omnia.core.lang.text import as_field_html, strip_markup
 from omnia.plugins.note_maintenance.base import (
     MaintenanceTask,
@@ -47,17 +48,23 @@ class FillFirstExampleConfig(TaskConfigBase):
     )
     source_field: str = Field(
         "Clozed First Example",
-        title="Source field",
-        description="The field that is kept up to date (usually the clozed sentence).",
+        title=Text("Source field", "Field nguồn"),
+        description=Text(
+            "The field that is kept up to date (usually the clozed sentence).",
+            "Field luôn được cập nhật (thường là câu có cloze).",
+        ),
         renders_as=OptionKind.NOTE_FIELD,
     )
     target_field: str = Field(
         "First Example",
-        title="Target field",
-        description=(
+        title=Text("Target field", "Field đích"),
+        description=Text(
             "The field refilled when the two have drifted apart. It receives the source as "
             "PLAIN text — markup stripped and cloze deletions unwrapped to their answer, with "
-            "the author's line breaks kept as <br>."
+            "the author's line breaks kept as <br>.",
+            "Field được điền lại khi hai câu đã lệch nhau. Nó nhận câu nguồn dạng chữ THUẦN — "
+            "bỏ định dạng, cloze được mở ra thành đáp án, xuống dòng của tác giả giữ dạng "
+            "<br>.",
         ),
         renders_as=OptionKind.NOTE_FIELD,
     )
@@ -65,11 +72,14 @@ class FillFirstExampleConfig(TaskConfigBase):
         0.75,
         ge=0.0,
         le=1.0,
-        title="Similarity threshold",
-        description=(
+        title=Text("Similarity threshold", "Ngưỡng giống nhau"),
+        description=Text(
             "How alike the two sentences must be (0–1, on their words) to be left alone.\n"
             "• 1.0 = refill unless they are word-for-word identical.\n"
-            "• 0.0 = never refill."
+            "• 0.0 = never refill.",
+            "Hai câu phải giống nhau tới mức nào (0–1, tính theo từ) thì được để nguyên.\n"
+            "• 1.0 = điền lại trừ khi giống hệt từng từ.\n"
+            "• 0.0 = không bao giờ điền lại.",
         ),
     )
 
@@ -78,9 +88,10 @@ class FillFirstExampleConfig(TaskConfigBase):
 class FillFirstExampleTask(MaintenanceTask):
     """Copies the source sentence into the target field when the two have drifted apart."""
 
-    name = "Fill first example"
-    description = (
-        "Refill the plain example sentence from its clozed twin when they differ."
+    name = Text("Fill first example", "Điền câu ví dụ đầu")
+    description = Text(
+        "Refill the plain example sentence from its clozed twin when they differ.",
+        "Điền lại câu ví dụ thường từ bản có cloze của nó khi hai bản khác nhau.",
     )
     config_model = FillFirstExampleConfig
 

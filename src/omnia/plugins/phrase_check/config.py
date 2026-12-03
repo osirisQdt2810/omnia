@@ -13,6 +13,7 @@ from typing import Literal
 from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
+from omnia.core.i18n import Text
 from omnia.plugins.phrase_check.card import NOTE_TYPE_NAME
 from omnia.plugins.phrase_check.correction import (
     DEFAULT_FIXES_SHOWN,
@@ -21,6 +22,24 @@ from omnia.plugins.phrase_check.correction import (
 )
 from omnia.plugins.phrase_check.library import DEFAULT_DECK
 from omnia.plugins.phrase_check.prompt import LANGUAGE_CHOICES
+
+#: What each language choice reads as. The stored value (and what reaches the prompt) stays
+#: the English name.
+_LANGUAGE_LABELS = {
+    "English": Text("English", "Tiếng Anh"),
+    "Vietnamese": Text("Vietnamese", "Tiếng Việt"),
+    "Chinese": Text("Chinese", "Tiếng Trung"),
+    "Japanese": Text("Japanese", "Tiếng Nhật"),
+    "Korean": Text("Korean", "Tiếng Hàn"),
+    "French": Text("French", "Tiếng Pháp"),
+    "German": Text("German", "Tiếng Đức"),
+    "Spanish": Text("Spanish", "Tiếng Tây Ban Nha"),
+    "Portuguese": Text("Portuguese", "Tiếng Bồ Đào Nha"),
+    "Italian": Text("Italian", "Tiếng Ý"),
+    "Russian": Text("Russian", "Tiếng Nga"),
+    "Thai": Text("Thai", "Tiếng Thái"),
+    "Indonesian": Text("Indonesian", "Tiếng Indonesia"),
+}
 
 
 class PhraseCheckSettings(PersistedModel):
@@ -36,23 +55,30 @@ class PhraseCheckSettings(PersistedModel):
     # and still reaches the prompt. Empty means English.
     target_language: str = Field(
         default="English",
-        title="Correct into (language)",
+        title=Text("Correct into (language)", "Sửa sang (ngôn ngữ)"),
         choices=LANGUAGE_CHOICES,
-        description=(
+        choice_labels=_LANGUAGE_LABELS,
+        description=Text(
             "The language your corrected phrase comes back in. Write the phrase in any "
-            "language; one in another language is translated into this one."
+            "language; one in another language is translated into this one.",
+            "Ngôn ngữ của cụm từ sau khi sửa. Bạn viết bằng ngôn ngữ nào cũng được; cụm từ "
+            "ở ngôn ngữ khác sẽ được dịch sang ngôn ngữ này.",
         ),
     )
     # The key stays ``language`` (ADR-010: a synced blob from another device must keep meaning
     # the same thing). Only its label changed — "Explain in" alone read like the target.
     language: str = Field(
         default="English",
-        title="Explain in (language)",
+        title=Text("Explain in (language)", "Giải thích bằng (ngôn ngữ)"),
         choices=LANGUAGE_CHOICES,
-        description=(
+        choice_labels=_LANGUAGE_LABELS,
+        description=Text(
             "Only sets the language the reasons for each fix are written in — the language "
             "you think in. It does not change the language of the corrected phrase; that is "
-            '"Correct into (language)".'
+            '"Correct into (language)".',
+            "Chỉ đặt ngôn ngữ dùng để viết lý do cho từng chỗ sửa — ngôn ngữ bạn suy nghĩ. "
+            "Nó không đổi ngôn ngữ của cụm từ đã sửa; việc đó là của "
+            '"Sửa sang (ngôn ngữ)".',
         ),
     )
     # ``Literal``, not ``str`` + a choices hint. It both validates the value and drives the
@@ -67,62 +93,92 @@ class PhraseCheckSettings(PersistedModel):
     # registers exist to prevent, reintroduced through the settings dialog.
     default_mode: Literal["spoken", "written"] = Field(
         default=WRITTEN,
-        title="Check as",
-        description=(
+        title=Text("Check as", "Kiểm tra theo"),
+        choice_labels={
+            "spoken": Text("spoken", "văn nói"),
+            "written": Text("written", "văn viết"),
+        },
+        description=Text(
             "Which register to start in: ``written`` (essays, email) or ``spoken`` "
             "(conversation). The panel can switch per phrase; this is only where it opens.\n"
             "\n"
             "It matters more than it sounds: “I ain’t got none” is a mistake in writing and "
             "ordinary in speech, so a corrector with one standard is wrong half the time with "
-            "total confidence."
+            "total confidence.",
+            "Bắt đầu với văn phong nào: văn viết (bài luận, email) hay văn nói (hội thoại). "
+            "Khung kiểm tra đổi được cho từng cụm từ; đây chỉ là chỗ nó mở ra.\n"
+            "\n"
+            "Điều này quan trọng hơn bạn nghĩ: “I ain’t got none” là lỗi khi viết nhưng bình "
+            "thường khi nói, nên một bộ sửa chỉ có một chuẩn sẽ sai một nửa số lần mà vẫn hoàn "
+            "toàn tự tin.",
         ),
     )
     fixes_shown: int = Field(
         default=DEFAULT_FIXES_SHOWN,
         ge=1,
         le=MAX_FIXES_SHOWN,
-        title="Show at most",
-        description=(
+        title=Text("Show at most", "Hiện tối đa"),
+        description=Text(
             "How many fixes the correction panel lists at once, most important first.\n"
             "\n"
             "The corrected phrase always fixes everything that was found, and a phrase saved "
             "to Anki keeps every fix — this only decides how much of it is on screen. Ten "
             "cards for one sentence is a wall nobody reads to the end of, and the mistake "
-            "worth learning is usually near the top."
+            "worth learning is usually near the top.",
+            "Khung sửa liệt kê bao nhiêu chỗ sửa cùng lúc, quan trọng nhất trước.\n"
+            "\n"
+            "Cụm từ đã sửa luôn sửa mọi lỗi tìm thấy, và cụm từ lưu vào Anki giữ mọi chỗ sửa "
+            "— cài đặt này chỉ quyết định bao nhiêu hiện trên màn hình. Mười thẻ cho một câu "
+            "là bức tường không ai đọc hết, và lỗi đáng học thường nằm gần đầu.",
         ),
     )
     save_deck: str = Field(
         default=DEFAULT_DECK,
-        title="Save to deck",
-        description=(
+        title=Text("Save to deck", "Lưu vào deck"),
+        description=Text(
             "Where a correction goes when you save it from a clipper. Created if it is not "
             "there, sub-decks and all — ``Parent::Child`` is how Anki spells a deck inside "
             "another one.\n"
             "\n"
             "A sub-deck of its own by default, because these accumulate: keeping them together "
             "is what lets you suspend or delete the lot without hunting through a deck you "
-            "care about."
+            "care about.",
+            "Nơi một bản sửa được lưu khi bạn lưu nó từ clipper. Được tạo nếu chưa có, cả các "
+            "sub-deck — ``Parent::Child`` là cách Anki viết một deck nằm trong deck khác.\n"
+            "\n"
+            "Mặc định là một sub-deck riêng, vì chúng tích lại dần: để chung một chỗ thì bạn "
+            "tạm ngưng hay xóa cả loạt mà không phải lục trong một deck bạn quan tâm.",
         ),
     )
     save_note_type: str = Field(
         default=NOTE_TYPE_NAME,
-        title="Note type",
-        description=(
+        title=Text("Note type", "Note type"),
+        description=Text(
             "The note type saved corrections use. Created on the first save.\n"
             "\n"
             "If a note type of this name already exists and is not one of Omnia's, a copy is "
             "made rather than writing into it — somebody else's note type has somebody else's "
             "fields, and a note added to it would land with the phrase in their “Front”. "
             "Rename it here if you would rather it were called something else; a note type you "
-            "renamed in Anki is still recognised, because it is matched by its fields."
+            "renamed in Anki is still recognised, because it is matched by its fields.",
+            "Note type mà các bản sửa được lưu dùng. Được tạo ở lần lưu đầu tiên.\n"
+            "\n"
+            "Nếu đã có một note type trùng tên mà không phải của Omnia, Omnia tạo một bản sao "
+            "thay vì ghi vào nó — note type của người khác có field của người khác, và note "
+            "thêm vào đó sẽ đặt cụm từ vào “Front” của họ. Đổi tên ở đây nếu bạn muốn gọi nó "
+            "khác đi; note type bạn đã đổi tên trong Anki vẫn được nhận ra, vì nó được khớp "
+            "theo các field.",
         ),
     )
     model: str = Field(
         default="",
-        title="Model",
-        description=(
+        title=Text("Model", "Model"),
+        description=Text(
             "Leave empty to use the model configured for Omnia. Set one to pin this feature to "
             "something cheaper or stronger than the rest of the add-on uses — corrections are "
-            "short and frequent, which is a different trade-off from generating a whole card."
+            "short and frequent, which is a different trade-off from generating a whole card.",
+            "Để trống để dùng model đã cấu hình cho Omnia. Đặt một model để ghim tính năng này "
+            "vào model rẻ hơn hoặc mạnh hơn phần còn lại của add-on — bản sửa ngắn và thường "
+            "xuyên, một sự đánh đổi khác với việc tạo cả một thẻ.",
         ),
     )
