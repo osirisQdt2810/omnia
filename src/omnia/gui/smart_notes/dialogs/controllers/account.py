@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
+from omnia.core.providers.accounts import credit_note
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 
 if TYPE_CHECKING:
@@ -65,7 +66,8 @@ class AccountController:
         (no network). The credit line is fetched separately off-thread (``account_credit``).
         """
         from omnia.core.providers import usage
-        from omnia.plugins.smart_notes.account import merge_usage, models_in_use
+        from omnia.core.providers.accounts import merge_usage
+        from omnia.plugins.smart_notes.account import models_in_use
 
         models = models_in_use(
             self._ctx.store.load(),
@@ -102,7 +104,7 @@ class AccountController:
             # Only OpenRouter exposes a real credit balance to an API key; for everyone else
             # surface an honest note rather than a blank line (the data lives in their console).
             return (
-                credit if credit is not None else {"note": _credit_note(provider_name)}
+                credit if credit is not None else {"note": credit_note(provider_name)}
             )
 
         anki_compat.run_in_background(
@@ -178,7 +180,7 @@ class AccountController:
 
     def _defaults_payload(self) -> dict[str, Any]:
         """The central default (provider, model) per kind for the Account default picker."""
-        from omnia.plugins.smart_notes.account import default_models
+        from omnia.core.providers.accounts import default_models
 
         return default_models(
             self._ctx.repo.llm_settings(), self._ctx.repo.tts_settings()
@@ -255,7 +257,7 @@ class AccountController:
 
     def on_account_keys(self, _data: dict[str, Any]) -> dict[str, Any]:
         """The Keys subtab cards: each managed provider's credential fields + state."""
-        from omnia.plugins.smart_notes.account import key_cards
+        from omnia.core.providers.accounts import key_cards
 
         return {"providers": key_cards(self._ctx.repo.llm_settings())}
 
@@ -309,8 +311,8 @@ class AccountController:
         * the central defaults, since removing the active endpoint resets the domain's provider
           and the panel would otherwise go on showing the one that is gone.
         """
+        from omnia.core.providers.accounts import key_cards
         from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
-        from omnia.plugins.smart_notes.account import key_cards
 
         return {
             "providers": key_cards(self._ctx.repo.llm_settings()),
@@ -687,23 +689,3 @@ class AccountController:
         else:
             payload = self._ctx.result_payload(result)
         self._ctx.eval_js(f"window.__snAccountTestResult({json.dumps(payload)});")
-
-
-# Honest per-provider note for when no credit/quota is fetchable via an API key. Only
-# OpenRouter exposes a real balance; OpenAI deprecated its key billing API, and Google
-# (AI Studio / Vertex) keeps quota in the Cloud Console (Vertex is pay-as-you-go — no
-# prepaid credit). The free TTS providers have nothing to report.
-_CREDIT_NOTES = {
-    "openrouter": "Couldn't reach OpenRouter for the balance — check the key / network.",
-    "openai": "OpenAI doesn't expose credit/quota to an API key — see platform.openai.com.",
-    "openai_compatible": "This endpoint exposes no credit/quota API — see its dashboard.",
-    "gemini": "Gemini (AI Studio) has no key-accessible quota — see Google AI Studio / Cloud Console.",
-    "gemini_vertex": "Vertex AI is pay-as-you-go (no prepaid credit); quota lives in the GCP Console.",
-}
-
-
-def _credit_note(provider: str) -> str:
-    """An honest one-liner explaining why a provider shows no fetchable credit/quota."""
-    return _CREDIT_NOTES.get(
-        provider, "This provider exposes no credit/quota API — check its console."
-    )
