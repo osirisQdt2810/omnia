@@ -9,8 +9,8 @@
 <body class="{theme_class}">
 <div class="offer-page">
   <header class="offer-head">
-    <h1>On {machine}</h1>
-    <p class="offer-note">Click a deck to take it. Its sub-decks come with it.</p>
+    <h1>{heading}</h1>
+    <p class="offer-note" data-vi="Bấm vào một deck để lấy nó. Các deck con đi kèm theo.">Click a deck to take it. Its sub-decks come with it.</p>
   </header>
   <section class="offer-decks">
 {decks}
@@ -21,22 +21,22 @@
       <div class="offer-bar"><span class="offer-bar-fill" id="offer-bar"></span></div>
       <span class="offer-progress-text" id="offer-progress-text"></span>
     </div>
-    <span class="offer-tally" id="offer-tally">Nothing picked yet.</span>
-    <button class="offer-btn" id="offer-go" disabled>Copy to this computer</button>
+    <span class="offer-tally" id="offer-tally" data-vi="Chưa chọn gì.">Nothing picked yet.</span>
+    <button class="offer-btn" id="offer-go" disabled data-vi="Chép về máy này">Copy to this computer</button>
   </footer>
 </div>
 <div class="offer-sheet" id="offer-sheet" hidden>
   <div class="offer-sheet-card" role="dialog" aria-modal="true" aria-labelledby="offer-sheet-title">
-    <h2 id="offer-sheet-title">Before it copies</h2>
+    <h2 id="offer-sheet-title" data-vi="Trước khi chép">Before it copies</h2>
     <ul class="offer-sheet-lines" id="offer-sheet-lines"></ul>
     <fieldset class="offer-policy">
-      <legend>If a note is on both computers</legend>
-      <label><input type="radio" name="offer-policy" value="keep"> Leave this computer's alone</label>
-      <label><input type="radio" name="offer-policy" value="override"> Replace it with the arriving one</label>
+      <legend data-vi="Nếu một note có ở cả hai máy">If a note is on both computers</legend>
+      <label><input type="radio" name="offer-policy" value="keep"> <span data-vi="Giữ nguyên note của máy này">Leave this computer's alone</span></label>
+      <label><input type="radio" name="offer-policy" value="override"> <span data-vi="Thay bằng note vừa tới">Replace it with the arriving one</span></label>
     </fieldset>
     <div class="offer-sheet-buttons">
-      <button class="offer-btn offer-btn-quiet" id="offer-cancel">Cancel</button>
-      <button class="offer-btn" id="offer-confirm">Copy</button>
+      <button class="offer-btn offer-btn-quiet" id="offer-cancel" data-vi="Hủy">Cancel</button>
+      <button class="offer-btn" id="offer-confirm" data-vi="Sao chép">Copy</button>
     </div>
   </div>
 </div>

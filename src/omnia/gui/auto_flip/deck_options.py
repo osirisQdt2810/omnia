@@ -28,6 +28,8 @@ from typing import TYPE_CHECKING, Any
 
 from aqt.qt import QDialog
 
+from omnia.core.i18n import t
+
 if TYPE_CHECKING:
     from omnia.core.plugin import PluginContext
     from omnia.plugins.auto_flip.config import AutoFlipSettings
@@ -45,7 +47,9 @@ class AutoFlipDeckDialog(QDialog):
         super().__init__(parent)
         self._deck_id = deck_id
         self._settings = settings
-        self.setWindowTitle("Omnia — Auto-Flip for this deck")
+        self.setWindowTitle(
+            t("Omnia — Auto-Flip for this deck", "Omnia — Auto-Flip cho deck này")
+        )
         self.setMinimumWidth(360)
         self._build(settings)
 
@@ -56,6 +60,8 @@ class AutoFlipDeckDialog(QDialog):
             QFormLayout,
             QVBoxLayout,
         )
+
+        from omnia.gui.widgets import localize_buttons
 
         override = settings.per_deck.get(str(self._deck_id))
         use_global = override.use_global if override is not None else False
@@ -73,11 +79,16 @@ class AutoFlipDeckDialog(QDialog):
 
         outer = QVBoxLayout(self)
 
-        self._use_global = QCheckBox("Use the global delays for this deck")
+        self._use_global = QCheckBox(
+            t(
+                "Use the global delays for this deck",
+                "Dùng khoảng chờ chung cho deck này",
+            )
+        )
         self._use_global.setChecked(use_global)
         outer.addWidget(self._use_global)
 
-        self._enabled = QCheckBox("Auto-flip in this deck")
+        self._enabled = QCheckBox(t("Auto-flip in this deck", "Tự lật trong deck này"))
         self._enabled.setChecked(enabled)
         outer.addWidget(self._enabled)
 
@@ -85,8 +96,17 @@ class AutoFlipDeckDialog(QDialog):
         form.setSpacing(10)
         self._q_delay = self._make_delay_spin(q_default)
         self._a_delay = self._make_delay_spin(a_default)
-        form.addRow("Delay before flipping to answer (s)", self._q_delay)
-        form.addRow("Delay before auto-grading (s)", self._a_delay)
+        form.addRow(
+            t(
+                "Delay before flipping to answer (s)",
+                "Chờ trước khi lật sang đáp án (giây)",
+            ),
+            self._q_delay,
+        )
+        form.addRow(
+            t("Delay before auto-grading (s)", "Chờ trước khi tự chấm điểm (giây)"),
+            self._a_delay,
+        )
         outer.addLayout(form)
 
         # Disable the per-deck delays while deferring to the global ones, mirroring the
@@ -95,10 +115,12 @@ class AutoFlipDeckDialog(QDialog):
         self._enabled.toggled.connect(self._sync_enabled_state)
         self._sync_enabled_state()
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok
-            | QDialogButtonBox.StandardButton.Cancel
-            | QDialogButtonBox.StandardButton.RestoreDefaults
+        buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Ok
+                | QDialogButtonBox.StandardButton.Cancel
+                | QDialogButtonBox.StandardButton.RestoreDefaults
+            )
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -152,7 +174,7 @@ def add_deck_menu_action(menu: Any, deck_id: int, ctx: PluginContext) -> None:
     """
     from aqt.qt import QAction
 
-    action = QAction("Omnia: Auto-Flip…", menu)
+    action = QAction("Omnia: Auto-Flip…", menu)  # i18n: keep (the feature's name)
     action.triggered.connect(lambda: _open_deck_dialog(deck_id, ctx))
     menu.addAction(action)
 

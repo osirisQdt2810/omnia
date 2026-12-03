@@ -29,7 +29,7 @@
       if (!id.trim()) { if (peer) peer.focus(); return; }
       if (!code.trim()) { if (peerCode) peerCode.focus(); return; }
       check.disabled = true;
-      check.textContent = "Checking…";
+      check.textContent = t("Checking…", "Đang kiểm tra…");
       send("connect", {id: id, code: code});
     });
   }
@@ -44,8 +44,8 @@
         const source = document.getElementById(button.getAttribute("data-copy"));
         if (!source) { return; }
         send("copy", {text: source.textContent || ""});
-        button.textContent = "Copied";
-        setTimeout(function () { button.textContent = "Copy"; }, 1200);
+        button.textContent = t("Copied", "Đã sao chép");
+        setTimeout(function () { button.textContent = t("Copy", "Sao chép"); }, 1200);
       });
     }
   );

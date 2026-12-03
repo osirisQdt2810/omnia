@@ -58,20 +58,19 @@ from aqt.qt import (  # type: ignore[attr-defined]
     QWidget,
 )
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, i18n
 from omnia.core.config.schema import schema_from_model
+from omnia.core.i18n import UiLanguage
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
 from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.note_type_selection import PickerTexts
-from omnia.gui.widgets import hint_label
+from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.gui.word_mastery.fields import SECTIONS, SettingRow, ShownValue, Unit
 from omnia.gui.word_mastery.help_content import (
-    LANGUAGES,
     SETTING_SCHEME,
     TERM_SCHEME,
     HelpBook,
-    HelpLanguage,
     HelpText,
 )
 from omnia.gui.word_mastery.overlay_editor import (
@@ -223,7 +222,10 @@ class _HelpWindow(QDialog):
         self._back.clicked.connect(self._go_back)
         self._glossary = QPushButton(self)
         self._glossary.clicked.connect(lambda: self.open_page(_GLOSSARY, ""))
-        close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        close = localize_buttons(
+            QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        )
+        self._close_buttons = close
         close.rejected.connect(self.close)
         row.addWidget(self._back)
         row.addWidget(self._glossary)
@@ -238,6 +240,7 @@ class _HelpWindow(QDialog):
         self.setWindowTitle(text.ui["help_window"])
         self._back.setText(text.ui["back"])
         self._glossary.setText(text.ui["glossary_button"])
+        localize_buttons(self._close_buttons)
         if self._history:
             self._render(*self._history[-1])
 
@@ -320,13 +323,14 @@ class _RolesEditor(QWidget):
         self._overlay_header.setTextFormat(Qt.TextFormat.RichText)
         self._overlay_header.linkActivated.connect(on_link)
         grid.addWidget(self._overlay_header, 0, 2, Qt.AlignmentFlag.AlignHCenter)
-        roles = [role.value for role in TemplateRole]
         for row, (template, role) in enumerate(assigned.items(), start=1):
             combo = QComboBox()
-            combo.addItems(roles)
-            combo.setCurrentText(role.value)
-            combo.currentTextChanged.connect(
-                lambda _text, t=template: self._role_changed(t)
+            # Labelled by retranslate(); the role's value rides on each item as its data.
+            for each in TemplateRole:
+                combo.addItem(each.value, each.value)
+            combo.setCurrentIndex(combo.findData(role.value))
+            combo.currentIndexChanged.connect(
+                lambda _index, t=template: self._role_changed(t)
             )
             self._combos[template] = combo
             label = QLabel(template)
@@ -350,7 +354,7 @@ class _RolesEditor(QWidget):
 
     def _role_changed(self, template: str) -> None:
         if template not in self._own_switch and template not in self._clicked:
-            role = TemplateRole(self._combos[template].currentText())
+            role = TemplateRole(self._combos[template].currentData())
             self._overlay_boxes[template].setChecked(role.overlay_default)
         self._on_change()
 
@@ -393,7 +397,11 @@ class _RolesEditor(QWidget):
             box.setChecked(True)
 
     def retranslate(self, text: HelpText) -> None:
-        """Stale-template labels, the empty message and the formats label, in ``text``."""
+        """Role names, stale-template labels, the empty message and the formats label."""
+        for combo in self._combos.values():
+            for index in range(combo.count()):
+                role = TemplateRole(combo.itemData(index))
+                combo.setItemText(index, text.ui[f"role_{role.key}"])
         for template, label in self._stale.items():
             label.setText(template + text.ui["stale_suffix"])
         self._empty.setText(text.ui["no_templates"])
@@ -410,7 +418,7 @@ class _RolesEditor(QWidget):
 
     def assigned(self) -> dict[str, TemplateRole]:
         """Every template's chosen role."""
-        return {t: TemplateRole(c.currentText()) for t, c in self._combos.items()}
+        return {t: TemplateRole(c.currentData()) for t, c in self._combos.items()}
 
     def formats_checked(self) -> list[str]:
         """The ticked question formats, easiest first."""
@@ -435,7 +443,7 @@ class WordMasteryDialog(QDialog):
 
         Args:
             repo: The ``ConfigRepository`` (read on open, written on Save; the EN / VI switch
-                writes its choice at once).
+                is a mirror of Omnia's interface language and switches it at once).
             parent: Parent widget.
         """
         super().__init__(parent)
@@ -451,8 +459,9 @@ class WordMasteryDialog(QDialog):
             n for n in self._map.names() if n not in self._in_collection
         ]
         self._book = HelpBook.shipped()
-        self._language_store = HelpLanguage(repo)
-        self._language = self._language_store.get()
+        self._language_store = UiLanguage(repo)
+        self._language = i18n.language()
+        self._language_buttons: dict[str, QPushButton] = {}
         self._controls: dict[str, _SettingControl] = {}
         self._sections: dict[str, tuple[QGroupBox, QLabel]] = {}
         self._help = _HelpWindow(self._book, self._facts, self)
@@ -466,13 +475,15 @@ class WordMasteryDialog(QDialog):
         root.addLayout(self._roles_area(), 1)
         root.addWidget(self._threshold_area(), 1)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+        self._buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
-        buttons.accepted.connect(self._save)
-        buttons.rejected.connect(self.reject)
-        root.addWidget(buttons)
+        self._buttons.accepted.connect(self._save)
+        self._buttons.rejected.connect(self.reject)
+        root.addWidget(self._buttons)
         self._retranslate()
         chosen = self._picker.chosen()
         if chosen:
@@ -509,10 +520,11 @@ class WordMasteryDialog(QDialog):
         row.addWidget(self._language_label)
         group = QButtonGroup(self)
         group.setExclusive(True)
-        for code in LANGUAGES:
-            button = QPushButton(code.upper())
+        for code, label, _name in i18n.LANGUAGES:
+            button = QPushButton(label)
             button.setCheckable(True)
             button.setChecked(code == self._language)
+            self._language_buttons[code] = button
             button.setFixedWidth(44)
             button.clicked.connect(lambda _on, c=code: self._on_language(c))
             group.addButton(button)
@@ -650,13 +662,20 @@ class WordMasteryDialog(QDialog):
         self._help.set_language(self._language)
 
     def _on_language(self, language: str) -> None:
-        """Switch the dialog to ``language`` and remember it for next time."""
-        self._language = language
+        """Switch Omnia to ``language`` (this switch mirrors the settings header's)."""
         try:
-            self._language_store.set(language)
+            self._language_store.choose(language)
         # The choice is a convenience: a config write that fails must not stop the reading.
         except Exception:
-            logger.exception("word_mastery: could not remember the help language")
+            logger.exception("word_mastery: could not remember the interface language")
+        self.relanguage()
+
+    def relanguage(self) -> None:
+        """Redraw the dialog in Omnia's current language."""
+        self._language = i18n.language()
+        for code, button in self._language_buttons.items():
+            button.setChecked(code == self._language)
+        localize_buttons(self._buttons)
         self._retranslate()
 
     def _show_setting(self, key: str) -> None:
@@ -782,7 +801,13 @@ class WordMasteryDialog(QDialog):
         values["note_types"] = self._note_types_to_save()
         rejected = self._repo.section_rejects(_PLUGIN_ID, values)
         if rejected:
-            showWarning(f"Omnia: Memory Stages settings not saved — {rejected}.")
+            showWarning(
+                i18n.t(
+                    "Omnia: Memory Stages settings not saved — {reason}.",
+                    "Omnia: chưa lưu cài đặt Memory Stages — {reason}.",
+                    reason=rejected,
+                )
+            )
             return
         try:
             self._repo.update_section(_PLUGIN_ID, values)
@@ -790,7 +815,13 @@ class WordMasteryDialog(QDialog):
         # and narrowing it would report a failed save as a successful one.
         except Exception as exc:
             logger.exception("word_mastery: could not save settings")
-            showWarning(f"Omnia: could not save the Memory Stages settings.\n\n{exc}")
+            showWarning(
+                i18n.t(
+                    "Omnia: could not save the Memory Stages settings.\n\n{error}",
+                    "Omnia: không lưu được cài đặt Memory Stages.\n\n{error}",
+                    error=i18n.message_of(exc),
+                )
+            )
             return
         self._help.close()
         self.accept()

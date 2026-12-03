@@ -13,7 +13,9 @@ import sys
 import types
 from enum import Enum
 
+from omnia.core import i18n
 from omnia.core.config.schema import schema_from_model
+from omnia.core.i18n import Text
 from omnia.core.plugin import ConfigField
 from omnia.plugins.display_interval.config import DisplayIntervalSettings
 
@@ -22,25 +24,29 @@ _qt = sys.modules["aqt.qt"]
 
 
 class _FakeComboBox:
-    """Mimics QComboBox's preselect behaviour: addItems selects index 0 until setCurrentText."""
+    """Mimics QComboBox: the first item added is current until setCurrentIndex; items carry data."""
 
     def __init__(self) -> None:
-        self._items: list[str] = []
-        self._current = ""
+        self._entries: list[tuple[str, object]] = []
+        self._index = -1
 
-    def addItems(self, items) -> None:
-        self._items = list(items)
-        if self._items and not self._current:
-            self._current = self._items[0]
+    @property
+    def _items(self) -> list[str]:
+        return [text for text, _data in self._entries]
 
-    def addItem(self, item) -> None:
-        self._items.append(item)
+    def addItem(self, text, data=None) -> None:
+        self._entries.append((text, data))
+        if self._index < 0:
+            self._index = 0
 
-    def setCurrentText(self, text) -> None:
-        self._current = text
+    def setCurrentIndex(self, index) -> None:
+        self._index = index
 
     def currentText(self) -> str:
-        return self._current
+        return self._entries[self._index][0] if self._index >= 0 else ""
+
+    def currentData(self):
+        return self._entries[self._index][1] if self._index >= 0 else None
 
 
 class _FakeSpin:
@@ -202,6 +208,34 @@ class TestChoiceWidgetPreselect:
         widget = ConfigFieldEditor(_CHOICE_FIELD, "purple").widget
         assert widget.currentText() == "purple"
         assert "purple" in widget._items
+
+
+class TestChoiceLabels:
+    """A choice reads as its declared words; the stored value is what comes back."""
+
+    _FIELD = ConfigField(
+        key="mode",
+        label="Mode",
+        kind="choice",
+        default="semi_auto",
+        choices=("auto", "semi_auto"),
+        choice_labels={"semi_auto": Text("Semi-auto", "Bán tự động")},
+    )
+
+    def test_the_label_is_shown_and_the_value_saved(self):
+        editor = ConfigFieldEditor(self._FIELD, "semi_auto")
+
+        assert editor.widget.currentText() == "Semi-auto"
+        assert editor.widget._items == ["auto", "Semi-auto"]
+        assert editor.value() == "semi_auto"
+
+    def test_the_label_follows_the_language(self):
+        i18n.set_language("vi")
+
+        editor = ConfigFieldEditor(self._FIELD, "semi_auto")
+
+        assert editor.widget.currentText() == "Bán tự động"
+        assert editor.value() == "semi_auto"
 
 
 class TestNumericBounds:

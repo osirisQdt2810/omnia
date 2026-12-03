@@ -26,6 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
+from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.plugins.voice_answer.answer import ModelAnswer
 from omnia.plugins.voice_answer.checker import AnswerChecker
@@ -51,7 +52,20 @@ MAX_RECORDING_MS = 120_000
 #: never calls back. Past this, the take is abandoned instead of saying "Transcribing…" for
 #: ever.
 STOP_WATCHDOG_MS = 10_000
-MEANING_ENGLISH_ONLY = "The meaning check reads English only, so it was skipped."
+MEANING_ENGLISH_ONLY = Text(
+    "The meaning check reads English only, so it was skipped.",
+    "Phần kiểm tra nghĩa chỉ đọc được tiếng Anh, nên đã được bỏ qua.",
+)
+#: What the panel says when a slower check fails, by tier.
+_TIER_FAILED = {
+    "meaning": Text(
+        "The meaning check is unavailable: {error}",
+        "Không kiểm tra nghĩa được: {error}",
+    ),
+    "feedback": Text(
+        "AI feedback is unavailable: {error}", "Không lấy được nhận xét của AI: {error}"
+    ),
+}
 
 
 @dataclass
@@ -66,7 +80,8 @@ class VoiceResult:
         language: The answer's language (the setting, else what the provider detected).
         answer: What the transcript is compared with (empty for a typed answer).
         report: The check's verdict so far (Tier 1, then extended), or None.
-        notes: Lines for the panel about a tier that could not run.
+        notes: Lines for the panel about a tier that could not run (resolved in
+            :meth:`payload`).
         pending: Tiers still running (``"meaning"``, ``"feedback"``).
     """
 
@@ -87,7 +102,7 @@ class VoiceResult:
             "transcript": self.transcript,
             "confidence": self.confidence,
             "coverage": self.report.payload() if self.report is not None else None,
-            "notes": list(self.notes),
+            "notes": [tr(note) for note in self.notes],
             "pending": sorted(self.pending),
         }
 
@@ -178,7 +193,12 @@ class VoiceController:
         if self._phase == RECORDING:
             self._stop()
         elif self._phase == TRANSCRIBING:
-            self._bridge.tooltip("Still transcribing your last answer…")
+            self._bridge.tooltip(
+                t(
+                    "Still transcribing your last answer…",
+                    "Vẫn đang chép lời câu trả lời trước của bạn…",
+                )
+            )
         else:
             self._start()
 
@@ -202,16 +222,32 @@ class VoiceController:
         # something to tell the learner, not a crash.
         except Exception as exc:
             logger.warning("voice_answer: could not start recording: %s", exc)
-            self._fail(f"Could not open the microphone: {exc}")
+            self._fail(
+                t(
+                    "Could not open the microphone: {error}",
+                    "Không mở được micro: {error}",
+                    error=exc,
+                )
+            )
             return
         self._take += 1
         self._phase = RECORDING
         self._card_id = int(card.id)
         take = self._take
-        self._push(RECORDING, "Recording…", f"Press {self._settings.shortcut} to stop")
+        shortcut = self._settings.shortcut
+        self._push(
+            RECORDING,
+            t("Recording…", "Đang ghi âm…"),
+            t("Press {shortcut} to stop", "Nhấn {shortcut} để dừng", shortcut=shortcut),
+        )
         if not self._settings.show_button:
             self._bridge.tooltip(
-                f"Recording… press {self._settings.shortcut} again to stop", 3000
+                t(
+                    "Recording… press {shortcut} again to stop",
+                    "Đang ghi âm… nhấn {shortcut} lần nữa để dừng",
+                    shortcut=shortcut,
+                ),
+                3000,
             )
         self._bridge.single_shot(MAX_RECORDING_MS, lambda: self._auto_stop(take))
 
@@ -222,32 +258,38 @@ class VoiceController:
     def _stop(self) -> None:
         self._phase = TRANSCRIBING
         take = self._take
-        self._push(TRANSCRIBING, "Transcribing…")
+        self._push(TRANSCRIBING, t("Transcribing…", "Đang chép lời…"))
         self._recorder.stop(lambda data, error: self._on_recorded(take, data, error))
         self._bridge.single_shot(STOP_WATCHDOG_MS, lambda: self._watchdog(take))
 
     def _watchdog(self, take: int) -> None:
         # Still waiting for the recorder itself (not for the provider): it failed silently.
         if take == self._take and self._phase == TRANSCRIBING and not self._busy:
-            self._fail("The recording could not be saved.")
+            self._fail(
+                t("The recording could not be saved.", "Không lưu được bản ghi âm.")
+            )
 
     def _on_recorded(self, take: int, data: bytes, error: str) -> None:
         if take != self._take:
             return
         if error or not data:
-            self._fail(error or "Nothing was recorded.")
+            self._fail(error or t("Nothing was recorded.", "Không ghi âm được gì."))
             return
         try:
             provider = self._transcriber()
             pending = provider.pending_download()
         # Boundary: an unknown provider or a config that cannot build it is a message.
         except Exception as exc:
-            self._fail(str(exc))
+            self._fail(message_of(exc))
             return
         label = None
         if pending:
-            label = (
-                f"Downloading {pending} — first use only, then everything is offline…"
+            # ``pending`` is a whole phrase in the current language ("the speech model … (~480
+            # MB)"), so it fills one placeholder of one sentence rather than being glued on.
+            label = t(
+                "Downloading {what} — first use only, then everything is offline…",
+                "Đang tải {what} — chỉ lần đầu, sau đó mọi thứ chạy không cần mạng…",
+                what=pending,
             )
         self._busy = True
         language = self._settings.language.strip()
@@ -262,7 +304,13 @@ class VoiceController:
         self._busy = False
         if take == self._take:
             logger.warning("voice_answer: transcription failed: %s", exc)
-            self._fail(f"Transcription failed: {exc}")
+            self._fail(
+                t(
+                    "Transcription failed: {error}",
+                    "Chép lời thất bại: {error}",
+                    error=exc,
+                )
+            )
 
     def _on_transcribed(self, take: int, transcript: Any) -> None:
         self._busy = False
@@ -275,7 +323,10 @@ class VoiceController:
         text = self._cleaner.clean(getattr(transcript, "text", ""))
         if not text:
             self._fail(
-                "Nothing was heard — try again, a little closer to the microphone."
+                t(
+                    "Nothing was heard — try again, a little closer to the microphone.",
+                    "Không nghe thấy gì — hãy thử lại, nói gần micro hơn một chút.",
+                )
             )
             return
         confidence = getattr(transcript, "confidence", None)
@@ -288,7 +339,7 @@ class VoiceController:
                 typed=True,
                 language=str(getattr(transcript, "language", "") or ""),
             )
-            self._push(IDLE, "", f"Heard: {text}")
+            self._push(IDLE, "", t("Heard: {text}", "Đã nghe: {text}", text=text))
             self._bridge.eval(
                 self._view.fill_js(text, self._settings.submit_after_transcribing)
             )
@@ -313,7 +364,7 @@ class VoiceController:
         )
         self._results[result.card_id] = result
         self._on_change()
-        self._push(IDLE, _short(text), f"Heard: {text}")
+        self._push(IDLE, _short(text), t("Heard: {text}", "Đã nghe: {text}", text=text))
         self._start_slow_tiers(card, result)
         if self._bridge.side() == "answer":
             self._bridge.eval(self._view.render_js(result.payload()))
@@ -344,7 +395,6 @@ class VoiceController:
                 take,
                 "meaning",
                 lambda: self._checker.meaning(report, result.transcript, result.answer),
-                "The meaning check is unavailable",
             )
         if self._checker.wants_feedback:
             question = self._bridge.question_text(card)
@@ -355,7 +405,6 @@ class VoiceController:
                 lambda: self._checker.feedback(
                     report, result.transcript, result.answer, question
                 ),
-                "AI feedback is unavailable",
             )
 
     def _run_tier(
@@ -363,7 +412,6 @@ class VoiceController:
         take: int,
         tier: str,
         op: Callable[[], CoverageReport],
-        failure: str,
     ) -> None:
         card_id = self._card_id
 
@@ -384,7 +432,7 @@ class VoiceController:
             if result is None:
                 return
             result.pending.discard(tier)
-            result.notes.append(f"{failure}: {exc}")
+            result.notes.append(_TIER_FAILED[tier].format(error=exc))
             self._refresh(result)
 
         self._bridge.run_in_background(op, merged, failed)
@@ -422,7 +470,13 @@ class VoiceController:
 
     def _idle_js(self) -> str:
         return self._view.state_js(
-            IDLE, "", f"Answer by voice ({self._settings.shortcut})"
+            IDLE,
+            "",
+            t(
+                "Answer by voice ({shortcut})",
+                "Trả lời bằng giọng nói ({shortcut})",
+                shortcut=self._settings.shortcut,
+            ),
         )
 
 

@@ -20,7 +20,9 @@ judgement rather than a lookup:
   control: handles on a single track, with each band between them a toggle.
 
 No Qt and no ``aqt`` import: the rules above are decided without a QApplication and are checked
-without one. The page only draws what it is told.
+without one. The page only draws what it is told — in the current language: every label, help
+text, band label and choice label is resolved here with ``tr()``, so the page receives words,
+never pairs.
 
 The Qt renderer (:class:`~omnia.gui.config_form.ConfigFieldEditor`) still exists for the Note
 Maintenance per-task panel, which is a bespoke Qt dialog. Both read the same declared
@@ -32,6 +34,8 @@ from __future__ import annotations
 
 import dataclasses
 from typing import TYPE_CHECKING, Any, Optional
+
+from omnia.core.i18n import tr
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.plugin import ConfigField
@@ -142,14 +146,15 @@ def field_payload(field: ConfigField, value: Any) -> dict[str, Any]:
     current = getattr(value, "value", value)
     payload: dict[str, Any] = {
         "key": field.key,
-        "label": field.label,
+        "label": tr(field.label),
         "kind": field.kind,
         "control": control,
-        "help": field.help,
+        "help": tr(field.help),
         "value": _as_json(current, field),
     }
     if control in ("segmented", "dropdown"):
         payload["choices"] = _choices_with(field, current)
+        payload["choiceLabels"] = _choice_labels(field, payload["choices"])
     if control in ("slider", "number", "bands"):
         payload["min"] = field.minimum
         payload["max"] = field.maximum
@@ -182,8 +187,8 @@ def bands_payload(
     if spec is None:
         raise ValueError(f"{lead.key} declares no bands track")
     payload = field_payload(lead, values.get(lead.key, lead.default))
-    payload["label"] = spec.title
-    payload["offLabel"] = spec.off_label
+    payload["label"] = tr(spec.title)
+    payload["offLabel"] = tr(spec.off_label)
     payload["topClosedValue"] = spec.top_closed
 
     def current(field: ConfigField) -> Any:
@@ -193,8 +198,8 @@ def bands_payload(
     payload["cutoffs"] = [
         {
             "key": key,
-            "label": members[key].label,
-            "help": members[key].help,
+            "label": tr(members[key].label),
+            "help": tr(members[key].help),
             "value": current(members[key]),
         }
         for key in spec.cutoffs
@@ -202,11 +207,11 @@ def bands_payload(
     payload["bands"] = [
         {
             "key": band.key,
-            "label": band.label,
+            "label": tr(band.label),
             "on": band.on,
             "off": band.off,
             "tone": band.tone,
-            "help": members[band.key].help,
+            "help": tr(members[band.key].help),
             "value": current(members[band.key]),
         }
         for band in spec.bands
@@ -227,6 +232,16 @@ def _choices_with(field: ConfigField, current: Any) -> list[str]:
     if text and text not in choices:
         choices.append(text)
     return choices
+
+
+def _choice_labels(field: ConfigField, choices: list[str]) -> list[str]:
+    """What each of ``choices`` reads as, index for index: its declared label, else itself.
+
+    A value the field does not declare (kept by :func:`_choices_with`) reads as itself, and the
+    empty choice stays ``""`` so the page can say "Omnia's default" in its own language.
+    """
+    labels = field.choice_labels or {}
+    return [tr(labels[choice]) if choice in labels else choice for choice in choices]
 
 
 def _as_json(value: Any, field: ConfigField) -> Any:

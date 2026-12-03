@@ -91,7 +91,9 @@
     const tools = data.tools || [];
     if (!tools.length) {
       utList.innerHTML =
-        '<div class="sn-acct-empty">No tools of your own yet — describe one below.</div>';
+        '<div class="sn-acct-empty">' +
+        esc(t("No tools of your own yet — describe one below.", "Bạn chưa có công cụ riêng nào — hãy mô tả một công cụ ở dưới.")) +
+        "</div>";
     }
     tools.forEach(function (tool) {
       utList.appendChild(userToolCard(tool));
@@ -115,25 +117,25 @@
     const desc = document.createElement("div");
     desc.className = "sn-ut-desc";
     desc.textContent = tool.error
-      ? "Could not load: " + tool.error
+      ? t("Could not load: {error}", "Không nạp được: {error}", {error: tool.error})
       : tool.description || "";
     card.appendChild(desc);
 
     const actions = document.createElement("div");
     actions.className = "sn-ut-actions";
     actions.appendChild(
-      utButton("Edit", "Read and change this tool's code", function () {
+      utButton(t("Edit", "Sửa"), t("Read and change this tool's code", "Đọc và sửa mã của công cụ này"), function () {
         openUserTool(tool);
       })
     );
     actions.appendChild(
-      utButton("Regenerate", "Write it again from its description", function () {
+      utButton(t("Regenerate", "Viết lại"), t("Write it again from its description", "Viết lại từ phần mô tả của nó"), function () {
         openUserTool(tool);
         generateUserTool();
       })
     );
     actions.appendChild(
-      utButton("Delete", "Remove this tool from this computer", function () {
+      utButton(t("Delete", "Xóa"), t("Remove this tool from this computer", "Gỡ công cụ này khỏi máy tính này"), function () {
         deleteUserTool(tool.slug, false);
       })
     );
@@ -262,8 +264,14 @@
     const tested = utTestedSource !== null && utTestedSource === utSourceEl.value;
     utSaveBtn.disabled = !tested;
     utSaveBtn.title = tested
-      ? "Save this tool into user_files/tools on this computer"
-      : "Run the tool on a sample first — it is saved only after you have seen it work.";
+      ? t(
+        "Save this tool into user_files/tools on this computer",
+        "Lưu công cụ này vào user_files/tools trên máy tính này"
+      )
+      : t(
+        "Run the tool on a sample first — it is saved only after you have seen it work.",
+        "Hãy chạy thử công cụ trên một mẫu trước — chỉ lưu được sau khi bạn đã thấy nó chạy."
+      );
   }
 
   /** Ask the backend to write the tool's code (off-thread; pushed back). */
@@ -275,11 +283,14 @@
       all_fields: fieldNames()
     };
     if (!payload.prompt.trim()) {
-      utGenMsg.textContent = "Describe what the tool should do first.";
+      utGenMsg.textContent = t(
+        "Describe what the tool should do first.",
+        "Hãy mô tả công cụ cần làm gì trước."
+      );
       return;
     }
     utGenBtn.disabled = true;
-    utGenMsg.textContent = "Writing…";
+    utGenMsg.textContent = t("Writing…", "Đang viết…");
     send("user_tool_generate", payload, function (res) {
       if (res && res.error) {
         utGenBtn.disabled = false;
@@ -431,7 +442,12 @@
       // Unfiltered: a draft that never said what this field holds cannot have a filter derived
       // from it, and a filter that hides the right file is worse than no filter at all.
       row.appendChild(
-        pickRowButton(entry, "file", "📎", "Attach a file to " + entry.field)
+        pickRowButton(
+          entry,
+          "file",
+          "📎",
+          t("Attach a file to {field}", "Đính kèm tệp vào {field}", {field: entry.field})
+        )
       );
     } else {
       // A media input is PICKED, not typed: typing a reference by hand only resolves for a file
@@ -440,8 +456,11 @@
         pickRowButton(
           entry,
           entry.kind,
-          "📎 Choose " + entry.kind + "…",
-          "Browse for the " + entry.kind + " file " + entry.field + " holds"
+          t("📎 Choose {kind}…", "📎 Chọn tệp {kind}…", {kind: entry.kind}),
+          t("Browse for the {kind} file {field} holds", "Duyệt tìm tệp {kind} mà {field} chứa", { // i18n: keep (the verb, not Anki's Browse window)
+            kind: entry.kind,
+            field: entry.field,
+          })
         )
       );
     }
@@ -488,7 +507,10 @@
       return;
     }
     entry.fileEl.textContent = entry.name
-      ? entry.value + " — " + entry.name + ", staged outside your collection."
+      ? t("{reference} — {name}, staged outside your collection.", "{reference} — {name}, để riêng ngoài bộ sưu tập của bạn.", {
+        reference: entry.value,
+        name: entry.name,
+      })
       : "";
   }
 
@@ -525,7 +547,10 @@
       utGenMsg.textContent = res.error;
       return;
     }
-    utGenMsg.textContent = "Written — read it, then run it on a sample.";
+    utGenMsg.textContent = t(
+      "Written — read it, then run it on a sample.",
+      "Đã viết xong — hãy đọc, rồi chạy thử trên một mẫu."
+    );
     utSourceEl.value = (res && res.source) || "";
     // Before Run, not after it: pressing Run EXECUTES this code, and the review gate requires
     // pressing it, so a banner that only appears in the result describes damage already done.
@@ -544,11 +569,11 @@
   /** Run the current source once on the form's values (off-thread; pushed back). */
   function runUserToolTest() {
     if (!utSourceEl.value.trim()) {
-      utTestMsg.textContent = "There is no code to run yet.";
+      utTestMsg.textContent = t("There is no code to run yet.", "Chưa có mã để chạy.");
       return;
     }
     utRunBtn.disabled = true;
-    utTestMsg.textContent = "Running…";
+    utTestMsg.textContent = t("Running…", "Đang chạy…");
     utOutEl.hidden = true;
     utOutMediaEl.hidden = true;
     // Deliberately NO precondition on the form: a tool that declines because nothing was picked
@@ -603,12 +628,17 @@
     });
     const hint = !result.ok && empty.length
       ? empty[0].kind === "text"
-        ? " Give " + empty[0].field + " a value first — type one, or 📎 attach a file."
-        : " Pick a file for " + empty[0].field + " first."
+        ? " " +
+          t("Give {field} a value first — type one, or 📎 attach a file.", "Hãy cho {field} một giá trị trước — gõ vào, hoặc 📎 đính kèm tệp.", {
+            field: empty[0].field,
+          })
+        : " " + t("Pick a file for {field} first.", "Hãy chọn tệp cho {field} trước.", {field: empty[0].field})
       : "";
     utTestMsg.textContent = result.ok
-      ? "It produced a result."
-      : "It ran, but produced nothing (" + (result.status || "") + ")." + hint;
+      ? t("It produced a result.", "Nó đã cho ra kết quả.")
+      : t("It ran, but produced nothing ({status}).", "Nó đã chạy, nhưng không cho ra gì ({status}).", {
+        status: result.status || "",
+      }) + hint;
     if (result.ok && result.media) {
       utOutEl.hidden = true;
       utOutEl.textContent = "";
@@ -616,7 +646,9 @@
     } else {
       utOutMediaEl.hidden = true;
       utOutMediaEl.innerHTML = "";
-      utOutEl.textContent = result.ok ? result.output : result.detail || "(no detail)";
+      utOutEl.textContent = result.ok
+        ? result.output
+        : result.detail || t("(no detail)", "(không có chi tiết)");
       utOutEl.hidden = false;
     }
     showToolRisks(result.risks || []);
@@ -637,21 +669,25 @@
     const line = document.createElement("div");
     line.className = "sn-ut-out-name";
     line.textContent =
-      (icons[media.kind] || "📄") + " " + (media.name || "output") +
-      " — " + (media.size || 0) + " bytes";
+      (icons[media.kind] || "📄") +
+      " " +
+      t("{name} — {size} bytes", "{name} — {size} byte", {
+        name: media.name || t("output", "kết quả"),
+        size: media.size || 0,
+      });
     utOutMediaEl.appendChild(line);
     if (media.kind === "image" && media.image) {
-      utOutMediaEl.appendChild(utOutButton("🔍 View", function () {
+      utOutMediaEl.appendChild(utOutButton(t("🔍 View", "🔍 Xem"), function () {
         openLightbox(media.image);
       }));
     } else if (media.kind === "audio") {
       // Wrapped rather than passed straight through: the click Event would arrive as
       // playToolOutput's error sink and be called as a function on the first failure.
-      utOutMediaEl.appendChild(utOutButton("🔊 Play", function () {
+      utOutMediaEl.appendChild(utOutButton(t("🔊 Play", "🔊 Phát"), function () {
         playToolOutput();
       }));
     } else if (media.kind === "video") {
-      utOutMediaEl.appendChild(utOutButton("🎬 Open", function () {
+      utOutMediaEl.appendChild(utOutButton(t("🎬 Open", "🎬 Mở"), function () {
         openVideoPopup(media);
       }));
     } else if (media.note) {
@@ -711,11 +747,14 @@
    * @param {!Object} media The media block from the test result.
    */
   function openVideoPopup(media) {
-    utVideoName.textContent =
-      (media.name || "video") + " — " + (media.size || 0) + " bytes";
-    utVideoNote.textContent =
-      "Playing through Anki's own player: this settings window cannot decode most video " +
-      "formats, so the file is handed to the same player a card's video uses.";
+    utVideoName.textContent = t("{name} — {size} bytes", "{name} — {size} byte", {
+      name: media.name || t("video", "video"),
+      size: media.size || 0,
+    });
+    utVideoNote.textContent = t(
+      "Playing through Anki's own player: this settings window cannot decode most video formats, so the file is handed to the same player a card's video uses.",
+      "Đang phát bằng trình phát của chính Anki: cửa sổ cài đặt này không giải mã được hầu hết định dạng video, nên tệp được giao cho đúng trình phát mà video trên thẻ vẫn dùng."
+    );
     utVideoEl.hidden = false;
     playToolOutput(function (error) {
       utVideoNote.textContent = error;
@@ -779,14 +818,17 @@
       utRisksEl.textContent = "";
       return;
     }
-    utRisksEl.textContent =
-      "This tool " + risks.join(", ") + ". Read it before you save it.";
+    utRisksEl.textContent = t(
+      "This tool {risks}. Read it before you save it.",
+      "Công cụ này {risks}. Hãy đọc kỹ trước khi lưu.",
+      {risks: risks.join(", ")}
+    );
     utRisksEl.hidden = false;
   }
 
   /** Persist the reviewed + tested source as a file on this computer. */
   function saveUserTool() {
-    utSaveMsg.textContent = "Saving…";
+    utSaveMsg.textContent = t("Saving…", "Đang lưu…");
     send(
       "user_tool_save",
       {
@@ -801,8 +843,11 @@
           utSaveMsg.textContent = result.error;
           return;
         }
-        utSaveMsg.textContent =
-          "Saved as " + result.name + " — pick it from any field's Tools button.";
+        utSaveMsg.textContent = t(
+          "Saved as {name} — pick it from any field's Tools button.",
+          "Đã lưu thành {name} — chọn nó từ nút Tools của bất kỳ field nào.",
+          {name: result.name}
+        );
         utSlug = result.slug;
         loadUserTools();
       }
@@ -843,15 +888,11 @@
    * @param {!Array<string>} usages "NoteType · Field" strings.
    */
   function showDeleteWarning(slug, usages) {
-    utWarnText.textContent =
-      "“user:" +
-      slug +
-      "” is used by " +
-      usages.length +
-      " field(s): " +
-      usages.join(", ") +
-      ". Deleting it leaves those fields pointing at a tool this computer no longer has — " +
-      "they skip it and try the next tool in their chain.";
+    utWarnText.textContent = t(
+      "“user:{slug}” is used by {count} field(s): {usages}. Deleting it leaves those fields pointing at a tool this computer no longer has — they skip it and try the next tool in their chain.",
+      "“user:{slug}” đang được {count} field dùng: {usages}. Xóa nó thì các field đó sẽ trỏ tới một công cụ máy tính này không còn nữa — chúng bỏ qua nó và thử công cụ kế tiếp trong chuỗi.",
+      {slug: slug, count: usages.length, usages: usages.join(", ")}
+    );
     utWarnOk.onclick = function () {
       utWarnEl.hidden = true;
       deleteUserTool(slug, true);

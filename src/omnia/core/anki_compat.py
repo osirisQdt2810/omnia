@@ -12,6 +12,8 @@ import random
 from collections.abc import Callable, Sequence
 from typing import Any, Optional, TypeVar
 
+from omnia.core.i18n import Text, tr
+
 T = TypeVar("T")
 
 
@@ -27,6 +29,20 @@ def gui_hooks() -> Any:
     from aqt import gui_hooks
 
     return gui_hooks
+
+
+def anki_ui_language() -> str:
+    """Anki's own interface language (``"vi_VN"``, ``"en"``…), or ``""`` when unknown.
+
+    Read at call time: ``anki.lang.current_lang`` is rebound whenever the user changes Anki's
+    language, so importing the name once would freeze the first value.
+    """
+    try:
+        from anki.lang import current_lang
+    # Headless, or a build that moved it: Omnia falls back to English.
+    except ImportError:
+        return ""
+    return str(current_lang or "")
 
 
 def next_interval_seconds(
@@ -340,7 +356,8 @@ def run_in_background(
         on_success: Main-thread callback receiving the result.
         on_failure: Optional main-thread callback receiving an exception.
         parent: Qt parent for the operation (defaults to ``mw``).
-        label: Optional progress-dialog label.
+        label: Optional progress-dialog label (a :class:`~omnia.core.i18n.Text` is shown in
+            Omnia's current language).
         uses_collection: Whether ``op`` touches the collection. **False takes Anki's word for
             it**: ``TaskManager`` owns exactly one collection thread
             (``ThreadPoolExecutor(max_workers=1)``), so every collection operation in the whole
@@ -365,7 +382,7 @@ def run_in_background(
         # behaviour of running on the collection thread.
         query = query.without_collection()
     if label:
-        query = query.with_progress(label)
+        query = query.with_progress(tr(label))
     if on_failure is not None and hasattr(query, "failure"):
         query = query.failure(on_failure)
     query.run_in_background()
@@ -418,7 +435,7 @@ def update_progress(label: str) -> None:
     """
     # Cosmetic only: never worth failing an operation that is otherwise succeeding.
     with contextlib.suppress(Exception):
-        main_window().progress.update(label=label)
+        main_window().progress.update(label=tr(label))
 
 
 def run_after(ms: int, callback: Callable[[], None]) -> Any:
@@ -515,15 +532,16 @@ def show_tooltip(text: str, period_ms: Optional[int] = None) -> None:
     """Show Anki's transient tooltip; a no-op outside Anki or if Qt is not up yet.
 
     ``period_ms`` is how long it stays up; ``None`` keeps Anki's own default (about 3 s), which
-    is too short for a summary that names fields and reasons.
+    is too short for a summary that names fields and reasons. A :class:`~omnia.core.i18n.Text`
+    is shown in Omnia's current language.
     """
     with contextlib.suppress(Exception):
         from aqt.utils import tooltip
 
         if period_ms is None:
-            tooltip(text)
+            tooltip(tr(text))
         else:
-            tooltip(text, period=period_ms)
+            tooltip(tr(text), period=period_ms)
 
 
 def reviewer_show_answer() -> None:
@@ -1063,8 +1081,8 @@ def random_note_of_type(
 
 def pick_file(
     *,
-    title: str = "Select a file",
-    file_filter: str = "All files (*)",
+    title: str = Text("Select a file", "Chọn một tệp"),
+    file_filter: str = Text("All files (*)", "Mọi tệp (*)"),
     parent: Optional[Any] = None,
     start_dir: str = "",
 ) -> str:
@@ -1083,7 +1101,7 @@ def pick_file(
     from aqt.qt import QFileDialog
 
     path, _ = QFileDialog.getOpenFileName(
-        parent or main_window(), title, start_dir, file_filter
+        parent or main_window(), tr(title), start_dir, tr(file_filter)
     )
     return str(path or "")
 
@@ -1179,12 +1197,12 @@ def redraw_reviewer_if_showing(note_id: int) -> bool:
 # --- progress dialog (cancellable counted batch) ---------------------------------------
 def progress_start(label: str, maximum: int) -> None:
     """Open Anki's progress dialog with a cancel button (call on the main thread)."""
-    main_window().progress.start(label=label, min=0, max=maximum, immediate=True)
+    main_window().progress.start(label=tr(label), min=0, max=maximum, immediate=True)
 
 
 def progress_update(label: str, value: int, maximum: int) -> None:
     """Update the progress dialog's label/value (call on the main thread)."""
-    main_window().progress.update(label=label, value=value, max=maximum)
+    main_window().progress.update(label=tr(label), value=value, max=maximum)
 
 
 def progress_finish() -> None:
@@ -1212,11 +1230,14 @@ def progress_label(label: str) -> None:
     that, so a vanished main window simply drops the update.
     """
 
+    # Resolved now, in the caller's thread: the language is whatever Omnia speaks as it reports.
+    text = tr(label)
+
     def _apply() -> None:
         window = main_window()
         if window is None:
             return
-        window.progress.update(label=label)
+        window.progress.update(label=text)
 
     run_on_main(_apply)
 
@@ -1381,6 +1402,33 @@ def unsubscribe_anki_hook(hook_name: str, callback: Callable[..., Any]) -> None:
 
 
 # --- Tools-menu action + shortcut (used by auto_flip's Ctrl+J toggle) ------------------
+#: Omnia's live Tools-menu actions and the label each was made with (a ``Text`` pair), so a
+#: language switch reaches them: the menu relabels them every time it opens.
+_tools_labels: dict[Any, str] = {}
+#: The Tools menu whose ``aboutToShow`` already relabels them (connected once per menu).
+_relabelling_menu: Any = None
+
+
+def relabel_tools_menu_actions() -> None:
+    """Show every Omnia Tools-menu action in the current language."""
+    for action, label in list(_tools_labels.items()):
+        try:
+            action.setText(tr(label))
+        except (
+            RuntimeError
+        ):  # its C++ object is gone (a plugin left without removing it)
+            _tools_labels.pop(action, None)
+
+
+def _relabel_when_shown(menu: Any) -> None:
+    global _relabelling_menu
+    signal = getattr(menu, "aboutToShow", None)
+    if menu is _relabelling_menu or signal is None:
+        return
+    signal.connect(relabel_tools_menu_actions)
+    _relabelling_menu = menu
+
+
 def add_tools_menu_action(
     label: str,
     callback: Callable[[bool], None],
@@ -1392,7 +1440,8 @@ def add_tools_menu_action(
     """Add a ``QAction`` to Anki's Tools menu and return it (for later removal).
 
     Args:
-        label: The menu item text.
+        label: The menu item text; a ``Text`` pair follows the interface language (the menu
+            relabels its actions as it opens).
         callback: Invoked on trigger with the action's checked state (always ``False`` for
             a non-checkable action).
         checkable: Whether the action is a toggle.
@@ -1405,7 +1454,7 @@ def add_tools_menu_action(
     from aqt.qt import QAction, QKeySequence
 
     mw = main_window()
-    action = QAction(label, mw)
+    action = QAction(tr(label), mw)
     if checkable:
         action.setCheckable(True)
         action.setChecked(checked)
@@ -1413,6 +1462,8 @@ def add_tools_menu_action(
         action.setShortcut(QKeySequence(shortcut))
     action.triggered.connect(lambda *_a: callback(action.isChecked()))
     mw.form.menuTools.addAction(action)
+    _tools_labels[action] = label
+    _relabel_when_shown(mw.form.menuTools)
     return action
 
 
@@ -1471,6 +1522,7 @@ def remove_tools_menu_action(action: Any) -> None:
     """
     if action is None:
         return
+    _tools_labels.pop(action, None)
     main_window().form.menuTools.removeAction(action)
     action.setParent(None)
     action.deleteLater()

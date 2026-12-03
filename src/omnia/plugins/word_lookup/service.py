@@ -505,6 +505,7 @@ class LookupService:
             # is passed on. Anything else is an internal detail and becomes a flat 500.
             if not getattr(exc, "user_facing", False):
                 raise
+            # English, like every loopback reply: the clipper speaks its own language.
             raise CheckFailedError(str(exc) or "the save could not finish") from exc
 
     def _check_phrase(self, text: str, mode: str, refresh: bool) -> dict[str, Any]:
@@ -534,6 +535,7 @@ class LookupService:
             # By ATTRIBUTE, not by type: word_lookup may not import phrase_check (ADR-019).
             if not getattr(exc, "user_facing", False):
                 raise
+            # English, like every loopback reply: the clipper speaks its own language.
             raise CheckFailedError(str(exc) or "the check could not finish") from exc
 
     def _build_handler(self) -> type[BaseHTTPRequestHandler]:

@@ -9,6 +9,7 @@ and the address, come through intact on a Windows path as well as a POSIX one.
 
 from __future__ import annotations
 
+import json
 import re
 
 from omnia.plugins.smart_notes.integration.install_page import (
@@ -148,3 +149,25 @@ class TestReachingAFolderThePickerHides:
         assert render_install_page("/tmp/web_clipper") == render_install_page(
             "/tmp/web_clipper", platform=sys.platform
         )
+
+
+class TestInVietnamese:
+    """The page speaks Omnia's interface language; the two things it carries stay exact."""
+
+    def test_the_steps_read_in_vietnamese_and_keep_chromes_own_labels(self):
+        from omnia.core import i18n
+
+        i18n.set_language("vi")
+        html = render_install_page("/tmp/web_clipper", "Work", platform="linux")
+
+        assert '<html lang="vi">' in html
+        assert "Sắp xong" in html
+        assert "Almost there" not in html
+        # Chrome's own buttons are named as Chrome shows them.
+        assert "Developer mode" in html
+        assert "Load unpacked" in html
+        assert "/tmp/web_clipper" in html
+        assert EXTENSIONS_URL in html
+        assert "<strong>Work</strong>" in html
+        # The copy button's feedback, written as a valid JS string literal.
+        assert json.dumps("Đã sao chép") in html

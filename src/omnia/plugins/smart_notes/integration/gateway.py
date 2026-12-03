@@ -24,6 +24,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine import GenerationService, applies_to_deck
 from omnia.plugins.smart_notes.integration.batch import BatchGenerator, BatchSummary
@@ -248,7 +249,11 @@ def _on_done(summary: BatchSummary, discarded: int = 0) -> None:
     """Report the one-shot generation outcome as a tooltip (matches the batch summary)."""
     message = summary.message()
     if discarded:
-        message += f" Discarded {discarded} empty clip(s)."
+        message += " " + t(
+            "Discarded {count} empty clip(s).",
+            "Đã bỏ {count} clip trống.",
+            count=discarded,
+        )
     anki_compat.show_tooltip(f"Omnia: {message}", period_ms=_summary_period_ms(summary))
 
 
@@ -267,9 +272,18 @@ def _summary_period_ms(summary: BatchSummary) -> int:
 def _start_message(count: int, word: str = "") -> str:
     """The "generating…" tooltip: the word for a single clip, the count for a burst."""
     if count == 1:
-        quoted = f" “{word}”" if word else ""
-        return f"Omnia: generating 1 clipped note{quoted}…"
-    return f"Omnia: generating {count} clipped notes…"
+        if word:
+            return t(
+                "Omnia: generating 1 clipped note “{word}”…",
+                "Omnia: đang tạo 1 note đã clip “{word}”…",
+                word=word,
+            )
+        return t("Omnia: generating 1 clipped note…", "Omnia: đang tạo 1 note đã clip…")
+    return t(
+        "Omnia: generating {count} clipped notes…",
+        "Omnia: đang tạo {count} note đã clip…",
+        count=count,
+    )
 
 
 def _base_word(nid: int, settings: SmartNotesSettings) -> str:

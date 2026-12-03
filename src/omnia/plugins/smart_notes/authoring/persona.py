@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 
+from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 
 # The shared system prompt. It does not answer the user — it teaches the model to WRITE a
@@ -92,11 +93,26 @@ def first_json_object(raw: str) -> dict:
     """
     match = _JSON_OBJECT_RE.search(raw or "")
     if match is None:
-        raise ProviderError("the model reply contained no JSON object to parse")
+        raise ProviderError(
+            Text(
+                "the model reply contained no JSON object to parse",
+                "câu trả lời của model không có đối tượng JSON nào để đọc",
+            )
+        )
     try:
         data = json.loads(match.group(0))
     except json.JSONDecodeError as exc:
-        raise ProviderError(f"could not parse the model's JSON: {exc}") from exc
+        raise ProviderError(
+            Text(
+                "could not parse the model's JSON: {error}",
+                "không đọc được JSON của model: {error}",
+            ).format(error=exc)
+        ) from exc
     if not isinstance(data, dict):
-        raise ProviderError("the model reply was not a JSON object")
+        raise ProviderError(
+            Text(
+                "the model reply was not a JSON object",
+                "câu trả lời của model không phải một đối tượng JSON",
+            )
+        )
     return data

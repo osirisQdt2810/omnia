@@ -27,6 +27,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from omnia.core.i18n import t
+
 #: Leave what is here alone; an arriving note that already exists is skipped. The default,
 #: because a copy that silently replaced an edit made on this machine is the one outcome nobody
 #: asks for and nobody notices until much later.
@@ -112,37 +114,72 @@ def describe(clashes: Clashes, policy: str) -> list[str]:
 
     One per kind, written so the user can decide without opening anything else. The list is
     ordered by how much is at stake: mismatched note types first, because they are the only ones
-    where something already here can be changed.
+    where something already here can be changed. In Omnia's current language: they go straight
+    to the page.
     """
     lines: list[str] = []
     serious = clashes.serious
     if serious:
-        names = ", ".join(clash.name for clash in serious[:4])
-        more = "" if len(serious) <= 4 else f" and {len(serious) - 4} more"
         lines.append(
-            f"{names}{more} — this computer has a note type with that name and DIFFERENT "
-            "fields. Anki will merge them, which can leave a field empty on notes that used it."
+            t(
+                "{names} — this computer has a note type with that name and DIFFERENT "
+                "fields. Anki will merge them, which can leave a field empty on notes that "
+                "used it.",
+                "{names} — máy này có note type cùng tên nhưng field KHÁC. Anki sẽ gộp "
+                "chúng lại, có thể làm một field bị trống trên các note từng dùng nó.",
+                names=_names([clash.name for clash in serious]),
+            )
         )
     shared = tuple(clash for clash in clashes.note_types if not clash.fields_differ)
     if shared:
         lines.append(
-            f"{len(shared)} note type"
-            + ("" if len(shared) == 1 else "s")
-            + " already here with the same fields — those will just be reused."
+            t(
+                "1 note type already here with the same fields — it will just be reused.",
+                "1 note type đã có ở đây với cùng các field — sẽ được dùng lại luôn.",
+            )
+            if len(shared) == 1
+            else t(
+                "{count} note types already here with the same fields — those will just be "
+                "reused.",
+                "{count} note type đã có ở đây với cùng các field — sẽ được dùng lại luôn.",
+                count=len(shared),
+            )
         )
     if clashes.decks:
-        names = ", ".join(clashes.decks[:4])
-        more = "" if len(clashes.decks) <= 4 else f" and {len(clashes.decks) - 4} more"
         lines.append(
-            f"{names}{more} — already here. The arriving cards go into the same deck; nothing "
-            "in it is removed."
+            t(
+                "{names} — already here. The arriving cards go into the same deck; nothing "
+                "in it is removed.",
+                "{names} — đã có ở đây. Các thẻ mới tới sẽ vào đúng deck đó; không thẻ nào "
+                "trong deck bị xóa.",
+                names=_names(list(clashes.decks)),
+            )
         )
     lines.append(
-        "A note that exists on both computers will be left as it is here."
+        t(
+            "A note that exists on both computers will be left as it is here.",
+            "Note có ở cả hai máy sẽ được giữ nguyên như ở máy này.",
+        )
         if policy == KEEP
-        else "A note that exists on both computers will be REPLACED by the arriving one."
+        else t(
+            "A note that exists on both computers will be REPLACED by the arriving one.",
+            "Note có ở cả hai máy sẽ bị THAY bằng note vừa tới.",
+        )
     )
     return lines
+
+
+def _names(names: list[str]) -> str:
+    """Up to four names, then how many more."""
+    shown = ", ".join(names[:4])
+    if len(names) <= 4:
+        return shown
+    return t(
+        "{names} and {count} more",
+        "{names} và {count} mục khác",
+        names=shown,
+        count=len(names) - 4,
+    )
 
 
 def normalise(policy: Any) -> str:

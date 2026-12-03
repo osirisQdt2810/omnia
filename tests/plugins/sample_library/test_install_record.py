@@ -9,10 +9,10 @@ from __future__ import annotations
 import pytest
 from library_fakes import FakeCollection, FakeRepo, write_sample
 
+from omnia.core import i18n
 from omnia.plugins.sample_library.catalog import SampleCatalog, WordMasteryRoles
 from omnia.plugins.sample_library.installer import InstallMode
 from omnia.plugins.sample_library.ledger import (
-    GuideLanguage,
     InstalledRecord,
     InstallLedger,
     SampleStatus,
@@ -165,28 +165,28 @@ class TestInstallLedger:
 
 
 class TestGuideLanguage:
-    def test_english_until_the_reader_chooses(self):
-        assert GuideLanguage(FakeRepo()).get() == "en"
+    """The library's EN / VI mirrors Omnia's one language (``core/i18n``)."""
 
-    def test_the_choice_is_remembered_beside_the_install_record(self):
+    def test_the_guides_follow_omnias_language(self, catalog, tmp_path):
+        library = SampleLibrary.build(
+            FakeRepo(), catalog, UserToolFolder(tmp_path / "t")
+        )
+
+        assert library.guide_language == "en"
+        i18n.set_language("vi")
+        assert library.guide_language == "vi"
+
+    def test_choosing_switches_omnia_and_writes_only_ui_language(
+        self, catalog, tmp_path
+    ):
         repo = FakeRepo({"sample_library": {"installed": {"x": {}}}})
+        library = SampleLibrary.build(repo, catalog, UserToolFolder(tmp_path / "t"))
 
-        GuideLanguage(repo).set("vi")
+        library.choose_guide_language("vi")
 
-        assert GuideLanguage(repo).get() == "vi"
-        assert repo.sections["sample_library"]["installed"] == {"x": {}}
-
-    def test_choosing_the_stored_language_writes_nothing(self):
-        repo = FakeRepo({"sample_library": {"guide_language": "vi"}})
-
-        GuideLanguage(repo).set("vi")
-
-        assert repo.writes == []
-
-    def test_an_unreadable_value_reads_as_english(self):
-        assert GuideLanguage(
-            FakeRepo({"sample_library": {"guide_language": 3}})
-        ).get() == ("en")
+        assert i18n.language() == "vi"
+        assert repo.sections["ui"] == {"language": "vi"}
+        assert repo.sections["sample_library"] == {"installed": {"x": {}}}
 
 
 class TestWordMasteryRolesLink:

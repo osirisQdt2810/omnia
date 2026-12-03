@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from aqt.theme import theme_manager
 
 from omnia import active_voice_cache
+from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.core.runtime.native_runtime import default_manager
 from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
@@ -44,32 +45,50 @@ class AiSettingsDialog(WebDialog):
             native_manager=default_manager(),
             voice_cache=active_voice_cache(),
         )
-        account = AccountController(self._ctx)
+        self._account = AccountController(self._ctx)
+        self._tab = tab
         native = NativeRuntimeController(self._ctx)
+        super().__init__(
+            parent,
+            title=_window_title(),
+            html=self._render(),
+            handlers={**self._account.ops(), **native.ops()},
+            width=820,
+            height=640,
+        )
+
+    def _render(self) -> str:
+        """The whole page, in Omnia's current language, on the subtab it was opened on."""
         try:
             # Baked so the first paint needs no bridge round trip. Read-only and synchronous
             # (config + the usage snapshot, no network).
-            initial: dict[str, Any] | None = account.on_account_data({})
+            initial: dict[str, Any] | None = self._account.on_account_data({})
         except (
             Exception
         ):  # boundary: the page can still ask for it once the bridge is up
             logger.exception("ai_settings: could not read the usage tables to bake")
             initial = None
-        super().__init__(
-            parent,
-            title="Omnia — AI settings",
-            html=build_ai_settings_html(
-                dark=theme_manager.night_mode,
-                catalog=CatalogInputs.read(self._ctx).catalog(
-                    self._ctx.cached_fetched_voices()
-                ),
-                tab=tab,
-                account=initial,
+        return build_ai_settings_html(
+            dark=theme_manager.night_mode,
+            catalog=CatalogInputs.read(self._ctx).catalog(
+                self._ctx.cached_fetched_voices()
             ),
-            handlers={**account.ops(), **native.ops()},
-            width=820,
-            height=640,
+            tab=self._tab,
+            account=initial,
         )
+
+    def relanguage(self) -> None:
+        """Redraw the window in Omnia's current language (the settings page's EN | VI switch).
+
+        A fresh render rather than a patch: every word on the page is baked when it is built.
+        """
+        # Modal today, so a switch cannot reach it while open; kept for when it becomes non-modal.
+        self.setWindowTitle(_window_title())
+        self.set_html(self._render())
+
+
+def _window_title() -> str:
+    return t("Omnia — AI settings", "Omnia — Cài đặt AI")
 
 
 def open_ai_settings(

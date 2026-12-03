@@ -26,6 +26,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from omnia.core.i18n import Text
 from omnia.plugins.smart_notes.engine.ordering import SmartNotesCycleError
 from omnia.plugins.smart_notes.engine.rules import (
     blocking_prerequisites,
@@ -307,7 +308,10 @@ class FieldGraph:
             for nxt in adjacency.get(node, []):
                 if state.get(nxt) == 1:
                     raise SmartNotesCycleError(
-                        f"smart_notes field dependencies form a cycle at {nxt!r}"
+                        Text(
+                            "smart_notes field dependencies form a cycle at {field}",
+                            "các phụ thuộc field của smart_notes tạo thành vòng tại {field}",
+                        ).format(field=repr(nxt))
                     )
                 if state.get(nxt) == 0:
                     visit(nxt)

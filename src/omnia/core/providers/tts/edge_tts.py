@@ -25,6 +25,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 from xml.sax.saxutils import escape
 
+from omnia.core.i18n import Text
 from omnia.core.network.http import RetryPolicy
 from omnia.core.network.limiter import PROVIDER_LIMITER
 from omnia.core.network.websocket import (
@@ -181,6 +182,12 @@ _VOICES_LIST_URL = (
     "?trustedclienttoken={token}"
 )
 
+#: One wording for a synthesis the service refused or the network dropped.
+_SYNTHESIS_FAILED = Text(
+    "edge_tts synthesis failed (voice={voice}): {error}",
+    "edge_tts không tạo được giọng đọc (voice={voice}): {error}",
+)
+
 
 class EdgeSynthesizer(ABC):
     """Transport that turns (text, voice) into MP3 bytes via Edge TTS."""
@@ -241,14 +248,19 @@ class EdgeProtocolSynthesizer(EdgeSynthesizer):
                 audio += self._synthesize_chunk_with_retry(chunk, voice, rate)
         except WebSocketError as exc:
             raise ProviderError(
-                f"edge_tts synthesis failed (voice={voice}): {exc}"
+                _SYNTHESIS_FAILED.format(voice=voice, error=exc)
             ) from exc
         except OSError as exc:  # socket / TLS failure
             raise ProviderError(
-                f"edge_tts synthesis failed (voice={voice}): {exc}"
+                _SYNTHESIS_FAILED.format(voice=voice, error=exc)
             ) from exc
         if not audio:
-            raise ProviderError(f"edge_tts returned no audio (voice={voice})")
+            raise ProviderError(
+                Text(
+                    "edge_tts returned no audio (voice={voice})",
+                    "edge_tts không trả về âm thanh (voice={voice})",
+                ).format(voice=voice)
+            )
         return bytes(audio)
 
     # --- retry ---------------------------------------------------------------------------
@@ -515,11 +527,11 @@ class EdgeTTS(TTSProvider):
         try:
             parsed = json.loads(raw)
         except ValueError as exc:
-            raise ProviderError(
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
                 f"Invalid edge_tts voices/list response: {exc}"
             ) from exc
         if not isinstance(parsed, list):
-            raise ProviderError(
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
                 f"Expected a JSON array from edge_tts voices/list, got "
                 f"{type(parsed).__name__}"
             )

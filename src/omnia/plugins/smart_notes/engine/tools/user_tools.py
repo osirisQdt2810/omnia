@@ -77,6 +77,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Final, Optional
 
+from omnia.core.i18n import Text, join, text_of, tr
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.smart_notes.engine.tools.base import (
@@ -184,8 +185,12 @@ def validate_slug(slug: str) -> str:
     """
     if not _SLUG_RE.match(slug or ""):
         raise UserToolError(
-            f"{slug!r} is not a usable tool name — use lowercase letters, digits and dashes "
-            "(1-40 characters)"
+            Text(
+                "{slug} is not a usable tool name — use lowercase letters, digits and dashes "
+                "(1-40 characters)",
+                "{slug} không dùng được làm tên công cụ — hãy dùng chữ thường, chữ số và "
+                "dấu gạch ngang (1-40 ký tự)",
+            ).format(slug=repr(slug))
         )
     return slug
 
@@ -377,7 +382,10 @@ class ImportGuard:
             tree = ast.parse(code)
         except SyntaxError as exc:
             raise UserToolError(
-                f"the tool has a syntax error on line {exc.lineno}: {exc.msg}"
+                Text(
+                    "the tool has a syntax error on line {line}: {error}",
+                    "công cụ có lỗi cú pháp ở dòng {line}: {error}",
+                ).format(line=exc.lineno, error=exc.msg)
             ) from exc
         for node in ast.walk(tree):
             self._check_node(node)
@@ -390,7 +398,12 @@ class ImportGuard:
         elif isinstance(node, ast.ImportFrom):
             # A relative import (level > 0) has no package to resolve against here.
             if node.level:
-                raise UserToolError("a user tool may not use a relative import")
+                raise UserToolError(
+                    Text(
+                        "a user tool may not use a relative import",
+                        "công cụ của người dùng không được dùng import tương đối",
+                    )
+                )
             self._check_module(node.module or "")
         elif (
             isinstance(node, ast.Call)
@@ -398,8 +411,12 @@ class ImportGuard:
             and node.func.id in self.FLAGGED_CALLS
         ):
             raise UserToolError(
-                f"a user tool may not call {node.func.id}() — it transforms the note's "
-                "fields and nothing else"
+                Text(
+                    "a user tool may not call {call}() — it transforms the note's fields and "
+                    "nothing else",
+                    "công cụ của người dùng không được gọi {call}() — nó chỉ biến đổi field "
+                    "của note, không làm gì khác",
+                ).format(call=node.func.id)
             )
 
     def _check_module(self, module: str) -> None:
@@ -408,8 +425,13 @@ class ImportGuard:
         prefixes = {".".join(parts[: index + 1]) for index in range(len(parts))}
         if not prefixes & self.ALLOWED_MODULES:
             raise UserToolError(
-                f"a user tool may not import {module!r} — allowed: "
-                + ", ".join(sorted(self.ALLOWED_MODULES))
+                Text(
+                    "a user tool may not import {module} — allowed: {allowed}",
+                    "công cụ của người dùng không được import {module} — được phép: "
+                    "{allowed}",
+                ).format(
+                    module=repr(module), allowed=", ".join(sorted(self.ALLOWED_MODULES))
+                )
             )
 
 
@@ -460,7 +482,11 @@ class UserToolStore:
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as exc:
-            raise UserToolError(f"could not read {path.name}: {exc}") from exc
+            raise UserToolError(
+                Text(
+                    "could not read {name}: {error}", "không đọc được {name}: {error}"
+                ).format(name=path.name, error=exc)
+            ) from exc
         return UserToolSource.parse(slug, text)
 
     def list(self) -> list[UserToolSource]:
@@ -490,7 +516,11 @@ class UserToolStore:
             self._directory.mkdir(parents=True, exist_ok=True)
             path.write_text(source.render(), encoding="utf-8")
         except OSError as exc:
-            raise UserToolError(f"could not save {path.name}: {exc}") from exc
+            raise UserToolError(
+                Text(
+                    "could not save {name}: {error}", "không lưu được {name}: {error}"
+                ).format(name=path.name, error=exc)
+            ) from exc
         return path
 
     def delete(self, slug: str) -> bool:
@@ -505,7 +535,11 @@ class UserToolStore:
         try:
             path.unlink()
         except OSError as exc:
-            raise UserToolError(f"could not delete {path.name}: {exc}") from exc
+            raise UserToolError(
+                Text(
+                    "could not delete {name}: {error}", "không xóa được {name}: {error}"
+                ).format(name=path.name, error=exc)
+            ) from exc
         return True
 
 
@@ -592,7 +626,11 @@ class UserToolLoader:
         try:
             source = self._store.read(slug)
             if source is None:
-                raise UserToolError(f"no tool file for {slug!r}")
+                raise UserToolError(
+                    Text(
+                        "no tool file for {slug}", "không có tệp công cụ cho {slug}"
+                    ).format(slug=repr(slug))
+                )
             cls = self.compile_tool(source, filename=str(self._store.path_for(slug)))
             self._register(source.name, cls)
         except (
@@ -635,20 +673,39 @@ class UserToolLoader:
             exec(compile(source.code, module.__file__, "exec"), module.__dict__)
             added = set(TOOL_REGISTRY) - baseline
             if added != {name}:
+                registered = ", ".join(repr(other) for other in sorted(added))
                 raise UserToolError(
-                    f"a user tool must register exactly {name!r}; this one registered "
-                    + (", ".join(repr(other) for other in sorted(added)) or "nothing")
+                    Text(
+                        "a user tool must register exactly {name}; this one registered "
+                        "{registered}",
+                        "công cụ của người dùng phải đăng ký đúng {name}; công cụ này đăng ký "
+                        "{registered}",
+                    ).format(name=repr(name), registered=registered)
+                    if registered
+                    else Text(
+                        "a user tool must register exactly {name}; this one registered nothing",
+                        "công cụ của người dùng phải đăng ký đúng {name}; công cụ này không "
+                        "đăng ký gì",
+                    ).format(name=repr(name))
                 )
             cls = TOOL_REGISTRY[name]
             if not (isinstance(cls, type) and issubclass(cls, Tool)):
                 raise UserToolError(
-                    f"{name!r} is not a Tool subclass, so nothing could run it"
+                    Text(
+                        "{name} is not a Tool subclass, so nothing could run it",
+                        "{name} không phải lớp con của Tool, nên không gì chạy được nó",
+                    ).format(name=repr(name))
                 )
             return cls
         except UserToolError:
             raise
         except Exception as exc:
-            raise UserToolError(f"the tool failed to load: {_reason(exc)}") from exc
+            raise UserToolError(
+                Text(
+                    "the tool failed to load: {error}",
+                    "công cụ không nạp được: {error}",
+                ).format(error=_reason(exc))
+            ) from exc
         finally:
             TOOL_REGISTRY.clear()
             TOOL_REGISTRY.update(before)
@@ -679,26 +736,35 @@ class UserToolLoader:
 
 
 def _reason(exc: Exception) -> str:
-    """A one-line, user-facing reason for a failure (its message, else its type)."""
-    return str(exc) or exc.__class__.__name__
+    """A one-line reason for a failure, still a pair (its message, else its type)."""
+    return text_of(exc) or exc.__class__.__name__
 
 
 #: What a tool reaching for one of these modules is actually able to do, in the reader's terms.
 #: The point is not to scare — it is that "this tool writes files and runs programs" belongs
 #: ABOVE the code, not buried on line 40 of it, now that the import guard permits both.
 _RISK_BY_MODULE: dict[str, str] = {
-    "subprocess": "runs other programs on your computer",
+    "subprocess": Text(
+        "runs other programs on your computer",
+        "chạy chương trình khác trên máy tính của bạn",
+    ),
     # `os.system` and `os.popen` run programs, so this must say so — the model is told
     # "pathlib, subprocess and the rest are available", which makes os.system(f"ffmpeg …") a
     # likely generation, and a reviewer who has learned that "runs other programs" is how that
     # reads would otherwise conclude this tool does not.
-    "os": "reads and changes files and folders, and can run other programs",
-    "shutil": "copies, moves and deletes files",
-    "pathlib": "reads and writes files",
-    "io": "reads and writes files",
-    "tempfile": "creates temporary files",
-    "wave": "reads and writes audio files",
-    "omnia.core.audio": "decodes and re-encodes audio (runs the audio runtime)",
+    "os": Text(
+        "reads and changes files and folders, and can run other programs",
+        "đọc và sửa tệp, thư mục, và có thể chạy chương trình khác",
+    ),
+    "shutil": Text("copies, moves and deletes files", "sao chép, di chuyển và xóa tệp"),
+    "pathlib": Text("reads and writes files", "đọc và ghi tệp"),
+    "io": Text("reads and writes files", "đọc và ghi tệp"),
+    "tempfile": Text("creates temporary files", "tạo tệp tạm"),
+    "wave": Text("reads and writes audio files", "đọc và ghi tệp âm thanh"),
+    "omnia.core.audio": Text(
+        "decodes and re-encodes audio (runs the audio runtime)",
+        "giải mã và mã hóa lại âm thanh (chạy runtime âm thanh)",
+    ),
 }
 
 #: What a bare ``open()`` means, kept beside the module map because it is the SAME sentence.
@@ -706,7 +772,7 @@ _RISK_BY_MODULE: dict[str, str] = {
 #: refusing, on the grounds that the review would be told instead. A walk that looked only at
 #: imports missed it, so a tool doing `open(dir + "/" + name, "wb")` with no imports at all
 #: raised no banner, and an absent banner affirmatively says "this only reshapes text".
-_OPEN_RISK = "reads and writes files"
+_OPEN_RISK = Text("reads and writes files", "đọc và ghi tệp")
 
 
 def risky_operations(code: str) -> list[str]:
@@ -731,7 +797,8 @@ def risky_operations(code: str) -> list[str]:
         code: The module source.
 
     Returns:
-        Unique descriptions in a stable order; empty when the tool only transforms text.
+        Unique descriptions in a stable order, in the interface language; empty when the tool
+        only transforms text.
     """
     try:
         tree = ast.parse(code)
@@ -772,7 +839,7 @@ def risky_operations(code: str) -> list[str]:
             and node.func.id == "open"
         ):
             note(_OPEN_RISK)
-    return found
+    return [tr(risk) for risk in found]
 
 
 @dataclass(frozen=True)
@@ -1026,12 +1093,16 @@ class UserToolTester:
         ]
         if not missing:
             return result
-        note = (
-            f"It reads {', '.join(missing)}, which this form did not offer a box for: the "
-            "fields its `input_kinds` declares and the fields its params point at do not "
-            "match. Make one agree with the other and run it again."
-        )
-        detail = f"{result.detail} {note}" if result.detail else note
+        note = Text(
+            "It reads {fields}, which this form did not offer a box for: the fields its "
+            "`input_kinds` declares and the fields its params point at do not match. Make "
+            "one agree with the other and run it again.",
+            "Nó đọc {fields}, nhưng biểu mẫu này không có ô cho chúng: các field mà "
+            "`input_kinds` của nó khai báo và các field mà tham số của nó trỏ tới không "
+            "khớp nhau. Hãy sửa cho khớp rồi chạy lại.",
+        ).format(fields=", ".join(missing))
+        # Joined as a pair: the dialog resolves it whole, and neither half mixes languages.
+        detail = join(" ", (result.detail, note)) if result.detail else note
         return replace(result, detail=detail)
 
     def _rule(self, cls: type[Tool], fields: Mapping[str, str]) -> SmartNotesFieldRule:
@@ -1051,8 +1122,12 @@ class UserToolTester:
         kind = next((k for k in kinds if k in GENERATION_KINDS), "")
         if not kind:
             raise UserToolError(
-                "the tool declares no generation kind it can serve — `kinds` must contain "
-                + ", ".join(GENERATION_KINDS)
+                Text(
+                    "the tool declares no generation kind it can serve — `kinds` must "
+                    "contain {kinds}",
+                    "công cụ không khai báo kiểu tạo nào nó phục vụ được — `kinds` phải chứa "
+                    "{kinds}",
+                ).format(kinds=", ".join(GENERATION_KINDS))
             )
         first = next(iter(fields))
         return SmartNotesFieldRule(

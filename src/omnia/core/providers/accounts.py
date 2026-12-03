@@ -22,6 +22,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.i18n import Text, tr
+
 if TYPE_CHECKING:
     from omnia.core.config.models import LLMSettings, TTSSettings
 
@@ -182,35 +184,64 @@ def _tts_default_voice(tts_active: object | None) -> str:
 #: OpenRouter exposes a live balance to an API key (``credit="live"`` → a real quota bar);
 #: everyone else keeps quota in their own console (``credit="note"`` → an honest note, never a
 #: fabricated bar). ``console`` is a [label, url] pair the page opens via the ``open_url`` op.
+#: Every word a card shows is a :class:`~omnia.core.i18n.Text`; :func:`key_cards` resolves them.
 KEY_CARD_SPECS: list[Row] = [
     {
         "id": "gemini",
         "label": "Gemini · AI Studio",
         "console": ["Google AI Studio", "https://aistudio.google.com/app/apikey"],
         "credit": "note",
-        "note": "No key-accessible quota — usage and limits live in Google AI Studio.",
+        "note": Text(
+            "No key-accessible quota — usage and limits live in Google AI Studio.",
+            "API key không xem được hạn mức — mức dùng và giới hạn nằm trong Google AI Studio.",
+        ),
         "fields": [("api_key", "API key", "secret", "")],
     },
     {
         "id": "gemini_vertex",
         "label": "Gemini · Vertex AI",
-        "console": ["Google Cloud Console", "https://console.cloud.google.com/billing"],
+        "console": [
+            Text("Google Cloud Console", "Google Cloud Console"),
+            "https://console.cloud.google.com/billing",
+        ],
         "credit": "note",
-        "note": (
+        "note": Text(
             "Pay-as-you-go. The $300 free credit and quotas live in the GCP Console — "
-            "they are not fetchable from a service-account key."
+            "they are not fetchable from a service-account key.",
+            "Dùng bao nhiêu trả bấy nhiêu. 300 $ credit miễn phí và hạn mức nằm trong GCP "
+            "Console — key của service account không đọc được chúng.",
         ),
         "fields": [
-            ("project", "Project ID", "text", "Read from the JSON if left blank"),
-            ("location", "Location", "text", ""),
-            ("credentials_path", "Service-account JSON", "file", ""),
-            ("access_token", "Access token (optional)", "secret", ""),
+            (
+                "project",
+                Text("Project ID", "Project ID"),
+                "text",
+                Text(
+                    "Read from the JSON if left blank", "Để trống thì đọc từ tệp JSON"
+                ),
+            ),
+            ("location", Text("Location", "Vùng (location)"), "text", ""),
+            (
+                "credentials_path",
+                Text("Service-account JSON", "JSON của service account"),
+                "file",
+                "",
+            ),
+            (
+                "access_token",
+                Text("Access token (optional)", "Access token (không bắt buộc)"),
+                "secret",
+                "",
+            ),
         ],
     },
     {
         "id": "openrouter",
         "label": "OpenRouter",
-        "console": ["OpenRouter credits", "https://openrouter.ai/settings/credits"],
+        "console": [
+            Text("OpenRouter credits", "Credit OpenRouter"),
+            "https://openrouter.ai/settings/credits",
+        ],
         "credit": "live",
         "note": "",
         "fields": [("api_key", "API key", "secret", "")],
@@ -240,11 +271,14 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                 # Nowhere to send them: it is their own endpoint. The link goes to the guide
                 # for connecting one instead.
                 "console": [
-                    "How to connect one",
+                    Text("How to connect one", "Cách kết nối"),
                     "https://github.com/osirisQdt2810/omnia/blob/main/docs/guidance/local-server/README.md",
                 ],
                 "credit": "note",
-                "note": "Your own endpoint — no balance to read.",
+                "note": Text(
+                    "Your own endpoint — no balance to read.",
+                    "Endpoint của riêng bạn — không có số dư để đọc.",
+                ),
                 "fields": [
                     ("base_url", "Base URL", "text", "http://127.0.0.1:8721/v1"),
                     ("api_key", "API key", "secret", ""),
@@ -252,8 +286,8 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                     # operator named them, and a picker offering only the configured id could
                     # never set the first one. "model" is a text box the page can fill with
                     # what the endpoint lists (↻ Load models).
-                    ("text_model", "Text model", "model", ""),
-                    ("image_model", "Image model", "model", ""),
+                    ("text_model", Text("Text model", "Model văn bản"), "model", ""),
+                    ("image_model", Text("Image model", "Model ảnh"), "model", ""),
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.
                 "custom": True,
@@ -268,6 +302,7 @@ def key_cards(llm: LLMSettings) -> list[Row]:
     Pure: reads the current values from ``llm`` so the page can show (masked) and edit them.
     ``credit`` is ``"live"`` only for OpenRouter (a real balance is fetchable from its key);
     ``"note"`` flags a provider whose quota lives in its console (with an honest ``note``).
+    Its words are in Omnia's current language: the cards go straight to the page.
 
     Returns:
         One card dict per managed provider:
@@ -281,10 +316,10 @@ def key_cards(llm: LLMSettings) -> list[Row]:
         fields = [
             {
                 "key": key,
-                "label": label,
+                "label": tr(label),
                 "type": ftype,
                 "value": str(getattr(sub, key, "") or ""),
-                "placeholder": placeholder,
+                "placeholder": tr(placeholder),
             }
             for key, label, ftype, placeholder in spec["fields"]
         ]
@@ -292,9 +327,9 @@ def key_cards(llm: LLMSettings) -> list[Row]:
             {
                 "id": spec["id"],
                 "label": spec["label"],
-                "console": list(spec["console"]),
+                "console": [tr(spec["console"][0]), spec["console"][1]],
                 "credit": spec["credit"],
-                "note": spec["note"],
+                "note": tr(spec["note"]),
                 "active": llm.provider == spec["id"],
                 "custom": bool(spec.get("custom")),
                 "fields": fields,
@@ -309,16 +344,38 @@ def key_cards(llm: LLMSettings) -> list[Row]:
 # (AI Studio / Vertex) keeps quota in the Cloud Console (Vertex is pay-as-you-go — no
 # prepaid credit). The free TTS providers have nothing to report.
 _CREDIT_NOTES = {
-    "openrouter": "Couldn't reach OpenRouter for the balance — check the key / network.",
-    "openai": "OpenAI doesn't expose credit/quota to an API key — see platform.openai.com.",
-    "openai_compatible": "This endpoint exposes no credit/quota API — see its dashboard.",
-    "gemini": "Gemini (AI Studio) has no key-accessible quota — see Google AI Studio / Cloud Console.",
-    "gemini_vertex": "Vertex AI is pay-as-you-go (no prepaid credit); quota lives in the GCP Console.",
+    "openrouter": Text(
+        "Couldn't reach OpenRouter for the balance — check the key / network.",
+        "Không hỏi được số dư từ OpenRouter — hãy kiểm tra key / mạng.",
+    ),
+    "openai": Text(
+        "OpenAI doesn't expose credit/quota to an API key — see platform.openai.com.",
+        "OpenAI không cho API key xem credit/hạn mức — xem trên platform.openai.com.",
+    ),
+    "openai_compatible": Text(
+        "This endpoint exposes no credit/quota API — see its dashboard.",
+        "Endpoint này không có API xem credit/hạn mức — xem trên trang quản lý của nó.",
+    ),
+    "gemini": Text(
+        "Gemini (AI Studio) has no key-accessible quota — see Google AI Studio / Cloud Console.",
+        "Gemini (AI Studio) không cho key xem hạn mức — xem trong Google AI Studio / Cloud "
+        "Console.",
+    ),
+    "gemini_vertex": Text(
+        "Vertex AI is pay-as-you-go (no prepaid credit); quota lives in the GCP Console.",
+        "Vertex AI dùng bao nhiêu trả bấy nhiêu (không có credit trả trước); hạn mức nằm "
+        "trong GCP Console.",
+    ),
 }
+_NO_CREDIT_API = Text(
+    "This provider exposes no credit/quota API — check its console.",
+    "Nhà cung cấp này không có API xem credit/hạn mức — hãy xem trong trang quản lý của nó.",
+)
 
 
 def credit_note(provider: str) -> str:
-    """An honest one-liner explaining why a provider shows no fetchable credit/quota."""
-    return _CREDIT_NOTES.get(
-        provider, "This provider exposes no credit/quota API — check its console."
-    )
+    """An honest one-liner explaining why a provider shows no fetchable credit/quota.
+
+    In Omnia's current language: it goes straight into a page payload.
+    """
+    return tr(_CREDIT_NOTES.get(provider, _NO_CREDIT_API))

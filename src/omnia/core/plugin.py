@@ -7,7 +7,7 @@ under ``TYPE_CHECKING`` so feature logic stays unit-testable headless.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
@@ -35,6 +35,8 @@ class Band:
     about it is whether it acts at all. That is why a band is a two-valued toggle and not a
     free choice: a free choice per band lets one segment say what its neighbour says, and the
     picture of the track then stops being the rule.
+
+    Every string here is shown, so it is a :class:`~omnia.core.i18n.Text` pair.
 
     Attributes:
         key: The toggle field this segment reads and writes, e.g. ``"fail_ease"``.
@@ -66,6 +68,8 @@ class Bands:
     cutoff and every band's toggle is then drawn on that track rather than as a row of its own.
     The settings page falls back to one row per field if the declaration does not resolve
     against the model, so a mistake here costs a nicer control, never an option.
+
+    ``title`` and ``off_label`` are shown, so they are :class:`~omnia.core.i18n.Text` pairs.
 
     Attributes:
         title: The row's label.
@@ -99,6 +103,10 @@ class Bands:
 class ConfigField:
     """Declarative description of one configurable option, rendered by the settings GUI.
 
+    ``label``, ``help`` and the ``choice_labels`` values are shown, so they are
+    :class:`~omnia.core.i18n.Text` pairs (``Field(title=Text(...), description=Text(...))``);
+    the renderers resolve them with ``tr()``.
+
     Attributes:
         key: The settings key (also the JSON key under the plugin's namespace).
         label: Human-readable label.
@@ -109,6 +117,9 @@ class ConfigField:
         minimum / maximum: Bounds for numeric kinds.
         bands: Set on the one numeric field that leads a :class:`Bands` track; the other fields
             it names are drawn on that track instead of in rows of their own.
+        choice_labels: What a stored choice reads as on screen (``{"semi_auto": Text(...)}``),
+            for a choice whose stored value is not words. A choice without one shows as itself.
+            The stored value never changes — only what the control says.
     """
 
     key: str
@@ -120,6 +131,7 @@ class ConfigField:
     minimum: Optional[float] = None
     maximum: Optional[float] = None
     bands: Optional[Bands] = None
+    choice_labels: Optional[Mapping[str, str]] = None
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:
@@ -170,6 +182,8 @@ class FeaturePlugin:
     """
 
     id: str = ""
+    # The plugin's name stays English in every language (a protected term). Everything below
+    # that is shown — description, tooltip, usage — is a ``Text(en, vi)`` pair (core/i18n).
     name: str = ""
     description: str = ""
     # Which settings-UI section this feature belongs to (e.g. "Reviewing", "Grading", "AI").

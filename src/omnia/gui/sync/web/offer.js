@@ -96,19 +96,27 @@
     if (!tally) { return; }
     const parts = [];
     if (tally.decks) {
-      parts.push(tally.decks + (tally.decks === 1 ? " deck" : " decks"));
-      parts.push(tally.cards.toLocaleString() + (tally.cards === 1 ? " card" : " cards"));
+      const decks = {n: tally.decks};
+      const cards = {n: tally.cards.toLocaleString()};
+      parts.push(tally.decks === 1 ? t("{n} deck", "{n} deck", decks) : t("{n} decks", "{n} deck", decks));
+      parts.push(tally.cards === 1 ? t("{n} card", "{n} thẻ", cards) : t("{n} cards", "{n} thẻ", cards));
     }
     if (tally.note_types) {
-      parts.push(tally.note_types + (tally.note_types === 1 ? " note type" : " note types"));
+      const types = {n: tally.note_types};
+      parts.push(tally.note_types === 1
+        ? t("{n} note type", "{n} note type", types)
+        : t("{n} note types", "{n} note type", types));
     }
     if (tally.dropped) {
-      parts.push(tally.dropped + " left behind");
+      parts.push(t("{n} left behind", "bỏ lại {n}", {n: tally.dropped}));
     }
     if (tally.features) {
-      parts.push(tally.features + (tally.features === 1 ? " setting" : " settings"));
+      const features = {n: tally.features};
+      parts.push(tally.features === 1
+        ? t("{n} setting", "{n} cài đặt", features)
+        : t("{n} settings", "{n} cài đặt", features));
     }
-    tallyText.textContent = parts.length ? parts.join(", ") : "Nothing picked yet.";
+    tallyText.textContent = parts.length ? parts.join(", ") : t("Nothing picked yet.", "Chưa chọn gì.");
     go.disabled = !tally.decks && !tally.features;
   }
 
@@ -188,10 +196,10 @@
   confirmBtn.addEventListener("click", function () {
     closeSheet();
     go.disabled = true;
-    go.textContent = "Copying…";
+    go.textContent = t("Copying…", "Đang chép…");
     send("pull", {}, function (answer) {
       if (answer && answer.refused) {
-        go.textContent = "Copy to this computer";
+        go.textContent = t("Copy to this computer", "Chép về máy này");
         go.disabled = false;
         tallyText.textContent = answer.refused;
       }
@@ -213,7 +221,7 @@
       bar.style.width = known ? state.percent + "%" : "";
       barText.textContent = state.summary || "";
       if (state.finished) {
-        go.textContent = "Copy to this computer";
+        go.textContent = t("Copy to this computer", "Chép về máy này");
         go.disabled = false;
         tallyText.textContent = state.summary || "";
         strip.hidden = true;

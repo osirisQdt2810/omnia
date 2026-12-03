@@ -37,7 +37,10 @@
     keysData = (res && res.providers) || [];
     keysEl.innerHTML = "";
     if (!keysData.length) {
-      keysEl.innerHTML = '<div class="sn-acct-empty">No managed providers.</div>';
+      keysEl.innerHTML =
+        '<div class="sn-acct-empty">' +
+        esc(t("No managed providers.", "Không có nhà cung cấp nào để quản lý.")) +
+        "</div>";
       return;
     }
     keysData.forEach(function (card) {
@@ -64,12 +67,12 @@
     const input = document.createElement("input");
     input.type = "text";
     input.className = "sn-key-add-name";
-    input.placeholder = "Name your endpoint — e.g. my-gpu-box";
+    input.placeholder = t("Name your endpoint — e.g. my-gpu-box", "Đặt tên cho endpoint — vd. my-gpu-box");
 
     const button = document.createElement("button");
     button.type = "button";
     button.className = "sn-btn sn-key-add-btn";
-    button.textContent = "Add endpoint";
+    button.textContent = t("Add endpoint", "Thêm endpoint");
 
     const status = document.createElement("span");
     status.className = "sn-key-add-status";
@@ -77,18 +80,18 @@
     const submit = function () {
       const label = input.value.trim();
       if (!label) {
-        status.textContent = "Give it a name first.";
+        status.textContent = t("Give it a name first.", "Hãy đặt tên trước đã.");
         input.focus();
         return;
       }
       button.disabled = true;
-      status.textContent = "Adding…";
+      status.textContent = t("Adding…", "Đang thêm…");
       send("add_endpoint", {label: label}, function (res) {
         button.disabled = false;
         if (!res || res.error) {
           // The server's own words: "already an endpoint called X" is more use than a
           // generic failure, and it is the message that tells the user what to change.
-          status.textContent = (res && res.error) || "Could not add.";
+          status.textContent = (res && res.error) || t("Could not add.", "Không thêm được.");
           return;
         }
         input.value = "";
@@ -132,7 +135,7 @@
     if (card.active) {
       const chip = document.createElement("span");
       chip.className = "sn-key-chip";
-      chip.textContent = "active";
+      chip.textContent = t("active", "đang dùng"); // i18n: keep (a provider in use; elsewhere "active" is a running plugin)
       head.appendChild(chip);
     }
     if (card.custom) {
@@ -142,17 +145,17 @@
       remove.type = "button";
       remove.className = "sn-iconbtn sn-key-remove";
       remove.textContent = "✕";
-      remove.title = "Remove this endpoint";
+      remove.title = t("Remove this endpoint", "Gỡ endpoint này");
       remove.addEventListener("click", function () {
         // Confirmed, because it also deletes the stored key and there is no undo.
-        if (!window.confirm("Remove “" + card.label + "” and its saved key?")) {
+        if (!window.confirm(t("Remove “{name}” and its saved key?", "Gỡ “{name}” cùng key đã lưu của nó?", {name: card.label}))) {
           return;
         }
         remove.disabled = true;
         send("remove_endpoint", {provider: card.id}, function (res) {
           if (!res || res.error) {
             remove.disabled = false;
-            window.alert((res && res.error) || "Could not remove.");
+            window.alert((res && res.error) || t("Could not remove.", "Không gỡ được."));
             return;
           }
           applyEndpointChange(res);
@@ -170,7 +173,7 @@
     const save = document.createElement("button");
     save.type = "button";
     save.className = "sn-btn sn-btn-primary sn-key-save";
-    save.textContent = "Save";
+    save.textContent = t("Save", "Lưu");
     save.addEventListener("click", function () {
       saveKeyCard(card, el, status);
     });
@@ -215,15 +218,15 @@
     row.className = "sn-key-field sn-key-models";
     const label = document.createElement("div");
     label.className = "sn-key-label";
-    label.textContent = "Models";
+    label.textContent = t("Models", "Model");
     row.appendChild(label);
     const controls = document.createElement("div");
     controls.className = "sn-key-controls";
     const load = document.createElement("button");
     load.type = "button";
     load.className = "sn-btn sn-key-load-models";
-    load.textContent = "↻ Load models";
-    load.title = "Ask this endpoint which models it serves (GET /models)";
+    load.textContent = t("↻ Load models", "↻ Tải danh sách model");
+    load.title = t("Ask this endpoint which models it serves (GET /models)", "Hỏi endpoint này đang phục vụ những model nào (GET /models)");
     load.addEventListener("click", function () {
       loadEndpointModels(card.id, el);
     });
@@ -248,7 +251,7 @@
     row.className = "sn-key-field sn-key-server";
     const label = document.createElement("div");
     label.className = "sn-key-label";
-    label.textContent = "GPU";
+    label.textContent = "GPU"; // i18n: keep (an acronym, the same in both)
     row.appendChild(label);
     const controls = document.createElement("div");
     controls.className = "sn-key-controls";
@@ -257,33 +260,33 @@
     const stop = document.createElement("button");
     stop.type = "button";
     stop.className = "sn-btn sn-key-stop-gpu";
-    stop.textContent = "■ Stop GPU now";
-    stop.title = "Stop the models running on this server now, freeing its GPU";
+    stop.textContent = t("■ Stop GPU now", "■ Dừng GPU ngay");
+    stop.title = t("Stop the models running on this server now, freeing its GPU", "Dừng ngay các model đang chạy trên server này để giải phóng GPU");
     stop.addEventListener("click", function () {
       stop.disabled = true;
-      sendEndpointServer("endpoint_stop_gpu", card.id, el, {}, "Stopping…");
+      sendEndpointServer("endpoint_stop_gpu", card.id, el, {}, t("Stopping…", "Đang dừng…"));
     });
     const after = document.createElement("span");
     after.className = "sn-key-server-text";
-    after.textContent = "Auto-stop after";
+    after.textContent = t("Auto-stop after", "Tự dừng sau");
     const idle = document.createElement("input");
     idle.type = "number";
     idle.className = "sn-input-num sn-key-idle";
     idle.min = "1";
     idle.max = "1440";
     idle.step = "1";
-    idle.title = "Minutes an unused model keeps the GPU before the server stops it";
+    idle.title = t("Minutes an unused model keeps the GPU before the server stops it", "Số phút một model không dùng còn giữ GPU trước khi server dừng nó");
     const unit = document.createElement("span");
     unit.className = "sn-key-server-text";
-    unit.textContent = "min";
+    unit.textContent = t("min", "phút");
     const apply = document.createElement("button");
     apply.type = "button";
     apply.className = "sn-btn sn-key-idle-apply";
-    apply.textContent = "Apply";
+    apply.textContent = t("Apply", "Áp dụng");
     apply.addEventListener("click", function () {
       apply.disabled = true;
       sendEndpointServer("endpoint_server_settings", card.id, el,
-                         {minutes: idle.value.trim()}, "Saving…");
+                         {minutes: idle.value.trim()}, t("Saving…", "Đang lưu…"));
     });
     [stop, after, idle, unit, apply].forEach(function (part) {
       actions.appendChild(part);
@@ -352,20 +355,22 @@
       actions.hidden = !!res.unsupported;
     }
     if (res.unsupported) {
-      say("This server does not support remote GPU control.", "");
+      say(t("This server does not support remote GPU control.", "Server này không hỗ trợ điều khiển GPU từ xa."), "");
     } else if (res.error) {
       say(res.error, "sn-err");
     } else if (res.stopped) {
-      say("Stopped — the GPU is free", "sn-key-ok");
+      say(t("Stopped — the GPU is free", "Đã dừng — GPU đã rảnh"), "sn-key-ok");
     } else if (typeof res.idle_timeout_minutes === "number") {
       if (idle) {
         idle.value = String(res.idle_timeout_minutes);
       }
       if (res.saved) {
-        say("Saved: models stop after " + res.idle_timeout_minutes + " min idle", "sn-key-ok");
+        say(t("Saved: models stop after {minutes} min idle", "Đã lưu: model sẽ dừng sau {minutes} phút không dùng",
+              {minutes: res.idle_timeout_minutes}), "sn-key-ok");
       } else {
-        say("Idle models stop after " + res.idle_timeout_minutes + " min (server default " +
-            res.default_idle_timeout_minutes + ").", "");
+        say(t("Idle models stop after {minutes} min (server default {default}).",
+              "Model không dùng sẽ dừng sau {minutes} phút (mặc định của server: {default}).",
+              {minutes: res.idle_timeout_minutes, default: res.default_idle_timeout_minutes}), "");
       }
     }
   };
@@ -391,7 +396,7 @@
     }
     if (note) {
       note.className = "sn-key-models-note";
-      note.textContent = "Loading models…";
+      note.textContent = t("Loading models…", "Đang tải danh sách model…");
     }
     send("list_endpoint_models", {provider: provider, base_url: value("base_url"),
                                   api_key: value("api_key"), auto: !!auto}, null);
@@ -418,7 +423,7 @@
     if (res && res.error) {
       if (note) {
         note.className = "sn-key-models-note sn-err";
-        note.textContent = res.error + " — you can still type a model id.";
+        note.textContent = t("{error} — you can still type a model id.", "{error} — bạn vẫn có thể tự gõ id của model.", {error: res.error});
       }
       return;
     }
@@ -441,7 +446,7 @@
           pick.textContent = "";
           const head = document.createElement("option");
           head.value = "";
-          head.textContent = "Pick…";
+          head.textContent = t("Pick…", "Chọn…");
           pick.appendChild(head);
           ids.forEach(function (id) {
             const option = document.createElement("option");
@@ -470,16 +475,20 @@
       baseInput.value = res.base_url;
     }
     if (note) {
-      const parts = [found.text.length + " text · " + found.image.length + " image model(s)"];
+      const parts = [t("{text} text · {image} image model(s)", "{text} model văn bản · {image} model ảnh",
+                       {text: found.text.length, image: found.image.length})];
       if (res && res.base_url) {
-        parts.push("the Base URL now ends in /v1");
+        parts.push(t("the Base URL now ends in /v1", "Base URL giờ đã kết thúc bằng /v1"));
       }
-      if (unlisted.length) {
-        parts.push(unlisted.join(", ") + (unlisted.length > 1 ? " are" : " is") +
-            " not on this server — pick one");
+      if (unlisted.length > 1) {
+        parts.push(t("{models} are not on this server — pick one", "{models} không có trên server này — hãy chọn một model khác",
+                     {models: unlisted.join(", ")}));
+      } else if (unlisted.length) {
+        parts.push(t("{models} is not on this server — pick one", "{models} không có trên server này — hãy chọn một model khác",
+                     {models: unlisted[0]}));
       }
       note.className = "sn-key-models-note sn-key-ok";
-      note.textContent = parts.join(" · ") + ". Then Save.";
+      note.textContent = t("{parts}. Then Save.", "{parts}. Sau đó bấm Lưu.", {parts: parts.join(" · ")});
     }
   };
 
@@ -514,9 +523,9 @@
     input.dataset.ftype = f.type;
     if (f.type === "file") {
       input.readOnly = true;
-      input.placeholder = f.placeholder || "No file selected";
+      input.placeholder = f.placeholder || t("No file selected", "Chưa chọn tệp");
     } else if (f.type === "secret") {
-      input.placeholder = f.placeholder || "Not set";
+      input.placeholder = f.placeholder || t("Not set", "Chưa đặt");
     } else if (f.placeholder) {
       input.placeholder = f.placeholder;
     }
@@ -534,7 +543,7 @@
       const pick = document.createElement("select");
       pick.className = "sn-select sn-key-model-pick";
       pick.dataset.kind = input.dataset.kind;
-      pick.title = "Models this endpoint lists";
+      pick.title = t("Models this endpoint lists", "Các model mà endpoint này liệt kê");
       pick.hidden = true;
       controls.appendChild(pick);
     }
@@ -544,10 +553,10 @@
       eye.type = "button";
       eye.className = "sn-eye";
       eye.textContent = "👁";
-      eye.title = "Show / hide";
+      eye.title = t("Show / hide", "Hiện / ẩn");
       eye.addEventListener("click", function () {
         const reveal = input.type === "password";
-        input.type = reveal ? "text" : "password";
+        input.type = reveal ? "text" : "password"; // i18n: keep (input types)
         eye.classList.toggle("sn-eye-on", reveal);
       });
       controls.appendChild(eye);
@@ -557,7 +566,9 @@
       const browse = document.createElement("button");
       browse.type = "button";
       browse.className = "sn-btn sn-key-browse";
-      browse.textContent = "Browse…";
+      // A file picker's "Browse…", not Anki's Browse window (a protected term), so kept out
+      // of the glossary check.
+      browse.textContent = t("Browse…", "Chọn tệp…"); // i18n: keep
       browse.addEventListener("click", function () {
         send("browse_file", {provider: provider, field: f.key}, function (r) {
           if (r && r.path) {
@@ -587,11 +598,11 @@
       fields.push({key: inp.dataset.key, type: inp.dataset.ftype, value: inp.value});
     });
     status.className = "sn-key-status";
-    status.textContent = "Saving…";
+    status.textContent = t("Saving…", "Đang lưu…");
     send("set_secrets", {provider: card.id, fields: fields}, function (r) {
       if (r && r.ok) {
         status.className = "sn-key-status sn-key-ok";
-        status.textContent = "✓ Saved";
+        status.textContent = t("✓ Saved", "✓ Đã lưu");
         if (card.credit === "live") {
           send("account_keys_credit", {}, null);
         }
@@ -603,7 +614,7 @@
         }
       } else {
         status.className = "sn-key-status sn-err";
-        status.textContent = (r && r.error) || "Save failed";
+        status.textContent = (r && r.error) || t("Save failed", "Không lưu được");
       }
     });
   }
@@ -640,7 +651,9 @@
       quota.className = "sn-quota";
       quota.innerHTML =
         '<div class="sn-quota-bar"><div class="sn-quota-fill"></div></div>' +
-        '<div class="sn-quota-text">Checking credit…</div>';
+        '<div class="sn-quota-text">' +
+        esc(t("Checking credit…", "Đang kiểm tra credit…")) +
+        "</div>";
       box.appendChild(quota);
     } else if (card.note) {
       const note = document.createElement("div");
@@ -652,7 +665,7 @@
       const link = document.createElement("button");
       link.type = "button";
       link.className = "sn-key-link";
-      link.textContent = "Open " + card.console[0] + " ↗";
+      link.textContent = t("Open {name} ↗", "Mở {name} ↗", {name: card.console[0]});
       link.addEventListener("click", function () {
         send("open_url", {url: card.console[1]}, null);
       });
@@ -688,20 +701,20 @@
       box.classList.toggle("sn-quota-low", total > 0 && pct <= 10);
       text.textContent =
         total > 0
-          ? "$" +
-            res.remaining.toFixed(2) +
-            " left of $" +
-            total.toFixed(2) +
-            " (" +
-            pct.toFixed(0) +
-            "%)"
-          : "$" + res.remaining.toFixed(2) + " available (no prepaid credit on this key).";
+          ? t("${remaining} left of ${total} ({percent}%)", "Còn ${remaining} trên ${total} ({percent}%)", {
+              remaining: res.remaining.toFixed(2),
+              total: total.toFixed(2),
+              percent: pct.toFixed(0),
+            })
+          : t("${remaining} available (no prepaid credit on this key).",
+              "Còn ${remaining} (key này không có credit trả trước).",
+              {remaining: res.remaining.toFixed(2)});
       if (res.remaining <= 0 && total > 0) {
         showReset(box);
       }
     } else {
       fill.style.width = "0%";
-      text.textContent = (res && res.error) || "Credit unavailable.";
+      text.textContent = (res && res.error) || t("Credit unavailable.", "Không xem được credit.");
     }
   };
 
@@ -716,7 +729,7 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "sn-key-reset";
-    btn.textContent = "Out of credit — top up ↗";
+    btn.textContent = t("Out of credit — top up ↗", "Hết credit — nạp thêm ↗");
     btn.addEventListener("click", function () {
       send("open_url", {url: "https://openrouter.ai/settings/credits"}, null);
     });

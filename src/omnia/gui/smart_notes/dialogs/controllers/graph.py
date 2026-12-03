@@ -21,6 +21,7 @@ from dataclasses import field as dataclass_field
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.smart_notes.dialogs.context import (
     SmartNotesContext,
@@ -94,7 +95,13 @@ class GraphController:
             Exception
         ) as exc:  # boundary: a cycle/bad payload must not crash the dialog
             logger.exception("smart_notes: failed to recompute field graph")
-            return {"error": f"Could not lay out the graph: {exc}"}
+            return {
+                "error": t(
+                    "Could not lay out the graph: {error}",
+                    "Không sắp xếp được đồ thị: {error}",
+                    error=exc,
+                )
+            }
 
     # --- prompt→graph dependency sync (Feature 1) ------------------------------------
     def on_classify_deps(self, data: dict[str, Any]) -> None:
@@ -122,7 +129,12 @@ class GraphController:
         if plan.uncached_items:
             hub = self._ctx.build_hub()
             if hub is None:
-                self._push_deps_result(error="Provider config error — see logs.")
+                self._push_deps_result(
+                    error=t(
+                        "Provider config error — see logs.",
+                        "Lỗi cấu hình nhà cung cấp — xem log.",
+                    )
+                )
                 return
 
             from omnia.plugins.smart_notes.authoring import PromptAuthor
@@ -139,9 +151,18 @@ class GraphController:
                     )
                 ),
                 on_failure=lambda exc: self._push_deps_result(
-                    error=self._ctx.friendly(exc, "Classify dependencies failed")
+                    error=self._ctx.friendly(
+                        exc,
+                        t(
+                            "Classify dependencies failed",
+                            "Phân loại phụ thuộc không thành công",
+                        ),
+                    )
                 ),
-                label="Omnia: classifying dependencies…",
+                label=t(
+                    "Omnia: classifying dependencies…",
+                    "Omnia: đang phân loại phụ thuộc…",
+                ),
             )
             return
         # Nothing new to classify (all refs known, or no refs) — reconcile on the main thread so
@@ -326,18 +347,25 @@ class GraphController:
             after = NodeEdgeSet.derive(target, candidate, [], known)
             result = before.diff(after)
             return {
-                "syntax_errors": list(validate_prompt_syntax(candidate)),
+                "syntax_errors": [
+                    tr(error) for error in validate_prompt_syntax(candidate)
+                ],
                 "consistency": {
                     "ok": result.ok,
                     "added_fields": list(result.added_fields),
                     "removed_fields": list(result.removed_fields),
                     "kind_changes": [list(kc) for kc in result.kind_changes],
-                    "messages": list(result.messages),
+                    "messages": [tr(message) for message in result.messages],
                 },
             }
         except Exception:  # boundary: a malformed payload must not crash the dialog
             logger.exception("smart_notes: validate_prompt failed")
-            return {"error": "Could not validate the prompt — see logs."}
+            return {
+                "error": t(
+                    "Could not validate the prompt — see logs.",
+                    "Không kiểm tra được prompt — xem log.",
+                )
+            }
 
     def on_rewrite_edges(self, data: dict[str, Any]) -> None:
         """Rewrite each changed dependent node's prompt to reflect its graph edge change (off-thread).
@@ -362,7 +390,12 @@ class GraphController:
             return
         hub = self._ctx.build_hub()
         if hub is None:
-            self._push_rewrite(error="Provider config error — see logs.")
+            self._push_rewrite(
+                error=t(
+                    "Provider config error — see logs.",
+                    "Lỗi cấu hình nhà cung cấp — xem log.",
+                )
+            )
             return
         known = smart_note_type_fields(note_type)
 
@@ -404,9 +437,11 @@ class GraphController:
             work,
             on_success=lambda results: self._push_rewrite(results=results),
             on_failure=lambda exc: self._push_rewrite(
-                error=self._ctx.friendly(exc, "Rewrite failed")
+                error=self._ctx.friendly(
+                    exc, t("Rewrite failed", "Viết lại không thành công")
+                )
             ),
-            label="Omnia: rewriting prompts…",
+            label=t("Omnia: rewriting prompts…", "Omnia: đang viết lại các prompt…"),
         )
 
     def on_improve_prompt_pinned(self, data: dict[str, Any]) -> None:
@@ -429,12 +464,22 @@ class GraphController:
         prompt = str(data.get("prompt", ""))
         if not prompt.strip():
             self._push_improve_pinned(
-                field, error="Write a prompt first, then Improve it."
+                field,
+                error=t(
+                    "Write a prompt first, then Improve it.",
+                    "Hãy viết prompt trước, rồi bấm Improve.",
+                ),
             )
             return
         hub = self._ctx.build_hub()
         if hub is None:
-            self._push_improve_pinned(field, error="Provider config error — see logs.")
+            self._push_improve_pinned(
+                field,
+                error=t(
+                    "Provider config error — see logs.",
+                    "Lỗi cấu hình nhà cung cấp — xem log.",
+                ),
+            )
             return
         fixed_deps = self._deps_from_payload_pairs(data.get("fixed_deps", []))
         known = smart_note_type_fields(note_type)
@@ -454,9 +499,12 @@ class GraphController:
                 field, prompt=rewrite.prompt, ok=rewrite.ok, reason=rewrite.reason
             ),
             on_failure=lambda exc: self._push_improve_pinned(
-                field, error=self._ctx.friendly(exc, "Improve failed")
+                field,
+                error=self._ctx.friendly(
+                    exc, t("Improve failed", "Improve không thành công")
+                ),
             ),
-            label="Omnia: improving prompt…",
+            label=t("Omnia: improving prompt…", "Omnia: đang cải thiện prompt…"),
         )
 
     @staticmethod

@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from omnia.core.i18n import Text, t, tr
+
 #: The speed every reset returns to. Not configurable: "reset" that lands somewhere other than
 #: normal speed is not a reset, it is a second preset.
 NORMAL_RATE = 1.0
@@ -157,8 +159,12 @@ class SideSpeeds:
         return [self.controller(target)]
 
 
-#: How each target reads in a tooltip. The UI says front/back; the code says question/answer.
-_SIDE_LABEL = {QUESTION: "front", ANSWER: "back"}
+#: The tooltip after a change on one side. The UI says front/back; the code says
+#: question/answer. A name that is neither moved the question side (``SideSpeeds.controller``).
+_ONE_SIDE = {
+    QUESTION: Text("Audio speed {rate} (front)", "Tốc độ âm thanh {rate} (mặt trước)"),
+    ANSWER: Text("Audio speed {rate} (back)", "Tốc độ âm thanh {rate} (mặt sau)"),
+}
 
 
 def describe(speeds: SideSpeeds, target: str) -> str:
@@ -169,10 +175,17 @@ def describe(speeds: SideSpeeds, target: str) -> str:
     flip, and a tooltip that just said "1.5×" would look like it had done nothing.
     """
     if target != BOTH:
-        rate = format_rate(speeds.rate_for(target))
-        return f"Audio speed {rate} ({_SIDE_LABEL.get(target, target)})"
+        sentence = _ONE_SIDE.get(target, _ONE_SIDE[QUESTION])
+        return tr(sentence.format(rate=format_rate(speeds.rate_for(target))))
     if speeds.matched():
-        return f"Audio speed {format_rate(speeds.rate_for(QUESTION))}"
-    front = format_rate(speeds.rate_for(QUESTION))
-    back = format_rate(speeds.rate_for(ANSWER))
-    return f"Audio speed — front {front}, back {back}"
+        return t(
+            "Audio speed {rate}",
+            "Tốc độ âm thanh {rate}",
+            rate=format_rate(speeds.rate_for(QUESTION)),
+        )
+    return t(
+        "Audio speed — front {front}, back {back}",
+        "Tốc độ âm thanh — mặt trước {front}, mặt sau {back}",
+        front=format_rate(speeds.rate_for(QUESTION)),
+        back=format_rate(speeds.rate_for(ANSWER)),
+    )

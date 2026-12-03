@@ -16,6 +16,7 @@ field of that note type, empty *Show* falls back to the automatic pick.
 
 from __future__ import annotations
 
+import html
 from typing import Any, Optional
 
 from aqt.qt import (  # type: ignore[attr-defined]
@@ -34,9 +35,10 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 
 from omnia.core import anki_compat
+from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.gui.note_type_picker import NoteTypePicker
-from omnia.gui.widgets import hint_with_details, rich_tooltip
+from omnia.gui.widgets import hint_with_details, localize_buttons, rich_tooltip
 from omnia.plugins.word_lookup.config import (
     LookupProfile,
     WordLookupSettings,
@@ -76,7 +78,7 @@ class WordLookupSettingsDialog(QDialog):
         super().__init__(parent)
         self._repo = repo
         self._client = client.strip()
-        who = client_name or "every clipper"
+        who = client_name or t("every clipper", "mọi clipper")
         self.setWindowTitle(f"Word Lookup — {who}")
         self.resize(760, 520)
 
@@ -98,11 +100,20 @@ class WordLookupSettingsDialog(QDialog):
         root.addWidget(
             hint_with_details(
                 self,
-                "What the desktop clipper's magnifier searches.",
-                "Double-clicking a word anywhere on your screen opens a lookup panel. This "
-                "decides which notes it searches and what it shows.\n\n"
-                "Add the note types to include, then select one to choose which of its "
-                "fields are searched and previewed.",
+                t(
+                    "What the desktop clipper's magnifier searches.",
+                    "Kính lúp của desktop clipper tìm trong những gì.",
+                ),
+                t(
+                    "Double-clicking a word anywhere on your screen opens a lookup panel. "
+                    "This decides which notes it searches and what it shows.\n\n"
+                    "Add the note types to include, then select one to choose which of its "
+                    "fields are searched and previewed.",
+                    "Nhấp đúp vào một từ ở bất kỳ đâu trên màn hình sẽ mở khung tra cứu. Phần "
+                    "này quyết định nó tìm trong note nào và hiện những gì.\n\n"
+                    "Thêm các note type cần tìm, rồi chọn một note type để chọn field nào "
+                    "được tìm và được xem trước.",
+                ),
             )
         )
 
@@ -110,14 +121,24 @@ class WordLookupSettingsDialog(QDialog):
         columns.addWidget(self._note_type_column(profile), 1)
         columns.addWidget(
             self._field_column(
-                "Search in",
+                t("Search in", "Tìm trong"),
                 (
-                    "Whole-word match; empty = every field.",
-                    "The word must appear as a WHOLE WORD: 'port' finds 'port of call', "
-                    "not 'important'.\n\n"
-                    "Leave every field unticked to search them all, where a substring is "
-                    "allowed too.\n\n"
-                    "Case never matters (PORT = Port = port).",
+                    t(
+                        "Whole-word match; empty = every field.",
+                        "Khớp nguyên từ; trống = mọi field.",
+                    ),
+                    t(
+                        "The word must appear as a WHOLE WORD: 'port' finds 'port of call', "
+                        "not 'important'.\n\n"
+                        "Leave every field unticked to search them all, where a substring is "
+                        "allowed too.\n\n"
+                        "Case never matters (PORT = Port = port).",
+                        "Từ phải xuất hiện NGUYÊN VẸN: 'port' tìm thấy 'port of call', không "
+                        "thấy 'important'.\n\n"
+                        "Không chọn field nào để tìm trong tất cả, khi đó khớp một phần từ "
+                        "cũng được.\n\n"
+                        "Không phân biệt hoa thường (PORT = Port = port).",
+                    ),
                 ),
                 on_auto=self._auto_search,
                 attr="_search_list",
@@ -126,12 +147,22 @@ class WordLookupSettingsDialog(QDialog):
         )
         columns.addWidget(
             self._field_column(
-                "Preview",
+                t("Preview", "Xem trước"),
                 (
-                    "Shown in this order; empty = automatic.",
-                    "These fields appear in the lookup panel, in the order ticked here.\n\n"
-                    "Leave them all unticked and the panel picks for you: the first N "
-                    "non-empty fields, where N is 'Auto-show fields' below.",
+                    t(
+                        "Shown in this order; empty = automatic.",
+                        "Hiện theo thứ tự này; trống = tự động.",
+                    ),
+                    t(
+                        "These fields appear in the lookup panel, in the order ticked "
+                        "here.\n\n"
+                        "Leave them all unticked and the panel picks for you: the first N "
+                        "non-empty fields, where N is 'Auto-show fields' below.",
+                        "Các field này hiện trong khung tra cứu, theo thứ tự bạn chọn ở "
+                        "đây.\n\n"
+                        "Không chọn field nào thì khung tự chọn giúp bạn: N field đầu tiên "
+                        "không trống, với N là 'Số field tự hiện' bên dưới.",
+                    ),
                 ),
                 on_auto=self._auto_display,
                 attr="_display_list",
@@ -140,12 +171,18 @@ class WordLookupSettingsDialog(QDialog):
         )
         root.addLayout(columns, 1)
 
-        self._word_forms = QCheckBox("Also match other forms")
+        self._word_forms = QCheckBox(
+            t("Also match other forms", "Khớp cả các dạng khác của từ")
+        )
         self._word_forms.setChecked(bool(profile.match_word_forms))
         self._word_forms.setToolTip(
             rich_tooltip(
-                "Double-clicking an inflected word still finds the card filed under its "
-                "base form.\n\nloved → love, studies → study, ran → run."
+                t(
+                    "Double-clicking an inflected word still finds the card filed under its "
+                    "base form.\n\nloved → love, studies → study, ran → run.",
+                    "Nhấp đúp vào một từ đã chia vẫn tìm thấy thẻ được lưu theo dạng gốc của "
+                    "nó.\n\nloved → love, studies → study, ran → run.",
+                )
             )
         )
         root.addWidget(self._word_forms)
@@ -154,20 +191,22 @@ class WordLookupSettingsDialog(QDialog):
         self._max_fields = self._spin(1, 30, int(profile.max_fields))
         self._port = self._spin(1024, 65535, int(settings.port))
         numbers = QHBoxLayout()
-        numbers.addWidget(QLabel("Max results"))
+        numbers.addWidget(QLabel(t("Max results", "Số kết quả tối đa")))
         numbers.addWidget(self._max_results)
         numbers.addSpacing(16)
-        numbers.addWidget(QLabel("Auto-show fields"))
+        numbers.addWidget(QLabel(t("Auto-show fields", "Số field tự hiện")))
         numbers.addWidget(self._max_fields)
         numbers.addSpacing(16)
-        numbers.addWidget(QLabel("Service port"))
+        numbers.addWidget(QLabel(t("Service port", "Cổng dịch vụ")))
         numbers.addWidget(self._port)
         numbers.addStretch(1)
         root.addLayout(numbers)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+        buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
@@ -190,7 +229,7 @@ class WordLookupSettingsDialog(QDialog):
         holder = QWidget()
         layout = QVBoxLayout(holder)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(QLabel("<b>Note types</b>"))
+        layout.addWidget(QLabel(f"<b>{html.escape(t('Note types', 'Note type'))}</b>"))
 
         collection = self._all_note_types()
         self._note_types = NoteTypePicker(
@@ -201,11 +240,20 @@ class WordLookupSettingsDialog(QDialog):
         layout.addWidget(
             hint_with_details(
                 self,
-                "None added = whole collection.",
-                "Add the note types the magnifier should look in. With none added it "
-                "searches every note in the collection.\n\n"
-                "Select one in the list to choose which of that note type's fields are "
-                "searched and shown.",
+                t(
+                    "None added = whole collection.",
+                    "Không thêm gì = cả bộ sưu tập.",
+                ),
+                t(
+                    "Add the note types the magnifier should look in. With none added it "
+                    "searches every note in the collection.\n\n"
+                    "Select one in the list to choose which of that note type's fields are "
+                    "searched and shown.",
+                    "Thêm các note type mà kính lúp cần tìm. Không thêm note type nào thì nó "
+                    "tìm mọi note trong bộ sưu tập.\n\n"
+                    "Chọn một note type trong danh sách để chọn field nào của nó được tìm và "
+                    "được hiện.",
+                ),
             )
         )
         return holder
@@ -231,10 +279,15 @@ class WordLookupSettingsDialog(QDialog):
         layout = QVBoxLayout(holder)
         layout.setContentsMargins(0, 0, 0, 0)
         header = QHBoxLayout()
-        header.addWidget(QLabel(f"<b>{title}</b>"))
+        header.addWidget(QLabel(f"<b>{html.escape(title)}</b>"))
         header.addStretch(1)
-        auto = QPushButton("Auto")
-        auto.setToolTip("Tick the sensible default for this note type.")
+        auto = QPushButton(t("Auto", "Tự động"))
+        auto.setToolTip(
+            t(
+                "Tick the sensible default for this note type.",
+                "Chọn mặc định hợp lý cho note type này.",
+            )
+        )
         auto.clicked.connect(on_auto)
         header.addWidget(auto)
         layout.addLayout(header)

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import threading
 
+from omnia.core import i18n
+from omnia.core.i18n import Text
 from omnia.core.progress import JobProgress, JobTracker, progress_service
 
 
@@ -34,6 +36,18 @@ class TestWhatAReaderSees:
         progress = JobProgress(done=142, total=300, label="Generating", active=True)
 
         assert progress.summary() == "Generating 142 of 300"
+
+    def test_the_label_and_the_hold_reason_follow_the_language(self):
+        # A plugin publishes them as Text; the summary is read at draw time, in the language
+        # the settings page is being drawn in.
+        label = Text("Generating", "Đang tạo")
+        held = Text("waiting for the reviewer", "đang chờ màn ôn đóng lại")
+        i18n.set_language("vi")
+
+        assert JobProgress(3, 9, label=label, active=True).summary() == "Đang tạo 3/9"
+        assert JobProgress(3, 9, label=label, active=True, held=held).summary() == (
+            "3/9 — đang chờ màn ôn đóng lại"
+        )
 
     def test_an_idle_tracker_says_nothing(self):
         assert JobProgress().summary() == ""

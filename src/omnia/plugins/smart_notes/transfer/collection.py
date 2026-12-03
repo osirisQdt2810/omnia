@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from typing import Any, Optional
 
+from omnia.core.i18n import Text, tr
 from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
@@ -130,14 +131,19 @@ def build_bundle(
     model = col.models.by_name(note_type_name)
     if model is None:
         raise TransferError(
-            f"This collection has no note type called {note_type_name!r}."
+            Text(
+                "This collection has no note type called {name}.",
+                "Bộ sưu tập này không có note type nào tên {name}.",
+            ).format(name=repr(note_type_name))
         )
 
     config = _settings(col).note_type_config(note_type_name)
     if config is None:
         raise TransferError(
-            f"{note_type_name!r} has no Smart Notes configuration here yet — there is nothing "
-            "to export."
+            Text(
+                "{name} has no Smart Notes configuration here yet — there is nothing to export.",
+                "{name} chưa có thiết lập Smart Notes nào ở đây — không có gì để xuất.",
+            ).format(name=repr(note_type_name))
         )
 
     deck_names: list[str] = []
@@ -236,21 +242,35 @@ def plan_import(
 
     if mode == MODE_CREATE and existing is not None:
         raise TransferError(
-            f"This collection already has a note type called {wanted!r}. Import it under a new "
-            "name, or overwrite the existing one."
+            Text(
+                "This collection already has a note type called {name}. Import it under a new "
+                "name, or overwrite the existing one.",
+                "Bộ sưu tập này đã có một note type tên {name}. Hãy nhập với tên mới, hoặc ghi "
+                "đè note type đang có.",
+            ).format(name=repr(wanted))
         )
     if mode == MODE_CLONE and existing is not None:
         raise TransferError(
-            f"{wanted!r} is already taken — pick a name that is free for the copy."
+            Text(
+                "{name} is already taken — pick a name that is free for the copy.",
+                "{name} đã có người dùng — hãy chọn một tên còn trống cho bản sao.",
+            ).format(name=repr(wanted))
         )
     if mode == MODE_OVERWRITE and existing is None:
         raise TransferError(
-            f"There is no note type called {wanted!r} here to overwrite."
+            Text(
+                "There is no note type called {name} here to overwrite.",
+                "Ở đây không có note type nào tên {name} để ghi đè.",
+            ).format(name=repr(wanted))
         )
     if mode in (MODE_CREATE, MODE_CLONE) and bundle.anki_note_type is None:
         raise TransferError(
-            "This bundle carries configuration only, so it can only be applied to a note type "
-            "that already exists here."
+            Text(
+                "This bundle carries configuration only, so it can only be applied to a note "
+                "type that already exists here.",
+                "Gói này chỉ chứa thiết lập, nên chỉ áp dụng được cho một note type đã có sẵn "
+                "ở đây.",
+            )
         )
 
     source_fields = bundle.field_names()
@@ -278,7 +298,10 @@ def plan_import(
     unknown = sorted({t for t in mapping.values() if t and t not in set(target_fields)})
     if unknown and mode == MODE_OVERWRITE:
         raise TransferError(
-            "These are not fields of " f"{wanted!r}: " + ", ".join(unknown)
+            Text(
+                "These are not fields of {name}: {fields}",
+                "Đây không phải field của {name}: {fields}",
+            ).format(name=repr(wanted), fields=", ".join(unknown))
         )
     # Two source fields onto one target would write two rules with the same ``field``.
     collapsed = [
@@ -288,8 +311,11 @@ def plan_import(
     ]
     if collapsed:
         raise TransferError(
-            "These fields would both map onto the same field here, which cannot work: "
-            + ", ".join(sorted(collapsed))
+            Text(
+                "These fields would both map onto the same field here, which cannot work: "
+                "{fields}",
+                "Các field này sẽ cùng ghép vào một field ở đây, như vậy không được: {fields}",
+            ).format(fields=", ".join(sorted(collapsed)))
         )
 
     local = _settings(col).note_type_config(wanted)
@@ -337,41 +363,67 @@ def plan_import(
 
     if plan.unmapped_source_fields:
         plan.warnings.append(
-            "These configured fields have no counterpart here and their rules will be dropped: "
-            + ", ".join(plan.unmapped_source_fields)
+            Text(
+                "These configured fields have no counterpart here and their rules will be "
+                "dropped: {fields}",
+                "Các field đã thiết lập này không có field tương ứng ở đây nên quy tắc của "
+                "chúng sẽ bị bỏ: {fields}",
+            ).format(fields=", ".join(plan.unmapped_source_fields))
         )
     if plan.kept_local_fields:
         plan.warnings.append(
-            "These fields are not configured by the file, so the rules they already have "
-            "here are kept as they are: " + ", ".join(plan.kept_local_fields)
+            Text(
+                "These fields are not configured by the file, so the rules they already have "
+                "here are kept as they are: {fields}",
+                "Tệp không thiết lập các field này, nên quy tắc chúng đang có ở đây được giữ "
+                "nguyên: {fields}",
+            ).format(fields=", ".join(plan.kept_local_fields))
         )
     if plan.mode == MODE_OVERWRITE and local is not None:
         plan.warnings.extend(_envelope_warnings(col, bundle, mapping, local))
     if plan.missing_tools:
         plan.warnings.append(
-            "The bundle references user tools whose source it does not carry: "
-            + ", ".join(plan.missing_tools)
+            Text(
+                "The bundle references user tools whose source it does not carry: {tools}",
+                "Gói này nhắc tới các công cụ của người dùng mà không kèm mã nguồn: {tools}",
+            ).format(tools=", ".join(plan.missing_tools))
         )
     if plan.unapproved_tools:
         plan.warnings.append(
-            "These user tools travel with the file but will NOT be installed until you "
-            "have read them and said so — installing one runs it: "
-            + ", ".join(plan.unapproved_tools)
+            Text(
+                "These user tools travel with the file but will NOT be installed until you "
+                "have read them and said so — installing one runs it: {tools}",
+                "Các công cụ này đi kèm tệp nhưng sẽ KHÔNG được cài cho tới khi bạn đã đọc và "
+                "đồng ý — cài một công cụ là chạy nó: {tools}",
+            ).format(tools=", ".join(plan.unapproved_tools))
         )
     if plan.missing_decks:
-        fallback = (
-            "this note type keeps the deck restriction it already has"
-            if plan.mode == MODE_OVERWRITE and local is not None and local.decks
-            else "the configuration applies to all decks"
-        )
+        keeps_own = plan.mode == MODE_OVERWRITE and local is not None and local.decks
+        missing = ", ".join(plan.missing_decks)
         plan.warnings.append(
-            "These decks do not exist here and will be left out of the deck restriction "
-            f"(if none of them resolve, {fallback}): " + ", ".join(plan.missing_decks)
+            Text(
+                "These decks do not exist here and will be left out of the deck restriction "
+                "(if none of them resolve, this note type keeps the deck restriction it "
+                "already has): {decks}",
+                "Các deck này không có ở đây và sẽ bị bỏ khỏi giới hạn deck (nếu không deck "
+                "nào khớp, note type này giữ giới hạn deck nó đang có): {decks}",
+            ).format(decks=missing)
+            if keeps_own
+            else Text(
+                "These decks do not exist here and will be left out of the deck restriction "
+                "(if none of them resolve, the configuration applies to all decks): {decks}",
+                "Các deck này không có ở đây và sẽ bị bỏ khỏi giới hạn deck (nếu không deck "
+                "nào khớp, thiết lập áp dụng cho mọi deck): {decks}",
+            ).format(decks=missing)
         )
     if plan.mode == MODE_OVERWRITE and plan.replaces_config:
         plan.warnings.append(
-            f"{wanted!r} already has a Smart Notes configuration here. The fields you map "
-            "below have their rules replaced by the file's; the rest keep theirs."
+            Text(
+                "{name} already has a Smart Notes configuration here. The fields you map "
+                "below have their rules replaced by the file's; the rest keep theirs.",
+                "{name} đã có thiết lập Smart Notes ở đây. Các field bạn ghép bên dưới sẽ được "
+                "thay quy tắc bằng quy tắc trong tệp; các field còn lại giữ nguyên.",
+            ).format(name=repr(wanted))
         )
     return plan
 
@@ -402,7 +454,7 @@ def apply_bundle(
                 tool_loader, tool_name, bundle.user_tools[tool_name]
             )
             (written if outcome is None else failed).append(
-                tool_name if outcome is None else f"{tool_name}: {outcome}"
+                tool_name if outcome is None else f"{tool_name}: {tr(outcome)}"
             )
 
     created = False
@@ -444,20 +496,39 @@ def _envelope_warnings(
     mapped_base = mapping.get(incoming_base, "") if incoming_base else ""
     if incoming_base and not mapped_base and local.base_field:
         warnings.append(
-            f"The file's base field ({incoming_base!r}) has no counterpart here, so "
-            f"{local.base_field!r} stays the base field."
+            Text(
+                "The file's base field ({incoming}) has no counterpart here, so {local} "
+                "stays the base field.",
+                "Field gốc của tệp ({incoming}) không có field tương ứng ở đây, nên {local} "
+                "vẫn là field gốc.",
+            ).format(incoming=repr(incoming_base), local=repr(local.base_field))
         )
     elif mapped_base and local.base_field and mapped_base != local.base_field:
         warnings.append(
-            f"The base field changes from {local.base_field!r} to {mapped_base!r} — every "
-            "rule with no prompt of its own generates from it."
+            Text(
+                "The base field changes from {old} to {new} — every rule with no prompt of "
+                "its own generates from it.",
+                "Field gốc đổi từ {old} sang {new} — mọi quy tắc không có prompt riêng sẽ tạo "
+                "từ field này.",
+            ).format(old=repr(local.base_field), new=repr(mapped_base))
         )
 
     if local.decks and not _deck_ids(col, bundle.deck_names):
         names = [name for name in (col.decks.name(i) for i in local.decks) if name]
         warnings.append(
-            "The file carries no deck restriction that applies here, so this note type keeps "
-            "its own" + (f" ({', '.join(names)})." if names else ".")
+            Text(
+                "The file carries no deck restriction that applies here, so this note type "
+                "keeps its own ({decks}).",
+                "Tệp không có giới hạn deck nào áp dụng được ở đây, nên note type này giữ "
+                "giới hạn của nó ({decks}).",
+            ).format(decks=", ".join(names))
+            if names
+            else Text(
+                "The file carries no deck restriction that applies here, so this note type "
+                "keeps its own.",
+                "Tệp không có giới hạn deck nào áp dụng được ở đây, nên note type này giữ "
+                "giới hạn của nó.",
+            )
         )
     return warnings
 
@@ -532,12 +603,16 @@ def _install_tool(tool_loader: Any, tool_name: str, source_text: str) -> Optiona
     try:
         tool_loader.store.write(UserToolSource.parse(slug, source_text))
     except Exception as exc:
-        return f"could not be saved ({exc})"
+        return Text("could not be saved ({error})", "không lưu được ({error})").format(
+            error=exc
+        )
     load = tool_loader.load(slug)
     if not getattr(load, "ok", False):
         # The import still applies — but the chain using this tool will not run, and saying so
         # is the difference between a known gap and a mystery.
-        return getattr(load, "error", "") or "could not be loaded"
+        return getattr(load, "error", "") or Text(
+            "could not be loaded", "không nạp được"
+        )
     return None
 
 
@@ -559,7 +634,12 @@ def _add_note_type(col: Any, bundle: NoteTypeBundle, name: str) -> None:
     try:
         col.models.add_dict(schema)
     except Exception as exc:
-        raise TransferError(f"Anki refused the note type: {exc}") from exc
+        raise TransferError(
+            Text(
+                "Anki refused the note type: {error}",
+                "Anki từ chối note type này: {error}",
+            ).format(error=exc)
+        ) from exc
 
 
 def _deck_ids(col: Any, deck_names: list[str]) -> list[int]:

@@ -35,6 +35,7 @@ from collections.abc import Sequence
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -52,8 +53,11 @@ logger = get_logger("note_maintenance")
 _BROWSER_HOOK = "browser_will_show_context_menu"
 # Omnia-branded label + hover tip, so the entry is unmistakably this add-on's (mirrors the
 # smart_notes Browser action).
-_MENU_LABEL = "🧹 Omnia · Maintain Notes…"
-_MENU_TIP = "[Omnia] Clean up the selected notes — you review every change before anything is written"
+_MENU_LABEL = Text("🧹 Omnia · Maintain Notes…", "🧹 Omnia · Dọn dẹp note…")
+_MENU_TIP = Text(
+    "[Omnia] Clean up the selected notes — you review every change before anything is written",
+    "[Omnia] Dọn dẹp các note đang chọn — bạn xem lại mọi thay đổi trước khi có gì được ghi",
+)
 
 
 @register("note_maintenance")
@@ -61,9 +65,12 @@ class NoteMaintenancePlugin(FeaturePlugin):
     """Batch-cleans existing notes with deterministic, provider-free text tasks."""
 
     name = "Note Maintenance"
-    description = "Clean up and reformat the text your notes already contain."
+    description = Text(
+        "Clean up and reformat the text your notes already contain.",
+        "Dọn dẹp và định dạng lại phần chữ có sẵn trong note của bạn.",
+    )
     group = "Editing"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Free clean-up of text your notes already contain: no AI, no network, no "
         "API key.\n"
@@ -81,7 +88,25 @@ class NoteMaintenancePlugin(FeaturePlugin):
         "- “modest (ˈmɒdɪst), meek (miːk)” → Strip IPA → “modest, meek”.\n"
         "\n"
         "**Tips**\n"
-        "- A note whose type you have not set up is reported, never guessed at."
+        "- A note whose type you have not set up is reported, never guessed at.",
+        "**Đây là gì**\n"
+        "- Dọn dẹp miễn phí phần chữ có sẵn trong note: không AI, không mạng, không "
+        "API key.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Chạy trên các note bạn chọn trong Browser: chuột phải → Omnia · "
+        "Dọn dẹp note…\n"
+        "- Các tác vụ: bỏ IPA, lấy tên file ra khỏi [sound:…], ghép lại từ đồng nghĩa "
+        "với phiên âm của chúng, điền lại câu ví dụ từ cloze, tìm và thay trong mọi "
+        "field.\n"
+        "- Cài đặt theo từng note type. Không gì được ghi cho tới khi bạn xác nhận phần "
+        "so sánh, và cả đợt là một bước hoàn tác.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- “modest (ˈmɒdɪst), meek (miːk)” → Bỏ IPA → “modest, meek”.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Note có note type bạn chưa thiết lập sẽ được báo lại, không bao giờ bị đoán.",
     )
     order = 60
     config_model = NoteMaintenanceSettings
@@ -111,9 +136,9 @@ class NoteMaintenancePlugin(FeaturePlugin):
         """Add the maintenance entry to the Browser's note context menu."""
         from aqt.qt import QAction
 
-        action = QAction(_MENU_LABEL, menu)
-        action.setToolTip(_MENU_TIP)
-        action.setStatusTip(_MENU_TIP)
+        action = QAction(tr(_MENU_LABEL), menu)
+        action.setToolTip(tr(_MENU_TIP))
+        action.setStatusTip(tr(_MENU_TIP))
         menu.setToolTipsVisible(True)  # QMenu hides action tooltips unless this is on
         action.triggered.connect(lambda: self.maintain_notes(browser))
         menu.addSeparator()
@@ -138,7 +163,12 @@ class NoteMaintenancePlugin(FeaturePlugin):
 
         note_ids = [int(nid) for nid in browser.selectedNotes()]
         if not note_ids:
-            tooltip("Omnia: select the notes to maintain first.")
+            tooltip(
+                t(
+                    "Omnia: select the notes to maintain first.",
+                    "Omnia: hãy chọn các note cần dọn dẹp trước.",
+                )
+            )
             return
         planner = self.build_planner()
         if not planner.has_runnable_note_type:
@@ -148,7 +178,11 @@ class NoteMaintenancePlugin(FeaturePlugin):
             lambda: planner.plan(_note_views(note_ids)),
             on_success=lambda plan: self._preview(plan, browser),
             parent=browser,
-            label=f"Omnia: checking {len(note_ids)} note(s)…",
+            label=t(
+                "Omnia: checking {count} note(s)…",
+                "Omnia: đang kiểm tra {count} note…",
+                count=len(note_ids),
+            ),
         )
 
     def _preview(self, plan: ChangePlan, parent: Any) -> None:
@@ -160,9 +194,16 @@ class NoteMaintenancePlugin(FeaturePlugin):
             # like a selection that needed no maintenance. Say which it was.
             summary = plan.skip_summary
             tooltip(
-                f"Omnia: nothing to maintain. {summary}"
+                t(
+                    "Omnia: nothing to maintain. {summary}",
+                    "Omnia: không có gì để dọn dẹp. {summary}",
+                    summary=summary,
+                )
                 if summary
-                else "Omnia: the selected notes need no maintenance."
+                else t(
+                    "Omnia: the selected notes need no maintenance.",
+                    "Omnia: các note đang chọn không cần dọn dẹp.",
+                )
             )
             return
         from omnia.gui.note_maintenance.preview_dialog import MaintenancePreviewDialog
@@ -177,13 +218,19 @@ class NoteMaintenancePlugin(FeaturePlugin):
         thing they see after updating. Their settings are in fact untouched and are offered as
         the starting point for the first note type they configure, so this says so.
         """
-        base = "Omnia: no note type has a maintenance task switched on"
         if self._settings().tasks:
-            return (
-                f"{base}. Your existing task settings are kept — open Note Maintenance and "
-                "tick a note type to apply them to it."
+            return t(
+                "Omnia: no note type has a maintenance task switched on. Your existing task "
+                "settings are kept — open Note Maintenance and tick a note type to apply them "
+                "to it.",
+                "Omnia: chưa note type nào bật tác vụ dọn dẹp. Cài đặt tác vụ hiện có của bạn "
+                "vẫn được giữ — mở Note Maintenance và chọn một note type để áp dụng chúng.",
             )
-        return f"{base} (configure Note Maintenance)."
+        return t(
+            "Omnia: no note type has a maintenance task switched on (configure Note "
+            "Maintenance).",
+            "Omnia: chưa note type nào bật tác vụ dọn dẹp (hãy thiết lập Note Maintenance).",
+        )
 
     def build_planner(self) -> NoteTypePlanner:
         """Return a planner over this plugin's per-note-type settings.

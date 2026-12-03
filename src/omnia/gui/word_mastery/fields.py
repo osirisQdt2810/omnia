@@ -176,7 +176,8 @@ SECTIONS: tuple[SettingsSection, ...] = (
     SettingsSection("templates", (SettingRow("expose_to_templates", Unit.SWITCH),)),
 )
 
-#: Flat settings the sections deliberately leave out: the EN / VI switch writes this one.
+#: Flat settings the sections deliberately leave out: the legacy language key, now Omnia's
+#: ``[ui] language`` (read once as the first guess, never written).
 NOT_IN_SECTIONS = frozenset({"help_language"})
 
 #: Per-note-type settings (keys of one ``note_types`` entry) the dialog draws beside a note

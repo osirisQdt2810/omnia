@@ -27,6 +27,7 @@ from typing import Any, Optional, cast
 
 from omnia.core import anki_compat
 from omnia.core.audio.recorder import MicRecorder
+from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -53,12 +54,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
     """Answers a card by voice: transcribed into the typing box, or checked on the back."""
 
     name = "Voice Answer"
-    description = (
+    description = Text(
         "Say your answer instead of typing it: it is transcribed into the typing box, or "
-        "shown on the back with the key phrases you covered."
+        "shown on the back with the key phrases you covered.",
+        "Nói câu trả lời thay vì gõ: lời bạn được chép vào ô gõ đáp án, hoặc hiện ở mặt sau "
+        "cùng các cụm từ khóa bạn đã nói tới.",
     )
     group = "Reviewing"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Answer a card out loud. Press Ctrl+Shift+R (or the 🎤 button), speak, press "
         "again.\n"
@@ -82,7 +85,31 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "- Enable the speech runtime once in AI settings → Native runtimes; the model "
         "downloads the first time you speak.\n"
         "- Auto Flip's timer keeps running while you speak: pause it with Ctrl+J or "
-        "give it a longer delay."
+        "give it a longer delay.",
+        "**Đây là gì**\n"
+        "- Trả lời thẻ bằng giọng nói. Nhấn Ctrl+Shift+R (hoặc nút 🎤), nói, rồi nhấn "
+        "lại.\n"
+        "- Mặc định giọng nói được nhận dạng ngay trên máy tính của bạn, không cần mạng và "
+        "miễn phí.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Thẻ có ô gõ đáp án: lời bạn được điền vào ô và thẻ được trả lời, nên Typing "
+        "Accuracy chấm nó như thể bạn đã gõ.\n"
+        "- Thẻ nói: mặt sau hiện những gì bạn đã nói, và cụm từ khóa nào bạn đã nói tới ✓ "
+        "hay bỏ sót ✗.\n"
+        "- Tùy chọn: kiểm tra nghĩa để tính cả cách nói khác, và nhận xét từ AI kèm một "
+        "mẹo.\n"
+        "- Nút bạn nhấn chấm điểm thẻ nói, trừ khi bạn bật chấm điểm theo độ bao phủ.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Cụm từ khóa “pay off || in the long run”. Bạn nói “it will pay off over time”: "
+        "pay off ✓, in the long run ✗ (✓ khi bật kiểm tra nghĩa).\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Bật speech runtime một lần trong Cài đặt AI → Runtime cục bộ; model được tải "
+        "về lần đầu bạn nói.\n"
+        "- Đồng hồ của Auto Flip vẫn chạy khi bạn nói: tạm dừng nó bằng Ctrl+J hoặc cho nó "
+        "khoảng chờ dài hơn.",
     )
     order = 45
     config_model = VoiceAnswerSettings
@@ -184,19 +211,31 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if self._warned_shortcut:
             return
         self._warned_shortcut = True
-        who = " and ".join(holders) if holders else "one of Anki's reviewer keys"
-        message = (
-            f"Voice Answer: {sequence} is already used by {who}, so it was not bound. "
-            "Pick another key in Voice Answer's settings; the 🎤 button still works."
-        )
-        logger.warning(message)
-        anki_compat.show_tooltip(message, 8000)
+        if holders:
+            message = Text(
+                "Voice Answer: {key} is already used by {holders}, so it was not bound. "
+                "Pick another key in Voice Answer's settings; the 🎤 button still works.",
+                "Voice Answer: {key} đã được dùng cho {holders}, nên không được gán. "
+                "Hãy chọn phím khác trong cài đặt của Voice Answer; nút 🎤 vẫn dùng được.",
+            ).format(key=sequence, holders=", ".join(holders))
+        else:
+            message = Text(
+                "Voice Answer: {key} is already used by one of Anki's reviewer keys, so it "
+                "was not bound. Pick another key in Voice Answer's settings; the 🎤 button "
+                "still works.",
+                "Voice Answer: {key} trùng với một phím của màn hình ôn trong Anki, nên "
+                "không được gán. Hãy chọn phím khác trong cài đặt của Voice Answer; nút 🎤 "
+                "vẫn dùng được.",
+            ).format(key=sequence)
+        logger.warning(message)  # a Text logs its English
+        anki_compat.show_tooltip(tr(message), 8000)
 
     # --- pycmd ------------------------------------------------------------------------
     def _on_toggle(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
         """The 🎤 button. Only from the reviewer itself (not a preview of the same card)."""
         if self._controller is None or not self._from_reviewer(context):
-            return {"ok": False, "error": "not from the reviewer"}
+            # Not shown: the button ignores the reply.
+            return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
         self._controller.toggle()
         return {"ok": True, "phase": self._controller.phase}
 

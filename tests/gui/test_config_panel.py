@@ -14,7 +14,9 @@ import json
 
 import pytest
 
-from omnia.core.plugin import ConfigField
+from omnia.core import i18n
+from omnia.core.i18n import Text
+from omnia.core.plugin import Band, Bands, ConfigField
 from omnia.gui.config_panel import (
     CONTROLS,
     MAX_SLIDER_STEPS,
@@ -396,3 +398,97 @@ class TestOptionsThatDependOnSettings:
             assert (
                 plugin.config_schema(self._Repo()) == plugin.config_schema()
             ), plugin.id
+
+
+class TestThePayloadSpeaksOmniasLanguage:
+    """The page receives words in the current language — never a pair it would have to pick."""
+
+    _TRACK = Bands(
+        title=Text("Grade bands", "Dải điểm"),
+        cutoffs=("low",),
+        bands=(
+            Band(key="low_band", label=Text("Hard", "Hard"), on="hard"),
+            Band(key="high_band", label=Text("Good", "Good"), on="good", off="no"),
+        ),
+        off_label=Text("No", "Không"),
+    )
+
+    def _fields(self) -> list[ConfigField]:
+        return [
+            ConfigField(
+                key="low",
+                label=Text("Pass mark", "Điểm đạt"),
+                kind="float",
+                default=0.5,
+                help=Text("Below it: Hard.", "Dưới mức này: Hard."),
+                minimum=0.0,
+                maximum=1.0,
+                bands=self._TRACK,
+            ),
+            ConfigField(
+                key="low_band",
+                label="x",
+                kind="choice",
+                default="hard",
+                choices=("hard", "no"),
+                help=Text("The low band.", "Dải thấp."),
+            ),
+            ConfigField(
+                key="high_band",
+                label="y",
+                kind="choice",
+                default="good",
+                choices=("good", "no"),
+            ),
+            ConfigField(
+                key="mode",
+                label=Text("Mode", "Chế độ"),
+                kind="choice",
+                default="auto",
+                choices=("auto", "semi_auto", ""),
+                choice_labels={
+                    "auto": Text("Auto", "Tự động"),
+                    "semi_auto": Text("Semi-auto", "Bán tự động"),
+                },
+            ),
+        ]
+
+    def _payload(self, values=None) -> dict:
+        return panel_payload(
+            plugin_id="p", name="P", fields=self._fields(), values=values or {}
+        )
+
+    def test_english_by_default(self):
+        track, mode = self._payload()["fields"]
+
+        assert (track["label"], track["offLabel"]) == ("Grade bands", "No")
+        assert track["cutoffs"][0]["label"] == "Pass mark"
+        assert mode["label"] == "Mode"
+        assert mode["choiceLabels"] == ["Auto", "Semi-auto", ""]
+
+    def test_vietnamese_everywhere_the_page_reads_words(self):
+        i18n.set_language("vi")
+
+        track, mode = self._payload()["fields"]
+
+        assert track["label"] == "Dải điểm"
+        assert track["offLabel"] == "Không"
+        assert track["cutoffs"][0] == {
+            "key": "low",
+            "label": "Điểm đạt",
+            "help": "Dưới mức này: Hard.",
+            "value": 0.5,
+        }
+        assert track["bands"][0]["help"] == "Dải thấp."
+        assert mode["label"] == "Chế độ"
+        assert mode["choiceLabels"] == ["Tự động", "Bán tự động", ""]
+        # The stored values are what the page saves; only the words changed.
+        assert mode["choices"] == ["auto", "semi_auto", ""]
+        assert json.loads(json.dumps(self._payload())) == self._payload()
+
+    def test_a_kept_unknown_value_reads_as_itself(self):
+        _track, mode = self._payload({"mode": "turbo"})["fields"]
+
+        assert mode["choices"][-1] == "turbo"
+        assert mode["choiceLabels"][-1] == "turbo"
+        assert len(mode["choiceLabels"]) == len(mode["choices"])

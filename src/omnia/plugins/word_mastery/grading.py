@@ -19,6 +19,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
 
 EASE_AGAIN = 1
@@ -134,20 +135,40 @@ class ScoreGrader:
             return GraderStatus(
                 plugin_id,
                 name,
-                "Quiz",
-                "waiting for a quiz answer",
-                "This card's template runs its own quiz; its score will set the grade.",
+                t("Quiz", "Đố"),
+                t("waiting for a quiz answer", "đang chờ trả lời bài kiểm tra"),
+                t(
+                    "This card's template runs its own quiz; its score will set the grade.",
+                    "Template của thẻ này tự chạy bài kiểm tra; điểm của nó sẽ quyết định "
+                    "mức chấm.",
+                ),
             )
         ease = self.ease_for(score)
-        reason = (
-            f"{score.correct}/{score.total} right in {score.elapsed_ms / 1000:.1f} s"
-        )
+        facts = {
+            "correct": score.correct,
+            "total": score.total,
+            "seconds": f"{score.elapsed_ms / 1000:.1f}",
+            "slow": f"{self.slow_ms / 1000:g}",
+        }
         if score.correct == score.total and ease == EASE_HARD:
-            reason += f", slower than {self.slow_ms / 1000:g} s"
+            reason = t(
+                "{correct}/{total} right in {seconds} s, slower than {slow} s; this "
+                "replaces the button you press.",
+                "Đúng {correct}/{total} trong {seconds} giây, chậm hơn {slow} giây; kết quả "
+                "này thay cho nút bạn bấm.",
+                **facts,
+            )
+        else:
+            reason = t(
+                "{correct}/{total} right in {seconds} s; this replaces the button you press.",
+                "Đúng {correct}/{total} trong {seconds} giây; kết quả này thay cho nút bạn "
+                "bấm.",
+                **facts,
+            )
         return GraderStatus(
             plugin_id,
             name,
-            "Quiz",
-            f"measured: {EASE_NAMES[ease]}",
-            reason + "; this replaces the button you press.",
+            t("Quiz", "Đố"),
+            t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[ease]),
+            reason,
         )

@@ -16,6 +16,10 @@ Python through the shared :class:`~omnia.gui.web_dialog.WebDialog` bridge with t
   can reflect a failed enable.
 * ``configure`` ``{"id": <plugin_id>}`` → opens the plugin's config dialog on the Qt side.
 
+Everything on the page is in Omnia's current language (``core/i18n``): plugin text and the
+tables below are ``Text`` pairs resolved here with ``tr()``, the page's own words are ``t()``
+pairs, and the header carries the EN | VI switch (``set-language``), which re-renders the page.
+
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
 
@@ -27,7 +31,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import groupby
 
-from omnia.gui.assets import read_asset
+from omnia.core import i18n
+from omnia.core.i18n import Text, t, tr
+from omnia.gui.assets import read_asset, with_i18n
 from omnia.gui.settings_categories import CategoryStyle, category_style
 
 _NON_SLUG = re.compile(r"[^a-z0-9]+")
@@ -36,11 +42,17 @@ _TIP_HEADING = re.compile(r"^\*\*([^*]+)\*\*$")
 #: Inline bold inside a bullet or a paragraph. Applied AFTER escaping, which leaves ``*`` alone.
 _TIP_BOLD = re.compile(r"\*\*([^*]+?)\*\*")
 _TIP_BULLET = "- "
+#: A category tile's count. Written once, here; settings.js rewrites only the number in <b>.
+_TILE_COUNT = Text("{on} of {total} on", "{on}/{total} đang bật")
 
 
 @dataclass(frozen=True)
 class PluginCardModel:
-    """View-model for one feature card (already resolved from a plugin + manager state)."""
+    """View-model for one feature card (already resolved from a plugin + manager state).
+
+    ``description``, ``tooltip`` and ``usage`` are the plugin's own values — ``Text`` pairs —
+    and are resolved at render time, so one model renders in either language.
+    """
 
     id: str
     name: str
@@ -76,6 +88,11 @@ class CategoryModel:
     actions: tuple[tuple[str, str, CategoryStyle], ...] = ()
 
     @property
+    def title(self) -> str:
+        """The category's name in the current language (the group name when it has no title)."""
+        return tr(self.style.title or self.name)
+
+    @property
     def total(self) -> int:
         """How many features the category holds."""
         return len(self.cards)
@@ -95,8 +112,8 @@ class CategoryModel:
 def status_text(*, enabled: bool, active: bool) -> str:
     """Human-readable status for a card: active, off, or a failed-enable warning."""
     if enabled and not active:
-        return "failed to enable — see logs"
-    return "active" if active else "off"
+        return t("failed to enable — see logs", "không bật được — xem log")
+    return t("active", "đang chạy") if active else t("off", "tắt")
 
 
 def category_models(
@@ -125,28 +142,40 @@ def category_models(
 
 
 def build_settings_html(
-    groups: list[tuple[str, list[PluginCardModel]]], *, dark: bool
+    groups: list[tuple[str, list[PluginCardModel]]], *, dark: bool, view: str = ""
 ) -> str:
-    """Build the full settings page HTML.
+    """Build the full settings page HTML, in Omnia's current language.
 
     Args:
         groups: Sections as ``[(group_name, [PluginCardModel])]`` in display order.
         dark: Render the dark palette (Anki night mode) when True, else the light palette.
+        view: The ``data-category`` handle of the category to open on, or ``""`` for the
+            landing grid — so switching the language keeps the reader where they were. A
+            handle the page does not render opens the landing.
 
     Returns:
         A complete, self-contained HTML document string.
     """
     categories = category_models(groups)
-    views = "\n".join(_category_view_html(category) for category in categories)
+    shown = view if any(category.key == view for category in categories) else ""
+    views = "\n".join(
+        _category_view_html(category, shown=category.key == shown)
+        for category in categories
+    )
     # ``web/settings.html`` is consumed by str.format, so it must never contain a literal
     # brace of its own. The CSS and JS arrive as VALUES, which is why their braces are fine.
     return read_asset(__file__, "web", "settings.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
+        view="category" if shown else "landing",
+        lang=i18n.language(),
+        title=html.escape(
+            t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
+        ),
         css=read_asset(__file__, "web", "settings.css"),
         actions=_header_actions_html(),
-        landing=_landing_html(categories),
+        landing=_landing_html(categories, hidden=bool(shown)),
         categories=views,
-        js=read_asset(__file__, "web", "settings.js"),
+        js=with_i18n(read_asset(__file__, "web", "settings.js")),
     )
 
 
@@ -230,13 +259,16 @@ def _icon_html(style: CategoryStyle) -> str:
 HEADER_ACTIONS: tuple[tuple[str, str, CategoryStyle], ...] = (
     (
         "sync",
-        "Sync",
+        Text("Sync", "Đồng bộ"),
         CategoryStyle(
             icon=(
                 "M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5H15.5"
                 "M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"
             ),
-            blurb="Copy decks and settings from your other computer.",
+            blurb=Text(
+                "Copy decks and settings from your other computer.",
+                "Chép deck và cài đặt từ máy tính kia của bạn.",
+            ),
             accent_from="#0ea5e9",
             accent_to="#6366f1",
         ),
@@ -257,13 +289,16 @@ CATEGORY_ACTIONS: dict[str, tuple[tuple[str, str, CategoryStyle], ...]] = {
     "AI": (
         (
             "ai-settings",
-            "AI settings",
+            Text("AI settings", "Cài đặt AI"),
             CategoryStyle(
                 icon=(
                     "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 "
                     "M1 14h6 M9 8h6 M17 16h6"
                 ),  # sliders
-                blurb="Providers, keys, usage and local engines for every AI feature.",
+                blurb=Text(
+                    "Providers, keys, usage and local engines for every AI feature.",
+                    "Nhà cung cấp, key, mức dùng và engine chạy trên máy cho mọi tính năng AI.",
+                ),
                 accent_from="#8b5cf6",
                 accent_to="#ec4899",
             ),
@@ -273,13 +308,36 @@ CATEGORY_ACTIONS: dict[str, tuple[tuple[str, str, CategoryStyle], ...]] = {
 
 
 def _header_actions_html() -> str:
-    """The buttons beside the title."""
+    """The buttons beside the title: the language switch, then Omnia's own actions."""
     return (
         '<div class="omnia-header-actions">'
+        + _language_switch_html()
         + "".join(
             _header_action_html(op, label, style) for op, label, style in HEADER_ACTIONS
         )
         + "</div>"
+    )
+
+
+def _language_switch_html() -> str:
+    """EN | VI: Omnia's one interface language, on the header because it is the whole add-on's.
+
+    Each button sends ``set-language`` with its code (``data-op``, not ``data-action``: the
+    action handler would send it without the language). The pressed one is the language the
+    page was built in. The settings page disables it while a config panel is open, where a
+    re-render would throw away unsaved edits. Each button is labelled by its language's own
+    name, which is how a reader who cannot read the other language finds theirs.
+    """
+    current = i18n.language()
+    buttons = "".join(
+        f'<button type="button" class="omnia-lang-btn" data-op="set-language" '
+        f'data-lang="{code}" aria-pressed="{str(code == current).lower()}" '
+        f'aria-label="{html.escape(name)}">{label}</button>'
+        for code, label, name in i18n.LANGUAGES
+    )
+    return (
+        f'<div class="omnia-lang" role="group" '
+        f'aria-label="{html.escape(t("Language", "Ngôn ngữ"))}">{buttons}</div>'
     )
 
 
@@ -301,21 +359,25 @@ def _header_action_html(op: str, label: str, style: CategoryStyle) -> str:
         # and a button that fills up is readable from across the desk.
         '<span class="omnia-action-fill" aria-hidden="true"></span>'
         f'<span class="omnia-action-icon" aria-hidden="true">{_icon_html(style)}</span>'
-        f"<span>{html.escape(label)}</span>"
+        f"<span>{html.escape(tr(label))}</span>"
         '<span class="omnia-action-tip" role="status"></span>'
         "</button>"
     )
 
 
-def _landing_html(categories: list[CategoryModel]) -> str:
-    """Render the landing view: one tile per category."""
+def _landing_html(categories: list[CategoryModel], *, hidden: bool = False) -> str:
+    """Render the landing view: one tile per category (hidden when a category opens first)."""
     tiles = [_tile_html(category, index) for index, category in enumerate(categories)]
+    empty = t("No feature plugins are installed.", "Chưa cài tính năng nào.")
     body = (
         f'<div class="omnia-tiles">{"".join(tiles)}</div>'
         if tiles
-        else '<div class="omnia-empty">No feature plugins are installed.</div>'
+        else f'<div class="omnia-empty">{html.escape(empty)}</div>'
     )
-    return f'<section id="omnia-landing" class="omnia-landing omnia-enter">{body}</section>'
+    return (
+        '<section id="omnia-landing" class="omnia-landing omnia-enter"'
+        f'{" hidden" if hidden else ""}>{body}</section>'
+    )
 
 
 def _tile_html(category: CategoryModel, index: int) -> str:
@@ -326,35 +388,48 @@ def _tile_html(category: CategoryModel, index: int) -> str:
         f'data-category="{category.key}" data-total="{category.total}" '
         f"{_style_vars(category.style, index)}>"
         f'<span class="omnia-tile-icon" aria-hidden="true">{_icon_html(category.style)}</span>'
-        f'<span class="omnia-tile-name">{html.escape(category.name)}</span>'
-        f'<span class="omnia-tile-blurb">{html.escape(category.style.blurb)}</span>'
+        f'<span class="omnia-tile-name">{html.escape(category.title)}</span>'
+        f'<span class="omnia-tile-blurb">{html.escape(tr(category.style.blurb))}</span>'
         # The sentence is written HERE and only here; settings.js rewrites the number inside
         # the <b> after a toggle, so the two layers cannot drift into different wordings.
-        f'<span class="omnia-tile-count">'
-        f'<b class="omnia-tile-on">{category.on_count}</b> of {category.total} on</span>'
+        f'<span class="omnia-tile-count">{_tile_count_html(category)}</span>'
         "</button>"
     )
 
 
-def _category_view_html(category: CategoryModel) -> str:
-    """Render one category's detail view, hidden until its tile is clicked."""
+def _tile_count_html(category: CategoryModel) -> str:
+    """ "2 of 5 on" in the current language, the first number wrapped for settings.js.
+
+    Escaped BEFORE the markup goes in, so the sentence's words can never become a tag.
+    """
+    return (
+        html.escape(tr(_TILE_COUNT))
+        .replace("{on}", f'<b class="omnia-tile-on">{category.on_count}</b>')
+        .replace("{total}", str(category.total))
+    )
+
+
+def _category_view_html(category: CategoryModel, *, shown: bool = False) -> str:
+    """Render one category's detail view, hidden until its tile is clicked (or ``shown``)."""
     cards = "\n".join(
         _card_html(card, index) for index, card in enumerate(category.cards)
     )
-    name = html.escape(category.name)
+    name = html.escape(category.title)
+    back = html.escape(t("Back", "Quay lại"))
     return (
         f'<section class="omnia-category" data-category="{category.key}" '
-        f'aria-label="{name}" {_style_vars(category.style, None)} hidden>'
+        f'aria-label="{name}" {_style_vars(category.style, None)}'
+        f'{"" if shown else " hidden"}>'
         '<div class="omnia-cat-head">'
         '<button type="button" class="omnia-back">'
-        '<span class="omnia-back-arrow" aria-hidden="true">←</span>Back</button>'
+        f'<span class="omnia-back-arrow" aria-hidden="true">←</span>{back}</button>'
         '<div class="omnia-cat-heading">'
         # Focus lands here when the view opens (see settings.js): a heading names the place
         # you just arrived at, where the section would have been announced as a bare region.
         '<h2 class="omnia-cat-name" tabindex="-1">'
         f'<span class="omnia-cat-icon" aria-hidden="true">{_icon_html(category.style)}</span>'
         f"{name}</h2>"
-        f'<div class="omnia-cat-blurb">{html.escape(category.style.blurb)}</div>'
+        f'<div class="omnia-cat-blurb">{html.escape(tr(category.style.blurb))}</div>'
         "</div>"
         f"{_category_actions_html(category)}"
         "</div>"
@@ -467,19 +542,20 @@ def _tip_html(
         extra = ""
     how = ""
     if usage.strip() or guide_id:
-        how = '<div class="omnia-tip-h">How to use</div>'
+        how = f'<div class="omnia-tip-h">{html.escape(t("How to use", "Cách dùng"))}</div>'
         if usage.strip():
             how += f'<div class="omnia-tip-p">{html.escape(usage.strip())}</div>'
         if guide_id:
             how += (
                 f'<button class="omnia-guide" data-id="{html.escape(guide_id)}">'
-                "Details →</button>"
+                f'{html.escape(t("Details →", "Chi tiết →"))}</button>'
             )
         how = f'<div class="omnia-tip-how">{how}</div>'
     if not extra and not how:
         return ""
+    more = html.escape(t("More about this feature", "Thêm về tính năng này"))
     return (
-        '<div class="omnia-info" tabindex="0" aria-label="More about this feature">'
+        f'<div class="omnia-info" tabindex="0" aria-label="{more}">'
         '<span class="omnia-info-icon">i</span>'
         # A popover holding Details → is interactive, which role="tooltip" may not be.
         f'<div class="omnia-tip" role="{"group" if guide_id else "tooltip"}">'
@@ -491,16 +567,18 @@ def _tip_html(
 
 def _card_html(card: PluginCardModel, index: int) -> str:
     checked = " checked" if card.enabled else ""
+    description = tr(card.description)
     # The usage line and the Details button (the guide window) live in the (i) popover.
     tip = _tip_html(
-        card.tooltip,
-        card.description,
-        usage=card.usage,
+        tr(card.tooltip),
+        description,
+        usage=tr(card.usage),
         guide_id=card.id if card.has_guide else "",
     )
     failed = " omnia-failed" if (card.enabled and not card.active) else ""
     configure = (
-        f'<button class="omnia-configure" data-id="{html.escape(card.id)}">Configure…</button>'
+        f'<button class="omnia-configure" data-id="{html.escape(card.id)}">'
+        f'{html.escape(t("Configure…", "Thiết lập…"))}</button>'
         if card.configurable
         else ""
     )
@@ -518,7 +596,7 @@ def _card_html(card: PluginCardModel, index: int) -> str:
         f"{html.escape(card.name or card.id)}"
         f"{tip}"
         "</div>"
-        f'<div class="omnia-card-desc">{html.escape(card.description)}</div>'
+        f'<div class="omnia-card-desc">{html.escape(description)}</div>'
         f'<div class="omnia-card-status">{html.escape(status_text(enabled=card.enabled, active=card.active))}</div>'
         "</div>"
         '<div class="omnia-card-actions">'
@@ -532,7 +610,7 @@ def _card_html(card: PluginCardModel, index: int) -> str:
         # (a native tooltip looks nothing like the rest and cannot be styled). "Stop" beside a
         # running count needs no explaining anyway.
         f'<button class="omnia-card-job-stop" data-stop="{html.escape(card.id)}">'
-        "Stop</button>"
+        f'{html.escape(t("Stop", "Dừng"))}</button>'
         "</div>"
         '<div class="omnia-card-controls">'
         f"{configure}"

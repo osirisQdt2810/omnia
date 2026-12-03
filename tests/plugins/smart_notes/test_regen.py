@@ -984,6 +984,34 @@ class TestWhoIsBlamedForASkip:
         assert "empty" in outcome.message
 
 
+class TestAClipperReplyStaysEnglish:
+    """The outcomes go back to a clipper, which speaks its own language (ADR-032)."""
+
+    def test_a_failed_field_reads_english_while_omnia_speaks_vietnamese(
+        self, monkeypatch
+    ):
+        from omnia.core import i18n
+        from omnia.core.i18n import Text
+
+        i18n.set_language("vi")
+        config = _config(base_field="Base", fields=[_row("Word", prompt="the word")])
+        note = _FakeNote(1, "Vocab", {"Base": "seed", "Word": ""})
+        compat = _FakeCompat({note.id: note})
+        _patch(monkeypatch, compat)
+        broken = _BrokenLLM(
+            "the word", Text("HTTP 401: invalid key", "HTTP 401: key không hợp lệ")
+        )
+        service = RegenerationService(
+            lambda: _settings(config), _service(compat, broken)
+        )
+
+        (outcome,) = service.regenerate(1, ["Word"])
+
+        assert outcome.status == regen.STATUS_ERROR
+        assert outcome.message == "ai: HTTP 401: invalid key"
+        assert type(outcome.message) is str
+
+
 class TestTheClipperHonoursTheOverwriteScope:
     """`overwrite_scope` matters most HERE, and here is where it was not passed.
 
@@ -1540,3 +1568,29 @@ class TestAWholeNoteFailureIsRecorded:
         assert outcome.status == "error" and "cycle" in outcome.message
         assert sorted(note.tags) == ["omnia::gen::blocked", "omnia::gen::failed"]
         assert compat.updated == [1]
+
+
+class TestADetectionFailureStaysEnglishUnderneath:
+    """The auto-voice detection reason travels as a pair, so the clipper reply reads English."""
+
+    def test_the_reason_keeps_both_halves(self):
+        from omnia.core import i18n
+        from omnia.core.i18n import Text
+        from omnia.plugins.smart_notes.engine.language import LanguageDetector
+
+        class _NoLLM:
+            def llm(self):
+                raise RuntimeError(
+                    Text("no provider configured", "chưa cấu hình nhà cung cấp")
+                )
+
+        i18n.set_language("vi")
+        guess = LanguageDetector().detect(_NoLLM(), "some text")
+        outer = Text(
+            " Detection failed with: {reason}.", " Lỗi khi nhận diện: {reason}."
+        )
+
+        message = outer.format(reason=guess.reason)
+
+        assert str(message) == " Detection failed with: no provider configured."
+        assert i18n.tr(message) == " Lỗi khi nhận diện: chưa cấu hình nhà cung cấp."

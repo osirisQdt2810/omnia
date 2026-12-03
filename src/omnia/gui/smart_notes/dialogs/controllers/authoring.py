@@ -19,6 +19,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import t
 from omnia.gui.smart_notes.dialogs.context import (
     SmartNotesContext,
     smart_note_type_fields,
@@ -87,13 +88,22 @@ class AuthoringController:
         candidates = candidate_fields(config)
         if not candidates:
             self._push_auto_result(
-                error="Nothing to fill — switch Generate on (and unlock) for at least one "
-                "field, then run Auto-prompt."
+                error=t(
+                    "Nothing to fill — switch Generate on (and unlock) for at least one "
+                    "field, then run Auto-prompt.",
+                    "Không có gì để điền — hãy bật Tạo (và mở khóa) cho ít nhất một field, rồi "
+                    "chạy Auto-prompt.",
+                )
             )
             return
         hub = self._ctx.build_hub()
         if hub is None:
-            self._push_auto_result(error="Provider config error — see logs.")
+            self._push_auto_result(
+                error=t(
+                    "Provider config error — see logs.",
+                    "Lỗi cấu hình nhà cung cấp — xem log.",
+                )
+            )
             return
 
         def work() -> tuple[Any, dict[str, list[dict[str, Any]]]]:
@@ -108,7 +118,7 @@ class AuthoringController:
                 config=result[0], filled=len(candidates), deps=result[1]
             ),
             on_failure=self._on_auto_failure,
-            label="Omnia: auto-prompt…",
+            label=t("Omnia: auto-prompt…", "Omnia: đang tự viết prompt…"),
         )
 
     def on_improve_prompt(self, data: dict[str, Any]) -> None:
@@ -124,12 +134,22 @@ class AuthoringController:
         kind = str(data.get("type", "text"))
         if not rough.strip():
             self._push_improve(
-                field, error="Type a rough prompt first, then Improve it."
+                field,
+                error=t(
+                    "Type a rough prompt first, then Improve it.",
+                    "Hãy gõ sơ một prompt trước, rồi bấm Improve.",
+                ),
             )
             return
         hub = self._ctx.build_hub()
         if hub is None:
-            self._push_improve(field, error="Provider config error — see logs.")
+            self._push_improve(
+                field,
+                error=t(
+                    "Provider config error — see logs.",
+                    "Lỗi cấu hình nhà cung cấp — xem log.",
+                ),
+            )
             return
         other_fields = [
             name for name in smart_note_type_fields(note_type) if name != field
@@ -148,9 +168,12 @@ class AuthoringController:
             ),
             on_success=lambda text: self._push_improve(field, prompt=text),
             on_failure=lambda exc: self._push_improve(
-                field, error=self._ctx.friendly(exc, "Improve failed")
+                field,
+                error=self._ctx.friendly(
+                    exc, t("Improve failed", "Improve không thành công")
+                ),
             ),
-            label="Omnia: improving prompt…",
+            label=t("Omnia: improving prompt…", "Omnia: đang cải thiện prompt…"),
         )
 
     def on_improve_all(self, data: dict[str, Any]) -> None:
@@ -178,13 +201,22 @@ class AuthoringController:
         ]
         if not items:
             self._push_improve_all(
-                error="No field has a prompt to improve — switch Generate on (and unlock) a "
-                "field with a prompt first."
+                error=t(
+                    "No field has a prompt to improve — switch Generate on (and unlock) a "
+                    "field with a prompt first.",
+                    "Không field nào có prompt để cải thiện — hãy bật Tạo (và mở khóa) một "
+                    "field có prompt trước.",
+                )
             )
             return
         hub = self._ctx.build_hub()
         if hub is None:
-            self._push_improve_all(error="Provider config error — see logs.")
+            self._push_improve_all(
+                error=t(
+                    "Provider config error — see logs.",
+                    "Lỗi cấu hình nhà cung cấp — xem log.",
+                )
+            )
             return
 
         from omnia.plugins.smart_notes.authoring import PromptAuthor
@@ -214,9 +246,11 @@ class AuthoringController:
                 improved=result[0], deps=result[1]
             ),
             on_failure=lambda exc: self._push_improve_all(
-                error=self._ctx.friendly(exc, "Improve all failed")
+                error=self._ctx.friendly(
+                    exc, t("Improve all failed", "Improve mọi prompt không thành công")
+                )
             ),
-            label="Omnia: improving prompts…",
+            label=t("Omnia: improving prompts…", "Omnia: đang cải thiện các prompt…"),
         )
 
     def on_preview(self, data: dict[str, Any]) -> None:
@@ -244,7 +278,12 @@ class AuthoringController:
         field = str(data.get("field", ""))
         rows = field_configs_from_payload([data])
         if not rows:
-            self._push_preview(field, error="Pick a field to preview first.")
+            self._push_preview(
+                field,
+                error=t(
+                    "Pick a field to preview first.", "Hãy chọn một field để xem trước."
+                ),
+            )
             return
         rule = compile_field_rule(rows[0], base_field).copy(
             update={"note_type": note_type}
@@ -256,7 +295,10 @@ class AuthoringController:
             # list is how the surprise was paid for in the first place.
             self._push_preview(
                 field,
-                error="No tool is configured for this field — tick one in the Tools column.",
+                error=t(
+                    "No tool is configured for this field — tick one in the Tools column.",
+                    "Field này chưa có công cụ nào — hãy tick một công cụ ở cột Tools.",
+                ),
             )
             return
         fields = self._preview_fields(note_type, base_field)
@@ -265,7 +307,13 @@ class AuthoringController:
         inputs = self._preview_inputs(rule, fields)
         hub = self._ctx.build_hub()
         if hub is None:
-            self._push_preview(field, error="Provider config error — see logs.")
+            self._push_preview(
+                field,
+                error=t(
+                    "Provider config error — see logs.",
+                    "Lỗi cấu hình nhà cung cấp — xem log.",
+                ),
+            )
             return
         service = GenerationService(hub)
 
@@ -275,9 +323,12 @@ class AuthoringController:
                 field, result=result, inputs=inputs
             ),
             on_failure=lambda exc: self._push_preview(
-                field, error=self._ctx.friendly(exc, "Preview failed")
+                field,
+                error=self._ctx.friendly(
+                    exc, t("Preview failed", "Xem trước không thành công")
+                ),
             ),
-            label="Omnia: preview…",
+            label=t("Omnia: preview…", "Omnia: đang xem trước…"),
         )
 
     def _preview_inputs(
@@ -342,7 +393,11 @@ class AuthoringController:
         return fields
 
     def _on_auto_failure(self, exc: Exception) -> None:
-        self._push_auto_result(error=self._ctx.friendly(exc, "Auto-prompt failed"))
+        self._push_auto_result(
+            error=self._ctx.friendly(
+                exc, t("Auto-prompt failed", "Auto-prompt không thành công")
+            )
+        )
 
     def _push_auto_result(
         self,
@@ -414,7 +469,11 @@ class AuthoringController:
         if error:
             payload: dict[str, Any] = {"error": error}
         elif result is None:
-            payload = {"error": "Preview produced no result."}
+            payload = {
+                "error": t(
+                    "Preview produced no result.", "Bản xem trước không cho ra kết quả."
+                )
+            }
         else:
             payload = self._ctx.result_payload(result)
             payload["inputs"] = inputs or []

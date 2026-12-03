@@ -21,6 +21,82 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Omnia speaks English or Vietnamese: one EN | VI switch, every string paired
+
+**What:** Every user-visible string in Omnia carries its Vietnamese inline (`core/i18n.Text` /
+`t()` / `tr()` / `message_of()`, `data-vi*` + the global `t()` in pages). One synced setting,
+`[ui] language` in `features.toml`, switched by EN | VI beside Sync on the settings header, drives
+the settings page, every plugin card, popover and config form, the Smart Notes, AI settings, Sync,
+Cultivation and Typing Accuracy stats pages, the Qt dialogs, the reviewer overlays (Grading Status,
+Memory Stages, Voice Answer, Auto Flip…) and the errors they show. The guide window, the Sample
+Library and Memory Stages' EN / VI buttons are mirrors of it; their three per-window keys are
+retired (read once as the first guess).
+**Why:** Vietnamese learners got Vietnamese in three windows and English everywhere else, with three
+language switches that disagreed. See ADR-032.
+**Files:** `src/omnia/core/i18n.py`, `src/omnia/gui/web/i18n.js`, `src/omnia/gui/assets.py`
+(`with_i18n`), `src/omnia/__init__.py` (bootstrap), `src/omnia/gui/settings_html.py` /
+`settings_dialog.py` (the switch), every `plugins/*` and `gui/*` area; `tests/i18n/`
+(`i18n_collect.py`, `test_completeness.py`, `test_glossary.py`, `test_text_pairs.py`);
+`.claude/CONVENTIONS.md` ("Interface language" + terminology table).
+**How to verify:** `pytest tests/i18n -q`; `python tests/i18n/i18n_collect.py` (100% in every
+area); in Anki, Tools → Omnia → press VI beside Sync, open a category, a config panel, AI settings,
+and review a card.
+**Notes / rollback:** a new string without Vietnamese fails `test_completeness`; a diverging
+translation of an existing English string fails `test_glossary`. Rolling back the branch returns
+Omnia to English (the `[ui]` section is then ignored; the legacy keys were never rewritten).
+
+---
+
+## 2026-12-03 — Plugin guides: How to use and Details move into the card's (i) popover
+
+**What:** The one-line `usage` and the **Details →** button (opens the guide window) are now the
+last section of the card's (i) popover, under a **How to use** heading, instead of a line under the
+description and a button beside Configure. A card with a usage line or a guide but no tooltip still
+gets a popover. The Details click stops propagation so the card underneath does not react.
+**Why:** the learner wanted everything about using a feature in one place, the (i) popover, and the
+card kept short. This refines where ADR-031 puts the card's usage line and Details button.
+**Files:** `src/omnia/gui/settings_html.py` (`_tip_html(..., usage=, guide_id=)`, `_card_html`),
+`src/omnia/gui/web/settings.{css,js}`, `tests/gui/test_settings_html.py`.
+**How to verify:** `pytest tests/gui/test_settings_html.py -q`; hover a card's (i) once a plugin
+declares `usage`/`guide`.
+**Notes / rollback:** revert the three files; the guide window and catalog are untouched.
+
+---
+
+## 2026-12-03 — Plugin guides: a "How to use" line and a Details window on every settings card
+
+**What:** `FeaturePlugin` gains `usage` (one plain-text imperative sentence, rendered under the
+card description as "How to use · …") and `guide` (a folder slug under `docs/guidance`). A card
+whose guide ships gets a **Details** button before Configure; it sends the `guide` pycmd op, and
+`SettingsDialog._on_guide` defers to `_open_guide`, which opens one non-modal `GuideDialog` per
+plugin (raised if already open, closed with the settings window). The window shows the usage
+line under the title and the guide in a shared `GuideView` (EN/VI switch + `QTextBrowser`
+Markdown) — the same pane the Sample Library dialog now uses for its study guides. Relative `.md`
+links open in the same window and language; web links go to the browser through
+`anki_compat.open_external_url`; anything else (absolute paths, `file:`, `javascript:`, escapes,
+symlinks out of the root) goes nowhere. `docs/guidance/**` now ships as `guidance/**` (build zip
+and dev-install sibling link). The guide language is an Omnia-level `[guides] language` (default
+`en`), separate from `sample_library.guide_language` and `word_mastery.help_language`. This entry
+is the mechanism only: no plugin declares `usage`/`guide` yet; the content comes in a follow-up.
+**Why:** Only the Sample Library offered a readable, bilingual guide; every other feature's help
+was a hover popover or a docs page the user had to find on GitHub. A uniform Details window on
+every card puts the guide where the feature is switched on.
+**Files:** `src/omnia/core/plugin.py`, `src/omnia/gui/guides/{catalog,view,dialog}.py`,
+`src/omnia/gui/sample_library/dialog.py`, `src/omnia/gui/settings_{dialog,html}.py`,
+`src/omnia/gui/web/settings.{css,js}`, `scripts/{build,install}_addon.py`;
+tests `tests/gui/test_guide_catalog.py`, `tests/gui/test_settings_html.py` (`TestCardGuide`),
+`tests/scripts/test_{build,install}_addon.py`.
+**How to verify:** `pytest tests/gui/test_guide_catalog.py tests/gui/test_settings_html.py
+tests/scripts -q`; then give a plugin `usage = "…"` and `guide = "typed-accuracy"` locally,
+open Tools → Omnia → its category: the card shows the "How to use" line and Details; Details
+opens the guide, EN/VI switches (disabled where no `README.vi.md`), and the choice persists in
+`[guides] language`.
+**Notes / rollback:** `GuideCatalog.follow` drops `#fragment`s (Qt's Markdown import names no
+heading anchors; `# ponytail:` note). The three guide-language keys are a `# ponytail:` on
+`GuideLanguage`. Rollback: revert the branch; the only persisted state is the `[guides]` section
+in `features.toml`, which older builds ignore (`extra="allow"`).
+
+---
 ## 2026-12-03 — Voice Answer + the STT provider kind (local faster-whisper runtime)
 
 **What:** A third provider kind, speech-to-text, on the generic `ProviderRegistry` (ADR-014):

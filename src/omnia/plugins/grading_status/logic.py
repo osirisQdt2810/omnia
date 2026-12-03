@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
+from omnia.core.i18n import Text, t, tr
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, EaseDecision, GraderStatus
 
 #: Where the label may sit, in the card area's corners. The first is the default.
@@ -22,14 +23,20 @@ DEFAULT_POSITION = POSITIONS[0]
 QUESTION = "question"
 ANSWER = "answer"
 
-_NOTHING_APPLIES = "your press stands"
-_NO_GRADERS = (
+_NOTHING_APPLIES = Text("your press stands", "nút bạn nhấn được giữ nguyên")
+_NO_GRADERS = Text(
     "No grading feature is on, so nothing changes your grade: "
-    "the button you press stands."
+    "the button you press stands.",
+    "Không có tính năng chấm điểm nào đang bật, nên không gì đổi điểm của bạn: "
+    "nút bạn nhấn được giữ nguyên.",
 )
-_STEPS_ASIDE = (
-    "A measured grade decides this card; this rule only caps grades nothing measured."
+_STEPS_ASIDE_STATE = Text("steps aside", "nhường lại")
+_STEPS_ASIDE = Text(
+    "A measured grade decides this card; this rule only caps grades nothing measured.",
+    "Điểm đã đo quyết định thẻ này; quy tắc này chỉ hạ những điểm không do đo đạc.",
 )
+_VERDICT = Text("→ {grade} by {name}", "→ {grade} do {name}")
+_LAST_CARD = Text("Last card: {grade} by {name}", "Thẻ trước: {grade} do {name}")
 
 
 def normalize_position(value: Any) -> str:
@@ -63,27 +70,30 @@ class GradingReport:
     last_reason: str = ""
 
     def payload(self, *, position: Any, compact: bool) -> dict[str, Any]:
-        """The JSON-ready object the reviewer script renders."""
+        """The JSON-ready object the reviewer script renders, in the interface language.
+
+        Every word is resolved here (``tr``): the reviewer script only places what it is given.
+        """
         return {
             "position": normalize_position(position),
             "compact": bool(compact),
             "side": self.side,
             "headline": self.headline(),
             "title": (
-                "This card will be graded"
+                t("This card will be graded", "Thẻ này sẽ được chấm")
                 if self.side == ANSWER
-                else "Grading on this card"
+                else t("Grading on this card", "Chấm điểm trên thẻ này")
             ),
             "graders": [
                 {
-                    "name": s.name,
-                    "state": s.state,
-                    "reason": s.reason,
+                    "name": tr(s.name),
+                    "state": tr(s.state),
+                    "reason": tr(s.reason),
                     "applies": s.applies,
                 }
                 for s in self.shown_statuses()
             ],
-            "note": "" if self.statuses else _NO_GRADERS,
+            "note": "" if self.statuses else tr(_NO_GRADERS),
             "last": self.last_line(),
         }
 
@@ -95,21 +105,21 @@ class GradingReport:
         """The pill's text: who acts on the question side, the outcome on the answer side."""
         if self.side == ANSWER:
             return self.verdict()
-        labels = [s.label for s in self.statuses if s.applies]
-        return " · ".join(labels) if labels else _NOTHING_APPLIES
+        labels = [tr(s.label) for s in self.statuses if s.applies]
+        return " · ".join(labels) if labels else tr(_NOTHING_APPLIES)
 
     def verdict(self) -> str:
         """``"→ Hard by Overdue Guard"``: the grade this card is about to get, and from whom."""
         if self.preview is None:
-            return _NOTHING_APPLIES
+            return tr(_NOTHING_APPLIES)
         grade = EASE_NAMES.get(self.preview.final, str(self.preview.final))
         step = self.preview.decided_by
         if step is not None:
-            return f"→ {grade} by {self._name(step.plugin_id)}"
+            return tr(_VERDICT.format(grade=grade, name=self._name(step.plugin_id)))
         presser = self.presser()
         if presser is not None:
-            return f"→ {grade} by {presser.name}"
-        return f"→ {_NOTHING_APPLIES}"
+            return tr(_VERDICT.format(grade=grade, name=presser.name))
+        return f"→ {tr(_NOTHING_APPLIES)}"
 
     def presser(self) -> Optional[GraderStatus]:
         """The active grader that presses a button for the learner (Auto Flip), if any."""
@@ -125,7 +135,7 @@ class GradingReport:
         yielded = set(self.preview.yielded) if self.preview is not None else set()
         return [
             (
-                replace(s, state="steps aside", reason=_STEPS_ASIDE, applies=False)
+                replace(s, state=_STEPS_ASIDE_STATE, reason=_STEPS_ASIDE, applies=False)
                 if s.plugin_id in yielded
                 else s
             )
@@ -141,8 +151,8 @@ class GradingReport:
             return None
         grade = EASE_NAMES.get(self.last.final, str(self.last.final))
         return {
-            "text": f"Last card: {grade} by {self._name(step.plugin_id)}",
-            "reason": self.last_reason,
+            "text": tr(_LAST_CARD.format(grade=grade, name=self._name(step.plugin_id))),
+            "reason": tr(self.last_reason),
         }
 
     def _name(self, plugin_id: str) -> str:

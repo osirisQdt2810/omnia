@@ -50,6 +50,7 @@ from typing import Any, Optional
 
 import omnia.gui.display_interval as _di_gui
 from omnia.core import anki_compat
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -100,9 +101,12 @@ class DisplayIntervalPlugin(FeaturePlugin):
     """Shows the predicted next interval in the reviewer's bottom grading bar."""
 
     name = "Display Interval"
-    description = "Show the predicted next interval on the answer side."
+    description = Text(
+        "Show the predicted next interval on the answer side.",
+        "Hiện interval tiếp theo dự kiến ở mặt đáp án.",
+    )
     group = "Reviewing"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- A small “interval: X” label: when you will see the card again if you "
         "press Good.\n"
@@ -121,7 +125,23 @@ class DisplayIntervalPlugin(FeaturePlugin):
         "answer.\n"
         "\n"
         "**Terms**\n"
-        "- **Interval** — time until the card is due again: <5m, 3h, 4d, 2mo, 1.3y."
+        "- **Interval** — time until the card is due again: <5m, 3h, 4d, 2mo, 1.3y.",
+        "**Đây là gì**\n"
+        "- Một nhãn nhỏ “interval: X”: khi nào bạn sẽ gặp lại thẻ nếu nhấn Good.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Hiện ở mặt đáp án, góc dưới bên phải thanh Again / Hard / Good / Easy.\n"
+        "- Tính cả phần chấm điểm của chính Omnia: nếu Overdue Guard hoặc Typing "
+        "Accuracy sẽ đổi điểm, nhãn hiện interval mà thẻ thật sự nhận.\n"
+        "- Khi một trong hai tính năng đó đang bật, nó còn có thể đưa các con số cho "
+        "card template (window.omniaIntervals).\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Một thẻ quá hạn khi Overdue Guard đang bật: thay vì interval dài của Good, "
+        "nhãn hiện interval ngắn hơn mà điểm đã bị hạ mang lại — trước khi bạn trả lời.\n"
+        "\n"
+        "**Thuật ngữ**\n"
+        "- **Interval** — thời gian tới khi thẻ đến hạn lại: <5m, 3h, 4d, 2mo, 1.3y.",
     )
     order = 30
     config_model = DisplayIntervalSettings

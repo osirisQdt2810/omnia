@@ -37,6 +37,25 @@ body {
 .omnia-header-row { display: flex; align-items: center; gap: 12px; }
 .omnia-header-row .omnia-title { flex: 1; min-width: 0; }
 .omnia-header-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+/* EN | VI: Omnia's one interface language, a small pill beside Sync. Disabled while a config
+   panel is open, where switching would re-render the page over unsaved edits. */
+.omnia-lang {
+  display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: linear-gradient(150deg, var(--card-top), var(--card-bottom));
+}
+.omnia-lang-btn {
+  font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.4px;
+  padding: 4px 10px; border: 0; border-radius: 999px; cursor: pointer;
+  color: var(--muted); background: transparent; transition: color .14s ease;
+}
+.omnia-lang-btn:hover:not(:disabled) { color: var(--fg); }
+.omnia-lang-btn[aria-pressed="true"] {
+  color: #fff; cursor: default;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+.omnia-lang-btn:disabled { opacity: 0.45; cursor: default; }
+.omnia-lang-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .omnia-action {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 5px 14px 5px 5px; border-radius: 999px; cursor: pointer;

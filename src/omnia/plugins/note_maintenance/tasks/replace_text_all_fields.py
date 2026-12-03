@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
+from omnia.core.i18n import Text
 from omnia.plugins.note_maintenance.base import (
     MaintenanceTask,
     NoteView,
@@ -43,16 +44,21 @@ class ReplaceTextAllFieldsConfig(TaskConfigBase):
     )
     find: str = Field(
         "",
-        title="Find",
-        description=(
+        title=Text("Find", "Tìm"),
+        description=Text(
             "The exact text to replace, in EVERY field. Matched literally (not a regular "
-            "expression) and case-sensitively. Empty = do nothing."
+            "expression) and case-sensitively. Empty = do nothing.",
+            "Đoạn chữ chính xác cần thay, trong MỌI field. Khớp nguyên văn (không phải "
+            "biểu thức chính quy) và phân biệt hoa thường. Trống = không làm gì.",
         ),
     )
     replace: str = Field(
         "",
-        title="Replace with",
-        description="What to put in its place. Empty = delete the matched text.",
+        title=Text("Replace with", "Thay bằng"),
+        description=Text(
+            "What to put in its place. Empty = delete the matched text.",
+            "Thứ đặt vào chỗ đó. Trống = xóa phần chữ khớp.",
+        ),
     )
 
 
@@ -60,8 +66,11 @@ class ReplaceTextAllFieldsConfig(TaskConfigBase):
 class ReplaceTextAllFieldsTask(MaintenanceTask):
     """Replaces a literal string wherever it appears in a note's fields."""
 
-    name = "Replace text in all fields"
-    description = "Replace a literal string across every field of the note."
+    name = Text("Replace text in all fields", "Thay chữ trong mọi field")
+    description = Text(
+        "Replace a literal string across every field of the note.",
+        "Thay một đoạn chữ nguyên văn trong mọi field của note.",
+    )
     config_model = ReplaceTextAllFieldsConfig
 
     def process(self, note: NoteView) -> dict[str, str]:

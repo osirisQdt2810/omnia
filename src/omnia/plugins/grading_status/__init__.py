@@ -26,6 +26,7 @@ from typing import Any, Optional, cast
 
 import omnia.gui.grading_status as _gs_gui
 from omnia.core import anki_compat
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import get_registered, register
@@ -70,12 +71,13 @@ class GradingStatusPlugin(FeaturePlugin):
     """Shows which features will change the grade of the card on screen, and why."""
 
     name = "Grading Status"
-    description = (
+    description = Text(
         "Show, in a corner of the reviewer, which features will change the card's grade "
-        "and why."
+        "and why.",
+        "Hiện ở một góc màn hình ôn những tính năng nào sẽ đổi điểm của thẻ, và vì sao.",
     )
     group = "Grading"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- A small label in a corner of the card area that names the features "
         "able to change this card's grade.\n"
@@ -94,7 +96,27 @@ class GradingStatusPlugin(FeaturePlugin):
         "\n"
         "**Tips**\n"
         "- Pick the corner (or icon only) in Configure; switch the feature off to "
-        "hide the label completely.\n"
+        "hide the label completely.\n",
+        "**Đây là gì**\n"
+        "- Một nhãn nhỏ ở góc vùng thẻ, nêu tên các tính năng có thể đổi điểm của thẻ "
+        "này.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Mặt câu hỏi: các bộ chấm đang hoạt động, ví dụ ⚖ Gõ · Quá hạn · Tự lật Good.\n"
+        "- Mặt đáp án: điểm thẻ sắp nhận và ai quyết định, ví dụ → Hard do Overdue "
+        "Guard.\n"
+        "- Rê chuột hoặc bấm vào nhãn để xem trạng thái và lý do của từng tính năng, "
+        "cùng kết quả của thẻ trước.\n"
+        "- Tính năng đang tắt không được liệt kê; không bật tính năng nào thì không có "
+        "nhãn.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Một thẻ trễ 12 ngày với interval 10 ngày, Auto Flip đang bật: nhãn ghi "
+        "→ Hard do Overdue Guard, và bảng chi tiết nói vì sao.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Chọn góc (hoặc chỉ biểu tượng) trong Thiết lập; tắt tính năng này để ẩn hẳn "
+        "nhãn.\n",
     )
     order = 50
     enabled_by_default = True

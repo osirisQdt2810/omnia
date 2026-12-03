@@ -177,6 +177,9 @@ def _install_anki_stubs() -> None:
         def text(self) -> str:
             return self.label
 
+        def setText(self, value) -> None:
+            self.label = value
+
         def setParent(self, parent) -> None:
             self.parent = parent
             if parent is None and self in _FakeMainWindow.registry:
@@ -313,6 +316,20 @@ def _clean_service_registry():
     yield
     services._SERVICES.clear()
     services._SERVICES.update(before)
+
+
+@pytest.fixture(autouse=True)
+def _english_interface():
+    """Start and end every test in English (``core/i18n``'s language is process state).
+
+    A test that switches Omnia to Vietnamese — the settings switch, a VI render test — would
+    otherwise leave every test after it asserting English against Vietnamese text.
+    """
+    from omnia.core import i18n
+
+    i18n.set_language(i18n.DEFAULT_LANGUAGE)
+    yield
+    i18n.set_language(i18n.DEFAULT_LANGUAGE)
 
 
 @pytest.fixture

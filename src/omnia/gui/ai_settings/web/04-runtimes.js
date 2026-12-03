@@ -27,13 +27,17 @@
     nativeListEl.innerHTML = "";
     const sections = (res && res.sections) || [];
     if (!sections.length) {
-      nativeListEl.innerHTML = '<div class="sn-acct-empty">No native runtimes available.</div>';
+      nativeListEl.innerHTML =
+        '<div class="sn-acct-empty">' +
+        esc(t("No native runtimes available.", "Không có runtime cục bộ nào.")) +
+        "</div>";
       return;
     }
     sections.forEach(function (group) {
       const head = document.createElement("div");
       head.className = "sn-native-section";
-      head.textContent = (group.section || "").toUpperCase();
+      // The section's title in the page's language, from Python; the id is the fallback.
+      head.textContent = (group.title || group.section || "").toUpperCase();
       nativeListEl.appendChild(head);
       (group.runtimes || []).forEach(function (rt) {
         nativeListEl.appendChild(nativeRuntimeRow(rt));
@@ -60,7 +64,9 @@
     check.className = "sn-native-toggle";
     check.checked = inFlight || !!rt.installed;
     check.disabled = inFlight;
-    check.title = rt.installed ? "Remove this runtime" : "Install this runtime";
+    check.title = rt.installed
+      ? t("Remove this runtime", "Gỡ runtime này")
+      : t("Install this runtime", "Cài runtime này");
 
     const main = document.createElement("div");
     main.className = "sn-native-main";
@@ -73,9 +79,13 @@
     const status = document.createElement("div");
     status.className = "sn-native-status";
     if (inFlight) {
-      setNativeStatus(status, '<span class="sn-spin"></span>Installing…', false, true);
+      setNativeStatus(status, '<span class="sn-spin"></span>' + esc(t("Installing…", "Đang cài…")), false, true);
     } else {
-      setNativeStatus(status, rt.installed ? "Installed ✓" : "Not installed", rt.installed);
+      setNativeStatus(
+        status,
+        rt.installed ? t("Installed ✓", "Đã cài ✓") : t("Not installed", "Chưa cài"),
+        rt.installed
+      );
     }
     main.appendChild(label);
     main.appendChild(size);
@@ -85,14 +95,14 @@
       if (check.checked) {
         check.disabled = true;
         nativeInFlight.add(rt.name);
-        setNativeStatus(status, '<span class="sn-spin"></span>Installing…', false, true);
+        setNativeStatus(status, '<span class="sn-spin"></span>' + esc(t("Installing…", "Đang cài…")), false, true);
         send("set_native_runtime", {name: rt.name, enabled: true}, null);
       } else {
-        setNativeStatus(status, "Removing…", false);
+        setNativeStatus(status, t("Removing…", "Đang gỡ…"), false);
         send("set_native_runtime", {name: rt.name, enabled: false}, function (r) {
-          setNativeStatus(status, "Not installed", false);
+          setNativeStatus(status, t("Not installed", "Chưa cài"), false);
           if (r && r.error) {
-            setNativeStatus(status, "Error: " + r.error, false, false, true);
+            setNativeStatus(status, t("Error: {error}", "Lỗi: {error}", {error: r.error}), false, false, true);
             check.checked = true;  // uninstall failed → it's still installed
           }
         });
@@ -159,9 +169,15 @@
     check.disabled = false;
     if (res && res.installed) {
       check.checked = true;
-      setNativeStatus(status, "Installed ✓", true);
+      setNativeStatus(status, t("Installed ✓", "Đã cài ✓"), true);
     } else {
       check.checked = false;
-      setNativeStatus(status, "Error: " + ((res && res.error) || "install failed"), false, false, true);
+      setNativeStatus(
+        status,
+        t("Error: {error}", "Lỗi: {error}", {error: (res && res.error) || t("install failed", "không cài được")}),
+        false,
+        false,
+        true
+      );
     }
   };

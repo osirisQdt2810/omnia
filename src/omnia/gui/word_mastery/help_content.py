@@ -17,11 +17,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Protocol
 
-#: The languages offered, in switch order.
-LANGUAGES = ("en", "vi")
-DEFAULT_LANGUAGE = "en"
+# The dialog speaks Omnia's one interface language (core/i18n); English is the fallback.
+from omnia.core.i18n import DEFAULT_LANGUAGE
 
 TERM_SCHEME = "term"
 SETTING_SCHEME = "setting"
@@ -170,41 +168,3 @@ class HelpBook:
     def _term_line(text: HelpText, term: str) -> str:
         entry = text.glossary[term]
         return f"- **[{entry.title}](term:{term})** — {entry.definition}"
-
-
-class _Sections(Protocol):
-    def raw_section(self, section: str) -> dict[str, Any]: ...
-
-    def update_section(self, section: str, values: dict[str, Any]) -> None: ...
-
-
-class HelpLanguage:
-    """The ``word_mastery`` section's ``help_language``: the language the dialog speaks.
-
-    Word Mastery's own key, not the Sample Library's ``guide_language``: the two plugins are
-    switched on and off independently, and reading another plugin's section is a restated
-    contract that needs its own pin test (ADR-027) — for a preference that costs one click to
-    set again.
-    """
-
-    SECTION = "word_mastery"
-    KEY = "help_language"
-
-    def __init__(self, repo: _Sections) -> None:
-        self._repo = repo
-
-    def get(self) -> str:
-        """The stored language; English when none (or one not offered) is stored."""
-        value = self._repo.raw_section(self.SECTION).get(self.KEY)
-        return value if value in LANGUAGES else DEFAULT_LANGUAGE
-
-    def set(self, language: str) -> None:
-        """Remember ``language`` (no write when it is already the stored one).
-
-        Raises:
-            ValueError: ``language`` is not one of :data:`LANGUAGES`.
-        """
-        if language not in LANGUAGES:
-            raise ValueError(f"unsupported help language: {language!r}")
-        if self._repo.raw_section(self.SECTION).get(self.KEY) != language:
-            self._repo.update_section(self.SECTION, {self.KEY: language})

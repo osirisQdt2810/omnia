@@ -31,15 +31,15 @@ _SETTINGS = {
             """),
         effect=_md("""
             Khi stability của thẻ còn thấp hơn giá trị này, thẻ ở **meaning**: một
-            [mẫu thẻ](term:card_template) có theo Memory Stages sẽ hiện định nghĩa. Khi
-            stability đạt mức này (và khả năng nhớ đủ cao), thẻ lên **usage** và mẫu thẻ hiện từ
+            [card template](term:card_template) có theo Memory Stages sẽ hiện định nghĩa. Khi
+            stability đạt mức này (và khả năng nhớ đủ cao), thẻ lên **usage** và card template hiện từ
             trong một câu ví dụ thay cho định nghĩa.
 
             - **Tăng lên** nếu muốn nhìn định nghĩa lâu hơn.
             - **Giảm xuống** nếu muốn sang câu ví dụ sớm hơn. Đặt 0 thì stability không bao giờ
               giữ thẻ lại, chỉ còn khả năng nhớ quyết định.
 
-            Cài đặt này chỉ đổi thứ mẫu thẻ hiện ra, không bao giờ đổi ngày đến hạn của thẻ.
+            Cài đặt này chỉ đổi thứ card template hiện ra, không bao giờ đổi ngày đến hạn của thẻ.
             Thẻ mới, thẻ đang learning / relearning và thẻ bạn vừa quên hôm nay luôn ở meaning,
             bất kể các con số (xem [trạng thái thẻ](term:card_states)).
             """),
@@ -66,7 +66,7 @@ _SETTINGS = {
             """),
         effect=_md("""
             Mỗi lần thẻ hiện ra, Memory Stages đọc R của nó. Dưới ngưỡng này thẻ ở **meaning**
-            dù stability lớn đến đâu, nên sau một kỳ nghỉ mẫu thẻ tự quay về định nghĩa. Lần ôn
+            dù stability lớn đến đâu, nên sau một kỳ nghỉ card template tự quay về định nghĩa. Lần ôn
             đúng tiếp theo đẩy R lên lại và câu ví dụ quay trở lại.
 
             Ngưỡng này được dời đi một chút bởi
@@ -96,7 +96,7 @@ _SETTINGS = {
         label="Giai đoạn transfer: stability tối thiểu",
         what=_md("""
             Mức [stability](term:stability) nhỏ nhất để thẻ lên **transfer**,
-            [giai đoạn](term:stage) cao nhất: bạn đã thuộc từ, mẫu thẻ có thể dùng những câu hỏi
+            [giai đoạn](term:stage) cao nhất: bạn đã thuộc từ, card template có thể dùng những câu hỏi
             khó nhất (ngữ cảnh mới, các từ liên quan, tự đặt câu với từ). Điều kiện còn lại là
             [Giai đoạn transfer: khả năng nhớ tối thiểu](setting:transfer_retrievability).
             """),
@@ -159,12 +159,12 @@ _SETTINGS = {
             Đơn vị là điểm phần trăm: 3 điểm quanh ngưỡng 85 % nghĩa là 82 % và 88 %.
             """),
         effect=_md("""
-            Thẻ ở gần ngưỡng ít đổi giai đoạn hơn, nên mẫu thẻ không đổi qua lại giữa định nghĩa
+            Thẻ ở gần ngưỡng ít đổi giai đoạn hơn, nên card template không đổi qua lại giữa định nghĩa
             và câu ví dụ mỗi ngày một kiểu. Đặt 0 để tắt vùng đệm.
 
             Giai đoạn lần trước được lưu ngay trên thẻ (nên được đồng bộ), chỉ cho các
             [note type](term:note_type) bạn đã thêm, và chỉ khi
-            [Báo giai đoạn cho mẫu thẻ](setting:expose_to_templates) đang bật. Các thẻ khác luôn
+            [Báo giai đoạn cho card template](setting:expose_to_templates) đang bật. Các thẻ khác luôn
             dùng ngưỡng gốc. Biên độ không ảnh hưởng đến điều kiện stability hay
             [dạng câu hỏi](term:question_format).
             """),
@@ -242,7 +242,7 @@ _SETTINGS = {
               gợi ý như chữ cái đầu hoặc một chỗ trống (khi học rảnh tay: hỏi, dừng, rồi đáp
               án).
 
-            Mẫu thẻ tự quyết định mỗi dạng trông thế nào; Memory Stages chỉ báo cho nó dạng nào
+            Card template tự quyết định mỗi dạng trông thế nào; Memory Stages chỉ báo cho nó dạng nào
             ([window.omniaMastery](term:omnia_mastery)).
             """),
         effect=_md("""
@@ -310,7 +310,7 @@ _SETTINGS = {
             - **Cao hơn**: thẻ quan hệ đến muộn hơn, chỉ cho những từ bạn đã thuộc kỹ.
             - **Thấp hơn**: chúng đến sớm hơn.
 
-            Chỉ áp dụng cho các [note type](term:note_type) bạn đã thêm và có mẫu thẻ đặt vai
+            Chỉ áp dụng cho các [note type](term:note_type) bạn đã thêm và có card template đặt vai
             trò Relation. Khi thẻ quan hệ của một từ đã được mở thì không bao giờ bị khóa lại;
             những ngày từ lung lay, chúng được [tạm giữ lại](term:hold_back) thay vào đó. Việc
             mở khóa diễn ra trong một [lần kiểm tra](term:check), trong giới hạn
@@ -378,7 +378,7 @@ _SETTINGS = {
             ngày (giới hạn thẻ mới / ngày của deck vẫn áp dụng). Những từ đã sẵn sàng nhưng vượt
             giới hạn thì vẫn khóa và chờ đến ngày sau.
 
-            Giới hạn tính theo **từ**: một note type có ba mẫu thẻ quan hệ sẽ mở tới ba thẻ cho
+            Giới hạn tính theo **từ**: một note type có ba card template quan hệ sẽ mở tới ba thẻ cho
             mỗi từ.
             """),
         example=_md("""
@@ -418,8 +418,8 @@ _SETTINGS = {
     "slow_answer_ms": SettingHelp(
         label="Trả lời chậm khi quá",
         what=_md("""
-            Dành cho [mẫu thẻ](term:card_template) tự chạy bài kiểm tra nhỏ và báo kết quả
-            ([điểm từ mẫu thẻ](term:template_score)): câu trả lời đúng hết nhưng mất lâu hơn
+            Dành cho [card template](term:card_template) tự chạy bài kiểm tra nhỏ và báo kết quả
+            ([điểm từ card template](term:template_score)): câu trả lời đúng hết nhưng mất lâu hơn
             mức này được chấm **Hard** thay vì **Good**. Đặt 0: tốc độ không bao giờ tính.
             """),
         effect=_md("""
@@ -431,35 +431,35 @@ _SETTINGS = {
             | đúng một phần | Hard |
             | sai hết | Again |
 
-            Không bao giờ là Easy: bài kiểm tra trong mẫu thẻ cùng lắm là bài nhận diện. Mức chấm
+            Không bao giờ là Easy: bài kiểm tra trong card template cùng lắm là bài nhận diện. Mức chấm
             này thay cho nút trả lời được bấm tiếp theo, kể cả nút Good mà
             [Auto Flip](term:auto_flip) bấm theo giờ, và FSRS học từ nó
-            ([stability](term:stability) tăng ít hơn sau Hard so với Good). Thẻ có mẫu thẻ không
+            ([stability](term:stability) tăng ít hơn sau Hard so với Good). Thẻ có card template không
             báo gì thì được chấm như bình thường.
             """),
         example=_md("""
             Một thẻ wordweb hỏi một từ đồng nghĩa, một từ trái nghĩa và một dạng word family.
             Bạn đúng cả 3 trong 25 giây: Good. Đúng cả 3 trong 75 giây: Hard (chậm hơn 60 giây).
-            Đúng 2/3: Hard, dù nhanh đến đâu. Đúng 0/3: Again. Thời gian do mẫu thẻ đo, từ lúc
+            Đúng 2/3: Hard, dù nhanh đến đâu. Đúng 0/3: Again. Thời gian do card template đo, từ lúc
             hiện bài kiểm tra tới câu trả lời cuối của bạn.
             """),
     ),
     "expose_to_templates": SettingHelp(
-        label="Báo giai đoạn cho mẫu thẻ",
+        label="Báo giai đoạn cho card template",
         what=_md("""
-            Đưa cho [mẫu thẻ](term:card_template) của bạn
+            Đưa cho [card template](term:card_template) của bạn
             [window.omniaMastery](term:omnia_mastery) ở cả hai mặt thẻ: [giai đoạn](term:stage),
             [dạng câu hỏi](term:question_format), khả năng nhớ và stability của thẻ, cùng giai
             đoạn và khả năng nhớ của cả từ.
             """),
         effect=_md("""
-            **Tắt**: mẫu thẻ không thấy gì và dùng cách dự phòng của riêng nó (thường là theo
+            **Tắt**: card template không thấy gì và dùng cách dự phòng của riêng nó (thường là theo
             interval), nên giai đoạn và dạng câu hỏi không còn thay đổi thứ bạn thấy. Omnia cũng
             ngừng ghi lại giai đoạn từng thẻ đã hiện, thứ mà
             [biên độ đổi giai đoạn](setting:hysteresis_margin) dựa vào.
 
-            Việc khóa, mở khóa, tạm giữ thẻ quan hệ và chấm điểm theo kết quả từ mẫu thẻ vẫn
-            hoạt động dù bật hay tắt. Tắt đi để so sánh, hoặc khi đang sửa lỗi một mẫu thẻ.
+            Việc khóa, mở khóa, tạm giữ thẻ quan hệ và chấm điểm theo kết quả từ card template vẫn
+            hoạt động dù bật hay tắt. Tắt đi để so sánh, hoặc khi đang sửa lỗi một card template.
             """),
         example=_md("""
             Thẻ word2mean của AnkiVocabulary dời khối được tô viền từ Definition sang Example 1
@@ -468,26 +468,26 @@ _SETTINGS = {
             """),
     ),
     "answer_field": SettingHelp(
-        label="Trường đáp án",
+        label="Field đáp án",
         what=_md("""
-            Trường của [note type](term:note_type) này chứa thứ bạn phải nhớ ra: từ, cụm động
-            từ, công thức. Chọn trường này là bật [khung hỏi đáp](term:answer_overlay) cho note
-            type đó: Memory Stages tự đặt câu hỏi, [mẫu thẻ](term:card_template) của bạn không
+            Field của [note type](term:note_type) này chứa thứ bạn phải nhớ ra: từ, cụm động
+            từ, công thức. Chọn field này là bật [khung hỏi đáp](term:answer_overlay) cho note
+            type đó: Memory Stages tự đặt câu hỏi, [card template](term:card_template) của bạn không
             cần sửa gì.
             """),
         effect=_md("""
             Ở mặt câu hỏi của các thẻ [core](term:core_card) và [truth](term:truth_card), một
             khung hiện ra dưới thẻ, theo [dạng câu hỏi](term:question_format) thẻ đang tới lượt:
 
-            - **choice**: nội dung trường này cùng ba đáp án sai, dạng nút bấm;
+            - **choice**: nội dung field này cùng ba đáp án sai, dạng nút bấm;
             - **cued**: một gợi ý, rồi một nút để lật thẻ;
-            - **produce**: một ô để gõ nội dung trường này.
+            - **produce**: một ô để gõ nội dung field này.
 
-            Note có trường đáp án trống thì không có khung. **(không chọn)** tắt khung cho note
+            Note có field đáp án trống thì không có khung. **(không chọn)** tắt khung cho note
             type này, và thẻ trông y như trước.
             """),
         example=_md("""
-            Note type Phrasal Verbs có các trường Phrasal (*give up*), Meaning và Meaning (vi):
+            Note type Phrasal Verbs có các field Phrasal (*give up*), Meaning và Meaning (vi):
             chọn **Phrasal**. Khi gõ, *Give Up!* vẫn tính là *give up* (không phân biệt hoa
             thường, khoảng trắng, dấu câu), nhưng gõ sai chính tả thì không: *giev up* là sai
             (khác Typing Accuracy, vốn chấm một lần gõ gần đúng là Hard). Các cách viết khác
@@ -496,18 +496,18 @@ _SETTINGS = {
             """),
     ),
     "cue_field": SettingHelp(
-        label="Trường gợi ý",
+        label="Field gợi ý",
         what=_md("""
-            Không bắt buộc. Trường được hiện làm gợi ý khi thẻ được hỏi dạng
+            Không bắt buộc. Field được hiện làm gợi ý khi thẻ được hỏi dạng
             [cued](term:question_format): một bản dịch, một định nghĩa, chữ cái đầu.
             """),
         effect=_md("""
-            **(không chọn)**, hoặc note có trường này trống: gợi ý là chữ cái đầu của đáp án,
+            **(không chọn)**, hoặc note có field này trống: gợi ý là chữ cái đầu của đáp án,
             mỗi chữ còn lại là một dấu gạch dưới: *give up* → **g___ u_**.
 
             Nếu chính gợi ý có chứa đáp án, ở bất kỳ dạng nào, phần đó cũng được che như vậy để
             gợi ý không lộ đáp án: *she gave up smoking* → *she g___ u_ smoking*. Không thể dùng
-            chính trường đáp án làm gợi ý: chọn nó ở đây sẽ có cảnh báo khi lưu, và chữ cái đầu
+            chính field đáp án làm gợi ý: chọn nó ở đây sẽ có cảnh báo khi lưu, và chữ cái đầu
             được hiện thay.
             """),
         example=_md("""
@@ -517,14 +517,14 @@ _SETTINGS = {
             """),
     ),
     "choices_field": SettingHelp(
-        label="Trường lựa chọn",
+        label="Field lựa chọn",
         what=_md("""
-            Không bắt buộc. Trường chứa các đáp án sai cho
+            Không bắt buộc. Field chứa các đáp án sai cho
             [dạng câu hỏi](term:question_format) **choice**, viết theo một trong ba cách:
 
             - trên một dòng, ngăn bằng hai gạch đứng: `give in || give out || take up`;
             - mỗi dòng một lựa chọn;
-            - JSON có danh sách `options` (trường quiz của AnkiVocabulary dùng được ngay).
+            - JSON có danh sách `options` (field quiz của AnkiVocabulary dùng được ngay).
 
             Danh sách có thể chứa cả đáp án đúng; nó được bỏ ra khỏi các đáp án sai.
             """),
@@ -538,44 +538,44 @@ _SETTINGS = {
             note có đáp án, thẻ được hỏi dạng cued thay vào.
             """),
         example=_md("""
-            Phrasal Verbs không có trường lựa chọn: thẻ *give up* đưa ra *give in*, *give out*
+            Phrasal Verbs không có field lựa chọn: thẻ *give up* đưa ra *give in*, *give out*
             và *give away* bên cạnh *give up*, lấy từ các note khác của bạn. Chọn ở đây một
-            trường Family ghi `give in || give out || take up` thì ba cụm đó là các lựa chọn.
+            field Family ghi `give in || give out || take up` thì ba cụm đó là các lựa chọn.
             """),
     ),
     "overlay": SettingHelp(
         label="Hiện khung hỏi đáp",
         what=_md("""
             Bật hoặc tắt [khung hỏi đáp](term:answer_overlay) cho [note type](term:note_type)
-            này, vẫn giữ các trường bạn đã chọn.
+            này, vẫn giữ các field bạn đã chọn.
             """),
         effect=_md("""
-            Mặc định bật ngay khi đã chọn [trường đáp án](setting:answer_field). Tắt đi cho note
-            type có [mẫu thẻ](term:card_template) đã tự hỏi theo
+            Mặc định bật ngay khi đã chọn [field đáp án](setting:answer_field). Tắt đi cho note
+            type có [card template](term:card_template) đã tự hỏi theo
             [dạng câu hỏi](term:question_format), để câu hỏi không bị hỏi hai lần. Giai đoạn,
-            thẻ quan hệ và chấm theo [điểm từ mẫu thẻ](term:template_score) vẫn hoạt động dù
+            thẻ quan hệ và chấm theo [điểm từ card template](term:template_score) vẫn hoạt động dù
             bật hay tắt.
             """),
         example=_md("""
-            Mẫu thẻ của bộ mẫu AnkiVocabulary tự đọc dạng câu hỏi và tự vẽ các lựa chọn: để tắt
-            cho nó. Note type Phrasal Verbs của riêng bạn có mẫu thẻ đơn giản: để bật.
+            Card template của bộ mẫu AnkiVocabulary tự đọc dạng câu hỏi và tự vẽ các lựa chọn: để tắt
+            cho nó. Note type Phrasal Verbs của riêng bạn có card template đơn giản: để bật.
             """),
     ),
     "overlay_templates": SettingHelp(
         label="Khung hỏi đáp trên loại thẻ này",
         what=_md("""
-            Mỗi [mẫu thẻ](term:card_template) có một công tắc cạnh vai trò của nó: có vẽ
+            Mỗi [card template](term:card_template) có một công tắc cạnh vai trò của nó: có vẽ
             [khung hỏi đáp](term:answer_overlay) trên các thẻ của loại đó hay không.
             """),
         effect=_md("""
             Mặc định bật cho loại thẻ [core](term:core_card) và [truth](term:truth_card), tắt
-            cho loại [relation](term:relation_card) và Not used, và đi theo vai trò bạn đổi cho
+            cho loại [relation](term:relation_card) và Không dùng, và đi theo vai trò bạn đổi cho
             tới khi bạn tự bật tắt nó. Thẻ có sẵn ô gõ của Anki ở mặt trước thì không có ô thứ
             hai: khi tới lượt produce, Typing Accuracy đo ô đó và không vẽ khung.
             """),
         example=_md("""
             Phrasal Verbs: bật cho *Meaning → Phrasal* (Truth) và *Example sentence* (Core), tắt
-            cho *Same verb, other particles* (Relation) và *Listening* (Not used). Tắt ở
+            cho *Same verb, other particles* (Relation) và *Listening* (Không dùng). Tắt ở
             *Example sentence* nếu thẻ đó chỉ để đọc rồi lật.
             """),
     ),
@@ -713,7 +713,7 @@ _GLOSSARY = {
     "stage": TermHelp(
         title="Giai đoạn (stage): meaning, usage, transfer",
         definition=(
-            "Điều mẫu thẻ nên tập trung vào, từ trí nhớ yếu nhất tới mạnh nhất: meaning (định "
+            "Điều card template nên tập trung vào, từ trí nhớ yếu nhất tới mạnh nhất: meaning (định "
             "nghĩa), usage (từ trong một câu ví dụ), transfer (câu hỏi khó hơn: ngữ cảnh mới, "
             "từ liên quan, tự dùng từ)."
         ),
@@ -728,7 +728,7 @@ _GLOSSARY = {
 
             Một [biên độ](term:hysteresis) giữ cho thẻ gần ngưỡng không đổi mỗi ngày. Vì R giảm
             khi bạn nghỉ, thẻ tự lùi giai đoạn, khác với quy tắc dựa vào
-            [interval](term:interval). Mẫu thẻ nhận giai đoạn qua
+            [interval](term:interval). Card template nhận giai đoạn qua
             [window.omniaMastery](term:omnia_mastery).
             """),
     ),
@@ -747,7 +747,7 @@ _GLOSSARY = {
     "question_format": TermHelp(
         title="Dạng câu hỏi: choice, cued, produce",
         definition=(
-            "Cách mẫu thẻ nên hỏi thẻ đang hiện. Choice: chọn đáp án trong vài phương án. Cued: "
+            "Cách card template nên hỏi thẻ đang hiện. Choice: chọn đáp án trong vài phương án. Cued: "
             "có gợi ý như chữ cái đầu hay chỗ trống (rảnh tay: hỏi, dừng, đáp án). Produce: tự "
             "gõ hoặc tự nói ra, không gợi ý."
         ),
@@ -755,27 +755,27 @@ _GLOSSARY = {
             Được chọn theo [khả năng nhớ ra](term:retrievability) của thẻ ngay lúc này, để câu
             hỏi đủ khó cho đáng trả lời mà không khó hơn: bắt tự nhớ một từ bạn gần như đã quên
             chỉ đem lại một thẻ sai, còn bốn lựa chọn cho một từ bạn thuộc lòng thì chẳng dạy gì.
-            Mẫu thẻ không vẽ được đủ mọi dạng thì khai báo theo từng note type: xem
+            Card template không vẽ được đủ mọi dạng thì khai báo theo từng note type: xem
             [dạng câu hỏi thẻ hiển thị được](term:supported_formats).
             """),
     ),
     "supported_formats": TermHelp(
         title="Dạng câu hỏi thẻ hiển thị được",
         definition=(
-            "Những [dạng câu hỏi](term:question_format) mà mẫu thẻ của một note type thật sự "
-            "vẽ được, đánh dấu ngay dưới các mẫu thẻ của nó. Mặc định cả ba. Thẻ luôn được hỏi "
+            "Những [dạng câu hỏi](term:question_format) mà card template của một note type thật sự "
+            "vẽ được, đánh dấu ngay dưới các card template của nó. Mặc định cả ba. Thẻ luôn được hỏi "
             "bằng một trong các dạng đã đánh dấu."
         ),
         more=_md("""
             Dạng câu hỏi trước hết được chọn theo
-            [khả năng nhớ ra](term:retrievability) của thẻ. Nếu mẫu thẻ không hiện được dạng
+            [khả năng nhớ ra](term:retrievability) của thẻ. Nếu card template không hiện được dạng
             đó, Omnia dùng dạng đã đánh dấu gần nhất: từ choice thì lên dần (cued, rồi
-            produce), từ produce thì xuống dần (cued, rồi choice). Thẻ cần cued mà mẫu thẻ chỉ
+            produce), từ produce thì xuống dần (cued, rồi choice). Thẻ cần cued mà card template chỉ
             có choice và produce thì nhận choice, dạng dễ hơn: hỏi quá dễ chỉ tốn một câu trả
             lời dễ, hỏi quá khó thì thành một thẻ sai. Chỉ đánh dấu một dạng thì mọi thẻ đều
             được hỏi dạng đó. Không bỏ được dấu của dạng cuối cùng.
 
-            Mẫu thẻ được báo cả hai: **format**, dạng cần hiện, và **format_wanted**, dạng mà
+            Card template được báo cả hai: **format**, dạng cần hiện, và **format_wanted**, dạng mà
             riêng khả năng nhớ ra gợi ý.
 
             Ví dụ: một note type Phrasal Verbs mà thẻ không có danh sách phương án thì chỉ đánh
@@ -787,18 +787,18 @@ _GLOSSARY = {
     "note_type": TermHelp(
         title="Note type (loại ghi chú)",
         definition=(
-            "Loại của một ghi chú: các trường và các [mẫu thẻ](term:card_template) của nó, ví "
+            "Loại của một note: các field và các [card template](term:card_template) của nó, ví "
             "dụ AnkiVocabulary hay một note type Phrasal Verbs của riêng bạn; note type nào "
             "cũng được. Memory Stages chỉ quản lý thẻ quan hệ cho các note type bạn đã "
             "thêm trong cửa sổ này."
         ),
     ),
     "card_template": TermHelp(
-        title="Mẫu thẻ (card template)",
+        title="Card template (mẫu thẻ)",
         definition=(
-            "Đoạn HTML biến một ghi chú thành một loại thẻ, ví dụ từ → nghĩa, nghĩa → gõ lại "
-            "từ, hay thẻ từ đồng nghĩa. Mỗi mẫu thẻ tạo một thẻ cho mỗi ghi chú. Trong cửa sổ này mỗi mẫu thẻ được "
-            "giao một vai trò: Core, Truth, Relation hoặc Not used."
+            "Đoạn HTML biến một note thành một loại thẻ, ví dụ từ → nghĩa, nghĩa → gõ lại "
+            "từ, hay thẻ từ đồng nghĩa. Mỗi card template tạo một thẻ cho mỗi note. Trong cửa sổ này mỗi card template được "
+            "giao một vai trò: Core, Truth, Relation hoặc Không dùng."
         ),
     ),
     "core_card": TermHelp(
@@ -820,7 +820,7 @@ _GLOSSARY = {
             Vì sao một thẻ lại quyết định: thẻ học rảnh tay với [Auto Flip](term:auto_flip)
             được chấm Good theo giờ, nên các con số của nó chỉ nói thẻ đã hiện bao nhiêu lần,
             không nói bạn có nhớ ra hay không. Thẻ truth cũng được tính là
-            [thẻ core](term:core_card). Note type chưa từng cài đặt sẽ bắt đầu với các mẫu thẻ
+            [thẻ core](term:core_card). Note type chưa từng cài đặt sẽ bắt đầu với các card template
             gõ chữ là Truth.
             """),
     ),
@@ -845,7 +845,7 @@ _GLOSSARY = {
             "nào bị tạm giữ."
         ),
         more=_md("""
-            Thẻ mới bị bỏ qua nếu từ đó đã có thẻ được học, nên thêm một mẫu thẻ về sau không
+            Thẻ mới bị bỏ qua nếu từ đó đã có thẻ được học, nên thêm một card template về sau không
             kéo mọi từ về số 0. Giai đoạn và dạng câu hỏi của từng thẻ vẫn theo số của chính thẻ
             đó.
             """),
@@ -906,9 +906,9 @@ _GLOSSARY = {
         ),
     ),
     "template_score": TermHelp(
-        title="Điểm từ mẫu thẻ (template score)",
+        title="Điểm từ card template (template score)",
         definition=(
-            "Mẫu thẻ tự chạy bài kiểm tra nhỏ (chọn nghĩa, điền chỗ trống) báo lại bạn đúng bao "
+            "Card template tự chạy bài kiểm tra nhỏ (chọn nghĩa, điền chỗ trống) báo lại bạn đúng bao "
             "nhiêu câu và mất bao lâu. Thẻ khi đó được chấm theo kết quả này thay vì theo nút "
             "bạn bấm."
         ),
@@ -920,13 +920,13 @@ _GLOSSARY = {
     "omnia_mastery": TermHelp(
         title="window.omniaMastery",
         definition=(
-            "Đối tượng Memory Stages đưa cho mẫu thẻ ở cả hai mặt thẻ: giai đoạn, dạng câu hỏi, "
+            "Đối tượng Memory Stages đưa cho card template ở cả hai mặt thẻ: giai đoạn, dạng câu hỏi, "
             "khả năng nhớ và stability của thẻ, cùng giai đoạn và khả năng nhớ của cả từ. Mẫu "
             "thẻ đọc nó để quyết định hiện gì."
         ),
         more=_md("""
-            Nó không có trong trình sửa thẻ, previewer, và khi Memory Stages tắt, nên mẫu thẻ cần
-            cách dự phòng cho những lúc đó. Người viết mẫu thẻ: hướng dẫn Memory Stages liệt kê
+            Nó không có trong trình sửa thẻ, previewer, và khi Memory Stages tắt, nên card template cần
+            cách dự phòng cho những lúc đó. Người viết card template: hướng dẫn Memory Stages liệt kê
             đủ mọi khóa.
             """),
     ),
@@ -935,16 +935,16 @@ _GLOSSARY = {
         definition=(
             "Một khung Memory Stages vẽ dưới thẻ ở mặt câu hỏi, hỏi theo "
             "[dạng câu hỏi](term:question_format) của thẻ: nút bấm cho choice, gợi ý cho cued, "
-            "ô gõ cho produce. Dùng được với mọi note type: chọn trường cần nhớ, không sửa mẫu "
-            "thẻ."
+            "ô gõ cho produce. Dùng được với mọi note type: chọn field cần nhớ, không sửa card "
+            "template."
         ),
         more=_md("""
             Khung nằm ngoài HTML của chính thẻ, ở đáy vùng thẻ, và không bao giờ làm thẻ xê
             dịch. Một cú bấm lựa chọn hay một câu gõ được kiểm tra ngay: khung cho biết đúng hay
             sai cùng đáp án, khoảng một giây sau thì lật thẻ, và thẻ được chấm theo kết quả như
-            một [điểm từ mẫu thẻ](term:template_score). Trong lúc nút chọn hay ô gõ đang chờ
+            một [điểm từ card template](term:template_score). Trong lúc nút chọn hay ô gõ đang chờ
             bạn, [Auto Flip](term:auto_flip) không lật thẻ. Thẻ cued do bạn chấm, hoặc Auto Flip
-            chấm. Loại thẻ có mẫu thẻ tự chạy bài kiểm tra thì không có khung. Khung không hiện
+            chấm. Loại thẻ có card template tự chạy bài kiểm tra thì không có khung. Khung không hiện
             trong previewer hay trình sửa thẻ.
             """),
     ),
@@ -957,12 +957,12 @@ TEXT = HelpText(
     sections={
         "stages": (
             "Giai đoạn: thẻ tập trung vào điều gì",
-            "Giai đoạn cho mẫu thẻ biết nên hiện gì: định nghĩa (meaning), câu ví dụ (usage) "
+            "Giai đoạn cho card template biết nên hiện gì: định nghĩa (meaning), câu ví dụ (usage) "
             "hay câu hỏi khó hơn (transfer).",
         ),
         "format": (
             "Dạng câu hỏi",
-            "Mẫu thẻ nên hỏi thẻ đang hiện thế nào: chọn đáp án, trả lời có gợi ý, hay tự nhớ "
+            "Card template nên hỏi thẻ đang hiện thế nào: chọn đáp án, trả lời có gợi ý, hay tự nhớ "
             "ra.",
         ),
         "relations": (
@@ -972,11 +972,11 @@ TEXT = HelpText(
         ),
         "grading": (
             "Chấm điểm thẻ tương tác",
-            "Dành cho mẫu thẻ tự chạy bài kiểm tra nhỏ và báo điểm.",
+            "Dành cho card template tự chạy bài kiểm tra nhỏ và báo điểm.",
         ),
         "templates": (
-            "Mẫu thẻ",
-            "Những gì Omnia báo cho mẫu thẻ của bạn.",
+            "Card template",
+            "Những gì Omnia báo cho card template của bạn.",
         ),
     },
     units={
@@ -991,9 +991,9 @@ TEXT = HelpText(
         "window_title": "Memory Stages — cài đặt",
         "heading": "Memory Stages",
         "intro": (
-            "Mẫu thẻ và thẻ quan hệ đi theo việc bạn nhớ từng thẻ tới đâu ngay lúc này, không "
-            "theo interval dài bao nhiêu. Note type nào cũng dùng được, không cần trường đặc "
-            "biệt nào: thêm nó vào danh sách và gán vai trò cho từng mẫu thẻ. Bấm vào tên một "
+            "Card template và thẻ quan hệ đi theo việc bạn nhớ từng thẻ tới đâu ngay lúc này, không "
+            "theo interval dài bao nhiêu. Note type nào cũng dùng được, không cần field đặc "
+            "biệt nào: thêm nó vào danh sách và gán vai trò cho từng card template. Bấm vào tên một "
             "cài đặt để xem giải thích đầy đủ."
         ),
         "language": "Ngôn ngữ:",
@@ -1011,8 +1011,8 @@ TEXT = HelpText(
             "Note type này không có trong bộ sưu tập này (đã đổi tên, đã xóa, hoặc của thiết "
             "bị khác). Vai trò của nó vẫn được giữ."
         ),
-        "templates": "Mẫu thẻ và vai trò",
-        "no_templates": "Note type này không có mẫu thẻ nào ở đây.",
+        "templates": "Card template và vai trò",
+        "no_templates": "Note type này không có card template nào ở đây.",
         "no_note_type": "Chọn một note type ở bên trái.",
         "formats_label": "Dạng câu hỏi thẻ hiển thị được",
         "roles_title": "Các vai trò",
@@ -1021,8 +1021,12 @@ TEXT = HelpText(
             - **[Truth](term:truth_card)**: thẻ bạn gõ lại từ; độ vững của từ đọc từ thẻ này.
             - **[Relation](term:relation_card)**: đồng nghĩa, trái nghĩa, word family; bị khóa
               tới khi từ đã vững.
-            - **Not used**: không tính vào độ vững của từ.
+            - **Không dùng**: không tính vào độ vững của từ.
             """),
+        "role_core": "Core",
+        "role_truth": "Truth (thẻ gõ)",
+        "role_relation": "Relation",
+        "role_unused": "Không dùng",
         "missing_suffix": " — không có trong bộ sưu tập này",
         "stale_suffix": " — không có trong note type này",
         "link_tip": "Bấm để xem giải thích đầy đủ",
@@ -1040,8 +1044,8 @@ TEXT = HelpText(
         ),
         "overlay_box": "Khung hỏi đáp",
         "overlay_hint": (
-            "Memory Stages tự đặt câu hỏi, trong một khung dưới thẻ: không cần sửa mẫu thẻ. "
-            "Chọn trường cần nhớ; hai trường còn lại không bắt buộc."
+            "Memory Stages tự đặt câu hỏi, trong một khung dưới thẻ: không cần sửa card template. "
+            "Chọn field cần nhớ; hai field còn lại không bắt buộc."
         ),
         "overlay_column": "Khung",
         "field_none": "(không chọn)",
@@ -1060,7 +1064,7 @@ TEXT = HelpText(
             "Không loại thẻ nào là Truth hay Core, nên độ vững của note không đọc được từ đâu."
         ),
         "warn_truth_untyped": (
-            "Loại thẻ Truth \u201c{template}\u201d không có ô gõ, mà Auto Flip lại chấm bộ thẻ "
+            "Loại thẻ Truth \u201c{template}\u201d không có ô gõ, mà Auto Flip lại chấm deck "
             "của nó. Thẻ sẽ được chấm Good theo hẹn giờ, điều đó không nói gì về việc bạn nhớ."
         ),
         "warn_relation_main": (
@@ -1068,32 +1072,32 @@ TEXT = HelpText(
             "\u201c{main}\u201d. Nó giống một thẻ chính: đổi sang vai trò Core hoặc Truth?"
         ),
         "warn_answer_missing": (
-            "Trường đáp án \u201c{field}\u201d không phải là trường của note type này."
+            "Field đáp án \u201c{field}\u201d không phải là field của note type này."
         ),
         "warn_answer_empty": (
-            "Trường đáp án \u201c{field}\u201d trống ở {percent} % số note đã kiểm tra "
+            "Field đáp án \u201c{field}\u201d trống ở {percent} % số note đã kiểm tra "
             "({count} trên {total}); các thẻ đó không có khung hỏi đáp."
         ),
         "warn_cue_is_answer": (
-            "Trường gợi ý chính là trường đáp án \u201c{field}\u201d, nên gợi ý sẽ lộ đáp án. "
+            "Field gợi ý chính là field đáp án \u201c{field}\u201d, nên gợi ý sẽ lộ đáp án. "
             "Chữ cái đầu được hiện thay."
         ),
         "warn_cue_missing": (
-            "Trường gợi ý \u201c{field}\u201d không phải là trường của note type này."
+            "Field gợi ý \u201c{field}\u201d không phải là field của note type này."
         ),
         "warn_choices_missing": (
-            "Trường lựa chọn \u201c{field}\u201d không phải là trường của note type này."
+            "Field lựa chọn \u201c{field}\u201d không phải là field của note type này."
         ),
         "warn_overlay_cloze": (
-            "Đây là note type cloze: mỗi thẻ che một phần khác nhau của cùng một trường, điều "
-            "mà một trường đáp án không thể chứa. Khung hỏi đáp không hữu ích ở đây; hãy tắt nó."
+            "Đây là note type cloze: mỗi thẻ che một phần khác nhau của cùng một field, điều "
+            "mà một field đáp án không thể chứa. Khung hỏi đáp không hữu ích ở đây; hãy tắt nó."
         ),
         "warn_template_reports": (
             "Loại thẻ \u201c{template}\u201d tự chạy bài kiểm tra và tự báo điểm, nên khung hỏi "
             "đáp không được vẽ trên nó (hai bài kiểm tra sẽ hỏi hai lần)."
         ),
         "warn_choices_unreadable": (
-            "Trường lựa chọn \u201c{field}\u201d không đọc được ở {percent} % số note có ghi "
+            "Field lựa chọn \u201c{field}\u201d không đọc được ở {percent} % số note có ghi "
             "nó ({count} trên {total}). Hãy ghi dạng a || b || c, mỗi dòng một lựa chọn, hoặc "
             "JSON có danh sách options."
         ),

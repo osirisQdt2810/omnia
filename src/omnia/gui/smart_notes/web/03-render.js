@@ -18,14 +18,14 @@
    * @const {!Array<{value: string, label: string}>}
    */
   const SPEED_CHOICES = [
-    {value: "", label: "Speed: inherit"},
-    {value: "0.7", label: "0.7× slower"},
-    {value: "0.8", label: "0.8× slower"},
-    {value: "0.9", label: "0.9× slower"},
-    {value: "1.0", label: "1.0× normal"},
-    {value: "1.1", label: "1.1× faster"},
-    {value: "1.25", label: "1.25× faster"},
-    {value: "1.5", label: "1.5× faster"}
+    {value: "", label: t("Speed: inherit", "Tốc độ: kế thừa")},
+    {value: "0.7", label: t("0.7× slower", "0.7× chậm hơn")},
+    {value: "0.8", label: t("0.8× slower", "0.8× chậm hơn")},
+    {value: "0.9", label: t("0.9× slower", "0.9× chậm hơn")},
+    {value: "1.0", label: t("1.0× normal", "1.0× bình thường")},
+    {value: "1.1", label: t("1.1× faster", "1.1× nhanh hơn")},
+    {value: "1.25", label: t("1.25× faster", "1.25× nhanh hơn")},
+    {value: "1.5", label: t("1.5× faster", "1.5× nhanh hơn")}
   ];
 
   /**
@@ -89,7 +89,10 @@
     prev.type = "button";
     prev.className = "sn-iconbtn sn-preview";
     prev.textContent = "▶";
-    prev.title = "Preview: generate this field for a random note";
+    prev.title = t(
+      "Preview: generate this field for a random note",
+      "Xem trước: tạo field này cho một note ngẫu nhiên"
+    );
     prev.addEventListener("click", function (e) {
       e.stopPropagation();
       previewRow(tr);
@@ -119,8 +122,8 @@
   function makeTypeSelect(current) {
     const sel = document.createElement("select");
     sel.className = "sn-type";
-    SN_TYPES.forEach(function (t) {
-      sel.appendChild(opt(t, TYPE_LABELS[t] || t, t === current));
+    SN_TYPES.forEach(function (type) {
+      sel.appendChild(opt(type, TYPE_LABELS[type] || type, type === current));
     });
     return sel;
   }
@@ -138,7 +141,10 @@
     lock.textContent = locked ? "🔒" : "🔓";
     // Says PROMPT, because that is all it does. It used to say "settings" — true when the lock
     // froze the whole row, and a plain lie once it was narrowed to Type and Prompt.
-    lock.title = "Freeze this prompt — Auto-smart and Improve will skip it";
+    lock.title = t(
+      "Freeze this prompt — Auto-smart and Improve will skip it",
+      "Khóa prompt này — Auto-prompt và Improve sẽ bỏ qua nó"
+    );
     lock.addEventListener("click", function () {
       const isLocked = lock.classList.toggle("sn-locked");
       lock.textContent = isLocked ? "🔒" : "🔓";
@@ -185,7 +191,7 @@
       summary.textContent = text.length > 90 ? text.slice(0, 90) + "…" : text;
       summary.classList.remove("sn-prompt-empty");
     } else {
-      summary.textContent = "Click to write a prompt…";
+      summary.textContent = t("Click to write a prompt…", "Bấm để viết prompt…");
       summary.classList.add("sn-prompt-empty");
     }
   }
@@ -207,7 +213,7 @@
       matched = matched || o.value === saved;
     });
     if (!matched && saved) {
-      sel.appendChild(opt(saved, saved + " (saved)", true));
+      sel.appendChild(opt(saved, t("{value} (saved)", "{value} (đã lưu)", {value: saved}), true));
     }
     sel.addEventListener("change", function () {
       onChange(sel.value);
@@ -233,7 +239,7 @@
     // or on a provider this build no longer lists, turned into the default provider.
     const current = presetProvider || "";
     const options = providers.map(function (p) {
-      return {value: p, label: p === "" ? "(inherit)" : p};
+      return {value: p, label: p === "" ? t("(inherit)", "(kế thừa)") : p};
     });
     fillCellSelect(
       tr.querySelector(".sn-provider-cell"),
@@ -257,7 +263,7 @@
    * @param {string} provider The selected provider.
    */
   function rebuildModel(tr, kind, provider) {
-    const options = [{value: "", label: "(inherit)"}].concat(
+    const options = [{value: "", label: t("(inherit)", "(kế thừa)")}].concat(
       modelValues(kind, provider).map(function (m) {
         return {value: m, label: m};
       })
@@ -286,8 +292,11 @@
     if (!hit) {
       return "";
     }
-    return "Each note is spoken by one of: " + hit.voices.join(", ") + ". The pick " +
-      "follows the note's word, so regenerating keeps the same voice.";
+    return t(
+      "Each note is spoken by one of: {voices}. The pick follows the note's word, so regenerating keeps the same voice.",
+      "Mỗi note được đọc bằng một trong: {voices}. Giọng được chọn theo từ của note, nên tạo lại vẫn giữ đúng giọng đó.",
+      {voices: hit.voices.join(", ")}
+    );
   }
 
   /**
@@ -314,7 +323,7 @@
         tr.dataset.voice = "";
       }
     }
-    const options = [{value: "", label: "Auto-detect"}].concat(
+    const options = [{value: "", label: t("Auto-detect", "Tự nhận diện")}].concat(
       randoms.map(function (r) {
         return {value: r.value, label: r.label};
       }),
@@ -403,8 +412,10 @@
   function makeSpeedSelect(tr) {
     const sel = document.createElement("select");
     sel.className = "sn-speed";
-    sel.title =
-      "How fast this voice speaks. Inherit uses the rate set for the TTS provider.";
+    sel.title = t(
+      "How fast this voice speaks. Inherit uses the rate set for the TTS provider.",
+      "Giọng này đọc nhanh hay chậm. Kế thừa thì dùng tốc độ đặt cho nhà cung cấp TTS."
+    );
     const saved = tr.dataset.speed || "";
     let matched = false;
     SPEED_CHOICES.forEach(function (c) {
@@ -416,7 +427,7 @@
       // A pace this build's list does not offer — set on another release, or on a device whose
       // choices differ. Shown rather than silently replaced by "inherit", which would then be
       // posted back and erase it. Same rule the Voice picker uses for an unknown voice.
-      sel.appendChild(opt(saved, saved + "\u00d7 (saved)", true));
+      sel.appendChild(opt(saved, t("{value}× (saved)", "{value}× (đã lưu)", {value: saved}), true));
     }
     sel.addEventListener("change", function () {
       tr.dataset.speed = sel.value;
@@ -574,7 +585,10 @@
     });
     emptyEl.textContent = rows.length
       ? ""
-      : "This note type has no other fields to generate. Add one with “+ Create field”.";
+      : t(
+        "This note type has no other fields to generate. Add one with “+ Create field”.",
+        "Note type này không còn field nào khác để tạo. Thêm một field bằng “+ Tạo field”."
+      );
     updateSoundColumns();
   }
 
@@ -653,9 +667,11 @@
     }
     decksEmpty.textContent =
       allDecks.length === 0
-        ? "No decks in this collection."
+        ? t("No decks in this collection.", "Bộ sưu tập này chưa có deck nào.")
         : shown === 0
-          ? "No deck matches “" + decksSearch.value + "”."
+          ? t("No deck matches “{query}”.", "Không có deck nào khớp “{query}”.", {
+            query: decksSearch.value,
+          })
           : "";
     decksAll.checked = deckAllMode;
     updateDecksSummary();
@@ -732,7 +748,11 @@
   function updateDecksSummary() {
     const n = selectedDecks.length;
     decksBtn.textContent =
-      deckAllMode || n === 0 ? "All decks" : n + " deck" + (n === 1 ? "" : "s");
+      deckAllMode || n === 0
+        ? t("All decks", "Mọi deck")
+        : n === 1
+          ? t("1 deck", "1 deck")
+          : t("{n} decks", "{n} deck", {n: n});
   }
 
   /**

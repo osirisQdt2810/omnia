@@ -18,6 +18,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
 from omnia.core.providers.accounts import credit_note
 from omnia.gui.ai_settings.context import AiSettingsContext
@@ -115,7 +116,7 @@ class AccountController:
         """
         hub = self._ctx.build_hub()
         if hub is None:
-            self._push_credit(error="Provider config error — see logs.")
+            self._push_credit(error=_config_error())
             return
 
         provider_name = self._ctx.repo.llm_settings().provider
@@ -134,9 +135,11 @@ class AccountController:
             fetch,
             on_success=lambda credit: self._push_credit(credit=credit),
             on_failure=lambda exc: self._push_credit(
-                error=self._ctx.friendly(exc, "Credit fetch failed")
+                error=self._ctx.friendly(
+                    exc, t("Credit fetch failed", "Không lấy được credit")
+                )
             ),
-            label="Omnia: checking credit…",
+            label=t("Omnia: checking credit…", "Omnia: đang kiểm tra credit…"),
             # Network only: off the single collection thread every review and sync queues on.
             uses_collection=False,
         )
@@ -155,14 +158,22 @@ class AccountController:
         kind = str(data.get("kind", "text"))
         prompt = str(data.get("input", ""))
         if not prompt.strip():
-            self._push_account_test(kind, error="Type something to test first.")
+            self._push_account_test(
+                kind,
+                error=t("Type something to test first.", "Hãy nhập gì đó để chạy thử."),
+            )
             return
         try:
             from omnia.plugins.smart_notes.config import SmartNotesFieldRule
             from omnia.plugins.smart_notes.engine import GenerationService
         except Exception:  # boundary: the page must hear back either way
             logger.exception("ai_settings: playground engine unavailable")
-            self._push_account_test(kind, error="Test unavailable — see logs.")
+            self._push_account_test(
+                kind,
+                error=t(
+                    "Test unavailable — see logs.", "Không chạy thử được — xem log."
+                ),
+            )
             return
         rule = SmartNotesFieldRule(
             kind=kind,
@@ -173,7 +184,7 @@ class AccountController:
         )
         hub = self._ctx.build_hub()
         if hub is None:
-            self._push_account_test(kind, error="Provider config error — see logs.")
+            self._push_account_test(kind, error=_config_error())
             return
         service = GenerationService(hub)
 
@@ -181,9 +192,10 @@ class AccountController:
             lambda: service.generate(rule, {}),
             on_success=lambda result: self._push_account_test(kind, result=result),
             on_failure=lambda exc: self._push_account_test(
-                kind, error=self._ctx.friendly(exc, "Test failed")
+                kind,
+                error=self._ctx.friendly(exc, t("Test failed", "Chạy thử thất bại")),
             ),
-            label="Omnia: account test…",
+            label=t("Omnia: account test…", "Omnia: đang chạy thử…"),
         )
 
     # --- default-model picker + key management --------------------------------------
@@ -208,7 +220,12 @@ class AccountController:
                 self._ctx.repo.set_active_llm(provider, text_model=model or None)
         except Exception:  # boundary: a bad write must not crash the dialog
             logger.exception("ai_settings: failed to set default model")
-            return {"error": "Could not update the default model — see logs."}
+            return {
+                "error": t(
+                    "Could not update the default model — see logs.",
+                    "Không cập nhật được model mặc định — xem log.",
+                )
+            }
         return {"defaults": self._defaults_payload()}
 
     def _defaults_payload(self) -> dict[str, Any]:
@@ -234,7 +251,12 @@ class AccountController:
             self._ctx.repo.set_auto_voice(lang, value)
         except Exception:  # boundary: a bad write must not crash the dialog
             logger.exception("ai_settings: failed to set auto voice")
-            return {"error": "Could not update the Auto-detect voice — see logs."}
+            return {
+                "error": t(
+                    "Could not update the Auto-detect voice — see logs.",
+                    "Không cập nhật được giọng tự nhận diện — xem log.",
+                )
+            }
         return {"auto_voices": dict(self._ctx.repo.tts_settings().auto_voices)}
 
     def on_refresh_voices(self, _data: dict[str, Any]) -> None:
@@ -276,9 +298,11 @@ class AccountController:
             fetch,
             on_success=on_success,
             on_failure=lambda exc: self._push_voices_refreshed(
-                error=self._ctx.friendly(exc, "Refresh voices failed")
+                error=self._ctx.friendly(
+                    exc, t("Refresh voices failed", "Không làm mới được giọng")
+                )
             ),
-            label="Omnia: refreshing voices…",
+            label=t("Omnia: refreshing voices…", "Omnia: đang làm mới giọng…"),
         )
 
     def _push_voices_refreshed(
@@ -308,10 +332,10 @@ class AccountController:
             )
         except ValueError as exc:
             # The user's own mistake — a blank or duplicate name — said back plainly.
-            return {"error": str(exc)}
+            return {"error": message_of(exc)}
         except Exception:  # boundary: a bad write must not take the dialog down
             logger.exception("ai_settings: failed to add an endpoint")
-            return {"error": "Could not save — see logs."}
+            return {"error": _save_failed()}
         return {"ok": True, "provider": provider, **self._endpoints_payload()}
 
     def on_remove_endpoint(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -321,10 +345,12 @@ class AccountController:
         try:
             self._ctx.repo.remove_custom_provider("llm", provider)
         except ValueError as exc:
-            return {"error": str(exc)}
+            return {"error": message_of(exc)}
         except Exception:  # boundary: as above
             logger.exception("ai_settings: failed to remove %s", provider)
-            return {"error": "Could not remove — see logs."}
+            return {
+                "error": t("Could not remove — see logs.", "Không gỡ được — xem log.")
+            }
         return {"ok": True, **self._endpoints_payload()}
 
     def _endpoints_payload(self) -> dict[str, Any]:
@@ -362,7 +388,7 @@ class AccountController:
         provider = str(data.get("provider", ""))
         fields = list(data.get("fields", []))
         if not provider:
-            return {"error": "Missing provider."}
+            return {"error": t("Missing provider.", "Thiếu nhà cung cấp.")}
         updates = [
             (str(f.get("key", "")), str(f.get("type", "")), str(f.get("value", "")))
             for f in fields
@@ -374,10 +400,10 @@ class AccountController:
             # A card for an endpoint that has since been removed. Saying which one, the way
             # add and remove already do, beats sending the user to the logs to find out that
             # the thing they were editing is gone.
-            return {"error": str(exc)}
+            return {"error": message_of(exc)}
         except Exception:  # boundary: surface a bad write instead of crashing
             logger.exception("ai_settings: failed to save secrets for %s", provider)
-            return {"error": "Could not save — see logs."}
+            return {"error": _save_failed()}
         return {"ok": True}
 
     def on_browse_file(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -389,8 +415,14 @@ class AccountController:
         provider = str(data.get("provider", ""))
         field = str(data.get("field", ""))
         path = anki_compat.pick_file(
-            title="Select the service-account JSON key",
-            file_filter="JSON files (*.json);;All files (*)",
+            title=t(
+                "Select the service-account JSON key",
+                "Chọn tệp JSON key của service account",
+            ),
+            file_filter=t(
+                "JSON files (*.json);;All files (*)",
+                "Tệp JSON (*.json);;Mọi tệp (*)",
+            ),
             parent=self._ctx.parent_widget(),
         )
         if not path:
@@ -403,7 +435,12 @@ class AccountController:
             )
         except Exception:  # boundary: surface a bad copy/write instead of crashing
             logger.exception("ai_settings: failed to import credential file")
-            return {"error": "Could not import the file — see logs."}
+            return {
+                "error": t(
+                    "Could not import the file — see logs.",
+                    "Không nhập được tệp — xem log.",
+                )
+            }
         return {"path": stored, "ok": True}
 
     def on_open_url(self, data: dict[str, Any]) -> None:
@@ -467,9 +504,15 @@ class AccountController:
                 provider, models=result[0], base_url=result[1]
             ),
             on_failure=lambda exc: self._push_endpoint_models(
-                provider, error=self._ctx.friendly(exc, "Could not list models")
+                provider,
+                error=self._ctx.friendly(
+                    exc, t("Could not list models", "Không lấy được danh sách model")
+                ),
             ),
-            label="Omnia: listing the endpoint's models…",
+            label=t(
+                "Omnia: listing the endpoint's models…",
+                "Omnia: đang lấy danh sách model của endpoint…",
+            ),
             # Network only: off the single collection thread every review and sync queues on.
             uses_collection=False,
         )
@@ -489,12 +532,19 @@ class AccountController:
         ).strip()
         api_key = str(data.get("api_key") or getattr(sub, "api_key", "") or "").strip()
         if not base_url:
-            return base_url, api_key, "Fill in the Base URL first."
+            return (
+                base_url,
+                api_key,
+                t("Fill in the Base URL first.", "Hãy điền Base URL trước."),
+            )
         if not api_key:
             return (
                 base_url,
                 api_key,
-                "Fill in the API key (any text, if your server needs none).",
+                t(
+                    "Fill in the API key (any text, if your server needs none).",
+                    "Hãy điền API key (gõ gì cũng được nếu server của bạn không cần).",
+                ),
             )
         return base_url, api_key, ""
 
@@ -527,7 +577,13 @@ class AccountController:
                 minutes = int(str(data["minutes"]).strip())
             except ValueError:
                 self._push_endpoint_server(
-                    provider, {"error": "Enter the minutes as a whole number."}
+                    provider,
+                    {
+                        "error": t(
+                            "Enter the minutes as a whole number.",
+                            "Hãy nhập số phút là một số nguyên.",
+                        )
+                    },
                 )
                 return
 
@@ -541,11 +597,20 @@ class AccountController:
             data,
             apply,
             failed=(
-                "Could not read the server's settings"
+                t(
+                    "Could not read the server's settings",
+                    "Không đọc được cài đặt của server",
+                )
                 if minutes is None
-                else "Could not change the idle timeout"
+                else t(
+                    "Could not change the idle timeout",
+                    "Không đổi được thời gian chờ",
+                )
             ),
-            label="Omnia: asking the endpoint for its settings…",
+            label=t(
+                "Omnia: asking the endpoint for its settings…",
+                "Omnia: đang hỏi cài đặt của endpoint…",
+            ),
         )
 
     def on_endpoint_stop_gpu(self, data: dict[str, Any]) -> None:
@@ -559,8 +624,14 @@ class AccountController:
             str(data.get("provider", "")),
             data,
             stop,
-            failed="Could not stop the server's models",
-            label="Omnia: stopping the endpoint's models…",
+            failed=t(
+                "Could not stop the server's models",
+                "Không dừng được các model của server",
+            ),
+            label=t(
+                "Omnia: stopping the endpoint's models…",
+                "Omnia: đang dừng các model của endpoint…",
+            ),
         )
 
     def _run_server_control(
@@ -651,7 +722,11 @@ class AccountController:
         sub = self._ctx.repo.llm_settings().openrouter
         if not sub.api_key:
             self._push_keys_credit(
-                "openrouter", error="Add an OpenRouter API key to see live credit."
+                "openrouter",
+                error=t(
+                    "Add an OpenRouter API key to see live credit.",
+                    "Thêm API key OpenRouter để xem credit trực tiếp.",
+                ),
             )
             return
 
@@ -672,9 +747,15 @@ class AccountController:
                 "openrouter", credit=credit
             ),
             on_failure=lambda exc: self._push_keys_credit(
-                "openrouter", error=self._ctx.friendly(exc, "Credit fetch failed")
+                "openrouter",
+                error=self._ctx.friendly(
+                    exc, t("Credit fetch failed", "Không lấy được credit")
+                ),
             ),
-            label="Omnia: checking OpenRouter credit…",
+            label=t(
+                "Omnia: checking OpenRouter credit…",
+                "Omnia: đang kiểm tra credit OpenRouter…",
+            ),
         )
 
     def _push_keys_credit(
@@ -688,7 +769,12 @@ class AccountController:
         if error:
             payload: dict[str, Any] = {"error": error}
         elif credit is None:
-            payload = {"error": "OpenRouter didn't return a balance."}
+            payload = {
+                "error": t(
+                    "OpenRouter didn't return a balance.",
+                    "OpenRouter không trả về số dư.",
+                )
+            }
         else:
             payload = dict(credit)
         self._ctx.eval_js(
@@ -702,7 +788,12 @@ class AccountController:
         if error:
             payload: dict[str, Any] = {"error": error}
         elif credit is None:
-            payload = {"error": "No credit info for this provider."}
+            payload = {
+                "error": t(
+                    "No credit info for this provider.",
+                    "Nhà cung cấp này không có thông tin credit.",
+                )
+            }
         else:
             payload = dict(credit)
         self._ctx.eval_js(f"window.__snCreditResult({json.dumps(payload)});")
@@ -718,7 +809,22 @@ class AccountController:
         if error:
             payload: dict[str, Any] = {"kind": kind, "error": error}
         elif result is None:
-            payload = {"kind": kind, "error": "Test produced no result."}
+            payload = {
+                "kind": kind,
+                "error": t("Test produced no result.", "Chạy thử không ra kết quả."),
+            }
         else:
             payload = self._ctx.result_payload(result)
         self._ctx.eval_js(f"window.__snAccountTestResult({json.dumps(payload)});")
+
+
+def _config_error() -> str:
+    """The sentence for a provider config that would not build (the hub logged why)."""
+    return t(
+        "Provider config error — see logs.", "Lỗi cấu hình nhà cung cấp — xem log."
+    )
+
+
+def _save_failed() -> str:
+    """The sentence for a write that failed (the caller logged why)."""
+    return t("Could not save — see logs.", "Không lưu được — xem log.")
