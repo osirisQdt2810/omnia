@@ -124,3 +124,28 @@ class TestTheSamplesShip:
 
         assert "samples/ankivocabulary/manifest.json" in expected
         assert expected <= names
+
+
+class TestTheGuidesShip:
+    """The user guides live in ``docs/guidance``; the settings cards' Details buttons read them
+    as ``guidance/`` beside the package. A build that skipped them would hide every Details
+    button — and one that shipped all of ``docs/`` would ship the developer notes too.
+    """
+
+    def test_every_guide_is_in_the_archive_and_no_other_doc_is(
+        self, monkeypatch, tmp_path
+    ):
+        output = _build_into(monkeypatch, tmp_path)
+        expected = {
+            "guidance/" + path.relative_to(build_addon.GUIDANCE_DIR).as_posix()
+            for path in build_addon.GUIDANCE_DIR.rglob("*")
+            if path.is_file() and not build_addon._should_skip(path)
+        }
+
+        with zipfile.ZipFile(output) as archive:
+            names = set(archive.namelist())
+
+        assert "guidance/README.md" in expected
+        assert "guidance/typed-accuracy/README.md" in expected
+        assert expected <= names
+        assert not [name for name in names if name.startswith("docs/")]
