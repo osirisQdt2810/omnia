@@ -299,7 +299,7 @@ class TestTheCardOffersWhatWasListed:
     ):
         source = (
             Path(__file__).resolve().parents[2]
-            / "src/omnia/gui/smart_notes/web/05-handlers.js"
+            / "src/omnia/gui/ai_settings/web/03-keys.js"
         ).read_text(encoding="utf-8")
         receiver = re.search(
             r"  window\.__snEndpointModels = function.*?\n  \};", source, re.S

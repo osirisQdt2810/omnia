@@ -13,8 +13,8 @@ flags (generate-at-review, regenerate-when-batching, allow-empty-sources).
 
 This module is now a THIN shell: it builds the shared
 :class:`~omnia.gui.smart_notes.dialogs.context.SmartNotesContext` + the responsibility-grouped
-controllers (config table, prompt↔graph sync, authoring, account, native runtimes) and assembles
-their ``ops()`` maps into the single ``pycmd`` handler dict. The pure row↔config mapping +
+controllers (config table, prompt↔graph sync, authoring, tools, transfer, and the link to the
+AI settings window) and assembles their ``ops()`` maps into the single ``pycmd`` handler dict. The pure row↔config mapping +
 page markup live in ``html.py``; each controller is the thin Qt/Anki glue for its slice. Only
 loaded inside Anki.
 """
@@ -29,20 +29,16 @@ from omnia import active_voice_cache
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
 from omnia.core.runtime.native_runtime import default_manager
-from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
-from omnia.gui.ai_settings.controllers import (
-    AccountController,
-    NativeRuntimeController,
-)
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 from omnia.gui.smart_notes.dialogs.controllers import (
+    AiSettingsLinkController,
     AuthoringController,
     ConfigController,
     GraphController,
     TransferController,
     UserToolsController,
 )
-from omnia.gui.smart_notes.html import build_smart_notes_html, smart_notes_catalog
+from omnia.gui.smart_notes.html import build_smart_notes_html
 from omnia.gui.web_dialog import WebDialog
 from omnia.plugins.smart_notes.engine import LanguageDetector
 from omnia.plugins.smart_notes.engine.tools import ToolContext, tools_catalog
@@ -77,16 +73,14 @@ class SmartNotesDialog(WebDialog):
         self._config = ConfigController(self._ctx, reject=self.reject)
         self._graph = GraphController(self._ctx)
         self._authoring = AuthoringController(self._ctx, self._graph)
-        self._account = AccountController(self._ctx)
-        self._native = NativeRuntimeController(self._ctx)
+        self._ai_settings = AiSettingsLinkController(self._ctx)
         self._user_tools = UserToolsController(self._ctx)
         self._transfer = TransferController(self._ctx)
         handlers = {
             **self._config.ops(),
             **self._graph.ops(),
             **self._authoring.ops(),
-            **self._account.ops(),
-            **self._native.ops(),
+            **self._ai_settings.ops(),
             **self._user_tools.ops(),
             **self._transfer.ops(),
         }
@@ -96,11 +90,7 @@ class SmartNotesDialog(WebDialog):
             html=build_smart_notes_html(
                 dark=theme_manager.night_mode,
                 init=self._initial_state(),
-                catalog=smart_notes_catalog(
-                    CatalogInputs.read(self._ctx).catalog(
-                        self._ctx.cached_fetched_voices()
-                    )
-                ),
+                catalog=self._ctx.catalog(),
                 tools=self._tools_payload(),
             ),
             handlers=handlers,

@@ -126,159 +126,21 @@ select:disabled { opacity: 0.7; }
 .sn-tabpane[hidden] { display: none; }
 .sn-tabpane { padding-top: 6px; }
 
-/* Account tab: kind sub-tabs, a usage table, a credit line, and a test playground. */
-.sn-subtabs { display: flex; gap: 6px; margin-bottom: 8px; }
-.sn-subtab {
-  border: 1px solid var(--input-border); border-radius: 8px; background: var(--input-bg);
-  cursor: pointer; color: var(--muted); font-size: 12px; padding: 5px 12px; line-height: 1;
-}
-.sn-subtab:hover { border-color: var(--accent); }
-.sn-subtab.sn-subtab-active {
-  color: #fff; border-color: transparent;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-}
-.sn-acct-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.sn-acct-table th, .sn-acct-table td {
-  text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--card-border);
-}
-.sn-acct-table th {
-  font-size: 11px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.4px; color: var(--muted);
-}
-.sn-acct-table td.sn-acct-num { text-align: right; }
-.sn-acct-empty { color: var(--muted); font-style: italic; padding: 8px 2px; }
-.sn-acct-credit { color: var(--muted); font-size: 12px; padding: 8px 2px; }
-.sn-acct-credit.sn-acct-credit-ok { color: var(--fg); }
-/* "Test playground" is a .sn-acct-section card; its title reads as the section header. */
-.sn-acct-test-title { font-size: 15px; font-weight: 800; letter-spacing: 0.2px; }
-.sn-acct-test .sn-modal-fields { margin: 4px 0 14px; }
-.sn-acct-input { width: 100%; min-height: 70px; resize: vertical; line-height: 1.5; }
-.sn-acct-test-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.sn-acct-out {
-  margin-top: 8px; max-height: 260px; overflow: auto; font-size: 13px; line-height: 1.5;
-  color: var(--fg); white-space: pre-wrap; word-break: break-word;
-}
-.sn-acct-out:not(:empty) {
-  border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px;
-  background: var(--input-bg);
-}
-.sn-acct-out.sn-err { color: var(--fail); }
 /* A generated image is shown as a line + a Preview button (never inlined — a full-res picture
    overflows the dialog); the button opens the borderless .sn-lightbox over the whole UI. */
 .sn-img-result { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sn-img-preview { align-self: flex-start; }
-.sn-acct-replay { margin-top: 8px; }
+/* A muted "nothing here yet" line (the Tools tab's empty list). */
+.sn-acct-empty { color: var(--muted); font-style: italic; padding: 8px 2px; }
 
-/* Account default-model picker: the central provider+model used for detect-language,
-   Auto-prompt, Improve, and any field left on "(inherit)". */
-/* The Account kind panes are consistent cards — the default-model picker, the usage block,
-   and the test playground all share .sn-acct-section (translucent gradient, rounded). */
+/* The Advanced tab's sections are consistent cards (translucent gradient, rounded). Providers,
+   keys, usage and native runtimes moved to the AI settings window, which carries its own copy. */
 .sn-acct-section {
   border: 1px solid var(--card-border); border-radius: 10px; padding: 12px 14px;
   margin-bottom: 10px;
   background: linear-gradient(150deg, var(--card-top), var(--card-bottom));
 }
 .sn-acct-section:last-child { margin-bottom: 0; }
-.sn-acct-default-title { color: var(--muted); font-size: 12px; margin-bottom: 8px; line-height: 1.4; }
-.sn-acct-default-row { display: flex; gap: 16px; }
-/* flex:1 + min-width:0 so each cell shares the row and a long option label is clipped by the
-   select rather than widening it (which pushed the voice dropdown onto its own line). */
-.sn-acct-default-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; }
-.sn-acct-default-label {
-  font-size: 11px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.5px; color: var(--muted);
-}
-.sn-acct-default-sel { width: 100%; min-width: 0; }
-/* Shown in place of the Voice dropdown for a provider with no selectable voice. */
-.sn-acct-default-note { color: var(--muted); font-size: 12px; font-style: italic; padding: 6px 0; }
-
-/* The Auto-detect voice map lives in its own popup: a scrollable column of language → voice
-   rows (full-width selects), instead of dumping ~40 dropdowns into the Account pane. */
-.sn-autovoices-list {
-  max-height: 56vh; overflow: auto; padding: 2px 2px 0;
-  display: flex; flex-direction: column; gap: 10px;
-}
-.sn-acct-autovoice-row { width: 100%; }
-.sn-acct-autovoice-sel { width: 100%; }
-
-/* Keys subtab: a fancy card per managed provider — masked credential fields with an eye
-   reveal, an inline Save / Browse, an honest quota story (a real bar for OpenRouter; a note
-   for providers whose quota lives in their console), and a console link. */
-.sn-keys { display: flex; flex-direction: column; gap: 12px; }
-/* `display:flex` overrides the UA `[hidden]{display:none}`, so the pane would stay visible and
-   overlap the kind panes when switching back from Keys — restore hiding explicitly. */
-.sn-keys[hidden], #sn-acct-kind[hidden] { display: none; }
-.sn-key-card {
-  border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 14px;
-  background: linear-gradient(150deg, var(--card-top), var(--card-bottom));
-  box-shadow: 0 1px 3px var(--shadow);
-}
-.sn-key-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.sn-key-title { font-size: 14px; font-weight: 700; }
-.sn-key-chip {
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
-  color: #fff; border-radius: 999px; padding: 2px 8px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-}
-/* Save + status, pinned to the far right of the header row (margin-left:auto). */
-.sn-key-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.sn-key-field { display: flex; align-items: center; gap: 10px; margin: 5px 0; }
-.sn-key-label {
-  flex: none; width: 150px; font-size: 12px; font-weight: 600; color: var(--muted);
-}
-.sn-key-controls { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; flex-wrap: wrap; }
-.sn-key-input { flex: 1; min-width: 160px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-.sn-eye {
-  cursor: pointer; border: 1px solid var(--input-border); border-radius: 8px;
-  background: var(--input-bg); font-size: 13px; padding: 5px 8px; line-height: 1;
-  transition: border-color 0.15s ease;
-}
-.sn-eye:hover { border-color: var(--accent); }
-.sn-eye.sn-eye-on { border-color: var(--accent); background: var(--head); }
-.sn-key-browse { padding: 5px 12px; }
-.sn-key-save { padding: 6px 18px; }
-.sn-key-status { font-size: 12px; }
-.sn-key-ok { color: var(--accent); }
-/* The endpoint's own model list: a button, and one line saying what it found. */
-.sn-key-load-models { padding: 5px 12px; }
-/* Beside a model box: every listed model, whatever the box already says. A fixed width, as it
-   always shows "Pick…" again after a pick, so both model rows line up. */
-.sn-key-model-pick { flex: 0 0 110px; width: 110px; }
-.sn-key-models-note { font-size: 12px; color: var(--muted); margin-left: 10px; }
-.sn-key-models-note.sn-key-ok { color: var(--accent); }
-/* The GPU row: stop now, and the idle timeout. Hidden whole for a server without remote
-   control, which the note beside it then says. */
-.sn-key-server-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.sn-key-server-actions[hidden] { display: none; }
-.sn-key-stop-gpu, .sn-key-idle-apply { padding: 5px 12px; }
-.sn-key-server-text { font-size: 12px; color: var(--muted); }
-.sn-key-models-note.sn-err { color: var(--fail); }
-.sn-key-credit { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
-.sn-key-note { color: var(--muted); font-size: 12px; line-height: 1.4; }
-.sn-quota { display: flex; flex-direction: column; gap: 5px; }
-.sn-quota-bar {
-  height: 9px; border-radius: 999px; overflow: hidden;
-  background: var(--row-alt); border: 1px solid var(--card-border);
-}
-.sn-quota-fill {
-  height: 100%; width: 0%; border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  transition: width 0.4s ease;
-}
-.sn-quota-low .sn-quota-fill { background: linear-gradient(90deg, #e0623a, var(--fail)); }
-.sn-quota-text { font-size: 12px; color: var(--fg); }
-.sn-key-link {
-  align-self: flex-start; border: none; background: transparent; cursor: pointer;
-  color: var(--accent); font-size: 12px; padding: 0; text-decoration: underline;
-}
-.sn-key-reset {
-  align-self: flex-start; cursor: pointer; border: none; border-radius: 9px;
-  color: #fff; font-size: 12px; font-weight: 700; padding: 7px 14px;
-  background: linear-gradient(90deg, #e0623a, var(--fail));
-  box-shadow: 0 2px 8px rgba(192, 57, 43, 0.4);
-}
-.sn-key-reset:hover { filter: brightness(1.08); }
-.sn-key-reset:active { transform: scale(0.97); }
 
 /* Options modal rows. */
 .sn-opt-row {
@@ -318,8 +180,7 @@ select:disabled { opacity: 0.7; }
 .sn-integ-actions { display: flex; align-items: center; gap: 8px; margin: 4px 0 0 28px; }
 .sn-integ-actions .sn-integ-status { margin-top: 0; }
 
-/* Native runtimes (ADR-005): per-section groups of installable local engines, each row a
-   toggle + a status line that flips between idle / installing (spinner) / installed / error. */
+/* A section title with the accent gradient (the Advanced cards, the Tools tab). */
 .sn-native { margin-top: 6px; }
 .sn-native-title {
   font-size: 15px; font-weight: 800; letter-spacing: 0.2px;
@@ -327,53 +188,6 @@ select:disabled { opacity: 0.7; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .sn-native .sn-modal-fields { color: var(--muted); font-size: 12px; margin: 3px 0 12px; }
-.sn-native-list { display: flex; flex-direction: column; gap: 8px; }
-.sn-native-section {
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
-  color: var(--muted); margin: 6px 0 2px; padding-left: 2px;
-}
-/* Each runtime is a translucent gradient card — content on the left, an iOS-style toggle on
-   the right; gentle fade-in, hover lift, press feedback. */
-.sn-native-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  cursor: pointer; padding: 11px 14px; border-radius: 12px; line-height: 1.4;
-  background: linear-gradient(150deg, var(--card-top), var(--card-bottom));
-  border: 1px solid var(--card-border);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
-  animation: sn-native-in 0.28s ease both;
-}
-.sn-native-row:hover { border-color: var(--accent); box-shadow: 0 4px 16px var(--shadow); }
-.sn-native-row:active { transform: scale(0.995); }
-@keyframes sn-native-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-}
-.sn-native-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.sn-native-label { font-weight: 700; color: var(--fg); }
-.sn-native-size { color: var(--muted); font-size: 11.5px; }
-.sn-native-status { color: var(--muted); font-size: 12px; transition: color 0.2s ease; }
-.sn-native-status.sn-native-ok {
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700;
-}
-.sn-native-status.sn-err { color: var(--fail); }
-/* The install switch: an iOS-style toggle built from the checkbox (appearance:none) — a
-   gradient track when on, a sliding thumb. */
-.sn-native-toggle {
-  appearance: none; -webkit-appearance: none; flex: none; margin: 0;
-  width: 42px; height: 24px; border-radius: 999px; position: relative; cursor: pointer;
-  background: var(--input-border); border: none; outline: none;
-  transition: background 0.25s ease, opacity 0.2s ease;
-}
-.sn-native-toggle::before {
-  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
-  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px var(--shadow);
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.sn-native-toggle:checked { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
-.sn-native-toggle:checked::before { transform: translateX(18px); }
-.sn-native-toggle:focus-visible { box-shadow: 0 0 0 3px var(--head); }
-.sn-native-toggle:disabled { opacity: 0.55; cursor: default; }
 /* No inner `overflow:auto` flex-scroller: that compositing layer blanks the whole page on
    QtWebEngine/macOS Metal. The page scrolls via the webview's own scrollbar instead; the
    header + footer are sticky to stay in view. */
@@ -548,9 +362,6 @@ select:disabled { opacity: 0.7; }
   align-items: center; justify-content: center; padding: 24px;
   background: var(--overlay);
 }
-/* The Auto-detect-voices popup opens FROM the Options modal, so it must stack ABOVE it. */
-#sn-autovoices-modal { z-index: 60; }
-.sn-acct-refresh-voices { margin-top: 10px; }
 .sn-modal[hidden] { display: none; }
 .sn-modal-card {
   width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 10px;
@@ -1184,18 +995,3 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
   margin-left: 24px; font-size: 12px; background: none; border: none; padding: 0;
   color: var(--sn-accent, #6c5ce7); cursor: pointer; text-decoration: underline;
 }
-
-/* ── Add-your-own-endpoint row ─────────────────────────────────────────────────────────────
-   Under the cards, not above: the shipped providers are what most profiles use, and a form
-   for a thing you probably do not have should not lead the list. */
-.sn-key-add {
-  display: flex; align-items: center; gap: 8px; margin-top: 10px;
-  padding: 10px 12px; border: 1px dashed var(--input-border); border-radius: 10px;
-}
-.sn-key-add-name { flex: 1; min-width: 0; }
-.sn-key-add-status { color: var(--muted); font-size: 12px; }
-/* The Remove button sits at the far right of its card's header, away from Save — one is
-   reversible and the other is not, and adjacent buttons of unequal consequence invite the
-   wrong click. */
-.sn-key-remove { margin-left: auto; opacity: 0.6; }
-.sn-key-remove:hover { opacity: 1; color: var(--fail); }

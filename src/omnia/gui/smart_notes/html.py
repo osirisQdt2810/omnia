@@ -36,14 +36,9 @@ Python through the WebDialog bridge with these ops:
   ``window.__snImproveResult(field, {prompt, ok, reason})`` (shared with the prompt editor)
 * ``preview`` ``{note_type, base_field, field, type, prompt, provider, model, voice}`` → a
   generated sample for a random note (pushed)
-* ``account_data`` → ``{models: {kind: [...]}, defaults: {kind: {provider, model}}}``
-* ``set_default_model`` ``{kind, provider, model}`` → ``{defaults}`` (the central default used
-  for detect-language / Auto-prompt / Improve and any "(inherit)" field)
-* ``account_keys`` → ``{providers: [card]}`` (managed providers' credential fields + state)
-* ``set_secret`` ``{provider, field, value}`` → ``{ok}`` (persist one credential field)
-* ``browse_file`` ``{provider, field}`` → ``{path}`` (native picker; persists the chosen path)
-* ``open_url`` ``{url}`` (open a provider console/billing link in the browser)
-* ``account_keys_credit`` → OpenRouter balance pushed via ``window.__snKeysCreditResult``
+* ``open_ai_settings`` ``{tab}`` → opens Omnia's AI settings window (providers, keys, usage,
+  native runtimes — see :mod:`omnia.gui.ai_settings`) on that subtab; when it closes, the
+  rebuilt catalog is pushed via ``window.__snCatalogRefreshed``
 * ``user_tools`` → ``{tools, builtins, directory}`` for the global Tools tab (the user's own
   Python tools in ``user_files/tools`` + the read-only builtin cards)
 * ``user_tool_generate`` ``{slug, label, prompt, all_fields}`` → the LLM writes a complete
