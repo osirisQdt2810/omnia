@@ -32,7 +32,8 @@ min_days = 2                   # minimum days late before the guard can trigger
 force_again_after_days = 7     # if the Hard interval would exceed this, force Again (0 = off)
 
 [grading_status]
-position = "top_right"         # corner of the card area: top_right, top_left, bottom_right, bottom_left
+# show_label = true            # false hides the label; unset: hidden only if Grading Status was switched off
+position = "top_right"        # corner of the card area: top_right, top_left, bottom_right, bottom_left
 compact = false                # true: show only the ⚖ icon; hover or click it for the details
 
 [audio_speed]

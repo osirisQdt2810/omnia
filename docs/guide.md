@@ -72,7 +72,7 @@ returns to the grid.
 | Category | Features |
 |---|---|
 | Reviewing | Auto Flip, Display Interval, Audio Speed, Memory Stages |
-| Grading | Typing Accuracy, Overdue Guard, Grading Status |
+| Grading | Typing Accuracy, Overdue Guard |
 | AI | Smart Notes, Phrase Check |
 | Editing | Note Maintenance |
 | Samples & study | Sample Library |
@@ -85,6 +85,11 @@ returns to the grid.
 The **AI** category also has an **AI settings** button at the top right of its page, beside the
 category name. It opens the window where every AI feature's providers, keys, usage and local
 engines are set (§3). It belongs to no feature, so it works with all of them switched off.
+
+The **Grading** category has a **Grading status** button in the same place. It opens the settings
+of the reviewer label that says which features will grade a card, and why: show or hide it, its
+corner, icon only. The label explains how the grading features combine rather than being one of
+them, so it has no card and no switch of its own.
 
 ### 2.2 How features work
 
