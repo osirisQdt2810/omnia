@@ -16,6 +16,35 @@ những từ khác.
 | **mean2word** | Sản sinh (bài kiểm tra thật) | gõ từ dựa vào nghĩa của nó | Typing, Auto Flip semi-auto |
 | **wordweb** | Liên kết | nhớ ra một từ đồng nghĩa, một từ trái nghĩa và một dạng trong word family | Auto Flip |
 
+## Một note được tổ chức thế nào
+
+**Một note là một từ.** Anki tạo ba thẻ từ note đó, mỗi card template một thẻ: word2mean,
+mean2word và wordweb. Ba thẻ đọc chung các field, nên sửa một field một lần là cả ba thẻ đều được
+sửa.
+
+| Thẻ | Mặt trước dùng | Mặt sau dùng |
+|---|---|---|
+| **word2mean** | Word, kèm IPA, từ loại, âm thanh và hình của nó | toàn bộ từ: Definition, Example 1 và Example 2 kèm tiếng Việt, Meaning (vi), Word (pattern), Word (family), các từ đồng nghĩa và trái nghĩa, Note |
+| **mean2word** | Meaning (vi), định nghĩa có chỗ trống thay cho từ (hoặc Example 1 có giấu từ, khi từ đã chắc), hình, và Word (quiz) cho các lựa chọn | cùng mặt sau đầy đủ như word2mean |
+| **wordweb** | Word, các field relation, danh sách Synonyms và Antonyms, và Word (quiz) | mặt sau đầy đủ, với bảng từ đồng nghĩa ở trên cùng |
+
+- **Quan hệ giữa các từ là field của chính note đó, không phải note riêng.** *Synonyms* và
+  *Antonyms* chứa danh sách; *Relation (synonym)*, *Relation (antonym)* và *Relation (family)* chứa
+  cặp từ đã lưu cho từ này, mỗi từ kèm nghĩa tiếng Việt và âm thanh. Các từ ≈ và ≠ bạn thấy được
+  chọn từ danh sách và xoay vòng theo ngày (xem *Từ đồng nghĩa và trái nghĩa xoay vòng*).
+- **Âm thanh nằm cạnh phần chữ mà nó đọc:** *Word (audio)*, *Definition (audio)*, *Example 1
+  (audio)* và các field tương tự, do Smart Notes tạo. Từ đồng nghĩa và trái nghĩa xoay vòng dùng
+  một file chung cho mỗi từ, được mọi note có từ đó dùng lại.
+
+**Ví dụ: note của từ "resilient".**
+
+- **word2mean** phát âm *resilient*; bạn nghĩ "kiên cường, mau hồi phục", và mặt sau hiện định
+  nghĩa, rồi (khi bạn nhớ chắc dần) Example 1, rồi Example 2.
+- **mean2word** hiện "kiên cường, mau hồi phục" và định nghĩa có chỗ trống thay cho từ; bạn gõ
+  *resilient*.
+- **wordweb** hỏi một từ đồng nghĩa (*tough*), một từ trái nghĩa (*fragile*) và một dạng trong
+  word family dùng trong câu (*resilience*).
+
 ## Ba thẻ
 
 ### word2mean: hiểu từ
@@ -193,87 +222,165 @@ usage; nếu những từ bạn đã thuộc vẫn cứ bị hỏi dạng chọn
 
 ## Câu trả lời của bạn được chấm điểm thế nào
 
-Có bốn tính năng của Omnia có thể quyết định mức chấm (Again, Hard, Good hoặc Easy) cho một thẻ.
-Chúng chạy lần lượt, luôn theo thứ tự dưới đây, và mỗi tính năng hoặc để nguyên mức chấm, hoặc
-thay nó:
+### Tóm tắt
 
-1. **Nút bạn bấm**, hoặc **Auto Flip**, tự bấm **Good** thay bạn khi mặt đáp đã hiện đủ thời
-   gian chờ.
-2. **Typing Accuracy** thay nó bằng mức chấm tính theo phần từ bạn gõ đúng được bao nhiêu. Nó
-   chỉ chạy trên thẻ có ô gõ của Anki: với AnkiVocabulary là mean2word.
-3. **Memory Stages** thay nó bằng điểm bài kiểm tra riêng của thẻ: lượt chọn đáp án và lượt gõ từ
-   của wordweb.
-4. **Overdue Guard** hạ mức chấm của thẻ bạn trả lời quá trễ, nhưng chỉ khi không có gì đo câu
-   trả lời. Mức chấm từ Typing Accuracy hay điểm bài kiểm tra thì được giữ nguyên.
+- **word2mean**: nút bạn bấm, hoặc Good của Auto Flip.
+- **mean2word**: Typing Accuracy, khi nó bật; nếu không thì nút bạn bấm.
+- **wordweb**: điểm bài kiểm tra, khi bạn làm xong lượt chọn đáp án hoặc lượt gõ từ; nếu không thì
+  nút bạn bấm.
+- **Mức chấm có đo** (từ phần bạn gõ hoặc từ bài kiểm tra) thay cho bất kỳ nút nào đã được bấm.
+- **Overdue Guard** hạ mức chấm của thẻ trễ hạn, nhưng chỉ khi không có gì đo câu trả lời.
 
-**Display Interval** chỉ hiện khoảng cách ôn mà mức chấm sắp tới sẽ cho; nó không bao giờ thay
-đổi mức chấm.
+### Ai quyết định, theo thứ tự
 
-Mức chấm có đo (bước 2 và 3) thay cho bất kỳ nút nào được bấm: nút của chính bạn, kể cả Again,
-hay nút Good của Auto Flip. Nếu cả hai cùng đo một câu trả lời thì điểm bài kiểm tra thắng;
-không thẻ nào của AnkiVocabulary làm cả hai.
+Một vài tính năng của Omnia có thể quyết định mức chấm (Again, Hard, Good hoặc Easy). Chúng chạy theo
+một thứ tự cố định, và **tính năng sau thay mức chấm của tính năng trước**, trừ một ngoại lệ: Overdue
+Guard chỉ hạ mức chấm không do đo đạc.
 
-### Điều gì quyết định mức chấm của từng thẻ
+| Bước | Ai | Trên AnkiVocabulary | Làm gì |
+|---|---|---|---|
+| 0 | **Nút bạn bấm**, hoặc **Auto Flip** | mọi thẻ | mức chấm ban đầu: nút bạn bấm, hoặc Good khi Auto Flip đếm ngược xong ở mặt đáp án |
+| 1 | **Typing Accuracy** | mean2word, thẻ có ô gõ của Anki | thay bằng mức chấm tính theo phần từ bạn gõ đúng được bao nhiêu |
+| 2 | **Voice Answer** | không thẻ nào: trên mean2word nó gõ lời bạn nói vào ô, và Typing Accuracy chấm phần đó | với note type khác, thay bằng mức chấm từ các cụm từ khóa bạn đã nói, khi bật chấm theo độ bao phủ |
+| 3 | **Memory Stages** | lượt chọn đáp án và lượt gõ từ của wordweb | thay bằng điểm bài kiểm tra |
+| 4 | **Overdue Guard** | mọi thẻ trễ hạn mà không có gì đo mức chấm | hạ Hard, Good hoặc Easy xuống Hard, hoặc xuống Again; không bao giờ nâng mức chấm |
 
-| Thẻ và lượt hỏi | Do ai quyết định | Mức chấm |
+- **Mức chấm có đo** (bước 1 đến 3) thay cho bất kỳ nút nào được bấm: nút của chính bạn, kể cả
+  Again, hay Good của Auto Flip. Nếu hai tính năng cùng đo một câu trả lời thì tính năng sau thắng;
+  không thẻ nào của AnkiVocabulary bị đo hai lần.
+- **Ví dụ:** trên bài kiểm tra của wordweb bạn bấm Easy, nhưng bài kiểm tra được 1 trên 2: **Hard**
+  được ghi lại. Overdue Guard không đụng vào, kể cả khi thẻ trễ hạn.
+- **Display Interval** chỉ hiện interval mà mức chấm sắp tới sẽ cho; nó không bao giờ đổi mức chấm.
+
+**Grading Status** hiện quyết định này ngay trên thẻ, ở một góc: ở mặt câu hỏi, những tính năng sẽ
+tác động; ở mặt đáp án, mức chấm thẻ sắp nhận và ai quyết định, như *→ Good do Typing Accuracy*,
+*→ Hard do Overdue Guard* hoặc *→ nút bạn nhấn được giữ nguyên*.
+
+### word2mean
+
+**Điều gì quyết định mức chấm:** nút bạn bấm, hoặc Good của Auto Flip. Không có gì đo thẻ này, nên
+Overdue Guard có thể hạ mức chấm khi thẻ trễ hạn.
+
+**Ví dụ:** bạn ôn rảnh tay và để thẻ tự lật, tự chấm: lần nào cũng là Good. Bạn không nhớ nghĩa và
+bấm Again trước khi vòng tròn chạy hết: Again.
+
+**Trường hợp đặc biệt:**
+
+- **Sau một đợt nghỉ,** Good của Auto Flip trên thẻ word2mean trễ hạn thường bị ghi thành Again: thẻ
+  có interval dài là thẻ quá hạn, và ngay cả Hard cũng xếp lịch xa hơn 7 ngày (xem *Overdue Guard*
+  bên dưới).
+- **Muốn tự chấm,** nhấn Enter một lần khi vòng tròn đang đếm, rồi bấm nút của bạn.
+
+### mean2word
+
+**Điều gì quyết định mức chấm:** khi Typing Accuracy bật, là phần từ bạn gõ đúng được bao nhiêu
+(xem các dải mặc định ở *Typing Accuracy* bên dưới). Lượt chọn đáp án gõ từ bạn bấm vào ô gõ của
+Anki rồi lật thẻ, nên Typing Accuracy chấm cú bấm y như khi bạn gõ. Khi Typing Accuracy tắt, nút bạn
+bấm hoặc Good của Auto Flip quyết định, dù bạn gõ hay chọn gì.
+
+**Ví dụ** (Typing Accuracy bật, theo mặc định):
+
+| Bạn gõ hoặc chọn | Số chữ cái đúng | Mức chấm |
 |---|---|---|
-| word2mean | nút bạn bấm, hoặc Good của Auto Flip; Overdue Guard có thể hạ nó | nút đã bấm |
-| mean2word, gõ từ, Typing Accuracy bật | Typing Accuracy | đúng từ 70 % số chữ cái trở lên: Good; ít hơn, hoặc không gõ gì: Hard |
-| mean2word, lượt chọn đáp án, Typing Accuracy bật | Typing Accuracy: cú bấm của bạn gõ từ vào ô | đúng từ: Good; sai từ: thường là Hard |
-| mean2word, Typing Accuracy tắt | nút bạn bấm, hoặc Good của Auto Flip; Overdue Guard có thể hạ nó | nút đã bấm, dù bạn gõ hay chọn gì |
-| wordweb, làm xong lượt chọn đáp án | điểm bài kiểm tra của Memory Stages | đúng hết: Good, hoặc Hard nếu mất hơn 60 giây; đúng một phần: Hard; sai hết: Again |
-| wordweb, làm xong lượt gõ từ | điểm bài kiểm tra của Memory Stages (Typing Accuracy không tham gia) | như lượt chọn đáp án |
-| wordweb, lượt cued | nút bạn bấm, hoặc Good của Auto Flip; Overdue Guard có thể hạ nó | nút đã bấm |
-| wordweb, bị lật khi chưa làm xong bài | như lượt cued | nút đã bấm |
+| *resilient* | đủ 9 | Good |
+| *resilent* | 8 trên 9 (89 %) | Good |
+| *resil* | 5 trên 9 (56 %) | Hard |
+| không gõ gì | không có | Hard |
+| một từ sai ở lượt chọn đáp án | thường dưới 70 % | thường là Hard |
 
-- **Typing Accuracy** được ghi theo mặc định của nó: điểm đạt 0.70, không có dải Again hay dải
-  Easy. Nếu bạn mở dải Again hoặc dải Easy trong phần cài đặt của nó, các mức chấm đó cũng xuất
-  hiện.
-- **Overdue Guard** coi một thẻ là quá hạn khi nó trễ ít nhất **2 ngày** và độ trễ bằng ít nhất
-  **0.8** lần interval của nó (thẻ có interval 10 ngày mà ôn trễ từ 8 ngày trở lên). Khi đó mức
-  chấm thành **Hard**, hoặc **Again** nếu ngay cả Hard cũng xếp lịch xa hơn **7 ngày**; Again do
-  bạn tự bấm thì vẫn là Again. Thẻ có interval dài thường vượt quá 7 ngày, nên Good của Auto Flip
-  trên thẻ word2mean sau một đợt nghỉ thường bị ghi thành Again.
-- **Lượt gõ từ của wordweb** tự kiểm tra từng ô, đúng từng từ (chữ hoa và khoảng trắng thừa
-  không tính); nó không dùng ô gõ của Anki, nên Typing Accuracy không bao giờ thấy nó.
-- **Lượt chọn đáp án của mean2word** gõ từ bạn bấm vào ô gõ của Anki rồi lật thẻ, nên Typing
-  Accuracy chấm cú bấm y như khi bạn gõ. Một từ sai nhưng viết gần giống từ đúng vẫn có thể đạt
-  điểm đạt.
+**Trường hợp đặc biệt:**
+
+- **Một từ sai nhưng viết gần giống từ đúng** vẫn có thể đạt mốc đạt.
+- **Nút bạn bấm không đổi được mức chấm đã đo:** bấm Easy sau một câu trả lời đúng hoàn toàn vẫn được
+  ghi là Good. Muốn tự chấm thẻ gõ từ, hãy đặt dải tương ứng của Typing Accuracy thành No.
+- **Typing Accuracy tắt:** với Auto Flip, mọi câu trả lời mean2word đều là Good, kể cả khi sai từ, và
+  Overdue Guard có thể hạ nó.
+- **Thời gian chờ mặt đáp bằng 0:** Auto Flip chấm trước khi Typing Accuracy kịp đo câu trả lời, nên
+  thẻ chỉ nhận một nút Good bình thường. Hãy để thời gian chờ mặt đáp từ 1 giây trở lên.
+- **Thẻ trễ hạn mà bạn trả lời đúng** được ghi là đúng: Overdue Guard không bao giờ đụng vào mức chấm
+  từ việc gõ.
+
+### wordweb
+
+**Điều gì quyết định mức chấm:** khi bạn làm xong lượt **chọn đáp án** hoặc lượt **gõ từ**, là điểm
+bài kiểm tra của Memory Stages: đúng hết là Good, hoặc Hard nếu mất hơn 60 giây; đúng một phần là
+Hard; sai hết là Again. Lượt **cued**, hoặc thẻ bị lật khi chưa làm xong bài, được chấm theo nút bạn
+bấm hoặc Good của Auto Flip, và Overdue Guard có thể hạ nó.
+
+**Ví dụ** (note của *resilient*, ba chỗ trống: ≈, ≠ và dạng trong word family):
+
+| Chuyện gì xảy ra | Điểm | Mức chấm |
+|---|---|---|
+| Chỗ trống ≈ có hai từ đúng, *tough* và *hardy*; bạn tích *tough* và *fragile*. ≠ và dạng word family đúng. | 2 trên 3 | Hard |
+| Không đúng chỗ nào | 0 trên 3 | Again |
+| Đúng cả ba, trong 70 giây | 3 trên 3, chậm | Hard |
+| Đúng cả ba, trong 25 giây | 3 trên 3 | Good |
+
+Ở dòng đầu, chỗ trống ≈ bị tính là sai: một chỗ trống có nhiều từ đúng chỉ được tính đúng khi bạn
+tích đủ mọi từ đúng và không tích từ nào khác.
+
+**Trường hợp đặc biệt:**
+
+- **Bài kiểm tra tự lật thẻ.** Sau câu trả lời cuối, nó báo điểm rồi lật: khoảng 1 giây nếu đúng hết,
+  2 giây nếu không. Từ đó điểm này quyết định mức chấm, dù nút nào được bấm tiếp theo.
+- **Auto Flip lật thẻ trước khi bạn làm xong.** Ở chế độ auto, mặt hỏi tự lật khi hết thời gian chờ
+  (tính sau khi phát xong âm thanh). Bài làm dở không báo gì cả, và thẻ được chấm như lượt cued.
+- **Trả lời chậm.** 60 giây được tính từ lúc thẻ hiện ra, kể cả thời gian phát âm thanh. Chỉnh nó ở
+  Memory Stages → **Trả lời chậm khi quá**; giá trị bạn đã lưu trước đó được giữ nguyên.
+- **Lượt gõ từ** tự kiểm tra từng ô, đúng từng từ (chữ hoa và khoảng trắng thừa không tính); nó không
+  dùng ô gõ của Anki, nên Typing Accuracy không bao giờ thấy nó.
+- **Điểm đến trễ cho thẻ khác bị từ chối.** Bài kiểm tra ghi rõ nó thuộc thẻ nào; điểm đến sau khi bạn
+  đã sang thẻ khác không được tính cho thẻ kế tiếp, và điểm chưa dùng sẽ bị bỏ khi thẻ kế tiếp hiện ra.
+- **Card Layout và Previewer** chạy cùng bài kiểm tra, nhưng điểm gửi từ đó bị bỏ qua: chỉ thẻ đang
+  hiện trong màn hình ôn mới được chấm.
+
+### Overdue Guard
+
+Nó hạ mức chấm của thẻ bạn trả lời quá trễ, vì để lâu nghĩa là trí nhớ có thể đã phai. Theo mặc định:
+
+- Một thẻ là **quá hạn** khi nó trễ ít nhất **2 ngày** **và** độ trễ bằng ít nhất **0.8** lần
+  interval của nó.
+- Khi đó Hard, Good hay Easy của nó thành **Hard**, hoặc **Again** nếu ngay cả Hard cũng xếp lịch xa
+  hơn **7 ngày**. Again do bạn tự bấm thì vẫn là Again.
+- Nó không bao giờ đụng vào mức chấm có đo: mức chấm từ việc gõ hay điểm bài kiểm tra được giữ
+  nguyên.
+
+| Interval | Số ngày trễ | Độ trễ ÷ interval | Good thành |
+|---|---|---|---|
+| 10 ngày | 7 | 0.7 | Good: chưa quá hạn |
+| 2 ngày | 2 | 1.0 | Hard: Hard xếp lịch thẻ vài ngày sau |
+| 30 ngày | 30 | 1.0 | Again: Hard vẫn chờ tới vài tuần |
+
+Các con số (*Tỉ lệ quá hạn*, *Số ngày tối thiểu*, *Ép Again sau số ngày*) đổi được trong **Thiết
+lập…** của Overdue Guard.
+
+### Typing Accuracy
+
+Nó chấm thẻ có ô gõ của Anki theo phần từ bạn gõ đúng được bao nhiêu: số chữ cái đúng chia cho tổng
+số chữ cái (đúng, sai và thiếu). Theo mặc định:
+
+- Đúng **từ 70 %** số chữ cái trở lên (mốc đạt, 0.70): **Good**.
+- **Ít hơn, hoặc không gõ gì:** **Hard**.
+- Không có dải Again và không có dải Easy. Mở một dải trong phần cài đặt của nó thì các mức chấm đó
+  cũng xuất hiện; đặt một dải thành No thì nút bạn tự bấm được giữ cho dải đó.
+
+**Ví dụ:** gõ *resilent* cho *resilient* là đúng 8 trên 9 chữ cái, 89 %: Good. *resil* là 5 trên 9,
+56 %: Hard.
+
+Các con số (mốc đạt và các dải) đổi được trong **Thiết lập…** của Typing Accuracy.
 
 ### Các trường hợp đặc biệt
 
-- **Bài kiểm tra của wordweb tự lật thẻ.** Sau câu trả lời cuối, nó báo điểm rồi lật: khoảng 1
-  giây nếu đúng hết, 2 giây nếu không. Từ đó điểm này quyết định mức chấm, dù nút nào được bấm
-  tiếp theo.
-- **Auto Flip lật thẻ trước khi bạn làm xong.** Ở chế độ auto, mặt hỏi tự lật khi hết thời gian
-  chờ (tính sau khi phát xong âm thanh). Bài làm dở không báo gì cả, và thẻ được chấm như lượt
-  cued: Good của Auto Flip, mà Overdue Guard có thể hạ xuống.
-- **Enter dừng đếm ngược của Auto Flip, không dừng được mức chấm có đo.** Lần nhấn Enter đầu tiên
-  khi vòng tròn đang đếm sẽ hủy nó; sau đó bạn bấm một nút, hoặc nhấn Enter lần nữa để chọn Good.
-  Nếu thẻ đã được đo, mức chấm có đo vẫn thay cho nút bạn bấm: bấm Easy sau một bài làm đúng hết
-  vẫn được ghi là Good. Muốn tự chấm thẻ gõ từ, hãy đặt dải tương ứng của Typing Accuracy thành
-  No.
-- **Phím số ở mặt hỏi** (1 đến 4 trước khi thẻ lật) không chấm gì cả, và giữ nguyên điểm đã báo
-  cho lần trả lời thật.
-- **Card Layout và Previewer** chạy cùng bài kiểm tra, nhưng điểm gửi từ đó bị bỏ qua: chỉ thẻ
-  đang hiện trong màn hình ôn mới được chấm.
-- **Điểm đến trễ cho thẻ khác bị từ chối.** Bài kiểm tra ghi rõ nó thuộc thẻ nào; điểm đến sau
-  khi bạn đã sang thẻ khác không được tính cho thẻ kế tiếp, và điểm chưa dùng sẽ bị bỏ khi thẻ kế
-  tiếp hiện ra.
-- **Thẻ trễ hạn có mức chấm có đo.** Overdue Guard không bao giờ đụng vào mức chấm từ việc gõ hay
-  điểm bài kiểm tra: thẻ trễ mà bạn trả lời đúng thì được ghi là đúng.
-- **Typing Accuracy tắt.** Khi đó mean2word được chấm theo nút bấm, nên với Auto Flip mọi câu trả
-  lời mean2word đều là Good, kể cả khi sai từ, và Overdue Guard có thể hạ nó.
-- **Thời gian chờ mặt đáp bằng 0 trên mean2word.** Auto Flip chấm trước khi Typing Accuracy kịp đo
-  câu trả lời, nên thẻ chỉ nhận một nút Good bình thường. Hãy để thời gian chờ mặt đáp từ 1 giây
-  trở lên.
-- **Thẻ bạn trả lời Again trước đó trong ngày** được hỏi bằng lượt chọn đáp án cho đến ngày mai,
-  hoặc đến khi bạn nhớ đúng nó trong một lần ôn. Overdue Guard để yên nó, vì nó vừa được ôn.
-- **Trả lời chậm.** 60 giây được tính từ lúc thẻ hiện ra, kể cả thời gian phát âm thanh. Chỉnh nó
-  ở Memory Stages → **Trả lời chậm khi quá**; giá trị bạn đã lưu trước đó được giữ nguyên.
-- **Undo** đưa thẻ về như trước khi bạn trả lời; lần trả lời tiếp theo được đo lại từ đầu (bạn
-  làm lại bài kiểm tra hoặc gõ lại từ). Memory Stages vẫn tính lần Again bạn đã undo là một lần
-  quên cho đến hết ngày, nên thẻ vẫn được hỏi bằng lượt chọn đáp án.
+- **Enter dừng đếm ngược của Auto Flip, không dừng được mức chấm có đo.** Lần nhấn Enter đầu tiên khi
+  vòng tròn đang đếm sẽ hủy nó; sau đó bạn bấm một nút, hoặc nhấn Enter lần nữa để chọn Good. Nếu thẻ
+  đã được đo, mức chấm có đo vẫn thay cho nút bạn bấm.
+- **Phím số ở mặt hỏi** (1 đến 4 trước khi thẻ lật) không chấm gì cả, và giữ nguyên điểm đã báo cho
+  lần trả lời thật.
+- **Undo** đưa thẻ về như trước khi bạn trả lời; lần trả lời tiếp theo được đo lại từ đầu (bạn làm
+  lại bài kiểm tra hoặc gõ lại từ). Memory Stages vẫn tính lần Again bạn đã undo là một lần quên cho
+  đến hết ngày, nên thẻ vẫn được hỏi bằng lượt chọn đáp án.
+- **Thẻ bạn trả lời Again trước đó trong ngày** được hỏi bằng lượt chọn đáp án cho đến ngày mai, hoặc
+  đến khi bạn nhớ đúng nó trong một lần ôn. Overdue Guard để yên nó, vì nó vừa được ôn.
 - **Memory Stages tắt.** wordweb chỉ còn lượt cued và mean2word luôn yêu cầu bạn gõ từ; không bài
   kiểm tra nào báo điểm.
 

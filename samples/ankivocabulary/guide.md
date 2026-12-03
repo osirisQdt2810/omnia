@@ -16,6 +16,35 @@ other words.
 | **mean2word** | Productive (the honest test) | type the word from its meaning | Typing, Auto Flip semi-auto |
 | **wordweb** | Connections | recall a synonym, an antonym and a word-family form | Auto Flip |
 
+## How a note is organized
+
+**One note is one word.** Anki makes three cards from it, one per card template: word2mean,
+mean2word and wordweb. The three cards read the same fields, so a field you fix once is fixed on
+all three.
+
+| Card | Its front uses | Its back uses |
+|---|---|---|
+| **word2mean** | Word, with its IPA, part of speech, audio and picture | the whole word: Definition, Example 1 and Example 2 with their Vietnamese, Meaning (vi), Word (pattern), Word (family), the synonyms and antonyms, Note |
+| **mean2word** | Meaning (vi), the definition with the word blanked out (or Example 1 with the word hidden, once the word is strong), the picture, and Word (quiz) for the choices | the same whole-word back as word2mean |
+| **wordweb** | Word, the relation fields, the Synonyms and Antonyms lists, and Word (quiz) | the whole-word back, with the synonym table on top |
+
+- **Relations are fields of the same note, not notes of their own.** *Synonyms* and *Antonyms*
+  hold the lists; *Relation (synonym)*, *Relation (antonym)* and *Relation (family)* hold the
+  pair saved for this word, each with its Vietnamese gloss and audio. The ≈ and ≠ words you see
+  are picked from the lists and rotate from day to day (see *Synonyms and antonyms that rotate*).
+- **Audio sits next to the text it speaks:** *Word (audio)*, *Definition (audio)*, *Example 1
+  (audio)* and so on, made by Smart Notes. The rotating synonyms and antonyms use one shared file
+  per word, reused by every note that lists that word.
+
+**Example: the note for "resilient".**
+
+- **word2mean** plays *resilient*; you think "kiên cường, mau hồi phục", and the back shows the
+  definition, then (as the word grows stronger) Example 1, then Example 2.
+- **mean2word** shows "kiên cường, mau hồi phục" and the definition with the word blanked out; you
+  type *resilient*.
+- **wordweb** asks for a synonym (*tough*), an antonym (*fragile*) and a family form used in a
+  sentence (*resilience*).
+
 ## The three cards
 
 ### word2mean: understand it
@@ -198,85 +227,168 @@ if words you know well keep getting multiple choice, lower the cued threshold.
 
 ## How your answers are graded
 
-Four Omnia features can set the grade (Again, Hard, Good or Easy) a card is answered with. They
-act one after another, always in this order, and each either leaves the grade alone or
-replaces it:
+### In short
 
-1. **Your button**, or **Auto Flip**, which presses **Good** for you once the answer side has
-   been up for its delay.
-2. **Typing Accuracy** replaces it with a grade read off how much of the word you typed was
-   right. It acts only on a card with Anki's typing box: on AnkiVocabulary, mean2word.
-3. **Memory Stages** replaces it with the score of the card's own quiz: the wordweb choice and
-   typing rounds.
-4. **Overdue Guard** lowers the grade of a card you answer very late, but only when nothing
-   measured the answer. A grade from Typing Accuracy or a quiz score is left alone.
+- **word2mean**: your button, or Auto Flip's Good.
+- **mean2word**: Typing Accuracy, when it is on; otherwise your button.
+- **wordweb**: the quiz score, once you finish a choice or typing round; otherwise your button.
+- **A measured grade** (from your typing or a quiz) replaces whatever button was pressed.
+- **Overdue Guard** lowers a late card's grade, but only when nothing measured the answer.
 
-**Display Interval** only shows the interval the coming grade will give; it never changes it.
+### Who decides, in order
 
-A measured grade (steps 2 and 3) replaces whatever was pressed: your own button, Again
-included, or Auto Flip's Good. If both measured the same answer, the quiz score would win; no
-AnkiVocabulary card does both.
+Several Omnia features can set the grade (Again, Hard, Good or Easy). They act in a fixed order,
+and **a later one replaces the grade before it**, with one exception: Overdue Guard only lowers a
+grade that nothing measured.
 
-### What decides each card's grade
+| Step | Who | On AnkiVocabulary | What it does |
+|---|---|---|---|
+| 0 | **Your button**, or **Auto Flip** | every card | the starting grade: the button you press, or Good when Auto Flip's answer countdown runs out |
+| 1 | **Typing Accuracy** | mean2word, the card with Anki's typing box | replaces it with a grade read off how much of the word you typed was right |
+| 2 | **Voice Answer** | none: on mean2word it types what you say into the box, and Typing Accuracy grades it | on other note types, replaces it with a grade from the key phrases you said, when its coverage grading is on |
+| 3 | **Memory Stages** | wordweb's choice and typing rounds | replaces it with the quiz score |
+| 4 | **Overdue Guard** | any late card whose grade nothing measured | lowers Hard, Good or Easy to Hard, or to Again; never raises a grade |
 
-| Card and round | Decided by | Grade |
+- **A measured grade** (steps 1 to 3) replaces whatever was pressed: your own button, Again
+  included, or Auto Flip's Good. If two measured the same answer, the later one would win; no
+  AnkiVocabulary card is measured twice.
+- **Example:** on a wordweb quiz you press Easy, but the quiz scored 1 of 2: **Hard** is recorded.
+  Overdue Guard does not touch it, even if the card is late.
+- **Display Interval** only shows the interval the coming grade will give; it never changes it.
+
+**Grading Status** shows this decision live, in a corner of the card: on the question side, which
+features will act; on the answer side, the grade the card is about to get and who decided it, such
+as *→ Good by Typing Accuracy*, *→ Hard by Overdue Guard* or *→ your press stands*.
+
+### word2mean
+
+**What decides the grade:** your button, or Auto Flip's Good. Nothing measures this card, so
+Overdue Guard may lower its grade when it is late.
+
+**Example:** you review it hands-free and let it flip and grade itself: Good, every time. You did
+not know the meaning and pressed Again before the ring ran out: Again.
+
+**Edge cases:**
+
+- **After a break,** Auto Flip's Good on a late word2mean card is usually recorded as Again: a card
+  with a long interval is overdue, and even Hard would schedule it more than 7 days away (see
+  *Overdue Guard* below).
+- **To grade it yourself,** press Enter once while the ring is counting, then press your button.
+
+### mean2word
+
+**What decides the grade:** with Typing Accuracy on, how much of the word you typed was right
+(see *Typing Accuracy* below for the default bands). The choice round types the word you click
+into Anki's typing box and flips, so Typing Accuracy grades the click exactly like typing. With
+Typing Accuracy off, your button or Auto Flip's Good decides, whatever you typed or clicked.
+
+**Example** (Typing Accuracy on, its defaults):
+
+| You typed or clicked | Letters right | Grade |
 |---|---|---|
-| word2mean | your button, or Auto Flip's Good; Overdue Guard may lower it | what was pressed |
-| mean2word, typed, Typing Accuracy on | Typing Accuracy | 70 % of the letters right or more: Good; less, or nothing typed: Hard |
-| mean2word, choice round, Typing Accuracy on | Typing Accuracy: your click types the word | the right word: Good; a wrong word: usually Hard |
-| mean2word, Typing Accuracy off | your button, or Auto Flip's Good; Overdue Guard may lower it | what was pressed, whatever you typed or clicked |
-| wordweb, choice round finished | Memory Stages's quiz score | all right: Good, or Hard if it took over 60 seconds; some right: Hard; none right: Again |
-| wordweb, typing round finished | Memory Stages's quiz score (Typing Accuracy plays no part) | as for the choice round |
-| wordweb, cued round | your button, or Auto Flip's Good; Overdue Guard may lower it | what was pressed |
-| wordweb, flipped before the quiz was finished | as for the cued round | what was pressed |
+| *resilient* | all 9 | Good |
+| *resilent* | 8 of 9 (89 %) | Good |
+| *resil* | 5 of 9 (56 %) | Hard |
+| nothing | none | Hard |
+| a wrong word in the choice round | usually under 70 % | usually Hard |
 
-- **Typing Accuracy** is shown with its defaults: a pass mark of 0.70 and no Again or Easy
-  band. If you open an Again band or an Easy band in its settings, those grades appear too.
-- **Overdue Guard** counts a card as overdue when it is at least **2 days** late and the delay
-  is at least **0.8** of its interval (a 10-day card reviewed 8 or more days late). Its grade
-  then becomes **Hard**, or **Again** when even Hard would schedule it more than **7 days**
-  away; an Again you pressed stays Again. A card with a long interval usually crosses the 7
-  days, so Auto Flip's Good on a word2mean card after a break is usually recorded as Again.
-- **The wordweb typing round** checks each box itself, word for word (capitals and extra
-  spaces do not matter); Anki's typing box is not used, so Typing Accuracy never sees it.
-- **mean2word's choice round** types the word you click into Anki's typing box and flips, so
-  Typing Accuracy grades the click exactly like typing. A wrong word spelled almost like the
-  right one can still reach the pass mark.
+**Edge cases:**
+
+- **A wrong word spelled almost like the right one** can still reach the pass mark.
+- **Your button does not change a measured grade:** Easy after a perfect answer is recorded as
+  Good. To grade typed cards yourself, set that Typing Accuracy band to No.
+- **Typing Accuracy off:** with Auto Flip every mean2word answer is Good, even a wrong word, and
+  Overdue Guard may lower it.
+- **An answer delay of 0:** Auto Flip grades before Typing Accuracy has measured the answer, so
+  the card gets a plain Good. Keep the answer delay at 1 second or more.
+- **A late card answered right** is recorded as right: Overdue Guard never touches a typed grade.
+
+### wordweb
+
+**What decides the grade:** when you finish a **choice** or **typing** round, Memory Stages's
+quiz score: all right is Good, or Hard if it took over 60 seconds; some right is Hard; none right
+is Again. A **cued** round, or a card flipped before the quiz was finished, is graded by your
+button or Auto Flip's Good, and Overdue Guard may lower it.
+
+**Example** (the note for *resilient*, three blanks: ≈, ≠ and the family form):
+
+| What happened | Score | Grade |
+|---|---|---|
+| The ≈ blank has two right words, *tough* and *hardy*; you tick *tough* and *fragile*. ≠ and the family form are right. | 2 of 3 | Hard |
+| Nothing right | 0 of 3 | Again |
+| All three right, in 70 seconds | 3 of 3, slow | Hard |
+| All three right, in 25 seconds | 3 of 3 | Good |
+
+In the first row the ≈ blank counts as wrong: a blank with several right words is right only when
+you tick all of them and none of the others.
+
+**Edge cases:**
+
+- **The quiz flips by itself.** After your last answer it reports the score and flips: after about
+  1 second when everything was right, 2 seconds otherwise. The score then decides the grade,
+  whichever button comes next.
+- **Auto Flip flips before you finish.** In auto mode the question flips once its delay has run
+  out (counted after the audio). An unfinished quiz reports nothing, and the card is graded like a
+  cued round.
+- **Slow answers.** The 60 seconds count from the moment the card appears, its audio included.
+  Change them under Memory Stages → **Slow answer after**; a value you saved before is kept.
+- **The typing round** checks each box itself, word for word (capitals and extra spaces do not
+  matter); Anki's typing box is not used, so Typing Accuracy never sees it.
+- **A late score for another card is refused.** The quiz names its card; a score that arrives
+  after you have moved on is not counted for the next card, and an unused score is forgotten when
+  the next card appears.
+- **Card Layout and the Previewer** run the same quiz, but a score sent from there is ignored: only
+  the card on screen in the reviewer is graded.
+
+### Overdue Guard
+
+It lowers the grade of a card you answer very late, because a long delay suggests the memory has
+faded. With its defaults:
+
+- A card is **overdue** when it is at least **2 days** late **and** the delay is at least **0.8**
+  of its interval.
+- Its Hard, Good or Easy then becomes **Hard**, or **Again** when even Hard would schedule it more
+  than **7 days** away. An Again you pressed stays Again.
+- It never touches a measured grade: a typed grade or a quiz score is left alone.
+
+| Interval | Days late | Delay ÷ interval | Good becomes |
+|---|---|---|---|
+| 10 days | 7 | 0.7 | Good: not overdue |
+| 2 days | 2 | 1.0 | Hard: Hard schedules it a few days away |
+| 30 days | 30 | 1.0 | Again: Hard would still wait weeks |
+
+The numbers (*Overdue Ratio*, *Min days*, *Force overdue as again after days*) can be changed in
+Overdue Guard's **Configure…**.
+
+### Typing Accuracy
+
+It grades a card with Anki's typing box from how much of the word you typed was right: the right
+letters divided by all the letters (right, wrong and missing). With its defaults:
+
+- **70 % or more** of the letters right (the pass mark, 0.70): **Good**.
+- **Less, or nothing typed:** **Hard**.
+- No Again band and no Easy band. Open one in its settings and those grades appear too; set a band
+  to No and your own press stands for that band.
+
+**Example:** *resilent* for *resilient* is 8 of 9 letters, 89 %: Good. *resil* is 5 of 9, 56 %:
+Hard.
+
+The numbers (the pass mark and the bands) can be changed in Typing Accuracy's **Configure…**.
 
 ### Edge cases
 
-- **The wordweb quiz flips by itself.** After your last answer it reports the score and flips:
-  after about 1 second when everything was right, 2 seconds otherwise. The score then decides
-  the grade, whichever button comes next.
-- **Auto Flip flips before you finish.** In auto mode the question flips once its delay has run
-  out (counted after the audio). An unfinished quiz reports nothing, and the card is graded
-  like a cued round: Auto Flip's Good, which Overdue Guard may lower.
 - **Enter stops Auto Flip's countdown, not a measurement.** The first Enter while the ring is
-  counting cancels it; then you press a button, or Enter again for Good. If the card was
-  measured, the measured grade still replaces your press: Easy after a perfect quiz is recorded
-  as Good. To grade typed cards yourself, set that Typing Accuracy band to No.
-- **A number key on the question side** (1 to 4 before the card has flipped) grades nothing,
-  and leaves a reported score in place for the real answer.
-- **Card Layout and the Previewer** run the same quiz, but a score sent from there is ignored:
-  only the card on screen in the reviewer is graded.
-- **A late score for another card is refused.** The quiz names its card; a score that arrives
-  after you have moved on is not counted for the next card, and an unused score is forgotten
-  when the next card appears.
-- **Late cards with a measured grade.** Overdue Guard never touches a typed grade or a quiz
-  score: a late card you answered right is recorded as right.
-- **Typing Accuracy off.** mean2word is then graded by your button, so with Auto Flip every
-  mean2word answer is Good, even a wrong word, and Overdue Guard may lower it.
-- **An answer delay of 0 on mean2word.** Auto Flip grades before Typing Accuracy has measured
-  the answer, so the card gets a plain Good. Keep the answer delay at 1 second or more.
-- **A card you answered Again earlier today** is asked in the choice round until tomorrow, or
-  until you recall it in a review. Overdue Guard leaves it alone, since it was just reviewed.
-- **Slow answers.** The 60 seconds count from the moment the card appears, its audio included.
-  Change them under Memory Stages → **Slow answer after**; a value you saved before is kept.
+  counting cancels it; then you press a button, or Enter again for Good. If the card was measured,
+  the measured grade still replaces your press.
+- **A number key on the question side** (1 to 4 before the card has flipped) grades nothing, and
+  leaves a reported score in place for the real answer.
 - **Undo** puts the card back as it was before you answered; its next answer is measured afresh
   (you redo the quiz or retype the word). Memory Stages still counts an Again you undid as a
   failure for the rest of the day, so the card keeps the choice round.
-- **Memory Stages off.** wordweb shows only the cued round and mean2word always asks you to
-  type; no quiz reports a score.
+- **A card you answered Again earlier today** is asked in the choice round until tomorrow, or until
+  you recall it in a review. Overdue Guard leaves it alone, since it was just reviewed.
+- **Memory Stages off.** wordweb shows only the cued round and mean2word always asks you to type;
+  no quiz reports a score.
 
 ### What we recommend
 
