@@ -447,5 +447,5 @@ for example *English::word2mean*, *English::mean2word* and *English::wordweb*.
 ## Speaking (coming soon)
 
 Interview speaking practice (answer common interview questions out loud, then compare with a
-model answer) is being prepared as its own sample. It will appear in this list when it is
-ready.
+model answer) is its own sample: select **Interview Speaking** in this list to read its study
+guide. Its note type is not ready to install yet.
