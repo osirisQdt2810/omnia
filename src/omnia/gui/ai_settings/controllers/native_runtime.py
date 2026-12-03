@@ -1,9 +1,9 @@
-"""The Advanced tab's native-runtime controller (ADR-005).
+"""The AI settings window's native-runtime controller (ADR-005).
 
 Lists each registered native runtime grouped by section with its on-disk install state, and
 installs (off-thread venv + pip, viet-tts pulls ~GB) or uninstalls (stop sidecar + delete venv,
 fast/sync) one runtime. The install/uninstall decision lives in the pure
-:func:`~omnia.gui.smart_notes.html.set_native_runtime` helper; this controller injects the
+:func:`~omnia.gui.ai_settings.html.set_native_runtime` helper; this controller injects the
 off-thread runner + the page push hooks. Progress + the final outcome are pushed through
 ``window.__snNativeRuntime*``. Only loaded inside Anki.
 """
@@ -16,16 +16,16 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
-from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
-from omnia.gui.smart_notes.html import native_runtimes_payload, set_native_runtime
+from omnia.gui.ai_settings.context import AiSettingsContext
+from omnia.gui.ai_settings.html import native_runtimes_payload, set_native_runtime
 
-logger = get_logger("smart_notes")
+logger = get_logger("ai_settings")
 
 
 class NativeRuntimeController:
-    """Native-runtimes panel ops (Advanced tab)."""
+    """Native-runtimes panel ops."""
 
-    def __init__(self, ctx: SmartNotesContext) -> None:
+    def __init__(self, ctx: AiSettingsContext) -> None:
         self._ctx = ctx
 
     def ops(self) -> dict[str, Callable[..., Any]]:
@@ -39,8 +39,8 @@ class NativeRuntimeController:
         """The Native-runtimes panel data: each registered runtime grouped by section + state.
 
         Synchronous + main-thread-safe — it only reads the registry and checks each venv's
-        install marker on disk (no subprocess/network). Fetched lazily when the General tab
-        renders the panel.
+        install marker on disk (no subprocess/network). Fetched each time the Native runtimes
+        subtab is shown.
         """
         return native_runtimes_payload(self._ctx.native_manager)
 
@@ -67,7 +67,7 @@ class NativeRuntimeController:
         except (
             Exception
         ):  # boundary: a bad uninstall (rmtree) must not crash the dialog
-            logger.exception("smart_notes: failed to toggle runtime %r", name)
+            logger.exception("ai_settings: failed to toggle runtime %r", name)
             return {
                 "name": name,
                 "installed": False,
