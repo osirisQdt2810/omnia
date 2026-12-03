@@ -2,8 +2,9 @@
 
 The thresholds are flat numbers the settings form renders from this model. The per-note-type
 roles are a MAP (``{note type: {enabled, core_templates, relation_templates,
-truth_templates, formats}}``) the flat form cannot express, so they are edited by the plugin's own dialog
-and read through :class:`NoteTypeMap`.
+truth_templates, formats, answer_field, cue_field, choices_field, overlay,
+overlay_templates}}``) the flat form cannot express, so they are edited by the plugin's own
+dialog and read through :class:`NoteTypeMap`.
 
 ADR-010: every field is defaulted and unknown keys are kept (``PersistedModel``). The map's
 values are typed ``Any`` rather than a nested model for the same reason ``note_maintenance``'s
@@ -23,6 +24,7 @@ from pydantic import Field
 from omnia.core.config.base import PersistedModel
 from omnia.plugins.word_mastery.grading import DEFAULT_SLOW_MS
 from omnia.plugins.word_mastery.logic import NoteTypeRoles, SupportedFormats
+from omnia.plugins.word_mastery.overlay import OVERLAY_TEMPLATES, OverlaySpec
 
 _MAX_DAYS = 36500.0
 
@@ -35,8 +37,11 @@ class WordMasterySettings(PersistedModel):
         title="Note types",
         description=(
             "``{note type: {enabled, core_templates, relation_templates, truth_templates, "
-            "formats}}``; ``formats`` (optional) lists the question formats the note type's "
-            "templates can show — absent: all three. "
+            "formats, answer_field, cue_field, choices_field, overlay, overlay_templates}}``; "
+            "``formats`` (optional) lists the question formats the note type's templates can "
+            "show — absent: all three. The ``answer_field`` / ``cue_field`` / "
+            "``choices_field`` / ``overlay`` / ``overlay_templates`` keys (all optional) set "
+            "up the answer overlay (see ``overlay.py``). "
             "Empty: the relation-card lifecycle is idle; templates are still told each card's "
             "stage."
         ),
@@ -262,6 +267,10 @@ class NoteTypeMap:
             entry.get("formats") if isinstance(entry, dict) else None
         )
 
+    def overlay(self, name: str) -> OverlaySpec:
+        """``name``'s answer-overlay settings (the defaults when unset or unreadable)."""
+        return OverlaySpec.of(self._stored.get(name))
+
     def enabled_roles(self) -> dict[str, NoteTypeRoles]:
         """Every enabled note type's roles."""
         out = {}
@@ -316,6 +325,23 @@ class NoteTypeMap:
                 if v not in known
             ]
             merged["formats"] = [*formats, *unknown]
+        return {**self._stored, name: merged}
+
+    def with_overlay(self, name: str, values: Mapping[str, Any]) -> dict[str, Any]:
+        """The whole map with ``values`` (overlay keys) merged onto ``name``'s entry.
+
+        ``overlay_templates`` is merged per card type onto the stored map, so a card type this
+        edit does not mention keeps its stored switch. Every other key and entry is untouched.
+        """
+        entry = self._stored.get(name)
+        merged = dict(entry) if isinstance(entry, dict) else {}
+        for key, value in values.items():
+            if key == OVERLAY_TEMPLATES and isinstance(value, Mapping):
+                stored = merged.get(OVERLAY_TEMPLATES)
+                base = dict(stored) if isinstance(stored, dict) else {}
+                merged[key] = {**base, **value}
+            else:
+                merged[key] = value
         return {**self._stored, name: merged}
 
 

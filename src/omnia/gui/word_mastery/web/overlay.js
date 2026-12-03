@@ -1,0 +1,180 @@
+// Memory Stages answer overlay: defines window.omniaOverlay once per page.
+//
+// Injected by the web injector on both sides, before the per-card statement that calls
+// render(payload) or clear(). The payload is built in plugins/word_mastery/overlay.py (all
+// wording lives there); every string reaches the page through textContent, never innerHTML,
+// because it comes from the learner's own fields.
+//
+// The panel is position:fixed and appended to <body>, outside Anki's #qa, so the card's
+// layout never moves; Anki's answer buttons live in a separate webview and cannot be covered.
+(function () {
+  if (window.omniaOverlay) {
+    return;
+  }
+  var ID = "omnia-mastery-overlay";
+  var STYLE_ID = "omnia-style-word_mastery";
+  var PLUGIN = "word_mastery";
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    node.className = cls;
+    if (text) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  function send(message, callback) {
+    // pycmd is missing in some places a card is drawn; nothing to report there.
+    if (typeof pycmd === "function") {
+      pycmd(message, callback);
+    }
+  }
+
+  // Turn the card over after the result has been seen, unless that already happened: the
+  // answer side (or the next card) has taken this panel off the page by then, and a second
+  // "ans" would redraw the answer side and restart its timers.
+  function flipAfter(root, ms) {
+    setTimeout(function () {
+      if (root.isConnected) {
+        send("ans");
+      }
+    }, ms);
+  }
+
+  function clear() {
+    var node = document.getElementById(ID);
+    if (node && node.parentNode) {
+      node.parentNode.removeChild(node);
+    }
+  }
+
+  function result(root, right, labels, answer) {
+    var line = el("div", "omw-ov__result " + (right ? "omw-ov__result--right" : "omw-ov__result--wrong"));
+    line.appendChild(el("span", "omw-ov__verdict", right ? labels.right : labels.wrong));
+    if (!right) {
+      line.appendChild(el("strong", "omw-ov__answer", answer));
+    }
+    root.appendChild(line);
+  }
+
+  function choice(root, p, started) {
+    var row = el("div", "omw-ov__options");
+    var buttons = [];
+    var done = false;
+    p.options.forEach(function (option, index) {
+      var button = el("button", "omw-ov__option", option);
+      button.type = "button";
+      button.addEventListener("click", function () {
+        if (done) {
+          return;
+        }
+        done = true;
+        var right = index === p.correct;
+        buttons[p.correct].classList.add("omw-ov__option--right");
+        if (!right) {
+          button.classList.add("omw-ov__option--wrong");
+        }
+        buttons.forEach(function (b) { b.disabled = true; });
+        result(root, right, p.labels, p.answer);
+        // The card's own typing box, when it has one, gets the pick: its answer side then
+        // compares what was chosen.
+        var typed = document.getElementById("typeans");
+        if (typed) {
+          typed.value = option;
+        }
+        send("omnia:" + PLUGIN + ":score:" + (right ? 1 : 0) + ":1:" +
+             (Date.now() - started) + ":" + p.card_id);
+        flipAfter(root, p.flip_ms);
+      });
+      buttons.push(button);
+      row.appendChild(button);
+    });
+    root.appendChild(row);
+  }
+
+  function cued(root, p) {
+    var row = el("div", "omw-ov__row");
+    row.appendChild(el("span", "omw-ov__label", p.labels.hint));
+    row.appendChild(el("span", "omw-ov__cue", p.cue));
+    var button = el("button", "omw-ov__button", p.labels.show_answer);
+    button.type = "button";
+    button.addEventListener("click", function () { send("ans"); });
+    row.appendChild(button);
+    root.appendChild(row);
+  }
+
+  function produce(root, p, started) {
+    var row = el("div", "omw-ov__row");
+    var input = el("input", "omw-ov__input");
+    input.type = "text";
+    input.setAttribute("autocomplete", "off");
+    input.setAttribute("autocapitalize", "off");
+    input.setAttribute("spellcheck", "false");
+    input.placeholder = p.labels.placeholder;
+    var button = el("button", "omw-ov__button", p.labels.check);
+    button.type = "button";
+    var done = false;
+    function check() {
+      if (done || !input.value.trim()) {
+        return;
+      }
+      done = true;
+      input.readOnly = true;
+      button.disabled = true;
+      var message = {
+        plugin: PLUGIN,
+        op: "check",
+        data: { typed: input.value, card_id: p.card_id, elapsed_ms: Date.now() - started }
+      };
+      send("omnia:" + JSON.stringify(message), function (reply) {
+        if (!reply || !reply.ok) {
+          return;
+        }
+        input.classList.add(reply.correct ? "omw-ov__input--right" : "omw-ov__input--wrong");
+        result(root, reply.correct, p.labels, reply.answer);
+        flipAfter(root, p.flip_ms);
+      });
+    }
+    input.addEventListener("keydown", function (event) {
+      // Keys typed here are the learner's answer, not reviewer shortcuts.
+      event.stopPropagation();
+      if (event.key === "Enter") {
+        event.preventDefault();
+        check();
+      }
+    });
+    button.addEventListener("click", check);
+    row.appendChild(input);
+    row.appendChild(button);
+    root.appendChild(row);
+    setTimeout(function () { input.focus(); }, 0);
+  }
+
+  function render(p) {
+    clear();
+    var root = el("div", "omw-ov--" + p.kind);
+    root.id = ID;
+    root.setAttribute("role", "group");
+    var started = Date.now();
+    if (p.kind === "choice") {
+      choice(root, p, started);
+    } else if (p.kind === "produce") {
+      produce(root, p, started);
+    } else {
+      cued(root, p);
+    }
+    document.body.appendChild(root);
+  }
+
+  function remove() {
+    clear();
+    var style = document.getElementById(STYLE_ID);
+    if (style && style.parentNode) {
+      style.parentNode.removeChild(style);
+    }
+    delete window.omniaOverlay;
+  }
+
+  window.omniaOverlay = { render: render, clear: clear, remove: remove };
+})();

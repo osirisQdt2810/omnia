@@ -21,6 +21,54 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Memory Stages answer overlay (any note type, no template editing) + setup check on Save
+
+**What:** (1) Per-note-type keys in `word_mastery.note_types.<name>`, all optional (ADR-010):
+`answer_field`, `cue_field`, `choices_field`, `overlay` (bool; absent = on when an answer field
+is set) and `overlay_templates` (`{card type: bool}`; absent = on for Core/Truth, off for
+Relation/Not used). (2) With an answer field set, a panel is drawn through the web injector on
+the QUESTION side of the note type's cards (fixed at the bottom of the card area, outside `#qa`,
+scoped CSS, light/dark; cleared on the answer side): **choice** = answer + 3 distractors (the
+choices field parsed from `a || b || c` / one per line / JSON `options` incl. AnkiVocabulary's
+`{"usage":{"options":[...]}}`, topped up from other notes' answers ranked by first letter, word
+count and length, seeded per card+reps), click reports `omnia:word_mastery:score:…:<card_id>`
+and flips after 1 s; **cued** = the cue field with the answer masked in any inflection (shared
+`core.lang` de-inflector) or the letter hint `g___ u_`, plus Show answer; **produce** = a box
+whose Enter sends `omnia:word_mastery:check`, compared in Python (case/space/punctuation
+folded, `;`/`,` spellings accepted) and staged through the same path as a template score. A
+card whose front has `{{type:}}` gets no second box (produce draws nothing). Fewer than 3
+distractors falls back to the nearest other supported format. The describer reports an
+overlay quiz as "waiting for a quiz answer". (3) Settings dialog: per note type an *Answer
+overlay* group (switch + three field combos) and an *Overlay* column per card template; a live
+*Check of this note type*; on Save every ticked note type is checked
+(`plugins/word_mastery/setup_checks.py`: no Truth/Core, untyped Truth in an Auto-Flip deck,
+Relation card that asks the main question, answer field missing/empty >20 %, choices
+unreadable >20 %, cue = answer, cue/choices field missing) with *Save anyway* / *Go back*. EN/VI
+help pages for the five new settings + an `answer_overlay` glossary term. New `anki_compat`
+reads: `note_type_template_fronts`, `note_type_template_deck_ids`, `note_type_field_values`
+(one SQL query), `card_note_fields`.
+**Why:** Memory Stages only computed stage/format and left the question UI to each template's
+own JS and special fields, which an ordinary note type does not have. Ticking a note type and
+picking a few fields now gives it choice/cued/produce questions, and setup mistakes are named.
+**Files:** `src/omnia/plugins/word_mastery/{quiz,overlay,answer_overlay,setup_checks}.py` (new),
+`src/omnia/plugins/word_mastery/{__init__,config}.py`,
+`src/omnia/gui/word_mastery/{overlay_editor.py,web/overlay.css,web/overlay.js}` (new),
+`src/omnia/gui/word_mastery/{dialog,fields,help_en,help_vi}.py`, `src/omnia/core/anki_compat.py`,
+`docs/guidance/memory-stages/README.md`; tests `tests/plugins/word_mastery/{test_quiz,
+test_overlay,test_overlay_plugin,test_setup_checks}.py` (new), `test_mastery_settings.py`,
+`test_settings_dialog.py`, `tests/core/test_anki_compat.py`.
+**How to verify:** `pytest tests/plugins/word_mastery tests/core/test_anki_compat.py -q`; in
+Anki: *Memory Stages → Configure…* → a note type → *Answer field* = the field to recall → Save
+→ review a new card of it: four buttons under the card; a click marks it and flips; Grading
+Status shows the quiz grade.
+**Notes / rollback:** Auto Flip's deck gate is restated in `AutoFlipDecks` (ADR-019/027) and
+pinned to `auto_flip.logic.effective_delays` by a test. The distractor pool is read once per
+review session (a note added mid-session is not a distractor until the reviewer is reopened).
+Panel labels are English, like every other reviewer label. Rollback: clear the answer field
+(or untick *Draw the overlay*) per note type; nothing else changes without it.
+
+---
+
 ## 2026-12-03 — Word Mastery shown as "Memory Stages"; per-note-type supported question formats
 
 **What:** (1) The `word_mastery` plugin is now displayed as **Memory Stages**: plugin `name`,

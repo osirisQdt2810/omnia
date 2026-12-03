@@ -1,0 +1,264 @@
+"""The answer-overlay part of the Memory Stages dialog: one note type's fields and its check.
+
+Two pieces, kept out of :mod:`.dialog` so it stays about note types, roles and thresholds:
+
+* :class:`OverlayEditor` — the widget under a note type's card templates: the overlay switch,
+  the answer / cue / choices field pickers, and the list of what the setup check found.
+* :class:`SetupInspector` — reads what the check needs from the collection (the note type's
+  fields and fronts, a sample of its notes, which card types Auto Flip grades), once per note
+  type, and runs :class:`~omnia.plugins.word_mastery.setup_checks.SetupChecks`.
+
+A field the stored settings name but the note type no longer has stays selectable, marked, so
+saving never silently drops it (CONVENTIONS: keep what you could read but not use).
+"""
+
+from __future__ import annotations
+
+import html
+from collections.abc import Callable, Mapping
+from typing import Any, Optional
+
+from aqt.qt import (  # type: ignore[attr-defined]
+    QCheckBox,
+    QComboBox,
+    QGridLayout,
+    QGroupBox,
+    QLabel,
+    Qt,
+    QVBoxLayout,
+    QWidget,
+)
+
+from omnia.core import anki_compat
+from omnia.core.logging import get_logger
+from omnia.gui.widgets import hint_label
+from omnia.gui.word_mastery.help_content import SETTING_SCHEME, HelpText
+from omnia.plugins.word_mastery.logic import NoteTypeRoles
+from omnia.plugins.word_mastery.overlay import (
+    ANSWER_FIELD,
+    CHOICES_FIELD,
+    CUE_FIELD,
+    OVERLAY,
+    OverlaySpec,
+)
+from omnia.plugins.word_mastery.setup_checks import (
+    AutoFlipDecks,
+    NoteTypeModel,
+    SetupChecks,
+    SetupWarning,
+    TemplateFront,
+)
+
+logger = get_logger("word_mastery")
+
+#: How many notes the setup check reads per note type (a random sample).
+SAMPLE_SIZE = 300
+_AUTO_FLIP = "auto_flip"
+_COMBO_CHARS = 14
+# The "(none)" entry of each field picker: the ui key of its text.
+_NONE_TEXT = {
+    ANSWER_FIELD: "field_none",
+    CUE_FIELD: "cue_auto",
+    CHOICES_FIELD: "choices_auto",
+}
+
+
+def setting_link(key: str, label: str) -> str:
+    """A link-styled label opening ``key``'s help page."""
+    return (
+        f'<a href="{SETTING_SCHEME}:{key}" style="text-decoration:none">'
+        f"{html.escape(label)}&nbsp;ⓘ</a>"
+    )
+
+
+class OverlayEditor(QGroupBox):
+    """One note type's overlay switch, field pickers and setup check."""
+
+    def __init__(
+        self,
+        fields: list[str],
+        spec: OverlaySpec,
+        on_link: Callable[[str], None],
+        on_change: Callable[[], None],
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        """Build the controls.
+
+        Args:
+            fields: The note type's fields, in order.
+            spec: Its stored overlay settings.
+            on_link: Opens a ``setting:`` link in the help window.
+            on_change: Called after any control changes (the dialog re-runs the check).
+            parent: Parent widget.
+        """
+        super().__init__(parent)
+        self._spec = spec
+        self._fields = list(fields)
+        layout = QVBoxLayout(self)
+        self._hint = hint_label(self, "")
+        layout.addWidget(self._hint)
+        grid = QGridLayout()
+        grid.setColumnStretch(1, 1)
+        self._labels: dict[str, QLabel] = {}
+        self._switch = QCheckBox()
+        self._switch.setChecked(spec.switched_on is not False)
+        self._switch.toggled.connect(lambda _on: on_change())
+        self._add_row(grid, 0, OVERLAY, self._switch, on_link)
+        stored = {
+            ANSWER_FIELD: spec.answer_field,
+            CUE_FIELD: spec.cue_field,
+            CHOICES_FIELD: spec.choices_field,
+        }
+        self._combos: dict[str, QComboBox] = {}
+        self._initial: dict[str, str] = dict(stored)
+        for row, (key, value) in enumerate(stored.items(), start=1):
+            combo = self._field_combo(value)
+            combo.currentIndexChanged.connect(lambda _i: on_change())
+            self._combos[key] = combo
+            self._add_row(grid, row, key, combo, on_link)
+        layout.addLayout(grid)
+        self._checks_title = QLabel()
+        bold = self._checks_title.font()
+        bold.setBold(True)
+        self._checks_title.setFont(bold)
+        layout.addWidget(self._checks_title)
+        self._checks = QLabel()
+        self._checks.setWordWrap(True)
+        self._checks.setTextFormat(Qt.TextFormat.PlainText)
+        layout.addWidget(self._checks)
+
+    def _add_row(
+        self,
+        grid: QGridLayout,
+        row: int,
+        key: str,
+        control: QWidget,
+        on_link: Callable[[str], None],
+    ) -> None:
+        label = QLabel()
+        label.setTextFormat(Qt.TextFormat.RichText)
+        label.linkActivated.connect(on_link)
+        self._labels[key] = label
+        grid.addWidget(label, row, 0)
+        grid.addWidget(control, row, 1)
+
+    def _field_combo(self, stored: str) -> QComboBox:
+        """A picker: "(none)", the note type's fields, then a stored name it no longer has."""
+        combo = QComboBox()
+        # A long field name must not widen the whole page past the window.
+        combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        combo.setMinimumContentsLength(_COMBO_CHARS)
+        combo.addItem("", "")
+        for name in self._fields:
+            combo.addItem(name, name)
+        if stored and stored not in self._fields:
+            combo.addItem(stored, stored)
+        combo.setCurrentIndex(max(0, combo.findData(stored)))
+        return combo
+
+    def retranslate(self, text: HelpText) -> None:
+        """Every label in ``text``'s language."""
+        ui = text.ui
+        self.setTitle(ui["overlay_box"])
+        self._hint.setText(ui["overlay_hint"])
+        self._checks_title.setText(ui["checks_title"])
+        for key, label in self._labels.items():
+            label.setText(setting_link(key, text.settings[key].label))
+            label.setToolTip(ui["link_tip"])
+        for key, combo in self._combos.items():
+            combo.setItemText(0, ui[_NONE_TEXT[key]])
+            for index in range(1, combo.count()):
+                name = combo.itemData(index)
+                stale = name not in self._fields
+                combo.setItemText(index, name + (ui["stale_suffix"] if stale else ""))
+
+    def show_checks(self, warnings: list[SetupWarning], text: HelpText) -> None:
+        """List ``warnings`` (or say there are none) in ``text``'s language."""
+        lines = [f"• {w.text(text.ui)}" for w in warnings]
+        self._checks.setText("\n".join(lines) if lines else text.ui["checks_none"])
+
+    def spec(self, templates: Mapping[str, bool]) -> OverlaySpec:
+        """The overlay settings as the controls show them now."""
+        values = {
+            key: str(combo.currentData() or "") for key, combo in self._combos.items()
+        }
+        changed = self._switch.isChecked() != (self._spec.switched_on is not False)
+        return OverlaySpec(
+            answer_field=values[ANSWER_FIELD],
+            cue_field=values[CUE_FIELD],
+            choices_field=values[CHOICES_FIELD],
+            switched_on=self._switch.isChecked() if changed else self._spec.switched_on,
+            templates=dict(templates),
+        )
+
+    def changes(self) -> dict[str, Any]:
+        """Only the keys the user changed, to merge onto the stored entry."""
+        out: dict[str, Any] = {}
+        for key, combo in self._combos.items():
+            value = str(combo.currentData() or "")
+            if value != self._initial[key]:
+                out[key] = value
+        if self._switch.isChecked() != (self._spec.switched_on is not False):
+            out[OVERLAY] = self._switch.isChecked()
+        return out
+
+
+_Loaded = tuple[NoteTypeModel, list[dict[str, str]], frozenset[str]]
+
+
+class SetupInspector:
+    """Runs the setup check of a note type, reading the collection once per note type."""
+
+    def __init__(self, repo: Any) -> None:
+        """Args: repo: The ``ConfigRepository``, for Auto Flip's switch and deck rows."""
+        self._repo = repo
+        # Per note type: what was read, or None when it could not be (read once either way).
+        self._cache: dict[str, Optional[_Loaded]] = {}
+
+    def check(
+        self, name: str, roles: NoteTypeRoles, spec: OverlaySpec
+    ) -> list[SetupWarning]:
+        """What looks wrong with ``name`` set up with ``roles`` and ``spec``.
+
+        Nothing when the note type cannot be read (it is not in this collection, or the read
+        failed — that is logged): a check must never stand between the user and Save.
+        """
+        if name not in self._cache:
+            self._cache[name] = self._read(name)
+        loaded = self._cache[name]
+        if loaded is None:
+            return []
+        model, notes, flipped = loaded
+        typed = [f.name for f in model.fronts if f.asks_typing]
+        return SetupChecks(
+            model, roles.with_default_truth(typed), spec, notes, flipped
+        ).run()
+
+    def _read(self, name: str) -> Optional[_Loaded]:
+        try:
+            fields = anki_compat.note_type_field_names(name)
+            if not fields:
+                return None
+            fronts = anki_compat.note_type_template_fronts(name)
+            model = NoteTypeModel(
+                name, tuple(fields), tuple(TemplateFront(n, f) for n, f in fronts)
+            )
+            notes = [
+                values
+                for _nid, values in anki_compat.note_type_field_values(
+                    name, fields, limit=SAMPLE_SIZE
+                )
+            ]
+            flipped = AutoFlipDecks.from_section(
+                self._repo.is_enabled(_AUTO_FLIP), self._repo.raw_section(_AUTO_FLIP)
+            ).templates(anki_compat.note_type_template_deck_ids(name))
+        # Broad at this boundary: a check reads the collection and another plugin's config; any
+        # failure there must cost the check, never the dialog.
+        except Exception:
+            logger.exception(
+                "word_mastery: could not read %r for the setup check", name
+            )
+            return None
+        return model, notes, flipped
