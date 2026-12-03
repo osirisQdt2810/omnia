@@ -23,8 +23,8 @@ from the Omnia clippers, on any web page or desktop app.
 
 Before the first check you need:
 
-- a text model: *Tools → Omnia* → the **AI** tile → **AI settings** (see
-  [AI settings](../ai-settings/README.md)). Phrase Check uses Omnia's default text model, unless
+- a text model: *Tools → Omnia* → the **AI** tile → **Settings** (see
+  [Settings](../ai-settings/README.md)). Phrase Check uses Omnia's default text model, unless
   you give it its own on its card under **Per feature**;
 - a clipper: *Tools → Omnia* → the **AI** tile → **Smart Notes** → *Configure…* → **⚙ Options** →
   **Integrations**;
@@ -83,7 +83,7 @@ the corrected phrase on the back.
 | **Note type** | The note type for saved corrections (default **Omnia Phrase Check**), created on the first save. |
 
 The model is not set here: Phrase Check uses Omnia's default text model, or the one on its card
-under **AI settings → Per feature**, for a cheaper or stronger one only here.
+under **Settings → Per feature**, for a cheaper or stronger one only here.
 
 ## When something looks wrong
 
@@ -92,7 +92,7 @@ under **AI settings → Per feature**, for a cheaper or stronger one only here.
 | No green wand beside the selection | Word lookup is off in that clipper (no magnifier either), or the clipper is out of date: update it from **Integrations**. |
 | *Phrase Check is switched off in Omnia — turn it on to correct a phrase* | Switch Phrase Check on in *Tools → Omnia*. Anki must be running. |
 | *That is too long to check at once* | Select a sentence or two. |
-| *Something went wrong asking the model — see the Omnia log.* | Check the key and the text model in **AI settings**; try again. |
-| The panel says *Omnia did not return a correction for that phrase.* | Try again, or give Phrase Check another model on its card under **AI settings → Per feature**. |
+| *Something went wrong asking the model — see the Omnia log.* | Check the key and the text model in **AI → Settings**; try again. |
+| The panel says *Omnia did not return a correction for that phrase.* | Try again, or give Phrase Check another model on its card under **Settings → Per feature**. |
 | A sentence you expected to pass was corrected | It is being judged as the other register: switch between **Writing** and **Speaking**. |
 | Saved notes are not where you expected | Check **Save to deck** in *Configure…*. |

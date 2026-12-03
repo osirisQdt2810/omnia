@@ -118,7 +118,7 @@ class TestTheVietnamesePage:
         label = HEADER_ACTIONS[0][1]
         assert f"<span>{label.vi}</span>" in body
         assert "Bộ công cụ đa năng" in body
-        assert "Cài đặt AI" in body
+        assert "Cài đặt" in body
 
     def test_the_card_furniture_is_vietnamese(self, html):
         body = _body(html)

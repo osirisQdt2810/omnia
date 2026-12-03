@@ -52,7 +52,7 @@ The add-on itself is small (about 1 MB). The larger pieces are fetched only when
 them, once per computer:
 
 - an offline **Piper** voice (about 60 MB each), the first time a field is read with it;
-- the engines under **AI settings → Native runtimes** (offline voices, speech recognition), when
+- the engines under **Settings → Native runtimes** (offline voices, speech recognition), when
   you switch one on.
 
 ### On a second computer
@@ -89,7 +89,7 @@ Your feature settings are in the collection, so reinstalling Omnia does not rese
 Only the AI features need this: Smart Notes, Phrase Check and the voice features. Everything
 else works with no account and no network.
 
-Open **Tools → Omnia → AI → AI settings**:
+Open **Tools → Omnia → AI → Settings**:
 
 1. **🔑 Keys**: fill in your provider's card and press **Save**. Gemini (AI Studio or Vertex AI)
    and OpenRouter have their own cards; any other OpenAI-compatible service, or a server of your
@@ -101,12 +101,12 @@ Open **Tools → Omnia → AI → AI settings**:
 Free voices that need no key: `edge_tts` and `google_translate`. Local voices that need no key
 once installed: Kokoro (English), Piper and VietTTS (Vietnamese).
 
-Guides: [AI settings](guidance/ai-settings/README.md) ·
+Guides: [Settings](guidance/ai-settings/README.md) ·
 [Self-hosted models](guidance/local-server/README.md) ·
 [Smart Notes](guidance/smart-notes/README.md).
 
 Keys are kept in `user_files/config/providers.toml` and `user_files/config/.secrets/`. You
-never need to edit these by hand; AI settings writes them for you.
+never need to edit these by hand; Settings writes them for you.
 
 ## For developers
 

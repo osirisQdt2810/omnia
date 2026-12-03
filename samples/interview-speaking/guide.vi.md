@@ -531,8 +531,8 @@ quá muộn. Dùng FSRS với desired retention 0.90.
 
 ### Voice Answer (không bắt buộc)
 
-Bật **Voice Answer** (*Tools → Omnia*, trong *Ôn tập*) và runtime giọng nói của nó một lần (*Cài đặt
-AI → Native runtimes*), rồi nhấn **Ctrl+Shift+R** để ghi âm và nhấn lần nữa để dừng: mặt sau hiện
+Bật **Voice Answer** (*Tools → Omnia*, trong *Ôn tập*) và runtime giọng nói của nó một lần (*Cài đặt →
+Runtime cục bộ*), rồi nhấn **Ctrl+Shift+R** để ghi âm và nhấn lần nữa để dừng: mặt sau hiện
 những gì bạn nói và những cụm từ chính bạn đã nói ✓ hoặc bỏ sót ✗. Để điểm đó chấm thẻ *say*, Shadow
 và Run, bật **Grade speaking cards from coverage** trong cài đặt của nó. Hướng dẫn riêng của nó, ở
 *Chi tiết →* của Voice Answer, có đầy đủ cách thiết lập.

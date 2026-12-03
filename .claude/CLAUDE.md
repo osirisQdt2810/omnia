@@ -139,7 +139,7 @@ must not import `aqt`/`anki` at top level so they unit-test headless.
      built with zero credentials (pinned by `test_provider_metadata`).
    - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/providers/llm/__init__.py`)
      if it should appear in the picker, and to `KEY_CARD_SPECS` in
-     `core/providers/accounts.py` or it gets no key-entry card in AI settings.
+     `core/providers/accounts.py` or it gets no key-entry card in Settings.
 4. Add tests with the HTTP layer mocked — never hit a real API in unit tests.
 
 ## Branching & PRs (branch + PR for everything non-trivial — ALL repos)

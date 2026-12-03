@@ -180,7 +180,6 @@ STANDARD_VI: dict[str, str] = {
     "Why this matters": "Vì sao nên quan tâm",
     "Show less": "Thu gọn",
     "Sync": "Đồng bộ",
-    "AI settings": "Cài đặt AI",
     "Copied": "Đã sao chép",
     "Done": "Xong",
     "Running…": "Đang chạy…",

@@ -1,4 +1,4 @@
-"""The AI settings dialog shell: what it hands the WebDialog, and how it is opened.
+"""The Settings dialog shell: what it hands the WebDialog, and how it is opened.
 
 ``WebDialog.__init__`` is replaced by a recorder — there is no Qt here to build a webview with —
 so what is checked is exactly what the shell decides: the handler map, the page, the title.
@@ -123,7 +123,7 @@ class TestTheShell:
         seen = _build(monkeypatch, config_dir)
 
         assert seen["parent"] == "parent"
-        assert seen["title"] == "Omnia — AI settings"
+        assert seen["title"] == "Omnia — Settings"
 
 
 class TestOpeningIt:

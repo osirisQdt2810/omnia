@@ -470,11 +470,11 @@ class WavCodec(SpeechCodec):
             raise ToolError(
                 Text(
                     "cloze_audio cannot cut this voice's audio ({error}). Use a WAV voice "
-                    "({wav}), or install the audio runtime in Tools → Omnia → AI → AI "
-                    "settings → Native runtimes to handle compressed voices.",
+                    "({wav}), or install the audio runtime in Tools → Omnia → AI → "
+                    "Settings → Native runtimes to handle compressed voices.",
                     "cloze_audio không cắt được âm thanh của giọng này ({error}). Hãy dùng "
                     "một giọng WAV ({wav}), hoặc cài runtime âm thanh ở Tools → Omnia → AI → "
-                    "Cài đặt AI → Runtime cục bộ để xử lý giọng nén.",
+                    "Cài đặt → Runtime cục bộ để xử lý giọng nén.",
                 ).format(error=exc, wav=_voices_named("wav"))
             ) from exc
 
@@ -758,9 +758,9 @@ class ClozeAudioTool(Tool):
             return None
         return t(
             "WAV voices ({wav}) work as-is; MP3 voices ({mp3}) need the audio runtime — "
-            "install it in Tools → Omnia → AI → AI settings → Native runtimes",
+            "install it in Tools → Omnia → AI → Settings → Native runtimes",
             "Giọng WAV ({wav}) dùng được ngay; giọng MP3 ({mp3}) cần runtime âm thanh — cài "
-            "nó ở Tools → Omnia → AI → Cài đặt AI → Runtime cục bộ",
+            "nó ở Tools → Omnia → AI → Cài đặt → Runtime cục bộ",
             wav=_voices_named("wav"),
             mp3=_voices_named("mp3"),
         )

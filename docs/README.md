@@ -69,10 +69,10 @@ exactly what will run, and when, before anything is generated.
 
 ### Setting up a provider
 
-**Tools → Omnia** → the **AI** category → **AI settings**. Paste your API key under **🔑 Keys**,
+**Tools → Omnia** → the **AI** category → **Settings**. Paste your API key under **🔑 Keys**,
 then pick your LLM and TTS provider and model on the **Text**, **Image** and **Sound** tabs. The
 window writes the config for you; you never create or edit a file by hand. See
-[AI settings](guidance/ai-settings/README.md).
+[Settings](guidance/ai-settings/README.md).
 
 | Kind | Supported |
 |---|---|

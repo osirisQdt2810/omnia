@@ -1,4 +1,4 @@
-"""Tests for the AI settings "Native runtimes" panel: payload + install/uninstall routing.
+"""Tests for the Settings "Native runtimes" panel: payload + install/uninstall routing.
 
 Fully offline — a ``_FakeManager`` scripts ``is_installed`` and records ``ensure_installed`` /
 ``uninstall`` calls, so no real venv, pip, subprocess, or network is touched. The dialog glue

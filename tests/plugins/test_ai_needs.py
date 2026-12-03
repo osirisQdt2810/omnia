@@ -1,4 +1,4 @@
-"""Which features do AI work, of which kinds — what AI settings → Per feature lists (ADR-034)."""
+"""Which features do AI work, of which kinds — what Settings → Per feature lists (ADR-034)."""
 
 from __future__ import annotations
 

@@ -46,7 +46,7 @@ class _FakeManager:
         if not self.installed:
             raise ProviderError(
                 f"{spec.label} isn't installed — enable it in Tools → Omnia → AI → "
-                "AI settings → Native runtimes."
+                "Settings → Native runtimes."
             )
         self.seen_input = Path(extra_argv[1]).read_bytes()
         if self.output is not None:
@@ -235,5 +235,5 @@ class TestInstallState:
 
     def test_transcoding_without_the_runtime_names_the_native_runtimes(self):
         sidecar = AudioSidecar(_FakeManager(installed=False))
-        with pytest.raises(ProviderError, match="AI settings → Native runtimes"):
+        with pytest.raises(ProviderError, match="Settings → Native runtimes"):
             sidecar.decode(b"x")

@@ -1,10 +1,10 @@
-# AI settings
+# Settings
 
 Every AI feature in Omnia (Smart Notes, Phrase Check, and the voice features) uses the same
-language models, voices and speech recognition. **AI settings** is the one window where you set
+language models, voices and speech recognition. **Settings** is the one window where you set
 them up.
 
-![AI settings, Keys tab: one card per provider](images/keys.png)
+![Settings, Keys tab: one card per provider](images/keys.png)
 
 ## What it does
 
@@ -21,9 +21,9 @@ them up.
 
 | To… | Go to |
 |---|---|
-| Open it | *Tools → Omnia* → the **AI** tile → **AI settings** (top right, beside the category name) |
-| Open it from Smart Notes | The Smart Notes window → **⚙ Options** → **AI settings ↗** (it opens on **🔑 Keys**) |
-| Install a local engine from Smart Notes | **⚙ Options → Advanced** → **Native runtimes** → **Open AI settings ↗** |
+| Open it | *Tools → Omnia* → the **AI** tile → **Settings** (top right, beside the category name) |
+| Open it from Smart Notes | The Smart Notes window → **⚙ Options** → **Settings ↗** (it opens on **🔑 Keys**) |
+| Install a local engine from Smart Notes | **⚙ Options → Advanced** → **Native runtimes** → **Open Settings ↗** |
 
 The window has seven tabs along the top: **Text**, **Image**, **Sound**, **Speech recognition**,
 **Per feature**, **🔑 Keys** and **Native runtimes**.
@@ -95,7 +95,7 @@ else that has been called, so a one-off test shows up too.
 
 ## Native runtimes
 
-![AI settings, Native runtimes tab: audio codec, speech recognition, Kokoro, Piper and VietTTS](images/native-runtimes.png)
+![Settings, Native runtimes tab: audio codec, speech recognition, Kokoro, Piper and VietTTS](images/native-runtimes.png)
 
 - **Switch one on to install it, off to remove it.** Nothing is installed until you switch it on.
 - A native runtime is installed into its own folder inside Omnia's data, apart from Anki.
@@ -109,7 +109,7 @@ else that has been called, so a one-off test shows up too.
 |---|---|
 | A feature says a provider has no key, or answers "HTTP 401" | The card on **🔑 Keys**: the key, then **Save** |
 | "This provider has no Base URL set" | The endpoint's card on **🔑 Keys**: fill in **Base URL**, then **Save** |
-| An endpoint you just added is missing from Smart Notes' pickers | Close AI settings: Smart Notes refreshes its pickers when the window closes |
+| An endpoint you just added is missing from Smart Notes' pickers | Close Settings: Smart Notes refreshes its pickers when the window closes |
 | Voices fetched with **↻ Refresh voices** are missing from Smart Notes' pickers | The window was closed before the refresh finished. Close and reopen Smart Notes; the voices are kept, so they appear then |
 | "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** |
 | An install ends with an error | Make sure the computer is online and has a Python 3 installed, then switch it on again |

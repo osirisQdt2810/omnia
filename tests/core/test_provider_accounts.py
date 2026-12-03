@@ -1,4 +1,4 @@
-"""Pure tests for the provider-level helpers behind the AI settings window.
+"""Pure tests for the provider-level helpers behind the Settings window.
 
 Usage join, central defaults, the 🔑 Keys cards, the credit notes and the OpenRouter credit
 fetch. They describe the PROVIDERS a profile has configured, not any one feature, which is why
