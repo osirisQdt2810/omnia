@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from omnia.core.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
 
 EASE_AGAIN = 1
@@ -84,37 +85,76 @@ class OverdueRule:
                 ``hard_ivl_days`` is only read when the card is overdue.
         """
         forced = self.forced_ease(EASE_GOOD, ivl_days, late_days, hard_ivl_days)
-        if late_days >= 1:
-            lateness = (
-                f"{_days(late_days)} late on a {round(ivl_days, 1):g}-day interval"
-            )
-        else:
-            lateness = "On time" if late_days <= 0 else "Less than a day late"
+        lateness = _lateness(ivl_days, late_days)
+        label = overdue_label()
         if forced is None:
             if ivl_days <= 0:
-                reason = "Not on a day interval yet."
+                reason = t(
+                    "Not on a day interval yet.", "Thẻ chưa có interval tính theo ngày."
+                )
             else:
                 needed = max(float(self._min_days), self._ratio * ivl_days)
-                reason = f"{lateness}; it counts as overdue from {_days(needed)} late."
+                reason = t(
+                    "{lateness}; it counts as overdue from {needed} late.",
+                    "{lateness}; thẻ tính là quá hạn khi trễ từ {needed}.",
+                    lateness=lateness,
+                    needed=_days(needed),
+                )
             return GraderStatus(
-                plugin_id, name, "Overdue", "not overdue", reason, applies=False
+                plugin_id, name, label, not_overdue_state(), reason, applies=False
             )
-        reason = f"{lateness}: a grade nothing measured is capped to Hard"
         if forced == EASE_AGAIN:
-            reason += (
-                f", and Hard would still wait {_days(hard_ivl_days)} "
-                f"(over {self._force_again_after_days}), so Again"
+            reason = t(
+                "{lateness}: a grade nothing measured is capped to Hard, and Hard would "
+                "still wait {hard} (over {limit}), so Again.",
+                "{lateness}: điểm không do đo đạc bị hạ xuống Hard, nhưng Hard vẫn chờ "
+                "tới {hard} (quá {limit} ngày), nên thành Again.",
+                lateness=lateness,
+                hard=_days(hard_ivl_days),
+                limit=self._force_again_after_days,
+            )
+        else:
+            reason = t(
+                "{lateness}: a grade nothing measured is capped to Hard.",
+                "{lateness}: điểm không do đo đạc bị hạ xuống Hard.",
+                lateness=lateness,
             )
         return GraderStatus(
             plugin_id,
             name,
-            "Overdue",
-            f"overdue → {EASE_NAMES[forced]}",
-            reason + ".",
+            label,
+            t("overdue → {grade}", "quá hạn → {grade}", grade=EASE_NAMES[forced]),
+            reason,
         )
+
+
+def overdue_label() -> str:
+    """The grader's one-word token in a summary (the grading-status pill)."""
+    return t("Overdue", "Quá hạn")
+
+
+def not_overdue_state() -> str:
+    """The state of a card the rule leaves alone."""
+    return t("not overdue", "chưa quá hạn")
+
+
+def _lateness(ivl_days: float, late_days: float) -> str:
+    """How late the review is, as the start of a sentence."""
+    if late_days >= 1:
+        return t(
+            "{late} late on a {interval}-day interval",
+            "Trễ {late} với interval {interval} ngày",
+            late=_days(late_days),
+            interval=f"{round(ivl_days, 1):g}",
+        )
+    if late_days <= 0:
+        return t("On time", "Đúng hạn")
+    return t("Less than a day late", "Trễ chưa tới một ngày")
 
 
 def _days(value: float) -> str:
     """``"1 day"``, ``"2.4 days"``: a day count as a learner reads it."""
-    shown = round(value, 1)
-    return f"{shown:g} day" if shown == 1 else f"{shown:g} days"
+    shown = f"{round(value, 1):g}"
+    if shown == "1":
+        return t("{count} day", "{count} ngày", count=shown)
+    return t("{count} days", "{count} ngày", count=shown)

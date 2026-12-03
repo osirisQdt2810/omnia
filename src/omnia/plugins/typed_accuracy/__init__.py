@@ -31,7 +31,7 @@ from typing import Any, Optional
 
 import omnia.gui.typed_accuracy.stats_injector as _ta_gui
 from omnia.core import anki_compat
-from omnia.core.i18n import Text
+from omnia.core.i18n import Text, t
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -200,7 +200,8 @@ class TypedAccuracyPlugin(FeaturePlugin):
         """Stage the decided ease for the current card and log the 4-way result."""
         cid = self._current_cid()
         if cid is None:
-            return {"ok": False, "error": "no current card"}
+            # Not shown: the answer script ignores the reply.
+            return {"ok": False, "error": "no current card"}  # i18n: keep
 
         ratio = float(data.get("ratio", 0.0))
         ease = self._bands.ease_for(ratio)
@@ -229,7 +230,9 @@ class TypedAccuracyPlugin(FeaturePlugin):
         """Aggregate stats for a deck/time-window (drives the panel donut)."""
         store = self._log_store()
         if store is None:
-            return {"ok": False, "error": "collection unavailable"}
+            # Shown by the stats panel ("Query failed: …").
+            error = t("collection unavailable", "chưa mở được bộ sưu tập")
+            return {"ok": False, "error": error}
         try:
             did = int(data["did"])
             include_subdecks = bool(data.get("includeSubdecks", False))
@@ -248,7 +251,8 @@ class TypedAccuracyPlugin(FeaturePlugin):
         """Return the currently selected deck id (for the panel's default scope)."""
         did = self._current_deck_id()
         if did is None:
-            return {"ok": False, "error": "no current deck"}
+            # Not shown: the panel falls back to the deck its own select names.
+            return {"ok": False, "error": "no current deck"}  # i18n: keep
         return {"ok": True, "did": did}
 
     def _on_get_session_open_ms(
