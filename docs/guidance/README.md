@@ -4,6 +4,7 @@ How to use Omnia's larger features, step by step.
 
 | Feature | Guide | What it covers |
 |---|---|---|
+| AI settings | [ai-settings](ai-settings/README.md) | Choosing the language models and voices every AI feature uses: keys, defaults, usage, a test run, and the optional local engines |
 | Grading Status | [grading-status](grading-status/README.md) | The reviewer label that says which features will change a card's grade, and why |
 | Self-hosted models | [local-server](local-server/README.md) | Connecting Omnia to your own model server, running one, and building your own |
 | Sample Library | [sample-library](sample-library/README.md) | Installing a ready-made note type, updating it, and reading its study guide |
