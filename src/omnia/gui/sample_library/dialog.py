@@ -33,6 +33,7 @@ from aqt.qt import (
 )
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.guides.view import GuideView
 from omnia.gui.widgets import hint_label
@@ -93,9 +94,9 @@ class SampleLibraryDialog(QDialog):
             catalog or SampleCatalog(SampleCatalog.default_root()),
             UserToolFolder(tools_dir),
         )
-        self.setWindowTitle("Omnia · Samples & study guides")
         self.setMinimumSize(980, 680)
         self._build()
+        self._retranslate()
         self._refresh()
 
     # --- layout ---------------------------------------------------------------------------
@@ -103,13 +104,8 @@ class SampleLibraryDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 12)
         layout.setSpacing(10)
-        layout.addWidget(
-            hint_label(
-                self,
-                "Ready-made note types with their Smart Notes setup and a study guide. "
-                "Installing never deletes a field, a card type or a note.",
-            )
-        )
+        self._intro = hint_label(self, "")
+        layout.addWidget(self._intro)
 
         splitter = QSplitter(Qt.Orientation.Horizontal, self)
         splitter.addWidget(self._build_list())
@@ -131,11 +127,7 @@ class SampleLibraryDialog(QDialog):
         self._list.setSpacing(3)
         self._list.currentItemChanged.connect(lambda *_: self._show_current())
         column.addWidget(self._list, 1)
-        self._show_hidden = QCheckBox("Show hidden samples", pane)
-        self._show_hidden.setToolTip(
-            "Samples still being prepared. Their guides can be read; most cannot be "
-            "installed yet."
-        )
+        self._show_hidden = QCheckBox(pane)
         self._show_hidden.toggled.connect(lambda _on: self._refresh())
         column.addWidget(self._show_hidden)
         return pane
@@ -160,21 +152,13 @@ class SampleLibraryDialog(QDialog):
         heading.addWidget(self._badge)
         heading.addWidget(self._version)
         heading.addStretch(1)
-        self._install = QPushButton("Install", pane)
+        self._install = QPushButton(pane)
         self._install.clicked.connect(lambda: self._on_install(update=False))
-        self._update = QPushButton("Update", pane)
+        self._update = QPushButton(pane)
         self._update.clicked.connect(lambda: self._on_install(update=True))
-        self._tools_button = QPushButton("Install tools", pane)
-        self._tools_button.setToolTip(
-            "Copy this sample's tools to this computer. Tools are files and do not sync; "
-            "your collection already has the note type, so nothing in it changes."
-        )
+        self._tools_button = QPushButton(pane)
         self._tools_button.clicked.connect(self._on_install_tools)
-        self._mark = QPushButton("Mark as installed", pane)
-        self._mark.setToolTip(
-            "Your note type already is this sample: record it as installed, so the library "
-            "tells you about future updates. Nothing in your collection changes."
-        )
+        self._mark = QPushButton(pane)
         self._mark.clicked.connect(self._on_mark_installed)
         heading.addWidget(self._tools_button)
         heading.addWidget(self._mark)
@@ -190,6 +174,50 @@ class SampleLibraryDialog(QDialog):
         column.addWidget(self._guide, 1)
         return pane
 
+    def _retranslate(self) -> None:
+        """The dialog's own words, in Omnia's current language."""
+        self.setWindowTitle(
+            t("Omnia · Samples & study guides", "Omnia · Mẫu & hướng dẫn học")
+        )
+        self._intro.setText(
+            t(
+                "Ready-made note types with their Smart Notes setup and a study guide. "
+                "Installing never deletes a field, a card type or a note.",
+                "Các note type làm sẵn, kèm thiết lập Smart Notes và một hướng dẫn học. "
+                "Cài đặt không bao giờ xóa field, loại thẻ hay note nào.",
+            )
+        )
+        self._show_hidden.setText(t("Show hidden samples", "Hiện mẫu ẩn"))
+        self._show_hidden.setToolTip(
+            t(
+                "Samples still being prepared. Their guides can be read; most cannot be "
+                "installed yet.",
+                "Các mẫu đang được chuẩn bị. Đọc được hướng dẫn của chúng; phần lớn chưa "
+                "cài được.",
+            )
+        )
+        self._install.setText(t("Install", "Cài"))
+        self._update.setText(t("Update", "Cập nhật"))
+        self._tools_button.setText(t("Install tools", "Cài công cụ"))
+        # "Tools" opens a sentence below: the sample's tools, not Anki's Tools menu.
+        self._tools_button.setToolTip(
+            t(  # i18n: keep
+                "Copy this sample's tools to this computer. Tools are files and do not sync; "
+                "your collection already has the note type, so nothing in it changes.",
+                "Chép công cụ của mẫu này vào máy tính này. Công cụ là file và không đồng "
+                "bộ; bộ sưu tập của bạn đã có note type, nên không có gì trong đó thay đổi.",
+            )
+        )
+        self._mark.setText(t("Mark as installed", "Đánh dấu đã cài"))
+        self._mark.setToolTip(
+            t(
+                "Your note type already is this sample: record it as installed, so the "
+                "library tells you about future updates. Nothing in your collection changes.",
+                "Note type của bạn chính là mẫu này: ghi nhận là đã cài, để thư viện báo cho "
+                "bạn các bản cập nhật sau này. Không có gì trong bộ sưu tập thay đổi.",
+            )
+        )
+
     # --- state ----------------------------------------------------------------------------
     def _refresh(self, select: str = "") -> None:
         """Rebuild the list (keeping the selection) and the detail pane."""
@@ -200,11 +228,13 @@ class SampleLibraryDialog(QDialog):
         samples = self._library.samples(include_hidden=self._show_hidden.isChecked())
         for sample in samples:
             status = self._status(sample, names)
-            item = QListWidgetItem(f"{sample.title}\n{status.value}")
+            item = QListWidgetItem(f"{sample.title}\n{tr(status.label)}")
             item.setData(Qt.ItemDataRole.UserRole, sample.id)
             item.setToolTip(
                 "\n\n".join(
-                    t for t in (sample.manifest.summary, status.explanation) if t
+                    text
+                    for text in (sample.manifest.summary, tr(status.explanation))
+                    if text
                 )
             )
             self._list.addItem(item)
@@ -219,9 +249,12 @@ class SampleLibraryDialog(QDialog):
     def _show_current(self) -> None:
         sample = self._current()
         if sample is None:
-            self._title.setText("No samples")
+            self._title.setText(t("No samples", "Không có mẫu nào"))
             self._summary.setText(
-                "No samples were found. Reinstall Omnia if this persists."
+                t(
+                    "No samples were found. Reinstall Omnia if this persists.",
+                    "Không tìm thấy mẫu nào. Nếu vẫn vậy, hãy cài lại Omnia.",
+                )
             )
             for widget in (self._badge, self._version, self._install, self._update):
                 widget.setVisible(False)
@@ -231,10 +264,16 @@ class SampleLibraryDialog(QDialog):
             return
         status = self._status(sample, self._note_type_names())
         self._title.setText(sample.title)
-        self._badge.setText(status.value)
-        self._badge.setToolTip(status.explanation)
+        self._badge.setText(tr(status.label))
+        self._badge.setToolTip(tr(status.explanation))
         self._badge.setStyleSheet(_badge_css(status))
-        self._version.setText(f"version {sample.manifest.version}")
+        self._version.setText(
+            t(
+                "version {version}",
+                "phiên bản {version}",
+                version=sample.manifest.version,
+            )
+        )
         self._summary.setText(sample.manifest.summary)
         for widget in (self._badge, self._version, self._install, self._update):
             widget.setVisible(True)
@@ -256,14 +295,20 @@ class SampleLibraryDialog(QDialog):
             )
         )
         if synced_here:
-            tip = "Already in your collection — press Install tools for this computer."
+            tip = t(
+                "Already in your collection — press Install tools for this computer.",
+                "Đã có trong bộ sưu tập của bạn — bấm Cài công cụ cho máy tính này.",
+            )
         elif self._update.isEnabled():
-            tip = (
-                f"Bring “{self._update_target(sample)}” up to this version's card "
-                "templates, styling and Smart Notes rules. Fields and notes are kept."
+            tip = t(
+                "Bring “{name}” up to this version's card templates, styling and Smart "
+                "Notes rules. Fields and notes are kept.",
+                "Đưa card template, giao diện và quy tắc Smart Notes của “{name}” lên "
+                "phiên bản này. Field và note được giữ nguyên.",
+                name=self._update_target(sample),
             )
         else:
-            tip = "Install the sample first."
+            tip = t("Install the sample first.", "Hãy cài mẫu trước.")
         self._update.setToolTip(tip)
         self._show_guide(sample)
 
@@ -289,11 +334,10 @@ class SampleLibraryDialog(QDialog):
         self.relanguage()
 
     def relanguage(self) -> None:
-        """Show the guide in Omnia's current language."""
+        """Redraw the dialog and the guide in Omnia's current language."""
         self._guide.relanguage()
-        sample = self._current()
-        if sample is not None:
-            self._show_guide(sample)
+        self._retranslate()
+        self._refresh()
 
     def _current_id(self) -> str:
         item = self._list.currentItem()
@@ -369,7 +413,7 @@ class SampleLibraryDialog(QDialog):
                     return
                 plan = installer.plan(col, mode)
         except InstallError as exc:
-            showWarning(str(exc), parent=self)
+            showWarning(message_of(exc), parent=self)
             return
 
         actions = self._library.tool_plan(sample)
@@ -378,7 +422,7 @@ class SampleLibraryDialog(QDialog):
             return
         text = "\n".join([*plan.describe(), *_tool_lines(actions, replace)])
         if not askUser(
-            f"{text}\n\nGo ahead?",
+            t("{plan}\n\nGo ahead?", "{plan}\n\nTiếp tục?", plan=text),
             parent=self,
             title=sample.title,
             defaultno=not plan.confirm_by_default,
@@ -399,7 +443,14 @@ class SampleLibraryDialog(QDialog):
         # on the storage backend.
         except Exception as exc:
             logger.exception("sample_library: marking %r installed failed", sample.id)
-            showWarning(f"The sample could not be recorded:\n\n{exc}", parent=self)
+            showWarning(
+                t(
+                    "The sample could not be recorded:\n\n{error}",
+                    "Không ghi nhận được mẫu:\n\n{error}",
+                    error=message_of(exc),
+                ),
+                parent=self,
+            )
             return
         self._refresh(sample.id)
 
@@ -422,7 +473,14 @@ class SampleLibraryDialog(QDialog):
             logger.exception(
                 "sample_library: installing the tools of %r failed", sample.id
             )
-            showWarning(f"The tools could not be installed:\n\n{exc}", parent=self)
+            showWarning(
+                t(
+                    "The tools could not be installed:\n\n{error}",
+                    "Không cài được công cụ:\n\n{error}",
+                    error=message_of(exc),
+                ),
+                parent=self,
+            )
             return
         showInfo("\n".join(report.lines()), parent=self, title=sample.title)
         self._refresh(sample.id)
@@ -438,17 +496,34 @@ class SampleLibraryDialog(QDialog):
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(sample.title)
-        box.setText(f"This collection already has a note type called “{name}”.")
+        box.setText(
+            t(
+                "This collection already has a note type called “{name}”.",
+                "Bộ sưu tập này đã có một note type tên “{name}”.",
+                name=name,
+            )
+        )
         box.setInformativeText(
-            "Nothing is deleted either way. Updating rewrites its card templates and styling "
-            "and adds any fields it is missing; a copy leaves it exactly as it is."
+            t(
+                "Nothing is deleted either way. Updating rewrites its card templates and "
+                "styling and adds any fields it is missing; a copy leaves it exactly as it is.",
+                "Cách nào cũng không xóa gì. Cập nhật sẽ viết lại card template và giao diện "
+                "của nó, thêm các field còn thiếu; bản sao thì để nguyên nó như cũ.",
+            )
         )
         update = box.addButton(
-            "Update templates && CSS (keep fields; add missing fields)",
+            t(
+                "Update templates && CSS (keep fields; add missing fields)",
+                "Cập nhật template && CSS (giữ field; thêm field còn thiếu)",
+            ),
             QMessageBox.ButtonRole.AcceptRole,
         )
         copy = box.addButton(
-            f"Install as a copy ({name}{SampleInstaller.COPY_SUFFIX})",
+            t(
+                "Install as a copy ({name})",
+                "Cài thành bản sao ({name})",
+                name=name + SampleInstaller.COPY_SUFFIX,
+            ),
             QMessageBox.ButtonRole.AcceptRole,
         )
         box.addButton(QMessageBox.StandardButton.Cancel)
@@ -466,19 +541,36 @@ class SampleLibraryDialog(QDialog):
             return set()
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Warning)
-        box.setWindowTitle("Your tools differ from the sample's")
+        box.setWindowTitle(
+            t(
+                "Your tools differ from the sample's",
+                "Công cụ của bạn khác với của mẫu",
+            )
+        )
         box.setText(
-            "These tools in your tools folder are not the sample's version — you changed "
-            "them, or wrote your own with the same name:\n\n• " + "\n• ".join(conflicts)
+            t(
+                "These tools in your tools folder are not the sample's version — you "
+                "changed them, or wrote your own with the same name:\n\n{list}",
+                "Những công cụ này trong thư mục công cụ của bạn không phải bản của mẫu — "
+                "bạn đã sửa chúng, hoặc tự viết công cụ cùng tên:\n\n{list}",
+                list="• " + "\n• ".join(conflicts),
+            )
         )
         box.setInformativeText(
-            "Replace them with the sample's (yours are kept beside them as .bak files), or "
-            "keep yours?"
+            t(
+                "Replace them with the sample's (yours are kept beside them as .bak "
+                "files), or keep yours?",
+                "Thay bằng bản của mẫu (bản của bạn được giữ bên cạnh dưới dạng file "
+                ".bak), hay giữ bản của bạn?",
+            )
         )
         replace = box.addButton(
-            "Replace (keep a backup)", QMessageBox.ButtonRole.AcceptRole
+            t("Replace (keep a backup)", "Thay (giữ bản sao lưu)"),
+            QMessageBox.ButtonRole.AcceptRole,
         )
-        keep = box.addButton("Keep mine", QMessageBox.ButtonRole.AcceptRole)
+        keep = box.addButton(
+            t("Keep mine", "Giữ bản của tôi"), QMessageBox.ButtonRole.AcceptRole
+        )
         box.addButton(QMessageBox.StandardButton.Cancel)
         box.exec()
         clicked = box.clickedButton()
@@ -521,8 +613,13 @@ class SampleLibraryDialog(QDialog):
         except Exception as exc:
             logger.exception("sample_library: finishing %r failed", sample.id)
             showWarning(
-                f"The note type “{plan.target_name}” is installed, but finishing the "
-                f"install failed:\n\n{exc}",
+                t(
+                    "The note type “{name}” is installed, but finishing the install "
+                    "failed:\n\n{error}",
+                    "Note type “{name}” đã được cài, nhưng bước hoàn tất bị lỗi:\n\n{error}",
+                    name=plan.target_name,
+                    error=message_of(exc),
+                ),
                 parent=self,
             )
             self._refresh(sample.id)
@@ -534,7 +631,14 @@ class SampleLibraryDialog(QDialog):
         from aqt.utils import showWarning
 
         logger.warning("sample_library: install failed: %s", exc)
-        showWarning(f"The sample was not installed:\n\n{exc}", parent=self)
+        showWarning(
+            t(
+                "The sample was not installed:\n\n{error}",
+                "Mẫu chưa được cài:\n\n{error}",
+                error=message_of(exc),
+            ),
+            parent=self,
+        )
         self._refresh()
 
 
@@ -548,14 +652,23 @@ def _badge_css(status: SampleStatus) -> str:
 
 def _tool_lines(actions: list[ToolAction], replace: Collection[str]) -> list[str]:
     """The tools part of the confirmation, one line per kind of change."""
-    groups: dict[str, list[str]] = {}
+    groups: dict[Text, list[str]] = {}
     for action in actions:
         if action.change is ToolChange.NEW:
-            groups.setdefault("Add the tools", []).append(action.slug)
+            groups.setdefault(_ADD_TOOLS, []).append(action.slug)
         elif action.change is ToolChange.UPDATE:
-            groups.setdefault("Update the tools", []).append(action.slug)
+            groups.setdefault(_UPDATE_TOOLS, []).append(action.slug)
         elif action.change is ToolChange.CONFLICT and action.slug in replace:
-            groups.setdefault("Replace (with a backup)", []).append(action.slug)
+            groups.setdefault(_REPLACE_TOOLS, []).append(action.slug)
         elif action.change is ToolChange.CONFLICT:
-            groups.setdefault("Keep your own", []).append(action.slug)
-    return [f"{label}: {', '.join(slugs)}." for label, slugs in groups.items()]
+            groups.setdefault(_KEEP_TOOLS, []).append(action.slug)
+    return [tr(line.format(names=", ".join(slugs))) for line, slugs in groups.items()]
+
+
+#: The tools lines of the confirmation, one per kind of change.
+_ADD_TOOLS = Text("Add the tools: {names}.", "Thêm công cụ: {names}.")
+_UPDATE_TOOLS = Text("Update the tools: {names}.", "Cập nhật công cụ: {names}.")
+_REPLACE_TOOLS = Text(
+    "Replace (with a backup): {names}.", "Thay (có bản sao lưu): {names}."
+)
+_KEEP_TOOLS = Text("Keep your own: {names}.", "Giữ bản của bạn: {names}.")

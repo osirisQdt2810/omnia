@@ -27,6 +27,7 @@ from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core import services
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField, FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -62,9 +63,12 @@ class PhraseCheckPlugin(FeaturePlugin):
     """Corrects a phrase a clipper sent, and explains every change."""
 
     name = "Phrase Check"
-    description = "Check a phrase for grammar, word choice and how natural it sounds."
+    description = Text(
+        "Check a phrase for grammar, word choice and how natural it sounds.",
+        "Kiểm tra một cụm từ về ngữ pháp, cách chọn từ và độ tự nhiên.",
+    )
     group = "AI"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- A grammar and naturalness check for a phrase you select in a browser or "
         "on the desktop, through the Omnia clippers.\n"
@@ -84,7 +88,25 @@ class PhraseCheckPlugin(FeaturePlugin):
         "**Tips**\n"
         "- Uses Omnia's LLM provider. Checking a phrase changes nothing; Save adds "
         "a note to the deck set in Configure, creating that deck and its note type "
-        "the first time."
+        "the first time.",
+        "**Đây là gì**\n"
+        "- Kiểm tra ngữ pháp và độ tự nhiên của một cụm từ bạn chọn trên trình duyệt "
+        "hoặc trên máy tính, qua các clipper của Omnia.\n"
+        "\n"
+        "**Tác dụng**\n"
+        "- Bấm Correct: mỗi chỗ sửa là một thẻ riêng, lý do nằm sau nút Explanation.\n"
+        "- Văn nói hay văn viết: bạn chọn, vì một câu có thể ổn ở kiểu này mà sai ở kiểu "
+        "kia.\n"
+        "- Đánh dấu những câu đúng ngữ pháp nhưng người bản ngữ không ai nói vậy. Kết quả "
+        "được ghi nhớ.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- “I ain't got none” là lỗi trong bài luận nhưng bình thường khi nói chuyện.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Dùng nhà cung cấp LLM của Omnia. Kiểm tra một cụm từ không thay đổi gì; Save "
+        "thêm một note vào deck đặt trong Thiết lập…, tạo deck và note type đó ở lần "
+        "đầu.",
     )
     order = 60
     config_model = PhraseCheckSettings
@@ -231,7 +253,10 @@ class PhraseCheckPlugin(FeaturePlugin):
             # the note is still added is as small as this design allows.
             if abandoned is not None and abandoned.is_set():
                 raise library.SaveError(
-                    "Anki was busy for too long — nothing was saved. Try again."
+                    Text(
+                        "Anki was busy for too long — nothing was saved. Try again.",
+                        "Anki bận quá lâu — chưa lưu gì cả. Hãy thử lại.",
+                    )
                 )
             target = col
             if target is None:
@@ -248,7 +273,8 @@ class PhraseCheckPlugin(FeaturePlugin):
         try:
             saved = on_main(write) if on_main is not None else write()
         except library.SaveError as exc:
-            raise PhraseCheckError(str(exc)) from exc
+            # The pair travels on: the clipper's endpoint reads it with ``message_of``.
+            raise PhraseCheckError(*(exc.args or (str(exc),))) from exc
         return {
             "note_id": saved.note_id,
             "deck": saved.deck,
@@ -260,7 +286,9 @@ class PhraseCheckPlugin(FeaturePlugin):
     def _checker(self, settings: PhraseCheckSettings) -> PhraseChecker:
         ctx = self._ctx
         if ctx is None:
-            raise PhraseCheckError("Phrase Check is not running.")
+            raise PhraseCheckError(
+                Text("Phrase Check is not running.", "Phrase Check chưa chạy.")
+            )
         # A file under user_files/, NOT the config: a check runs on the HTTP worker thread and
         # col.db must not be written from one, the config blob is also rewritten by the settings
         # dialog, and the feature domain SYNCS -- five hundred cached corrections have no
@@ -278,7 +306,9 @@ class PhraseCheckPlugin(FeaturePlugin):
         """Read settings PER REQUEST, so changing a language takes effect on the next check."""
         ctx = self._ctx
         if ctx is None:
-            raise PhraseCheckError("Phrase Check is not running.")
+            raise PhraseCheckError(
+                Text("Phrase Check is not running.", "Phrase Check chưa chạy.")
+            )
         try:
             current = ctx.config.feature_settings(self.id)
         except Exception:

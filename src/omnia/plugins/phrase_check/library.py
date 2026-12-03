@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.plugins.phrase_check import card
 
@@ -104,8 +105,12 @@ def available_note_type_name(
         if not exists(candidate) or ours(candidate):
             return candidate, True
     raise SaveError(
-        f"“{wanted}” and every copy of it is taken by another note type. "
-        "Pick a different name in Phrase Check's settings."
+        Text(
+            "“{name}” and every copy of it is taken by another note type. Pick a different "
+            "name in Phrase Check's settings.",
+            "“{name}” và mọi bản sao của nó đều đã bị note type khác dùng. Hãy chọn tên khác "
+            "trong cài đặt của Phrase Check.",
+        ).format(name=wanted)
     )
 
 
@@ -162,7 +167,7 @@ def save_correction(
         SaveError: With a sentence the clipper shows as-is.
     """
     if not getattr(correction, "original", "").strip():
-        raise SaveError("There is nothing to save.")
+        raise SaveError(Text("There is nothing to save.", "Không có gì để lưu."))
     try:
         model, renamed = ensure_note_type(
             col, (note_type or "").strip() or card.NOTE_TYPE_NAME
@@ -189,7 +194,11 @@ def save_correction(
         raise
     except Exception as exc:
         logger.exception("phrase_check: saving a correction failed")
-        raise SaveError(f"Anki refused the note: {exc}") from exc
+        raise SaveError(
+            Text(
+                "Anki refused the note: {error}", "Anki không nhận note này: {error}"
+            ).format(error=exc)
+        ) from exc
     deck_name = _deck_name(col, deck_id, deck)
     return Saved(
         note_id=int(getattr(note, "id", 0)),

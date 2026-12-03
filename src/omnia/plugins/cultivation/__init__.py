@@ -31,6 +31,7 @@ from datetime import date
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, message_of
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -50,8 +51,11 @@ class CultivationPlugin(FeaturePlugin):
     """Cultivation (opened from Omnia's settings): realms, power and trials for vocabulary and DSA."""
 
     name = "Cultivation"
-    description = "Your English (CEFR) and DSA (Elo) level, cultivation-novel style."
-    tooltip = (
+    description = Text(
+        "Your English (CEFR) and DSA (Elo) level, cultivation-novel style.",
+        "Trình độ tiếng Anh (CEFR) và DSA (Elo) của bạn, theo kiểu truyện tu tiên.",
+    )
+    tooltip = Text(
         "**What it is**\n"
         "- A daily level for two learning streams, each named as a cultivation realm.\n"
         "\n"
@@ -65,7 +69,20 @@ class CultivationPlugin(FeaturePlugin):
         "break it slowly decays.\n"
         "\n"
         "**Tips**\n"
-        "- Open the window with Configure on this card.\n"
+        "- Open the window with Configure on this card.\n",
+        "**Đây là gì**\n"
+        "- Một cấp độ mỗi ngày cho hai mạch học, mỗi cấp mang tên một cảnh giới tu tiên.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Tiếng Anh: đọc bộ sưu tập Anki của bạn (chỉ đọc) và hiện cấp CEFR.\n"
+        "- DSA: đọc feed của dsa-journey và hiện điểm Elo.\n"
+        "- Cả hai tăng khi bạn luyện thật và giảm khi bỏ bê; không bao giờ đổi thẻ nào.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Sau một tuần ôn đều, cấp tiếng Anh lên một cảnh giới; nghỉ lâu thì nó tụt dần.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Mở cửa sổ bằng nút Thiết lập… trên thẻ này.\n",
     )
     group = "Progress"
     order = 70
@@ -173,7 +190,9 @@ class CultivationPlugin(FeaturePlugin):
 
         def failed(exc: Exception) -> None:
             logger.error("cultivation: Anki refresh failed: %s", exc)
-            self._emit("anki", {"domain": "anki", "missing": True, "error": str(exc)})
+            self._emit(
+                "anki", {"domain": "anki", "missing": True, "error": message_of(exc)}
+            )
 
         anki_compat.run_in_background(
             work, on_success=lambda card: self._emit("anki", card), on_failure=failed

@@ -21,10 +21,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from omnia.core.i18n import Text, tr
+
 #: Appended to a stored value the note type does not have, so the row reads as a warning.
-STALE_SUFFIX = " — not in this note type"
+STALE_SUFFIX = Text(" — not in this note type", " — không có trong note type này")
 #: Shown for an empty value on an option that has no meaningful blank of its own.
-UNSET_LABEL = "(not set)"
+UNSET_LABEL = Text("(not set)", "(chưa đặt)")
 
 
 @dataclass(frozen=True)
@@ -73,8 +75,9 @@ class FieldChoices:
         """
         entries: list[FieldChoice] = []
         if self._blank_label or not value:
-            entries.append(FieldChoice("", self._blank_label or UNSET_LABEL))
+            entries.append(FieldChoice("", tr(self._blank_label or UNSET_LABEL)))
         entries.extend(FieldChoice(name, name) for name in self._fields)
         if value and value not in self._fields:
-            entries.append(FieldChoice(value, f"{value}{STALE_SUFFIX}", is_stale=True))
+            label = value + tr(STALE_SUFFIX)
+            entries.append(FieldChoice(value, label, is_stale=True))
         return tuple(entries)
