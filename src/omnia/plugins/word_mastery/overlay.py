@@ -67,7 +67,17 @@ LABELS = {
         "Untick the parts you did not say", "Bỏ chọn những phần bạn chưa nói được"
     ),
     "done": Text("Done", "Xong"),
+    "said_it": Text("I said it", "Tôi đã nói được"),
 }
+
+#: What the panel draws (``OverlayQuestion.panel``): the one value the page switches on.
+PANEL_CHOICE = "choice"
+PANEL_HINT = "hint"
+PANEL_SELF_MARK = "self_mark"
+PANEL_TYPE = "type"
+PANEL_SAY = "say"
+#: The panels that measure the answer (and so report a score and hold Auto Flip).
+SCORED_PANELS = frozenset({PANEL_CHOICE, PANEL_SELF_MARK, PANEL_TYPE})
 
 
 @dataclass(frozen=True)
@@ -100,44 +110,53 @@ class OverlayQuestion:
     stack: bool = False
 
     @property
+    def panel(self) -> str:
+        """What is drawn: a ``PANEL_*`` value, derived once from the format and the mode.
+
+        ``choice``; ``hint`` (a plain cue) or ``self_mark`` (a spoken cue the learner
+        marks); ``type`` (a typing box) or ``say`` (a prompt to say a spoken answer).
+        """
+        if self.kind is RecallFormat.CHOICE:
+            return PANEL_CHOICE
+        if self.kind is RecallFormat.CUED:
+            return PANEL_SELF_MARK if self.self_mark else PANEL_HINT
+        return PANEL_SAY if self.spoken else PANEL_TYPE
+
+    @property
     def reports_score(self) -> bool:
         """The panel measures the answer: a choice, a self-marked cue or a typed attempt.
 
         A plain cue and a spoken produce leave the grade to the learner (or Auto Flip).
         """
-        if self.kind is RecallFormat.CHOICE:
-            return True
-        if self.kind is RecallFormat.CUED:
-            return self.self_mark
-        return not self.spoken
+        return self.panel in SCORED_PANELS
 
     def payload(self) -> dict[str, Any]:
-        """The JSON object ``window.omniaOverlay.render`` draws.
+        """The JSON object ``window.omniaOverlay.render`` draws (it switches on ``panel``).
 
-        The produce format carries no answer: the attempt is checked on the Python side, which
-        sends the answer back with the result. A cued card carries it only when the learner
-        marks it (the panel reveals it to be marked against); its ``phrases`` are then the
-        parts to tick, or the whole answer as one part when no key phrase was masked.
+        A typing box carries no answer: the attempt is checked on the Python side, which
+        sends the answer back with the result. A cue carries it only when the learner marks
+        it (the panel reveals it to be marked against); its ``phrases`` are then the parts to
+        tick, or one "I said it" part when no key phrase was masked.
         """
+        panel = self.panel
         out: dict[str, Any] = {
+            "panel": panel,
             "kind": self.kind.value,
             "card_id": self.card_id,
             "flip_ms": FLIP_DELAY_MS,
             "fill_type_box": self.fill_type_box,
-            "spoken": self.spoken,
             "labels": {key: tr(label) for key, label in LABELS.items()},
         }
-        if self.kind is RecallFormat.CHOICE:
+        if panel == PANEL_CHOICE:
             out["options"] = list(self.options)
             out["correct"] = self.options.index(self.answer.shown)
             out["answer"] = self.answer.shown
             out["stack"] = self.stack
-        elif self.kind is RecallFormat.CUED:
+        elif panel in (PANEL_HINT, PANEL_SELF_MARK):
             out["cue"] = self.cue
-            out["self_mark"] = self.self_mark
-            if self.self_mark:
-                out["answer"] = self.answer.shown
-                out["phrases"] = list(self.phrases) or [self.answer.shown]
+        if panel == PANEL_SELF_MARK:
+            out["answer"] = self.answer.shown
+            out["phrases"] = list(self.phrases) or [tr(LABELS["said_it"])]
         return out
 
     def render_js(self) -> str:

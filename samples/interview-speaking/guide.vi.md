@@ -215,7 +215,8 @@ Thẻ lật sang và được chấm theo đánh dấu của bạn: giữ chọn
 nửa là một cụm bạn nói thiếu.
 
 Note không có cụm từ chính (hoặc các cụm không có trong câu trả lời) thì lấy cue hoặc chữ cái đầu của
-câu trả lời làm gợi ý, và chỉ có một ô: cả câu trả lời.
+câu trả lời làm gợi ý, và chỉ có một ô, *Tôi đã nói được*: bỏ chọn nó nếu bạn không nói được câu
+trả lời.
 
 **Khi Auto Flip đang chấm deck**, thẻ cued được hỏi kiểu rảnh tay: bạn thấy gợi ý, Auto Flip dừng một
 lúc, thẻ lật sang và mặt sau đọc câu trả lời mẫu. Không có gì được đo, nên Good của Auto Flip là mức

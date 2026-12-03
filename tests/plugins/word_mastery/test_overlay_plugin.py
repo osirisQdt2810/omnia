@@ -393,13 +393,13 @@ class TestSpokenAnswers:
         self, spoken, col, paused_auto_flip
     ):
         payload = _drawn(_question_js(spoken, _known_card(col, cid=7, days=60)))
-        assert payload["kind"] == "cued" and payload["self_mark"] is True
+        assert payload["kind"] == "cued" and payload["panel"] == "self_mark"
         assert paused_auto_flip.held == [7]
 
     def test_while_auto_flip_grades_the_cue_is_hands_free(self, spoken, col, auto_flip):
         card = _known_card(col, cid=8, days=60)
         payload = _drawn(_question_js(spoken, card))
-        assert payload["kind"] == "cued" and payload["self_mark"] is False
+        assert payload["kind"] == "cued" and payload["panel"] == "hint"
         assert auto_flip.held == []
         assert spoken._ctx.ease.describe_all(card) == []
 
@@ -420,7 +420,8 @@ class TestSpokenAnswers:
             payload = _drawn(_question_js(spoken, _known_card(col, cid=11, days=60)))
         finally:
             services.revoke("auto_flip.runtime")
-        assert payload["kind"] == "cued" and payload["self_mark"] is self_mark
+        assert payload["kind"] == "cued"
+        assert payload["panel"] == ("self_mark" if self_mark else "hint")
         assert instance.held == held
 
     def test_a_choice_is_held_in_either_mode(self, spoken, col, auto_flip):
@@ -432,7 +433,7 @@ class TestSpokenAnswers:
     ):
         card = _known_card(col, cid=10, days=1)
         payload = _drawn(_question_js(spoken, card))
-        assert payload["kind"] == "produce" and payload["spoken"] is True
+        assert payload["kind"] == "produce" and payload["panel"] == "say"
         assert paused_auto_flip.held == []
         assert spoken._ctx.ease.describe_all(card) == []
 
@@ -660,7 +661,8 @@ class TestWithTheRealAutoFlip:
         plugin = _enable(_SPOKEN_ENTRY)
         card = _known_card(col, days=60)
         self._show(plugin, col, gui_hooks, card, draw_first=True)
-        assert _drawn(_question_js(plugin, card))["self_mark"] is self_mark
+        panel = _drawn(_question_js(plugin, card))["panel"]
+        assert panel == ("self_mark" if self_mark else "hint")
         plugin.on_disable(plugin._ctx)
 
     def test_the_answer_releases_the_hold(self, plugin, col, gui_hooks, flipper):
