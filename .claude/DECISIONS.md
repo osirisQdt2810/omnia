@@ -2875,3 +2875,45 @@ test could check, and that did not slow down writing the next feature.
   removed string leaves a dead entry, and a sentence's placeholders live in two files.
 - **Keeping per-window language keys.** Rejected: three switches that disagree is the bug this
   fixes; one synced setting is what the learner expects.
+
+---
+
+## ADR-035: An always-on plugin may replace its old switch with a setting
+
+**Date**: 2026-12-03
+**Status**: Accepted (refines ADR-027; numbered after ADR-033/034, which land first)
+
+### Context
+Grading Status (the reviewer label saying which features will grade the card) was a plugin card with an
+on/off switch in the Grading category. It is an explanation of the ease pipeline, not a feature to switch
+on, so the learner asked for it to be a settings entry — a "Grading status" button on the Grading category
+header, like the AI category's settings button (ADR-030) — with the label always available. People who had
+switched it off must not suddenly see it, and no stored key may be renamed or rewritten (ADR-010/022).
+
+### Decision
+- `FeaturePlugin.switch_setting: str = ""` names the bool setting that replaced an always-on plugin's old
+  switch. Grading Status sets `always_on = True` and `switch_setting = "show_label"` (a new field, default
+  true).
+- `ConfigRepository.feature_settings` resolves it on read: while `show_label` is not stored, its value
+  comes from the old stored `enabled` flag; with no stored flag the model default applies. Nothing is
+  written — the old flag stays untouched, and the new setting is stored only when the learner saves it.
+  The plugin and the settings panel both read through `feature_settings`, so they cannot disagree.
+- The plugin's settings open from a `CATEGORY_ACTIONS["Grading"]` button ("Grading status"), which returns
+  the same config panel Configure… opens; the Grading tile counts only its real features.
+
+### Rationale
+Resolving in the config read keeps the migration in one place, needs no write (so a synced collection is
+never changed behind the learner's back), and works for any future plugin that becomes always-on.
+
+### Consequences
+- (+) Grading Status no longer competes with real features in the grid; its settings are one click away.
+- (+) A learner who had it off keeps it hidden; nothing stored changes until they save.
+- (−) Until "Show the label" is saved once, a device still running an older Omnia that toggles the old
+  switch changes this device's label too (the old flag is the fallback).
+- (−) The plugin's tooltip is no longer shown anywhere (it has no card); kept for its Details guide text.
+
+### Alternatives considered
+- **Rewrite the old flag into the new setting on first run**: rejected — an automatic write to synced data
+  (ADR-022) and it loses the old value an older device still reads.
+- **Keep the plugin card and just add the category button**: rejected — two ways to reach one thing, and a
+  switch the learner said should not exist.
