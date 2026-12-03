@@ -49,6 +49,8 @@
   `core/*` must not import `plugins/*`.
 - **Vendored deps**: any new `vendor/` entry must be pure-Python and cross-platform (no compiled
   wheels), or the add-on breaks on Windows.
+- **Interface language**: every new user-visible string is a `Text`/`t()` pair with Vietnamese
+  (the i18n completeness test enforces it).
 - **User-visible change / migration**: does an existing user's setup behave differently after
   upgrading? Say what they will notice and what, if anything, they must do.
 - **Docs**: `.claude/FEATURE_LOG.md` for a large feature/new provider/seam change;
