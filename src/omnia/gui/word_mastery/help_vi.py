@@ -481,7 +481,8 @@ _SETTINGS = {
 
             - **choice**: nội dung field này cùng ba đáp án sai, dạng nút bấm;
             - **cued**: một gợi ý, rồi một nút để lật thẻ;
-            - **produce**: một ô để gõ nội dung field này.
+            - **produce**: một ô để gõ nội dung field này, hoặc, khi
+              [cách trả lời](setting:answer_mode) là Say, lời nhắc nói to nó ra.
 
             Note có field đáp án trống thì không có khung. **(không chọn)** tắt khung cho note
             type này, và thẻ trông y như trước.
@@ -503,7 +504,9 @@ _SETTINGS = {
             """),
         effect=_md("""
             **(không chọn)**, hoặc note có field này trống: gợi ý là chữ cái đầu của đáp án,
-            mỗi chữ còn lại là một dấu gạch dưới: *give up* → **g___ u_**.
+            mỗi chữ còn lại là một dấu gạch dưới: *give up* → **g___ u_**. Khi đã chọn
+            [field cụm từ gợi ý](setting:cue_phrases_field) và đáp án có chứa một cụm trong đó,
+            gợi ý đó được ưu tiên; field này chỉ dùng cho các note không tìm thấy cụm nào.
 
             Nếu chính gợi ý có chứa đáp án, ở bất kỳ dạng nào, phần đó cũng được che như vậy để
             gợi ý không lộ đáp án: *she gave up smoking* → *she g___ u_ smoking*. Không thể dùng
@@ -541,6 +544,92 @@ _SETTINGS = {
             Phrasal Verbs không có field lựa chọn: thẻ *give up* đưa ra *give in*, *give out*
             và *give away* bên cạnh *give up*, lấy từ các note khác của bạn. Chọn ở đây một
             field Family ghi `give in || give out || take up` thì ba cụm đó là các lựa chọn.
+            """),
+    ),
+    "answer_mode": SettingHelp(
+        label="Cách trả lời",
+        what=_md("""
+            Bạn trả lời các thẻ của [note type](term:note_type) này thế nào: **Type** (gõ
+            đáp án, mặc định) hay **Say** (nói to ra). Chọn Say cho những đáp án là câu bạn
+            luyện nói, như câu trả lời phỏng vấn.
+            """),
+        effect=_md("""
+            Với **Say**, [khung hỏi đáp](term:answer_overlay) đổi hai dạng câu hỏi:
+
+            - **produce**: không có ô gõ. Khung nhắc bạn nói to đáp án, rồi xem nó. Không có gì
+              được đo: nút bạn bấm chấm thẻ, hoặc Good của [Auto Flip](term:auto_flip).
+            - **cued**: bạn nói cả câu trả lời dựa vào gợi ý, bấm **Xem các phần còn thiếu**, bỏ
+              chọn những phần bạn chưa nói được rồi bấm **Xong**. Tỉ lệ phần bạn giữ chọn
+              chấm thẻ, như một [điểm từ card template](term:template_score): đủ cả là Good
+              (Hard nếu chậm), được một phần là Hard, không phần nào là Again. Trong lúc Auto
+              Flip chấm thẻ, thẻ cued được hỏi kiểu rảnh tay: gợi ý, một khoảng dừng, rồi đáp
+              án, và không có gì được đo.
+
+            **choice** giữ nguyên. Với **Type**, khung hoạt động như mô tả ở
+            [field đáp án](setting:answer_field).
+            """),
+        example=_md("""
+            Một note type phỏng vấn có đáp án *I start by listening first, then I propose one
+            concrete fix* và các cụm chính *listening first || one concrete fix*: hôm hỏi
+            dạng cued, gợi ý là *I start by l________ f____, then I propose o__ c_______ f__*.
+            Bạn nói cả câu, xem các phần còn thiếu, rồi bỏ chọn *one concrete fix* vì bạn đã
+            nói khác đi: giữ 1 trên 2, nên thẻ được chấm Hard.
+            """),
+    ),
+    "cue_phrases_field": SettingHelp(
+        label="Field cụm từ gợi ý",
+        what=_md("""
+            Không bắt buộc. Field liệt kê các cụm từ chính của đáp án, viết như
+            [field lựa chọn](setting:choices_field): `listening first || one concrete fix`,
+            mỗi dòng một cụm, hoặc JSON.
+            """),
+        effect=_md("""
+            Ở thẻ [cued](term:question_format), gợi ý trở thành chính đáp án với các cụm đó bị
+            che, để bạn vừa nói cả câu vừa nhớ ra những chữ còn thiếu. Một cụm được tìm thấy ở
+            bất kỳ dạng nào (*gave up* cho *give up*); cụm không có trong đáp án thì bỏ qua.
+            Note không tìm thấy cụm nào dùng [field gợi ý](setting:cue_field) hoặc chữ cái đầu.
+            Khi [cách trả lời](setting:answer_mode) là Say, các cụm bị che cũng là những phần
+            bạn đánh dấu sau khi xem chúng.
+            """),
+        example=_md("""
+            Đáp án *We shipped it in two weeks by cutting the scope early*, các cụm chính *two
+            weeks || cutting the scope*: gợi ý là *We shipped it in t__ w____ by c______ t__
+            s____ early*.
+            """),
+    ),
+    "group_field": SettingHelp(
+        label="Field nhóm",
+        what=_md("""
+            Không bắt buộc. Field có giá trị chia các note thành nhóm: một phần, một chương,
+            một bài.
+            """),
+        effect=_md("""
+            Khi các đáp án sai của [dạng câu hỏi](term:question_format) **choice** lấy từ note
+            khác, các note cùng nhóm được dùng trước, để các lựa chọn trông giống đáp án; nhóm có quá ít note thì note khác
+            bù vào. Note để trống field này không thuộc nhóm nào.
+            """),
+        example=_md("""
+            Các note phỏng vấn có field Section (*Behavioural*, *System design*): câu trả lời
+            behavioural nhận các câu trả lời behavioural khác làm đáp án sai, không phải một
+            bước thiết kế.
+            """),
+    ),
+    "distinct_field": SettingHelp(
+        label="Field phân biệt",
+        what=_md("""
+            Không bắt buộc. Field có giá trị mà một đáp án sai không bao giờ được trùng: một
+            chủ đề, chính câu hỏi.
+            """),
+        effect=_md("""
+            [Dạng câu hỏi](term:question_format) **choice** không bao giờ đưa đáp án của một
+            note khác có cùng giá trị ở field này làm đáp án sai. Dùng nó khi nhiều note trả lời cùng một câu hỏi, nên đáp án của
+            chúng đều đúng. Note để trống field này không loại gì ra. Không được trùng với
+            [field nhóm](setting:group_field).
+            """),
+        example=_md("""
+            Ba note thuộc chủ đề *Why this role* đều là câu trả lời tốt cho nó. Chọn **Topic**
+            làm field phân biệt thì không note nào trong số đó bị đưa ra làm đáp án sai cho
+            note khác.
             """),
     ),
     "overlay": SettingHelp(
@@ -935,8 +1024,8 @@ _GLOSSARY = {
         definition=(
             "Một khung Memory Stages vẽ dưới thẻ ở mặt câu hỏi, hỏi theo "
             "[dạng câu hỏi](term:question_format) của thẻ: nút bấm cho choice, gợi ý cho cued, "
-            "ô gõ cho produce. Dùng được với mọi note type: chọn field cần nhớ, không sửa card "
-            "template."
+            "ô gõ (hoặc lời nhắc nói to) cho produce. Dùng được với mọi note type: chọn field "
+            "cần nhớ, không sửa card template."
         ),
         more=_md("""
             Khung nằm ngoài HTML của chính thẻ, ở đáy vùng thẻ, và không bao giờ làm thẻ xê
@@ -944,7 +1033,8 @@ _GLOSSARY = {
             sai cùng đáp án, khoảng một giây sau thì lật thẻ, và thẻ được chấm theo kết quả như
             một [điểm từ card template](term:template_score). Trong lúc nút chọn hay ô gõ đang chờ
             bạn, [Auto Flip](term:auto_flip) không lật thẻ. Thẻ cued do bạn chấm, hoặc Auto Flip
-            chấm. Loại thẻ có card template tự chạy bài kiểm tra thì không có khung. Khung không hiện
+            chấm; khi đáp án được nói to, bạn đánh dấu những phần đã nói và đó là mức chấm (trừ
+            khi Auto Flip đang chấm thẻ: khi đó thẻ được hỏi kiểu rảnh tay). Loại thẻ có card template tự chạy bài kiểm tra thì không có khung. Khung không hiện
             trong previewer hay trình sửa thẻ.
             """),
     ),
@@ -1045,12 +1135,17 @@ TEXT = HelpText(
         "overlay_box": "Khung hỏi đáp",
         "overlay_hint": (
             "Memory Stages tự đặt câu hỏi, trong một khung dưới thẻ: không cần sửa card template. "
-            "Chọn field cần nhớ; hai field còn lại không bắt buộc."
+            "Chọn field cần nhớ; các mục còn lại không bắt buộc."
         ),
         "overlay_column": "Khung",
         "field_none": "(không chọn)",
         "cue_auto": "(không chọn: chữ cái đầu, g___ u_)",
         "choices_auto": "(không chọn: đáp án của note khác)",
+        "cue_phrases_auto": "(không chọn: field gợi ý)",
+        "group_none": "(không chọn: mọi note như nhau)",
+        "distinct_none": "(không chọn: không loại gì)",
+        "mode_type": "Gõ (Type)",
+        "mode_say": "Nói (Say)",
         "checks_title": "Kiểm tra note type này",
         "checks_none": "Không thấy vấn đề nào.",
         "save_check_title": "Memory Stages — kiểm tra cài đặt",
@@ -1100,6 +1195,29 @@ TEXT = HelpText(
             "Field lựa chọn \u201c{field}\u201d không đọc được ở {percent} % số note có ghi "
             "nó ({count} trên {total}). Hãy ghi dạng a || b || c, mỗi dòng một lựa chọn, hoặc "
             "JSON có danh sách options."
+        ),
+        "warn_cue_phrases_missing": (
+            "Field cụm từ gợi ý \u201c{field}\u201d không phải là field của note type này."
+        ),
+        "warn_cue_phrases_unmatched": (
+            "Không cụm nào trong \u201c{field}\u201d có trong đáp án ở {percent} % số note có "
+            "ghi nó ({count} trên {total}); các thẻ đó lấy field gợi ý hoặc chữ cái đầu làm "
+            "gợi ý."
+        ),
+        "warn_group_missing": (
+            "Field nhóm \u201c{field}\u201d không phải là field của note type này."
+        ),
+        "warn_distinct_missing": (
+            "Field phân biệt \u201c{field}\u201d không phải là field của note type này."
+        ),
+        "warn_group_is_distinct": (
+            "\u201c{field}\u201d vừa là field nhóm vừa là field phân biệt, nên nhóm không bao "
+            "giờ được dùng. Hãy chọn field khác cho một trong hai."
+        ),
+        "warn_spoken_auto_flip": (
+            "Đáp án được nói to và Auto Flip chấm deck của \u201c{template}\u201d. Trong lúc "
+            "đó, thẻ cued được hỏi kiểu rảnh tay và không có gì đo nó; tạm dừng Auto Flip "
+            "(Ctrl+J) để đánh dấu những phần bạn đã nói."
         ),
     },
 )
