@@ -20,10 +20,15 @@ A feature that knows which models IT uses (Smart Notes walks its per-field rules
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from omnia.core.config.models import LLMSettings, TTSSettings
+
+#: One JSON-shaped row or card handed to the page. ``Any`` because the values are whatever the
+#: page renders (names, counts, timestamps, nested field lists), checked by the tests that pin
+#: each payload's keys rather than by a type the page could not read anyway.
+Row = dict[str, Any]
 
 
 def llm_default_model(llm: LLMSettings, kind: str) -> str:
@@ -56,7 +61,7 @@ def canonical_llm_provider(provider: str) -> str:
     return cls.name if cls is not None else provider
 
 
-def central_models(llm: LLMSettings, tts: TTSSettings) -> dict[str, list[dict]]:
+def central_models(llm: LLMSettings, tts: TTSSettings) -> dict[str, list[Row]]:
     """The central default (provider, model) per kind, as the usage recorder names them.
 
     Always listed, so a profile no feature has configured yet still shows a row per kind. LLM
@@ -86,7 +91,7 @@ def central_models(llm: LLMSettings, tts: TTSSettings) -> dict[str, list[dict]]:
     }
 
 
-def merge_usage(models: list[dict], usage_rows: list[dict], kind: str) -> list[dict]:
+def merge_usage(models: list[Row], usage_rows: list[Row], kind: str) -> list[Row]:
     """Left-join ``models`` (a kind's models-in-use) with the recorded ``usage_rows``.
 
     Each model gets ``calls`` / ``in_chars`` / ``out_chars`` / ``last_used_ts`` attached
@@ -107,19 +112,19 @@ def merge_usage(models: list[dict], usage_rows: list[dict], kind: str) -> list[d
         for row in usage_rows
         if row.get("kind") == kind
     }
-    merged: list[dict] = []
+    merged: list[Row] = []
     matched: set[tuple[str, str]] = set()
-    for model in models:
-        key = (model["provider"], model["model"])
+    for entry in models:
+        key = (entry["provider"], entry["model"])
         matched.add(key)
-        merged.append(_with_usage(model["provider"], model["model"], by_key.get(key)))
+        merged.append(_with_usage(entry["provider"], entry["model"], by_key.get(key)))
     for (provider, model), row in by_key.items():
         if (provider, model) not in matched:
             merged.append(_with_usage(provider, model, row))
     return merged
 
 
-def _with_usage(provider: str, model: str, row: dict | None) -> dict:
+def _with_usage(provider: str, model: str, row: Row | None) -> Row:
     """A merged row: the (provider, model) plus usage counts from ``row`` (0/None if absent)."""
     return {
         "provider": provider,
@@ -134,7 +139,7 @@ def _with_usage(provider: str, model: str, row: dict | None) -> dict:
 
 
 # --- default-model picker --------------------------------------------------------------
-def default_models(llm: LLMSettings, tts: TTSSettings) -> dict[str, dict]:
+def default_models(llm: LLMSettings, tts: TTSSettings) -> dict[str, Row]:
     """Return the central default (provider, model) per kind, for the default picker.
 
     These central defaults drive the meta-tasks (language-detect, Auto-prompt, Improve) and
@@ -177,7 +182,7 @@ def _tts_default_voice(tts_active: object | None) -> str:
 #: OpenRouter exposes a live balance to an API key (``credit="live"`` → a real quota bar);
 #: everyone else keeps quota in their own console (``credit="note"`` → an honest note, never a
 #: fabricated bar). ``console`` is a [label, url] pair the page opens via the ``open_url`` op.
-KEY_CARD_SPECS: list[dict] = [
+KEY_CARD_SPECS: list[Row] = [
     {
         "id": "gemini",
         "label": "Gemini · AI Studio",
@@ -216,7 +221,7 @@ KEY_CARD_SPECS: list[dict] = [
 ]
 
 
-def _custom_key_card_specs(llm: LLMSettings) -> list[dict]:
+def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
     """One card spec per endpoint the user has added.
 
     Generated from the settings rather than listed as a constant, which is the whole difference
@@ -224,7 +229,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[dict]:
     enumerate, so the cards are whatever is in the config right now. That is also what makes a
     newly added endpoint appear in Keys immediately — the list is not a copy of anything.
     """
-    specs: list[dict] = []
+    specs: list[Row] = []
     from omnia.core.config.models import custom_provider_name
 
     for label in llm.custom:
@@ -257,7 +262,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[dict]:
     return specs
 
 
-def key_cards(llm: LLMSettings) -> list[dict]:
+def key_cards(llm: LLMSettings) -> list[Row]:
     """Build the Keys subtab cards: each managed LLM provider's credential fields + state.
 
     Pure: reads the current values from ``llm`` so the page can show (masked) and edit them.
@@ -270,7 +275,7 @@ def key_cards(llm: LLMSettings) -> list[dict]:
         type, value}]}`` where ``type`` is ``secret`` / ``text`` / ``file`` / ``model`` (text the
         page can fill from the endpoint's own model list).
     """
-    cards: list[dict] = []
+    cards: list[Row] = []
     for spec in KEY_CARD_SPECS + _custom_key_card_specs(llm):
         sub = llm.subsection(spec["id"])
         fields = [

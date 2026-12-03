@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from omnia.core.providers.accounts import (
+    Row,
     canonical_llm_provider,
     central_models,
     llm_default_model,
@@ -49,7 +50,7 @@ def _sound_voices(field: SmartNotesFieldConfig) -> list[str]:
 
 def models_in_use(
     settings: SmartNotesSettings, llm: LLMSettings, tts: TTSSettings
-) -> dict[str, list[dict]]:
+) -> dict[str, list[Row]]:
     """Return the distinct (provider, model) pairs in use, grouped by kind.
 
     Walks every per-note-type field, mapping its ``type`` to a kind (text/image/sound) and

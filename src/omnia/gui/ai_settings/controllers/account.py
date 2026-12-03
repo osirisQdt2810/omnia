@@ -24,6 +24,7 @@ from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
+    from omnia.core.providers.accounts import Row
     from omnia.core.providers.server_control import ServerControl
     from omnia.plugins.smart_notes.engine import GenerationResult
 
@@ -79,7 +80,7 @@ class AccountController:
             "auto_voices": dict(self._ctx.repo.tts_settings().auto_voices),
         }
 
-    def _models_in_use(self) -> dict[str, list[dict]]:
+    def _models_in_use(self) -> dict[str, list[Row]]:
         """The rows the usage tables list: the central defaults plus what Smart Notes pins.
 
         Read from Smart Notes' synced rules whether or not the feature is switched on — a
