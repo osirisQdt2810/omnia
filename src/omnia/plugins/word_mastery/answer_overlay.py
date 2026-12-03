@@ -30,7 +30,11 @@ from omnia.plugins.word_mastery.logic import (
     RecallFormat,
     SupportedFormats,
 )
-from omnia.plugins.word_mastery.overlay import OverlayBuilder, OverlayQuestion
+from omnia.plugins.word_mastery.overlay import (
+    PANEL_TYPE,
+    OverlayBuilder,
+    OverlayQuestion,
+)
 from omnia.plugins.word_mastery.overlay_settings import OverlaySpec
 from omnia.plugins.word_mastery.quiz import ScopedPool
 
@@ -145,8 +149,7 @@ class AnswerOverlay:
         if (
             question is None
             or question.card_id != int(card.id)
-            or question.kind is not RecallFormat.PRODUCE
-            or question.spoken
+            or question.panel != PANEL_TYPE
         ):
             # An "error" here is read by the overlay's script (it unlocks the box), never shown.
             return None, {

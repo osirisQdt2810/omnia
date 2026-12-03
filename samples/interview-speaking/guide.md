@@ -221,7 +221,8 @@ more than a minute to say it), some ticked is Hard, none is Again. Be honest: a 
 half said is a phrase you missed.
 
 A note without key phrases (or whose phrases are not in its answer) shows its cue or the
-answer's first letters as the hint instead, and has one chip: the whole answer.
+answer's first letters as the hint instead, and has one chip, *I said it*: untick it if you
+could not say the answer.
 
 **While Auto Flip grades the deck**, the cued card is hands-free instead: you see the hint, Auto
 Flip pauses, the card turns over and the back plays the model answer. Nothing is measured, so

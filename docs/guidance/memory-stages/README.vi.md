@@ -410,7 +410,8 @@ choice giữ nguyên.
   bộ đáp án hiện ra, kèm mỗi cụm bị che một ô đã được chọn. Bỏ chọn những cụm bạn chưa nói được, rồi
   bấm **Xong**. Khoảng một giây sau thẻ lật sang và được chấm theo đánh dấu của bạn, giống dạng
   choice: giữ chọn cả là Good (Hard nếu bạn nói lâu hơn **Trả lời chậm khi quá**), giữ một phần là
-  Hard, không giữ ô nào là Again. Nếu đáp án không có cụm nào bị che, chỉ có một ô cho cả đáp án.
+  Hard, không giữ ô nào là Again. Nếu đáp án không có cụm nào bị che, chỉ có
+  một ô, *Tôi đã nói được*: bỏ chọn nó nếu bạn không nói được câu trả lời.
 
 Với **Say**, dấu chấm phẩy hay dấu gạch chéo có khoảng trắng nằm trong một câu chỉ là dấu câu: đáp
 án chỉ được đọc thành nhiều cách viết khi mọi phần đều không quá bốn từ (*look forward to it / can't

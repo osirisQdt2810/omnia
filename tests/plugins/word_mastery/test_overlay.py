@@ -19,7 +19,16 @@ from omnia.plugins.word_mastery.logic import (
     RecallFormat,
     SupportedFormats,
 )
-from omnia.plugins.word_mastery.overlay import FLIP_DELAY_MS, LABELS, OverlayBuilder
+from omnia.plugins.word_mastery.overlay import (
+    FLIP_DELAY_MS,
+    LABELS,
+    PANEL_CHOICE,
+    PANEL_HINT,
+    PANEL_SAY,
+    PANEL_SELF_MARK,
+    PANEL_TYPE,
+    OverlayBuilder,
+)
 from omnia.plugins.word_mastery.overlay_settings import (
     OVERLAY_DEFAULT_ROLES,
     OVERLAY_KEYS,
@@ -285,6 +294,25 @@ class TestSpokenAnswers:
         # Spoken: the whole sentence is the answer, and "accept" is another option.
         assert "accept" in _build(CHOICE, spoken, fields, pool=pool).options
 
+    @pytest.mark.parametrize(
+        ("fmt", "spec", "hands_free", "panel", "scored"),
+        [
+            (CHOICE, _SPOKEN, False, "choice", True),
+            (CUED, _SPOKEN, False, "self_mark", True),
+            (CUED, _SPOKEN, True, "hint", False),
+            (CUED, OverlaySpec(answer_field="Back"), False, "hint", False),
+            (PRODUCE, _SPOKEN, False, "say", False),
+            (PRODUCE, OverlaySpec(answer_field="Back"), False, "type", True),
+        ],
+    )
+    def test_one_panel_decides_the_drawing_and_the_score(
+        self, fmt, spec, hands_free, panel, scored
+    ):
+        pool = ["We kept it simple", "We asked for more time", "I wrote a short memo"]
+        question = _build(fmt, spec, _SPOKEN_FIELDS, pool=pool, hands_free=hands_free)
+        assert question.panel == panel and question.reports_score is scored
+        assert _payload(question)["panel"] == panel
+
     def test_a_spoken_choice_is_still_scored(self):
         pool = ["We kept it simple", "We asked for more time", "I wrote a short memo"]
         question = _build(CHOICE, _SPOKEN, _SPOKEN_FIELDS, pool=pool)
@@ -365,11 +393,11 @@ class TestPayload:
     def test_a_produce_payload_does_not_give_the_answer_away(self):
         payload = self._rendered(_build(PRODUCE))
         assert "give up" not in json.dumps(payload)
-        assert payload["spoken"] is False
+        assert payload["panel"] == "type"
 
     def test_a_self_marked_cue_carries_the_answer_and_its_parts(self):
         payload = self._rendered(_build(CUED, _SPOKEN, _SPOKEN_FIELDS))
-        assert payload["self_mark"] is True and payload["spoken"] is True
+        assert payload["panel"] == "self_mark"
         assert payload["answer"] == _SPOKEN_FIELDS["Back"]
         assert payload["phrases"] == ["two weeks", "cutting the scope"]
         assert payload["cue"].startswith("We shipped it in t__ w____")
@@ -377,16 +405,17 @@ class TestPayload:
     def test_without_masked_phrases_the_whole_answer_is_the_one_part(self):
         fields = {**_SPOKEN_FIELDS, "KeyPhrases": ""}
         payload = self._rendered(_build(CUED, _SPOKEN, fields))
-        assert payload["phrases"] == [_SPOKEN_FIELDS["Back"]]
+        assert payload["phrases"] == ["I said it"]
+        assert payload["answer"] == _SPOKEN_FIELDS["Back"]
 
     def test_a_hands_free_cue_does_not_give_the_answer_away(self):
         payload = self._rendered(_build(CUED, _SPOKEN, _SPOKEN_FIELDS, hands_free=True))
-        assert payload["self_mark"] is False
+        assert payload["panel"] == "hint"
         assert "answer" not in payload and "phrases" not in payload
 
     def test_a_spoken_produce_payload_has_no_answer_either(self):
         payload = self._rendered(_build(PRODUCE, _SPOKEN, _SPOKEN_FIELDS))
-        assert payload["kind"] == "produce" and payload["spoken"] is True
+        assert payload["kind"] == "produce" and payload["panel"] == "say"
         assert "two weeks" not in json.dumps(payload)
 
     @pytest.mark.parametrize("language", ["en", "vi"])
@@ -396,7 +425,7 @@ class TestPayload:
         i18n.set_language(language)
         labels = self._rendered(_build(CUED, _SPOKEN, _SPOKEN_FIELDS))["labels"]
         assert set(labels) == set(LABELS)
-        for key in ("say", "show_parts", "mark", "done"):
+        for key in ("say", "show_parts", "mark", "done", "said_it"):
             expected = LABELS[key].vi if language == "vi" else str(LABELS[key])
             assert labels[key] == expected
 
@@ -410,6 +439,17 @@ class TestAssets:
         # The spoken formats: a prompt to say it, and the learner's own marks.
         for name in ("function say(", "function selfMark(", "p.labels.show_parts"):
             assert name in OVERLAY_LIB_JS
+        # The page draws whatever Python decided: every panel value has its function.
+        panels = "{ choice: choice, hint: hint, self_mark: selfMark, type: produce, say: say }"
+        assert f"var PANELS = {panels};" in OVERLAY_LIB_JS
+        for name in (
+            PANEL_CHOICE,
+            PANEL_HINT,
+            PANEL_SELF_MARK,
+            PANEL_TYPE,
+            PANEL_SAY,
+        ):
+            assert f" {name}: " in panels
         # The card is turned over by Python, never by a bare pycmd("ans").
         assert 'omnia:" + PLUGIN + ":flip:' in OVERLAY_LIB_JS
         assert '"ans"' not in OVERLAY_LIB_JS

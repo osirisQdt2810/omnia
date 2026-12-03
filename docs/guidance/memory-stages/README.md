@@ -426,7 +426,7 @@ as it is.
   the ones you did not say, and press **Done**. The card turns over a second later and is graded
   from your marks, the way a choice is: all ticked is Good (Hard if you took longer than **Slow
   answer after** to say it), some ticked is Hard, none is Again. If the answer had no hidden
-  phrase, there is one chip for the whole answer.
+  phrase, there is one chip, *I said it*: untick it if you could not say the answer.
 
 With **Say**, a semicolon or a spaced slash inside a sentence is punctuation: the answer is read
 as several spellings only when every part is four words or fewer (*look forward to it / can't
