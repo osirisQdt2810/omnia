@@ -43,7 +43,7 @@ những từ khác.
 ### wordweb: nối từ
 
 Khi bật Memory Stages, thẻ wordweb lúc đầu bị ẩn. Nó **tự mở khóa khi mean2word đã vững**:
-độ ổn định trí nhớ ít nhất **21 ngày** và khả năng nhớ ra ngay lúc này ít nhất **0.85**. Mỗi
+stability trí nhớ ít nhất **21 ngày** và khả năng nhớ ra ngay lúc này ít nhất **0.85**. Mỗi
 ngày mở khóa tối đa **10 từ mới**, từ nào chắc nhất mở trước, nên hàng thẻ mới của bạn không bao
 giờ bị dồn ứ.
 
@@ -73,17 +73,17 @@ mới**, tổng cộng tối đa bốn từ. Từ càng gần nghĩa thì càng 
 wordweb đây chính là các từ được tính là đúng, nên một chỗ trống có thể có nhiều đáp án đúng.
 
 Từ xoay vòng được phát từ một file âm thanh dùng chung, mỗi từ một file, do quy tắc Smart Notes
-của trường **Synonyms (audio)** tạo ra (công cụ *relation-audio-pack* của nó). Quy tắc này đọc
+của field **Synonyms (audio)** tạo ra (công cụ *relation-audio-pack* của nó). Quy tắc này đọc
 mọi từ đồng nghĩa và trái nghĩa của note đúng một lần, và dùng lại file mà một note khác đã tạo.
 Khi quy tắc chưa chạy cho một note, từ xoay vòng sẽ không có tiếng; từ đồng nghĩa và trái nghĩa
-lưu trong các trường relation của chính note vẫn có âm thanh riêng của chúng.
+lưu trong các field relation của chính note vẫn có âm thanh riêng của chúng.
 
 ## Omnia đo trí nhớ của bạn như thế nào
 
 Khi bật Memory Stages, Omnia đọc hai con số mà bộ lập lịch FSRS của Anki lưu cho **từng thẻ**, và
 dùng chúng để quyết định mỗi thẻ hỏi theo cách nào và hiện gì.
 
-### S, độ ổn định (tính bằng ngày)
+### S, stability (độ ổn định, tính bằng ngày)
 
 Hiểu đơn giản: **còn bao nhiêu ngày nữa thì khả năng bạn nhớ ra từ giảm xuống 90%**.
 
@@ -91,7 +91,7 @@ Hiểu đơn giản: **còn bao nhiêu ngày nữa thì khả năng bạn nhớ 
 - FSRS giữ S riêng cho từng thẻ: thẻ word2mean và thẻ mean2word của cùng một từ có S riêng.
 - S chỉ thay đổi khi bạn ôn. Thời gian nghỉ không làm S giảm.
 
-### R, khả năng nhớ lại (từ 0 đến 1)
+### R, retrievability (khả năng nhớ lại, từ 0 đến 1)
 
 **Khả năng bạn nhớ ra từ ngay lúc này.**
 
@@ -184,11 +184,11 @@ leo lên lại khi bạn ôn.
 
 Tất cả các con số ở trên là mặc định của Memory Stages: chỉ là **giá trị khởi đầu**, không phải
 luật cứng. Chỉnh chúng trong phần cài đặt của Omnia (*Tools → Omnia*) → **Memory Stages** →
-**Configure…**, nơi cũng chứa vai trò của từng thẻ cho mỗi note type (với AnkiVocabulary:
+**Thiết lập…**, nơi cũng chứa vai trò của từng thẻ cho mỗi note type (với AnkiVocabulary:
 word2mean và mean2word là thẻ core, mean2word là thước đo, wordweb là thẻ relation).
 
 Hãy học với mặc định vài tuần, rồi mới tinh chỉnh. Ví dụ, nếu thẻ transfer thấy quá khó, hãy
-tăng độ ổn định cho transfer (chẳng hạn từ 21 lên 30 ngày) để từ ở lâu hơn trong giai đoạn
+tăng stability cho transfer (chẳng hạn từ 21 lên 30 ngày) để từ ở lâu hơn trong giai đoạn
 usage; nếu những từ bạn đã thuộc vẫn cứ bị hỏi dạng chọn đáp án, hãy hạ ngưỡng cued xuống.
 
 ## Câu trả lời của bạn được chấm điểm thế nào
@@ -270,7 +270,7 @@ không thẻ nào của AnkiVocabulary làm cả hai.
 - **Thẻ bạn trả lời Again trước đó trong ngày** được hỏi bằng lượt chọn đáp án cho đến ngày mai,
   hoặc đến khi bạn nhớ đúng nó trong một lần ôn. Overdue Guard để yên nó, vì nó vừa được ôn.
 - **Trả lời chậm.** 60 giây được tính từ lúc thẻ hiện ra, kể cả thời gian phát âm thanh. Chỉnh nó
-  ở Memory Stages → **Slow answer after**; giá trị bạn đã lưu trước đó được giữ nguyên.
+  ở Memory Stages → **Trả lời chậm khi quá**; giá trị bạn đã lưu trước đó được giữ nguyên.
 - **Undo** đưa thẻ về như trước khi bạn trả lời; lần trả lời tiếp theo được đo lại từ đầu (bạn
   làm lại bài kiểm tra hoặc gõ lại từ). Memory Stages vẫn tính lần Again bạn đã undo là một lần
   quên cho đến hết ngày, nên thẻ vẫn được hỏi bằng lượt chọn đáp án.
@@ -283,7 +283,7 @@ không thẻ nào của AnkiVocabulary làm cả hai.
   từ được đánh giá ra sao đều dựa vào mức chấm của nó. Không có Typing Accuracy, một câu trả lời
   sai vẫn được ghi là Good, và từ trông chắc hơn thực tế.
 - **Cho bài kiểm tra của wordweb đủ thời gian.** Dùng chế độ semi-auto của Auto Flip, hoặc thời
-  gian chờ mặt hỏi dài hơn, cho bộ thẻ wordweb, để lượt chọn đáp án hay lượt gõ từ xong trước khi
+  gian chờ mặt hỏi dài hơn, cho deck wordweb, để lượt chọn đáp án hay lượt gõ từ xong trước khi
   thẻ lật.
 
 ## Lịch học mỗi ngày
@@ -308,28 +308,28 @@ không thẻ nào của AnkiVocabulary làm cả hai.
 - **📝 Note**: ghi chú riêng của bạn về từ. Khi trống, nó thu lại thành một nút; muốn sửa trong
   lúc ôn thì cần add-on "Edit Field During Review".
 
-## Tùy chọn bộ thẻ nên dùng
+## Tùy chọn deck nên dùng
 
-- **FSRS: bật.** Các dạng hỏi ở trên dựa vào độ ổn định và khả năng nhớ lại của FSRS.
+- **FSRS: bật.** Các dạng hỏi ở trên dựa vào stability và khả năng nhớ lại của FSRS.
 - **Desired retention: khoảng 0.90.**
 - **New cards per day: 10 đến 20.** Mỗi từ mới thành ba thẻ trong vài tuần sau đó.
-- **Auto Flip** (Tools → Omnia → Auto Flip): bật cho các bộ thẻ chứa **word2mean** và
+- **Auto Flip** (Tools → Omnia → Auto Flip): bật cho các deck chứa **word2mean** và
   **wordweb**, với thời gian chờ mặt hỏi và mặt đáp khoảng 3 giây và bật "wait for audio".
   Với **mean2word** hãy dùng **semi-auto**, kèm **Typing Accuracy** để mức độ gõ đúng trở thành
   điểm. Với **wordweb**, 3 giây ở mặt hỏi là quá ngắn cho lượt chọn đáp án hay lượt gõ từ: hãy
   dùng semi-auto ở đó luôn, hoặc nhấn Enter một lần để dừng đếm ngược.
 
-Đặt mỗi loại thẻ vào một bộ thẻ con riêng, đặt tên theo loại thẻ, sẽ giúp chỉnh các cài đặt
-theo bộ thẻ này dễ hơn: ví dụ *English::word2mean*, *English::mean2word* và *English::wordweb*.
+Đặt mỗi loại thẻ vào một subdeck riêng, đặt tên theo loại thẻ, sẽ giúp chỉnh các cài đặt
+theo từng deck này dễ hơn: ví dụ *English::word2mean*, *English::mean2word* và *English::wordweb*.
 
 ## Thêm từ mới
 
-1. Lưu một từ bằng Omnia web clipper hoặc desktop clipper, hoặc thêm một note chỉ điền trường
+1. Lưu một từ bằng Omnia web clipper hoặc desktop clipper, hoặc thêm một note chỉ điền field
    **Word**.
 2. Smart Notes tạo phần còn lại. Hãy kiểm tra **mẫu câu (usage pattern) trước tiên**: Example 1
    được viết theo mẫu câu đó, và hình minh họa được vẽ từ Example 1, nên mẫu câu tốt thì mọi thứ
    phía sau đều tốt hơn.
-3. Sửa chỗ nào đọc thấy sai, rồi tạo lại các trường phụ thuộc vào nó.
+3. Sửa chỗ nào đọc thấy sai, rồi tạo lại các field phụ thuộc vào nó.
 
 ## Speaking (sắp có)
 
