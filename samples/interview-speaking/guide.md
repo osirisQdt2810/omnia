@@ -232,7 +232,7 @@ those first; when it has fewer than four, other answers fill in.
 
 The answer is shown with its key phrases hidden, one underscore per missing letter:
 
-> *I enjoy my current team, but I want to o__ a p______ e__ t_ e__, and this role gives me
+> *I enjoy my current team, but I want to o__ _ p______ e__ t_ e__, and this role gives me
 > that.*
 
 1. Say the **whole** answer aloud, filling in the gaps.
