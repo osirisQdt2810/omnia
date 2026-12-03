@@ -21,6 +21,27 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Every feature card has a "How to use" line and a bilingual Details guide
+
+**What:** All 13 grid plugins declare `usage = Text(en, vi)` (one imperative line, shown under
+"How to use" in the card's (i) popover) and `guide = "<slug>"` (the "Details →" window). Six new
+English guides (`audio-speed`, `auto-flip`, `display-interval`, `note-maintenance`,
+`overdue-guard`, `phrase-check`) and a `README.vi.md` beside every plugin guide (13), plus a
+`docs/guidance/README.md` index that lists every guide and points at the EN | VI switch.
+**Why:** Only some features had a guide, none had a usage line, and the Details window had nothing
+to open in Vietnamese. ADR-031 set up the window; this fills it.
+**Files:** `docs/guidance/*/README.md`, `docs/guidance/*/README.vi.md`, `docs/guidance/README.md`,
+`src/omnia/plugins/*/__init__.py` (`usage`, `guide`), `tests/gui/test_plugin_guides.py`.
+**How to verify:** `pytest tests/gui/test_plugin_guides.py tests/i18n -q`; in Anki, *Tools →
+Omnia* → any tile → the (i) on a card → **Details →**, then switch EN | VI.
+**Notes / rollback:** `TestEveryPluginHasAGuide` makes a new grid plugin without a usage pair or a
+shipped EN + VI guide a red build, and `TestShippedGuides` checks every relative link and that a
+translation has its English page's `## ` sections. Guides stay usage-only (CLAUDE.md); a UI label
+renamed in code should be renamed in both guide languages. Rollback: revert the commits; the
+popover simply shows no usage line and no Details button again.
+
+---
+
 ## 2026-12-03 — Omnia speaks English or Vietnamese: one EN | VI switch, every string paired
 
 **What:** Every user-visible string in Omnia carries its Vietnamese inline (`core/i18n.Text` /

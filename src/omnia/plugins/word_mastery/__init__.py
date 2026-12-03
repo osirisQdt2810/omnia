@@ -174,6 +174,13 @@ class WordMasteryPlugin(FeaturePlugin):
         "gõ hoặc nói ra không cần gợi ý.\n"
         "- **Secure** (vững) — stability 21 ngày và 85% khả năng nhớ (mặc định).",
     )
+    usage = Text(
+        "In Configure…, add a note type from the search box and give each card "
+        "template a role: Core, Truth or Relation.",
+        "Trong Thiết lập…, thêm note type từ ô tìm kiếm và gán vai trò cho từng card "
+        "template: Core, Truth hoặc Relation.",
+    )
+    guide = "memory-stages"
     order = 35
     config_model = WordMasterySettings
 
