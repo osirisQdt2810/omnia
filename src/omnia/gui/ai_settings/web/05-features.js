@@ -9,19 +9,13 @@
   let featureCards = null;
 
   /**
-   * Take a presets_data / set_preset reply: the cards, and the speech-to-text choices the
-   * Speech recognition default picker shares with them.
-   * @param {?Object} res {features, stt, error?}.
+   * Take a presets_data / set_preset reply: the cards. (The speech-to-text engines and sizes
+   * their pickers offer come with the baked catalog, as CATALOG.stt.)
+   * @param {?Object} res {features, error?}.
    */
   function applyPresets(res) {
-    if (!res) {
-      return;
-    }
-    if (res.features) {
+    if (res && res.features) {
       featureCards = res.features;
-    }
-    if (res.stt) {
-      CATALOG.stt = res.stt;
     }
   }
 

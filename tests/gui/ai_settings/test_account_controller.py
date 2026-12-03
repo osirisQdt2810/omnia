@@ -288,6 +288,13 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
         assert inputs.custom_providers == []
         assert inputs.catalog()["llm_providers"]
 
+    def test_the_speech_engines_come_with_it(self, config_dir):
+        # The Speech recognition default picker reads them before Per feature is ever opened.
+        from omnia.core.providers.accounts import stt_options
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+
+        assert CatalogInputs([], {}, {}).catalog()["stt"] == stt_options()
+
     def test_the_rebuild_and_the_bake_agree(self, config_dir):
         """One reader, so the Keys reply and the window's bake cannot disagree."""
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs

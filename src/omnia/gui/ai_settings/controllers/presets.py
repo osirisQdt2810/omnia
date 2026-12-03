@@ -43,17 +43,17 @@ class FeaturePresetController:
         }
 
     def on_presets_data(self, _data: dict[str, Any]) -> dict[str, Any]:
-        """The Per feature cards, and the speech-to-text choices their pickers share.
+        """The Per feature cards.
 
         Each card's ``guide`` becomes whether that guide ships, which is what decides the
-        Details button.
+        Details button. The provider lists their pickers offer come with the catalog.
         """
-        from omnia.core.providers.accounts import feature_preset_cards, stt_options
+        from omnia.core.providers.accounts import feature_preset_cards
 
         cards = feature_preset_cards(self._ctx.repo)
         for card in cards:
             card["guide"] = self._guide_ships(str(card["guide"]))
-        return {"features": cards, "stt": stt_options()}
+        return {"features": cards}
 
     def on_set_preset(self, data: dict[str, Any]) -> dict[str, Any]:
         """Store one feature's choice for one kind and answer with the refreshed cards.
