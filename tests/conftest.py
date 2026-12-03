@@ -102,6 +102,7 @@ def _install_anki_stubs() -> None:
         overview_will_render_content=FakeHook(),
         deck_browser_will_show_options_menu=FakeHook(),
         state_did_change=FakeHook(),
+        state_shortcuts_will_change=FakeHook(),
         webview_did_inject_style_into_page=FakeHook(),
         sync_did_finish=FakeHook(),
         day_did_change=FakeHook(),
@@ -371,6 +372,14 @@ class FakeHttpClient:
         self.calls.append(("post_form", url, fields, headers))
         if self._responder:
             return self._responder("post_form", url, fields, headers)
+        return self._json
+
+    def post_multipart(self, url, fields, files, *, headers=None):
+        self.calls.append(
+            ("post_multipart", url, {"fields": fields, "files": files}, headers)
+        )
+        if self._responder:
+            return self._responder("post_multipart", url, fields, headers)
         return self._json
 
     def post_json_for_bytes(self, url, payload, *, headers=None):

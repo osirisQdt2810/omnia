@@ -159,3 +159,35 @@ autostart = true       # auto-start the local viet-tts server on first use (need
 # the voice model itself is not packaged and downloads itself into user_files on first use.
 [tts.piper]
 model = ""             # voice name (e.g. "vi_VN-vais1000-medium") or a path to a .onnx; empty -> default
+
+# Speech-to-text (Voice Answer): the same per-provider shape as [llm]/[tts]. Voice Answer picks
+# the provider and the local model size in its own settings; these subsections hold each
+# provider's address, key and defaults.
+[stt]
+# provider: faster_whisper | openai | openai_compatible
+provider = "faster_whisper"
+
+# Local and offline: Whisper on this computer. Enable its runtime in Smart Notes -> Options ->
+# Advanced (native runtimes). The model you pick downloads itself into user_files the first time
+# you use it (tiny ~75 MB, base ~145 MB, small ~480 MB, medium ~1.5 GB, large-v3 ~3 GB); after
+# that nothing leaves this machine. ".en" models are English-only and better at English.
+[stt.faster_whisper]
+model = "small.en"     # tiny | tiny.en | base | base.en | small | small.en | medium | medium.en | large-v3
+device = "cpu"         # cpu (Apple Silicon too) | cuda (an NVIDIA GPU with CUDA installed)
+compute_type = "int8"  # int8 is the fastest on a CPU; float16 on a GPU
+
+# OpenAI's /audio/transcriptions. Never inline the key: api_key = "secret:stt.openai.api_key"
+# with the value in .secrets/stt.openai.api_key.
+[stt.openai]
+api_key = ""
+base_url = "https://api.openai.com/v1"
+model = "whisper-1"
+
+# Any other OpenAI-compatible transcription server: Groq (base_url
+# "https://api.groq.com/openai/v1", model "whisper-large-v3-turbo"), or a faster-whisper / vLLM
+# server of your own ("https://<your-server>/v1"). api_key is required; any text works for a
+# server that does not check one.
+[stt.openai_compatible]
+api_key = ""
+base_url = ""
+model = "whisper-1"

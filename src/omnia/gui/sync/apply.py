@@ -30,10 +30,10 @@ from omnia.core.logging import get_logger
 
 logger = get_logger("sync")
 
-#: Never applied, whatever a source says it is offering. ``llm``/``tts`` hold credentials;
-#: ``sync`` is this machine's own identity and would hand two machines one ID; ``plugins`` is the
-#: enable-map, which rides the collection already.
-_NEVER_APPLIED = frozenset({"llm", "tts", "sync", "plugins", "log_level"})
+#: Never applied, whatever a source says it is offering. ``llm``/``tts``/``stt`` hold
+#: credentials; ``sync`` is this machine's own identity and would hand two machines one ID;
+#: ``plugins`` is the enable-map, which rides the collection already.
+_NEVER_APPLIED = frozenset({"llm", "tts", "stt", "sync", "plugins", "log_level"})
 
 
 class ApplyResult:

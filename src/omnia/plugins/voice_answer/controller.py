@@ -1,0 +1,414 @@
+"""Record → transcribe → deliver, for the card on screen (no ``aqt`` import; see the bridge).
+
+One toggle drives it, from the shortcut or the 🎤 button:
+
+1. **idle → recording**: Anki's own recorder opens the microphone.
+2. **recording → transcribing**: the recording is handed to the configured speech provider off
+   the main thread. The first use of a local model downloads it, under a progress dialog that
+   says so; every later call shows only the button's "Transcribing…".
+3. **delivered**, one of two ways:
+
+   * a card with a typing box, still on its question: the transcript is typed into the box and
+     (by default) submitted exactly as Enter would — so Typing Accuracy measures it as typed;
+   * any other card: the transcript is kept for the answer side, where it is published to the
+     template (``window.omniaVoice`` + an ``omnia:voice`` event) and shown in a small panel
+     with the key-phrase check, unless the template draws it itself.
+
+Every background result carries the ATTEMPT it belongs to. A new question (even the same card
+again after Again) starts a new attempt, so a slow transcription can never land on the card
+that replaced it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from typing import Any, Optional
+
+from omnia.core.logging import get_logger
+from omnia.plugins.voice_answer.answer import ModelAnswer
+from omnia.plugins.voice_answer.checker import AnswerChecker
+from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.voice_answer.coverage import CoverageReport
+from omnia.plugins.voice_answer.reviewer import ReviewerBridge
+from omnia.plugins.voice_answer.transcript import TranscriptCleaner
+from omnia.plugins.voice_answer.view import (
+    ERROR,
+    IDLE,
+    RECORDING,
+    TRANSCRIBING,
+    VoiceView,
+)
+
+logger = get_logger("voice_answer")
+
+#: A recording left running is stopped and transcribed after this long: an interview answer
+#: is a minute or two, and two minutes of 48 kHz stereo WAV (~23 MB) stays under the 25 MB
+#: upload cap the cloud transcription APIs apply.
+MAX_RECORDING_MS = 120_000
+#: Qt's recorder writes its file ~0.5 s after stop, and on failure shows its own warning and
+#: never calls back. Past this, the attempt is abandoned instead of saying "Transcribing…" for
+#: ever.
+STOP_WATCHDOG_MS = 10_000
+
+
+@dataclass
+class VoiceResult:
+    """What one spoken answer produced, for the card it was spoken on.
+
+    Attributes:
+        card_id: The card.
+        transcript: The cleaned transcript.
+        confidence: The provider's confidence, when it reports one.
+        typed: True once delivered into the typing box (Typing Accuracy owns the grade).
+        answer: What the transcript is compared with (empty for a typed answer).
+        report: The check's verdict so far (Tier 1, then extended), or None.
+        notes: Lines for the panel about a tier that could not run.
+        pending: Tiers still running (``"meaning"``, ``"feedback"``).
+    """
+
+    card_id: int
+    transcript: str
+    confidence: Optional[float] = None
+    typed: bool = False
+    answer: ModelAnswer = field(default_factory=ModelAnswer)
+    report: Optional[CoverageReport] = None
+    notes: list[str] = field(default_factory=list)
+    pending: set[str] = field(default_factory=set)
+
+    def payload(self) -> dict[str, Any]:
+        """The ``window.omniaVoice`` object (keys are append-only, ADR-026)."""
+        return {
+            "card_id": self.card_id,
+            "transcript": self.transcript,
+            "confidence": self.confidence,
+            "coverage": self.report.payload() if self.report is not None else None,
+            "notes": list(self.notes),
+            "pending": sorted(self.pending),
+        }
+
+
+class VoiceController:
+    """Owns the recording state and the results for the reviewer's current card.
+
+    Args:
+        settings: The plugin's settings snapshot.
+        bridge: The reviewer operations (glue over ``anki_compat``).
+        recorder: An object with ``start()``, ``stop(on_done(bytes, error))``, ``recording``.
+        transcriber: Builds the configured STT provider (called per recording, so a settings
+            change applies to the next answer).
+        checker: The answer-check tiers.
+        on_change: Called when what a grader would say about the card changed.
+    """
+
+    def __init__(
+        self,
+        settings: VoiceAnswerSettings,
+        *,
+        bridge: ReviewerBridge,
+        recorder: Any,
+        transcriber: Callable[[], Any],
+        checker: AnswerChecker,
+        on_change: Callable[[], None] = lambda: None,
+    ) -> None:
+        self._settings = settings
+        self._bridge = bridge
+        self._recorder = recorder
+        self._transcriber = transcriber
+        self._checker = checker
+        self._on_change = on_change
+        self._view = VoiceView()
+        self._cleaner = TranscriptCleaner()
+        self._phase = IDLE
+        self._attempt = 0
+        self._card_id: Optional[int] = None
+        # True while the provider works on the recording (as opposed to waiting for the
+        # recorder to write it), which is what tells the stop watchdog to stand down.
+        self._busy = False
+        self._results: dict[int, VoiceResult] = {}
+
+    # --- what other parts of the plugin read ---------------------------------------------
+    @property
+    def phase(self) -> str:
+        """``idle`` / ``recording`` / ``transcribing``."""
+        return self._phase
+
+    def result_for(self, card: Any) -> Optional[VoiceResult]:
+        """The spoken answer recorded for ``card`` in this attempt, if any."""
+        return self._results.get(getattr(card, "id", None))  # type: ignore[arg-type]
+
+    def take_result(self, card: Any) -> Optional[VoiceResult]:
+        """Remove and return ``card``'s result (the real answer consumes it)."""
+        return self._results.pop(getattr(card, "id", None), None)  # type: ignore[arg-type]
+
+    def question_js(self, _card: Any) -> str:
+        """The button, idle, for a freshly shown question."""
+        return self._view.button_js(self._settings.show_button) + self._idle_js()
+
+    def answer_js(self, card: Any) -> str:
+        """The button, plus the result panel when this card was answered by voice."""
+        js = self._view.button_js(self._settings.show_button)
+        if self._phase == IDLE:
+            js += self._idle_js()
+        result = self.result_for(card)
+        if result is not None and not result.typed:
+            js += self._view.render_js(result.payload())
+        return js
+
+    # --- lifecycle hooks ------------------------------------------------------------------
+    def on_question(self, _card: Any) -> None:
+        """A question was shown: a new attempt, with nothing carried over."""
+        self._abandon()
+        if self._results:
+            self._results.clear()
+            self._on_change()
+
+    def on_review_end(self) -> None:
+        """Leaving the reviewer: stop listening and forget everything."""
+        self._abandon()
+        self._results.clear()
+
+    # --- the toggle -----------------------------------------------------------------------
+    def toggle(self) -> None:
+        """Start recording, or stop and transcribe (the shortcut and the 🎤 button)."""
+        if self._phase == RECORDING:
+            self._stop()
+        elif self._phase == TRANSCRIBING:
+            self._bridge.tooltip("Still transcribing your last answer…")
+        else:
+            self._start()
+
+    def on_no_box(self) -> None:
+        """The page had no typing box after all: show the typed result on the answer side."""
+        card = self._bridge.current_card()
+        result = self.result_for(card)
+        if result is not None and result.typed:
+            self._results.pop(result.card_id, None)
+            self._deliver_display(card, result.transcript, result.confidence)
+
+    def _start(self) -> None:
+        card = self._bridge.current_card()
+        if card is None:
+            return
+        try:
+            self._recorder.start()
+        # Boundary: whatever the platform's recorder raises (no device, no permission) is
+        # something to tell the learner, not a crash.
+        except Exception as exc:
+            logger.warning("voice_answer: could not start recording: %s", exc)
+            self._fail(f"Could not open the microphone: {exc}")
+            return
+        self._phase = RECORDING
+        self._card_id = int(card.id)
+        attempt = self._attempt
+        self._push(RECORDING, "Recording…", f"Press {self._settings.shortcut} to stop")
+        if not self._settings.show_button:
+            self._bridge.tooltip(
+                f"Recording… press {self._settings.shortcut} again to stop", 3000
+            )
+        self._bridge.single_shot(MAX_RECORDING_MS, lambda: self._auto_stop(attempt))
+
+    def _auto_stop(self, attempt: int) -> None:
+        if attempt == self._attempt and self._phase == RECORDING:
+            self._stop()
+
+    def _stop(self) -> None:
+        self._phase = TRANSCRIBING
+        attempt = self._attempt
+        self._push(TRANSCRIBING, "Transcribing…")
+        self._recorder.stop(lambda data, error: self._on_recorded(attempt, data, error))
+        self._bridge.single_shot(STOP_WATCHDOG_MS, lambda: self._watchdog(attempt))
+
+    def _watchdog(self, attempt: int) -> None:
+        # Still waiting for the recorder itself (not for the provider): it failed silently.
+        if attempt == self._attempt and self._phase == TRANSCRIBING and not self._busy:
+            self._fail("The recording could not be saved.")
+
+    def _on_recorded(self, attempt: int, data: bytes, error: str) -> None:
+        if attempt != self._attempt:
+            return
+        if error or not data:
+            self._fail(error or "Nothing was recorded.")
+            return
+        try:
+            provider = self._transcriber()
+            pending = provider.pending_download()
+        # Boundary: an unknown provider or a config that cannot build it is a message.
+        except Exception as exc:
+            self._fail(str(exc))
+            return
+        label = None
+        if pending:
+            label = (
+                f"Downloading {pending} — first use only, then everything is offline…"
+            )
+        self._busy = True
+        language = self._settings.language.strip()
+        self._bridge.run_in_background(
+            lambda: provider.transcribe(data, mime="audio/wav", language=language),
+            lambda transcript: self._on_transcribed(attempt, transcript),
+            lambda exc: self._on_transcribe_failed(attempt, exc),
+            label=label,
+        )
+
+    def _on_transcribe_failed(self, attempt: int, exc: Exception) -> None:
+        self._busy = False
+        if attempt == self._attempt:
+            logger.warning("voice_answer: transcription failed: %s", exc)
+            self._fail(f"Transcription failed: {exc}")
+
+    def _on_transcribed(self, attempt: int, transcript: Any) -> None:
+        self._busy = False
+        if attempt != self._attempt:
+            return
+        card = self._bridge.current_card()
+        if card is None or int(card.id) != self._card_id:
+            self._reset()
+            return
+        text = self._cleaner.clean(getattr(transcript, "text", ""))
+        if not text:
+            self._fail(
+                "Nothing was heard — try again, a little closer to the microphone."
+            )
+            return
+        confidence = getattr(transcript, "confidence", None)
+        self._phase = IDLE
+        if self._bridge.side() == "question" and self._bridge.has_typing_box(card):
+            self._results[int(card.id)] = VoiceResult(
+                int(card.id), text, confidence, typed=True
+            )
+            self._push(IDLE, "", f"Heard: {text}")
+            self._bridge.eval(
+                self._view.fill_js(text, self._settings.submit_after_transcribing)
+            )
+            return
+        self._deliver_display(card, text, confidence)
+
+    # --- the speaking-card path -----------------------------------------------------------
+    def _deliver_display(
+        self, card: Any, text: str, confidence: Optional[float]
+    ) -> None:
+        answer = self._model_answer(card)
+        result = VoiceResult(
+            int(card.id),
+            text,
+            confidence,
+            answer=answer,
+            report=self._checker.first(text, answer),
+        )
+        self._results[result.card_id] = result
+        self._on_change()
+        self._push(IDLE, _short(text), f"Heard: {text}")
+        self._start_slow_tiers(card, result)
+        if self._bridge.side() == "answer":
+            self._bridge.eval(self._view.render_js(result.payload()))
+        elif self._settings.submit_after_transcribing:
+            self._bridge.show_answer()
+
+    def _model_answer(self, card: Any) -> ModelAnswer:
+        try:
+            fields = self._settings.fields_for(self._bridge.note_type(card))
+            return fields.read(self._bridge.note_fields(card))
+        # Boundary: a note that cannot be read still shows what was said.
+        except Exception:
+            logger.exception("voice_answer: could not read the note's answer fields")
+            return ModelAnswer()
+
+    def _start_slow_tiers(self, card: Any, result: VoiceResult) -> None:
+        report = result.report
+        if report is None:
+            return
+        attempt = self._attempt
+        if self._checker.wants_meaning:
+            result.pending.add("meaning")
+            self._run_tier(
+                attempt,
+                "meaning",
+                lambda: self._checker.meaning(report, result.transcript, result.answer),
+                "The meaning check is unavailable",
+            )
+        if self._checker.wants_feedback:
+            question = self._bridge.question_text(card)
+            result.pending.add("feedback")
+            self._run_tier(
+                attempt,
+                "feedback",
+                lambda: self._checker.feedback(
+                    report, result.transcript, result.answer, question
+                ),
+                "AI feedback is unavailable",
+            )
+
+    def _run_tier(
+        self,
+        attempt: int,
+        tier: str,
+        op: Callable[[], CoverageReport],
+        failure: str,
+    ) -> None:
+        card_id = self._card_id
+
+        def merged(report: CoverageReport) -> None:
+            result = self._live_result(attempt, card_id)
+            if result is None or result.report is None:
+                return
+            result.pending.discard(tier)
+            if tier == "meaning":
+                result.report = replace(report, feedback=result.report.feedback)
+            else:
+                result.report = replace(result.report, feedback=report.feedback)
+            self._refresh(result)
+
+        def failed(exc: Exception) -> None:
+            logger.warning("voice_answer: %s tier failed: %s", tier, exc)
+            result = self._live_result(attempt, card_id)
+            if result is None:
+                return
+            result.pending.discard(tier)
+            result.notes.append(f"{failure}: {exc}")
+            self._refresh(result)
+
+        self._bridge.run_in_background(op, merged, failed)
+
+    def _live_result(
+        self, attempt: int, card_id: Optional[int]
+    ) -> Optional[VoiceResult]:
+        if attempt != self._attempt or card_id is None:
+            return None
+        return self._results.get(card_id)
+
+    def _refresh(self, result: VoiceResult) -> None:
+        self._on_change()
+        if self._bridge.side() == "answer":
+            self._bridge.eval(self._view.render_js(result.payload()))
+
+    # --- state helpers --------------------------------------------------------------------
+    def _abandon(self) -> None:
+        """End the attempt: stop a recording (discarding it) and ignore late results."""
+        if self._recorder.recording:
+            self._recorder.stop(lambda _data, _error: None)
+        self._attempt += 1
+        self._reset()
+
+    def _reset(self) -> None:
+        self._phase = IDLE
+        self._busy = False
+        self._card_id = None
+
+    def _fail(self, message: str) -> None:
+        self._reset()
+        self._push(ERROR, "", message)
+        self._bridge.tooltip(message, 5000)
+
+    def _push(self, phase: str, text: str, title: str = "") -> None:
+        self._bridge.eval(self._view.state_js(phase, text, title))
+
+    def _idle_js(self) -> str:
+        return self._view.state_js(
+            IDLE, "", f"Answer by voice ({self._settings.shortcut})"
+        )
+
+
+def _short(text: str, limit: int = 48) -> str:
+    """``text`` cut to ``limit`` characters with an ellipsis, for the button's label."""
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"

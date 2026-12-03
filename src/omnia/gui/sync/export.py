@@ -51,7 +51,7 @@ _PREFIX = "omnia-sync-"
 #: Config sections that never leave, whatever a peer asks for. Credentials are the owner's; the
 #: ``sync`` section is this machine's own identity and would hand two machines one ID; ``plugins``
 #: is the enable-map, which already rides the collection.
-_NEVER_SENT = frozenset({"llm", "tts", "sync", "plugins", "log_level"})
+_NEVER_SENT = frozenset({"llm", "tts", "stt", "sync", "plugins", "log_level"})
 
 
 def packager(repo: Any) -> Any:
