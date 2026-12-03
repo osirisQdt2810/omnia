@@ -19,6 +19,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Optional
 
+from omnia.core.i18n import Text, t, tr
 from omnia.plugins.note_maintenance.base import MaintenanceTask, NoteView
 
 
@@ -72,14 +73,22 @@ class SkipReason(enum.Enum):
 
     @property
     def explanation(self) -> str:
-        """A phrase completing "N note(s) of 'X' — …" for the user."""
+        """A phrase completing "N note(s) of 'X' — …" for the user (a ``Text``)."""
         return _SKIP_EXPLANATIONS[self]
 
 
 _SKIP_EXPLANATIONS = {
-    SkipReason.UNCONFIGURED: "no maintenance settings for this note type",
-    SkipReason.DISABLED: "this note type is switched off",
-    SkipReason.NO_TASKS: "every task is switched off for this note type",
+    SkipReason.UNCONFIGURED: Text(
+        "no maintenance settings for this note type",
+        "note type này chưa có cài đặt dọn dẹp",
+    ),
+    SkipReason.DISABLED: Text(
+        "this note type is switched off", "note type này đang tắt"
+    ),
+    SkipReason.NO_TASKS: Text(
+        "every task is switched off for this note type",
+        "mọi tác vụ của note type này đều đang tắt",
+    ),
 }
 
 
@@ -94,12 +103,16 @@ class SkippedNotes:
     @property
     def label(self) -> str:
         """The note type as the user should read it (a note with no resolvable type included)."""
-        return self.note_type or "(unknown note type)"
+        return self.note_type or t("(unknown note type)", "(không rõ note type)")
 
     def describe(self) -> str:
         """One phrase for the preview: how many notes, of what, and why they were passed over."""
-        return (
-            f"{self.note_count} note(s) of '{self.label}' — {self.reason.explanation}"
+        return t(
+            "{count} note(s) of '{name}' — {reason}",
+            "{count} note thuộc '{name}' — {reason}",
+            count=self.note_count,
+            name=self.label,
+            reason=tr(self.reason.explanation),
         )
 
 
@@ -146,7 +159,11 @@ class ChangePlan:
         """What the run passed over, as one line ("" when it passed over nothing)."""
         if not self.skipped:
             return ""
-        return "Skipped " + "; ".join(entry.describe() for entry in self.skipped) + "."
+        return t(
+            "Skipped {list}.",
+            "Đã bỏ qua {list}.",
+            list="; ".join(entry.describe() for entry in self.skipped),
+        )
 
 
 class MaintenanceRunner:

@@ -28,6 +28,7 @@ import enum
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.i18n import Text, t
 from omnia.plugins.sample_library.catalog import Sample
 from omnia.plugins.sample_library.note_type import NoteTypeDiff, NoteTypeSpec
 from omnia.plugins.sample_library.smart_notes_entry import (
@@ -72,19 +73,33 @@ class InstallPlan:
         return self.mode is not InstallMode.UPDATE
 
     def describe(self) -> list[str]:
-        """The plan as short lines for the confirmation dialog."""
+        """The plan as short lines for the confirmation dialog, in Omnia's language."""
         if self.mode is InstallMode.UPDATE:
             lines = [
-                f"Update the note type “{self.target_name}”:",
+                t(
+                    "Update the note type “{name}”:",
+                    "Cập nhật note type “{name}”:",
+                    name=self.target_name,
+                ),
                 *self._update_lines(),
             ]
         else:
-            lines = [f"Create the note type “{self.target_name}”."]
+            lines = [
+                t(
+                    "Create the note type “{name}”.",
+                    "Tạo note type “{name}”.",
+                    name=self.target_name,
+                )
+            ]
         lines.extend(self._smart_notes_lines())
         if self.mode is InstallMode.UPDATE and self.diff.changes_schema:
             lines.append(
-                "Adding fields or card types changes the note type's structure, so the "
-                "next AnkiWeb sync will be a one-way (full) sync."
+                t(
+                    "Adding fields or card types changes the note type's structure, so the "
+                    "next AnkiWeb sync will be a one-way (full) sync.",
+                    "Thêm field hoặc loại thẻ sẽ đổi cấu trúc của note type, nên lần đồng bộ "
+                    "AnkiWeb tới sẽ là đồng bộ một chiều (toàn bộ).",
+                )
             )
         return lines
 
@@ -93,33 +108,72 @@ class InstallPlan:
         lines = []
         if d.templates_to_update:
             lines.append(
-                "• rewrite the card templates " + ", ".join(d.templates_to_update)
+                t(
+                    "• rewrite the card templates {names}",
+                    "• viết lại các card template {names}",
+                    names=", ".join(d.templates_to_update),
+                )
             )
         if d.css_changes:
             lines.append(
-                "• replace the note type's styling (CSS); your current styling is not kept"
+                t(
+                    "• replace the note type's styling (CSS); your current styling is not "
+                    "kept",
+                    "• thay giao diện (CSS) của note type; giao diện hiện tại của bạn không "
+                    "được giữ",
+                )
             )
         if d.templates_to_add:
+            names = ", ".join(d.templates_to_add)
             lines.append(
-                "• add the card types "
-                + ", ".join(d.templates_to_add)
-                + (
-                    f" — this creates new cards for your {notes} existing notes"
-                    if notes
-                    else ""
+                t(
+                    "• add the card types {names} — this creates new cards for your "
+                    "{notes} existing notes",
+                    "• thêm các loại thẻ {names} — việc này tạo thẻ mới cho {notes} note "
+                    "hiện có của bạn",
+                    names=names,
+                    notes=notes,
+                )
+                if notes
+                else t(
+                    "• add the card types {names}",
+                    "• thêm các loại thẻ {names}",
+                    names=names,
                 )
             )
         if d.fields_to_add:
-            lines.append(f"• add {len(d.fields_to_add)} missing field(s)")
+            lines.append(
+                t(
+                    "• add {count} missing field(s)",
+                    "• thêm {count} field còn thiếu",
+                    count=len(d.fields_to_add),
+                )
+            )
         if d.blank_fields and notes:
             lines.append(
-                f"• your {notes} existing notes have these new fields empty, so their cards "
-                "show a gap there until Smart Notes fills them: "
-                + ", ".join(d.blank_fields)
+                t(
+                    "• your {notes} existing notes have these new fields empty, so their "
+                    "cards show a gap there until Smart Notes fills them: {names}",
+                    "• {notes} note hiện có của bạn sẽ để trống các field mới này, nên thẻ "
+                    "của chúng có chỗ trống ở đó cho tới khi Smart Notes điền vào: {names}",
+                    notes=notes,
+                    names=", ".join(d.blank_fields),
+                )
             )
         if d.templates_kept:
-            lines.append("• keep your own card types " + ", ".join(d.templates_kept))
-        lines.append("• no field, card or note is deleted")
+            lines.append(
+                t(
+                    "• keep your own card types {names}",
+                    "• giữ các loại thẻ riêng của bạn: {names}",
+                    names=", ".join(d.templates_kept),
+                )
+            )
+        lines.append(
+            t(
+                "• no field, card or note is deleted",
+                "• không field, thẻ hay note nào bị xóa",
+            )
+        )
         return lines
 
     def _smart_notes_lines(self) -> list[str]:
@@ -127,18 +181,52 @@ class InstallPlan:
         if merge is None:
             return []
         if merge.created_entry:
-            return [f"Add its Smart Notes setup ({len(merge.added_rows)} field rules)."]
-        parts = []
-        if merge.replaced_rows:
-            parts.append(
-                f"replace {len(merge.replaced_rows)} field rule(s), keeping your "
-                "provider, model and voice choices"
+            return [
+                t(
+                    "Add its Smart Notes setup ({count} field rules).",
+                    "Thêm thiết lập Smart Notes của mẫu ({count} quy tắc field).",
+                    count=len(merge.added_rows),
+                )
+            ]
+        replaced, added = len(merge.replaced_rows), len(merge.added_rows)
+        if replaced and added:
+            return [
+                t(
+                    "Smart Notes: replace {replaced} field rule(s), keeping your provider, "
+                    "model and voice choices and add {added} missing field rule(s); other "
+                    "rules are kept.",
+                    "Smart Notes: thay {replaced} quy tắc field, giữ lựa chọn nhà cung cấp, "
+                    "model và giọng đọc của bạn, và thêm {added} quy tắc field còn thiếu; các "
+                    "quy tắc khác được giữ.",
+                    replaced=replaced,
+                    added=added,
+                )
+            ]
+        if replaced:
+            return [
+                t(
+                    "Smart Notes: replace {replaced} field rule(s), keeping your provider, "
+                    "model and voice choices; other rules are kept.",
+                    "Smart Notes: thay {replaced} quy tắc field, giữ lựa chọn nhà cung cấp, "
+                    "model và giọng đọc của bạn; các quy tắc khác được giữ.",
+                    replaced=replaced,
+                )
+            ]
+        if added:
+            return [
+                t(
+                    "Smart Notes: add {added} missing field rule(s); other rules are kept.",
+                    "Smart Notes: thêm {added} quy tắc field còn thiếu; các quy tắc khác "
+                    "được giữ.",
+                    added=added,
+                )
+            ]
+        return [
+            t(
+                "Its Smart Notes setup is already complete; it is left as it is.",
+                "Thiết lập Smart Notes của mẫu đã đầy đủ; được để nguyên.",
             )
-        if merge.added_rows:
-            parts.append(f"add {len(merge.added_rows)} missing field rule(s)")
-        if not parts:
-            return ["Its Smart Notes setup is already complete; it is left as it is."]
-        return ["Smart Notes: " + " and ".join(parts) + "; other rules are kept."]
+        ]
 
 
 class SampleInstaller:
@@ -148,7 +236,12 @@ class SampleInstaller:
 
     def __init__(self, sample: Sample) -> None:
         if sample.note_type is None:
-            raise InstallError(f"“{sample.title}” has nothing to install yet.")
+            raise InstallError(
+                Text(
+                    "“{title}” has nothing to install yet.",
+                    "“{title}” chưa có gì để cài.",
+                ).format(title=sample.title)
+            )
         self._sample = sample
         self._spec: NoteTypeSpec = sample.note_type
 
@@ -198,23 +291,43 @@ class SampleInstaller:
         """
         if mode is not InstallMode.UPDATE and model is not None:
             raise InstallError(
-                f"A note type called “{target}” already exists. Update it or install a "
-                "copy instead."
+                Text(
+                    "A note type called “{name}” already exists. Update it or install a "
+                    "copy instead.",
+                    "Đã có một note type tên “{name}”. Hãy cập nhật nó hoặc cài một bản sao.",
+                ).format(name=target)
             )
         if mode is InstallMode.UPDATE and model is None:
-            raise InstallError(f"There is no note type called “{target}” to update.")
+            raise InstallError(
+                Text(
+                    "There is no note type called “{name}” to update.",
+                    "Không có note type nào tên “{name}” để cập nhật.",
+                ).format(name=target)
+            )
         mismatches = (
             NoteTypeDiff.between(model, self._spec).case_mismatches if model else ()
         )
         if mismatches:
             pairs = ", ".join(
-                f"“{theirs}” (the sample says “{ours}”)" for theirs, ours in mismatches
+                t(
+                    "“{theirs}” (the sample says “{ours}”)",
+                    "“{theirs}” (mẫu ghi “{ours}”)",
+                    theirs=theirs,
+                    ours=ours,
+                )
+                for theirs, ours in mismatches
             )
             raise InstallError(
-                f"“{target}” spells some names differently from the sample: {pairs}. Smart "
-                "Notes and Memory Stages match names exactly, so an update would set up "
-                "fields that are not there. Rename them in Tools → Manage Note Types, or "
-                "install a copy instead."
+                Text(
+                    "“{name}” spells some names differently from the sample: {pairs}. Smart "
+                    "Notes and Memory Stages match names exactly, so an update would set up "
+                    "fields that are not there. Rename them in Tools → Manage Note Types, or "
+                    "install a copy instead.",
+                    "“{name}” viết một số tên khác với mẫu: {pairs}. Smart Notes và Memory "
+                    "Stages khớp tên chính xác, nên cập nhật sẽ thiết lập những field không "
+                    "có ở đó. Hãy đổi tên chúng ở Tools → Manage Note Types, hoặc cài một "
+                    "bản sao.",
+                ).format(name=target, pairs=pairs)
             )
 
     def apply(self, col: Any, plan: InstallPlan) -> Any:
@@ -238,7 +351,9 @@ class SampleInstaller:
         self._check(plan.mode, plan.target_name, model)
         merge = self._merge_smart_notes(col, plan.target_name)
 
-        undo = col.add_custom_undo_entry(f"Install sample: {self._sample.title}")
+        undo = col.add_custom_undo_entry(
+            t("Install sample: {title}", "Cài mẫu: {title}", title=self._sample.title)
+        )
         try:
             if model is not None:
                 self._update(col, model)
@@ -314,5 +429,10 @@ class SampleInstaller:
             )
         except SmartNotesBlobError as exc:
             raise InstallError(
-                f"Smart Notes' saved settings could not be read ({exc}); nothing was changed."
+                Text(
+                    "Smart Notes' saved settings could not be read ({error}); nothing was "
+                    "changed.",
+                    "Không đọc được cài đặt đã lưu của Smart Notes ({error}); chưa có gì bị "
+                    "thay đổi.",
+                ).format(error=exc)
             ) from exc

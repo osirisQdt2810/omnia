@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
 from omnia.plugins.sample_library.smart_notes_entry import (
@@ -220,7 +221,10 @@ class SampleManifest:
         if not self.recommended:
             return ""
         rows = [
-            "| Card | Feature | Setting | Why |",
+            t(
+                "| Card | Feature | Setting | Why |",
+                "| Thẻ | Tính năng | Cài đặt | Vì sao |",
+            ),
             "|---|---|---|---|",
             *(
                 "| "
@@ -229,7 +233,8 @@ class SampleManifest:
                 for r in self.recommended
             ),
         ]
-        return "## Recommended setup\n\n" + "\n".join(rows) + "\n"
+        heading = t("## Recommended setup", "## Thiết lập khuyên dùng")
+        return heading + "\n\n" + "\n".join(rows) + "\n"
 
     def is_newer_than(self, version: str) -> bool:
         """Whether this manifest's version is newer than ``version`` (an unparsable one: yes)."""

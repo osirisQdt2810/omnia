@@ -319,13 +319,14 @@ class _RolesEditor(QWidget):
         self._overlay_header.setTextFormat(Qt.TextFormat.RichText)
         self._overlay_header.linkActivated.connect(on_link)
         grid.addWidget(self._overlay_header, 0, 2, Qt.AlignmentFlag.AlignHCenter)
-        roles = [role.value for role in TemplateRole]
         for row, (template, role) in enumerate(assigned.items(), start=1):
             combo = QComboBox()
-            combo.addItems(roles)
-            combo.setCurrentText(role.value)
-            combo.currentTextChanged.connect(
-                lambda _text, t=template: self._role_changed(t)
+            # Labelled by retranslate(); the role's value rides on each item as its data.
+            for each in TemplateRole:
+                combo.addItem(each.value, each.value)
+            combo.setCurrentIndex(combo.findData(role.value))
+            combo.currentIndexChanged.connect(
+                lambda _index, t=template: self._role_changed(t)
             )
             self._combos[template] = combo
             label = QLabel(template)
@@ -349,7 +350,7 @@ class _RolesEditor(QWidget):
 
     def _role_changed(self, template: str) -> None:
         if template not in self._own_switch and template not in self._clicked:
-            role = TemplateRole(self._combos[template].currentText())
+            role = TemplateRole(self._combos[template].currentData())
             self._overlay_boxes[template].setChecked(role.overlay_default)
         self._on_change()
 
@@ -392,7 +393,11 @@ class _RolesEditor(QWidget):
             box.setChecked(True)
 
     def retranslate(self, text: HelpText) -> None:
-        """Stale-template labels, the empty message and the formats label, in ``text``."""
+        """Role names, stale-template labels, the empty message and the formats label."""
+        for combo in self._combos.values():
+            for index in range(combo.count()):
+                role = TemplateRole(combo.itemData(index))
+                combo.setItemText(index, text.ui[f"role_{role.key}"])
         for template, label in self._stale.items():
             label.setText(template + text.ui["stale_suffix"])
         self._empty.setText(text.ui["no_templates"])
@@ -409,7 +414,7 @@ class _RolesEditor(QWidget):
 
     def assigned(self) -> dict[str, TemplateRole]:
         """Every template's chosen role."""
-        return {t: TemplateRole(c.currentText()) for t, c in self._combos.items()}
+        return {t: TemplateRole(c.currentData()) for t, c in self._combos.items()}
 
     def formats_checked(self) -> list[str]:
         """The ticked question formats, easiest first."""
@@ -789,7 +794,13 @@ class WordMasteryDialog(QDialog):
         values["note_types"] = self._note_types_to_save()
         rejected = self._repo.section_rejects(_PLUGIN_ID, values)
         if rejected:
-            showWarning(f"Omnia: Memory Stages settings not saved — {rejected}.")
+            showWarning(
+                i18n.t(
+                    "Omnia: Memory Stages settings not saved — {reason}.",
+                    "Omnia: chưa lưu cài đặt Memory Stages — {reason}.",
+                    reason=rejected,
+                )
+            )
             return
         try:
             self._repo.update_section(_PLUGIN_ID, values)
@@ -797,7 +808,13 @@ class WordMasteryDialog(QDialog):
         # and narrowing it would report a failed save as a successful one.
         except Exception as exc:
             logger.exception("word_mastery: could not save settings")
-            showWarning(f"Omnia: could not save the Memory Stages settings.\n\n{exc}")
+            showWarning(
+                i18n.t(
+                    "Omnia: could not save the Memory Stages settings.\n\n{error}",
+                    "Omnia: không lưu được cài đặt Memory Stages.\n\n{error}",
+                    error=i18n.message_of(exc),
+                )
+            )
             return
         self._help.close()
         self.accept()
