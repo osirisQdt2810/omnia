@@ -10,29 +10,37 @@ window opened from a page. Only loaded inside Anki.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, Optional
+from typing import Any, Optional
 
 from omnia.core.ai_presets import AIChoice
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.core.registry import get_registered
 from omnia.gui.ai_settings.context import AiSettingsContext
-
-if TYPE_CHECKING:
-    from omnia.core.plugin import FeaturePlugin
-    from omnia.gui.guides.catalog import GuideCatalog
+from omnia.gui.guides.windows import GuideWindows
 
 logger = get_logger("ai_settings")
 
 
 class FeaturePresetController:
-    """Per feature ops: the cards, one choice saved, a feature's guide opened."""
+    """Per feature ops: the cards, one choice saved, a feature's guide opened.
 
-    def __init__(self, ctx: AiSettingsContext) -> None:
+    Args:
+        ctx: The window's shared context.
+        on_language: Called after the reader switches Omnia's language inside a guide opened
+            from a card — the window's own redraw.
+    """
+
+    def __init__(
+        self,
+        ctx: AiSettingsContext,
+        *,
+        on_language: Optional[Callable[[], None]] = None,
+    ) -> None:
         self._ctx = ctx
-        self._catalog: Optional[GuideCatalog] = None
-        # One guide window per feature: a second Details click raises the open one.
-        self._guides: dict[str, Any] = {}
+        self._on_language = on_language
+        # Built on first use: the repository is only read once an op runs.
+        self._guides: Optional[GuideWindows] = None
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
@@ -85,42 +93,23 @@ class FeaturePresetController:
 
     def on_open_feature_guide(self, data: dict[str, Any]) -> None:
         """Open a feature's guide (its card's Details button), deferred off the bridge."""
-        plugin_cls = get_registered().get(str(data.get("id", "")))
+        plugin_cls = get_registered().get(str(data.get("id") or ""))
         if plugin_cls is None:
             return
         from aqt.qt import QTimer
 
-        QTimer.singleShot(0, lambda cls=plugin_cls: self._open_guide(cls))
-
-    def _open_guide(self, plugin_cls: type[FeaturePlugin]) -> None:
-        shown = self._guides.get(plugin_cls.id)
-        if shown is not None:
-            shown.raise_()
-            shown.activateWindow()
-            return
-        from omnia.gui.guides.dialog import open_plugin_guide
-
-        # An instance, as the guide window expects: a plugin's constructor only sets up its
-        # own state (the manager builds every one at startup), and the window reads only its
-        # class attributes — id, name, guide and usage.
-        window = open_plugin_guide(
-            plugin_cls(),
-            self._ctx.repo,
-            self._ctx.parent_widget(),
-            catalog=self._guide_catalog(),
+        # A child of this window, so it closes with it.
+        QTimer.singleShot(
+            0,
+            lambda cls=plugin_cls: self._guide_windows().show(
+                cls, self._ctx.parent_widget()
+            ),
         )
-        if window is not None:
-            self._guides[plugin_cls.id] = window
-            window.finished.connect(
-                lambda _result, pid=plugin_cls.id: self._guides.pop(pid, None)
-            )
 
     def _guide_ships(self, slug: str) -> bool:
-        return bool(slug) and self._guide_catalog().for_plugin(slug) is not None
+        return bool(slug) and self._guide_windows().catalog.has(slug)
 
-    def _guide_catalog(self) -> GuideCatalog:
-        if self._catalog is None:
-            from omnia.gui.guides.catalog import GuideCatalog
-
-            self._catalog = GuideCatalog(GuideCatalog.default_root())
-        return self._catalog
+    def _guide_windows(self) -> GuideWindows:
+        if self._guides is None:
+            self._guides = GuideWindows(self._ctx.repo, on_language=self._on_language)
+        return self._guides
