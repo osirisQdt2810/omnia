@@ -60,19 +60,31 @@ _DESCRIBER_PRIORITY = 0
 
 #: Published while this plugin is enabled: an object with ``grades(card) -> bool``, for a
 #: plugin that must know whether the card on screen will be graded by timer (word_mastery
-#: tells card templates, so a template does not wait for a click that will never come).
+#: tells card templates, so a template does not wait for a click that will never come), and
+#: ``hold_question(card_id)``, for a plugin that draws a question on the card which the learner
+#: must answer before it may be turned over (word_mastery's answer overlay).
 RUNTIME_SERVICE = "auto_flip.runtime"
 
 
 class _Runtime:
-    """What :data:`RUNTIME_SERVICE` hands out: one question, not the plugin."""
+    """What :data:`RUNTIME_SERVICE` hands out: two calls, not the plugin."""
 
-    def __init__(self, grades: Callable[[Any], bool]) -> None:
+    def __init__(
+        self, grades: Callable[[Any], bool], hold: Callable[[int], None]
+    ) -> None:
         self._grades = grades
+        self._hold = hold
 
     def grades(self, card: Any) -> bool:
         """Auto Flip is switched on (Ctrl+J) and will grade ``card``'s deck by timer."""
         return self._grades(card)
+
+    def hold_question(self, card_id: int) -> None:
+        """Never turn ``card_id``'s question over by timer: something on it awaits an answer.
+
+        The hold lasts until that card is answered; its answer side is timed as usual.
+        """
+        self._hold(card_id)
 
 
 @register("auto_flip")
@@ -126,6 +138,9 @@ class AutoFlipPlugin(FeaturePlugin):
         # True while the reviewer webview reports HTML5 <audio>/<video> playing (template-JS
         # audio av_player can't see). Set/cleared by the media_busy/media_idle pycmd ops.
         self._media_busy = False
+        # A card whose question must not be flipped by timer (``hold_question``), until it is
+        # answered.
+        self._held_question: Optional[int] = None
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings
@@ -170,7 +185,7 @@ class AutoFlipPlugin(FeaturePlugin):
             shortcut=_TOOLS_ACTION_SHORTCUT,
         )
         anki_compat.wrap_reviewer_enter_key(self._on_enter_key)
-        services.provide(RUNTIME_SERVICE, _Runtime(self._grades))
+        services.provide(RUNTIME_SERVICE, _Runtime(self._grades, self._hold_question))
         ctx.ease.add_describer(self.id, self._status, priority=_DESCRIBER_PRIORITY)
 
     def on_disable(self, ctx: PluginContext) -> None:
@@ -181,6 +196,7 @@ class AutoFlipPlugin(FeaturePlugin):
         if web is not None:
             web.remove(self.id)  # drop the media watcher asset + pycmd handlers
         self._media_busy = False
+        self._held_question = None
         anki_compat.restore_reviewer_enter_key()
         anki_compat.remove_tools_menu_action(self._tools_action)
         self._tools_action = None
@@ -261,12 +277,36 @@ class AutoFlipPlugin(FeaturePlugin):
         (``_schedule`` -> ``_cancel``), so it's restored from the shown side here.
         """
         self._media_busy = True
+        self._hold_timer()
+
+    def _hold_timer(self) -> None:
+        """Stop the pending countdown but keep the side it was for (unlike ``_cancel``)."""
         if self._timer is not None:
             self._timer.stop()
             self._timer = None
             self._action = None
             anki_compat.reviewer_eval(clear_countdown_js())
             self._pending_side = anki_compat.reviewer_side() or self._pending_side
+
+    def _hold_question(self, card_id: int) -> None:
+        """``hold_question``: the question of ``card_id`` waits for the learner, not the timer.
+
+        Called when the question is drawn, so the timer may already be armed for it (stopped
+        here, through the same hold the media watcher uses) or not yet (``_arm_question`` sees
+        the hold). An answer releases it.
+        """
+        self._held_question = int(card_id)
+        if (
+            self._is_held(anki_compat.current_card())
+            and anki_compat.reviewer_side() == "question"
+        ):
+            self._hold_timer()
+
+    def _is_held(self, card: Any) -> bool:
+        return (
+            self._held_question is not None
+            and getattr(card, "id", None) == self._held_question
+        )
 
     def _on_media_idle(self, _data: dict[str, Any], _context: Any) -> None:
         """Template-JS audio finished: arm the held side (counts the delay from now)."""
@@ -300,6 +340,11 @@ class AutoFlipPlugin(FeaturePlugin):
             return
         if self._media_busy:
             # Template-JS audio is playing; media_idle re-arms this side when it ends.
+            self._pending_side = "question"
+            return
+        if self._is_held(card):
+            # A question on the card awaits the learner (hold_question): no timer flips it.
+            self._hold_timer()
             self._pending_side = "question"
             return
         extra_ms = self._mpv_extra_ms(card, "question")
@@ -363,9 +408,10 @@ class AutoFlipPlugin(FeaturePlugin):
         return int(parse_mpv_range_extra_seconds(text) * 1000)
 
     def _on_will_answer(self, ease: Any, *_args: Any) -> Any:
-        # A manual (or our own) answer fired — drop any pending timer. Filter hook: pass
-        # the ease through unchanged.
+        # A manual (or our own) answer fired — drop any pending timer and any question hold.
+        # Filter hook: pass the ease through unchanged.
         self._cancel()
+        self._held_question = None
         return ease
 
     def _on_state_change(self, new_state: Any, old_state: Any) -> None:
