@@ -752,6 +752,92 @@ def note_type_typed_template_names(
     return [t["name"] for t in model["tmpls"] if "{{type:" in str(t.get("qfmt", ""))]
 
 
+def note_type_template_fronts(
+    note_type: str, col: Optional[Any] = None
+) -> list[tuple[str, str]]:
+    """Return ``(template name, front source)`` for each template of ``note_type``, in order."""
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    if model is None:
+        return []
+    return [(t["name"], str(t.get("qfmt", "") or "")) for t in model["tmpls"]]
+
+
+def note_type_template_deck_ids(
+    note_type: str, col: Optional[Any] = None
+) -> dict[str, set[int]]:
+    """Return, per template of ``note_type``, the home decks its cards are in.
+
+    The HOME deck (``odid`` for a card in a filtered deck), as Anki resolves deck options. A
+    cloze note type has one template whose cards carry every ``ord``; they all count for it.
+    """
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    if model is None:
+        return {}
+    names = {int(t["ord"]): t["name"] for t in model["tmpls"]}
+    out: dict[str, set[int]] = {name: set() for name in names.values()}
+    rows = col.db.all(
+        "select distinct c.ord, case when c.odid then c.odid else c.did end "
+        "from cards c join notes n on c.nid = n.id where n.mid = ?",
+        model["id"],
+    )
+    cloze = model.get("type") == 1
+    for ord_, deck_id in rows:
+        name = names.get(0) if cloze else names.get(int(ord_))
+        if name is not None:
+            out[name].add(int(deck_id))
+    return out
+
+
+def note_type_field_values(
+    note_type: str,
+    fields: Sequence[str],
+    *,
+    limit: Optional[int] = None,
+    col: Optional[Any] = None,
+) -> list[tuple[int, dict[str, str]]]:
+    """Return ``(note id, {field: stored value})`` for the notes of ``note_type``.
+
+    One query over the notes table rather than a ``get_note`` per note: the answer overlay reads
+    one field of every note of a note type for its distractors, and the settings dialog samples
+    a few hundred notes. A field the note type does not have is left out.
+
+    Args:
+        fields: The field names to read.
+        limit: Read at most this many notes, picked at random; None: all of them.
+    """
+    if col is None:
+        col = main_window().col
+    model = col.models.by_name(note_type)
+    if model is None:
+        return []
+    ords = {f["name"]: int(f["ord"]) for f in model["flds"]}
+    wanted = [(name, ords[name]) for name in fields if name in ords]
+    sql = "select id, flds from notes where mid = ?"
+    args: list[Any] = [model["id"]]
+    if limit is not None:
+        sql += " order by random() limit ?"
+        args.append(int(limit))
+    out = []
+    for nid, flds in col.db.all(sql, *args):
+        values = str(flds).split("\x1f")
+        out.append(
+            (
+                int(nid),
+                {name: values[o] if o < len(values) else "" for name, o in wanted},
+            )
+        )
+    return out
+
+
+def card_note_fields(card: Any) -> dict[str, str]:
+    """The fields of ``card``'s note, by name (stored values, markup included)."""
+    return {str(name): str(value) for name, value in card.note().items()}
+
+
 def note_type_id(note_type: str, col: Optional[Any] = None) -> Optional[int]:
     """Return the id of the note type NAMED exactly ``note_type``, or None.
 

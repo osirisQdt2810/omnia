@@ -204,3 +204,63 @@ class TestTemplateRole:
             }
         )
         assert lists == {"core": ["A", "B"], "relation": ["C"], "truth": ["A"]}
+
+
+class TestOverlayKeys:
+    """The answer-overlay keys live in a note type's entry, all optional (ADR-010)."""
+
+    _ENTRY = {
+        "enabled": True,
+        "core_templates": ["Typed"],
+        "answer_field": "Phrasal",
+        "cue_field": "Meaning (vi)",
+        "choices_field": "Family",
+        "overlay": False,
+        "overlay_templates": {"Typed": True, "Listening": False},
+        "overlay_from_the_future": {"x": 1},
+    }
+
+    def test_the_keys_round_trip_through_the_settings_model(self):
+        stored = {"note_types": {"Phrasal Verbs": dict(self._ENTRY)}}
+        dumped = WordMasterySettings.parse_obj(stored).dict()
+        assert dumped["note_types"]["Phrasal Verbs"] == self._ENTRY
+
+    def test_they_are_read_back_as_the_overlay_settings(self):
+        spec = NoteTypeMap({"P": self._ENTRY}).overlay("P")
+        assert (spec.answer_field, spec.cue_field, spec.choices_field) == (
+            "Phrasal",
+            "Meaning (vi)",
+            "Family",
+        )
+        assert spec.switched_on is False
+        assert dict(spec.templates) == {"Typed": True, "Listening": False}
+
+    def test_an_entry_without_them_has_no_overlay(self):
+        spec = NoteTypeMap({"P": {"enabled": True}}).overlay("P")
+        assert not spec.active and spec.answer_field == ""
+        assert NoteTypeMap({}).overlay("absent") == spec
+
+    def test_an_overlay_edit_merges_onto_the_entry(self):
+        stored = {"P": dict(self._ENTRY), "Other": {"enabled": False, "k": 1}}
+        edited = NoteTypeMap(stored).with_overlay(
+            "P",
+            {
+                "cue_field": "",
+                "overlay": True,
+                "overlay_templates": {"Listening": True},
+            },
+        )
+        assert edited["Other"] == {"enabled": False, "k": 1}
+        entry = edited["P"]
+        assert entry["cue_field"] == "" and entry["overlay"] is True
+        assert entry["overlay_templates"] == {"Typed": True, "Listening": True}
+        assert entry["answer_field"] == "Phrasal"
+        assert entry["overlay_from_the_future"] == {"x": 1}
+        assert stored["P"]["overlay"] is False  # the input is not mutated
+
+    def test_a_roles_edit_keeps_the_overlay_keys(self):
+        edited = NoteTypeMap({"P": dict(self._ENTRY)}).with_edit(
+            "P", enabled=True, core=["Typed"], relation=[], truth=["Typed"]
+        )
+        assert edited["P"]["answer_field"] == "Phrasal"
+        assert edited["P"]["overlay_templates"] == self._ENTRY["overlay_templates"]

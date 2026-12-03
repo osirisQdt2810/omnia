@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import types
+
 from omnia.core.anki_compat import (
     _guard,
+    card_note_fields,
     escape_search_term,
     media_still_referenced,
+    note_type_field_values,
+    note_type_template_deck_ids,
+    note_type_template_fronts,
     progress_label,
     random_note_of_type,
     subscribe_hook,
@@ -882,3 +888,91 @@ class TestAnswerButtonCount:
 
         monkeypatch.setattr(anki_compat, "main_window", lambda: None)
         assert anki_compat.answer_button_count(object()) == 4
+
+
+class _ModelCollection:
+    """A collection with one note type and a notes/cards table answered by ``db.all``."""
+
+    def __init__(self, *, cloze: bool = False) -> None:
+        self.model = {
+            "id": 77,
+            "name": "Phrasal Verbs",
+            "type": 1 if cloze else 0,
+            "flds": [
+                {"name": "Phrasal", "ord": 0},
+                {"name": "Meaning", "ord": 1},
+                {"name": "Family", "ord": 2},
+            ],
+            "tmpls": [
+                {"name": "Typed", "ord": 0, "qfmt": "{{type:Phrasal}}"},
+                {"name": "Listen", "ord": 1, "qfmt": "{{Meaning}}"},
+            ],
+        }
+        self.models = types.SimpleNamespace(
+            by_name=lambda name: self.model if name == "Phrasal Verbs" else None
+        )
+        self.queries: list[tuple] = []
+        self.rows: list[tuple] = []
+        self.db = types.SimpleNamespace(all=self._all)
+
+    def _all(self, sql: str, *args):
+        self.queries.append((sql, args))
+        return list(self.rows)
+
+
+class TestNoteTypeReads:
+    def test_field_values_read_the_wanted_fields_by_position(self):
+        col = _ModelCollection()
+        col.rows = [(1, "give up\x1ftừ bỏ\x1fgive in"), (2, "take up\x1f")]
+
+        rows = note_type_field_values(
+            "Phrasal Verbs", ["Phrasal", "Family", "Nope"], col=col
+        )
+
+        assert rows == [
+            (1, {"Phrasal": "give up", "Family": "give in"}),
+            (2, {"Phrasal": "take up", "Family": ""}),
+        ]
+        [(sql, args)] = col.queries
+        assert args == (77,) and "limit" not in sql
+
+    def test_field_values_can_sample(self):
+        col = _ModelCollection()
+        note_type_field_values("Phrasal Verbs", ["Phrasal"], limit=5, col=col)
+        [(sql, args)] = col.queries
+        assert "order by random() limit ?" in sql and args == (77, 5)
+
+    def test_an_unknown_note_type_reads_nothing(self):
+        col = _ModelCollection()
+        assert note_type_field_values("Other", ["Phrasal"], col=col) == []
+        assert note_type_template_fronts("Other", col=col) == []
+        assert note_type_template_deck_ids("Other", col=col) == {}
+
+    def test_template_fronts_in_order(self):
+        assert note_type_template_fronts("Phrasal Verbs", col=_ModelCollection()) == [
+            ("Typed", "{{type:Phrasal}}"),
+            ("Listen", "{{Meaning}}"),
+        ]
+
+    def test_deck_ids_per_template(self):
+        col = _ModelCollection()
+        col.rows = [(0, 10), (0, 11), (1, 10), (5, 99)]
+        assert note_type_template_deck_ids("Phrasal Verbs", col=col) == {
+            "Typed": {10, 11},
+            "Listen": {10},
+        }
+        [(sql, _args)] = col.queries
+        assert "odid" in sql  # a card in a filtered deck counts for its home deck
+
+    def test_a_cloze_note_types_cards_all_count_for_its_template(self):
+        col = _ModelCollection(cloze=True)
+        col.rows = [(0, 10), (3, 12)]
+        assert note_type_template_deck_ids("Phrasal Verbs", col=col)["Typed"] == {
+            10,
+            12,
+        }
+
+    def test_card_note_fields(self):
+        note = types.SimpleNamespace(items=lambda: [("Phrasal", "give up")])
+        card = types.SimpleNamespace(note=lambda: note)
+        assert card_note_fields(card) == {"Phrasal": "give up"}

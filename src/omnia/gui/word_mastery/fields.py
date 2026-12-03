@@ -176,3 +176,13 @@ SECTIONS: tuple[SettingsSection, ...] = (
 
 #: Flat settings the sections deliberately leave out: the EN / VI switch writes this one.
 NOT_IN_SECTIONS = frozenset({"help_language"})
+
+#: Per-note-type settings (keys of one ``note_types`` entry) the dialog draws beside a note
+#: type's card templates; each has a help page like a flat setting.
+NOTE_TYPE_SETTINGS = (
+    "answer_field",
+    "cue_field",
+    "choices_field",
+    "overlay",
+    "overlay_templates",
+)

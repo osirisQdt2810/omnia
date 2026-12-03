@@ -467,6 +467,116 @@ _SETTINGS = {
             dời theo interval, và không lùi lại sau một kỳ nghỉ.
             """),
     ),
+    "answer_field": SettingHelp(
+        label="Trường đáp án",
+        what=_md("""
+            Trường của [note type](term:note_type) này chứa thứ bạn phải nhớ ra: từ, cụm động
+            từ, công thức. Chọn trường này là bật [khung hỏi đáp](term:answer_overlay) cho note
+            type đó: Memory Stages tự đặt câu hỏi, [mẫu thẻ](term:card_template) của bạn không
+            cần sửa gì.
+            """),
+        effect=_md("""
+            Ở mặt câu hỏi của các thẻ [core](term:core_card) và [truth](term:truth_card), một
+            khung hiện ra dưới thẻ, theo [dạng câu hỏi](term:question_format) thẻ đang tới lượt:
+
+            - **choice**: nội dung trường này cùng ba đáp án sai, dạng nút bấm;
+            - **cued**: một gợi ý, rồi một nút để lật thẻ;
+            - **produce**: một ô để gõ nội dung trường này.
+
+            Note có trường đáp án trống thì không có khung. **(không chọn)** tắt khung cho note
+            type này, và thẻ trông y như trước.
+            """),
+        example=_md("""
+            Note type Phrasal Verbs có các trường Phrasal (*give up*), Meaning và Meaning (vi):
+            chọn **Phrasal**. Khi gõ, *Give Up!* vẫn tính là *give up* (không phân biệt hoa
+            thường, khoảng trắng, dấu câu). Trường ghi *colour; color* chấp nhận cả hai cách
+            viết.
+            """),
+    ),
+    "cue_field": SettingHelp(
+        label="Trường gợi ý",
+        what=_md("""
+            Không bắt buộc. Trường được hiện làm gợi ý khi thẻ được hỏi dạng
+            [cued](term:question_format): một bản dịch, một định nghĩa, chữ cái đầu.
+            """),
+        effect=_md("""
+            **(không chọn)**, hoặc note có trường này trống: gợi ý là chữ cái đầu của đáp án,
+            mỗi chữ còn lại là một dấu gạch dưới: *give up* → **g___ u_**.
+
+            Nếu chính gợi ý có chứa đáp án, ở bất kỳ dạng nào, phần đó cũng được che như vậy để
+            gợi ý không lộ đáp án: *she gave up smoking* → *she g___ u_ smoking*. Không thể dùng
+            chính trường đáp án làm gợi ý: chọn nó ở đây sẽ có cảnh báo khi lưu, và chữ cái đầu
+            được hiện thay.
+            """),
+        example=_md("""
+            Phrasal Verbs: chọn **Meaning (vi)**. Thẻ *give up* hỏi dạng cued hiện
+            *Gợi ý: từ bỏ* dưới thẻ; bạn nhớ ra *give up*, bấm **Show answer** rồi tự chấm (hoặc
+            [Auto Flip](term:auto_flip) chấm).
+            """),
+    ),
+    "choices_field": SettingHelp(
+        label="Trường lựa chọn",
+        what=_md("""
+            Không bắt buộc. Trường chứa các đáp án sai cho
+            [dạng câu hỏi](term:question_format) **choice**, viết theo một trong ba cách:
+
+            - trên một dòng, ngăn bằng hai gạch đứng: `give in || give out || take up`;
+            - mỗi dòng một lựa chọn;
+            - JSON có danh sách `options` (trường quiz của AnkiVocabulary dùng được ngay).
+
+            Danh sách có thể chứa cả đáp án đúng; nó được bỏ ra khỏi các đáp án sai.
+            """),
+        effect=_md("""
+            Thẻ hỏi dạng choice hiện đáp án và ba đáp án sai, theo một thứ tự giữ nguyên trong
+            lúc thẻ đang hiện và đổi từ lần ôn này sang lần sau. Nếu ghi ít hơn ba đáp án sai,
+            phần còn thiếu lấy từ đáp án của các note khác cùng note type.
+
+            **(không chọn)**: mọi đáp án sai đều là đáp án của note khác, ưu tiên cái dễ nhầm
+            nhất (cùng chữ cái đầu, cùng số từ, độ dài gần bằng). Nếu note type có ít hơn bốn
+            note có đáp án, thẻ được hỏi dạng cued thay vào.
+            """),
+        example=_md("""
+            Phrasal Verbs không có trường lựa chọn: thẻ *give up* đưa ra *give in*, *give out*
+            và *give away* bên cạnh *give up*, lấy từ các note khác của bạn. Chọn ở đây một
+            trường Family ghi `give in || give out || take up` thì ba cụm đó là các lựa chọn.
+            """),
+    ),
+    "overlay": SettingHelp(
+        label="Hiện khung hỏi đáp",
+        what=_md("""
+            Bật hoặc tắt [khung hỏi đáp](term:answer_overlay) cho [note type](term:note_type)
+            này, vẫn giữ các trường bạn đã chọn.
+            """),
+        effect=_md("""
+            Mặc định bật ngay khi đã chọn [trường đáp án](setting:answer_field). Tắt đi cho note
+            type có [mẫu thẻ](term:card_template) đã tự hỏi theo
+            [dạng câu hỏi](term:question_format), để câu hỏi không bị hỏi hai lần. Giai đoạn,
+            thẻ quan hệ và chấm theo [điểm từ mẫu thẻ](term:template_score) vẫn hoạt động dù
+            bật hay tắt.
+            """),
+        example=_md("""
+            Mẫu thẻ của bộ mẫu AnkiVocabulary tự đọc dạng câu hỏi và tự vẽ các lựa chọn: để tắt
+            cho nó. Note type Phrasal Verbs của riêng bạn có mẫu thẻ đơn giản: để bật.
+            """),
+    ),
+    "overlay_templates": SettingHelp(
+        label="Khung hỏi đáp trên loại thẻ này",
+        what=_md("""
+            Mỗi [mẫu thẻ](term:card_template) có một công tắc cạnh vai trò của nó: có vẽ
+            [khung hỏi đáp](term:answer_overlay) trên các thẻ của loại đó hay không.
+            """),
+        effect=_md("""
+            Mặc định bật cho loại thẻ [core](term:core_card) và [truth](term:truth_card), tắt
+            cho loại [relation](term:relation_card) và Not used, và đi theo vai trò bạn đổi cho
+            tới khi bạn tự bật tắt nó. Thẻ có sẵn ô gõ của Anki ở mặt trước thì không có ô thứ
+            hai: khi tới lượt produce, Typing Accuracy đo ô đó và không vẽ khung.
+            """),
+        example=_md("""
+            Phrasal Verbs: bật cho *Meaning → Phrasal* (Truth) và *Example sentence* (Core), tắt
+            cho *Same verb, other particles* (Relation) và *Listening* (Not used). Tắt ở
+            *Example sentence* nếu thẻ đó chỉ để đọc rồi lật.
+            """),
+    ),
 }
 
 _GLOSSARY = {
@@ -818,6 +928,22 @@ _GLOSSARY = {
             đủ mọi khóa.
             """),
     ),
+    "answer_overlay": TermHelp(
+        title="Khung hỏi đáp",
+        definition=(
+            "Một khung Memory Stages vẽ dưới thẻ ở mặt câu hỏi, hỏi theo "
+            "[dạng câu hỏi](term:question_format) của thẻ: nút bấm cho choice, gợi ý cho cued, "
+            "ô gõ cho produce. Dùng được với mọi note type: chọn trường cần nhớ, không sửa mẫu "
+            "thẻ."
+        ),
+        more=_md("""
+            Khung nằm ngoài HTML của chính thẻ, ở đáy vùng thẻ, và không bao giờ làm thẻ xê
+            dịch. Một cú bấm lựa chọn hay một câu gõ được kiểm tra ngay: khung cho biết đúng hay
+            sai cùng đáp án, khoảng một giây sau thì lật thẻ, và thẻ được chấm theo kết quả như
+            một [điểm từ mẫu thẻ](term:template_score). Thẻ cued do bạn chấm, hoặc
+            [Auto Flip](term:auto_flip) chấm. Khung không hiện trong previewer hay trình sửa thẻ.
+            """),
+    ),
 }
 
 TEXT = HelpText(
@@ -899,6 +1025,54 @@ TEXT = HelpText(
         "glossary_title": "Thuật ngữ",
         "glossary_intro": (
             "Mọi thuật ngữ cửa sổ này dùng. Bấm vào một thuật ngữ để xem đầy đủ."
+        ),
+        "overlay_box": "Khung hỏi đáp",
+        "overlay_hint": (
+            "Memory Stages tự đặt câu hỏi, trong một khung dưới thẻ: không cần sửa mẫu thẻ. "
+            "Chọn trường cần nhớ; hai trường còn lại không bắt buộc."
+        ),
+        "overlay_column": "Khung",
+        "field_none": "(không chọn)",
+        "cue_auto": "(không chọn: chữ cái đầu, g___ u_)",
+        "choices_auto": "(không chọn: đáp án của note khác)",
+        "checks_title": "Kiểm tra note type này",
+        "checks_none": "Không thấy vấn đề nào.",
+        "save_check_title": "Memory Stages — kiểm tra cài đặt",
+        "save_check_intro": "Có cài đặt trông chưa đúng:",
+        "save_anyway": "Vẫn lưu",
+        "go_back": "Quay lại sửa",
+        "warn_no_main": (
+            "Không loại thẻ nào là Truth hay Core, nên độ vững của note không đọc được từ đâu."
+        ),
+        "warn_truth_untyped": (
+            "Loại thẻ Truth \u201c{template}\u201d không có ô gõ, mà Auto Flip lại chấm bộ thẻ "
+            "của nó. Thẻ sẽ được chấm Good theo hẹn giờ, điều đó không nói gì về việc bạn nhớ."
+        ),
+        "warn_relation_main": (
+            "Loại thẻ Relation \u201c{template}\u201d hỏi đáp án giống hệt "
+            "\u201c{main}\u201d. Nó giống một thẻ chính: đổi sang vai trò Core hoặc Truth?"
+        ),
+        "warn_answer_missing": (
+            "Trường đáp án \u201c{field}\u201d không phải là trường của note type này."
+        ),
+        "warn_answer_empty": (
+            "Trường đáp án \u201c{field}\u201d trống ở {percent} % số note đã kiểm tra "
+            "({count} trên {total}); các thẻ đó không có khung hỏi đáp."
+        ),
+        "warn_cue_is_answer": (
+            "Trường gợi ý chính là trường đáp án \u201c{field}\u201d, nên gợi ý sẽ lộ đáp án. "
+            "Chữ cái đầu được hiện thay."
+        ),
+        "warn_cue_missing": (
+            "Trường gợi ý \u201c{field}\u201d không phải là trường của note type này."
+        ),
+        "warn_choices_missing": (
+            "Trường lựa chọn \u201c{field}\u201d không phải là trường của note type này."
+        ),
+        "warn_choices_unreadable": (
+            "Trường lựa chọn \u201c{field}\u201d không đọc được ở {percent} % số note có ghi "
+            "nó ({count} trên {total}). Hãy ghi dạng a || b || c, mỗi dòng một lựa chọn, hoặc "
+            "JSON có danh sách options."
         ),
     },
 )

@@ -127,6 +127,12 @@ model = ""
 #   relation_templates = ["Synonym", "Antonym"]        # locked until the word is secure
 #   truth_templates = ["Mean->Word"]                   # empty = the typed ({{type:}}) templates
 #   formats = ["cued", "produce"]                      # optional; absent = all three
+#   # The answer overlay (all optional; no answer_field = no overlay):
+#   answer_field = "Word"                              # the field to recall
+#   cue_field = "Meaning (vi)"                         # the hint; absent = first letters (g___ u_)
+#   choices_field = "Distractors"                      # a || b || c, one per line, or JSON options
+#   overlay = true                                     # absent = on when answer_field is set
+#   overlay_templates = { "Synonym" = false }          # per card type; absent = on for core/truth
 [word_mastery]
 usage_stability_days = 4.0       # USAGE stage from this stability…
 usage_retrievability = 0.80      # …and this chance of recall now

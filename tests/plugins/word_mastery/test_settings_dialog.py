@@ -17,6 +17,7 @@ import pytest
 from omnia.core.config.schema import schema_from_model
 from omnia.gui.word_mastery.fields import (
     NOT_IN_SECTIONS,
+    NOTE_TYPE_SETTINGS,
     SECTIONS,
     ShownValue,
     Unit,
@@ -33,6 +34,8 @@ from omnia.plugins.word_mastery.config import WordMasterySettings
 
 _BOOK = HelpBook.shipped()
 _DRAWN = [key for section in SECTIONS for key in section.keys]
+# Every setting with a help page: the flat ones and the per-note-type ones.
+_HELPED = [*_DRAWN, *NOTE_TYPE_SETTINGS]
 _FIELDS = {field.key: field for field in schema_from_model(WordMasterySettings)}
 
 
@@ -92,8 +95,8 @@ class TestHelpCoverage:
     def test_every_drawn_setting_has_all_four_sections(self, language):
         text = _BOOK.text(language)
         assert text.code == language
-        assert set(text.settings) == set(_DRAWN)
-        for key in _DRAWN:
+        assert set(text.settings) == set(_HELPED)
+        for key in _HELPED:
             help_ = text.settings[key]
             assert help_.label.strip(), key
             assert all(part.strip() for part in help_.sections()), key
@@ -103,7 +106,7 @@ class TestHelpCoverage:
     @pytest.mark.parametrize("language", LANGUAGES)
     def test_a_setting_page_has_every_heading_and_term(self, language):
         ui = _BOOK.text(language).ui
-        for key in _DRAWN:
+        for key in _HELPED:
             page = _BOOK.setting_markdown(key, language, facts="Now: 85 %")
             for heading in ("what", "effect", "example", "terms"):
                 assert f"### {ui[heading]}" in page, (key, heading)
@@ -143,7 +146,7 @@ class TestHelpCoverage:
 
     def test_vietnamese_is_not_a_copy_of_english(self):
         english, vietnamese = _BOOK.text("en"), _BOOK.text("vi")
-        for key in _DRAWN:
+        for key in _HELPED:
             assert vietnamese.settings[key].what != english.settings[key].what, key
 
     def test_the_facts_line_takes_every_placeholder(self):
