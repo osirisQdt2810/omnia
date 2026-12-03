@@ -77,6 +77,37 @@ two new modules; `max_python` and `_extra_payload` are inert without it. A synce
 `provider = "kokoro"` on an older device fails loudly with "Unknown provider" (ADR-014). The
 default Auto-detect map is not changed (English still resolves to whatever the user set).
 `cloze_audio` treats kokoro as an MP3 voice (needs the audio runtime for splicing).
+
+---
+
+## 2026-12-03 — Note types are added from a search box, not ticked in a list of all of them
+
+**What:** Memory Stages, Note Maintenance and Word Lookup used to list EVERY note type of the
+collection with a checkbox, so the learner scrolled and hunted to tick one. One shared widget now
+replaces all three: `NoteTypePicker(QWidget)` (`gui/note_type_picker.py`) is an editable dropdown with
+a case-insensitive contains filter over the note types not yet chosen (click, Enter, or Add), above a
+list of only the chosen ones, each with a × to remove it; selecting a row drives the dialog's
+right-hand editor as before. A chosen note type the collection lacks stays listed, in italics, marked
+"not in this collection". The decisions (what the search offers, what typed text resolves to, the list
+order, which names are missing) live in the Qt-free `NoteTypeSelection` (`gui/note_type_selection.py`)
+so they unit-test headless; `PickerTexts` carries the strings, so Memory Stages passes EN or VI.
+**Why:** a collection with dozens of note types made the tick-list slow to use, and the learner asked
+for the same search-then-add pattern everywhere a dialog picks note types.
+**Files:** `src/omnia/gui/{note_type_picker,note_type_selection}.py` (new),
+`src/omnia/gui/{word_mastery/dialog,note_maintenance/panel,word_lookup/dialog}.py`,
+`src/omnia/gui/word_mastery/help_{en,vi}.py`, `docs/guidance/memory-stages/README.md`,
+`tests/gui/{test_note_type_selection,test_note_maintenance_dialogs,test_word_lookup_profiles,aqt_stubs}.py`,
+`tests/plugins/word_mastery/test_settings_dialog.py`.
+**How to verify:** `pytest tests/gui/test_note_type_selection.py tests/gui/test_note_maintenance_dialogs.py
+tests/gui/test_word_lookup_profiles.py tests/plugins/word_mastery/test_settings_dialog.py -q`; manually:
+open any of the three dialogs, type part of a note type's name, press Enter.
+**Notes / rollback:** Saved config is unchanged in keys and shape (ADR-010); Memory Stages and Note
+Maintenance save byte-identical values for the same choices (pinned). Word Lookup used to drop a stored
+note type the collection lacks on every save; it now keeps it. Smart Notes (single dropdown), the Sync
+offer (chips) and deck pickers were not this pattern and are unchanged.
+
+---
+
 ## 2026-12-03 — Word Mastery shown as "Memory Stages"; per-note-type supported question formats
 
 **What:** (1) The `word_mastery` plugin is now displayed as **Memory Stages**: plugin `name`,
