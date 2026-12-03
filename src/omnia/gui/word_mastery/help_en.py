@@ -1,4 +1,4 @@
-"""English texts of the Word Mastery settings dialog (see :mod:`.help_content` for the format).
+"""English texts of the Memory Stages settings dialog (see :mod:`.help_content` for the format).
 
 Every R value quoted below was computed with the FSRS-6 forgetting curve the plugin uses
 (:class:`omnia.plugins.word_mastery.logic.Recall`): decay 0.15 unless the text says otherwise.
@@ -30,7 +30,7 @@ _SETTINGS = {
             """),
         effect=_md("""
             While a card's stability is below this value it stays at **meaning**, and a
-            [card template](term:card_template) that follows Word Mastery shows the
+            [card template](term:card_template) that follows Memory Stages shows the
             definition. Once stability reaches it (and recall is high enough), the card is at
             **usage** and the template shows the word in an example sentence instead.
 
@@ -65,7 +65,7 @@ _SETTINGS = {
             setting that notices a break.
             """),
         effect=_md("""
-            Each time a card is shown, Word Mastery reads its R. Below this bar the card is at
+            Each time a card is shown, Memory Stages reads its R. Below this bar the card is at
             **meaning** however large its stability, so after a break the template goes back to
             the definition by itself. The next successful review lifts R back up and the example
             sentence returns.
@@ -247,7 +247,7 @@ _SETTINGS = {
               a hint such as the first letter or a gap (studying hands-free: prompt, pause,
               then the answer).
 
-            The template decides what each format looks like; Word Mastery only tells it which
+            The template decides what each format looks like; Memory Stages only tells it which
             one ([window.omniaMastery](term:omnia_mastery)).
             """),
         effect=_md("""
@@ -489,7 +489,7 @@ _GLOSSARY = {
             "the next due date from them."
         ),
         more=_md("""
-            Word Mastery reads those two numbers; it does not change how FSRS schedules.
+            Memory Stages reads those two numbers; it does not change how FSRS schedules.
 
             FSRS-6 (current Anki) also learns how steep your
             [forgetting curve](term:forgetting_curve) is, per preset. Without FSRS (Anki's
@@ -541,10 +541,10 @@ _GLOSSARY = {
             "curve, a large one (0.5) a steep one."
         ),
         more=_md("""
-            Word Mastery uses the FSRS-6 curve: R = (1 + f · t / S) ^ (−decay), where t is the
+            Memory Stages uses the FSRS-6 curve: R = (1 + f · t / S) ^ (−decay), where t is the
             days since the last review and f is chosen so that R = 90 % when t = S. Anki stores
             the decay on each card. For a card without one (an older Anki, or a card FSRS has
-            not seen), Word Mastery assumes 0.5, the FSRS-4.5 curve.
+            not seen), Memory Stages assumes 0.5, the FSRS-4.5 curve.
 
             The same card (S = 30 days) on the two curves:
 
@@ -562,7 +562,7 @@ _GLOSSARY = {
             "when it is shown."
         ),
         more=_md("""
-            Compare Word Mastery's recall bars with it: a bar above your desired retention is
+            Compare Memory Stages's recall bars with it: a bar above your desired retention is
             met only by cards you review early, and a bar far below it only after you fall
             behind or take a break.
             """),
@@ -571,7 +571,7 @@ _GLOSSARY = {
         title="Interval",
         definition=(
             "The number of days between a review and the next due date, chosen at the last "
-            "review. Nothing lowers it while you are away, which is why Word Mastery does not "
+            "review. Nothing lowers it while you are away, which is why Memory Stages does not "
             "use it to judge how well you know a word today."
         ),
     ),
@@ -583,7 +583,7 @@ _GLOSSARY = {
             "([card states](term:card_states))."
         ),
         more=_md("""
-            Word Mastery counts a card you failed today as shaky, whatever its numbers, until
+            Memory Stages counts a card you failed today as shaky, whatever its numbers, until
             you recall it in a review or the day ends: it is at the meaning stage, asked as
             choice, and its word's relation cards are held back for the day.
             """),
@@ -596,7 +596,7 @@ _GLOSSARY = {
             "steps."
         ),
         more=_md("""
-            Word Mastery treats new, learning and relearning cards, and cards you failed today,
+            Memory Stages treats new, learning and relearning cards, and cards you failed today,
             as not known yet: they are at the meaning [stage](term:stage) and asked as choice
             ([question format](term:question_format)), whatever their numbers.
             """),
@@ -655,22 +655,49 @@ _GLOSSARY = {
             Chosen from the card's [chance of recall](term:retrievability) right now, so the
             question is hard enough to be worth answering and no harder: free recall of a word
             you have mostly lost only produces a failed card, and four choices for a word you
-            know cold teach nothing.
+            know cold teach nothing. A template that cannot draw every format says so per note
+            type: see [formats these cards can show](term:supported_formats).
+            """),
+    ),
+    "supported_formats": TermHelp(
+        title="Formats these cards can show",
+        definition=(
+            "The [question formats](term:question_format) a note type's templates can really "
+            "draw, ticked under its card templates. All three by default. A card is always "
+            "asked in one of the ticked formats."
+        ),
+        more=_md("""
+            The format is first chosen from the card's
+            [chance of recall](term:retrievability). When the templates cannot show it, the
+            nearest ticked format is used instead: from choice one step up (cued, then
+            produce), from produce one step down (cued, then choice). A cued card whose
+            templates draw only choice and produce gets choice, the easier one: a question too
+            easy costs one easy answer, one too hard a failed card. With one format ticked,
+            every card is asked that way. The last ticked format cannot be unticked.
+
+            Templates are told both: **format**, the one to show, and **format_wanted**, what
+            the chance of recall alone suggests.
+
+            Example: a Phrasal Verbs note type whose cards have no list of options ticks only
+            cued and produce. A phrasal verb you have mostly forgotten (R = 60 %, which would
+            be choice) is then asked cued: the first letter is shown, instead of a multiple
+            choice the card cannot draw.
             """),
     ),
     "note_type": TermHelp(
         title="Note type",
         definition=(
             "The kind of note: its fields and its [card templates](term:card_template), such "
-            "as AnkiVocabulary. Word Mastery manages relation cards only for the note types you "
+            "as AnkiVocabulary or a Phrasal Verbs note type of your own; any note type works. "
+            "Memory Stages manages relation cards only for the note types you "
             "tick in this window."
         ),
     ),
     "card_template": TermHelp(
         title="Card template",
         definition=(
-            "The HTML that turns a note into one kind of card, such as word2mean, mean2word or "
-            "wordweb. Each template makes one card per note. In this window each template gets "
+            "The HTML that turns a note into one kind of card, such as word → meaning, meaning "
+            "→ typed word or a synonym card. Each template makes one card per note. In this window each template gets "
             "a role: Core, Truth, Relation or Not used."
         ),
     ),
@@ -685,8 +712,8 @@ _GLOSSARY = {
     "truth_card": TermHelp(
         title="Truth card",
         definition=(
-            "The card where recall is really measured, usually the one where you type the word "
-            "(mean2word). The [word's strength](term:word_strength) is read from it."
+            "The card where recall is really measured, usually the one where you type the answer "
+            "(mean2word in AnkiVocabulary). The [word's strength](term:word_strength) is read from it."
         ),
         more=_md("""
             Why one card decides: cards studied hands-free with [Auto Flip](term:auto_flip)
@@ -697,10 +724,10 @@ _GLOSSARY = {
             """),
     ),
     "relation_card": TermHelp(
-        title="Relation card (wordweb)",
+        title="Relation card",
         definition=(
             "A card about the word's neighbours: synonyms, antonyms, word family, phrasal "
-            "verbs. Useful only once the word itself is secure, so Word Mastery keeps it "
+            "verbs. Useful only once the word itself is secure, so Memory Stages keeps it "
             "[locked](term:unlock) until then."
         ),
         more=_md("""
@@ -733,7 +760,7 @@ _GLOSSARY = {
         more=_md("""
             Only a relation card that is new and not yet handled is ever locked; a card you have
             studied is never locked again. Omnia only unsuspends cards carrying its own mark: a
-            card you suspended yourself is never touched. Switching Word Mastery off unsuspends
+            card you suspended yourself is never touched. Switching Memory Stages off unsuspends
             everything it locked and removes its marks.
             """),
     ),
@@ -761,12 +788,12 @@ _GLOSSARY = {
     "check": TermHelp(
         title="Check",
         definition=(
-            "When Word Mastery locks, unlocks and holds back relation cards: a couple of "
+            "When Memory Stages locks, unlocks and holds back relation cards: a couple of "
             "seconds after your profile opens, after every sync, and right after you answer a "
             "core or truth card (that word only)."
         ),
         more=_md("""
-            Each check is one step in Edit → Undo, named "Omnia: Word Mastery". The changes an
+            Each check is one step in Edit → Undo, named "Omnia: Memory Stages". The changes an
             answer caused join the answer's own undo step, so one undo takes back both.
             """),
     ),
@@ -792,13 +819,13 @@ _GLOSSARY = {
     "omnia_mastery": TermHelp(
         title="window.omniaMastery",
         definition=(
-            "The object Word Mastery hands a card template on both sides of the card: its "
+            "The object Memory Stages hands a card template on both sides of the card: its "
             "stage, question format, chance of recall and stability, and the word's stage and "
             "recall. A template reads it to decide what to show."
         ),
         more=_md("""
-            It is missing in the card editor, the previewer, and when Word Mastery is off, so a
-            template needs a fallback for those. Template authors: the Word Mastery guide lists
+            It is missing in the card editor, the previewer, and when Memory Stages is off, so a
+            template needs a fallback for those. Template authors: the Memory Stages guide lists
             every key.
             """),
     ),
@@ -820,7 +847,7 @@ TEXT = HelpText(
             "hint, or produce it yourself.",
         ),
         "relations": (
-            "Relation cards (wordweb): unlock & hold-back",
+            "Relation cards: unlock & hold-back",
             "When a word's synonym, antonym and word-family cards become available, and when "
             "they wait a day.",
         ),
@@ -842,11 +869,13 @@ TEXT = HelpText(
         "switch": "",
     },
     ui={
-        "window_title": "Word Mastery — settings",
-        "heading": "Word Mastery",
+        "window_title": "Memory Stages — settings",
+        "heading": "Memory Stages",
         "intro": (
-            "Card templates and relation cards follow how well you remember each word right "
-            "now, not how long its interval is. Click a setting's name for a full explanation."
+            "Card templates and relation cards follow how well you remember each card right "
+            "now, not how long its interval is. Any note type works, with no special field: "
+            "tick it and give each card template a role. Click a setting's name for a full "
+            "explanation."
         ),
         "language": "Language:",
         "glossary_button": "Glossary",
@@ -857,6 +886,7 @@ TEXT = HelpText(
         "templates": "Card templates and their roles",
         "no_templates": "This note type has no card templates here.",
         "no_note_type": "Select a note type on the left.",
+        "formats_label": "Formats these cards can show",
         "roles_title": "The roles",
         "roles": _md("""
             - **[Core](term:core_card)**: tests the word itself (word → meaning, a cloze).
@@ -870,7 +900,7 @@ TEXT = HelpText(
         "stale_suffix": " — not in this note type",
         "link_tip": "Click for a full explanation",
         "facts": "Now: {current} · Default: {default} · Stored as `{key} = {stored}`",
-        "help_window": "Word Mastery — help",
+        "help_window": "Memory Stages — help",
         "back": "Back",
         "what": "What it is",
         "effect": "What it changes on your cards",
