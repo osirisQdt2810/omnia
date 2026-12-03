@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from aqt_stubs import install_gui_stubs  # noqa: E402
+from aqt_stubs import install_gui_stubs
 
 
 class _FakeWeb:
@@ -17,7 +17,7 @@ class _FakeWeb:
     def eval(self, js: str) -> None:
         self.ran.append(js)
 
-    def evalWithCallback(self, js: str, cb) -> None:  # noqa: N802 (Qt name)
+    def evalWithCallback(self, js: str, cb) -> None:
         pass
 
 
