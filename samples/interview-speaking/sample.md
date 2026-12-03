@@ -1,0 +1,460 @@
+# Interview Speaking
+
+## Manifest
+
+```json manifest
+{
+  "manifest_version": 1,
+  "id": "interview-speaking",
+  "title": "Interview Speaking",
+  "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; plus Order, Shadow and Run cards. Add your own questions and answers, or import a deck.",
+  "version": "1.0.0",
+  "hidden": false,
+  "smart_notes": "",
+  "guide": "guide.md",
+  "guides": {
+    "en": "guide.md",
+    "vi": "guide.vi.md"
+  },
+  "word_mastery": {
+    "core_templates": [
+      "Order",
+      "Shadow",
+      "Run"
+    ],
+    "truth_templates": [
+      "Ask"
+    ],
+    "relation_templates": [],
+    "answer_field": "Answer",
+    "answer_mode": "say",
+    "cue_field": "Cue",
+    "cue_phrases_field": "KeyPhrases",
+    "choices_field": "Options",
+    "group_field": "Section",
+    "distinct_field": "Topic",
+    "overlay": true,
+    "overlay_templates": {
+      "Ask": true,
+      "Order": false,
+      "Shadow": false,
+      "Run": false
+    }
+  },
+  "recommended": [
+    {
+      "card": "Ask, Order",
+      "feature": "Memory Stages",
+      "setting": "On (set up by Install)",
+      "why": "It asks each Ask card by memory strength and grades choices, cued marks and Order taps."
+    },
+    {
+      "card": "All cards",
+      "feature": "Auto Flip",
+      "setting": "Semi-auto",
+      "why": "You flip the question yourself, so cued cards ask for your marks; the answer side is still graded for you."
+    },
+    {
+      "card": "Shadow, Run, say",
+      "feature": "Overdue Guard",
+      "setting": "On",
+      "why": "It lowers only grades nothing measured: these cards, after a long break."
+    },
+    {
+      "card": "All cards",
+      "feature": "Deck options",
+      "setting": "FSRS on, desired retention 0.90",
+      "why": "The Ask card's format follows FSRS stability and current recall."
+    }
+  ]
+}
+```
+
+## Note type
+
+```json note-type
+{
+  "name": "Interview Speaking",
+  "fields": [
+    "ID",
+    "Format",
+    "Section",
+    "Topic",
+    "Stage",
+    "Prompt",
+    "Cue",
+    "Back",
+    "Say",
+    "Options",
+    "AnswerKey",
+    "ViCue",
+    "KeyPhrases",
+    "FollowUps",
+    "StoryID",
+    "Beat",
+    "RunCues",
+    "Source",
+    "Grading",
+    "Prompt audio",
+    "Answer audio",
+    "Answer",
+    "AskCard",
+    "OrderCard",
+    "ShadowCard",
+    "RunCard"
+  ],
+  "sort_field": "ID"
+}
+```
+
+## Card templates
+
+### Ask
+
+```html front
+{{#AskCard}}
+<div class="iv">
+  <div class="iv-top">
+    <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>{{#Stage}}<span class="chip stage">stage {{Stage}}</span>{{/Stage}}
+    {{#Beat}}<span class="chip beat">beat {{Beat}}{{#StoryID}} · {{StoryID}}{{/StoryID}}</span>{{/Beat}}
+    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span>
+  </div>
+
+  {{#Beat}}<div class="iv-seq hidden" id="iv-seq" data-beat="{{Beat}}"></div>{{/Beat}}
+
+  <div class="focus" id="iv-prompt">{{Prompt}}</div>
+  {{#Prompt audio}}<div class="audio-row">{{Prompt audio}}<span>interviewer</span></div>{{/Prompt audio}}
+
+  {{#ViCue}}<div class="label">The idea, in Vietnamese</div><div class="focus vi">{{ViCue}}</div>{{/ViCue}}
+
+  {{#Cue}}
+  <div class="row"><button class="btn" id="iv-cue-btn" type="button">cue</button><span id="iv-cue" class="cue">{{Cue}}</span></div>
+  {{/Cue}}
+
+  <div class="foot"><span id="iv-how">Say it out loud, then flip.</span><span class="src">{{ID}}</span></div>
+</div>
+<div id="iv-tags" class="hidden">{{Tags}}</div>
+<script>
+window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
+(function(){
+  var NAMES={speak:'speak',beat:'one part',chain:'drill-down',finish:'finish it',followup:'follow-up',pressure:'pressure',len:'length',upgrade:'upgrade',number:'number',redflag:'red flag',vi_en:'VI → EN',steps:'steps',cloze:'key phrase',think:'think aloud',pron:'pronunciation',pick:'pick the better',mc:'concept check',rqpick:'your question',typed:'fill the gap'};
+  var f=document.getElementById('iv-fmt'),fmt=f.getAttribute('data-fmt');if(NAMES[fmt])f.textContent=NAMES[fmt];
+  var p=document.getElementById('iv-prompt');p.innerHTML=p.innerHTML.replace(/_{3,}|\{\{c\d+::[^}]*\}\}/g,'<span class="blank">&nbsp;</span>');   // a few prompts hold an Anki cloze (c1::…) as the gap
+  var b=document.getElementById('iv-cue-btn'),c=document.getElementById('iv-cue');if(b&&c)IV.toggle(b,c,'showCue','cue: on','cue: off');
+  if(/\bverify\b/.test(document.getElementById('iv-tags').textContent))document.getElementById('iv-verify').classList.remove('hidden');
+  // what to do, by the format Memory Stages chose for this showing (window.omniaMastery.format)
+  window.__ivHow=function(m){var el=document.getElementById('iv-how'),f=document.getElementById('iv-fmt');if(!el||!f)return;
+    if(f.getAttribute('data-fmt')==='pron'){el.textContent='Say the term, then a sentence that uses it. Then flip.';return;}
+    var k=m&&m.format;el.textContent=k==='choice'?'Pick the answer below, then say it aloud.':k==='cued'?'Say the whole answer, filling the gaps.':k==='produce'?'Say it, then flip.':'Say it out loud, then flip.';};
+  window.__ivHow(window.omniaMastery);
+  if(!window.__ivHowBound){window.__ivHowBound=true;document.addEventListener('omnia:mastery',function(e){if(window.__ivHow)window.__ivHow(e.detail);});}
+})();
+(function(){var s=document.getElementById('iv-seq');if(!s)return;var m=/^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(s.getAttribute('data-beat')||'');if(!m)return;var n=+m[1],t=+m[2];if(t<2||n<1||n>t)return;
+  for(var i=1;i<=t;i++){var d=document.createElement('span');d.className='dot'+(i<n?' done':i===n?' now':'');s.appendChild(d);}
+  var l=document.createElement('span');l.className=n<t?'more':'end';l.textContent=n<t?'part '+n+' of '+t+' · more follows ▸':'part '+n+' of '+t+' · last part ■';s.appendChild(l);s.classList.remove('hidden');})();
+</script>
+{{/AskCard}}
+
+```
+
+```html back
+{{#AskCard}}
+<div class="iv">
+  <div class="iv-top">
+    <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>
+    {{#Beat}}<span class="chip beat">beat {{Beat}}{{#StoryID}} · {{StoryID}}{{/StoryID}}</span>{{/Beat}}
+    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span>
+  </div>
+
+  {{#Beat}}<div class="iv-seq hidden" id="iv-seq" data-beat="{{Beat}}"></div>{{/Beat}}
+
+  <div class="sec"><b>Q</b> · <span id="iv-prompt">{{Prompt}}</span></div>
+  {{#ViCue}}<div class="sec" style="color:var(--iv-vi)">{{ViCue}}</div>{{/ViCue}}
+
+  {{#Answer}}<div class="label">Say</div><div class="focus answer" id="iv-answer">{{Answer}}</div>{{/Answer}}
+  {{#Back}}<div id="iv-notes-box"><div class="label" id="iv-notes-label">Why / notes</div><div class="why" id="iv-notes">{{Back}}</div></div>{{/Back}}
+  {{#Answer audio}}<div class="audio-row">{{Answer audio}}<span>model answer · shadow it once</span></div>{{/Answer audio}}
+
+  {{#KeyPhrases}}<div class="label">Key phrases</div><div class="keys" id="iv-keys"></div>{{/KeyPhrases}}
+
+  {{#FollowUps}}
+  <div class="row"><button class="btn" id="iv-fu-btn" type="button">follow-ups</button></div>
+  <ul class="fu" id="iv-fu"></ul>
+  {{/FollowUps}}
+
+  <div class="foot"><span>{{Topic}}</span><span class="src">{{Source}} · {{ID}}</span></div>
+</div>
+<div id="iv-tags" class="hidden">{{Tags}}</div>
+<div id="iv-raw-answer" class="hidden">{{Answer}}</div><div id="iv-raw-keys" class="hidden">{{KeyPhrases}}</div><div id="iv-raw-fu" class="hidden">{{FollowUps}}</div>
+<script>
+window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
+(function(){
+  var NAMES={speak:'speak',beat:'one part',chain:'drill-down',finish:'finish it',followup:'follow-up',pressure:'pressure',len:'length',upgrade:'upgrade',number:'number',redflag:'red flag',vi_en:'VI → EN',steps:'steps',cloze:'key phrase',think:'think aloud',pron:'pronunciation',pick:'pick the better',mc:'concept check',rqpick:'your question',typed:'fill the gap'};
+  var f=document.getElementById('iv-fmt'),fmt=f.getAttribute('data-fmt');if(NAMES[fmt])f.textContent=NAMES[fmt];
+  var norm=function(s){return (s||'').replace(/\s+/g,' ').trim();};
+  var ans=norm(document.getElementById('iv-raw-answer').textContent);
+  // the blank, filled with the missing phrase (key phrase / number / fill the gap); else a plain blank
+  var p=document.getElementById('iv-prompt'),gap=/^(cloze|number|typed)$/.test(fmt)&&ans;
+  p.innerHTML=p.innerHTML.replace(/_{3,}|\{\{c\d+::[^}]*\}\}/g,gap?'<b>'+ans.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b>':'<span class="blank">&nbsp;</span>');
+  // Back says the same as Answer on most cards: show it once
+  var box=document.getElementById('iv-notes-box'),notes=document.getElementById('iv-notes');
+  var bt=norm(notes&&notes.textContent);   // also when Back only adds a short leading label ("Say it in English: …")
+  if(box){if(ans&&(bt===ans||bt.replace(/^[^:]{1,30}:\s*/,'')===ans))box.classList.add('hidden');
+    else document.getElementById('iv-notes-label').textContent=!ans?'Model answer':/^(pick|mc|rqpick)$/.test(fmt)?'Why':/^(cloze|number|typed)$/.test(fmt)?'The whole sentence':'Notes';}
+  var k=document.getElementById('iv-keys');if(k){IV.split(document.getElementById('iv-raw-keys').textContent).forEach(function(x){var s=document.createElement('span');s.className='key';s.textContent=x;k.appendChild(s);});}
+  var fu=document.getElementById('iv-fu'),fb=document.getElementById('iv-fu-btn');
+  if(fu){IV.split(document.getElementById('iv-raw-fu').textContent).forEach(function(x){var li=document.createElement('li');li.textContent=x;fu.appendChild(li);});IV.toggle(fb,fu,'showFu','follow-ups: shown','follow-ups: hidden');}
+  if(/\bverify\b/.test(document.getElementById('iv-tags').textContent))document.getElementById('iv-verify').classList.remove('hidden');
+})();
+(function(){var s=document.getElementById('iv-seq');if(!s)return;var m=/^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(s.getAttribute('data-beat')||'');if(!m)return;var n=+m[1],t=+m[2];if(t<2||n<1||n>t)return;
+  for(var i=1;i<=t;i++){var d=document.createElement('span');d.className='dot'+(i<n?' done':i===n?' now':'');s.appendChild(d);}
+  var l=document.createElement('span');l.className=n<t?'more':'end';l.textContent=n<t?'part '+n+' of '+t+' · more follows ▸':'part '+n+' of '+t+' · last part ■';s.appendChild(l);s.classList.remove('hidden');})();
+</script>
+{{/AskCard}}
+
+```
+
+### Order
+
+```html front
+{{#OrderCard}}
+<div class="iv">
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}</div>
+  <div class="focus">{{Prompt}}</div>
+  <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>tap the beats in the order you would say them · or say the order aloud</span></div>
+  <div class="opts" id="iv-opts"></div>
+  <div class="row"><button class="btn" id="iv-reset" type="button">reset</button><span class="muted" id="iv-msg"></span></div>
+  <div class="foot"><span>Then tell the answer once from the ordered beats.</span><span class="src">{{ID}}</span></div>
+</div>
+<div id="iv-raw-opts" class="hidden">{{Options}}</div>
+<script>
+window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
+(function(){
+  var beats=IV.split(document.getElementById('iv-raw-opts').textContent);          // stored in correct order
+  var order=beats.map(function(_,i){return i;});IV.shuffle(order);
+  var box=document.getElementById('iv-opts'),msg=document.getElementById('iv-msg'),seq=[],done=false,t0=Date.now();
+  // Memory Stages grades the card from the taps: beats in place / beats, and how long it took
+  function report(inPlace,total){try{if(typeof pycmd!=='function')return;var m=window.omniaMastery,c='omnia:word_mastery:score:'+inPlace+':'+total+':'+(Date.now()-t0);
+    if(m&&m.card_id)c+=':'+m.card_id;pycmd(c);}catch(e){}}
+  function render(){box.innerHTML='';order.forEach(function(idx){var b=document.createElement('button');b.type='button';b.className='opt';var p=seq.indexOf(idx);
+    b.innerHTML='<span class="n">'+(p>=0?p+1:'·')+'</span><span></span>';b.lastChild.textContent=beats[idx];
+    if(p>=0)b.classList.add(p===idx?'ok':'bad');
+    b.onclick=function(){if(done||seq.indexOf(idx)>=0)return;seq.push(idx);render();if(seq.length===beats.length){done=true;var inPlace=seq.filter(function(v,i){return v===i;}).length;msg.textContent=inPlace===beats.length?'perfect order':'see the right order on the back';window.__ivSeq=seq;report(inPlace,beats.length);setTimeout(IV.showAnswer,1000);}};
+    box.appendChild(b);});}
+  document.getElementById('iv-reset').onclick=function(){if(done)return;seq=[];msg.textContent='';render();};render();
+})();
+</script>
+{{/OrderCard}}
+
+```
+
+```html back
+{{#OrderCard}}
+<div class="iv">
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}</div>
+  <div class="sec"><b>Q</b> · {{Prompt}}</div>
+  <div class="label">Correct order</div>
+  <ol class="cues" id="iv-cues"></ol>
+  {{#Back}}<div class="why">{{Back}}</div>{{/Back}}
+  <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>hear the beats in order, then say the answer once</span></div>
+  <div class="foot"><span>Again = wrong order · Good = right order · Easy = right, and you told it fluently</span><span class="src">{{Source}} · {{ID}}</span></div>
+</div>
+<div id="iv-raw-opts" class="hidden">{{Options}}</div>
+<script>
+(function(){var ol=document.getElementById('iv-cues');document.getElementById('iv-raw-opts').textContent.split('||').map(function(x){return x.trim();}).filter(Boolean).forEach(function(x){var li=document.createElement('li');li.textContent=x;ol.appendChild(li);});window.__ivSeq=null;})();
+</script>
+{{/OrderCard}}
+
+```
+
+### Shadow
+
+```html front
+{{#ShadowCard}}
+<div class="iv">
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span></div>
+  <div class="sec"><b>Context</b> · {{Prompt}}</div>
+
+  <div class="label">Listen, then repeat with the same rhythm</div>
+  <div class="focus answer"><span id="iv-mask" class="shadow-mask">{{Back}}</span></div>
+  <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>plays automatically · tap to replay</span></div>
+
+  <div class="row"><button class="btn" id="iv-text-btn" type="button">text</button><span class="muted">keep the text hidden until you can repeat it from sound alone</span></div>
+  <div class="foot"><span>Flip when you have said it twice.</span><span class="src">{{ID}}</span></div>
+</div>
+<script>
+window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
+(function(){var m=document.getElementById('iv-mask'),b=document.getElementById('iv-text-btn');var on=IV.get('shadowText',false);
+function paint(){m.classList.toggle('reveal',on);b.classList.toggle('on',on);b.textContent=on?'text: shown':'text: hidden';}
+b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
+</script>
+{{/ShadowCard}}
+
+```
+
+```html back
+{{#ShadowCard}}
+<div class="iv">
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span></div>
+  <div class="sec"><b>Context</b> · {{Prompt}}</div>
+  <div class="label">Text</div>
+  <div class="focus answer">{{Back}}</div>
+  <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>once more, slightly faster: match the stress</span></div>
+  {{#KeyPhrases}}<div class="keys" id="iv-keys"></div>{{/KeyPhrases}}
+  <div class="foot"><span>Again = could not repeat · Good = repeated with the right stress · Easy = from sound alone</span><span class="src">{{Source}} · {{ID}}</span></div>
+</div>
+<div id="iv-raw-keys" class="hidden">{{KeyPhrases}}</div>
+<script>
+(function(){var k=document.getElementById('iv-keys');if(k){document.getElementById('iv-raw-keys').textContent.split('||').map(function(x){return x.trim();}).filter(Boolean).forEach(function(x){var s=document.createElement('span');s.className='key';s.textContent=x;k.appendChild(s);});}})();
+</script>
+{{/ShadowCard}}
+
+```
+
+### Run
+
+```html front
+{{#RunCard}}
+<div class="iv">
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span></div>
+
+  <div class="focus">{{Prompt}}</div>
+  <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>interviewer</span></div>
+
+  <div class="label">Beat cues only — tell the whole answer</div>
+  <ol class="cues" id="iv-cues"></ol>
+
+  <div class="row"><button class="btn" id="iv-cues-btn" type="button">cues</button><span class="muted">aim 60–120 s · amber at 90 s</span></div>
+  <div class="foot"><span>{{Cue}}</span><span class="src">{{ID}}</span></div>
+</div>
+<div id="iv-raw-cues" class="hidden">{{RunCues}}</div>
+<script>
+window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
+(function(){
+  var ol=document.getElementById('iv-cues');IV.split(document.getElementById('iv-raw-cues').textContent).forEach(function(x){var li=document.createElement('li');li.textContent=x;ol.appendChild(li);});
+  IV.toggle(document.getElementById('iv-cues-btn'),ol,'showRunCues','cues: shown','cues: hidden (harder)');
+  var t0=Date.now(),el=document.getElementById('iv-timer');
+  if(window.__ivTimer)clearInterval(window.__ivTimer);
+  window.__ivTimer=setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);el.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2);el.className='timer'+(s>=120?' red':s>=90?' amber':'');},500);
+})();
+</script>
+{{/RunCard}}
+
+```
+
+```html back
+{{#RunCard}}
+<div class="iv">
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">done</span></div>
+  <div class="sec"><b>Q</b> · {{Prompt}}</div>
+
+  <div class="label">Did you hit every beat?</div>
+  <ol class="cues" id="iv-cues"></ol>
+
+  {{#KeyPhrases}}<div class="label">Numbers you must have said</div><div class="keys" id="iv-keys"></div>{{/KeyPhrases}}
+  {{#FollowUps}}<div class="label">Now answer one follow-up aloud</div><ul class="fu" id="iv-fu"></ul>{{/FollowUps}}
+
+  <div class="foot"><span>Grade: Again = missed a beat · Hard = all beats, over 2 min · Good = all beats in time · Easy = fluent and under 90 s</span><span class="src">{{ID}}</span></div>
+</div>
+<div id="iv-raw-cues" class="hidden">{{RunCues}}</div><div id="iv-raw-keys" class="hidden">{{KeyPhrases}}</div><div id="iv-raw-fu" class="hidden">{{FollowUps}}</div>
+<script>
+window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
+(function(){
+  if(window.__ivTimer)clearInterval(window.__ivTimer);
+  var ol=document.getElementById('iv-cues');IV.split(document.getElementById('iv-raw-cues').textContent).forEach(function(x){var li=document.createElement('li');li.textContent=x;ol.appendChild(li);});
+  var k=document.getElementById('iv-keys');if(k)IV.split(document.getElementById('iv-raw-keys').textContent).forEach(function(x){var s=document.createElement('span');s.className='key';s.textContent=x;k.appendChild(s);});
+  var fu=document.getElementById('iv-fu');if(fu){var arr=IV.split(document.getElementById('iv-raw-fu').textContent);if(arr.length){var li=document.createElement('li');li.textContent=arr[Math.floor(Math.random()*arr.length)];fu.appendChild(li);}}
+})();
+</script>
+{{/RunCard}}
+
+```
+
+## Styling
+
+```css
+/* Interview Speak deck — shared styling (paste into the Styling box of every IV note type).
+   Light/dark via Anki's .night_mode / .nightMode; mobile-first widths. */
+:root, .card {
+  --iv-bg: #f3f4f7; --iv-card: #ffffff; --iv-ink: #1c1f26; --iv-ink-2: #5b6170; --iv-ink-3: #8a90a0;
+  --iv-line: #e3e6ee; --iv-accent: #2f6fed; --iv-accent-ink: #ffffff; --iv-focus-bg: #f7f9ff; --iv-chip: #eef1f7;
+  --iv-ok: #1f9d55; --iv-ok-bg: #e8f7ee; --iv-bad: #d64545; --iv-bad-bg: #fdecec; --iv-warn: #c98a00; --iv-warn-bg: #fff6e0;
+  --iv-vi: #7a4bd6; --iv-vi-bg: #f4efff; --iv-shadow: 0 10px 30px rgba(20, 30, 60, .10), 0 1px 3px rgba(20, 30, 60, .06);
+  --iv-radius: 18px; --iv-font: -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.card.night_mode, .card.nightMode, .night_mode .card, .nightMode .card {
+  --iv-bg: #121419; --iv-card: #1b1e26; --iv-ink: #eceff5; --iv-ink-2: #aab0bf; --iv-ink-3: #7c8291;
+  --iv-line: #2a2f3b; --iv-accent: #6f9bff; --iv-accent-ink: #0f1420; --iv-focus-bg: #202534; --iv-chip: #262b37;
+  --iv-ok: #4ccb84; --iv-ok-bg: #163322; --iv-bad: #ff7b7b; --iv-bad-bg: #3a1d1d; --iv-warn: #f2b84b; --iv-warn-bg: #3a2e12;
+  --iv-vi: #b79bff; --iv-vi-bg: #2a2440; --iv-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .4);
+}
+.card { font-family: var(--iv-font); font-size: 18px; line-height: 1.45; color: var(--iv-ink); background: var(--iv-bg); margin: 0; padding: 14px 10px; text-align: left; }
+.iv { max-width: 680px; margin: 0 auto; background: var(--iv-card); border-radius: var(--iv-radius); box-shadow: var(--iv-shadow); padding: 20px 20px 16px; }
+.mobile .iv { padding: 16px 14px 12px; }
+.iv-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.chip { font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--iv-ink-2); background: var(--iv-chip); border-radius: 999px; padding: 3px 10px; }
+.chip.fmt { color: var(--iv-accent); }
+.chip.stage { color: var(--iv-ink-3); }
+.chip.beat { color: var(--iv-warn); background: var(--iv-warn-bg); }
+.chip.verify { color: var(--iv-bad); background: var(--iv-bad-bg); }
+.iv-spacer { flex: 1; }
+.focus { background: var(--iv-focus-bg); border: 1px solid var(--iv-line); border-left: 4px solid var(--iv-accent); border-radius: 12px; padding: 14px 16px; font-size: 21px; font-weight: 500; line-height: 1.4; margin: 6px 0 12px; }
+.mobile .focus { font-size: 19px; }
+.focus.answer { border-left-color: var(--iv-ok); }
+.focus.vi { border-left-color: var(--iv-vi); background: var(--iv-vi-bg); }
+.focus.weak { border-left-color: var(--iv-bad); }
+.sec { color: var(--iv-ink-2); font-size: 15.5px; margin: 8px 0; }
+.sec b { color: var(--iv-ink); font-weight: 600; }
+.label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--iv-ink-3); margin: 10px 0 4px; }
+.cue { display: inline-block; font-size: 15px; color: var(--iv-ink-2); background: var(--iv-chip); border-radius: 10px; padding: 6px 10px; }
+.hidden { display: none !important; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.btn { font: inherit; font-size: 14px; font-weight: 600; color: var(--iv-ink-2); background: var(--iv-chip); border: 1px solid var(--iv-line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.btn.on { color: var(--iv-accent); border-color: var(--iv-accent); }
+.btn.primary { color: var(--iv-accent-ink); background: var(--iv-accent); border-color: var(--iv-accent); }
+/* round audio buttons: Anki renders TTS / [sound] as .replay-button */
+.replay-button, .soundLink { display: inline-flex !important; width: 34px; height: 34px; border-radius: 50%; background: var(--iv-accent); align-items: center; justify-content: center; vertical-align: middle; margin: 0 4px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.replay-button svg { width: 18px; height: 18px; }
+.replay-button svg circle { fill: transparent; }
+.replay-button svg path { fill: var(--iv-accent-ink); }
+.audio-row { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; color: var(--iv-ink-3); font-size: 13px; }
+/* options (choice / order) */
+.opts { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.opt { position: relative; display: flex; gap: 10px; align-items: flex-start; font-size: 17px; text-align: left; background: var(--iv-card); border: 1.5px solid var(--iv-line); border-radius: 12px; padding: 10px 12px; cursor: pointer; color: var(--iv-ink); font-family: inherit; }
+.opt .n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--iv-chip); color: var(--iv-ink-2); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.opt.ok { border-color: var(--iv-ok); background: var(--iv-ok-bg); }
+.opt.ok .n { background: var(--iv-ok); color: #fff; }
+.opt.bad { border-color: var(--iv-bad); background: var(--iv-bad-bg); }
+.opt.bad .n { background: var(--iv-bad); color: #fff; }
+.opt.picked .n { outline: 2px solid var(--iv-accent); }
+.opt[disabled] { cursor: default; }
+.why { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--iv-focus-bg); border: 1px solid var(--iv-line); font-size: 16px; }
+/* run cues */
+.cues { counter-reset: c; margin: 6px 0; padding: 0; list-style: none; }
+.cues li { counter-increment: c; display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--iv-line); font-size: 18px; }
+.cues li::before { content: counter(c); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--iv-accent); color: var(--iv-accent-ink); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; }
+.timer { font-variant-numeric: tabular-nums; font-size: 28px; font-weight: 700; color: var(--iv-ink-2); }
+.timer.amber { color: var(--iv-warn); } .timer.red { color: var(--iv-bad); }
+.keys { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.key { font-size: 14px; background: var(--iv-chip); border-radius: 8px; padding: 4px 8px; color: var(--iv-ink-2); }
+.fu { margin: 4px 0 0 0; padding-left: 18px; color: var(--iv-ink-2); font-size: 15px; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--iv-line); font-size: 12px; color: var(--iv-ink-3); }
+.foot .src { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+/* typed */
+input#typeans { font: inherit; font-size: 18px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid var(--iv-line); border-radius: 10px; background: var(--iv-focus-bg); color: var(--iv-ink); }
+code#typeans { font-size: 18px; display: block; padding: 10px 12px; border-radius: 10px; background: var(--iv-focus-bg); }
+.typeGood { background: var(--iv-ok-bg); color: var(--iv-ok); } .typeBad { background: var(--iv-bad-bg); color: var(--iv-bad); } .typeMissed { background: var(--iv-warn-bg); color: var(--iv-warn); }
+.blank { display: inline-block; min-width: 80px; border-bottom: 2px solid var(--iv-accent); }
+.shadow-mask { filter: blur(7px); user-select: none; transition: filter .25s; }
+.shadow-mask.reveal { filter: none; }
+.muted { color: var(--iv-ink-3); font-size: 13px; }
+
+/* place inside a multi-part answer: dots + "more follows" / "last part" */
+.iv-seq { display: flex; align-items: center; gap: 6px; margin: 2px 0 12px; font-size: 13px; }
+.iv-seq .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--iv-chip); }
+.iv-seq .dot.done { background: var(--iv-warn); opacity: .55; }
+.iv-seq .dot.now { background: var(--iv-warn); box-shadow: 0 0 0 3px var(--iv-warn-bg); }
+.iv-seq .more { margin-left: 6px; color: var(--iv-warn); font-weight: 700; }
+.iv-seq .end { margin-left: 6px; color: var(--iv-ink-3); font-weight: 600; }
+
+```
