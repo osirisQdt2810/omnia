@@ -163,7 +163,7 @@ _SETTINGS = {
             và câu ví dụ mỗi ngày một kiểu. Đặt 0 để tắt vùng đệm.
 
             Giai đoạn lần trước được lưu ngay trên thẻ (nên được đồng bộ), chỉ cho các
-            [note type](term:note_type) bạn đánh dấu, và chỉ khi
+            [note type](term:note_type) bạn đã thêm, và chỉ khi
             [Báo giai đoạn cho mẫu thẻ](setting:expose_to_templates) đang bật. Các thẻ khác luôn
             dùng ngưỡng gốc. Biên độ không ảnh hưởng đến điều kiện stability hay
             [dạng câu hỏi](term:question_format).
@@ -310,7 +310,7 @@ _SETTINGS = {
             - **Cao hơn**: thẻ quan hệ đến muộn hơn, chỉ cho những từ bạn đã thuộc kỹ.
             - **Thấp hơn**: chúng đến sớm hơn.
 
-            Chỉ áp dụng cho các [note type](term:note_type) bạn đánh dấu và có mẫu thẻ đặt vai
+            Chỉ áp dụng cho các [note type](term:note_type) bạn đã thêm và có mẫu thẻ đặt vai
             trò Relation. Khi thẻ quan hệ của một từ đã được mở thì không bao giờ bị khóa lại;
             những ngày từ lung lay, chúng được [tạm giữ lại](term:hold_back) thay vào đó. Việc
             mở khóa diễn ra trong một [lần kiểm tra](term:check), trong giới hạn
@@ -677,8 +677,8 @@ _GLOSSARY = {
         definition=(
             "Loại của một ghi chú: các trường và các [mẫu thẻ](term:card_template) của nó, ví "
             "dụ AnkiVocabulary hay một note type Phrasal Verbs của riêng bạn; note type nào "
-            "cũng được. Memory Stages chỉ quản lý thẻ quan hệ cho các note type bạn đánh "
-            "dấu trong cửa sổ này."
+            "cũng được. Memory Stages chỉ quản lý thẻ quan hệ cho các note type bạn đã "
+            "thêm trong cửa sổ này."
         ),
     ),
     "card_template": TermHelp(
@@ -863,15 +863,23 @@ TEXT = HelpText(
         "intro": (
             "Mẫu thẻ và thẻ quan hệ đi theo việc bạn nhớ từng thẻ tới đâu ngay lúc này, không "
             "theo interval dài bao nhiêu. Note type nào cũng dùng được, không cần trường đặc "
-            "biệt nào: đánh dấu nó và gán vai trò cho từng mẫu thẻ. Bấm vào tên một cài đặt để "
-            "xem giải thích đầy đủ."
+            "biệt nào: thêm nó vào danh sách và gán vai trò cho từng mẫu thẻ. Bấm vào tên một "
+            "cài đặt để xem giải thích đầy đủ."
         ),
         "language": "Ngôn ngữ:",
         "glossary_button": "Thuật ngữ",
         "note_types": "Note type",
         "note_types_hint": (
-            "Note type được đánh dấu sẽ được quản lý. Bỏ đánh dấu vẫn giữ vai trò của nó cho "
-            "lần sau."
+            "Note type trong danh sách sẽ được quản lý. Gỡ một note type ra vẫn giữ vai trò "
+            "của nó cho lần sau."
+        ),
+        "note_types_search": "Tìm note type…",
+        "note_types_add": "Thêm",
+        "note_types_empty": "Tìm một note type ở ô phía trên để thêm vào.",
+        "note_types_remove": "Gỡ khỏi danh sách",
+        "note_types_missing_tip": (
+            "Note type này không có trong bộ sưu tập này (đã đổi tên, đã xóa, hoặc của thiết "
+            "bị khác). Vai trò của nó vẫn được giữ."
         ),
         "templates": "Mẫu thẻ và vai trò",
         "no_templates": "Note type này không có mẫu thẻ nào ở đây.",

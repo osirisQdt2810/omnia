@@ -84,6 +84,15 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
         accent_from="#f59e0b",
         accent_to="#f43f5e",
     ),
+    "Samples & study": CategoryStyle(
+        icon=(
+            "M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z "
+            "M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"
+        ),  # open book
+        blurb="Ready-made note types and how to study with them.",
+        accent_from="#14b8a6",
+        accent_to="#6366f1",
+    ),
     "Progress": CategoryStyle(
         icon="M3 17l6-6 4 4 8-8 M14 7h7v7",  # trending up
         blurb="See how far your learning has come.",
