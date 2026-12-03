@@ -49,6 +49,10 @@ class PluginCardModel:
     enabled: bool
     active: bool
     configurable: bool
+    #: The plugin's one-line "How to use" (plain text); no line when empty.
+    usage: str = ""
+    #: Whether the plugin's guide ships, so the card offers a Details button.
+    has_guide: bool = False
 
 
 @dataclass(frozen=True)
@@ -472,6 +476,19 @@ def _card_html(card: PluginCardModel, index: int) -> str:
         if card.configurable
         else ""
     )
+    # Opens the plugin's guide in its own window (SettingsDialog._on_guide). No `title=`: the
+    # page bans native tooltips, and the label says what it does.
+    guide = (
+        f'<button class="omnia-guide" data-id="{html.escape(card.id)}">Details</button>'
+        if card.has_guide
+        else ""
+    )
+    usage = (
+        '<div class="omnia-card-usage"><b>How to use</b> · '
+        f"{html.escape(card.usage)}</div>"
+        if card.usage
+        else ""
+    )
     return (
         # `data-progress` on the CARD, not on an inner strip: the whole card is the bar now, and
         # the count beside Configure is a readout of it rather than a thing of its own.
@@ -487,6 +504,7 @@ def _card_html(card: PluginCardModel, index: int) -> str:
         f"{_tip_html(card.tooltip, card.description)}"
         "</div>"
         f'<div class="omnia-card-desc">{html.escape(card.description)}</div>'
+        f"{usage}"
         f'<div class="omnia-card-status">{html.escape(status_text(enabled=card.enabled, active=card.active))}</div>'
         "</div>"
         '<div class="omnia-card-actions">'
@@ -503,6 +521,7 @@ def _card_html(card: PluginCardModel, index: int) -> str:
         "Stop</button>"
         "</div>"
         '<div class="omnia-card-controls">'
+        f"{guide}"
         f"{configure}"
         '<label class="omnia-switch">'
         f'<input type="checkbox" data-id="{html.escape(card.id)}"{checked}>'

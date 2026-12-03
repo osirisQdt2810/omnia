@@ -33,6 +33,8 @@ def _card(
     enabled: bool = False,
     active: bool = False,
     configurable: bool = False,
+    usage: str = "",
+    has_guide: bool = False,
 ) -> PluginCardModel:
     return PluginCardModel(
         id=plugin_id,
@@ -42,6 +44,8 @@ def _card(
         enabled=enabled,
         active=active,
         configurable=configurable,
+        usage=usage,
+        has_guide=has_guide,
     )
 
 
@@ -379,6 +383,134 @@ class TestCards:
         assert "<b>hax</b>" not in html
         assert "&lt;b&gt;hax&lt;/b&gt;" in html
         assert "a &amp; b" in html
+
+
+def _one_card(html: str, plugin_id: str) -> str:
+    """The markup of the card for ``plugin_id`` only (cards do not nest)."""
+    start = html.index(f'<div class="omnia-card" data-id="{plugin_id}"')
+    after = re.compile(r'<div class="omnia-card(?: omnia-failed)?" data-id=').search(
+        html, start + 1
+    )
+    return html[start : after.start() if after else len(html)]
+
+
+class TestCardGuide:
+    """The card's "How to use" line and its Details button (the guide window)."""
+
+    def test_the_usage_line_sits_under_the_description(self):
+        html = build_settings_html(
+            [("Grading", [_card("x", description="the desc", usage="Type it.")])],
+            dark=False,
+        )
+        card = _one_card(html, "x")
+
+        line = '<div class="omnia-card-usage"><b>How to use</b> · Type it.</div>'
+        assert line in card
+        assert card.index("the desc") < card.index(line)
+
+    def test_the_usage_line_is_escaped(self):
+        html = build_settings_html(
+            [("Grading", [_card("x", usage="<script>x()</script> & go")])],
+            dark=False,
+        )
+
+        assert "<script>x()</script>" not in html
+        assert "&lt;script&gt;x()&lt;/script&gt; &amp; go" in html
+
+    def test_no_usage_line_without_usage(self):
+        html = build_settings_html([("Grading", [_card("x")])], dark=False)
+
+        assert 'class="omnia-card-usage"' not in html
+
+    def test_details_only_when_the_guide_ships(self):
+        html = build_settings_html(
+            [("Grading", [_card("a", has_guide=True), _card("b")])], dark=False
+        )
+
+        assert '<button class="omnia-guide" data-id="a">Details</button>' in (
+            _one_card(html, "a")
+        )
+        assert 'class="omnia-guide"' not in _one_card(html, "b")
+
+    def test_details_sits_in_the_controls_before_configure(self):
+        html = build_settings_html(
+            [("AI", [_card("a", has_guide=True, configurable=True)])], dark=False
+        )
+        card = _one_card(html, "a")
+        controls = card[card.index('<div class="omnia-card-controls">') :]
+
+        assert 'class="omnia-guide"' in controls
+        assert controls.index('class="omnia-guide"') < controls.index(
+            'class="omnia-configure"'
+        )
+
+    def test_the_details_id_is_escaped(self):
+        html = build_settings_html(
+            [("Grading", [_card('x"><i>', has_guide=True)])], dark=False
+        )
+
+        assert 'data-id="x&quot;&gt;&lt;i&gt;">Details</button>' in html
+
+    def test_no_native_tooltip_on_the_new_markup(self):
+        html = build_settings_html(
+            [("Grading", [_card("x", usage="Do it.", has_guide=True)])], dark=False
+        )
+
+        assert 'title="' not in html
+
+    def test_details_wears_the_configure_button_style(self):
+        css = _page_css(build_settings_html([], dark=False))
+
+        assert ".omnia-configure, .omnia-guide {" in css
+        assert ".omnia-configure:hover, .omnia-guide:hover" in css
+
+    def test_the_page_sends_the_guide_op_with_the_card_id(self):
+        js = _page_js(build_settings_html([], dark=False))
+
+        assert '.querySelectorAll(".omnia-guide")' in js
+        assert 'send("guide", {id: btn.getAttribute("data-id")}' in js
+
+    def test_the_dialog_answers_the_guide_op(self):
+        from aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+
+        assert HANDLERS["guide"] == "_on_guide"
+        assert callable(getattr(SettingsDialog, "_on_guide", None))
+
+    def test_the_card_carries_the_plugins_usage_and_whether_its_guide_ships(self):
+        from types import SimpleNamespace
+
+        from aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.core.plugin import FeaturePlugin
+        from omnia.gui.settings_dialog import SettingsDialog
+
+        class _Plugin(FeaturePlugin):
+            id = "typed_accuracy"
+            usage = "Type the answer."
+            guide = "typed-accuracy"
+
+        shipped = {"typed-accuracy"}
+        dialog = SimpleNamespace(
+            _manager=SimpleNamespace(
+                config=SimpleNamespace(is_enabled=lambda _id: True),
+                is_active=lambda _id: True,
+            ),
+            _guide_catalog=SimpleNamespace(has=lambda slug: slug in shipped),
+        )
+
+        card = SettingsDialog._card(dialog, _Plugin())
+        assert (card.usage, card.has_guide) == ("Type the answer.", True)
+
+        shipped.clear()
+        assert not SettingsDialog._card(dialog, _Plugin()).has_guide
+
+        _Plugin.guide = ""
+        shipped.add("")
+        assert not SettingsDialog._card(dialog, _Plugin()).has_guide
 
 
 class TestTipMarkup:
