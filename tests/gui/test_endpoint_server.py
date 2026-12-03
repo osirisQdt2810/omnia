@@ -36,7 +36,7 @@ class TestTheControllerOps:
         from omnia.core import anki_compat
         from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
-        from omnia.gui.smart_notes.dialogs.controllers.account import AccountController
+        from omnia.gui.ai_settings.controllers.account import AccountController
 
         runs: list[dict] = []
         seen: dict = {}

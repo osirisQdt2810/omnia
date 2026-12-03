@@ -28,8 +28,11 @@ install_gui_stubs()
 
 from conftest import FakeLLMProvider as _FakeLLMProvider  # noqa: E402
 
-from omnia.gui.smart_notes.dialogs.controllers.account import (  # noqa: E402
+from omnia.gui.ai_settings.controllers.account import (  # noqa: E402
     AccountController,
+)
+from omnia.gui.ai_settings.controllers.native_runtime import (  # noqa: E402
+    NativeRuntimeController,
 )
 from omnia.gui.smart_notes.dialogs.controllers.authoring import (  # noqa: E402
     AuthoringController,
@@ -40,9 +43,6 @@ from omnia.gui.smart_notes.dialogs.controllers.config import (  # noqa: E402
 from omnia.gui.smart_notes.dialogs.controllers.graph import (  # noqa: E402
     GraphController,
     _DepPlan,
-)
-from omnia.gui.smart_notes.dialogs.controllers.native_runtime import (  # noqa: E402
-    NativeRuntimeController,
 )
 from omnia.plugins.smart_notes.config import (  # noqa: E402
     FieldToolConfig,
@@ -942,7 +942,7 @@ class TestAddingAnEndpointFromThePage:
     def _controller(self, config_dir):
         from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
-        from omnia.gui.smart_notes.dialogs.controllers.account import AccountController
+        from omnia.gui.ai_settings.controllers.account import AccountController
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
@@ -1048,7 +1048,7 @@ class TestAnEndpointChangeRefreshesEverythingItInvalidates:
     def _controller(self, config_dir):
         from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
-        from omnia.gui.smart_notes.dialogs.controllers.account import AccountController
+        from omnia.gui.ai_settings.controllers.account import AccountController
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
@@ -1149,7 +1149,7 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
         return ctx
 
     def test_an_endpoint_the_user_added_is_in_the_catalog(self, config_dir):
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         ctx = self._ctx(config_dir)
         ctx.repo.add_custom_provider("llm", "gpu")
@@ -1158,7 +1158,7 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
 
     def test_its_configured_model_is_offered_for_it(self, config_dir):
         """It has no curated ids, so without this the picker offers nothing at all for it."""
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         ctx = self._ctx(config_dir)
         ctx.repo.add_custom_provider("llm", "gpu")
@@ -1169,7 +1169,7 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
         assert "qwen2.5-14b" in catalog["text_models"]["custom:gpu"]
 
     def test_a_shipped_providers_configured_model_is_folded_in_too(self, config_dir):
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         ctx = self._ctx(config_dir)
         ctx.repo.set_active_llm("gemini", text_model="some-local-build")
@@ -1180,7 +1180,7 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
 
     def test_a_context_that_cannot_be_read_still_yields_a_catalog(self, config_dir):
         """A providers.toml that will not parse costs the endpoints, not the dialog."""
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         class Broken:
             @property
@@ -1194,8 +1194,8 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
 
     def test_the_rebuild_and_the_bake_agree(self, config_dir):
         """One reader, so the Account reply and the dialog's bake cannot disagree."""
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
-        from omnia.gui.smart_notes.dialogs.controllers.account import AccountController
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.controllers.account import AccountController
 
         ctx = self._ctx(config_dir)
         res = AccountController(ctx).on_add_endpoint({"label": "gpu"})
@@ -1217,7 +1217,7 @@ class TestSavingACardForAnEndpointThatIsGone:
     def _controller(self, config_dir):
         from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
-        from omnia.gui.smart_notes.dialogs.controllers.account import AccountController
+        from omnia.gui.ai_settings.controllers.account import AccountController
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))

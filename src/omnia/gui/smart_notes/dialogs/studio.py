@@ -29,18 +29,20 @@ from omnia import active_voice_cache
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
 from omnia.core.runtime.native_runtime import default_manager
-from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+from omnia.gui.ai_settings.controllers import (
+    AccountController,
+    NativeRuntimeController,
+)
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 from omnia.gui.smart_notes.dialogs.controllers import (
-    AccountController,
     AuthoringController,
     ConfigController,
     GraphController,
-    NativeRuntimeController,
     TransferController,
     UserToolsController,
 )
-from omnia.gui.smart_notes.html import build_smart_notes_html
+from omnia.gui.smart_notes.html import build_smart_notes_html, smart_notes_catalog
 from omnia.gui.web_dialog import WebDialog
 from omnia.plugins.smart_notes.engine import LanguageDetector
 from omnia.plugins.smart_notes.engine.tools import ToolContext, tools_catalog
@@ -94,8 +96,10 @@ class SmartNotesDialog(WebDialog):
             html=build_smart_notes_html(
                 dark=theme_manager.night_mode,
                 init=self._initial_state(),
-                catalog=CatalogInputs.read(self._ctx).catalog(
-                    self._ctx.cached_fetched_voices()
+                catalog=smart_notes_catalog(
+                    CatalogInputs.read(self._ctx).catalog(
+                        self._ctx.cached_fetched_voices()
+                    )
                 ),
                 tools=self._tools_payload(),
             ),

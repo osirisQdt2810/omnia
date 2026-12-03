@@ -1464,7 +1464,7 @@ class TestTheConfiguredModelReachesTheCatalog:
         # No Qt stubs needed: the reader moved out of the dialog shell into a pure module, so
         # the Account panel can rebuild what the shell baked without the two derivations
         # drifting apart.
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         inputs = CatalogInputs.read(ctx)
         return inputs.text_models, inputs.image_models
@@ -1488,7 +1488,7 @@ class TestTheConfiguredModelReachesTheCatalog:
     def test_it_reaches_the_catalog_the_page_receives(self, config_dir):
         ctx = self._context(config_dir, text_model="omnia-local")
 
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         payload = CatalogInputs.read(ctx).catalog()
 
@@ -1504,12 +1504,17 @@ class TestTheConfiguredModelReachesTheCatalog:
 
 
 class TestRandomVoicesReachTheCatalog:
-    """The page's "Random voice (<Language>)" options come from the catalog the dialog bakes."""
+    """The page's "Random voice (<Language>)" options come from the catalog the dialog bakes.
+
+    Smart Notes adds them on top of the provider catalog (``smart_notes_catalog``): the AI
+    settings window bakes the same provider catalog and must not depend on the feature.
+    """
 
     def test_edge_offers_random_vietnamese(self):
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+        from omnia.gui.smart_notes.html import smart_notes_catalog
 
-        payload = CatalogInputs([], {}, {}).catalog()
+        payload = smart_notes_catalog(CatalogInputs([], {}, {}).catalog())
 
         values = [e["value"] for e in payload["random_voices"]["edge_tts"]]
         assert "random:vi" in values
@@ -1517,7 +1522,8 @@ class TestRandomVoicesReachTheCatalog:
     def test_a_refreshed_voice_is_never_a_random_candidate(self):
         # Generation picks among the curated seed only, so the picker must list just those.
         from omnia.core.providers.tts import TTSVoice
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+        from omnia.gui.smart_notes.html import smart_notes_catalog
 
         fetched = {
             "edge_tts": [
@@ -1526,17 +1532,23 @@ class TestRandomVoicesReachTheCatalog:
                 )
             ]
         }
-        payload = CatalogInputs([], {}, {}).catalog(fetched)
+        payload = smart_notes_catalog(CatalogInputs([], {}, {}).catalog(fetched))
 
         vi = next(
             e for e in payload["random_voices"]["edge_tts"] if e["value"] == "random:vi"
         )
         assert vi["voices"] == ["HoaiMy · Female", "NamMinh · Male"]
 
+    def test_the_provider_catalog_carries_no_feature_options(self):
+        # The AI settings window bakes this one; a random choice means nothing there.
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+
+        assert "random_voices" not in CatalogInputs([], {}, {}).catalog()
+
     def test_the_llm_half_still_carries_only_its_keys(self):
-        # catalog() gained random_voices; the half sent back after an endpoint edit must not
-        # pick it up, or the page would overwrite keys that half never owned.
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        # The half sent back after an endpoint edit must carry only what it owns, or the page
+        # would overwrite keys that half never owned.
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         half = CatalogInputs([], {}, {}).llm_catalog()
 
