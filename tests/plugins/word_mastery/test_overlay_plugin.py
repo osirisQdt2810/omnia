@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import json
 import types
+from pathlib import Path
 
 import pytest
 from mastery_fakes import NOW, FakeCollection
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, services
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.word_mastery import WordMasteryPlugin
+from omnia.plugins.word_mastery.answer_overlay import CLEAR_JS, REMOVE_JS
 from omnia.plugins.word_mastery.config import WordMasterySettings
-from omnia.plugins.word_mastery.overlay import CLEAR_JS, REMOVE_JS
 
 _ENTRY = {
     "enabled": True,
@@ -56,11 +57,18 @@ def col(monkeypatch) -> FakeCollection:
     collection = FakeCollection()
     window = types.SimpleNamespace(
         col=collection,
-        reviewer=types.SimpleNamespace(card=None, web=None),
+        reviewer=types.SimpleNamespace(
+            card=None,
+            web=None,
+            state="question",
+            _getTypedAnswer=lambda: collection.revealed.append(True),
+        ),
     )
     collection.window = window
     collection.reads = []  # (note type, fields) per pool read
     collection.front = "{{Meaning}}"
+    collection.back = "{{FrontSide}}<hr id=answer>{{Phrasal}}"
+    collection.revealed = []  # the reviewer was asked to turn its card over
     monkeypatch.setattr("time.time", lambda: NOW)
     monkeypatch.setattr(anki_compat, "main_window", lambda: window)
     monkeypatch.setattr(
@@ -78,7 +86,9 @@ def col(monkeypatch) -> FakeCollection:
 
     monkeypatch.setattr(anki_compat, "note_type_field_values", field_values)
     monkeypatch.setattr(
-        anki_compat, "card_template_sources", lambda _card: (collection.front, "")
+        anki_compat,
+        "card_template_sources",
+        lambda _card: (collection.front, collection.back),
     )
     monkeypatch.setattr(anki_compat, "run_collection_op", lambda *a, **k: None)
     monkeypatch.setattr(anki_compat, "single_shot", lambda *_a: None)
@@ -185,18 +195,38 @@ class TestQuestionSide:
         assert _question_js(plugin, _new_card(col)) == CLEAR_JS
         assert "answer overlay" in caplog.text
 
-    def test_the_pool_is_read_once_and_leaves_out_the_cards_own_note(
-        self, plugin, col, gui_hooks
+    def test_the_pool_is_warmed_in_the_background_on_enable(
+        self, gui_hooks, col, monkeypatch
     ):
-        _question_js(plugin, _new_card(col, cid=1, nid=1))
-        payload = _drawn(_question_js(plugin, _new_card(col, cid=2, nid=2)))
+        background: list = []
+        monkeypatch.setattr(
+            anki_compat,
+            "run_in_background",
+            lambda op, **kw: background.append((op, kw["on_success"])),
+        )
+        plugin = _enable()
+        assert col.reads == []  # nothing read on the main thread
+        [(op, done)] = background
+        done(op())  # the collection thread reads; the main thread stores
         assert col.reads == [("Vocab", ["Phrasal"])]
+
+        payload = _drawn(_question_js(plugin, _new_card(col, cid=2, nid=2)))
+        assert col.reads == [("Vocab", ["Phrasal"])]  # the choice used the warmed pool
         assert payload["options"][payload["correct"]] == "give in"
         assert sorted(payload["options"]).count("give in") == 1
 
+    def test_a_pool_not_warmed_yet_is_built_on_the_spot(
+        self, gui_hooks, col, monkeypatch
+    ):
+        monkeypatch.setattr(anki_compat, "run_in_background", lambda *a, **k: None)
+        plugin = _enable()
+        assert _drawn(_question_js(plugin, _new_card(col)))["kind"] == "choice"
+        assert col.reads == [("Vocab", ["Phrasal"])]
+
+    def test_each_session_reads_the_answers_again(self, plugin, col, gui_hooks):
+        reads = len(col.reads)
         gui_hooks.reviewer_will_end.fire()
-        _question_js(plugin, _new_card(col, cid=3, nid=3))
-        assert len(col.reads) == 2
+        assert len(col.reads) == reads + 1  # re-warmed for the next session
 
 
 class TestTypedCheck:
@@ -236,6 +266,11 @@ class TestTypedCheck:
         _card, result = self._check(plugin, col, "give up", card_id=999)
         assert result == {"ok": False, "error": "score is for another card"}
 
+    def test_an_empty_attempt_is_i_dont_know(self, plugin, col):
+        card, result = self._check(plugin, col, "")
+        assert result == {"ok": True, "ease": 1, "correct": False, "answer": "give up"}
+        assert plugin._ctx.ease.compute_ease(card, 3) == 1
+
     def test_refused_when_no_typed_question_was_drawn(self, plugin, col):
         _card, result = self._check(plugin, col, "give up", show=False)
         assert result["ok"] is False
@@ -263,6 +298,115 @@ class TestChoiceScore:
         assert handled and result == {"ok": True, "ease": 3}
 
 
+class _Runtime:
+    """Auto Flip's published runtime, as word_mastery sees it: by name, never by import."""
+
+    def __init__(self) -> None:
+        self.held: list[int] = []
+
+    def grades(self, _card) -> bool:
+        return True
+
+    def hold_question(self, card_id: int) -> None:
+        self.held.append(card_id)
+
+
+@pytest.fixture
+def auto_flip():
+    runtime = _Runtime()
+    services.provide("auto_flip.runtime", runtime)
+    yield runtime
+    services.revoke("auto_flip.runtime")
+
+
+class TestAutoFlipHold:
+    def test_a_choice_holds_the_question_timer(self, plugin, col, auto_flip):
+        _question_js(plugin, _new_card(col, cid=5))
+        assert auto_flip.held == [5]
+
+    def test_a_typing_box_holds_it_too(self, plugin, col, auto_flip):
+        _question_js(plugin, _known_card(col, cid=6, days=1))
+        assert auto_flip.held == [6]
+
+    def test_a_cued_panel_lets_the_timer_run(self, plugin, col, auto_flip):
+        _question_js(plugin, _known_card(col, days=60))
+        assert auto_flip.held == []
+
+    def test_no_panel_no_hold(self, plugin, col, auto_flip):
+        _question_js(plugin, _new_card(col, template="Synonym"))
+        assert auto_flip.held == []
+
+    def test_without_auto_flip_nothing_breaks(self, plugin, col):
+        assert _drawn(_question_js(plugin, _new_card(col)))["kind"] == "choice"
+
+
+class TestFlip:
+    def _flip(self, plugin, col, card_id, sender="reviewer"):
+        context = col.window.reviewer if sender == "reviewer" else sender
+        handled, result = plugin._ctx.web._router.dispatch(
+            f"omnia:word_mastery:flip:{card_id}", context
+        )
+        assert handled
+        return result
+
+    def _shown(self, plugin, col, cid=1):
+        card = _new_card(col, cid=cid)
+        _question_js(plugin, card)
+        col.window.reviewer.card = card
+        return card
+
+    def test_the_card_on_screen_is_turned_over_as_anki_does(self, plugin, col):
+        self._shown(plugin, col)
+        assert self._flip(plugin, col, 1) == {"ok": True}
+        assert col.revealed == [True]
+
+    def test_a_late_flip_after_the_answer_shows_does_nothing(self, plugin, col):
+        self._shown(plugin, col)
+        col.window.reviewer.state = "answer"
+        assert self._flip(plugin, col, 1)["ok"] is False
+        assert col.revealed == []
+
+    def test_a_flip_for_another_card_does_nothing(self, plugin, col):
+        self._shown(plugin, col)
+        assert self._flip(plugin, col, 2)["ok"] is False
+        assert col.revealed == []
+
+    def test_refused_from_the_previewer(self, plugin, col):
+        self._shown(plugin, col)
+        assert self._flip(plugin, col, 1, sender=object())["ok"] is False
+        assert col.revealed == []
+
+
+class TestTemplatesWithTheirOwnQuiz:
+    def test_a_template_reporting_its_own_score_gets_no_panel(
+        self, plugin, col, auto_flip
+    ):
+        col.back = 'pycmd("omnia:word_mastery:score:1:1")'
+        assert _question_js(plugin, _new_card(col)) == CLEAR_JS
+        assert auto_flip.held == []
+
+    def test_ankivocabulary_is_untouched(self, gui_hooks, col, monkeypatch):
+        # The sample's own Memory Stages entry names no answer field: no overlay at all.
+        sample = Path(__file__).resolve().parents[3] / "samples" / "ankivocabulary"
+        manifest = json.loads((sample / "manifest.json").read_text(encoding="utf-8"))
+        plugin = _enable({"enabled": True, **manifest["word_mastery"]})
+        assert "word_mastery" not in plugin._ctx.web._dynamic
+
+        # Even pointed at its Word field, its quizzing card types are left to their own quiz.
+        note_type = json.loads((sample / "note_type.json").read_text(encoding="utf-8"))
+        templates = {t["name"]: t for t in note_type["templates"]}
+        plugin = _enable(
+            {"enabled": True, **manifest["word_mastery"], "answer_field": "Phrasal"}
+        )
+        for name, template in templates.items():
+            col.front, col.back = template["front"], template["back"]
+            card = _new_card(col, cid=len(col.cards) + 1, template=name)
+            js = _question_js(plugin, card)
+            reports = "omnia:word_mastery:score" in template["front"] + template["back"]
+            if reports or name == "wordweb":
+                assert js == CLEAR_JS, name
+
+
 class TestLifecycle:
     def test_disable_removes_the_panel_and_every_handler(
         self, gui_hooks, col, monkeypatch
@@ -281,3 +425,69 @@ class TestLifecycle:
             'omnia:{"plugin": "word_mastery", "op": "check", "data": {}}', None
         )
         assert not handled
+
+
+class TestWithTheRealAutoFlip:
+    """The two plugins together: the overlay's quiz holds Auto Flip's question timer."""
+
+    @pytest.fixture
+    def flipper(self, gui_hooks, col, monkeypatch):
+        from omnia.plugins.auto_flip import AutoFlipPlugin
+        from omnia.plugins.auto_flip.config import AutoFlipSettings
+
+        timers: list = []
+
+        def timer(ms, callback, _repeat):
+            handle = types.SimpleNamespace(stopped=False, ms=ms, fire=callback)
+            handle.stop = lambda: setattr(handle, "stopped", True)
+            timers.append(handle)
+            return handle
+
+        col.window.progress = types.SimpleNamespace(timer=timer)
+        for name in ("wrap_reviewer_enter_key", "restore_reviewer_enter_key"):
+            monkeypatch.setattr(anki_compat, name, lambda *_a: None)
+        monkeypatch.setattr(anki_compat, "add_tools_menu_action", lambda *a, **k: None)
+        monkeypatch.setattr(anki_compat, "remove_tools_menu_action", lambda *_a: None)
+        monkeypatch.setattr(anki_compat, "reviewer_eval", lambda _js: None)
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
+            web=WebInjector(),
+            settings=AutoFlipSettings(
+                delay_question_seconds=3, wait_for_audio=False, show_timer=False
+            ),
+        )
+        auto = AutoFlipPlugin()
+        auto.on_enable(ctx)
+        auto._on_toggle(True)  # Ctrl+J
+        yield auto, timers
+        auto.on_disable(ctx)
+
+    def _show(self, plugin, col, gui_hooks, card, *, draw_first: bool):
+        col.window.reviewer.card = card
+        if draw_first:
+            _question_js(plugin, card)
+            gui_hooks.reviewer_did_show_question.fire(card)
+        else:
+            gui_hooks.reviewer_did_show_question.fire(card)
+            _question_js(plugin, card)
+
+    @pytest.mark.parametrize("draw_first", [True, False])
+    def test_a_choice_is_never_flipped_by_the_timer(
+        self, plugin, col, gui_hooks, flipper, draw_first
+    ):
+        auto, timers = flipper
+        self._show(plugin, col, gui_hooks, _new_card(col), draw_first=draw_first)
+        assert auto._timer is None
+        assert all(t.stopped for t in timers)  # armed first: stopped by the hold
+
+    def test_a_cued_card_keeps_its_timer(self, plugin, col, gui_hooks, flipper):
+        auto, timers = flipper
+        card = _known_card(col, days=60)
+        self._show(plugin, col, gui_hooks, card, draw_first=False)
+        assert auto._timer is not None and timers[-1].ms == 3000
+
+    def test_the_answer_releases_the_hold(self, plugin, col, gui_hooks, flipper):
+        auto, _timers = flipper
+        self._show(plugin, col, gui_hooks, _new_card(col), draw_first=True)
+        auto._on_will_answer(3)
+        assert auto._held_question is None

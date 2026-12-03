@@ -8,7 +8,7 @@ from omnia.plugins.word_mastery.quiz import (
     AnswerText,
     ChoiceList,
     CueMasker,
-    DistractorPicker,
+    DistractorPool,
     normalize,
     seeded_order,
 )
@@ -35,11 +35,22 @@ class TestAnswerComparison:
     def test_a_different_or_empty_attempt_is_wrong(self, typed):
         assert not AnswerText("give up").matches(typed)
 
-    def test_each_spelling_separated_by_semicolon_or_comma_counts(self):
-        answer = AnswerText("colour; color, hue")
-        for typed in ("colour", "Color", "hue", "colour; color, hue"):
+    def test_each_spelling_separated_by_semicolon_or_spaced_slash_counts(self):
+        answer = AnswerText("colour; color / hue")
+        for typed in ("colour", "Color", "hue", "colour; color / hue"):
             assert answer.matches(typed), typed
         assert not answer.matches("tint")
+
+    @pytest.mark.parametrize(
+        ("answer", "wrong"),
+        [("Yes, please", "yes"), ("1,000", "1"), ("well, actually", "actually")],
+    )
+    def test_a_comma_does_not_split_an_answer(self, answer, wrong):
+        assert not AnswerText(answer).matches(wrong)
+        assert AnswerText(answer).matches(answer.upper())
+
+    def test_a_slash_inside_a_word_is_not_a_separator(self):
+        assert not AnswerText("and/or").matches("and")
 
     def test_accents_are_letters_not_decoration(self):
         assert AnswerText("café").matches("Café")
@@ -62,6 +73,9 @@ class TestLetterCue:
 
     def test_only_the_first_spelling_is_hinted(self):
         assert AnswerText("colour; color").letter_cue() == "c_____"
+
+    def test_an_apostrophe_is_kept(self):
+        assert AnswerText("don't give up").letter_cue() == "d__'_ g___ u_"
 
     def test_a_hyphen_is_kept(self):
         assert AnswerText("well-known").letter_cue() == "w___-k____"
@@ -98,6 +112,34 @@ class TestCueMasking:
         # "left" (a direction) must not hide "leave"; a "leave" answer does hide "left".
         assert CueMasker().mask("Leave now", AnswerText("left")) == "Leave now"
         assert CueMasker().mask("He left early", AnswerText("leave")) == "He l___ early"
+
+    @pytest.mark.parametrize(
+        ("hint", "answer", "expected"),
+        [
+            ("Don't give up now", "don't give up", "D__'_ g___ u_ now"),
+            ("He doesn’t care", "doesn't", "He d____'_ care"),
+            ("Rock'n'roll is here", "rock'n'roll", "R___'_'____ is here"),
+        ],
+    )
+    def test_a_word_with_an_apostrophe_is_one_word(self, hint, answer, expected):
+        assert CueMasker().mask(hint, AnswerText(answer)) == expected
+
+    @pytest.mark.parametrize(
+        ("hint", "answer", "expected"),
+        [
+            ("l'homme est là", "homme", "l'h____ est là"),
+            ("C'est l'amitié qui compte", "amitié", "C'est l'a_____ qui compte"),
+            ("un homme d'affaires", "homme d'affaires", "un h____ d'________"),
+            ("j'aime le café", "aimer", "j'a___ le café"),
+        ],
+    )
+    def test_french_elision_masks_only_the_word(self, hint, answer, expected):
+        assert CueMasker().mask(hint, AnswerText(answer)) == expected
+
+    def test_an_elision_is_not_read_inside_a_phrase(self):
+        # Only the FIRST word of the answer may carry an elided article in front of it.
+        hint = "give l'up"
+        assert CueMasker().mask(hint, AnswerText("give up")) == hint
 
     def test_every_accepted_spelling_is_masked(self):
         masked = CueMasker().mask("colour or color", AnswerText("colour; color"))
@@ -151,42 +193,63 @@ class TestChoiceParsing:
         ) == ["hue"]
 
 
-class TestDistractorPicker:
+class TestDistractorPool:
     def test_the_most_confusable_come_first(self):
-        picked = DistractorPicker().pick(AnswerText("give up"), _PHRASALS, "1:0")
+        picked = DistractorPool(_PHRASALS).pick(AnswerText("give up"), "1:0")
         assert sorted(picked) == ["give away", "give in", "give out"]
 
+    def test_a_lower_tier_fills_in_when_the_best_runs_short(self):
+        pool = DistractorPool(["give in", "take up", "a much longer phrase", "go"])
+        picked = pool.pick(AnswerText("give up"), "1:0")
+        assert picked[0] == "give in"
+        assert sorted(picked[1:]) == ["go", "take up"]
+
     def test_the_same_seed_gives_the_same_pick(self):
-        picker, answer = DistractorPicker(), AnswerText("look up")
-        pool = [f"look {p}" for p in ("in", "out", "at", "for", "into", "over")]
-        assert picker.pick(answer, pool, "7:3") == picker.pick(answer, pool, "7:3")
+        answer = AnswerText("look up")
+        pool = DistractorPool(
+            [f"look {p}" for p in ("in", "out", "at", "for", "into", "over")]
+        )
+        assert pool.pick(answer, "7:3") == DistractorPool(
+            reversed([f"look {p}" for p in ("in", "out", "at", "for", "into", "over")])
+        ).pick(answer, "7:3")
 
     def test_another_review_may_pick_others_among_equals(self):
-        picker, answer = DistractorPicker(), AnswerText("look up")
-        pool = [f"look {p}" for p in ("in", "out", "at", "on", "by", "to", "ok")]
-        picks = {tuple(sorted(picker.pick(answer, pool, f"7:{n}"))) for n in range(12)}
+        answer = AnswerText("look up")
+        pool = DistractorPool(
+            [f"look {p}" for p in ("in", "out", "at", "on", "by", "to", "ok")]
+        )
+        picks = {tuple(sorted(pool.pick(answer, f"7:{n}"))) for n in range(12)}
         assert len(picks) > 1
 
     def test_never_the_answer_its_spellings_or_case_variants(self):
         pool = ["GIVE UP", "give up!", "Give Up", "give in", "give out", "give away"]
-        picked = DistractorPicker().pick(AnswerText("give up"), pool, "1:0")
+        picked = DistractorPool(pool).pick(AnswerText("give up"), "1:0")
         assert sorted(picked) == ["give away", "give in", "give out"]
-        picked = DistractorPicker().pick(
-            AnswerText("colour; color"), ["Color", "COLOUR", "hue", "tint"], "s"
+        picked = DistractorPool(["Color", "COLOUR", "hue", "tint"]).pick(
+            AnswerText("colour; color"), "s"
         )
         assert sorted(picked) == ["hue", "tint"]
 
     def test_excluded_options_and_repeats_are_skipped(self):
-        pool = ["give in", "Give In", "give out", "give away", "take up"]
-        picked = DistractorPicker().pick(
-            AnswerText("give up"), pool, "1:0", exclude=["give out"]
+        pool = DistractorPool(
+            ["give in", "Give In", "give out", "give away", "take up"]
         )
+        assert len(pool) == 4
+        picked = pool.pick(AnswerText("give up"), "1:0", exclude=["give out"])
         assert "give out" not in picked
         assert len(picked) == len({p.lower() for p in picked}) == 3
 
     def test_too_small_a_pool_gives_what_there_is(self):
-        picked = DistractorPicker().pick(AnswerText("give up"), ["give in", ""], "s")
+        picked = DistractorPool(["give in", ""]).pick(AnswerText("give up"), "s")
         assert picked == ["give in"]
+
+    def test_a_large_tier_is_sampled_not_walked(self):
+        # 5 000 equally good candidates: the pick still comes from the best tier, varies with
+        # the seed, and never needs more than the capped sample.
+        pool = DistractorPool([f"g{n:04d} up" for n in range(5000)], cap=16)
+        picked = pool.pick(AnswerText("gxxxx up"), "1:0")
+        assert len(picked) == 3 and all(p.startswith("g") for p in picked)
+        assert pool.pick(AnswerText("gxxxx up"), "1:1") != picked
 
 
 class TestSeededOrder:

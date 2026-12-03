@@ -48,7 +48,13 @@ from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.plugins.word_mastery.answer_overlay import AnswerOverlay
+from omnia.plugins.word_mastery.answer_overlay import (
+    CLEAR_JS,
+    OVERLAY_CSS,
+    OVERLAY_LIB_JS,
+    REMOVE_JS,
+    AnswerOverlay,
+)
 from omnia.plugins.word_mastery.config import WordMasterySettings
 from omnia.plugins.word_mastery.grading import ScoreGrader, TemplateScore
 from omnia.plugins.word_mastery.logic import (
@@ -61,12 +67,6 @@ from omnia.plugins.word_mastery.logic import (
     RelationGate,
     SupportedFormats,
     WordMastery,
-)
-from omnia.plugins.word_mastery.overlay import (
-    CLEAR_JS,
-    OVERLAY_CSS,
-    OVERLAY_LIB_JS,
-    REMOVE_JS,
 )
 from omnia.plugins.word_mastery.sweep import SweepPlanner, UnlockBudget
 from omnia.plugins.word_mastery.sweeper import (
@@ -206,10 +206,12 @@ class WordMasteryPlugin(FeaturePlugin):
             ctx.web.add_asset(self.id, lib)
             ctx.web.add_dynamic(
                 self.id,
-                on_question=self._overlay.question_js,
+                on_question=self._draw_overlay,
                 on_answer=lambda _card: CLEAR_JS,
             )
             ctx.web.add_handler(self.id, "check", self._on_check)
+            ctx.web.add_handler(self.id, "flip", self._on_flip)
+            self._overlay.warm()
         ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
         ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
         self._generation += 1
@@ -358,6 +360,7 @@ class WordMasteryPlugin(FeaturePlugin):
         self._scores.clear()
         if self._overlay is not None:
             self._overlay.forget()
+            self._overlay.warm()
 
     def _announce(self) -> None:
         if self._ctx is not None:
@@ -536,6 +539,52 @@ class WordMasteryPlugin(FeaturePlugin):
     def _overlay_scores(self, card: Any) -> bool:
         """The overlay drew a quiz on ``card`` whose answer will be scored."""
         return self._overlay is not None and self._overlay.scores(card)
+
+    def _draw_overlay(self, card: Any) -> Optional[str]:
+        """Question side: the panel's JS; a quiz drawn on it holds Auto Flip's question timer.
+
+        A choice or a typing box waits for the learner. Auto Flip's timer would otherwise turn
+        the card over mid-answer and its answer timer would grade Good, unmeasured.
+        """
+        if self._overlay is None:
+            return None
+        js = self._overlay.question_js(card)
+        if self._overlay.scores(card):
+            self._hold_auto_flip(int(card.id))
+        return js
+
+    @staticmethod
+    def _hold_auto_flip(card_id: int) -> None:
+        runtime = services.lookup(_AUTO_FLIP_SERVICE)
+        hold = getattr(runtime, "hold_question", None)
+        if not callable(hold):
+            return
+        try:
+            hold(card_id)
+        # Another plugin's failure must not cost the panel; the timer then simply runs.
+        except Exception:
+            logger.exception("word_mastery: could not hold Auto Flip's question timer")
+
+    def _on_flip(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
+        """The panel asks to turn its card over (after a result, or "Show answer").
+
+        Only from the reviewer, on the question side, for the card the panel was drawn on:
+        a late message after the learner flipped (or moved on) must not redraw the answer side
+        or flip the next card.
+        """
+        card = self._reviewer_card(context)
+        args = data.get("args")
+        wanted = args[0] if isinstance(args, list) and args else None
+        if (
+            card is None
+            or self._overlay is None
+            or not self._overlay.shows(card)
+            or str(wanted) != str(int(card.id))
+            or anki_compat.reviewer_side() != "question"
+        ):
+            return {"ok": False, "error": "not the question on screen"}
+        anki_compat.reviewer_reveal_answer()
+        return {"ok": True}
 
     def _on_check(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
         """Check a typed attempt from the overlay's box and stage its score.

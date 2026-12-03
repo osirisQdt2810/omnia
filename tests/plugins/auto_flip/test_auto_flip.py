@@ -1179,6 +1179,71 @@ class TestRuntimeService:
         assert services.lookup(RUNTIME_SERVICE) is None
 
 
+class TestQuestionHold:
+    """``hold_question``: a question awaiting the learner is not flipped by the timer."""
+
+    def _enabled(self, monkeypatch, card):
+        from omnia.core import services
+        from omnia.plugins.auto_flip import RUNTIME_SERVICE
+
+        schedule: list = []
+        calls: list = []
+        _fake_mw(monkeypatch, schedule, calls, card=card)
+        _record_reviewer_eval(monkeypatch)
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
+            settings=_settings(delay_question_seconds=3, wait_for_audio=False),
+        )
+        plugin = AutoFlipPlugin()
+        plugin.on_enable(ctx)
+        plugin._on_toggle(True)
+        return plugin, ctx, schedule, calls, services.lookup(RUNTIME_SERVICE)
+
+    def test_an_armed_timer_is_stopped_by_the_hold(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, calls, runtime = self._enabled(monkeypatch, card)
+        gui_hooks.reviewer_did_show_question.fire(card)
+        armed = schedule[-1][2]
+
+        runtime.hold_question(7)
+
+        assert armed.stopped and plugin._timer is None
+        assert "show_answer" not in calls
+        plugin.on_disable(ctx)
+
+    def test_a_held_card_is_not_armed(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, _calls, runtime = self._enabled(monkeypatch, card)
+        runtime.hold_question(
+            7
+        )  # (Ctrl+J armed the card on screen; the hold stopped it)
+        gui_hooks.reviewer_did_show_question.fire(card)
+        assert plugin._timer is None
+        assert all(timer.stopped for _ms, _action, timer in schedule)
+        plugin.on_disable(ctx)
+
+    def test_another_cards_hold_changes_nothing(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, _calls, runtime = self._enabled(monkeypatch, card)
+        runtime.hold_question(8)
+        gui_hooks.reviewer_did_show_question.fire(card)
+        assert schedule and not schedule[-1][2].stopped
+        plugin.on_disable(ctx)
+
+    def test_the_answer_side_is_timed_as_usual(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, calls, runtime = self._enabled(monkeypatch, card)
+        runtime.hold_question(7)
+        gui_hooks.reviewer_did_show_question.fire(card)
+        import aqt
+
+        aqt.mw.reviewer.state = "answer"
+        gui_hooks.reviewer_did_show_answer.fire(card)
+        schedule[-1][1]()
+        assert ("answer", 3) in calls
+        plugin.on_disable(ctx)
+
+
 class TestFlipState:
     """What Auto Flip says about a card, for the grading-status label."""
 

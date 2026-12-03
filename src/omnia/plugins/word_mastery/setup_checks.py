@@ -15,9 +15,11 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from omnia.core.lang.card_template import asks_typing
 from omnia.core.lang.text import strip_markup
+from omnia.plugins.word_mastery.grading import TemplateScore
 from omnia.plugins.word_mastery.logic import NoteTypeRoles
-from omnia.plugins.word_mastery.overlay import OverlaySpec
+from omnia.plugins.word_mastery.overlay_settings import OverlaySpec
 from omnia.plugins.word_mastery.quiz import ChoiceList
 
 #: A field problem is reported once it affects more than this share of the notes checked.
@@ -55,10 +57,17 @@ class SetupWarning:
 
 @dataclass(frozen=True)
 class TemplateFront:
-    """One card type's front template, as written in the card editor."""
+    """One card type's templates as written in the card editor: the front, and its back.
+
+    Attributes:
+        name: The card type.
+        source: The front template.
+        back: The back template (``""`` when not read).
+    """
 
     name: str
     source: str
+    back: str = ""
 
     def uses(self) -> dict[str, frozenset[str]]:
         """Every field the front puts on the card, with how (:data:`TYPE`/:data:`HINT`/:data:`SHOW`).
@@ -80,7 +89,12 @@ class TemplateFront:
     @property
     def asks_typing(self) -> bool:
         """The front has Anki's ``{{type:...}}`` box."""
-        return "{{type:" in self.source
+        return asks_typing(self.source)
+
+    @property
+    def reports_score(self) -> bool:
+        """The card type's template runs its own quiz and reports its score."""
+        return TemplateScore.reported_by(self.source + self.back)
 
 
 @dataclass(frozen=True)
@@ -90,6 +104,7 @@ class NoteTypeModel:
     name: str
     fields: tuple[str, ...]
     fronts: tuple[TemplateFront, ...]
+    is_cloze: bool = False
 
 
 @dataclass(frozen=True)
@@ -151,6 +166,7 @@ class SetupChecks:
             *self.main_card_types(),
             *self.truth_typing(),
             *self.relation_cards(),
+            *self.overlay_card_types(),
             *self.answer_field(),
             *self.cue_field(),
             *self.choices_field(),
@@ -164,14 +180,38 @@ class SetupChecks:
         return [SetupWarning.of("no_main")]
 
     def truth_typing(self) -> list[SetupWarning]:
-        """A Truth card type without a typing box, in a deck Auto Flip grades Good by timer."""
+        """A Truth card type without a typing box, in a deck Auto Flip grades Good by timer.
+
+        Not when the answer overlay is drawn on it: the overlay's choice and typing box measure
+        the answer, and hold Auto Flip's question timer while they wait.
+        """
         return [
             SetupWarning.of("truth_untyped", template=front.name)
             for front in self.model.fronts
             if self.roles.is_truth(front.name)
             and not front.asks_typing
             and front.name in self.auto_flipped
+            and not self.spec.applies_to(front.name, self.roles)
         ]
+
+    def overlay_card_types(self) -> list[SetupWarning]:
+        """The overlay is on where it cannot be drawn: a cloze note type, a quizzing template.
+
+        A card type whose template reports its own score never gets the panel (two quizzes
+        would ask twice and race for the grade); a cloze note type's answer is a different
+        deletion on every card, which one answer field cannot hold.
+        """
+        if not self.spec.active:
+            return []
+        found = []
+        if self.model.is_cloze:
+            found.append(SetupWarning.of("overlay_cloze"))
+        found += [
+            SetupWarning.of("template_reports", template=front.name)
+            for front in self.model.fronts
+            if front.reports_score and self.spec.applies_to(front.name, self.roles)
+        ]
+        return found
 
     def relation_cards(self) -> list[SetupWarning]:
         """A Relation card type that asks for the answer exactly as a main card type does.

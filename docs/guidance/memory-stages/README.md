@@ -340,8 +340,9 @@ the plain typed card it always was.
 The stage and the format only change what you see if a card template reads them, and writing
 that template is the hard part. The answer overlay does it for you: Memory Stages draws the
 question in a panel at the bottom of the card area, on the question side, outside your card.
-Your card looks exactly as it does today; the panel floats over the bottom of it and never
-moves it, in the light and the dark theme.
+Your card looks exactly as it does today; the panel floats over the bottom of it, in the light
+and the dark theme, and a long card gets a little room at its end so you can still scroll its
+last lines above the panel.
 
 ### Choose the fields
 
@@ -368,14 +369,26 @@ ones; until you click a switch yourself, it follows the role you give the card t
 - **cued**: *Hint* and the hint, with a **Show answer** button. Recall the answer, turn the card
   over and grade yourself as usual (or let Auto Flip do it). Nothing is measured.
 - **produce**: a box. Type the answer and press Enter (or **Check**). Case, spaces and
-  punctuation do not matter: *Give Up!* is *give up*. A field holding several spellings
-  separated by `;` or `,` (*colour; color*) accepts any of them. The box turns green or red, the
-  answer is shown, the card turns over, and it is graded like a choice.
+  punctuation do not matter: *Give Up!* is *give up*. Spelling does: a typo is wrong, where
+  Typing Accuracy would grade a near miss Hard. A field holding several spellings separated by
+  a semicolon (*colour; color*) accepts any of them; a comma does not separate spellings, so
+  *Yes, please* and *1,000* are one answer each. Don't know it? Press Enter on the empty box:
+  the answer is shown and the card is graded Again. The box turns green or red, the answer is
+  shown, the card turns over, and it is graded like a choice.
 
 A card whose front already has Anki's own typing box gets no second box: when it is due for
 produce, nothing is drawn, and Typing Accuracy grades what you type in Anki's box. The hint
-and the choices are still drawn for it on the other formats; a click on a choice also fills
-Anki's box, so the answer side compares what you chose.
+and the choices are still drawn for it on the other formats; when Anki's box asks for the
+same field as the answer field, a click on a choice also fills it, so the answer side compares
+what you chose.
+
+A card type whose template already runs its own quiz and reports its score (the AnkiVocabulary
+*wordweb* card, for example) never gets the panel: it would ask twice.
+
+**With Auto Flip.** While a choice or a typing box waits for you, Auto Flip does not turn the
+card over: the card turns when you answer, and Auto Flip then times the answer side as usual,
+graded from your answer. A hint (cued) does not wait: Auto Flip turns it over on its timer, as
+it would without the panel.
 
 ### The hint and the choices
 
@@ -414,19 +427,23 @@ untick **Draw the overlay**.
 
 ## The check when you save
 
-When you press **Save**, every ticked note type is checked, and anything that looks wrong is
-listed. **Save anyway** keeps your settings as they are; **Go back** lets you fix them. The same
-list is shown under the note type's fields, as **Check of this note type**, and updates while
-you change things.
+When you press **Save**, every note type in your list is checked. If a note type you added or
+changed in this window looks wrong, its problems are listed and you choose: **Save anyway**
+keeps your settings as they are, **Go back** lets you fix them. Problems of note types you did
+not change are listed under them, for information only, and never stop a save on their own.
+The same list is shown under each note type's fields, as **Check of this note type**, and
+updates while you change things.
 
 | What is listed | Why it matters |
 |---|---|
 | no card type is Truth or Core | the note's strength has nothing to be read from |
-| a Truth card type has no typing box and Auto Flip grades its deck | the timer grades it Good, which says nothing about recall |
+| a Truth card type has no typing box, Auto Flip grades its deck, and the panel is not drawn on it | the timer grades it Good, which says nothing about recall |
 | a Relation card type asks for the answer the same way as a Truth or Core one | it is really a main card; locked, it would hide the card that makes the note secure |
 | the answer field is not in the note type, or is empty in more than 20% of the notes checked | those cards get no panel |
 | the choices field cannot be read in more than 20% of the notes that fill it | the wrong options fall back to other notes' answers |
 | the cue field is the answer field | the hint would be the answer, so the first letters are shown instead |
+| the panel is on for a cloze note type | each cloze card hides a different part of one field, which one answer field cannot hold |
+| the panel is on for a card type whose template runs its own quiz | the panel is not drawn on it |
 
 The fields are checked on a sample of up to 300 notes of the note type.
 
@@ -536,6 +553,7 @@ cards, card by card.
 - **The panel asks with a hint instead of multiple choice.** There were not three wrong options
   for this card: write some in a **Choices field**, or add more notes to the note type.
 - **A typed answer is marked wrong although it is right.** Only the answer field's text (and the
-  spellings in it separated by `;` or `,`) is accepted; add the other spelling to the field.
+  spellings in it separated by a semicolon) is accepted, exactly; add the other spelling to the
+  field, separated by `;`.
 - **Save shows a list of problems.** Read each line; **Go back** to fix it, or **Save anyway**
   if it is what you meant.

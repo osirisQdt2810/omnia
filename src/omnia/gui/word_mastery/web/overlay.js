@@ -7,6 +7,12 @@
 //
 // The panel is position:fixed and appended to <body>, outside Anki's #qa, so the card's
 // layout never moves; Anki's answer buttons live in a separate webview and cannot be covered.
+// While it shows, <body> gets a bottom padding as tall as the panel, so the end of a long
+// card can still be scrolled into view above it; clear() gives the padding back.
+//
+// Turning the card over is asked of Python (omnia:word_mastery:flip:<card_id>), which does it
+// only while that card's question is still on screen: a late flip after the learner already
+// turned it over, or after the next card came up, does nothing.
 (function () {
   if (window.omniaOverlay) {
     return;
@@ -14,6 +20,8 @@
   var ID = "omnia-mastery-overlay";
   var STYLE_ID = "omnia-style-word_mastery";
   var PLUGIN = "word_mastery";
+  var PADDING_GAP = 16;
+  var savedPadding = null;
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -31,21 +39,33 @@
     }
   }
 
-  // Turn the card over after the result has been seen, unless that already happened: the
-  // answer side (or the next card) has taken this panel off the page by then, and a second
-  // "ans" would redraw the answer side and restart its timers.
-  function flipAfter(root, ms) {
+  function flip(p) {
+    send("omnia:" + PLUGIN + ":flip:" + p.card_id);
+  }
+
+  function flipAfter(root, p) {
     setTimeout(function () {
       if (root.isConnected) {
-        send("ans");
+        flip(p);
       }
-    }, ms);
+    }, p.flip_ms);
+  }
+
+  function makeRoom(root) {
+    if (savedPadding === null) {
+      savedPadding = document.body.style.paddingBottom;
+    }
+    document.body.style.paddingBottom = (root.offsetHeight + PADDING_GAP) + "px";
   }
 
   function clear() {
     var node = document.getElementById(ID);
     if (node && node.parentNode) {
       node.parentNode.removeChild(node);
+    }
+    if (savedPadding !== null) {
+      document.body.style.paddingBottom = savedPadding;
+      savedPadding = null;
     }
   }
 
@@ -56,6 +76,7 @@
       line.appendChild(el("strong", "omw-ov__answer", answer));
     }
     root.appendChild(line);
+    makeRoom(root);
   }
 
   function choice(root, p, started) {
@@ -77,15 +98,15 @@
         }
         buttons.forEach(function (b) { b.disabled = true; });
         result(root, right, p.labels, p.answer);
-        // The card's own typing box, when it has one, gets the pick: its answer side then
-        // compares what was chosen.
+        // The card's own typing box asks for this same field: it gets the pick, so its
+        // answer side compares what was chosen.
         var typed = document.getElementById("typeans");
-        if (typed) {
+        if (typed && p.fill_type_box) {
           typed.value = option;
         }
         send("omnia:" + PLUGIN + ":score:" + (right ? 1 : 0) + ":1:" +
              (Date.now() - started) + ":" + p.card_id);
-        flipAfter(root, p.flip_ms);
+        flipAfter(root, p);
       });
       buttons.push(button);
       row.appendChild(button);
@@ -99,7 +120,7 @@
     row.appendChild(el("span", "omw-ov__cue", p.cue));
     var button = el("button", "omw-ov__button", p.labels.show_answer);
     button.type = "button";
-    button.addEventListener("click", function () { send("ans"); });
+    button.addEventListener("click", function () { flip(p); });
     row.appendChild(button);
     root.appendChild(row);
   }
@@ -114,12 +135,18 @@
     input.placeholder = p.labels.placeholder;
     var button = el("button", "omw-ov__button", p.labels.check);
     button.type = "button";
-    var done = false;
+    var busy = false;
+    function unlock() {
+      busy = false;
+      input.readOnly = false;
+      button.disabled = false;
+    }
+    // Enter on an empty box is "I don't know": scored wrong, the answer shown, the card turned.
     function check() {
-      if (done || !input.value.trim()) {
+      if (busy) {
         return;
       }
-      done = true;
+      busy = true;
       input.readOnly = true;
       button.disabled = true;
       var message = {
@@ -129,11 +156,13 @@
       };
       send("omnia:" + JSON.stringify(message), function (reply) {
         if (!reply || !reply.ok) {
+          // Not checked (refused, or no reply): the attempt is not lost, try again.
+          unlock();
           return;
         }
         input.classList.add(reply.correct ? "omw-ov__input--right" : "omw-ov__input--wrong");
         result(root, reply.correct, p.labels, reply.answer);
-        flipAfter(root, p.flip_ms);
+        flipAfter(root, p);
       });
     }
     input.addEventListener("keydown", function (event) {
@@ -165,6 +194,7 @@
       cued(root, p);
     }
     document.body.appendChild(root);
+    makeRoom(root);
   }
 
   function remove() {

@@ -489,8 +489,10 @@ _SETTINGS = {
         example=_md("""
             Note type Phrasal Verbs có các trường Phrasal (*give up*), Meaning và Meaning (vi):
             chọn **Phrasal**. Khi gõ, *Give Up!* vẫn tính là *give up* (không phân biệt hoa
-            thường, khoảng trắng, dấu câu). Trường ghi *colour; color* chấp nhận cả hai cách
-            viết.
+            thường, khoảng trắng, dấu câu), nhưng gõ sai chính tả thì không: *giev up* là sai
+            (khác Typing Accuracy, vốn chấm một lần gõ gần đúng là Hard). Các cách viết khác
+            được chấp nhận thì ngăn bằng dấu chấm phẩy: *colour; color* chấp nhận cả hai. Dấu
+            phẩy không ngăn cách viết, nên *Yes, please* và *1,000* mỗi cái là một đáp án.
             """),
     ),
     "cue_field": SettingHelp(
@@ -940,8 +942,10 @@ _GLOSSARY = {
             Khung nằm ngoài HTML của chính thẻ, ở đáy vùng thẻ, và không bao giờ làm thẻ xê
             dịch. Một cú bấm lựa chọn hay một câu gõ được kiểm tra ngay: khung cho biết đúng hay
             sai cùng đáp án, khoảng một giây sau thì lật thẻ, và thẻ được chấm theo kết quả như
-            một [điểm từ mẫu thẻ](term:template_score). Thẻ cued do bạn chấm, hoặc
-            [Auto Flip](term:auto_flip) chấm. Khung không hiện trong previewer hay trình sửa thẻ.
+            một [điểm từ mẫu thẻ](term:template_score). Trong lúc nút chọn hay ô gõ đang chờ
+            bạn, [Auto Flip](term:auto_flip) không lật thẻ. Thẻ cued do bạn chấm, hoặc Auto Flip
+            chấm. Loại thẻ có mẫu thẻ tự chạy bài kiểm tra thì không có khung. Khung không hiện
+            trong previewer hay trình sửa thẻ.
             """),
     ),
 }
@@ -1047,6 +1051,9 @@ TEXT = HelpText(
         "checks_none": "Không thấy vấn đề nào.",
         "save_check_title": "Memory Stages — kiểm tra cài đặt",
         "save_check_intro": "Có cài đặt trông chưa đúng:",
+        "save_check_others": (
+            "Note type bạn không đổi (chỉ để biết; chúng không chặn việc lưu):"
+        ),
         "save_anyway": "Vẫn lưu",
         "go_back": "Quay lại sửa",
         "warn_no_main": (
@@ -1076,6 +1083,14 @@ TEXT = HelpText(
         ),
         "warn_choices_missing": (
             "Trường lựa chọn \u201c{field}\u201d không phải là trường của note type này."
+        ),
+        "warn_overlay_cloze": (
+            "Đây là note type cloze: mỗi thẻ che một phần khác nhau của cùng một trường, điều "
+            "mà một trường đáp án không thể chứa. Khung hỏi đáp không hữu ích ở đây; hãy tắt nó."
+        ),
+        "warn_template_reports": (
+            "Loại thẻ \u201c{template}\u201d tự chạy bài kiểm tra và tự báo điểm, nên khung hỏi "
+            "đáp không được vẽ trên nó (hai bài kiểm tra sẽ hỏi hai lần)."
         ),
         "warn_choices_unreadable": (
             "Trường lựa chọn \u201c{field}\u201d không đọc được ở {percent} % số note có ghi "

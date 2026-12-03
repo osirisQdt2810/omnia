@@ -5,6 +5,7 @@ from __future__ import annotations
 from omnia.plugins.word_mastery import WordMasteryPlugin
 from omnia.plugins.word_mastery.config import (
     NoteTypeMap,
+    OverlayEdit,
     TemplateRole,
     WordMasterySettings,
 )
@@ -264,3 +265,44 @@ class TestOverlayKeys:
         )
         assert edited["P"]["answer_field"] == "Phrasal"
         assert edited["P"]["overlay_templates"] == self._ENTRY["overlay_templates"]
+
+
+class TestOverlayEdit:
+    """What the dialog saves of an overlay edit: only what changed, merged (ADR-010)."""
+
+    _STORED = {
+        "P": {
+            "enabled": True,
+            "answer_field": "Phrasal",
+            "overlay_templates": {"Typed": True},
+            "k": 1,
+        }
+    }
+
+    def test_nothing_changed_writes_nothing(self):
+        current = NoteTypeMap(self._STORED)
+        assert OverlayEdit().is_empty
+        assert OverlayEdit().merge_onto(current, "P", enabled=True) is current
+
+    def test_changed_keys_and_clicked_switches_are_merged(self):
+        edit = OverlayEdit({"cue_field": "Meaning"}, {"Listening": False})
+        merged = edit.merge_onto(NoteTypeMap(self._STORED), "P", enabled=True).raw()
+        assert merged["P"] == {
+            "enabled": True,
+            "answer_field": "Phrasal",
+            "cue_field": "Meaning",
+            "overlay_templates": {"Typed": True, "Listening": False},
+            "k": 1,
+        }
+
+    def test_a_new_entry_carries_the_choice_to_manage_it(self):
+        # An entry without ``enabled`` reads as enabled: a note type not chosen must say so.
+        edit = OverlayEdit({"answer_field": "Word"})
+        merged = edit.merge_onto(NoteTypeMap({}), "New", enabled=False).raw()
+        assert merged == {"New": {"answer_field": "Word", "enabled": False}}
+        assert not NoteTypeMap(merged).is_enabled("New")
+
+    def test_an_existing_entry_keeps_its_own_flag(self):
+        edit = OverlayEdit({"overlay": False})
+        merged = edit.merge_onto(NoteTypeMap(self._STORED), "P", enabled=False).raw()
+        assert merged["P"]["enabled"] is True and merged["P"]["overlay"] is False

@@ -34,7 +34,7 @@ from omnia.core.logging import get_logger
 from omnia.gui.widgets import hint_label
 from omnia.gui.word_mastery.help_content import SETTING_SCHEME, HelpText
 from omnia.plugins.word_mastery.logic import NoteTypeRoles
-from omnia.plugins.word_mastery.overlay import (
+from omnia.plugins.word_mastery.overlay_settings import (
     ANSWER_FIELD,
     CHOICES_FIELD,
     CUE_FIELD,
@@ -113,10 +113,11 @@ class OverlayEditor(QGroupBox):
         self._initial: dict[str, str] = dict(stored)
         for row, (key, value) in enumerate(stored.items(), start=1):
             combo = self._field_combo(value)
-            combo.currentIndexChanged.connect(lambda _i: on_change())
+            combo.currentIndexChanged.connect(lambda _i: self._changed(on_change))
             self._combos[key] = combo
             self._add_row(grid, row, key, combo, on_link)
         layout.addLayout(grid)
+        self._grey_out()
         self._checks_title = QLabel()
         bold = self._checks_title.font()
         bold.setBold(True)
@@ -126,6 +127,17 @@ class OverlayEditor(QGroupBox):
         self._checks.setWordWrap(True)
         self._checks.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self._checks)
+
+    def _changed(self, on_change: Callable[[], None]) -> None:
+        self._grey_out()
+        on_change()
+
+    def _grey_out(self) -> None:
+        """Without an answer field there is no overlay: its hint and choices mean nothing."""
+        has_answer = bool(self._combos[ANSWER_FIELD].currentData())
+        for key in (CUE_FIELD, CHOICES_FIELD):
+            self._combos[key].setEnabled(has_answer)
+            self._labels[key].setEnabled(has_answer)
 
     def _add_row(
         self,
@@ -241,9 +253,12 @@ class SetupInspector:
             fields = anki_compat.note_type_field_names(name)
             if not fields:
                 return None
-            fronts = anki_compat.note_type_template_fronts(name)
+            sources = anki_compat.note_type_template_sources(name)
             model = NoteTypeModel(
-                name, tuple(fields), tuple(TemplateFront(n, f) for n, f in fronts)
+                name,
+                tuple(fields),
+                tuple(TemplateFront(n, f, b) for n, f, b in sources),
+                is_cloze=anki_compat.note_type_is_cloze(name),
             )
             notes = [
                 values

@@ -81,11 +81,12 @@ from omnia.gui.word_mastery.overlay_editor import (
 )
 from omnia.plugins.word_mastery.config import (
     NoteTypeMap,
+    OverlayEdit,
     TemplateRole,
     WordMasterySettings,
 )
 from omnia.plugins.word_mastery.logic import NoteTypeRoles, SupportedFormats
-from omnia.plugins.word_mastery.overlay import OVERLAY_TEMPLATES, OverlaySpec
+from omnia.plugins.word_mastery.overlay_settings import OVERLAY_TEMPLATES, OverlaySpec
 from omnia.plugins.word_mastery.setup_checks import SetupWarning
 
 logger = get_logger("word_mastery")
@@ -333,7 +334,7 @@ class _RolesEditor(QWidget):
             if template not in present:
                 self._stale[template] = label
             box = QCheckBox()
-            box.setChecked(overlay.templates.get(template, _overlay_default(role)))
+            box.setChecked(overlay.templates.get(template, role.overlay_default))
             box.clicked.connect(lambda _on, t=template: self._overlay_clicked(t))
             self._overlay_boxes[template] = box
             grid.addWidget(label, row, 0)
@@ -350,7 +351,7 @@ class _RolesEditor(QWidget):
     def _role_changed(self, template: str) -> None:
         if template not in self._own_switch and template not in self._clicked:
             role = TemplateRole(self._combos[template].currentText())
-            self._overlay_boxes[template].setChecked(_overlay_default(role))
+            self._overlay_boxes[template].setChecked(role.overlay_default)
         self._on_change()
 
     def _overlay_clicked(self, template: str) -> None:
@@ -424,11 +425,6 @@ class _RolesEditor(QWidget):
     def is_touched(self) -> bool:
         """A role or a format was changed since the editor was built."""
         return self.assigned() != self._initial or self.formats() is not None
-
-
-def _overlay_default(role: TemplateRole) -> bool:
-    """The overlay is on by default for the card types that measure the note."""
-    return role in (TemplateRole.CORE, TemplateRole.TRUTH)
 
 
 class WordMasteryDialog(QDialog):
@@ -800,24 +796,33 @@ class WordMasteryDialog(QDialog):
         self.accept()
 
     def _setup_confirmed(self) -> bool:
-        """Check every ticked note type; with problems, ask "Save anyway" or "Go back"."""
-        present, ticked = set(self._in_collection), self._ticked_names()
+        """Check the chosen note types; ask "Save anyway" or "Go back" only for edited ones.
+
+        A note type added or changed in this dialog session blocks the save on a problem; the
+        problems of the others (unchanged since they were last saved) are listed below them
+        for information, and never stop a save on their own.
+        """
+        present, chosen = set(self._in_collection), self._ticked_names()
+        edited = self._edited_names()
         found = [
             (name, warning)
             for name in self._names
-            if name in present and name in ticked
+            if name in present and name in chosen
             for warning in self._checks_of(name)
         ]
-        if not found:
+        blocking = [(name, w) for name, w in found if name in edited]
+        if not blocking:
             return True
         ui = self._book.text(self._language).ui
+        lines = [f"• {name}: {w.text(ui)}" for name, w in blocking]
+        others = [f"• {name}: {w.text(ui)}" for name, w in found if name not in edited]
+        if others:
+            lines += ["", ui["save_check_others"], *others]
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Warning)
         box.setWindowTitle(ui["save_check_title"])
         box.setText(ui["save_check_intro"])
-        box.setInformativeText(
-            "\n".join(f"• {name}: {warning.text(ui)}" for name, warning in found)
-        )
+        box.setInformativeText("\n".join(lines))
         save = box.addButton(ui["save_anyway"], QMessageBox.ButtonRole.AcceptRole)
         back = box.addButton(ui["go_back"], QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(back)
@@ -862,26 +867,31 @@ class WordMasteryDialog(QDialog):
         return self._with_overlay_changes(current).raw()
 
     def _with_overlay_changes(self, current: NoteTypeMap) -> NoteTypeMap:
-        """``current`` with each opened note type's overlay changes merged onto its entry.
-
-        Only what the user changed is written. A note type that gets its first entry this way
-        carries its tick too, since an entry without ``enabled`` reads as enabled.
-        """
-        ticked = self._ticked_names()
+        """``current`` with each opened note type's overlay edit merged onto its entry."""
+        chosen = self._ticked_names()
         for name in self._names:
-            overlay, editor = self._overlay_editors.get(name), self._editors.get(name)
-            if overlay is None or editor is None:
-                continue
-            changes = overlay.changes()
-            switches = editor.overlay_changes()
-            if switches:
-                changes[OVERLAY_TEMPLATES] = switches
-            if not changes:
-                continue
-            if name not in current.names():
-                changes["enabled"] = name in ticked
-            current = NoteTypeMap(current.with_overlay(name, changes))
+            current = self._overlay_edit(name).merge_onto(
+                current, name, enabled=name in chosen
+            )
         return current
+
+    def _overlay_edit(self, name: str) -> OverlayEdit:
+        """What the user changed of ``name``'s overlay (nothing when its page never opened)."""
+        overlay, editor = self._overlay_editors.get(name), self._editors.get(name)
+        if overlay is None or editor is None:
+            return OverlayEdit()
+        return OverlayEdit(overlay.changes(), editor.overlay_changes())
+
+    def _edited_names(self) -> set[str]:
+        """The chosen note types added or changed in this dialog session."""
+        opened = set(self._chosen_on_open())
+        edited = set()
+        for name in self._ticked_names():
+            editor = self._editors.get(name)
+            touched = editor is not None and editor.is_touched
+            if name not in opened or touched or not self._overlay_edit(name).is_empty:
+                edited.add(name)
+        return edited
 
     def _ticked_names(self) -> set[str]:
         """The note types chosen in the picker now."""
