@@ -43,7 +43,9 @@ body {
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .sn-subtitle { color: var(--muted); margin-top: 3px; }
-select, input[type="text"], textarea {
+/* `password` too: the 🔑 Keys cards mask their secrets, and an unstyled password box is drawn
+   white in the dark palette. */
+select, input[type="text"], input[type="password"], textarea {
   font-family: inherit; font-size: 13px; color: var(--fg);
   background: var(--input-bg); border: 1px solid var(--input-border);
   border-radius: 8px; padding: 6px 8px; outline: none;

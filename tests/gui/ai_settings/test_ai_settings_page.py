@@ -70,6 +70,13 @@ class TestThePage:
     def test_without_a_catalog_the_shipped_one_is_baked(self):
         assert '"llm_providers"' in _page()
 
+    def test_a_masked_key_box_wears_the_palette(self):
+        # The Keys cards draw secrets as password inputs; left out of the input rule they are
+        # white boxes in the dark palette.
+        css = _page().split("<style>", 1)[1].split("</style>", 1)[0]
+
+        assert 'input[type="password"]' in css
+
     def test_it_speaks_its_own_envelope(self):
         # The router matches on the plugin name; a page posting "smart_notes" would be talking
         # to a window that is not there.
