@@ -21,6 +21,22 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Plugin guides: How to use and Details move into the card's (i) popover
+
+**What:** The one-line `usage` and the **Details →** button (opens the guide window) are now the
+last section of the card's (i) popover, under a **How to use** heading, instead of a line under the
+description and a button beside Configure. A card with a usage line or a guide but no tooltip still
+gets a popover. The Details click stops propagation so the card underneath does not react.
+**Why:** the learner wanted everything about using a feature in one place, the (i) popover, and the
+card kept short. This refines where ADR-031 puts the card's usage line and Details button.
+**Files:** `src/omnia/gui/settings_html.py` (`_tip_html(..., usage=, guide_id=)`, `_card_html`),
+`src/omnia/gui/web/settings.{css,js}`, `tests/gui/test_settings_html.py`.
+**How to verify:** `pytest tests/gui/test_settings_html.py -q`; hover a card's (i) once a plugin
+declares `usage`/`guide`.
+**Notes / rollback:** revert the three files; the guide window and catalog are untouched.
+
+---
+
 ## 2026-12-03 — Plugin guides: a "How to use" line and a Details window on every settings card
 
 **What:** `FeaturePlugin` gains `usage` (one plain-text imperative sentence, rendered under the

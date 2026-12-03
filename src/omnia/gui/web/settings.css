@@ -253,8 +253,10 @@ body {
 .omnia-info.omnia-tip-pinned .omnia-tip::after { display: none; }
 .omnia-card-desc { color: var(--muted); margin-top: 2px; line-height: 1.35; }
 /* The one-line "How to use" under the description: same voice, a step quieter. */
-.omnia-card-usage { color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.35; }
-.omnia-card-usage b { color: var(--fg); font-weight: 600; }
+/* The popover's last section: the one-line usage, then Details → (the guide window). */
+.omnia-tip-how { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--card-border); }
+.omnia-tip-how:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.omnia-tip .omnia-guide { margin-top: 6px; padding: 3px 10px; font-size: 12px; }
 .omnia-card-status { font-size: 11px; color: var(--muted); margin-top: 6px; }
 .omnia-card.omnia-failed .omnia-card-status { color: var(--fail); font-weight: 600; }
 .omnia-card-actions { display: flex; align-items: center; gap: 10px; }
