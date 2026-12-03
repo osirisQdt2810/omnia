@@ -2934,8 +2934,6 @@ better-informed of the two, which is ADR-026 (c)'s rule.
 
 ---
 
----
-
 ## ADR-036: A sample is one generated Markdown document, read strictly and written byte-exact
 
 **Date**: 2026-12-03
