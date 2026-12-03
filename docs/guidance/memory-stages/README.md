@@ -65,8 +65,10 @@ A value you do not touch is saved exactly as it was.
 
 ## Set it up
 
-1. **Tick the note type** you want it to manage in the list on the left: your vocabulary, your
-   phrasal verbs, any note type you study.
+1. **Add the note type** you want it to manage: type part of its name in the search box on the
+   left and pick it (or press Enter, or click **Add**). It joins the list below: your
+   vocabulary, your phrasal verbs, any note type you study. The **×** on a row removes it again;
+   its roles are kept for when you add it back.
 2. **Give each card template a role** on the right:
    - **Core**: a card that tests the note itself, such as word → meaning or a cloze of the
      example sentence.
@@ -84,7 +86,7 @@ A value you do not touch is saved exactly as it was.
 4. **Save.** A first check runs a couple of seconds later, and again every time you open your
    profile, after every sync, and after you answer a core or truth card.
 
-Until a note type is ticked, nothing is locked or held back. Templates of every note type still
+Until a note type is added, nothing is locked or held back. Templates of every note type still
 receive each card's own stage.
 
 ### What happens to relation cards
@@ -184,7 +186,7 @@ anything else you study.
   named or filled in a particular way.
 - **FSRS** switched on (*Deck options → Advanced → FSRS*). Without FSRS it still works, with the
   card's interval standing in for stability; the results are rougher.
-- **The note type ticked, and a role for each card type** (Truth, Core, Relation or Not used), as
+- **The note type added, and a role for each card type** (Truth, Core, Relation or Not used), as
   in [Set it up](#set-it-up). Without this, templates still receive each card's own stage, but
   nothing is locked, unlocked or held back.
 
@@ -395,9 +397,9 @@ cards, card by card.
 
 ## When it looks wrong
 
-- **Nothing is ever locked.** Check that the note type is ticked and its relation templates are set
-  to Relation, and that the plugin tile reads active. A relation card you suspended yourself, or
-  one you have already studied, is never locked.
+- **Nothing is ever locked.** Check that the note type is in the list and its relation templates
+  are set to Relation, and that the plugin tile reads active. A relation card you suspended
+  yourself, or one you have already studied, is never locked.
 - **Too many or too few relation cards unlock.** Lower or raise **Words unlocked per day**, or the
   two **Unlock relations: …** thresholds. Remember the note's strength comes from its truth card:
   if that card is new, the weakest core card decides instead.

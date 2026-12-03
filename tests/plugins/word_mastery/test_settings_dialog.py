@@ -29,7 +29,7 @@ from omnia.gui.word_mastery.help_content import (
     HelpBook,
     HelpLanguage,
 )
-from omnia.plugins.word_mastery.config import WordMasterySettings
+from omnia.plugins.word_mastery.config import NoteTypeMap, WordMasterySettings
 
 _BOOK = HelpBook.shipped()
 _DRAWN = [key for section in SECTIONS for key in section.keys]
@@ -50,6 +50,20 @@ def _all_markdown(language: str) -> dict[str, str]:
     for key, value in text.ui.items():
         found[f"ui {key}"] = value
     return found
+
+
+def _dialog_module() -> Any:
+    """Import the dialog module against the shared Qt stubs (there is no Qt to build it)."""
+    # load the shared Qt stubs by path: "tests" is not a package and tests/gui is only on
+    # sys.path when that folder happens to be collected first
+    stubs = Path(__file__).resolve().parents[2] / "gui" / "aqt_stubs.py"
+    spec = importlib.util.spec_from_file_location("aqt_stubs", stubs)
+    aqt_stubs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aqt_stubs)
+    aqt_stubs.install_gui_stubs()
+    from omnia.gui.word_mastery import dialog
+
+    return dialog
 
 
 class _Repo:
@@ -282,15 +296,121 @@ class TestHelpLanguage:
 
 class TestTheDialogModule:
     def test_imports_against_the_qt_stubs(self):
-        # load the shared Qt stubs by path: "tests" is not a package and tests/gui is only on
-        # sys.path when that folder happens to be collected first
-        stubs = Path(__file__).resolve().parents[2] / "gui" / "aqt_stubs.py"
-        spec = importlib.util.spec_from_file_location("aqt_stubs", stubs)
-        aqt_stubs = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(aqt_stubs)
-        aqt_stubs.install_gui_stubs()
-        from omnia.gui.word_mastery import dialog
+        dialog = _dialog_module()
 
         assert dialog.WordMasteryDialog.__name__ == "WordMasteryDialog"
         drawn = [section_id for column in dialog._COLUMNS for section_id in column]
         assert sorted(drawn) == sorted(section.id for section in SECTIONS)
+
+
+class _FakeEditor:
+    """A roles editor the user did not change (only what the save asks of it)."""
+
+    is_touched = False
+
+
+def _mastery_dialog(stored: dict[str, Any], collection: list[str]) -> Any:
+    """The dialog with its Qt half faked out, loaded as the real constructor loads it.
+
+    ``__new__`` skips ``QDialog.__init__``; the note-type picker is stood in for by the
+    selection model it draws, which answers the same ``chosen()`` the save reads.
+    """
+    from omnia.gui.note_type_selection import NoteTypeSelection
+
+    module = _dialog_module()
+    dialog = module.WordMasteryDialog.__new__(module.WordMasteryDialog)
+    dialog._section = {"note_types": stored}
+    dialog._map = NoteTypeMap(stored)
+    dialog._editors = {}
+    dialog._in_collection = list(collection)
+    dialog._names = dialog._in_collection + [
+        n for n in dialog._map.names() if n not in dialog._in_collection
+    ]
+    dialog._picker = NoteTypeSelection(collection, dialog._chosen_on_open())
+    return dialog
+
+
+@pytest.fixture
+def templates(monkeypatch):
+    """Every note type in the fake collection has a typed card and a relation card."""
+    from omnia.core import anki_compat
+
+    monkeypatch.setattr(
+        anki_compat, "note_type_template_names", lambda _name: ["Typing", "Synonyms"]
+    )
+    monkeypatch.setattr(
+        anki_compat, "note_type_typed_template_names", lambda _name: ["Typing"]
+    )
+
+
+class TestNoteTypeList:
+    """The picker replaced the tick-list; the saved map must not notice."""
+
+    _ROLES = {
+        "enabled": True,
+        "core_templates": ["Typing"],
+        "relation_templates": ["Synonyms"],
+        "truth_templates": ["Typing"],
+        "a_future_key": 1,
+    }
+
+    def test_enabled_entries_are_listed_and_disabled_ones_offered(self):
+        stored = {"Vocab": dict(self._ROLES), "Verbs": {"enabled": False}}
+
+        dialog = _mastery_dialog(stored, ["Vocab", "Verbs", "Basic"])
+
+        assert dialog._picker.chosen() == ["Vocab"]
+        assert dialog._picker.addable() == ["Verbs", "Basic"]
+
+    def test_an_untouched_save_writes_the_map_back_exactly(self):
+        stored = {"Vocab": dict(self._ROLES), "Gone": {"enabled": True}}
+        dialog = _mastery_dialog(stored, ["Vocab", "Basic"])
+        dialog._editors["Vocab"] = _FakeEditor()  # selected on open, not changed
+
+        assert dialog._note_types_to_save() == stored
+
+    def test_removing_a_note_type_disables_it_and_keeps_its_roles(self):
+        # The old untick: the entry stays, ``enabled`` flips, every other key is kept.
+        stored = {"Vocab": dict(self._ROLES)}
+        dialog = _mastery_dialog(stored, ["Vocab"])
+
+        dialog._picker.remove("Vocab")
+
+        assert dialog._note_types_to_save() == {
+            "Vocab": {**self._ROLES, "enabled": False}
+        }
+
+    def test_adding_a_disabled_note_type_back_only_re_enables_it(self):
+        stored = {"Vocab": {**self._ROLES, "enabled": False}}
+        dialog = _mastery_dialog(stored, ["Vocab"])
+
+        dialog._picker.add("vocab")
+
+        assert dialog._note_types_to_save() == {"Vocab": dict(self._ROLES)}
+
+    def test_adding_a_new_note_type_writes_its_offered_roles(self, templates):
+        dialog = _mastery_dialog({}, ["Vocab", "Basic"])
+
+        dialog._picker.add("Basic")
+
+        assert dialog._note_types_to_save() == {
+            "Basic": {
+                "enabled": True,
+                "core_templates": ["Typing", "Synonyms"],
+                "relation_templates": [],
+                "truth_templates": ["Typing"],
+            }
+        }
+
+    def test_a_note_type_never_added_gets_no_entry(self):
+        dialog = _mastery_dialog({}, ["Vocab", "Basic"])
+
+        assert dialog._note_types_to_save() == {}
+
+    def test_a_missing_note_type_stays_listed_and_is_saved_as_stored(self):
+        stored = {"Gone": dict(self._ROLES)}
+        dialog = _mastery_dialog(stored, ["Vocab"])
+
+        assert dialog._picker.chosen() == ["Gone"]
+        assert dialog._picker.is_missing("Gone")
+        assert dialog._note_types_to_save() == stored
