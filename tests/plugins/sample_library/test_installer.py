@@ -11,6 +11,7 @@ import pytest
 from library_fakes import FakeCollection, write_sample
 
 from omnia.plugins.sample_library.catalog import SampleCatalog
+from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.sample_library.installer import (
     InstallError,
     InstallMode,
@@ -51,8 +52,8 @@ class TestModes:
 
     def test_a_placeholder_sample_cannot_be_installed(self, tmp_path):
         (tmp_path / "soon").mkdir()
-        (tmp_path / "soon" / "manifest.json").write_text(
-            '{"id": "soon", "title": "Soon", "version": "1"}', encoding="utf-8"
+        SampleDocument({"id": "soon", "title": "Soon", "version": "1"}).write(
+            tmp_path / "soon" / DOCUMENT_FILE
         )
         placeholder = SampleCatalog(tmp_path).get("soon")
 

@@ -12,6 +12,7 @@ from mastery_fakes import NOW, FakeCollection
 from omnia.core import anki_compat, services
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.web_injector import WebInjector
+from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.word_mastery import WordMasteryPlugin
 from omnia.plugins.word_mastery.answer_overlay import CLEAR_JS, REMOVE_JS
 from omnia.plugins.word_mastery.config import WordMasterySettings
@@ -552,13 +553,13 @@ class TestTemplatesWithTheirOwnQuiz:
     def test_ankivocabulary_is_untouched(self, gui_hooks, col, monkeypatch):
         # The sample's own Memory Stages entry names no answer field: no overlay at all.
         sample = Path(__file__).resolve().parents[3] / "samples" / "ankivocabulary"
-        manifest = json.loads((sample / "manifest.json").read_text(encoding="utf-8"))
+        document = SampleDocument.read(sample / DOCUMENT_FILE)
+        manifest = document.manifest
         plugin = _enable({"enabled": True, **manifest["word_mastery"]})
         assert "word_mastery" not in plugin._ctx.web._dynamic
 
         # Even pointed at its Word field, its quizzing card types are left to their own quiz.
-        note_type = json.loads((sample / "note_type.json").read_text(encoding="utf-8"))
-        templates = {t["name"]: t for t in note_type["templates"]}
+        templates = {t["name"]: t for t in document.note_type["templates"]}
         plugin = _enable(
             {"enabled": True, **manifest["word_mastery"], "answer_field": "Phrasal"}
         )

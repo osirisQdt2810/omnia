@@ -20,6 +20,7 @@ from omnia.plugins.sample_library.catalog import (
     SampleCatalog,
     parse_version,
 )
+from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
 
 
@@ -60,8 +61,13 @@ class TestCatalogListing:
 
         assert [s.title for s in SampleCatalog(tmp_path).samples()] == ["Alpha", "zeta"]
 
-    def test_a_folder_without_a_manifest_is_not_a_sample(self, tmp_path):
+    def test_a_folder_without_a_sample_document_is_not_a_sample(self, tmp_path):
         (tmp_path / "notes").mkdir()
+        # the layout before sample.md is not read either
+        (tmp_path / "notes" / "manifest.json").write_text(
+            json.dumps({"id": "notes", "title": "Notes", "version": "1"}),
+            encoding="utf-8",
+        )
 
         catalog = SampleCatalog(tmp_path)
 
@@ -76,18 +82,8 @@ class TestPlaceholderSample:
     def test_a_guide_only_sample_lists_but_cannot_install(self, tmp_path):
         folder = tmp_path / "soon"
         folder.mkdir()
-        (folder / "manifest.json").write_text(
-            json.dumps(
-                {
-                    "id": "soon",
-                    "title": "Soon",
-                    "version": "0.1.0",
-                    "hidden": True,
-                    "note_type": "",
-                }
-            ),
-            encoding="utf-8",
-        )
+        manifest = {"id": "soon", "title": "Soon", "version": "0.1.0", "hidden": True}
+        SampleDocument(manifest).write(folder / DOCUMENT_FILE)
         (folder / "guide.md").write_text("coming soon", encoding="utf-8")
 
         sample = SampleCatalog(tmp_path).get("soon")
@@ -99,10 +95,8 @@ class TestPlaceholderSample:
     def test_tools_without_a_note_type_are_refused(self, tmp_path):
         folder = tmp_path / "soon"
         folder.mkdir()
-        (folder / "manifest.json").write_text(
-            json.dumps({"id": "soon", "title": "Soon", "version": "1", "tools": ["x"]}),
-            encoding="utf-8",
-        )
+        manifest = {"id": "soon", "title": "Soon", "version": "1"}
+        SampleDocument(manifest, tools={"x": "X = 1\n"}).write(folder / DOCUMENT_FILE)
 
         with pytest.raises(ManifestError, match="need a note type"):
             Sample.load(folder)
@@ -158,8 +152,10 @@ class TestBrokenSamplesAreSkipped:
             ({"manifest": {"manifest_version": 99}}, "newer than this Omnia"),
             ({"manifest": {"hidden": "yes"}}, "'hidden'"),
             ({"manifest": {"title": ""}}, "'title'"),
-            ({"manifest": {"tools": ["../evil"]}}, "not usable tool names"),
-            ({"manifest": {"note_type": "../../x.json"}}, "outside the sample folder"),
+            (
+                {"manifest": {"smart_notes": "../../x.json"}},
+                "outside the sample folder",
+            ),
             (
                 {"manifest": {"guides": {"vi": "../guide.vi.md"}}},
                 "outside the sample folder",
@@ -216,7 +212,14 @@ class TestBrokenSamplesAreSkipped:
                 "base field",
             ),
             (
-                {"note_type": {"name": "Vocab", "fields": [], "templates": []}},
+                {
+                    "note_type": {
+                        "name": "Vocab",
+                        "fields": [],
+                        "templates": [],
+                        "css": "",
+                    }
+                },
                 "has no fields",
             ),
         ],
@@ -234,7 +237,9 @@ class TestBrokenSamplesAreSkipped:
 
     def test_invalid_json_is_skipped_and_logged(self, tmp_path, caplog):
         write_sample(tmp_path, "bad")
-        (tmp_path / "bad" / "manifest.json").write_text("{nope", encoding="utf-8")
+        (tmp_path / "bad" / DOCUMENT_FILE).write_text(
+            "# Bad\n\n## Manifest\n\n```json manifest\n{nope\n```\n", encoding="utf-8"
+        )
 
         with caplog.at_level(logging.WARNING):
             catalog = SampleCatalog(tmp_path, log=logging.getLogger("test.samples"))
@@ -242,6 +247,29 @@ class TestBrokenSamplesAreSkipped:
         assert catalog.samples() == []
         assert "not valid JSON" in catalog.broken["bad"]
         assert "skipped the sample 'bad'" in caplog.text
+
+    @pytest.mark.parametrize(
+        ("old", "new", "reason"),
+        [
+            # prose a person typed between two blocks would vanish on the next export
+            ("## Styling", "Styling notes", "sample.md: line 73: only headings"),
+            ("```css", "```scss", "sample.md: line 75: expected a block opened with"),
+            ("### say-it", "### Say It", "not usable tool names: ['Say It']"),
+            ("## Manifest", "## Metadata", "sample.md: line 3: expected '## Manifest'"),
+        ],
+    )
+    def test_a_malformed_document_is_skipped_with_its_line(
+        self, tmp_path, old, new, reason
+    ):
+        document = write_sample(tmp_path, "bad") / DOCUMENT_FILE
+        text = document.read_text(encoding="utf-8")
+        assert text.count(old) == 1
+        document.write_text(text.replace(old, new), encoding="utf-8")
+
+        catalog = SampleCatalog(tmp_path)
+
+        assert catalog.samples() == []
+        assert reason in catalog.broken["bad"]
 
 
 class TestVersions:

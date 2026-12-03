@@ -122,7 +122,7 @@ class TestTheSamplesShip:
         with zipfile.ZipFile(output) as archive:
             names = set(archive.namelist())
 
-        assert "samples/ankivocabulary/manifest.json" in expected
+        assert "samples/ankivocabulary/sample.md" in expected
         assert expected <= names
 
 
