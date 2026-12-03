@@ -8,25 +8,25 @@
 <div class="sn-shell">
   <header class="sn-header">
     <div class="sn-title">✨ Smart Notes</div>
-    <div class="sn-subtitle">Your senior language master — pick a base word and let AI build every other field.</div>
+    <div class="sn-subtitle" data-vi="Bậc thầy ngôn ngữ của bạn — chọn một từ gốc và để AI dựng mọi field còn lại.">Your senior language master — pick a base word and let AI build every other field.</div>
   </header>
   <div class="sn-toolbar">
     <label class="sn-field">
-      <span class="sn-label">Note type</span>
+      <span class="sn-label" data-vi="Note type">Note type</span>
       <select id="sn-note-type"></select>
     </label>
     <label class="sn-field">
-      <span class="sn-label" title="The always-present INPUT field (a single word OR a phrase). It is never generated.">Base field</span>
+      <span class="sn-label" title="The always-present INPUT field (a single word OR a phrase). It is never generated." data-vi-title="Field ĐẦU VÀO luôn có (một từ HOẶC một cụm từ). Field này không bao giờ được tạo." data-vi="Field gốc">Base field</span>
       <select id="sn-base-field"></select>
     </label>
     <label class="sn-field">
-      <span class="sn-label" title="Limit this note type's generation to specific decks (none ticked = all decks).">Decks</span>
-      <button id="sn-decks-btn" class="sn-btn" type="button">All decks</button>
+      <span class="sn-label" title="Limit this note type's generation to specific decks (none ticked = all decks)." data-vi-title="Chỉ tạo cho note type này trong một số deck (không chọn deck nào = mọi deck)." data-vi="Deck">Decks</span>
+      <button id="sn-decks-btn" class="sn-btn" type="button" data-vi="Mọi deck">All decks</button>
     </label>
   </div>
   <div class="sn-viewswitch" role="tablist">
-    <button id="sn-view-fields" class="sn-view-btn sn-view-active" type="button" data-view="fields">Fields</button>
-    <button id="sn-view-graph" class="sn-view-btn" type="button" data-view="graph" title="Visualise and edit how each field depends on the others — drag from a field's border onto another field to add an edge, drag a node's centre to move it, scroll to zoom, click an edge to toggle hard/soft, Delete to remove.">Dependencies</button>
+    <button id="sn-view-fields" class="sn-view-btn sn-view-active" type="button" data-view="fields" data-vi="Field">Fields</button>
+    <button id="sn-view-graph" class="sn-view-btn" type="button" data-view="graph" title="Visualise and edit how each field depends on the others — drag from a field's border onto another field to add an edge, drag a node's centre to move it, scroll to zoom, click an edge to toggle hard/soft, Delete to remove." data-vi-title="Xem và sửa cách mỗi field phụ thuộc vào các field khác — kéo từ viền một field sang field khác để thêm cạnh, kéo tâm một nút để di chuyển, cuộn để phóng to, bấm vào cạnh để đổi cứng/mềm, Delete để xóa." data-vi="Phụ thuộc">Dependencies</button>
   </div>
   <div id="sn-fields-view" class="sn-table-wrap">
     <table class="sn-table">
@@ -53,16 +53,16 @@
       </colgroup>
       <thead>
         <tr>
-          <th class="sn-th-field"><span>Field</span><button id="sn-sort-field" class="sn-sort" type="button" title="Sort rows by field name">↕</button></th>
-          <th class="sn-th-toggle" data-toggle="generate" title="Generate this field in batches / Auto-prompt / Editor ✨ — click to toggle ALL">Generate</th>
-          <th title="How this field is generated: an ordered chain of tools, tried until one produces a result. Default: AI only.">Tools</th>
-          <th>Type</th>
-          <th>Prompt<button type="button" class="sn-sort sn-th-toggle" data-toggle="lock" title="Lock / unlock every prompt">🔒</button></th>
-          <th title="Inherit the central provider when blank">Provider</th>
-          <th title="Model for text/image fields">Model</th>
-          <th class="sn-col-voice" title="Voice for a sound field (blank = the provider's default; the language is taken from the voice, or auto-detected when blank)">Voice</th>
-          <th title="Test this field's prompt on a random note">Preview</th>
-          <th class="sn-th-toggle" data-toggle="overwrite" title="Overwrite the field even if it already has content — click to toggle ALL">Overwrite</th>
+          <th class="sn-th-field"><span data-vi="Field">Field</span><button id="sn-sort-field" class="sn-sort" type="button" title="Sort rows by field name" data-vi-title="Sắp xếp các dòng theo tên field">↕</button></th>
+          <th class="sn-th-toggle" data-toggle="generate" title="Generate this field in batches / Auto-prompt / Editor ✨ — click to toggle ALL" data-vi-title="Tạo field này khi chạy hàng loạt / Auto-prompt / nút ✨ của trình soạn thảo — bấm để bật/tắt TẤT CẢ" data-vi="Tạo">Generate</th>
+          <th title="How this field is generated: an ordered chain of tools, tried until one produces a result. Default: AI only." data-vi-title="Cách tạo field này: một chuỗi công cụ theo thứ tự, thử lần lượt tới khi một công cụ cho ra kết quả. Mặc định: chỉ AI." data-vi="Tools">Tools</th>
+          <th data-vi="Kiểu">Type</th>
+          <th><span data-vi="Prompt">Prompt</span><button type="button" class="sn-sort sn-th-toggle" data-toggle="lock" title="Lock / unlock every prompt" data-vi-title="Khóa / mở khóa mọi prompt">🔒</button></th>
+          <th title="Inherit the central provider when blank" data-vi-title="Để trống thì dùng nhà cung cấp chung" data-vi="Nhà cung cấp">Provider</th>
+          <th title="Model for text/image fields" data-vi-title="Model cho field văn bản/hình ảnh" data-vi="Model">Model</th>
+          <th class="sn-col-voice" title="Voice for a sound field (blank = the provider's default; the language is taken from the voice, or auto-detected when blank)" data-vi-title="Giọng cho field âm thanh (để trống = giọng mặc định của nhà cung cấp; ngôn ngữ lấy theo giọng, hoặc tự nhận diện khi để trống)" data-vi="Giọng">Voice</th>
+          <th title="Test this field's prompt on a random note" data-vi-title="Thử prompt của field này trên một note ngẫu nhiên" data-vi="Xem trước">Preview</th>
+          <th class="sn-th-toggle" data-toggle="overwrite" title="Overwrite the field even if it already has content — click to toggle ALL" data-vi-title="Ghi đè field kể cả khi đã có nội dung — bấm để bật/tắt TẤT CẢ" data-vi="Ghi đè">Overwrite</th>
         </tr>
       </thead>
       <tbody id="sn-rows"></tbody>
@@ -71,24 +71,24 @@
   </div>
   <div id="sn-graph-view" class="sn-graph-wrap" hidden>
     <div class="sn-graph-bar">
-      <div class="sn-graph-hint">Drag from a field's <b>border</b> onto another field to add a dependency. Drag a node's centre to move it, scroll to zoom, drag the canvas to pan. Click an edge to toggle <b class="sn-edge-hard">hard</b> ↔ <b class="sn-edge-soft">soft</b>; select it and press Delete to remove.</div>
-      <button id="sn-genpreview-btn" class="sn-btn" type="button" title="Animate the order fields are generated in, from a Word (+ optional Context) seed">▶ Preview gen order</button>
+      <div class="sn-graph-hint" data-vi-html="Kéo từ &lt;b&gt;viền&lt;/b&gt; một field sang field khác để thêm phụ thuộc. Kéo tâm một nút để di chuyển, cuộn để phóng to, kéo nền để dời khung nhìn. Bấm vào một cạnh để đổi &lt;b class=&quot;sn-edge-hard&quot;&gt;cứng&lt;/b&gt; ↔ &lt;b class=&quot;sn-edge-soft&quot;&gt;mềm&lt;/b&gt;; chọn cạnh rồi nhấn Delete để xóa.">Drag from a field's <b>border</b> onto another field to add a dependency. Drag a node's centre to move it, scroll to zoom, drag the canvas to pan. Click an edge to toggle <b class="sn-edge-hard">hard</b> ↔ <b class="sn-edge-soft">soft</b>; select it and press Delete to remove.</div>
+      <button id="sn-genpreview-btn" class="sn-btn" type="button" title="Animate the order fields are generated in, from a Word (+ optional Context) seed" data-vi-title="Diễn hoạt thứ tự các field được tạo, bắt đầu từ Word (+ Context nếu có)" data-vi="▶ Xem thứ tự tạo">▶ Preview gen order</button>
     </div>
-    <div id="sn-graph-warn" class="sn-graph-warn" hidden>⚠ These fields reference each other in a cycle (the thick <b>amber</b> edges). Generation runs in dependency order, which needs a loop-free graph — click an amber edge and press Delete to break the cycle before saving.</div>
+    <div id="sn-graph-warn" class="sn-graph-warn" hidden data-vi-html="⚠ Các field này tham chiếu lẫn nhau thành vòng (các cạnh &lt;b&gt;màu hổ phách&lt;/b&gt; đậm). Việc tạo chạy theo thứ tự phụ thuộc nên cần một đồ thị không có vòng — bấm một cạnh màu hổ phách rồi nhấn Delete để phá vòng trước khi lưu.">⚠ These fields reference each other in a cycle (the thick <b>amber</b> edges). Generation runs in dependency order, which needs a loop-free graph — click an amber edge and press Delete to break the cycle before saving.</div>
     <div id="sn-genpreview-panel" class="sn-gp-panel" hidden>
       <div class="sn-gp-head">
-        <span class="sn-gp-title">▶ Generation-order preview</span>
-        <button id="sn-gp-close" class="sn-iconbtn" type="button" title="Exit preview">✕</button>
+        <span class="sn-gp-title" data-vi="▶ Xem trước thứ tự tạo">▶ Generation-order preview</span>
+        <button id="sn-gp-close" class="sn-iconbtn" type="button" title="Exit preview" data-vi-title="Thoát xem trước">✕</button>
       </div>
       <div class="sn-gp-seedwrap">
-        <div class="sn-gp-seed-hint">Seed you'll provide (Word is always given — tick Context / any other input):</div>
+        <div class="sn-gp-seed-hint" data-vi="Dữ liệu bạn sẽ cung cấp (luôn có Word — tick Context / đầu vào khác):">Seed you'll provide (Word is always given — tick Context / any other input):</div>
         <div id="sn-gp-seed-list" class="sn-gp-seed-list"></div>
       </div>
       <div class="sn-gp-controls">
-        <button id="sn-gp-play" class="sn-btn sn-btn-primary" type="button">▶ Play</button>
-        <button id="sn-gp-replay" class="sn-btn" type="button" hidden>↻ Replay</button>
-        <label class="sn-gp-speed" title="How fast the order animates (applies live)">
-          <span>Speed</span>
+        <button id="sn-gp-play" class="sn-btn sn-btn-primary" type="button" data-vi="▶ Phát">▶ Play</button>
+        <button id="sn-gp-replay" class="sn-btn" type="button" hidden data-vi="↻ Phát lại">↻ Replay</button>
+        <label class="sn-gp-speed" title="How fast the order animates (applies live)" data-vi-title="Tốc độ diễn hoạt thứ tự (áp dụng ngay)">
+          <span data-vi="Tốc độ">Speed</span>
           <input id="sn-gp-speed" type="range" min="1" max="10" value="5">
         </label>
       </div>
@@ -102,17 +102,17 @@
   </div>
   <footer class="sn-footer">
     <div class="sn-footer-left">
-      <button id="sn-create" class="sn-btn">+ Create field</button>
-      <button id="sn-auto" class="sn-btn sn-btn-magic" title="Draft a prompt + type for every Generate-on, unlocked field using the default model">✨ Auto-prompt</button>
-      <button id="sn-improve-all" class="sn-btn sn-btn-magic">✦ Improve all prompts</button>
-      <button id="sn-options" class="sn-btn" title="Smart Notes generation options">⚙ Options</button>
-      <button id="sn-export" class="sn-btn" title="Save this note type's Smart Notes setup to a file">⤓ Export</button>
-      <button id="sn-import" class="sn-btn" title="Load a note type's Smart Notes setup from a file">⤒ Import</button>
+      <button id="sn-create" class="sn-btn" data-vi="+ Tạo field">+ Create field</button>
+      <button id="sn-auto" class="sn-btn sn-btn-magic" title="Draft a prompt + type for every Generate-on, unlocked field using the default model" data-vi-title="Viết nháp prompt + kiểu cho mọi field đang bật Tạo và chưa khóa, bằng model mặc định" data-vi="✨ Auto-prompt">✨ Auto-prompt</button>
+      <button id="sn-improve-all" class="sn-btn sn-btn-magic" data-vi="✦ Improve mọi prompt">✦ Improve all prompts</button>
+      <button id="sn-options" class="sn-btn" title="Smart Notes generation options" data-vi-title="Tùy chọn tạo của Smart Notes" data-vi="⚙ Tùy chọn">⚙ Options</button>
+      <button id="sn-export" class="sn-btn" title="Save this note type's Smart Notes setup to a file" data-vi-title="Lưu thiết lập Smart Notes của note type này ra một tệp" data-vi="⤓ Xuất">⤓ Export</button>
+      <button id="sn-import" class="sn-btn" title="Load a note type's Smart Notes setup from a file" data-vi-title="Nạp thiết lập Smart Notes của một note type từ tệp" data-vi="⤒ Nhập">⤒ Import</button>
       <span id="sn-msg" class="sn-msg"></span>
     </div>
     <div class="sn-footer-right">
-      <button id="sn-cancel" class="sn-btn">Cancel</button>
-      <button id="sn-save" class="sn-btn sn-btn-primary">Save</button>
+      <button id="sn-cancel" class="sn-btn" data-vi="Hủy">Cancel</button>
+      <button id="sn-save" class="sn-btn sn-btn-primary" data-vi="Lưu">Save</button>
     </div>
   </footer>
 </div>
@@ -120,22 +120,23 @@
 <div id="sn-modal" class="sn-modal" hidden>
   <div class="sn-modal-card">
     <div class="sn-modal-head">
-      <div class="sn-modal-title" id="sn-modal-title">Edit prompt</div>
-      <button id="sn-modal-close" class="sn-iconbtn" title="Close">✕</button>
+      <div class="sn-modal-title" id="sn-modal-title" data-vi="Sửa prompt">Edit prompt</div>
+      <button id="sn-modal-close" class="sn-iconbtn" title="Close" data-vi-title="Đóng">✕</button>
     </div>
     <textarea id="sn-modal-prompt" class="sn-modal-prompt"
-      placeholder="Describe what to generate — reference fields as {{{{Field}}}}. Rough is fine; ✨ Improve turns it into a polished prompt."></textarea>
+      placeholder="Describe what to generate — reference fields as {{{{Field}}}}. Rough is fine; ✨ Improve turns it into a polished prompt."
+      data-vi-placeholder="Mô tả thứ cần tạo — gọi field bằng {{{{Field}}}}. Viết sơ cũng được; ✨ Improve sẽ biến nó thành một prompt chỉn chu."></textarea>
     <div id="sn-modal-fields" class="sn-modal-fields"></div>
     <div id="sn-modal-warn" class="sn-modal-warn" hidden></div>
     <div class="sn-modal-actions">
-      <button id="sn-modal-improve" class="sn-btn sn-btn-magic">✨ Improve</button>
-      <button id="sn-modal-preview" class="sn-btn">▶ Preview</button>
+      <button id="sn-modal-improve" class="sn-btn sn-btn-magic" data-vi="✨ Improve">✨ Improve</button>
+      <button id="sn-modal-preview" class="sn-btn" data-vi="▶ Xem trước">▶ Preview</button>
       <span id="sn-modal-msg" class="sn-msg"></span>
     </div>
     <div id="sn-modal-result" class="sn-modal-result"></div>
     <div class="sn-modal-foot">
-      <button id="sn-modal-cancel" class="sn-btn">Cancel</button>
-      <button id="sn-modal-save" class="sn-btn sn-btn-primary">Save prompt</button>
+      <button id="sn-modal-cancel" class="sn-btn" data-vi="Hủy">Cancel</button>
+      <button id="sn-modal-save" class="sn-btn sn-btn-primary" data-vi="Lưu prompt">Save prompt</button>
     </div>
   </div>
 </div>
@@ -143,25 +144,25 @@
 <div id="sn-diff-pop" class="sn-diff-pop" hidden>
   <div class="sn-diff-card">
     <div class="sn-diff-head">
-      <div class="sn-diff-title" id="sn-diff-title">Update prompt</div>
-      <button id="sn-diff-close" class="sn-iconbtn" title="Discard">✕</button>
+      <div class="sn-diff-title" id="sn-diff-title" data-vi="Cập nhật prompt">Update prompt</div>
+      <button id="sn-diff-close" class="sn-iconbtn" title="Discard" data-vi-title="Bỏ">✕</button>
     </div>
     <div id="sn-diff-notice" class="sn-diff-notice" hidden></div>
     <div class="sn-diff-section">
-      <div class="sn-diff-label">Was</div>
+      <div class="sn-diff-label" data-vi="Trước">Was</div>
       <div id="sn-diff-old" class="sn-diff-old"></div>
     </div>
     <div class="sn-diff-chevron" aria-hidden="true">⌄</div>
     <div class="sn-diff-section">
-      <div class="sn-diff-label">Now</div>
+      <div class="sn-diff-label" data-vi="Sau">Now</div>
       <textarea id="sn-diff-new" class="sn-diff-new" spellcheck="false"></textarea>
     </div>
     <div id="sn-diff-err" class="sn-diff-err" hidden></div>
     <div class="sn-diff-foot">
-      <button id="sn-diff-improve" class="sn-btn sn-btn-magic">✨ Improve</button>
+      <button id="sn-diff-improve" class="sn-btn sn-btn-magic" data-vi="✨ Improve">✨ Improve</button>
       <span class="sn-diff-spacer"></span>
-      <button id="sn-diff-discard" class="sn-btn">Discard</button>
-      <button id="sn-diff-apply" class="sn-btn sn-btn-primary">Apply</button>
+      <button id="sn-diff-discard" class="sn-btn" data-vi="Bỏ">Discard</button>
+      <button id="sn-diff-apply" class="sn-btn sn-btn-primary" data-vi="Áp dụng">Apply</button>
     </div>
   </div>
 </div>
@@ -169,16 +170,16 @@
 <div id="sn-tools-modal" class="sn-modal" hidden>
   <div class="sn-modal-card sn-tools-card">
     <div class="sn-modal-head">
-      <div class="sn-modal-title" id="sn-tools-title">Tools</div>
-      <button id="sn-tools-close" class="sn-iconbtn" title="Close">✕</button>
+      <div class="sn-modal-title" id="sn-tools-title" data-vi="Tools">Tools</div>
+      <button id="sn-tools-close" class="sn-iconbtn" title="Close" data-vi-title="Đóng">✕</button>
     </div>
-    <div class="sn-modal-fields">Tools run top-down and the first one that produces a result wins — put the free, deterministic ones first and leave AI last as the fallback. With none ticked the field is generated by AI, as before.</div>
+    <div class="sn-modal-fields" data-vi="Tools (công cụ) chạy từ trên xuống, công cụ đầu tiên cho ra kết quả sẽ được dùng — đặt các công cụ miễn phí, cho kết quả cố định lên trước và để AI cuối cùng làm dự phòng. Không tick công cụ nào thì field được tạo bằng AI như trước.">Tools run top-down and the first one that produces a result wins — put the free, deterministic ones first and leave AI last as the fallback. With none ticked the field is generated by AI, as before.</div>
     <div id="sn-tools-list" class="sn-tools-list"></div>
     <div id="sn-tools-empty" class="sn-tools-empty"></div>
     <div id="sn-tools-warn" class="sn-tools-warn" hidden></div>
     <div class="sn-modal-foot">
-      <button id="sn-tools-cancel" class="sn-btn">Cancel</button>
-      <button id="sn-tools-done" class="sn-btn sn-btn-primary">Done</button>
+      <button id="sn-tools-cancel" class="sn-btn" data-vi="Hủy">Cancel</button>
+      <button id="sn-tools-done" class="sn-btn sn-btn-primary" data-vi="Xong">Done</button>
     </div>
   </div>
 </div>
@@ -186,18 +187,18 @@
 <div id="sn-decks-modal" class="sn-modal" hidden>
   <div class="sn-modal-card sn-decks-card">
     <div class="sn-modal-head">
-      <div class="sn-modal-title">Decks for this note type</div>
-      <button id="sn-decks-close" class="sn-iconbtn" title="Close">✕</button>
+      <div class="sn-modal-title" data-vi="Deck cho note type này">Decks for this note type</div>
+      <button id="sn-decks-close" class="sn-iconbtn" title="Close" data-vi-title="Đóng">✕</button>
     </div>
-    <input id="sn-decks-search" type="text" class="sn-decks-search" placeholder="Search decks…">
+    <input id="sn-decks-search" type="text" class="sn-decks-search" placeholder="Search decks…" data-vi-placeholder="Tìm deck…">
     <label class="sn-decks-row sn-decks-all">
       <input type="checkbox" id="sn-decks-all" class="sn-check" checked>
-      <span>All decks</span>
+      <span data-vi="Mọi deck">All decks</span>
     </label>
     <div id="sn-decks-list" class="sn-decks-grid"></div>
     <div id="sn-decks-empty" class="sn-decks-empty"></div>
     <div class="sn-modal-foot">
-      <button id="sn-decks-done" class="sn-btn sn-btn-primary">Done</button>
+      <button id="sn-decks-done" class="sn-btn sn-btn-primary" data-vi="Xong">Done</button>
     </div>
   </div>
 </div>
@@ -205,33 +206,33 @@
 <div id="sn-import-modal" class="sn-modal" hidden>
   <div class="sn-modal-card sn-import-card">
     <div class="sn-modal-head">
-      <div class="sn-modal-title">Import a note type</div>
-      <button id="sn-import-close" class="sn-iconbtn" title="Close">✕</button>
+      <div class="sn-modal-title" data-vi="Nhập một note type">Import a note type</div>
+      <button id="sn-import-close" class="sn-iconbtn" title="Close" data-vi-title="Đóng">✕</button>
     </div>
     <div class="sn-import-body">
       <div id="sn-import-summary" class="sn-import-summary"></div>
 
       <div id="sn-import-collision" hidden>
-        <div class="sn-import-note">
+        <div class="sn-import-note" data-vi="Bộ sưu tập này đã có một note type cùng tên. Chọn cách xử lý.">
           This collection already has a note type with that name. Choose what to do with it.
         </div>
         <label class="sn-import-choice">
           <input type="radio" name="sn-import-mode" value="clone" checked>
-          <span><b>Import as a new note type</b> — leaves the existing one untouched.</span>
+          <span data-vi-html="&lt;b&gt;Nhập thành một note type mới&lt;/b&gt; — giữ nguyên note type đang có."><b>Import as a new note type</b> — leaves the existing one untouched.</span>
         </label>
         <div class="sn-import-indent">
-          <input id="sn-import-newname" class="sn-input" type="text" placeholder="New note type name">
+          <input id="sn-import-newname" class="sn-input" type="text" placeholder="New note type name" data-vi-placeholder="Tên note type mới">
           <div id="sn-import-name-err" class="sn-import-err" hidden></div>
         </div>
         <label class="sn-import-choice">
           <input type="radio" name="sn-import-mode" value="overwrite">
-          <span><b>Use the existing note type</b> — map each incoming field onto one of its
+          <span data-vi-html="&lt;b&gt;Dùng note type đang có&lt;/b&gt; — ghép mỗi field nhập vào với một field của nó. Prompt, cạnh phụ thuộc, vị trí trên đồ thị và tham số công cụ được viết lại cho khớp."><b>Use the existing note type</b> — map each incoming field onto one of its
           fields. Prompts, dependency edges, graph positions and tool parameters are rewritten
           to match.</span>
         </label>
         <div id="sn-import-mapping" class="sn-import-indent" hidden>
           <table class="sn-import-map">
-            <thead><tr><th>Field in the file</th><th>Field here</th></tr></thead>
+            <thead><tr><th data-vi="Field trong tệp">Field in the file</th><th data-vi="Field ở đây">Field here</th></tr></thead>
             <tbody id="sn-import-map-rows"></tbody>
           </table>
           <div id="sn-import-map-note" class="sn-import-note"></div>
@@ -239,8 +240,8 @@
       </div>
 
       <div id="sn-import-tools" class="sn-import-tools" hidden>
-        <div class="sn-import-tools-head">This file carries tool code</div>
-        <div class="sn-import-note">
+        <div class="sn-import-tools-head" data-vi="Tệp này có kèm mã công cụ">This file carries tool code</div>
+        <div class="sn-import-note" data-vi="Một công cụ là mã Python mà Omnia chạy trên note của bạn. Hãy đọc từng công cụ trước khi cho phép — đây cũng là bước xem xét mà thẻ Tools yêu cầu, và là lớp bảo vệ duy nhất. Công cụ nào bạn không tick thì đơn giản là không được cài.">
           A tool is Python that Omnia runs on your notes. Read each one before allowing it —
           this is the same review the Tools tab asks for, and it is the only safety boundary
           there is. Anything you leave unticked is simply not installed.
@@ -252,15 +253,15 @@
            here, above the button, because a warning that arrives after the write is not a
            warning. -->
       <div id="sn-import-preview" class="sn-import-preview" hidden>
-        <div class="sn-import-preview-head">If you import now</div>
+        <div class="sn-import-preview-head" data-vi="Nếu bạn nhập bây giờ">If you import now</div>
         <ul id="sn-import-preview-list"></ul>
       </div>
 
       <div id="sn-import-result" class="sn-import-result" hidden></div>
     </div>
     <div class="sn-modal-foot">
-      <button id="sn-import-cancel" class="sn-btn">Cancel</button>
-      <button id="sn-import-go" class="sn-btn sn-btn-primary">Import</button>
+      <button id="sn-import-cancel" class="sn-btn" data-vi="Hủy">Cancel</button>
+      <button id="sn-import-go" class="sn-btn sn-btn-primary" data-vi="Nhập">Import</button>
     </div>
   </div>
 </div>
@@ -268,113 +269,113 @@
 <div id="sn-options-modal" class="sn-modal" hidden>
   <div class="sn-modal-card sn-options-card">
     <div class="sn-modal-head">
-      <div class="sn-modal-title">Smart Notes options</div>
-      <button id="sn-options-close" class="sn-iconbtn" title="Close">✕</button>
+      <div class="sn-modal-title" data-vi="Tùy chọn Smart Notes">Smart Notes options</div>
+      <button id="sn-options-close" class="sn-iconbtn" title="Close" data-vi-title="Đóng">✕</button>
     </div>
     <div class="sn-tabs">
-      <button class="sn-tab sn-tab-active" data-tab="general">General</button>
+      <button class="sn-tab sn-tab-active" data-tab="general" data-vi="Chung">General</button>
       <!-- Not a tab: providers, keys, usage and native runtimes are shared by every AI feature,
            so they live in Omnia's AI settings window. This opens it on Keys. -->
-      <button class="sn-tab sn-tab-link" id="sn-open-ai-settings" type="button">AI settings ↗</button>
-      <button class="sn-tab" data-tab="tools">Tools</button>
-      <button class="sn-tab" data-tab="integrations">Integrations</button>
-      <button class="sn-tab" data-tab="advanced">Advanced</button>
+      <button class="sn-tab sn-tab-link" id="sn-open-ai-settings" type="button" data-vi="Cài đặt AI ↗">AI settings ↗</button>
+      <button class="sn-tab" data-tab="tools" data-vi="Tools">Tools</button>
+      <button class="sn-tab" data-tab="integrations" data-vi="Tích hợp">Integrations</button>
+      <button class="sn-tab" data-tab="advanced" data-vi="Nâng cao">Advanced</button>
     </div>
     <div class="sn-tabpane" data-pane="general">
-      <div class="sn-modal-fields">These apply to every note type (Smart Notes generation behaviour).</div>
-      <label class="sn-opt-row" title="ON: the moment a card appears in review, Omnia fills its empty smart fields in the background, so the answer side is ready without a manual batch.&#10;OFF: fields are generated only when you run a batch from the browser.&#10;&#10;Example: you study a fresh word → its Meaning / Example / Audio are filled in before you flip the card.">
+      <div class="sn-modal-fields" data-vi="Áp dụng cho mọi note type (cách Smart Notes tạo nội dung).">These apply to every note type (Smart Notes generation behaviour).</div>
+      <label class="sn-opt-row" title="ON: the moment a card appears in review, Omnia fills its empty smart fields in the background, so the answer side is ready without a manual batch.&#10;OFF: fields are generated only when you run a batch from the browser.&#10;&#10;Example: you study a fresh word → its Meaning / Example / Audio are filled in before you flip the card." data-vi-title="BẬT: ngay khi một thẻ hiện ra lúc ôn, Omnia điền các field thông minh còn trống ở chế độ nền, nên mặt sau đã sẵn sàng mà không cần chạy hàng loạt bằng tay.&#10;TẮT: field chỉ được tạo khi bạn chạy hàng loạt từ Browser.&#10;&#10;Ví dụ: bạn học một từ mới → Meaning / Example / Audio của nó được điền trước khi bạn lật thẻ.">
         <input type="checkbox" id="sn-opt-gen-review" class="sn-check">
-        <span><b>Pre-generate at review</b> — when a card is shown, fill its empty smart fields in the background.</span>
+        <span data-vi-html="&lt;b&gt;Tạo trước khi ôn&lt;/b&gt; — khi một thẻ hiện ra, điền các field thông minh còn trống ở chế độ nền."><b>Pre-generate at review</b> — when a card is shown, fill its empty smart fields in the background.</span>
       </label>
-      <label class="sn-opt-row" title="ON: when you answer a card after changing one of its fields during that review (with Edit Field During Review, the Edit window or the Browser), Omnia makes every field that depends on what you changed again — audio, extracted text, cloze and AI fields — in the background. The field you changed is never overwritten, and &quot;When overwriting, replace&quot; still decides whose content may be replaced: with Anything (the default), a remade field replaces whatever it held, including text you typed into it yourself.&#10;OFF: edited notes keep their old derived fields until you regenerate them.&#10;&#10;Example: you fix a typo in Example 1 → Example 1 (vi), Example 1 (audio) and Example 1 (cloze) are made again from the corrected sentence. Editing the base field remakes almost the whole note, which costs provider calls.">
+      <label class="sn-opt-row" title="ON: when you answer a card after changing one of its fields during that review (with Edit Field During Review, the Edit window or the Browser), Omnia makes every field that depends on what you changed again — audio, extracted text, cloze and AI fields — in the background. The field you changed is never overwritten, and &quot;When overwriting, replace&quot; still decides whose content may be replaced: with Anything (the default), a remade field replaces whatever it held, including text you typed into it yourself.&#10;OFF: edited notes keep their old derived fields until you regenerate them.&#10;&#10;Example: you fix a typo in Example 1 → Example 1 (vi), Example 1 (audio) and Example 1 (cloze) are made again from the corrected sentence. Editing the base field remakes almost the whole note, which costs provider calls." data-vi-title="BẬT: khi bạn trả lời một thẻ sau khi đã sửa một field của nó trong lượt ôn đó (bằng Edit Field During Review, cửa sổ Edit hoặc Browser), Omnia tạo lại ở chế độ nền mọi field phụ thuộc vào thứ bạn đã sửa — âm thanh, văn bản trích ra, cloze và field AI. Field bạn sửa không bao giờ bị ghi đè, và &quot;Khi ghi đè, thay thế&quot; vẫn quyết định nội dung của ai được thay: với Mọi thứ (mặc định), field được tạo lại sẽ thay mọi thứ nó đang có, kể cả chữ bạn tự gõ vào.&#10;TẮT: note đã sửa giữ nguyên các field dẫn xuất cũ cho tới khi bạn tạo lại.&#10;&#10;Ví dụ: bạn sửa lỗi chính tả trong Example 1 → Example 1 (vi), Example 1 (audio) và Example 1 (cloze) được tạo lại từ câu đã sửa. Sửa field gốc sẽ tạo lại gần như cả note, tốn lượt gọi nhà cung cấp."> <!-- i18n: keep (the words after the → are field names, not a menu path) -->
         <input type="checkbox" id="sn-opt-refresh-edit" class="sn-check">
-        <span><b>Refresh after a review edit</b> — when you change a field while reviewing, remake the fields that depend on it after you answer.</span>
+        <span data-vi-html="&lt;b&gt;Làm mới sau khi sửa lúc ôn&lt;/b&gt; — khi bạn sửa một field lúc đang ôn, tạo lại các field phụ thuộc vào nó sau khi bạn trả lời."><b>Refresh after a review edit</b> — when you change a field while reviewing, remake the fields that depend on it after you answer.</span>
       </label>
-      <label class="sn-opt-row" title="ON: a batch started from the browser runs quietly in the background — you can keep reviewing while your cards are generated. Its progress shows on the Smart Notes card in Omnia settings, where you can also stop it.&#10;OFF: Anki&#39;s own progress window opens, with a bar and a Cancel button. That window is modal: nothing else accepts input until the batch finishes.&#10;&#10;Example: 200 cards at a few seconds each is several minutes of waiting with it OFF, and several minutes of studying with it ON.">
+      <label class="sn-opt-row" title="ON: a batch started from the browser runs quietly in the background — you can keep reviewing while your cards are generated. Its progress shows on the Smart Notes card in Omnia settings, where you can also stop it.&#10;OFF: Anki&#39;s own progress window opens, with a bar and a Cancel button. That window is modal: nothing else accepts input until the batch finishes.&#10;&#10;Example: 200 cards at a few seconds each is several minutes of waiting with it OFF, and several minutes of studying with it ON." data-vi-title="BẬT: lượt chạy hàng loạt bắt đầu từ Browser sẽ chạy lặng lẽ ở chế độ nền — bạn vẫn ôn tiếp trong lúc thẻ được tạo. Tiến độ hiện trên thẻ Smart Notes trong cài đặt Omnia, nơi bạn cũng có thể dừng nó.&#10;TẮT: cửa sổ tiến độ của Anki mở ra, có thanh tiến độ và nút Cancel. Cửa sổ đó chặn mọi thao tác khác cho tới khi chạy xong.&#10;&#10;Ví dụ: 200 thẻ, mỗi thẻ vài giây, là vài phút ngồi chờ khi TẮT, và vài phút học tiếp khi BẬT.">
         <input type="checkbox" id="sn-opt-batch-background" class="sn-check">
-        <span><b>Generate in the background</b> — keep studying while a batch runs, instead of waiting behind Anki&#39;s progress window.</span>
+        <span data-vi-html="&lt;b&gt;Tạo ở chế độ nền&lt;/b&gt; — vẫn học tiếp khi đang chạy hàng loạt, thay vì chờ sau cửa sổ tiến độ của Anki."><b>Generate in the background</b> — keep studying while a batch runs, instead of waiting behind Anki&#39;s progress window.</span>
       </label>
-      <label class="sn-opt-row" title="ON: a batch re-generates fields that ALREADY have content, replacing them.&#10;OFF: a batch skips filled fields and only generates the blank ones.&#10;&#10;Example: you improved a prompt and want every existing card refreshed → turn ON, then batch. Leave OFF to top up only missing fields cheaply.">
+      <label class="sn-opt-row" title="ON: a batch re-generates fields that ALREADY have content, replacing them.&#10;OFF: a batch skips filled fields and only generates the blank ones.&#10;&#10;Example: you improved a prompt and want every existing card refreshed → turn ON, then batch. Leave OFF to top up only missing fields cheaply." data-vi-title="BẬT: chạy hàng loạt sẽ tạo lại cả field ĐÃ có nội dung và thay thế chúng.&#10;TẮT: chạy hàng loạt bỏ qua field đã điền và chỉ tạo field trống.&#10;&#10;Ví dụ: bạn vừa cải thiện một prompt và muốn làm mới mọi thẻ đang có → BẬT rồi chạy hàng loạt. Để TẮT nếu chỉ muốn bổ sung field còn thiếu cho rẻ.">
         <input type="checkbox" id="sn-opt-regen-batch" class="sn-check">
-        <span><b>Regenerate when batching</b> — during a batch, re-generate fields that already have content.</span>
+        <span data-vi-html="&lt;b&gt;Tạo lại khi chạy hàng loạt&lt;/b&gt; — khi chạy hàng loạt, tạo lại cả field đã có nội dung."><b>Regenerate when batching</b> — during a batch, re-generate fields that already have content.</span>
       </label>
-      <label class="sn-opt-row sn-opt-choice" for="sn-opt-overwrite-scope" title="Overwrite says filled fields should be refreshed. This says WHOSE work may be thrown away doing it — a different question.&#10;&#10;Anything: what Overwrite has always done.&#10;Only fields Omnia generated: protects sentences you typed yourself. A field Omnia wrote and you then edited counts as yours again.&#10;Only fields Omnia did NOT generate: protects audio and images you already paid a provider to make.&#10;&#10;Fields filled before this setting existed carry no mark, so they count as not Omnia&#39;s.&#10;&#10;The box stays ticked: every regeneration replaces something, and the picker says what.">
+      <label class="sn-opt-row sn-opt-choice" for="sn-opt-overwrite-scope" title="Overwrite says filled fields should be refreshed. This says WHOSE work may be thrown away doing it — a different question.&#10;&#10;Anything: what Overwrite has always done.&#10;Only fields Omnia generated: protects sentences you typed yourself. A field Omnia wrote and you then edited counts as yours again.&#10;Only fields Omnia did NOT generate: protects audio and images you already paid a provider to make.&#10;&#10;Fields filled before this setting existed carry no mark, so they count as not Omnia&#39;s.&#10;&#10;The box stays ticked: every regeneration replaces something, and the picker says what." data-vi-title="Ghi đè nói rằng field đã điền nên được làm mới. Mục này nói nội dung CỦA AI được phép bỏ đi khi làm vậy — một câu hỏi khác.&#10;&#10;Mọi thứ: đúng như Ghi đè vẫn làm.&#10;Chỉ field Omnia đã tạo: bảo vệ câu bạn tự gõ. Field Omnia viết rồi bạn sửa lại được tính là của bạn.&#10;Chỉ field Omnia KHÔNG tạo: bảo vệ âm thanh và hình ảnh bạn đã trả tiền cho nhà cung cấp để tạo.&#10;&#10;Field được điền trước khi có cài đặt này không mang dấu, nên được tính là không phải của Omnia.&#10;&#10;Ô này luôn được tick: lần tạo lại nào cũng thay một thứ gì đó, và ô chọn cho biết là gì.">
         <!-- Ticked for good, so the row lines up with the switches around it. `for` points the
              label at the picker: a label's control is otherwise its FIRST control, this box,
              and a click on the text would untick it. -->
         <span class="sn-opt-choice-label">
           <input type="checkbox" class="sn-check sn-check-locked" checked tabindex="-1" aria-hidden="true">
-          <span><b>When overwriting, replace</b> — which existing content a regeneration may destroy.</span>
+          <span data-vi-html="&lt;b&gt;Khi ghi đè, thay thế&lt;/b&gt; — nội dung đang có nào được phép mất đi khi tạo lại."><b>When overwriting, replace</b> — which existing content a regeneration may destroy.</span>
         </span>
         <select id="sn-opt-overwrite-scope" class="sn-select">
-          <option value="always">Anything</option>
-          <option value="ours_only">Only what Omnia generated (and you have not edited)</option>
-          <option value="not_ours">Only what Omnia did NOT generate</option>
+          <option value="always" data-vi="Mọi thứ">Anything</option>
+          <option value="ours_only" data-vi="Chỉ thứ Omnia đã tạo (và bạn chưa sửa)">Only what Omnia generated (and you have not edited)</option>
+          <option value="not_ours" data-vi="Chỉ thứ Omnia KHÔNG tạo">Only what Omnia did NOT generate</option>
         </select>
       </label>
-      <label class="sn-opt-row" title="ON: the clippers may re-generate a note's fields from their lookup panel, replacing whatever is there.&#10;OFF: those buttons are dimmed and say this option has to be switched on.&#10;&#10;Regeneration always overwrites, which is why it has its own switch: a clipper can rewrite a field you edited by hand.&#10;&#10;Example: a note whose Audio never got filled — open the clipper, search the word, generate just that field.">
+      <label class="sn-opt-row" title="ON: the clippers may re-generate a note's fields from their lookup panel, replacing whatever is there.&#10;OFF: those buttons are dimmed and say this option has to be switched on.&#10;&#10;Regeneration always overwrites, which is why it has its own switch: a clipper can rewrite a field you edited by hand.&#10;&#10;Example: a note whose Audio never got filled — open the clipper, search the word, generate just that field." data-vi-title="BẬT: các clipper được tạo lại field của note từ bảng tra cứu của chúng, thay mọi thứ đang có.&#10;TẮT: các nút đó bị làm mờ và báo rằng cần bật tùy chọn này.&#10;&#10;Tạo lại luôn ghi đè, nên nó có công tắc riêng: một clipper có thể viết lại field bạn đã sửa tay.&#10;&#10;Ví dụ: một note chưa bao giờ có Audio — mở clipper, tra từ đó, chỉ tạo đúng field ấy.">
         <input type="checkbox" id="sn-opt-regen-clippers" class="sn-check">
-        <span><b>Regenerate from clippers</b> — let the Web and Desktop Clippers re-generate a note's fields from their search results.</span>
+        <span data-vi-html="&lt;b&gt;Tạo lại từ clipper&lt;/b&gt; — cho Web Clipper và Desktop Clipper tạo lại field của note từ kết quả tìm kiếm."><b>Regenerate from clippers</b> — let the Web and Desktop Clippers re-generate a note's fields from their search results.</span>
       </label>
-      <label class="sn-opt-row" title="ON: a field is generated even when EVERY field its prompt references is blank.&#10;OFF: generation is skipped when all referenced (source) fields are empty — so the AI is never asked about nothing.&#10;&#10;Example: a card with only the Word filled still generates Meaning; a totally blank card generates nothing.">
+      <label class="sn-opt-row" title="ON: a field is generated even when EVERY field its prompt references is blank.&#10;OFF: generation is skipped when all referenced (source) fields are empty — so the AI is never asked about nothing.&#10;&#10;Example: a card with only the Word filled still generates Meaning; a totally blank card generates nothing." data-vi-title="BẬT: field vẫn được tạo kể cả khi MỌI field mà prompt của nó tham chiếu đều trống.&#10;TẮT: bỏ qua việc tạo khi mọi field được tham chiếu (field nguồn) đều trống — để AI không bao giờ bị hỏi về chuyện không có gì.&#10;&#10;Ví dụ: thẻ chỉ điền Word vẫn tạo được Meaning; thẻ trống hoàn toàn thì không tạo gì.">
         <input type="checkbox" id="sn-opt-allow-empty" class="sn-check">
-        <span><b>Allow empty sources</b> — generate even when every referenced field is blank.</span>
+        <span data-vi-html="&lt;b&gt;Cho phép nguồn trống&lt;/b&gt; — vẫn tạo kể cả khi mọi field được tham chiếu đều trống."><b>Allow empty sources</b> — generate even when every referenced field is blank.</span>
       </label>
-      <label class="sn-opt-row" title="Notes that did not fully generate are always tagged omnia::gen::failed or omnia::gen::blocked — search tag:omnia::gen::* in the Browser.&#10;ON: also write a one-line status with the time into a field named &quot;Omnia (gen status)&quot;, e.g. &quot;failed: Image; blocked: Definition · 2026-12-02 16:40&quot; or &quot;ok · …&quot;.&#10;&#10;After you tick this and save, Omnia asks before adding that field to your configured note types. Adding a field changes the note type, so the next sync is a one-way full sync. Unticking never removes the field.">
+      <label class="sn-opt-row" title="Notes that did not fully generate are always tagged omnia::gen::failed or omnia::gen::blocked — search tag:omnia::gen::* in the Browser.&#10;ON: also write a one-line status with the time into a field named &quot;Omnia (gen status)&quot;, e.g. &quot;failed: Image; blocked: Definition · 2026-12-02 16:40&quot; or &quot;ok · …&quot;.&#10;&#10;After you tick this and save, Omnia asks before adding that field to your configured note types. Adding a field changes the note type, so the next sync is a one-way full sync. Unticking never removes the field." data-vi-title="Note chưa được tạo đầy đủ luôn được gắn tag omnia::gen::failed hoặc omnia::gen::blocked — tìm tag:omnia::gen::* trong Browser.&#10;BẬT: ghi thêm một dòng trạng thái kèm thời gian vào field tên &quot;Omnia (gen status)&quot;, ví dụ &quot;failed: Image; blocked: Definition · 2026-12-02 16:40&quot; hoặc &quot;ok · …&quot;.&#10;&#10;Sau khi bạn tick và lưu, Omnia sẽ hỏi trước khi thêm field đó vào các note type đã thiết lập. Thêm field làm thay đổi note type, nên lần đồng bộ sau là đồng bộ toàn bộ một chiều. Bỏ tick không bao giờ xóa field.">
         <input type="checkbox" id="sn-opt-gen-status-field" class="sn-check">
-        <span><b>Record generation status in a field</b> — write each note&#39;s last generation result into an &quot;Omnia (gen status)&quot; field.</span>
+        <span data-vi-html="&lt;b&gt;Ghi trạng thái tạo vào một field&lt;/b&gt; — ghi kết quả tạo gần nhất của mỗi note vào field &quot;Omnia (gen status)&quot;."><b>Record generation status in a field</b> — write each note&#39;s last generation result into an &quot;Omnia (gen status)&quot; field.</span>
       </label>
     </div>
     <div class="sn-tabpane" data-pane="integrations" hidden>
-      <div class="sn-modal-fields">Let external tools auto-fill Smart Notes fields. Each is OFF until you opt in — auto-generation makes AI (LLM/TTS) calls that cost money.</div>
+      <div class="sn-modal-fields" data-vi="Cho công cụ bên ngoài tự điền field Smart Notes. Mỗi mục đều TẮT cho tới khi bạn bật — tự tạo sẽ gọi AI (LLM/TTS) và tốn tiền.">Let external tools auto-fill Smart Notes fields. Each is OFF until you opt in — auto-generation makes AI (LLM/TTS) calls that cost money.</div>
       <!-- One row per registered integration, rendered from the backend list (see 05-handlers.js
            renderIntegrations); adding an Integration server-side shows up here automatically. -->
       <div id="sn-integrations-list" class="sn-integrations-list"></div>
-      <label class="sn-opt-row" title="A clip whose smart fields all fail to generate holds nothing but the captured word, so it is not worth reviewing. Notes you type by hand are never touched, and a clip whose generation ERRORS is kept so a provider hiccup can't throw your capture away.">
+      <label class="sn-opt-row" title="A clip whose smart fields all fail to generate holds nothing but the captured word, so it is not worth reviewing. Notes you type by hand are never touched, and a clip whose generation ERRORS is kept so a provider hiccup can't throw your capture away." data-vi-title="Một clip mà mọi field thông minh đều tạo không được thì chỉ còn mỗi từ đã bắt, không đáng để ôn. Note bạn tự gõ không bao giờ bị đụng tới, và clip bị LỖI khi tạo vẫn được giữ, để một trục trặc của nhà cung cấp không làm mất thứ bạn đã bắt.">
         <input type="checkbox" id="sn-opt-discard-unfilled" class="sn-check">
-        <span><b>Discard a clipped note when nothing could be generated</b><span class="sn-integ-status">Only affects notes arriving from the clippers above.</span></span>
+        <span><b data-vi="Bỏ note đã clip khi không tạo được gì">Discard a clipped note when nothing could be generated</b><span class="sn-integ-status" data-vi="Chỉ áp dụng cho note đến từ các clipper ở trên.">Only affects notes arriving from the clippers above.</span></span>
       </label>
     </div>
     <div class="sn-tabpane" data-pane="tools" hidden>
-      <div class="sn-modal-fields">A <b>tool</b> fills a field without asking an AI. Describe a transform once, review the Python it produces, run it on a sample — then use it from any field's Tools picker, for free, forever.</div>
-      <div class="sn-ut-note" id="sn-ut-note">Your tools are Python files in this add-on's <span id="sn-ut-dir" class="sn-ut-dir"></span> folder <button type="button" id="sn-ut-open" class="sn-btn sn-ut-open">Open folder</button>. They stay on <b>this computer</b> — Anki does not sync them, so a field using one on another device just skips it and tries the next tool. Everything here runs with the same access as the add-on itself, which is why nothing is saved until you have read the code and run it.</div>
+      <div class="sn-modal-fields" data-vi-html="Một &lt;b&gt;công cụ&lt;/b&gt; điền field mà không cần hỏi AI. Mô tả phép biến đổi một lần, xem lại mã Python nó tạo ra, chạy thử trên một mẫu — rồi dùng nó từ bộ chọn Tools của bất kỳ field nào, miễn phí, mãi mãi.">A <b>tool</b> fills a field without asking an AI. Describe a transform once, review the Python it produces, run it on a sample — then use it from any field's Tools picker, for free, forever.</div>
+      <div class="sn-ut-note" id="sn-ut-note"><span data-vi="Công cụ của bạn là các tệp Python trong thư mục">Your tools are Python files in this add-on's</span> <span id="sn-ut-dir" class="sn-ut-dir"></span> <span data-vi="của add-on này">folder</span> <button type="button" id="sn-ut-open" class="sn-btn sn-ut-open" data-vi="Mở thư mục">Open folder</button>. <span data-vi-html="Chúng chỉ ở trên &lt;b&gt;máy tính này&lt;/b&gt; — Anki không đồng bộ chúng, nên một field dùng công cụ đó trên thiết bị khác sẽ bỏ qua nó và thử công cụ kế tiếp. Mọi thứ ở đây chạy với quyền như chính add-on, vì vậy không gì được lưu cho tới khi bạn đã đọc mã và chạy thử.">They stay on <b>this computer</b> — Anki does not sync them, so a field using one on another device just skips it and tries the next tool. Everything here runs with the same access as the add-on itself, which is why nothing is saved until you have read the code and run it.</span></div>
       <div class="sn-ut-section">
-        <div class="sn-native-title">Your tools</div>
+        <div class="sn-native-title" data-vi="Công cụ của bạn">Your tools</div>
         <div id="sn-ut-warn" class="sn-tools-warn" hidden>
           <div id="sn-ut-warn-text"></div>
           <div class="sn-ut-row">
-            <button id="sn-ut-warn-ok" class="sn-btn" type="button">Delete anyway</button>
-            <button id="sn-ut-warn-no" class="sn-btn" type="button">Keep it</button>
+            <button id="sn-ut-warn-ok" class="sn-btn" type="button" data-vi="Vẫn xóa">Delete anyway</button>
+            <button id="sn-ut-warn-no" class="sn-btn" type="button" data-vi="Giữ lại">Keep it</button>
           </div>
         </div>
         <div id="sn-ut-list" class="sn-ut-list"></div>
-        <button id="sn-ut-new" class="sn-btn sn-btn-magic" type="button">+ New tool</button>
+        <button id="sn-ut-new" class="sn-btn sn-btn-magic" type="button" data-vi="+ Công cụ mới">+ New tool</button>
       </div>
       <div id="sn-ut-editor" class="sn-ut-editor" hidden>
         <div class="sn-ut-row">
           <label class="sn-field sn-ut-name">
-            <span class="sn-label">Name</span>
-            <input id="sn-ut-label" type="text" class="sn-ut-input" placeholder="Extract extension">
+            <span class="sn-label" data-vi="Tên">Name</span>
+            <input id="sn-ut-label" type="text" class="sn-ut-input" placeholder="Extract extension" data-vi-placeholder="Lấy phần mở rộng">
           </label>
           <span id="sn-ut-slug" class="sn-ut-slug"></span>
         </div>
-        <div class="sn-label">What should it do?</div>
-        <textarea id="sn-ut-prompt" class="sn-ut-textarea" rows="3" placeholder="From the audio filename in a field, output just the extension (mp3, wav…)."></textarea>
+        <div class="sn-label" data-vi="Nó cần làm gì?">What should it do?</div>
+        <textarea id="sn-ut-prompt" class="sn-ut-textarea" rows="3" placeholder="From the audio filename in a field, output just the extension (mp3, wav…)." data-vi-placeholder="Từ tên tệp âm thanh trong một field, chỉ xuất phần mở rộng (mp3, wav…)."></textarea>
         <div class="sn-ut-row">
-          <button id="sn-ut-generate" class="sn-btn sn-btn-magic" type="button">✨ Write the tool</button>
+          <button id="sn-ut-generate" class="sn-btn sn-btn-magic" type="button" data-vi="✨ Viết công cụ">✨ Write the tool</button>
           <span id="sn-ut-genmsg" class="sn-msg"></span>
         </div>
-        <div class="sn-label">The tool's code — read it before you save it</div>
-        <textarea id="sn-ut-source" class="sn-ut-source" rows="16" spellcheck="false" placeholder="The generated Python appears here in full. You can edit it; testing it again re-arms Save."></textarea>
+        <div class="sn-label" data-vi="Mã của công cụ — hãy đọc trước khi lưu">The tool's code — read it before you save it</div>
+        <textarea id="sn-ut-source" class="sn-ut-source" rows="16" spellcheck="false" placeholder="The generated Python appears here in full. You can edit it; testing it again re-arms Save." data-vi-placeholder="Mã Python được tạo hiện đầy đủ ở đây. Bạn có thể sửa; chạy thử lại sẽ mở lại nút Lưu."></textarea>
         <div class="sn-ut-test">
-          <div class="sn-native-title">Try it</div>
-          <div class="sn-modal-fields">One box per field this tool reads, named after that field. Type into a text one, or use its 📎 to attach a file; a media field browses for one straight away. Whatever you pick is staged outside your collection, so nothing is added to it or synced.</div>
+          <div class="sn-native-title" data-vi="Chạy thử">Try it</div>
+          <div class="sn-modal-fields" data-vi="Mỗi field mà công cụ này đọc có một ô, mang tên field đó. Gõ vào ô văn bản, hoặc dùng 📎 để đính kèm tệp; field media sẽ mở hộp chọn tệp ngay. Thứ bạn chọn được để riêng ngoài bộ sưu tập, nên không gì được thêm vào hay đồng bộ.">One box per field this tool reads, named after that field. Type into a text one, or use its 📎 to attach a file; a media field browses for one straight away. Whatever you pick is staged outside your collection, so nothing is added to it or synced.</div>
           <!-- Rows are built from what the draft above DECLARES (read from its source, never by
                running it), so a tool that reads a clip gets a file browser and a tool that
                reads words gets somewhere to type. -->
           <div id="sn-ut-inputs" class="sn-ut-inputs"></div>
           <div class="sn-ut-row">
-            <button id="sn-ut-run" class="sn-btn" type="button">▶ Run test</button>
+            <button id="sn-ut-run" class="sn-btn" type="button" data-vi="▶ Chạy thử">▶ Run test</button>
             <span id="sn-ut-testmsg" class="sn-msg"></span>
           </div>
           <!-- What the tool reaches for, ABOVE its output and before Save is allowed. Hidden
@@ -386,44 +387,44 @@
           <div id="sn-ut-outmedia" class="sn-ut-outmedia" hidden></div>
         </div>
         <div class="sn-ut-row sn-ut-foot">
-          <button id="sn-ut-save" class="sn-btn sn-btn-primary" type="button" disabled>Save tool</button>
-          <button id="sn-ut-cancel" class="sn-btn" type="button">Close</button>
+          <button id="sn-ut-save" class="sn-btn sn-btn-primary" type="button" disabled data-vi="Lưu công cụ">Save tool</button>
+          <button id="sn-ut-cancel" class="sn-btn" type="button" data-vi="Đóng">Close</button>
           <span id="sn-ut-savemsg" class="sn-msg"></span>
         </div>
       </div>
       <div class="sn-ut-section">
-        <div class="sn-native-title">Built-in tools</div>
+        <div class="sn-native-title" data-vi="Công cụ có sẵn">Built-in tools</div>
         <div id="sn-ut-builtins" class="sn-ut-list"></div>
       </div>
     </div>
     <div class="sn-tabpane" data-pane="advanced" hidden>
-      <div class="sn-modal-fields">Advanced settings.</div>
+      <div class="sn-modal-fields" data-vi="Cài đặt nâng cao.">Advanced settings.</div>
       <div class="sn-native sn-acct-section">
-        <div class="sn-native-title">Generation speed</div>
-        <div class="sn-modal-fields">How many fields Omnia generates at the same time. Higher is faster but hits your AI provider harder — if you start seeing rate-limit errors, lower it. 1 = one field at a time (the old behaviour).</div>
-        <label class="sn-opt-row" title="Independent fields of a note — and several notes of a batch — are generated at the same time, up to this many.&#10;&#10;The limit is per PROVIDER ACCOUNT, not per note type, so it is the total load Omnia puts on your key.&#10;&#10;Raise it for a faster batch; lower it to 1 if your provider rate-limits you.">
+        <div class="sn-native-title" data-vi="Tốc độ tạo">Generation speed</div>
+        <div class="sn-modal-fields" data-vi="Số field Omnia tạo cùng lúc. Cao hơn thì nhanh hơn nhưng dồn tải lên nhà cung cấp AI nhiều hơn — nếu bắt đầu gặp lỗi giới hạn tần suất (rate limit), hãy giảm xuống. 1 = từng field một (cách cũ).">How many fields Omnia generates at the same time. Higher is faster but hits your AI provider harder — if you start seeing rate-limit errors, lower it. 1 = one field at a time (the old behaviour).</div>
+        <label class="sn-opt-row" title="Independent fields of a note — and several notes of a batch — are generated at the same time, up to this many.&#10;&#10;The limit is per PROVIDER ACCOUNT, not per note type, so it is the total load Omnia puts on your key.&#10;&#10;Raise it for a faster batch; lower it to 1 if your provider rate-limits you." data-vi-title="Các field độc lập của một note — và nhiều note trong một lượt chạy hàng loạt — được tạo cùng lúc, tối đa bằng số này.&#10;&#10;Giới hạn tính theo TÀI KHOẢN NHÀ CUNG CẤP, không theo note type, nên đây là tổng tải Omnia đặt lên key của bạn.&#10;&#10;Tăng lên để chạy hàng loạt nhanh hơn; giảm về 1 nếu nhà cung cấp giới hạn tần suất của bạn.">
           <input type="number" id="sn-opt-concurrency" class="sn-input-num" min="1" max="16" step="1">
-          <span><b>Parallel generations</b> — how many fields may generate at once (1–16).</span>
+          <span data-vi-html="&lt;b&gt;Số lượt tạo song song&lt;/b&gt; — bao nhiêu field được tạo cùng lúc (1–16)."><b>Parallel generations</b> — how many fields may generate at once (1–16).</span>
         </label>
-        <label class="sn-opt-row" title="Asks for the SAME field on several notes in one request. What that reliably saves is REQUESTS: measured against the real provider on 100 notes at the default 8 parallel generations, grouping 10 notes sent 39% fewer of them (1300 → 769 and 820 across the two runs). Fewer requests is what keeps a big batch under your provider&apos;s rate limit.&#10;&#10;Whether it also saves TIME is not settled, and this pane has claimed both. Two live sessions disagreed: one had grouping finish sooner, the other had it tie at 20 notes and run slower at 10, with each arm varying as much run to run as the arms differed from each other. Expect fewer requests; do not count on fewer seconds either way.&#10;&#10;Only plain AI text fields are grouped — audio, images and tool chains always generate one note at a time.&#10;&#10;Trade-off: a model answering ten items at once could let one note&apos;s wording drift into another&apos;s. The 100-note run saw no rise in grouped answers naming another note&apos;s headword — but that check is blunt (it catches well under half of a deliberately mis-attributed answer), so read it as not detected rather than ruled out. Lower this, or set 1 to switch grouping off, if you would rather not carry the risk.&#10;&#10;Correctness is not at risk: every answer is matched back by an explicit id, and any note the model does not answer for is generated on its own.">
+        <label class="sn-opt-row" data-vi-title="Yêu cầu CÙNG một field cho nhiều note trong một lần gọi. Thứ chắc chắn tiết kiệm được là SỐ LẦN GỌI: đo với nhà cung cấp thật trên 100 note ở mức mặc định 8 lượt tạo song song, gộp 10 note gửi ít hơn 39% (1300 → 769 và 820 qua hai lần chạy). Ít lần gọi hơn là điều giữ một lượt chạy lớn dưới giới hạn tần suất của nhà cung cấp.&#10;&#10;Liệu nó có tiết kiệm cả THỜI GIAN hay không thì chưa rõ, và bảng này từng khẳng định cả hai chiều. Hai phiên chạy thật cho kết quả trái nhau: một phiên gộp xong sớm hơn, phiên kia hòa ở 20 note và chậm hơn ở 10, mà mỗi bên dao động giữa các lần chạy nhiều ngang khoảng cách giữa hai bên. Hãy chờ đợi ít lần gọi hơn; đừng trông vào việc nhanh hơn hay chậm hơn.&#10;&#10;Chỉ field văn bản AI thuần mới được gộp — âm thanh, hình ảnh và chuỗi công cụ luôn tạo từng note một.&#10;&#10;Đánh đổi: một model trả lời mười mục cùng lúc có thể để cách diễn đạt của note này lẫn sang note khác. Lần chạy 100 note không thấy tăng số câu trả lời gộp nhắc tới từ chính của note khác — nhưng phép kiểm tra đó còn thô (nó bắt được chưa tới một nửa số câu trả lời cố tình gán nhầm), nên hãy hiểu là chưa phát hiện chứ không phải đã loại trừ. Giảm số này, hoặc đặt 1 để tắt gộp, nếu bạn không muốn chịu rủi ro.&#10;&#10;Tính đúng đắn không bị ảnh hưởng: mỗi câu trả lời được ghép lại bằng một id rõ ràng, và note nào model không trả lời sẽ được tạo riêng." title="Asks for the SAME field on several notes in one request. What that reliably saves is REQUESTS: measured against the real provider on 100 notes at the default 8 parallel generations, grouping 10 notes sent 39% fewer of them (1300 → 769 and 820 across the two runs). Fewer requests is what keeps a big batch under your provider&apos;s rate limit.&#10;&#10;Whether it also saves TIME is not settled, and this pane has claimed both. Two live sessions disagreed: one had grouping finish sooner, the other had it tie at 20 notes and run slower at 10, with each arm varying as much run to run as the arms differed from each other. Expect fewer requests; do not count on fewer seconds either way.&#10;&#10;Only plain AI text fields are grouped — audio, images and tool chains always generate one note at a time.&#10;&#10;Trade-off: a model answering ten items at once could let one note&apos;s wording drift into another&apos;s. The 100-note run saw no rise in grouped answers naming another note&apos;s headword — but that check is blunt (it catches well under half of a deliberately mis-attributed answer), so read it as not detected rather than ruled out. Lower this, or set 1 to switch grouping off, if you would rather not carry the risk.&#10;&#10;Correctness is not at risk: every answer is matched back by an explicit id, and any note the model does not answer for is generated on its own.">
           <input type="number" id="sn-opt-batch-notes" class="sn-input-num" min="1" max="20" step="1">
-          <span><b>Notes per request</b> — group this many notes into one AI call for the same field (1 = off). Fewer requests; the effect on waiting is unproven. <em><code>OMNIA_SMART_NOTES_BATCHING</code> in the environment caps this (set it to <code>-1</code> to switch grouping off everywhere).</em></span>
+          <span data-vi-html="&lt;b&gt;Số note mỗi lần gọi&lt;/b&gt; — gộp ngần này note vào một lần gọi AI cho cùng một field (1 = tắt). Ít lần gọi hơn; tác dụng lên thời gian chờ chưa được chứng minh. &lt;em&gt;Biến môi trường &lt;code&gt;OMNIA_SMART_NOTES_BATCHING&lt;/code&gt; đặt mức trần cho số này (đặt &lt;code&gt;-1&lt;/code&gt; để tắt gộp ở mọi nơi).&lt;/em&gt;"><b>Notes per request</b> — group this many notes into one AI call for the same field (1 = off). Fewer requests; the effect on waiting is unproven. <em><code>OMNIA_SMART_NOTES_BATCHING</code> in the environment caps this (set it to <code>-1</code> to switch grouping off everywhere).</em></span>
         </label>
       </div>
       <div class="sn-native sn-acct-section">
-        <div class="sn-native-title">Native runtimes</div>
-        <div class="sn-modal-fields">Optional local engines are installed from Omnia's AI settings, where every AI feature shares them.</div>
-        <button id="sn-open-ai-runtimes" class="sn-btn" type="button">Open AI settings ↗</button>
+        <div class="sn-native-title" data-vi="Runtime cục bộ">Native runtimes</div>
+        <div class="sn-modal-fields" data-vi="Các engine chạy trên máy (không bắt buộc) được cài từ Cài đặt AI của Omnia, nơi mọi tính năng AI dùng chung.">Optional local engines are installed from Omnia's AI settings, where every AI feature shares them.</div>
+        <button id="sn-open-ai-runtimes" class="sn-btn" type="button" data-vi="Mở Cài đặt AI ↗">Open AI settings ↗</button>
       </div>
     </div>
     <div class="sn-modal-foot">
-      <button id="sn-options-done" class="sn-btn sn-btn-primary">Done</button>
+      <button id="sn-options-done" class="sn-btn sn-btn-primary" data-vi="Xong">Done</button>
     </div>
   </div>
 </div>
 
 <div id="sn-lightbox" class="sn-lightbox" hidden>
-  <img id="sn-lightbox-img" alt="Generated image preview">
+  <img id="sn-lightbox-img" alt="Generated image preview" data-vi-alt="Xem trước hình ảnh đã tạo">
 </div>
 
 <!-- A produced VIDEO. There is deliberately no <video> element: this webview ships without the
@@ -434,8 +435,8 @@
     <div id="sn-ut-video-name" class="sn-ut-video-name"></div>
     <div id="sn-ut-video-note" class="sn-ut-video-note"></div>
     <div class="sn-ut-row">
-      <button id="sn-ut-video-play" class="sn-btn sn-btn-primary" type="button">▶ Play</button>
-      <button id="sn-ut-video-close" class="sn-btn" type="button">Close</button>
+      <button id="sn-ut-video-play" class="sn-btn sn-btn-primary" type="button" data-vi="▶ Phát">▶ Play</button>
+      <button id="sn-ut-video-close" class="sn-btn" type="button" data-vi="Đóng">Close</button>
     </div>
   </div>
 </div>

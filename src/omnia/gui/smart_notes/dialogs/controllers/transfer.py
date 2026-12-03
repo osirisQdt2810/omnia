@@ -20,6 +20,7 @@ from typing import Any, Optional
 
 from omnia import addon_user_files_dir
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine.tools.user_tools import (
     USER_TOOL_PREFIX,
@@ -104,7 +105,10 @@ class TransferController:
         """Write the selected note type's setup to a file the user picks."""
         note_type = str(data.get("note_type", "")).strip()
         if not note_type:
-            return {"ok": False, "error": "Pick a note type first."}
+            return {
+                "ok": False,
+                "error": t("Pick a note type first.", "Hãy chọn một note type trước."),
+            }
         try:
             bundle = build_bundle(
                 self._collection(),
@@ -113,10 +117,17 @@ class TransferController:
                 profile=self._profile_name(),
             )
         except TransferError as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": message_of(exc)}
         except Exception as exc:  # boundary: a bad export must not take the dialog down
             logger.exception("smart_notes: export failed for %r", note_type)
-            return {"ok": False, "error": f"Could not read that note type: {exc}"}
+            return {
+                "ok": False,
+                "error": t(
+                    "Could not read that note type: {error}",
+                    "Không đọc được note type đó: {error}",
+                    error=message_of(exc),
+                ),
+            }
 
         suggested = _safe_filename(note_type) + BUNDLE_SUFFIX
         path = self._ask_save_path(suggested)
@@ -125,7 +136,15 @@ class TransferController:
         try:
             Path(path).write_text(bundle.to_json(), encoding="utf-8")
         except OSError as exc:
-            return {"ok": False, "error": f"Could not write {path}: {exc}"}
+            return {
+                "ok": False,
+                "error": t(
+                    "Could not write {path}: {error}",
+                    "Không ghi được {path}: {error}",
+                    path=path,
+                    error=message_of(exc),
+                ),
+            }
 
         missing = bundle.missing_user_tools()
         return {
@@ -156,7 +175,7 @@ class TransferController:
         try:
             bundle = parse_bundle(Path(path).read_text(encoding="utf-8"))
         except (BundleError, OSError) as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": message_of(exc)}
 
         self._pending = bundle
         col = self._collection()
@@ -194,10 +213,19 @@ class TransferController:
         """
         bundle = self._pending
         if bundle is None:
-            raise _NothingPendingError("Nothing to import — pick a file first.")
+            raise _NothingPendingError(
+                Text(
+                    "Nothing to import — pick a file first.",
+                    "Không có gì để nhập — hãy chọn một tệp trước.",
+                )
+            )
         mode = str(data.get("mode", "")) or MODE_CREATE
         if mode not in (MODE_CREATE, MODE_CLONE, MODE_OVERWRITE):
-            raise _NothingPendingError(f"Unknown import mode {mode!r}.")
+            raise _NothingPendingError(
+                Text(
+                    "Unknown import mode {mode}.", "Không rõ cách nhập {mode}."
+                ).format(mode=repr(mode))
+            )
         target = str(data.get("target_name", "")).strip() or bundle.note_type_name
         # Absent means "decide for me"; an EMPTY object means "none of them" — the user
         # set every row to "not imported". Collapsing the two with ``or None`` would
@@ -258,12 +286,12 @@ class TransferController:
         except TransferError as exc:
             # A mapping the user is still editing is expected to be invalid part of the way
             # through (two fields onto one, say). That is the warning, not a failure.
-            return {"ok": True, "blocked": str(exc), "warnings": []}
+            return {"ok": True, "blocked": message_of(exc), "warnings": []}
         except _NothingPendingError as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": message_of(exc)}
         return {
             "ok": True,
-            "warnings": plan.warnings,
+            "warnings": [tr(warning) for warning in plan.warnings],
             "unapproved_tools": plan.unapproved_tools,
             "tools_to_install": plan.tools_to_install,
         }
@@ -280,14 +308,21 @@ class TransferController:
                 tool_loader=self._tool_loader(),
             )
         except _NothingPendingError as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": message_of(exc)}
         except TransferError as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": message_of(exc)}
         except Exception as exc:  # boundary: never take the dialog down on a bad bundle
             logger.exception(
                 "smart_notes: import failed for %r", data.get("target_name")
             )
-            return {"ok": False, "error": f"Import failed: {exc}"}
+            return {
+                "ok": False,
+                "error": t(
+                    "Import failed: {error}",
+                    "Nhập không thành công: {error}",
+                    error=message_of(exc),
+                ),
+            }
 
         self._pending = None
         report = result.remap
@@ -298,7 +333,7 @@ class TransferController:
             "fields": result.fields_configured,
             "tools": result.tools_written,
             "tools_failed": result.tools_failed,
-            "warnings": plan.warnings,
+            "warnings": [tr(warning) for warning in plan.warnings],
             "unapproved_tools": plan.unapproved_tools,
             "dropped_fields": list(report.dropped_fields) if report else [],
             "dropped_dependencies": list(report.dropped_dependencies) if report else [],
@@ -315,9 +350,9 @@ class TransferController:
         parent = self._ctx.parent_widget()
         path, _filter = QFileDialog.getSaveFileName(
             parent,
-            "Export Smart Notes setup",
+            t("Export Smart Notes setup", "Xuất thiết lập Smart Notes"),
             str(Path.home() / suggested),
-            "Omnia note type (*.json)",
+            t("Omnia note type (*.json)", "Note type của Omnia (*.json)"),
         )
         return path or ""
 
@@ -327,9 +362,12 @@ class TransferController:
         parent = self._ctx.parent_widget()
         path, _filter = QFileDialog.getOpenFileName(
             parent,
-            "Import a Smart Notes setup",
+            t("Import a Smart Notes setup", "Nhập một thiết lập Smart Notes"),
             str(Path.home()),
-            "Omnia note type (*.json);;All files (*)",
+            t(
+                "Omnia note type (*.json);;All files (*)",
+                "Note type của Omnia (*.json);;Mọi tệp (*)",
+            ),
         )
         return path or ""
 

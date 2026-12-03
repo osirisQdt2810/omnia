@@ -14,6 +14,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from omnia.core.i18n import Text
+
 # Caller guard: every auto-generatable note an integration creates carries this tag (the clipper
 # adds it when its "Auto-generate" option is on). Its presence is the CHEAP first gate — without
 # it the gateway returns immediately, so ordinary note adds pay almost nothing.
@@ -51,7 +53,10 @@ INTEGRATIONS: tuple[Integration, ...] = (
         key="web_clipper",
         source_tag="omnia-web-clipper",
         name="Omnia Web Clipper",
-        description="Auto-generate cards saved by the Omnia browser extension.",
+        description=Text(
+            "Auto-generate cards saved by the Omnia browser extension.",
+            "Tự tạo nội dung cho thẻ được lưu bằng tiện ích trình duyệt của Omnia.",
+        ),
         repo_url="https://github.com/osirisQdt2810/omnia-web-clipper.git",
         install_kind="web",
     ),
@@ -59,7 +64,11 @@ INTEGRATIONS: tuple[Integration, ...] = (
         key="desktop_clipper",
         source_tag="omnia-desktop-clipper",
         name="Omnia Desktop Clipper",
-        description="Auto-generate cards saved by the Omnia desktop app (any app, via hotkey/OCR).",
+        description=Text(
+            "Auto-generate cards saved by the Omnia desktop app (any app, via hotkey/OCR).",
+            "Tự tạo nội dung cho thẻ được lưu bằng ứng dụng máy tính của Omnia (từ bất kỳ "
+            "ứng dụng nào, qua phím tắt/OCR).",
+        ),
         repo_url="https://github.com/osirisQdt2810/omnia-desktop-clipper.git",
         install_kind="desktop",
     ),
