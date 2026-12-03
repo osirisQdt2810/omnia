@@ -1,0 +1,233 @@
+"""Voice Answer: say the answer instead of typing it.
+
+A shortcut (default Ctrl+Shift+R) or the 🎤 button records with Anki's own recorder; the
+recording is transcribed off the main thread by a speech-to-text provider (``core/providers/
+stt`` — local faster-whisper by default, so the voice never leaves the machine); then:
+
+* **a typing card** (``{{type:…}}``): the transcript goes into the answer box and the card is
+  answered as Enter would — Typing Accuracy grades it exactly as if it had been typed;
+* **a speaking card**: the answer side shows what was said next to the model answer, with a
+  check of the key phrases it covered (:mod:`.coverage`, offline), optionally a meaning check
+  (:mod:`.semantic`, local model) and AI feedback (:mod:`.feedback`, the Smart Notes LLM).
+
+Grading stays the learner's unless they switch on "grade speaking cards from coverage": then
+the key-phrase score is a MEASURED ease in the shared pipeline (ADR-023), with a describer so
+Grading Status can say why (ADR-028). It does not route through Word Mastery's template-score
+message: that seam belongs to another plugin, is only listened to while that plugin is on, and
+grades a quiz (any miss is Hard, slow is Hard) — a spoken answer's coverage needs its own marks.
+
+The template contract (ADR-026): on the answer side ``window.omniaVoice`` holds the result and
+an ``omnia:voice`` event (cancelable) carries it; a template that draws it itself calls
+``preventDefault()`` and Omnia's panel is not drawn. Its keys are append-only.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional, cast
+
+from omnia.core import anki_compat
+from omnia.core.logging import get_logger
+from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.providers.stt.speech_sidecar import LocalEmbedder
+from omnia.core.registry import register
+from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
+from omnia.core.reviewer.web_injector import WebAsset
+from omnia.plugins.voice_answer.checker import AnswerChecker
+from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.voice_answer.controller import VoiceController
+from omnia.plugins.voice_answer.grading import CoverageGrader
+from omnia.plugins.voice_answer.reviewer import ReviewerBridge
+from omnia.plugins.voice_answer.shortcut import ReviewerShortcut
+from omnia.plugins.voice_answer.view import CSS, VoiceView
+
+logger = get_logger("voice_answer")
+
+#: After typed_accuracy (100), whose typed measurement never meets this one (a typing card is
+#: not graded here), and before word_mastery (110): a template's own quiz knows more than a
+#: word count. Before overdue_guard (200), which yields to any measured grade.
+_PRIORITY = 105
+
+
+@register("voice_answer")
+class VoiceAnswerPlugin(FeaturePlugin):
+    """Answers a card by voice: transcribed into the typing box, or checked on the back."""
+
+    name = "Voice Answer"
+    description = (
+        "Say your answer instead of typing it: it is transcribed into the typing box, or "
+        "shown on the back with the key phrases you covered."
+    )
+    group = "Reviewing"
+    tooltip = (
+        "**What it is**\n"
+        "- Answer a card out loud. Press Ctrl+Shift+R (or the 🎤 button), speak, press "
+        "again.\n"
+        "- Speech is recognised on your own computer by default, offline and free.\n"
+        "\n"
+        "**What it does on your cards**\n"
+        "- A card with a typing box: your words go into the box and the card is answered, "
+        "so Typing Accuracy grades it as if you had typed.\n"
+        "- A speaking card: the back shows what you said, and which key phrases you "
+        "covered ✓ or missed ✗.\n"
+        "- Optional: a meaning check that counts paraphrases, and AI feedback with one "
+        "tip.\n"
+        "- Your own key press grades a speaking card, unless you turn on grading from "
+        "coverage.\n"
+        "\n"
+        "**Example**\n"
+        "- Key phrases “pay off || in the long run”. You say “it will pay off over "
+        "time”: pay off ✓, in the long run ✗ (✓ with the meaning check on).\n"
+        "\n"
+        "**Tips**\n"
+        "- Enable the speech runtime once in Smart Notes → Options → Advanced; the model "
+        "downloads the first time you speak.\n"
+        "- Auto Flip's timer keeps running while you speak: pause it with Ctrl+J or "
+        "give it a longer delay."
+    )
+    order = 45
+    config_model = VoiceAnswerSettings
+
+    def __init__(self) -> None:
+        self._controller: Optional[VoiceController] = None
+        self._settings = VoiceAnswerSettings()
+        self._bridge = ReviewerBridge()
+        self._grader = CoverageGrader()
+        self._warned_shortcut = False
+
+    def on_enable(self, ctx: PluginContext) -> None:
+        settings = cast(VoiceAnswerSettings, ctx.settings)
+        self._settings = settings
+        self._grader = CoverageGrader(settings.good_from, settings.hard_from)
+        self._warned_shortcut = False
+        grading = settings.grade_from_coverage
+        provider, model = settings.speech_request()
+        self._controller = VoiceController(
+            settings,
+            bridge=self._bridge,
+            recorder=anki_compat.MicRecorder(),
+            transcriber=lambda: ctx.providers.stt(provider=provider, model=model),
+            checker=AnswerChecker(
+                settings,
+                embedder=LocalEmbedder,
+                llm=lambda: ctx.providers.llm(),
+            ),
+            on_change=ctx.ease.announce_status_change if grading else lambda: None,
+        )
+        ctx.web.add_asset(self.id, WebAsset(css=CSS))
+        ctx.web.add_dynamic(
+            self.id,
+            on_question=self._controller.question_js,
+            on_answer=self._controller.answer_js,
+        )
+        ctx.web.add_handler(self.id, "toggle", self._on_toggle)
+        ctx.web.add_handler(self.id, "no_box", self._on_no_box)
+        if grading:
+            ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
+            ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
+        anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
+        anki_compat.subscribe_hook("reviewer_will_end", self._on_review_end)
+        anki_compat.subscribe_hook("state_shortcuts_will_change", self._on_shortcuts)
+
+    def on_disable(self, ctx: PluginContext) -> None:
+        ctx.web.remove(self.id)
+        ctx.ease.remove_transformer(self.id)
+        ctx.ease.remove_describer(self.id)
+        anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
+        anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
+        anki_compat.unsubscribe_hook("state_shortcuts_will_change", self._on_shortcuts)
+        if self._controller is not None:
+            self._controller.on_review_end()
+        self._controller = None
+        # The button lives on <body>, outside the card's HTML, so the next render would not
+        # take it away; a feature switched off mid-review must leave nothing on screen.
+        anki_compat.reviewer_eval(VoiceView.remove_js())
+
+    # --- reviewer hooks ---------------------------------------------------------------
+    def _on_question(self, card: Any) -> None:
+        if self._controller is not None:
+            self._controller.on_question(card)
+
+    def _on_review_end(self) -> None:
+        if self._controller is not None:
+            self._controller.on_review_end()
+
+    def _on_shortcuts(self, state: str, shortcuts: list[Any]) -> None:
+        """Add the record key to the reviewer's keys, unless something already holds it."""
+        if state != "review" or self._controller is None:
+            return
+        shortcut = ReviewerShortcut(self._settings.shortcut)
+        if not shortcut.sequence:
+            return
+        taken = anki_compat.shortcut_already_taken(shortcut.sequence)
+        if shortcut.clashes_with(shortcuts) or taken:
+            self._warn_taken(shortcut.sequence, taken)
+            return
+        shortcuts.append((shortcut.sequence, self._on_shortcut))
+
+    def _on_shortcut(self) -> None:
+        # Bound through the plugin, not the controller: the reviewer keeps its key list until
+        # the next state change, so a key bound to a controller would outlive a disable.
+        if self._controller is not None:
+            self._controller.toggle()
+
+    def _warn_taken(self, sequence: str, holders: list[str]) -> None:
+        """Say once why the record key does nothing (a doubly bound key fires neither)."""
+        if self._warned_shortcut:
+            return
+        self._warned_shortcut = True
+        who = " and ".join(holders) if holders else "one of Anki's reviewer keys"
+        message = (
+            f"Voice Answer: {sequence} is already used by {who}, so it was not bound. "
+            "Pick another key in Voice Answer's settings; the 🎤 button still works."
+        )
+        logger.warning(message)
+        anki_compat.show_tooltip(message, 8000)
+
+    # --- pycmd ------------------------------------------------------------------------
+    def _on_toggle(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
+        """The 🎤 button. Only from the reviewer itself (not a preview of the same card)."""
+        if self._controller is None or not self._from_reviewer(context):
+            return {"ok": False, "error": "not from the reviewer"}
+        self._controller.toggle()
+        return {"ok": True, "phase": self._controller.phase}
+
+    def _on_no_box(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
+        if self._controller is None or not self._from_reviewer(context):
+            return {"ok": False}
+        self._controller.on_no_box()
+        return {"ok": True}
+
+    @staticmethod
+    def _from_reviewer(context: Any) -> bool:
+        return context is getattr(anki_compat.main_window(), "reviewer", None)
+
+    # --- ease pipeline (only while "grade speaking cards from coverage" is on) ---------
+    def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
+        """The coverage grade, as a measurement; nothing without a spoken, checked answer.
+
+        The real answer CONSUMES the result (it grades once); a preview only peeks.
+        """
+        controller = self._controller
+        if controller is None:
+            return None
+        result = controller.take_result(card) if apply else controller.result_for(card)
+        if result is None or result.typed or result.report is None:
+            return None
+        score = result.report.score
+        return None if score is None else MeasuredEase(self._grader.ease_for(score))
+
+    def _status(self, card: Any) -> Optional[GraderStatus]:
+        """Describer: speaking cards whose note has something to check against."""
+        controller = self._controller
+        if controller is None or self._bridge.has_typing_box(card):
+            return None
+        result = controller.result_for(card)
+        if result is not None and not result.typed:
+            # A note with nothing to check against yields no report, and so no grade.
+            if result.report is None:
+                return None
+            return self._grader.status(self.id, self.name, result.report)
+        fields = self._settings.fields_for(self._bridge.note_type(card))
+        if fields.read(self._bridge.note_fields(card)).is_empty():
+            return None
+        return self._grader.status(self.id, self.name, None)

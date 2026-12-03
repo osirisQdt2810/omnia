@@ -1,0 +1,88 @@
+"""Runs the three tiers of the spoken-answer check in the order they can answer (pure).
+
+Tier 1 (:class:`.coverage.KeyPhraseCoverage`) is instant and always runs. Tiers 2 and 3 block
+(a local model, a remote LLM) and are switched on separately; the controller runs each one off
+the main thread and merges its result into what is already on screen, so the learner sees the
+key phrases at once and the slower verdicts as they arrive. The slow tiers' collaborators are
+built lazily through injected factories, so a learner who never turns a tier on never builds
+its client, and a test passes fakes.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import replace
+from typing import Optional
+
+from omnia.plugins.voice_answer.answer import ModelAnswer
+from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.voice_answer.coverage import CoverageReport, KeyPhraseCoverage
+from omnia.plugins.voice_answer.feedback import LLMFeedback, TextGenerator
+from omnia.plugins.voice_answer.semantic import Embedder, SemanticSimilarity
+
+
+class AnswerChecker:
+    """The configured tiers, for one settings snapshot.
+
+    Args:
+        settings: Which tiers are on, and their thresholds.
+        embedder: Builds Tier 2's vector source (only called when Tier 2 runs).
+        llm: Builds Tier 3's text generator (only called when Tier 3 runs).
+    """
+
+    def __init__(
+        self,
+        settings: VoiceAnswerSettings,
+        *,
+        embedder: Callable[[], Embedder],
+        llm: Callable[[], TextGenerator],
+    ) -> None:
+        self._settings = settings
+        self._coverage = KeyPhraseCoverage(settings.phrase_threshold)
+        self._embedder = embedder
+        self._llm = llm
+
+    @property
+    def wants_meaning(self) -> bool:
+        """Whether Tier 2 is switched on."""
+        return self._settings.semantic_check
+
+    @property
+    def wants_feedback(self) -> bool:
+        """Whether Tier 3 is switched on."""
+        return self._settings.llm_feedback
+
+    def first(self, transcript: str, answer: ModelAnswer) -> Optional[CoverageReport]:
+        """Tier 1's report, or None when the note has nothing to compare with."""
+        if answer.is_empty():
+            return None
+        return self._coverage.check(transcript, answer)
+
+    def meaning(
+        self, report: CoverageReport, transcript: str, answer: ModelAnswer
+    ) -> CoverageReport:
+        """Tier 2: ``report`` extended with similarity and accepted paraphrases (blocking).
+
+        Raises:
+            ProviderError: When the local runtime is unavailable.
+        """
+        checker = SemanticSimilarity(
+            self._embedder(), self._settings.semantic_threshold
+        )
+        return checker.extend(report, transcript, answer)
+
+    def feedback(
+        self,
+        report: CoverageReport,
+        transcript: str,
+        answer: ModelAnswer,
+        question: str = "",
+    ) -> CoverageReport:
+        """Tier 3: ``report`` with the language model's verdict attached (blocking).
+
+        Raises:
+            ProviderError: When the provider fails.
+            FeedbackError: When its reply cannot be read.
+        """
+        verdict = LLMFeedback(self._llm()).check(transcript, answer, question=question)
+        return replace(report, feedback=verdict)

@@ -1,0 +1,185 @@
+"""Voice Answer settings (the plugin's own Pydantic v1 model, rendered by the generic form).
+
+Synced like every feature section, so nothing here is a credential: provider keys and
+addresses live in ``[stt.*]`` of ``providers.toml``. Choice-like fields are ``str`` with
+``choices`` rather than ``Literal``, so a value saved by a newer build still loads (ADR-010).
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from pydantic import Field
+
+from omnia.core.config.base import PersistedModel
+from omnia.core.providers.stt.speech_sidecar import WHISPER_MODELS
+from omnia.plugins.voice_answer.answer import AnswerFields, parse_field_list
+
+#: The local engine's registry name: the only provider that reads ``local_model``.
+LOCAL_PROVIDER = "faster_whisper"
+SPEECH_PROVIDERS = (LOCAL_PROVIDER, "openai", "openai_compatible")
+
+
+class NoteTypeFields(PersistedModel):
+    """Per-note-type field names, for a note type whose fields are named differently."""
+
+    answer_fields: str = "Back, Say"
+    key_phrases_field: str = "KeyPhrases"
+
+
+class VoiceAnswerSettings(PersistedModel):
+    """Settings for answering a card by voice."""
+
+    shortcut: str = Field(
+        "Ctrl+Shift+R",
+        title="Record shortcut",
+        description=(
+            "Press once to start recording, again to stop and transcribe (reviewer only).\n"
+            "• Any Qt key sequence, e.g. Ctrl+Shift+R or F9.\n"
+            "• One that Anki or another add-on already uses is not bound; you are told why."
+        ),
+    )
+    language: str = Field(
+        "en",
+        title="Language",
+        description=(
+            "The language you answer in, as a two-letter code (en, vi, fr …).\n"
+            "• Empty: the model detects it (slower, and short answers are guessed wrong)."
+        ),
+    )
+    speech_provider: str = Field(
+        LOCAL_PROVIDER,
+        title="Speech recognition",
+        choices=SPEECH_PROVIDERS,
+        description=(
+            "Who turns your voice into text.\n"
+            "• faster_whisper: on this computer, offline and free. Enable its runtime once in "
+            "Smart Notes → Options → Advanced; the model downloads the first time you speak.\n"
+            "• openai / openai_compatible: a cloud or self-hosted server, set up under [stt] "
+            "in providers.toml. Your recording is sent there."
+        ),
+    )
+    local_model: str = Field(
+        "small.en",
+        title="Local model",
+        choices=tuple(WHISPER_MODELS),
+        description=(
+            "The size of the local model (faster_whisper only). Bigger is more accurate and "
+            "slower, and downloads once: tiny ~75 MB, base ~145 MB, small ~480 MB, medium "
+            "~1.5 GB, large-v3 ~3 GB.\n"
+            "• .en models are English-only and better at English for their size."
+        ),
+    )
+    submit_after_transcribing: bool = Field(
+        True,
+        title="Show the answer after transcribing",
+        description=(
+            "On a typing card, your words go into the answer box and the card flips, so "
+            "Typing Accuracy grades it exactly as if you had typed. On a speaking card, the "
+            "card flips to show what you said next to the model answer.\n"
+            "• Off: the transcript waits; press Enter (or Show Answer) yourself."
+        ),
+    )
+    show_button: bool = Field(
+        True,
+        title="Show the 🎤 button",
+        description="A microphone button in the corner of the card. The shortcut works either way.",
+    )
+    answer_fields: str = Field(
+        "Back, Say",
+        title="Model answer fields",
+        description=(
+            "On cards without a typing box: the fields holding the model answer, comma "
+            "separated. Fields a note does not have are skipped."
+        ),
+    )
+    key_phrases_field: str = Field(
+        "KeyPhrases",
+        title="Key phrases field",
+        description=(
+            "The field listing the phrases a good answer uses, separated by || or one per "
+            "line. Empty: compare with the model answer's words only."
+        ),
+    )
+    phrase_threshold: float = Field(
+        0.6,
+        ge=0.3,
+        le=1.0,
+        title="Phrase match",
+        description=(
+            "How much of a key phrase you must say for it to count (0.6: two words of "
+            "three). Word forms match: invest / invested / investing."
+        ),
+    )
+    semantic_check: bool = Field(
+        False,
+        title="Also check meaning (local model)",
+        description=(
+            "Counts paraphrases: “over time” for “in the long run”, and shows how close your "
+            "answer's meaning is to the model answer.\n"
+            "• Needs the faster_whisper runtime; downloads a ~90 MB model once. Offline."
+        ),
+    )
+    semantic_threshold: float = Field(
+        0.6,
+        ge=0.3,
+        le=0.95,
+        title="Meaning match",
+        description="How close in meaning a missed phrase must be to count as paraphrased.",
+    )
+    llm_feedback: bool = Field(
+        False,
+        title="Ask the AI for feedback",
+        description=(
+            "Sends your transcript and the model answer to the AI model set up for Smart "
+            "Notes, and shows the points you covered, the ones you missed, and one tip.\n"
+            "• Costs one request per answer; never changes the grade."
+        ),
+    )
+    grade_from_coverage: bool = Field(
+        False,
+        title="Grade speaking cards from coverage",
+        description=(
+            "On cards without a typing box, grade from the share of key phrases you said "
+            "instead of the button you press: at or above the Good mark → Good, at or above "
+            "the Hard mark → Hard, below → Again. Never Easy.\n"
+            "• Off: what you said is only shown; your own press grades the card."
+        ),
+    )
+    good_from: float = Field(
+        0.8,
+        ge=0.0,
+        le=1.0,
+        title="Good from",
+        description="Coverage at or above this is graded Good.",
+    )
+    hard_from: float = Field(
+        0.5,
+        ge=0.0,
+        le=1.0,
+        title="Hard from",
+        description="Coverage at or above this (and below Good) is graded Hard; below is Again.",
+    )
+    # Per-note-type field names, for note types that name the fields differently. Edited in
+    # the config (a dict is not drawn by the generic form); the two fields above apply to every
+    # note type not listed here.
+    note_types: dict[str, NoteTypeFields] = Field(default_factory=dict)
+
+    def fields_for(self, note_type: str) -> AnswerFields:
+        """The answer/key-phrase field names to read on a note of ``note_type``."""
+        override: Optional[NoteTypeFields] = self.note_types.get(note_type)
+        source = override if override is not None else self
+        return AnswerFields(
+            answer=parse_field_list(
+                getattr(source, "answer_fields", self.answer_fields)
+            ),
+            key_phrases=str(
+                getattr(source, "key_phrases_field", self.key_phrases_field)
+            ).strip(),
+        )
+
+    def speech_request(self) -> tuple[str, str]:
+        """``(provider, model)`` to ask the hub for; the model only for the local engine."""
+        provider = self.speech_provider.strip() or LOCAL_PROVIDER
+        model = self.local_model.strip() if provider == LOCAL_PROVIDER else ""
+        return provider, model

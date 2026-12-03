@@ -26,6 +26,7 @@ from omnia.core.config.models import (
     LEGACY_ENDPOINT_PROVIDER,
     LLMSettings,
     OmniaConfig,
+    STTSettings,
     TTSSettings,
     label_in_use,
 )
@@ -179,6 +180,10 @@ class ConfigRepository:
     def tts_settings(self) -> TTSSettings:
         """Return the TTS provider settings."""
         return self._config.tts
+
+    def stt_settings(self) -> STTSettings:
+        """Return the speech-to-text provider settings."""
+        return self._config.stt
 
     # --- writes (used by the settings GUI) ------------------------------------------
     def update_section(self, section: str, values: dict[str, Any]) -> None:
@@ -576,7 +581,7 @@ class ConfigRepository:
         self._reload()
 
     def _resolve_secrets(self) -> None:
-        """Replace any ``secret:`` / ``secret-file:`` reference in [llm]/[tts] with its value.
+        """Replace any ``secret:`` / ``secret-file:`` reference in a provider section.
 
         Runs after every load so providers receive plain credentials; the reference scheme is
         an on-disk concern only.
@@ -586,7 +591,7 @@ class ConfigRepository:
         ``secret:`` reference was handed to the provider verbatim — it authenticated with the
         literal string ``secret:llm.custom-mine.api_key`` and every request was rejected.
         """
-        for section in (self._config.llm, self._config.tts):
+        for section in (self._config.llm, self._config.tts, self._config.stt):
             for name in type(section).__fields__:
                 self._resolve_in(getattr(section, name, None))
 
@@ -628,7 +633,8 @@ class ConfigRepository:
     @staticmethod
     def _file_for(section: str) -> str:
         """Return the live file that owns ``section``."""
-        if section in ("llm", "tts"):
+        if section in ("llm", "tts", "stt"):
+            # Provider sections can hold a key, so they never go to the synced collection.
             return "providers.toml"
         if section in ("log_level", "plugins"):
             return "omnia.toml"

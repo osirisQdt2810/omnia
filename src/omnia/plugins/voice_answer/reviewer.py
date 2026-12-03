@@ -1,0 +1,77 @@
+"""The reviewer operations Voice Answer needs, over :mod:`omnia.core.anki_compat` (glue).
+
+The controller talks to this object rather than to Anki, so its whole record → transcribe →
+deliver flow runs headless in tests against a fake with the same methods.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any, Optional
+
+from omnia.core import anki_compat
+from omnia.plugins.voice_answer.answer import field_text
+
+
+class ReviewerBridge:
+    """Reads the card on screen and drives the reviewer webview."""
+
+    def current_card(self) -> Any:
+        """The card on screen, or None outside the reviewer."""
+        return anki_compat.current_card()
+
+    def side(self) -> Optional[str]:
+        """``"question"`` / ``"answer"``, or None outside the reviewer."""
+        return anki_compat.reviewer_side()
+
+    def eval(self, js: str) -> None:
+        """Run ``js`` in the card webview (a no-op outside the reviewer)."""
+        anki_compat.reviewer_eval(js)
+
+    def show_answer(self) -> None:
+        """Flip to the answer side, as Show Answer does."""
+        anki_compat.reviewer_show_answer()
+
+    def tooltip(self, text: str, period_ms: Optional[int] = None) -> None:
+        """Anki's transient tooltip."""
+        anki_compat.show_tooltip(text, period_ms)
+
+    def run_in_background(
+        self,
+        op: Callable[[], Any],
+        on_success: Callable[[Any], None],
+        on_failure: Callable[[Exception], None],
+        label: Optional[str] = None,
+    ) -> None:
+        """Run ``op`` off the main thread (no collection access), results on the main thread."""
+        anki_compat.run_in_background(
+            op,
+            on_success=on_success,
+            on_failure=on_failure,
+            label=label,
+            uses_collection=False,
+        )
+
+    def single_shot(self, milliseconds: int, callback: Callable[[], None]) -> None:
+        """Run ``callback`` once on the main thread after ``milliseconds``."""
+        anki_compat.single_shot(milliseconds, callback)
+
+    def has_typing_box(self, card: Any) -> bool:
+        """Whether ``card``'s front template asks for a typed answer (``{{type:…}}``)."""
+        front, _back = anki_compat.card_template_sources(card)
+        return "{{type:" in front
+
+    def note_type(self, card: Any) -> str:
+        """The name of ``card``'s note type (``""`` when it cannot be read)."""
+        try:
+            return anki_compat.card_note_type_name(card)
+        except (AttributeError, KeyError, TypeError):
+            return ""
+
+    def note_fields(self, card: Any) -> dict[str, str]:
+        """``{field name: HTML}`` of ``card``'s note."""
+        return {str(name): str(value) for name, value in card.note().items()}
+
+    def question_text(self, card: Any) -> str:
+        """The question side as plain text (for the AI feedback's context)."""
+        return field_text(anki_compat.card_side_av_text(card, "question"))
