@@ -84,6 +84,13 @@ class CultivationPlugin(FeaturePlugin):
         "**Mẹo**\n"
         "- Mở cửa sổ bằng nút Thiết lập… trên thẻ này.\n",
     )
+    usage = Text(
+        "Turn it on, then press Configure… on this card to see your English and DSA "
+        "levels.",
+        "Bật tính năng, rồi nhấn Thiết lập… trên thẻ này để xem cấp độ tiếng Anh và "
+        "DSA của bạn.",
+    )
+    guide = "cultivation"
     group = "Progress"
     order = 70
     config_model = CultivationSettings

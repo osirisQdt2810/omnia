@@ -75,6 +75,13 @@ class OverdueGuardPlugin(FeaturePlugin):
         "- **Quá hạn** — số ngày trễ ÷ interval ≥ Tỉ lệ quá hạn (0.8), và trễ ít nhất "
         "Số ngày tối thiểu (2).",
     )
+    usage = Text(
+        "Turn it on and review as usual: Good or Easy on a long-overdue card becomes "
+        "Hard, or Again if very stale.",
+        "Bật tính năng rồi ôn như thường: Good hay Easy trên thẻ quá hạn lâu sẽ thành "
+        "Hard, hoặc Again nếu để quá lâu.",
+    )
+    guide = "overdue-guard"
     order = 40
     config_model = OverdueGuardSettings
 

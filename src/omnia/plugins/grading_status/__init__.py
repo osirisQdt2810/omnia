@@ -118,6 +118,13 @@ class GradingStatusPlugin(FeaturePlugin):
         "- Chọn góc (hoặc chỉ biểu tượng) trong Thiết lập; tắt tính năng này để ẩn hẳn "
         "nhãn.\n",
     )
+    usage = Text(
+        "Keep it on and review: the label in a corner names the features that will "
+        "change the grade; hover it for why.",
+        "Cứ để bật rồi ôn: nhãn ở một góc nêu những tính năng sẽ đổi điểm; rê chuột "
+        "lên nhãn để xem vì sao.",
+    )
+    guide = "grading-status"
     order = 50
     enabled_by_default = True
     config_model = GradingStatusSettings

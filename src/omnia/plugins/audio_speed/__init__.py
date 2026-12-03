@@ -135,6 +135,13 @@ class AudioSpeedPlugin(FeaturePlugin):
         "**Mẹo**\n"
         "- Mọi phím tắt đều đổi được trong Thiết lập.",
     )
+    usage = Text(
+        "Press ] or [ while reviewing to change audio speed; Alt+] / Alt+[ change only "
+        "the front, Shift+] / Shift+[ the back.",
+        "Nhấn ] hoặc [ khi ôn để đổi tốc độ âm thanh; Alt+] / Alt+[ chỉ đổi mặt trước, "
+        "Shift+] / Shift+[ chỉ đổi mặt sau.",
+    )
+    guide = "audio-speed"
     order = 45
     config_model = AudioSpeedSettings
 

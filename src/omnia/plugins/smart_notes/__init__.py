@@ -197,6 +197,13 @@ class SmartNotesPlugin(FeaturePlugin):
         "**Mẹo**\n"
         "- Mỗi lần tạo là một yêu cầu gửi tới nhà cung cấp của bạn và có thể tốn tiền.",
     )
+    usage = Text(
+        "In Configure…, pick a note type and give each field a prompt; then press ✨ in "
+        "the editor or batch from Browse.",
+        "Trong Thiết lập…, chọn note type và đặt prompt cho từng field; rồi nhấn ✨ "
+        "trong trình soạn thảo hoặc chạy từ Browse.",
+    )
+    guide = "smart-notes"
     order = 50
     config_model = SmartNotesSettings
 
