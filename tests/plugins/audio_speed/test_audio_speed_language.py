@@ -44,7 +44,7 @@ class TestDescribeInVietnamese:
 
 
 class TestTheMenuEntries:
-    def test_they_are_added_in_the_interface_language(self, monkeypatch):
+    def test_they_are_added_as_pairs_the_menu_relabels(self, monkeypatch):
         from omnia.core import anki_compat
         from omnia.plugins.audio_speed import AudioSpeedPlugin
         from omnia.plugins.audio_speed.config import AudioSpeedSettings
@@ -63,5 +63,8 @@ class TestTheMenuEntries:
         ctx = type("Ctx", (), {"settings": AudioSpeedSettings(), "web": None})()
         AudioSpeedPlugin().on_enable(ctx)
 
-        assert labels[0] == "Omnia · Âm thanh: tăng tốc"
-        assert "Omnia · Âm thanh: giảm tốc (mặt sau)" in labels
+        # Pairs, not resolved strings: the Tools menu shows them in the language of the
+        # moment it opens (anki_compat.relabel_tools_menu_actions).
+        shown = [i18n.tr(label) for label in labels]
+        assert shown[0] == "Omnia · Âm thanh: tăng tốc"
+        assert "Omnia · Âm thanh: giảm tốc (mặt sau)" in shown
