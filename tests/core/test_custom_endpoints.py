@@ -859,7 +859,7 @@ class TestANewEndpointClaimsNoModel:
         assert repo.llm_settings().subsection("custom:gpu").image_model == ""
 
     def test_its_card_shows_empty_model_boxes(self, repo):
-        from omnia.plugins.smart_notes.account import key_cards
+        from omnia.core.providers.accounts import key_cards
 
         repo.add_custom_provider("llm", "gpu")
         card = next(

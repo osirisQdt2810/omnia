@@ -2,8 +2,8 @@
 
 Kokoro (``hexgrad/Kokoro-82M``) is a small PyTorch model with American and British English
 voices. PyTorch can neither be vendored nor installed into Anki's interpreter, so per ADR-005
-it runs in an add-on-managed sidecar venv: an opt-in toggle in Smart Notes → Options →
-Advanced installs ``kokoro`` + ``misaki[en]`` (+ ``av`` for the MP3 encode) there, and
+it runs in an add-on-managed sidecar venv: an opt-in toggle in AI settings → Native
+runtimes installs ``kokoro`` + ``misaki[en]`` (+ ``av`` for the MP3 encode) there, and
 ``synthesize`` asks the :class:`NativeRuntimeManager` to start/reuse
 :mod:`omnia.core.providers.tts.kokoro_server` — a localhost server speaking the OpenAI
 ``/v1/audio/speech`` shape. torch and kokoro are never imported into Anki's process.

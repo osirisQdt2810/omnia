@@ -142,8 +142,8 @@ class _FakeSidecar:
     def _require(self) -> None:
         if not self._installed:
             raise ProviderError(
-                "Audio codec (MP3 voices, PyAV) isn't installed — enable it in Smart "
-                "Notes → Options → Advanced (native runtimes)."
+                "Audio codec (MP3 voices, PyAV) isn't installed — enable it in Tools → "
+                "Omnia → AI → AI settings → Native runtimes."
             )
 
 
@@ -313,7 +313,8 @@ class TestToolContract:
         # It must NAME what an MP3 voice needs…
         reason = ClozeAudioTool.availability(_ctx(audio=_FakeSidecar(installed=False)))
         assert reason is not None
-        assert "piper" in reason and "edge_tts" in reason and "Advanced" in reason
+        assert "piper" in reason and "edge_tts" in reason
+        assert "AI settings → Native runtimes" in reason
         # …and say nothing once the runtime is there.
         assert ClozeAudioTool.availability(_ctx(audio=_FakeSidecar())) is None
 
@@ -562,7 +563,7 @@ class TestNeverSpeaksTheAnswer:
                 params={"source_field": "Sentence"},
             )
         message = str(excinfo.value)
-        assert "Advanced" in message
+        assert "AI settings → Native runtimes" in message
         # Not a NotApplicable: a chain must not be able to fall past this.
         assert isinstance(excinfo.value, ToolError)
 

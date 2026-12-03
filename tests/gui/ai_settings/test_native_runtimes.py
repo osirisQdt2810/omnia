@@ -1,9 +1,9 @@
-"""Tests for the Smart Notes "Native runtimes" panel: payload + install/uninstall routing.
+"""Tests for the AI settings "Native runtimes" panel: payload + install/uninstall routing.
 
 Fully offline — a ``_FakeManager`` scripts ``is_installed`` and records ``ensure_installed`` /
 ``uninstall`` calls, so no real venv, pip, subprocess, or network is touched. The dialog glue
 (``dialog.py``) can't import headless (it pulls ``aqt.theme`` / a QDialog), so the pure builders
-in ``html.py`` (``native_runtimes_payload`` + ``set_native_runtime``) are tested directly with
+in ``gui/ai_settings/html.py`` (``native_runtimes_payload`` + ``set_native_runtime``) are tested directly with
 the injected collaborators the dialog otherwise supplies.
 """
 
@@ -13,7 +13,7 @@ from omnia.core.runtime.native_runtime import (
     NativeRuntimeSpec,
     native_runtimes_by_section,
 )
-from omnia.gui.smart_notes import html
+from omnia.gui.ai_settings import html
 
 
 class _FakeManager:
@@ -197,7 +197,7 @@ class TestSetNativeRuntimeRouting:
 
 class TestPageMarkup:
     def test_native_runtimes_panel_baked(self):
-        markup = html.build_smart_notes_html(dark=False)
+        markup = html.build_ai_settings_html(dark=False, tab="runtimes")
         assert "sn-native-list" in markup
         assert "Native runtimes" in markup
         assert "set_native_runtime" in markup

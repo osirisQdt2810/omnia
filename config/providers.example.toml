@@ -70,7 +70,7 @@ json_output = false
 
 # A server of your own — vLLM, llama.cpp, Ollama, LM Studio, or any other that speaks the
 # OpenAI API — is a NAMED endpoint, and you can have as many as you like. The easy way to add
-# one is Smart Notes → ⚙ Options → Usage & Keys → 🔑 Keys → Add endpoint: it writes a table
+# one is Tools → Omnia → AI → AI settings → 🔑 Keys → Add endpoint: it writes a table
 # like the one below and keeps the token in .secrets/ rather than here. Each is chosen by name,
 # as `provider = "custom:<name>"` above or per field in Smart Notes.
 #
@@ -155,7 +155,7 @@ model = "tts-1"
 voice = ""             # e.g. "nu-nhe-nhang"; empty -> provider default
 autostart = true       # auto-start the local viet-tts server on first use (needs viet-tts installed)
 
-# Offline neural TTS. Enable its runtime in Smart Notes -> Options -> Advanced (native runtimes);
+# Offline neural TTS. Enable its runtime in Tools -> Omnia -> AI -> AI settings -> Native runtimes;
 # the voice model itself is not packaged and downloads itself into user_files on first use.
 [tts.piper]
 model = ""             # voice name (e.g. "vi_VN-vais1000-medium") or a path to a .onnx; empty -> default

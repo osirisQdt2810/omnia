@@ -138,8 +138,8 @@ must not import `aqt`/`anki` at top level so they unit-test headless.
      and to `config/providers.example.toml` — a registered name with no settings field gets
      built with zero credentials (pinned by `test_provider_metadata`).
    - **LLM only:** add it to `LLM_PROVIDERS`/`_TEXT_MODELS` (`core/providers/llm/__init__.py`)
-     if it should appear in the picker, and to `_KEY_CARD_SPECS` in
-     `plugins/smart_notes/account.py` or it gets no key-entry UI.
+     if it should appear in the picker, and to `KEY_CARD_SPECS` in
+     `core/providers/accounts.py` or it gets no key-entry card in AI settings.
 4. Add tests with the HTTP layer mocked — never hit a real API in unit tests.
 
 ## Branching & PRs (branch + PR for everything non-trivial — ALL repos)
@@ -253,7 +253,7 @@ for tiny edits, typo fixes, and pure docs.
 ## Sub-agent Workflow
 
 > **STATUS: ENABLED.** Use the specialist subagents for non-trivial feature/refactor work.
-> All four run on **Claude Opus 4.8** (no Codex). Small tasks (<~20 lines) or obvious
+> All four run on **Claude Opus 5.5** (no Codex, no Fable). Small tasks (<~20 lines) or obvious
 > fixes: do them directly in the main session.
 
 | Phase  | Agent                | Tools                   | Purpose |
