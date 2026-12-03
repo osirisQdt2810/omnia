@@ -28,10 +28,11 @@ there is no key to set up. A cloud or self-hosted service can be chosen instead.
    a good balance for English. Smaller models (`tiny`, `base`) are faster and less accurate;
    bigger ones (`medium`, `large-v3`) are more accurate and slower. Models ending in `.en`
    understand English only and are better at it for their size; for another language, choose
-   one without `.en` and set *Language*. Voice Answer's *Local model* setting picks a size for
-   every computer you sync; leave it on *Omnia's default* to let each computer keep its own
-   (set in the `[stt]` section of that computer's `providers.toml`), which suits a slow laptop
-   next to a fast desktop.
+   one without `.en` and set *Language*. Each computer's own size is set in
+   *AI settings → Speech recognition*. To pick one for Voice Answer on every computer you sync,
+   use *AI settings → Per feature*: on Voice Answer's card, set **Speech recognition** to
+   `faster_whisper` and choose the size. Leave that row on *Omnia's default* to let each computer
+   keep its own, which suits a slow laptop next to a fast desktop.
 3. **Speak your first answer.** The first time, the model downloads into the speech runtime's
    own folder (from about 80 MB for `tiny` to about 3.1 GB for `large-v3`) and a progress window
    says so. Every file is checked against a fixed checksum before it is used. After that,
@@ -42,10 +43,11 @@ The first time you record, your system may ask whether Anki may use the micropho
 ### Using a cloud or self-hosted service instead
 
 Fill in the service's address and key in Omnia's provider settings file (`providers.toml`, the
-`[stt]` section, which has a commented example for OpenAI, Groq and a server of your own), and
-choose it there as that computer's provider — or set *Speech recognition* in Voice Answer's
-settings to `openai` or `openai_compatible` to use it on every computer you sync. With these,
-your recording is sent to that service.
+`[stt]` section, which has a commented example for OpenAI, Groq and a server of your own). Then
+choose it in *AI settings*: on **Speech recognition** as this computer's default, or under
+**Per feature** on Voice Answer's card to use it on every computer you sync, typing the
+service's model name (for example `whisper-1`). With these, your recording is sent to that
+service.
 
 ## Use it
 
@@ -86,7 +88,7 @@ score and no grade.
 |---|---|---|---|
 | Key phrases | always on | nothing | Each key phrase is ✓ when enough of its words were said (*Phrase match*, default 60%). In English, word forms count: *invest*, *invested*, *investing*. Without key phrases, the panel shows the share of the model answer's words you used. |
 | Meaning | *Also check meaning (local model)* | the speech runtime; a ~90 MB model downloads once; English answers | Counts paraphrases: “over time” can cover “in the long run” (marked *in other words*), and shows how close your answer's meaning is to the model answer. Offline. |
-| AI feedback | *Ask the AI for feedback* | Omnia's default text model (AI settings → Text) | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
+| AI feedback | *Ask the AI for feedback* | Voice Answer's text model: Omnia's default, unless you choose one under AI settings → Per feature | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
 
 ## Grading
 
