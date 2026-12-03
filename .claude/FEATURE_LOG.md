@@ -48,9 +48,9 @@ Check's Text to another provider, check a phrase from a clipper, and see the cal
 provider's usage row.
 **Notes / rollback:** The old plugin fields are kept (read, never written), so reverting the
 branch leaves every device's settings as they were; `[ai_presets]` is then an ignored section.
-Phrase Check's remembered corrections are missed once for a learner whose old `model` setting is
-translated (the cache key gains the provider). Phrase Check and the VI guides of Voice Answer /
-Smart Notes live on the unmerged guides branch and still need a Per feature mention.
+Phrase Check's cache key gains the provider once one is named; a miss also reads the old
+bare-model key, so remembered corrections survive. Phrase Check and the VI guides of Voice
+Answer / Smart Notes live on the unmerged guides branch and still need a Per feature mention.
 
 ---
 
