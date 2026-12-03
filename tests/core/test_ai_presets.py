@@ -100,6 +100,17 @@ class TestAIPreset:
         assert preset.request("text") == AIChoice("gemini", "flash")
         assert preset.request("image") == AIChoice()
 
+    def test_its_choices_cannot_be_changed_after_it_is_made(self):
+        source = {"text": AIChoice("gemini", "")}
+        preset = AIPreset(source)
+
+        source["image"] = AIChoice("openai", "")
+        with pytest.raises(TypeError):
+            preset.choices["text"] = AIChoice()  # type: ignore[index]
+
+        assert set(preset.choices) == {"text"}
+        assert preset == AIPreset({"text": AIChoice("gemini", "")})
+
     def test_a_caller_pin_wins_as_a_pair(self):
         # A field pinned to a provider keeps that provider's model, never the preset's.
         preset = AIPreset({"text": AIChoice("gemini", "flash")})
@@ -119,10 +130,10 @@ class TestAIPresetBook:
     def test_a_section_that_is_not_a_table_holds_nothing(self, raw):
         assert AIPresetBook(raw).preset("phrase_check") == AIPreset()
 
-    def test_a_write_keeps_every_other_feature_kind_and_key(self):
+    def test_a_write_keeps_every_other_feature_and_kind(self):
         raw = {
             "phrase_check": {
-                "text": {"provider": "openai", "model": "gpt", "temperature": 0.2},
+                "text": {"provider": "openai", "model": "gpt"},
                 "embedding": {"provider": "local"},
             },
             "a_newer_feature": {"text": {"provider": "x"}},
@@ -132,12 +143,33 @@ class TestAIPresetBook:
             "phrase_check", "text", AIChoice("gemini", "flash")
         )
 
-        assert written == {
-            "phrase_check": {
-                "text": {"provider": "gemini", "model": "flash", "temperature": 0.2},
-                "embedding": {"provider": "local"},
-            },
-            "a_newer_feature": {"text": {"provider": "x"}},
+        assert written["phrase_check"]["embedding"] == {"provider": "local"}
+        assert written["a_newer_feature"] == {"text": {"provider": "x"}}
+
+    def test_a_kinds_unknown_keys_stay_while_the_provider_does(self):
+        raw = {"phrase_check": {"text": {"provider": "openai", "temperature": 0.2}}}
+
+        written = AIPresetBook(raw).with_choice(
+            "phrase_check", "text", AIChoice("openai", "gpt-4o")
+        )
+
+        assert written["phrase_check"]["text"] == {
+            "provider": "openai",
+            "model": "gpt-4o",
+            "temperature": 0.2,
+        }
+
+    def test_a_new_provider_starts_clean(self):
+        # A key written for one provider means nothing to another.
+        raw = {"phrase_check": {"text": {"provider": "openai", "temperature": 0.2}}}
+
+        written = AIPresetBook(raw).with_choice(
+            "phrase_check", "text", AIChoice("gemini", "flash")
+        )
+
+        assert written["phrase_check"]["text"] == {
+            "provider": "gemini",
+            "model": "flash",
         }
 
     def test_a_blank_choice_is_stored_not_removed(self):
@@ -243,6 +275,44 @@ class TestTheRepositoryReadsPresets:
 
         assert preset == AIPreset()
         assert "broken: could not read its older AI setting" in caplog.text
+
+    def test_a_broken_hook_is_logged_once_per_plugin(self, checker, repo, caplog):
+        with caplog.at_level(logging.ERROR):
+            for _ in range(3):
+                repo.ai_preset("broken")
+
+        assert caplog.text.count("broken: could not read its older AI setting") == 1
+
+    def test_only_kind_to_choice_entries_are_taken_from_a_hook(self, checker, repo):
+        @registry.register("sloppy")
+        class Sloppy(checker):
+            @classmethod
+            def legacy_ai_choices(cls, section, active):
+                return {
+                    "text": "gpt-4o",
+                    "image": AIChoice("gemini", "imagen"),
+                    3: AIChoice("x", ""),
+                }
+
+        assert repo.ai_preset("sloppy").choices == {
+            "image": AIChoice("gemini", "imagen")
+        }
+
+    def test_reading_a_preset_copies_nothing(self, checker, repo, monkeypatch):
+        # A provider hub asks once per generation; nothing on that path writes.
+        import omnia.core.ai_presets as presets_module
+        import omnia.core.config.repository as repository_module
+
+        repo.update_section("checker", {"model": "gpt-4o"})
+        repo.set_ai_choice("checker", "text", AIChoice("gemini", ""))
+
+        def no_copy(_value):
+            raise AssertionError("copied on a read")
+
+        monkeypatch.setattr(repository_module, "deepcopy", no_copy)
+        monkeypatch.setattr(presets_module, "deepcopy", no_copy)
+
+        assert repo.ai_preset("checker").choice("text") == AIChoice("gemini", "")
 
     def test_an_unregistered_plugin_has_only_what_is_stored(self, checker, repo):
         repo.update_section("ai_presets", {"gone": {"text": {"provider": "gemini"}}})

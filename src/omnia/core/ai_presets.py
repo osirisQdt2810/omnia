@@ -24,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Optional
 
 #: The kinds of AI work a feature can be given its own provider for. Sound is not one: Smart
@@ -99,10 +100,15 @@ class AIPreset:
 
     A kind with no entry has no say, and follows whatever is under it. A kind whose entry is
     blank DOES have one: Omnia's default, chosen on purpose — which is what lets the learner
-    undo an older per-feature setting (:meth:`over`).
+    undo an older per-feature setting (:meth:`over`). ``choices`` is a read-only copy of what
+    it was built from, so a preset stays the value it was made as.
     """
 
     choices: Mapping[str, AIChoice] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        # Frozen, so the field is replaced through object.__setattr__ (the dataclass way).
+        object.__setattr__(self, "choices", MappingProxyType(dict(self.choices)))
 
     @classmethod
     def from_raw(cls, raw: object) -> AIPreset:
@@ -144,14 +150,18 @@ class AIPreset:
 class AIPresetBook:
     """The :data:`AI_PRESETS_SECTION` as stored: every feature's choices.
 
-    Holds a copy of the raw section. Reading goes through :class:`AIPreset` (tolerant); writing
-    returns the WHOLE section with one choice merged in, never rebuilt from what this build
-    understands, so another device's plugins, kinds and keys survive the write.
+    Holds a read-only VIEW of the raw section, not a copy: a provider hub reads a preset per
+    generation, and nothing on that path writes. Reading goes through :class:`AIPreset`
+    (tolerant); writing copies, and returns the WHOLE section with one choice merged in, never
+    rebuilt from what this build understands, so another device's plugins, kinds and keys
+    survive the write.
     """
 
     def __init__(self, raw: object = None) -> None:
-        self._raw: dict[str, Any] = (
-            deepcopy(dict(raw)) if isinstance(raw, Mapping) else {}
+        self._raw: Mapping[str, Any] = MappingProxyType(
+            raw
+            if isinstance(raw, dict)
+            else dict(raw) if isinstance(raw, Mapping) else {}
         )
 
     def preset(self, plugin_id: str) -> AIPreset:
@@ -164,17 +174,21 @@ class AIPresetBook:
         """The whole section with ``choice`` stored for ``plugin_id``'s ``kind``.
 
         A blank choice is stored too, not removed: its presence is what overrides an older
-        per-feature setting. Keys this build does not know, inside the kind's table included,
-        are kept; an entry that is not a table is replaced — there is nothing in it to keep.
+        per-feature setting. Keys this build does not know are kept — other features, other
+        kinds, and inside this kind's table too as long as the provider stays the same; a key
+        written for one provider means nothing to another, so a new provider starts clean. An
+        entry that is not a table is replaced: there is nothing in it to keep.
         """
-        merged = deepcopy(self._raw)
+        merged = deepcopy(dict(self._raw))
         entry = merged.get(plugin_id)
         entry = dict(entry) if isinstance(entry, Mapping) else {}
         stored = entry.get(kind)
+        same_provider = (
+            isinstance(stored, Mapping)
+            and str(stored.get("provider", "")).strip() == choice.provider
+        )
         entry[kind] = (
-            {**stored, **choice.to_raw()}
-            if isinstance(stored, Mapping)
-            else choice.to_raw()
+            {**stored, **choice.to_raw()} if same_provider else choice.to_raw()
         )
         merged[plugin_id] = entry
         return merged
