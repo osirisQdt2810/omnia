@@ -477,10 +477,10 @@ class TestToolsPickerPage:
 
         assert "overflow" not in wrap
         assert "table-layout: fixed" in css
-        # Widths live on <col>, not on the <th>: `.sn-th-field` is `display: flex`, which
-        # overrides `display: table-cell`, so the browser wraps that header in an anonymous
-        # cell and fixed layout reads the width from THAT — a width set on the th never
-        # reaches the column (it collapsed the Field header to 16px, with the sort button
+        # Widths live on <col>, not on the <th>: `.sn-th-field` was `display: flex`, which
+        # overrode `display: table-cell`, so the browser wrapped that header in an anonymous
+        # cell and fixed layout read the width from THAT — a width set on the th never
+        # reached the column (it collapsed the Field header to 16px, with the sort button
         # sitting on top of the label).
         assert "<colgroup>" in css
         assert "th:nth-child" not in css
