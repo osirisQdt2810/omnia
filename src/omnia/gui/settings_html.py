@@ -32,8 +32,8 @@ from dataclasses import dataclass
 from itertools import groupby
 
 from omnia.core import i18n
-from omnia.core.ai_presets import AI_SETTINGS_WINDOW
 from omnia.core.i18n import Text, t, tr
+from omnia.core.labels import AI_SETTINGS_WINDOW
 from omnia.gui.assets import read_asset, with_i18n
 from omnia.gui.settings_categories import CategoryStyle, category_style
 
