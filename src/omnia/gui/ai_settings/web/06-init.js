@@ -1,6 +1,6 @@
 
   /**
-   * AI settings page — part 5 of 5 of the page IIFE.
+   * AI settings page — part 6 of 6 of the page IIFE.
    * Subtab switching, the first load, and the close of the IIFE opened by 01-bridge.js.
    */
 
@@ -8,9 +8,11 @@
    * Show one subtab and load what it needs.
    *
    * The kind panes (text / image / sound) share the default picker, usage table and
-   * playground; Keys loads its cards once and re-checks the OpenRouter quota each time; Native
-   * runtimes re-reads the install state each time (an install may have finished elsewhere).
-   * @param {string} name text | image | sound | keys | runtimes.
+   * playground; Speech recognition (stt) has only its default picker. Per feature draws the
+   * cards it holds; Keys loads its cards once and re-checks the OpenRouter quota each time;
+   * Native runtimes re-reads the install state each time (an install may have finished
+   * elsewhere).
+   * @param {string} name text | image | sound | stt | features | keys | runtimes.
    */
   function showSubtab(name) {
     savePlayground();  // stash the OUTGOING kind's prompt before switching
@@ -18,10 +20,16 @@
     Array.prototype.forEach.call(document.querySelectorAll(".sn-subtab"), function (s) {
       s.classList.toggle("sn-subtab-active", s.dataset.subtab === name);
     });
-    acctKindEl.hidden = !pgState[name];
+    acctKindEl.hidden = KIND_PANES.indexOf(name) < 0;
+    acctUsageBoxEl.hidden = !pgState[name];
+    acctTestEl.hidden = !pgState[name];
+    featuresEl.hidden = name !== "features";
     keysEl.hidden = name !== "keys";
     runtimesEl.hidden = name !== "runtimes";
-    if (name === "keys") {
+    if (name === "features") {
+      // Drawn fresh each time: a default changed on another tab is named in its first option.
+      renderFeatures();
+    } else if (name === "keys") {
       if (!keysLoaded) {
         keysLoaded = true;
         send("account_keys", {}, renderKeys);
@@ -48,14 +56,24 @@
     });
   });
 
-  // The usage tables and defaults serve all three kind panes. Python bakes them into the page
-  // so the first paint needs no bridge; a page built without them (the dialog could not read
-  // them) asks instead. Python already turned an unknown tab into "text"; the fallback here
-  // only covers a page built without one.
+  // The usage tables and defaults serve the kind panes, and the cards serve Per feature.
+  // Python bakes both into the page so the first paint needs no bridge; a page built without
+  // them (the dialog could not read them) asks instead. Python already turned an unknown tab
+  // into "text"; the fallback here only covers a page built without one.
   if (window.__AI_ACCOUNT) {
     renderAccount(window.__AI_ACCOUNT);
   } else {
     send("account_data", {}, renderAccount);
+  }
+  if (window.__AI_PRESETS) {
+    applyPresets(window.__AI_PRESETS);
+  } else {
+    send("presets_data", {}, function (res) {
+      applyPresets(res);
+      if (acctSubtab === "features") {
+        renderFeatures();
+      }
+    });
   }
   showSubtab(window.__AI_TAB || "text");
 })();

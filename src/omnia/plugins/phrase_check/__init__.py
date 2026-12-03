@@ -22,11 +22,11 @@ reached from a selection in a browser or on the desktop, through the same loopba
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import replace
+from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core import services
+from omnia.core.ai_presets import AIChoice, AINeed
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField, FeaturePlugin, PluginContext
@@ -118,63 +118,42 @@ class PhraseCheckPlugin(FeaturePlugin):
     guide = "phrase-check"
     order = 60
     config_model = PhraseCheckSettings
+    # Its provider and model are chosen under AI settings → Per feature (ADR-034). A correction
+    # is short and frequent, which is why a learner may want a cheaper or stronger model here
+    # than the rest of Omnia uses.
+    ai_needs = (
+        AINeed(
+            "text",
+            Text(
+                "Corrects the phrase and explains each fix.",
+                "Sửa cụm từ và giải thích từng chỗ sửa.",
+            ),
+        ),
+    )
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
 
+    @classmethod
+    def legacy_ai_choices(
+        cls, section: Mapping[str, Any], active: Mapping[str, str]
+    ) -> dict[str, AIChoice]:
+        """Its own ``model`` setting, from before presets: that model on Omnia's provider.
+
+        It always meant "this model id, on whichever provider Omnia is set to", so that is
+        what it translates to; empty meant Omnia's model, which is no choice at all.
+        """
+        model = str(section.get("model") or "").strip()
+        return {"text": AIChoice(str(active.get("text", "")), model)} if model else {}
+
     def config_schema(self, repo: Any = None) -> list[ConfigField]:
-        """The declared fields, with ``model`` turned into a list of what can actually be picked.
+        """The declared fields, without ``model``: it is chosen under Per feature now.
 
-        A model id is not free text: it has to be one the ACTIVE provider serves, and typing one
-        it does not is a failed check with a provider error nobody can act on. The list is not
-        declarable on the settings model either — it depends on which provider is configured
-        right now, which is why it is filled here, per open, rather than baked into a
-        ``Literal`` the way ``default_mode`` is.
-
-        The empty option leads and means "whatever Omnia is set to", which is the answer for
-        almost everybody; pinning one is for spending less (a correction is short and frequent)
-        or more (when the answers are not good enough) than the rest of the add-on does.
+        The field stays on the settings model, so an older build still finds it, and is read
+        as this feature's first text choice (:meth:`legacy_ai_choices`). Offering it here too
+        would be two controls for one decision, free to disagree.
         """
-        fields = super().config_schema(repo)
-        models = self._available_models(repo)
-        if not models:
-            # Nothing to offer — no provider configured, or one whose catalogue we do not carry.
-            # It stays a TEXT box, because a dropdown holding only "Omnia's default" is a
-            # control that cannot be used, and it would take away the one thing that still
-            # works here: typing the id yourself.
-            return fields
-        choices = ("", *models)
-        return [
-            (
-                replace(field, kind="choice", choices=choices)
-                if field.key == "model"
-                else field
-            )
-            for field in fields
-        ]
-
-    def _available_models(self, repo: Any = None) -> tuple[str, ...]:
-        """The text models the configured provider serves, or none when that cannot be read.
-
-        The repo comes from the CALLER when there is one, and only falls back to the activation
-        context. Reading it off ``on_enable`` alone meant the dropdown appeared only while the
-        feature was switched on: tick it off, press Configure, and the model field was the
-        free-text box this replaced — with nothing on screen saying why.
-        """
-        config = repo if repo is not None else getattr(self._ctx, "config", None)
-        if config is None:
-            return ()
-        try:
-            from omnia.core.providers.catalog import text_models
-
-            provider = str(config.llm_settings().provider or "")
-            return tuple(text_models(provider))
-        except Exception:
-            # No settings, an unknown provider, a config that will not load. A free-text box
-            # beats a dropdown with one empty row in it, and `_choices_with` keeps whatever is
-            # already stored either way.
-            logger.debug("phrase_check: could not list models", exc_info=True)
-            return ()
+        return [field for field in super().config_schema(repo) if field.key != "model"]
 
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx
@@ -307,7 +286,9 @@ class PhraseCheckPlugin(FeaturePlugin):
             CorrectionCache(read, write),
             language=language_name(getattr(settings, "language", "")),
             target_language=language_name(getattr(settings, "target_language", "")),
-            model=str(getattr(settings, "model", "") or ""),
+            # Read per request like the settings, so a choice changed under Per feature
+            # applies to the next check.
+            choice=ctx.providers.preset_choice("text"),
         )
 
     def _settings(self) -> PhraseCheckSettings:

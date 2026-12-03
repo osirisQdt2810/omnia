@@ -1312,8 +1312,10 @@ class TestPerFieldOverrides:
             kind="image", prompt="a {{Word}}", target_field="Pic", model="img-model"
         )
         service.generate(rule, {"Word": "cat"})
-        # An image rule pins the IMAGE model (so generate_image targets it), not the text model.
-        assert hub.llm_overrides == [("", "", "img-model")]
+        # An image rule asks for an IMAGE provider with its model as the image model (so
+        # generate_image targets it), and never touches the text path or its preset.
+        assert hub.image_requests == [("", "img-model")]
+        assert hub.llm_overrides == []
 
     def test_tts_rule_voice_override_speaks_only_referenced_field(self):
         # A TTS field voices only its {{refs}}' content, never the prompt's prose — so
@@ -1911,11 +1913,16 @@ class _StubHub:
         self._llm = llm
         self._tts = tts
         self.llm_overrides: list = []
+        self.image_requests: list = []
         self.tts_providers: list = []
         self._auto_voices = auto_voices or {}
 
     def llm(self, *, model: str = "", image_model: str = "", provider: str = ""):
         self.llm_overrides.append((provider, model, image_model))
+        return self._llm
+
+    def image_llm(self, *, provider: str = "", model: str = ""):
+        self.image_requests.append((provider, model))
         return self._llm
 
     def tts(self, *, provider: str = ""):
