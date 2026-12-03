@@ -1,0 +1,419 @@
+# Memory Stages
+
+A card's interval says how long Anki waited last time, not how well you know the card today. If
+you study for a month, stop for six weeks and come back, every interval is still long, and a
+template that switches from the definition to an example sentence at "interval 4 days or more"
+treats the card as well known.
+
+Memory Stages measures something else: the chance you would recall the card **right now**. With
+FSRS this is the card's *retrievability*, and it falls every day you are away. Memory Stages uses
+it for three things:
+
+- **It tells your card templates where you stand** with each card: its stage (meaning, usage or
+  transfer) and the best way to ask it (multiple choice, a hint, or free recall). Templates can
+  then show the definition while a card is shaky and the example sentence once it holds, and go
+  back to the definition by themselves after a break.
+- **It keeps relation cards locked until the note is secure.** Cards about a note's neighbours
+  (synonyms, antonyms, word family, other phrasal verbs with the same verb) only help once you
+  know the note itself. They stay suspended until it is strong, a few notes are unlocked each
+  day, and on a day the note turns shaky they are held back until tomorrow.
+- **It grades from your template's own quiz.** A template that runs its own check (pick the right
+  meaning, fill the gap) can report the result, and the card is graded from it instead of from
+  the button press. This includes the Good that Auto Flip presses for you.
+
+**It works with any note type.** Vocabulary is the obvious use, but nothing in it is tied to
+words or to a particular note type: phrasal verbs, grammar patterns, formulas or kanji work the
+same way, and no special field is needed. See [Use it for any note type](#use-it-for-any-note-type)
+for a complete example that has nothing to do with the AnkiVocabulary sample.
+
+In this guide, the **note** is whatever one of your notes teaches: a word, a phrasal verb, a
+grammar pattern. The settings window and the template keys call it the *word* (the word's
+strength, `word_stage`), a name kept from when the feature was built for vocabulary.
+
+Memory Stages works best with FSRS switched on (*Deck options → Advanced → FSRS*). Without it,
+the card's interval stands in for stability and the results are rougher.
+
+## Where
+
+*Tools → Omnia* → the **Memory Stages** tile → switch it on → *Configure…*.
+
+The settings window has three parts:
+
+- **At the top**, your note types on the left and the card templates of the selected note type
+  beside them, each with its role, and under them the question formats its cards can show. A
+  short reminder of what the roles mean sits next to them.
+- **Below**, the thresholds, grouped into five sections: *Stages*, *Question format*, *Relation
+  cards: unlock & hold-back*, *Grading of interactive cards* and *Templates*. Scroll if the
+  window is small.
+- **In the header**, a **Glossary** button and an **EN / VI** switch.
+
+**Every setting's name is a link.** Click it (or the small ⓘ after it) and a help window opens
+beside the settings, with four parts: what the setting is, what it changes on your cards, a
+worked example with real numbers, and the terms it uses. Each term is a link to its glossary
+entry; **Back** returns to the previous page. The help window stays open while you change values,
+so you can read and adjust side by side. The top line of each page shows the current value, the
+default, and how the value is stored in Omnia's configuration.
+
+**EN / VI** switches the whole window and its explanations between English and Vietnamese. Your
+choice is remembered the next time you open it, and follows your collection to your other
+computers.
+
+Values are shown in everyday units: a chance of recall as a percentage (85 %, stored as 0.85), the
+stage change margin in percentage points (3 pts), durations in days or seconds (the slow answer
+limit is shown as 60 s), and the daily unlock limit in words (notes). Decimals always use a dot.
+A value you do not touch is saved exactly as it was.
+
+## Set it up
+
+1. **Tick the note type** you want it to manage in the list on the left: your vocabulary, your
+   phrasal verbs, any note type you study.
+2. **Give each card template a role** on the right:
+   - **Core**: a card that tests the note itself, such as word → meaning or a cloze of the
+     example sentence.
+   - **Truth (typed card)**: the card where you really have to produce the answer, usually the
+     one where you type it. How well you know the note is read from this card, because cards
+     studied hands-free with Auto Flip are graded Good by a timer and look stronger than they
+     are. Until a truth card has been reviewed, the weakest core card stands in. A note type you
+     have never set up starts with its typing cards as Truth and everything else as Core.
+   - **Relation**: cards about the note's neighbours (synonym, antonym, word-family, related
+     phrasal verbs). These are the ones that get locked.
+   - **Not used**: the card is left out of the note's strength.
+3. **Tick the formats its cards can show** under the templates (*Formats these cards can
+   show*: choice, cued, produce; all three by default). Untick the ones your templates cannot
+   draw; see [When a card cannot show every format](#when-a-card-cannot-show-every-format).
+4. **Save.** A first check runs a couple of seconds later, and again every time you open your
+   profile, after every sync, and after you answer a core or truth card.
+
+Until a note type is ticked, nothing is locked or held back. Templates of every note type still
+receive each card's own stage.
+
+### What happens to relation cards
+
+- A relation card that is new, not suspended and not yet handled by Memory Stages is taken over
+  the first time Memory Stages sees it. This includes the thousands of cards Anki creates when
+  you add a relation template to an existing note type. If the note is not secure yet, the card
+  is **suspended and marked as locked**. If the note is secure and today's unlock allowance is
+  not used up, the card stays active and is **marked as unlocked**.
+- A note is secure when its truth card has a stability of at least **21 days** and at least an
+  **85%** chance of recall right now. Each day at most **10** notes are unlocked, the strongest
+  first, so a large collection does not flood your new-card queue in one go.
+- **Unlocked cards go to the front of the new-card queue.** When you add a relation template
+  to notes you already have, Anki puts the new cards at the very end of the queue, behind every
+  other new card in the deck, so an unlocked card could wait weeks before it is shown. With
+  **Unlocked cards go first** on (the default), a note's relation cards move to the front when
+  they unlock and come up in your next session, alongside the note's other cards. Only cards
+  you have never studied move; the rest of your new cards keep their order. Cards that were
+  unlocked before this option existed are moved to the front once, at the first check after the
+  update. Switch the option off to leave unlocked cards where Anki put them.
+- Once unlocked, a note's relation cards are never locked again. On a day when the note is shaky
+  (below an **80%** chance of recall, or you just failed one of its cards) its relation cards that
+  are due today are **buried until tomorrow**. Nothing is rescheduled.
+- **A card you suspended yourself is never touched.** Memory Stages only unsuspends cards it
+  marked as locked.
+- **Switching Memory Stages off** unsuspends every card it locked and removes its marks. Cards it
+  buried today come back tomorrow as usual.
+- **Before you remove Omnia, switch Memory Stages off first** and wait a few seconds. Removing the
+  add-on while Memory Stages is on leaves its locked relation cards suspended, with nothing left
+  to unlock them; you would then have to find and unsuspend them in the Browser yourself.
+
+Each check is one step in *Edit → Undo*, named "Omnia: Memory Stages". After you answer a card,
+the changes that answer caused are part of the answer's own undo step, so one undo takes back both.
+
+## The stages
+
+| Stage | When | What a template usually shows |
+|---|---|---|
+| meaning | new, learning, just failed, or not yet strong | the definition |
+| usage | stability of 4 days or more and at least an 80% chance of recall | an example sentence |
+| transfer | stability of 21 days or more and at least an 85% chance of recall | harder prompts |
+
+After a break the chance of recall drops, so a transfer card drops back to usage, and after a
+long break to meaning. To keep a card from switching back and forth on alternate days, it needs
+a little more than the threshold to move up and a little less than it to move down (the **Stage
+change margin**, 3 percentage points).
+
+The question format follows the chance of recall of the card on screen, limited to the formats
+the note type's cards can show:
+
+| Format | When | Meant for |
+|---|---|---|
+| choice | below 75%, and every new or learning card | one-click multiple choice with immediate feedback |
+| cued | 75% up to 90% | a hint (first letter, a gap), or prompt, pause, answer when studying hands-free |
+| produce | 90% and above | typing or saying the answer |
+
+## Reading the numbers, with an example
+
+- **S, stability (days):** roughly how many days until your chance of recalling the card drops
+  to 90%. It grows each time you recall the card and shrinks when you forget it. Time away does
+  not change it.
+- **R, chance of recall (0 to 1):** your chance of recalling it right now. Close to 1 just after
+  a review, then falling every day along your own forgetting curve. A long break lowers R and
+  leaves S as it was.
+
+A card you answered Again today counts as meaning until tomorrow, or until you recall it in a
+review. The note as a whole (what unlocks and holds back its relation cards) is judged by its
+truth card; each card's own stage and format follow that card's own numbers.
+
+Take a truth card with **S = 30 days**:
+
+| When | R | Format | Stage | Relation cards |
+|---|---|---|---|---|
+| reviewed yesterday | about 0.99 | produce | transfer | unlocked |
+| 2 months away | about 0.85 | cued | at the transfer bar: stays transfer if it showed transfer last time, otherwise usage | still available |
+| 6 months away | about 0.74 | choice | meaning | held back for the day |
+
+S stays 30 days in every row; only R changed. These R values assume a fairly flat forgetting
+curve (an FSRS decay of about 0.15). On a steeper curve (decay 0.5, the older FSRS default, also
+assumed for a card with no decay value) R falls faster: about 0.82 after two months and 0.64
+after six.
+
+Every threshold is a **starting value**. Study with the defaults for a few weeks, then adjust
+them under *Configure…*: for example, if transfer cards feel too hard, raise **Transfer stage:
+stability at least** (say from 21 to 30 days); if notes you know well keep getting multiple
+choice, lower **Cued question from recall**. Click either name first to see what it will change.
+
+## Use it for any note type
+
+Memory Stages does not look inside your notes. It reads the scheduling numbers Anki already
+keeps on every card, so it works the same for vocabulary, phrasal verbs, grammar patterns or
+anything else you study.
+
+**What it needs:**
+
+- **No special field.** Your note type can have any fields and any card types; none has to be
+  named or filled in a particular way.
+- **FSRS** switched on (*Deck options → Advanced → FSRS*). Without FSRS it still works, with the
+  card's interval standing in for stability; the results are rougher.
+- **The note type ticked, and a role for each card type** (Truth, Core, Relation or Not used), as
+  in [Set it up](#set-it-up). Without this, templates still receive each card's own stage, but
+  nothing is locked, unlocked or held back.
+
+**What the stage and the format are:** hints a card template *may* read, as
+`window.omniaMastery.stage` and `window.omniaMastery.format`. A template that ignores them looks
+exactly as it did before. Locking, unlocking and holding back relation cards work whatever your
+templates contain, and a template that reports its own quiz score is graded from it whether or
+not it reads the stage.
+
+### The three question formats
+
+- **choice**: pick the answer from a few options. This is recognition, the easiest kind of
+  question, for a card you are still learning or have not seen for a long time. Example: *to
+  stop doing something* → give in · give out · give up · give away?
+- **cued**: a hint is shown (the first letter, a translation) and you recall the rest, silently
+  or aloud, then flip to check. Nothing has to be typed or clicked, so it suits hands-free study
+  with Auto Flip. Example: *to stop doing something* → g… u…
+- **produce**: type or say it with no hint at all. For a card you know well. Example: *to stop
+  doing something* → an empty typing box.
+
+### When a card cannot show every format
+
+Not every template can draw all three. A card with no list of options has nothing to offer as
+multiple choice; a card with no hint can only be asked with or without help. Tell Memory Stages
+which formats a note type's cards can show: in the settings, under the card templates of the
+selected note type, tick them in **Formats these cards can show**. All three are ticked until
+you change it, and the last one cannot be unticked.
+
+The format is still chosen from the chance of recall first. When the cards cannot show it, the
+nearest ticked one is used instead:
+
+- a card that should get **choice** gets **cued**, or **produce** if cued is not ticked either;
+- a card that should get **produce** gets **cued**, or **choice** if cued is not ticked either;
+- a card that should get **cued**, when only choice and produce are ticked, gets **choice**, the
+  easier of the two: a question that is too easy costs you one easy answer, one that is too hard
+  a failed card;
+- with a single format ticked, every card is asked that way.
+
+Your template is told both: `format`, the one to show (always a ticked one), and
+`format_wanted`, what the chance of recall alone suggests. A template that has only a hint can
+still use `format_wanted` to make the hint stronger when the wanted format was choice.
+
+For the Phrasal Verbs example below: if your phrasal-verb cards had no list of options (no Family
+field to build one from, say), tick only **cued** and **produce**. A phrasal verb you have mostly
+forgotten, which would get a multiple choice, then gets the hinted version instead: *to stop
+doing something* → g… u…, rather than a multiple choice the card cannot draw.
+
+### Example: a Phrasal Verbs note type
+
+Say you have your own note type **Phrasal Verbs** with the fields Phrasal (*give up*), Meaning
+(*to stop doing something*), Example (*She ___ smoking last year.*) and Family (*give in · give
+out · give away*). Its four card types get these roles:
+
+| Card type | What it asks | Role | Why |
+|---|---|---|---|
+| Meaning → Phrasal (typed) | the meaning; you type *give up* | Truth | you have to produce the answer, so this card says how well you really know it |
+| Example sentence | the sentence with the gap; you say the phrasal verb, then flip | Core | tests the phrasal verb itself, and speaks for the note until the typed card has been studied |
+| Same verb, other particles | *give in*, *give out*, *give away*: what does each mean? | Relation | only useful once *give up* itself is secure; earlier it competes with it |
+| Listening (hands-free) | the audio of *give up*, studied with Auto Flip | Not used | Auto Flip grades it Good on a timer, so it says nothing about recall |
+
+Here is what you see for the note *give up*, with the default thresholds. The typed card is
+reviewed on its due day each time (so R is 0.90 when it is shown), the forgetting curve is the
+flat one above (decay about 0.15), and the stabilities are examples: your own depend on your
+answers.
+
+| Day | Typed card when shown | Stage | Format | The relation card |
+|---|---|---|---|---|
+| 1 | new | meaning | choice | locked (suspended) at the first check |
+| 4 | S = 3 days, R = 0.90 | meaning | produce | locked |
+| 12 | S = 8 days, R = 0.90 | usage | produce | locked |
+| 31 | S = 19 days, R = 0.90 | usage | produce | unlocked right after you answer |
+| 76 | S = 45 days, R = 0.90 | transfer | produce | a normal card |
+| 316, after 8 months away | S = 60 days, R = 0.78 | usage | cued | held back for the day |
+
+- **Day 1.** Everything is new. The typed card asks in *choice* format, and a template that reads
+  the format shows four options (with only cued and produce ticked, it would be *cued*: the
+  first letter). The relation card is new and the note is not secure, so at the
+  first check it is suspended and marked as locked: you never see it.
+- **Day 4.** Stability is only 3 days, below the 4 days *usage* needs, so the stage is still
+  *meaning*. You are on time (R = 0.90), so the format is *produce*: no hint. Had you come one
+  day late, R would be 0.88 and the format *cued*.
+- **Day 12.** S = 8 days and R = 0.90, above the 83% needed to move up (80% plus the 3-point
+  margin): *usage*. A template that reads the stage now shows the example sentence instead of
+  the definition.
+- **Day 31.** Still *usage*: S = 19 days is below the 21 days of *transfer*. You answer, FSRS
+  raises S to 45 days, and the check that follows sees S = 45 and R close to 1.00: the note is
+  secure. The relation card is unsuspended, marked as unlocked and moved to the front of the
+  new-card queue. It comes up in your next session: today if your daily new-card limit has room
+  left, otherwise tomorrow. If 10 notes were already unlocked today, it waits for tomorrow's
+  check.
+- **Day 76.** S = 45 days and R = 0.90, above the 88% needed to move up to *transfer*. You answer
+  and S grows to 60 days.
+- **Day 316, after 8 months away.** S is still 60 days, but R has fallen to 0.78. *Transfer* needs
+  82% to stay (85% minus the margin), *usage* 77%, so the stage drops to *usage*. Between 75% and
+  90% the format is *cued*: the first letter is shown. The note is below 80%, so its relation card,
+  if due today, is buried until tomorrow. Recall the typed card and R is back near 1.00: tomorrow
+  the relation card is back. Answer Again and the typed card relearns, at *meaning* in *choice*
+  format, and the relation card waits until you recall the typed card again.
+- **After a full year away** (S = 60 days), R would be 0.74: *meaning* and *choice*, a gentle
+  restart (or *cued*, if choice is not ticked).
+
+The *Example sentence* card climbs the same stages on its own numbers, and its template can show
+the definition beside the gap at *meaning* and drop it at *usage*.
+
+### A template that switches its hint by format
+
+The front of *Meaning → Phrasal (typed)*. It reads the format and shows options, a first letter or
+nothing. The options come from the note's own Family field; that is the template's choice, Omnia
+never reads it.
+
+```html
+<div>{{Meaning}}</div>
+<div id="hint"></div>
+{{type:Phrasal}}
+
+<script>
+(function () {
+  var m = window.omniaMastery;            // missing in the editor and the previewer
+  var format = m ? m.format : "produce";  // missing: the card looks as it always did
+  var answer = "{{text:Phrasal}}";
+  var hint = document.getElementById("hint");
+  if (format === "choice") {
+    var options = [answer].concat("{{text:Family}}".split(" · ")).sort();
+    hint.textContent = "One of: " + options.join(" · ");
+  } else if (format === "cued") {
+    hint.textContent = "Starts with: " + answer.charAt(0) + "…";
+  }
+})();
+</script>
+```
+
+With Memory Stages off, or in the previewer, `window.omniaMastery` is missing and the card is
+the plain typed card it always was.
+
+## For template authors
+
+**The names a template uses keep the feature's original name.** The feature is called Memory
+Stages in the settings, but everything a template or the collection stores still says
+*word_mastery* or *mastery*: the object **window.omniaMastery**, the event **omnia:mastery**, the
+message prefix **omnia:word_mastery:**, keys such as **word_stage**, the settings section
+*word_mastery*, and the marks Omnia leaves on cards. New keys may be added to the object (as
+*format_wanted* was); none is ever renamed or removed. They live in your templates and your
+collection, sync to your other devices, and are not upgraded with the add-on, so they never
+change: a template written against them keeps working.
+
+Memory Stages gives the template a JavaScript object named **window.omniaMastery** on both the
+question and the answer side. It is set before your template's own scripts run, so read it
+directly. Memory Stages also fires a document event named **omnia:mastery** whose detail is the
+same object; by the time your script runs it has already fired, so reading the object is what
+works. The object is missing in the card editor, the previewer and when Memory Stages is off;
+give your template a fallback for that case.
+
+| Key | Value |
+|---|---|
+| card_id | the id of the card on screen; send it back with a score (below) |
+| stage | "meaning", "usage" or "transfer" (the card on screen) |
+| stage_index | 0, 1 or 2 |
+| retrievability | the card's chance of recall now, 0 to 1 |
+| stability_days | the card's stability in days |
+| format | "choice", "cued" or "produce": the format to show, always one ticked under *Formats these cards can show* |
+| word_stage | the note's stage: from its truth card, or its weakest core card before that is reviewed |
+| word_retrievability | the note's chance of recall now |
+| truth_stage | the truth card's stage, or null while no truth card has been reviewed |
+| truth_retrievability | the truth card's chance of recall now, or null |
+| auto_flip_active | true when Auto Flip is switched on and will grade this card by timer |
+| reps | how many times you have answered this card before (0 the first time you see it) |
+| lapses | how many times you have forgotten this card (answered Again on a review) |
+| format_wanted | the format the chance of recall alone suggests; differs from format only when the cards cannot show it |
+
+A relation card that asks one of several items (synonyms, antonyms) can use **reps** to choose
+which: the first showing asks the closest pair, the next showing the next one, and so on. Unlike
+the date, this moves on every time the card is shown, even twice in one day.
+
+To report the result of your template's own check, send the bridge message
+**omnia:word_mastery:score:CORRECT:TOTAL:MILLISECONDS:CARD_ID** through Anki's pycmd function,
+where CARD_ID is the card_id above. For example, 3 right out of 4 in 5.2 seconds on card 1234
+is omnia:word_mastery:score:3:4:5200:1234. The card id may be left off, but with it a score can
+never be counted for a different card. Check that pycmd exists before calling it: it does not
+in every place a card is drawn. Card Layout and the previewer also provide it, but a score sent
+from there is ignored; only the reviewer's own card is graded. The card is then graded:
+
+| Result | Grade |
+|---|---|
+| all correct | Good, or Hard if it took longer than **Slow answer after** (60 seconds) |
+| some correct | Hard |
+| none correct | Again |
+
+The grade applies to whichever answer button is pressed next, including Auto Flip's. A report is
+forgotten when the next card appears, and a card with no report is graded as usual. If Display
+Interval is on, its label updates to the reported grade.
+
+The time counts from the moment the card appears, its audio included. The default became 60
+seconds because a quiz with several blanks, some with several right answers, takes longer than
+a single click; a value you saved before is kept.
+
+How a reported score works with Omnia's other grading features:
+
+- It replaces any button press, Again and Easy included, and Auto Flip's Good.
+- **Typing Accuracy** measures Anki's own typing box. If one card had both a reported score and a
+  typed answer, the reported score wins.
+- **Overdue Guard** leaves a reported score alone, however late the card is; it only lowers a
+  grade nothing measured.
+- An answer key pressed while the question is still showing grades nothing, and leaves the report
+  in place for the real answer.
+
+The AnkiVocabulary sample's guide (*Samples & study guides*) has the full picture for its three
+cards, card by card.
+
+## When it looks wrong
+
+- **Nothing is ever locked.** Check that the note type is ticked and its relation templates are set
+  to Relation, and that the plugin tile reads active. A relation card you suspended yourself, or
+  one you have already studied, is never locked.
+- **Too many or too few relation cards unlock.** Lower or raise **Words unlocked per day**, or the
+  two **Unlock relations: …** thresholds. Remember the note's strength comes from its truth card:
+  if that card is new, the weakest core card decides instead.
+- **A note stays at "meaning" although you know it.** Look at its truth card in the Browser: if
+  you failed it recently, it is still in relearning, or its stability is still low. Hands-free
+  cards graded by Auto Flip do not count while a reviewed truth card exists.
+- **Cards you expected today are missing.** They were held back because the note is shaky today;
+  they come back tomorrow. *Browser → search "is:buried"* lists them.
+- **An unlocked relation card never comes up.** Check that **Unlocked cards go first** is on.
+  Your daily new-card limit still applies, so unlocked cards share it with the other new cards
+  at the front. If the relation cards live in their own subdeck, the deck option *New card
+  gather order* decides which subdeck is drawn from first: with "Deck", a subdeck further down
+  the list is only reached after the ones above it, whatever the card's position.
+- **The template shows the same thing every time.** The template needs to read
+  window.omniaMastery; check that **Tell card templates the stage** is on and that you are in the
+  reviewer, not the previewer. A template that never reads it is not wrong: it simply looks as it
+  did before.
+- **A locked card should be studied now.** Unsuspend it in the Browser as usual. Memory Stages
+  does not suspend it again.
