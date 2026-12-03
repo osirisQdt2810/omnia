@@ -1,15 +1,35 @@
 # Auto Flip
 
 Auto Flip ôn giúp bạn, rảnh tay: nó hiện câu hỏi trong vài giây, lật thẻ, rồi vài giây sau trả lời
-**Good** thay bạn. Nó chờ âm thanh của thẻ phát xong trước, và một vòng tròn ở góc màn hình đếm
-ngược tới bước tiếp theo. Rất hợp với deck luyện nghe và những lúc ôn thụ động.
+**Good** thay bạn.
+
+![Thẻ Auto Flip trong cài đặt của Omnia, với bảng (i) đang mở](images/settings-card.png)
+
+## Tác dụng
+
+- **Lật và trả lời theo giờ.** Câu hỏi hiện vài giây rồi lật sang đáp án; vài giây sau thẻ được trả
+  lời **Good** và thẻ tiếp theo hiện ra.
+- **Chờ âm thanh.** Nó chờ âm thanh của thẻ phát xong trước, và một vòng tròn ở góc màn hình đếm
+  ngược tới bước tiếp theo.
+- **Nhường bạn khi cần.** Nhấn `Enter` để tự xử lý một thẻ; nút trả lời dùng được bất cứ lúc nào.
+
+**Nên dùng cho**
+
+- Deck luyện nghe và những lúc ôn thụ động: thẻ bạn chỉ nhìn và nghe.
+- Thẻ gõ, ở chế độ **Bán tự động**: bạn tự lật thẻ sau khi gõ, rồi mặt đáp án mới được tính giờ.
+
+**Tránh dùng cho**
+
+- Thẻ có template chạy một bài kiểm tra lâu hơn khoảng chờ ở câu hỏi, ở chế độ *Tự động*: bài kiểm
+  tra chưa xong thì không báo điểm, nên thẻ chỉ nhận Good bình thường. (Bảng trả lời của Memory
+  Stages thì khác: Auto Flip chờ lựa chọn hoặc ô gõ của nó.)
+- Thẻ **Truth** của Memory Stages không có ô gõ: đồng hồ chấm nó Good, điều đó không nói gì về việc
+  bạn có nhớ hay không.
+- Thẻ bạn trả lời bằng giọng nói: đồng hồ vẫn chạy trong lúc bạn ghi âm.
 
 ## Ở đâu
 
-*Tools → Omnia* → ô **Ôn tập** → **Auto Flip** → bật công tắc → *Thiết lập…*.
-
-Khi tính năng đang bật, bạn có thêm:
-
+- *Tools → Omnia* → ô **Ôn tập** → **Auto Flip** → bật công tắc → *Thiết lập…*.
 - *Tools → Omnia · Auto-Flip (Ctrl+J)*: chạy hoặc tạm dừng nó trong lúc ôn.
 - Trong danh sách deck, menu bánh răng của từng deck → **Omnia: Auto-Flip…**: khoảng chờ riêng cho
   deck đó, hoặc tắt Auto Flip trong deck đó.
@@ -18,10 +38,10 @@ Khi tính năng đang bật, bạn có thêm:
 
 1. Bật Auto Flip, đặt hai khoảng chờ trong *Thiết lập…* (mặc định mỗi khoảng 3 giây) rồi nhấn
    **Lưu**.
-2. Bắt đầu ôn. Mỗi lần mở Anki, Auto Flip bắt đầu ở trạng thái **tạm dừng**: nhấn `Ctrl+J` (`Cmd+J`
-   trên macOS) để chạy. Nhấn lần nữa để tạm dừng.
-3. Một vòng tròn ở góc đếm ngược. Khi hết giờ, câu hỏi lật sang đáp án; khi vòng tiếp theo hết giờ,
-   thẻ được trả lời Good và thẻ tiếp theo hiện ra.
+2. Bắt đầu ôn. Mỗi lần mở Anki, Auto Flip bắt đầu ở trạng thái **tạm dừng**: nhấn `Ctrl+J`
+   (`Cmd+J` trên macOS) để chạy. Nhấn lần nữa để tạm dừng.
+3. Một vòng tròn ở góc đếm ngược. Khi hết giờ, câu hỏi lật sang đáp án; khi vòng tiếp theo hết
+   giờ, thẻ được trả lời Good và thẻ tiếp theo hiện ra.
 4. Muốn tự xử lý một thẻ, nhấn `Enter` khi vòng tròn đang đếm: đếm ngược dừng lại và vòng tròn báo
    đã hủy. Nhấn `Enter` lần nữa để tự lật hoặc tự trả lời. Bạn luôn có thể nhấn nút trả lời bất cứ
    lúc nào.
@@ -45,9 +65,38 @@ từ dài 3 giây, mặt sau phát một câu dài 5 giây:
 | 12–14 s | Vòng tròn đếm ngược 2 giây. |
 | 14 s | Thẻ được trả lời Good; thẻ tiếp theo hiện ra. |
 
-Điểm Good này đi qua các tính năng chấm điểm khác của Omnia giống như khi bạn tự nhấn nút: với thẻ
-quá hạn, **Overdue Guard** có thể hạ nó xuống Hard, và với thẻ có ô gõ, **Typing Accuracy** chấm
-theo những gì bạn đã gõ. **Grading Status** cho bạn biết tính năng nào sẽ tác động.
+## Lưu ý
+
+> **⚠ Ai quyết định mức chấm**
+>
+> Các tính năng chấm điểm của Omnia chạy theo một thứ tự cố định. Mỗi tính năng bắt đầu từ mức
+> chấm mà tính năng trước để lại, nên **tính năng sau thắng**:
+>
+> - **0 · Nút bạn bấm**, hoặc **Good** của Auto Flip: mức chấm ban đầu.
+> - **1 · Typing Accuracy**: thẻ có ô gõ.
+> - **2 · Voice Answer**: chỉ khi bật *Chấm thẻ nói theo độ bao phủ*, và không bao giờ trên thẻ
+>   có ô gõ.
+> - **3 · Memory Stages**: điểm bài kiểm tra: bài kiểm tra riêng của template (như thẻ Order của
+>   mẫu Interview Speaking), hoặc lựa chọn, ô gõ hay phần tự đánh dấu câu nói (cued) của bảng
+>   trả lời.
+> - **4 · Overdue Guard**: cuối cùng. Nó chỉ hạ mức chấm mà không gì đo được (bước 1 đến 3).
+>
+> *Tính năng sau thắng:* bạn gõ đáp án của một thẻ đúng 89% (Typing Accuracy: **Good**), và bài
+> kiểm tra trong template của thẻ được 1 trên 2 (Memory Stages: **Hard**). Memory Stages đến
+> sau, nên **Hard** được ghi lại, dù bạn bấm nút nào. Overdue Guard không đụng tới, kể cả khi
+> thẻ trễ hạn.
+>
+> **Grading Status** hiện quyết định này ngay trên thẻ, ở một góc.
+
+> **⚠ Good của Auto Flip là một lần bấm nút, không phải một phép đo**
+>
+> - Điểm Good này đi qua các tính năng chấm điểm khác của Omnia giống như khi bạn tự nhấn nút: với
+>   thẻ quá hạn, **Overdue Guard** có thể hạ nó xuống Hard, và với thẻ có ô gõ, **Typing Accuracy**
+>   chấm theo những gì bạn đã gõ.
+> - **Chế độ** là một cài đặt chung cho mọi deck. Menu bánh răng của deck chỉ đổi khoảng chờ của
+>   deck đó, hoặc tắt Auto Flip ở đó.
+> - Khoảng chờ riêng của deck được ưu tiên hơn các giá trị trong *Thiết lập…*. Thẻ ôn trong
+>   filtered deck dùng cài đặt của deck gốc của nó.
 
 ## Cài đặt
 
@@ -59,12 +108,9 @@ theo những gì bạn đã gõ. **Grading Status** cho bạn biết tính năng
 | **Chờ âm thanh** | Chỉ bắt đầu đếm khi âm thanh của mặt đó đã phát xong, kể cả âm thanh template tự phát. |
 | **Hiện đồng hồ** | Hiện vòng tròn đếm ngược. Tắt: đồng hồ vẫn chạy, chỉ không hiện vòng tròn. |
 
-Khoảng chờ riêng của deck được ưu tiên hơn các giá trị này. Thẻ ôn trong filtered deck dùng cài đặt
-của deck gốc của nó.
-
 ## Khi có gì đó không đúng
 
-| Bạn thấy | Nguyên nhân thường gặp / cách xử lý |
+| Bạn thấy | Nên làm gì |
 |---|---|
 | Không có gì xảy ra | Auto Flip đang tạm dừng: nhấn `Ctrl+J`. Mỗi lần mở Anki nó đều bắt đầu ở trạng thái tạm dừng. |
 | Chạy ở mọi deck trừ một deck | Trong menu bánh răng của deck đó → **Omnia: Auto-Flip…**, mục **Tự lật trong deck này** đang bỏ chọn. |
