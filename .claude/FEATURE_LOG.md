@@ -21,6 +21,32 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Omnia speaks English or Vietnamese: one EN | VI switch, every string paired
+
+**What:** Every user-visible string in Omnia carries its Vietnamese inline (`core/i18n.Text` /
+`t()` / `tr()` / `message_of()`, `data-vi*` + the global `t()` in pages). One synced setting,
+`[ui] language` in `features.toml`, switched by EN | VI beside Sync on the settings header, drives
+the settings page, every plugin card, popover and config form, the Smart Notes, AI settings, Sync,
+Cultivation and Typing Accuracy stats pages, the Qt dialogs, the reviewer overlays (Grading Status,
+Memory Stages, Voice Answer, Auto Flip…) and the errors they show. The guide window, the Sample
+Library and Memory Stages' EN / VI buttons are mirrors of it; their three per-window keys are
+retired (read once as the first guess).
+**Why:** Vietnamese learners got Vietnamese in three windows and English everywhere else, with three
+language switches that disagreed. See ADR-032.
+**Files:** `src/omnia/core/i18n.py`, `src/omnia/gui/web/i18n.js`, `src/omnia/gui/assets.py`
+(`with_i18n`), `src/omnia/__init__.py` (bootstrap), `src/omnia/gui/settings_html.py` /
+`settings_dialog.py` (the switch), every `plugins/*` and `gui/*` area; `tests/i18n/`
+(`i18n_collect.py`, `test_completeness.py`, `test_glossary.py`, `test_text_pairs.py`);
+`.claude/CONVENTIONS.md` ("Interface language" + terminology table).
+**How to verify:** `pytest tests/i18n -q`; `python tests/i18n/i18n_collect.py` (100% in every
+area); in Anki, Tools → Omnia → press VI beside Sync, open a category, a config panel, AI settings,
+and review a card.
+**Notes / rollback:** a new string without Vietnamese fails `test_completeness`; a diverging
+translation of an existing English string fails `test_glossary`. Rolling back the branch returns
+Omnia to English (the `[ui]` section is then ignored; the legacy keys were never rewritten).
+
+---
+
 ## 2026-12-03 — Plugin guides: How to use and Details move into the card's (i) popover
 
 **What:** The one-line `usage` and the **Details →** button (opens the guide window) are now the

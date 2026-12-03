@@ -2799,3 +2799,79 @@ usage-only rule for `docs/guidance` already describes what an in-app guide shoul
 - **A separate root `guides/` folder.** Rejected: a second copy of `docs/guidance`.
 - **Longer hover popovers instead of a window.** Rejected: a popover cannot hold steps, examples and a
   troubleshooting table, nor switch language.
+
+---
+
+## ADR-032: Every user-visible string carries its Vietnamese inline; one Omnia-level language
+
+**Date**: 2026-12-03
+**Status**: Accepted (supersedes ADR-031's "three language preferences coexist" consequence and
+ADR-028's remark that translating `GraderStatus` would need a key-based variant)
+
+### Context
+Omnia's learners read English or Vietnamese. Until now only three windows spoke Vietnamese (the
+guide window, the Sample Library guides, Memory Stages help), each with its own language key, while
+the settings page, every plugin card and popover, the config forms, the Smart Notes / AI settings /
+Sync / Cultivation pages, the reviewer overlays and every error stayed English. Translating
+thousands of strings scattered over Python, Qt dialogs, HTML templates, page JavaScript and
+reviewer-injected scripts needed one mechanism that every one of those surfaces could use, that a
+test could check, and that did not slow down writing the next feature.
+
+### Decision
+1. **Pairs live next to the code that shows them**, never in a catalog. `core/i18n.py` (pure):
+   - `Text(en, vi)` is a **`str` subclass**: it IS the English string (compare, hash, log, store,
+     `json.dumps` all see English) and carries `.vi`. Anything defined at import time is a `Text`:
+     plugin `description`/`usage`/`tooltip`, `Field(title=, description=)` (pydantic v1 keeps it),
+     `choice_labels`, band labels, category styles, module tables. `Text.format` fills both halves,
+     and a `Text` argument fills each half with its own language.
+   - `t(en, vi, **params)` inside function bodies (eager); `tr(value)` at every render boundary;
+     `message_of(exc)` where a UI shows an exception (raised with a `Text`, it still logs English).
+   - Whole sentences with `{placeholders}`, never fragments glued with `+` or f-strings.
+2. **One language, module-level state.** `i18n.language()` / `set_language()` is process-wide, set
+   at bootstrap and by the switch — the `usage.set_default_recorder` shape — instead of a language
+   threaded through every constructor. Pages bake it in when built (`gui/assets.with_i18n`:
+   `window.__OMNIA_LANG`, the global `t()` and `applyStaticText()` over `data-vi*` attributes);
+   reviewer scripts get strings resolved by Python as JSON.
+3. **The setting is `[ui] language` in `features.toml`**, so it syncs with the collection.
+   `UiLanguage.get()`: the stored value, else Vietnamese when any of the three legacy per-window
+   keys (`guides.language`, `word_mastery.help_language`, `sample_library.guide_language`) says
+   so, else Anki's own interface language, else English. The legacy keys are read, never written.
+   The switch is EN | VI beside Sync on the settings header; the EN / VI buttons in the guide
+   window, the Sample Library and Memory Stages are mirrors of it (`UiLanguage.choose`). A switch
+   redraws the settings page and every open child window with a `relanguage()`; other windows
+   follow on their next open, the reviewer on the next card.
+4. **Tests hold the line.** `tests/i18n/i18n_collect.py` inventories every pair and every bare
+   user-visible string (AST for Python sinks, regex for page JS, an HTML parser for templates,
+   the live registry and schemas). `test_completeness` allows no bare string anywhere;
+   `test_glossary` checks protected terms, placeholders, shortcuts, `→` paths, popover shape, the
+   standard words (`STANDARD_VI`, mirrored by the CONVENTIONS table) and that one English reads as
+   one Vietnamese everywhere. `# i18n: keep` / `// i18n: keep` / `<!-- i18n: keep -->` opts out
+   one line, with a reason when it is not obvious.
+5. **Never translated:** anything sent to a model (prompts, auto-smart instructions), op names,
+   CSS classes, config keys, stored choice values, pydantic validation text, provider HTTP error
+   bodies, Anki's own dialogs, log lines, and the clippers' loopback replies (the clipper speaks
+   its own language). Long-form guides stay `README.vi.md` / `guide.vi.md` files (ADR-031) and
+   Memory Stages help stays `help_en.py` / `help_vi.py`. Protected terms (plugin, provider and
+   model names, Anki's buttons and nouns, the Memory Stages roles) stay English inside Vietnamese.
+
+### Consequences
++ A new string is one line where it is used; the completeness test makes forgetting the
+  Vietnamese a red build, not a review comment.
++ Nothing that stores, compares or logs strings changed: `Text` is the English `str`.
++ `GraderStatus` and every other core value object carry display text in both languages without
+  keys (this replaces ADR-028's expectation of a key-based variant).
++ One synced setting replaces three per-window keys (this resolves ADR-031's coexisting
+  preferences; the per-window `GuideLanguage` / `HelpLanguage` classes are gone).
+- A third language would mean a second field on every pair, not a new file. Accepted: Omnia's
+  audience is English and Vietnamese, and the pair can grow a mapping if that ever changes.
+- `Text + str` silently loses the Vietnamese; only the convention and review catch it.
+- Module-level language state is global; tests reset it per test (`tests/conftest.py`).
+
+### Alternatives considered
+- **gettext / `.po` catalogs.** Rejected: Anki offers add-ons no translation catalog of its own,
+  `.po` files need a compile step and a key per string, and they cannot reach page JavaScript or
+  pydantic fields without a second mechanism. Inline pairs are greppable and reviewed with the code.
+- **Per-area JSON catalogs keyed by id.** Rejected: keys drift from the code that uses them, a
+  removed string leaves a dead entry, and a sentence's placeholders live in two files.
+- **Keeping per-window language keys.** Rejected: three switches that disagree is the bug this
+  fixes; one synced setting is what the learner expects.
