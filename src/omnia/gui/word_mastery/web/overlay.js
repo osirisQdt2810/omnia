@@ -80,7 +80,8 @@
   }
 
   function choice(root, p, started) {
-    var row = el("div", "omw-ov__options");
+    // Sentence-long options read better one per line than in two narrow columns.
+    var row = el("div", "omw-ov__options" + (p.stack ? " omw-ov__options--stack" : ""));
     var buttons = [];
     var done = false;
     p.options.forEach(function (option, index) {
@@ -114,10 +115,75 @@
     root.appendChild(row);
   }
 
-  function cued(root, p) {
+  function cued(root, p, started) {
+    if (p.self_mark) {
+      selfMark(root, p, started);
+      return;
+    }
     var row = el("div", "omw-ov__row");
     row.appendChild(el("span", "omw-ov__label", p.labels.hint));
     row.appendChild(el("span", "omw-ov__cue", p.cue));
+    var button = el("button", "omw-ov__button", p.labels.show_answer);
+    button.type = "button";
+    button.addEventListener("click", function () { flip(p); });
+    row.appendChild(button);
+    root.appendChild(row);
+  }
+
+  // A spoken answer, marked by the learner: say the whole answer from the masked hint, show
+  // the missing parts, untick the ones not said, Done. Ticked of total is reported as a score;
+  // the time is the time to say it, up to "show", not the time spent marking.
+  function selfMark(root, p, started) {
+    var head = el("div", "omw-ov__row");
+    head.appendChild(el("span", "omw-ov__label", p.labels.hint));
+    head.appendChild(el("span", "omw-ov__cue omw-ov__masked", p.cue));
+    var reveal = el("button", "omw-ov__button", p.labels.show_parts);
+    reveal.type = "button";
+    head.appendChild(reveal);
+    root.appendChild(head);
+    reveal.addEventListener("click", function () {
+      var elapsed = Date.now() - started;
+      root.removeChild(head);
+      root.appendChild(el("div", "omw-ov__masked", p.answer));
+      mark(root, p, elapsed);
+      makeRoom(root);
+    });
+  }
+
+  function mark(root, p, elapsed) {
+    root.appendChild(el("div", "omw-ov__label omw-ov__mark", p.labels.mark));
+    var row = el("div", "omw-ov__phrases");
+    var toggles = p.phrases.map(function (phrase) {
+      var toggle = el("button", "omw-ov__phrase", phrase);
+      toggle.type = "button";
+      toggle.setAttribute("aria-pressed", "true");
+      toggle.addEventListener("click", function () {
+        var missed = toggle.classList.toggle("omw-ov__phrase--missed");
+        toggle.setAttribute("aria-pressed", missed ? "false" : "true");
+      });
+      row.appendChild(toggle);
+      return toggle;
+    });
+    var done = el("button", "omw-ov__button omw-ov__done", p.labels.done);
+    done.type = "button";
+    done.addEventListener("click", function () {
+      var ticked = toggles.filter(function (toggle) {
+        return !toggle.classList.contains("omw-ov__phrase--missed");
+      }).length;
+      toggles.forEach(function (toggle) { toggle.disabled = true; });
+      done.disabled = true;
+      send("omnia:" + PLUGIN + ":score:" + ticked + ":" + toggles.length + ":" +
+           elapsed + ":" + p.card_id);
+      flipAfter(root, p);
+    });
+    row.appendChild(done);
+    root.appendChild(row);
+  }
+
+  // A spoken produce: no box, nothing measured. Say it, then turn the card over.
+  function say(root, p) {
+    var row = el("div", "omw-ov__row");
+    row.appendChild(el("span", "omw-ov__cue omw-ov__say", p.labels.say));
     var button = el("button", "omw-ov__button", p.labels.show_answer);
     button.type = "button";
     button.addEventListener("click", function () { flip(p); });
@@ -189,9 +255,13 @@
     if (p.kind === "choice") {
       choice(root, p, started);
     } else if (p.kind === "produce") {
-      produce(root, p, started);
+      if (p.spoken) {
+        say(root, p);
+      } else {
+        produce(root, p, started);
+      }
     } else {
-      cued(root, p);
+      cued(root, p, started);
     }
     document.body.appendChild(root);
     makeRoom(root);

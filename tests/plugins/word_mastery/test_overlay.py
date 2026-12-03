@@ -19,13 +19,14 @@ from omnia.plugins.word_mastery.logic import (
     RecallFormat,
     SupportedFormats,
 )
-from omnia.plugins.word_mastery.overlay import FLIP_DELAY_MS, OverlayBuilder
+from omnia.plugins.word_mastery.overlay import FLIP_DELAY_MS, LABELS, OverlayBuilder
 from omnia.plugins.word_mastery.overlay_settings import (
     OVERLAY_DEFAULT_ROLES,
+    OVERLAY_KEYS,
     OverlaySpec,
     role_key,
 )
-from omnia.plugins.word_mastery.quiz import DistractorPool
+from omnia.plugins.word_mastery.quiz import ScopedPool
 
 _SPEC = OverlaySpec(answer_field="Phrasal", cue_field="Meaning (vi)")
 _FIELDS = {"Phrasal": "give up", "Meaning (vi)": "từ bỏ", "Choices": ""}
@@ -42,7 +43,10 @@ CHOICE, CUED, PRODUCE = RecallFormat.CHOICE, RecallFormat.CUED, RecallFormat.PRO
 def _build(fmt, spec=_SPEC, fields=None, **kwargs):
     kwargs.setdefault("card_id", 11)
     kwargs.setdefault("seed", "11:0")
-    kwargs["pool"] = DistractorPool(kwargs.get("pool", _POOL))
+    pool = kwargs.get("pool", _POOL)
+    kwargs["pool"] = ScopedPool(
+        row if isinstance(row, tuple) else (row, "", "") for row in pool
+    )
     return OverlayBuilder().build(spec, fmt, fields or _FIELDS, **kwargs)
 
 
@@ -107,6 +111,36 @@ class TestOverlaySpec:
         spec = OverlaySpec(answer_field="A", cue_field="A", choices_field="C")
         assert spec.fields() == ["A", "C"]
 
+    def test_the_spoken_and_scope_keys_are_read(self):
+        spec = OverlaySpec.of(
+            {
+                "answer_field": "Answer",
+                "cue_phrases_field": " KeyPhrases ",
+                "group_field": "Section",
+                "distinct_field": "Topic",
+                "answer_mode": "say",
+            }
+        )
+        assert spec.spoken and spec.answer_mode == "say"
+        assert spec.pool_fields() == ("Answer", "Section", "Topic")
+        assert spec.fields() == ["Answer", "KeyPhrases", "Section", "Topic"]
+        assert OverlaySpec(answer_field="A").pool_fields() == ("A", "", "")
+
+    @pytest.mark.parametrize("stored", [None, "write", 3, "", "SAY"])
+    def test_an_unknown_answer_mode_reads_as_typing(self, stored):
+        spec = OverlaySpec.of({"answer_field": "A", "answer_mode": stored})
+        assert spec.answer_mode == "type" and not spec.spoken
+        assert spec.active
+
+    def test_every_new_key_is_an_overlay_key(self):
+        for key in (
+            "cue_phrases_field",
+            "group_field",
+            "distinct_field",
+            "answer_mode",
+        ):
+            assert key in OVERLAY_KEYS
+
 
 class TestChoice:
     def test_the_answer_and_three_distractors_in_a_stable_order(self):
@@ -148,6 +182,100 @@ class TestChoice:
             _build(CHOICE, pool=[], supported=produce_only, typed_fields=("Phrasal",))
             is None
         )
+
+
+class TestScopedChoice:
+    _SPEC = OverlaySpec(
+        answer_field="Answer", group_field="Section", distinct_field="Topic"
+    )
+    _ROWS = [
+        ("we cut the scope early", "Behavioural", "Deadlines"),
+        ("we shipped in two weeks", "Behavioural", "Deadlines"),
+        ("i asked my lead for help", "Behavioural", "Conflict"),
+        ("i listened to both sides first", "Behavioural", "Conflict"),
+        ("we added a cache in front", "System design", "Caching"),
+        ("we kept a write ahead log", "System design", "Storage"),
+    ]
+    _FIELDS = {
+        "Answer": "we cut the scope early",
+        "Section": "Behavioural",
+        "Topic": "Deadlines",
+    }
+
+    def test_same_section_first_never_the_same_topic(self):
+        question = _build(CHOICE, self._SPEC, self._FIELDS, pool=self._ROWS)
+        assert question.kind is CHOICE
+        assert "we shipped in two weeks" not in question.options
+        assert {"i asked my lead for help", "i listened to both sides first"} <= set(
+            question.options
+        )
+
+    def test_sentence_long_options_are_stacked(self):
+        question = _build(CHOICE, self._SPEC, self._FIELDS, pool=self._ROWS)
+        assert question.stack
+        assert _payload(question)["stack"] is True
+        assert not _build(CHOICE).stack  # phrasal verbs keep two columns
+
+    def test_written_options_still_come_first(self):
+        spec = OverlaySpec(
+            answer_field="Answer", choices_field="Options", distinct_field="Topic"
+        )
+        fields = {**self._FIELDS, "Options": "a || b || c"}
+        question = _build(CHOICE, spec, fields, pool=self._ROWS)
+        assert sorted(question.options) == ["a", "b", "c", "we cut the scope early"]
+
+
+_SPOKEN = OverlaySpec(
+    answer_field="Back",
+    cue_field="Cue",
+    cue_phrases_field="KeyPhrases",
+    answer_mode="say",
+)
+_SPOKEN_FIELDS = {
+    "Back": "We shipped it in two weeks by cutting the scope early",
+    "Cue": "deadline story",
+    "KeyPhrases": "cutting the scope || two weeks || on budget",
+}
+
+
+class TestSpokenAnswers:
+    def test_cued_hides_the_key_phrases_in_the_answer(self):
+        question = _build(CUED, _SPOKEN, _SPOKEN_FIELDS)
+        assert question.cue == "We shipped it in t__ w____ by c______ t__ s____ early"
+        assert question.phrases == ("two weeks", "cutting the scope")
+
+    def test_the_learner_marks_a_spoken_cue_unless_auto_flip_grades_it(self):
+        marked = _build(CUED, _SPOKEN, _SPOKEN_FIELDS)
+        assert marked.self_mark and marked.reports_score
+        hands_free = _build(CUED, _SPOKEN, _SPOKEN_FIELDS, hands_free=True)
+        assert not hands_free.self_mark and not hands_free.reports_score
+        assert hands_free.cue == marked.cue
+
+    def test_a_typed_note_type_never_self_marks(self):
+        spec = OverlaySpec(answer_field="Back", cue_phrases_field="KeyPhrases")
+        question = _build(CUED, spec, _SPOKEN_FIELDS)
+        assert question.phrases and not question.self_mark
+        assert not question.reports_score
+
+    def test_no_phrase_found_falls_back_to_the_cue_field_then_the_letters(self):
+        fields = {**_SPOKEN_FIELDS, "KeyPhrases": "on budget"}
+        question = _build(CUED, _SPOKEN, fields)
+        assert question.cue == "deadline story" and question.phrases == ()
+        no_cue = {**fields, "Cue": ""}
+        assert _build(CUED, _SPOKEN, no_cue).cue.startswith("W_ s______ i_ i_ t__")
+
+    def test_produce_asks_to_say_it_and_measures_nothing(self):
+        question = _build(PRODUCE, _SPOKEN, _SPOKEN_FIELDS)
+        assert question.kind is PRODUCE and question.spoken
+        assert not question.reports_score
+
+    def test_a_card_with_its_own_typing_box_still_gets_no_produce_panel(self):
+        assert _build(PRODUCE, _SPOKEN, _SPOKEN_FIELDS, typed_fields=("Back",)) is None
+
+    def test_a_spoken_choice_is_still_scored(self):
+        pool = ["We kept it simple", "We asked for more time", "I wrote a short memo"]
+        question = _build(CHOICE, _SPOKEN, _SPOKEN_FIELDS, pool=pool)
+        assert question.kind is CHOICE and question.reports_score
 
 
 class TestCued:
@@ -196,12 +324,17 @@ class TestNothingToAsk:
         assert _build(CUED, fields={**_FIELDS, "Phrasal": value}) is None
 
 
+def _payload(question) -> dict:
+    """The object ``render_js`` hands to ``window.omniaOverlay.render``."""
+    js = question.render_js()
+    prefix = "window.omniaOverlay && window.omniaOverlay.render("
+    assert js.startswith(prefix) and js.endswith(");")
+    return json.loads(js[len(prefix) : -2])
+
+
 class TestPayload:
     def _rendered(self, question) -> dict:
-        js = question.render_js()
-        prefix = "window.omniaOverlay && window.omniaOverlay.render("
-        assert js.startswith(prefix) and js.endswith(");")
-        return json.loads(js[len(prefix) : -2])
+        return _payload(question)
 
     def test_a_choice_names_the_right_option(self):
         question = _build(CHOICE)
@@ -219,6 +352,40 @@ class TestPayload:
     def test_a_produce_payload_does_not_give_the_answer_away(self):
         payload = self._rendered(_build(PRODUCE))
         assert "give up" not in json.dumps(payload)
+        assert payload["spoken"] is False
+
+    def test_a_self_marked_cue_carries_the_answer_and_its_parts(self):
+        payload = self._rendered(_build(CUED, _SPOKEN, _SPOKEN_FIELDS))
+        assert payload["self_mark"] is True and payload["spoken"] is True
+        assert payload["answer"] == _SPOKEN_FIELDS["Back"]
+        assert payload["phrases"] == ["two weeks", "cutting the scope"]
+        assert payload["cue"].startswith("We shipped it in t__ w____")
+
+    def test_without_masked_phrases_the_whole_answer_is_the_one_part(self):
+        fields = {**_SPOKEN_FIELDS, "KeyPhrases": ""}
+        payload = self._rendered(_build(CUED, _SPOKEN, fields))
+        assert payload["phrases"] == [_SPOKEN_FIELDS["Back"]]
+
+    def test_a_hands_free_cue_does_not_give_the_answer_away(self):
+        payload = self._rendered(_build(CUED, _SPOKEN, _SPOKEN_FIELDS, hands_free=True))
+        assert payload["self_mark"] is False
+        assert "answer" not in payload and "phrases" not in payload
+
+    def test_a_spoken_produce_payload_has_no_answer_either(self):
+        payload = self._rendered(_build(PRODUCE, _SPOKEN, _SPOKEN_FIELDS))
+        assert payload["kind"] == "produce" and payload["spoken"] is True
+        assert "two weeks" not in json.dumps(payload)
+
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_every_label_is_resolved_into_the_language(self, language):
+        from omnia.core import i18n
+
+        i18n.set_language(language)
+        labels = self._rendered(_build(CUED, _SPOKEN, _SPOKEN_FIELDS))["labels"]
+        assert set(labels) == set(LABELS)
+        for key in ("say", "show_parts", "mark", "done"):
+            expected = LABELS[key].vi if language == "vi" else str(LABELS[key])
+            assert labels[key] == expected
 
 
 class TestAssets:
@@ -227,6 +394,9 @@ class TestAssets:
         for name in ("render", "clear", "remove"):
             assert f"{name}: {name}" in OVERLAY_LIB_JS
         assert 'omnia:" + PLUGIN + ":score:' in OVERLAY_LIB_JS
+        # The spoken formats: a prompt to say it, and the learner's own marks.
+        for name in ("function say(", "function selfMark(", "p.labels.show_parts"):
+            assert name in OVERLAY_LIB_JS
         # The card is turned over by Python, never by a bare pycmd("ans").
         assert 'omnia:" + PLUGIN + ":flip:' in OVERLAY_LIB_JS
         assert '"ans"' not in OVERLAY_LIB_JS

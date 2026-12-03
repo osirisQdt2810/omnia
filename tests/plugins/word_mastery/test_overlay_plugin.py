@@ -340,6 +340,110 @@ class TestAutoFlipHold:
         assert _drawn(_question_js(plugin, _new_card(col)))["kind"] == "choice"
 
 
+class _PausedRuntime(_Runtime):
+    """Auto Flip enabled but paused (Ctrl+J), or off for this deck: it grades nothing."""
+
+    def grades(self, _card) -> bool:
+        return False
+
+
+@pytest.fixture
+def paused_auto_flip():
+    runtime = _PausedRuntime()
+    services.provide("auto_flip.runtime", runtime)
+    yield runtime
+    services.revoke("auto_flip.runtime")
+
+
+_SPOKEN_ENTRY = {**_ENTRY, "answer_mode": "say"}
+
+
+@pytest.fixture
+def spoken(gui_hooks, col):
+    instance = _enable(_SPOKEN_ENTRY)
+    yield instance
+    if instance._ctx is not None:
+        instance.on_disable(instance._ctx)
+
+
+class TestSpokenAnswers:
+    """``answer_mode = "say"``: a self-marked cue when Auto Flip is not grading; no box."""
+
+    def _score(self, plugin, col, card, message):
+        col.window.reviewer.card = card
+        handled, result = plugin._ctx.web._router.dispatch(message, col.window.reviewer)
+        assert handled
+        return result
+
+    def test_a_self_marked_cue_holds_the_timer_while_auto_flip_waits(
+        self, spoken, col, paused_auto_flip
+    ):
+        payload = _drawn(_question_js(spoken, _known_card(col, cid=7, days=60)))
+        assert payload["kind"] == "cued" and payload["self_mark"] is True
+        assert paused_auto_flip.held == [7]
+
+    def test_while_auto_flip_grades_the_cue_is_hands_free(self, spoken, col, auto_flip):
+        card = _known_card(col, cid=8, days=60)
+        payload = _drawn(_question_js(spoken, card))
+        assert payload["kind"] == "cued" and payload["self_mark"] is False
+        assert auto_flip.held == []
+        assert spoken._ctx.ease.describe_all(card) == []
+
+    def test_a_choice_is_held_in_either_mode(self, spoken, col, auto_flip):
+        _question_js(spoken, _new_card(col, cid=9))
+        assert auto_flip.held == [9]
+
+    def test_a_spoken_produce_is_never_held_and_draws_no_box(
+        self, spoken, col, paused_auto_flip
+    ):
+        card = _known_card(col, cid=10, days=1)
+        payload = _drawn(_question_js(spoken, card))
+        assert payload["kind"] == "produce" and payload["spoken"] is True
+        assert paused_auto_flip.held == []
+        assert spoken._ctx.ease.describe_all(card) == []
+
+    @pytest.mark.parametrize(
+        ("ticked", "total", "ease"), [(2, 3, 2), (0, 3, 1), (3, 3, 3), (0, 1, 1)]
+    )
+    def test_the_marks_are_staged_as_a_score(self, spoken, col, ticked, total, ease):
+        card = _known_card(col, days=60)
+        _question_js(spoken, card)
+        [status] = spoken._ctx.ease.describe_all(card)
+        assert status.state == "waiting for a quiz answer"
+        result = self._score(
+            spoken,
+            col,
+            card,
+            f"omnia:word_mastery:score:{ticked}:{total}:4000:{int(card.id)}",
+        )
+        assert result == {"ok": True, "ease": ease}
+        assert spoken._ctx.ease.compute_ease(card, 3) == ease
+
+    def test_the_typed_check_is_refused(self, spoken, col):
+        card = _known_card(col, days=1)
+        _question_js(spoken, card)
+        message = "omnia:" + json.dumps(
+            {
+                "plugin": "word_mastery",
+                "op": "check",
+                "data": {"typed": "give up", "card_id": 1, "elapsed_ms": 10},
+            }
+        )
+        result = self._score(spoken, col, card, message)
+        assert result["ok"] is False
+        assert spoken._ctx.ease.compute_ease(card, 3) == 3
+
+    def test_the_pool_reads_the_group_and_distinct_fields(
+        self, gui_hooks, col, monkeypatch
+    ):
+        monkeypatch.setattr(anki_compat, "run_in_background", lambda *a, **k: None)
+        entry = {**_SPOKEN_ENTRY, "group_field": "Section", "distinct_field": "Topic"}
+        plugin = _enable(entry)
+        assert _drawn(_question_js(plugin, _new_card(col)))["kind"] == "choice"
+        assert col.reads == [("Vocab", ["Phrasal", "Section", "Topic"])]
+        plugin.on_disable(plugin._ctx)
+
+
 class TestFlip:
     def _flip(self, plugin, col, card_id, sender="reviewer"):
         context = col.window.reviewer if sender == "reviewer" else sender
