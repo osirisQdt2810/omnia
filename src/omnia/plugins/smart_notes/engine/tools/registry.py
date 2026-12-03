@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.i18n import tr
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine.tools.base import Tool
 
@@ -260,18 +261,44 @@ def tools_catalog(ctx: ToolContext) -> list[dict[str, Any]]:
             catalog.append(
                 {
                     "name": name,
-                    "label": cls.label,
-                    "description": cls.description,
+                    "label": tr(cls.label),
+                    "description": tr(cls.description),
                     "kinds": sorted(tool_kinds(cls)),
                     "deterministic": cls.deterministic,
                     "uses_provider": cls.uses_provider,
                     "required_params": sorted(tool_required_params(cls)),
-                    "params_schema": (
-                        None if cls.params_model is None else cls.params_model.schema()
-                    ),
+                    "params_schema": _params_schema(cls),
                     "unavailable_reason": cls.availability(ctx),
                 }
             )
         except Exception:
             logger.exception("smart_notes: tool %r could not describe itself", name)
     return catalog
+
+
+def _params_schema(cls: type[Tool]) -> dict[str, Any] | None:
+    """``cls``'s params JSON schema with the words a reader sees in the interface language.
+
+    A param's ``title``/``description`` and its ``enum_labels`` are ``Text`` pairs; the schema
+    pydantic hands back holds them as they are, so they are resolved here, on a copy (pydantic
+    caches the schema it returns).
+    """
+    if cls.params_model is None:
+        return None
+    schema = cls.params_model.schema()
+    properties = {
+        key: _resolved_property(prop)
+        for key, prop in (schema.get("properties") or {}).items()
+    }
+    return {**schema, "properties": properties}
+
+
+def _resolved_property(prop: dict[str, Any]) -> dict[str, Any]:
+    """One schema property with its shown words resolved (see :func:`_params_schema`)."""
+    resolved = dict(prop)
+    for key in ("title", "description"):
+        if key in resolved:
+            resolved[key] = tr(resolved[key])
+    if isinstance(resolved.get("enum_labels"), list):
+        resolved["enum_labels"] = [tr(label) for label in resolved["enum_labels"]]
+    return resolved

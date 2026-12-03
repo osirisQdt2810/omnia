@@ -6,11 +6,16 @@ import time
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 from omnia.plugins.overdue_guard.config import OverdueGuardSettings
-from omnia.plugins.overdue_guard.logic import OverdueRule
+from omnia.plugins.overdue_guard.logic import (
+    OverdueRule,
+    not_overdue_state,
+    overdue_label,
+)
 
 # Runs after typed_accuracy (priority 100). Lateness only suggests a weaker memory, so this is
 # registered as a rule of thumb: it caps a grade nobody measured (a button press, an auto-flip
@@ -25,11 +30,12 @@ class OverdueGuardPlugin(FeaturePlugin):
     """Forces overdue cards to Hard/Again regardless of the pressed/decided ease."""
 
     name = "Overdue Guard"
-    description = (
-        "Force very overdue cards to Hard/Again regardless of the pressed button."
+    description = Text(
+        "Force very overdue cards to Hard/Again regardless of the pressed button.",
+        "Ép thẻ quá hạn lâu về Hard/Again, bất kể bạn nhấn nút nào.",
     )
     group = "Grading"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- A safety rule for cards reviewed long after they were due, so a "
         "half-forgotten card cannot jump to a long interval.\n"
@@ -42,13 +48,38 @@ class OverdueGuardPlugin(FeaturePlugin):
         "- A grade measured from your typing (Typing Accuracy) is left alone.\n"
         "\n"
         "**Example**\n"
-        "- Interval 10 days, reviewed 8 days late: 8 ÷ 10 = 0.8 reaches the ratio "
-        "of 0.8, so Good becomes Hard. On time: 0 ÷ 10 = 0, never overdue.\n"
+        "- Interval 2 days, reviewed 2 days late: 2 ÷ 2 = 1 reaches the ratio of 0.8, "
+        "and Hard schedules it a few days out, so Good becomes Hard.\n"
+        "- Interval 30 days, reviewed 30 days late: overdue too, but Hard would still "
+        "schedule it weeks out (more than 7 days), so Good becomes Again. On time: "
+        "0 ÷ 30 = 0, never overdue.\n"
         "\n"
         "**Terms**\n"
         "- **Days late** — how far past the due date you review it.\n"
         "- **Overdue** — days late ÷ interval ≥ Overdue Ratio (0.8), and at least "
-        "Min days (2) late."
+        "Min days (2) late.",
+        "**Đây là gì**\n"
+        "- Một quy tắc an toàn cho thẻ được ôn rất lâu sau ngày đến hạn, để thẻ đã quên "
+        "một nửa không nhảy lên một interval dài.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Thẻ quá hạn được trả lời Hard, Good hoặc Easy sẽ bị chấm Hard; Again vẫn là "
+        "Again.\n"
+        "- Nếu Hard vẫn xếp lịch thẻ xa hơn 7 ngày, thẻ bị chấm Again (đặt 0 để tắt "
+        "điều này).\n"
+        "- Điểm đo từ phần gõ của bạn (Typing Accuracy) được giữ nguyên.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Interval 2 ngày, ôn trễ 2 ngày: 2 ÷ 2 = 1 chạm tỉ lệ 0.8, và Hard xếp lịch "
+        "thẻ vài ngày sau, nên Good thành Hard.\n"
+        "- Interval 30 ngày, ôn trễ 30 ngày: cũng quá hạn, nhưng Hard vẫn xếp lịch thẻ "
+        "vài tuần sau (xa hơn 7 ngày), nên Good thành Again. Đúng hạn: 0 ÷ 30 = 0, không "
+        "bao giờ quá hạn.\n"
+        "\n"
+        "**Thuật ngữ**\n"
+        "- **Số ngày trễ** — bạn ôn thẻ trễ bao nhiêu ngày so với ngày đến hạn.\n"
+        "- **Quá hạn** — số ngày trễ ÷ interval ≥ Tỉ lệ quá hạn (0.8), và trễ ít nhất "
+        "Số ngày tối thiểu (2).",
     )
     order = 40
     config_model = OverdueGuardSettings
@@ -94,9 +125,9 @@ class OverdueGuardPlugin(FeaturePlugin):
             return GraderStatus(
                 self.id,
                 self.name,
-                "Overdue",
-                "not overdue",
-                "Never reviewed yet.",
+                overdue_label(),
+                not_overdue_state(),
+                t("Never reviewed yet.", "Thẻ chưa được ôn lần nào."),
                 applies=False,
             )
         ivl_days, late_days = timing

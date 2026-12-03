@@ -10,7 +10,7 @@ Pure string building, no ``aqt`` — so the page unit-tests headless.
 
 from __future__ import annotations
 
-from omnia.gui.assets import read_asset
+from omnia.gui.assets import read_asset, with_i18n
 
 
 def build_cultivation_html(*, dark: bool) -> str:
@@ -18,5 +18,5 @@ def build_cultivation_html(*, dark: bool) -> str:
     return read_asset(__file__, "web", "cultivation.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         css=read_asset(__file__, "web", "cultivation.css"),
-        js=read_asset(__file__, "web", "cultivation.js"),
+        js=with_i18n(read_asset(__file__, "web", "cultivation.js")),
     )

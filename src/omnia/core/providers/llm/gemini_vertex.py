@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.gemini import GeminiProvider
@@ -42,7 +43,12 @@ class GeminiVertexProvider(GeminiProvider):
         # Intentionally does NOT call super().__init__: Vertex authenticates against a GCP
         # project, so the AI-Studio api_key the base requires does not apply here.
         if not project:
-            raise ProviderError("gemini_vertex requires a GCP 'project'")
+            raise ProviderError(
+                Text(
+                    "gemini_vertex requires a GCP 'project'",
+                    "gemini_vertex cần một 'project' GCP",
+                )
+            )
         self._project = project
         self._location = location or "global"
         self._model = model

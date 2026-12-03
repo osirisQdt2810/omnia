@@ -26,6 +26,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
+from omnia.core.i18n import Text, tr
 from omnia.plugins.word_mastery.logic import RecallFormat, SupportedFormats
 from omnia.plugins.word_mastery.overlay_settings import OverlaySpec
 from omnia.plugins.word_mastery.quiz import (
@@ -40,14 +41,17 @@ from omnia.plugins.word_mastery.quiz import (
 #: How long the result stays on screen before the card flips (milliseconds).
 FLIP_DELAY_MS = 1000
 
-#: The words the panel shows. English, like every other label Omnia draws in the reviewer.
+#: The words the panel shows, resolved into Omnia's language when a question is drawn.
 LABELS = {
-    "show_answer": "Show answer",
-    "check": "Check",
-    "placeholder": "Type the answer, then Enter (Enter alone: I don't know)",
-    "right": "Right",
-    "wrong": "Not quite — the answer is",
-    "hint": "Hint",
+    "show_answer": Text("Show answer", "Xem đáp án"),
+    "check": Text("Check", "Kiểm tra"),
+    "placeholder": Text(
+        "Type the answer, then Enter (Enter alone: I don't know)",
+        "Gõ đáp án rồi Enter (chỉ Enter: tôi không biết)",
+    ),
+    "right": Text("Right", "Đúng"),
+    "wrong": Text("Not quite — the answer is", "Chưa đúng — đáp án là"),
+    "hint": Text("Hint", "Gợi ý"),
 }
 
 
@@ -88,7 +92,7 @@ class OverlayQuestion:
             "card_id": self.card_id,
             "flip_ms": FLIP_DELAY_MS,
             "fill_type_box": self.fill_type_box,
-            "labels": dict(LABELS),
+            "labels": {key: tr(label) for key, label in LABELS.items()},
         }
         if self.kind is RecallFormat.CHOICE:
             out["options"] = list(self.options)

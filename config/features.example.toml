@@ -1,6 +1,11 @@
 # Default per-feature settings (TOML — one table per feature, split from the high-level
 # omnia.yaml). Validated by each plugin's Pydantic model in plugins/<plugin>/config.py.
 
+# Omnia's interface language, for every window: "en" or "vi" — the EN | VI switch beside Sync
+# on the settings page. Synced with the collection.
+[ui]
+# language = "en"   # unset: Omnia follows the legacy keys, then Anki's language
+
 [auto_flip]
 mode = "auto"                  # "auto" flips both sides; "semi_auto": you flip the question, the answer advances by itself
 delay_question_seconds = 3.0   # seconds to wait before flipping question -> answer
@@ -174,7 +179,7 @@ release_to_front = true          # unlocked relation cards jump to the front of 
 hold_below = 0.80                # an unlocked word below this recall: relations buried today
 slow_answer_ms = 60000           # a template's all-correct quiz score slower than this grades Hard
 expose_to_templates = true       # window.omniaMastery + the omnia:mastery event
-help_language = "en"             # the settings window's language: "en" or "vi" (its EN / VI switch)
+help_language = "en"             # legacy: read once as Omnia's first [ui] language; no longer written
 
 # Voice Answer — say the answer instead of typing it. Provider keys/addresses live in [stt] of
 # providers.toml; this section only chooses and tunes.

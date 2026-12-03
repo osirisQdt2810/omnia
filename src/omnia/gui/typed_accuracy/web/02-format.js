@@ -106,18 +106,18 @@
    * @return {?Element}
    */
   function findTextNodeExact(text) {
-    const t = text;
+    const wanted = text;
 
     const aria = Array.from(document.querySelectorAll('[role="heading"]'));
     for (const el of aria) {
-      if (norm(el.textContent) === t) {
+      if (norm(el.textContent) === wanted) {
         return el;
       }
     }
 
     const hs = Array.from(document.querySelectorAll("h1,h2,h3"));
     for (const el of hs) {
-      if (norm(el.textContent) === t) {
+      if (norm(el.textContent) === wanted) {
         return el;
       }
     }
@@ -125,7 +125,7 @@
     const root = document.querySelector("main") || document.body;
     const candidates = Array.from(root.querySelectorAll("div,span"));
     for (const el of candidates) {
-      if (norm(el.textContent) === t) {
+      if (norm(el.textContent) === wanted) {
         return el;
       }
     }
@@ -138,7 +138,8 @@
    * @return {?Element}
    */
   function findGridContainer() {
-    const todayEl = findTextNodeExact("Today");
+    // Anki's own heading, matched to find the grid; never shown by Omnia.
+    const todayEl = findTextNodeExact("Today"); // i18n: keep
     if (!todayEl) {
       return null;
     }

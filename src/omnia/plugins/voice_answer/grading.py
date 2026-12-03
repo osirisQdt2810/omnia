@@ -20,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from omnia.core.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
 from omnia.plugins.voice_answer.coverage import CoverageReport
 
@@ -51,19 +52,28 @@ class CoverageGrader:
         self, plugin_id: str, name: str, report: Optional[CoverageReport]
     ) -> GraderStatus:
         """What grading will do to the card on screen (waiting, or the measured grade)."""
+        # The grader's tag beside Typing → "Gõ": a spoken answer, not a TTS "Voice" ("Giọng").
+        label = t("Voice", "Nói")  # i18n: keep
         if report is None or report.grade_score is None:
             return GraderStatus(
                 plugin_id,
                 name,
-                "Voice",
-                "waiting for a spoken answer",
-                "Speak your answer; its key-phrase coverage will set the grade.",
+                label,
+                t("waiting for a spoken answer", "đang chờ câu trả lời nói"),
+                t(
+                    "Speak your answer; its key-phrase coverage will set the grade.",
+                    "Hãy nói câu trả lời; độ bao phủ cụm từ khóa sẽ quyết định điểm.",
+                ),
             )
         ease = self.ease_for(report.grade_score)
         return GraderStatus(
             plugin_id,
             name,
-            "Voice",
-            f"measured: {EASE_NAMES[ease]}",
-            f"{report.summary()}; this replaces the button you press.",
+            label,
+            t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[ease]),
+            t(
+                "{summary}; this replaces the button you press.",
+                "{summary}; điểm này thay cho nút bạn nhấn.",
+                summary=report.summary(),
+            ),
         )

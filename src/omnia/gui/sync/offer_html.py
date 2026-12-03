@@ -24,20 +24,28 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from omnia.core.i18n import t
 from omnia.core.sync.tree import DeckRow, DeckTree
-from omnia.gui.assets import read_asset
+from omnia.gui.assets import read_asset, with_i18n
+
+
+def machine_name(inventory: Any) -> str:
+    """What to call the machine ``inventory`` came from, in a sentence."""
+    return inventory.machine or t("the other computer", "máy tính kia")
 
 
 def build_offer_html(inventory: Any, *, dark: bool) -> str:
-    """Build the complete picker page for ``inventory``."""
+    """Build the complete picker page for ``inventory``, in Omnia's current language."""
     tree = DeckTree.from_entries(inventory.decks)
     return read_asset(__file__, "web", "offer.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         css=read_asset(__file__, "web", "offer.css"),
-        machine=html.escape(inventory.machine or "the other computer"),
+        heading=html.escape(
+            t("On {machine}", "Trên {machine}", machine=machine_name(inventory))
+        ),
         decks=_tree_html(tree),
         extras=_extras_html(inventory),
-        js=read_asset(__file__, "web", "offer.js"),
+        js=with_i18n(read_asset(__file__, "web", "offer.js")),
     )
 
 
@@ -45,7 +53,10 @@ def _tree_html(tree: DeckTree) -> str:
     """Every deck as a row, collapsed to the top level."""
     rows = tree.rows()
     if not rows:
-        return '<p class="offer-note">There are no decks on that computer.</p>'
+        empty = t(
+            "There are no decks on that computer.", "Máy tính đó không có deck nào."
+        )
+        return f'<p class="offer-note">{html.escape(empty)}</p>'
     return f'<ul class="offer-tree">{"".join(_row_html(row) for row in rows)}</ul>'
 
 
@@ -58,8 +69,9 @@ def _row_html(row: DeckRow) -> str:
     what is on screen.
     """
     node = row.node
+    show = html.escape(t("Show sub-decks", "Hiện các deck con"), quote=True)
     arrow = (
-        '<button type="button" class="offer-arrow" aria-label="Show sub-decks">'
+        f'<button type="button" class="offer-arrow" aria-label="{show}">'
         '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" '
         'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
         'stroke-linejoin="round"/></svg></button>'
@@ -88,10 +100,12 @@ def _count_html(row: DeckRow) -> str:
     node = row.node
     if not row.expandable:
         return f"{node.cards:,}"
-    total = f'{node.total_cards:,} <span class="offer-total">in all</span>'
+    in_all = html.escape(t("in all", "tất cả"))
+    total = f'{node.total_cards:,} <span class="offer-total">{in_all}</span>'
     if not node.cards:
         return total
-    return f'{total} <span class="offer-total">\u00b7 {node.cards:,} here</span>'
+    here = html.escape(t("{count} here", "{count} ở đây", count=f"{node.cards:,}"))
+    return f'{total} <span class="offer-total">\u00b7 {here}</span>'
 
 
 def _extras_html(inventory: Any) -> str:
@@ -106,25 +120,39 @@ def _extras_html(inventory: Any) -> str:
         '<div class="offer-extras">'
         + _section_html(
             "note-types",
-            "Note types",
-            "They light up green when a deck needs them; click one to leave it behind and the "
-            "deck still comes without those notes. Click one nothing needs to bring just its "
-            "definition, with no notes at all.",
+            t("Note types", "Note type"),
+            t(
+                "They light up green when a deck needs them; click one to leave it behind and "
+                "the deck still comes without those notes. Click one nothing needs to bring "
+                "just its definition, with no notes at all.",
+                "Note type sáng màu xanh khi một deck cần đến nó; bấm vào để bỏ lại, deck vẫn "
+                "được chép nhưng không kèm các note đó. Bấm vào một note type không deck nào "
+                "cần để chỉ lấy định nghĩa của nó, không kèm note nào.",
+            ),
             [
                 _chip_html("note-type", entry.name, _notes_label(entry))
                 for entry in getattr(inventory, "note_types", ())
             ],
-            empty="That computer has no note types.",
+            empty=t(
+                "That computer has no note types.",
+                "Máy tính đó không có note type nào.",
+            ),
         )
         + _section_html(
             "config",
-            "Settings",
-            "Omnia's own settings for these features. API keys never travel.",
+            t("Settings", "Cài đặt"),
+            t(
+                "Omnia's own settings for these features. API keys never travel.",
+                "Cài đặt riêng của Omnia cho các tính năng này. API key không bao giờ được "
+                "chép đi.",
+            ),
             [
                 _chip_html("feature", name, "")
                 for name in getattr(inventory.config, "features", ())
             ],
-            empty="Nothing is configured over there.",
+            empty=t(
+                "Nothing is configured over there.", "Bên máy đó chưa thiết lập gì."
+            ),
         )
         + "</div>"
     )

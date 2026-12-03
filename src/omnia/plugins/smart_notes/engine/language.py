@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
 
 from omnia import envs
+from omnia.core.i18n import text_of
 from omnia.core.logging import get_logger
 
 if TYPE_CHECKING:
@@ -318,5 +319,7 @@ class LanguageDetector:
             # WARNING, not exception(): a failure here costs a voice, not a generation, and a
             # traceback per note on a long batch buries the run's real errors.
             logger.warning("smart_notes: language detection failed: %s", exc)
-            return LanguageGuess(reason=str(exc))
+            return LanguageGuess(
+                reason=text_of(exc)
+            )  # a pair: the clipper reply / log read English
         return LanguageGuess(code or None)

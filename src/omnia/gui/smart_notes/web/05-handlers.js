@@ -150,10 +150,11 @@
     for (const integ of list) {
       const label = document.createElement("label");
       label.className = "sn-opt-row";
-      label.title =
-        "ON: when this tool saves a card (tagged " + integ.key + ") with auto-generate on, " +
-        "Omnia fills that note's empty smart fields in the background.\n" +
-        "OFF: clipped cards are saved as-is — run a batch to fill them later.";
+      label.title = t(
+        "ON: when this tool saves a card (tagged {tag}) with auto-generate on, Omnia fills that note's empty smart fields in the background.\nOFF: clipped cards are saved as-is — run a batch to fill them later.",
+        "BẬT: khi công cụ này lưu một thẻ (gắn tag {tag}) và đang bật tự tạo, Omnia điền các field thông minh còn trống của note đó ở chế độ nền.\nTẮT: thẻ đã clip được lưu nguyên như vậy — chạy hàng loạt để điền sau.",
+        {tag: integ.key}
+      );
 
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
@@ -171,8 +172,12 @@
       statusEl.className = "sn-integ-status";
       const count = status[integ.key];
       statusEl.textContent =
-        typeof count === "number"
-          ? "Detected " + count + " card(s) from this integration."
+        typeof count === "number" // i18n: keep (a type test)
+          ? t(
+            "Detected {count} card(s) from this integration.",
+            "Đã thấy {count} thẻ từ tích hợp này.",
+            {count: count}
+          )
           : "";
       span.appendChild(statusEl);
 
@@ -207,7 +212,7 @@
     setTimeout(function () {
       const btns = document.querySelectorAll("[data-install-key]");
       for (const btn of btns) {
-        if (btn.textContent === "Checking…") {
+        if (btn.textContent === t("Checking…", "Đang kiểm tra…")) {
           applyInstallState(btn, {installed: false, upgrade: false});
         }
       }
@@ -232,22 +237,28 @@
     btn.dataset.installKey = integ.key;
     btn.dataset.installKind = integ.install_kind;
     // Starts disabled as "Checking…"; refresh_install_status resolves it to the real label.
-    btn.textContent = "Checking…";
+    btn.textContent = t("Checking…", "Đang kiểm tra…");
     btn.disabled = true;
     btn.title =
-      integ.install_kind === "web"
-        ? "Clone the extension + open chrome://extensions to load it (Chrome can't auto-install)."
-        : "One click: clone, build, install, and open the app (first run takes a few minutes).";
+      integ.install_kind === "web" // i18n: keep (an install kind)
+        ? t(
+          "Clone the extension + open chrome://extensions to load it (Chrome can't auto-install).",
+          "Tải tiện ích về + mở chrome://extensions để nạp nó (Chrome không tự cài được)."
+        )
+        : t(
+          "One click: clone, build, install, and open the app (first run takes a few minutes).",
+          "Một cú bấm: tải về, build, cài và mở ứng dụng (lần đầu mất vài phút)."
+        );
     const prog = document.createElement("span");
     prog.className = "sn-integ-status";
     prog.id = "sn-install-status-" + integ.key;
     btn.addEventListener("click", function () {
       btn.disabled = true;
-      prog.textContent = "Starting…";
+      prog.textContent = t("Starting…", "Đang bắt đầu…");
       send("install_integration", {key: integ.key}, function (res) {
         if (!res || res.started === false) {
           btn.disabled = false;
-          prog.textContent = (res && res.error) || "Could not start.";
+          prog.textContent = (res && res.error) || t("Could not start.", "Không bắt đầu được.");
         }
       });
     });
@@ -272,10 +283,11 @@
     btn.type = "button";
     btn.className = "sn-btn";
     btn.id = "sn-lookup-btn-" + integ.key;
-    btn.textContent = "Lookup…";
-    btn.title =
-      "Choose which note types this clipper searches, and which fields it shows, when you " +
-      "look a word up from it. Saved separately for each clipper.";
+    btn.textContent = t("Lookup…", "Tra cứu…");
+    btn.title = t(
+      "Choose which note types this clipper searches, and which fields it shows, when you look a word up from it. Saved separately for each clipper.",
+      "Chọn những note type mà clipper này tìm, và những field nó hiện, khi bạn tra một từ từ nó. Lưu riêng cho từng clipper."
+    );
     btn.addEventListener("click", function () {
       send("configure_lookup", {key: integ.key}, null);
     });
@@ -298,19 +310,24 @@
     btn.type = "button";
     btn.className = "sn-btn";
     btn.id = "sn-launch-btn-" + integ.key;
-    btn.textContent = web ? "Reload" : "Open";
+    btn.textContent = web ? t("Reload", "Nạp lại") : t("Open", "Mở");
     btn.disabled = true;
     btn.title = web
-      ? "Reload the extension in whichever Chrome profile it is loaded in, and open its " +
-        "Settings. Needs Chrome installed and the extension already loaded."
-      : "Re-open the installed Omnia Desktop Clipper.";
+      ? t(
+        "Reload the extension in whichever Chrome profile it is loaded in, and open its Settings. Needs Chrome installed and the extension already loaded.",
+        "Nạp lại tiện ích trong profile Chrome đang chứa nó, rồi mở phần Settings của nó. Cần đã cài Chrome và đã nạp tiện ích."
+      )
+      : t(
+        "Re-open the installed Omnia Desktop Clipper.",
+        "Mở lại Omnia Desktop Clipper đã cài."
+      );
     btn.addEventListener("click", function () {
       btn.disabled = true;
-      prog.textContent = web ? "Reloading…" : "Opening…";
+      prog.textContent = web ? t("Reloading…", "Đang nạp lại…") : t("Opening…", "Đang mở…");
       send("launch_integration", {key: integ.key}, function (res) {
         if (!res || res.started === false) {
           btn.disabled = false;
-          prog.textContent = (res && res.error) || "Could not start.";
+          prog.textContent = (res && res.error) || t("Could not start.", "Không bắt đầu được.");
         }
       });
     });
@@ -330,13 +347,13 @@
     const launch = document.getElementById("sn-launch-btn-" + btn.dataset.installKey);
     if (launch) launch.disabled = !(st && st.installed);
     if (!st || !st.installed) {
-      btn.textContent = web ? "Set up…" : "Install app";
+      btn.textContent = web ? t("Set up…", "Thiết lập…") : t("Install app", "Cài ứng dụng");
       btn.disabled = false;
     } else if (st.upgrade) {
-      btn.textContent = "Upgrade";
+      btn.textContent = t("Upgrade", "Nâng cấp");
       btn.disabled = false;
     } else {
-      btn.textContent = "Up to date";
+      btn.textContent = t("Up to date", "Đã mới nhất");
       btn.disabled = true;
     }
   }
@@ -363,11 +380,11 @@
     if (result && result.ok) {
       if (wasLaunch) {
         if (launch) launch.disabled = false;
-        if (el) el.textContent = result.message || "Done ✓";
+        if (el) el.textContent = result.message || t("Done ✓", "Xong ✓");
       } else {
         // Just cloned/pulled + built → now at the latest commit: reflect "Up to date".
         if (btn) applyInstallState(btn, {installed: true, upgrade: false});
-        if (el) el.textContent = "Done ✓";
+        if (el) el.textContent = t("Done ✓", "Xong ✓");
       }
     } else {
       if (wasLaunch) {
@@ -375,7 +392,11 @@
       } else if (btn) {
         btn.disabled = false; // let them retry (label stays the actionable one)
       }
-      if (el) el.textContent = "Failed: " + ((result && result.error) || "unknown error");
+      if (el) {
+        el.textContent = t("Failed: {error}", "Không thành công: {error}", {
+          error: (result && result.error) || t("unknown error", "lỗi không rõ"),
+        });
+      }
     }
   };
 
@@ -462,8 +483,8 @@
    * @param {string} name "general" | "tools" | "integrations" | "advanced".
    */
   function showTab(name) {
-    Array.prototype.forEach.call(document.querySelectorAll(".sn-tab"), function (t) {
-      t.classList.toggle("sn-tab-active", t.dataset.tab === name);
+    Array.prototype.forEach.call(document.querySelectorAll(".sn-tab"), function (tab) {
+      tab.classList.toggle("sn-tab-active", tab.dataset.tab === name);
     });
     Array.prototype.forEach.call(document.querySelectorAll(".sn-tabpane"), function (p) {
       p.hidden = p.dataset.pane !== name;
@@ -542,7 +563,7 @@
   });
 
   document.getElementById("sn-create").addEventListener("click", function () {
-    const name = window.prompt("New field name:");
+    const name = window.prompt(t("New field name:", "Tên field mới:"));
     if (!name) {
       return;
     }
@@ -575,14 +596,31 @@
       const colored = applyDepsMap(res.deps);
       refreshGraphIfOpen();
       const n = typeof res.filled === "number" ? res.filled : res.rows.length;
-      setMsg("Auto-prompt wrote prompts for " + n + " field(s)." + depsSuffix(colored), false);
+      setMsg(
+        t(
+          "Auto-prompt wrote prompts for {n} field(s).",
+          "Auto-prompt đã viết prompt cho {n} field.",
+          {n: n}
+        ) + depsSuffix(colored),
+        false
+      );
     } else {
-      setMsg(esc((res && res.error) || "Auto-prompt failed — see logs."), true);
+      setMsg(
+        esc(
+          (res && res.error) ||
+            t("Auto-prompt failed — see logs.", "Auto-prompt không thành công — xem log.")
+        ),
+        true
+      );
     }
   };
   autoBtn.addEventListener("click", function () {
     autoBtn.disabled = true;
-    setMsg('<span class="sn-spin"></span>Auto-prompt is writing prompts…', false);
+    setMsg(
+      '<span class="sn-spin"></span>' +
+        t("Auto-prompt is writing prompts…", "Auto-prompt đang viết prompt…"),
+      false
+    );
     send(
       "auto_smart",
       {
@@ -611,9 +649,18 @@
       // map (the prompt→graph classify against the improved prompts); apply the latter per field.
       const colored = applyDepsMap(res.deps);
       refreshGraphIfOpen();
-      setMsg("Improved " + n + " prompt(s)." + depsSuffix(colored), false);
+      setMsg(
+        t("Improved {n} prompt(s).", "Đã cải thiện {n} prompt.", {n: n}) + depsSuffix(colored),
+        false
+      );
     } else {
-      setMsg(esc((res && res.error) || "Improve all failed — see logs."), true);
+      setMsg(
+        esc(
+          (res && res.error) ||
+            t("Improve all failed — see logs.", "Improve mọi prompt không thành công — xem log.")
+        ),
+        true
+      );
     }
   };
 
@@ -646,12 +693,21 @@
    */
   function depsSuffix(colored) {
     return colored
-      ? " Updated dependency colours for " + colored + " field(s)."
+      ? " " +
+        t(
+          "Updated dependency colours for {n} field(s).",
+          "Đã cập nhật màu phụ thuộc cho {n} field.",
+          {n: colored}
+        )
       : "";
   }
   improveAllBtn.addEventListener("click", function () {
     improveAllBtn.disabled = true;
-    setMsg('<span class="sn-spin"></span>Improving all unlocked prompts…', false);
+    setMsg(
+      '<span class="sn-spin"></span>' +
+        t("Improving all unlocked prompts…", "Đang cải thiện mọi prompt chưa khóa…"),
+      false
+    );
     send(
       "improve_all",
       {

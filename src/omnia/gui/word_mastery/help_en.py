@@ -1040,6 +1040,10 @@ TEXT = HelpText(
               the word is secure.
             - **Not used**: left out of the word's strength.
             """),
+        "role_core": "Core",
+        "role_truth": "Truth (typed card)",
+        "role_relation": "Relation",
+        "role_unused": "Not used",
         "missing_suffix": " — not in this collection",
         "stale_suffix": " — not in this note type",
         "link_tip": "Click for a full explanation",

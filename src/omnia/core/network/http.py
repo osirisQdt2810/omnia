@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.network.limiter import PROVIDER_LIMITER, ProviderLimiter
 from omnia.core.providers.errors import ProviderError
 
@@ -330,9 +331,11 @@ class UrllibHttpClient(HttpClient):
         try:
             parsed = json.loads(raw)
         except ValueError as exc:
-            raise ProviderError(f"Invalid JSON response from {url}: {exc}") from exc
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Invalid JSON response from {url}: {exc}"
+            ) from exc
         if not isinstance(parsed, dict):
-            raise ProviderError(
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
                 f"Expected a JSON object from {url}, got {type(parsed).__name__}"
             )
         return parsed
@@ -367,7 +370,7 @@ class UrllibHttpClient(HttpClient):
             except urllib.error.HTTPError as exc:
                 if last or exc.code not in retriable:
                     body = exc.read().decode("utf-8", "replace")[:500]
-                    raise ProviderError(
+                    raise ProviderError(  # i18n: keep (the service's own reply, for the log)
                         f"HTTP {exc.code} from {req.full_url}: {body}",
                         status_code=exc.code,
                     ) from exc
@@ -384,11 +387,14 @@ class UrllibHttpClient(HttpClient):
                 # ``test_a_post_keeps_the_full_network_retry_budget``.
                 if last:
                     raise ProviderError(
-                        f"Network error calling {req.full_url}: {exc}"
+                        Text(
+                            "Network error calling {url}: {error}",
+                            "Lỗi mạng khi gọi {url}: {error}",
+                        ).format(url=req.full_url, error=exc)
                     ) from exc
             delay = retry_after if retry_after is not None else retry.delay_for(attempt)
             retry.sleep(min(delay, retry.max_delay))
-        raise ProviderError(
+        raise ProviderError(  # i18n: keep (unreachable)
             f"Request to {req.full_url} exhausted retries"
         )  # unreachable
 

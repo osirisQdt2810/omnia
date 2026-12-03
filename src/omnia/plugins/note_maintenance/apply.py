@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.plugins.note_maintenance.runner import ChangePlan
 
@@ -53,21 +54,37 @@ class ApplyOutcome:
         deliberately opens NO undo entry (see :meth:`ChangeApplier.write`), so offering Ctrl+Z
         there points the user at whatever they did before this run.
         """
-        written = f"Omnia: {self.written_note_count} note(s) updated"
+        count = self.written_note_count
         parts = [
             (
-                f"{written} — Ctrl+Z undoes the batch."
-                if self.written_note_count
-                else f"{written}."
+                t(
+                    "Omnia: {count} note(s) updated — Ctrl+Z undoes the batch.",
+                    "Omnia: đã cập nhật {count} note — Ctrl+Z để hoàn tác cả đợt.",
+                    count=count,
+                )
+                if count
+                else t(
+                    "Omnia: {count} note(s) updated.",
+                    "Omnia: đã cập nhật {count} note.",
+                    count=count,
+                )
             )
         ]
         if self.missing_note_ids:
             parts.append(
-                f"{len(self.missing_note_ids)} note(s) had been deleted — skipped."
+                t(
+                    "{count} note(s) had been deleted — skipped.",
+                    "{count} note đã bị xóa — bỏ qua.",
+                    count=len(self.missing_note_ids),
+                )
             )
         if self.stale_note_ids:
             parts.append(
-                f"{len(self.stale_note_ids)} note(s) changed since the preview — left alone."
+                t(
+                    "{count} note(s) changed since the preview — left alone.",
+                    "{count} note đã thay đổi từ lúc xem trước — để nguyên.",
+                    count=len(self.stale_note_ids),
+                )
             )
         return " ".join(parts)
 

@@ -23,6 +23,7 @@ import re
 from typing import TYPE_CHECKING
 
 from omnia import envs
+from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.tools import GENERATION_KINDS
 from omnia.plugins.smart_notes.engine.tools.base import INPUT_KINDS
@@ -330,22 +331,34 @@ def parse_user_tool_reply(raw: str, slug: str) -> str:
     """
     text = (raw or "").strip()
     if text.startswith(CANNOT_MARKER):
-        reason = (
-            text[len(CANNOT_MARKER) :].strip() or "it needs something a tool cannot do"
+        reason = text[len(CANNOT_MARKER) :].strip() or Text(
+            "it needs something a tool cannot do",
+            "nó cần thứ mà một công cụ không làm được",
         )
         raise ProviderError(
-            f"This cannot be built as a tool: {reason} A tool transforms text the note "
-            "already holds — it cannot read or write files, run programs, use the network, or "
-            "touch the collection."
+            Text(
+                "This cannot be built as a tool: {reason} A tool transforms text the note "
+                "already holds — it cannot read or write files, run programs, use the "
+                "network, or touch the collection.",
+                "Không dựng được thành công cụ: {reason} Một công cụ biến đổi văn bản note "
+                "đã có — nó không thể đọc hay ghi tệp, chạy chương trình, dùng mạng, hay động "
+                "tới bộ sưu tập.",
+            ).format(reason=reason)
         )
     match = _FENCE_RE.search(text)
     code = (match.group(1) if match else text).strip()
     if not code:
-        raise ProviderError("the model returned no code")
+        raise ProviderError(
+            Text("the model returned no code", "model không trả về mã nào")
+        )
     if user_tool_name(slug) not in code:
         raise ProviderError(
-            f"the model did not register the tool as {user_tool_name(slug)!r} — try "
-            "rephrasing the description, or edit the source before saving"
+            Text(
+                "the model did not register the tool as {name} — try rephrasing the "
+                "description, or edit the source before saving",
+                "model không đăng ký công cụ thành {name} — hãy thử viết lại phần mô tả, "
+                "hoặc sửa mã trước khi lưu",
+            ).format(name=repr(user_tool_name(slug)))
         )
     return code + "\n"
 
@@ -380,7 +393,12 @@ class ToolAuthor:
                 register the expected tool.
         """
         if not description.strip():
-            raise ProviderError("describe what the tool should do first")
+            raise ProviderError(
+                Text(
+                    "describe what the tool should do first",
+                    "hãy mô tả công cụ cần làm gì trước",
+                )
+            )
         raw = self._llm.generate_text(
             build_user_tool_message(slug, description, field_names),
             system=user_tool_system_prompt(),

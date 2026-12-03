@@ -13,8 +13,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from omnia.core.i18n import Text, tr
+
 _BUTTON_LABEL = "✨"
-_BUTTON_TIP = "[Omnia] Generate Smart Fields — Ctrl+Shift+G"
+_BUTTON_TIP = Text(
+    "[Omnia] Generate Smart Fields — Ctrl+Shift+G",
+    "[Omnia] Tạo field thông minh — Ctrl+Shift+G",
+)
 _BUTTON_CMD = "omnia_smart_notes"
 # Stable DOM id so the in-flight greying JS can target exactly this button.
 _BUTTON_ID = "generate_smart_fields"
@@ -37,7 +42,7 @@ def add_generate_button(
         icon=None,
         cmd=_BUTTON_CMD,
         func=lambda ed: on_click(ed),
-        tip=_BUTTON_TIP,
+        tip=tr(_BUTTON_TIP),
         label=_BUTTON_LABEL,
         id=_BUTTON_ID,
         keys=_SHORTCUT,

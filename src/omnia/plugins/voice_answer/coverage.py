@@ -32,6 +32,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
+from omnia.core.i18n import t
 from omnia.plugins.voice_answer.answer import ModelAnswer
 
 #: A word in any script; English keeps an inner apostrophe so a contraction stays one word.
@@ -295,19 +296,28 @@ class CoverageReport:
     def summary(self) -> str:
         """One line for a tooltip or the grading status, e.g. ``3/4 key phrases (75%)``."""
         if self.unsupported:
-            return (
-                f"The key-phrase check cannot split {self.unsupported!r} into words, so "
-                "only what you said is shown."
+            return t(
+                "The key-phrase check cannot split {language} into words, so "
+                "only what you said is shown.",
+                "Phần kiểm tra cụm từ khóa không tách được {language} thành từ, nên "
+                "chỉ hiện những gì bạn đã nói.",
+                language=repr(self.unsupported),
             )
         if self.phrases:
-            covered = sum(1 for p in self.phrases if p.covered)
-            return (
-                f"{covered}/{len(self.phrases)} key phrases "
-                f"({round(100 * (self.phrase_coverage or 0))}%)"
+            return t(
+                "{covered}/{total} key phrases ({percent}%)",
+                "{covered}/{total} cụm từ khóa ({percent}%)",
+                covered=sum(1 for p in self.phrases if p.covered),
+                total=len(self.phrases),
+                percent=round(100 * (self.phrase_coverage or 0)),
             )
         if self.answer_overlap is not None:
-            return f"{round(100 * self.answer_overlap)}% of the model answer's words"
-        return "nothing to compare with"
+            return t(
+                "{percent}% of the model answer's words",
+                "{percent}% số từ trong đáp án mẫu",
+                percent=round(100 * self.answer_overlap),
+            )
+        return t("nothing to compare with", "không có gì để so sánh")
 
     def payload(self) -> dict[str, Any]:
         """The JSON-ready shape the answer-side panel (and a template) reads."""

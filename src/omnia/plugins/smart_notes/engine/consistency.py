@@ -21,6 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from omnia.core.i18n import Text
 from omnia.plugins.smart_notes.engine.interpolation import validate_brace_syntax
 from omnia.plugins.smart_notes.engine.rules import (
     compile_field_rule,
@@ -169,10 +170,23 @@ class NodeEdgeSet:
         # Field names in the copy are the case-folded source names the edge sets carry (a
         # NodeEdgeSet stores src_lower, so the original display case is not available here).
         messages: list[str] = []
-        messages.extend(f'Added dependency on "{src}"' for src in added)
-        messages.extend(f'Removed dependency on "{src}"' for src in removed)
         messages.extend(
-            f'Changed "{src}" dependency from {old} to {new}'
+            Text('Added dependency on "{src}"', 'Đã thêm phụ thuộc vào "{src}"').format(
+                src=src
+            )
+            for src in added
+        )
+        messages.extend(
+            Text('Removed dependency on "{src}"', 'Đã bỏ phụ thuộc vào "{src}"').format(
+                src=src
+            )
+            for src in removed
+        )
+        messages.extend(
+            Text(
+                'Changed "{src}" dependency from {old} to {new}',
+                'Đã đổi phụ thuộc vào "{src}" từ {old} sang {new}',
+            ).format(src=src, old=old, new=new)
             for src, old, new in kind_changes
         )
         messages.extend(after.syntax_errors)

@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from omnia.core.i18n import t
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 
 if TYPE_CHECKING:
@@ -129,33 +130,58 @@ class FlipState:
         """Whether Auto Flip will grade this card Good by timer, and if not, why not."""
 
         def off(state: str, reason: str) -> GraderStatus:
-            return GraderStatus(plugin_id, name, "Auto-flip", state, reason, False)
+            label = t("Auto-flip", "Tự lật")
+            return GraderStatus(plugin_id, name, label, state, reason, False)
 
         if not self.active:
             return off(
-                "paused (Ctrl+J)",
-                "Auto Flip starts paused each session; press Ctrl+J to let it grade "
-                "Good by timer.",
+                t("paused (Ctrl+J)", "tạm dừng (Ctrl+J)"),
+                t(
+                    "Auto Flip starts paused each session; press Ctrl+J to let it grade "
+                    "Good by timer.",
+                    "Auto Flip bắt đầu ở trạng thái tạm dừng mỗi phiên; nhấn Ctrl+J để nó "
+                    "tự chấm Good theo giờ.",
+                ),
             )
         if not self.deck_enabled:
-            return off("off for this deck", "This deck's Auto Flip override is off.")
+            return off(
+                t("off for this deck", "tắt ở deck này"),
+                t(
+                    "This deck's Auto Flip override is off.",
+                    "Thiết lập riêng của deck này đã tắt Auto Flip.",
+                ),
+            )
         if self.cancelled:
             return off(
-                "cancelled (Enter)",
-                "You pressed Enter: this card waits for your own answer.",
+                t("cancelled (Enter)", "đã hủy (Enter)"),
+                t(
+                    "You pressed Enter: this card waits for your own answer.",
+                    "Bạn đã nhấn Enter: thẻ này chờ bạn tự trả lời.",
+                ),
             )
-        answer = f"the answer is graded Good after {self.answer_ms / 1000:g} s"
+        question, answer = f"{self.question_ms / 1000:g}", f"{self.answer_ms / 1000:g}"
         if self.flips_question:
-            flow = (
-                f"Flips the question after {self.question_ms / 1000:g} s, then {answer}"
+            flow = t(
+                "Flips the question after {question} s, then the answer is graded Good "
+                "after {answer} s. Enter cancels.",
+                "Lật câu hỏi sau {question} s, rồi đáp án được chấm Good sau {answer} s. "
+                "Nhấn Enter để hủy.",
+                question=question,
+                answer=answer,
             )
         else:
-            flow = f"You flip the question; {answer}"
+            flow = t(
+                "You flip the question; the answer is graded Good after {answer} s. "
+                "Enter cancels.",
+                "Bạn tự lật câu hỏi; đáp án được chấm Good sau {answer} s. "
+                "Nhấn Enter để hủy.",
+                answer=answer,
+            )
         return GraderStatus(
             plugin_id,
             name,
-            "Auto-flip Good",
-            "will grade Good",
-            flow + ". Enter cancels.",
+            t("Auto-flip Good", "Tự lật Good"),
+            t("will grade Good", "sẽ chấm Good"),
+            flow,
             presses=_EASE_GOOD,
         )

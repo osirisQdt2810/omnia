@@ -18,6 +18,8 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Optional
 
+from omnia.core import i18n
+from omnia.core.i18n import UiLanguage
 from omnia.plugins.sample_library.catalog import Sample, SampleCatalog
 from omnia.plugins.sample_library.installer import (
     InstallMode,
@@ -26,7 +28,6 @@ from omnia.plugins.sample_library.installer import (
 )
 from omnia.plugins.sample_library.ledger import (
     ConfigSections,
-    GuideLanguage,
     InstalledRecord,
     InstallLedger,
     SampleStatus,
@@ -56,20 +57,56 @@ class InstallReport:
         return bool(self.tools.written)
 
     def lines(self) -> list[str]:
-        """The summary, as short lines."""
+        """The summary, as short lines, in Omnia's language."""
         lines = [self.headline]
         if self.tools.written:
-            lines.append("Tools installed: " + ", ".join(self.tools.written) + ".")
+            lines.append(
+                i18n.t(
+                    "Tools installed: {names}.",  # i18n: keep (the sample's tools)
+                    "Đã cài công cụ: {names}.",
+                    names=", ".join(self.tools.written),
+                )
+            )
         if self.tools.kept:
-            lines.append("Your own versions kept: " + ", ".join(self.tools.kept) + ".")
+            lines.append(
+                i18n.t(
+                    "Your own versions kept: {names}.",
+                    "Đã giữ phiên bản của riêng bạn: {names}.",
+                    names=", ".join(self.tools.kept),
+                )
+            )
         for slug, path in self.tools.backups.items():
-            lines.append(f"Your previous {slug} is saved as {path.name}.")
+            lines.append(
+                i18n.t(
+                    "Your previous {slug} is saved as {file}.",
+                    "Bản {slug} trước đây của bạn được lưu thành {file}.",
+                    slug=slug,
+                    file=path.name,
+                )
+            )
         for slug, reason in self.tools.failed.items():
-            lines.append(f"Could not write the tool {slug}: {reason}")
+            lines.append(
+                i18n.t(
+                    "Could not write the tool {slug}: {reason}",
+                    "Không ghi được công cụ {slug}: {reason}",
+                    slug=slug,
+                    reason=reason,
+                )
+            )
         if self.roles_written:
-            lines.append("Card roles were set up for Memory Stages.")
+            lines.append(
+                i18n.t(
+                    "Card roles were set up for Memory Stages.",
+                    "Đã thiết lập vai trò thẻ cho Memory Stages.",
+                )
+            )
         if self.needs_restart:
-            lines.append("Restart Anki so Smart Notes loads the new tools.")
+            lines.append(
+                i18n.t(
+                    "Restart Anki so Smart Notes loads the new tools.",
+                    "Hãy khởi động lại Anki để Smart Notes nạp các công cụ mới.",
+                )
+            )
         return lines
 
 
@@ -82,7 +119,7 @@ class SampleLibrary:
         ledger: InstallLedger,
         roles: WordMasteryRolesLink,
         tools: UserToolFolder,
-        language: GuideLanguage,
+        language: UiLanguage,
     ) -> None:
         self._catalog = catalog
         self._ledger = ledger
@@ -100,7 +137,7 @@ class SampleLibrary:
             InstallLedger(repo),
             WordMasteryRolesLink(repo),
             tools,
-            GuideLanguage(repo),
+            UiLanguage(repo),
         )
 
     def samples(self, *, include_hidden: bool = False) -> list[Sample]:
@@ -126,12 +163,12 @@ class SampleLibrary:
 
     @property
     def guide_language(self) -> str:
-        """The language the reader last chose for the guides."""
-        return self._language.get()
+        """The language the guides are read in: Omnia's interface language."""
+        return i18n.language()
 
     def choose_guide_language(self, language: str) -> None:
-        """Remember ``language`` for the next time the library opens."""
-        self._language.set(language)
+        """Switch Omnia to ``language`` (the library's EN / VI mirrors the settings header's)."""
+        self._language.choose(language)
 
     def missing_tools(self, sample: Sample) -> list[str]:
         """The sample's tools with no file on this computer (tools never sync)."""
@@ -185,9 +222,22 @@ class SampleLibrary:
                 tools=copied.installed_fingerprints(sample.tools),
             ),
         )
-        verb = "updated" if plan.mode is InstallMode.UPDATE else "installed"
+        if plan.mode is InstallMode.UPDATE:
+            headline = i18n.t(
+                "“{title}” is updated as the note type “{name}”.",
+                "Đã cập nhật “{title}” thành note type “{name}”.",
+                title=sample.title,
+                name=plan.target_name,
+            )
+        else:
+            headline = i18n.t(
+                "“{title}” is installed as the note type “{name}”.",
+                "Đã cài “{title}” thành note type “{name}”.",
+                title=sample.title,
+                name=plan.target_name,
+            )
         return InstallReport(
-            headline=f"“{sample.title}” is {verb} as the note type “{plan.target_name}”.",
+            headline=headline,
             tools=copied,
             roles_written=roles_written,
         )
@@ -239,6 +289,10 @@ class SampleLibrary:
             sample.id, {**kept, **copied.installed_fingerprints(sample.tools)}
         )
         return InstallReport(
-            headline=f"“{sample.title}”: its tools are on this computer now.",
+            headline=i18n.t(
+                "“{title}”: its tools are on this computer now.",
+                "“{title}”: công cụ của mẫu đã có trên máy tính này.",
+                title=sample.title,
+            ),
             tools=copied,
         )

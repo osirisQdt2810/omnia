@@ -12,6 +12,7 @@ from typing import Any, Literal
 from pydantic import Field, root_validator
 
 from omnia.core.config.base import PersistedModel
+from omnia.core.i18n import Text
 from omnia.core.plugin import Band, Bands
 from omnia.plugins.typed_accuracy.logic import BAND_OFF
 
@@ -24,7 +25,7 @@ _PRUNE_WHILE_UNSET = ("high_threshold", "high_ease", "again_threshold", "again_e
 # band closes when its cutoff is stored as 0, which is how every build has stored "no Easy
 # band" — so the page writes exactly what an older build already reads as off.
 _BANDS = Bands(
-    title="Grade bands",
+    title=Text("Grade bands", "Các dải điểm"),
     cutoffs=("again_threshold", "threshold", "high_threshold"),
     bands=(
         # The grader's own "off" value, so the page and the grader cannot disagree about it. The
@@ -34,6 +35,7 @@ _BANDS = Bands(
         Band("pass_ease", "Good", "good", BAND_OFF, "success"),
         Band("high_ease", "Easy", "easy", BAND_OFF, "info"),
     ),
+    off_label=Text("No", "Không"),
     top_closed=0.0,
 )
 
@@ -54,11 +56,11 @@ class TypedAccuracySettings(PersistedModel):
         0.7,
         ge=0.0,
         le=1.0,
-        title="Pass mark",
+        title=Text("Pass mark", "Mốc đạt"),
         # One track for all three cutoffs and the four band toggles: the bands between the
         # marks ARE the setting, and separate rows make the reader reconstruct them.
         bands=_BANDS,
-        description=(
+        description=Text(
             "How accurately you typed decides the grade. Three marks split the score into "
             "four bands: Again, Hard, Good, Easy, low to high.\n"
             "• Drag a mark, or type an exact value in its box.\n"
@@ -67,7 +69,17 @@ class TypedAccuracySettings(PersistedModel):
             "\n"
             "With FSRS, Hard means remembered with difficulty and Again means forgotten. "
             "An Again mark below the pass mark records a mostly wrong answer as forgotten "
-            "without failing every typo; an Easy mark at 1.00 keeps Easy for perfect answers."
+            "without failing every typo; an Easy mark at 1.00 keeps Easy for perfect answers.",
+            "Độ chính xác khi gõ quyết định điểm. Ba mốc chia điểm thành bốn dải: Again, "
+            "Hard, Good, Easy, từ thấp đến cao.\n"
+            "• Kéo một mốc, hoặc nhập giá trị chính xác vào ô của nó.\n"
+            "• Bấm vào một dải để chuyển nó sang Không: khi đó phím bạn nhấn được giữ "
+            "nguyên.\n"
+            "• Kéo mốc Easy ra quá đầu bên phải của thanh để bỏ dải Easy.\n"
+            "\n"
+            "Với FSRS, Hard nghĩa là nhớ nhưng vất vả, còn Again nghĩa là đã quên. Mốc Again "
+            "đặt dưới mốc đạt sẽ ghi một câu trả lời sai gần hết là đã quên mà không đánh "
+            "trượt mọi lỗi gõ nhầm; mốc Easy ở 1.00 dành Easy cho câu trả lời hoàn hảo.",
         ),
     )
     # The optional BOTTOM cutoff. With FSRS, Hard means "recalled, with difficulty" — right for
@@ -77,10 +89,12 @@ class TypedAccuracySettings(PersistedModel):
         0.0,
         ge=0.0,
         le=1.0,
-        title="Again below",
-        description=(
+        title=Text("Again below", "Again khi dưới"),
+        description=Text(
             "Below this score the answer is graded Again (forgotten).\n"
-            "• 0: no Again band; every fail is Hard."
+            "• 0: no Again band; every fail is Hard.",
+            "Dưới điểm này, câu trả lời được chấm Again (đã quên).\n"
+            "• 0: không có dải Again; mọi lần trượt đều là Hard.",
         ),
     )
     # The optional TOP cutoff. Zero means no Easy band — and so does any value below
@@ -93,42 +107,61 @@ class TypedAccuracySettings(PersistedModel):
         0.0,
         ge=0.0,
         le=1.0,
-        title="Easy from",
-        description=(
+        title=Text("Easy from", "Easy từ"),
+        description=Text(
             "At or above this score the answer is graded Easy.\n"
             "• off (0): no Easy band; every pass is Good.\n"
-            "• 1.00: only a perfect answer is Easy."
+            "• 1.00: only a perfect answer is Easy.",
+            "Từ điểm này trở lên, câu trả lời được chấm Easy.\n"
+            "• tắt (0): không có dải Easy; mọi lần đạt đều là Good.\n"
+            "• 1.00: chỉ câu trả lời hoàn hảo mới là Easy.",
         ),
     )
     # The four band toggles: each band's own grade, or "no" (stage nothing — the user's own key
     # press stands). ``Literal`` both validates the value and drives the settings form.
     again_ease: Literal["again", "no"] = Field(
         "again",
-        title="Again band",
-        description="Below the Again mark: grade Again, or No to leave your own press.",
+        title=Text("Again band", "Dải Again"),
+        description=Text(
+            "Below the Again mark: grade Again, or No to leave your own press.",
+            "Dưới mốc Again: chấm Again, hoặc Không để giữ nút bạn nhấn.",
+        ),
     )
     fail_ease: Literal["hard", "no"] = Field(
         "hard",
-        title="Hard band",
-        description="From the Again mark to the pass mark: grade Hard, or No.",
+        title=Text("Hard band", "Dải Hard"),
+        description=Text(
+            "From the Again mark to the pass mark: grade Hard, or No.",
+            "Từ mốc Again tới mốc đạt: chấm Hard, hoặc Không.",
+        ),
     )
     pass_ease: Literal["good", "no"] = Field(
         "good",
-        title="Good band",
-        description="From the pass mark to the Easy mark: grade Good, or No.",
+        title=Text("Good band", "Dải Good"),
+        description=Text(
+            "From the pass mark to the Easy mark: grade Good, or No.",
+            "Từ mốc đạt tới mốc Easy: chấm Good, hoặc Không.",
+        ),
     )
     high_ease: Literal["easy", "no"] = Field(
         "easy",
-        title="Easy band",
-        description="At or above the Easy mark: grade Easy, or No.",
+        title=Text("Easy band", "Dải Easy"),
+        description=Text(
+            "At or above the Easy mark: grade Easy, or No.",
+            "Từ mốc Easy trở lên: chấm Easy, hoặc Không.",
+        ),
     )
 
     show_stats: bool = Field(
         True,
-        description=(
+        title=Text("Show stats", "Hiện thống kê"),
+        description=Text(
             "Add a typed-accuracy panel to Anki's Statistics screen.\n"
             "• An interactive donut plus a Good/Bad/Miss/Empty breakdown.\n"
-            "• Off: the grader still runs; only the stats panel is hidden."
+            "• Off: the grader still runs; only the stats panel is hidden.",
+            "Thêm bảng độ chính xác khi gõ vào màn hình Statistics của Anki.\n"
+            "• Một biểu đồ tròn tương tác cùng bảng chia Good/Sai/Thiếu/Trống.\n"
+            "• Tắt: bộ chấm vẫn chạy; chỉ bảng thống kê bị ẩn.",
         ),
     )
 

@@ -20,8 +20,9 @@ import json
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.i18n import Text, t, tr
 from omnia.core.providers.catalog import catalog_payload
-from omnia.gui.assets import read_asset, read_assets, script_safe
+from omnia.gui.assets import read_asset, read_assets, script_safe, with_i18n
 
 if TYPE_CHECKING:
     from omnia.core.runtime.native_runtime import NativeRuntimeManager
@@ -38,6 +39,10 @@ _PAGE_JS_PARTS = [
     "04-runtimes.js",
     "05-init.js",
 ]
+
+#: A Native-runtimes section's heading, where its id is not already the word to show (``tts``
+#: and ``stt`` read as themselves).
+_SECTION_TITLES = {"audio": Text("Audio", "Âm thanh")}
 
 
 def build_ai_settings_html(
@@ -72,7 +77,7 @@ def build_ai_settings_html(
         ),
         tab_json=json.dumps(tab if tab in TABS else TABS[0]),
         account_json=script_safe(json.dumps(account)) if account else "null",
-        js=read_assets(__file__, "web", names=_PAGE_JS_PARTS),
+        js=with_i18n(read_assets(__file__, "web", names=_PAGE_JS_PARTS)),
     )
 
 
@@ -88,8 +93,9 @@ def native_runtimes_payload(manager: NativeRuntimeManager) -> dict[str, Any]:
         manager: The native-runtime manager whose install state is queried per spec.
 
     Returns:
-        ``{"sections": [{"section": str, "runtimes": [{name, label, size_hint, section,
-        installed}, ...]}, ...]}`` in the registry's deterministic section/name order.
+        ``{"sections": [{"section": str, "title": str, "runtimes": [{name, label, size_hint,
+        section, installed}, ...]}, ...]}`` in the registry's deterministic section/name order,
+        its words in Omnia's current language.
     """
     from omnia.core.runtime.native_runtime import native_runtimes_by_section
 
@@ -98,11 +104,12 @@ def native_runtimes_payload(manager: NativeRuntimeManager) -> dict[str, Any]:
         sections.append(
             {
                 "section": section,
+                "title": tr(_SECTION_TITLES.get(section, section)),
                 "runtimes": [
                     {
                         "name": spec.name,
-                        "label": spec.label,
-                        "size_hint": spec.size_hint,
+                        "label": tr(spec.label),
+                        "size_hint": tr(spec.size_hint),
                         "section": spec.section,
                         "installed": manager.is_installed(spec),
                     }
@@ -152,7 +159,7 @@ def set_native_runtime(
 
     spec = native_runtime(name)
     if spec is None:
-        push_done(name, False, "Unknown runtime.")
+        push_done(name, False, t("Unknown runtime.", "Không có runtime này."))
         return None
 
     if not enabled:
@@ -174,10 +181,10 @@ def _native_error(exc: Exception) -> str:
     """A short user-facing message for a native-runtime install failure.
 
     A :class:`ProviderError` already carries an actionable message (e.g. "no host Python …"),
-    so it is shown verbatim; anything else is generic.
+    so it is shown verbatim, in Omnia's language; anything else is generic.
     """
     from omnia.core.providers.errors import ProviderError
 
     if isinstance(exc, ProviderError):
-        return f"Install failed: {exc}"
-    return "Install failed — see logs."
+        return t("Install failed: {error}", "Không cài được: {error}", error=exc)
+    return t("Install failed — see logs.", "Không cài được — xem log.")

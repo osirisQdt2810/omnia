@@ -1151,7 +1151,8 @@ def _extract(*names: str) -> str:
     from omnia.gui.assets import read_asset
 
     source = read_asset(settings_html.__file__, "web", "settings.js")
-    out = []
+    # The page's `t()` comes from web/i18n.js, which every page builder prepends (with_i18n).
+    out = [read_asset(settings_html.__file__, "web", "i18n.js")]
     for name in names:
         found = re.search(r"  function " + name + r"\(.*?\n  \}", source, re.S)
         assert found, f"{name} moved"

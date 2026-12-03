@@ -103,9 +103,10 @@
 
     const head = document.createElement("div");
     head.className = "sn-acct-default-title";
-    head.textContent =
-      "Auto-detect voices — a sound field left on “Auto-detect” speaks in the detected " +
-      "language using the voice you map here.";
+    head.textContent = t(
+      "Auto-detect voices — a sound field left on “Auto-detect” speaks in the detected language using the voice you map here.",
+      "Giọng tự nhận diện — field âm thanh để ở “Tự nhận diện” sẽ đọc theo ngôn ngữ nhận ra, bằng giọng bạn gán ở đây."
+    );
     acctAutoVoicesEl.appendChild(head);
 
     // The section stays compact: one button to open the per-language map popup. (Refresh
@@ -113,7 +114,7 @@
     const configure = document.createElement("button");
     configure.type = "button";
     configure.className = "sn-btn sn-btn-magic";
-    configure.textContent = "Choose voices…";
+    configure.textContent = t("Choose voices…", "Chọn giọng…");
     configure.addEventListener("click", openAutoVoices);
     acctAutoVoicesEl.appendChild(configure);
   }
@@ -143,7 +144,7 @@
    */
   function autoVoiceRow(lang) {
     const opts = (CATALOG.auto_voice_options && CATALOG.auto_voice_options[lang.code]) || [];
-    const options = [{value: "", label: "(not set)"}].concat(opts);
+    const options = [{value: "", label: t("(not set)", "(chưa đặt)")}].concat(opts);
     const wrap = labeledCell(lang.label);
     wrap.label.classList.add("sn-acct-autovoice-row");
     fillCellSelect(
@@ -212,25 +213,33 @@
     acctDefaultEl.innerHTML = "";
     const title = document.createElement("div");
     title.className = "sn-acct-default-title";
-    title.textContent =
-      "Default " +
-      (isSound ? "voice" : "model") +
-      " — used for detect-language, ✨ Auto-prompt, ✦ Improve, and any field left on “(inherit)”.";
+    title.textContent = isSound
+      ? t(
+          "Default voice — used for detect-language, ✨ Auto-prompt, ✦ Improve, and any field left on “(inherit)”.",
+          "Giọng mặc định — dùng để nhận diện ngôn ngữ, cho ✨ Auto-prompt, ✦ Improve và mọi field để ở “(kế thừa)”."
+        )
+      : t(
+          "Default model — used for detect-language, ✨ Auto-prompt, ✦ Improve, and any field left on “(inherit)”.",
+          "Model mặc định — dùng để nhận diện ngôn ngữ, cho ✨ Auto-prompt, ✦ Improve và mọi field để ở “(kế thừa)”."
+        );
     acctDefaultEl.appendChild(title);
 
     const row = document.createElement("div");
     row.className = "sn-acct-default-row";
-    const prov = labeledCell("Provider");
+    const prov = labeledCell(t("Provider", "Nhà cung cấp"));
     fillCellSelect(prov.cell, "sn-acct-default-sel", provOpts, def.provider, function (value) {
       applyDefaultModel(kind, value, "");
     });
-    const mdl = labeledCell(isSound ? "Voice" : "Model");
+    const mdl = labeledCell(isSound ? t("Voice", "Giọng") : t("Model", "Model"));
     if (isSound && modelOpts.length === 0) {
       // This provider exposes no selectable voice (e.g. google_translate picks by language /
       // TLD, not a named voice). Show a muted note instead of an empty, unusable dropdown.
       const note = document.createElement("span");
       note.className = "sn-acct-default-note";
-      note.textContent = "— this provider has no selectable voice —";
+      note.textContent = t(
+        "— this provider has no selectable voice —",
+        "— nhà cung cấp này không có giọng để chọn —"
+      );
       mdl.cell.appendChild(note);
     } else {
       fillCellSelect(mdl.cell, "sn-acct-default-sel", modelOpts, def.model, function (value) {
@@ -245,13 +254,14 @@
       const refresh = document.createElement("button");
       refresh.type = "button";
       refresh.className = "sn-btn sn-acct-refresh-voices";
-      refresh.textContent = "↻ Refresh voices";
-      refresh.title =
-        "Re-fetch the provider's full voice list (e.g. edge_tts) so more voices are " +
-        "available to pick — for this default and the Auto-detect map. Needs internet.";
+      refresh.textContent = t("↻ Refresh voices", "↻ Làm mới giọng");
+      refresh.title = t(
+        "Re-fetch the provider's full voice list (e.g. edge_tts) so more voices are available to pick — for this default and the Auto-detect map. Needs internet.",
+        "Tải lại toàn bộ danh sách giọng của nhà cung cấp (vd. edge_tts) để có thêm giọng mà chọn — cho mặc định này và bảng tự nhận diện. Cần có mạng."
+      );
       refresh.addEventListener("click", function () {
         refresh.disabled = true;
-        refresh.textContent = "↻ Refreshing…";
+        refresh.textContent = t("↻ Refreshing…", "↻ Đang làm mới…");
         send("refresh_voices", {}, null);
       });
       acctDefaultEl.appendChild(refresh);
@@ -304,19 +314,28 @@
   function renderUsageTable() {
     const rows = acctModels[acctSubtab] || [];
     if (!rows.length) {
-      acctUsageEl.innerHTML = '<div class="sn-acct-empty">No models in use for this kind yet.</div>';
+      acctUsageEl.innerHTML =
+        '<div class="sn-acct-empty">' +
+        esc(t("No models in use for this kind yet.", "Loại này chưa dùng model nào.")) +
+        "</div>";
       return;
     }
     let html =
       '<table class="sn-acct-table"><thead><tr>' +
-      "<th>Provider</th><th>Model</th><th>Calls</th><th>In</th><th>Out</th><th>Last</th>" +
+      "<th>" + esc(t("Provider", "Nhà cung cấp")) + "</th>" +
+      "<th>" + esc(t("Model", "Model")) + "</th>" +
+      "<th>" + esc(t("Calls", "Lượt gọi")) + "</th>" +
+      "<th>" + esc(t("In", "Vào")) + "</th>" +
+      "<th>" + esc(t("Out", "Ra")) + "</th>" +
+      "<th>" + esc(t("Last", "Gần nhất")) + "</th>" +
       "</tr></thead><tbody>";
     rows.forEach(function (r) {
       html +=
         "<tr><td>" +
         esc(r.provider) +
         "</td><td>" +
-        esc(r.model) +
+        // "(default)" is the row's join key, so it is translated only here, where it is shown.
+        esc(r.model === "(default)" ? t("(default)", "(mặc định)") : r.model) +
         '</td><td class="sn-acct-num">' +
         (r.calls || 0) +
         '</td><td class="sn-acct-num">' +
@@ -363,14 +382,15 @@
   window.__snCreditResult = function (res) {
     if (res && typeof res.remaining === "number") {
       acctCreditEl.className = "sn-acct-credit sn-acct-credit-ok";
-      acctCreditEl.textContent =
-        "OpenRouter credit: " +
-        res.remaining.toFixed(2) +
-        " remaining of " +
-        (res.total || 0).toFixed(2) +
-        " (used " +
-        (res.used || 0).toFixed(2) +
-        ").";
+      acctCreditEl.textContent = t(
+        "OpenRouter credit: {remaining} remaining of {total} (used {used}).",
+        "Credit OpenRouter: còn {remaining} trên {total} (đã dùng {used}).",
+        {
+          remaining: res.remaining.toFixed(2),
+          total: (res.total || 0).toFixed(2),
+          used: (res.used || 0).toFixed(2),
+        }
+      );
       return;
     }
     // No fetchable balance — show the honest per-provider note (not a blank line).
@@ -383,13 +403,13 @@
     const input = acctInput.value;
     if (!input.trim()) {
       acctMsgEl.className = "sn-msg sn-err";
-      acctMsgEl.textContent = "Type something to test first.";
+      acctMsgEl.textContent = t("Type something to test first.", "Hãy nhập gì đó để chạy thử.");
       return;
     }
     savePlayground();  // keep this kind's prompt
     acctRunBtn.disabled = true;
     acctMsgEl.className = "sn-msg";
-    acctMsgEl.innerHTML = '<span class="sn-spin"></span>Running…';
+    acctMsgEl.innerHTML = '<span class="sn-spin"></span>' + esc(t("Running…", "Đang chạy…"));
     acctOutEl.className = "sn-acct-out";
     acctOutEl.innerHTML = "";
     // The engine dispatches on the generation kind, where sound is "tts".
@@ -445,20 +465,20 @@
     acctOutEl.className = "sn-acct-out";
     acctOutEl.innerHTML = "";
     if (res.kind === "text") {
-      acctOutEl.textContent = res.text || "(empty result)"; // model output as TEXT (XSS guard)
+      acctOutEl.textContent = res.text || t("(empty result)", "(kết quả trống)"); // model output as TEXT (XSS guard)
     } else if (res.kind === "image") {
       // A generated image can be several MB and would overflow the dialog if rendered inline —
       // show a line + a Preview button that opens the borderless full-screen lightbox.
       acctOutEl.appendChild(imageResultNode(res));
     } else if (res.kind === "tts") {
       const line = document.createElement("div");
-      line.textContent = "🔊 " + (res.message || "Audio played.");
+      line.textContent = "🔊 " + (res.message || t("Audio played.", "Đã phát âm thanh."));
       acctOutEl.appendChild(line);
       if (res.can_replay) {
         const replay = document.createElement("button");
         replay.type = "button";
         replay.className = "sn-btn sn-acct-replay";
-        replay.textContent = "🔊 Play again";
+        replay.textContent = t("🔊 Play again", "🔊 Phát lại");
         replay.addEventListener("click", function () {
           send("replay_audio", {}, null);
         });

@@ -10,6 +10,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
+from omnia.core.i18n import Text
 
 
 class DisplayIntervalSettings(PersistedModel):
@@ -17,19 +18,23 @@ class DisplayIntervalSettings(PersistedModel):
 
     text_color: str = Field(
         "#c62828",
-        title="Text color",
-        description=(
+        title=Text("Text color", "Màu chữ"),
+        description=Text(
             'Colour of the "interval: X" label shown in the grading bar.\n'
             "• Appears on the answer side, at the bottom-right of the "
             "Again/Hard/Good/Easy bar.\n"
             "• A subtle shadow keeps it legible on both light and dark themes.\n"
-            "• Default: #c62828 (a muted red)."
+            "• Default: #c62828 (a muted red).",
+            'Màu của nhãn "interval: X" trên thanh chấm điểm.\n'
+            "• Hiện ở mặt đáp án, góc dưới bên phải thanh Again/Hard/Good/Easy.\n"
+            "• Một lớp bóng mờ giúp nhãn dễ đọc trên cả giao diện sáng lẫn tối.\n"
+            "• Mặc định: #c62828 (đỏ trầm).",
         ),
     )
     expose_to_templates: bool = Field(
         True,
-        title="Expose to card templates",
-        description=(
+        title=Text("Expose to card templates", "Đưa vào card template"),
+        description=Text(
             "Give card templates the predicted next interval as `window.omniaIntervals`.\n"
             "• On: the answer side gets {next_seconds, next_days, next_label, current_days}\n"
             "  BEFORE the template's own scripts run, so template JS can branch on it\n"
@@ -40,6 +45,17 @@ class DisplayIntervalSettings(PersistedModel):
             "  typed_accuracy is not — its ease arrives async).\n"
             "• Only injected while at least one ease transformer is active (overdue_guard /\n"
             "  typed_accuracy on) — otherwise, and when this is Off, templates see no omnia\n"
-            "  variables and their own fallback (the current interval) applies."
+            "  variables and their own fallback (the current interval) applies.",
+            "Đưa interval tiếp theo dự kiến cho card template qua `window.omniaIntervals`.\n"
+            "• Bật: mặt đáp án nhận {next_seconds, next_days, next_label, current_days}\n"
+            "  TRƯỚC khi script riêng của template chạy, nên JS của template có thể rẽ nhánh\n"
+            "  theo nó (ví dụ phát phần định nghĩa khi câu trả lời còn lung lay, phát câu ví dụ\n"
+            "  khi đã thuộc chắc).\n"
+            "• Giá trị này giống bản xem trước của nhãn trên thanh chấm điểm: một lần nhấn\n"
+            "  Good đi qua các ease transformer của omnia (có tính overdue_guard;\n"
+            "  typed_accuracy thì không — điểm của nó đến sau, bất đồng bộ).\n"
+            "• Chỉ được đưa vào khi có ít nhất một ease transformer đang chạy (overdue_guard /\n"
+            "  typed_accuracy bật) — ngoài ra, và khi tùy chọn này Tắt, template không thấy\n"
+            "  biến omnia nào và phương án dự phòng của chính nó (interval hiện tại) được dùng.",
         ),
     )

@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.errors import ProviderError
@@ -91,7 +92,12 @@ class GeminiProvider(LLMProvider):
         http: Optional[HttpClient] = None,
     ) -> None:
         if not api_key:
-            raise ProviderError("Gemini provider requires an api_key")
+            raise ProviderError(
+                Text(
+                    "Gemini provider requires an api_key",
+                    "Nhà cung cấp Gemini cần một api_key",
+                )
+            )
         self._api_key = api_key
         self._model = model
         self._image_model = image_model
@@ -172,15 +178,21 @@ class GeminiProvider(LLMProvider):
             candidate = resp["candidates"][0]
             parts = candidate.get("content", {}).get("parts")
         except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError(f"Unexpected Gemini response shape: {resp}") from exc
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Unexpected Gemini response shape: {resp}"
+            ) from exc
         if not parts:
             # A reasoning model (e.g. gemini-2.5-*) can spend the whole token budget on
             # internal "thoughts" and return a candidate with no text part — surface that
             # clearly instead of a generic shape error.
             reason = candidate.get("finishReason", "")
             raise ProviderError(
-                f"Gemini returned no text (finishReason={reason!r}); "
-                "raise max_tokens if it was truncated before producing output"
+                Text(
+                    "Gemini returned no text (finishReason={reason}); raise max_tokens if it "
+                    "was truncated before producing output",
+                    "Gemini không trả về chữ nào (finishReason={reason}); hãy tăng max_tokens "
+                    "nếu nó bị cắt trước khi kịp trả lời",
+                ).format(reason=repr(reason))
             )
         return "".join(str(part.get("text", "")) for part in parts)
 
@@ -193,7 +205,9 @@ class GeminiProvider(LLMProvider):
         try:
             parts = resp["candidates"][0]["content"]["parts"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError(f"Unexpected Gemini response shape: {resp}") from exc
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Unexpected Gemini response shape: {resp}"
+            ) from exc
         for part in parts or []:
             inline = part.get("inlineData") or part.get("inline_data")
             if inline and inline.get("data"):
@@ -201,7 +215,10 @@ class GeminiProvider(LLMProvider):
                     return base64.b64decode(inline["data"])
                 except (ValueError, TypeError) as exc:
                     raise ProviderError(
-                        "Gemini returned an undecodable inline image"
+                        Text(
+                            "Gemini returned an undecodable inline image",
+                            "Gemini trả về một ảnh không giải mã được",
+                        )
                     ) from exc
         # No inline image part. Surface WHY: the finishReason and what DID come back (part kinds +
         # any text the model returned instead), so the failure is diagnosable rather than opaque.
@@ -224,8 +241,12 @@ class GeminiProvider(LLMProvider):
             snippet = returned_text[:200] + ("…" if len(returned_text) > 200 else "")
             detail += f'; returned text instead: "{snippet}"'
         raise ProviderError(
-            f"Gemini returned no image data (finishReason={reason!r}; {detail}); "
-            "check the configured image_model supports image output"
+            Text(
+                "Gemini returned no image data (finishReason={reason}; {detail}); check the "
+                "configured image_model supports image output",
+                "Gemini không trả về ảnh (finishReason={reason}; {detail}); hãy kiểm tra "
+                "image_model đã cấu hình có tạo được ảnh không",
+            ).format(reason=repr(reason), detail=detail)
         )
 
     def _post(self, model: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -318,8 +339,12 @@ class GeminiProvider(LLMProvider):
     ) -> tuple[bytes, Optional[dict[str, int]]]:
         if not self._image_model:
             raise ProviderError(
-                f"{self.name} image generation needs an image_model "
-                "(set [llm.<provider>].image_model)"
+                Text(
+                    "{name} image generation needs an image_model "
+                    "(set [llm.<provider>].image_model)",
+                    "{name} cần một image_model để tạo ảnh "
+                    "(đặt [llm.<provider>].image_model)",
+                ).format(name=self.name)
             )
         # generateContent against the image model, asking for an inline IMAGE modality.
         payload = self._build_image_payload(prompt)

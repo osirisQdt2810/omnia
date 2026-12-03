@@ -10,6 +10,7 @@ from abc import abstractmethod
 from dataclasses import dataclass
 from typing import Any, ClassVar, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.providers.base import ProviderBase
 from omnia.core.providers.errors import ProviderError
 
@@ -194,7 +195,9 @@ class LLMProvider(ProviderBase):
             size: Requested image size (provider-specific; ignored where unsupported).
         """
         raise ProviderError(
-            f"{self.name or type(self).__name__} does not support images"
+            Text("{name} does not support images", "{name} không hỗ trợ ảnh").format(
+                name=self.name or type(self).__name__
+            )
         )
 
     def generate_image_with_usage(

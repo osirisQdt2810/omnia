@@ -47,7 +47,8 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 from aqt.theme import theme_manager
 
-from omnia.gui.widgets import hint_label
+from omnia.core.i18n import t
+from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.note_maintenance.apply import ApplyOutcome, ChangeApplier
 from omnia.plugins.note_maintenance.preview import NotePreview, PreviewModel
 from omnia.plugins.note_maintenance.runner import ChangePlan
@@ -185,7 +186,12 @@ class _PreviewTree(QTreeWidget):
         self._relayout_pending = False
 
         self.setColumnCount(2)
-        self.setHeaderLabels(["Note / field", "− before   + after"])
+        self.setHeaderLabels(
+            [
+                t("Note / field", "Note / field"),
+                t("− before   + after", "− trước   + sau"),
+            ]
+        )
         self.setItemDelegateForColumn(_DIFF_COLUMN, _DiffDelegate(self))
         self.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.setAlternatingRowColors(True)
@@ -208,7 +214,15 @@ class _PreviewTree(QTreeWidget):
         palette = _DiffPalette.current()
         for position, preview in enumerate(self._model.notes):
             note_item = QTreeWidgetItem(
-                self, [f"Note {preview.note_id} — {len(preview.rows)} field(s)"]
+                self,
+                [
+                    t(
+                        "Note {note} — {count} field(s)",
+                        "Note {note} — {count} field",
+                        note=preview.note_id,
+                        count=len(preview.rows),
+                    )
+                ],
             )
             note_item.setData(0, Qt.ItemDataRole.UserRole, position)
             self._make_checkable(note_item)
@@ -304,15 +318,20 @@ class MaintenancePreviewDialog(QDialog):
         """
         super().__init__(parent)
         self._model = PreviewModel(plan)
-        self.setWindowTitle("Omnia — maintain notes")
+        self.setWindowTitle(t("Omnia — maintain notes", "Omnia — dọn dẹp note"))
         self.resize(880, 620)
 
         root = QVBoxLayout(self)
         root.addWidget(
             hint_label(
                 self,
-                "Nothing has been written yet. Untick anything you want to keep as it is, "
-                "then Apply — the whole batch lands as ONE undo step (Ctrl+Z puts it back).",
+                t(
+                    "Nothing has been written yet. Untick anything you want to keep as it "
+                    "is, then Apply — the whole batch lands as ONE undo step (Ctrl+Z puts it "
+                    "back).",
+                    "Chưa có gì được ghi. Bỏ chọn những gì bạn muốn giữ nguyên, rồi bấm Áp "
+                    "dụng — cả đợt thành MỘT bước hoàn tác (Ctrl+Z để đưa lại như cũ).",
+                ),
             )
         )
         # What the run could NOT act on. A selection spans note types and settings are per note
@@ -324,9 +343,11 @@ class MaintenancePreviewDialog(QDialog):
         root.addWidget(self._summary)
         root.addWidget(_PreviewTree(self._model, self._refresh_summary, self), 1)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Apply
-            | QDialogButtonBox.StandardButton.Cancel
+        buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Apply
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         # Apply carries ApplyRole, which does NOT fire ``accepted`` — connect the button itself.
         self._apply_button = buttons.button(QDialogButtonBox.StandardButton.Apply)
@@ -341,7 +362,12 @@ class MaintenancePreviewDialog(QDialog):
         notes = self._model.selected_note_count
         fields = self._model.selected_field_count
         self._summary.setText(
-            f"<b>{notes}</b> note(s), <b>{fields}</b> field(s) selected"
+            t(
+                "<b>{notes}</b> note(s), <b>{fields}</b> field(s) selected",
+                "Đã chọn <b>{notes}</b> note, <b>{fields}</b> field",
+                notes=notes,
+                fields=fields,
+            )
         )
         self._apply_button.setEnabled(bool(fields))
 

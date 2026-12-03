@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from omnia.core.logging import get_logger
+from omnia.gui.assets import with_i18n
 
 logger = get_logger("typed_accuracy")
 
@@ -29,6 +30,17 @@ _JS_PARTS = (
     "04-table.js",
     "05-boot.js",
 )
+
+
+def _scoped(js: str) -> str:
+    """``js`` inside a function of its own.
+
+    The panel is evaluated into pages Anki owns (the Statistics screen, and every other styled
+    webview, where it stands down): its translator ``t()``, ``applyStaticText()`` and its
+    language (``with_i18n(..., page=False)``) must stay the panel's, not become globals of those
+    pages.
+    """
+    return "(function () {\n" + js + "\n})();"
 
 
 class StatsInjector:
@@ -58,7 +70,7 @@ class StatsInjector:
         try:
             css = self._read("typed_accuracy.css")
             html = self._read("typed_accuracy.html")
-            js = self._read_js()
+            js = _scoped(with_i18n(self._read_js(), page=False))
         except OSError:
             logger.exception("typed_accuracy: failed to read panel assets")
             return

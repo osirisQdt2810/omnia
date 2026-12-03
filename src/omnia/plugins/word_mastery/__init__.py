@@ -43,6 +43,7 @@ from dataclasses import dataclass
 from typing import Any, Optional, cast
 
 from omnia.core import anki_compat, services
+from omnia.core.i18n import Text, t
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -115,12 +116,14 @@ class WordMasteryPlugin(FeaturePlugin):
     """Drives template emphasis and relation cards from current recall."""
 
     name = "Memory Stages"
-    description = (
+    description = Text(
         "Let card templates and relation cards of any note type follow how well each card "
-        "is remembered now, not how long its interval is."
+        "is remembered now, not how long its interval is.",
+        "Cho card template và thẻ quan hệ của mọi note type đi theo việc bạn nhớ từng thẻ "
+        "tới đâu ngay lúc này, không theo interval dài bao nhiêu.",
     )
     group = "Reviewing"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Card templates and relation cards follow how well you remember each card "
         "right now — a chance that falls during a break, unlike the interval. Works "
@@ -145,7 +148,31 @@ class WordMasteryPlugin(FeaturePlugin):
         "harder prompts.\n"
         "- **Choice / cued / produce** — pick from options / recall with a hint / type "
         "or say it with no hint.\n"
-        "- **Secure** — 21 days' stability and an 85% recall chance (default)."
+        "- **Secure** — 21 days' stability and an 85% recall chance (default).",
+        "**Đây là gì**\n"
+        "- Card template và thẻ quan hệ đi theo việc bạn nhớ từng thẻ tới đâu ngay lúc "
+        "này — một khả năng nhớ giảm dần khi bạn nghỉ, khác với interval. Dùng được với "
+        "mọi note type bạn chọn; không cần field đặc biệt nào.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Báo cho template giai đoạn và dạng câu hỏi của từng thẻ (xem Thuật ngữ).\n"
+        "- Thẻ Relation (đồng nghĩa, cụm từ liên quan, …) của các note type bạn thiết lập "
+        "bị khóa tới khi note đã vững, rồi mở tối đa 10 note mỗi ngày. Khi note bắt đầu "
+        "lung lay, chúng chờ một ngày.\n"
+        "- Template có thể tự báo điểm bài kiểm tra của nó; thẻ được chấm theo điểm đó.\n"
+        "- Chọn field đáp án của một note type là nó tự đặt câu hỏi, trong một khung dưới "
+        "thẻ: nút bấm, gợi ý hoặc ô gõ, không cần sửa template.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Thẻ có stability 30 ngày thì vào ngày đến hạn có 90% khả năng nhớ: transfer. "
+        "60 ngày sau lượt ôn đó còn 83%: usage, nên template hiện lại câu ví dụ.\n"
+        "\n"
+        "**Thuật ngữ**\n"
+        "- **Meaning / usage / transfer** — hiện định nghĩa / từ trong ngữ cảnh / câu "
+        "hỏi khó hơn.\n"
+        "- **Choice / cued / produce** — chọn trong các phương án / nhớ lại có gợi ý / "
+        "gõ hoặc nói ra không cần gợi ý.\n"
+        "- **Secure** (vững) — stability 21 ngày và 85% khả năng nhớ (mặc định).",
     )
     order = 35
     config_model = WordMasterySettings
@@ -342,7 +369,12 @@ class WordMasteryPlugin(FeaturePlugin):
     def _clear_failed(exc: Exception) -> None:
         logger.error("word_mastery: could not release locked cards: %s", exc)
         anki_compat.show_tooltip(
-            "Omnia: Memory Stages could not unsuspend its locked cards — see the Omnia log."
+            t(
+                "Omnia: Memory Stages could not unsuspend its locked cards — see the Omnia "
+                "log.",
+                "Omnia: Memory Stages không bỏ tạm ngưng được các thẻ nó đã khóa — xem log "
+                "của Omnia.",
+            )
         )
 
     # --- reviewer hooks ---------------------------------------------------------------
@@ -487,11 +519,13 @@ class WordMasteryPlugin(FeaturePlugin):
         have open. A report naming a card id must name that card.
         """
         card = self._reviewer_card(context)
+        # A refusal's "error" is for the calling script (a template's or the overlay's) and the
+        # log; no Omnia window shows it.
         if card is None:
-            return {"ok": False, "error": "not from the reviewer"}
+            return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
         score = TemplateScore.parse(data)
         if score is None:
-            return {"ok": False, "error": "invalid score"}
+            return {"ok": False, "error": "invalid score"}  # i18n: keep
         return self._stage(card, score)
 
     @staticmethod
@@ -506,7 +540,7 @@ class WordMasteryPlugin(FeaturePlugin):
     def _stage(self, card: Any, score: TemplateScore) -> dict[str, Any]:
         """Keep ``score`` as the grade of ``card`` (refused when it names another card)."""
         if score.card_id is not None and score.card_id != int(card.id):
-            return {"ok": False, "error": "score is for another card"}
+            return {"ok": False, "error": "score is for another card"}  # i18n: keep
         self._scores[int(card.id)] = score
         # Drawn before this grade existed: the interval label and the grading-status pill
         # listen on the pipeline's status bus and redraw.
@@ -582,7 +616,7 @@ class WordMasteryPlugin(FeaturePlugin):
             or str(wanted) != str(int(card.id))
             or anki_compat.reviewer_side() != "question"
         ):
-            return {"ok": False, "error": "not the question on screen"}
+            return {"ok": False, "error": "not the question on screen"}  # i18n: keep
         anki_compat.reviewer_reveal_answer()
         return {"ok": True}
 
@@ -596,7 +630,7 @@ class WordMasteryPlugin(FeaturePlugin):
         """
         card = self._reviewer_card(context)
         if card is None or self._overlay is None:
-            return {"ok": False, "error": "not from the reviewer"}
+            return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
         score, reply = self._overlay.check_typed(card, data)
         if score is None:
             return reply

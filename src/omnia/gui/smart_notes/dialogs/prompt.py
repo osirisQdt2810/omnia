@@ -23,14 +23,20 @@ from aqt.qt import (
 )
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
+from omnia.gui.widgets import localize_buttons
 
 if TYPE_CHECKING:
     from omnia.core.config import ConfigRepository
 
 logger = get_logger("smart_notes")
 
-_TITLES = {"text": "💬 Custom Text", "image": "🖼️ Custom Image", "tts": "🔈 Custom TTS"}
+_TITLES = {
+    "text": Text("💬 Custom Text", "💬 Văn bản tùy chỉnh"),
+    "image": Text("🖼️ Custom Image", "🖼️ Hình ảnh tùy chỉnh"),
+    "tts": Text("🔈 Custom TTS", "🔈 TTS tùy chỉnh"),
+}
 
 
 class CustomPromptDialog(QDialog):
@@ -55,7 +61,9 @@ class CustomPromptDialog(QDialog):
         self._target_field = target_field
         self._on_save = on_save
         self._result: Optional[Any] = None
-        self.setWindowTitle(_TITLES.get(kind, "Custom Prompt"))
+        self.setWindowTitle(
+            tr(_TITLES.get(kind, Text("Custom Prompt", "Prompt tùy chỉnh")))
+        )
         self.setMinimumWidth(560)
         self._build()
 
@@ -65,13 +73,20 @@ class CustomPromptDialog(QDialog):
         outer.setSpacing(8)
 
         if self._kind == "tts":
-            outer.addWidget(QLabel("Source Field"))
+            outer.addWidget(QLabel(t("Source Field", "Field nguồn")))
             self._source_combo = QComboBox()
             self._source_combo.addItems(self._field_names)
             self._source_combo.currentTextChanged.connect(self._on_source_changed)
             outer.addWidget(self._source_combo)
 
-        outer.addWidget(QLabel("Prompt (reference fields as {{FieldName}})"))
+        outer.addWidget(
+            QLabel(
+                t(
+                    "Prompt (reference fields as {{FieldName}})",
+                    "Prompt (gọi field bằng {{FieldName}})",
+                )
+            )
+        )
         self._prompt_edit = QPlainTextEdit()
         if self._kind == "tts" and self._field_names:
             self._prompt_edit.setPlainText(f"{{{{{self._field_names[0]}}}}}")
@@ -82,9 +97,13 @@ class CustomPromptDialog(QDialog):
             for name in self._field_names
             if name != self._target_field
         )
-        outer.addWidget(QLabel(f"Valid fields: {usable}"))
+        outer.addWidget(
+            QLabel(
+                t("Valid fields: {fields}", "Field dùng được: {fields}", fields=usable)
+            )
+        )
 
-        self._generate_button = QPushButton("Generate")
+        self._generate_button = QPushButton(t("Generate", "Tạo"))
         self._generate_button.clicked.connect(self._on_generate)
         outer.addWidget(self._generate_button)
 
@@ -92,9 +111,11 @@ class CustomPromptDialog(QDialog):
         self._preview.setWordWrap(True)
         outer.addWidget(self._preview)
 
-        self._buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+        self._buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         self._buttons.accepted.connect(self._on_save_result)
         self._buttons.rejected.connect(self.reject)
@@ -155,7 +176,7 @@ class CustomPromptDialog(QDialog):
             op,
             on_success=self._on_generated,
             on_failure=lambda exc: self._on_generate_failed(exc),
-            label="Omnia: generating…",
+            label=t("Omnia: generating…", "Omnia: đang tạo…"),
         )
 
     def _on_generated(self, result: Any) -> None:
@@ -165,16 +186,32 @@ class CustomPromptDialog(QDialog):
             self._preview.setText(result.text or "")
         elif result.kind == "tts":
             anki_compat.play_audio(result.data or b"", result.ext)
-            self._preview.setText("Generated audio — playing the preview.")
+            self._preview.setText(
+                t(
+                    "Generated audio — playing the preview.",
+                    "Đã tạo âm thanh — đang phát thử.",
+                )
+            )
         else:
-            self._preview.setText("Generated an image — Save to insert it.")
+            self._preview.setText(
+                t(
+                    "Generated an image — Save to insert it.",
+                    "Đã tạo hình ảnh — bấm Lưu để chèn vào.",
+                )
+            )
         self._save_enabled(True)
 
     def _on_generate_failed(self, exc: Exception) -> None:
         from aqt.utils import showWarning
 
         self._generate_button.setEnabled(True)
-        showWarning(f"Omnia: generation failed:\n{exc}")
+        showWarning(
+            t(
+                "Omnia: generation failed:\n{error}",
+                "Omnia: tạo không thành công:\n{error}",
+                error=exc,
+            )
+        )
 
     def _on_save_result(self) -> None:
         if self._result is None:
@@ -200,7 +237,13 @@ class CustomPromptDialog(QDialog):
             return ProviderHub(self._repo.llm_settings(), self._repo.tts_settings())
         except Exception as exc:  # boundary: surface bad provider config to the user
             logger.exception("smart_notes: could not build provider hub")
-            show_warning(f"Omnia: provider config error:\n{exc}")
+            show_warning(
+                t(
+                    "Omnia: provider config error:\n{error}",
+                    "Omnia: lỗi cấu hình nhà cung cấp:\n{error}",
+                    error=exc,
+                )
+            )
             return None
 
 

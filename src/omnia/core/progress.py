@@ -34,6 +34,8 @@ import threading
 from dataclasses import dataclass
 from typing import Optional
 
+from omnia.core.i18n import t, tr
+
 #: How a plugin's progress is found in the service registry. A convention rather than a
 #: registration API: the settings page asks for it by name for every plugin it draws, and a
 #: plugin with nothing to report simply never provides it (``lookup`` answers ``None``).
@@ -93,16 +95,21 @@ class JobProgress:
         sat on the card for the rest of the session over a batch that had long since ended. The
         outcome is already reported where a finished job belongs, in Anki's own summary tooltip.
 
-        The counts stay on the tracker either way; only the presentation goes quiet.
+        The counts stay on the tracker either way; only the presentation goes quiet. In Omnia's
+        current language: ``label`` and ``held`` may be :class:`~omnia.core.i18n.Text`.
         """
         if not self.active:
             return ""
-        counted = f"{self.done} of {self.total}" if self.total > 0 else str(self.done)
+        counted = (
+            t("{done} of {total}", "{done}/{total}", done=self.done, total=self.total)
+            if self.total > 0
+            else str(self.done)
+        )
         if self.cancelled:
-            return f"Stopping… ({counted})"
+            return t("Stopping… ({counted})", "Đang dừng… ({counted})", counted=counted)
         if self.held:
-            return f"{counted} — {self.held}"
-        return f"{self.label} {counted}" if self.label else counted
+            return f"{counted} — {tr(self.held)}"
+        return f"{tr(self.label)} {counted}" if self.label else counted
 
 
 class JobTracker:

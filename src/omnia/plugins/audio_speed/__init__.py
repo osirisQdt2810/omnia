@@ -27,6 +27,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.web_injector import WebAsset
@@ -48,16 +49,22 @@ logger = logging.getLogger(__name__)
 # Every entry this plugin puts in Anki's Tools menu carries the add-on's name, because that
 # menu belongs to Anki and to every add-on the user has installed: seven bare "Audio: …" lines
 # in it say nothing about where they came from or which settings screen turns them off. Matches
-# the shape Auto-Flip already uses.
-_MENU_PREFIX = "Omnia · Audio"
-
-_ACTION_SPEED_UP = f"{_MENU_PREFIX}: speed up"
-_ACTION_SLOW_DOWN = f"{_MENU_PREFIX}: slow down"
-_ACTION_RESET = f"{_MENU_PREFIX}: reset speed"
-_ACTION_FRONT_UP = f"{_MENU_PREFIX}: speed up (front side)"
-_ACTION_FRONT_DOWN = f"{_MENU_PREFIX}: slow down (front side)"
-_ACTION_BACK_UP = f"{_MENU_PREFIX}: speed up (back side)"
-_ACTION_BACK_DOWN = f"{_MENU_PREFIX}: slow down (back side)"
+# the shape Auto-Flip already uses. Each entry is written out whole, in both languages.
+_ACTION_SPEED_UP = Text("Omnia · Audio: speed up", "Omnia · Âm thanh: tăng tốc")
+_ACTION_SLOW_DOWN = Text("Omnia · Audio: slow down", "Omnia · Âm thanh: giảm tốc")
+_ACTION_RESET = Text("Omnia · Audio: reset speed", "Omnia · Âm thanh: đặt lại tốc độ")
+_ACTION_FRONT_UP = Text(
+    "Omnia · Audio: speed up (front side)", "Omnia · Âm thanh: tăng tốc (mặt trước)"
+)
+_ACTION_FRONT_DOWN = Text(
+    "Omnia · Audio: slow down (front side)", "Omnia · Âm thanh: giảm tốc (mặt trước)"
+)
+_ACTION_BACK_UP = Text(
+    "Omnia · Audio: speed up (back side)", "Omnia · Âm thanh: tăng tốc (mặt sau)"
+)
+_ACTION_BACK_DOWN = Text(
+    "Omnia · Audio: slow down (back side)", "Omnia · Âm thanh: giảm tốc (mặt sau)"
+)
 
 
 def build_speed_js() -> str:
@@ -85,12 +92,14 @@ class AudioSpeedPlugin(FeaturePlugin):
 
     id = "audio_speed"
     name = "Audio Speed"
-    description = (
+    description = Text(
         "Play card audio faster or slower with a shortcut — for [sound:] clips and for audio "
-        "the template plays itself — with a separate speed for the front and the back."
+        "the template plays itself — with a separate speed for the front and the back.",
+        "Phát âm thanh của thẻ nhanh hơn hoặc chậm hơn bằng phím tắt — cho đoạn [sound:] và "
+        "cả âm thanh template tự phát — với tốc độ riêng cho mặt trước và mặt sau.",
     )
     group = "Reviewing"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Shortcuts that play card audio faster or slower, with separate speeds "
         "for the front and the back.\n"
@@ -107,7 +116,24 @@ class AudioSpeedPlugin(FeaturePlugin):
         "Shift+[ twice and only the back plays at 0.8×.\n"
         "\n"
         "**Tips**\n"
-        "- Every shortcut can be changed in Configure."
+        "- Every shortcut can be changed in Configure.",
+        "**Đây là gì**\n"
+        "- Phím tắt để phát âm thanh của thẻ nhanh hơn hoặc chậm hơn, với tốc độ riêng cho "
+        "mặt trước và mặt sau.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Dùng được cho đoạn [sound:] và cho âm thanh template tự phát.\n"
+        "- ] nhanh hơn, [ chậm hơn (mỗi bước 0.1×), Ctrl+] về lại 1× — cả hai mặt cùng "
+        "lúc, giữ nguyên chênh lệch giữa chúng.\n"
+        "- Alt+] / Alt+[ chỉ đổi mặt trước; Shift+] / Shift+[ chỉ đổi mặt sau.\n"
+        "- Tốc độ được giữ qua các phiên học.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Mặt trước là một từ, mặt sau là một câu dài: nhấn Shift+[ hai lần và chỉ mặt "
+        "sau phát ở 0.8×.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Mọi phím tắt đều đổi được trong Thiết lập.",
     )
     order = 45
     config_model = AudioSpeedSettings
@@ -236,15 +262,31 @@ class AudioSpeedPlugin(FeaturePlugin):
         clashes = {key: names for key, names in taken.items() if names}
         if not clashes:
             return
+        logger.warning(
+            "audio_speed: shortcut(s) already bound — %s",
+            "; ".join(
+                f"{key} is already used by {' and '.join(names)}"
+                for key, names in sorted(clashes.items())
+            ),
+        )
         detail = "; ".join(
-            f"{key} is already used by {' and '.join(names)}"
+            t(
+                "{key} is already used by {holders}",
+                "{key} đã được dùng cho {holders}",
+                key=key,
+                holders=", ".join(names),
+            )
             for key, names in sorted(clashes.items())
         )
-        logger.warning("audio_speed: shortcut(s) already bound — %s", detail)
         # No guard: show_tooltip already swallows everything it can raise.
         anki_compat.show_tooltip(
-            f"Audio Speed: {detail}. Those keys will do nothing until the other add-on is "
-            "removed — Tools → Add-ons."
+            t(
+                "Audio Speed: {detail}. Those keys will do nothing until the other add-on "
+                "is removed — Tools → Add-ons.",
+                "Audio Speed: {detail}. Các phím này sẽ không có tác dụng cho tới khi bạn "
+                "gỡ add-on kia — Tools → Add-ons.",
+                detail=detail,
+            )
         )
 
     # -- the one write path --------------------------------------------------------------
@@ -285,10 +327,14 @@ class AudioSpeedPlugin(FeaturePlugin):
         mpv_ok = anki_compat.set_mpv_speed(speeds.rate_for(self._side))
         self._push_rate(speeds.rate_for(self._side))
         if announce and self._show_tooltip:
-            suffix = (
-                "" if mpv_ok else " (HTML audio only — mpv is not the active player)"
-            )
-            anki_compat.show_tooltip(f"{describe(speeds, target)}{suffix}")
+            said = describe(speeds, target)
+            if not mpv_ok:
+                said = t(
+                    "{speed} (HTML audio only — mpv is not the active player)",
+                    "{speed} (chỉ âm thanh HTML — mpv không phải trình phát đang dùng)",
+                    speed=said,
+                )
+            anki_compat.show_tooltip(said)
 
     def _push_rate(self, rate: float) -> None:
         """Feed a rate to the applier in the page that is on screen, if there is one."""

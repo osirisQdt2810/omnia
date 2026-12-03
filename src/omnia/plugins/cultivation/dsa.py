@@ -22,6 +22,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
 from omnia.plugins.cultivation.config import DsaTuning
 
 FEED_SCHEMA = 1
@@ -77,11 +78,20 @@ class DsaFeed:
     def parse(cls, payload: Any) -> DsaFeed:
         """Validate and convert the JSON payload; malformed rows are skipped, not fatal."""
         if not isinstance(payload, dict):
-            raise FeedError("the feed is not a JSON object")
+            raise FeedError(
+                Text(
+                    "the feed is not a JSON object",
+                    "feed không phải một đối tượng JSON",
+                )
+            )
         if payload.get("schema") != FEED_SCHEMA:
             raise FeedError(
-                f"feed schema {payload.get('schema')!r} is not {FEED_SCHEMA}; "
-                "update Omnia or dsa-journey so both speak the same version"
+                Text(
+                    "feed schema {found} is not {expected}; update Omnia or dsa-journey so "
+                    "both speak the same version",
+                    "schema của feed là {found}, không phải {expected}; hãy cập nhật Omnia "
+                    "hoặc dsa-journey để cả hai dùng cùng một phiên bản",
+                ).format(found=repr(payload.get("schema")), expected=FEED_SCHEMA)
             )
         attempts = []
         for row in payload.get("attempts") or []:
@@ -140,7 +150,12 @@ class DsaFeed:
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
         except ValueError as exc:
-            raise FeedError(f"the feed is not valid JSON ({exc})") from exc
+            raise FeedError(
+                Text(
+                    "the feed is not valid JSON ({error})",
+                    "feed không phải JSON hợp lệ ({error})",
+                ).format(error=exc)
+            ) from exc
         return cls.parse(payload)
 
 

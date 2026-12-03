@@ -37,6 +37,8 @@ import secrets
 import socket
 from dataclasses import dataclass
 
+from omnia.core.i18n import Text
+
 #: The port a machine offers on unless its owner changed it. An ID for this port says nothing
 #: about it, which is what keeps the common case eleven digits; any other port is spelled out
 #: and the ID is longer. Defined HERE rather than in :mod:`omnia.core.sync.machine` because the
@@ -83,11 +85,25 @@ class PairingAddress:
                 every consumer would otherwise have to re-check the same three things.
         """
         if not _is_ip(self.host):
-            raise PairingError(f"{self.host!r} is not a usable address")
+            raise PairingError(
+                Text(
+                    "{host} is not a usable address",
+                    "{host} không phải địa chỉ dùng được",
+                ).format(host=repr(self.host))
+            )
         if not 1 <= int(self.port) <= 65535:
-            raise PairingError(f"{self.port} is not a usable port")
+            raise PairingError(
+                Text(
+                    "{port} is not a usable port", "{port} không phải cổng dùng được"
+                ).format(port=self.port)
+            )
         if not _PASSCODE_RE.match(self.token or ""):
-            raise PairingError("that is not a usable access code")
+            raise PairingError(
+                Text(
+                    "that is not a usable access code",
+                    "đó không phải mã truy cập dùng được",
+                )
+            )
 
     @property
     def base_url(self) -> str:
@@ -121,9 +137,13 @@ def parse_passcode(text: str) -> str:
     """
     cleaned = re.sub(r"[\s\-]+", "", str(text or ""))
     if not cleaned:
-        raise PairingError("no access code was entered")
+        raise PairingError(Text("no access code was entered", "chưa nhập mã truy cập"))
     if not _PASSCODE_RE.match(cleaned):
-        raise PairingError(f"an access code is {PASSCODE_DIGITS} digits")
+        raise PairingError(
+            Text(
+                "an access code is {digits} digits", "mã truy cập gồm {digits} chữ số"
+            ).format(digits=PASSCODE_DIGITS)
+        )
     return cleaned
 
 
@@ -165,27 +185,39 @@ def parse_machine_id(text: str) -> tuple[str, int]:
     """
     cleaned = re.sub(r"[\s\-.]+", "", str(text or ""))
     if not cleaned:
-        raise PairingError("no ID was entered")
+        raise PairingError(Text("no ID was entered", "chưa nhập ID"))
     if not _DIGITS_RE.match(cleaned):
-        raise PairingError("an ID is only digits")
+        raise PairingError(Text("an ID is only digits", "ID chỉ gồm chữ số"))
     body = cleaned[:-1]
     if not body or _fold(cleaned) != 0:
         # The whole reason for the check digit: without it one wrong digit is a DIFFERENT valid
         # address, and the user spends an evening on "could not connect" for a machine that was
         # never asked.
-        raise PairingError("that ID was mistyped — check it against the other computer")
+        raise PairingError(
+            Text(
+                "that ID was mistyped — check it against the other computer",
+                "ID này bị gõ sai — hãy so lại với máy tính kia",
+            )
+        )
     if len(body) == 10:
         return _address_from_digits(body), DEFAULT_PORT
     if len(body) == 10 + _PORT_DIGITS:
         port = int(body[10:])
         if not 1 <= port <= 65535:
-            raise PairingError("that ID carries no usable port")
+            raise PairingError(
+                Text(
+                    "that ID carries no usable port", "ID này không chứa cổng dùng được"
+                )
+            )
         return _address_from_digits(body[:10]), port
     if len(body) == 39 or len(body) == 39 + _PORT_DIGITS:
         port = int(body[39:]) if len(body) > 39 else DEFAULT_PORT
         return _address_from_digits(body[:39], version=6), port
     raise PairingError(
-        "that ID is incomplete or was made by a different version of Omnia"
+        Text(
+            "that ID is incomplete or was made by a different version of Omnia",
+            "ID này chưa đủ, hoặc được tạo bởi một phiên bản Omnia khác",
+        )
     )
 
 
@@ -268,7 +300,12 @@ def _address_digits(host: str) -> str:
             packed = socket.inet_pton(socket.AF_INET6, host)
             width = 39
         except OSError as exc:
-            raise PairingError(f"{host!r} is not an address an ID can carry") from exc
+            raise PairingError(
+                Text(
+                    "{host} is not an address an ID can carry",
+                    "{host} không phải địa chỉ mà ID chứa được",
+                ).format(host=repr(host))
+            ) from exc
     return f"{int.from_bytes(packed, 'big'):0{width}d}"
 
 
@@ -278,6 +315,11 @@ def _address_from_digits(digits: str, *, version: int = 4) -> str:
     try:
         packed = int(digits).to_bytes(size, "big")
     except (OverflowError, ValueError) as exc:
-        raise PairingError("that ID does not name a usable address") from exc
+        raise PairingError(
+            Text(
+                "that ID does not name a usable address",
+                "ID này không chỉ tới địa chỉ nào dùng được",
+            )
+        ) from exc
     family = socket.AF_INET if version == 4 else socket.AF_INET6
     return str(socket.inet_ntop(family, packed))

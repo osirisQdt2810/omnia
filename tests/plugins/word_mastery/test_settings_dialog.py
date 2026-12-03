@@ -15,6 +15,8 @@ from typing import Any
 import pytest
 
 from omnia.core.config.schema import schema_from_model
+from omnia.core.i18n import DEFAULT_LANGUAGE
+from omnia.core.i18n import LANGUAGE_CODES as LANGUAGES
 from omnia.gui.word_mastery.fields import (
     NOT_IN_SECTIONS,
     NOTE_TYPE_SETTINGS,
@@ -23,12 +25,9 @@ from omnia.gui.word_mastery.fields import (
     Unit,
 )
 from omnia.gui.word_mastery.help_content import (
-    DEFAULT_LANGUAGE,
-    LANGUAGES,
     SETTING_SCHEME,
     TERM_SCHEME,
     HelpBook,
-    HelpLanguage,
 )
 from omnia.plugins.word_mastery.config import NoteTypeMap, WordMasterySettings
 
@@ -67,21 +66,6 @@ def _dialog_module() -> Any:
     from omnia.gui.word_mastery import dialog
 
     return dialog
-
-
-class _Repo:
-    """Just the two config calls :class:`HelpLanguage` makes."""
-
-    def __init__(self, sections: dict[str, dict[str, Any]] | None = None) -> None:
-        self.sections = sections or {}
-        self.writes: list[tuple[str, dict[str, Any]]] = []
-
-    def raw_section(self, section: str) -> dict[str, Any]:
-        return dict(self.sections.get(section, {}))
-
-    def update_section(self, section: str, values: dict[str, Any]) -> None:
-        self.writes.append((section, dict(values)))
-        self.sections.setdefault(section, {}).update(values)
 
 
 class TestSections:
@@ -253,48 +237,6 @@ class TestShownValue:
     def test_a_switch_keeps_a_bool_and_falls_back_otherwise(self):
         assert ShownValue.of(Unit.SWITCH, False, True).original is False
         assert ShownValue.of(Unit.SWITCH, "no", True).original is True
-
-
-class TestHelpLanguage:
-    def test_english_until_one_is_chosen(self):
-        assert HelpLanguage(_Repo()).get() == "en"
-
-    def test_a_stored_choice_is_read(self):
-        repo = _Repo({"word_mastery": {"help_language": "vi"}})
-        assert HelpLanguage(repo).get() == "vi"
-
-    def test_an_unreadable_value_reads_as_english(self):
-        for junk in (3, "fr", "", None, ["vi"]):
-            repo = _Repo({"word_mastery": {"help_language": junk}})
-            assert HelpLanguage(repo).get() == "en", junk
-
-    def test_a_choice_round_trips_and_writes_once(self):
-        repo = _Repo({"word_mastery": {"hold_below": 0.7}})
-        store = HelpLanguage(repo)
-
-        store.set("vi")
-        store.set("vi")
-
-        assert store.get() == "vi"
-        assert repo.writes == [("word_mastery", {"help_language": "vi"})]
-        assert (
-            repo.sections["word_mastery"]["hold_below"] == 0.7
-        )  # merged, not replaced
-
-    def test_an_unoffered_language_is_refused(self):
-        repo = _Repo()
-        with pytest.raises(ValueError):
-            HelpLanguage(repo).set("fr")
-        assert repo.writes == []
-
-    def test_the_key_is_a_field_of_the_plugins_own_model(self):
-        # HelpLanguage restates the section and key; the model must agree, or the value is
-        # dropped as unknown on the next round trip through the settings model.
-        assert HelpLanguage.SECTION == "word_mastery"
-        assert HelpLanguage.KEY in WordMasterySettings.__fields__
-        assert WordMasterySettings.parse_obj({}).help_language == DEFAULT_LANGUAGE
-        stored = WordMasterySettings.parse_obj({"help_language": "vi"})
-        assert stored.help_language == "vi"
 
 
 class TestTheDialogModule:

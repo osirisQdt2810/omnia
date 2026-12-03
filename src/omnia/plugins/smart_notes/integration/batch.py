@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core import anki_compat
 from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.core.concurrency.pool import pooled_dispatch
+from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine import (
     GenerationResult,
@@ -145,7 +146,8 @@ _MAX_EXAMPLE_CHARS = 90
 
 def _example(field_name: str, detail: str) -> str:
     """Render one "<field> — <why>" example, clipped so a tooltip stays a tooltip."""
-    text = " ".join(detail.split()) or "produced nothing"
+    # Resolved HERE, where Omnia shows it: the engine hands the chain's reason on as a pair.
+    text = " ".join(tr(detail).split()) or t("produced nothing", "không tạo ra gì")
     if len(text) > _MAX_EXAMPLE_CHARS:
         text = text[: _MAX_EXAMPLE_CHARS - 1].rstrip() + "…"
     return f"{field_name} — {text}"
@@ -209,35 +211,66 @@ class BatchSummary:
 
     def message(self) -> str:
         """Render the reference-style "Processed N, M failed, K skipped" summary."""
-        parts = [f"Processed {self.processed} note(s)"]
+        parts = [
+            t(
+                "Processed {count} note(s)",
+                "Đã xử lý {count} note",
+                count=self.processed,
+            )
+        ]
         if self.failed:
-            parts.append(f"{self.failed} failed")
+            parts.append(t("{count} failed", "{count} lỗi", count=self.failed))
         if self.skipped:
-            parts.append(f"{self.skipped} skipped")
+            parts.append(t("{count} skipped", "{count} bỏ qua", count=self.skipped))
         if self.blocked:
             # Name the first blocked field(s) and what they were waiting for: "1 blocked" alone
             # leaves the user with no idea which field, or that the fix is a config one (the
             # prerequisite field is usually just switched off).
             parts.append(
-                f"{self.blocked} blocked — missing prerequisites"
-                f"{_suffix(self.blocked_examples)}"
+                t(
+                    "{count} blocked — missing prerequisites",
+                    "{count} bị chặn — thiếu field cần có trước",
+                    count=self.blocked,
+                )
+                + _suffix(self.blocked_examples)
             )
         if self.field_failures:
             parts.append(
-                f"{self.field_failures} field error(s){_suffix(self.error_examples)}"
+                t(
+                    "{count} field error(s)",
+                    "{count} field bị lỗi",
+                    count=self.field_failures,
+                )
+                + _suffix(self.error_examples)
             )
         if self.unfilled:
             parts.append(
-                f"{self.unfilled} field(s) had no applicable tool"
-                f"{_suffix(self.unfilled_examples)}"
+                t(
+                    "{count} field(s) had no applicable tool",
+                    "{count} field không có công cụ nào áp dụng được",
+                    count=self.unfilled,
+                )
+                + _suffix(self.unfilled_examples)
             )
         if self.tool_fallbacks:
-            parts.append(f"{self.tool_fallbacks} field(s) fell back to a later tool")
+            parts.append(
+                t(
+                    "{count} field(s) fell back to a later tool",
+                    "{count} field chuyển sang công cụ kế tiếp",
+                    count=self.tool_fallbacks,
+                )
+            )
         if self.errored_note_ids:
             # Says WHY a run that generated nothing still left notes behind — otherwise a user
             # with auto-discard on sees clips accumulating during an outage with no explanation.
-            parts.append(f"kept {len(self.errored_note_ids)} note(s) for retry")
-        prefix = "Cancelled — " if self.cancelled else ""
+            parts.append(
+                t(
+                    "kept {count} note(s) for retry",
+                    "giữ lại {count} note để thử lại",
+                    count=len(self.errored_note_ids),
+                )
+            )
+        prefix = t("Cancelled — ", "Đã hủy — ") if self.cancelled else ""
         return prefix + ", ".join(parts) + "."
 
 
@@ -422,7 +455,12 @@ class _LiveNote:
             # so the verdict is complete and may clear tags.
             status=GenerationStatus.of(blocked, failed),
             blocked_examples=[
-                f"{item.target_field} needs {', '.join(item.missing)}"
+                t(
+                    "{field} needs {missing}",
+                    "{field} cần {missing}",
+                    field=item.target_field,
+                    missing=", ".join(item.missing),
+                )
                 for item in blocked[:_MAX_EXAMPLES]
             ],
             # Sliced AFTER the kind filter, not before: a note whose first two failures are
@@ -870,7 +908,12 @@ class BatchGenerator:
                 if progress.cancelled():
                     flush()
                     return
-                progress.hold("waiting until you finish reviewing")
+                progress.hold(
+                    Text(
+                        "waiting until you finish reviewing",
+                        "đang chờ bạn ôn xong",
+                    )
+                )
                 anki_compat.single_shot(_REVIEW_RECHECK_MS, step)
                 return
             progress.hold("")

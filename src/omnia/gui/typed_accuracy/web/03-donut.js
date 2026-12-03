@@ -11,7 +11,7 @@
   function makeCardElement() {
     const tpl = window.__TA_HTML_TEMPLATE;
     if (!tpl) {
-      dbg("[JSDBG] missing __TA_HTML_TEMPLATE");
+      dbg("[JSDBG] missing __TA_HTML_TEMPLATE"); // i18n: keep (a log line)
       return null;
     }
     const wrap = document.createElement("div");
@@ -89,6 +89,8 @@
     if (!card) {
       return null;
     }
+    // The template is mounted after the page's own static-text pass ran: give it its language.
+    applyStaticText(card);
 
     adoptCardClass(card);
 
@@ -115,7 +117,7 @@
       window.__TA_MOUNTING = false;
     }
 
-    dbg("[JSDBG] mounted ta-card into grid container");
+    dbg("[JSDBG] mounted ta-card into grid container"); // i18n: keep (a log line)
     return card;
   }
 

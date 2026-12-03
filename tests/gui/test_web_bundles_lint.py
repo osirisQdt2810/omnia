@@ -19,6 +19,7 @@ import json
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -57,21 +58,49 @@ BROWSER_GLOBALS = [
 
 
 def _bundles() -> dict[str, str]:
-    """Each page's JavaScript, assembled exactly as the page builder assembles it."""
+    """Each page's JavaScript, assembled exactly as the page builder assembles it.
+
+    Through :func:`~omnia.gui.assets.with_i18n`, as every builder does: that is what declares the
+    global ``t()`` the pages call, so a page linted without it would report every translated
+    string as an undefined name.
+    """
+    import omnia.gui
     import omnia.gui.ai_settings.html as ai_html
     import omnia.gui.settings_html as settings_html
     import omnia.gui.smart_notes.html as sn_html
-    from omnia.gui.assets import read_asset, read_assets
+    import omnia.gui.typed_accuracy.stats_injector as ta_stats
+    from omnia.gui.assets import read_asset, read_assets, with_i18n
+
+    # By path: these packages import their Qt windows on import, which the stubs lack.
+    gui = Path(omnia.gui.__file__).parent
+    sync_html = str(gui / "sync" / "html.py")
+    cultivation_html = str(gui / "cultivation" / "html.py")
 
     return {
-        "smart_notes.js": read_assets(
-            sn_html.__file__, "web", names=sn_html._PAGE_JS_PARTS
+        "smart_notes.js": with_i18n(
+            read_assets(sn_html.__file__, "web", names=sn_html._PAGE_JS_PARTS)
         ),
-        "settings.js": read_asset(settings_html.__file__, "web", "settings.js"),
+        "settings.js": with_i18n(
+            read_asset(settings_html.__file__, "web", "settings.js")
+        ),
         # Its helpers are copies of the Smart Notes page's; a helper left uncopied is exactly
         # the undefined name this check exists to catch.
-        "ai_settings.js": read_assets(
-            ai_html.__file__, "web", names=ai_html._PAGE_JS_PARTS
+        "ai_settings.js": with_i18n(
+            read_assets(ai_html.__file__, "web", names=ai_html._PAGE_JS_PARTS)
+        ),
+        "sync.js": with_i18n(read_asset(sync_html, "web", "sync.js")),
+        "offer.js": with_i18n(read_asset(sync_html, "web", "offer.js")),
+        "cultivation.js": with_i18n(
+            read_asset(cultivation_html, "web", "cultivation.js")
+        ),
+        # Evaluated into Anki's Statistics screen, scoped in a function of its own.
+        "typed_accuracy_stats.js": ta_stats._scoped(
+            with_i18n(
+                ta_stats.StatsInjector(
+                    Path(ta_stats.__file__).parent / "web"
+                )._read_js(),
+                page=False,
+            )
         ),
     }
 
@@ -81,9 +110,11 @@ def _lint(tmp_path, bundles: dict[str, str]) -> list[dict]:
     globals_map = {name: "readonly" for name in (*BROWSER_GLOBALS, *PAGE_GLOBALS)}
     (tmp_path / "eslint.config.mjs").write_text(
         "export default [{files: ['**/*.js'], languageOptions: "
-        "{ecmaVersion: 2020, sourceType: 'script', globals: "
-        + json.dumps(globals_map)
-        + "}, rules: {'no-undef': 'error'}}];",
+        "{ecmaVersion: 2020, sourceType: 'script', globals: " + json.dumps(globals_map)
+        # `id-denylist` on `t`: a local `t` (a loop variable, a temp) silently shadows the
+        # global `t()` from web/i18n.js, and every pair inside its scope then throws or
+        # returns nonsense. i18n.js's own declaration is the one exempted line.
+        + "}, rules: {'no-undef': 'error', 'id-denylist': ['error', 't']}}];",
         encoding="utf-8",
     )
     for name, source in bundles.items():
@@ -168,3 +199,15 @@ class TestNothingReadsAnIdentifierThatWasNeverDeclared:
         messages = _lint(tmp_path, _bundles())
 
         assert not [m for m in messages if "'send'" in m["message"]]
+
+    def test_a_local_t_shadowing_the_translator_is_reported(self, tmp_path):
+        """A loop variable named `t` would hide the global `t()` from web/i18n.js."""
+        bundles = _bundles()
+        bundles["settings.js"] += (
+            "\nfunction shadow(items) { items.forEach(function (t) { t(); });"
+            ' return t("Save", "Lưu"); }\n'
+        )
+
+        messages = _lint(tmp_path, bundles)
+
+        assert [m["ruleId"] for m in messages] == ["id-denylist"]

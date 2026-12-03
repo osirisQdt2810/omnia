@@ -7,14 +7,17 @@ in the symlinked ``src/omnia`` dev install AND inside the packaged ``.ankiaddon`
 (module-relative paths, never web-export). :func:`read_assets` reads several pieces of one
 split blob (a large CSS/JS file cut into cohesive parts) and concatenates them in an
 explicit, deterministic order. :func:`script_safe` makes baked JSON safe inside an inline
-``<script>``.
+``<script>``. :func:`with_i18n` gives a page's script Omnia's interface language.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+
+from omnia.core import i18n
 
 
 def read_asset(module_file: str, *parts: str) -> str:
@@ -67,4 +70,32 @@ def script_safe(s: str) -> str:
         .replace("<!--", "<\\!--")
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
+    )
+
+
+def with_i18n(js: str, *, page: bool = True) -> str:
+    """``js`` with Omnia's interface language in front of it — what every page builder runs.
+
+    Prepends ``window.__OMNIA_LANG`` (the language now), ``web/i18n.js`` (the global ``t()`` and
+    ``applyStaticText()``) and one ``applyStaticText(document.body)``, which puts the Vietnamese
+    of the static template (``data-vi…`` attributes) in place BEFORE the page's own script runs —
+    so a script that reads or clones a static element sees the language it will show.
+
+    ``page=False`` is for a PANEL evaluated into a page Anki owns (the Typing Accuracy stats
+    panel): the language becomes a local of the panel's scope rather than a property of Anki's
+    ``window``, and no static-text pass runs over Anki's document — the panel applies it to what
+    it mounts. The caller wraps the result in a function of its own.
+
+    The language is read when the page is BUILT: a switch re-renders the page.
+    """
+    lang = json.dumps(i18n.language())
+    translator = read_asset(__file__, "web", "i18n.js")
+    if not page:
+        local = translator.replace("window.__OMNIA_LANG", "__OMNIA_LANG")
+        return f"const __OMNIA_LANG = {lang};\n" + local + "\n" + js
+    return (
+        f"window.__OMNIA_LANG = {lang};\n"
+        + translator
+        + "\napplyStaticText(document.body);\n"
+        + js
     )

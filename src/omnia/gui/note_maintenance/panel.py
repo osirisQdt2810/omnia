@@ -22,6 +22,7 @@ Two things this dialog must never do, both of which it has done before (CONVENTI
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Optional, cast
 
@@ -42,12 +43,13 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 
 from omnia.core import anki_compat
+from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
 from omnia.gui.config_form import ConfigFieldEditor
 from omnia.gui.note_maintenance.field_editors import FieldMapEditor, NoteFieldCombo
 from omnia.gui.note_type_picker import NoteTypePicker
-from omnia.gui.widgets import hint_label
+from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.note_maintenance.base import MaintenanceTask, OptionKind
 from omnia.plugins.note_maintenance.field_choices import FieldChoices
 from omnia.plugins.note_maintenance.note_types import NoteTypeScope
@@ -102,9 +104,10 @@ class _TaskOptionsEditor(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(QLabel(f"<b>{task.name or task.task_id}</b>"))
+        title = html.escape(tr(task.name) or task.task_id)
+        layout.addWidget(QLabel(f"<b>{title}</b>"))
         if task.description:
-            layout.addWidget(hint_label(self, task.description))
+            layout.addWidget(hint_label(self, tr(task.description)))
 
         form = QFormLayout()
         form.setSpacing(10)
@@ -142,18 +145,18 @@ class _TaskOptionsEditor(QWidget):
         editor = ConfigFieldEditor(field, row.value)
         # The generic form puts the help behind an (i) button it lays out itself; this one is a
         # multi-column panel, so the help rides on the control as a tooltip instead.
-        editor.widget.setToolTip(field.help)
+        editor.widget.setToolTip(tr(field.help))
         return editor.widget, editor.value
 
     def _label_for(self, row: OptionRow) -> QLabel:
         """The row label: the scalar descriptor's, or the model's own for a field map."""
         if row.field is not None:
-            label = QLabel(row.field.label)
-            label.setToolTip(row.field.help)
+            label = QLabel(tr(row.field.label))
+            label.setToolTip(tr(row.field.help))
             return label
         info = self._options.model.__fields__[row.name].field_info
-        label = QLabel(info.title or row.name.replace("_", " ").capitalize())
-        label.setToolTip(info.description or "")
+        label = QLabel(tr(info.title) or row.name.replace("_", " ").capitalize())
+        label.setToolTip(tr(info.description))
         return label
 
 
@@ -241,7 +244,7 @@ class _NoteTypeTasksEditor(QWidget):
         holder = QWidget()
         layout = QVBoxLayout(holder)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(QLabel("<b>Tasks</b>"))
+        layout.addWidget(QLabel(f"<b>{html.escape(t('Tasks', 'Tác vụ'))}</b>"))
 
         self._task_list = QListWidget()
         self._task_list.setSelectionMode(
@@ -249,7 +252,7 @@ class _NoteTypeTasksEditor(QWidget):
         )
         for task in self._tasks:
             self._task_list.addItem(
-                _task_item(task.name or task.task_id, task.is_enabled)
+                _task_item(tr(task.name) or task.task_id, task.is_enabled)
             )
         self._task_list.currentRowChanged.connect(self._on_task_changed)
         layout.addWidget(self._task_list, 1)
@@ -259,8 +262,12 @@ class _NoteTypeTasksEditor(QWidget):
         # both are "these run top-down until they are done", and a typed number asked the user
         # to hold the whole sequence in their head and guess a gap between two of them.
         moves = QHBoxLayout()
-        self._move_up = _move_button("▲", "Run earlier", lambda: self._move(-1))
-        self._move_down = _move_button("▼", "Run later", lambda: self._move(1))
+        self._move_up = _move_button(
+            "▲", t("Run earlier", "Chạy trước"), lambda: self._move(-1)
+        )
+        self._move_down = _move_button(
+            "▼", t("Run later", "Chạy sau"), lambda: self._move(1)
+        )
         moves.addWidget(self._move_up)
         moves.addWidget(self._move_down)
         moves.addStretch(1)
@@ -269,8 +276,13 @@ class _NoteTypeTasksEditor(QWidget):
         layout.addWidget(
             hint_label(
                 self,
-                "Tasks run top-down; two touching the same field layer in this order. "
-                "Unticked tasks are skipped for this note type.",
+                t(
+                    "Tasks run top-down; two touching the same field layer in this order. "
+                    "Unticked tasks are skipped for this note type.",
+                    "Tác vụ chạy từ trên xuống; hai tác vụ cùng sửa một field sẽ chồng lên "
+                    "nhau theo thứ tự này. Tác vụ không được chọn sẽ bị bỏ qua với note type "
+                    "này.",
+                ),
             )
         )
         return holder
@@ -319,7 +331,9 @@ class NoteMaintenanceSettingsDialog(QDialog):
         """
         super().__init__(parent)
         self._repo = repo
-        self.setWindowTitle("Note Maintenance — settings")
+        self.setWindowTitle(
+            t("Note Maintenance — settings", "Note Maintenance — cài đặt")
+        )
         self.resize(980, 600)
 
         self._load()
@@ -329,16 +343,26 @@ class NoteMaintenanceSettingsDialog(QDialog):
         root.addWidget(
             hint_label(
                 self,
-                "Add every note type a maintenance run should cover — each keeps its own "
-                "tasks and its own fields, and one run maintains them all. Select a note type "
-                "to configure it.",
+                t(
+                    "Add every note type a maintenance run should cover — each keeps its own "
+                    "tasks and its own fields, and one run maintains them all. Select a note "
+                    "type to configure it.",
+                    "Thêm mọi note type mà một lần dọn dẹp cần xử lý — mỗi note type giữ tác "
+                    "vụ và field riêng, và một lần chạy dọn hết. Chọn một note type để thiết "
+                    "lập nó.",
+                ),
             )
         )
 
         columns = QHBoxLayout()
         columns.addWidget(self._note_type_column(), 1)
         self._note_type_editors = QStackedWidget()
-        self._no_note_type = QLabel("Add a note type on the left to configure it.")
+        self._no_note_type = QLabel(
+            t(
+                "Add a note type on the left to configure it.",
+                "Thêm một note type ở bên trái để thiết lập nó.",
+            )
+        )
         self._no_note_type.setAlignment(Qt.AlignmentFlag.AlignTop)
         self._note_type_editors.addWidget(self._no_note_type)
         columns.addWidget(self._note_type_editors, 3)
@@ -347,14 +371,22 @@ class NoteMaintenanceSettingsDialog(QDialog):
         root.addWidget(
             hint_label(
                 self,
-                "Run it from the Browser: select the notes, right-click → "
-                "🧹 Omnia · Maintain Notes… — you review every change before anything is written.",
+                t(
+                    "Run it from the Browser: select the notes, right-click → "
+                    "🧹 Omnia · Maintain Notes… — you review every change before anything is "
+                    "written.",
+                    "Chạy từ Browser: chọn các note, chuột phải → "
+                    "🧹 Omnia · Dọn dẹp note… — bạn xem lại mọi thay đổi trước khi có gì "
+                    "được ghi.",
+                ),
             )
         )
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+        buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
@@ -394,7 +426,7 @@ class NoteMaintenanceSettingsDialog(QDialog):
         holder = QWidget()
         layout = QVBoxLayout(holder)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(QLabel("<b>Note types</b>"))
+        layout.addWidget(QLabel(f"<b>{html.escape(t('Note types', 'Note type'))}</b>"))
 
         self._picker = NoteTypePicker(self._collection_names, self._chosen_on_open)
         self._picker.currentChanged.connect(self._on_note_type_changed)
@@ -402,7 +434,12 @@ class NoteMaintenanceSettingsDialog(QDialog):
         layout.addWidget(
             hint_label(
                 self,
-                "Removed note types are left alone — their settings are kept, not deleted.",
+                t(
+                    "Removed note types are left alone — their settings are kept, not "
+                    "deleted.",
+                    "Note type đã gỡ được để nguyên — cài đặt của chúng được giữ, không bị "
+                    "xóa.",
+                ),
             )
         )
         return holder
@@ -467,7 +504,11 @@ class NoteMaintenanceSettingsDialog(QDialog):
         except Exception as exc:
             logger.exception("note_maintenance: could not save settings")
             showWarning(
-                f"Omnia: could not save the Note Maintenance settings.\n\n{exc}"
+                t(
+                    "Omnia: could not save the Note Maintenance settings.\n\n{error}",
+                    "Omnia: không lưu được cài đặt Note Maintenance.\n\n{error}",
+                    error=exc,
+                )
             )
             return
         self.accept()

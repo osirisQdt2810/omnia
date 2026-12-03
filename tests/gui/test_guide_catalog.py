@@ -9,17 +9,10 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
 
 import pytest
 
-from omnia.gui.guides.catalog import (
-    DEFAULT_LANGUAGE,
-    GUIDE_LANGUAGES,
-    GuideCatalog,
-    GuideDocument,
-    GuideLanguage,
-)
+from omnia.gui.guides.catalog import GuideCatalog, GuideDocument
 
 
 def _write(path: Path, text: str) -> Path:
@@ -52,12 +45,6 @@ def _symlink(link: Path, target: Path) -> None:
         os.symlink(target, link)
     except (OSError, NotImplementedError):
         pytest.skip("this platform refuses symlinks without privilege")
-
-
-class TestLanguages:
-    def test_english_is_offered_first_and_is_the_default(self):
-        assert GUIDE_LANGUAGES[0][0] == DEFAULT_LANGUAGE == "en"
-        assert [code for code, _label, _tip in GUIDE_LANGUAGES] == ["en", "vi"]
 
 
 class TestGuideDocument:
@@ -279,64 +266,3 @@ class TestDefaultRoot:
         )
 
         assert GuideCatalog.default_root() == addon / "guidance"
-
-
-class _Repo:
-    """The two config calls :class:`GuideLanguage` makes, recorded."""
-
-    def __init__(self, sections: dict[str, dict[str, Any]] | None = None) -> None:
-        self.sections = sections or {}
-        self.writes: list[tuple[str, dict[str, Any]]] = []
-
-    def raw_section(self, section: str) -> dict[str, Any]:
-        return dict(self.sections.get(section, {}))
-
-    def update_section(self, section: str, values: dict[str, Any]) -> None:
-        self.writes.append((section, values))
-        self.sections.setdefault(section, {}).update(values)
-
-
-class TestGuideLanguage:
-    def test_english_when_nothing_is_stored(self):
-        assert GuideLanguage(_Repo()).get() == "en"
-
-    def test_the_stored_choice(self):
-        assert GuideLanguage(_Repo({"guides": {"language": "vi"}})).get() == "vi"
-
-    @pytest.mark.parametrize("stored", ["fr", "", 3, None, ["vi"]])
-    def test_a_stored_value_not_offered_reads_as_english(self, stored):
-        assert GuideLanguage(_Repo({"guides": {"language": stored}})).get() == "en"
-
-    def test_set_writes_the_guides_section(self):
-        repo = _Repo({"guides": {"other": 1}})
-
-        GuideLanguage(repo).set("vi")
-
-        assert repo.writes == [("guides", {"language": "vi"})]
-        assert repo.sections["guides"] == {"other": 1, "language": "vi"}
-
-    def test_set_to_the_stored_value_does_not_write(self):
-        repo = _Repo({"guides": {"language": "vi"}})
-
-        GuideLanguage(repo).set("vi")
-
-        assert repo.writes == []
-
-    def test_set_rewrites_an_unreadable_stored_value(self):
-        repo = _Repo({"guides": {"language": "xx"}})
-
-        GuideLanguage(repo).set("en")
-
-        assert repo.writes == [("guides", {"language": "en"})]
-
-    def test_an_unoffered_language_is_refused(self):
-        repo = _Repo()
-
-        with pytest.raises(ValueError):
-            GuideLanguage(repo).set("fr")
-        assert repo.writes == []
-
-    def test_it_is_not_the_sample_librarys_key(self):
-        repo = _Repo({"sample_library": {"guide_language": "vi"}})
-
-        assert GuideLanguage(repo).get() == "en"

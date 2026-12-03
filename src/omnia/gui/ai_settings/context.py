@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.i18n import message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.core.providers import ProviderError, ProviderHub
 
@@ -78,11 +79,16 @@ class AiSettingsContext:
             return None
 
     def friendly(self, exc: Exception, prefix: str) -> str:
-        """A short user-facing message for ``exc`` (ProviderError verbatim; else log + generic)."""
+        """A short user-facing message for ``exc`` (ProviderError verbatim; else log + generic).
+
+        In Omnia's current language: ``prefix`` may be a :class:`~omnia.core.i18n.Text` (or an
+        already-resolved string), and a ProviderError raised with a ``Text`` shows its own
+        Vietnamese.
+        """
         if isinstance(exc, ProviderError):
-            return f"{prefix}: {exc}"
+            return f"{tr(prefix)}: {message_of(exc)}"
         get_logger(self.log_name).exception("%s: %s raised", self.log_name, prefix)
-        return f"{prefix} — see logs."
+        return t("{prefix} — see logs.", "{prefix} — xem log.", prefix=tr(prefix))
 
     def voice_cache(self) -> VoiceCache:
         """The fetched-voice cache backend (synced collection), injected at construction."""
@@ -115,11 +121,11 @@ class AiSettingsContext:
             return {
                 "kind": "image",
                 "image": f"data:image/{ext};base64,{b64}",
-                "message": "Image generated.",
+                "message": t("Image generated.", "Đã tạo ảnh."),
             }
         self.last_audio_path = anki_compat.play_audio(result.data or b"", result.ext)
         return {
             "kind": "tts",
-            "message": "Audio preview played.",
+            "message": t("Audio preview played.", "Đã phát bản nghe thử."),
             "can_replay": True,
         }

@@ -27,6 +27,7 @@ from typing import Any, Optional
 from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
+from omnia.core.i18n import Text
 from omnia.plugins.smart_notes.config import SmartNotesNoteTypeConfig
 from omnia.plugins.smart_notes.engine.tools.user_tools import USER_TOOL_PREFIX
 
@@ -129,21 +130,43 @@ def parse_bundle(text: str) -> NoteTypeBundle:
     try:
         raw = json.loads(text)
     except ValueError as exc:
-        raise BundleError(f"This file is not valid JSON: {exc}") from exc
+        raise BundleError(
+            Text(
+                "This file is not valid JSON: {error}",
+                "Tệp này không phải JSON hợp lệ: {error}",
+            ).format(error=exc)
+        ) from exc
     if not isinstance(raw, dict):
-        raise BundleError("This file does not contain an Omnia bundle.")
+        raise BundleError(
+            Text(
+                "This file does not contain an Omnia bundle.",
+                "Tệp này không chứa gói thiết lập của Omnia.",
+            )
+        )
 
     version = raw.get("bundle_version")
     if not isinstance(version, int):
         raise BundleError(
-            "This file is not an Omnia note-type bundle (no bundle_version)."
+            Text(
+                "This file is not an Omnia note-type bundle (no bundle_version).",
+                "Tệp này không phải gói note type của Omnia (không có bundle_version).",
+            )
         )
     if version > BUNDLE_VERSION:
         raise BundleError(
-            f"This bundle was written by a newer Omnia (format {version}; this one reads "
-            f"{BUNDLE_VERSION}). Update Omnia on this machine, then import it again."
+            Text(
+                "This bundle was written by a newer Omnia (format {version}; this one reads "
+                "{supported}). Update Omnia on this machine, then import it again.",
+                "Gói này được tạo bởi một Omnia mới hơn (định dạng {version}; bản này đọc "
+                "được {supported}). Hãy cập nhật Omnia trên máy này rồi nhập lại.",
+            ).format(version=version, supported=BUNDLE_VERSION)
         )
     try:
         return NoteTypeBundle(**raw)
     except Exception as exc:  # pydantic ValidationError, kept generic for the message
-        raise BundleError(f"This bundle is missing something it needs: {exc}") from exc
+        raise BundleError(
+            Text(
+                "This bundle is missing something it needs: {error}",
+                "Gói này thiếu thứ nó cần: {error}",
+            ).format(error=exc)
+        ) from exc

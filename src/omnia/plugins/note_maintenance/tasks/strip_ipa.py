@@ -13,6 +13,7 @@ import re
 
 from pydantic import Field
 
+from omnia.core.i18n import Text
 from omnia.plugins.note_maintenance.base import (
     MaintenanceTask,
     NoteView,
@@ -38,10 +39,12 @@ class StripIpaConfig(TaskConfigBase):
     )
     fields: dict[str, str] = Field(
         default_factory=lambda: {"Synonyms": "SynonymsNoIPA"},
-        title="Fields to strip",
-        description=(
+        title=Text("Fields to strip", "Field cần bỏ IPA"),
+        description=Text(
             "``{source field: target field}``. The stripped list is written to the target "
-            "field; an EMPTY target strips the source field in place."
+            "field; an EMPTY target strips the source field in place.",
+            "``{field nguồn: field đích}``. Danh sách đã bỏ IPA được ghi vào field đích; để "
+            "TRỐNG field đích thì bỏ ngay trong field nguồn.",
         ),
         renders_as=OptionKind.FIELD_MAP,
     )
@@ -51,8 +54,11 @@ class StripIpaConfig(TaskConfigBase):
 class StripIpaTask(MaintenanceTask):
     """Removes ``(ipa)`` annotations from each segment of a comma-separated list."""
 
-    name = "Strip IPA"
-    description = "Remove /ˈaɪ.piː.eɪ/ transcriptions from a comma-separated word list."
+    name = Text("Strip IPA", "Bỏ IPA")
+    description = Text(
+        "Remove /ˈaɪ.piː.eɪ/ transcriptions from a comma-separated word list.",
+        "Bỏ phiên âm /ˈaɪ.piː.eɪ/ khỏi danh sách từ ngăn cách bằng dấu phẩy.",
+    )
     config_model = StripIpaConfig
 
     def process(self, note: NoteView) -> dict[str, str]:
