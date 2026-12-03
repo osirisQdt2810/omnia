@@ -9,8 +9,8 @@ side-by-side in ONE folder, so this script *assembles* that folder by:
   ``gui``, ``plugins``) from ``src/omnia`` into the target — edits are picked up on the next
   Anki restart, no rebuild;
 * symlinking the repo-root sibling data dirs (``vendor``, ``models``, ``config`` — the
-  shipped ``*.example.toml`` templates — and ``samples``, the Sample Library's note types and
-  study guides) into the target;
+  shipped ``*.example.toml`` templates — ``samples``, the Sample Library's note types and
+  study guides, and ``guidance``, the user guides from ``docs/guidance``) into the target;
 * creating the runtime dir ``user_files`` (with its live ``config`` + ``config/.secrets``
   subdirs) as REAL directories in the target, only if absent (never clobbering user data on
   re-run); and
@@ -22,8 +22,8 @@ updates; the root ``config/`` is templates-only (refreshed on every update).
 
 Because each top-level item is symlinked individually (not the whole package folder), the
 add-on's ``__init__.py`` resolves its directory — not the file — so the runtime siblings it
-needs (``vendor``, ``models``, ``config`` templates, ``samples``, ``user_files``) live next to
-it in the assembled folder rather than back in ``src/omnia``.
+needs (``vendor``, ``models``, ``config`` templates, ``samples``, ``guidance``, ``user_files``)
+live next to it in the assembled folder rather than back in ``src/omnia``.
 
 Where the OS refuses a symlink — Windows without Developer Mode or an elevated shell — each
 item falls back on its own: a directory becomes a **junction** (no privilege needed, and just
@@ -60,6 +60,7 @@ SIBLING_LINKS = {
     "models": REPO_ROOT / "models",
     "config": REPO_ROOT / "config",
     "samples": REPO_ROOT / "samples",
+    "guidance": REPO_ROOT / "docs" / "guidance",
 }
 # Runtime dirs created as REAL dirs in the target, only if absent (hold user data preserved
 # across add-on updates). The live config + secrets live under ``user_files/config``.
