@@ -36,8 +36,10 @@ and the page. A cued hint can be the answer with its listed key phrases masked
 (groups indexed when warmed): same group first, never an answer sharing the distinct value;
 sentence-long answers match distractors by word count and stack their options. In a spoken note
 type `;` / ` / ` split spellings only when every part is ≤ 4 words; typed ones split as before.
-Setup checks, dialog pickers, EN/VI help and the Memory Stages guide cover all of it; the
-Interview Speaking sample is listed again with a study guide for the Memory Stages design.
+Setup checks, dialog pickers, EN/VI help and the Memory Stages guide cover all of it. A sample's
+manifest may now set these overlay keys too (merged onto the stored entry like its roles), and
+**Interview Speaking** ships as an installable sample (note type with Ask/Order/Shadow/Run, Memory
+Stages set up on install) with a bilingual study guide.
 **Why:** Interview answers are sentences said aloud: a typing box, a first-letter hint and
 first-letter distractors do not fit them, and a choice offering another answer to the same
 question as "wrong" teaches something false. Generic keys, so any spoken note type can use them.
@@ -45,8 +47,9 @@ question as "wrong" teaches something false. Generic keys, so any spoken note ty
 setup_checks,config,__init__}.py`, `src/omnia/gui/word_mastery/{overlay_editor,help_en,help_vi}.py`,
 `src/omnia/gui/word_mastery/web/overlay.{js,css}`, `src/omnia/plugins/auto_flip/__init__.py`
 (`flips_question`), `docs/guidance/memory-stages/README{,.vi}.md`,
-`samples/interview-speaking/*`, `samples/ankivocabulary/guide{,.vi}.md`; tests in
-`tests/plugins/word_mastery/` and `tests/plugins/sample_library/test_bundled_samples.py`.
+`src/omnia/plugins/sample_library/{catalog,ledger}.py`, `samples/interview-speaking/*`,
+`samples/ankivocabulary/guide{,.vi}.md`, `docs/guidance/sample-library/README{,.vi}.md`; tests in
+`tests/plugins/word_mastery/` and `tests/plugins/sample_library/`.
 **How to verify:** `pytest tests/plugins/word_mastery tests/plugins/sample_library -q`; in Anki,
 set a note type's Answer mode to Say and a Cue phrases field, put Auto Flip in Semi-auto mode (or
 pause it), and study a card at 75–90 % recall: mark the parts and watch Grading Status show the
