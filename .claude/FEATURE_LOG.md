@@ -64,9 +64,87 @@ hook names stay `window.__sn*`; the page's helpers (opt/esc/fillCellSelect/catal
 lightbox) and base CSS are copies of the Smart Notes page's, marked `ponytail:` for extraction when
 a third page needs them. The usage table still lists the models Smart Notes' rules pin, read lazily
 from `SmartNotesStore` with a fallback to the central defaults (`ponytail:` in
-`AccountController._models_in_use`). The window's `send` waits for Anki's bridge (`pycmd` exists
-only once QWebChannel connects), because it loads data the moment it opens. Rollback: revert the
-branch; nothing persisted needs undoing.
+`AccountController._models_in_use`); the playground's import of Smart Notes' engine is behind an
+error boundary that answers the page, and a test pins every `omnia.plugins` import under
+`gui/ai_settings/` as function-local. The usage tables are baked into the page
+(`window.__AI_ACCOUNT`) so the first paint needs no bridge; other sends wait for Anki's bridge
+(`pycmd` exists only once QWebChannel connects) and `console.warn` if it never comes. The credit
+line is fetched once per window, when a Text/Image/Sound pane is first shown. Recorded in
+ADR-030. Rollback: revert the branch; nothing persisted needs undoing.
+
+---
+
+## 2026-12-03 — Memory Stages answer overlay (any note type, no template editing) + setup check on Save
+
+**What:** (1) Per-note-type keys in `word_mastery.note_types.<name>`, all optional (ADR-010),
+read by `plugins/word_mastery/overlay_settings.py` (`OverlaySpec`, the key constants and
+`OVERLAY_DEFAULT_ROLES`, the one rule the reviewer and the dialog share): `answer_field`,
+`cue_field`, `choices_field`, `overlay` (bool; absent = on when an answer field is set) and
+`overlay_templates` (`{card type: bool}`; absent = on for Core/Truth, off for Relation/Not
+used). (2) With an answer field set, a panel is drawn through the web injector on the QUESTION
+side of the note type's cards (fixed at the bottom of the card area, outside `#qa`, scoped CSS,
+light/dark, a matching bottom padding on `<body>` while it shows; cleared on the answer side):
+**choice** = answer + 3 distractors (the choices field parsed from `a || b || c` / one per
+line / JSON `options` incl. AnkiVocabulary's `{"usage":{"options":[...]}}`, topped up from a
+`DistractorPool` of the other notes' answers ranked by first letter, word count and length,
+seeded per card+reps), a click reports `omnia:word_mastery:score:…:<card_id>`; **cued** = the
+cue field with the answer masked in any inflection and through apostrophes/French elision
+(shared `core.lang` de-inflector) or the letter hint `g___ u_`, plus Show answer; **produce** =
+a box whose Enter sends `omnia:word_mastery:check`, compared in Python (case/space/punctuation
+folded; spellings separated by `;` or a spaced `/`, never by a comma) and staged through the
+same path as a template score; Enter on an empty box is "I don't know" (0/1). The card is
+turned over by `omnia:word_mastery:flip:<card_id>`, honoured only from the reviewer, on the
+question side, for that card (`anki_compat.reviewer_reveal_answer`, which reads Anki's typing
+box first). A card whose front has `{{type:}}` gets no second box; a choice fills `#typeans`
+only when that box asks for the answer field. A card type whose template reports its own
+score never gets the panel. Fewer than 3 distractors falls back to the nearest other supported
+format. (3) **Auto Flip:** its runtime service gains `hold_question(card_id)` (ADR-019
+capability), reusing the stop-but-keep-the-side hold of the media watcher; Memory Stages calls
+it whenever it draws a choice or a typing box, so the question timer never flips (and the
+answer timer never grades Good, unmeasured) while the learner answers. The hold ends with the
+answer. (4) Settings dialog: per note type an *Answer overlay* group (switch + three field
+combos, cue/choices greyed out without an answer field) and an *Overlay* column per card
+template; a live *Check of this note type*; on Save every chosen note type is checked
+(`setup_checks.py`: no Truth/Core, untyped Truth in an Auto-Flip deck unless the overlay asks on
+it, Relation card that asks the main question, answer field missing/empty >20 %, choices
+unreadable >20 %, cue = answer, cue/choices field missing, overlay on a cloze note type, overlay
+on a card type that runs its own quiz). Only note types added or changed in this dialog session
+block the save (*Save anyway* / *Go back*); the others are listed for information. The edit is
+saved through the pure, tested `config.OverlayEdit.merge_onto`. EN/VI help pages for the five
+new settings + an `answer_overlay` glossary term. (5) `core/lang/card_template.py`: the one
+`{{type:...}}` reader, used by `anki_compat.note_type_typed_template_names`, the setup check and
+the overlay. New `anki_compat`: `note_type_template_sources`, `note_type_is_cloze`,
+`note_type_template_deck_ids`, `note_type_field_values` (cuts the asked fields in SQL with the
+backend's `field_at_index`), `card_note_fields`, `reviewer_reveal_answer`.
+**Why:** Memory Stages only computed stage/format and left the question UI to each template's
+own JS and special fields, which an ordinary note type does not have. Choosing a few fields now
+gives any note type choice/cued/produce questions, and setup mistakes are named.
+**Files:** `src/omnia/plugins/word_mastery/{quiz,overlay,overlay_settings,answer_overlay,
+setup_checks}.py` (new), `src/omnia/plugins/word_mastery/{__init__,config}.py`,
+`src/omnia/plugins/auto_flip/__init__.py`, `src/omnia/core/lang/card_template.py` (new),
+`src/omnia/core/anki_compat.py`,
+`src/omnia/gui/word_mastery/{overlay_editor.py,web/overlay.css,web/overlay.js}` (new),
+`src/omnia/gui/word_mastery/{dialog,fields,help_en,help_vi}.py`,
+`docs/guidance/memory-stages/README.md`, `config/features.example.toml`; tests
+`tests/plugins/word_mastery/{test_quiz,test_overlay,test_overlay_plugin,test_setup_checks}.py`
+(new), `test_mastery_settings.py`, `test_settings_dialog.py`,
+`tests/plugins/auto_flip/test_auto_flip.py`, `tests/core/{test_anki_compat,test_card_template}.py`.
+**How to verify:** `pytest tests/plugins/word_mastery tests/plugins/auto_flip tests/core -q`; in
+Anki: *Memory Stages → Configure…* → a note type → *Answer field* = the field to recall → Save
+→ review a new card of it: four buttons under the card; a click marks it and flips; Grading
+Status shows the quiz grade; with Auto Flip on (Ctrl+J) the question waits for the click.
+**Notes / rollback:** **The overlay's produce is an exact match after normalising** (case,
+spaces, punctuation): a typo is wrong and grades Again, where Typing Accuracy grades a near
+miss by its character ratio (Hard). Measured at 100 000 notes (Anki 25.09's Python, M-series
+Mac): reading the answer field with `field_at_index` 60 ms for short notes / 216 ms for ~2 KB
+notes (the whole `flds` column: 35 / 407 ms); indexing the pool ~220 ms, done off the main
+thread on enable and after each review session (built on the spot only if not ready yet); per
+choice card ~0.07 ms median (0.08 ms p95) for options + order + payload. Auto Flip's deck gate
+is restated in `AutoFlipDecks` (ADR-019/027) and pinned to `auto_flip.logic.effective_delays` by
+a test. A note added mid-session is not a distractor until the next session. Panel labels are
+English, like every other reviewer label. `typed_accuracy` still has its own `"{{type:" in
+front` test (not changed here). Rollback: clear the answer field (or untick *Draw the overlay*)
+per note type; nothing else changes without it.
 
 ---
 
@@ -741,6 +819,43 @@ tests/plugins/smart_notes/test_cloze_audio.py -q`; live: `pytest -m live_endpoin
 **Notes / rollback:** The token pins upstream edge-tts 7.3.1; if Edge changes the scheme again,
 diff against upstream's `drm.py`. Offline (DNS failure) now takes ~2–3 s longer per chunk before
 failing, because an `OSError` is retried.
+
+## 2026-11-04 — Cultivation: English (CEFR) and DSA (Elo) levels named as realms
+
+**What:** New `cultivation` plugin (group "Progress", Tools → Cultivation). English: FSRS
+retrievability per card × card-type weight μ, best card per word, summed into word-equivalents,
+counting only cards reviewed since the start day; levels at Milton's CEFR vocabulary bands
+(A1 < 1,500 … C2 ≥ 4,500) then 8k/14k/17k. DSA: an Elo rating replayed from dsa-journey's
+attempt feed since the start day (zerotrac ratings, s by status/time/wa, FIDE K rules, post-break
+boost, re-solve weights, debts, neglect decay to a floor); levels at the Codeforces tiers. Each of
+the nine levels is also a cultivation realm name. The level is a pure function of today's score
+(no trials, no hysteresis). Today's gain (against a start-of-day card snapshot), lifetime, streak
+with a weekly freeze, 30-day retention health, a history chart; a "How it counts" tab with
+"Start over from today". Nothing to configure: every deck counts, word field and card type are
+detected.
+
+**Why:** A readable, daily measure of two learning streams on scales people already know, that
+reflects ability (difficulty, quality, retention) rather than volume. The first design (realms
+gated by trials, history seeded as provisional) was dropped after review: a pure rating that moves
+both ways, counted from a start day, is simpler and was what the user wanted to look at.
+
+**Files:** `src/omnia/plugins/cultivation/` (pure: `realms` = ladders, `memory`, `vocab`, `dsa`,
+`streak`; `store` = own SQLite in `user_files/cultivation/state.db`; `reader` + `service` =
+daily run, collection passed in; `__init__` = start day, menu, hooks, window),
+`src/omnia/gui/cultivation/`, `config/{omnia,features}.example.toml`,
+`gui/settings_categories.py` ("Progress"), `docs/guidance/cultivation/`, `docs/{guide,ankiweb}.md`,
+`tests/plugins/cultivation/`. The feed comes from dsa-journey's `scripts/cultivation_feed.py`,
+run as the last step of its `/commit-progress`.
+
+**How to verify:** `pytest tests/plugins/cultivation -q` (R(S,S)=0.9, hand-computed score, CEFR
+and tier boundaries, start-day filtering for both domains, Elo K/re-solve/decay/debts, an
+end-to-end run on a fake collection asserting every statement is a SELECT). In Anki: enable
+Cultivation, open Tools → Cultivation.
+
+**Notes / rollback:** Strictly read-only on the collection. The page must wait for `pycmd`
+before its first request (Anki injects the bridge after page scripts run). CEFR here is the
+vocabulary dimension only. Not done: a vocabulary-size-test baseline and Codeforces ratings.
+Rollback = disable the plugin; delete `user_files/cultivation/` to forget its history.
 
 ---
 

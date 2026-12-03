@@ -4,7 +4,7 @@ Shown to learners as "Memory Stages"; the id ``word_mastery`` (config section, p
 ``omnia:word_mastery:``, custom-data keys) is persisted and a template contract (ADR-010/026),
 so it keeps its original name. Works for any note type: nothing here reads a field.
 
-Three things, all driven by the forgetting curve (see :mod:`.logic`) rather than the interval:
+Four things, all driven by the forgetting curve (see :mod:`.logic`) rather than the interval:
 
 1. **Template exposure.** Both sides of every reviewed card get ``window.omniaMastery`` —
    prepended through ``card_will_show`` like display_interval's ``window.omniaIntervals``, so it
@@ -26,6 +26,12 @@ Three things, all driven by the forgetting curve (see :mod:`.logic`) rather than
    taken from the REVIEWER's webview, for the card it is showing (ADR-026): Card Layout and the
    Previewer render the same template and call the same ``pycmd``.
 
+4. **Answer overlay.** A ticked note type that names an answer field gets a panel on the
+   question side of its Core and Truth cards that asks in the chosen format itself — no
+   template editing (:mod:`.overlay`, :mod:`.answer_overlay`). Drawn through the web injector
+   outside the card's own HTML; a choice reports through the template-score seam, a typed
+   attempt is checked here (``omnia:word_mastery:check``) and staged the same way.
+
 The stage a card showed is recorded on the card when it is answered (configured note types
 only), as the anchor of the stage hysteresis; that write joins the answer's own undo step.
 """
@@ -41,6 +47,14 @@ from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
+from omnia.core.reviewer.web_injector import WebAsset
+from omnia.plugins.word_mastery.answer_overlay import (
+    CLEAR_JS,
+    OVERLAY_CSS,
+    OVERLAY_LIB_JS,
+    REMOVE_JS,
+    AnswerOverlay,
+)
 from omnia.plugins.word_mastery.config import WordMasterySettings
 from omnia.plugins.word_mastery.grading import ScoreGrader, TemplateScore
 from omnia.plugins.word_mastery.logic import (
@@ -118,6 +132,8 @@ class WordMasteryPlugin(FeaturePlugin):
         "stay locked until the note is secure, then unlock up to 10 notes a day. When "
         "the note gets shaky, they wait a day.\n"
         "- A template can report its own quiz score; the card is graded from it.\n"
+        "- Choose a note type's answer field and it asks the question itself, in a "
+        "panel under the card: buttons, a hint or a typing box, no template editing.\n"
         "\n"
         "**Example**\n"
         "- A card with 30 days' stability has a 90% recall chance on its due day: "
@@ -150,6 +166,8 @@ class WordMasteryPlugin(FeaturePlugin):
         # (card id, card.type) of the question on screen — the state BEFORE it is answered.
         self._asked: Optional[tuple[int, int]] = None
         self._runner: Optional[SweepRunner] = None
+        # The answer overlay of this enable; None while disabled or when no note type has one.
+        self._overlay: Optional[AnswerOverlay] = None
         # Bumped per enable, so a first-sweep timer armed by an earlier enable (before a
         # settings reload) does not fire a second full sweep.
         self._generation = 0
@@ -165,6 +183,13 @@ class WordMasteryPlugin(FeaturePlugin):
         self._roles = self._resolve_roles(settings)
         note_types = settings.note_type_map()
         self._supported = {name: note_types.formats(name) for name in self._roles}
+        overlay = AnswerOverlay(
+            {name: note_types.overlay(name) for name in self._roles},
+            self._roles,
+            self._supported,
+            self._report,
+        )
+        self._overlay = overlay if overlay.active else None
         self._runner = SweepRunner(self._make_sweeper, ctx.log, self._on_swept)
         if settings.expose_to_templates:
             anki_compat.subscribe_hook("card_will_show", self._on_card_will_show)
@@ -174,6 +199,19 @@ class WordMasteryPlugin(FeaturePlugin):
         anki_compat.subscribe_hook("sync_did_finish", self._on_sync)
         anki_compat.subscribe_hook("day_did_change", self._on_new_day)
         ctx.web.add_handler(self.id, "score", self._on_score)
+        if self._overlay is not None:
+            lib = WebAsset(
+                css=OVERLAY_CSS, question_js=OVERLAY_LIB_JS, answer_js=OVERLAY_LIB_JS
+            )
+            ctx.web.add_asset(self.id, lib)
+            ctx.web.add_dynamic(
+                self.id,
+                on_question=self._draw_overlay,
+                on_answer=lambda _card: CLEAR_JS,
+            )
+            ctx.web.add_handler(self.id, "check", self._on_check)
+            ctx.web.add_handler(self.id, "flip", self._on_flip)
+            self._overlay.warm()
         ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
         ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
         self._generation += 1
@@ -194,6 +232,8 @@ class WordMasteryPlugin(FeaturePlugin):
         anki_compat.unsubscribe_hook("day_did_change", self._on_new_day)
         if self._runner is not None:
             self._runner.close()
+        if self._overlay is not None:
+            anki_compat.reviewer_eval(REMOVE_JS)
         # Switched off by the user (not a profile close, not a settings reload — both leave the
         # flag on): leave no trace. Every card Omnia locked is unsuspended and every mark goes.
         if not ctx.config.is_enabled(self.id):
@@ -204,6 +244,7 @@ class WordMasteryPlugin(FeaturePlugin):
         self._ctx = None
         self._roles = {}
         self._supported = {}
+        self._overlay = None
         self._lapsed.clear()
         self._scores.clear()
         self._shown = None
@@ -308,15 +349,18 @@ class WordMasteryPlugin(FeaturePlugin):
     def _on_question(self, card: Any) -> None:
         # A new card is on screen: a score staged for the previous one must not grade this one.
         self._asked = (int(card.id), int(getattr(card, "type", 0))) if card else None
-        if self._scores:
+        if self._scores or self._overlay_scores(card):
             self._scores.clear()
-            # The question may already have been described with it (the web injector draws
-            # before this hook runs).
+            # The question may already have been described without the quiz drawn on it, or
+            # with the previous card's score (the web injector draws before this hook runs).
             self._announce()
 
     def _on_review_end(self) -> None:
         """Leaving the reviewer: a staged score belongs to no card of the next session."""
         self._scores.clear()
+        if self._overlay is not None:
+            self._overlay.forget()
+            self._overlay.warm()
 
     def _announce(self) -> None:
         if self._ctx is not None:
@@ -442,13 +486,25 @@ class WordMasteryPlugin(FeaturePlugin):
         same template, and a score from there must not grade the card the reviewer happens to
         have open. A report naming a card id must name that card.
         """
-        reviewer = getattr(anki_compat.main_window(), "reviewer", None)
-        card = getattr(reviewer, "card", None)
-        if reviewer is None or context is not reviewer or card is None:
+        card = self._reviewer_card(context)
+        if card is None:
             return {"ok": False, "error": "not from the reviewer"}
         score = TemplateScore.parse(data)
         if score is None:
             return {"ok": False, "error": "invalid score"}
+        return self._stage(card, score)
+
+    @staticmethod
+    def _reviewer_card(context: Any) -> Any:
+        """The reviewer's card when ``context`` is the reviewer showing one; else None."""
+        reviewer = getattr(anki_compat.main_window(), "reviewer", None)
+        card = getattr(reviewer, "card", None)
+        if reviewer is None or context is not reviewer:
+            return None
+        return card
+
+    def _stage(self, card: Any, score: TemplateScore) -> dict[str, Any]:
+        """Keep ``score`` as the grade of ``card`` (refused when it names another card)."""
         if score.card_id is not None and score.card_id != int(card.id):
             return {"ok": False, "error": "score is for another card"}
         self._scores[int(card.id)] = score
@@ -475,5 +531,74 @@ class WordMasteryPlugin(FeaturePlugin):
             self.id,
             self.name,
             self._scores.get(int(card.id)),
-            reports_scores=TemplateScore.reported_by(front + back),
+            reports_scores=TemplateScore.reported_by(front + back)
+            or self._overlay_scores(card),
         )
+
+    # --- answer overlay -----------------------------------------------------------------
+    def _overlay_scores(self, card: Any) -> bool:
+        """The overlay drew a quiz on ``card`` whose answer will be scored."""
+        return self._overlay is not None and self._overlay.scores(card)
+
+    def _draw_overlay(self, card: Any) -> Optional[str]:
+        """Question side: the panel's JS; a quiz drawn on it holds Auto Flip's question timer.
+
+        A choice or a typing box waits for the learner. Auto Flip's timer would otherwise turn
+        the card over mid-answer and its answer timer would grade Good, unmeasured.
+        """
+        if self._overlay is None:
+            return None
+        js = self._overlay.question_js(card)
+        if self._overlay.scores(card):
+            self._hold_auto_flip(int(card.id))
+        return js
+
+    @staticmethod
+    def _hold_auto_flip(card_id: int) -> None:
+        runtime = services.lookup(_AUTO_FLIP_SERVICE)
+        hold = getattr(runtime, "hold_question", None)
+        if not callable(hold):
+            return
+        try:
+            hold(card_id)
+        # Another plugin's failure must not cost the panel; the timer then simply runs.
+        except Exception:
+            logger.exception("word_mastery: could not hold Auto Flip's question timer")
+
+    def _on_flip(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
+        """The panel asks to turn its card over (after a result, or "Show answer").
+
+        Only from the reviewer, on the question side, for the card the panel was drawn on:
+        a late message after the learner flipped (or moved on) must not redraw the answer side
+        or flip the next card.
+        """
+        card = self._reviewer_card(context)
+        args = data.get("args")
+        wanted = args[0] if isinstance(args, list) and args else None
+        if (
+            card is None
+            or self._overlay is None
+            or not self._overlay.shows(card)
+            or str(wanted) != str(int(card.id))
+            or anki_compat.reviewer_side() != "question"
+        ):
+            return {"ok": False, "error": "not the question on screen"}
+        anki_compat.reviewer_reveal_answer()
+        return {"ok": True}
+
+    def _on_check(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
+        """Check a typed attempt from the overlay's box and stage its score.
+
+        Checked here rather than in the page, so there is one comparison
+        (:meth:`.quiz.AnswerText.matches`); staged in the same round trip as the reply, so the
+        grade is in place whatever flips the card next. The same rules as a template score:
+        only from the reviewer, only for the card it shows and the question drawn on it.
+        """
+        card = self._reviewer_card(context)
+        if card is None or self._overlay is None:
+            return {"ok": False, "error": "not from the reviewer"}
+        score, reply = self._overlay.check_typed(card, data)
+        if score is None:
+            return reply
+        staged = self._stage(card, score)
+        return {**staged, **reply} if staged.get("ok") else staged

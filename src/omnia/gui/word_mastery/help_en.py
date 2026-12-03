@@ -477,6 +477,123 @@ _SETTINGS = {
             off, it moves by the interval instead, and does not move back after a break.
             """),
     ),
+    "answer_field": SettingHelp(
+        label="Answer field",
+        what=_md("""
+            The field of this [note type](term:note_type) that holds what you must recall:
+            the word, the phrasal verb, the formula. Choosing it switches on the
+            [answer overlay](term:answer_overlay) for this note type, so Memory Stages asks the
+            question itself and your [card templates](term:card_template) need no change.
+            """),
+        effect=_md("""
+            On the question side of the note type's [core](term:core_card) and
+            [truth](term:truth_card) cards a panel appears under the card, in the
+            [question format](term:question_format) the card is due for:
+
+            - **choice**: this field's text and three wrong options as buttons;
+            - **cued**: a hint, then a button that turns the card over;
+            - **produce**: a box to type this field's text into.
+
+            A note whose answer field is empty gets no panel. **(none)** switches the overlay
+            off for this note type, and its cards look exactly as before.
+            """),
+        example=_md("""
+            A Phrasal Verbs note type with the fields Phrasal (*give up*), Meaning and
+            Meaning (vi): choose **Phrasal**. When you type it, *Give Up!* counts as *give up*
+            (case, spaces and punctuation are ignored), but a typo does not: *giev up* is
+            wrong (unlike Typing Accuracy, which grades a near miss Hard). Separate other
+            accepted spellings with a semicolon: *colour; color* accepts either. A comma does
+            not separate spellings, so *Yes, please* and *1,000* are one answer each.
+            """),
+    ),
+    "cue_field": SettingHelp(
+        label="Cue field",
+        what=_md("""
+            Optional. The field shown as the hint when a card is asked
+            [cued](term:question_format): a translation, a definition, the first letter.
+            """),
+        effect=_md("""
+            **(none)**, or an empty field on a note: the hint is the answer's first letters,
+            one underscore per letter left: *give up* → **g___ u_**.
+
+            If the hint text contains the answer itself, in any form, it is masked the same
+            way, so the hint never gives the answer away: *she gave up smoking* →
+            *she g___ u_ smoking*. The answer field itself cannot be the hint: chosen here, it
+            gets a warning when you save, and the first letters are shown instead.
+            """),
+        example=_md("""
+            Phrasal Verbs: choose **Meaning (vi)**. The *give up* card asked cued shows
+            *Hint: từ bỏ* under the card; you recall *give up*, press **Show answer** and
+            grade yourself (or [Auto Flip](term:auto_flip) does).
+            """),
+    ),
+    "choices_field": SettingHelp(
+        label="Choices field",
+        what=_md("""
+            Optional. A field holding wrong options for the **choice**
+            [question format](term:question_format), written in one of three ways:
+
+            - on one line, separated by two bars: `give in || give out || take up`;
+            - one option per line;
+            - JSON with an `options` list (the AnkiVocabulary quiz field works as is).
+
+            The answer itself may be in the list; it is left out of the wrong options.
+            """),
+        effect=_md("""
+            A card asked as choice shows its answer and three wrong options, in an order that
+            stays the same while the card is on screen and changes from one review to the next.
+            With fewer than three wrong options written, the rest are taken from the answers of
+            the note type's other notes.
+
+            **(none)**: every wrong option is another note's answer, the most confusable first
+            (same first letter, same number of words, similar length). If the note type has
+            fewer than four notes with an answer, the card is asked cued instead.
+            """),
+        example=_md("""
+            Phrasal Verbs without a choices field: the *give up* card offers *give in*,
+            *give out* and *give away* beside *give up*, picked from your other notes. With a
+            Family field holding `give in || give out || take up` chosen here, those three are
+            the options.
+            """),
+    ),
+    "overlay": SettingHelp(
+        label="Draw the overlay",
+        what=_md("""
+            Switches the [answer overlay](term:answer_overlay) on or off for this
+            [note type](term:note_type), keeping the fields you chose.
+            """),
+        effect=_md("""
+            On by default as soon as an [answer field](setting:answer_field) is chosen.
+            Switch it off for a note type whose own [card templates](term:card_template)
+            already ask in the right [question format](term:question_format), so the question
+            is not asked twice. Stages, relation cards and grading from a template's own
+            [score](term:template_score) keep working either way.
+            """),
+        example=_md("""
+            The AnkiVocabulary sample's templates read the format themselves and draw their own
+            options: leave this off for it. Your own Phrasal Verbs note type has plain
+            templates: leave it on.
+            """),
+    ),
+    "overlay_templates": SettingHelp(
+        label="Overlay on this card type",
+        what=_md("""
+            One switch per [card template](term:card_template), beside its role: whether the
+            [answer overlay](term:answer_overlay) is drawn on that card type's cards.
+            """),
+        effect=_md("""
+            By default it is on for [core](term:core_card) and [truth](term:truth_card) card
+            types and off for [relation](term:relation_card) and Not used ones, and it follows
+            a role you change until you switch it yourself. A card whose front already has
+            Anki's typing box gets no second box: when it is due for produce,
+            Typing Accuracy measures that box and no panel is drawn.
+            """),
+        example=_md("""
+            Phrasal Verbs: on for *Meaning → Phrasal* (Truth) and *Example sentence* (Core),
+            off for *Same verb, other particles* (Relation) and *Listening* (Not used). Switch
+            it off on *Example sentence* if that card should only be read and flipped.
+            """),
+    ),
 }
 
 _GLOSSARY = {
@@ -829,6 +946,25 @@ _GLOSSARY = {
             every key.
             """),
     ),
+    "answer_overlay": TermHelp(
+        title="Answer overlay",
+        definition=(
+            "A panel Memory Stages draws under the card on the question side, asking in the "
+            "card's [question format](term:question_format): buttons for choice, a hint for "
+            "cued, a typing box for produce. It works with any note type: choose the field to "
+            "recall, no template editing."
+        ),
+        more=_md("""
+            The panel sits outside the card's own HTML, at the bottom of the card area, and
+            never moves the card. A choice click or a typed answer is checked at once: the
+            panel shows whether it was right and the answer, then turns the card over after
+            about a second, and the card is graded from the result as a
+            [template score](term:template_score) would be. While a choice or a typing box
+            waits for you, [Auto Flip](term:auto_flip) does not turn the card over. A cued card
+            is graded by you, or by Auto Flip. A card type whose template runs its own quiz
+            gets no panel. The panel is not drawn in the previewer or the card editor.
+            """),
+    ),
 }
 
 TEXT = HelpText(
@@ -917,5 +1053,67 @@ TEXT = HelpText(
         "related": "Related",
         "glossary_title": "Glossary",
         "glossary_intro": "Every term this window uses. Click one for its full entry.",
+        "overlay_box": "Answer overlay",
+        "overlay_hint": (
+            "Memory Stages asks the question itself, in a panel under the card: no template "
+            "editing. Choose the field to recall; the other two are optional."
+        ),
+        "overlay_column": "Overlay",
+        "field_none": "(none)",
+        "cue_auto": "(none: first letters, g___ u_)",
+        "choices_auto": "(none: other notes' answers)",
+        "checks_title": "Check of this note type",
+        "checks_none": "No problems found.",
+        "save_check_title": "Memory Stages — check your setup",
+        "save_check_intro": "Some settings look wrong:",
+        "save_check_others": (
+            "Note types you did not change (for information; they do not stop the save):"
+        ),
+        "save_anyway": "Save anyway",
+        "go_back": "Go back",
+        "warn_no_main": (
+            "No card type is Truth or Core, so the note's strength has nothing "
+            "to be read from."
+        ),
+        "warn_truth_untyped": (
+            "The Truth card type \u201c{template}\u201d has no typing box, and "
+            "Auto Flip grades its deck. It would be graded Good by the timer, which says "
+            "nothing about recall."
+        ),
+        "warn_relation_main": (
+            "The Relation card type \u201c{template}\u201d asks for the answer "
+            "the same way as \u201c{main}\u201d. It looks like a main card: give it the Core "
+            "or Truth role?"
+        ),
+        "warn_answer_missing": (
+            "The answer field \u201c{field}\u201d is not a field of this note type."
+        ),
+        "warn_answer_empty": (
+            "The answer field \u201c{field}\u201d is empty in {percent} % of the "
+            "notes checked ({count} of {total}); those cards get no overlay."
+        ),
+        "warn_cue_is_answer": (
+            "The cue field is the answer field \u201c{field}\u201d, so the hint "
+            "would be the answer. The first letters are shown instead."
+        ),
+        "warn_cue_missing": (
+            "The cue field \u201c{field}\u201d is not a field of this note type."
+        ),
+        "warn_choices_missing": (
+            "The choices field \u201c{field}\u201d is not a field of this note " "type."
+        ),
+        "warn_overlay_cloze": (
+            "This is a cloze note type: each card hides a different part of one field, which "
+            "one answer field cannot hold. The overlay is not useful here; switch it off."
+        ),
+        "warn_template_reports": (
+            "The card type \u201c{template}\u201d runs its own quiz and reports its score, so "
+            "the overlay is not drawn on it (two quizzes would ask twice)."
+        ),
+        "warn_choices_unreadable": (
+            "The choices field \u201c{field}\u201d cannot be read in {percent} % "
+            "of the notes that fill it ({count} of {total}). Write the options as "
+            "a || b || c, one per line, or JSON with an options list."
+        ),
     },
 )
