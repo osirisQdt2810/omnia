@@ -441,5 +441,5 @@ theo từng deck này dễ hơn: ví dụ *English::word2mean*, *English::mean2w
 ## Speaking (sắp có)
 
 Phần luyện nói cho phỏng vấn (trả lời to các câu hỏi phỏng vấn thường gặp, rồi so với câu trả
-lời mẫu) là một sample riêng: chọn **Interview Speaking** trong danh sách này để đọc hướng dẫn học
-của nó. Note type của sample này chưa cài được.
+lời mẫu) đang được chuẩn bị thành một sample riêng. Nó sẽ xuất hiện trong danh sách này khi sẵn
+sàng.
