@@ -20,6 +20,7 @@ import pytest
 from pydantic import ValidationError
 
 from omnia.core import services
+from omnia.core.ai_presets import AIChoice
 from omnia.core.config.schema import schema_from_model
 from omnia.plugins.phrase_check import (
     CHECK_SERVICE,
@@ -350,6 +351,9 @@ class TestSavingDoesNotFreezeAnki:
             def llm(self, **_kw):
                 return _Provider()
 
+            def preset_choice(self, _kind):
+                return AIChoice()
+
         class _Config:
             def feature_settings(self, _plugin_id):
                 return PhraseCheckSettings()
@@ -631,6 +635,9 @@ class TestTheTargetLanguageSetting:
             def llm(self, **_kw):
                 return _Provider()
 
+            def preset_choice(self, _kind):
+                return AIChoice()
+
         class _Config:
             def feature_settings(self, _plugin_id):
                 return PhraseCheckSettings(target_language="fr", language="vi")
@@ -694,3 +701,61 @@ def test_both_language_settings_are_dropdowns_of_the_prompt_languages():
     assert LANGUAGE_CHOICES[0] == "English"
     # Every offered name passes through the prompt unchanged.
     assert all(language_name(name) == name for name in LANGUAGE_CHOICES)
+
+
+class TestItsModelIsChosenPerFeature:
+    """The model moved to AI settings → Per feature; the old field is read, never offered."""
+
+    _ACTIVE = {"text": "openai", "image": "openai", "stt": "faster_whisper"}
+
+    def test_it_declares_text_work(self):
+        assert [need.kind for need in PhraseCheckPlugin.ai_needs] == ["text"]
+
+    def test_its_older_model_becomes_that_model_on_omnias_provider(self):
+        assert PhraseCheckPlugin.legacy_ai_choices(
+            {"model": "gpt-4o"}, self._ACTIVE
+        ) == {"text": AIChoice("openai", "gpt-4o")}
+
+    @pytest.mark.parametrize("section", [{}, {"model": ""}, {"model": "  "}])
+    def test_no_older_model_is_no_choice(self, section):
+        assert PhraseCheckPlugin.legacy_ai_choices(section, self._ACTIVE) == {}
+
+    def test_the_field_stays_on_the_model_for_older_builds(self):
+        assert PhraseCheckSettings(model="gpt-4o").dict()["model"] == "gpt-4o"
+
+    def test_a_check_asks_for_the_choice_its_hub_resolves(self):
+        import json
+
+        asked: list[tuple[str, str]] = []
+
+        class _Provider:
+            def generate_text(self, _prompt, **_kw):
+                return json.dumps({"rewritten": "I went.", "fixes": []})
+
+        class _Hub:
+            def llm(self, *, provider="", model="", **_kw):
+                asked.append((provider, model))
+                return _Provider()
+
+            def preset_choice(self, kind):
+                assert kind == "text"
+                return AIChoice("gemini", "flash")
+
+        class _Config:
+            def feature_settings(self, _plugin_id):
+                return PhraseCheckSettings()
+
+        class _Paths:
+            user_files_dir = pathlib.Path(tempfile.mkdtemp())
+
+        class _Ctx:
+            providers = _Hub()
+            config = _Config()
+            paths = _Paths()
+
+        plugin = PhraseCheckPlugin()
+        plugin._ctx = _Ctx()
+
+        plugin._check("I has went.")
+
+        assert asked == [("gemini", "flash")]

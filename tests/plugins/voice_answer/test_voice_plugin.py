@@ -9,6 +9,7 @@ import pytest
 from voice_fakes import FakeBridge, FakeCard, FakeRecorder, FakeSTT
 
 from omnia.core import anki_compat
+from omnia.core.ai_presets import AIChoice
 from omnia.core.config.schema import schema_from_model
 from omnia.core.registry import FEATURE_REGISTRY
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
@@ -22,14 +23,10 @@ class _Providers:
     def __init__(self, stt: FakeSTT) -> None:
         self._stt = stt
         self.stt_calls: list[dict] = []
-        self.machine_provider = "faster_whisper"
 
     def stt(self, *, provider: str = "", model: str = ""):
         self.stt_calls.append({"provider": provider, "model": model})
         return self._stt
-
-    def active_stt_provider(self) -> str:
-        return self.machine_provider
 
     def embedder(self):
         raise AssertionError("the meaning check is off in these tests")
@@ -133,29 +130,21 @@ class TestPycmd:
         assert result["ok"] is False
         assert plugin._controller.phase == "idle"
 
-    def test_by_default_the_machines_own_provider_and_model_are_used(self, env):
+    def test_a_recording_pins_nothing_so_its_hub_resolves_the_choice(self, env):
+        # Its own hub view applies Voice Answer's speech-to-text choice (ADR-034); a pin here
+        # would override the learner's choice.
+        env.enable(local_model="tiny.en", speech_provider="openai")
+        env.plugin._controller.toggle()
+        env.plugin._controller.toggle()
+        assert env.ctx.providers.stt_calls == [{"provider": "", "model": ""}]
+
+    def test_the_provider_is_asked_for_per_recording(self, env):
+        # So a choice changed while reviewing applies to the next answer.
         env.enable()
-        env.plugin._controller.toggle()
-        env.plugin._controller.toggle()
-        assert env.ctx.providers.stt_calls == [
-            {"provider": "faster_whisper", "model": ""}
-        ]
-
-    def test_a_model_set_here_pins_the_size_on_the_local_engine(self, env):
-        env.enable(local_model="tiny.en")
-        env.plugin._controller.toggle()
-        env.plugin._controller.toggle()
-        assert env.ctx.providers.stt_calls == [
-            {"provider": "faster_whisper", "model": "tiny.en"}
-        ]
-
-    def test_the_machine_provider_is_read_per_recording(self, env):
-        env.enable(local_model="tiny.en")
-        env.ctx.providers.machine_provider = "openai"
-        env.plugin._controller.toggle()
-        env.plugin._controller.toggle()
-        # A cloud provider never receives the local size.
-        assert env.ctx.providers.stt_calls == [{"provider": "openai", "model": ""}]
+        for _ in range(2):
+            env.plugin._controller.toggle()
+            env.plugin._controller.toggle()
+        assert len(env.ctx.providers.stt_calls) == 2
 
 
 class TestShortcut:
@@ -297,26 +286,55 @@ class TestGrading:
         assert env.ctx.ease.describe_all(env.bridge.card) == []
 
 
+class TestTheOlderSpeechSettings:
+    """``speech_provider`` / ``local_model`` became Voice Answer's first stt choice (ADR-024)."""
+
+    @staticmethod
+    def _choices(section: dict, machine: str = "faster_whisper") -> dict:
+        active = {"text": "gemini", "image": "gemini", "stt": machine}
+        return VoiceAnswerPlugin.legacy_ai_choices(section, active)
+
+    def test_nothing_set_is_no_choice(self):
+        assert self._choices({}) == {}
+        assert self._choices({"speech_provider": "", "local_model": ""}) == {}
+
+    def test_a_size_on_the_local_engine_is_kept(self):
+        assert self._choices({"local_model": "tiny"}) == {
+            "stt": AIChoice("faster_whisper", "tiny")
+        }
+
+    def test_a_size_the_machines_cloud_provider_would_not_use_is_no_choice(self):
+        assert self._choices({"local_model": "tiny"}, machine="openai") == {}
+
+    def test_a_named_provider_is_kept_without_the_local_size(self):
+        section = {"speech_provider": "openai", "local_model": "tiny"}
+
+        assert self._choices(section) == {"stt": AIChoice("openai", "")}
+
+    def test_a_named_local_engine_keeps_its_size(self):
+        section = {"speech_provider": "faster_whisper", "local_model": "large-v3"}
+
+        assert self._choices(section, machine="openai") == {
+            "stt": AIChoice("faster_whisper", "large-v3")
+        }
+
+    def test_the_fields_stay_on_the_model_for_older_builds(self):
+        settings = VoiceAnswerSettings(speech_provider="openai", local_model="tiny")
+
+        assert settings.dict()["speech_provider"] == "openai"
+        assert settings.dict()["local_model"] == "tiny"
+
+    def test_the_form_no_longer_offers_them(self):
+        keys = {field.key for field in VoiceAnswerPlugin().config_schema()}
+
+        assert not keys & {"speech_provider", "local_model"}
+        assert "shortcut" in keys
+
+    def test_it_declares_speech_to_text_and_text(self):
+        assert [need.kind for need in VoiceAnswerPlugin.ai_needs] == ["stt", "text"]
+
+
 class TestSettings:
-    def test_machine_properties_default_to_the_machine(self):
-        settings = VoiceAnswerSettings()
-        assert (settings.speech_provider, settings.local_model) == ("", "")
-        assert settings.speech_request("faster_whisper") == ("faster_whisper", "")
-        assert settings.speech_request("openai") == ("openai", "")
-
-    def test_the_local_model_is_only_sent_to_the_local_engine(self):
-        pinned = VoiceAnswerSettings(local_model="tiny")
-        assert pinned.speech_request("faster_whisper") == ("faster_whisper", "tiny")
-        remote = VoiceAnswerSettings(speech_provider="openai", local_model="tiny")
-        assert remote.speech_request("faster_whisper") == ("openai", "")
-
-    def test_the_provider_choices_come_from_the_registry(self):
-        from omnia.core.providers.stt import available_stt_providers
-
-        fields = {f.key: f for f in schema_from_model(VoiceAnswerSettings)}
-        assert fields["speech_provider"].choices == ("", *available_stt_providers())
-        assert fields["local_model"].choices[0] == ""
-
     def test_a_note_type_override_wins_and_the_default_applies_elsewhere(self):
         settings = VoiceAnswerSettings(
             note_types={
@@ -332,10 +350,8 @@ class TestSettings:
         settings = VoiceAnswerSettings.parse_obj({"future_key": 1})
         assert settings.dict()["future_key"] == 1
 
-    def test_generic_form_has_dropdowns_and_skips_the_per_note_type_map(self):
+    def test_generic_form_defaults_and_skips_the_per_note_type_map(self):
         fields = {f.key: f for f in schema_from_model(VoiceAnswerSettings)}
-        assert fields["speech_provider"].kind == "choice"
-        assert "large-v3" in fields["local_model"].choices
         assert fields["grade_from_coverage"].default is False
         assert fields["semantic_check"].default is False
         assert fields["llm_feedback"].default is False

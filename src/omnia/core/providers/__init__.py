@@ -451,15 +451,6 @@ class ProviderHub:
             config["model"] = choice.model
         return create_stt_provider(config, self._http)
 
-    def active_stt_provider(self) -> str:
-        """This machine's ``[stt].provider`` (the registry default when nothing is configured).
-
-        A feature whose synced settings leave the provider to the machine asks this to know
-        which provider a recording will reach — e.g. whether a local model size applies.
-        """
-        settings = self._stt_settings()
-        return str(settings.provider) if settings is not None else "faster_whisper"
-
     def embedder(self) -> Embedder:
         """Sentence vectors from the local ``speech`` runtime (built per call; it is cheap).
 

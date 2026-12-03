@@ -20,6 +20,7 @@ import json
 import re
 from typing import Any, Optional
 
+from omnia.core.ai_presets import AIChoice
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.plugins.phrase_check import prompt as prompt_module
@@ -73,7 +74,8 @@ class PhraseChecker:
         language: What to write the explanations in.
         target_language: What to correct the phrase into; a phrase in another language is
             translated into it.
-        model: Pin a specific model, or "" for the configured one.
+        choice: The provider and model Phrase Check is set to use (its AI preset); ``None``
+            for Omnia's default.
     """
 
     def __init__(
@@ -83,13 +85,13 @@ class PhraseChecker:
         *,
         language: str = "English",
         target_language: str = "English",
-        model: str = "",
+        choice: Optional[AIChoice] = None,
     ) -> None:
         self._providers = providers
         self._cache = cache
         self._language = language
         self._target_language = target_language
-        self._model = model
+        self._choice = choice or AIChoice()
 
     def check(
         self, text: str, *, mode: str = WRITTEN, refresh: bool = False
@@ -131,7 +133,7 @@ class PhraseChecker:
             text=phrase,
             mode=mode,
             language=self._language,
-            model=self._model,
+            model=self._cache_model(),
             target_language=self._target_language,
         )
         if self._cache is not None and not refresh:
@@ -155,11 +157,23 @@ class PhraseChecker:
         return correction
 
     # --- the model ------------------------------------------------------------------------
+    def _cache_model(self) -> str:
+        """Who answered, as the cache key records it.
+
+        Just the model id while no provider is named — exactly the key every answer was
+        remembered under before presets, so those are still found. A named provider is part of
+        it: the same id on two providers is two different models.
+        """
+        choice = self._choice
+        return f"{choice.provider}/{choice.model}" if choice.provider else choice.model
+
     def _ask(self, phrase: str, mode: str) -> dict[str, Any]:
         from omnia.core.providers import ProviderError
 
         try:
-            provider = self._providers.llm(model=self._model)
+            provider = self._providers.llm(
+                provider=self._choice.provider, model=self._choice.model
+            )
         except Exception as exc:
             raise PhraseCheckError(_provider_failure(exc)) from exc
         try:

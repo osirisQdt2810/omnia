@@ -353,9 +353,9 @@ class TestASliderHasToBePickable:
 class TestOptionsThatDependOnSettings:
     """A plugin's options may depend on the current config — never on it being switched on.
 
-    Configure is offered for any plugin that declares a schema, enabled or not. Sourcing the
-    answer from the activation context meant Phrase Check's model picker was a dropdown while
-    the feature was ticked on and a free-text box while it was not, with nothing saying why.
+    Configure is offered for any plugin that declares a schema, enabled or not, so the repo is
+    handed in by the caller rather than read off the activation context. No shipped plugin needs
+    it today: Phrase Check's model picker, the one that did, moved to AI settings → Per feature.
     """
 
     class _Repo:
@@ -365,36 +365,21 @@ class TestOptionsThatDependOnSettings:
         def llm_settings(self):
             return self._LLM()
 
-    def _phrase_check(self):
+    def test_phrase_checks_model_is_chosen_under_per_feature_now(self):
         import omnia.plugins  # noqa: F401
         from omnia.core.registry import FEATURE_REGISTRY
 
-        return FEATURE_REGISTRY["phrase_check"]()
+        plugin = FEATURE_REGISTRY["phrase_check"]()
 
-    def test_the_picker_is_a_dropdown_for_a_plugin_that_is_not_enabled(self):
-        # The plugin is constructed and never enabled, which is the state a user configuring it
-        # for the first time is in.
-        fields = {f.key: f for f in self._phrase_check().config_schema(self._Repo())}
-
-        assert fields["model"].kind == "choice"
-        assert control_for(fields["model"]) == "dropdown"
-        assert "" in fields["model"].choices, "no way back to Omnia's own model"
-
-    def test_without_a_repo_it_stays_typable_rather_than_becoming_unusable(self):
-        # No caller to ask, so nothing can be listed. A dropdown holding one empty row would
-        # take away the only thing that still works: typing the id.
-        fields = {f.key: f for f in self._phrase_check().config_schema()}
-
-        assert fields["model"].kind == "text"
+        assert "model" not in {f.key for f in plugin.config_schema(self._Repo())}
+        assert "model" not in {f.key for f in plugin.config_schema()}
 
     def test_the_base_implementation_ignores_the_repo(self):
-        # Every other plugin takes the argument and has no use for it.
+        # Every plugin takes the argument and has no use for it.
         import omnia.plugins  # noqa: F401
         from omnia.core.registry import FEATURE_REGISTRY
 
         for plugin in (cls() for cls in FEATURE_REGISTRY.values()):
-            if plugin.id == "phrase_check":
-                continue
             assert (
                 plugin.config_schema(self._Repo()) == plugin.config_schema()
             ), plugin.id

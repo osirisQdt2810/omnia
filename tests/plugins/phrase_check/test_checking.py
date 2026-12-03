@@ -15,7 +15,8 @@ import json
 
 import pytest
 
-from omnia.plugins.phrase_check.cache import CorrectionCache
+from omnia.core.ai_presets import AIChoice
+from omnia.plugins.phrase_check.cache import CacheKey, CorrectionCache
 from omnia.plugins.phrase_check.correction import SPOKEN, WRITTEN
 from omnia.plugins.phrase_check.service import (
     MAX_CHARACTERS,
@@ -57,9 +58,11 @@ class _Hub:
         self.provider = provider or _Provider()
         self.fail = fail
         self.built = 0
+        self.requests: list[tuple[str, str]] = []
 
-    def llm(self, *, model="", **_kwargs):
+    def llm(self, *, model="", provider="", **_kwargs):
         self.built += 1
+        self.requests.append((provider, model))
         if self.fail is not None:
             raise self.fail
         return self.provider
@@ -146,6 +149,45 @@ class TestAStraightCheck:
 
         checker.check(PHRASE)
         checker.check("Another phrase entirely.")
+
+        assert hub.built == 2
+
+
+class TestItsOwnModel:
+    """Phrase Check's choice under AI settings → Per feature reaches the call and the cache."""
+
+    def test_no_choice_asks_for_omnias_default(self):
+        hub = _Hub()
+
+        PhraseChecker(hub).check(PHRASE)
+
+        assert hub.requests == [("", "")]
+
+    def test_the_choice_is_asked_for_as_a_pair(self):
+        hub = _Hub()
+
+        PhraseChecker(hub, choice=AIChoice("gemini", "flash")).check(PHRASE)
+
+        assert hub.requests == [("gemini", "flash")]
+
+    def test_answers_remembered_before_presets_are_still_found(self):
+        # No provider named: the key is the bare model id, exactly as it was before.
+        hub, cache = _Hub(), _cache()
+        cache.put(
+            CacheKey(text=PHRASE, mode=WRITTEN, language="English", model="gpt-4o"),
+            ANSWER,
+        )
+
+        PhraseChecker(hub, cache, choice=AIChoice("", "gpt-4o")).check(PHRASE)
+
+        assert hub.built == 0
+
+    def test_the_same_model_on_another_provider_is_another_answer(self):
+        hub, cache = _Hub(), _cache()
+
+        PhraseChecker(hub, cache, choice=AIChoice("openai", "m")).check(PHRASE)
+        PhraseChecker(hub, cache, choice=AIChoice("openrouter", "m")).check(PHRASE)
+        PhraseChecker(hub, cache, choice=AIChoice("openrouter", "m")).check(PHRASE)
 
         assert hub.built == 2
 
