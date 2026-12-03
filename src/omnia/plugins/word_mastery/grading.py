@@ -169,6 +169,6 @@ class ScoreGrader:
             plugin_id,
             name,
             t("Quiz", "Bài kiểm tra"),
-            t("measured: {grade}", "đo được: {grade}", grade=EASE_NAMES[ease]),
+            t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[ease]),
             reason,
         )

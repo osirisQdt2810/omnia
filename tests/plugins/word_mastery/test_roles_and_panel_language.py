@@ -56,5 +56,5 @@ class TestTheQuizStatus:
             reports_scores=True,
         )
         assert status is not None
-        assert status.state == "đo được: Hard"
+        assert status.state == "đã đo: Hard"
         assert "chậm hơn 12 giây" in status.reason

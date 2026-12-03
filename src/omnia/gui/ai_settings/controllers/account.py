@@ -821,7 +821,7 @@ class AccountController:
 def _config_error() -> str:
     """The sentence for a provider config that would not build (the hub logged why)."""
     return t(
-        "Provider config error — see logs.", "Cấu hình nhà cung cấp bị lỗi — xem log."
+        "Provider config error — see logs.", "Lỗi cấu hình nhà cung cấp — xem log."
     )
 
 

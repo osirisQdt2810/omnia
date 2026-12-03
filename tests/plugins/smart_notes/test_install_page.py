@@ -170,4 +170,4 @@ class TestInVietnamese:
         assert EXTENSIONS_URL in html
         assert "<strong>Work</strong>" in html
         # The copy button's feedback, written as a valid JS string literal.
-        assert json.dumps("Đã chép") in html
+        assert json.dumps("Đã sao chép") in html

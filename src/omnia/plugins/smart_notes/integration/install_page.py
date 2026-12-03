@@ -231,7 +231,7 @@ def render_install_page(
             "Sắp xong &mdash; còn một bước làm tay",
         ),
         copy=t("Copy", "Sao chép"),
-        copied=json.dumps(t("Copied", "Đã chép")),
+        copied=json.dumps(t("Copied", "Đã sao chép")),
         paste=t(
             "and paste it into the address bar above, then press Enter.",
             "rồi dán vào thanh địa chỉ ở trên, sau đó nhấn Enter.",

@@ -181,6 +181,16 @@ STANDARD_VI: dict[str, str] = {
     "Show less": "Thu gọn",
     "Sync": "Đồng bộ",
     "AI settings": "Cài đặt AI",
+    "Copied": "Đã sao chép",
+    "Done": "Xong",
+    "Running…": "Đang chạy…",
+    "Installing…": "Đang cài…",
+    "Not installed": "Chưa cài",
+    "Generate": "Tạo",
+    "Import": "Nhập",
+    "Provider": "Nhà cung cấp",
+    "(default)": "(mặc định)",
+    "(not set)": "(chưa đặt)",
 }
 
 
