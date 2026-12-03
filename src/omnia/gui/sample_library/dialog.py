@@ -36,7 +36,7 @@ from omnia.core import anki_compat
 from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.guides.view import GuideView
-from omnia.gui.widgets import hint_label
+from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.sample_library.catalog import Sample, SampleCatalog
 from omnia.plugins.sample_library.installer import (
     InstallError,
@@ -115,9 +115,11 @@ class SampleLibraryDialog(QDialog):
         splitter.setSizes([280, 700])
         layout.addWidget(splitter, 1)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        self._buttons = localize_buttons(
+            QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+        )
+        self._buttons.rejected.connect(self.reject)
+        layout.addWidget(self._buttons)
 
     def _build_list(self) -> QWidget:
         pane = QWidget(self)
@@ -337,6 +339,7 @@ class SampleLibraryDialog(QDialog):
         """Redraw the dialog and the guide in Omnia's current language."""
         self._guide.relanguage()
         self._retranslate()
+        localize_buttons(self._buttons)
         self._refresh()
 
     def _current_id(self) -> str:
@@ -526,7 +529,7 @@ class SampleLibraryDialog(QDialog):
             ),
             QMessageBox.ButtonRole.AcceptRole,
         )
-        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.addButton(QMessageBox.StandardButton.Cancel).setText(t("Cancel", "Hủy"))
         box.exec()
         clicked = box.clickedButton()
         if clicked is update:
@@ -571,7 +574,7 @@ class SampleLibraryDialog(QDialog):
         keep = box.addButton(
             t("Keep mine", "Giữ bản của tôi"), QMessageBox.ButtonRole.AcceptRole
         )
-        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.addButton(QMessageBox.StandardButton.Cancel).setText(t("Cancel", "Hủy"))
         box.exec()
         clicked = box.clickedButton()
         if clicked is replace:

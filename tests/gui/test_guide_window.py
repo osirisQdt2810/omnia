@@ -50,11 +50,32 @@ class _Label:
         self.text = text
 
 
+class _ButtonBox:
+    """A Close-only button box: Qt's standard buttons, by the names ``localize_buttons`` asks."""
+
+    StandardButton = type(
+        "StandardButton",
+        (),
+        {n: n for n in ("Ok", "Save", "Cancel", "Close", "Apply", "RestoreDefaults")},
+    )
+
+    def __init__(self) -> None:
+        self.close = _Label()
+
+    def button(self, which: str):
+        return self.close if which == "Close" else None
+
+
 @pytest.fixture
-def window():
+def window(monkeypatch):
     from aqt_stubs import install_gui_stubs
 
     install_gui_stubs()
+    import sys
+
+    monkeypatch.setattr(
+        sys.modules["aqt.qt"], "QDialogButtonBox", _ButtonBox, raising=False
+    )
     from omnia.gui.guides.catalog import GuideDocument
     from omnia.gui.guides.dialog import GuideDialog
 
@@ -69,6 +90,7 @@ def window():
         dialog._on_language_changed = lambda: told.append(i18n.language())
         dialog._view = _View()
         dialog._usage_label = _Label()
+        dialog._buttons = _ButtonBox()
         dialog.titles = []
         dialog.setWindowTitle = dialog.titles.append
         return dialog
@@ -86,6 +108,8 @@ class TestTheGuideWindowMirrorsOmniasLanguage:
         assert dialog._view.shown == ["# Hướng dẫn"]
         assert dialog.titles == ["Omnia · Hướng dẫn Typing Accuracy"]
         assert dialog._usage_label.text == "Cách dùng · Gõ câu trả lời."
+        # Qt would label it in Anki's language; Omnia relabels its own Close.
+        assert dialog._buttons.close.text == "Đóng"
 
     def test_pressing_vi_switches_omnia_writes_ui_language_and_tells_the_opener(
         self, window

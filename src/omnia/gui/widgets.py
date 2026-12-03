@@ -9,8 +9,11 @@ direction wrong goes unreadable on exactly one of Anki's two themes.
 from __future__ import annotations
 
 import html
+from typing import Any
 
 from aqt.qt import QLabel, QPalette, QWidget  # type: ignore[attr-defined]
+
+from omnia.core.i18n import t
 
 # How much of the window's text colour a hint keeps (0-255) — enough to read, clearly
 # secondary next to the surrounding labels.
@@ -119,3 +122,31 @@ def hint_with_details(widget: QWidget, summary: str, details: str) -> QLabel:
     label.setToolTip(rich_tooltip(details))
     _style_as_hint(widget, label)
     return label
+
+
+def localize_buttons(box: Any) -> Any:
+    """Give a button box's standard buttons Omnia's words, in Omnia's language.
+
+    Qt labels a standard button (Save, Cancel, Close…) in ANKI's interface language, so a
+    Vietnamese Omnia window showed English buttons under an English Anki. Call it after
+    building the box, and again from a window's ``relanguage()``.
+
+    Returns:
+        ``box``, so it can wrap the constructor.
+    """
+    from aqt.qt import QDialogButtonBox  # type: ignore[attr-defined]
+
+    standard = QDialogButtonBox.StandardButton
+    words = {
+        standard.Ok: t("OK", "OK"),
+        standard.Save: t("Save", "Lưu"),
+        standard.Cancel: t("Cancel", "Hủy"),
+        standard.Close: t("Close", "Đóng"),
+        standard.Apply: t("Apply", "Áp dụng"),
+        standard.RestoreDefaults: t("Restore Defaults", "Khôi phục mặc định"),
+    }
+    for which, text in words.items():
+        button = box.button(which)
+        if button is not None:
+            button.setText(text)
+    return box
