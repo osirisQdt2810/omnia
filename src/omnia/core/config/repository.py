@@ -79,8 +79,7 @@ class ConfigRepository:
         # injected (bootstrap injects it explicitly; tests pass their own). The reference scheme
         # keeps keys/JSON out of providers.toml.
         self._secrets = secrets or SecretsStore(loader.config_dir / ".secrets")
-        self._config: OmniaConfig = loader.load()
-        self._resolve_secrets()
+        self._config: OmniaConfig = self._resolved(loader.load())
         # Retained so a plugin's namespace can be validated by its own config_model.
         self._merged: dict[str, Any] = loader.load_merged()
         # Plugins whose older-AI-setting hook has raised: said once, not on every generation.
@@ -686,11 +685,16 @@ class ConfigRepository:
         self._loader.write_file("providers.toml", data)
         self._reload()
 
-    def _resolve_secrets(self) -> None:
-        """Replace any ``secret:`` / ``secret-file:`` reference in a provider section.
+    def _resolved(self, config: OmniaConfig) -> OmniaConfig:
+        """``config`` with every credential reference resolved (see :meth:`_resolve_secrets`)."""
+        self._resolve_secrets(config)
+        return config
 
-        Runs after every load so providers receive plain credentials; the reference scheme is
-        an on-disk concern only.
+    def _resolve_secrets(self, config: OmniaConfig) -> None:
+        """Replace any ``secret:`` / ``secret-file:`` reference in ``config``'s provider sections.
+
+        Runs on every load, BEFORE the config is published, so providers receive plain
+        credentials; the reference scheme is an on-disk concern only.
 
         Walks the DICT-valued subsections too, which is where the user's own endpoints live.
         Only direct ``BaseModel`` attributes were visited before, so a custom endpoint's
@@ -698,7 +702,7 @@ class ConfigRepository:
         literal string ``secret:llm.custom-mine.api_key`` and every request was rejected.
         """
         for domain in sorted(PROVIDER_SECTIONS):
-            section = getattr(self._config, domain)
+            section = getattr(config, domain)
             for name in type(section).__fields__:
                 self._resolve_in(getattr(section, name, None))
 
@@ -753,9 +757,16 @@ class ConfigRepository:
         return "features.toml"
 
     def _reload(self) -> None:
-        self._config = self._loader.load()
-        self._resolve_secrets()
-        self._merged = self._loader.load_merged()
+        """Re-read the config, and publish it only once its credentials are resolved.
+
+        A provider hub reads the settings from generation threads. Assigned first and resolved
+        after, a thread reading in between could build a provider whose key is the literal
+        ``secret:`` reference, and the request would be rejected for a key that is fine.
+        """
+        config = self._resolved(self._loader.load())
+        merged = self._loader.load_merged()
+        self._config = config
+        self._merged = merged
 
 
 def _rejection(exc: Exception) -> str:
