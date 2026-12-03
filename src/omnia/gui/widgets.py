@@ -134,7 +134,7 @@ def localize_buttons(box: Any) -> Any:
     Returns:
         ``box``, so it can wrap the constructor.
     """
-    from aqt.qt import QDialogButtonBox  # type: ignore[attr-defined]
+    from aqt.qt import QDialogButtonBox
 
     standard = QDialogButtonBox.StandardButton
     words = {

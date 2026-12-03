@@ -117,8 +117,8 @@
     if (fb) {
       add(panel, "div", "omnia-voice-label", labels.feedback);
       var points = add(panel, "ul", "", "");
-      (fb.covered || []).forEach(function (t) { add(points, "li", "omnia-voice-hit", t); });
-      (fb.missed || []).forEach(function (t) { add(points, "li", "omnia-voice-miss", t); });
+      (fb.covered || []).forEach(function (phrase) { add(points, "li", "omnia-voice-hit", phrase); });
+      (fb.missed || []).forEach(function (phrase) { add(points, "li", "omnia-voice-miss", phrase); });
       if (fb.suggestion) {
         add(panel, "div", "", "→ " + fb.suggestion);
       }
