@@ -173,6 +173,21 @@ class TestBrokenSamplesAreSkipped:
                 "templates that do not exist",
             ),
             (
+                {"manifest": {"word_mastery": {"overlay_templates": {"Ghost": True}}}},
+                "templates that do not exist",
+            ),
+            (
+                {"manifest": {"word_mastery": {"answer_field": "Ghost"}}},
+                "fields that do not exist",
+            ),
+            ({"manifest": {"word_mastery": {"answer_feild": "Word"}}}, "unknown keys"),
+            ({"manifest": {"word_mastery": {"overlay": "on"}}}, "true or false"),
+            (
+                {"manifest": {"word_mastery": {"overlay_templates": {"Recall": 1}}}},
+                "true or false",
+            ),
+            ({"manifest": {"word_mastery": {"answer_mode": 3}}}, "'answer_mode'"),
+            (
                 {
                     "entry": {
                         "note_type": "Vocab",

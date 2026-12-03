@@ -492,7 +492,8 @@ _SETTINGS = {
 
             - **choice**: this field's text and three wrong options as buttons;
             - **cued**: a hint, then a button that turns the card over;
-            - **produce**: a box to type this field's text into.
+            - **produce**: a box to type this field's text into, or, with the
+              [answer mode](setting:answer_mode) set to Say, a prompt to say it aloud.
 
             A note whose answer field is empty gets no panel. **(none)** switches the overlay
             off for this note type, and its cards look exactly as before.
@@ -514,7 +515,10 @@ _SETTINGS = {
             """),
         effect=_md("""
             **(none)**, or an empty field on a note: the hint is the answer's first letters,
-            one underscore per letter left: *give up* → **g___ u_**.
+            one underscore per letter left: *give up* → **g___ u_**. When a
+            [cue phrases field](setting:cue_phrases_field) is chosen and one of its phrases is in
+            the answer, that hint comes first, and this field is used only for the notes where
+            none is found.
 
             If the hint text contains the answer itself, in any form, it is masked the same
             way, so the hint never gives the answer away: *she gave up smoking* →
@@ -554,6 +558,95 @@ _SETTINGS = {
             *give out* and *give away* beside *give up*, picked from your other notes. With a
             Family field holding `give in || give out || take up` chosen here, those three are
             the options.
+            """),
+    ),
+    "answer_mode": SettingHelp(
+        label="Answer mode",
+        what=_md("""
+            How you answer this [note type](term:note_type)'s cards: **Type** the answer
+            (the default), or **Say** it aloud. Choose Say for answers that are sentences you
+            practise speaking, such as interview answers.
+            """),
+        effect=_md("""
+            With **Say**, the [answer overlay](term:answer_overlay) changes two formats:
+
+            - **produce**: no typing box. The panel asks you to say the answer aloud, then to
+              show it. Nothing is measured: your own button grades the card, or
+              [Auto Flip](term:auto_flip)'s Good.
+            - **cued**: you say the whole answer from the hint, press **Show the missing
+              parts**, untick the parts you did not say and press **Done**. The share you
+              ticked grades the card, like a [template score](term:template_score): all of them
+              is Good (Hard when slow), some is Hard, none is Again. When Auto Flip turns the
+              card's question over by itself (its Auto mode), the cued card is asked hands-free
+              instead: the hint, a pause, the answer, and nothing is measured. In Semi-auto
+              mode you turn the question over yourself, so you are asked to mark it.
+
+            **choice** stays the same. With **Type**, the panel works as described under
+            [answer field](setting:answer_field).
+            """),
+        example=_md("""
+            An interview note type with the answer *I start by listening first, then I propose
+            one concrete fix* and the key phrases *listening first || one concrete fix*: on a
+            cued day the hint reads *I start by l________ f____, then I propose o__ c_______
+            f__*. You say the whole answer, show the missing parts, and untick *one concrete
+            fix* because you said something else: 1 of 2 ticked, so the card is graded Hard.
+            """),
+    ),
+    "cue_phrases_field": SettingHelp(
+        label="Cue phrases field",
+        what=_md("""
+            Optional. A field listing the key phrases of the answer, written like a
+            [choices field](setting:choices_field): `listening first || one concrete fix`, one
+            per line, or JSON.
+            """),
+        effect=_md("""
+            On a [cued](term:question_format) card, the hint becomes the answer itself with
+            those phrases masked, so you recall the missing words while saying the whole
+            answer. A phrase is found in any form (*gave up* for *give up*); a phrase the answer
+            does not contain is skipped. A note where none is found uses the
+            [cue field](setting:cue_field) or the first letters. With the
+            [answer mode](setting:answer_mode) Say, the masked phrases are also the parts you
+            tick after showing them.
+            """),
+        example=_md("""
+            Answer *We shipped it in two weeks by cutting the scope early*, key phrases *two
+            weeks || cutting the scope*: the hint is *We shipped it in t__ w____ by c______
+            t__ s____ early*.
+            """),
+    ),
+    "group_field": SettingHelp(
+        label="Group field",
+        what=_md("""
+            Optional. A field whose value sorts the notes into groups: a section, a chapter, a
+            lesson.
+            """),
+        effect=_md("""
+            When the wrong options of a **choice** [question](term:question_format) come from
+            other notes, the notes of the same group are used first, so the options look like the answer; other notes fill in
+            when the group has too few. Notes with this field empty form no group.
+            """),
+        example=_md("""
+            Interview notes with a Section field (*Behavioural*, *System design*): a
+            behavioural answer is offered other behavioural answers as its wrong options, not
+            a design step.
+            """),
+    ),
+    "distinct_field": SettingHelp(
+        label="Distinct field",
+        what=_md("""
+            Optional. A field whose value a wrong option must never share: a topic, the
+            question itself.
+            """),
+        effect=_md("""
+            A **choice** [question](term:question_format) never offers, as a wrong option, the
+            answer of another note with the same value in this field. Use it when several notes answer the same question, so
+            their answers are all right. Notes with this field empty keep nothing out. It
+            cannot be the same field as the [group field](setting:group_field).
+            """),
+        example=_md("""
+            Three notes on the topic *Why this role* each hold a good answer to it. With
+            **Topic** as the distinct field, none of them is offered as a wrong option for
+            another.
             """),
     ),
     "overlay": SettingHelp(
@@ -951,8 +1044,8 @@ _GLOSSARY = {
         definition=(
             "A panel Memory Stages draws under the card on the question side, asking in the "
             "card's [question format](term:question_format): buttons for choice, a hint for "
-            "cued, a typing box for produce. It works with any note type: choose the field to "
-            "recall, no template editing."
+            "cued, a typing box (or a prompt to say it) for produce. It works with any note "
+            "type: choose the field to recall, no template editing."
         ),
         more=_md("""
             The panel sits outside the card's own HTML, at the bottom of the card area, and
@@ -961,7 +1054,10 @@ _GLOSSARY = {
             about a second, and the card is graded from the result as a
             [template score](term:template_score) would be. While a choice or a typing box
             waits for you, [Auto Flip](term:auto_flip) does not turn the card over. A cued card
-            is graded by you, or by Auto Flip. A card type whose template runs its own quiz
+            is graded by you, or by Auto Flip; when the answers are said aloud, you mark the
+            parts you said and that is the grade (unless Auto Flip, in its Auto mode, turns the
+            question over by itself: it is then asked hands-free). A card type whose template
+            runs its own quiz
             gets no panel. The panel is not drawn in the previewer or the card editor.
             """),
     ),
@@ -1060,12 +1156,17 @@ TEXT = HelpText(
         "overlay_box": "Answer overlay",
         "overlay_hint": (
             "Memory Stages asks the question itself, in a panel under the card: no template "
-            "editing. Choose the field to recall; the other two are optional."
+            "editing. Choose the field to recall; the others are optional."
         ),
         "overlay_column": "Overlay",
         "field_none": "(none)",
         "cue_auto": "(none: first letters, g___ u_)",
         "choices_auto": "(none: other notes' answers)",
+        "cue_phrases_auto": "(none: the cue field)",
+        "group_none": "(none: all notes alike)",
+        "distinct_none": "(none: nothing kept out)",
+        "mode_type": "Type",
+        "mode_say": "Say",
         "checks_title": "Check of this note type",
         "checks_none": "No problems found.",
         "save_check_title": "Memory Stages — check your setup",
@@ -1118,6 +1219,30 @@ TEXT = HelpText(
             "The choices field \u201c{field}\u201d cannot be read in {percent} % "
             "of the notes that fill it ({count} of {total}). Write the options as "
             "a || b || c, one per line, or JSON with an options list."
+        ),
+        "warn_cue_phrases_missing": (
+            "The cue phrases field \u201c{field}\u201d is not a field of this note type."
+        ),
+        "warn_cue_phrases_unmatched": (
+            "None of the phrases in \u201c{field}\u201d is found in the answer in {percent} % "
+            "of the notes that fill it ({count} of {total}); those cards get the cue field or "
+            "the first letters as their hint."
+        ),
+        "warn_group_missing": (
+            "The group field \u201c{field}\u201d is not a field of this note type."
+        ),
+        "warn_distinct_missing": (
+            "The distinct field \u201c{field}\u201d is not a field of this note type."
+        ),
+        "warn_group_is_distinct": (
+            "\u201c{field}\u201d is both the group field and the distinct field, so the "
+            "group is never used. Choose a different field for one of them."
+        ),
+        "warn_spoken_auto_flip": (
+            "Answers are said aloud and Auto Flip, in its Auto mode, turns the questions of "
+            "\u201c{template}\u201d over by itself. While it does, a cued card is asked "
+            "hands-free and nothing measures it. To mark the parts you said, switch Auto Flip "
+            "to Semi-auto mode, or pause it (Ctrl+J)."
         ),
     },
 )

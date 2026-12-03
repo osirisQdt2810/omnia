@@ -2878,6 +2878,62 @@ test could check, and that did not slow down writing the next feature.
 
 ---
 
+## ADR-033: A cued self-mark is a measured grade
+
+**Date**: 2026-12-03
+**Status**: Accepted (addendum to ADR-023 and ADR-026)
+
+### Context
+Memory Stages' answer overlay now has a spoken mode (`answer_mode = "say"`). On a cued card the
+learner says the whole answer from a hint that hides its key phrases, presses "Show the missing
+parts", unticks the phrases they did not say, and presses Done. The panel then reports
+`omnia:word_mastery:score:<ticked>:<total>:<ms>:<card_id>` through the same template-score
+seam a choice uses, and Memory Stages stages it as a `MeasuredEase`. Under ADR-023 a measured
+grade makes Overdue Guard (a rule of thumb, `yields_to_measured`) step aside, and under
+ADR-026 (c) the later of two measured graders wins (Memory Stages 110 over Voice Answer 105).
+Those ADRs were written for evidence a program checks (a typed diff, a template's quiz, a
+click on one of four options). A self-mark is the learner's own report, so whether it counts
+as "measured" had to be decided, not assumed.
+
+### Decision
+A cued self-mark is staged as a measured grade, exactly like a template score: all parts
+ticked → Good (Hard past `slow_answer_ms`, timed until "Show the missing parts"), some → Hard,
+none → Again. Overdue Guard steps aside for it, and it outranks Voice Answer's coverage grade
+for the same answer. It is drawn (and holds Auto Flip's question timer) only when no timer will
+turn the question over (`auto_flip.runtime.flips_question(card)` false: Auto Flip off, paused,
+off for the deck, or in Semi-auto); in Auto mode the cue is a plain hint and nothing is
+measured. A spoken produce card ("say it, then show it") stays unmeasured.
+
+### Rationale
+The marks are itemised evidence about THIS answer: which listed phrases were recalled, out of
+how many, against the answer shown right after. That is the information Hard/Again exist to
+carry, and it is more specific than a button pressed after reading the model answer. Overdue
+Guard's cap exists to stop a lateness-blind Good from overstating recall; a learner who unticks
+the phrases they missed has already stated recall, so capping it again would overwrite evidence
+with a guess (the failure ADR-023 fixed). Voice Answer counts phrases in a transcript and cannot
+tell a paraphrase the learner judged equivalent; the learner's own item-by-item judgment is the
+better-informed of the two, which is ADR-026 (c)'s rule.
+
+### Consequences
+- (+) Spoken cued reviews reach FSRS as Again/Hard/Good from per-phrase evidence, including after
+  a break, instead of Auto Flip's unconditional Good.
+- (+) No new seam: the score op, `TemplateScore`, `ScoreGrader` and the ease pipeline are reused.
+- (−) The measurement is self-reported: a learner who ticks everything gets Good. Mitigated by
+  the guide (be honest; a phrase said by half is missed) and by the cap at Good (never Easy).
+- (−) Semi-auto users get it, Auto-mode users do not; the behaviour depends on another plugin's
+  runtime, asked by name (ADR-019) with a fallback to `grades()` for an older Auto Flip.
+
+### Alternatives considered
+- **Treat the self-mark as unmeasured** (a plain button press): rejected — Overdue Guard would cap
+  an honest "all phrases said" to Hard after every break, and an honest "none" could be raised by
+  nothing but would lose its per-phrase basis.
+- **Mark only, never grade** (show the result, let the learner press a button): rejected — it
+  asks for the same judgment twice and Auto Flip's Good would override it on the answer side.
+- **Grade from Voice Answer's transcript instead**: optional already (coverage grading); it needs
+  a speech runtime and misses paraphrases, so it cannot be the default.
+
+---
+
 ## ADR-034: A feature declares its AI needs; core resolves a synced per-feature choice ahead of Omnia's default
 
 **Date**: 2026-12-03

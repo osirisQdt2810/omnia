@@ -1,12 +1,18 @@
 # Memory Stages
 
 Interval của một thẻ cho biết lần trước Anki đã chờ bao lâu, chứ không cho biết hôm nay bạn nhớ thẻ
-đó tới đâu. Nếu bạn học một tháng, nghỉ sáu tuần rồi quay lại, mọi interval vẫn dài, và một card
-template chuyển từ định nghĩa sang câu ví dụ ở mốc "interval từ 4 ngày trở lên" sẽ coi thẻ là đã
-thuộc chắc.
+đó tới đâu. Memory Stages theo dõi khả năng bạn nhớ ra từng thẻ **ngay lúc này**, và hỏi thẻ theo
+đúng cách mà khả năng đó cần: chọn đáp án khi thẻ còn lung lay, có gợi ý khi thẻ vững dần, tự nhớ ra
+khi bạn đã biết rõ.
 
-Memory Stages đo một thứ khác: khả năng bạn nhớ ra thẻ **ngay lúc này**. Với FSRS, đó là
-*retrievability* của thẻ, và nó giảm dần mỗi ngày bạn vắng mặt. Memory Stages dùng nó cho bốn việc:
+![Một thẻ Phrasal Verbs hỏi kiểu chọn đáp án; lựa chọn sai chuyển đỏ và đáp án đúng chuyển xanh](images/overlay-choice.png)
+
+## Tác dụng
+
+Học một tháng, nghỉ sáu tuần rồi quay lại: mọi interval vẫn dài, và một card template chuyển từ định
+nghĩa sang câu ví dụ ở mốc "interval từ 4 ngày trở lên" sẽ coi thẻ là đã thuộc chắc. Memory Stages
+đo một thứ khác: khả năng bạn nhớ ra thẻ ngay lúc này. Với FSRS, đó là *retrievability* của thẻ, và
+nó giảm dần mỗi ngày bạn vắng mặt. Memory Stages dùng nó cho bốn việc:
 
 - **Cho card template biết bạn đang ở đâu** với từng thẻ: giai đoạn của thẻ (meaning, usage hay
   transfer) và cách hỏi phù hợp nhất (chọn đáp án, có gợi ý, hay tự nhớ ra). Nhờ đó template có thể
@@ -23,22 +29,40 @@ Memory Stages đo một thứ khác: khả năng bạn nhớ ra thẻ **ngay lú
   chọn, một gợi ý, hoặc một ô để gõ. Không cần sửa template, với bất kỳ note type nào. Xem
   [Hỏi mà không cần sửa template](#hỏi-mà-không-cần-sửa-template-khung-hỏi-đáp).
 
-**Nó dùng được với mọi note type.** Từ vựng là cách dùng dễ thấy nhất, nhưng không có gì trong đó
-gắn chặt với từ vựng hay với một note type cụ thể: phrasal verb, mẫu ngữ pháp, công thức hay chữ Hán
-đều hoạt động như nhau, và không cần field đặc biệt nào. Xem
-[Dùng cho mọi note type](#dùng-cho-mọi-note-type) để có một ví dụ trọn vẹn chẳng liên quan gì tới mẫu
-AnkiVocabulary.
+Nên biết:
 
-Trong hướng dẫn này, **note** là bất cứ thứ gì một note của bạn dạy: một từ, một phrasal verb, một mẫu
-ngữ pháp. Cửa sổ cài đặt và các khóa của template gọi nó là *từ* (độ vững của từ, `word_stage`), một
-cái tên còn giữ lại từ hồi tính năng được làm cho từ vựng.
+- **Nó dùng được với mọi note type.** Từ vựng là cách dùng dễ thấy nhất, nhưng phrasal verb, mẫu ngữ
+  pháp, công thức hay chữ Hán đều hoạt động như nhau, và không cần field đặc biệt nào. Xem
+  [Dùng cho mọi note type](#dùng-cho-mọi-note-type) để có một ví dụ trọn vẹn chẳng liên quan gì tới
+  mẫu AnkiVocabulary.
+- **"Note" là bất cứ thứ gì một note của bạn dạy:** một từ, một phrasal verb, một mẫu ngữ pháp. Cửa
+  sổ cài đặt và các khóa của template gọi nó là *từ* (độ vững của từ, `word_stage`), một cái tên còn
+  giữ lại từ hồi tính năng được làm cho từ vựng.
+- **FSRS giúp nó chính xác.** Memory Stages chạy tốt nhất khi bật FSRS (*Deck options → Advanced →
+  FSRS*). Không có FSRS, interval của thẻ được dùng thay cho stability và kết quả kém chính xác hơn.
 
-Memory Stages chạy tốt nhất khi bật FSRS (*Deck options → Advanced → FSRS*). Không có FSRS, interval
-của thẻ được dùng thay cho stability và kết quả kém chính xác hơn.
+**Nên dùng cho**
+
+- Mọi note type có một thẻ mà bạn thật sự phải tự nói ra đáp án: gán cho thẻ đó vai trò **Truth**.
+- Bất kỳ note type nào, khi đã chọn một **Field đáp án**: kể cả một note type hai field đơn giản cũng
+  có chọn đáp án, gợi ý và ô gõ đi theo trí nhớ của bạn.
+- Những đáp án bạn luyện bằng cách nói to: đặt **Cách trả lời** là **Say** rồi tự đánh dấu phần bạn
+  đã nói.
+
+**Tránh dùng cho**
+
+- Vẽ khung hỏi đáp trên note type có template đã tự vẽ các lựa chọn (như mẫu AnkiVocabulary): nó sẽ
+  hỏi hai lần. Để field đáp án của nó ở (không chọn).
+- Khung trên note type cloze: mỗi thẻ cloze che một phần khác nhau của cùng một field, điều mà một
+  field đáp án không chứa được.
+- Vai trò **Relation** cho một thẻ hỏi đáp án giống hệt một thẻ Truth hay Core: bị khóa, nó sẽ giấu
+  đi chính thẻ giúp note trở nên vững.
+- Thẻ cued nói to tự đánh dấu khi Auto Flip ở chế độ **Auto**: Auto Flip tự lật mặt câu hỏi, nên
+  chúng được hỏi kiểu rảnh tay, và không có gì đo chúng. Hãy dùng **Semi-auto** thay vào.
 
 ## Ở đâu
 
-*Tools → Omnia* → ô **Memory Stages** → bật công tắc → *Thiết lập…*.
+- *Tools → Omnia* → ô **Ôn tập** → **Memory Stages** → bật công tắc → *Thiết lập…*.
 
 Cửa sổ cài đặt có ba phần:
 
@@ -51,23 +75,31 @@ Cửa sổ cài đặt có ba phần:
   và tạm giữ*, *Chấm điểm thẻ tương tác* và *Card template*. Cuộn xuống nếu cửa sổ nhỏ.
 - **Ở phần đầu cửa sổ**, một nút **Thuật ngữ** và một công tắc **EN / VI**.
 
-**Tên của mọi cài đặt đều là một liên kết.** Nhấn vào đó (hoặc vào dấu ⓘ nhỏ phía sau) và một cửa sổ
-giải thích mở ra bên cạnh, gồm bốn phần: cài đặt đó là gì, nó thay đổi gì trên thẻ của bạn, một ví dụ
-có số liệu thật, và các thuật ngữ nó dùng. Mỗi thuật ngữ là một liên kết tới mục của nó trong bảng
-thuật ngữ; **Quay lại** đưa bạn về trang trước. Cửa sổ giải thích vẫn mở khi bạn đổi giá trị, nên bạn
-vừa đọc vừa chỉnh được. Dòng đầu của mỗi trang cho biết giá trị hiện tại, giá trị mặc định, và giá trị
-được lưu thế nào trong cấu hình của Omnia.
+Trợ giúp chỉ cách một cú nhấn:
+
+- **Tên của mọi cài đặt đều là một liên kết.** Nhấn vào đó (hoặc vào dấu ⓘ nhỏ phía sau) và một cửa
+  sổ giải thích mở ra bên cạnh, gồm bốn phần: cài đặt đó là gì, nó thay đổi gì trên thẻ của bạn, một
+  ví dụ có số liệu thật, và các thuật ngữ nó dùng.
+- Mỗi thuật ngữ là một liên kết tới mục của nó trong bảng thuật ngữ; **Quay lại** đưa bạn về trang
+  trước.
+- Cửa sổ giải thích vẫn mở khi bạn đổi giá trị, nên bạn vừa đọc vừa chỉnh được.
+- Dòng đầu của mỗi trang cho biết giá trị hiện tại, giá trị mặc định, và giá trị được lưu thế nào
+  trong cấu hình của Omnia.
 
 **EN / VI** đổi ngôn ngữ của Omnia giữa tiếng Anh và tiếng Việt: cửa sổ này, phần giải thích của nó
 và phần còn lại của Omnia đổi cùng lúc. Đây cũng chính là công tắc **EN | VI** cạnh **Đồng bộ** ở đầu
 trang cài đặt của Omnia, và lựa chọn này đi theo bộ sưu tập sang các máy tính khác của bạn.
 
-Giá trị được hiện bằng đơn vị quen thuộc: khả năng nhớ ra tính bằng phần trăm (85 %, lưu là 0.85),
-biên độ đổi giai đoạn tính bằng điểm phần trăm (3 điểm), thời lượng tính bằng ngày hoặc giây (ngưỡng
-trả lời chậm hiện là 60 giây), và giới hạn mở khóa mỗi ngày tính bằng số từ (note). Số thập phân luôn
-dùng dấu chấm. Giá trị bạn không động tới được lưu đúng như cũ.
+Giá trị được hiện bằng đơn vị quen thuộc:
 
-## Thiết lập
+- khả năng nhớ ra tính bằng phần trăm (85 %, lưu là 0.85);
+- biên độ đổi giai đoạn tính bằng điểm phần trăm (3 điểm);
+- thời lượng tính bằng ngày hoặc giây (ngưỡng trả lời chậm hiện là 60 giây);
+- giới hạn mở khóa mỗi ngày tính bằng số từ (note).
+
+Số thập phân luôn dùng dấu chấm. Giá trị bạn không động tới được lưu đúng như cũ.
+
+## Cách dùng
 
 1. **Thêm note type** bạn muốn nó quản lý: gõ một phần tên vào ô tìm kiếm bên trái rồi chọn (hoặc
    nhấn Enter, hoặc nhấn **Thêm**). Note type đó vào danh sách bên dưới: từ vựng, phrasal verb, bất kỳ
@@ -90,45 +122,124 @@ dùng dấu chấm. Giá trị bạn không động tới được lưu đúng n
    muốn, một **Field gợi ý** và một **Field lựa chọn**; xem
    [Hỏi mà không cần sửa template](#hỏi-mà-không-cần-sửa-template-khung-hỏi-đáp).
 5. **Lưu.** Trước tiên Memory Stages kiểm tra phần thiết lập của mọi note type đã chọn. Nếu có gì
-   trông chưa đúng (xem [Phần kiểm tra khi bạn lưu](#phần-kiểm-tra-khi-bạn-lưu)) nó liệt kê các vấn đề,
-   và bạn chọn **Vẫn lưu** hoặc **Quay lại sửa**. Lượt quét thẻ quan hệ đầu tiên chạy vài giây sau
-   đó, và chạy lại mỗi lần bạn mở profile, sau mỗi lần đồng bộ, và sau khi bạn trả lời một thẻ core
-   hoặc truth.
+   trông chưa đúng (xem [Phần kiểm tra khi bạn lưu](#phần-kiểm-tra-khi-bạn-lưu)) nó liệt kê các vấn
+   đề, và bạn chọn **Vẫn lưu** hoặc **Quay lại sửa**.
 
-Cho tới khi một note type được thêm vào, không có gì bị khóa hay bị giữ lại. Template của mọi note
-type vẫn nhận giai đoạn riêng của từng thẻ.
+![Cài đặt Memory Stages: một note type Phrasal Verbs đã chọn field đáp án](images/settings.png)
 
-### Điều gì xảy ra với thẻ quan hệ
+Sau khi lưu:
 
-- Một thẻ quan hệ đang là thẻ mới, chưa bị tạm ngưng và chưa được Memory Stages xử lý sẽ được tiếp
-  quản ngay lần đầu Memory Stages thấy nó. Kể cả hàng nghìn thẻ mà Anki tạo ra khi bạn thêm một
-  template quan hệ vào một note type có sẵn. Nếu note chưa vững, thẻ bị **tạm ngưng và đánh dấu là đã
-  khóa**. Nếu note đã vững và số lượt mở khóa hôm nay chưa dùng hết, thẻ vẫn hoạt động và được **đánh
-  dấu là đã mở khóa**.
-- Một note là vững khi thẻ truth của nó có stability ít nhất **21 ngày** và khả năng nhớ ra ngay lúc
-  này ít nhất **85%**. Mỗi ngày tối đa **10** note được mở khóa, note vững nhất trước, để một bộ sưu
-  tập lớn không làm ngập hàng thẻ mới của bạn trong một lần.
-- **Thẻ vừa mở khóa lên đầu hàng thẻ mới.** Khi bạn thêm một template quan hệ vào những note đã có,
-  Anki đặt các thẻ mới ở cuối hàng, sau mọi thẻ mới khác trong deck, nên một thẻ vừa mở khóa có thể
-  phải chờ hàng tuần mới được hiện. Khi **Card vừa mở được học trước** đang bật (mặc định), các thẻ
-  quan hệ của một note được dời lên đầu khi chúng mở khóa và xuất hiện ngay phiên học tiếp theo, cùng
-  với các thẻ khác của note. Chỉ những thẻ bạn chưa từng học mới được dời; các thẻ mới còn lại giữ
-  nguyên thứ tự. Những thẻ đã mở khóa từ trước khi có tùy chọn này được dời lên đầu một lần, ở lượt
-  kiểm tra đầu tiên sau khi cập nhật. Tắt tùy chọn này để các thẻ vừa mở khóa nằm yên chỗ Anki đặt.
-- Một khi đã mở khóa, các thẻ quan hệ của note không bao giờ bị khóa lại. Vào ngày note bị lung lay
-  (khả năng nhớ ra dưới **80%**, hoặc bạn vừa trả lời sai một thẻ của nó), những thẻ quan hệ đến hạn
-  hôm nay của nó bị **ẩn tới ngày mai** (bury). Không có gì bị xếp lịch lại.
-- **Thẻ bạn tự tạm ngưng không bao giờ bị động tới.** Memory Stages chỉ bỏ tạm ngưng những thẻ nó đã
-  đánh dấu là đã khóa.
-- **Tắt Memory Stages** sẽ bỏ tạm ngưng mọi thẻ nó đã khóa và gỡ các dấu của nó. Những thẻ nó đã ẩn
-  hôm nay sẽ quay lại vào ngày mai như thường.
-- **Trước khi gỡ Omnia, hãy tắt Memory Stages trước** và chờ vài giây. Gỡ add-on khi Memory Stages
-  đang bật sẽ để các thẻ quan hệ đã khóa của nó bị tạm ngưng mãi, không còn gì để mở khóa chúng; khi
-  đó bạn phải tự tìm và bỏ tạm ngưng chúng trong Browser.
+- Lượt quét thẻ quan hệ đầu tiên chạy vài giây sau đó, và chạy lại mỗi lần bạn mở profile, sau mỗi
+  lần đồng bộ, và sau khi bạn trả lời một thẻ core hoặc truth.
+- Cho tới khi một note type được thêm vào, không có gì bị khóa hay bị giữ lại. Template của mọi note
+  type vẫn nhận giai đoạn riêng của từng thẻ.
 
-Mỗi lượt kiểm tra là một bước trong *Edit → Undo*, tên là "Omnia: Memory Stages". Sau khi bạn trả lời
-một thẻ, những thay đổi do câu trả lời đó gây ra nằm trong chính bước hoàn tác của câu trả lời, nên một
-lần undo rút lại cả hai.
+## Ví dụ
+
+Một note *Phrasal Verbs* hiện nghĩa *to stop trying to do something*, và bạn phải nhớ ra `give up`. Với
+**Phrasal** là field đáp án:
+
+| Khi nào | Khả năng bạn nhớ ra | Thẻ hỏi thế nào |
+|---|---|---|
+| Ngày đầu | thẻ mới | **choice**: bốn nút, *give up*, *give in*, *take up*, *find out* (như trong hình trên) |
+| Sau một kỳ nghỉ dài | từ 75% tới dưới 90% | **cued**: một gợi ý, *g___ u_* (hoặc field gợi ý của bạn, như *từ bỏ*) |
+| Khi bạn đã biết rõ | từ 90% trở lên | **produce**: một ô trống; bạn tự gõ ra |
+
+Trong lúc đó thẻ quan hệ của nó (*give in*, *give out*, *give away*: mỗi cái nghĩa là gì?) vẫn bị
+khóa cho tới khi *give up* đã vững. Bức tranh đầy đủ theo từng ngày nằm ở
+[Ví dụ: note type Phrasal Verbs](#ví-dụ-note-type-phrasal-verbs) bên dưới.
+
+## Lưu ý
+
+> **⚠ Ai quyết định mức chấm**
+>
+> Các tính năng chấm điểm của Omnia chạy theo một thứ tự cố định. Mỗi tính năng bắt đầu từ mức
+> chấm mà tính năng trước để lại, nên **tính năng sau thắng**:
+>
+> - **0 · Nút bạn bấm**, hoặc **Good** của Auto Flip: mức chấm ban đầu.
+> - **1 · Typing Accuracy**: thẻ có ô gõ.
+> - **2 · Voice Answer**: chỉ khi bật *Chấm thẻ nói theo độ bao phủ*, và không bao giờ trên thẻ
+>   có ô gõ.
+> - **3 · Memory Stages**: điểm bài kiểm tra: bài kiểm tra riêng của template (như thẻ Order của
+>   mẫu Interview Speaking), hoặc lựa chọn, ô gõ hay phần tự đánh dấu câu nói (cued) của bảng
+>   trả lời.
+> - **4 · Overdue Guard**: cuối cùng. Nó chỉ hạ mức chấm mà không gì đo được (bước 1 đến 3).
+>
+> *Tính năng sau thắng:* bạn gõ đáp án của một thẻ đúng 89% (Typing Accuracy: **Good**), và bài
+> kiểm tra trong template của thẻ được 1 trên 2 (Memory Stages: **Hard**). Memory Stages đến
+> sau, nên **Hard** được ghi lại, dù bạn bấm nút nào. Overdue Guard không đụng tới, kể cả khi
+> thẻ trễ hạn.
+>
+> **Grading Status** hiện quyết định này ngay trên thẻ, ở một góc.
+
+> **⚠ Thẻ bị khóa và việc gỡ Omnia**
+>
+> - **Thẻ bạn tự tạm ngưng không bao giờ bị động tới.** Memory Stages chỉ bỏ tạm ngưng những thẻ nó
+>   đã đánh dấu là đã khóa.
+> - **Tắt Memory Stages** sẽ bỏ tạm ngưng mọi thẻ nó đã khóa và gỡ các dấu của nó. Những thẻ nó đã ẩn
+>   hôm nay sẽ quay lại vào ngày mai như thường.
+> - **Trước khi gỡ Omnia, hãy tắt Memory Stages trước** và chờ vài giây. Gỡ add-on khi Memory Stages
+>   đang bật sẽ để các thẻ quan hệ đã khóa của nó bị tạm ngưng mãi, không còn gì để mở khóa chúng;
+>   khi đó bạn phải tự tìm và bỏ tạm ngưng chúng trong Browser.
+> - Mỗi lượt kiểm tra là một bước trong *Edit → Undo*, tên là "Omnia: Memory Stages". Sau khi bạn
+>   trả lời một thẻ, những thay đổi do câu trả lời đó gây ra nằm trong chính bước hoàn tác của câu
+>   trả lời, nên một lần undo rút lại cả hai.
+
+> **⚠ Với Auto Flip**
+>
+> - Khi một câu chọn đáp án hay một ô gõ của khung hỏi đáp đang chờ bạn, Auto Flip không lật thẻ:
+>   thẻ lật khi bạn trả lời, và được chấm theo câu trả lời của bạn.
+> - Một gợi ý (cued) thì không chờ: Auto Flip lật thẻ theo đồng hồ của nó, và không có gì được đo.
+> - Thẻ cued nói to (*Cách trả lời: Say*) tùy chế độ của Auto Flip. Ở **Semi-auto** bạn tự lật mặt
+>   câu hỏi, thẻ cued hỏi bạn đánh dấu, Auto Flip chờ bạn, và thẻ được chấm theo đánh dấu đó. Ở
+>   **Auto** thẻ được hỏi kiểu rảnh tay (gợi ý, khoảng dừng của Auto Flip, rồi đáp án) và không có
+>   gì được đo. Muốn tự đánh dấu, hãy chuyển Auto Flip sang Semi-auto, hoặc tạm dừng nó (Ctrl+J).
+
+## Cài đặt
+
+Mọi ngưỡng đều là **giá trị khởi đầu**. Học với giá trị mặc định vài tuần, rồi chỉnh chúng; nhấn vào
+tên cài đặt trước để xem nó sẽ thay đổi điều gì.
+
+| Cài đặt | Mặc định | Thay đổi điều gì |
+|---|---|---|
+| **Giai đoạn usage: stability tối thiểu** / **khả năng nhớ tối thiểu** | 4 ngày / 80% | khi nào thẻ lên *usage* |
+| **Giai đoạn transfer: stability tối thiểu** / **khả năng nhớ tối thiểu** | 21 ngày / 85% | khi nào thẻ lên *transfer*; nếu thẻ transfer có vẻ quá khó, tăng stability (chẳng hạn lên 30 ngày) |
+| **Biên độ đổi giai đoạn** | 3 điểm | cần cao hơn ngưỡng một chút mới được lên và thấp hơn một chút mới bị xuống, để thẻ không nhảy qua nhảy lại cách ngày |
+| **Hỏi có gợi ý từ khả năng nhớ** | 75% | dưới mức này, thẻ được hỏi kiểu chọn đáp án; nếu những note bạn biết rõ cứ bị hỏi kiểu chọn đáp án, giảm nó |
+| **Tự nhớ ra từ khả năng nhớ** | 90% | từ mức này trở lên, thẻ được hỏi không có gợi ý |
+| **Mở khóa thẻ quan hệ: stability của từ tối thiểu** / **khả năng nhớ của từ tối thiểu** | 21 ngày / 85% | khi nào note đủ vững để mở khóa thẻ quan hệ của nó |
+| **Số từ mở khóa mỗi ngày** | 10 | mỗi ngày bao nhiêu note được mở khóa thẻ quan hệ, note vững nhất trước |
+| **Card vừa mở được học trước** | bật | thẻ quan hệ vừa mở khóa được dời lên đầu hàng thẻ mới |
+| **Tạm giữ thẻ quan hệ khi khả năng nhớ dưới** | 80% | vào ngày note dưới mức này, các thẻ quan hệ đến hạn hôm nay của nó bị ẩn tới ngày mai |
+| **Trả lời chậm khi quá** | 60 giây | một bài kiểm tra hay câu chọn đáp án đúng hết mà mất lâu hơn bị chấm Hard thay vì Good |
+| **Báo giai đoạn cho card template** | | đưa `window.omniaMastery` cho template (xem *Dành cho người viết template*) |
+| **Hiện khung hỏi đáp** | bật khi đã chọn field đáp án | vẽ khung hỏi đáp cho note type này |
+| **Dạng câu hỏi thẻ hiển thị được** | cả ba | thẻ của note type được hỏi theo những dạng nào trong choice, cued và produce |
+
+## Điều gì xảy ra với thẻ quan hệ
+
+- **Tiếp quản một thẻ.** Một thẻ quan hệ đang là thẻ mới, chưa bị tạm ngưng và chưa được Memory
+  Stages xử lý sẽ được tiếp quản ngay lần đầu Memory Stages thấy nó. Kể cả hàng nghìn thẻ mà Anki tạo
+  ra khi bạn thêm một template quan hệ vào một note type có sẵn.
+  - Nếu note chưa vững, thẻ bị **tạm ngưng và đánh dấu là đã khóa**.
+  - Nếu note đã vững và số lượt mở khóa hôm nay chưa dùng hết, thẻ vẫn hoạt động và được **đánh dấu
+    là đã mở khóa**.
+- **Khi nào note là vững.** Thẻ truth của nó có stability ít nhất **21 ngày** và khả năng nhớ ra ngay
+  lúc này ít nhất **85%**. Mỗi ngày tối đa **10** note được mở khóa, note vững nhất trước, để một bộ
+  sưu tập lớn không làm ngập hàng thẻ mới của bạn trong một lần.
+- **Thẻ vừa mở khóa lên đầu hàng thẻ mới.**
+  - Khi bạn thêm một template quan hệ vào những note đã có, Anki đặt các thẻ mới ở cuối hàng, sau mọi
+    thẻ mới khác trong deck, nên một thẻ vừa mở khóa có thể phải chờ hàng tuần mới được hiện.
+  - Khi **Card vừa mở được học trước** đang bật (mặc định), các thẻ quan hệ của một note được dời lên
+    đầu khi chúng mở khóa và xuất hiện ngay phiên học tiếp theo, cùng với các thẻ khác của note.
+  - Chỉ những thẻ bạn chưa từng học mới được dời; các thẻ mới còn lại giữ nguyên thứ tự.
+  - Những thẻ đã mở khóa từ trước khi có tùy chọn này được dời lên đầu một lần, ở lượt kiểm tra đầu
+    tiên sau khi cập nhật.
+  - Tắt tùy chọn này để các thẻ vừa mở khóa nằm yên chỗ Anki đặt.
+- **Bị giữ lại vào ngày lung lay.** Một khi đã mở khóa, các thẻ quan hệ của note không bao giờ bị khóa
+  lại. Vào ngày note bị lung lay (khả năng nhớ ra dưới **80%**, hoặc bạn vừa trả lời sai một thẻ của
+  nó), những thẻ quan hệ đến hạn hôm nay của nó bị **ẩn tới ngày mai** (bury). Không có gì bị xếp lịch
+  lại.
 
 ## Các giai đoạn
 
@@ -193,7 +304,7 @@ khác bạn học.
 - **Bật FSRS** (*Deck options → Advanced → FSRS*). Không có FSRS nó vẫn chạy, với interval của thẻ
   thay cho stability; kết quả kém chính xác hơn.
 - **Note type đã được thêm vào, và mỗi loại thẻ có một vai trò** (Truth, Core, Relation hoặc Không
-  dùng), như trong [Thiết lập](#thiết-lập). Thiếu bước này, template vẫn nhận giai đoạn riêng của từng
+  dùng), như trong [Cách dùng](#cách-dùng). Thiếu bước này, template vẫn nhận giai đoạn riêng của từng
   thẻ, nhưng không có gì bị khóa, mở khóa hay giữ lại.
 - **Tùy chọn, một field đáp án.** Khi đã chọn một field, Memory Stages tự vẽ câu hỏi, nên kể cả một
   note type hai field đơn giản cũng có chọn đáp án, gợi ý và ô gõ đi theo trí nhớ của bạn. Không chọn
@@ -342,7 +453,11 @@ Trong cài đặt, chọn note type, rồi trong **Khung hỏi đáp**:
 |---|---|---|
 | **Field đáp án** | field bạn cần nhớ ra | note type này không có khung |
 | **Field gợi ý** | một gợi ý: bản dịch, định nghĩa | các chữ cái đầu của đáp án, *give up* → *g___ u_* |
+| **Cách trả lời** | **Type** (gõ), hoặc **Say** (nói) cho những đáp án bạn nói to | Type |
+| **Field cụm từ gợi ý** | các cụm từ chính của một đáp án dài cả câu | field gợi ý làm gợi ý |
 | **Field lựa chọn** | các lựa chọn sai do bạn tự viết | đáp án của các note khác |
+| **Field nhóm** | field chia note thành nhóm: một phần, một bài | mọi note như nhau |
+| **Field phân biệt** | field mà không lựa chọn sai nào được trùng: một chủ đề | không loại gì |
 | **Hiện khung hỏi đáp** | bật (ngay khi đã chọn field đáp án) | |
 
 Cạnh mỗi card template, cột **Khung** bật hoặc tắt khung cho loại thẻ đó. Mặc định nó bật cho các
@@ -351,7 +466,8 @@ theo vai trò bạn gán cho loại thẻ.
 
 ### Bạn thấy gì
 
-- **choice**: đáp án và ba lựa chọn sai dưới dạng nút. Nhấn một nút: nó chuyển xanh nếu đúng, đỏ nếu
+- **choice**: đáp án và ba lựa chọn sai dưới dạng nút (mỗi nút một dòng khi chúng là câu). Nhấn một
+  nút: nó chuyển xanh nếu đúng, đỏ nếu
   sai kèm nút đúng chuyển xanh, đáp án được hiện ra, và khoảng một giây sau thẻ lật sang. Thẻ được
   chấm theo cú nhấn của bạn: đúng là Good (Hard nếu mất lâu hơn **Trả lời chậm khi quá**), sai là
   Again, bất kể nút nào được nhấn sau đó, kể cả nút của Auto Flip.
@@ -375,7 +491,8 @@ AnkiVocabulary) không bao giờ nhận khung: nó sẽ hỏi hai lần.
 
 **Với Auto Flip.** Khi một câu chọn đáp án hay một ô gõ đang chờ bạn, Auto Flip không lật thẻ: thẻ lật
 khi bạn trả lời, rồi Auto Flip tính giờ mặt đáp án như thường, chấm theo câu trả lời của bạn. Một gợi
-ý (cued) thì không chờ: Auto Flip lật thẻ theo đồng hồ của nó, như khi không có khung.
+ý (cued) thì không chờ: Auto Flip lật thẻ theo đồng hồ của nó, như khi không có khung. Đáp án nói
+có quy tắc riêng: xem *Đáp án nói to* bên dưới.
 
 ### Gợi ý và các lựa chọn
 
@@ -390,6 +507,62 @@ khi bạn trả lời, rồi Auto Flip tính giờ mặt đáp án như thườn
   nguyên khi thẻ đang hiện và thay đổi giữa các lượt ôn. Note type có ít hơn bốn note có đáp án thì
   không dựng được câu chọn đáp án, và thẻ được hỏi bằng gợi ý thay vào.
 - Khung tôn trọng **Dạng câu hỏi thẻ hiển thị được**: dạng bạn bỏ chọn không bao giờ được vẽ.
+
+### Đáp án nói to (Cách trả lời: Say)
+
+Có những đáp án bạn luyện bằng cách nói to: câu trả lời phỏng vấn, một bài nói ngắn, một định nghĩa
+bạn phải giải thích được. Với chúng, đặt **Cách trả lời** là **Say**. Hai dạng câu hỏi thay đổi;
+choice giữ nguyên.
+
+- **produce: nói ra.** Không có ô gõ. Khung ghi *Nói to câu trả lời, rồi xem đáp án*, kèm nút
+  **Xem đáp án**. Không có gì được đo: thẻ nhận nút bạn bấm ở mặt đáp án, hoặc Good của Auto Flip.
+- **cued: nói ra, rồi tự đánh dấu.** Khung hiện gợi ý (thường là chính đáp án với các cụm từ chính bị
+  che, xem mục kế tiếp) và nút **Xem các phần còn thiếu**. Nói to cả câu trả lời, rồi bấm nút đó: toàn
+  bộ đáp án hiện ra, kèm mỗi cụm bị che một ô đã được chọn. Bỏ chọn những cụm bạn chưa nói được, rồi
+  bấm **Xong**. Khoảng một giây sau thẻ lật sang và được chấm theo đánh dấu của bạn, giống dạng
+  choice: giữ chọn cả là Good (Hard nếu bạn nói lâu hơn **Trả lời chậm khi quá**), giữ một phần là
+  Hard, không giữ ô nào là Again. Nếu đáp án không có cụm nào bị che, chỉ có
+  một ô, *Tôi đã nói được*: bỏ chọn nó nếu bạn không nói được câu trả lời.
+
+Với **Say**, dấu chấm phẩy hay dấu gạch chéo có khoảng trắng nằm trong một câu chỉ là dấu câu: đáp
+án chỉ được đọc thành nhiều cách viết khi mọi phần đều không quá bốn từ (*look forward to it / can't
+wait*).
+
+**Với Auto Flip.** Tùy chế độ của nó:
+
+- **Semi-auto**: bạn tự lật mặt câu hỏi, nên thẻ cued hỏi bạn đánh dấu, và Auto Flip chờ bạn. Sau
+  **Xong**, mặt đáp án được tính giờ và chấm như thường, theo đánh dấu của bạn.
+- **Auto**: Auto Flip tự lật mặt câu hỏi, nên thẻ cued được hỏi kiểu rảnh tay: gợi ý, khoảng dừng
+  của Auto Flip, rồi đáp án, và không có gì được đo. Muốn tự đánh dấu, hãy chuyển Auto Flip sang
+  Semi-auto, hoặc tạm dừng nó (Ctrl+J).
+
+### Gợi ý bằng cụm từ chính
+
+Chữ cái đầu không phải là gợi ý cho một đáp án dài cả câu. Hãy chọn một **Field cụm từ gợi ý** liệt
+kê các cụm mà một câu trả lời tốt phải có, viết như field lựa chọn (`two weeks || cutting the scope`,
+mỗi dòng một cụm, hoặc JSON). Ở thẻ cued, gợi ý khi đó là chính đáp án với đúng các cụm đó bị che:
+
+> *We shipped it in t__ w____ by c______ t__ s____ early.*
+
+Bạn vừa nói cả câu vừa nhớ ra những chữ còn thiếu. Một cụm được tìm thấy ở bất kỳ dạng nào (cụm
+*give up* cũng che được *gave up*); cụm không có trong đáp án thì bỏ qua. Note không tìm thấy cụm
+nào thì dùng field gợi ý, rồi tới chữ cái đầu. Cách này dùng được với cả hai cách trả lời; với
+**Say**, các cụm bị che cũng là những ô bạn đánh dấu.
+
+### Lựa chọn sai lấy từ đâu (field nhóm / field phân biệt)
+
+Khi không có lựa chọn viết sẵn, dạng choice mượn đáp án của các note khác. Hai field không bắt buộc
+giúp nhắm việc mượn đó:
+
+- **Field nhóm** (một phần, một bài): note cùng nhóm được dùng trước, để các lựa chọn sai trông giống
+  đáp án. Nhóm có quá ít note thì note khác bù vào.
+- **Field phân biệt** (một chủ đề, chính câu hỏi): đáp án của note có cùng giá trị không bao giờ bị
+  đưa ra làm lựa chọn sai. Dùng nó khi nhiều note trả lời cùng một câu hỏi: đáp án của chúng đều
+  đúng, và đưa một cái ra làm "sai" sẽ dạy bạn điều sai.
+
+Note để trống field này không thuộc nhóm nào và không loại gì ra. Hai field không được là cùng một
+field. Khi đáp án là một câu (từ bốn từ trở lên), lựa chọn sai dễ nhầm nhất là những câu có số từ
+tương tự, bất kể bắt đầu bằng chữ gì.
 
 ### Ví dụ: Phrasal Verbs
 
@@ -427,6 +600,10 @@ cập nhật ngay khi bạn thay đổi.
 | field gợi ý chính là field đáp án | gợi ý sẽ là đáp án, nên chữ cái đầu được hiện thay |
 | khung đang bật cho một note type cloze | mỗi thẻ cloze che một phần khác nhau của cùng một field, điều mà một field đáp án không chứa được |
 | khung đang bật cho một loại thẻ có template tự chạy bài kiểm tra | khung không được vẽ trên nó |
+| field cụm từ gợi ý không có trong note type, hoặc không cụm nào của nó có trong đáp án ở hơn 20% số note có điền nó | những thẻ đó lấy field gợi ý hoặc chữ cái đầu làm gợi ý |
+| field nhóm hoặc field phân biệt không có trong note type | nó không phân nhóm gì cả |
+| field nhóm cũng là field phân biệt | nhóm sẽ không bao giờ được dùng |
+| đáp án được nói to, và Auto Flip ở chế độ Auto tự lật mặt câu hỏi của một loại thẻ có khung | trong lúc đó, thẻ cued được hỏi kiểu rảnh tay và không có gì đo nó |
 
 Các field được kiểm tra trên một mẫu tối đa 300 note của note type.
 
@@ -505,35 +682,18 @@ một.
 
 ## Khi có gì đó không đúng
 
-- **Không có gì bị khóa cả.** Kiểm tra note type có trong danh sách và các template quan hệ của nó
-  được đặt là Relation, và ô của plugin đang bật. Thẻ quan hệ bạn tự tạm ngưng, hoặc thẻ bạn đã học
-  rồi, không bao giờ bị khóa.
-- **Quá nhiều hoặc quá ít thẻ quan hệ được mở khóa.** Giảm hoặc tăng **Số từ mở khóa mỗi ngày**, hoặc
-  hai ngưỡng **Mở khóa thẻ quan hệ: …**. Nhớ rằng độ vững của note lấy từ thẻ truth: nếu thẻ đó còn
-  mới, thẻ core yếu nhất sẽ quyết định thay.
-- **Một note cứ ở "meaning" dù bạn đã biết nó.** Xem thẻ truth của nó trong Browser: nếu gần đây bạn
-  trả lời sai, nó vẫn đang relearning, hoặc stability của nó vẫn còn thấp. Những thẻ rảnh tay được
-  Auto Flip chấm điểm không được tính khi đã có một thẻ truth được ôn.
-- **Những thẻ bạn tưởng có hôm nay lại không thấy.** Chúng bị giữ lại vì hôm nay note đang lung lay;
-  ngày mai chúng quay lại. *Browser → tìm "is:buried"* liệt kê chúng.
-- **Một thẻ quan hệ đã mở khóa mà mãi không xuất hiện.** Kiểm tra **Card vừa mở được học trước** đang
-  bật. Giới hạn thẻ mới mỗi ngày của bạn vẫn áp dụng, nên các thẻ vừa mở khóa chia nó với những thẻ
-  mới khác ở đầu hàng. Nếu thẻ quan hệ nằm trong subdeck riêng, tùy chọn deck *New card gather order*
-  quyết định subdeck nào được lấy trước: với "Deck", một subdeck ở dưới danh sách chỉ tới lượt sau các
-  subdeck phía trên, bất kể vị trí của thẻ.
-- **Template lúc nào cũng hiện cùng một thứ.** Template cần đọc window.omniaMastery; kiểm tra **Báo
-  giai đoạn cho card template** đang bật và bạn đang ở màn hình ôn, không phải màn hình xem trước.
-  Template không bao giờ đọc nó thì không sai: nó chỉ trông y như trước.
-- **Một thẻ đang bị khóa cần được học ngay.** Bỏ tạm ngưng nó trong Browser như thường. Memory Stages
-  không tạm ngưng nó lại.
-- **Khung hỏi đáp không xuất hiện.** Kiểm tra note type đã được chọn, đã chọn một **Field đáp án** và
-  **Hiện khung hỏi đáp** đang bật, công tắc **Khung** của loại thẻ đang bật, và field đáp án của note
-  này không trống. Thẻ có ô gõ của chính Anki không hiện khung khi đến lượt produce. Khung không được
-  vẽ trong màn hình xem trước hay trình sửa thẻ.
-- **Khung hỏi bằng gợi ý thay vì chọn đáp án.** Thẻ này không có đủ ba lựa chọn sai: viết vài lựa chọn
-  vào một **Field lựa chọn**, hoặc thêm note vào note type.
-- **Một câu trả lời gõ bị chấm sai dù đúng.** Chỉ phần chữ của field đáp án (và các cách viết trong đó
-  ngăn cách bằng dấu chấm phẩy) được chấp nhận, đúng chính xác; hãy thêm cách viết kia vào field, ngăn
-  cách bằng `;`.
-- **Lưu thì hiện một danh sách vấn đề.** Đọc từng dòng; **Quay lại sửa** để sửa, hoặc **Vẫn lưu** nếu
-  đó đúng là điều bạn muốn.
+| Bạn thấy | Nên làm gì |
+|---|---|
+| Không có gì bị khóa cả | Kiểm tra note type có trong danh sách và các template quan hệ của nó được đặt là Relation, và ô của plugin đang bật. Thẻ quan hệ bạn tự tạm ngưng, hoặc thẻ bạn đã học rồi, không bao giờ bị khóa. |
+| Quá nhiều hoặc quá ít thẻ quan hệ được mở khóa | Giảm hoặc tăng **Số từ mở khóa mỗi ngày**, hoặc hai ngưỡng **Mở khóa thẻ quan hệ: …**. Nhớ rằng độ vững của note lấy từ thẻ truth: nếu thẻ đó còn mới, thẻ core yếu nhất sẽ quyết định thay. |
+| Một note cứ ở "meaning" dù bạn đã biết nó | Xem thẻ truth của nó trong Browser: nếu gần đây bạn trả lời sai, nó vẫn đang relearning, hoặc stability của nó vẫn còn thấp. Những thẻ rảnh tay được Auto Flip chấm điểm không được tính khi đã có một thẻ truth được ôn. |
+| Những thẻ bạn tưởng có hôm nay lại không thấy | Chúng bị giữ lại vì hôm nay note đang lung lay; ngày mai chúng quay lại. *Browser → tìm "is:buried"* liệt kê chúng. |
+| Một thẻ quan hệ đã mở khóa mà mãi không xuất hiện | Kiểm tra **Card vừa mở được học trước** đang bật. Giới hạn thẻ mới mỗi ngày của bạn vẫn áp dụng, nên các thẻ vừa mở khóa chia nó với những thẻ mới khác ở đầu hàng. Nếu thẻ quan hệ nằm trong subdeck riêng, tùy chọn deck *New card gather order* quyết định subdeck nào được lấy trước: với "Deck", một subdeck ở dưới danh sách chỉ tới lượt sau các subdeck phía trên, bất kể vị trí của thẻ. |
+| Template lúc nào cũng hiện cùng một thứ | Template cần đọc window.omniaMastery; kiểm tra **Báo giai đoạn cho card template** đang bật và bạn đang ở màn hình ôn, không phải màn hình xem trước. Template không bao giờ đọc nó thì không sai: nó chỉ trông y như trước. |
+| Một thẻ đang bị khóa cần được học ngay | Bỏ tạm ngưng nó trong Browser như thường. Memory Stages không tạm ngưng nó lại. |
+| Khung hỏi đáp không xuất hiện | Kiểm tra note type đã được chọn, đã chọn một **Field đáp án** và **Hiện khung hỏi đáp** đang bật, công tắc **Khung** của loại thẻ đang bật, và field đáp án của note này không trống. Thẻ có ô gõ của chính Anki không hiện khung khi đến lượt produce. Khung không được vẽ trong màn hình xem trước hay trình sửa thẻ. |
+| Khung hỏi bằng gợi ý thay vì chọn đáp án | Thẻ này không có đủ ba lựa chọn sai: viết vài lựa chọn vào một **Field lựa chọn**, hoặc thêm note vào note type. |
+| Một câu trả lời gõ bị chấm sai dù đúng | Chỉ phần chữ của field đáp án (và các cách viết trong đó ngăn cách bằng dấu chấm phẩy) được chấp nhận, đúng chính xác; hãy thêm cách viết kia vào field, ngăn cách bằng `;`. |
+| Thẻ cued nói to không có phần nào để đánh dấu | Auto Flip ở chế độ Auto đang tự lật mặt câu hỏi của thẻ đó, nên thẻ được hỏi kiểu rảnh tay. Chuyển Auto Flip sang Semi-auto, hoặc tạm dừng nó (Ctrl+J), để tự đánh dấu. |
+| Gợi ý hiện chữ cái đầu thay vì che các cụm từ chính | Không cụm nào được liệt kê của note có trong đáp án: kiểm tra chính tả trong **Field cụm từ gợi ý**. |
+| Lưu thì hiện một danh sách vấn đề | Đọc từng dòng; **Quay lại sửa** để sửa, hoặc **Vẫn lưu** nếu đó đúng là điều bạn muốn. |

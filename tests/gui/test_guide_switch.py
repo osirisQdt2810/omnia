@@ -55,6 +55,8 @@ def _view(picked: list):
     view._browser = _Browser()
     view._fallback_note = _Label()
     view._on_language = picked.append
+    # Image fitting measures a real QTextBrowser; it has its own tests.
+    view._fit_images = lambda: None
     return view
 
 
