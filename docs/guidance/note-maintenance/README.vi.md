@@ -1,0 +1,71 @@
+# Note Maintenance
+
+Note Maintenance dọn dẹp phần chữ có sẵn trong note của bạn: bỏ phiên âm IPA, chép tên file ra khỏi
+thẻ `[sound:…]`, ghép lại từ đồng nghĩa với phiên âm của chúng, điền lại câu ví dụ từ bản cloze của
+nó, và tìm rồi thay một đoạn chữ trong mọi field. Không dùng AI, không cần mạng, không cần API key.
+Không gì được ghi cho tới khi bạn đã xem mọi thay đổi, và cả đợt chỉ là một bước hoàn tác.
+
+## Ở đâu
+
+*Tools → Omnia* → ô **Chỉnh sửa** → **Note Maintenance** → bật công tắc → *Thiết lập…* mở cửa sổ
+**Note Maintenance — cài đặt**, nơi bạn chọn note type và tác vụ.
+
+Bạn chạy nó từ cửa sổ **Browse** của Anki: chọn các note, chuột phải → **🧹 Omnia · Dọn dẹp
+note…**.
+
+## Cách dùng
+
+1. Trong *Thiết lập…*, gõ tên một note type vào ô tìm kiếm bên trái (*Tìm note type…*) rồi nhấn
+   **Thêm**. Thêm mọi note type bạn muốn dọn dẹp.
+2. Chọn một note type trong danh sách. Ở bên phải, đánh dấu các tác vụ cần chạy cho note type đó.
+   Chọn một tác vụ để xem tùy chọn của nó; các ô field liệt kê field của note type đó. Dùng **▲** /
+   **▼** để đổi thứ tự chạy của các tác vụ.
+3. Nhấn **Save** (Lưu).
+4. Trong **Browse**, chọn các note cần dọn (lẫn nhiều note type cũng được), chuột phải →
+   **🧹 Omnia · Dọn dẹp note…**.
+5. Cửa sổ **Omnia — dọn dẹp note** liệt kê từng note sẽ thay đổi, và bên dưới là từng field, với
+   phần chữ trước (−) và sau (+). Bỏ chọn những gì bạn muốn giữ nguyên.
+6. Nhấn **Apply** (Áp dụng). Một thông báo nhỏ cho biết bao nhiêu note đã được cập nhật. `Ctrl+Z`
+   (*Edit → Undo*) hoàn tác cả đợt.
+
+Hãy thử trên vài note trước khi chạy cho cả một deck.
+
+## Ví dụ
+
+Một note type từ vựng có field **Synonyms** và một field **SynonymsNoIPA** đang trống. Bạn thêm note
+type đó và đánh dấu **Định dạng lại từ đồng nghĩa** rồi **Bỏ IPA**, theo đúng thứ tự đó:
+
+| Bước | Synonyms | SynonymsNoIPA |
+|---|---|---|
+| Trước | modest, meek (ˈmɒdɪst, miːk) | |
+| Sau Định dạng lại từ đồng nghĩa | modest (ˈmɒdɪst), meek (miːk) | |
+| Sau Bỏ IPA | modest (ˈmɒdɪst), meek (miːk) | modest, meek |
+
+Phần xem trước hiện cả hai thay đổi trên note đó; **Apply** ghi chúng vào.
+
+## Cài đặt
+
+Mỗi note type giữ danh sách tác vụ và tùy chọn riêng. Các tác vụ:
+
+| Tác vụ | Tác dụng | Tùy chọn |
+|---|---|---|
+| **Định dạng lại từ đồng nghĩa** | Biến `a, b (ipa-a, ipa-b)` thành `a (ipa-a), b (ipa-b)`. | **Field**; **Chỉ ghép khi số lượng khớp** (bật: danh sách có ít hoặc nhiều phiên âm hơn số từ thì được để nguyên). |
+| **Bỏ IPA** | Bỏ phiên âm khỏi danh sách từ ngăn cách bằng dấu phẩy. | **Field cần bỏ IPA**: một field để đọc, và một field để ghi vào (để trống = sửa ngay field đó). |
+| **Lấy tên file âm thanh** | Chép `meek.mp3` ra khỏi `[sound:meek.mp3]`. | **Field âm thanh cần đọc**: một field âm thanh, và một field để ghi tên file vào (để trống = thay thẻ ngay trong field âm thanh). |
+| **Điền câu ví dụ đầu** | Điền lại câu ví dụ thường từ bản cloze của nó khi hai bản đã khác nhau. | **Field nguồn**, **Field đích**, **Ngưỡng giống nhau** (`0.75`: hai câu phải giống nhau tới mức nào thì được để nguyên). |
+| **Thay chữ trong mọi field** | Thay một đoạn chữ ở mọi chỗ trong note. Không được đánh dấu cho tới khi bạn tự đánh dấu. | **Tìm** (đúng nguyên văn, phân biệt hoa thường), **Thay bằng** (để trống = xóa đoạn đó). |
+
+Các ô field bắt đầu với tên mẫu (như **Synonyms**); hãy chọn field của note type bạn trong từng ô.
+
+## Khi có gì đó không đúng
+
+| Bạn thấy | Nguyên nhân thường gặp / cách xử lý |
+|---|---|
+| *Omnia: hãy chọn các note cần dọn dẹp trước.* | Chưa chọn note nào trong Browse. |
+| *Omnia: chưa note type nào bật tác vụ dọn dẹp* | Thêm một note type trong *Thiết lập…*, đánh dấu ít nhất một tác vụ, rồi nhấn **Save**. |
+| *Omnia: không có gì để dọn dẹp.* kèm một danh sách note type | Note type của các note đang chọn chưa có trong danh sách của bạn. Thêm chúng trong *Thiết lập…*. |
+| *Omnia: các note đang chọn không cần dọn dẹp.* | Các tác vụ đã đánh dấu không tìm thấy gì để đổi. |
+| Không có **🧹 Omnia · Dọn dẹp note…** trong menu chuột phải | Note Maintenance đang tắt, hoặc bạn chuột phải vào thanh bên thay vì danh sách note. |
+| *… note đã thay đổi từ lúc xem trước — để nguyên* | Bạn đã sửa những note đó khi cửa sổ xem trước đang mở. Chạy lại lần nữa. |
+| **Thay chữ trong mọi field** không làm gì | Tác vụ chưa được đánh dấu, ô **Tìm** đang trống, hoặc chữ khác nhau ở hoa/thường. |
+| Một thay đổi bạn không muốn | Nhấn `Ctrl+Z` ngay: cả đợt được hoàn tác. |
