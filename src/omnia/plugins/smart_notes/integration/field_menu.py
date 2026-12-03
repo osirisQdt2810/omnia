@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, t, tr
 
 if TYPE_CHECKING:
     from omnia.core.plugin import PluginContext
@@ -19,9 +20,9 @@ if TYPE_CHECKING:
 
 _KINDS = ("text", "tts", "image")
 _CUSTOM_LABELS = {
-    "text": "💬 Custom Text",
-    "tts": "🔈 Custom TTS",
-    "image": "🖼️ Custom Image",
+    "text": Text("💬 Custom Text", "💬 Văn bản tùy chỉnh"),
+    "tts": Text("🔈 Custom TTS", "🔈 TTS tùy chỉnh"),
+    "image": Text("🖼️ Custom Image", "🖼️ Hình ảnh tùy chỉnh"),
 }
 
 
@@ -49,15 +50,22 @@ def build_field_menu(
 
     menu.addSeparator()
     menu.setToolTipsVisible(True)  # QMenu hides action tooltips unless this is on
-    generate = QAction("✨ Omnia · Generate this field", menu)
-    generate.setToolTip("[Omnia] Generate just the field the cursor is in")
+    generate = QAction(
+        t("✨ Omnia · Generate this field", "✨ Omnia · Tạo field này"), menu
+    )
+    generate.setToolTip(
+        t(
+            "[Omnia] Generate just the field the cursor is in",
+            "[Omnia] Chỉ tạo field đang có con trỏ",
+        )
+    )
     generate.triggered.connect(lambda: generate_field(editor, field))
     menu.addAction(generate)
 
     note_type = _note_type_name(note)
     field_names = list(note.keys())
     for kind in _KINDS:
-        action = QAction(_CUSTOM_LABELS[kind], menu)
+        action = QAction(tr(_CUSTOM_LABELS[kind]), menu)
         action.triggered.connect(
             lambda _c=False, k=kind: _open_custom_prompt(
                 ctx, editor, note, note_type, field_names, field, k

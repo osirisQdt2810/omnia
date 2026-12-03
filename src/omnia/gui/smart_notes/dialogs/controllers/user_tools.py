@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any, Final, Optional
 
 from omnia import addon_user_files_dir
 from omnia.core import anki_compat
+from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 from omnia.plugins.smart_notes.engine import LanguageDetector
@@ -217,8 +218,13 @@ class UserToolsController:
         promise a filtering the dialog is not doing.
         """
         if INPUT_KIND_EXTENSIONS.get(kind):
-            return f"Choose the {kind} file for {field}"
-        return f"Choose a file for {field}"
+            return t(
+                "Choose the {kind} file for {field}",
+                "Chọn tệp {kind} cho {field}",
+                kind=kind,
+                field=field,
+            )
+        return t("Choose a file for {field}", "Chọn một tệp cho {field}", field=field)
 
     @staticmethod
     def _qt_filter(kind: str) -> str:
@@ -230,9 +236,14 @@ class UserToolsController:
         """
         extensions = INPUT_KIND_EXTENSIONS.get(kind, ())
         if not extensions:
-            return "All files (*)"
+            return t("All files (*)", "Mọi tệp (*)")
         patterns = " ".join(f"*.{extension}" for extension in extensions)
-        return f"{kind.title()} files ({patterns});;All files (*)"
+        return t(
+            "{kind} files ({patterns});;All files (*)",
+            "Tệp {kind} ({patterns});;Mọi tệp (*)",
+            kind=kind.title(),
+            patterns=patterns,
+        )
 
     def on_play_output(self, _data: dict[str, Any]) -> dict[str, Any]:
         """Play the last produced media file through Anki's own player.

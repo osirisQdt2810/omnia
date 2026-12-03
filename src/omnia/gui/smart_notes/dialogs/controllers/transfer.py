@@ -20,6 +20,7 @@ from typing import Any, Optional
 
 from omnia import addon_user_files_dir
 from omnia.core import anki_compat
+from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine.tools.user_tools import (
     USER_TOOL_PREFIX,
@@ -315,9 +316,9 @@ class TransferController:
         parent = self._ctx.parent_widget()
         path, _filter = QFileDialog.getSaveFileName(
             parent,
-            "Export Smart Notes setup",
+            t("Export Smart Notes setup", "Xuất thiết lập Smart Notes"),
             str(Path.home() / suggested),
-            "Omnia note type (*.json)",
+            t("Omnia note type (*.json)", "Note type của Omnia (*.json)"),
         )
         return path or ""
 
@@ -327,9 +328,12 @@ class TransferController:
         parent = self._ctx.parent_widget()
         path, _filter = QFileDialog.getOpenFileName(
             parent,
-            "Import a Smart Notes setup",
+            t("Import a Smart Notes setup", "Nhập một thiết lập Smart Notes"),
             str(Path.home()),
-            "Omnia note type (*.json);;All files (*)",
+            t(
+                "Omnia note type (*.json);;All files (*)",
+                "Note type của Omnia (*.json);;Mọi tệp (*)",
+            ),
         )
         return path or ""
 

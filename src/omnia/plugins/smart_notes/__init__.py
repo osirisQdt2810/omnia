@@ -18,7 +18,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat, services
 from omnia.core.concurrency.pool import pooled_dispatch
-from omnia.core.i18n import Text
+from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.progress import JobTracker, progress_service
@@ -131,17 +131,20 @@ _NOTE_ADD_HOOK = "note_will_be_added"
 
 # Omnia-branded label + hover tip shared by every "generate" entry point (browser / sidebar
 # context menus) so the action is unmistakably this add-on's, not another's generic "generate".
-_GEN_LABEL = "✨ Omnia · Generate Smart Fields"
-_GEN_TIP = "[Omnia] Generate AI fields (text · image · audio) for the selected notes"
+_GEN_LABEL = Text("✨ Omnia · Generate Smart Fields", "✨ Omnia · Tạo field thông minh")
+_GEN_TIP = Text(
+    "[Omnia] Generate AI fields (text · image · audio) for the selected notes",
+    "[Omnia] Tạo field AI (văn bản · hình ảnh · âm thanh) cho các note đã chọn",
+)
 
 
 def _branded_gen_action(menu: Any, label: str = _GEN_LABEL, tip: str = _GEN_TIP) -> Any:
     """A QAction carrying the Omnia label + a hover tooltip, with menu tooltips made visible."""
     from aqt.qt import QAction
 
-    action = QAction(label, menu)
-    action.setToolTip(tip)
-    action.setStatusTip(tip)
+    action = QAction(tr(label), menu)
+    action.setToolTip(tr(tip))
+    action.setStatusTip(tr(tip))
     menu.setToolTipsVisible(True)  # QMenu hides action tooltips unless this is on
     return action
 
