@@ -65,9 +65,14 @@ def _require_model_file(model_path: str) -> None:
     """
     if not os.path.isfile(model_path):
         raise ProviderError(
-            f"piper voice model not found at {model_path}. Pick one of Omnia's piper voices in "
-            "the voice picker (it downloads itself the first time you use it), or point the "
-            "voice at an existing .onnx file whose .onnx.json sits next to it."
+            Text(
+                "piper voice model not found at {path}. Pick one of Omnia's piper voices in "
+                "the voice picker (it downloads itself the first time you use it), or point "
+                "the voice at an existing .onnx file whose .onnx.json sits next to it.",
+                "không tìm thấy model giọng piper tại {path}. Hãy chọn một giọng piper của "
+                "Omnia trong ô chọn giọng (lần dùng đầu nó tự tải về), hoặc trỏ giọng tới một "
+                "tệp .onnx có sẵn với tệp .onnx.json nằm cạnh.",
+            ).format(path=model_path)
         )
 
 
@@ -158,7 +163,10 @@ class SidecarPiperRunner(PiperRunner):
             )
             if code != 0 or not out_path.exists():
                 raise ProviderError(
-                    f"piper synthesis failed (model={model_path}, exit={code})."
+                    Text(
+                        "piper synthesis failed (model={path}, exit={code}).",
+                        "piper đọc không được (model={path}, exit={code}).",
+                    ).format(path=model_path, code=code)
                 )
             return out_path.read_bytes()
 
@@ -186,9 +194,14 @@ class PiperVoiceRunner(PiperRunner):
             from piper import PiperVoice
         except ImportError as exc:
             raise ProviderError(
-                "piper requires the 'piper-tts' package (it wraps native onnxruntime, so it "
-                "can't ship with the add-on). Run `pip install piper-tts`, or pick edge_tts / "
-                "google_translate (free, nothing to install)."
+                Text(
+                    "piper requires the 'piper-tts' package (it wraps native onnxruntime, so "
+                    "it can't ship with the add-on). Run `pip install piper-tts`, or pick "
+                    "edge_tts / google_translate (free, nothing to install).",
+                    "piper cần gói 'piper-tts' (gói này bọc onnxruntime native nên không đi "
+                    "kèm add-on được). Hãy chạy `pip install piper-tts`, hoặc chọn edge_tts / "
+                    "google_translate (miễn phí, không phải cài gì).",
+                )
             ) from exc
         return PiperVoice
 
@@ -219,7 +232,10 @@ class PiperVoiceRunner(PiperRunner):
             return buf.getvalue()
         except Exception as exc:
             raise ProviderError(
-                f"piper synthesis failed (model={model_path}): {exc}"
+                Text(
+                    "piper synthesis failed (model={path}): {error}",
+                    "piper đọc không được (model={path}): {error}",
+                ).format(path=model_path, error=exc)
             ) from exc
 
 
@@ -300,7 +316,10 @@ class PiperTTS(TTSProvider):
         name = (voice or self._model or _DEFAULT_VOICE).strip()
         if not name:
             raise ProviderError(
-                "piper needs a voice — a voice name or a path to a .onnx file"
+                Text(
+                    "piper needs a voice — a voice name or a path to a .onnx file",
+                    "piper cần một giọng — tên giọng hoặc đường dẫn tới tệp .onnx",
+                )
             )
         path = Path(name)
         store = self._voice_store()

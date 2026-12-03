@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.openai_family import (
@@ -55,7 +56,12 @@ class OpenAICompatibleTTS(TTSProvider):
         response_format: str = "mp3",
     ) -> None:
         if not api_key:
-            raise ProviderError("OpenAI-compatible TTS requires an api_key")
+            raise ProviderError(
+                Text(
+                    "OpenAI-compatible TTS requires an api_key",
+                    "TTS kiểu OpenAI-compatible cần một api_key",
+                )
+            )
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
         self._model = model

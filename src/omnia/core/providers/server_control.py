@@ -51,7 +51,9 @@ class ServerSettings:
         for key in ("idle_timeout_minutes", "default_idle_timeout_minutes"):
             value = payload.get(key) if isinstance(payload, dict) else None
             if not isinstance(value, (int, float)) or isinstance(value, bool):
-                raise ProviderError(f"Not a settings answer: {str(payload)[:200]}")
+                raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                    f"Not a settings answer: {str(payload)[:200]}"
+                )
             values.append(value)
         return cls(values[0], values[1])
 

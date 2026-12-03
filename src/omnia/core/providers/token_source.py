@@ -22,6 +22,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient
 from omnia.core.providers.errors import ProviderError
 
@@ -55,7 +56,7 @@ class ServiceAccountSigner:
         try:
             import rsa
         except ImportError as exc:  # pragma: no cover - only without the vendored dep
-            raise ProviderError(
+            raise ProviderError(  # i18n: keep (a packaging fault for the developer)
                 "Service-account auth needs the vendored 'rsa' package. Add 'rsa' + 'pyasn1' "
                 "to requirements-vendor.txt and run scripts/vendor_deps.py, or paste an "
                 "'access_token' instead."
@@ -70,7 +71,7 @@ class ServiceAccountSigner:
         try:
             from pyasn1.codec.der import decoder as der_decoder
         except ImportError as exc:  # pragma: no cover
-            raise ProviderError(
+            raise ProviderError(  # i18n: keep (a packaging fault for the developer)
                 "Service-account auth needs the vendored 'pyasn1' package (PKCS#8 unwrap)."
             ) from exc
         info, _ = der_decoder.decode(der)
@@ -143,7 +144,7 @@ class ServiceAccountTokenSource(TokenSource):
         )
         access_token = resp.get("access_token")
         if not access_token:
-            raise ProviderError(
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
                 f"Vertex token exchange returned no access_token: {resp}"
             )
         return str(access_token), now + int(resp.get("expires_in", 3600))
@@ -172,15 +173,25 @@ def resolve_token_source(
         service_account = _load_service_account(config)
     except (OSError, ValueError) as exc:
         raise ProviderError(
-            "gemini_vertex could not read its service-account credentials: set a valid "
-            "'access_token' or 'credentials_path'/'credentials_json' (a service-account "
-            f"JSON). The 'gcloud' CLI is not used. ({exc})"
+            Text(
+                "gemini_vertex could not read its service-account credentials: set a valid "
+                "'access_token' or 'credentials_path'/'credentials_json' (a service-account "
+                "JSON). The 'gcloud' CLI is not used. ({error})",
+                "gemini_vertex không đọc được thông tin đăng nhập service account: hãy đặt "
+                "'access_token' hoặc 'credentials_path'/'credentials_json' hợp lệ (một tệp "
+                "JSON của service account). Omnia không dùng lệnh 'gcloud'. ({error})",
+            ).format(error=exc)
         ) from exc
     if service_account is not None:
         return ServiceAccountTokenSource(service_account, http, signer, clock)
     raise ProviderError(
-        "gemini_vertex needs credentials: set 'access_token' or 'credentials_path'/"
-        "'credentials_json' (a service-account JSON). The 'gcloud' CLI is not used."
+        Text(
+            "gemini_vertex needs credentials: set 'access_token' or 'credentials_path'/"
+            "'credentials_json' (a service-account JSON). The 'gcloud' CLI is not used.",
+            "gemini_vertex cần thông tin đăng nhập: hãy đặt 'access_token' hoặc "
+            "'credentials_path'/'credentials_json' (một tệp JSON của service account). "
+            "Omnia không dùng lệnh 'gcloud'.",
+        )
     )
 
 

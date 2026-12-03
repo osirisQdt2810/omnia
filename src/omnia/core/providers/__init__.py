@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 
 from pydantic import BaseModel
 
+from omnia.core.i18n import Text, tr
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm import (
     LLMProvider,
@@ -45,10 +46,19 @@ if TYPE_CHECKING:
 
 #: What a use of the retired ``openai_compatible`` slot is told when the slot had no address,
 #: so there was nothing to move into a named endpoint (ADR-022).
-_RETIRED_SLOT = (
+_NO_AUTO_VOICE = Text(
+    "No Auto-detect voice set for language {lang} — configure it in "
+    "Sound → Auto-detect voices.",
+    "Chưa đặt giọng tự nhận diện cho ngôn ngữ {lang} — hãy thiết lập trong "
+    "Âm thanh → Giọng tự nhận diện.",
+)
+_RETIRED_SLOT = Text(
     "“Self-hosted / OpenAI-compatible” is now a named endpoint. Add your server under "
     "Tools → Omnia → AI → AI settings → 🔑 Keys → Add endpoint, then choose it for "
-    "this field or as the Default model."
+    "this field or as the Default model.",
+    "“Self-hosted / OpenAI-compatible” giờ là một endpoint có tên. Hãy thêm server của bạn "
+    "trong Tools → Omnia → AI → Cài đặt AI → 🔑 Key → Thêm endpoint, rồi chọn nó cho "
+    "field này hoặc làm model mặc định.",
 )
 
 
@@ -440,27 +450,33 @@ class ProviderHub:
                 # between: use it rather than fail over a detection that was only advisory.
                 value = next(iter(mapping.values()))
             else:
-                detail = f" Detection failed with: {reason}." if reason else ""
+                detail = (
+                    Text(
+                        " Detection failed with: {reason}.",
+                        " Lỗi khi nhận diện: {reason}.",
+                    ).format(reason=reason)
+                    if reason
+                    else ""
+                )
                 raise ProviderError(
-                    "Could not detect the language of the text, so no Auto-detect voice could "
-                    f"be chosen.{detail} Pin a voice on the field, set the field's Language, or "
-                    "make sure a text provider is configured for language detection."
+                    Text(
+                        "Could not detect the language of the text, so no Auto-detect voice "
+                        "could be chosen.{detail} Pin a voice on the field, set the field's "
+                        "Language, or make sure a text provider is configured for language "
+                        "detection.",
+                        "Không nhận diện được ngôn ngữ của văn bản nên không chọn được giọng "
+                        "tự nhận diện.{detail} Hãy ghim một giọng cho field, đặt Ngôn ngữ cho "
+                        "field, hoặc bảo đảm đã cấu hình một nhà cung cấp văn bản để nhận diện "
+                        "ngôn ngữ.",
+                    ).format(detail=tr(detail))
                 )
         else:
             value = mapping.get(lang, "")
         # A present mapping resolves; the voice MAY be empty for a language-only provider (e.g.
         # "google_translate:"), which synthesizes from the language directly.
-        if not value:
-            raise ProviderError(
-                f"No Auto-detect voice set for language {lang!r} — configure it in "
-                "Sound → Auto-detect voices."
-            )
+        if not value or not split_provider_voice(value)[0]:
+            raise ProviderError(_NO_AUTO_VOICE.format(lang=repr(lang)))
         provider, voice = split_provider_voice(value)
-        if not provider:
-            raise ProviderError(
-                f"No Auto-detect voice set for language {lang!r} — configure it in "
-                "Sound → Auto-detect voices."
-            )
         return provider, voice
 
     def _record_llm(self, provider: LLMProvider, config: dict[str, Any]) -> LLMProvider:

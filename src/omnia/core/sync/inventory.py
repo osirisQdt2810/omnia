@@ -27,10 +27,30 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from omnia.core.i18n import Text
+
 #: Bumped when a field changes meaning or disappears. The target refuses an inventory it cannot
 #: read rather than guessing, and says WHICH SIDE is behind — a sync that half-understands the
 #: other machine is worse than one that stops.
 PROTOCOL = 2
+
+
+#: One condition, one sentence, wherever the user meets it (the client checks the protocol on
+#: ``hello`` with the same words).
+NEWER_OMNIA = Text(
+    "the other machine runs a newer Omnia than this one — update this machine before syncing "
+    "from it",
+    "máy kia chạy Omnia mới hơn máy này — hãy cập nhật máy này trước khi đồng bộ từ máy đó",
+)
+OLDER_OMNIA = Text(
+    "the other machine runs an older Omnia than this one — update that machine before "
+    "syncing from it",
+    "máy kia chạy Omnia cũ hơn máy này — hãy cập nhật máy đó trước khi đồng bộ từ nó",
+)
+_NO_INVENTORY = Text(
+    "the other machine did not answer with an inventory",
+    "máy kia không trả lời bằng danh sách những gì nó có",
+)
 
 
 class InventoryError(ValueError):
@@ -151,22 +171,14 @@ class Inventory:
         try:
             raw = json.loads(text)
         except ValueError as exc:
-            raise InventoryError(
-                "the other machine did not answer with an inventory"
-            ) from exc
+            raise InventoryError(_NO_INVENTORY) from exc
         if not isinstance(raw, dict):
-            raise InventoryError("the other machine did not answer with an inventory")
+            raise InventoryError(_NO_INVENTORY)
         protocol = _int(raw.get("protocol"), 0)
         if protocol > PROTOCOL:
-            raise InventoryError(
-                "the other machine runs a newer Omnia than this one — update this machine "
-                "before syncing from it"
-            )
+            raise InventoryError(NEWER_OMNIA)
         if protocol < PROTOCOL:
-            raise InventoryError(
-                "the other machine runs an older Omnia than this one — update that machine "
-                "before syncing from it"
-            )
+            raise InventoryError(OLDER_OMNIA)
         config = raw.get("config") or {}
         return cls(
             machine=str(raw.get("machine", "")),

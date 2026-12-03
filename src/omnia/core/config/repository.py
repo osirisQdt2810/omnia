@@ -32,6 +32,7 @@ from omnia.core.config.models import (
     label_in_use,
 )
 from omnia.core.config.secrets import SecretsStore
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.registry import get_registered
 
@@ -49,6 +50,13 @@ def _require_custom_domain(domain: str) -> None:
     """
     if domain != "llm":
         raise ValueError(f"custom endpoints are not supported for: {domain}")
+
+
+#: Said by every writer that is handed an endpoint the config no longer has: the AI settings
+#: window shows it as the answer to the click (``message_of``).
+_NO_SUCH_ENDPOINT = Text(
+    "There is no endpoint called “{label}”.", "Không có endpoint nào tên “{label}”."
+)
 
 
 class ConfigRepository:
@@ -370,7 +378,7 @@ class ConfigRepository:
         if label:
             table = data.setdefault(domain, {}).setdefault("custom", {})
             if label not in table:
-                raise ValueError(f"There is no endpoint called “{label}”.")
+                raise ValueError(_NO_SUCH_ENDPOINT.format(label=label))
             return table[label]
         return data.setdefault(domain, {}).setdefault(provider, {})
 
@@ -388,12 +396,19 @@ class ConfigRepository:
         _require_custom_domain(domain)
         label = label.strip()
         if not label:
-            raise ValueError("Give the endpoint a name.")
+            raise ValueError(
+                Text("Give the endpoint a name.", "Hãy đặt tên cho endpoint.")
+            )
         data = self._loader.read_file("providers.toml")
         existing = data.setdefault(domain, {}).setdefault("custom", {})
         # Case-insensitive — see `label_in_use` for why `gpu` and `GPU` are one endpoint.
         if label_in_use(existing, label):
-            raise ValueError(f"There is already an endpoint called “{label}”.")
+            raise ValueError(
+                Text(
+                    "There is already an endpoint called “{label}”.",
+                    "Đã có một endpoint tên “{label}”.",
+                ).format(label=label)
+            )
         existing[label] = {"base_url": "", "api_key": "", "text_model": ""}
         self._loader.write_file("providers.toml", data)
         self._reload()
@@ -429,7 +444,7 @@ class ConfigRepository:
             # Like `_provider_table` and unlike the old silent `pop`: every other custom path
             # refuses a label that is not there, and a removal reporting success for an
             # endpoint it did not find is the asymmetry that bites the next caller.
-            raise ValueError(f"There is no endpoint called “{label}”.")
+            raise ValueError(_NO_SUCH_ENDPOINT.format(label=label))
         table.pop(label)
         slot = data.get(domain, {}).get(LEGACY_ENDPOINT_PROVIDER)
         shared = SecretsStore.value_ref(self._secret_name(domain, provider, "api_key"))
