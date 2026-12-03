@@ -202,20 +202,6 @@
   </div>
 </div>
 
-<div id="sn-autovoices-modal" class="sn-modal" hidden>
-  <div class="sn-modal-card sn-decks-card">
-    <div class="sn-modal-head">
-      <div class="sn-modal-title">Auto-detect voices</div>
-      <button id="sn-autovoices-close" class="sn-iconbtn" title="Close">✕</button>
-    </div>
-    <div class="sn-modal-fields">Map each language to a provider · voice — a sound field left on “Auto-detect” uses it for that detected language.</div>
-    <div id="sn-autovoices-list" class="sn-autovoices-list"></div>
-    <div class="sn-modal-foot">
-      <button id="sn-autovoices-done" class="sn-btn sn-btn-primary">Done</button>
-    </div>
-  </div>
-</div>
-
 <div id="sn-import-modal" class="sn-modal" hidden>
   <div class="sn-modal-card sn-import-card">
     <div class="sn-modal-head">
@@ -287,7 +273,9 @@
     </div>
     <div class="sn-tabs">
       <button class="sn-tab sn-tab-active" data-tab="general">General</button>
-      <button class="sn-tab" data-tab="account">Usage &amp; Keys</button>
+      <!-- Not a tab: providers, keys, usage and native runtimes are shared by every AI feature,
+           so they live in Omnia's AI settings window. This opens it on Keys. -->
+      <button class="sn-tab sn-tab-link" id="sn-open-ai-settings" type="button">AI settings ↗</button>
       <button class="sn-tab" data-tab="tools">Tools</button>
       <button class="sn-tab" data-tab="integrations">Integrations</button>
       <button class="sn-tab" data-tab="advanced">Advanced</button>
@@ -424,36 +412,9 @@
       </div>
       <div class="sn-native sn-acct-section">
         <div class="sn-native-title">Native runtimes</div>
-        <div class="sn-modal-fields">Optional local engines — installed into an isolated venv; the first install downloads the runtime.</div>
-        <div id="sn-native-list" class="sn-native-list"></div>
+        <div class="sn-modal-fields">Optional local engines are installed from Omnia's AI settings, where every AI feature shares them.</div>
+        <button id="sn-open-ai-runtimes" class="sn-btn" type="button">Open AI settings ↗</button>
       </div>
-    </div>
-    <div class="sn-tabpane" data-pane="account" hidden>
-      <div class="sn-subtabs">
-        <button class="sn-subtab sn-subtab-active" data-subtab="text">Text</button>
-        <button class="sn-subtab" data-subtab="image">Image</button>
-        <button class="sn-subtab" data-subtab="sound">Sound</button>
-        <button class="sn-subtab" data-subtab="keys">🔑 Keys</button>
-      </div>
-      <div id="sn-acct-kind">
-        <div id="sn-acct-default" class="sn-acct-default sn-acct-section"></div>
-        <div id="sn-acct-autovoices" class="sn-acct-autovoices sn-acct-section" hidden></div>
-        <div class="sn-acct-usage-box sn-acct-section">
-          <div id="sn-acct-usage" class="sn-acct-usage"></div>
-          <div id="sn-acct-credit" class="sn-acct-credit"></div>
-        </div>
-        <div class="sn-acct-test sn-acct-section">
-          <div class="sn-acct-test-title">Test playground</div>
-          <div class="sn-modal-fields">Run the active kind's provider once and see the result.</div>
-          <textarea id="sn-acct-input" class="sn-acct-input" placeholder="Type a prompt (for sound, the text to speak)…"></textarea>
-          <div class="sn-acct-test-row">
-            <button id="sn-acct-run" class="sn-btn sn-btn-magic">Run test</button>
-            <span id="sn-acct-msg" class="sn-msg"></span>
-          </div>
-          <div id="sn-acct-out" class="sn-acct-out"></div>
-        </div>
-      </div>
-      <div id="sn-keys" class="sn-keys" hidden></div>
     </div>
     <div class="sn-modal-foot">
       <button id="sn-options-done" class="sn-btn sn-btn-primary">Done</button>

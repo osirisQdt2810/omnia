@@ -77,6 +77,20 @@ class SmartNotesContext(AiSettingsContext):
         """
         return self.store.load()
 
+    def catalog(self) -> dict[str, object]:
+        """The provider catalog this page bakes, plus Smart Notes' "Random voice" options.
+
+        One reader for the two moments it is needed — when the dialog opens, and when the AI
+        settings window it opened closes — so the pickers cannot be rebuilt from a different
+        answer than the one they were drawn from.
+        """
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+        from omnia.gui.smart_notes.html import smart_notes_catalog
+
+        return smart_notes_catalog(
+            CatalogInputs.read(self).catalog(self.cached_fetched_voices())
+        )
+
     @staticmethod
     def all_decks() -> list[dict[str, Any]]:
         """The full deck list for the picker as ``[{id, name}, ...]`` objects for the JS."""

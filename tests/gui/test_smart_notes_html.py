@@ -903,36 +903,39 @@ class TestBuildSmartNotesHtml:
         html = build_smart_notes_html(dark=False)
         assert "sn-sort-field" in html and "sortByField" in html
 
-    def test_tabbed_options_with_account_markup(self):
+    def test_tabbed_options_link_to_ai_settings(self):
+        # Providers, keys, usage and native runtimes moved to Omnia's AI settings window
+        # (tests/gui/ai_settings); the Options strip keeps a link where "Usage & Keys" was.
         html = build_smart_notes_html(dark=False)
-        assert "sn-tabs" in html and 'data-tab="account"' in html
-        assert "sn-acct-usage" in html
-        assert 'id="sn-acct-run"' in html
+        assert "sn-tabs" in html and 'id="sn-open-ai-settings"' in html
+        assert "AI settings ↗" in html
+        assert 'data-tab="account"' not in html and "Usage &amp; Keys" not in html
 
-    def test_account_ops_and_push_hooks_wired(self):
+    def test_the_link_opens_the_window_on_keys(self):
         html = build_smart_notes_html(dark=False)
-        for op in ("account_data", "account_credit", "account_test"):
-            assert op in html
-        assert "window.__snAccountTestResult" in html
-        assert "window.__snCreditResult" in html
+        assert 'send("open_ai_settings", {tab: "keys"}' in html
 
-    def test_auto_detect_voices_editor_baked(self):
+    def test_advanced_links_to_the_native_runtimes(self):
         html = build_smart_notes_html(dark=False)
-        # The catalog bakes the per-language Auto-detect options the editor populates from.
-        assert "auto_voice_options" in html
-        # The new ops + push hook + Refresh button are wired in.
-        for op in ("set_auto_voice", "refresh_voices"):
-            assert op in html
-        assert "window.__snVoicesRefreshed" in html
-        assert "Refresh voices" in html
+        assert "Native runtimes" in html and 'id="sn-open-ai-runtimes"' in html
+        assert 'send("open_ai_settings", {tab: "runtimes"}' in html
+        # The panel itself is the AI settings window's now.
+        assert "sn-native-list" not in html and "set_native_runtime" not in html
 
-    def test_native_runtimes_panel_present(self):
+    def test_the_link_is_not_wired_as_a_pane(self):
+        """It wears .sn-tab to sit in the strip; switching to its missing pane would hide all."""
         html = build_smart_notes_html(dark=False)
-        # The Options → General "Native runtimes" panel: its container + the op + push hooks.
-        assert "Native runtimes" in html and "sn-native-list" in html
-        assert "set_native_runtime" in html and "native_runtimes" in html
-        assert "window.__snNativeRuntimeProgress" in html
-        assert "window.__snNativeRuntimeDone" in html
+        assert 'querySelectorAll(".sn-tab[data-tab]")' in html
+        link = html[html.index('id="sn-open-ai-settings"') - 80 :]
+        link = link[: link.index("</button>")]
+        assert "data-tab" not in link
+
+    def test_a_catalog_rebuilt_after_the_window_closes_reaches_the_rows(self):
+        html = build_smart_notes_html(dark=False)
+        hook = html[html.index("window.__snCatalogRefreshed = function") :]
+        hook = hook[: hook.index("\n  };")]
+        assert "CATALOG[key] = fresh[key]" in hook
+        assert "rebuildProvider(" in hook
 
     def test_per_field_voice_empty_option_reads_auto_detect(self):
         # The per-row Voice picker's blank option is relabeled to "Auto-detect" in rebuildVoice.
