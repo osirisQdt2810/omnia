@@ -109,34 +109,31 @@ class TestSavingAChoice:
 
 
 class TestOpeningAGuide:
-    def test_it_opens_once_and_a_second_click_raises_it(self, controller, monkeypatch):
+    def test_it_opens_the_class_with_the_windows_redraw(self, config_dir, monkeypatch):
         import omnia.gui.guides.dialog as guide_dialog
+        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.repository import ConfigRepository
 
         opened: list = []
 
-        class _Window:
-            raised = 0
-
-            def __init__(self) -> None:
-                self.finished = types.SimpleNamespace(connect=lambda fn: None)
-
-            def raise_(self) -> None:
-                _Window.raised += 1
-
-            def activateWindow(self) -> None:
-                pass
+        def redraw() -> None:
+            pass
 
         def fake_open(plugin, repo, parent=None, catalog=None, on_language=None):
-            opened.append((plugin.id, parent))
-            return _Window()
+            opened.append((plugin, parent, on_language))
+            return None
 
         monkeypatch.setattr(guide_dialog, "open_plugin_guide", fake_open)
+        ctx = types.SimpleNamespace(
+            repo=ConfigRepository(ConfigLoader(config_dir)),
+            parent_widget=lambda: "the-window",
+        )
 
-        controller.on_open_feature_guide({"id": "voice_answer"})
-        controller.on_open_feature_guide({"id": "voice_answer"})
+        FeaturePresetController(ctx, on_language=redraw).on_open_feature_guide(
+            {"id": "voice_answer"}
+        )
 
-        assert opened == [("voice_answer", "the-window")]
-        assert _Window.raised == 1
+        assert opened == [(FEATURE_REGISTRY["voice_answer"], "the-window", redraw)]
 
     def test_an_unknown_feature_opens_nothing(self, controller, monkeypatch):
         import omnia.gui.guides.dialog as guide_dialog

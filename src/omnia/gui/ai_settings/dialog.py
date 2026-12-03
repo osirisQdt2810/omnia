@@ -50,7 +50,10 @@ class AiSettingsDialog(WebDialog):
             voice_cache=active_voice_cache(),
         )
         self._account = AccountController(self._ctx)
-        self._presets = FeaturePresetController(self._ctx)
+        # A guide opened from a Per feature card may switch Omnia's language: redraw then.
+        self._presets = FeaturePresetController(
+            self._ctx, on_language=lambda: self.relanguage()
+        )
         self._tab = tab
         native = NativeRuntimeController(self._ctx)
         super().__init__(

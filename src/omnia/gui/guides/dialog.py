@@ -13,7 +13,7 @@ it) stays usable while it is open.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, Union
 
 from aqt.qt import QDialog, QDialogButtonBox, QLabel, Qt, QVBoxLayout, QWidget
 
@@ -147,7 +147,7 @@ class GuideDialog(QDialog):
 
 
 def open_plugin_guide(
-    plugin: FeaturePlugin,
+    plugin: Union[FeaturePlugin, type[FeaturePlugin]],
     repo: ConfigRepository,
     parent: Optional[QWidget] = None,
     catalog: Optional[GuideCatalog] = None,
@@ -155,7 +155,9 @@ def open_plugin_guide(
 ) -> Optional[GuideDialog]:
     """Open ``plugin``'s guide in a new non-modal window and return it.
 
-    ``on_language`` is called after the reader switches the language in the window.
+    ``plugin`` may be the plugin's class or an instance: only its ``id``, ``name``, ``guide``
+    and ``usage`` are read, all declared on the class. ``on_language`` is called after the
+    reader switches the language in the window.
 
     Returns:
         The window, or None when the plugin names no guide that ships (the user is told).
