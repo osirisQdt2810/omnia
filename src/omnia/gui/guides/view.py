@@ -33,7 +33,7 @@ from aqt.qt import (
     QWidget,
 )
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, i18n
 from omnia.core.i18n import DEFAULT_LANGUAGE, LANGUAGES, t
 from omnia.gui.guides.catalog import EXTERNAL_SCHEMES
 from omnia.gui.widgets import hint_label
@@ -71,6 +71,7 @@ class GuideView(QWidget):
         switch.addStretch(1)
         self._switch_label = hint_label(self, "")
         switch.addWidget(self._switch_label)
+        self._on_language = on_language
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
         self._buttons: dict[str, QPushButton] = {}
@@ -78,11 +79,15 @@ class GuideView(QWidget):
             button = QPushButton(label, self)
             button.setCheckable(True)
             button.setToolTip(name)
-            button.clicked.connect(lambda _on, c=code: on_language(c))
+            button.clicked.connect(lambda _on, c=code: self._pick(c))
             self._group.addButton(button)
             self._buttons[code] = button
             switch.addWidget(button)
         layout.addLayout(switch)
+        # Says when the page has no version in Omnia's language (the switch itself never lies).
+        self._fallback_note = hint_label(self, "")
+        self._fallback_note.setVisible(False)
+        layout.addWidget(self._fallback_note)
 
         self._browser = QTextBrowser(self)
         # Every click is decided here, not by the browser: a relative link would otherwise
@@ -116,7 +121,8 @@ class GuideView(QWidget):
             suffix: Markdown appended to the page whatever its language.
 
         Returns:
-            The language actually shown. Buttons for languages the page lacks are disabled.
+            The language actually shown. The switch always shows Omnia's language (it is
+            Omnia-wide, ADR-032); a page without that version falls back on its own and says so.
         """
         if language in texts:
             shown = language
@@ -124,10 +130,18 @@ class GuideView(QWidget):
             shown = DEFAULT_LANGUAGE
         else:
             shown = next(iter(texts), DEFAULT_LANGUAGE)
+        current = i18n.language()
         for code, button in self._buttons.items():
             button.setVisible(True)
-            button.setEnabled(code in texts)
-            button.setChecked(code == shown)
+            button.setEnabled(True)
+            button.setChecked(code == current)
+        self._fallback_note.setText(
+            t(
+                "This page has no version in this language yet — showing English.",
+                "Trang này chưa có bản tiếng Việt — đang hiển thị tiếng Anh.",
+            )
+        )
+        self._fallback_note.setVisible(shown != current)
         self._base_dir = base_dir
         self._browser.setSearchPaths([str(base_dir)] if base_dir is not None else [])
         self._browser.setMarkdown(texts.get(shown, "") + suffix)
@@ -219,6 +233,13 @@ class GuideView(QWidget):
         if not size.isValid() or size.width() <= 0:
             return None
         return size.width(), size.height()
+
+    def _pick(self, code: str) -> None:
+        """A press on the switch; re-pressing the language already in use changes nothing."""
+        if code == i18n.language():
+            self._buttons[code].setChecked(True)
+            return
+        self._on_language(code)
 
     def clear(self) -> None:
         """Show nothing, and no language buttons."""

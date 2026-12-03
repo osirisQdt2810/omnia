@@ -229,12 +229,12 @@
   }
 
   function renderDsaDetail(card) {
-    const debts = (card.debts || []).map((d) => "<tr><td>" + d.lc_id + "</td><td>" + esc(d.title || "") +
+    const debts = (card.debts || []).map((d) => "<tr><td>" + esc(d.lc_id) + "</td><td>" + esc(d.title || "") +
       "</td><td>" + esc(d.opened) + '</td><td class="cv-num">' +
       (d.warn ? '<span class="cv-pill cv-pill-bad">' + days(d.days) + "</span>" : days(d.days)) +
       "</td></tr>").join("");
-    const recent = (card.recent || []).map((a) => "<tr><td>" + esc(a.day) + "</td><td>" + a.lc_id + ". " +
-      esc(a.title || "") + "</td><td>" + esc(a.status) + '</td><td class="cv-num">' + (a.rating == null ? "—" : a.rating) +
+    const recent = (card.recent || []).map((a) => "<tr><td>" + esc(a.day) + "</td><td>" + esc(a.lc_id) + ". " +
+      esc(a.title || "") + "</td><td>" + esc(a.status) + '</td><td class="cv-num">' + (a.rating == null ? "—" : esc(a.rating)) +
       '</td><td class="cv-num">' + signed(a.delta, 1) + '</td><td class="cv-muted">' + esc(a.note) + "</td></tr>").join("");
     $("cv-dsa-detail").innerHTML =
       '<div class="cv-box"><h2>' + esc(t("Debts (tâm ma)", "Nợ (tâm ma)")) + "</h2>" + (debts

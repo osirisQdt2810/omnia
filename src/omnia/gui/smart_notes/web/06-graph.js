@@ -1550,7 +1550,7 @@
           snapshotSyncedDeps();
           setMsg(t("Saved.", "Đã lưu."), false);
         } else {
-          setMsg((res && res.error) || t("Could not save — see logs.", "Không lưu được — xem log."), true);
+          setMsg((res && res.error && esc(res.error)) || t("Could not save — see logs.", "Không lưu được — xem log."), true);
         }
       }
     );
@@ -1582,7 +1582,7 @@
     saveBtn.disabled = true;
     setMsg(
       '<span class="sn-spin"></span>' +
-        t("Rewriting “{field}” …", "Đang viết lại “{field}” …", {field: node.field}),
+        t("Rewriting “{field}” …", "Đang viết lại “{field}” …", {field: esc(node.field)}),
       false
     );
     const intended = incomingEdges(node.field); // the FULL intended edge set at this node
@@ -1624,7 +1624,7 @@
     }
     if (!Array.isArray(res)) {
       graphToastMsg(
-        (res && res.error) || t("Rewrite failed — see logs.", "Viết lại không thành công — xem log.")
+        (res && res.error && esc(res.error)) || t("Rewrite failed — see logs.", "Viết lại không thành công — xem log.")
       );
       abortSync();
       return;
