@@ -1,9 +1,0 @@
-# Lane L4 — Omnia windows and core. The lane deletes this file in its last commit.
-# Globs are relative to src/omnia; see tests/i18n/i18n_collect.py:Pending. The three core
-# files L0 owns are taken back out ("!"): they are finished in C2.
-gui/ai_settings/**
-gui/sync/**
-core/**
-!core/i18n.py
-!core/plugin.py
-!core/config/schema.py

@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Any
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, message_of, t
 from omnia.core.logging import get_logger
 from omnia.core.sync import (
     MachineSettings,
@@ -33,6 +34,7 @@ from omnia.core.sync import (
 from omnia.gui.sync import session
 from omnia.gui.sync.collect import inventory_reader
 from omnia.gui.sync.html import PanelState, build_sync_html
+from omnia.gui.sync.offer_html import machine_name
 from omnia.gui.web_dialog import WebDialog
 
 logger = get_logger("sync")
@@ -47,9 +49,11 @@ PEER_KEY = "peer_id"
 PEER_CODE_KEY = "peer_code"
 
 #: One wording for one condition, used by both ops that can hit it.
-_PORT_TAKEN = (
+_PORT_TAKEN = Text(
     "Sharing could not start — port {port} is already in use. Close the other copy of Anki, "
-    "or use a different port."
+    "or use a different port.",
+    "Không bật chia sẻ được — cổng {port} đang bị dùng. Hãy đóng bản Anki còn lại, hoặc dùng "
+    "một cổng khác.",
 )
 
 
@@ -67,7 +71,7 @@ class SyncDialog(WebDialog):
         self._state = self._initial_state()
         super().__init__(
             parent,
-            title="Omnia — Sync",
+            title=_window_title(),
             html=self._render(),
             handlers={
                 "sharing": self._on_sharing,
@@ -116,6 +120,15 @@ class SyncDialog(WebDialog):
         up showing a stale ID beside a fresh status.
         """
         self._state = state
+        self.set_html(self._render())
+
+    def relanguage(self) -> None:
+        """Redraw the window in Omnia's current language (the settings page's EN | VI switch).
+
+        The panel's sentences are kept as pairs where they are pairs, so the redraw rewords
+        them too.
+        """
+        self.setWindowTitle(_window_title())
         self.set_html(self._render())
 
     # --- ops --------------------------------------------------------------------------
@@ -169,9 +182,11 @@ class SyncDialog(WebDialog):
                 sharing=restarted,
                 machine_id=machine_id(identity) if restarted else "",
                 access_code=access_code(identity) if restarted else "",
-                local_status=(
+                local_status=Text(
                     "This computer has a new access code. The old one no longer opens it — "
-                    "the ID has not changed."
+                    "the ID has not changed.",
+                    "Máy tính này đã có mã truy cập mới. Mã cũ không mở được nó nữa — ID "
+                    "vẫn giữ nguyên.",
                 ),
             )
         )
@@ -200,7 +215,7 @@ class SyncDialog(WebDialog):
             # Reported without dialling anything: a mistyped number is answered in the moment
             # the user is still looking at the box they typed it into, rather than after the
             # full connection timeout with "could not connect".
-            self._show(self._with_status(typed, typed_code, str(exc)))
+            self._show(self._with_status(typed, typed_code, message_of(exc)))
             return
 
         self._repo.update_section("sync", {PEER_KEY: typed, PEER_CODE_KEY: typed_code})
@@ -223,7 +238,9 @@ class SyncDialog(WebDialog):
             ask,
             on_success=lambda inventory: self._show_offer(typed, typed_code, inventory),
             on_failure=lambda exc: self._show_failure(typed, typed_code, exc),
-            label="Omnia: asking the other computer…",
+            label=t(
+                "Omnia: asking the other computer…", "Omnia: đang hỏi máy tính kia…"
+            ),
         )
 
     # --- callbacks ---------------------------------------------------------------------
@@ -237,7 +254,9 @@ class SyncDialog(WebDialog):
                 local_status=self._state.local_status,
                 peer_id=peer_id,
                 peer_code=peer_code,
-                status=f"Connected to {inventory.machine or 'the other computer'}.",
+                status=Text(
+                    "Connected to {machine}.", "Đã kết nối với {machine}."
+                ).format(machine=machine_name(inventory)),
                 connected=True,
             )
         )
@@ -259,10 +278,13 @@ class SyncDialog(WebDialog):
         # A SyncError already carries the sentence that names its own fix; anything else is a bug
         # HERE, and the user still gets words rather than a dialog full of traceback.
         if isinstance(exc, SyncError):
-            message = str(exc)
+            message = message_of(exc)
         else:
             logger.error("sync: asking the other machine failed", exc_info=exc)
-            message = "Something went wrong on this computer — see the Omnia log."
+            message = t(
+                "Something went wrong on this computer — see the Omnia log.",
+                "Đã có lỗi trên máy tính này — xem log của Omnia.",
+            )
         self._show(self._with_status(peer_id, peer_code, message))
 
     def _with_status(self, peer_id: str, peer_code: str, status: str) -> PanelState:
@@ -311,6 +333,10 @@ class SyncDialog(WebDialog):
             status=self._state.status,
             connected=self._state.connected,
         )
+
+
+def _window_title() -> str:
+    return t("Omnia — Sync", "Omnia — Đồng bộ")
 
 
 def open_sync_dialog(repo: Any, parent: Any = None) -> None:

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from omnia.core.i18n import Text, t
 from omnia.core.network.http import HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.stt.base import Transcript
@@ -79,7 +80,12 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
         ):
             return ""
         size = local_model_size_mb(self._model)
-        return f"the speech model {self._model} (~{size} MB)"
+        return t(
+            "the speech model {model} (~{size} MB)",
+            "model giọng nói {model} (~{size} MB)",
+            model=self._model,
+            size=size,
+        )
 
     def transcribe(
         self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
@@ -87,8 +93,11 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
         if self._model not in local_model_names():
             # Before the server starts: an unknown size is a settings mistake, not a download.
             raise ProviderError(
-                f"Unknown local speech model {self._model!r}; choose one of "
-                f"{', '.join(local_model_names())}."
+                Text(
+                    "Unknown local speech model {model}; choose one of {names}.",
+                    "Không có model giọng nói trên máy tên {model}; hãy chọn một trong "
+                    "{names}.",
+                ).format(model=repr(self._model), names=", ".join(local_model_names()))
             )
         self._base_url = self._sidecar.base_url()
         return super().transcribe(audio, mime=mime, language=language)
