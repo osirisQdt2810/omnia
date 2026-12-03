@@ -1,7 +1,7 @@
 # Grading Status
 
 Several Omnia features can change the grade a card gets: **Typing Accuracy** grades from what you
-typed, **Word Mastery** grades from a quiz in the card template, **Overdue Guard** caps the grade
+typed, **Memory Stages** grades from a quiz in the card template, **Overdue Guard** caps the grade
 of a card you left waiting too long, and **Auto Flip** answers Good for you after a delay. With a
 few of them on it is easy to lose track of which ones are working, and then a card graded Hard
 looks like a mystery.
@@ -75,15 +75,15 @@ the top corners leave room for Anki's flag and mark star.
 ## When it looks wrong
 
 - **The label is missing.** Check that the Grading Status tile is on and that at least one
-  grading feature (Typing Accuracy, Word Mastery, Overdue Guard, Auto Flip) is on, then show the
+  grading feature (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) is on, then show the
   next card: the label is drawn when a card is shown.
 - **A feature you switched on is not listed.** It is only listed while it is on; a feature that
   is on but will not act on this card appears in the details panel, dimmed, with the reason.
 - **Typing is listed as "will not apply".** The card's front has no typing box, so there is
   nothing to measure.
-- **Word Mastery is not listed for a quiz card.** It is listed as soon as the template reports a
+- **Memory Stages is not listed for a quiz card.** It is listed as soon as the template reports a
   score. Before that, it is listed as *waiting for a quiz answer* only when the template sends its
-  score the way the [Word Mastery guide](../word-mastery/README.md) describes.
+  score the way the [Memory Stages guide](../memory-stages/README.md) describes.
 - **Auto Flip says "paused (Ctrl+J)".** Auto Flip starts paused every session; press Ctrl+J in
   the reviewer to start it.
 - **The label covers part of your card.** Move it to another corner, or switch on **Icon only**.

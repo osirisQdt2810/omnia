@@ -133,6 +133,14 @@ class TestHelpCoverage:
             for term, entry in text.glossary.items():
                 assert entry.title.strip() and entry.definition.strip(), term
 
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_the_formats_row_has_its_label_and_its_glossary_entry(self, language):
+        # The dialog links the per-note-type formats row to this term by name.
+        text = _BOOK.text(language)
+        assert text.ui["formats_label"].strip()
+        entry = text.glossary["supported_formats"]
+        assert "format_wanted" in entry.more
+
     def test_vietnamese_is_not_a_copy_of_english(self):
         english, vietnamese = _BOOK.text("en"), _BOOK.text("vi")
         for key in _DRAWN:

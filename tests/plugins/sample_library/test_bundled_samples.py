@@ -71,7 +71,12 @@ class TestTheShippedLibrary:
         # the numbers it quotes are the plugins' defaults: keep them in step
         for fact in ("over 60 seconds", "at least **2 days**", "**0.8**", "**7 days**"):
             assert fact in guide
-        for plugin in ("Typing Accuracy", "Word Mastery", "Overdue Guard", "Auto Flip"):
+        for plugin in (
+            "Typing Accuracy",
+            "Memory Stages",
+            "Overdue Guard",
+            "Auto Flip",
+        ):
             assert plugin in guide
 
     @pytest.mark.parametrize("sample_id", ["ankivocabulary", "interview-speaking"])

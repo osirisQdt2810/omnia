@@ -308,6 +308,49 @@ class FormatPolicy:
         return RecallFormat.CHOICE
 
 
+#: The formats from easiest to hardest: the scale :class:`SupportedFormats` measures distance on.
+_FORMAT_ORDER = (RecallFormat.CHOICE, RecallFormat.CUED, RecallFormat.PRODUCE)
+
+
+@dataclass(frozen=True)
+class SupportedFormats:
+    """The question formats one note type's templates can actually draw.
+
+    :class:`FormatPolicy` says what memory strength alone suggests; a template with no options
+    list cannot ask in ``choice``, one with no hint cannot ask ``cued``. :meth:`fit` maps the
+    wanted format to the nearest one the templates support — up the scale from ``choice``, down
+    it from ``produce`` — so the template is never told a format it cannot show. On a tie (a
+    ``cued`` card whose templates have only ``choice`` and ``produce``) the EASIER one wins: a
+    question too easy costs one easy answer, one too hard costs a failed card and a lapse.
+
+    Attributes:
+        formats: The supported formats; never empty.
+    """
+
+    formats: frozenset[RecallFormat] = frozenset(_FORMAT_ORDER)
+
+    @classmethod
+    def of(cls, stored: Any) -> SupportedFormats:
+        """Read the stored list leniently (ADR-010).
+
+        Absent, not a list, or naming no format this version knows: every format. A value this
+        version does not know (a newer Omnia's format) is ignored here and kept in storage.
+        """
+        if not isinstance(stored, list):
+            return cls()
+        known = {f for f in _FORMAT_ORDER if f.value in stored}
+        return cls(frozenset(known)) if known else cls()
+
+    def fit(self, wanted: RecallFormat) -> RecallFormat:
+        """The supported format nearest to ``wanted``; the easier one on a tie."""
+        rank = _FORMAT_ORDER.index
+        return min(self.formats, key=lambda f: (abs(rank(f) - rank(wanted)), rank(f)))
+
+    def values(self) -> list[str]:
+        """The supported formats' names, easiest first."""
+        return [f.value for f in _FORMAT_ORDER if f in self.formats]
+
+
 @dataclass(frozen=True)
 class WordMastery:
     """How well a WORD (a note) is known.
@@ -383,6 +426,9 @@ class MasteryReport:
     card_id: int = 0
     reps: int = 0
     lapses: int = 0
+    #: What memory strength alone suggests, before :meth:`SupportedFormats.fit`; None: the
+    #: same as ``format``.
+    format_wanted: Optional[RecallFormat] = None
 
     def payload(self) -> dict[str, Any]:
         """The ``window.omniaMastery`` object, JSON-ready.
@@ -394,7 +440,8 @@ class MasteryReport:
             card_id: the card on screen — a template sends it back with its score, so a score
                 can never land on a different card.
             stage / stage_index / retrievability / stability_days: the card on screen.
-            format: ``"choice" | "cued" | "produce"`` — how to ask it (:class:`FormatPolicy`).
+            format: ``"choice" | "cued" | "produce"`` — how to ask it: always one the note
+                type's templates can show (:class:`SupportedFormats`).
             word_stage / word_retrievability: the note as a whole (:class:`WordMastery`).
             truth_stage / truth_retrievability: its weakest reviewed truth card, or ``null``
                 when none has been reviewed yet.
@@ -404,6 +451,8 @@ class MasteryReport:
                 before this showing (Anki's own counts). A template can rotate what it asks by
                 ``reps`` — the n-th showing asks the n-th item — where the calendar day would
                 repeat the same item when a card comes back on the same day.
+            format_wanted: the format memory strength alone suggests (:class:`FormatPolicy`),
+                which differs from ``format`` only when the templates cannot show it.
         """
         truth = self.word.truth
         return {
@@ -422,6 +471,7 @@ class MasteryReport:
             "auto_flip_active": self.auto_flip_active,
             "reps": self.reps,
             "lapses": self.lapses,
+            "format_wanted": (self.format_wanted or self.format).value,
         }
 
 
