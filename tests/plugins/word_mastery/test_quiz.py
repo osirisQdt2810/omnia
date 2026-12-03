@@ -197,6 +197,24 @@ class TestPhraseCue:
         _masked, phrases = PhraseCue().mask(self._ANSWER, ["two weeks", "weeks"])
         assert phrases == ("two weeks",)
 
+    @pytest.mark.parametrize(
+        "phrases", [["cause", "root cause"], ["root cause", "cause"]]
+    )
+    def test_a_longer_phrase_wins_over_one_inside_it_in_any_order(self, phrases):
+        answer = AnswerText("We found the root cause in a day")
+        masked, found = PhraseCue().mask(answer, phrases)
+        assert masked == "We found the r___ c____ in a day"
+        assert found == ("root cause",)
+
+    def test_a_one_character_word_is_masked_whole(self):
+        masked, found = PhraseCue().mask(
+            AnswerText("Latency fell by 5 x in a week"), ["5 x", "a week"]
+        )
+        assert masked == "Latency fell by _ _ in _ w___"
+        assert found == ("5 x", "a week")
+        # The letter cue and a cue field keep a one-letter word as it is.
+        assert CueMasker().mask("give a hand", AnswerText("a hand")) == "give a h___"
+
     def test_typographic_apostrophes_do_not_hide_a_phrase(self):
         masked, phrases = PhraseCue().mask(
             AnswerText("I’d rather ask early"), ["ask early"]
