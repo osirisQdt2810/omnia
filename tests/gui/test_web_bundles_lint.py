@@ -68,6 +68,7 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.ai_settings.html as ai_html
     import omnia.gui.settings_html as settings_html
     import omnia.gui.smart_notes.html as sn_html
+    import omnia.gui.typed_accuracy.stats_injector as ta_stats
     from omnia.gui.assets import read_asset, read_assets, with_i18n
 
     # By path: these packages import their Qt windows on import, which the stubs lack.
@@ -91,6 +92,14 @@ def _bundles() -> dict[str, str]:
         "offer.js": with_i18n(read_asset(sync_html, "web", "offer.js")),
         "cultivation.js": with_i18n(
             read_asset(cultivation_html, "web", "cultivation.js")
+        ),
+        # Evaluated into Anki's Statistics screen, scoped in a function of its own.
+        "typed_accuracy_stats.js": ta_stats._scoped(
+            with_i18n(
+                ta_stats.StatsInjector(
+                    Path(ta_stats.__file__).parent / "web"
+                )._read_js()
+            )
         ),
     }
 

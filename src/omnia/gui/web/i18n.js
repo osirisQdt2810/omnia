@@ -31,7 +31,8 @@ function t(en, vi, params) {
  * Put the Vietnamese of a static template in place, once, at load.
  *
  * A static element carries its Vietnamese beside its English: `data-vi` (its text),
- * `data-vi-html` (its markup), `data-vi-title`, `data-vi-placeholder`, `data-vi-aria-label`.
+ * `data-vi-html` (its markup), `data-vi-title`, `data-vi-placeholder`, `data-vi-aria-label`,
+ * `data-vi-alt`.
  * In English nothing changes. `data-vi` REPLACES the element's text, children included, so it
  * belongs on the innermost element that holds the words (`<span data-vi="Lưu">Save</span>`).
  * @param {?Element} root Where to look (the element itself included).
@@ -46,6 +47,7 @@ function applyStaticText(root) {
     "data-vi-title": function (node, vi) { node.setAttribute("title", vi); },
     "data-vi-placeholder": function (node, vi) { node.setAttribute("placeholder", vi); },
     "data-vi-aria-label": function (node, vi) { node.setAttribute("aria-label", vi); },
+    "data-vi-alt": function (node, vi) { node.setAttribute("alt", vi); },
   };
   Object.keys(apply).forEach(function (attr) {
     const nodes = Array.prototype.slice.call(root.querySelectorAll("[" + attr + "]"));
