@@ -25,7 +25,8 @@ and **⤒ Import**. Press **Save** to keep your changes.
 
 1. **A provider.** In [AI settings](../ai-settings/README.md), enter keys under **🔑 Keys**,
    pick a default for each kind on the **Text**, **Image** and **Sound** tabs, and check each
-   with **Run test**:
+   with **Run test**. To give Smart Notes a different text or image model from the rest of
+   Omnia, set it on Smart Notes' card under **Per feature**:
    - *Text and images:* a hosted provider with its API key, or your own server (see
      [Self-hosted models](../local-server/README.md)).
    - *Audio:* `google_translate` and `edge_tts` need no key. `google_cloud` (the Neural2 and
@@ -48,7 +49,8 @@ and **⤒ Import**. Press **Save** to keep your changes.
    own from **⚙ Options → Tools**. The default is the AI alone.
 
    `{{Word}}` is replaced by that field of the note. A row without a prompt sends the base field
-   itself. **Provider** and **Model** left on *(inherit)* use the defaults from **AI settings**.
+   itself. On a text or image row, **Provider** and **Model** left on *(inherit)* use Smart
+   Notes' choice under **AI settings → Per feature**, or Omnia's default when it has none.
    **Preview** tries a row's prompt on a random note.
 
 ## Use it
