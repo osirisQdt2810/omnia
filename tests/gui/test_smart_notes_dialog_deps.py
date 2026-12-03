@@ -1188,3 +1188,51 @@ class TestTheAiSettingsLink:
 
         fresh = json.loads(evals[0][len("window.__snCatalogRefreshed(") : -2])
         assert "random_voices" in fresh
+
+
+class TestTheHubFollowsSmartNotesOwnChoice:
+    """Its previews, Auto-prompt and Improve reach what its generations reach (ADR-034)."""
+
+    class _VoiceCache:
+        def load(self) -> dict:
+            return {}
+
+    def _repo(self, config_dir):
+        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.repository import ConfigRepository
+
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.update_section(
+            "ai_presets",
+            {"smart_notes": {"text": {"provider": "gemini", "model": "flash"}}},
+        )
+        return repo
+
+    def test_the_smart_notes_window_follows_its_choice(self, config_dir):
+        from omnia.core.ai_presets import AIChoice
+        from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
+
+        ctx = SmartNotesContext(
+            eval_js=lambda js: None,
+            parent_widget=lambda: None,
+            repo=self._repo(config_dir),
+            store=None,
+            native_manager=None,
+            voice_cache=self._VoiceCache(),
+        )
+
+        assert ctx.build_hub().preset_choice("text") == AIChoice("gemini", "flash")
+
+    def test_the_ai_settings_playground_tests_omnias_default(self, config_dir):
+        from omnia.core.ai_presets import AIChoice
+        from omnia.gui.ai_settings.context import AiSettingsContext
+
+        ctx = AiSettingsContext(
+            eval_js=lambda js: None,
+            parent_widget=lambda: None,
+            repo=self._repo(config_dir),
+            native_manager=None,
+            voice_cache=self._VoiceCache(),
+        )
+
+        assert ctx.build_hub().preset_choice("text") == AIChoice()
