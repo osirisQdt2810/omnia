@@ -98,7 +98,8 @@ def _bundles() -> dict[str, str]:
             with_i18n(
                 ta_stats.StatsInjector(
                     Path(ta_stats.__file__).parent / "web"
-                )._read_js()
+                )._read_js(),
+                page=False,
             )
         ),
     }
