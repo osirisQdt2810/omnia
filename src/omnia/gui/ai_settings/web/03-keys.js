@@ -135,7 +135,7 @@
     if (card.active) {
       const chip = document.createElement("span");
       chip.className = "sn-key-chip";
-      chip.textContent = t("active", "đang chạy");
+      chip.textContent = t("active", "đang dùng"); // i18n: keep (a provider in use; elsewhere "active" is a running plugin)
       head.appendChild(chip);
     }
     if (card.custom) {

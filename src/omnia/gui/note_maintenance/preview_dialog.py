@@ -48,7 +48,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
 from aqt.theme import theme_manager
 
 from omnia.core.i18n import t
-from omnia.gui.widgets import hint_label
+from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.note_maintenance.apply import ApplyOutcome, ChangeApplier
 from omnia.plugins.note_maintenance.preview import NotePreview, PreviewModel
 from omnia.plugins.note_maintenance.runner import ChangePlan
@@ -343,9 +343,11 @@ class MaintenancePreviewDialog(QDialog):
         root.addWidget(self._summary)
         root.addWidget(_PreviewTree(self._model, self._refresh_summary, self), 1)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Apply
-            | QDialogButtonBox.StandardButton.Cancel
+        buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Apply
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         # Apply carries ApplyRole, which does NOT fire ``accepted`` — connect the button itself.
         self._apply_button = buttons.button(QDialogButtonBox.StandardButton.Apply)

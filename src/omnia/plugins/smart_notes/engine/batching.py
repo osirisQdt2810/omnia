@@ -76,7 +76,7 @@ from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from typing import TYPE_CHECKING, Any, Optional, Protocol, Union
 
-from omnia.core.i18n import Text, message_of
+from omnia.core.i18n import Text, text_of
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.base import PromptParts
@@ -806,5 +806,5 @@ def _errored(exc: Exception) -> PipelineResult:
     here" would turn a provider outage into deleted user notes.
     """
     return PipelineResult(
-        None, (ToolAttempt(DEFAULT_TOOL_NAME, "error", message_of(exc), error=exc),)
+        None, (ToolAttempt(DEFAULT_TOOL_NAME, "error", text_of(exc), error=exc),)
     )

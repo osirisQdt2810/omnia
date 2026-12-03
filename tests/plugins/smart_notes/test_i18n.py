@@ -15,6 +15,7 @@ import logging
 import pytest
 
 from omnia.core import i18n
+from omnia.core.i18n import Text, tr
 from omnia.gui.smart_notes.html import build_smart_notes_html
 from omnia.plugins.smart_notes.engine.tools import ToolContext, risky_operations
 from omnia.plugins.smart_notes.engine.tools.cloze import FORMATS
@@ -104,9 +105,47 @@ class TestMessagesKeepEnglishUnderneath:
             summarize_attempts,
         )
 
-        summary = summarize_attempts((ToolAttempt("cloze", "empty"),))
+        summary = summarize_attempts(
+            (
+                ToolAttempt("cloze", "empty"),
+                ToolAttempt("ai", "error", Text("HTTP 401", "HTTP 401 (sai key)")),
+            )
+        )
 
-        assert summary == "cloze: công cụ đã chạy nhưng không tạo ra gì"
+        # A pair: English underneath (logs, clipper replies), Vietnamese where it is shown.
+        assert summary == "cloze: the tool ran but produced nothing; ai: HTTP 401"
+        assert tr(summary) == (
+            "cloze: công cụ đã chạy nhưng không tạo ra gì; ai: HTTP 401 (sai key)"
+        )
+
+    def test_an_exhausted_chain_logs_english_and_shows_vietnamese(self, vietnamese):
+        from omnia.core.i18n import message_of, text_of
+        from omnia.core.providers import ProviderError
+        from omnia.plugins.smart_notes.engine.tools.pipeline import (
+            ToolAttempt,
+            ToolChainError,
+        )
+
+        cause = ProviderError(Text("quota exceeded", "hết hạn mức"))
+        error = ToolChainError(
+            (ToolAttempt("ai", "error", text_of(cause), error=cause),)
+        )
+
+        assert str(error) == "ai: quota exceeded"
+        assert message_of(error) == "ai: hết hạn mức"
+
+    def test_the_batch_summary_names_a_failed_field_in_vietnamese(self, vietnamese):
+        from omnia.plugins.smart_notes.engine.tools.pipeline import (
+            ToolAttempt,
+            summarize_attempts,
+        )
+        from omnia.plugins.smart_notes.integration.batch import _example
+
+        reason = summarize_attempts((ToolAttempt("cloze", "not_applicable"),))
+
+        assert _example("Def", reason) == (
+            "Def — cloze: công cụ không áp dụng cho field này"
+        )
 
     def test_a_transfer_error_logs_english_and_shows_vietnamese(self, vietnamese):
         from omnia.core.i18n import message_of

@@ -23,8 +23,9 @@ from aqt.qt import (
 )
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, message_of, t, tr
+from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
+from omnia.gui.widgets import localize_buttons
 
 if TYPE_CHECKING:
     from omnia.core.config import ConfigRepository
@@ -110,9 +111,11 @@ class CustomPromptDialog(QDialog):
         self._preview.setWordWrap(True)
         outer.addWidget(self._preview)
 
-        self._buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+        self._buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         self._buttons.accepted.connect(self._on_save_result)
         self._buttons.rejected.connect(self.reject)
@@ -206,7 +209,7 @@ class CustomPromptDialog(QDialog):
             t(
                 "Omnia: generation failed:\n{error}",
                 "Omnia: tạo không thành công:\n{error}",
-                error=message_of(exc),
+                error=exc,
             )
         )
 
@@ -238,7 +241,7 @@ class CustomPromptDialog(QDialog):
                 t(
                     "Omnia: provider config error:\n{error}",
                     "Omnia: lỗi cấu hình nhà cung cấp:\n{error}",
-                    error=message_of(exc),
+                    error=exc,
                 )
             )
             return None

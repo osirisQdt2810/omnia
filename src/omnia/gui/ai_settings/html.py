@@ -20,7 +20,7 @@ import json
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from omnia.core.i18n import Text, message_of, t, tr
+from omnia.core.i18n import Text, t, tr
 from omnia.core.providers.catalog import catalog_payload
 from omnia.gui.assets import read_asset, read_assets, script_safe, with_i18n
 
@@ -186,7 +186,5 @@ def _native_error(exc: Exception) -> str:
     from omnia.core.providers.errors import ProviderError
 
     if isinstance(exc, ProviderError):
-        return t(
-            "Install failed: {error}", "Cài không được: {error}", error=message_of(exc)
-        )
-    return t("Install failed — see logs.", "Cài không được — xem log.")
+        return t("Install failed: {error}", "Không cài được: {error}", error=exc)
+    return t("Install failed — see logs.", "Không cài được — xem log.")

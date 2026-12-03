@@ -61,6 +61,8 @@ class AutoFlipDeckDialog(QDialog):
             QVBoxLayout,
         )
 
+        from omnia.gui.widgets import localize_buttons
+
         override = settings.per_deck.get(str(self._deck_id))
         use_global = override.use_global if override is not None else False
         enabled = override.enabled if override is not None else True
@@ -113,10 +115,12 @@ class AutoFlipDeckDialog(QDialog):
         self._enabled.toggled.connect(self._sync_enabled_state)
         self._sync_enabled_state()
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok
-            | QDialogButtonBox.StandardButton.Cancel
-            | QDialogButtonBox.StandardButton.RestoreDefaults
+        buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Ok
+                | QDialogButtonBox.StandardButton.Cancel
+                | QDialogButtonBox.StandardButton.RestoreDefaults
+            )
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)

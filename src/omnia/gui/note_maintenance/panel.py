@@ -43,13 +43,13 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 
 from omnia.core import anki_compat
-from omnia.core.i18n import message_of, t, tr
+from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
 from omnia.gui.config_form import ConfigFieldEditor
 from omnia.gui.note_maintenance.field_editors import FieldMapEditor, NoteFieldCombo
 from omnia.gui.note_type_picker import NoteTypePicker
-from omnia.gui.widgets import hint_label
+from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.note_maintenance.base import MaintenanceTask, OptionKind
 from omnia.plugins.note_maintenance.field_choices import FieldChoices
 from omnia.plugins.note_maintenance.note_types import NoteTypeScope
@@ -263,10 +263,10 @@ class _NoteTypeTasksEditor(QWidget):
         # to hold the whole sequence in their head and guess a gap between two of them.
         moves = QHBoxLayout()
         self._move_up = _move_button(
-            "▲", t("Run earlier", "Chạy sớm hơn"), lambda: self._move(-1)
+            "▲", t("Run earlier", "Chạy trước"), lambda: self._move(-1)
         )
         self._move_down = _move_button(
-            "▼", t("Run later", "Chạy muộn hơn"), lambda: self._move(1)
+            "▼", t("Run later", "Chạy sau"), lambda: self._move(1)
         )
         moves.addWidget(self._move_up)
         moves.addWidget(self._move_down)
@@ -382,9 +382,11 @@ class NoteMaintenanceSettingsDialog(QDialog):
             )
         )
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
+        buttons = localize_buttons(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
@@ -505,7 +507,7 @@ class NoteMaintenanceSettingsDialog(QDialog):
                 t(
                     "Omnia: could not save the Note Maintenance settings.\n\n{error}",
                     "Omnia: không lưu được cài đặt Note Maintenance.\n\n{error}",
-                    error=message_of(exc),
+                    error=exc,
                 )
             )
             return

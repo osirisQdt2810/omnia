@@ -6,8 +6,12 @@ template is mounted after the page's static-text pass, so the mount gives it its
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 import types
 from pathlib import Path
+
+import pytest
 
 import omnia.gui.typed_accuracy as _ta_gui
 from omnia.core import i18n
@@ -25,7 +29,31 @@ def _panel_js() -> str:
 class TestThePanelScript:
     def test_it_carries_the_language_it_was_built_in(self):
         i18n.set_language("vi")
-        assert 'window.__OMNIA_LANG = "vi";' in _panel_js()
+        assert 'const __OMNIA_LANG = "vi";' in _panel_js()
+
+    def test_it_leaves_ankis_page_alone(self):
+        # Evaluated into Anki's own webviews: no language set on their window, and no static
+        # text pass over their document — only over the card the panel mounts.
+        js = _panel_js()
+        assert "window.__OMNIA_LANG" not in js
+        assert "applyStaticText(document.body);" not in js
+
+    @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+    def test_its_translator_reads_the_panels_own_language(self):
+        i18n.set_language("vi")
+        from omnia.gui.assets import with_i18n
+
+        script = (
+            "globalThis.window = {};\n(function () {\n"
+            + with_i18n('console.log(JSON.stringify(t("Total", "Tổng")));', page=False)
+            + "\n})();\nconsole.log(JSON.stringify(window.__OMNIA_LANG === undefined));"
+        )
+        result = subprocess.run(
+            ["node", "-e", script], capture_output=True, text=True, timeout=60
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.split() == ['"Tổng"', "true"]
 
     def test_its_translator_is_scoped_to_the_panel(self):
         js = _panel_js()

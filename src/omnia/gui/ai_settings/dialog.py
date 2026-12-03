@@ -82,6 +82,7 @@ class AiSettingsDialog(WebDialog):
 
         A fresh render rather than a patch: every word on the page is baked when it is built.
         """
+        # Modal today, so a switch cannot reach it while open; kept for when it becomes non-modal.
         self.setWindowTitle(_window_title())
         self.set_html(self._render())
 

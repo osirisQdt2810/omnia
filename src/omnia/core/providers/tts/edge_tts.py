@@ -185,7 +185,7 @@ _VOICES_LIST_URL = (
 #: One wording for a synthesis the service refused or the network dropped.
 _SYNTHESIS_FAILED = Text(
     "edge_tts synthesis failed (voice={voice}): {error}",
-    "edge_tts đọc không được (voice={voice}): {error}",
+    "edge_tts không tạo được giọng đọc (voice={voice}): {error}",
 )
 
 

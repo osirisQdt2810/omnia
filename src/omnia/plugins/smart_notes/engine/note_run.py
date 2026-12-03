@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Optional, Union
 
+from omnia.core.i18n import text_of
 from omnia.plugins.smart_notes.engine.ordering import order_rule_levels, order_rules
 from omnia.plugins.smart_notes.engine.rules import (
     blocking_prerequisites,
@@ -221,7 +222,7 @@ class NoteRun:
                     (
                         position,
                         FailedField(
-                            rule.target_field, str(outcome), "error", self.note_id
+                            rule.target_field, text_of(outcome), "error", self.note_id
                         ),
                     )
                 )

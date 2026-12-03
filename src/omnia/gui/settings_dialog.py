@@ -87,7 +87,7 @@ class SettingsDialog(WebDialog):
 
     @staticmethod
     def _window_title() -> str:
-        return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ tất cả trong một")
+        return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
 
     def _render(self, view: str = "") -> str:
         """The page in the current language, opened on the category ``view`` (or the landing)."""

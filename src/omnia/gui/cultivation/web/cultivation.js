@@ -199,7 +199,7 @@
         ? t("last attempt {day}", "lần làm gần nhất {day}", {day: card.last_attempt})
         : t("no attempt yet", "chưa làm bài nào"))) +
       stat(t("Peak", "Cao nhất"), num(card.rating_peak),
-        esc(t("neglect never takes more than half", "bỏ bê không bao giờ lấy mất quá nửa"))) +
+        esc(t("neglect never takes more than half", "lơ là bao lâu cũng không mất quá một nửa"))) +
       streakStat(card) +
       stat(t("Lifetime", "Tích lũy"), num(card.lifetime),
         esc(t("rating gained, never decreases", "số điểm đã đạt, không bao giờ giảm"))) +

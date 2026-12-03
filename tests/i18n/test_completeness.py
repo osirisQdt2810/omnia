@@ -63,3 +63,37 @@ class TestThePendingFiles:
 
         assert [f.file for f in left.findings] == ["gui/settings_html.py"]
         assert len(left.pairs) == 1
+
+
+class TestStandardButtons:
+    """Qt labels a standard button in Anki's language; Omnia's must relabel it."""
+
+    def _findings(self, tmp_path, monkeypatch, source: str) -> list[str]:
+        import i18n_collect
+
+        monkeypatch.setattr(i18n_collect, "SRC", tmp_path)
+        path = tmp_path / "gui" / "dialog.py"
+        path.parent.mkdir()
+        path.write_text(source, encoding="utf-8")
+        return [f.message for f in i18n_collect.PythonScanner(path).scan().findings]
+
+    def test_a_bare_box_or_message_button_is_caught(self, tmp_path, monkeypatch):
+        found = self._findings(
+            tmp_path,
+            monkeypatch,
+            "b = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)\n"
+            "box.addButton(QMessageBox.StandardButton.Cancel)\n",
+        )
+
+        assert len(found) == 2 and all("standard button" in m for m in found)
+
+    def test_a_relabelled_one_is_fine(self, tmp_path, monkeypatch):
+        found = self._findings(
+            tmp_path,
+            monkeypatch,
+            "b = localize_buttons(QDialogButtonBox(QDialogButtonBox.StandardButton.Ok))\n"
+            "box.addButton(QMessageBox.StandardButton.Cancel).setText(t('Cancel', 'Hủy'))\n"
+            "box.addButton('Go', QMessageBox.ButtonRole.AcceptRole)\n",
+        )
+
+        assert found == []

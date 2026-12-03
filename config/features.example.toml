@@ -4,7 +4,7 @@
 # Omnia's interface language, for every window: "en" or "vi" — the EN | VI switch beside Sync
 # on the settings page. Synced with the collection.
 [ui]
-language = "en"
+# language = "en"   # unset: Omnia follows the legacy keys, then Anki's language
 
 [auto_flip]
 mode = "auto"                  # "auto" flips both sides; "semi_auto": you flip the question, the answer advances by itself

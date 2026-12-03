@@ -74,8 +74,8 @@ class PhraseCheckPlugin(FeaturePlugin):
         "on the desktop, through the Omnia clippers.\n"
         "\n"
         "**What it does**\n"
-        "- Press Correct: each change is its own card, with its reason behind an "
-        "Explanation button.\n"
+        "- Select a phrase and press the green wand: each change is its own card, "
+        "with its reason behind **Why?**; **Copy** takes the corrected phrase.\n"
         "- Spoken or written: you choose, because a sentence can be fine in one and "
         "wrong in the other.\n"
         "- Flags sentences that are grammatical but that no fluent speaker would "
@@ -86,15 +86,16 @@ class PhraseCheckPlugin(FeaturePlugin):
         "conversation.\n"
         "\n"
         "**Tips**\n"
-        "- Uses Omnia's LLM provider. Checking a phrase changes nothing; Save adds "
-        "a note to the deck set in Configure, creating that deck and its note type "
-        "the first time.",
+        "- Uses Omnia's LLM provider. Checking a phrase changes nothing; **Save to "
+        "Anki** adds a note to the deck set in Configure, creating that deck and its "
+        "note type the first time.",
         "**Đây là gì**\n"
         "- Kiểm tra ngữ pháp và độ tự nhiên của một cụm từ bạn chọn trên trình duyệt "
         "hoặc trên máy tính, qua các clipper của Omnia.\n"
         "\n"
         "**Tác dụng**\n"
-        "- Bấm Correct: mỗi chỗ sửa là một thẻ riêng, lý do nằm sau nút Explanation.\n"
+        "- Chọn một cụm từ rồi bấm cây đũa phép màu xanh: mỗi chỗ sửa là một thẻ riêng, "
+        "lý do nằm sau nút **Why?**; **Copy** sao chép cụm từ đã sửa.\n"
         "- Văn nói hay văn viết: bạn chọn, vì một câu có thể ổn ở kiểu này mà sai ở kiểu "
         "kia.\n"
         "- Đánh dấu những câu đúng ngữ pháp nhưng người bản ngữ không ai nói vậy. Kết quả "
@@ -104,9 +105,9 @@ class PhraseCheckPlugin(FeaturePlugin):
         "- “I ain't got none” là lỗi trong bài luận nhưng bình thường khi nói chuyện.\n"
         "\n"
         "**Mẹo**\n"
-        "- Dùng nhà cung cấp LLM của Omnia. Kiểm tra một cụm từ không thay đổi gì; Save "
-        "thêm một note vào deck đặt trong Thiết lập…, tạo deck và note type đó ở lần "
-        "đầu.",
+        "- Dùng nhà cung cấp LLM của Omnia. Kiểm tra một cụm từ không thay đổi gì; "
+        "**Save to Anki** thêm một note vào deck đặt trong Thiết lập…, tạo deck và note "
+        "type đó ở lần đầu.",
     )
     usage = Text(
         "Set up a text model in AI settings, then select a phrase and click a "

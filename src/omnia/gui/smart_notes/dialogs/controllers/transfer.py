@@ -125,7 +125,7 @@ class TransferController:
                 "error": t(
                     "Could not read that note type: {error}",
                     "Không đọc được note type đó: {error}",
-                    error=message_of(exc),
+                    error=exc,
                 ),
             }
 
@@ -142,7 +142,7 @@ class TransferController:
                     "Could not write {path}: {error}",
                     "Không ghi được {path}: {error}",
                     path=path,
-                    error=message_of(exc),
+                    error=exc,
                 ),
             }
 
@@ -320,7 +320,7 @@ class TransferController:
                 "error": t(
                     "Import failed: {error}",
                     "Nhập không thành công: {error}",
-                    error=message_of(exc),
+                    error=exc,
                 ),
             }
 
