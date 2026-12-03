@@ -794,10 +794,12 @@ class TestTheRetiredIdResolves:
         assert str(caught.value) == _RETIRED_SLOT
 
     def test_the_message_names_the_real_way_to_the_keys(self):
-        """Keys sits behind a modal: the words "Usage & keys → Keys" alone find nothing."""
+        """Keys is a subtab of a window opened from one category: "Keys" alone finds nothing."""
         from omnia.core.providers import _RETIRED_SLOT
 
-        assert "⚙ Options → Usage & Keys → 🔑 Keys → Add endpoint" in _RETIRED_SLOT
+        assert (
+            "Tools → Omnia → AI → AI settings → 🔑 Keys → Add endpoint" in _RETIRED_SLOT
+        )
 
 
 class TestAWriteThroughTheRetiredIdFollowsIt:

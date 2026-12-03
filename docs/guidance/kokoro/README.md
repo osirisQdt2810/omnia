@@ -32,15 +32,15 @@ the Voice cell if you want it, but they are not offered in the pickers.
 
 ## Set it up
 
-1. **Install the runtime.** Open Smart Notes, then **⚙ Options → Advanced**. Under **Native
-   runtimes**, tick **Kokoro (English neural, local)**. Omnia creates a separate environment for
+1. **Install the runtime.** Open **Tools → Omnia**, go to the **AI** section and press **AI settings**.
+   Under **Native runtimes**, tick **Kokoro (English neural, local)**. Omnia creates a separate environment for
    it and installs Kokoro and PyTorch there and takes a few minutes. The download is about
    1.5 GB on macOS and Windows; on Linux it is several GB, because the Linux PyTorch includes
    the NVIDIA graphics libraries. Anki itself is not changed. You need Python 3.10, 3.11 or 3.12 installed on the computer for this
    step (see *When it goes wrong* below).
 2. **Pick it for a sound field.** In the Fields table, set a sound row's **Provider** to
    `kokoro` and choose a voice in its **Voice** cell. To make Kokoro the default for new sound
-   rows, choose it in **⚙ Options → Usage & Keys → Sound**.
+   rows, choose it in **AI settings → Sound**.
 3. **Generate once.** The first generation downloads the voice model (about 330 MB) and shows
    the progress in the window that is open; **Cancel** stops waiting, and the download carries on
    in the background so the next try picks it up. Later generations start in a few seconds and
@@ -56,12 +56,12 @@ time it is regenerated; see *Mixing voices* in the [Smart Notes guide](../smart-
 
 ## Speed
 
-The row's speed picker (and the global speed under **Usage & Keys → Sound**) works with Kokoro
+The row's speed picker (and the global speed under **AI settings → Sound**) works with Kokoro
 from 0.5× to 2×.
 
 ## English in Auto-detect
 
-Kokoro's voices are listed in the **English** row of **Auto-detect voices** (**Usage & Keys →
+Kokoro's voices are listed in the **English** row of **Auto-detect voices** (**AI settings →
 Sound**). Choose one there and every sound field left on Auto-detect speaks English with it.
 
 ## Settings
@@ -90,7 +90,7 @@ model), but its voice picker lists OpenAI's voice names, not Kokoro's.
 
 | What you see | What to do |
 |---|---|
-| *Kokoro (English neural, local) isn't installed — enable it in Smart Notes → Options → Advanced* | Do step 1 above |
+| *Kokoro (English neural, local) isn't installed — enable it in Tools → Omnia → AI → AI settings → Native runtimes* | Do step 1 above |
 | *kokoro: needs Python >= 3.10 and < 3.13, but no suitable interpreter was found* | Install Python 3.12 from python.org (it can sit next to a newer Python), restart Anki, and tick the runtime again. Kokoro does not support Python 3.13 yet |
 | The install fails with a pip error | Check the internet connection and that there is a few GB of free disk space, then untick and tick the runtime again |
 | *Kokoro could not prepare its voice model: could not download …* | The first-use download failed; check the internet connection and generate again |

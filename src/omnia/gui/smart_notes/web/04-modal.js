@@ -40,8 +40,8 @@
 
   /**
    * Build an image-result block: a "🖼️ <message>" line + a Preview button that opens the
-   * lightbox. Shared by the playground and the prompt-editor preview so a generated image is
-   * presented identically and never overflows.
+   * lightbox. Used by the prompt-editor preview (the AI settings playground keeps a copy), so a
+   * generated image is presented identically and never overflows.
    * @param {!Object} payload {image: dataURI, message}.
    * @return {!HTMLElement}
    */

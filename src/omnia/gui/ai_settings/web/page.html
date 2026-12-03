@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>{css}</style>
+</head>
+<body class="{theme_class}">
+<div class="sn-shell">
+  <header class="sn-header">
+    <div class="sn-title">✨ AI settings</div>
+    <div class="sn-subtitle">Providers, keys, usage and local engines — shared by every AI feature in Omnia.</div>
+  </header>
+  <nav class="sn-subtabs ai-tabs">
+    <button class="sn-subtab sn-subtab-active" data-subtab="text">Text</button>
+    <button class="sn-subtab" data-subtab="image">Image</button>
+    <button class="sn-subtab" data-subtab="sound">Sound</button>
+    <button class="sn-subtab" data-subtab="keys">🔑 Keys</button>
+    <button class="sn-subtab" data-subtab="runtimes">Native runtimes</button>
+  </nav>
+  <div id="sn-acct-kind">
+    <div id="sn-acct-default" class="sn-acct-default sn-acct-section"></div>
+    <div id="sn-acct-autovoices" class="sn-acct-autovoices sn-acct-section" hidden></div>
+    <div class="sn-acct-usage-box sn-acct-section">
+      <div id="sn-acct-usage" class="sn-acct-usage"></div>
+      <div id="sn-acct-credit" class="sn-acct-credit"></div>
+    </div>
+    <div class="sn-acct-test sn-acct-section">
+      <div class="sn-acct-test-title">Test playground</div>
+      <div class="sn-modal-fields">Run the active kind's provider once and see the result.</div>
+      <textarea id="sn-acct-input" class="sn-acct-input" placeholder="Type a prompt (for sound, the text to speak)…"></textarea>
+      <div class="sn-acct-test-row">
+        <button id="sn-acct-run" class="sn-btn sn-btn-magic">Run test</button>
+        <span id="sn-acct-msg" class="sn-msg"></span>
+      </div>
+      <div id="sn-acct-out" class="sn-acct-out"></div>
+    </div>
+  </div>
+  <div id="sn-keys" class="sn-keys" hidden></div>
+  <div id="sn-runtimes" hidden>
+    <div class="sn-native sn-acct-section">
+      <div class="sn-native-title">Native runtimes</div>
+      <div class="sn-modal-fields">Optional local engines — installed into an isolated venv; the first install downloads the runtime.</div>
+      <div id="sn-native-list" class="sn-native-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="sn-autovoices-modal" class="sn-modal" hidden>
+  <div class="sn-modal-card sn-decks-card">
+    <div class="sn-modal-head">
+      <div class="sn-modal-title">Auto-detect voices</div>
+      <button id="sn-autovoices-close" class="sn-iconbtn" title="Close">✕</button>
+    </div>
+    <div class="sn-modal-fields">Map each language to a provider · voice — a sound field left on “Auto-detect” uses it for that detected language.</div>
+    <div id="sn-autovoices-list" class="sn-autovoices-list"></div>
+    <div class="sn-modal-foot">
+      <button id="sn-autovoices-done" class="sn-btn sn-btn-primary">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="sn-lightbox" class="sn-lightbox" hidden>
+  <img id="sn-lightbox-img" alt="Generated image preview">
+</div>
+
+<script>window.__SN_CATALOG = {catalog_json};</script>
+<script>window.__AI_TAB = {tab_json};</script>
+<script>window.__AI_ACCOUNT = {account_json};</script>
+<script>{js}</script>
+</body>
+</html>

@@ -80,6 +80,59 @@ default Auto-detect map is not changed (English still resolves to whatever the u
 
 ---
 
+## 2026-12-03 — AI settings: provider configuration moves out of Smart Notes into an Omnia window
+
+**What:** Smart Notes' "Usage & Keys" tab (Text / Image / Sound / 🔑 Keys subtabs, the Auto-detect
+voices popup, the playground and its image lightbox) and the Advanced tab's "Native runtimes" panel
+are now one Omnia-level window, `gui/ai_settings/` — not a FeaturePlugin, no enable key — opened
+from an **AI settings** button on the AI category's header in Tools → Omnia (a settings category
+may now carry its own actions: `settings_html.CATEGORY_ACTIONS`, rendered by `_header_action_html`,
+answered by `SettingsDialog.HANDLERS["ai-settings"]`). Smart Notes keeps an "AI settings ↗"
+button where the tab was (opens on Keys) and a one-line Native runtimes section with a button (opens
+on Native runtimes); `AiSettingsLinkController` defers the open and, when the window closes, pushes
+the rebuilt catalog through `window.__snCatalogRefreshed` so every row's pickers see an endpoint
+added there. The provider-level pure helpers (`KEY_CARD_SPECS`, `key_cards`, `default_models`,
+`merge_usage`, `central_models`, `canonical_llm_provider`, `credit_note`) moved to
+`core/providers/accounts.py`; Smart Notes keeps only `models_in_use`. `AiSettingsContext` carries
+the provider-level collaborators and `SmartNotesContext` extends it. Every user message that named
+"Smart Notes → Options → Advanced" or "Usage & Keys" now names "Tools → Omnia → AI → AI settings →
+Native runtimes / 🔑 Keys".
+**Why:** Smart Notes, Phrase Check, and soon Voice Answer (STT) and Kokoro (TTS) all share one
+provider configuration; keeping it inside one feature's options hid it from the others and made it
+unreachable with Smart Notes switched off.
+**Files:** `src/omnia/core/providers/accounts.py` (new); `src/omnia/gui/ai_settings/{__init__,context,
+catalog_inputs,html,dialog}.py`, `gui/ai_settings/controllers/{account,native_runtime}.py` (moved
+with history from `gui/smart_notes/...`), `gui/ai_settings/web/{page.html,page.css,01-bridge.js,
+02-account.js,03-keys.js,04-runtimes.js,05-init.js}`; `src/omnia/gui/smart_notes/dialogs/
+{context,studio}.py`, `dialogs/controllers/ai_settings_link.py` (new), `gui/smart_notes/web/*`,
+`gui/smart_notes/html.py` (`smart_notes_catalog`), `gui/assets.py` (`script_safe`),
+`gui/settings_html.py`, `gui/settings_dialog.py`, `gui/web/settings.css`; message sites in
+`core/providers/{__init__,openai_family}.py`, `core/runtime/native_runtime.py`,
+`core/audio/sidecar.py`, `plugins/smart_notes/engine/tools/cloze_audio.py`,
+`plugins/phrase_check/service.py`; tests in `tests/core/test_provider_accounts.py`,
+`tests/gui/ai_settings/`, `tests/gui/test_settings_html.py`, `tests/gui/test_web_bundles_lint.py`;
+docs `docs/guidance/ai-settings/README.md` (new) and the guides that pointed at the old tab.
+**How to verify:** `pytest tests/core/test_provider_accounts.py tests/gui/ai_settings
+tests/gui/test_settings_html.py tests/gui/test_smart_notes_dialog_deps.py
+tests/gui/test_web_bundles_lint.py -q`; manually: Tools → Omnia → AI → **AI settings**, add an
+endpoint under 🔑 Keys, close, open Smart Notes and find it in a row's Provider picker; switch
+Smart Notes off and open AI settings again.
+**Notes / rollback:** No config key, file or synced value changed (ADR-010/022 untouched): the
+window reads and writes the same `providers.toml`, `.secrets/` and `[tts.auto_voices]`. The JS
+hook names stay `window.__sn*`; the page's helpers (opt/esc/fillCellSelect/catalog readers/
+lightbox) and base CSS are copies of the Smart Notes page's, marked `ponytail:` for extraction when
+a third page needs them. The usage table still lists the models Smart Notes' rules pin, read lazily
+from `SmartNotesStore` with a fallback to the central defaults (`ponytail:` in
+`AccountController._models_in_use`); the playground's import of Smart Notes' engine is behind an
+error boundary that answers the page, and a test pins every `omnia.plugins` import under
+`gui/ai_settings/` as function-local. The usage tables are baked into the page
+(`window.__AI_ACCOUNT`) so the first paint needs no bridge; other sends wait for Anki's bridge
+(`pycmd` exists only once QWebChannel connects) and `console.warn` if it never comes. The credit
+line is fetched once per window, when a Text/Image/Sound pane is first shown. Recorded in
+ADR-030. Rollback: revert the branch; nothing persisted needs undoing.
+
+---
+
 ## 2026-12-03 — Memory Stages answer overlay (any note type, no template editing) + setup check on Save
 
 **What:** (1) Per-note-type keys in `word_mastery.note_types.<name>`, all optional (ADR-010),

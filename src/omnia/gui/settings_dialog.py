@@ -35,7 +35,8 @@ logger = get_logger()
 
 #: Every ``pycmd`` op the page can send, and the method that answers it. Declared rather than
 #: written inline so the page and the router can be checked against each other: the landing grid
-#: renders one button per :data:`~omnia.gui.settings_html.HEADER_ACTIONS` entry, and a button
+#: renders one button per :data:`~omnia.gui.settings_html.HEADER_ACTIONS` entry (and a category
+#: view one per :data:`~omnia.gui.settings_html.CATEGORY_ACTIONS` entry), and a button
 #: whose op has no handler here is an advertised control that silently does nothing —
 #: :class:`~omnia.gui.web_dialog.WebDialog` drops an unrouted message without a word. The Sync
 #: tile shipped exactly that way, which is why this is a map a test can read.
@@ -44,6 +45,7 @@ HANDLERS = {
     "configure": "_on_configure",
     "save-config": "_on_save_config",
     "sync": "_on_sync",
+    "ai-settings": "_on_ai_settings",
     "stop-job": "_on_stop_job",
 }
 
@@ -340,6 +342,21 @@ class SettingsDialog(WebDialog):
         from omnia.gui.sync.dialog import open_sync_dialog
 
         open_sync_dialog(self._manager.config, self)
+
+    def _on_ai_settings(self, _data: dict[str, Any]) -> None:
+        """Open the AI settings window — the AI category's own button, owned by no plugin.
+
+        Deferred for the same reason :meth:`_on_sync` is: a webview dialog opened from inside
+        this webview's bridge callback loads but never composites.
+        """
+        from aqt.qt import QTimer
+
+        QTimer.singleShot(0, self._open_ai_settings)
+
+    def _open_ai_settings(self) -> None:
+        from omnia.gui.ai_settings.dialog import open_ai_settings
+
+        open_ai_settings(self._manager.config, self)
 
     def _open_custom_dialog(self, plugin: FeaturePlugin) -> None:
         """Open a plugin's own dialog (it owns its persistence), then re-apply it."""
