@@ -18,6 +18,10 @@ from pathlib import Path
 import pytest
 
 _WEB = Path(__file__).resolve().parents[2] / "src/omnia/gui/smart_notes/web"
+#: The page's translator (`t()`), which every shipped label goes through; in English here.
+_TRANSLATOR = 'var window = {__OMNIA_LANG: "en"};\n' + (
+    _WEB.parents[1] / "web/i18n.js"
+).read_text(encoding="utf-8")
 
 _CATALOG = {
     "voices": {
@@ -78,6 +82,7 @@ def _run(steps: str, saved: str) -> list[dict]:
         ]
     )
     script = f"""
+{_TRANSLATOR}
 function node(tag) {{
   return {{tag, children: [], className: "", textContent: "", value: "", selected: false,
     title: "", innerHTML: "", handlers: {{}},

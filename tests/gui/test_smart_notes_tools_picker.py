@@ -444,8 +444,9 @@ class TestToolsPickerPage:
         # tool now wears a chip carrying a per-tool class, so the chain reads as a sequence.
         html = self._html()
         # A wider window than the 1400 default: the function grew an early return for the empty
-        # chain, and a fixed-size slice that stops short reads as "the chip code is gone".
-        summary = _js(html, "function updateToolsSummary(", 2400)
+        # chain (and its tooltips their Vietnamese), and a fixed-size slice that stops short
+        # reads as "the chip code is gone".
+        summary = _js(html, "function updateToolsSummary(", 3200)
 
         assert 'sn-chip sn-chip-" +' in summary
         assert "sn-chip-arrow" in summary

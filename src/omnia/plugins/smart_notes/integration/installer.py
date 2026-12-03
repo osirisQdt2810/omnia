@@ -45,6 +45,7 @@ from uuid import uuid4
 if TYPE_CHECKING:
     from omnia.plugins.smart_notes.integration.browser import ChromeProfile
 
+from omnia.core.i18n import Text, t
 from omnia.core.logging import get_logger
 
 from .integrations import Integration
@@ -116,14 +117,26 @@ class SubprocessCommandRunner:
             )
         except FileNotFoundError as exc:
             raise InstallError(
-                f"Command not found: {argv[0]!r}. Is it installed?"
+                Text(
+                    "Command not found: {command}. Is it installed?",
+                    "Không tìm thấy lệnh: {command}. Lệnh này đã được cài chưa?",
+                ).format(command=repr(argv[0]))
             ) from exc
         except subprocess.TimeoutExpired as exc:
-            raise InstallError(f"`{argv[0]} …` timed out.") from exc
+            raise InstallError(
+                Text(
+                    "`{command} …` timed out.", "`{command} …` quá thời gian chờ."
+                ).format(command=argv[0])
+            ) from exc
         if completed.returncode != 0:
             tail = (completed.stdout or "").strip()[-1000:]
             raise InstallError(
-                f"`{' '.join(argv[:3])} …` failed (exit {completed.returncode}).\n{tail}"
+                Text(
+                    "`{command} …` failed (exit {code}).\n{output}",
+                    "`{command} …` không thành công (mã thoát {code}).\n{output}",
+                ).format(
+                    command=" ".join(argv[:3]), code=completed.returncode, output=tail
+                )
             )
 
     def run_capture(self, argv: list[str], cwd: Path | None = None) -> str:
@@ -138,13 +151,23 @@ class SubprocessCommandRunner:
             )
         except FileNotFoundError as exc:
             raise InstallError(
-                f"Command not found: {argv[0]!r}. Is it installed?"
+                Text(
+                    "Command not found: {command}. Is it installed?",
+                    "Không tìm thấy lệnh: {command}. Lệnh này đã được cài chưa?",
+                ).format(command=repr(argv[0]))
             ) from exc
         except subprocess.TimeoutExpired as exc:
-            raise InstallError(f"`{argv[0]} …` timed out.") from exc
+            raise InstallError(
+                Text(
+                    "`{command} …` timed out.", "`{command} …` quá thời gian chờ."
+                ).format(command=argv[0])
+            ) from exc
         if completed.returncode != 0:
             raise InstallError(
-                f"`{' '.join(argv[:3])} …` failed (exit {completed.returncode})."
+                Text(
+                    "`{command} …` failed (exit {code}).",
+                    "`{command} …` không thành công (mã thoát {code}).",
+                ).format(command=" ".join(argv[:3]), code=completed.returncode)
             )
         return completed.stdout or ""
 
@@ -152,7 +175,12 @@ class SubprocessCommandRunner:
         try:
             subprocess.Popen(argv)  # fixed argv, no shell
         except OSError as exc:
-            raise InstallError(f"Could not launch {argv[0]!r}: {exc}") from exc
+            raise InstallError(
+                Text(
+                    "Could not launch {command}: {error}",
+                    "Không khởi chạy được {command}: {error}",
+                ).format(command=repr(argv[0]), error=exc)
+            ) from exc
 
     def run_stdin(self, argv: list[str], text: str) -> None:
         try:
@@ -168,7 +196,11 @@ class SubprocessCommandRunner:
                 timeout=_CLIPBOARD_TIMEOUT_SECONDS,
             )
         except (OSError, subprocess.SubprocessError) as exc:
-            raise InstallError(f"{argv[0]!r} failed: {exc}") from exc
+            raise InstallError(
+                Text(
+                    "{command} failed: {error}", "{command} không thành công: {error}"
+                ).format(command=repr(argv[0]), error=exc)
+            ) from exc
 
 
 class ClipperInstaller:
@@ -212,13 +244,22 @@ class ClipperInstaller:
     def install(self, integration: Integration, progress: Progress) -> None:
         """Install ``integration`` per its ``install_kind`` (progress reported via ``progress``)."""
         if not integration.repo_url or not integration.install_kind:
-            raise InstallError(f"{integration.name} can't be installed automatically.")
+            raise InstallError(
+                Text(
+                    "{name} can't be installed automatically.",
+                    "Không cài tự động được {name}.",
+                ).format(name=integration.name)
+            )
         if integration.install_kind == "desktop":
             self._install_desktop(integration, progress)
         elif integration.install_kind == "web":
             self._reveal_web(integration, progress)
         else:
-            raise InstallError(f"Unknown install kind {integration.install_kind!r}.")
+            raise InstallError(
+                Text(
+                    "Unknown install kind {kind}.", "Không rõ kiểu cài {kind}."
+                ).format(kind=repr(integration.install_kind))
+            )
 
     # -- desktop: clone -> venv -> pip -> build -> open ----------------------------------------
 
@@ -226,27 +267,46 @@ class ClipperInstaller:
         src = self._clone_or_update(integration, progress)
         if not self._host_python:
             raise InstallError(
-                "No Python 3.10+ was found to build the app. Install Python (e.g. 3.11 or 3.12) "
-                "from python.org, then click Install again."
+                Text(
+                    "No Python 3.10+ was found to build the app. Install Python (e.g. 3.11 or "
+                    "3.12) from python.org, then click Install again.",
+                    "Không tìm thấy Python 3.10+ để build ứng dụng. Hãy cài Python (ví dụ 3.11 "
+                    "hoặc 3.12) từ python.org, rồi bấm Cài ứng dụng lại.",
+                )
             )
         venv = src / ".venv-build"
         venv_py = str(self._venv_python(venv))
-        progress("Creating the build environment…")
+        progress(t("Creating the build environment…", "Đang tạo môi trường build…"))
         self._runner.run([self._host_python, "-m", "venv", str(venv)])
-        progress("Installing dependencies (a few hundred MB — first run only)…")
+        progress(
+            t(
+                "Installing dependencies (a few hundred MB — first run only)…",
+                "Đang cài các gói phụ thuộc (vài trăm MB — chỉ lần đầu)…",
+            )
+        )
         self._runner.run([venv_py, "-m", "pip", "install", "--upgrade", "pip"])
         self._runner.run(
             [venv_py, "-m", "pip", "install", "-r", "requirements.txt", "pyinstaller"],
             cwd=src,
         )
-        progress("Building the app (this can take several minutes)…")
+        progress(
+            t(
+                "Building the app (this can take several minutes)…",
+                "Đang build ứng dụng (có thể mất vài phút)…",
+            )
+        )
         # --no-install: build.py builds (and on macOS ad-hoc-signs dist/<app> with the STABLE
         # bundle-identifier requirement) but does NOT install — the installer is the single owner
         # of placement, so it knows the exact path to open and controls the copy tool (an earlier
         # bug opened a hardcoded /Applications path the build had never created → nothing launched).
         self._runner.run([venv_py, "build.py", "--no-install"], cwd=src)
         launch_path = self._install_bundle(src, progress)
-        progress("Opening the app — grant the permissions it asks for…")
+        progress(
+            t(
+                "Opening the app — grant the permissions it asks for…",
+                "Đang mở ứng dụng — hãy cấp các quyền nó yêu cầu…",
+            )
+        )
         self._open_desktop_app(launch_path)
         self._write_marker(src)
 
@@ -285,11 +345,16 @@ class ClipperInstaller:
         name = _DESKTOP_APP if is_mac else _DESKTOP_APP_NAME
         source = src / "dist" / name
         if not source.exists():
-            raise InstallError(f"The build finished but produced no app at {source}.")
+            raise InstallError(
+                Text(
+                    "The build finished but produced no app at {path}.",
+                    "Build xong nhưng không có ứng dụng nào ở {path}.",
+                ).format(path=source)
+            )
         last_err = ""
         for base in self._app_dest_dirs():
             dest = base / name
-            progress(f"Installing into {base}…")
+            progress(t("Installing into {path}…", "Đang cài vào {path}…", path=base))
             try:
                 base.mkdir(parents=True, exist_ok=True)
                 self._copy_app(source, dest)
@@ -301,7 +366,12 @@ class ClipperInstaller:
                 last_err = f"{base}: {exc}"
                 continue
             return self._installed_app_path(base)
-        raise InstallError(f"Built the app but could not install it. {last_err}")
+        raise InstallError(
+            Text(
+                "Built the app but could not install it. {error}",
+                "Đã build ứng dụng nhưng không cài được. {error}",
+            ).format(error=last_err)
+        )
 
     def _installed_app_path(self, base: Path) -> Path:
         """Where an app installed under ``base`` is launched from.
@@ -467,11 +537,27 @@ class ClipperInstaller:
         src = self._clone_or_update(integration, progress)
         self._copy_to_clipboard(str(src))
         profile = self._chrome_profile()
-        where = f" in your '{profile.name}' profile" if profile else ""
         page = self._write_install_page(integration, src, profile)
         progress(
-            f"Opening the finish-install page{where}. Go to chrome://extensions, turn on "
-            f"Developer mode, click 'Load unpacked', and paste the path (already copied): {src}"
+            t(
+                "Opening the finish-install page in your '{profile}' profile. Go to "
+                "chrome://extensions, turn on Developer mode, click 'Load unpacked', and paste "
+                "the path (already copied): {path}",
+                "Đang mở trang hoàn tất cài đặt trong profile '{profile}' của bạn. Vào "
+                "chrome://extensions, bật Developer mode, bấm 'Load unpacked', rồi dán đường "
+                "dẫn (đã được sao chép): {path}",
+                profile=profile.name,
+                path=src,
+            )
+            if profile
+            else t(
+                "Opening the finish-install page. Go to chrome://extensions, turn on "
+                "Developer mode, click 'Load unpacked', and paste the path (already copied): "
+                "{path}",
+                "Đang mở trang hoàn tất cài đặt. Vào chrome://extensions, bật Developer mode, "
+                "bấm 'Load unpacked', rồi dán đường dẫn (đã được sao chép): {path}",
+                path=src,
+            )
         )
         self._open_chrome(page.as_uri() if page else None, profile)
         self._write_marker(src)
@@ -603,7 +689,11 @@ class ClipperInstaller:
             return self._open_installed_desktop()
         if integration.install_kind == "web":
             return self._reload_web_extension(integration)
-        raise InstallError(f"{integration.name} cannot be opened from here.")
+        raise InstallError(
+            Text(
+                "{name} cannot be opened from here.", "Không mở được {name} từ đây."
+            ).format(name=integration.name)
+        )
 
     def _open_installed_desktop(self) -> str:
         """Launch the installed desktop app, wherever this platform put it."""
@@ -611,11 +701,14 @@ class ClipperInstaller:
             launch_path = self._installed_app_path(parent)
             if launch_path.exists():
                 self._open_desktop_app(launch_path)
-                return f"Opened {launch_path}."
+                return t("Opened {path}.", "Đã mở {path}.", path=launch_path)
         looked_in = ", ".join(str(parent) for parent in self._app_dest_dirs())
         raise InstallError(
-            f"{_DESKTOP_APP_NAME} is not installed here (looked in {looked_in}). "
-            "Use Install first."
+            Text(
+                "{name} is not installed here (looked in {places}). Use Install first.",
+                "{name} chưa được cài ở đây (đã tìm trong {places}). Hãy bấm Cài ứng dụng "
+                "trước.",
+            ).format(name=_DESKTOP_APP_NAME, places=looked_in)
         )
 
     def _reload_web_extension(self, integration: Integration) -> str:
@@ -646,13 +739,22 @@ class ClipperInstaller:
         executable = chrome_executable(self._platform)
         if executable is None:
             raise InstallError(
-                "Google Chrome is not installed on this machine, so there is nothing to "
-                "reload. The Omnia Web Clipper is a Chrome extension."
+                Text(
+                    "Google Chrome is not installed on this machine, so there is nothing to "
+                    "reload. The Omnia Web Clipper is a Chrome extension.",
+                    "Máy này chưa cài Google Chrome, nên không có gì để nạp lại. Omnia Web "
+                    "Clipper là một tiện ích của Chrome.",
+                )
             )
         profiles = self._chrome_profiles()
         if not profiles:
             raise InstallError(
-                "Could not tell which Chrome profile to use. Open Chrome once, then try again."
+                Text(
+                    "Could not tell which Chrome profile to use. Open Chrome once, then try "
+                    "again.",
+                    "Không xác định được nên dùng profile Chrome nào. Hãy mở Chrome một lần, "
+                    "rồi thử lại.",
+                )
             )
         source_dir = self._clones_dir / integration.key
         located = locate_extension(
@@ -677,7 +779,11 @@ class ClipperInstaller:
         if token:
             url += f"&omnia-token={quote(token, safe='')}"
         self._open_chrome(url, located.profile, executable=executable)
-        return f"Reloading in Chrome profile {located.profile.name!r}…"
+        return t(
+            "Reloading in Chrome profile {profile}…",
+            "Đang nạp lại trong profile Chrome {profile}…",
+            profile=repr(located.profile.name),
+        )
 
     def _not_loaded_message(
         self, integration: Integration, profiles: list[ChromeProfile]
@@ -700,17 +806,31 @@ class ClipperInstaller:
             for p in profiles
         )
         page = self._install_page_path(integration)
-        finish = (
-            f" The same steps, with copy buttons, are on the page this add-on wrote: paste "
-            f"{page.as_uri()} into Chrome's address bar."
-            if page.is_file()
-            else ""
-        )
-        return (
-            f"{integration.name} is not loaded in any of your Chrome profiles "
-            f"(searched: {checked}). Load it once and Reload will work from then on: in "
-            f"Chrome open chrome://extensions, turn on Developer mode, click 'Load unpacked' "
-            f"and pick {self._clones_dir / integration.key}.{finish}"
+        folder = self._clones_dir / integration.key
+        if not page.is_file():
+            return Text(
+                "{name} is not loaded in any of your Chrome profiles (searched: {checked}). "
+                "Load it once and Reload will work from then on: in Chrome open "
+                "chrome://extensions, turn on Developer mode, click 'Load unpacked' and pick "
+                "{folder}.",
+                "{name} chưa được nạp trong profile Chrome nào của bạn (đã tìm: {checked}). "
+                "Hãy nạp nó một lần, từ đó Nạp lại sẽ chạy: trong Chrome mở "
+                "chrome://extensions, bật Developer mode, bấm 'Load unpacked' rồi chọn "
+                "{folder}.",
+            ).format(name=integration.name, checked=checked, folder=folder)
+        return Text(
+            "{name} is not loaded in any of your Chrome profiles (searched: {checked}). "
+            "Load it once and Reload will work from then on: in Chrome open "
+            "chrome://extensions, turn on Developer mode, click 'Load unpacked' and pick "
+            "{folder}. The same steps, with copy buttons, are on the page this add-on wrote: "
+            "paste {page} into Chrome's address bar.",
+            "{name} chưa được nạp trong profile Chrome nào của bạn (đã tìm: {checked}). "
+            "Hãy nạp nó một lần, từ đó Nạp lại sẽ chạy: trong Chrome mở "
+            "chrome://extensions, bật Developer mode, bấm 'Load unpacked' rồi chọn "
+            "{folder}. Các bước này, kèm nút sao chép, có trên trang add-on đã tạo: dán "
+            "{page} vào thanh địa chỉ của Chrome.",
+        ).format(
+            name=integration.name, checked=checked, folder=folder, page=page.as_uri()
         )
 
     # -- install state (Install / Upgrade / Up-to-date button) --------------------------------
@@ -767,10 +887,12 @@ class ClipperInstaller:
     def _clone_or_update(self, integration: Integration, progress: Progress) -> Path:
         dest = self._clones_dir / integration.key
         if (dest / ".git").is_dir():
-            progress(f"Updating {integration.name}…")
+            progress(
+                t("Updating {name}…", "Đang cập nhật {name}…", name=integration.name)
+            )
             self._runner.run(["git", "-C", str(dest), "pull", "--ff-only"])
         else:
-            progress(f"Cloning {integration.name}…")
+            progress(t("Cloning {name}…", "Đang tải {name} về…", name=integration.name))
             dest.parent.mkdir(parents=True, exist_ok=True)
             self._runner.run(
                 ["git", "clone", "--depth", "1", integration.repo_url, str(dest)]

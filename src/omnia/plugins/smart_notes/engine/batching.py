@@ -76,6 +76,7 @@ from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from typing import TYPE_CHECKING, Any, Optional, Protocol, Union
 
+from omnia.core.i18n import Text, message_of
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.base import PromptParts
@@ -550,7 +551,9 @@ class ChunkTask(WaveTask):
             # thing that limited us — and ``kind="error"`` (which an error attempt produces)
             # keeps every one of these notes out of ``empty_note_ids``, whose consumer deletes
             # clipped notes. A provider outage must never look like "nothing to make here".
-            error = attempt.error or ProviderError("rate limited", status_code=429)
+            error = attempt.error or ProviderError(
+                Text("rate limited", "bị giới hạn tần suất"), status_code=429
+            )
             for index in indexes:
                 resolved[index] = _errored(error)
             self._log("rate-limited, no fallback", indexes, attempt.error)
@@ -803,5 +806,5 @@ def _errored(exc: Exception) -> PipelineResult:
     here" would turn a provider outage into deleted user notes.
     """
     return PipelineResult(
-        None, (ToolAttempt(DEFAULT_TOOL_NAME, "error", str(exc), error=exc),)
+        None, (ToolAttempt(DEFAULT_TOOL_NAME, "error", message_of(exc), error=exc),)
     )

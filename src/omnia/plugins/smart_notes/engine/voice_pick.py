@@ -46,6 +46,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar
 
+from omnia.core.i18n import t, tr
 from omnia.core.lang.text import strip_markup
 from omnia.core.providers.tts import LANGUAGES, TTSVoice, voices_for
 
@@ -249,7 +250,11 @@ def random_voice_catalog(
                 {
                     "value": choice.value,
                     "lang": choice.lang,
-                    "label": f"Random voice ({names.get(choice.lang, choice.lang)})",
+                    "label": t(
+                        "Random voice ({language})",
+                        "Giọng ngẫu nhiên ({language})",
+                        language=tr(names.get(choice.lang, choice.lang)),
+                    ),
                     "voices": [
                         " · ".join(part for part in (c.name, c.gender) if part)
                         or c.voice

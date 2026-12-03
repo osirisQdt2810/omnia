@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
+from omnia.core.i18n import Text
 from omnia.plugins.smart_notes.config import DEFAULT_TOOL_NAME
 from omnia.plugins.smart_notes.engine.generators import (
     ImageGenerator,
@@ -42,8 +43,10 @@ class AiTool(Tool):
 
     name: ClassVar[str] = DEFAULT_TOOL_NAME
     label: ClassVar[str] = "AI"
-    description: ClassVar[str] = (
-        "Generate the field with the configured AI provider (LLM text/image, TTS audio)."
+    description: ClassVar[str] = Text(
+        "Generate the field with the configured AI provider (LLM text/image, TTS audio).",
+        "Tạo field bằng nhà cung cấp AI đã thiết lập (LLM cho văn bản/hình ảnh, TTS cho âm "
+        "thanh).",
     )
     kinds: ClassVar[frozenset[str]] = frozenset(_FACTORIES)
     deterministic: ClassVar[bool] = False

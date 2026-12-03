@@ -17,18 +17,21 @@ Pure: builds a string from a path and a profile name. No Anki, no Qt, no filesys
 from __future__ import annotations
 
 import html
+import json
 import sys
 from pathlib import Path
+
+from omnia.core.i18n import Text, language, t, tr
 
 #: What the user must paste into the address bar. Chrome blocks a LINK to it from a page just
 #: as it blocks the command line, so this is text with a copy button, not an ``<a href>``.
 EXTENSIONS_URL = "chrome://extensions/"
 
 _PAGE = """<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
-<title>Finish installing the Omnia Web Clipper</title>
+<title>{title}</title>
 <style>
   :root {{ color-scheme: light dark; }}
   body {{
@@ -70,16 +73,16 @@ _PAGE = """<!doctype html>
 </head>
 <body>
 <div class="card">
-  <h1>Almost there &mdash; one manual step</h1>
+  <h1>{heading}</h1>
   <p class="lead">{lead}</p>
   <ol>
-    <li>Copy <code id="omnia-url">{url}</code>
-        <button data-copy="omnia-url">Copy</button>
-        and paste it into the address bar above, then press Enter.</li>
-    <li>Turn on <strong>Developer mode</strong> (top-right of that page).</li>
-    <li>Click <strong>Load unpacked</strong> and pick this folder:<br>
+    <li>{copy} <code id="omnia-url">{url}</code>
+        <button data-copy="omnia-url">{copy}</button>
+        {paste}</li>
+    <li>{developer_mode}</li>
+    <li>{load_unpacked}<br>
         <code id="omnia-path">{path}</code>
-        <button data-copy="omnia-path">Copy</button>
+        <button data-copy="omnia-path">{copy}</button>
         <span class="hint">{reach}</span></li>
   </ol>
   <p class="note">{note}</p>
@@ -90,7 +93,7 @@ _PAGE = """<!doctype html>
 // that takes the script down and with it the only buttons on the page.
 function flash(button) {{
   var was = button.textContent;
-  button.textContent = "Copied";
+  button.textContent = {copied};
   setTimeout(function () {{ button.textContent = was; }}, 1500);
 }}
 // file:// is a secure context in Chrome, so the async clipboard API is normally available;
@@ -130,24 +133,32 @@ document.querySelectorAll("button[data-copy]").forEach(function (button) {{
 #: someone following the path in this page lands and concludes the install failed. Linux hides
 #: ``~/.local`` the same way. Windows shows the folder, but typing beats clicking there too.
 _REACH_HINT = {
-    "darwin": (
+    "darwin": Text(
         "In that window press <kbd>&#8984;</kbd><kbd>&#8679;</kbd><kbd>G</kbd>, paste the "
         "path, then press Enter. macOS hides your <code>Library</code> folder, so browsing "
         "to it will not work &mdash; and the <code>Library</code> in the sidebar is a "
-        "different one."
+        "different one.",
+        "Trong cửa sổ đó, nhấn <kbd>&#8984;</kbd><kbd>&#8679;</kbd><kbd>G</kbd>, dán đường "
+        "dẫn rồi nhấn Enter. macOS ẩn thư mục <code>Library</code> của bạn nên duyệt tới đó "
+        "sẽ không được &mdash; và mục <code>Library</code> ở thanh bên là một thư mục khác.",
     ),
-    "win32": (
-        "In that window, paste the path into the address bar at the top and press Enter."
+    "win32": Text(
+        "In that window, paste the path into the address bar at the top and press Enter.",
+        "Trong cửa sổ đó, dán đường dẫn vào thanh địa chỉ ở trên cùng rồi nhấn Enter.",
     ),
     # Anything else: say what to do without claiming anything about a file picker we have never
     # seen, or about where the folder sits on a system we do not know.
-    "other": (
+    "other": Text(
         "If that window does not show the folder, paste the path into it directly &mdash; "
-        "most file pickers accept a typed or pasted path."
+        "most file pickers accept a typed or pasted path.",
+        "Nếu cửa sổ đó không hiện thư mục, hãy dán thẳng đường dẫn vào &mdash; hầu hết hộp "
+        "chọn tệp đều nhận đường dẫn gõ hoặc dán vào.",
     ),
-    "linux": (
+    "linux": Text(
         "In that window press <kbd>Ctrl</kbd><kbd>L</kbd>, paste the path, then press Enter. "
-        "The folder is inside a hidden <code>.local</code>, so browsing to it will not work."
+        "The folder is inside a hidden <code>.local</code>, so browsing to it will not work.",
+        "Trong cửa sổ đó, nhấn <kbd>Ctrl</kbd><kbd>L</kbd>, dán đường dẫn rồi nhấn Enter. "
+        "Thư mục nằm trong <code>.local</code> bị ẩn nên duyệt tới đó sẽ không được.",
     ),
 }
 
@@ -160,12 +171,12 @@ def _reach_hint(platform: str) -> str:
     worse than none when it is the only instruction on the page.
     """
     if platform.startswith("win"):
-        return _REACH_HINT["win32"]
+        return tr(_REACH_HINT["win32"])
     if platform.startswith("darwin"):
-        return _REACH_HINT["darwin"]
+        return tr(_REACH_HINT["darwin"])
     if platform.startswith("linux"):
-        return _REACH_HINT["linux"]
-    return _REACH_HINT["other"]
+        return tr(_REACH_HINT["linux"])
+    return tr(_REACH_HINT["other"])
 
 
 def render_install_page(
@@ -189,17 +200,50 @@ def render_install_page(
         A complete, self-contained HTML document (no external assets: it is loaded over
         ``file://``, where a missing stylesheet would just render as nothing).
     """
-    lead = (
+    lead = t(
         "Chrome does not allow an extension to be installed from outside the Web Store, so "
-        "the last step is yours. It takes about ten seconds."
+        "the last step is yours. It takes about ten seconds.",
+        "Chrome không cho cài tiện ích từ ngoài Web Store, nên bước cuối là của bạn. Chỉ mất "
+        "khoảng mười giây.",
     )
     note = (
-        f"This page opened in your <strong>{html.escape(profile_name)}</strong> profile "
-        "&mdash; the one Chrome used last. The extension will be installed there."
+        t(
+            "This page opened in your <strong>{profile}</strong> profile &mdash; the one "
+            "Chrome used last. The extension will be installed there.",
+            "Trang này mở trong profile <strong>{profile}</strong> của bạn &mdash; profile "
+            "Chrome dùng gần nhất. Tiện ích sẽ được cài vào đó.",
+            profile=html.escape(profile_name),
+        )
         if profile_name
-        else "The extension is installed into whichever Chrome profile this page is open in."
+        else t(
+            "The extension is installed into whichever Chrome profile this page is open in.",
+            "Tiện ích được cài vào profile Chrome đang mở trang này.",
+        )
     )
     return _PAGE.format(
+        lang=language(),
+        title=t(
+            "Finish installing the Omnia Web Clipper",
+            "Hoàn tất cài Omnia Web Clipper",
+        ),
+        heading=t(
+            "Almost there &mdash; one manual step",
+            "Sắp xong &mdash; còn một bước làm tay",
+        ),
+        copy=t("Copy", "Sao chép"),
+        copied=json.dumps(t("Copied", "Đã chép")),
+        paste=t(
+            "and paste it into the address bar above, then press Enter.",
+            "rồi dán vào thanh địa chỉ ở trên, sau đó nhấn Enter.",
+        ),
+        developer_mode=t(
+            "Turn on <strong>Developer mode</strong> (top-right of that page).",
+            "Bật <strong>Developer mode</strong> (góc trên bên phải trang đó).",
+        ),
+        load_unpacked=t(
+            "Click <strong>Load unpacked</strong> and pick this folder:",
+            "Bấm <strong>Load unpacked</strong> rồi chọn thư mục này:",
+        ),
         lead=lead,
         note=note,
         url=html.escape(EXTENSIONS_URL),
