@@ -1,6 +1,6 @@
 """`no-undef` over the assembled page bundles.
 
-There are ~4k lines of JavaScript behind the settings and Smart Notes dialogs, and until this
+There are ~4k lines of JavaScript behind the settings, Smart Notes and AI settings dialogs, and until this
 they had no linter at all. The bug that prompted it: a refactor removed a `const` and left one
 of its two readers behind, so the gen-order animation threw a `ReferenceError` inside the
 timeout callback — before the line that reschedules it. The animation stopped dead on the
@@ -58,6 +58,7 @@ BROWSER_GLOBALS = [
 
 def _bundles() -> dict[str, str]:
     """Each page's JavaScript, assembled exactly as the page builder assembles it."""
+    import omnia.gui.ai_settings.html as ai_html
     import omnia.gui.settings_html as settings_html
     import omnia.gui.smart_notes.html as sn_html
     from omnia.gui.assets import read_asset, read_assets
@@ -67,6 +68,11 @@ def _bundles() -> dict[str, str]:
             sn_html.__file__, "web", names=sn_html._PAGE_JS_PARTS
         ),
         "settings.js": read_asset(settings_html.__file__, "web", "settings.js"),
+        # Its helpers are copies of the Smart Notes page's; a helper left uncopied is exactly
+        # the undefined name this check exists to catch.
+        "ai_settings.js": read_assets(
+            ai_html.__file__, "web", names=ai_html._PAGE_JS_PARTS
+        ),
     }
 
 

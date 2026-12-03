@@ -8,8 +8,8 @@ OpenAI-compatible ``/v1/audio/speech`` API; this provider is therefore just
 the transport is the stdlib HTTP client, like every other HTTP provider.
 
 Per ADR-005 the add-on **manages** viet-tts in a per-provider sidecar venv (it is too heavy
-to vendor — PyTorch). Enabling it is an explicit, opt-in toggle in Smart Notes → Options →
-Advanced; once installed, ``synthesize`` (with ``autostart``) asks the
+to vendor — PyTorch). Enabling it is an explicit, opt-in toggle in AI settings → Native
+runtimes; once installed, ``synthesize`` (with ``autostart``) asks the
 :class:`NativeRuntimeManager` to start/reuse the local server and points the request at it.
 If the runtime is not installed, the manager raises a clear, actionable error rather than
 shelling out. With ``autostart`` off, point ``base_url`` at a server you started yourself.

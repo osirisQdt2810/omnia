@@ -544,6 +544,16 @@ class TestEnsureRunning:
         assert runner.run_calls == []  # no venv/pip ran
         assert runner.popen_calls == []  # no server spawned
 
+    def test_the_message_names_where_to_install_it(self, tmp_path: Path) -> None:
+        # The toggle lives in the AI settings window, reached from the AI category — not in
+        # any one feature's options, since every AI feature shares the runtimes.
+        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+
+        with pytest.raises(ProviderError) as caught:
+            manager.require_installed(_server_spec())
+
+        assert "Tools → Omnia → AI → AI settings → Native runtimes" in str(caught.value)
+
     def test_reuses_tracked_server_without_respawn(self, tmp_path: Path) -> None:
         # A second ensure_running for the same spec must NOT spawn a second sidecar: it reuses
         # the live tracked one (the guard that stops two concurrent callers double-binding a
