@@ -83,7 +83,7 @@ class TestClassMetadataConsistency:
 
     def test_llm_openai_family_shares_one_class(self):
         # openai/openrouter/openai_compatible are ONE class under three names — the invariant
-        # ``smart_notes.account`` relies on to join usage rows onto the class name.
+        # ``core.providers.accounts`` relies on to join usage rows onto the class name.
         for name in ("openai", "openrouter", "openai_compatible"):
             assert LLM_REGISTRY[name] is OpenAICompatibleProvider
 
