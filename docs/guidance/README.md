@@ -4,6 +4,7 @@ How to use Omnia's larger features, step by step.
 
 | Feature | Guide | What it covers |
 |---|---|---|
+| AI settings | [ai-settings](ai-settings/README.md) | Choosing the language models and voices every AI feature uses: keys, defaults, usage, a test run, and the optional local engines |
 | Cultivation | [cultivation](cultivation/README.md) | Your English (CEFR) and DSA (Elo) level, named as cultivation realms: what it measures, setup |
 | Grading Status | [grading-status](grading-status/README.md) | The reviewer label that says which features will change a card's grade, and why |
 | Self-hosted models | [local-server](local-server/README.md) | Connecting Omnia to your own model server, running one, and building your own |

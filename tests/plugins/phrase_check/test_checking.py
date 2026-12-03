@@ -342,6 +342,16 @@ class TestWhenTheProviderFails:
         with pytest.raises(PhraseCheckError, match="invalid api key"):
             PhraseChecker(hub).check(PHRASE)
 
+    def test_a_failure_without_words_points_at_the_ai_settings(self):
+        # Provider choice and keys are Omnia's AI settings window now, not a feature's tab;
+        # a message with nothing of its own to say sends the user there.
+        from omnia.core.providers import ProviderError
+
+        hub = _Hub(_Provider(fail=ProviderError("")))
+
+        with pytest.raises(PhraseCheckError, match="Tools → Omnia → AI → AI settings"):
+            PhraseChecker(hub).check(PHRASE)
+
     def test_a_hub_that_cannot_build_one_says_so(self):
         hub = _Hub(fail=RuntimeError("no provider configured"))
 

@@ -13,7 +13,7 @@ frozen interpreter. It therefore lives in an add-on-managed venv and is driven o
 Two rules this seam keeps:
 
 * **It never auto-installs.** Like piper and viet-tts, the runtime is an explicit toggle in
-  Smart Notes → Options → Advanced; a caller that needs it and does not have it gets an
+  AI settings → Native runtimes; a caller that needs it and does not have it gets an
   actionable :class:`~omnia.core.providers.errors.ProviderError` naming that screen.
 * **It only crosses the codec boundary.** Decode in, encode out — the splice stays in
   :mod:`omnia.core.audio.wav`, where the test suite can check it byte for byte.
@@ -40,7 +40,7 @@ from omnia.core.runtime.native_runtime import (
 #: (piper's ``{bin}/piper``) because ``av`` is a library: we ship the CLI ourselves.
 _CLI_SCRIPT = Path(__file__).with_name("sidecar_cli.py")
 
-#: The managed-venv spec (ADR-005). Its own ``"audio"`` section, so the Advanced tab lists it
+#: The managed-venv spec (ADR-005). Its own ``"audio"`` section, so Native runtimes lists it
 #: apart from the TTS engines — it is a codec every voice can borrow, not a voice.
 SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
@@ -138,6 +138,7 @@ class AudioSidecar:
             if code != 0 or not target.exists():
                 raise ProviderError(
                     f"the audio runtime could not {command} this clip (exit={code}). "
-                    "Re-install it in Smart Notes → Options → Advanced if this persists."
+                    "Re-install it in Tools → Omnia → AI → AI settings → Native runtimes "
+                    "if this persists."
                 )
             return target.read_bytes()
