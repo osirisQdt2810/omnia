@@ -22,6 +22,7 @@ from typing import Optional
 from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
+from omnia.core.i18n import Text
 from omnia.plugins.cultivation.realms import (
     DSA_LABELS,
     DSA_THRESHOLDS,
@@ -130,26 +131,37 @@ class CultivationSettings(PersistedModel):
 
     start_date: str = Field(
         "",
-        title="Counting since (YYYY-MM-DD)",
-        description=(
+        title=Text("Counting since (YYYY-MM-DD)", "Tính từ ngày (YYYY-MM-DD)"),
+        description=Text(
             "Only words reviewed and problems solved from this day on count.\n"
             "• Set to the day you switch Cultivation on; 'Start over' in the window resets it.\n"
-            "• Move it back to count older history too."
+            "• Move it back to count older history too.",
+            "Chỉ những từ được ôn và bài được giải từ ngày này trở đi mới được tính.\n"
+            "• Đặt là ngày bạn bật Cultivation; nút “Bắt đầu lại” trong cửa sổ sẽ đặt lại nó.\n"
+            "• Lùi ngày về trước để tính cả lịch sử cũ hơn.",
         ),
     )
     dsa_feed_path: str = Field(
         "",
-        title="DSA feed file",
-        description=(
+        title=Text("DSA feed file", "Tệp feed DSA"),
+        description=Text(
             "The JSON file dsa-journey's /commit-progress writes after every run.\n"
-            f"• Empty = the default, {DEFAULT_FEED}.\n"
-            "• Must match OMNIA_CULTIVATION_FEED if you set that for the exporter."
-        ),
+            "• Empty = the default, {default}.\n"
+            "• Must match OMNIA_CULTIVATION_FEED if you set that for the exporter.",
+            "Tệp JSON mà /commit-progress của dsa-journey ghi sau mỗi lần chạy.\n"
+            "• Để trống = mặc định, {default}.\n"
+            "• Phải khớp với OMNIA_CULTIVATION_FEED nếu bạn đặt biến đó cho trình xuất.",
+        ).format(default=DEFAULT_FEED),
     )
     include_suspended: bool = Field(
         True,
-        title="Count suspended and buried cards",
-        description="They still decay, so they still count — unless you untick this.",
+        title=Text(
+            "Count suspended and buried cards", "Tính cả thẻ bị tạm hoãn và bị ẩn"
+        ),
+        description=Text(
+            "They still decay, so they still count — unless you untick this.",
+            "Chúng vẫn bị quên dần, nên vẫn được tính — trừ khi bạn bỏ chọn mục này.",
+        ),
     )
     anki: AnkiTuning = Field(default_factory=AnkiTuning)
     dsa: DsaTuning = Field(default_factory=DsaTuning)
