@@ -7,7 +7,8 @@ name card TEMPLATES, which only exist inside one note type. So the plugin declar
 and draws its flat thresholds here too.
 
 Shape: an EN / VI switch and the glossary in the header; note types and their templates' roles
-(Core / Truth / Relation / Not used) on top, with what the roles mean beside them; the
+(Core / Truth / Relation / Not used) on top, with the question formats the note type's
+templates can show under them and what the roles mean beside them; the
 thresholds below, grouped into titled sections (:data:`~.fields.SECTIONS`). Each threshold's
 name is a link that opens its explanation in a non-modal help window — what it is, what it
 changes, a worked example, the terms it uses — whose terms link on to the glossary. The words
@@ -74,6 +75,7 @@ from omnia.plugins.word_mastery.config import (
     TemplateRole,
     WordMasterySettings,
 )
+from omnia.plugins.word_mastery.logic import SupportedFormats
 
 logger = get_logger("word_mastery")
 
@@ -260,12 +262,14 @@ class _HelpWindow(QDialog):
 
 
 class _RolesEditor(QWidget):
-    """One note type's templates, each with its role."""
+    """One note type's templates, each with its role, and the formats they can show."""
 
     def __init__(
         self,
         assigned: dict[str, TemplateRole],
         present: set[str],
+        formats: SupportedFormats,
+        on_link: Callable[[str], None],
         parent: Optional[QWidget] = None,
     ) -> None:
         """Build the rows.
@@ -274,10 +278,13 @@ class _RolesEditor(QWidget):
             assigned: Every template's starting role, in display order.
             present: The templates the note type has now; the rest are stale names kept from the
                 stored settings.
+            formats: The question formats the note type's templates can show, as stored.
+            on_link: Opens a ``term:``/``setting:`` link in the help window.
             parent: Parent widget.
         """
         super().__init__(parent)
         self._initial = dict(assigned)
+        self._initial_formats = formats.values()
         self._combos: dict[str, QComboBox] = {}
         self._stale: dict[str, QLabel] = {}
         grid = QGridLayout(self)
@@ -299,22 +306,60 @@ class _RolesEditor(QWidget):
         self._empty.setWordWrap(True)
         self._empty.setVisible(not assigned)
         grid.addWidget(self._empty, len(assigned), 0, 1, 2)
-        grid.setRowStretch(len(assigned) + 1, 1)
+        grid.addLayout(self._formats_row(on_link), len(assigned) + 1, 0, 1, 2)
+        grid.setRowStretch(len(assigned) + 2, 1)
+
+    def _formats_row(self, on_link: Callable[[str], None]) -> QHBoxLayout:
+        """The link-styled label, then one checkbox per question format."""
+        row = QHBoxLayout()
+        self._formats_label = QLabel()
+        self._formats_label.setTextFormat(Qt.TextFormat.RichText)
+        self._formats_label.setWordWrap(True)
+        self._formats_label.linkActivated.connect(on_link)
+        row.addWidget(self._formats_label, 1)
+        self._format_boxes: dict[str, QCheckBox] = {}
+        for value in SupportedFormats().values():
+            box = QCheckBox(value)
+            box.setChecked(value in self._initial_formats)
+            box.toggled.connect(lambda on, b=box: self._keep_one_checked(b, on))
+            self._format_boxes[value] = box
+            row.addWidget(box)
+        return row
+
+    def _keep_one_checked(self, box: QCheckBox, on: bool) -> None:
+        """A note type's cards must be askable somehow: the last format cannot go."""
+        if not on and not self.formats_checked():
+            box.setChecked(True)
 
     def retranslate(self, text: HelpText) -> None:
-        """Stale-template labels and the empty message in ``text``'s language."""
+        """Stale-template labels, the empty message and the formats label, in ``text``."""
         for template, label in self._stale.items():
             label.setText(template + text.ui["stale_suffix"])
         self._empty.setText(text.ui["no_templates"])
+        label = html.escape(text.ui["formats_label"])
+        self._formats_label.setText(
+            f'<a href="{TERM_SCHEME}:supported_formats" style="text-decoration:none">'
+            f"{label}&nbsp;ⓘ</a>"
+        )
+        self._formats_label.setToolTip(text.ui["link_tip"])
 
     def assigned(self) -> dict[str, TemplateRole]:
         """Every template's chosen role."""
         return {t: TemplateRole(c.currentText()) for t, c in self._combos.items()}
 
+    def formats_checked(self) -> list[str]:
+        """The ticked question formats, easiest first."""
+        return [v for v, box in self._format_boxes.items() if box.isChecked()]
+
+    def formats(self) -> Optional[list[str]]:
+        """The formats to store, or None when they were not changed (stored as they were)."""
+        checked = self.formats_checked()
+        return None if checked == self._initial_formats else checked
+
     @property
     def is_touched(self) -> bool:
-        """A role was changed since the editor was built."""
-        return self.assigned() != self._initial
+        """A role or a format was changed since the editor was built."""
+        return self.assigned() != self._initial or self.formats() is not None
 
 
 class WordMasteryDialog(QDialog):
@@ -565,7 +610,12 @@ class WordMasteryDialog(QDialog):
         editor = self._editors.get(name)
         if editor is None:
             templates = self._templates_of(name)
-            editor = _RolesEditor(self._assigned(name, templates), set(templates))
+            editor = _RolesEditor(
+                self._assigned(name, templates),
+                set(templates),
+                self._map.formats(name),
+                self._on_link,
+            )
             editor.retranslate(self._book.text(self._language))
             self._editors[name] = editor
             self._stack.addWidget(editor)
@@ -602,7 +652,7 @@ class WordMasteryDialog(QDialog):
         values["note_types"] = self._note_types_to_save()
         rejected = self._repo.section_rejects(_PLUGIN_ID, values)
         if rejected:
-            showWarning(f"Omnia: Word Mastery settings not saved — {rejected}.")
+            showWarning(f"Omnia: Memory Stages settings not saved — {rejected}.")
             return
         try:
             self._repo.update_section(_PLUGIN_ID, values)
@@ -610,7 +660,7 @@ class WordMasteryDialog(QDialog):
         # and narrowing it would report a failed save as a successful one.
         except Exception as exc:
             logger.exception("word_mastery: could not save settings")
-            showWarning(f"Omnia: could not save the Word Mastery settings.\n\n{exc}")
+            showWarning(f"Omnia: could not save the Memory Stages settings.\n\n{exc}")
             return
         self._help.close()
         self.accept()
@@ -646,6 +696,7 @@ class WordMasteryDialog(QDialog):
                     core=lists["core"],
                     relation=lists["relation"],
                     truth=lists["truth"],
+                    formats=editor.formats() if editor is not None else None,
                 )
             )
         return current.raw()
