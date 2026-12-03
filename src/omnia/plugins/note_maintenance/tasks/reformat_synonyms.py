@@ -20,6 +20,7 @@ import re
 
 from pydantic import Field
 
+from omnia.core.i18n import Text
 from omnia.plugins.note_maintenance.base import (
     MaintenanceTask,
     NoteView,
@@ -45,17 +46,22 @@ class ReformatSynonymsConfig(TaskConfigBase):
     )
     field: str = Field(
         "Synonyms",
-        title="Field",
-        description="The field holding the synonym list (rewritten in place).",
+        title=Text("Field", "Field"),
+        description=Text(
+            "The field holding the synonym list (rewritten in place).",
+            "Field chứa danh sách từ đồng nghĩa (được viết lại tại chỗ).",
+        ),
         renders_as=OptionKind.NOTE_FIELD,
     )
     strict_count_match: bool = Field(
         True,
-        title="Only pair when the counts match",
-        description=(
+        title=Text("Only pair when the counts match", "Chỉ ghép khi số lượng khớp"),
+        description=Text(
             "Require as many transcriptions as words. Off = pair as many as line up and keep "
             "the leftovers unpaired (nothing is deleted), which can attach the WRONG "
-            "transcription to a word."
+            "transcription to a word.",
+            "Cần số phiên âm bằng số từ. Tắt = ghép được bao nhiêu thì ghép, phần thừa để "
+            "nguyên không ghép (không xóa gì), nên có thể gắn SAI phiên âm cho một từ.",
         ),
     )
 
@@ -64,8 +70,11 @@ class ReformatSynonymsConfig(TaskConfigBase):
 class ReformatSynonymsTask(MaintenanceTask):
     """Rewrites ``"a, b (ipa-a, ipa-b)"`` as ``"a (ipa-a), b (ipa-b)"``."""
 
-    name = "Reformat synonyms"
-    description = "Pair a trailing group of transcriptions back onto their synonyms."
+    name = Text("Reformat synonyms", "Định dạng lại từ đồng nghĩa")
+    description = Text(
+        "Pair a trailing group of transcriptions back onto their synonyms.",
+        "Ghép nhóm phiên âm nằm cuối trở lại vào đúng từ đồng nghĩa của chúng.",
+    )
     config_model = ReformatSynonymsConfig
 
     def process(self, note: NoteView) -> dict[str, str]:

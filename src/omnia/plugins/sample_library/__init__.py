@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.plugins.sample_library.config import SampleLibrarySettings
@@ -35,9 +36,12 @@ class SampleLibraryPlugin(FeaturePlugin):
     """Lists the built-in samples, installs them, and shows their study guides."""
 
     name = "Sample Library"
-    description = "Install ready-made note types and read how to study with them."
+    description = Text(
+        "Install ready-made note types and read how to study with them.",
+        "Cài các note type làm sẵn và đọc cách học với chúng.",
+    )
     group = "Samples & study"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Ready-made note types: fields, card templates, styling and the Smart "
         "Notes setup that fills them.\n"
@@ -53,7 +57,23 @@ class SampleLibraryPlugin(FeaturePlugin):
         "the other fields from the word alone.\n"
         "\n"
         "**Tips**\n"
-        "- Press Configure on this card to open the library."
+        "- Press Configure on this card to open the library.",
+        "**Đây là gì**\n"
+        "- Các note type làm sẵn: field, card template, giao diện và thiết lập Smart Notes "
+        "để điền chúng.\n"
+        "\n"
+        "**Tác dụng**\n"
+        "- Cài một mẫu vào bộ sưu tập của bạn chỉ với một cú bấm, kèm hướng dẫn học: mỗi "
+        "thẻ để làm gì và nên ôn theo thứ tự nào.\n"
+        "- Không bao giờ xóa field, loại thẻ hay note nào. Nếu note type đã có, bạn chọn: "
+        "cập nhật tại chỗ hoặc cài một bản sao.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- AnkiVocabulary: ba thẻ cho mỗi từ, và các quy tắc Smart Notes tự điền các field "
+        "còn lại chỉ từ chính từ đó.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Bấm Thiết lập… trên thẻ này để mở thư viện.",
     )
     order = 70
     enabled_by_default = True
