@@ -178,7 +178,7 @@ body {
   background: var(--card-top); transition: color 0.15s ease, border-color 0.15s ease;
 }
 .omnia-info:hover .omnia-info-icon,
-.omnia-info:focus .omnia-info-icon { color: var(--accent); border-color: var(--accent); }
+.omnia-info:focus-within .omnia-info-icon { color: var(--accent); border-color: var(--accent); }
 /* The card under the pointer (or holding focus) goes above every other card, and so does its
    popover. Without this the popover loses to the NEXT card: each card's text layer is
    `z-index: 1` in the page's stacking context (so it paints over the progress fill), the
@@ -209,8 +209,10 @@ body {
      scrolled into empty space. Opening fades it in instead of transitioning a visibility. */
   display: none;
 }
+/* :focus-within, not :focus — the popover holds a button (Details →); with :focus alone, Tab
+   onto it closed the popover and dropped keyboard focus to <body>. */
 .omnia-info:hover .omnia-tip,
-.omnia-info:focus .omnia-tip {
+.omnia-info:focus-within .omnia-tip {
   display: block; animation: omnia-tip-in 0.12s ease backwards;
 }
 @keyframes omnia-tip-in {
@@ -252,7 +254,6 @@ body {
 .omnia-info.omnia-tip-pinned .omnia-tip::before,
 .omnia-info.omnia-tip-pinned .omnia-tip::after { display: none; }
 .omnia-card-desc { color: var(--muted); margin-top: 2px; line-height: 1.35; }
-/* The one-line "How to use" under the description: same voice, a step quieter. */
 /* The popover's last section: the one-line usage, then Details → (the guide window). */
 .omnia-tip-how { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--card-border); }
 .omnia-tip-how:first-child { margin-top: 0; padding-top: 0; border-top: none; }
@@ -430,7 +431,7 @@ body {
   .omnia-tile, .omnia-tile::before, .omnia-tile-count,
   .omnia-card, .omnia-configure, .omnia-guide, .omnia-back, .omnia-back-arrow,
   .omnia-slider, .omnia-slider::before { transition: none; }
-  .omnia-info:hover .omnia-tip, .omnia-info:focus .omnia-tip { animation: none; }
+  .omnia-info:hover .omnia-tip, .omnia-info:focus-within .omnia-tip { animation: none; }
 }
 
 /* ======================================================================================

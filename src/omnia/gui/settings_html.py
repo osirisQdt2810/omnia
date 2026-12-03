@@ -481,7 +481,8 @@ def _tip_html(
     return (
         '<div class="omnia-info" tabindex="0" aria-label="More about this feature">'
         '<span class="omnia-info-icon">i</span>'
-        '<div class="omnia-tip" role="tooltip">'
+        # A popover holding Details → is interactive, which role="tooltip" may not be.
+        f'<div class="omnia-tip" role="{"group" if guide_id else "tooltip"}">'
         f'<div class="omnia-tip-body">{render_tip(extra) if extra else ""}{how}</div>'
         "</div>"
         "</div>"
