@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import types
 
+import pytest
+
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.plugins.auto_flip import AutoFlipPlugin
 from omnia.plugins.auto_flip.config import AutoFlipDeckOverride, AutoFlipSettings
@@ -1177,6 +1179,28 @@ class TestRuntimeService:
 
         plugin.on_disable(ctx)
         assert services.lookup(RUNTIME_SERVICE) is None
+
+    @pytest.mark.parametrize(("mode", "flips"), [("auto", True), ("semi_auto", False)])
+    def test_flips_question_only_when_a_timer_turns_the_question_over(
+        self, gui_hooks, monkeypatch, mode, flips
+    ):
+        from omnia.core import services
+        from omnia.plugins.auto_flip import RUNTIME_SERVICE
+
+        _fake_mw(monkeypatch, [], [])
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(), settings=_settings(wait_for_audio=False, mode=mode)
+        )
+        card = types.SimpleNamespace(did=1, odid=0)
+        plugin = AutoFlipPlugin()
+        plugin.on_enable(ctx)
+        runtime = services.lookup(RUNTIME_SERVICE)
+
+        assert runtime.flips_question(card) is False  # suspended: no timer at all
+        plugin._on_toggle(True)
+        assert runtime.grades(card) is True  # the answer side is timed in both modes
+        assert runtime.flips_question(card) is flips
+        plugin.on_disable(ctx)
 
 
 class TestQuestionHold:

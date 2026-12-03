@@ -444,8 +444,9 @@ for example *English::word2mean*, *English::mean2word* and *English::wordweb*.
    it better.
 3. Correct anything that reads wrong, then regenerate the fields that depend on it.
 
-## Speaking (coming soon)
+## Speaking
 
 Interview speaking practice (answer common interview questions out loud, then compare with a
-model answer) is being prepared as its own sample. It will appear in this list when it is
-ready.
+model answer) is its own sample: select **Interview Speaking** in this list to install it and
+read its study guide. It runs on Memory Stages too: an answer you know poorly is a multiple choice, a better
+known one is said from a hint with its key phrases hidden, and a strong one is said in full.

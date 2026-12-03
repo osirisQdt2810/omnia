@@ -246,6 +246,73 @@ class TestWordMasteryRolesLink:
         assert repo.sections["word_mastery"]["note_types"] == ["newer", "shape"]
 
 
+class TestWordMasteryOverlayKeys:
+    """A sample may set the answer overlay too: filled in only where the entry lacks it."""
+
+    OVERLAY = WordMasteryRoles(
+        truth_templates=("Ask",),
+        overlay={
+            "answer_field": "Answer",
+            "answer_mode": "say",
+            "overlay": True,
+            "overlay_templates": {"Ask": True, "Run": False},
+        },
+    )
+
+    def test_a_new_entry_gets_every_overlay_key(self):
+        repo = FakeRepo()
+
+        assert WordMasteryRolesLink(repo).write("IS", self.OVERLAY)
+
+        assert repo.sections["word_mastery"]["note_types"]["IS"] == {
+            "enabled": True,
+            "truth_templates": ["Ask"],
+            "answer_field": "Answer",
+            "answer_mode": "say",
+            "overlay": True,
+            "overlay_templates": {"Ask": True, "Run": False},
+        }
+
+    def test_the_users_choices_and_unknown_keys_are_kept(self):
+        stored = {
+            "enabled": True,
+            "answer_field": "",  # "(none)" is a choice
+            "answer_mode": "a newer mode",
+            "overlay_templates": {"Run": True},
+            "from_the_future": {"x": 1},
+        }
+        repo = FakeRepo({"word_mastery": {"note_types": {"IS": stored}}})
+
+        WordMasteryRolesLink(repo).write("IS", self.OVERLAY)
+
+        entry = repo.sections["word_mastery"]["note_types"]["IS"]
+        assert entry["answer_field"] == "" and entry["answer_mode"] == "a newer mode"
+        assert entry["overlay_templates"] == {"Ask": True, "Run": True}
+        assert entry["overlay"] is True
+        assert entry["from_the_future"] == {"x": 1}
+
+    def test_switches_that_are_not_a_map_are_left_alone(self):
+        stored = {"enabled": True, "overlay_templates": ["newer", "shape"]}
+        repo = FakeRepo({"word_mastery": {"note_types": {"IS": stored}}})
+
+        WordMasteryRolesLink(repo).write("IS", self.OVERLAY)
+
+        entry = repo.sections["word_mastery"]["note_types"]["IS"]
+        assert entry["overlay_templates"] == ["newer", "shape"]
+
+    def test_the_restated_keys_are_word_masterys_own(self):
+        # ADR-027: the library restates the overlay keys instead of importing them.
+        from omnia.plugins.sample_library.catalog import (
+            OVERLAY_SWITCH_KEY,
+            OVERLAY_TEMPLATES_KEY,
+            OVERLAY_TEXT_KEYS,
+        )
+        from omnia.plugins.word_mastery.overlay_settings import OVERLAY_KEYS
+
+        restated = {*OVERLAY_TEXT_KEYS, OVERLAY_SWITCH_KEY, OVERLAY_TEMPLATES_KEY}
+        assert restated == set(OVERLAY_KEYS)
+
+
 class TestAWholeInstall:
     @pytest.fixture()
     def repo(self):

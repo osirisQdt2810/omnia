@@ -50,6 +50,12 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+#omnia-mastery-overlay .omw-ov__options--stack {
+  grid-template-columns: 1fr;
+}
+#omnia-mastery-overlay .omw-ov__options--stack .omw-ov__option {
+  text-align: left;
+}
 #omnia-mastery-overlay .omw-ov__option,
 #omnia-mastery-overlay .omw-ov__button {
   padding: 7px 12px;
@@ -98,6 +104,38 @@
   letter-spacing: 0.06em;
 }
 #omnia-mastery-overlay .omw-ov__button { flex: none; }
+#omnia-mastery-overlay .omw-ov__say { letter-spacing: 0; font-size: 15px; }
+/* A spoken answer marked by the learner: the masked answer, then the answer and its parts. */
+#omnia-mastery-overlay .omw-ov__masked {
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+#omnia-mastery-overlay .omw-ov__mark { margin: 8px 0 6px; }
+#omnia-mastery-overlay .omw-ov__phrases {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#omnia-mastery-overlay .omw-ov__phrase {
+  padding: 4px 10px;
+  border: 1px solid #16a34a;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #14532d;
+  cursor: pointer;
+}
+#omnia-mastery-overlay .omw-ov__phrase::before { content: "\2713\00a0"; }
+#omnia-mastery-overlay .omw-ov__phrase--missed {
+  border-color: rgba(0, 0, 0, 0.25);
+  background: #f9fafb;
+  color: #6b7280;
+  text-decoration: line-through;
+}
+#omnia-mastery-overlay .omw-ov__phrase--missed::before { content: ""; }
+#omnia-mastery-overlay .omw-ov__phrase:disabled { cursor: default; }
+#omnia-mastery-overlay .omw-ov__done { margin: 0 0 0 auto; }
 #omnia-mastery-overlay .omw-ov__input {
   flex: 1;
   min-width: 0;
@@ -170,6 +208,20 @@
   border-color: #ef4444;
   background: #3b1717;
   color: #fecaca;
+}
+.nightMode #omnia-mastery-overlay .omw-ov__phrase,
+.night_mode #omnia-mastery-overlay .omw-ov__phrase,
+.night-mode #omnia-mastery-overlay .omw-ov__phrase {
+  border-color: #22c55e;
+  background: #14361f;
+  color: #bbf7d0;
+}
+.nightMode #omnia-mastery-overlay .omw-ov__phrase--missed,
+.night_mode #omnia-mastery-overlay .omw-ov__phrase--missed,
+.night-mode #omnia-mastery-overlay .omw-ov__phrase--missed {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: #2b2d33;
+  color: #9ca3af;
 }
 .nightMode #omnia-mastery-overlay .omw-ov__label,
 .night_mode #omnia-mastery-overlay .omw-ov__label,

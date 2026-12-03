@@ -111,9 +111,10 @@ nhấn **Cài** ở đó: note type đã có trong bộ sưu tập của bạn r
 ## Vai trò thẻ cho Memory Stages
 
 Một mẫu có thể cho biết từng loại thẻ của nó dùng để làm gì (với AnkiVocabulary: word2mean và
-mean2word là các thẻ chính, mean2word là bài kiểm tra trung thực nhất, wordweb được mở sau). Thư viện
-chuyển thông tin đó cho tính năng Memory Stages khi bạn cài hoặc cập nhật. Những vai trò bạn đã tự đặt
-vẫn được giữ.
+mean2word là các thẻ chính, mean2word là bài kiểm tra trung thực nhất, wordweb được mở sau), và khung
+hỏi đáp của Memory Stages hỏi các thẻ của nó thế nào (với Interview Speaking: field đáp án, đáp án
+được nói to, các cụm từ chính cần che, lựa chọn sai lấy từ đâu). Thư viện chuyển thông tin đó cho tính
+năng Memory Stages khi bạn cài hoặc cập nhật. Những cài đặt bạn đã tự chọn vẫn được giữ.
 
 ## Khi có gì đó không đúng
 
