@@ -422,13 +422,23 @@ class TestScopedPool:
         first = self._pick(group="System design", distinct="Deadlines")
         assert self._pick(group="System design", distinct="Deadlines") == first
 
-    def test_a_group_is_indexed_once(self):
+    def test_a_warmed_pool_has_every_group_built(self):
         pool = ScopedPool(self._ROWS)
-        pool.pick(self._ANSWER, "1", group="Behavioural")
-        indexed = dict(pool._group_pools)
-        pool.pick(self._ANSWER, "2", group="behavioural")  # the same group, any case
-        assert pool._group_pools == indexed and len(indexed) == 1
-        assert len(pool) == len(self._ROWS)
+        assert set(pool.groups) == {"behavioural", "system design"}
+        assert len(pool.groups["behavioural"]) == 4 and len(pool) == len(self._ROWS)
+        before = dict(pool.groups)
+        pool.pick(self._ANSWER, "2", group="BEHAVIOURAL")  # any case: the same group
+        assert dict(pool.groups) == before
+
+    def test_one_group_holding_every_row_is_the_whole_pool(self):
+        rows = [(answer, "Behavioural", topic) for answer, _g, topic in self._ROWS]
+        pool = ScopedPool(rows)
+        [whole] = pool.groups.values()
+        assert whole is pool._whole  # no second index of the same rows
+        picked = pool.pick(
+            self._ANSWER, "1:0", group="Behavioural", distinct="Deadlines"
+        )
+        assert len(picked) == 3 and "we shipped in two weeks" not in picked
 
 
 class TestSeededOrder:

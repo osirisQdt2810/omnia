@@ -28,8 +28,10 @@ import json
 import random
 import re
 import unicodedata
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Optional
 
 from omnia.core.lang.word_forms import (
@@ -454,6 +456,7 @@ class DistractorPool:
         *,
         count: int = DISTRACTOR_COUNT,
         exclude: Iterable[str] = (),
+        excluded_keys: AbstractSet[str] = frozenset(),
     ) -> list[str]:
         """Up to ``count`` distractors; fewer when the pool has fewer usable ones.
 
@@ -461,8 +464,10 @@ class DistractorPool:
             answer: The answer to keep out and to compare candidates with.
             seed: Varies the pick between reviews; the same seed gives the same pick.
             exclude: Options already chosen (from the choices field), kept out as well.
+            excluded_keys: More to keep out, already normalised (:func:`normalize`): a set
+                built once and reused for many picks is not normalised again each time.
         """
-        taken = set(answer.accepted()) | {normalize(e) for e in exclude}
+        taken = set(answer.accepted()) | {normalize(e) for e in exclude} | excluded_keys
         target = normalize(answer.shown)
         if not target or count <= 0:
             return []
@@ -523,30 +528,47 @@ class ScopedPool:
     answer whose note shares the asked note's distinct value (two answers to questions on the
     same topic are often both right), and draws from the notes of the same group first (a
     wrong option from the same interview section is the confusable one), then from the whole
-    pool. An empty group or distinct value never forms a group: it scopes nothing. Each
-    group's own pool is indexed the first time a card of that group asks, then kept.
+    pool. An empty group or distinct value never forms a group: it scopes nothing.
+
+    Everything is indexed in the constructor, which runs off the main thread when the pool is
+    warmed: every group's own pool (the whole pool itself when one group holds every row) and
+    every distinct value's normalised answers, so a pick normalises and indexes nothing.
     """
 
     def __init__(self, rows: Iterable[tuple[str, str, str]], *, cap: int = 64) -> None:
         """Index ``rows`` of plain-text ``(answer, group, distinct)``."""
-        self._cap = cap
         by_group: dict[str, list[str]] = {}
         by_distinct: dict[str, set[str]] = {}
         answers: list[str] = []
         for answer, group, distinct in rows:
             answers.append(answer)
-            group_key, distinct_key = normalize(group), normalize(distinct)
+            group_key, distinct_key, answer_key = (
+                normalize(group),
+                normalize(distinct),
+                normalize(answer),
+            )
             if group_key:
                 by_group.setdefault(group_key, []).append(answer)
-            if distinct_key and normalize(answer):
-                by_distinct.setdefault(distinct_key, set()).add(normalize(answer))
+            if distinct_key and answer_key:
+                by_distinct.setdefault(distinct_key, set()).add(answer_key)
         self._whole = DistractorPool(answers, cap=cap)
-        self._by_group = by_group
-        self._by_distinct = by_distinct
-        self._group_pools: dict[str, DistractorPool] = {}
+        self._groups = {
+            key: (
+                self._whole
+                if len(members) == len(answers)
+                else DistractorPool(members, cap=cap)
+            )
+            for key, members in by_group.items()
+        }
+        self._distinct = {key: frozenset(keys) for key, keys in by_distinct.items()}
 
     def __len__(self) -> int:
         return len(self._whole)
+
+    @property
+    def groups(self) -> Mapping[str, DistractorPool]:
+        """Each normalised group value's pool (read-only view, for inspection)."""
+        return MappingProxyType(self._groups)
 
     def pick(
         self,
@@ -567,20 +589,22 @@ class ScopedPool:
             group: The asked note's group value (empty: no group).
             distinct: The asked note's distinct value (empty: nothing is kept out for it).
         """
-        taken = [*exclude, *self._by_distinct.get(normalize(distinct), ())]
+        exclude = list(exclude)
+        same_distinct = self._distinct.get(normalize(distinct), frozenset())
+        scoped = self._groups.get(normalize(group))
         picked: list[str] = []
-        scoped = self._group_pool(normalize(group))
         if scoped is not None:
-            picked = scoped.pick(answer, seed, count=count, exclude=taken)
+            picked = scoped.pick(
+                answer, seed, count=count, exclude=exclude, excluded_keys=same_distinct
+            )
+            if scoped is self._whole:
+                return picked
         if len(picked) < count:
             picked += self._whole.pick(
-                answer, seed, count=count - len(picked), exclude=[*taken, *picked]
+                answer,
+                seed,
+                count=count - len(picked),
+                exclude=[*exclude, *picked],
+                excluded_keys=same_distinct,
             )
         return picked
-
-    def _group_pool(self, key: str) -> Optional[DistractorPool]:
-        if not key or key not in self._by_group:
-            return None
-        if key not in self._group_pools:
-            self._group_pools[key] = DistractorPool(self._by_group[key], cap=self._cap)
-        return self._group_pools[key]

@@ -444,6 +444,31 @@ class TestSpokenAnswers:
         plugin.on_disable(plugin._ctx)
 
 
+class TestWarmedScopedPool:
+    def test_the_background_warm_builds_every_group(self, gui_hooks, col, monkeypatch):
+        background: list = []
+        monkeypatch.setattr(
+            anki_compat,
+            "run_in_background",
+            lambda op, **kw: background.append((op, kw["on_success"])),
+        )
+        sections = {1: "A", 2: "A", 3: "B", 4: "B", 5: ""}
+        monkeypatch.setattr(
+            anki_compat,
+            "note_type_field_values",
+            lambda _nt, fields, **_kw: [
+                (nid, {"Phrasal": text, "Section": sections[nid]})
+                for nid, text in _ANSWERS.items()
+            ],
+        )
+        plugin = _enable({**_ENTRY, "group_field": "Section"})
+        [(op, done)] = background
+        done(op())  # read and indexed on the collection thread
+        [pool] = plugin._overlay._pools.values()
+        assert set(pool.groups) == {"a", "b"}
+        plugin.on_disable(plugin._ctx)
+
+
 class TestFlip:
     def _flip(self, plugin, col, card_id, sender="reviewer"):
         context = col.window.reviewer if sender == "reviewer" else sender
