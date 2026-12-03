@@ -1,26 +1,32 @@
 # Note Maintenance
 
-Note Maintenance cleans up text your notes already contain: it strips IPA transcriptions, copies a
-file name out of a `[sound:…]` tag, pairs synonyms back with their transcriptions, refills an
-example sentence from its cloze, and finds and replaces text in every field. It uses no AI, no
-network and no API key. Nothing is written until you have seen every change, and the whole batch
-is one undo step.
+Note Maintenance cleans up text your notes already contain, with a preview first. It uses no AI, no
+network and no API key.
+
+![The Note Maintenance card in Omnia's settings, with its (i) popover open](images/settings-card.png)
+
+## What it does
+
+- **Tidies existing text.** It strips IPA transcriptions, copies a file name out of a
+  `[sound:…]` tag, pairs synonyms back with their transcriptions, refills an example sentence
+  from its cloze, and finds and replaces text in every field.
+- **Shows every change first.** Nothing is written until you have seen every change.
+- **One undo.** The whole batch is one undo step.
 
 ## Where
 
-*Tools → Omnia* → the **Editing** tile → **Note Maintenance** → switch it on → *Configure…* opens
-the **Note Maintenance — settings** window, where you choose note types and tasks.
-
-You run it from Anki's **Browse** window: select notes, right-click → **🧹 Omnia · Maintain
-Notes…**.
+- *Tools → Omnia* → the **Editing** tile → **Note Maintenance** → switch it on → *Configure…* opens
+  the **Note Maintenance — settings** window, where you choose note types and tasks.
+- You run it from Anki's **Browse** window: select notes, right-click → **🧹 Omnia · Maintain
+  Notes…**.
 
 ## How to use
 
 1. In *Configure…*, type a note type's name in the search box on the left (*Search note types…*)
    and press **Add**. Add every note type you want to maintain.
-2. Select a note type in the list. On the right, tick the tasks to run for it. Select a task to
-   see its options; the field boxes list that note type's fields. Use **▲** / **▼** to change the
-   order the tasks run in.
+2. Select a note type in the list. On the right, tick the tasks to run for it.
+   - Select a task to see its options; the field boxes list that note type's fields.
+   - Use **▲** / **▼** to change the order the tasks run in.
 3. Press **Save**.
 4. In **Browse**, select the notes to clean (a mix of note types is fine), right-click →
    **🧹 Omnia · Maintain Notes…**.
@@ -28,8 +34,6 @@ Notes…**.
    field, with the text before (−) and after (+). Untick anything you want to keep as it is.
 6. Press **Apply**. A tooltip says how many notes were updated. `Ctrl+Z` (*Edit → Undo*) puts the
    whole batch back.
-
-Try it on a handful of notes before a whole deck.
 
 ## Example
 
@@ -44,6 +48,17 @@ note type and tick **Reformat synonyms** and **Strip IPA**, in that order:
 
 The preview shows both changes on that note; **Apply** writes them.
 
+## Watch out
+
+> **⚠ Before a whole deck**
+>
+> - Try it on a handful of notes before a whole deck.
+> - The fields start with example names (such as **Synonyms**): pick your own note type's fields in
+>   each box.
+> - Tasks run in the order of the list, so put a task that prepares text (like **Reformat
+>   synonyms**) before one that reads it.
+> - A change you did not want: press `Ctrl+Z` right away, and the whole batch is undone.
+
 ## Settings
 
 Every note type keeps its own task list and options. The tasks:
@@ -56,12 +71,9 @@ Every note type keeps its own task list and options. The tasks:
 | **Fill first example** | Refills a plain example sentence from its cloze version when the two have drifted apart. | **Source field**, **Target field**, **Similarity threshold** (`0.75`: how alike the two must be to be left alone). |
 | **Replace text in all fields** | Replaces a piece of text everywhere in the note. Unticked until you tick it. | **Find** (exact text, case-sensitive), **Replace with** (empty = delete it). |
 
-The fields start with example names (such as **Synonyms**); pick your own note type's fields in
-each box.
+## When something looks wrong
 
-## When it looks wrong
-
-| You see | Likely cause / what to do |
+| You see | What to do |
 |---|---|
 | *Omnia: select the notes to maintain first.* | No note is selected in Browse. |
 | *Omnia: no note type has a maintenance task switched on* | Add a note type in *Configure…*, tick at least one task, and press **Save**. |

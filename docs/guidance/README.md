@@ -3,6 +3,8 @@
 How to use Omnia's features, step by step. In Omnia, the same guide opens from a feature's card:
 *Tools → Omnia* → its tile → the (i) on the card → **Details →**.
 
+![Omnia's settings page: Reviewing, Grading, AI, Editing, Samples & study and Progress](images/settings-home.png)
+
 Every guide can be read in English or Vietnamese. The **EN | VI** switch beside **Sync** at the
 top of Omnia's settings changes Omnia's language everywhere, these guides included.
 
@@ -28,6 +30,7 @@ top of Omnia's settings changes Omnia's language everywhere, these guides includ
 
 | Topic | Guide | What it covers |
 |---|---|---|
+| Note clippers | [clippers](clippers/README.md) | Sending a word to Anki from any web page or app, looking it up in your collection, and checking a sentence |
 | AI settings | [ai-settings](ai-settings/README.md) | Choosing the language models and voices every AI feature uses: keys, defaults, usage, a test run, and the optional local engines |
 | Kokoro voices | [kokoro](kokoro/README.md) | Natural English voices that run on your own computer, for Smart Notes audio |
 | Self-hosted models | [local-server](local-server/README.md) | Connecting Omnia to your own model server, running one, and building your own |
