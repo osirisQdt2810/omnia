@@ -24,8 +24,10 @@ from aqt.qt import (
     QImageReader,
     QObject,
     QPushButton,
+    QStyle,
     QTextBrowser,
     QTextCursor,
+    QTextDocument,
     QUrl,
     QVBoxLayout,
     QWidget,
@@ -90,8 +92,7 @@ class GuideView(QWidget):
         layout.addWidget(self._browser, 1)
         self._base_dir: Optional[Path] = None
         self._fitted_width = -1
-        self._fitting = False
-        self._browser.viewport().installEventFilter(self)
+        self._browser.installEventFilter(self)
         self.relanguage()
 
     def relanguage(self) -> None:
@@ -138,7 +139,7 @@ class GuideView(QWidget):
         self, watched: QObject, event: QEvent
     ) -> bool:
         """Refit the page's images when the page is resized."""
-        if event.type() == QEvent.Type.Resize and watched is self._browser.viewport():
+        if event.type() == QEvent.Type.Resize and watched is self._browser:
             self._fit_images()
         return super().eventFilter(watched, event)
 
@@ -150,23 +151,21 @@ class GuideView(QWidget):
         of it and a horizontal scroll bar. The width is set on the image's format, so the file
         is untouched and a wider window shows it larger again, up to its natural size.
         """
-        if self._fitting:
-            return  # a resize the refit itself caused (a scroll bar came or went)
-        self._fitting = True
-        try:
-            # A refit can show or hide the scroll bar, which changes the room: settle on it.
-            for _attempt in range(3):
-                room = (
-                    self._browser.viewport().width()
-                    - 2 * int(self._browser.document().documentMargin())
-                    - _IMAGE_GUTTER
-                )
-                if room <= 0 or room == self._fitted_width:
-                    return
-                self._fitted_width = room
-                self._fit_images_to(room)
-        finally:
-            self._fitting = False
+        # Measured from the browser, not its viewport, with room kept for the vertical scroll
+        # bar whether it shows or not: the bar appears only after the longer page is laid out,
+        # and a width that depended on it would fit the images a second time, or not at all.
+        browser = self._browser
+        room = (
+            browser.width()
+            - 2 * browser.frameWidth()
+            - browser.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent)
+            - 2 * int(browser.document().documentMargin())
+            - _IMAGE_GUTTER
+        )
+        if room <= 0 or room == self._fitted_width:
+            return
+        self._fitted_width = room
+        self._fit_images_to(room)
 
     def _fit_images_to(self, room: int) -> None:
         document = self._browser.document()
@@ -190,10 +189,27 @@ class GuideView(QWidget):
             natural = self._natural_size(image.name())
             if natural is None:
                 continue
-            width = min(natural[0], room)
+            width = min(natural[0], room - self._indent(document, position))
+            if width <= 0:
+                continue
             image.setWidth(width)
             image.setHeight(natural[1] * width / natural[0])
             cursor.setCharFormat(image)
+
+    @staticmethod
+    def _indent(document: QTextDocument, position: int) -> int:
+        """How far the block holding ``position`` is indented (a list item, a quote)."""
+        block = document.findBlock(position)
+        block_format = block.blockFormat()
+        indent = (
+            block_format.leftMargin()
+            + block_format.indent() * document.indentWidth()
+            + max(0.0, block_format.textIndent())
+        )
+        text_list = block.textList()
+        if text_list is not None:
+            indent += text_list.format().indent() * document.indentWidth()
+        return int(indent)
 
     def _natural_size(self, name: str) -> Optional[tuple[int, int]]:
         """The pixel size of the image file ``name`` (relative to the page), or None."""
