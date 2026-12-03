@@ -883,6 +883,7 @@ def _check_every_configure_dialog(smoke: OmniaSmoke) -> None:
 
 def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
     """The two dialogs reached from Anki's own menus rather than from Configure."""
+    from omnia.core.providers import ProviderHub
     from omnia.gui.auto_flip.deck_options import AutoFlipDeckDialog
     from omnia.gui.settings_dialog import SettingsDialog
     from omnia.gui.smart_notes.dialogs import CustomPromptDialog
@@ -891,7 +892,7 @@ def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
         smoke.anki.deck_id, smoke.repo.feature_settings("auto_flip"), None
     )
     CustomPromptDialog(
-        smoke.repo,
+        ProviderHub(config=smoke.repo, scope="smart_notes"),
         kind="text",
         note_type="Basic",
         field_names=["Front", "Back"],

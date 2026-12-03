@@ -19,6 +19,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from omnia.gui.ai_settings.context import AiSettingsContext
+from omnia.plugins.smart_notes import SmartNotesPlugin
 from omnia.plugins.smart_notes.gen_status import smart_field_names
 
 if TYPE_CHECKING:
@@ -50,6 +51,9 @@ class SmartNotesContext(AiSettingsContext):
     """
 
     log_name = "smart_notes"
+    # Its previews, ✨ Auto-prompt and ✦ Improve reach the provider Smart Notes' own choice
+    # names, as its generations do.
+    hub_scope = SmartNotesPlugin.id
 
     def __init__(
         self,

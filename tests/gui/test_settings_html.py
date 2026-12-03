@@ -966,11 +966,38 @@ class TestACategoryCarriesItsOwnActions:
         )
         dialog = SettingsDialog.__new__(SettingsDialog)
         dialog._manager = types.SimpleNamespace(config="the-repo")
+        dialog._shown_language = "en"
 
         # The root conftest's QTimer runs its closure inline, standing in for the next turn
         # of the event loop the real one defers to.
         assert dialog._on_ai_settings({}) is None
         assert opened == [("the-repo", dialog)]
+
+    def test_a_language_switched_inside_it_redraws_this_page(self, monkeypatch):
+        # A guide opened from its Per feature cards has an EN | VI of its own.
+        import types
+
+        from aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        import omnia.gui.ai_settings.dialog as ai_dialog
+        from omnia.core import i18n
+        from omnia.gui.settings_dialog import SettingsDialog
+
+        monkeypatch.setattr(
+            ai_dialog,
+            "open_ai_settings",
+            lambda repo, parent=None, **kw: i18n.set_language("vi"),
+        )
+        redraws: list = []
+        dialog = SettingsDialog.__new__(SettingsDialog)
+        dialog._manager = types.SimpleNamespace(config="the-repo")
+        dialog._shown_language = "en"
+        dialog._language_changed_elsewhere = lambda: redraws.append(i18n.language())
+
+        dialog._on_ai_settings({})
+
+        assert redraws == ["vi"]
 
     def test_the_header_row_is_unchanged(self):
         header = build_settings_html([], dark=False)

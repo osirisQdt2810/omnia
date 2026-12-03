@@ -59,7 +59,7 @@ only reaches the provider when it is not.
 
 ### Draw how your fields feed each other
 
-![The dependency graph](images/smart-notes-graph.png)
+![The dependency graph](guidance/smart-notes/images/dependencies.png)
 
 The example sentence needs the word; the cloze needs the example; the audio needs the cloze — it reads whichever format the cloze left and stays silent over the hole.
 The **Dependencies** tab turns that into something you draw: drag from a field's border onto

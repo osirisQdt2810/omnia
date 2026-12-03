@@ -3,7 +3,8 @@
 Two pieces, kept out of :mod:`.dialog` so it stays about note types, roles and thresholds:
 
 * :class:`OverlayEditor` — the widget under a note type's card templates: the overlay switch,
-  the answer / cue / choices field pickers, and the list of what the setup check found.
+  the answer field and answer mode, the cue / cue phrases / choices / group / distinct field
+  pickers, and the list of what the setup check found.
 * :class:`SetupInspector` — reads what the check needs from the collection (the note type's
   fields and fronts, a sample of its notes, which card types Auto Flip grades), once per note
   type, and runs :class:`~omnia.plugins.word_mastery.setup_checks.SetupChecks`.
@@ -36,8 +37,14 @@ from omnia.gui.word_mastery.help_content import SETTING_SCHEME, HelpText
 from omnia.plugins.word_mastery.logic import NoteTypeRoles
 from omnia.plugins.word_mastery.overlay_settings import (
     ANSWER_FIELD,
+    ANSWER_MODE,
     CHOICES_FIELD,
     CUE_FIELD,
+    CUE_PHRASES_FIELD,
+    DISTINCT_FIELD,
+    GROUP_FIELD,
+    MODE_SAY,
+    MODE_TYPE,
     OVERLAY,
     OverlaySpec,
 )
@@ -59,8 +66,13 @@ _COMBO_CHARS = 14
 _NONE_TEXT = {
     ANSWER_FIELD: "field_none",
     CUE_FIELD: "cue_auto",
+    CUE_PHRASES_FIELD: "cue_phrases_auto",
     CHOICES_FIELD: "choices_auto",
+    GROUP_FIELD: "group_none",
+    DISTINCT_FIELD: "distinct_none",
 }
+# The answer-mode picker: stored value -> the ui key of its text.
+_MODE_TEXT = {MODE_TYPE: "mode_type", MODE_SAY: "mode_say"}
 
 
 def setting_link(key: str, label: str) -> str:
@@ -107,15 +119,31 @@ class OverlayEditor(QGroupBox):
         stored = {
             ANSWER_FIELD: spec.answer_field,
             CUE_FIELD: spec.cue_field,
+            CUE_PHRASES_FIELD: spec.cue_phrases_field,
             CHOICES_FIELD: spec.choices_field,
+            GROUP_FIELD: spec.group_field,
+            DISTINCT_FIELD: spec.distinct_field,
         }
         self._combos: dict[str, QComboBox] = {}
-        self._initial: dict[str, str] = dict(stored)
-        for row, (key, value) in enumerate(stored.items(), start=1):
+        self._initial: dict[str, str] = {**stored, ANSWER_MODE: spec.answer_mode}
+        for key, value in stored.items():
             combo = self._field_combo(value)
             combo.currentIndexChanged.connect(lambda _i: self._changed(on_change))
             self._combos[key] = combo
-            self._add_row(grid, row, key, combo, on_link)
+        # Right under the answer field: how that answer is given.
+        self._mode = self._mode_combo(spec.answer_mode)
+        self._mode.currentIndexChanged.connect(lambda _i: self._changed(on_change))
+        rows: list[tuple[str, QWidget]] = [
+            (ANSWER_FIELD, self._combos[ANSWER_FIELD]),
+            (ANSWER_MODE, self._mode),
+            *(
+                (key, combo)
+                for key, combo in self._combos.items()
+                if key != ANSWER_FIELD
+            ),
+        ]
+        for row, (key, control) in enumerate(rows, start=1):
+            self._add_row(grid, row, key, control, on_link)
         layout.addLayout(grid)
         self._grey_out()
         self._checks_title = QLabel()
@@ -133,11 +161,13 @@ class OverlayEditor(QGroupBox):
         on_change()
 
     def _grey_out(self) -> None:
-        """Without an answer field there is no overlay: its hint and choices mean nothing."""
+        """Without an answer field there is no overlay: every other setting means nothing."""
         has_answer = bool(self._combos[ANSWER_FIELD].currentData())
-        for key in (CUE_FIELD, CHOICES_FIELD):
-            self._combos[key].setEnabled(has_answer)
-            self._labels[key].setEnabled(has_answer)
+        controls: dict[str, QWidget] = {**self._combos, ANSWER_MODE: self._mode}
+        for key, control in controls.items():
+            if key != ANSWER_FIELD:
+                control.setEnabled(has_answer)
+                self._labels[key].setEnabled(has_answer)
 
     def _add_row(
         self,
@@ -170,6 +200,15 @@ class OverlayEditor(QGroupBox):
         combo.setCurrentIndex(max(0, combo.findData(stored)))
         return combo
 
+    @staticmethod
+    def _mode_combo(mode: str) -> QComboBox:
+        """The answer-mode picker, on ``mode`` (the spec has already read an unknown as Type)."""
+        combo = QComboBox()
+        for value in _MODE_TEXT:
+            combo.addItem(value, value)
+        combo.setCurrentIndex(max(0, combo.findData(mode)))
+        return combo
+
     def retranslate(self, text: HelpText) -> None:
         """Every label in ``text``'s language."""
         ui = text.ui
@@ -185,6 +224,8 @@ class OverlayEditor(QGroupBox):
                 name = combo.itemData(index)
                 stale = name not in self._fields
                 combo.setItemText(index, name + (ui["stale_suffix"] if stale else ""))
+        for index in range(self._mode.count()):
+            self._mode.setItemText(index, ui[_MODE_TEXT[self._mode.itemData(index)]])
 
     def show_checks(self, warnings: list[SetupWarning], text: HelpText) -> None:
         """List ``warnings`` (or say there are none) in ``text``'s language."""
@@ -193,31 +234,47 @@ class OverlayEditor(QGroupBox):
 
     def spec(self, templates: Mapping[str, bool]) -> OverlaySpec:
         """The overlay settings as the controls show them now."""
-        values = {
-            key: str(combo.currentData() or "") for key, combo in self._combos.items()
-        }
+        values = self._values()
         changed = self._switch.isChecked() != (self._spec.switched_on is not False)
         return OverlaySpec(
             answer_field=values[ANSWER_FIELD],
             cue_field=values[CUE_FIELD],
             choices_field=values[CHOICES_FIELD],
+            cue_phrases_field=values[CUE_PHRASES_FIELD],
+            group_field=values[GROUP_FIELD],
+            distinct_field=values[DISTINCT_FIELD],
+            answer_mode=values[ANSWER_MODE],
             switched_on=self._switch.isChecked() if changed else self._spec.switched_on,
             templates=dict(templates),
         )
 
     def changes(self) -> dict[str, Any]:
-        """Only the keys the user changed, to merge onto the stored entry."""
-        out: dict[str, Any] = {}
-        for key, combo in self._combos.items():
-            value = str(combo.currentData() or "")
-            if value != self._initial[key]:
-                out[key] = value
+        """Only the keys the user changed, to merge onto the stored entry.
+
+        An answer mode this version does not know shows as Type and is written back only if
+        the user picks a mode: untouched, the stored value stays as it is (ADR-010).
+        """
+        out: dict[str, Any] = {
+            key: value
+            for key, value in self._values().items()
+            if value != self._initial[key]
+        }
         if self._switch.isChecked() != (self._spec.switched_on is not False):
             out[OVERLAY] = self._switch.isChecked()
         return out
 
+    def _values(self) -> dict[str, str]:
+        """Every picker's current value: field names, and the answer mode."""
+        values = {
+            key: str(combo.currentData() or "") for key, combo in self._combos.items()
+        }
+        values[ANSWER_MODE] = str(self._mode.currentData() or MODE_TYPE)
+        return values
 
-_Loaded = tuple[NoteTypeModel, list[dict[str, str]], frozenset[str]]
+
+# The note type, a sample of its notes, its Auto-Flipped card types, and whether Auto Flip
+# turns their questions over (not in Semi-auto).
+_Loaded = tuple[NoteTypeModel, list[dict[str, str]], frozenset[str], bool]
 
 
 class SetupInspector:
@@ -242,10 +299,15 @@ class SetupInspector:
         loaded = self._cache[name]
         if loaded is None:
             return []
-        model, notes, flipped = loaded
+        model, notes, flipped, flips_question = loaded
         typed = [f.name for f in model.fronts if f.asks_typing]
         return SetupChecks(
-            model, roles.with_default_truth(typed), spec, notes, flipped
+            model,
+            roles.with_default_truth(typed),
+            spec,
+            notes,
+            flipped,
+            auto_flips_question=flips_question,
         ).run()
 
     def _read(self, name: str) -> Optional[_Loaded]:
@@ -266,9 +328,10 @@ class SetupInspector:
                     name, fields, limit=SAMPLE_SIZE
                 )
             ]
-            flipped = AutoFlipDecks.from_section(
+            decks = AutoFlipDecks.from_section(
                 self._repo.is_enabled(_AUTO_FLIP), self._repo.raw_section(_AUTO_FLIP)
-            ).templates(anki_compat.note_type_template_deck_ids(name))
+            )
+            flipped = decks.templates(anki_compat.note_type_template_deck_ids(name))
         # Broad at this boundary: a check reads the collection and another plugin's config; any
         # failure there must cost the check, never the dialog.
         except Exception:
@@ -276,4 +339,4 @@ class SetupInspector:
                 "word_mastery: could not read %r for the setup check", name
             )
             return None
-        return model, notes, flipped
+        return model, notes, flipped, decks.flips_question

@@ -9,10 +9,12 @@ the ``PluginContext``.
 from __future__ import annotations
 
 import threading
-from typing import TYPE_CHECKING, Any, Optional, cast
+from collections.abc import Callable, Hashable
+from typing import TYPE_CHECKING, Any, Optional, TypeVar, cast
 
 from pydantic import BaseModel
 
+from omnia.core.ai_presets import AIChoice, AIPreset
 from omnia.core.i18n import Text, tr
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm import (
@@ -62,6 +64,67 @@ _RETIRED_SLOT = Text(
 )
 
 
+#: What :meth:`ProviderCache.get_or_build` returns: whatever its ``build`` makes.
+_Built = TypeVar("_Built")
+
+
+class ProviderCache:
+    """The providers a hub has built, shared by the hub and every per-plugin view of it.
+
+    Building a provider is not always free (a gemini_vertex or google_cloud rebuild mints a
+    token source with an EMPTY cache: an RS256 sign plus an OAuth round trip), which is why the
+    hub caches what it builds. A view scoped to one plugin (:meth:`ProviderHub.for_plugin`)
+    resolves which provider and model to ask for differently, but the instance it ends up with
+    is the same one any other view would build for that request — so all of them share this
+    one cache instead of each warming its own.
+
+    Per kind (``"llm"``, ``"tts"``), the entries remember the settings object they were built
+    against: a config reload yields a NEW settings object, so a mismatch means every entry of
+    that kind is stale and is dropped. The two kinds reload independently, so a voice edit does
+    not throw away LLM providers whose token sources are still warm, and vice versa.
+    """
+
+    def __init__(self) -> None:
+        # ``llm()``/``tts()`` run on background generation threads (QueryOp), so every read and
+        # write of the entries and their refs holds this. ONE lock for both kinds: construction
+        # is short, the two are never held nested, and two locks would be two things to reason
+        # about for no measurable gain.
+        self._lock = threading.Lock()
+        self._entries: dict[str, dict[Hashable, Any]] = {}
+        self._refs: dict[str, object] = {}
+
+    def get_or_build(
+        self,
+        kind: str,
+        settings_ref: object,
+        key: Hashable,
+        build: Callable[[], _Built],
+    ) -> _Built:
+        """The provider cached under ``(kind, key)``, built and kept on first use.
+
+        The lock is held across invalidate + get + build + set, so two workers asking for the
+        same provider at once build it once.
+
+        Args:
+            kind: Which family of entries (``"llm"`` / ``"tts"``).
+            settings_ref: The settings object the caller resolved ``key`` against. When it is
+                not the one this kind's entries were built against, they are all dropped first.
+            key: What identifies one built provider within the kind.
+            build: Makes the provider when there is no entry yet. Must be pure construction
+                (ADR-014): it runs under the lock.
+        """
+        with self._lock:
+            entries = self._entries.setdefault(kind, {})
+            if kind not in self._refs or self._refs[kind] is not settings_ref:
+                entries.clear()
+                self._refs[kind] = settings_ref
+            cached = entries.get(key)
+            if cached is None:
+                cached = build()
+                entries[key] = cached
+            return cast("_Built", cached)
+
+
 def split_provider_voice(value: str) -> tuple[str, str]:
     """Split a ``"provider:voice"`` Auto-detect mapping into its parts.
 
@@ -87,6 +150,11 @@ class ProviderHub:
     the active ``[llm.<provider>]`` subsection and flattens it into the dict the registry
     expects (``text_model`` → ``model``). ``google_cloud`` TTS reuses the Google auth that
     lives under ``[llm.gemini_vertex]``, so the hub bridges those fields in.
+
+    Each plugin is handed a VIEW of the one hub (:meth:`for_plugin`): the same settings, HTTP
+    client, usage recorder and provider cache, plus the plugin's id. A view's calls that pin
+    neither a provider nor a model follow that plugin's AI preset before Omnia's default
+    (ADR-034); an unscoped hub — the AI settings window's own — only ever knows the default.
     """
 
     def __init__(
@@ -97,6 +165,8 @@ class ProviderHub:
         recorder: Optional[UsageRecorder] = None,
         *,
         config: Any = None,
+        scope: str = "",
+        cache: Optional[ProviderCache] = None,
     ) -> None:
         # ``config`` is a ConfigRepository-like object exposing ``llm_settings()`` /
         # ``tts_settings()``. When given, the hub reads settings FRESH on every access, so a live
@@ -112,27 +182,51 @@ class ProviderHub:
         # char counts) for the Account dialog. Defaults to the process-wide recorder set at
         # bootstrap (a no-op until then).
         self._recorder = recorder if recorder is not None else default_recorder()
-        # Providers built for a per-rule (provider, model, image_model) override, cached so
-        # repeated rules reuse one instance instead of rebuilding it for every note (the wrapped
-        # instance is cached, so the recording wrapper is reused too).
-        self._llm_cache: dict[tuple[str, str, str], LLMProvider] = {}
-        # The LLMSettings object the override cache was populated against. A config reload yields a
-        # NEW settings object, so a mismatch means the cached providers are stale (built for old
-        # config) and must be dropped. Stays None for snapshot hubs (config is None).
-        self._llm_cache_ref: Optional[LLMSettings] = None
-        # The same treatment for TTS, and for the same measured reason: ``tts()`` is called once
-        # per audio FIELD (ResolvedVoice.for_rule), and for google_cloud each rebuild mints a
-        # fresh ServiceAccountTokenSource with an empty token cache — an RS256 sign in pure
-        # Python plus an OAuth round trip per synthesis. Keyed on the provider name alone: unlike
-        # llm(), a TTS provider carries no per-rule model/voice on the instance (the voice is a
-        # per-call argument), so one instance serves every rule that names that provider.
-        self._tts_cache: dict[str, TTSProvider] = {}
-        self._tts_cache_ref: Optional[TTSSettings] = None
-        # ``llm()``/``tts()`` run on background generation threads (QueryOp); guard every
-        # read/mutate of the provider caches + their refs so concurrent callers can't corrupt a
-        # dict or double-build. ONE lock for both: construction is short, the two are never held
-        # nested, and two locks would be two things to reason about for no measurable gain.
-        self._cache_lock = threading.Lock()
+        # The built providers (the recording wrapper included, so it is reused too). Repeated
+        # rules reuse one instance instead of rebuilding it for every note, and every view of
+        # this hub shares them; see ProviderCache.
+        self._cache = cache if cache is not None else ProviderCache()
+        # The plugin this hub serves ("" for none): whose AI preset an unpinned call follows.
+        self._scope = scope
+
+    def for_plugin(self, plugin_id: str) -> ProviderHub:
+        """This hub as ``plugin_id`` sees it: an unpinned call follows that plugin's AI preset.
+
+        Everything else is shared — settings, HTTP client, usage recorder and the provider
+        cache — so a provider two plugins resolve to is built once, and a live config change
+        reaches every view.
+        """
+        return ProviderHub(
+            self._llm_settings_static,
+            self._tts_settings_static,
+            self._http,
+            self._recorder,
+            config=self._config,
+            scope=plugin_id,
+            cache=self._cache,
+        )
+
+    def preset_choice(self, kind: str) -> AIChoice:
+        """This hub's plugin's own choice for ``kind`` (Omnia's default when it has none).
+
+        For a caller that must know what an unpinned call will reach before making it — a
+        cache keyed on the model, say. Always Omnia's default on an unscoped hub.
+        """
+        return self._preset().choice(kind)
+
+    def _request(self, kind: str, provider: str, model: str) -> AIChoice:
+        """What to build for a ``kind`` call: the caller's pin as a pair, else the preset."""
+        return self._preset().request(kind, provider, model)
+
+    def _preset(self) -> AIPreset:
+        """This hub's plugin's AI preset, read fresh so an edit applies to the next call.
+
+        Nothing for an unscoped hub, or for one over a config that keeps no presets (a snapshot
+        hub, a test double): those follow Omnia's default, as every hub did before presets.
+        """
+        if not self._scope or not hasattr(self._config, "ai_preset"):
+            return AIPreset()
+        return cast("AIPreset", self._config.ai_preset(self._scope))
 
     @property
     def _llm_settings(self) -> Optional[LLMSettings]:
@@ -158,34 +252,6 @@ class ProviderHub:
             # See :attr:`_llm_settings`: ``_config`` is Any; the repo returns TTSSettings here.
             return cast("TTSSettings", self._config.tts_settings())
         return self._tts_settings_static
-
-    def _maybe_invalidate_cache(self) -> None:
-        """Drop the per-rule override cache when the LLM settings object changed.
-
-        A config reload rebuilds ``LLMSettings`` into a new object; providers cached against the
-        old one are stale. No-op for snapshot hubs (``config`` is None), whose settings never
-        change under them.
-        """
-        if self._config is None:
-            return
-        cur = self._llm_settings  # fresh
-        if cur is not self._llm_cache_ref:
-            self._llm_cache.clear()
-            self._llm_cache_ref = cur
-
-    def _maybe_invalidate_tts_cache(self) -> None:
-        """The TTS twin of :meth:`_maybe_invalidate_cache`.
-
-        Separate from the LLM one because the two settings objects reload independently: a voice
-        edit rebuilds ``TTSSettings`` and must not throw away LLM providers whose token sources
-        are still warm, and vice versa.
-        """
-        if self._config is None:
-            return
-        cur = self._tts_settings  # fresh
-        if cur is not self._tts_cache_ref:
-            self._tts_cache.clear()
-            self._tts_cache_ref = cur
 
     def _llm_config(self, provider: str = "") -> dict[str, Any]:
         """Flatten the active (or named ``provider``) ``[llm.<provider>]`` subsection.
@@ -265,48 +331,71 @@ class ProviderHub:
         return config
 
     def llm(
-        self, *, model: str = "", image_model: str = "", provider: str = ""
+        self,
+        *,
+        model: str = "",
+        image_model: Optional[str] = None,
+        provider: str = "",
     ) -> LLMProvider:
         """Build an LLM provider, optionally pinned to a different ``provider``/model.
 
-        With everything empty, returns the configured active provider. A smart-notes rule may
-        pin its own ``provider`` and model; the model is fixed at construction (never threaded
-        per call), so the hub builds a provider whose config has the model (and ``provider``)
-        overridden — caching by ``(provider, model, image_model)`` so repeated rules reuse one
-        instance. ``model`` overrides the text/chat model; ``image_model`` overrides the image
-        model — they are distinct fields on the same provider, so an image rule pins
-        ``image_model`` (a text rule pins ``model``) and never clobbers the other.
+        With everything empty, returns the plugin's own text choice on a plugin's view
+        (:meth:`for_plugin`), else the configured active provider. A smart-notes rule may pin
+        its own ``provider`` and model, and a pin wins as a pair — the preset is not consulted.
+        The model is fixed at construction (never threaded per call), so the hub builds a
+        provider whose config has the model (and ``provider``) overridden — caching by
+        ``(provider, model, image_model)`` so repeated rules reuse one instance. ``model``
+        overrides the text/chat model; ``image_model`` overrides the image model — they are
+        distinct fields on the same provider, so an image rule pins ``image_model`` (a text rule
+        pins ``model``) and never clobbers the other.
+
+        Passing ``image_model`` at all — even ``""`` — makes it an image request, answered by
+        :meth:`image_llm`: an unpinned one follows the IMAGE choice, never the text one.
 
         Args:
             provider: Override the active provider name (empty = the configured one).
             model: Override the text model id (empty = the subsection's configured model).
-            image_model: Override the image model id (empty = the subsection's configured one).
+            image_model: Ask for an image provider; its id overrides the image model (empty =
+                the image choice's, else the subsection's configured one). ``None``: text.
         """
-        # Hold the cache lock across invalidate + get + build + set so concurrent generation
-        # threads can't race the dict. Construction is CHEAP but not always network-free: a
-        # gemini_vertex provider resolves a service-account token source, whose first use signs
-        # an RS256 JWT and POSTs for an access token. That is exactly why the unpinned path is
-        # cached too — see the key below.
-        with self._cache_lock:
-            self._maybe_invalidate_cache()
-            # The UNPINNED call (a rule that pins neither provider nor model — the default for
-            # every field) resolves to the active provider, so it keys the same cache entry an
-            # explicitly-pinned call to that provider would. Leaving it uncached rebuilt the
-            # provider — and with it a token source holding an EMPTY token cache — for every
-            # single field of every single note, turning one JWT sign + OAuth round trip per
-            # generation into the dominant cost of a batch.
-            key = (provider or self._active_llm_name(), model, image_model)
-            cached = self._llm_cache.get(key)
-            if cached is None:
-                config = self._llm_config(provider)
-                if model:
-                    config["model"] = model
-                if image_model:
-                    config["image_model"] = image_model
-                built = create_llm_provider(config, self._http)
-                cached = self._record_llm(built, config)
-                self._llm_cache[key] = cached
-            return cached
+        if image_model is not None:
+            return self.image_llm(provider=provider, model=image_model)
+        choice = self._request("text", provider, model)
+        return self._build_llm(choice.provider, choice.model, "")
+
+    def image_llm(self, *, provider: str = "", model: str = "") -> LLMProvider:
+        """Build the LLM provider an image is generated with.
+
+        ``provider``/``model`` pin it (``model`` is the IMAGE model); unpinned, a plugin's view
+        follows that plugin's image choice, and otherwise the configured active provider with
+        its configured image model — the text choice is never used for an image.
+        """
+        choice = self._request("image", provider, model)
+        return self._build_llm(choice.provider, "", choice.model)
+
+    def _build_llm(self, provider: str, model: str, image_model: str) -> LLMProvider:
+        """The cached LLM provider for exactly this request (no preset is consulted here)."""
+        # Construction is CHEAP but not always network-free: a gemini_vertex provider resolves a
+        # service-account token source, whose first use signs an RS256 JWT and POSTs for an
+        # access token. That is exactly why the unpinned path is cached too — see the key below.
+        #
+        # The UNPINNED call (a rule that pins neither provider nor model — the default for every
+        # field) resolves to the active provider, so it keys the same cache entry an
+        # explicitly-pinned call to that provider would. Leaving it uncached rebuilt the provider
+        # — and with it a token source holding an EMPTY token cache — for every single field of
+        # every single note, turning one JWT sign + OAuth round trip per generation into the
+        # dominant cost of a batch.
+        key = (provider or self._active_llm_name(), model, image_model)
+
+        def build() -> LLMProvider:
+            config = self._llm_config(provider)
+            if model:
+                config["model"] = model
+            if image_model:
+                config["image_model"] = image_model
+            return self._record_llm(create_llm_provider(config, self._http), config)
+
+        return self._cache.get_or_build("llm", self._llm_settings, key, build)
 
     def _active_llm_name(self) -> str:
         """The configured active LLM provider name (empty when there are no settings)."""
@@ -330,15 +419,16 @@ class ProviderHub:
         Args:
             provider: Override the active provider name (empty = the configured one).
         """
-        with self._cache_lock:
-            self._maybe_invalidate_tts_cache()
-            key = provider or self._active_tts_name()
-            cached = self._tts_cache.get(key)
-            if cached is None:
-                built = create_tts_provider(self._tts_config(provider), self._http)
-                cached = RecordingTTSProvider(built, self._recorder)
-                self._tts_cache[key] = cached
-            return cached
+
+        # Keyed on the provider name alone: unlike llm(), a TTS provider carries no per-rule
+        # model/voice on the instance (the voice is a per-call argument), so one instance serves
+        # every rule that names that provider.
+        def build() -> TTSProvider:
+            built = create_tts_provider(self._tts_config(provider), self._http)
+            return RecordingTTSProvider(built, self._recorder)
+
+        key = provider or self._active_tts_name()
+        return self._cache.get_or_build("tts", self._tts_settings, key, build)
 
     def _active_tts_name(self) -> str:
         """The configured active TTS provider name (empty when there are no settings)."""
@@ -348,7 +438,8 @@ class ProviderHub:
     def stt(self, *, provider: str = "", model: str = "") -> STTProvider:
         """Build a speech-to-text provider, optionally pinned to a ``provider``/``model``.
 
-        Empty ``provider`` builds the configured active ``[stt].provider``. Not cached, unlike
+        Unpinned, a plugin's view follows that plugin's speech-to-text choice and otherwise the
+        configured active ``[stt].provider``; a pin wins as a pair. Not cached, unlike
         :meth:`llm`/:meth:`tts`: it is called once per recording rather than once per field of
         a batch, building one is pure construction (no token source to warm), and the local
         engine's server — the expensive part — is reused by the runtime manager anyway. Not
@@ -361,19 +452,11 @@ class ProviderHub:
         Raises:
             ProviderError: If the provider name is unknown or its config cannot build it.
         """
-        config = self._stt_config(provider)
-        if model:
-            config["model"] = model
+        choice = self._request("stt", provider, model)
+        config = self._stt_config(choice.provider)
+        if choice.model:
+            config["model"] = choice.model
         return create_stt_provider(config, self._http)
-
-    def active_stt_provider(self) -> str:
-        """This machine's ``[stt].provider`` (the registry default when nothing is configured).
-
-        A feature whose synced settings leave the provider to the machine asks this to know
-        which provider a recording will reach — e.g. whether a local model size applies.
-        """
-        settings = self._stt_settings()
-        return str(settings.provider) if settings is not None else "faster_whisper"
 
     def embedder(self) -> Embedder:
         """Sentence vectors from the local ``speech`` runtime (built per call; it is cheap).
@@ -496,6 +579,7 @@ class ProviderHub:
 
 __all__ = [
     "LLMProvider",
+    "ProviderCache",
     "ProviderError",
     "ProviderHub",
     "STTProvider",

@@ -1,12 +1,14 @@
 # Kokoro voices
 
-Kokoro is a small open-weight English speech model (Kokoro-82M, Apache-2.0 licence). Its voices
-sound natural enough for listening and speaking practice, it runs on your own computer with no
-account and no key, and once it is set up it works offline. Omnia offers it as the **kokoro**
-sound provider in Smart Notes.
+Kokoro is a small open-weight English speech model (Kokoro-82M, Apache-2.0 licence). Omnia offers it
+as the **kokoro** sound provider in Smart Notes.
 
-It speaks **English only**, in American and British accents. For other languages keep using
-`edge_tts`, `google_translate`, `piper` or `viettts`.
+## What it does
+
+- **Natural English voices:** they sound natural enough for listening and speaking practice.
+- **On your own computer:** no account and no key, and once it is set up it works offline.
+- **English only**, in American and British accents. For other languages keep using `edge_tts`,
+  `google_translate`, `piper` or `viettts`.
 
 ## The voices
 
@@ -33,18 +35,21 @@ the Voice cell if you want it, but they are not offered in the pickers.
 ## Set it up
 
 1. **Install the runtime.** Open **Tools → Omnia**, go to the **AI** section and press **AI settings**.
-   Under **Native runtimes**, tick **Kokoro (English neural, local)**. Omnia creates a separate environment for
-   it and installs Kokoro and PyTorch there and takes a few minutes. The download is about
-   1.5 GB on macOS and Windows; on Linux it is several GB, because the Linux PyTorch includes
-   the NVIDIA graphics libraries. Anki itself is not changed. You need Python 3.10, 3.11 or 3.12 installed on the computer for this
-   step (see *When it goes wrong* below).
+   Under **Native runtimes**, tick **Kokoro (English neural, local)**.
+   - Omnia creates a separate environment for it and installs Kokoro and PyTorch there; this takes
+     a few minutes. Anki itself is not changed.
+   - The download is about 1.5 GB on macOS and Windows; on Linux it is several GB, because the Linux
+     PyTorch includes the NVIDIA graphics libraries.
+   - You need Python 3.10, 3.11 or 3.12 installed on the computer for this step (see *When it goes
+     wrong* below).
 2. **Pick it for a sound field.** In the Fields table, set a sound row's **Provider** to
    `kokoro` and choose a voice in its **Voice** cell. To make Kokoro the default for new sound
    rows, choose it in **AI settings → Sound**.
 3. **Generate once.** The first generation downloads the voice model (about 330 MB) and shows
-   the progress in the window that is open; **Cancel** stops waiting, and the download carries on
-   in the background so the next try picks it up. Later generations start in a few seconds and
-   need no internet.
+   the progress in the window that is open.
+   - **Cancel** stops waiting; the download carries on in the background, so the next try picks it
+     up.
+   - Later generations start in a few seconds and need no internet.
 
 Kokoro's audio is saved as MP3, like Edge's.
 
@@ -100,5 +105,5 @@ model), but its voice picker lists OpenAI's voice names, not Kokoro's.
 | The first audio of a session is slow | Normal: the model loads once per Anki session, then each note takes a moment |
 | A batch of many sound fields takes a while | Kokoro reads one note at a time on your computer, so a batch finishes field by field rather than all at once |
 
-To free the disk space, untick the runtime in **Advanced**: that removes the runtime and the
+To free the disk space, untick the runtime in **AI settings → Native runtimes**: that removes the runtime and the
 downloaded model together.

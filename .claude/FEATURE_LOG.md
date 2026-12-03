@@ -49,6 +49,104 @@ this branch and overlaps `docs/plugin-guides-content`'s translation (same text, 
 
 ---
 
+## 2026-12-03 — Per-feature AI presets: each AI feature can have its own provider and model
+
+**What:** Features declare `ai_needs` (`AINeed(kind, purpose)`, kinds text / image / stt). The
+learner gives a feature its own provider + model per kind under AI settings → **Per feature**;
+anything left alone follows Omnia's default. Choices live in the synced `[ai_presets]` section of
+`features.toml`. Each plugin gets `ProviderHub.for_plugin(id)`, a view over one shared
+`ProviderCache` whose `llm()` / `image_llm()` / `stt()` follow its choice (a caller pin wins as a
+pair). Phrase Check's `model` and Voice Answer's `speech_provider` / `local_model` are translated
+on read as the starting choice and leave the forms. AI settings also gains a **Speech recognition**
+subtab for Omnia's `[stt]` default.
+**Why:** One global default decided for every AI feature, and two features had grown their own,
+differently-behaving model knobs. See ADR-034.
+**Files:** `src/omnia/core/ai_presets.py`, `core/providers/__init__.py` (`ProviderCache`,
+`for_plugin`, `image_llm`, `preset_choice`), `core/plugin.py` (`ai_needs`, `legacy_ai_choices`),
+`core/config/repository.py` (`ai_preset`, `set_ai_choice`, `set_active_stt`), `core/manager.py`,
+`core/providers/accounts.py` (`feature_preset_cards`, `stt_options`, `default_models` stt),
+`gui/ai_settings/controllers/presets.py`, `gui/ai_settings/web/05-features.js` (+ `06-init.js`,
+renumbered), `plugins/{smart_notes,phrase_check,voice_answer}`; tests in
+`tests/core/test_ai_presets.py`, `tests/providers/test_provider_hub.py`,
+`tests/gui/ai_settings/test_presets_controller.py`, `tests/plugins/test_ai_needs.py`; guides
+`docs/guidance/ai-settings/README.md` + `README.vi.md`, `voice-answer`, `smart-notes`.
+**How to verify:** `pytest tests/core/test_ai_presets.py tests/providers/test_provider_hub.py
+tests/gui/ai_settings -q`; in Anki, Tools → Omnia → AI → AI settings → Per feature: set Phrase
+Check's Text to another provider, check a phrase from a clipper, and see the call in that
+provider's usage row.
+**Notes / rollback:** The old plugin fields are kept (read, never written), so reverting the
+branch leaves every device's settings as they were; `[ai_presets]` is then an ignored section.
+Phrase Check's cache key gains the provider once one is named; a miss also reads the old
+bare-model key, so remembered corrections survive. The AI settings, Smart Notes, Voice Answer
+and Phrase Check guides (EN + VI) say where each choice now lives.
+
+---
+
+## 2026-12-03 — Memory Stages: spoken answers, key-phrase cues, scoped wrong options
+
+**What:** The answer overlay gains four optional per-note-type keys (`word_mastery.note_types`):
+`answer_mode` (`"type"` default | `"say"`), `cue_phrases_field`, `group_field`,
+`distinct_field`. With **Say**, produce draws a "say it, then show it" prompt (no box, unmeasured)
+and a cued card is self-marked: say the whole answer from the hint, show the missing parts,
+untick the ones not said, Done → `score:<ticked>:<total>` through the existing template-score seam
+(held from Auto Flip; while Auto Flip's timer turns the question over, i.e. Auto mode, it is
+hands-free and unscored — Auto Flip's runtime capability gained `flips_question(card)` for this,
+so Semi-auto users mark). One derived `OverlayQuestion.panel` drives the score flag, the payload
+and the page. A cued hint can be the answer with its listed key phrases masked
+(`quiz.PhraseCue`, inflection-aware, longest first). Wrong options come from a `quiz.ScopedPool`
+(groups indexed when warmed): same group first, never an answer sharing the distinct value;
+sentence-long answers match distractors by word count and stack their options. In a spoken note
+type `;` / ` / ` split spellings only when every part is ≤ 4 words; typed ones split as before.
+Setup checks, dialog pickers, EN/VI help and the Memory Stages guide cover all of it. A sample's
+manifest may now set these overlay keys too (merged onto the stored entry like its roles), and
+**Interview Speaking** ships as an installable sample (note type with Ask/Order/Shadow/Run, Memory
+Stages set up on install) with a bilingual study guide.
+**Why:** Interview answers are sentences said aloud: a typing box, a first-letter hint and
+first-letter distractors do not fit them, and a choice offering another answer to the same
+question as "wrong" teaches something false. Generic keys, so any spoken note type can use them.
+**Files:** `src/omnia/plugins/word_mastery/{overlay_settings,quiz,overlay,answer_overlay,
+setup_checks,config,__init__}.py`, `src/omnia/gui/word_mastery/{overlay_editor,help_en,help_vi}.py`,
+`src/omnia/gui/word_mastery/web/overlay.{js,css}`, `src/omnia/plugins/auto_flip/__init__.py`
+(`flips_question`), `docs/guidance/memory-stages/README{,.vi}.md`,
+`src/omnia/plugins/sample_library/{catalog,ledger}.py`, `samples/interview-speaking/*`,
+`samples/ankivocabulary/guide{,.vi}.md`, `docs/guidance/sample-library/README{,.vi}.md`; tests in
+`tests/plugins/word_mastery/` and `tests/plugins/sample_library/`.
+**How to verify:** `pytest tests/plugins/word_mastery tests/plugins/sample_library -q`; in Anki,
+set a note type's Answer mode to Say and a Cue phrases field, put Auto Flip in Semi-auto mode (or
+pause it), and study a card at 75–90 % recall: mark the parts and watch Grading Status show the
+measured grade.
+**Notes / rollback:** ADR-010: every key is optional and read leniently (an unknown `answer_mode`
+reads as `type` and is kept in storage; the dialog writes only keys the user changed). An older
+Omnia KEEPS the new keys when it saves, but does not understand them: for a Say note type it
+draws a typing box on produce cards that demands the whole sentence exactly, shows the cue field
+or first letters instead of masked key phrases, picks wrong options from the whole note type, and
+splits `;` / ` / ` the old way — update every synced device before switching a note type to Say.
+A produce card whose front has Anki's own `{{type:}}` box still gets no panel in either mode.
+Rollback: revert the commits; stored keys stay harmless.
+
+---
+
+## 2026-12-03 — Every feature card has a "How to use" line and a bilingual Details guide
+
+**What:** All 13 grid plugins declare `usage = Text(en, vi)` (one imperative line, shown under
+"How to use" in the card's (i) popover) and `guide = "<slug>"` (the "Details →" window). Six new
+English guides (`audio-speed`, `auto-flip`, `display-interval`, `note-maintenance`,
+`overdue-guard`, `phrase-check`) and a `README.vi.md` beside every plugin guide (13), plus a
+`docs/guidance/README.md` index that lists every guide and points at the EN | VI switch.
+**Why:** Only some features had a guide, none had a usage line, and the Details window had nothing
+to open in Vietnamese. ADR-031 set up the window; this fills it.
+**Files:** `docs/guidance/*/README.md`, `docs/guidance/*/README.vi.md`, `docs/guidance/README.md`,
+`src/omnia/plugins/*/__init__.py` (`usage`, `guide`), `tests/gui/test_plugin_guides.py`.
+**How to verify:** `pytest tests/gui/test_plugin_guides.py tests/i18n -q`; in Anki, *Tools →
+Omnia* → any tile → the (i) on a card → **Details →**, then switch EN | VI.
+**Notes / rollback:** `TestEveryPluginHasAGuide` makes a new grid plugin without a usage pair or a
+shipped EN + VI guide a red build, and `TestShippedGuides` checks every relative link and that a
+translation has its English page's `## ` sections. Guides stay usage-only (CLAUDE.md); a UI label
+renamed in code should be renamed in both guide languages. Rollback: revert the commits; the
+popover simply shows no usage line and no Details button again.
+
+---
+
 ## 2026-12-03 — Omnia speaks English or Vietnamese: one EN | VI switch, every string paired
 
 **What:** Every user-visible string in Omnia carries its Vietnamese inline (`core/i18n.Text` /

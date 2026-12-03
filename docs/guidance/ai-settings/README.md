@@ -1,10 +1,21 @@
 # AI settings
 
-Every AI feature in Omnia (Smart Notes, Phrase Check, and the voice features to come) uses the
-same language models and voices. **AI settings** is the one window where you choose them, enter
-their keys, see how much each has been used, try one out, and install the optional local engines.
-It works whether or not any AI feature is switched on, so you can set a provider up before you
-turn on the feature that needs it.
+Every AI feature in Omnia (Smart Notes, Phrase Check, and the voice features) uses the same
+language models, voices and speech recognition. **AI settings** is the one window where you set
+them up.
+
+![AI settings, Keys tab: one card per provider](images/keys.png)
+
+## What it does
+
+- **One place for every provider:** choose the models and voices, enter their keys, see how much
+  each has been used, and try one out.
+- **A model per feature:** give one feature a provider and model of its own; every other feature
+  keeps Omnia's default.
+- **Optional local engines:** install the engines that run on your own computer, such as offline
+  voices and speech recognition.
+- **Works on its own:** it works whether or not any AI feature is switched on, so you can set a
+  provider up before you turn on the feature that needs it.
 
 ## Where it is
 
@@ -14,8 +25,8 @@ turn on the feature that needs it.
 | Open it from Smart Notes | The Smart Notes window → **⚙ Options** → **AI settings ↗** (it opens on **🔑 Keys**) |
 | Install a local engine from Smart Notes | **⚙ Options → Advanced** → **Native runtimes** → **Open AI settings ↗** |
 
-The window has five tabs along the top: **Text**, **Image**, **Sound**, **🔑 Keys** and
-**Native runtimes**.
+The window has seven tabs along the top: **Text**, **Image**, **Sound**, **Speech recognition**,
+**Per feature**, **🔑 Keys** and **Native runtimes**.
 
 ## Set up a provider
 
@@ -28,19 +39,54 @@ The window has five tabs along the top: **Text**, **Image**, **Sound**, **🔑 K
      **↻ Load models**. See [Self-hosted models](../local-server/README.md).
 
    Press **Save** on the card. Keys are kept on this computer only; they are never synced.
-2. Open **Text** and set the **Default model**: the provider and model every AI feature uses
-   unless a feature says otherwise. Do the same on **Image** if you generate pictures, and on
-   **Sound** for spoken audio. On **Sound**, **↻ Refresh voices** fetches the full voice list,
-   and **Choose voices…** sets which voice speaks each language when a sound field is left on
+2. Open **Text** and set **Omnia’s default**: the provider and model every AI feature uses
+   unless you give it its own under **Per feature**. Do the same on **Image** if you generate
+   pictures, on **Speech recognition** if you answer cards by voice, and on **Sound** for spoken
+   audio. On **Sound**, **↻ Refresh voices** fetches the full voice list, and
+   **Choose voices…** sets which voice speaks each language when a sound field is left on
    *Auto-detect*.
 3. Check it: type something under **Test playground** and press **Run test**. Text appears in the
    box, an image opens with **🔍 Preview image**, and audio plays (with **🔊 Play again**).
+
+## Give one feature its own model (Per feature)
+
+Omnia's default suits most features. Use **Per feature** when one of them should use something
+else:
+
+- a cheaper model for frequent, short jobs;
+- a stronger one where the answers matter more;
+- a cloud speech service for Voice Answer only.
+
+1. Open **Per feature**. Each feature that uses AI has a card, with a row for each kind of work it
+   does (**Text**, **Image**, **Speech recognition**) and a line saying what it does with it.
+   A feature that is switched off shows **Off**; its choice applies once you turn it on.
+2. In a row, pick a **Provider**. The first option, **Omnia’s default (…)**, names what the
+   default currently is. A row left on it follows the default tab.
+3. Pick a **Model** for that provider, or leave it on **(default)** to use the model set on the
+   provider's card. For a speech service other than the local engine, type its model name.
+
+**Example.** Phrase Check is frequent and short, so you give it a cheap model: on its card, set
+**Text** to `openrouter` and `openai/gpt-4o-mini`. Smart Notes keeps writing cards with Omnia's
+default, and Voice Answer keeps recognising speech on your computer.
+
+> **⚠ Watch out**
+>
+> - **The choice syncs; keys do not.** It is saved at once and comes with your collection to
+>   every computer you sync. A provider you choose here needs its key on every computer that
+>   uses it.
+> - **A Smart Notes field with its own Provider keeps it.** Only fields left on *(inherit)*
+>   follow Smart Notes' choice here.
+> - **Older settings become the starting choice.** A model set in Phrase Check's or Voice
+>   Answer's own settings before this tab existed shows here as their choice. Picking
+>   **Omnia’s default** in the row replaces it.
 
 ## What each tab shows
 
 | Tab | What you find there |
 |---|---|
 | **Text**, **Image**, **Sound** | The default provider and model for that kind, a usage table (calls, characters or tokens in and out, last use) for every model in use, the OpenRouter balance when that is your provider, and the test playground |
+| **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, or a cloud or self-hosted service set up in the `[stt]` section of `providers.toml` |
+| **Per feature** | One card per AI feature, with its own provider and model for each kind of work it does |
 | **🔑 Keys** | One card per provider, with its fields, a link to its console, and for OpenRouter a live credit bar. An endpoint you added also has **↻ Load models** and, when its server supports it, a **GPU** row to stop its models or set how long they stay loaded |
 | **Native runtimes** | Optional engines that run on this computer: offline voices such as Piper and VietTTS, and the audio codec that lets cloze audio cut MP3 voices. Switch one on to install it; switch it off to remove it |
 
@@ -49,11 +95,13 @@ else that has been called, so a one-off test shows up too.
 
 ## Native runtimes
 
-A native runtime is installed into its own folder inside Omnia's data, apart from Anki. The first
-install downloads it, which can take a few minutes (VietTTS is the largest); the switch shows the
-progress and turns on when it is done. Nothing is installed until you switch it on.
+![AI settings, Native runtimes tab: audio codec, speech recognition, Kokoro, Piper and VietTTS](images/native-runtimes.png)
 
-When a feature needs a runtime you have not installed, its message names this tab.
+- **Switch one on to install it, off to remove it.** Nothing is installed until you switch it on.
+- A native runtime is installed into its own folder inside Omnia's data, apart from Anki.
+- The first install downloads it, which can take a few minutes (VietTTS is the largest); the switch
+  shows the progress and turns on when it is done.
+- When a feature needs a runtime you have not installed, its message names this tab.
 
 ## When something looks wrong
 
@@ -66,3 +114,5 @@ When a feature needs a runtime you have not installed, its message names this ta
 | "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** |
 | An install ends with an error | Make sure the computer is online and has a Python 3 installed, then switch it on again |
 | The usage table shows only the defaults | Nothing else has been used yet. Rows appear after the first call |
+| A feature fails on one computer only, naming a provider or asking for a key | Its choice under **Per feature** came with the sync, but that computer has no key for the provider. Add the key on that computer's **🔑 Keys**, or set the row back to **Omnia’s default** |
+| A provider in a **Per feature** row reads "(saved)" | That provider is not set up on this computer (an endpoint removed, or added on another computer). Pick another one, or add it under **🔑 Keys** |

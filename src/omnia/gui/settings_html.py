@@ -33,6 +33,7 @@ from itertools import groupby
 
 from omnia.core import i18n
 from omnia.core.i18n import Text, t, tr
+from omnia.core.labels import AI_SETTINGS_WINDOW
 from omnia.gui.assets import read_asset, with_i18n
 from omnia.gui.settings_categories import CategoryStyle, category_style
 
@@ -312,7 +313,7 @@ CATEGORY_ACTIONS: dict[str, tuple[tuple[str, str, CategoryStyle], ...]] = {
     "AI": (
         (
             "ai-settings",
-            Text("AI settings", "Cài đặt AI"),
+            AI_SETTINGS_WINDOW,
             CategoryStyle(
                 icon=(
                     "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 "

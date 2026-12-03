@@ -20,7 +20,7 @@ from omnia.core.lang.text import strip_markup
 from omnia.plugins.word_mastery.grading import TemplateScore
 from omnia.plugins.word_mastery.logic import NoteTypeRoles
 from omnia.plugins.word_mastery.overlay_settings import OverlaySpec
-from omnia.plugins.word_mastery.quiz import ChoiceList
+from omnia.plugins.word_mastery.quiz import AnswerText, ChoiceList, PhraseCue
 
 #: A field problem is reported once it affects more than this share of the notes checked.
 PROBLEM_SHARE = 0.20
@@ -119,12 +119,19 @@ class AutoFlipDecks:
 
     enabled: bool = False
     per_deck: Mapping[str, Any] = field(default_factory=dict)
+    #: The question side is turned over by timer too (every mode but ``semi_auto``, as
+    #: ``AutoFlipSettings.flips_question`` reads it).
+    flips_question: bool = True
 
     @classmethod
     def from_section(cls, enabled: bool, section: Mapping[str, Any]) -> AutoFlipDecks:
         """Read Auto Flip's enable flag and its raw section."""
         per_deck = section.get("per_deck")
-        return cls(enabled, per_deck if isinstance(per_deck, Mapping) else {})
+        return cls(
+            enabled,
+            per_deck if isinstance(per_deck, Mapping) else {},
+            flips_question=section.get("mode") != "semi_auto",
+        )
 
     def flips(self, deck_id: int) -> bool:
         """Auto Flip grades the cards of ``deck_id``."""
@@ -152,6 +159,8 @@ class SetupChecks:
         spec: Its overlay settings.
         notes: A sample of its notes: field name -> stored value.
         auto_flipped: Its card types with cards in a deck Auto Flip grades.
+        auto_flips_question: Auto Flip turns those cards' questions over too (Auto mode);
+            False in Semi-auto, where the learner flips the question.
     """
 
     model: NoteTypeModel
@@ -159,6 +168,7 @@ class SetupChecks:
     spec: OverlaySpec
     notes: Sequence[Mapping[str, str]] = ()
     auto_flipped: frozenset[str] = frozenset()
+    auto_flips_question: bool = True
 
     def run(self) -> list[SetupWarning]:
         """Every warning, card types first, then fields."""
@@ -167,9 +177,12 @@ class SetupChecks:
             *self.truth_typing(),
             *self.relation_cards(),
             *self.overlay_card_types(),
+            *self.spoken_auto_flip(),
             *self.answer_field(),
             *self.cue_field(),
+            *self.cue_phrases_field(),
             *self.choices_field(),
+            *self.scope_fields(),
         ]
 
     # --- card types -----------------------------------------------------------------------
@@ -212,6 +225,23 @@ class SetupChecks:
             if front.reports_score and self.spec.applies_to(front.name, self.roles)
         ]
         return found
+
+    def spoken_auto_flip(self) -> list[SetupWarning]:
+        """Spoken answers on a card type whose questions Auto Flip turns over by timer.
+
+        Not wrong, but worth knowing: while Auto Flip turns a card's question over, a cued
+        card is asked hands-free (the hint, a pause, the answer) and nothing measures it. In
+        Semi-auto mode the learner flips the question, so they are asked to mark it: no
+        warning then.
+        """
+        if not self.spec.spoken or not self.auto_flips_question:
+            return []
+        return [
+            SetupWarning.of("spoken_auto_flip", template=front.name)
+            for front in self.model.fronts
+            if front.name in self.auto_flipped
+            and self.spec.applies_to(front.name, self.roles)
+        ]
 
     def relation_cards(self) -> list[SetupWarning]:
         """A Relation card type that asks for the answer exactly as a main card type does.
@@ -271,6 +301,50 @@ class SetupChecks:
         if name not in self.model.fields:
             return [SetupWarning.of("cue_missing", field=name)]
         return []
+
+    def cue_phrases_field(self) -> list[SetupWarning]:
+        """The cue phrases field is not in the note type, or its phrases miss the answer.
+
+        Counted among the notes that fill it (and have an answer): a note none of whose listed
+        phrases is found in its answer gets the cue field or the first letters instead.
+        """
+        name = self.spec.cue_phrases_field
+        if not name:
+            return []
+        if name not in self.model.fields:
+            return [SetupWarning.of("cue_phrases_missing", field=name)]
+        answer_field = self.spec.answer_field
+        cue = PhraseCue()
+        filled = [
+            (self._plain(note, answer_field), self._plain(note, name))
+            for note in self.notes
+        ]
+        filled = [(answer, phrases) for answer, phrases in filled if answer and phrases]
+        bad = sum(
+            1
+            for answer, phrases in filled
+            if not cue.mask(
+                AnswerText(answer, split_long=not self.spec.spoken),
+                ChoiceList.parse(phrases) or [],
+            )[1]
+        )
+        return self._share("cue_phrases_unmatched", name, bad, len(filled))
+
+    def scope_fields(self) -> list[SetupWarning]:
+        """The group or distinct field is not in the note type, or they are the same field.
+
+        The same field cannot be both: wrong options would have to come from the group they
+        are kept out of, so the group would never be used.
+        """
+        group, distinct = self.spec.group_field, self.spec.distinct_field
+        found = []
+        if group and group not in self.model.fields:
+            found.append(SetupWarning.of("group_missing", field=group))
+        if distinct and distinct not in self.model.fields:
+            found.append(SetupWarning.of("distinct_missing", field=distinct))
+        if group and group == distinct:
+            found.append(SetupWarning.of("group_is_distinct", field=group))
+        return found
 
     def choices_field(self) -> list[SetupWarning]:
         """The choices field is not in the note type, or unreadable in too many notes.

@@ -2,8 +2,9 @@
 
 The thresholds are flat numbers the settings form renders from this model. The per-note-type
 roles are a MAP (``{note type: {enabled, core_templates, relation_templates,
-truth_templates, formats, answer_field, cue_field, choices_field, overlay,
-overlay_templates}}``) the flat form cannot express, so they are edited by the plugin's own
+truth_templates, formats, answer_field, cue_field, choices_field, cue_phrases_field,
+group_field, distinct_field, answer_mode, overlay, overlay_templates}}``) the flat form cannot
+express, so they are edited by the plugin's own
 dialog and read through :class:`NoteTypeMap`.
 
 ADR-010: every field is defaulted and unknown keys are kept (``PersistedModel``). The map's
@@ -42,11 +43,14 @@ class WordMasterySettings(PersistedModel):
         title="Note types",
         description=(
             "``{note type: {enabled, core_templates, relation_templates, truth_templates, "
-            "formats, answer_field, cue_field, choices_field, overlay, overlay_templates}}``; "
+            "formats, answer_field, cue_field, choices_field, cue_phrases_field, "
+            "group_field, distinct_field, answer_mode, overlay, overlay_templates}}``; "
             "``formats`` (optional) lists the question formats the note type's templates can "
             "show — absent: all three. The ``answer_field`` / ``cue_field`` / "
-            "``choices_field`` / ``overlay`` / ``overlay_templates`` keys (all optional) set "
-            "up the answer overlay (see ``overlay.py``). "
+            "``choices_field`` / ``cue_phrases_field`` / ``group_field`` / "
+            "``distinct_field`` / ``answer_mode`` (``type`` or ``say``) / ``overlay`` / "
+            "``overlay_templates`` keys (all optional) set up the answer overlay (see "
+            "``overlay_settings.py``). "
             "Empty: the relation-card lifecycle is idle; templates are still told each card's "
             "stage."
         ),

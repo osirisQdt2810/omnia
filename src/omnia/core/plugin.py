@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
     from pydantic import BaseModel
 
+    from omnia.core.ai_presets import AIChoice, AINeed
     from omnia.core.config import ConfigRepository
     from omnia.core.providers import ProviderHub
     from omnia.core.reviewer.ease_pipeline import EasePipeline
@@ -235,6 +236,32 @@ class FeaturePlugin:
     # declares its model once instead of re-listing every field. Typed under TYPE_CHECKING to
     # keep this base free of a hard ``pydantic`` import.
     config_model: ClassVar[Optional[type[BaseModel]]] = None
+    # The kinds of AI work this feature does, each with what it does with it (ADR-034). A
+    # feature that declares one gets a card under AI settings → Per feature, where the learner
+    # can give it its own provider and model for that kind; ``ctx.providers`` then builds those
+    # for any call that pins neither. Empty for a feature that uses no AI.
+    ai_needs: ClassVar[tuple[AINeed, ...]] = ()
+
+    @classmethod
+    def legacy_ai_choices(
+        cls, section: Mapping[str, Any], active: Mapping[str, str]
+    ) -> dict[str, AIChoice]:
+        """This feature's own older provider/model setting, as preset choices (ADR-024).
+
+        For a feature whose settings named a provider or a model before presets existed: the
+        old value is TRANSLATED on every read and never written back. The older field stays
+        where it is, for an older build that still reads it, and a choice stored under Per
+        feature — Omnia's default included — outranks it.
+
+        Args:
+            section: The feature's raw ``features.toml`` section, unvalidated.
+            active: Omnia's default provider per kind on this machine (``"text"``,
+                ``"image"``, ``"stt"``), for an old setting that left the provider to it.
+
+        Returns:
+            ``{kind: AIChoice}`` for each kind the old setting decided; ``{}`` by default.
+        """
+        return {}
 
     def on_enable(self, ctx: PluginContext) -> None:
         """Activate the feature. Register seams/hooks here. Called when ticked or at startup."""
