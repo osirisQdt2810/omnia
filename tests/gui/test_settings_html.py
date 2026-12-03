@@ -874,7 +874,7 @@ class TestEveryTileIsWiredToSomething:
 
 
 class TestACategoryCarriesItsOwnActions:
-    """The AI category's "AI settings" button: on that category's header, and nowhere else."""
+    """The AI category's "Settings" button: on that category's header, and nowhere else."""
 
     @staticmethod
     def _page() -> str:
@@ -919,7 +919,7 @@ class TestACategoryCarriesItsOwnActions:
 
         assert 'data-action="ai-settings"' in head
         assert "omnia-cat-actions" in head
-        assert "AI settings" in head
+        assert "Settings" in head
 
     def test_it_renders_only_there(self):
         html = self._page()

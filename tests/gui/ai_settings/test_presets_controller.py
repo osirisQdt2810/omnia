@@ -1,4 +1,4 @@
-"""The AI settings Per feature controller, over a real config repository (ADR-034)."""
+"""The Settings Per feature controller, over a real config repository (ADR-034)."""
 
 from __future__ import annotations
 

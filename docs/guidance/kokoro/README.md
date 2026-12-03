@@ -34,7 +34,7 @@ the Voice cell if you want it, but they are not offered in the pickers.
 
 ## Set it up
 
-1. **Install the runtime.** Open **Tools → Omnia**, go to the **AI** section and press **AI settings**.
+1. **Install the runtime.** Open **Tools → Omnia**, go to the **AI** section and press **Settings**.
    Under **Native runtimes**, tick **Kokoro (English neural, local)**.
    - Omnia creates a separate environment for it and installs Kokoro and PyTorch there; this takes
      a few minutes. Anki itself is not changed.
@@ -44,7 +44,7 @@ the Voice cell if you want it, but they are not offered in the pickers.
      wrong* below).
 2. **Pick it for a sound field.** In the Fields table, set a sound row's **Provider** to
    `kokoro` and choose a voice in its **Voice** cell. To make Kokoro the default for new sound
-   rows, choose it in **AI settings → Sound**.
+   rows, choose it in **Settings → Sound**.
 3. **Generate once.** The first generation downloads the voice model (about 330 MB) and shows
    the progress in the window that is open.
    - **Cancel** stops waiting; the download carries on in the background, so the next try picks it
@@ -61,12 +61,12 @@ time it is regenerated; see *Mixing voices* in the [Smart Notes guide](../smart-
 
 ## Speed
 
-The row's speed picker (and the global speed under **AI settings → Sound**) works with Kokoro
+The row's speed picker (and the global speed under **Settings → Sound**) works with Kokoro
 from 0.5× to 2×.
 
 ## English in Auto-detect
 
-Kokoro's voices are listed in the **English** row of **Auto-detect voices** (**AI settings →
+Kokoro's voices are listed in the **English** row of **Auto-detect voices** (**Settings →
 Sound**). Choose one there and every sound field left on Auto-detect speaks English with it.
 
 ## Settings
@@ -95,7 +95,7 @@ model), but its voice picker lists OpenAI's voice names, not Kokoro's.
 
 | What you see | What to do |
 |---|---|
-| *Kokoro (English neural, local) isn't installed — enable it in Tools → Omnia → AI → AI settings → Native runtimes* | Do step 1 above |
+| *Kokoro (English neural, local) isn't installed — enable it in Tools → Omnia → AI → Settings → Native runtimes* | Do step 1 above |
 | *kokoro: needs Python >= 3.10 and < 3.13, but no suitable interpreter was found* | Install Python 3.12 from python.org (it can sit next to a newer Python), restart Anki, and tick the runtime again. Kokoro does not support Python 3.13 yet |
 | The install fails with a pip error | Check the internet connection and that there is a few GB of free disk space, then untick and tick the runtime again |
 | *Kokoro could not prepare its voice model: could not download …* | The first-use download failed; check the internet connection and generate again |
@@ -105,5 +105,5 @@ model), but its voice picker lists OpenAI's voice names, not Kokoro's.
 | The first audio of a session is slow | Normal: the model loads once per Anki session, then each note takes a moment |
 | A batch of many sound fields takes a while | Kokoro reads one note at a time on your computer, so a batch finishes field by field rather than all at once |
 
-To free the disk space, untick the runtime in **AI settings → Native runtimes**: that removes the runtime and the
+To free the disk space, untick the runtime in **Settings → Native runtimes**: that removes the runtime and the
 downloaded model together.

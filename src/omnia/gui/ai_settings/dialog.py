@@ -105,7 +105,7 @@ class AiSettingsDialog(WebDialog):
 
 
 def _window_title() -> str:
-    return t("Omnia — AI settings", "Omnia — Cài đặt AI")
+    return t("Omnia — Settings", "Omnia — Cài đặt")
 
 
 def open_ai_settings(

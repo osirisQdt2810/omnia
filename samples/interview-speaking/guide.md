@@ -544,7 +544,7 @@ back too late. Use FSRS with a desired retention of 0.90.
 ### Voice Answer (optional)
 
 Switch on **Voice Answer** (*Tools → Omnia*, under *Reviewing*) and its speech runtime once
-(*AI settings → Native runtimes*), then press **Ctrl+Shift+R** to record and again to stop: the
+(*Settings → Native runtimes*), then press **Ctrl+Shift+R** to record and again to stop: the
 back shows what you said and which key phrases you covered ✓ or missed ✗. To let that score
 grade *say*, Shadow and Run cards, switch on **Grade speaking cards from coverage** in its
 settings. Its own guide, under Voice Answer's *Details →*, has the full setup.

@@ -20,7 +20,7 @@ Nên biết:
 - **Có field không tốn gì.** Cloze được làm từ chính câu ví dụ của bạn mà không cần hỏi AI, và các
   giọng miễn phí (`edge_tts`, `google_translate`) không cần key.
 - **Giọng tự nhiên ngay trên máy tính của bạn.** Kokoro (tiếng Anh, giọng Mỹ và Anh), Piper và VietTTS
-  (tiếng Việt) chạy không cần mạng sau khi được cài từ Cài đặt AI.
+  (tiếng Việt) chạy không cần mạng sau khi được cài từ **AI → Cài đặt**.
 - **Chỗ bạn sửa được giữ an toàn.** Một field bạn tự viết không bị ghi đè trừ khi bạn yêu cầu.
 
 ## Ở đâu
@@ -28,7 +28,7 @@ Nên biết:
 | Để… | Vào |
 |---|---|
 | Thiết lập | *Tools → Omnia* → **Smart Notes** → *Thiết lập…* (cửa sổ "Smart Notes ✨") |
-| Chọn nhà cung cấp, nhập key, xem mức dùng, thử một prompt | [Cài đặt AI](../ai-settings/README.md): *Tools → Omnia* → **AI** → **Cài đặt AI**, hoặc từ cửa sổ đó → **⚙ Tùy chọn** → **Cài đặt AI ↗** |
+| Chọn nhà cung cấp, nhập key, xem mức dùng, thử một prompt | [Cài đặt](../ai-settings/README.md): *Tools → Omnia* → **AI** → **Cài đặt**, hoặc từ cửa sổ đó → **⚙ Tùy chọn** → **Cài đặt ↗** |
 | Đổi cách tạo nội dung | Cửa sổ đó → **⚙ Tùy chọn** → **Chung** |
 | Điền một note | Trong trình soạn thảo Add hoặc Browse: nút **✨**, hoặc `Ctrl+Shift+G` |
 | Điền một field | Chuột phải trong field → **✨ Omnia · Tạo field này** |
@@ -48,7 +48,7 @@ Nhấn **Lưu** để giữ các thay đổi.
 
 ### Thiết lập
 
-1. **Một nhà cung cấp.** Trong [Cài đặt AI](../ai-settings/README.md), nhập key ở **🔑 Key**, chọn
+1. **Một nhà cung cấp.** Trong [Cài đặt](../ai-settings/README.md), nhập key ở **🔑 Key**, chọn
    một mặc định cho từng loại ở các thẻ **Văn bản**, **Hình ảnh** và **Âm thanh**, và kiểm tra từng
    cái bằng **Chạy thử**:
    - *Chữ và ảnh:* một nhà cung cấp trực tuyến với API key của nó, hoặc máy chủ của riêng bạn (xem
@@ -57,7 +57,7 @@ Nhấn **Lưu** để giữ các thay đổi.
      WaveNet) cần một project Google Cloud **đã bật thanh toán**. `kokoro` cho giọng tiếng Anh tự
      nhiên ngay trên máy tính của bạn (xem [Giọng Kokoro](../kokoro/README.md)).
    - *Model riêng:* để Smart Notes dùng model văn bản hoặc hình ảnh khác với phần còn lại của Omnia,
-     đặt nó trên thẻ của Smart Notes ở **Cài đặt AI → Theo tính năng**.
+     đặt nó trên thẻ của Smart Notes ở **Cài đặt → Theo tính năng**.
 2. **Một note type.** Trong *Tools → Omnia* → **AI**, bật **Smart Notes** rồi nhấn *Thiết lập…*.
    Chọn note type và field gốc của nó, ví dụ `Word`. **Deck** giới hạn việc tạo trong một số deck;
    khi không chọn deck nào, mọi deck đều được tính.
@@ -76,7 +76,7 @@ Nhấn **Lưu** để giữ các thay đổi.
    - **Tools** có thể điền một field mà không cần AI: một cloze làm từ field khác, hoặc một công cụ
      của riêng bạn từ **⚙ Tùy chọn → Tools**. Mặc định chỉ dùng AI.
    - Ở dòng văn bản hoặc hình ảnh, **Nhà cung cấp** và **Model** để ở *(kế thừa)* thì dùng lựa
-     chọn của Smart Notes ở **Cài đặt AI → Theo tính năng**, hoặc mặc định của Omnia khi chưa có.
+     chọn của Smart Notes ở **Cài đặt → Theo tính năng**, hoặc mặc định của Omnia khi chưa có.
    - **Xem trước** thử prompt của một dòng trên một note ngẫu nhiên.
 4. **Lưu.**
 
@@ -91,7 +91,7 @@ Nhấn **Lưu** để giữ các thay đổi.
 - **Nhiều note:** chọn chúng trong Browser rồi chạy **✨ Omnia · Tạo field thông minh**. Khi xong, một
   bản tóm tắt đếm số field đã được tạo, bị bỏ qua, bị chặn và bị lỗi.
 - **Một field:** chuột phải vào nó → **✨ Omnia · Tạo field này**.
-- Bảng mức dùng trong **Cài đặt AI** (ở các thẻ **Văn bản**, **Hình ảnh** và **Âm thanh**) tính mỗi
+- Bảng mức dùng trong **AI → Cài đặt** (ở các thẻ **Văn bản**, **Hình ảnh** và **Âm thanh**) tính mỗi
   lượt gọi cho đúng nhà cung cấp đã thực hiện nó.
 - Khi bạn gửi một từ từ clipper, một thông báo nhỏ cho biết việc tạo đã bắt đầu. Bản tóm tắt ở cuối
   được giữ lâu hơn khi có gì đó bị lỗi hoặc bị chặn.
@@ -250,10 +250,10 @@ Muốn nghe nhiều người đọc khác nhau trên các thẻ:
 | Bạn thấy | Nên làm gì |
 |---|---|
 | Nhấn ✨ mà không có gì xảy ra | Note type chưa được thiết lập trong Smart Notes, hoặc chưa dòng nào được đánh dấu **Tạo** |
-| Mọi field của một đợt chạy hàng loạt đều lỗi | Do nhà cung cấp: kiểm tra bằng **Chạy thử** trong **Cài đặt AI** |
+| Mọi field của một đợt chạy hàng loạt đều lỗi | Do nhà cung cấp: kiểm tra bằng **Chạy thử** trong **AI → Cài đặt** |
 | Một field bị chặn | Thông báo nêu tên field còn thiếu mà công cụ của nó đọc. Điền field đó, hoặc đổi công cụ |
 | Âm thanh lỗi với `403 … billing` | Các giọng `google_cloud` cần bật thanh toán; hãy bật, hoặc chuyển dòng đó sang `edge_tts` |
-| Field ảnh lỗi nhưng chữ vẫn chạy | Nhà cung cấp không có model ảnh. Đặt **Model ảnh** trên thẻ của nó trong **Cài đặt AI → 🔑 Key** |
+| Field ảnh lỗi nhưng chữ vẫn chạy | Nhà cung cấp không có model ảnh. Đặt **Model ảnh** trên thẻ của nó trong **Cài đặt → 🔑 Key** |
 | Một lần tạo lại vẫn giữ giá trị cũ | Cả **Ghi đè** lẫn **Tạo lại khi chạy hàng loạt** đều chưa bật, hoặc **Khi ghi đè, thay thế** đang bảo vệ field đó |
 | Mọi note đều dùng cùng một giọng với **Giọng ngẫu nhiên** | Field từ vựng của các note đang trống: giọng đi theo từ vựng, nên từ trống luôn nhận cùng một giọng |
 | Một dòng **Giọng ngẫu nhiên** lại đọc bằng giọng **Tự nhận diện** | Nhà cung cấp của dòng đó không còn giọng cho ngôn ngữ ấy, nên nó quay về cài đặt **Giọng tự nhận diện** của bạn cho ngôn ngữ đó |

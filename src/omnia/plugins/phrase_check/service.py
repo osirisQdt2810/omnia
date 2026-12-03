@@ -271,9 +271,9 @@ def _provider_failure(exc: BaseException) -> Text:
     detail = first if isinstance(first, Text) and first.strip() else str(exc).strip()
     if not detail:
         return Text(
-            "Could not reach the language model. Check Tools → Omnia → AI → AI settings.",
+            "Could not reach the language model. Check Tools → Omnia → AI → Settings.",
             "Không kết nối được tới model ngôn ngữ. Hãy kiểm tra Tools → Omnia → AI → "
-            "Cài đặt AI.",
+            "Cài đặt.",
         )
     return Text(
         "Could not check that phrase — {detail}",

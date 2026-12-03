@@ -154,7 +154,7 @@ class TestAStraightCheck:
 
 
 class TestItsOwnModel:
-    """Phrase Check's choice under AI settings → Per feature reaches the call and the cache."""
+    """Phrase Check's choice under Settings → Per feature reaches the call and the cache."""
 
     def test_no_choice_asks_for_omnias_default(self):
         hub = _Hub()
@@ -412,13 +412,13 @@ class TestWhenTheProviderFails:
             PhraseChecker(hub).check(PHRASE)
 
     def test_a_failure_without_words_points_at_the_ai_settings(self):
-        # Provider choice and keys are Omnia's AI settings window now, not a feature's tab;
+        # Provider choice and keys are Omnia's Settings window now, not a feature's tab;
         # a message with nothing of its own to say sends the user there.
         from omnia.core.providers import ProviderError
 
         hub = _Hub(_Provider(fail=ProviderError("")))
 
-        with pytest.raises(PhraseCheckError, match="Tools → Omnia → AI → AI settings"):
+        with pytest.raises(PhraseCheckError, match="Tools → Omnia → AI → Settings"):
             PhraseChecker(hub).check(PHRASE)
 
     def test_a_hub_that_cannot_build_one_says_so(self):

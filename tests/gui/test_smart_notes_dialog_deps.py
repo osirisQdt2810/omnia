@@ -95,7 +95,7 @@ class TestOpRegistryCompleteness:
         "improve_prompt",
         "improve_all",
         "preview",
-        # Providers, keys, usage and runtimes are the AI settings window's ops now
+        # Providers, keys, usage and runtimes are the Settings window's ops now
         # (tests/gui/ai_settings); Smart Notes only opens it.
         "open_ai_settings",
     }
@@ -1125,7 +1125,7 @@ class TestAPinOnTheRetiredSlotIsShownAsItsEndpoint:
 
 
 class TestTheAiSettingsLink:
-    """Smart Notes opens the AI settings window, then re-offers what it may have changed."""
+    """Smart Notes opens the Settings window, then re-offers what it may have changed."""
 
     def _ctx(self, config_dir, evals):
         from omnia.core.config.loader import ConfigLoader

@@ -355,7 +355,7 @@ class TestOptionsThatDependOnSettings:
 
     Configure is offered for any plugin that declares a schema, enabled or not, so the repo is
     handed in by the caller rather than read off the activation context. No shipped plugin needs
-    it today: Phrase Check's model picker, the one that did, moved to AI settings → Per feature.
+    it today: Phrase Check's model picker, the one that did, moved to Settings → Per feature.
     """
 
     class _Repo:

@@ -1,10 +1,10 @@
-# Cài đặt AI
+# Cài đặt
 
 Mọi tính năng AI trong Omnia (Smart Notes, Phrase Check và các tính năng giọng nói) dùng chung các
-model ngôn ngữ, giọng đọc và bộ nhận dạng giọng nói. **Cài đặt AI** là cửa sổ duy nhất để bạn thiết
+model ngôn ngữ, giọng đọc và bộ nhận dạng giọng nói. **Cài đặt** là cửa sổ duy nhất để bạn thiết
 lập chúng.
 
-![Cài đặt AI, tab Key: mỗi nhà cung cấp một thẻ](images/keys.png)
+![Cài đặt, tab Key: mỗi nhà cung cấp một thẻ](images/keys.png)
 
 ## Tác dụng
 
@@ -21,9 +21,9 @@ lập chúng.
 
 | Để… | Vào |
 |---|---|
-| Mở cửa sổ | *Tools → Omnia* → ô **AI** → **Cài đặt AI** (góc trên bên phải, cạnh tên mục) |
-| Mở từ Smart Notes | Cửa sổ Smart Notes → **⚙ Tùy chọn** → **Cài đặt AI ↗** (mở ngay tab **🔑 Key**) |
-| Cài một engine chạy trên máy từ Smart Notes | **⚙ Tùy chọn → Nâng cao** → **Runtime cục bộ** → **Mở Cài đặt AI ↗** |
+| Mở cửa sổ | *Tools → Omnia* → ô **AI** → **Cài đặt** (góc trên bên phải, cạnh tên mục) |
+| Mở từ Smart Notes | Cửa sổ Smart Notes → **⚙ Tùy chọn** → **Cài đặt ↗** (mở ngay tab **🔑 Key**) |
+| Cài một engine chạy trên máy từ Smart Notes | **⚙ Tùy chọn → Nâng cao** → **Runtime cục bộ** → **Mở Cài đặt ↗** |
 
 Cửa sổ có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm thanh**, **Nhận dạng giọng nói**,
 **Theo tính năng**, **🔑 Key** và **Runtime cục bộ**.
@@ -93,7 +93,7 @@ cứ thứ gì khác đã được gọi, nên một lần chạy thử cũng hi
 
 ## Runtime cục bộ
 
-![Cài đặt AI, tab Runtime cục bộ: bộ mã hóa âm thanh, nhận dạng giọng nói, Kokoro, Piper và VietTTS](images/native-runtimes.png)
+![Cài đặt, tab Runtime cục bộ: bộ mã hóa âm thanh, nhận dạng giọng nói, Kokoro, Piper và VietTTS](images/native-runtimes.png)
 
 - **Bật một runtime để cài, tắt để gỡ.** Không có gì được cài cho tới khi bạn bật nó.
 - Runtime cục bộ được cài vào thư mục riêng trong dữ liệu của Omnia, tách khỏi Anki.
@@ -107,7 +107,7 @@ cứ thứ gì khác đã được gọi, nên một lần chạy thử cũng hi
 |---|---|
 | Một tính năng báo nhà cung cấp chưa có key, hoặc trả về "HTTP 401" | Thẻ trên **🔑 Key**: key, rồi **Lưu** |
 | "Nhà cung cấp này chưa có Base URL" | Thẻ của endpoint trên **🔑 Key**: điền **Base URL**, rồi **Lưu** |
-| Endpoint vừa thêm không có trong các ô chọn của Smart Notes | Đóng Cài đặt AI: Smart Notes làm mới các ô chọn khi cửa sổ đóng lại |
+| Endpoint vừa thêm không có trong các ô chọn của Smart Notes | Đóng Cài đặt: Smart Notes làm mới các ô chọn khi cửa sổ đóng lại |
 | Giọng tải bằng **↻ Làm mới giọng** không có trong các ô chọn của Smart Notes | Cửa sổ đã đóng trước khi việc làm mới xong. Đóng rồi mở lại Smart Notes; các giọng vẫn được giữ nên lúc đó sẽ hiện ra |
 | "… chưa được cài — hãy bật nó trong … Runtime cục bộ" | Bật runtime đó trong **Runtime cục bộ** |
 | Việc cài kết thúc bằng một lỗi | Bảo đảm máy tính có mạng và đã cài Python 3, rồi bật lại |

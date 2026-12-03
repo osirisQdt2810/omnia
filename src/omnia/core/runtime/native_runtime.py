@@ -802,9 +802,9 @@ class NativeRuntimeManager:
             raise ProviderError(
                 Text(
                     "{label} isn't installed — enable it in Tools → Omnia → AI → "
-                    "AI settings → Native runtimes.",
+                    "Settings → Native runtimes.",
                     "{label} chưa được cài — hãy bật nó trong Tools → Omnia → AI → "
-                    "Cài đặt AI → Runtime cục bộ.",
+                    "Cài đặt → Runtime cục bộ.",
                 ).format(
                     label=spec.label
                 )  # a pair: each half takes its own label

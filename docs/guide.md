@@ -82,7 +82,7 @@ returns to the grid.
 > There is no **Integrations** category here. That word belongs to a tab *inside* Smart Notes
 > (§5) — the clipper cards and their settings — and the grid deliberately does not reuse it.
 
-The **AI** category also has an **AI settings** button at the top right of its page, beside the
+The **AI** category also has a **Settings** button at the top right of its page, beside the
 category name. It opens the window where every AI feature's providers, keys, usage and local
 engines are set (§3). It belongs to no feature, so it works with all of them switched off.
 
@@ -108,7 +108,7 @@ Each card has two controls: a **toggle switch** and a **Configure…** button.
 
 Smart Notes' panel is the largest, and has its own **⚙ Options** modal inside it (§4.8) — which
 is why its settings are two levels deep rather than one. Its providers and keys are not in
-there: they are in **AI settings** (§3), shared with every other AI feature.
+there: they are in **Settings** (§3), shared with every other AI feature.
 
 ### 2.3 Starting from a clean slate
 
@@ -128,15 +128,15 @@ account and no network.
 
 ### 3.1 Where keys are entered
 
-Keys, like every other provider setting, are in the **AI settings** window:
+Keys, like every other provider setting, are in the **Settings** window:
 
 ```
-Tools → Omnia → AI → AI settings → 🔑 Keys
+Tools → Omnia → AI → Settings → 🔑 Keys
 ```
 
-The **AI settings** button is at the top right of the **AI** category's page. Smart Notes has a
-shortcut to the same window: **⚙ Options → AI settings ↗**. See
-[AI settings](guidance/ai-settings/README.md).
+The **Settings** button is at the top right of the **AI** category's page. Smart Notes has a
+shortcut to the same window: **⚙ Options → Settings ↗**. See
+[Settings](guidance/ai-settings/README.md).
 
 The page shows **three built-in cards** — Gemini · AI Studio, Gemini · Vertex AI, OpenRouter —
 plus one card for each endpoint you add (§3.3). Each has its own fields and a link: to its
@@ -183,7 +183,7 @@ names.
 > add it the same way with the Base URL `https://api.openai.com/v1`, or edit `[llm.openai]` in
 > `user_files/config/providers.toml` by hand.
 
-**AI settings** has five tabs. Knowing which does what saves a lot of hunting:
+**Settings** has five tabs. Knowing which does what saves a lot of hunting:
 
 | Subtab | What you set there |
 |---|---|
@@ -200,11 +200,11 @@ These set the *defaults*. Each individual rule row can override the provider and
 itself (§4.8).
 
 Smart Notes' own **⚙ Options** modal has four tabs, **General**, **Tools**, **Integrations** and
-**Advanced**, and an **AI settings ↗** button that opens this window on **🔑 Keys**.
+**Advanced**, and a **Settings ↗** button that opens this window on **🔑 Keys**.
 
 ### 3.4 Text-to-speech
 
-TTS is configured in **AI settings → Sound**, separately from the LLM. The dropdown
+TTS is configured in **Settings → Sound**, separately from the LLM. The dropdown
 offers six, and **five of them need no account at all**:
 
 | Voice provider | Key needed? | Notes |
@@ -216,7 +216,7 @@ offers six, and **five of them need no account at all**:
 | **Kokoro** | No | Natural English voices, offline once set up — see [Kokoro voices](guidance/kokoro/README.md) |
 | **Google Cloud TTS** | **Yes** | Paid, via your Google Cloud project |
 
-Piper, VietTTS and Kokoro run on this computer: switch their engine on under **AI settings → Native
+Piper, VietTTS and Kokoro run on this computer: switch their engine on under **Settings → Native
 runtimes** first. Until then, choosing them ends in a message that says so.
 
 If you just want audio working now, choose **Edge TTS** and move on.

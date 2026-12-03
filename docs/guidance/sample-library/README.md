@@ -55,7 +55,7 @@ Installing **AnkiVocabulary**:
 2. Select **AnkiVocabulary** and press **Install**. Read the summary and confirm.
 3. Restart Anki, so Smart Notes picks up the sample's helper tools.
 4. Switch on **Smart Notes** and **Memory Stages**, and set up a provider in
-   [AI settings](../ai-settings/README.md).
+   [Settings](../ai-settings/README.md).
 5. Add a note with only the **Word** field, for example `thrive`, and press ✨.
 
 ## The window

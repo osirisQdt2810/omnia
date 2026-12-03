@@ -88,7 +88,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "time”: pay off ✓, in the long run ✗ (✓ with the meaning check on).\n"
         "\n"
         "**Tips**\n"
-        "- Enable the speech runtime once in AI settings → Native runtimes; the model "
+        "- Enable the speech runtime once in AI → Settings → Native runtimes; the model "
         "downloads the first time you speak.\n"
         "- Auto Flip's timer keeps running while you speak: pause it with Ctrl+J or "
         "give it a longer delay.",
@@ -112,15 +112,15 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "pay off ✓, in the long run ✗ (✓ khi bật kiểm tra nghĩa).\n"
         "\n"
         "**Mẹo**\n"
-        "- Bật speech runtime một lần trong Cài đặt AI → Runtime cục bộ; model được tải "
+        "- Bật speech runtime một lần trong AI → Cài đặt → Runtime cục bộ; model được tải "
         "về lần đầu bạn nói.\n"
         "- Đồng hồ của Auto Flip vẫn chạy khi bạn nói: tạm dừng nó bằng Ctrl+J hoặc cho nó "
         "khoảng chờ dài hơn.",
     )
     usage = Text(
-        "Turn on speech recognition in AI settings → Native runtimes, then press "
+        "Turn on speech recognition in AI → Settings → Native runtimes, then press "
         "Ctrl+Shift+R, speak, and press it again.",
-        "Bật nhận dạng giọng nói trong Cài đặt AI → Runtime cục bộ, rồi nhấn "
+        "Bật nhận dạng giọng nói trong AI → Cài đặt → Runtime cục bộ, rồi nhấn "
         "Ctrl+Shift+R, nói, và nhấn lần nữa.",
     )
     guide = "voice-answer"
