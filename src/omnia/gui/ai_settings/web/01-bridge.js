@@ -38,6 +38,8 @@
   // borderless overlay over the whole UI.
   const lightbox = document.getElementById("sn-lightbox");
   const lightboxImg = document.getElementById("sn-lightbox-img");
+  // Set here rather than in the template: the static-text pass has no `alt` twin.
+  lightboxImg.alt = t("Generated image preview", "Ảnh vừa tạo, xem cỡ lớn");
 
   // Provider / model / voice catalog baked into the page (see core/providers/catalog.py).
   const CATALOG = window.__SN_CATALOG || {};
@@ -119,7 +121,7 @@
       matched = matched || o.value === saved;
     });
     if (!matched && saved) {
-      sel.appendChild(opt(saved, saved + " (saved)", true));
+      sel.appendChild(opt(saved, t("{value} (saved)", "{value} (đã lưu)", {value: saved}), true));
     }
     sel.addEventListener("change", function () {
       onChange(sel.value);
@@ -232,13 +234,13 @@
     const wrap = document.createElement("div");
     wrap.className = "sn-img-result";
     const line = document.createElement("div");
-    line.textContent = "🖼️ " + (payload.message || "Image generated.");
+    line.textContent = "🖼️ " + (payload.message || t("Image generated.", "Đã tạo ảnh."));
     wrap.appendChild(line);
     if (payload.image) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sn-btn sn-img-preview";
-      btn.textContent = "🔍 Preview image";
+      btn.textContent = t("🔍 Preview image", "🔍 Xem ảnh");
       btn.addEventListener("click", function () {
         openLightbox(payload.image);
       });

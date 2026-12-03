@@ -20,6 +20,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.providers.errors import ProviderError, readable
 from omnia.core.runtime.native_runtime import (
@@ -45,7 +46,10 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
         name="speech",
         section="stt",
-        label="Speech recognition (faster-whisper, local)",
+        label=Text(
+            "Speech recognition (faster-whisper, local)",
+            "Nhận dạng giọng nói (faster-whisper, chạy trên máy)",
+        ),
         pip_packages=(
             # Upper bounds: the server is written against these APIs (WhisperModel's
             # arguments; hf_hub_download's revision=/cache_dir=, and its atomic writes, which
@@ -56,7 +60,7 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
         # CTranslate2 and onnxruntime publish no wheels for 3.9 any more.
         min_python=(3, 10),
         mode="server",
-        size_hint="~250 MB + the model you pick",
+        size_hint=Text("~250 MB + the model you pick", "~250 MB + model bạn chọn"),
         server_argv=(
             "{python}",
             "-I",

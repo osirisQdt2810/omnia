@@ -13,6 +13,8 @@ off, sharing on, checking, connected, and each way a connection fails. That is t
 — a sync that cannot start is the normal case while someone sets this up, and "could not
 connect" is the answer that leaves them with nothing to try.
 
+Every word is in Omnia's current language when the page is built; a switch rebuilds it.
+
 Pure string building, no ``aqt`` — so the page unit-tests headless.
 """
 
@@ -21,6 +23,7 @@ from __future__ import annotations
 import html
 from dataclasses import dataclass
 
+from omnia.core.i18n import t, tr
 from omnia.gui.assets import read_asset, with_i18n
 
 
@@ -33,7 +36,8 @@ class PanelState:
         machine_id: The number to show for this machine, or "" when nothing could dial it.
         access_code: The code to show beneath it.
         local_status: A sentence about THIS machine — sharing would not start, the code was
-            replaced. Its own field rather than sharing ``status``: that one is rendered inside
+            replaced. Like ``status``, it may be a :class:`~omnia.core.i18n.Text`, resolved
+            when the page is drawn, so a redraw after a language switch rewords it. Its own field rather than sharing ``status``: that one is rendered inside
             the other machine's card, so a local port conflict appeared under "The other
             computer" in the same orange used for "could not reach that ID", and read as a
             failure to reach a peer the user had not tried yet.
@@ -75,26 +79,47 @@ def _this_machine_html(state: PanelState) -> str:
     if not state.sharing:
         # Not "no ID": the ID exists, it is simply not answering. Saying which of the two is the
         # case is the difference between "turn this on" and "something is wrong here".
-        body = (
-            '<p class="sync-note">Turn this on when you want to copy from this computer to '
-            "another one. It stays off until you do.</p>"
+        body = '<p class="sync-note">{}</p>'.format(
+            html.escape(
+                t(
+                    "Turn this on when you want to copy from this computer to another one. "
+                    "It stays off until you do.",
+                    "Bật lên khi bạn muốn chép từ máy tính này sang máy khác. Nó sẽ tắt cho "
+                    "tới khi bạn bật.",
+                )
+            )
         )
     elif not state.machine_id:
-        body = (
-            '<p class="sync-warn">This computer has no address another one could reach right '
-            "now. Connect it to a network, then turn sharing off and on again.</p>"
+        body = '<p class="sync-warn">{}</p>'.format(
+            html.escape(
+                t(
+                    "This computer has no address another one could reach right now. Connect "
+                    "it to a network, then turn sharing off and on again.",
+                    "Lúc này máy tính này không có địa chỉ nào để máy khác kết nối tới. Hãy "
+                    "kết nối mạng, rồi tắt chia sẻ và bật lại.",
+                )
+            )
         )
     else:
+        type_both = t(
+            "Type both of these into the other computer.",
+            "Gõ cả hai số này vào máy tính kia.",
+        )
+        new_code = t("New code", "Mã mới")
+        hint = t(
+            "The ID stays. A new code stops the old one opening this computer.",
+            "ID vẫn giữ nguyên. Mã mới khiến mã cũ không mở được máy tính này nữa.",
+        )
         body = (
-            '<p class="sync-note">Type both of these into the other computer.</p>'
+            f'<p class="sync-note">{html.escape(type_both)}</p>'
             '<div class="sync-pair">'
             f'{_number_html("ID", "sync-id", state.machine_id)}'
-            f'{_number_html("Access code", "sync-code", state.access_code)}'
+            f'{_number_html(t("Access code", "Mã truy cập"), "sync-code", state.access_code)}'
             "</div>"
             '<div class="sync-row">'
-            '<button class="sync-btn sync-btn-quiet" id="sync-regen">New code</button>'
-            '<span class="sync-hint">The ID stays. A new code stops the old one opening '
-            "this computer.</span>"
+            '<button class="sync-btn sync-btn-quiet" id="sync-regen">'
+            f"{html.escape(new_code)}</button>"
+            f'<span class="sync-hint">{html.escape(hint)}</span>'
             "</div>"
         )
     note = ""
@@ -104,11 +129,11 @@ def _this_machine_html(state: PanelState) -> str:
         kind = "sync-ok" if state.sharing else "sync-warn"
         note = (
             f'<p class="{kind}" id="sync-local-status">'
-            f"{html.escape(state.local_status)}</p>"
+            f"{html.escape(tr(state.local_status))}</p>"
         )
     return (
         '<section class="sync-card">'
-        '<div class="sync-head"><h2>This computer</h2>'
+        f'<div class="sync-head"><h2>{html.escape(t("This computer", "Máy tính này"))}</h2>'
         '<label class="sync-switch"><input type="checkbox" id="sync-sharing"'
         f'{checked}><span class="sync-slider"></span></label></div>'
         f"{body}{note}"
@@ -126,7 +151,8 @@ def _number_html(label: str, handle: str, value: str) -> str:
         '<div class="sync-field"><div class="sync-field-body">'
         f'<span class="sync-label">{html.escape(label)}</span>'
         f'<span class="sync-number" id="{handle}">{html.escape(value)}</span></div>'
-        f'<button class="sync-btn sync-btn-small" data-copy="{handle}">Copy</button></div>'
+        f'<button class="sync-btn sync-btn-small" data-copy="{handle}">'
+        f'{html.escape(t("Copy", "Sao chép"))}</button></div>'
     )
 
 
@@ -135,18 +161,25 @@ def _other_machine_html(state: PanelState) -> str:
     status = ""
     if state.status:
         kind = "sync-ok" if state.connected else "sync-warn"
-        status = f'<p class="{kind}" id="sync-status">{html.escape(state.status)}</p>'
+        status = (
+            f'<p class="{kind}" id="sync-status">{html.escape(tr(state.status))}</p>'
+        )
+    heading = t("The other computer", "Máy tính kia")
+    note = t("Type the two numbers it shows.", "Gõ hai số mà máy đó hiển thị.")
+    its_id = t("its ID", "ID của máy đó")
+    its_code = t("its access code", "mã truy cập của máy đó")
+    check = t("Check", "Kiểm tra")
     return (
         '<section class="sync-card">'
-        "<h2>The other computer</h2>"
-        '<p class="sync-note">Type the two numbers it shows.</p>'
+        f"<h2>{html.escape(heading)}</h2>"
+        f'<p class="sync-note">{html.escape(note)}</p>'
         '<div class="sync-row">'
         f'<input class="sync-input" id="sync-peer" value="{html.escape(state.peer_id)}" '
-        'placeholder="its ID" inputmode="numeric" spellcheck="false">'
+        f'placeholder="{html.escape(its_id)}" inputmode="numeric" spellcheck="false">'
         f'<input class="sync-input sync-input-short" id="sync-peer-code" '
-        f'value="{html.escape(state.peer_code)}" placeholder="its access code" '
+        f'value="{html.escape(state.peer_code)}" placeholder="{html.escape(its_code)}" '
         'inputmode="numeric" spellcheck="false">'
-        '<button class="sync-btn" id="sync-check">Check</button>'
+        f'<button class="sync-btn" id="sync-check">{html.escape(check)}</button>'
         "</div>"
         f"{status}"
         "</section>"

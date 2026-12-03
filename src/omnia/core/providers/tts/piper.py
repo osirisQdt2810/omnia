@@ -28,6 +28,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
@@ -76,7 +77,10 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
         name="piper",
         section="tts",
-        label="Piper (offline neural, local)",
+        label=Text(
+            "Piper (offline neural, local)",
+            "Piper (neural, không cần mạng, chạy trên máy)",
+        ),
         pip_packages=("piper-tts",),
         mode="cli",
         size_hint="~50 MB",

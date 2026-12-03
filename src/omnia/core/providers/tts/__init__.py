@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional
 
+from omnia.core.i18n import Text
+
 # Import every provider module so its ``@register_tts`` runs at package import (mirrors how
 # ``plugins/__init__.py`` imports each feature). The registry is empty until these run.
 from omnia.core.providers.tts import (
@@ -52,45 +54,46 @@ _LANGUAGE_ONLY_TTS_PROVIDERS: tuple[str, ...] = ("google_translate",)
 # The languages the global "Auto-detect voices" editor lists, each ``{label, code}`` where
 # ``code`` is the ISO 639-1 code. A broad set so a detected language usually has a row to map;
 # there is no per-field Language picker (a voice fixes the language, else the engine
-# auto-detects and resolves through [tts.auto_voices]).
+# auto-detects and resolves through [tts.auto_voices]). Each ``label`` is a
+# :class:`~omnia.core.i18n.Text`: the English name, carrying its Vietnamese.
 LANGUAGES: list[dict[str, str]] = [
-    {"code": "ar", "label": "Arabic"},
-    {"code": "bn", "label": "Bengali"},
-    {"code": "bg", "label": "Bulgarian"},
-    {"code": "ca", "label": "Catalan"},
-    {"code": "zh", "label": "Chinese"},
-    {"code": "hr", "label": "Croatian"},
-    {"code": "cs", "label": "Czech"},
-    {"code": "da", "label": "Danish"},
-    {"code": "nl", "label": "Dutch"},
-    {"code": "en", "label": "English"},
-    {"code": "fi", "label": "Finnish"},
-    {"code": "fr", "label": "French"},
-    {"code": "de", "label": "German"},
-    {"code": "el", "label": "Greek"},
-    {"code": "he", "label": "Hebrew"},
-    {"code": "hi", "label": "Hindi"},
-    {"code": "hu", "label": "Hungarian"},
-    {"code": "id", "label": "Indonesian"},
-    {"code": "it", "label": "Italian"},
-    {"code": "ja", "label": "Japanese"},
-    {"code": "ko", "label": "Korean"},
-    {"code": "ms", "label": "Malay"},
-    {"code": "no", "label": "Norwegian"},
-    {"code": "fa", "label": "Persian"},
-    {"code": "pl", "label": "Polish"},
-    {"code": "pt", "label": "Portuguese"},
-    {"code": "ro", "label": "Romanian"},
-    {"code": "ru", "label": "Russian"},
-    {"code": "sk", "label": "Slovak"},
-    {"code": "es", "label": "Spanish"},
-    {"code": "sv", "label": "Swedish"},
-    {"code": "ta", "label": "Tamil"},
-    {"code": "te", "label": "Telugu"},
-    {"code": "th", "label": "Thai"},
-    {"code": "tr", "label": "Turkish"},
-    {"code": "uk", "label": "Ukrainian"},
-    {"code": "vi", "label": "Vietnamese"},
+    {"code": "ar", "label": Text("Arabic", "Tiếng Ả Rập")},
+    {"code": "bn", "label": Text("Bengali", "Tiếng Bengal")},
+    {"code": "bg", "label": Text("Bulgarian", "Tiếng Bulgaria")},
+    {"code": "ca", "label": Text("Catalan", "Tiếng Catalan")},
+    {"code": "zh", "label": Text("Chinese", "Tiếng Trung")},
+    {"code": "hr", "label": Text("Croatian", "Tiếng Croatia")},
+    {"code": "cs", "label": Text("Czech", "Tiếng Séc")},
+    {"code": "da", "label": Text("Danish", "Tiếng Đan Mạch")},
+    {"code": "nl", "label": Text("Dutch", "Tiếng Hà Lan")},
+    {"code": "en", "label": Text("English", "Tiếng Anh")},
+    {"code": "fi", "label": Text("Finnish", "Tiếng Phần Lan")},
+    {"code": "fr", "label": Text("French", "Tiếng Pháp")},
+    {"code": "de", "label": Text("German", "Tiếng Đức")},
+    {"code": "el", "label": Text("Greek", "Tiếng Hy Lạp")},
+    {"code": "he", "label": Text("Hebrew", "Tiếng Do Thái")},
+    {"code": "hi", "label": Text("Hindi", "Tiếng Hindi")},
+    {"code": "hu", "label": Text("Hungarian", "Tiếng Hungary")},
+    {"code": "id", "label": Text("Indonesian", "Tiếng Indonesia")},
+    {"code": "it", "label": Text("Italian", "Tiếng Ý")},
+    {"code": "ja", "label": Text("Japanese", "Tiếng Nhật")},
+    {"code": "ko", "label": Text("Korean", "Tiếng Hàn")},
+    {"code": "ms", "label": Text("Malay", "Tiếng Mã Lai")},
+    {"code": "no", "label": Text("Norwegian", "Tiếng Na Uy")},
+    {"code": "fa", "label": Text("Persian", "Tiếng Ba Tư")},
+    {"code": "pl", "label": Text("Polish", "Tiếng Ba Lan")},
+    {"code": "pt", "label": Text("Portuguese", "Tiếng Bồ Đào Nha")},
+    {"code": "ro", "label": Text("Romanian", "Tiếng Romania")},
+    {"code": "ru", "label": Text("Russian", "Tiếng Nga")},
+    {"code": "sk", "label": Text("Slovak", "Tiếng Slovakia")},
+    {"code": "es", "label": Text("Spanish", "Tiếng Tây Ban Nha")},
+    {"code": "sv", "label": Text("Swedish", "Tiếng Thụy Điển")},
+    {"code": "ta", "label": Text("Tamil", "Tiếng Tamil")},
+    {"code": "te", "label": Text("Telugu", "Tiếng Telugu")},
+    {"code": "th", "label": Text("Thai", "Tiếng Thái")},
+    {"code": "tr", "label": Text("Turkish", "Tiếng Thổ Nhĩ Kỳ")},
+    {"code": "uk", "label": Text("Ukrainian", "Tiếng Ukraina")},
+    {"code": "vi", "label": Text("Vietnamese", "Tiếng Việt")},
 ]
 
 

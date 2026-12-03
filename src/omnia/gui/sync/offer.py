@@ -15,11 +15,12 @@ import contextlib
 import json
 from typing import Any, Optional
 
+from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
 from omnia.core.sync.package import PackageError, PackageRequest
 from omnia.core.sync.progress import DONE, FAILED
 from omnia.core.sync.selection import OfferSelection
-from omnia.gui.sync.offer_html import build_offer_html
+from omnia.gui.sync.offer_html import build_offer_html, machine_name
 from omnia.gui.web_dialog import WebDialog
 
 logger = get_logger("sync")
@@ -42,10 +43,9 @@ class OfferDialog(WebDialog):
         # wrong: the script read its own set while still mutating it, and every expandable
         # sibling of a picked deck came out half-selected.
         self._selection = OfferSelection(inventory)
-        machine = inventory.machine or "the other computer"
         super().__init__(
             parent,
-            title=f"Omnia — Sync from {machine}",
+            title=self._window_title(),
             html=self._render(),
             handlers={
                 "pick_deck": self._on_pick_deck,
@@ -63,6 +63,13 @@ class OfferDialog(WebDialog):
         from aqt.theme import theme_manager
 
         return build_offer_html(self._inventory, dark=theme_manager.night_mode)
+
+    def _window_title(self) -> str:
+        return t(
+            "Omnia — Sync from {machine}",
+            "Omnia — Đồng bộ từ {machine}",
+            machine=machine_name(self._inventory),
+        )
 
     def _on_pick_deck(self, data: dict[str, Any]) -> dict[str, Any]:
         """Toggle one deck. Answers for the note types too — they follow the decks."""
@@ -95,7 +102,7 @@ class OfferDialog(WebDialog):
         try:
             request = self._build_request()
         except PackageError as exc:
-            return {"refused": str(exc)}
+            return {"refused": message_of(exc)}
         clashes = find_clashes(
             decks=request.decks,
             note_types=request.note_types,
@@ -156,10 +163,13 @@ class OfferDialog(WebDialog):
         try:
             request = self._build_request()
         except PackageError as exc:
-            return {"refused": str(exc)}
+            return {"refused": message_of(exc)}
         if self._client is None:
             return {
-                "refused": "This window is not connected to the other computer any more."
+                "refused": t(
+                    "This window is not connected to the other computer any more.",
+                    "Cửa sổ này không còn kết nối với máy tính kia nữa.",
+                )
             }
 
         logger.info(
@@ -177,7 +187,7 @@ class OfferDialog(WebDialog):
                 policy=self._policy(),
             )
         except PullRefusedError as exc:
-            return {"refused": str(exc)}
+            return {"refused": message_of(exc)}
         self._watch()
         return {"started": True}
 

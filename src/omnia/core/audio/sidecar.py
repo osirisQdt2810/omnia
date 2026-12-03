@@ -28,6 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
+from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime import (
     NativeRuntimeManager,
@@ -46,7 +47,9 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
         name="audio",
         section="audio",
-        label="Audio codec (MP3 voices, PyAV)",
+        label=Text(
+            "Audio codec (MP3 voices, PyAV)", "Bộ mã hóa âm thanh (giọng MP3, PyAV)"
+        ),
         pip_packages=("av",),
         # PyAV's wheels bundle FFmpeg, so the download is chunky but a one-off, and the newest
         # wheels no longer build for 3.9 — the same floor viet-tts needs.

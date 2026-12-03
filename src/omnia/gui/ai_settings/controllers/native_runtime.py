@@ -15,6 +15,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.ai_settings.context import AiSettingsContext
 from omnia.gui.ai_settings.html import native_runtimes_payload, set_native_runtime
@@ -71,7 +72,9 @@ class NativeRuntimeController:
             return {
                 "name": name,
                 "installed": False,
-                "error": "Could not update — see logs.",
+                "error": t(
+                    "Could not update — see logs.", "Không cập nhật được — xem log."
+                ),
             }
 
     def _run_native_install(
@@ -85,7 +88,9 @@ class NativeRuntimeController:
             op,
             on_success=lambda _none: on_success(),
             on_failure=on_failure,
-            label="Omnia: installing native runtime…",
+            label=t(
+                "Omnia: installing native runtime…", "Omnia: đang cài runtime cục bộ…"
+            ),
         )
 
     def _push_native_progress(self, name: str, message: str) -> None:
@@ -98,13 +103,17 @@ class NativeRuntimeController:
         such marshalling — it runs from QueryOp's success/failure, already on the main thread.
         """
 
+        # Resolved here: a step the runtime manager reports as a pair would otherwise reach the
+        # page as its English.
+        line = tr(message)
+
         def _show() -> None:
             self._ctx.eval_js(
-                f"window.__snNativeRuntimeProgress({json.dumps(name)}, {json.dumps(message)});"
+                f"window.__snNativeRuntimeProgress({json.dumps(name)}, {json.dumps(line)});"
             )
             # The same message into the modal covering the page: this install creates a venv
             # and pip-installs a runtime, so a fixed label would sit unchanged for minutes.
-            anki_compat.update_progress(message)
+            anki_compat.update_progress(line)
 
         anki_compat.run_on_main(_show)
 
