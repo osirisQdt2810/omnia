@@ -409,7 +409,6 @@ class Synthesizer:
     ) -> bytes:
         import numpy as np
         import torch
-
         from kokoro import KModel, KPipeline
 
         resolved = resolve_device(
