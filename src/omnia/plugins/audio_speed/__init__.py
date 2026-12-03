@@ -27,7 +27,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, t, tr
+from omnia.core.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.web_injector import WebAsset
@@ -218,7 +218,7 @@ class AudioSpeedPlugin(FeaturePlugin):
         }
         self._actions = [
             anki_compat.add_tools_menu_action(
-                tr(label),
+                label,
                 self._make_handler(target, move),
                 shortcut=shortcut or None,
             )
