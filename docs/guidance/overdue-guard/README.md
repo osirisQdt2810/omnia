@@ -1,19 +1,36 @@
 # Overdue Guard
 
 When you review a card long after it was due, pressing Good or Easy can send it even further away
-although you had nearly forgotten it. Overdue Guard caps the grade of such a card: Hard, Good or
-Easy becomes **Hard**, and if Hard would still schedule it more than a week out, **Again**. It
-only ever lowers a grade, never raises one, and it leaves a grade that was measured (by Typing
-Accuracy or Voice Answer) alone.
+although you had nearly forgotten it. Overdue Guard caps the grade of such a card.
+
+![The answer side of an overdue card: "→ Hard by Overdue Guard", with the reason in the details panel](images/answer-label.png)
+
+## What it does
+
+- **Caps a late card's grade.** Hard, Good or Easy becomes **Hard**; and if Hard would still
+  schedule the card more than a week out, **Again**.
+- **Only ever lowers.** It never raises a grade, and **Again** is never changed.
+- **Leaves a measured grade alone.** A grade measured by Typing Accuracy, Voice Answer or a
+  Memory Stages quiz is kept, however late the card is.
+
+**Use it on**
+
+- Cards graded by a button press or by Auto Flip's Good, where nothing measures what you
+  remembered.
+- A collection you come back to after a break.
+
+**Avoid it on** (it has no effect there)
+
+- Cards whose grade is measured: typed, spoken with coverage grading, or quizzed.
+- New and learning cards: they have no interval in days and are never overdue.
 
 ## Where
 
-*Tools → Omnia* → the **Grading** tile → **Overdue Guard** → switch it on → *Configure…*.
-
-It has no button of its own: it acts in the reviewer when you answer an overdue card. With
-**Grading Status** on, the reviewer label tells you before you answer, for example *→ Hard by
-Overdue Guard*. With **Display Interval** on, its label shows the shorter interval the card will
-get.
+- *Tools → Omnia* → the **Grading** tile → **Overdue Guard** → switch it on → *Configure…*.
+- It has no button of its own: it acts in the reviewer when you answer an overdue card.
+- With **Grading Status** on, the reviewer label tells you before you answer, for example
+  *→ Hard by Overdue Guard*.
+- With **Display Interval** on, its label shows the shorter interval the card will get.
 
 ## How to use
 
@@ -27,8 +44,7 @@ A card counts as **overdue** when both are true:
 - days late ÷ the card's interval ≥ **Overdue Ratio**, and
 - days late ≥ **Min days**.
 
-"Days late" counts from the card's due date, so a card reviewed on time is 0 days late. New and
-learning cards have no interval in days and are never overdue.
+"Days late" counts from the card's due date, so a card reviewed on time is 0 days late.
 
 ## Example
 
@@ -41,12 +57,39 @@ With the defaults (ratio `0.8`, min days `2`):
 | 1 day | 1 | 1.0 | No: under Min days |
 | 2 days | 3 | 1.5 | Yes |
 
-The 2-day card, 3 days late: you press Good, Overdue Guard lowers it to Hard. Hard would bring it
-back in about 3 days, which is under 7, so the grade stays **Hard**.
+- **The 2-day card, 3 days late:** you press Good, Overdue Guard lowers it to Hard. Hard would
+  bring it back in about 3 days, which is under 7, so the grade stays **Hard**.
+- **The 10-day card, 8 days late:** Hard would usually schedule it more than 7 days out, so the
+  grade becomes **Again** and the card is relearned. Set **Force overdue as again after days** to
+  `0` and it would stay Hard (as in the picture above).
 
-The 10-day card, 8 days late: Hard would usually schedule it more than 7 days out, so the grade
-becomes **Again** and the card is relearned. Set **Force overdue as again after days** to `0` and
-it would stay Hard.
+## Watch out
+
+> **⚠ Who decides the grade**
+>
+> Omnia's grading features act in a fixed order. Each one starts from the grade the one before
+> it left, so **a later one wins**:
+>
+> - **0 · Your button**, or Auto Flip's **Good**: the starting grade.
+> - **1 · Typing Accuracy**: a card with a typing box.
+> - **2 · Voice Answer**: only with *Grade speaking cards from coverage* on, and never on a
+>   card with a typing box.
+> - **3 · Memory Stages**: a quiz score: a template's own quiz (such as the Interview Speaking
+>   sample's Order card), or the answer panel's choice, typing box or self-marked spoken cue.
+> - **4 · Overdue Guard**: last. It only lowers a grade that nothing measured (steps 1 to 3).
+>
+> *A later one wins:* you type a card's answer 89% right (Typing Accuracy: **Good**), and its
+> template quiz scores 1 of 2 (Memory Stages: **Hard**). Memory Stages comes later, so
+> **Hard** is recorded, whichever button you press. Overdue Guard leaves it alone, even on a
+> late card.
+>
+> **Grading Status** shows this decision live, in a corner of the card.
+
+> **⚠ With FSRS**
+>
+> - FSRS already takes lateness into account, and Again records the card as forgotten.
+> - Consider setting **Force overdue as again after days** to `0`, so a guess based on lateness
+>   never marks a card you may still remember as forgotten.
 
 ## Settings
 
@@ -56,13 +99,9 @@ it would stay Hard.
 | **Min days** | A card is never overdue until it is at least this many days late, whatever the ratio. Keeps short-interval cards from being caught for a day's delay. |
 | **Force overdue as again after days** | After lowering to Hard, use Again instead when Hard would schedule the card more than this many days out. `0` = never Again. |
 
-**With FSRS:** FSRS already takes lateness into account, and Again records the card as forgotten.
-Consider setting **Force overdue as again after days** to `0` so a guess based on lateness never
-marks a card you may still remember as forgotten.
+## When something looks wrong
 
-## When it looks wrong
-
-| You see | Likely cause / what to do |
+| You see | What to do |
 |---|---|
 | You pressed Good and the card was graded Hard or Again | Overdue Guard counted it as overdue. Grading Status's details panel gives the reason, such as *12 days late on a 10-day interval*. |
 | Too many cards end up as Again | Set **Force overdue as again after days** to `0`, or raise it. |
