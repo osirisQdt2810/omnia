@@ -6,7 +6,8 @@ relative to the *calling* module's directory via :class:`pathlib.Path`, so it wo
 in the symlinked ``src/omnia`` dev install AND inside the packaged ``.ankiaddon`` zip
 (module-relative paths, never web-export). :func:`read_assets` reads several pieces of one
 split blob (a large CSS/JS file cut into cohesive parts) and concatenates them in an
-explicit, deterministic order.
+explicit, deterministic order. :func:`script_safe` makes baked JSON safe inside an inline
+``<script>``.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -50,3 +51,20 @@ def read_assets(module_file: str, *parts: str, names: list[str]) -> str:
     """
     directory = Path(module_file).resolve().parent.joinpath(*parts)
     return "\n".join((directory / name).read_text(encoding="utf-8") for name in names)
+
+
+def script_safe(s: str) -> str:
+    """Make a ``json.dumps`` result safe to embed inside an inline ``<script>`` block.
+
+    ``json.dumps`` does not escape ``/`` or the U+2028/U+2029 line separators, so a baked
+    string containing ``</script>`` (from a prompt, model, etc.) would terminate the inline
+    script early and break the dialog. Escape the sequences that can end/confuse the script
+    context; the result is still valid JS (``<\\/`` etc. parse back to the originals). Shared by
+    every page builder that bakes JSON into its page.
+    """
+    return (
+        s.replace("</", "<\\/")
+        .replace("<!--", "<\\!--")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )

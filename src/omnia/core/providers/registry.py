@@ -65,7 +65,7 @@ class ProviderRegistry(Mapping[str, type[P]]):
         NOT stamp a ``name`` attribute onto the class — a multi-name class keeps its own
         declared ``name`` (``OpenAICompatibleProvider.name`` stays ``"openai_compatible"`` under
         all three keys). This is the opposite of :mod:`omnia.core.registry`, which stamps
-        ``cls.id``: stamping here would break the usage rows, the Account tab's join on the
+        ``cls.id``: stamping here would break the usage rows, the usage table's join on the
         class name, and multi-name registration itself (the last name would win).
 
         Args:

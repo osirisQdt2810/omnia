@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 class ProviderBase(ABC):  # noqa: B024
     """A configurable provider: it has a name, may need credentials, builds from config."""
 
-    # The provider CLASS name — the identity usage rows and the Account tab join on. NOT the
+    # The provider CLASS name — the identity usage rows and the usage table join on. NOT the
     # registry key: one class may be registered under several config names (the openai family),
     # and every one of them reports this single name.
     name: str = ""

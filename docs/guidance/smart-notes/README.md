@@ -9,7 +9,7 @@ you add them, or a whole deck at once.
 | To… | Go to |
 |---|---|
 | Set it up | *Tools → Omnia* → **Smart Notes** → *Configure…* (the "Smart Notes ✨" window) |
-| Choose providers, enter keys, see usage, try a prompt | That window → **⚙ Options** → **Usage & Keys** |
+| Choose providers, enter keys, see usage, try a prompt | [AI settings](../ai-settings/README.md): *Tools → Omnia* → **AI** → **AI settings**, or that window → **⚙ Options** → **AI settings ↗** |
 | Change how generation behaves | That window → **⚙ Options** → **General** |
 | Fill one note | In the Add or Browse editor: the **✨** button, or `Ctrl+Shift+G` |
 | Fill one field | Right-click inside the field → **✨ Omnia · Generate this field** |
@@ -23,9 +23,9 @@ and **⤒ Import**. Press **Save** to keep your changes.
 
 ## Set it up
 
-1. **A provider.** In **⚙ Options → Usage & Keys**, pick a default for each kind on the
-   **Text**, **Image** and **Sound** tabs, enter keys under **🔑 Keys**, and check each with
-   **Run test**:
+1. **A provider.** In [AI settings](../ai-settings/README.md), enter keys under **🔑 Keys**,
+   pick a default for each kind on the **Text**, **Image** and **Sound** tabs, and check each
+   with **Run test**:
    - *Text and images:* a hosted provider with its API key, or your own server (see
      [Self-hosted models](../local-server/README.md)).
    - *Audio:* `google_translate` and `edge_tts` need no key. `google_cloud` (the Neural2 and
@@ -48,14 +48,15 @@ and **⤒ Import**. Press **Save** to keep your changes.
    own from **⚙ Options → Tools**. The default is the AI alone.
 
    `{{Word}}` is replaced by that field of the note. A row without a prompt sends the base field
-   itself. **Provider** and **Model** left on *(inherit)* use the defaults from **Usage & Keys**.
+   itself. **Provider** and **Model** left on *(inherit)* use the defaults from **AI settings**.
    **Preview** tries a row's prompt on a random note.
 
 ## Use it
 
 - **One note:** add a note with only `Word` filled and press **✨**. Text fields fill, the
   picture arrives as an image (its file name starts with `omnia-`), and the audio field gets the
-  example read aloud. **Usage & Keys → Usage** counts each call against the provider that made it.
+  example read aloud. The usage table in **AI settings** (on its **Text**, **Image** and
+  **Sound** tabs) counts each call against the provider that made it.
 - **Many notes:** select them in the Browser and run **✨ Omnia · Generate Smart Fields**. When
   it finishes, a summary counts the fields that were generated, skipped, blocked and failed.
 - **One field:** right-click it → **✨ Omnia · Generate this field**.
@@ -175,10 +176,10 @@ languages where that provider has at least two voices.
 | You see | Likely cause |
 |---|---|
 | Nothing happens on ✨ | The note type is not set up in Smart Notes, or no row has **Generate** ticked |
-| Every field of a batch failed | The provider: check it with **Run test** under **Usage & Keys** |
+| Every field of a batch failed | The provider: check it with **Run test** in **AI settings** |
 | A field is blocked | The message names the missing field its tool reads. Fill that field, or change the tool |
 | Audio fails with `403 … billing` | The `google_cloud` voices need billing; enable it, or switch the row to `edge_tts` |
-| An image field fails but text works | The provider has no image model. Set **Image model** on its Keys card |
+| An image field fails but text works | The provider has no image model. Set **Image model** on its card in **AI settings → 🔑 Keys** |
 | A regeneration kept an old value | Neither **Overwrite** nor **Regenerate when batching** is on, or **When overwriting, replace** protects that field |
 | Every note uses the same voice with **Random voice** | The notes' word field is empty: the voice follows the word, so an empty one always gets the same voice |
 | A **Random voice** row speaks with the **Auto-detect** voice | The row's provider has no voice for that language any more, so it falls back to your **Auto-detect voices** setting for it |

@@ -903,36 +903,39 @@ class TestBuildSmartNotesHtml:
         html = build_smart_notes_html(dark=False)
         assert "sn-sort-field" in html and "sortByField" in html
 
-    def test_tabbed_options_with_account_markup(self):
+    def test_tabbed_options_link_to_ai_settings(self):
+        # Providers, keys, usage and native runtimes moved to Omnia's AI settings window
+        # (tests/gui/ai_settings); the Options strip keeps a link where "Usage & Keys" was.
         html = build_smart_notes_html(dark=False)
-        assert "sn-tabs" in html and 'data-tab="account"' in html
-        assert "sn-acct-usage" in html
-        assert 'id="sn-acct-run"' in html
+        assert "sn-tabs" in html and 'id="sn-open-ai-settings"' in html
+        assert "AI settings ↗" in html
+        assert 'data-tab="account"' not in html and "Usage &amp; Keys" not in html
 
-    def test_account_ops_and_push_hooks_wired(self):
+    def test_the_link_opens_the_window_on_keys(self):
         html = build_smart_notes_html(dark=False)
-        for op in ("account_data", "account_credit", "account_test"):
-            assert op in html
-        assert "window.__snAccountTestResult" in html
-        assert "window.__snCreditResult" in html
+        assert 'send("open_ai_settings", {tab: "keys"}' in html
 
-    def test_auto_detect_voices_editor_baked(self):
+    def test_advanced_links_to_the_native_runtimes(self):
         html = build_smart_notes_html(dark=False)
-        # The catalog bakes the per-language Auto-detect options the editor populates from.
-        assert "auto_voice_options" in html
-        # The new ops + push hook + Refresh button are wired in.
-        for op in ("set_auto_voice", "refresh_voices"):
-            assert op in html
-        assert "window.__snVoicesRefreshed" in html
-        assert "Refresh voices" in html
+        assert "Native runtimes" in html and 'id="sn-open-ai-runtimes"' in html
+        assert 'send("open_ai_settings", {tab: "runtimes"}' in html
+        # The panel itself is the AI settings window's now.
+        assert "sn-native-list" not in html and "set_native_runtime" not in html
 
-    def test_native_runtimes_panel_present(self):
+    def test_the_link_is_not_wired_as_a_pane(self):
+        """It wears .sn-tab to sit in the strip; switching to its missing pane would hide all."""
         html = build_smart_notes_html(dark=False)
-        # The Options → General "Native runtimes" panel: its container + the op + push hooks.
-        assert "Native runtimes" in html and "sn-native-list" in html
-        assert "set_native_runtime" in html and "native_runtimes" in html
-        assert "window.__snNativeRuntimeProgress" in html
-        assert "window.__snNativeRuntimeDone" in html
+        assert 'querySelectorAll(".sn-tab[data-tab]")' in html
+        link = html[html.index('id="sn-open-ai-settings"') - 80 :]
+        link = link[: link.index("</button>")]
+        assert "data-tab" not in link
+
+    def test_a_catalog_rebuilt_after_the_window_closes_reaches_the_rows(self):
+        html = build_smart_notes_html(dark=False)
+        hook = html[html.index("window.__snCatalogRefreshed = function") :]
+        hook = hook[: hook.index("\n  };")]
+        assert "CATALOG[key] = fresh[key]" in hook
+        assert "rebuildProvider(" in hook
 
     def test_per_field_voice_empty_option_reads_auto_detect(self):
         # The per-row Voice picker's blank option is relabeled to "Auto-detect" in rebuildVoice.
@@ -1464,7 +1467,7 @@ class TestTheConfiguredModelReachesTheCatalog:
         # No Qt stubs needed: the reader moved out of the dialog shell into a pure module, so
         # the Account panel can rebuild what the shell baked without the two derivations
         # drifting apart.
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         inputs = CatalogInputs.read(ctx)
         return inputs.text_models, inputs.image_models
@@ -1488,7 +1491,7 @@ class TestTheConfiguredModelReachesTheCatalog:
     def test_it_reaches_the_catalog_the_page_receives(self, config_dir):
         ctx = self._context(config_dir, text_model="omnia-local")
 
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         payload = CatalogInputs.read(ctx).catalog()
 
@@ -1504,12 +1507,17 @@ class TestTheConfiguredModelReachesTheCatalog:
 
 
 class TestRandomVoicesReachTheCatalog:
-    """The page's "Random voice (<Language>)" options come from the catalog the dialog bakes."""
+    """The page's "Random voice (<Language>)" options come from the catalog the dialog bakes.
+
+    Smart Notes adds them on top of the provider catalog (``smart_notes_catalog``): the AI
+    settings window bakes the same provider catalog and must not depend on the feature.
+    """
 
     def test_edge_offers_random_vietnamese(self):
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+        from omnia.gui.smart_notes.html import smart_notes_catalog
 
-        payload = CatalogInputs([], {}, {}).catalog()
+        payload = smart_notes_catalog(CatalogInputs([], {}, {}).catalog())
 
         values = [e["value"] for e in payload["random_voices"]["edge_tts"]]
         assert "random:vi" in values
@@ -1517,7 +1525,8 @@ class TestRandomVoicesReachTheCatalog:
     def test_a_refreshed_voice_is_never_a_random_candidate(self):
         # Generation picks among the curated seed only, so the picker must list just those.
         from omnia.core.providers.tts import TTSVoice
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+        from omnia.gui.smart_notes.html import smart_notes_catalog
 
         fetched = {
             "edge_tts": [
@@ -1526,17 +1535,23 @@ class TestRandomVoicesReachTheCatalog:
                 )
             ]
         }
-        payload = CatalogInputs([], {}, {}).catalog(fetched)
+        payload = smart_notes_catalog(CatalogInputs([], {}, {}).catalog(fetched))
 
         vi = next(
             e for e in payload["random_voices"]["edge_tts"] if e["value"] == "random:vi"
         )
         assert vi["voices"] == ["HoaiMy · Female", "NamMinh · Male"]
 
+    def test_the_provider_catalog_carries_no_feature_options(self):
+        # The AI settings window bakes this one; a random choice means nothing there.
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
+
+        assert "random_voices" not in CatalogInputs([], {}, {}).catalog()
+
     def test_the_llm_half_still_carries_only_its_keys(self):
-        # catalog() gained random_voices; the half sent back after an endpoint edit must not
-        # pick it up, or the page would overwrite keys that half never owned.
-        from omnia.gui.smart_notes.catalog_inputs import CatalogInputs
+        # The half sent back after an endpoint edit must carry only what it owns, or the page
+        # would overwrite keys that half never owned.
+        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         half = CatalogInputs([], {}, {}).llm_catalog()
 

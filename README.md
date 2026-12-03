@@ -91,8 +91,8 @@ features, which need `providers.toml` (next section).
 > progress in Anki's progress dialog and its **Cancel** button stops it; review-time
 > pre-generation runs silently in the background by design, so there it is invisible. Every
 > other TTS provider needs no download at all. Note that piper *also* needs its opt-in native
-> runtime (**Smart Notes → Options → Advanced**) — Omnia checks that first, so it never
-> downloads a voice it could not have used.
+> runtime (**Tools → Omnia → AI → AI settings → Native runtimes**) — Omnia checks that first,
+> so it never downloads a voice it could not have used.
 
 > Installing on another machine? Just repeat the same route there. Your **plugin settings sync
 > automatically** with the rest of your collection through AnkiWeb (they live in the collection,
@@ -187,9 +187,11 @@ The AI features need provider credentials. **You do not create or copy any file*
 **auto-creates** `user_files/config/providers.toml` (from the shipped template) on first run.
 Configure everything **in the GUI**:
 
-> **Tools → Omnia**, open the **Smart Notes** plugin's **Configure**, go to the **Usage & Keys**
-> tab, pick your LLM/TTS provider + model and paste your API key. That's it — the dialog writes
-> `providers.toml` and stores the key under `user_files/config/.secrets/` for you.
+> **Tools → Omnia**, open the **AI** category and press **AI settings** (top right). Paste your
+> API key under **🔑 Keys**, then pick your LLM/TTS provider + model on the **Text**, **Image**
+> and **Sound** tabs. That's it — the window writes `providers.toml` and stores the key under
+> `user_files/config/.secrets/` for you. Every AI feature (Smart Notes, Phrase Check) uses it.
+> See [AI settings](docs/guidance/ai-settings/README.md).
 
 Models on a server of your own (a GPU box, or your Mac) connect the same way, with the
 server's address and a token: see [Self-hosted models](docs/guidance/local-server/README.md).

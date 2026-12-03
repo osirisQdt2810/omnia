@@ -1,0 +1,12 @@
+"""Controllers for the AI settings window.
+
+Each takes the shared :class:`~omnia.gui.ai_settings.context.AiSettingsContext` and exposes an
+``ops() -> {op_name: handler}`` map the dialog assembles into its ``pycmd`` handler dict.
+"""
+
+from __future__ import annotations
+
+from omnia.gui.ai_settings.controllers.account import AccountController
+from omnia.gui.ai_settings.controllers.native_runtime import NativeRuntimeController
+
+__all__ = ["AccountController", "NativeRuntimeController"]
