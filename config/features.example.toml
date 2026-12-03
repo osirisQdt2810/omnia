@@ -175,3 +175,27 @@ hold_below = 0.80                # an unlocked word below this recall: relations
 slow_answer_ms = 60000           # a template's all-correct quiz score slower than this grades Hard
 expose_to_templates = true       # window.omniaMastery + the omnia:mastery event
 help_language = "en"             # the settings window's language: "en" or "vi" (its EN / VI switch)
+
+# Voice Answer — say the answer instead of typing it. Provider keys/addresses live in [stt] of
+# providers.toml; this section only chooses and tunes.
+[voice_answer]
+shortcut = "Ctrl+Shift+R"            # toggles recording in the reviewer
+language = "en"                      # two-letter code; empty = detect. ja/zh/th: no key-phrase check
+# These two follow you to every synced computer; empty = each computer's own [stt] choice.
+speech_provider = ""                 # "" | faster_whisper (local) | openai | openai_compatible
+local_model = ""                     # "" | tiny … large-v3; ".en" = English-only
+submit_after_transcribing = true     # typing card: fill + answer; speaking card: flip
+show_button = true                   # the 🎤 button in the corner
+answer_fields = "Back, Say"          # speaking cards: the model answer
+key_phrases_field = "KeyPhrases"     # phrases separated by || or one per line
+phrase_threshold = 0.6               # share of a phrase's words that must be said
+semantic_check = false               # Tier 2: paraphrases count (local model, ~90 MB; English)
+semantic_threshold = 0.6
+llm_feedback = false                 # Tier 3: AI feedback (Smart Notes' model, one request)
+grade_from_coverage = false          # off: your own press grades; only notes with key phrases
+good_from = 0.8                      # coverage >= this -> Good
+hard_from = 0.5                      # coverage >= this -> Hard; below -> Again
+# A note type whose fields are named differently:
+#   [voice_answer.note_types."Interview Speaking"]
+#   answer_fields = "Answer"
+#   key_phrases_field = "Phrases"

@@ -2635,6 +2635,71 @@ a card ended up Hard. Features that redraw on a grade change (Display Interval) 
 
 ---
 
+## ADR-029: Data a managed runtime needs is fetched and verified by that runtime, inside its venv
+
+**Date**: 2026-12-03
+**Status**: Accepted (refines ADR-015 for providers that run in an ADR-005 managed venv)
+
+### Context
+ADR-015 lets a run path fetch inert data on first use, and its closing rule tells the next provider
+how: Omnia itself downloads the file into `user_files`, through temp-file → verify → `fsync` →
+`os.replace`. That rule was written for piper, whose `.onnx` voice is read by a runtime that takes a
+path.
+
+The Kokoro TTS provider (and Voice Answer's local speech-to-text after it) is different. Its model is
+a set of Hugging Face files that only the runtime's own libraries can load, and the runtime is a server
+process in its own venv. Writing the files from Anki's process would mean re-implementing the Hugging
+Face layout (revisions, cache folders, per-file URLs) in stdlib inside the add-on, for files Anki's
+process never opens.
+
+### Decision
+When the data is only usable by a managed runtime, the **runtime fetches it, inside its venv**, under
+the same guarantees ADR-015 asks for, met in a different place:
+
+* **Pinned.** Every file is fetched at one fixed repository revision (never a moving `main`) and is
+  also pinned to its exact byte count and SHA-256, kept in the server script.
+* **Verified before use.** The server checks size and digest after the download. A file that does not
+  match is deleted and reported in a message naming it, and is never loaded. A file not in the pin table
+  (an unknown voice, for example) is refused rather than fetched unpinned.
+* **Atomic.** The download goes through `huggingface_hub`, which writes to an `.incomplete` file and
+  renames it only once complete. A crash leaves no file that looks finished.
+* **Cached with the runtime.** Files live under `<venv>/models`, so unticking the runtime frees them
+  together with the runtime.
+* **The cheap check still runs first** (ADR-015 is unchanged). The provider confirms the runtime is
+  installed, and validates what it can (Kokoro: the voice name), before starting the server or
+  triggering any download. Download progress is polled from the server's `/health`, and the work can
+  be cancelled.
+
+Data that Anki's process reads itself (piper voices) still follows ADR-015 exactly.
+
+### Rationale
+The guarantees in ADR-015 are what matter: pinned bytes, verified before use, no half-written file,
+fetched once, and only for a user who can use it. Where the writing happens is a detail. Doing it in the
+runtime keeps the Hugging Face specifics in the one process that already depends on `huggingface_hub`,
+keeps Anki's process free of model files it never reads, and keeps the "unticking removes everything"
+property of ADR-005.
+
+### Consequences
+- (+) No second downloader in the add-on. A new managed provider gets pinned, verified downloads by
+  listing revision, size and digest.
+- (+) Removing the runtime removes its models; nothing is left behind in `user_files`.
+- (−) The pin tables live in server scripts, which run in a venv rather than in Anki. Their verification
+  is tested by running the script's functions in the test suite, not through the add-on's own writer.
+- (−) Re-installing the runtime downloads the models again (the cache lives in the venv).
+- (−) Atomicity relies on `huggingface_hub`'s download behaviour; the runtime pins a major version
+  (`huggingface_hub<3`) so that behaviour cannot change underneath.
+
+### Alternatives considered
+- **Download from Anki's process into `user_files`, as ADR-015 describes.** Rejected: it duplicates the
+  Hugging Face URL and cache layout in stdlib for files Anki never reads, and the files would outlive an
+  unticked runtime.
+- **Fetch the model as part of the runtime install toggle.** Rejected for the same reason as in ADR-015:
+  it ties a large download to the install, and Kokoro voices are fetched one at a time as they are first
+  used.
+- **Bundle the weights.** Rejected: hundreds of MB, far beyond what an add-on package can carry.
+
+---
+
 ## ADR-030: Provider-level settings are an Omnia-level window, not a plugin tab; a settings category may carry actions
 
 **Date**: 2026-12-03
@@ -2687,3 +2752,50 @@ whole add-on (Sync), and keeps the grid a list of features you switch on.
   switch that hides every AI feature's configuration is a trap.
 - **Put the button on the landing header beside Sync.** Rejected: the header is for actions that
   belong to the whole add-on; this one belongs to the AI category.
+
+---
+
+## ADR-031: A plugin's user guide is its docs/guidance page, shipped as guidance/
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+### Context
+Only the Sample Library had an in-app, bilingual guide. Every other feature explained itself through
+a hover popover on its settings card, or through a `docs/guidance` page the learner had to find on
+GitHub. The learner asked for a short "how to use" line on every card and a Details window with the
+full guide and examples, in English and Vietnamese, like the sample study guides.
+
+### Decision
+- A feature's user guide is the folder `docs/guidance/<slug>/` in the repository, shipped beside the
+  package as `guidance/` (by the build zip and the dev-install link). English `README.md` is the
+  source; `README.vi.md` is its translation, and a missing translation falls back to English.
+- A plugin names its guide with `FeaturePlugin.guide = "<slug>"` and gives a one-line, plain-text
+  `FeaturePlugin.usage`, both declared on the class (ADR-027 style). The card shows the usage line, and
+  a Details button only when the guide ships.
+- Details opens a non-modal `GuideDialog`; the Sample Library draws its guides with the same
+  `GuideView`. The pure `GuideCatalog` decides every link: web links go to the browser, relative `.md`
+  pages inside the root open in the same window, anything else (absolute paths, other schemes,
+  anything leaving the root, symlinks included) goes nowhere.
+- The reader's language is an Omnia-level `[guides] language` setting.
+
+### Rationale
+One source of truth: GitHub readers and the in-app window read the same files, and the existing
+usage-only rule for `docs/guidance` already describes what an in-app guide should be. Markdown in a
+`QTextBrowser` needs no webview and no new dependency, and the pages weigh tens of kilobytes.
+
+### Consequences
+- (+) A new feature gets a card line and a Details window by declaring two attributes and writing its
+  guide; a registry-wide test can enforce both languages.
+- (+) Guides for windows that are not plugins (AI settings, Sync) ship too, ready for a later Details link.
+- (−) Guide pages must stay usage-only and link relatively, since they are now part of the add-on.
+- (−) Three language preferences coexist (`guides.language`, `sample_library.guide_language`,
+  `word_mastery.help_language`) until they are merged (a `ponytail:` note on `GuideLanguage`).
+- (−) Heading anchors are not supported: a `#fragment` link opens the page at the top.
+
+### Alternatives considered
+- **Guide files inside each plugin package (`plugins/<id>/guide/{en,vi}.md`).** Rejected: it splits
+  user docs across two homes and puts prose into the source-only package.
+- **A separate root `guides/` folder.** Rejected: a second copy of `docs/guidance`.
+- **Longer hover popovers instead of a window.** Rejected: a popover cannot hold steps, examples and a
+  troubleshooting table, nor switch language.

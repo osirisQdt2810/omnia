@@ -322,6 +322,17 @@ class PiperTTSSettings(PersistedModel):
     model: str = ""  # .onnx voice path
 
 
+class KokoroTTSSettings(PersistedModel):
+    """``kokoro`` — Kokoro-82M English voices in a managed local runtime, or a remote server."""
+
+    voice: str = "af_heart"
+    # torch device for the managed runtime: auto (CUDA if present, else CPU) | cpu | cuda |
+    # mps (explicit only: slower than the CPU for Kokoro). A missing device falls back to CPU.
+    device: str = "auto"
+    # A remote OpenAI-compatible Kokoro server (…/v1). Empty runs the managed local runtime.
+    base_url: str = ""
+
+
 class TTSSettings(PersistedModel):
     """TTS provider selection + per-provider config (one subsection per provider).
 
@@ -356,6 +367,7 @@ class TTSSettings(PersistedModel):
     edge_tts: EdgeTTSSettings = Field(default_factory=EdgeTTSSettings)
     piper: PiperTTSSettings = Field(default_factory=PiperTTSSettings)
     viettts: VietTTSSettings = Field(default_factory=VietTTSSettings)
+    kokoro: KokoroTTSSettings = Field(default_factory=KokoroTTSSettings)
     # Global, cross-provider "Auto-detect" map: an ISO-639-1 language code → "provider:voice"
     # (e.g. {"ja": "edge_tts:ja-JP-NanamiNeural"}). A sound field on Auto-detect resolves its
     # voice through this table, so each language points at a provider+voice that serves it.
@@ -365,6 +377,64 @@ class TTSSettings(PersistedModel):
         """Return the settings subsection for the selected ``provider`` (None if unknown)."""
         sub = getattr(self, self.provider, None)
         return sub if isinstance(sub, BaseModel) else None
+
+
+# --- STT provider settings ------------------------------------------------------------
+# Same per-provider shape as [tts]: ``provider`` selects the active [stt.<provider>]
+# subsection. A feature may name another provider per request (Voice Answer does, from its own
+# settings); these subsections are where each provider's credentials and defaults live.
+class OpenAICompatibleSTTSettings(PersistedModel):
+    """``openai`` / ``openai_compatible`` — POSTs ``/audio/transcriptions`` (multipart)."""
+
+    api_key: str = ""
+    base_url: str = ""
+    model: str = "whisper-1"
+
+
+class FasterWhisperSTTSettings(PersistedModel):
+    """``faster_whisper`` — local Whisper in the managed ``speech`` runtime (no key).
+
+    ``model`` is one of the pinned sizes (``tiny`` … ``large-v3``, ``.en`` for English-only);
+    ``device`` ``cpu`` (Apple Silicon included — CTranslate2 has no Metal backend) or ``cuda``.
+    """
+
+    model: str = "small.en"
+    device: str = "cpu"
+    compute_type: str = "int8"
+
+
+class STTSettings(PersistedModel):
+    """Speech-to-text provider selection + per-provider config (one subsection per provider).
+
+    Lives in ``providers.toml`` beside ``[llm]``/``[tts]``, never in the synced collection: the
+    subsections can hold an API key. The default is the local engine, so a recording of the
+    learner's voice stays on the machine unless they pick a cloud provider.
+    """
+
+    provider: str = "faster_whisper"
+    faster_whisper: FasterWhisperSTTSettings = Field(
+        default_factory=FasterWhisperSTTSettings
+    )
+    openai: OpenAICompatibleSTTSettings = Field(
+        default_factory=lambda: OpenAICompatibleSTTSettings(
+            base_url="https://api.openai.com/v1"
+        )
+    )
+    openai_compatible: OpenAICompatibleSTTSettings = Field(
+        default_factory=OpenAICompatibleSTTSettings
+    )
+
+    def active(self) -> Optional[BaseModel]:
+        """Return the settings subsection for the selected ``provider`` (None if unknown)."""
+        sub = getattr(self, self.provider, None)
+        return sub if isinstance(sub, BaseModel) else None
+
+
+#: The top-level sections that hold provider settings. They can hold credentials, so they live
+#: in ``providers.toml`` (never the synced collection) and never travel with Sync. ONE constant,
+#: read by every place that has to tell them apart: a list kept in four modules once went stale
+#: in two of them when ``stt`` arrived.
+PROVIDER_SECTIONS: frozenset[str] = frozenset({"llm", "tts", "stt"})
 
 
 # --- top-level --------------------------------------------------------------------------
@@ -378,7 +448,7 @@ class OmniaConfig(PersistedModel):
     """The validated CORE configuration (the cross-cutting, non-plugin sections).
 
     Only the core seams are typed here: ``log_level``, the plugin enable-map, and the
-    ``llm``/``tts`` provider settings. The per-feature sections (``[auto_flip]``,
+    ``llm``/``tts``/``stt`` provider settings. The per-feature sections (``[auto_flip]``,
     ``[typed_accuracy]``, …) are validated separately by each plugin's own ``config_model``
     via :meth:`~omnia.core.config.repository.ConfigRepository.feature_settings`, so this core
     model never imports ``omnia.plugins``. Being a ``PersistedModel`` (``extra = "allow"``)
@@ -391,3 +461,4 @@ class OmniaConfig(PersistedModel):
 
     llm: LLMSettings = Field(default_factory=LLMSettings)
     tts: TTSSettings = Field(default_factory=TTSSettings)
+    stt: STTSettings = Field(default_factory=STTSettings)

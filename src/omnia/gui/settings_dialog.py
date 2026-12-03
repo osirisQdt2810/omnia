@@ -4,7 +4,7 @@ Built on the reusable :class:`~omnia.gui.web_dialog.WebDialog` seam: the whole U
 JS rendered inside an ``AnkiWebView`` (gradients, animated toggle switches, hover lift, and
 tooltips — beyond what raw Qt stylesheets allow). The page is built by the pure
 ``settings_html`` module; this class is the thin Qt glue that supplies the view-model and
-handles the two ``pycmd`` ops (``toggle`` / ``configure``). Only loaded inside Anki.
+handles the ``pycmd`` ops in :data:`HANDLERS`. Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from aqt.theme import theme_manager
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
 from omnia.gui.config_panel import panel_payload
+from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.settings_categories import category_order, category_style
 from omnia.gui.settings_html import (
     PluginCardModel,
@@ -47,6 +48,7 @@ HANDLERS = {
     "sync": "_on_sync",
     "ai-settings": "_on_ai_settings",
     "stop-job": "_on_stop_job",
+    "guide": "_on_guide",
 }
 
 
@@ -64,6 +66,11 @@ class SettingsDialog(WebDialog):
         #: Same, per plugin card. Keyed by plugin id because the cards update independently and
         #: a single "last state" would repaint all of them whenever any one changed.
         self._jobs_shown: dict[str, Any] = {}
+        # Before `super().__init__`: that renders the page, and every card asks whether its
+        # guide ships.
+        self._guide_catalog = GuideCatalog(GuideCatalog.default_root())
+        #: The open guide window per plugin id, so a second Details press raises it.
+        self._guides: dict[str, Any] = {}
         super().__init__(
             parent,
             title="Omnia — All-in-One Toolkit",
@@ -98,6 +105,8 @@ class SettingsDialog(WebDialog):
             configurable=bool(
                 plugin.config_schema() or plugin.has_custom_config_dialog()
             ),
+            usage=plugin.usage,
+            has_guide=bool(plugin.guide) and self._guide_catalog.has(plugin.guide),
         )
 
     # --- pycmd handlers -------------------------------------------------------------
@@ -357,6 +366,37 @@ class SettingsDialog(WebDialog):
         from omnia.gui.ai_settings.dialog import open_ai_settings
 
         open_ai_settings(self._manager.config, self)
+
+    def _on_guide(self, data: dict[str, Any]) -> None:
+        """Open a plugin's guide (its card's Details button).
+
+        Deferred like every other window opened from this page: it returns to the bridge
+        first, and the window opens on a clean event-loop turn.
+        """
+        plugin = self._plugin(str(data.get("id", "")))
+        if plugin is None:
+            return
+        from aqt.qt import QTimer
+
+        QTimer.singleShot(0, lambda p=plugin: self._open_guide(p))
+
+    def _open_guide(self, plugin: FeaturePlugin) -> None:
+        """One guide window per plugin: raise the open one, or open it (closing with this)."""
+        shown = self._guides.get(plugin.id)
+        if shown is not None:
+            shown.raise_()
+            shown.activateWindow()
+            return
+        from omnia.gui.guides.dialog import open_plugin_guide
+
+        window = open_plugin_guide(
+            plugin, self._manager.config, self, catalog=self._guide_catalog
+        )
+        if window is not None:
+            self._guides[plugin.id] = window
+            window.finished.connect(
+                lambda _result, pid=plugin.id: self._guides.pop(pid, None)
+            )
 
     def _open_custom_dialog(self, plugin: FeaturePlugin) -> None:
         """Open a plugin's own dialog (it owns its persistence), then re-apply it."""
