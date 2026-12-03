@@ -98,12 +98,12 @@ class TestScoreStatus:
 
     def test_a_card_whose_template_does_not_report_is_not_listed(self):
         assert (
-            ScoreGrader().status("wm", "Word Mastery", None, reports_scores=False)
+            ScoreGrader().status("wm", "Memory Stages", None, reports_scores=False)
             is None
         )
 
     def test_waiting_for_the_quiz(self):
-        status = ScoreGrader().status("wm", "Word Mastery", None, reports_scores=True)
+        status = ScoreGrader().status("wm", "Memory Stages", None, reports_scores=True)
         assert (status.label, status.state, status.applies) == (
             "Quiz",
             "waiting for a quiz answer",
@@ -112,14 +112,14 @@ class TestScoreStatus:
 
     def test_a_staged_score_is_the_measured_grade(self):
         status = ScoreGrader().status(
-            "wm", "Word Mastery", TemplateScore(2, 4, 3000), reports_scores=True
+            "wm", "Memory Stages", TemplateScore(2, 4, 3000), reports_scores=True
         )
         assert status.state == "measured: Hard"
         assert status.reason.startswith("2/4 right in 3.0 s;")
 
     def test_a_slow_perfect_answer_says_why_it_is_hard(self):
         status = ScoreGrader(slow_ms=12_000).status(
-            "wm", "Word Mastery", TemplateScore(4, 4, 15_000), reports_scores=False
+            "wm", "Memory Stages", TemplateScore(4, 4, 15_000), reports_scores=False
         )
         assert status.state == "measured: Hard"
         assert "4/4 right in 15.0 s, slower than 12 s;" in status.reason

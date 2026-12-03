@@ -169,6 +169,29 @@ class TestTemplatePayload:
         assert payload["auto_flip_active"] is True
         assert payload["format"] == "choice"
 
+    def test_a_format_the_templates_cannot_show_is_mapped_to_one_they_can(
+        self, gui_hooks, col, ops
+    ):
+        # A new card wants "choice"; this note type's cards have no options list.
+        note_types = {"Vocab": {**_NOTE_TYPES["Vocab"], "formats": ["cued", "produce"]}}
+        instance = WordMasteryPlugin()
+        ctx = _ctx(note_types=note_types)
+        instance.on_enable(ctx)
+        card = col.add(1, 1, "Typed", ctype=0)
+
+        payload = _payload(gui_hooks.card_will_show.fire("", card, "reviewQuestion"))
+        instance.on_disable(ctx)
+
+        assert payload["format"] == "cued"
+        assert payload["format_wanted"] == "choice"
+
+    def test_with_every_format_supported_both_keys_agree(self, plugin, col, gui_hooks):
+        card = col.add(1, 1, "Typed", ctype=0)
+
+        payload = _payload(gui_hooks.card_will_show.fire("", card, "reviewQuestion"))
+
+        assert payload["format"] == payload["format_wanted"] == "choice"
+
     def test_off_when_not_exposed(self, gui_hooks, col, ops):
         instance = WordMasteryPlugin()
         instance.on_enable(_ctx(expose_to_templates=False))
@@ -670,3 +693,11 @@ class TestReleaseToFront:
         assert "to_front" not in col.names()
         assert all("front_catch_up" not in values for _id, values in ctx.config.writes)
         instance.on_disable(ctx)
+
+
+class TestNames:
+    def test_the_display_name_changed_but_the_persisted_id_did_not(self):
+        # The id is the config section, the pycmd prefix and the enable-map key (ADR-010/026):
+        # renaming it would orphan every stored setting and break every template.
+        assert WordMasteryPlugin.name == "Memory Stages"
+        assert WordMasteryPlugin.id == "word_mastery"
