@@ -8,7 +8,7 @@ from omnia.plugins.word_mastery.config import (
     TemplateRole,
     WordMasterySettings,
 )
-from omnia.plugins.word_mastery.logic import NoteTypeRoles
+from omnia.plugins.word_mastery.logic import NoteTypeRoles, SupportedFormats
 
 
 class TestSettingsRoundTrip:
@@ -99,6 +99,58 @@ class TestNoteTypeMap:
         assert edited["Other"] == {"enabled": True}
         assert edited["Junk"] == "kept"
         assert stored["Vocab"]["relation_templates"] == ["Syn"]  # input untouched
+
+
+class TestFormats:
+    """The optional per-note-type ``formats`` list (absent: all three — ADR-010)."""
+
+    def test_absent_unreadable_and_set_lists(self):
+        mapping = NoteTypeMap(
+            {
+                "Vocab": {"enabled": True},
+                "Phrasal": {"enabled": True, "formats": ["cued", "produce"]},
+                "Junk": "not a table",
+            }
+        )
+
+        assert mapping.formats("Vocab") == SupportedFormats()
+        assert mapping.formats("Junk") == SupportedFormats()
+        assert mapping.formats("Missing") == SupportedFormats()
+        assert mapping.formats("Phrasal").values() == ["cued", "produce"]
+
+    def test_an_edit_without_formats_leaves_the_stored_list_alone(self):
+        stored = {"Vocab": {"formats": ["produce"]}, "Plain": {}}
+        mapping = NoteTypeMap(stored)
+
+        kept = mapping.with_edit("Vocab", enabled=True, core=[], relation=[], truth=[])
+        absent = mapping.with_edit(
+            "Plain", enabled=True, core=[], relation=[], truth=[]
+        )
+
+        assert kept["Vocab"]["formats"] == ["produce"]
+        assert "formats" not in absent["Plain"]
+
+    def test_an_edit_keeps_a_format_this_version_does_not_know(self):
+        stored = {"Vocab": {"formats": ["choice", "speak"]}}
+
+        edited = NoteTypeMap(stored).with_edit(
+            "Vocab",
+            enabled=True,
+            core=[],
+            relation=[],
+            truth=[],
+            formats=["cued", "produce"],
+        )
+
+        assert edited["Vocab"]["formats"] == ["cued", "produce", "speak"]
+        assert NoteTypeMap(edited).formats("Vocab").values() == ["cued", "produce"]
+
+    def test_the_settings_model_keeps_the_list(self):
+        stored = {"note_types": {"Vocab": {"formats": ["cued"]}}}
+
+        dumped = WordMasterySettings.parse_obj(stored).dict()
+
+        assert dumped["note_types"]["Vocab"]["formats"] == ["cued"]
 
 
 class TestWithEnabled:

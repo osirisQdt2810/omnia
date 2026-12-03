@@ -2,7 +2,7 @@
 
 The thresholds are flat numbers the settings form renders from this model. The per-note-type
 roles are a MAP (``{note type: {enabled, core_templates, relation_templates,
-truth_templates}}``) the flat form cannot express, so they are edited by the plugin's own dialog
+truth_templates, formats}}``) the flat form cannot express, so they are edited by the plugin's own dialog
 and read through :class:`NoteTypeMap`.
 
 ADR-010: every field is defaulted and unknown keys are kept (``PersistedModel``). The map's
@@ -22,7 +22,7 @@ from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.plugins.word_mastery.grading import DEFAULT_SLOW_MS
-from omnia.plugins.word_mastery.logic import NoteTypeRoles
+from omnia.plugins.word_mastery.logic import NoteTypeRoles, SupportedFormats
 
 _MAX_DAYS = 36500.0
 
@@ -34,7 +34,9 @@ class WordMasterySettings(PersistedModel):
         default_factory=dict,
         title="Note types",
         description=(
-            "``{note type: {enabled, core_templates, relation_templates, truth_templates}}``. "
+            "``{note type: {enabled, core_templates, relation_templates, truth_templates, "
+            "formats}}``; ``formats`` (optional) lists the question formats the note type's "
+            "templates can show — absent: all three. "
             "Empty: the relation-card lifecycle is idle; templates are still told each card's "
             "stage."
         ),
@@ -219,7 +221,8 @@ class NoteTypeMap:
     """The stored ``note_types`` map: read it leniently, write an edit without losing anything.
 
     One entry's shape is ``{"enabled": bool, "core_templates": [str], "relation_templates":
-    [str], "truth_templates": [str]}``. Unticking a note type writes ``enabled: false`` instead
+    [str], "truth_templates": [str], "formats": [str]}``; ``formats`` is optional (absent: every
+    question format). Unticking a note type writes ``enabled: false`` instead
     of deleting the entry, so its template lists survive. An edit merges onto the stored entry,
     so a key a newer Omnia added to it is written back as it was (CONVENTIONS: a map-shaped
     dialog never rebuilds the map from what this build knows).
@@ -252,6 +255,13 @@ class NoteTypeMap:
         entry = self._stored.get(name)
         return _roles_of(entry) if isinstance(entry, dict) else NoteTypeRoles()
 
+    def formats(self, name: str) -> SupportedFormats:
+        """The question formats ``name``'s templates can show (all when unset or unreadable)."""
+        entry = self._stored.get(name)
+        return SupportedFormats.of(
+            entry.get("formats") if isinstance(entry, dict) else None
+        )
+
     def enabled_roles(self) -> dict[str, NoteTypeRoles]:
         """Every enabled note type's roles."""
         out = {}
@@ -280,8 +290,15 @@ class NoteTypeMap:
         core: Sequence[str],
         relation: Sequence[str],
         truth: Sequence[str],
+        formats: Sequence[str] | None = None,
     ) -> dict[str, Any]:
-        """The whole map with ``name``'s entry set — every other entry and key untouched."""
+        """The whole map with ``name``'s entry set — every other entry and key untouched.
+
+        Args:
+            formats: The question formats to store, or None to leave the stored list (or its
+                absence) as it is. Stored values this version does not know are kept after
+                them (ADR-010): a newer Omnia's format survives an edit made here.
+        """
         entry = self._stored.get(name)
         merged = dict(entry) if isinstance(entry, dict) else {}
         merged.update(
@@ -290,6 +307,15 @@ class NoteTypeMap:
             relation_templates=list(relation),
             truth_templates=list(truth),
         )
+        if formats is not None:
+            stored = merged.get("formats")
+            known = SupportedFormats().values()
+            unknown = [
+                v
+                for v in (stored if isinstance(stored, list) else [])
+                if v not in known
+            ]
+            merged["formats"] = [*formats, *unknown]
         return {**self._stored, name: merged}
 
 

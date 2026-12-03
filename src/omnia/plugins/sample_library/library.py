@@ -67,7 +67,7 @@ class InstallReport:
         for slug, reason in self.tools.failed.items():
             lines.append(f"Could not write the tool {slug}: {reason}")
         if self.roles_written:
-            lines.append("Card roles were set up for Word Mastery.")
+            lines.append("Card roles were set up for Memory Stages.")
         if self.needs_restart:
             lines.append("Restart Anki so Smart Notes loads the new tools.")
         return lines

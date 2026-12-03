@@ -322,6 +322,17 @@ class PiperTTSSettings(PersistedModel):
     model: str = ""  # .onnx voice path
 
 
+class KokoroTTSSettings(PersistedModel):
+    """``kokoro`` — Kokoro-82M English voices in a managed local runtime, or a remote server."""
+
+    voice: str = "af_heart"
+    # torch device for the managed runtime: auto (CUDA if present, else CPU) | cpu | cuda |
+    # mps (explicit only: slower than the CPU for Kokoro). A missing device falls back to CPU.
+    device: str = "auto"
+    # A remote OpenAI-compatible Kokoro server (…/v1). Empty runs the managed local runtime.
+    base_url: str = ""
+
+
 class TTSSettings(PersistedModel):
     """TTS provider selection + per-provider config (one subsection per provider).
 
@@ -356,6 +367,7 @@ class TTSSettings(PersistedModel):
     edge_tts: EdgeTTSSettings = Field(default_factory=EdgeTTSSettings)
     piper: PiperTTSSettings = Field(default_factory=PiperTTSSettings)
     viettts: VietTTSSettings = Field(default_factory=VietTTSSettings)
+    kokoro: KokoroTTSSettings = Field(default_factory=KokoroTTSSettings)
     # Global, cross-provider "Auto-detect" map: an ISO-639-1 language code → "provider:voice"
     # (e.g. {"ja": "edge_tts:ja-JP-NanamiNeural"}). A sound field on Auto-detect resolves its
     # voice through this table, so each language points at a provider+voice that serves it.

@@ -4,8 +4,8 @@ Every word you add becomes **three cards**. Each one trains a different skill, a
 meant to be met in order: first understand the word, then produce it, then connect it to
 other words.
 
-> **Needs Word Mastery.** Everything below that follows your memory (the moving focus block,
-> the choice / cued / typed formats, wordweb unlocking on its own) needs the **Word Mastery**
+> **Needs Memory Stages.** Everything below that follows your memory (the moving focus block,
+> the choice / cued / typed formats, wordweb unlocking on its own) needs the **Memory Stages**
 > feature: switch it on in *Tools → Omnia* and tick **AnkiVocabulary** in its settings.
 > Without it, word2mean moves its focus by the card's interval, the other cards keep their
 > plain format, and wordweb cards arrive as ordinary new cards.
@@ -44,7 +44,7 @@ through it.
 
 ### wordweb: connect it
 
-With Word Mastery on, the wordweb card stays hidden at first. It **unlocks on its own once
+With Memory Stages on, the wordweb card stays hidden at first. It **unlocks on its own once
 mean2word is solid**:
 memory stability of at least **21 days** and a current recall chance of at least **0.85**. At
 most **10 new words unlock per day**, the strongest first, so your new-card queue never floods.
@@ -82,7 +82,7 @@ fields keep their own audio either way.
 
 ## How Omnia measures memory
 
-With Word Mastery on, Omnia reads two numbers that Anki's FSRS scheduler keeps for **every
+With Memory Stages on, Omnia reads two numbers that Anki's FSRS scheduler keeps for **every
 card**, and uses them to decide how each card asks and what it shows.
 
 ### S, stability (in days)
@@ -187,8 +187,8 @@ stage on their own, then climb again as you review.
 
 ### Every number can be changed
 
-All the numbers above are Word Mastery's defaults: **starting values**, not rules. Change them
-in Omnia's settings (*Tools → Omnia*) → **Word Mastery** → **Configure…**, which also holds the
+All the numbers above are Memory Stages's defaults: **starting values**, not rules. Change them
+in Omnia's settings (*Tools → Omnia*) → **Memory Stages** → **Configure…**, which also holds the
 card roles of each note type (for AnkiVocabulary: word2mean and mean2word are core cards,
 mean2word is the yardstick, wordweb is the relation card).
 
@@ -206,7 +206,7 @@ replaces it:
    been up for its delay.
 2. **Typing Accuracy** replaces it with a grade read off how much of the word you typed was
    right. It acts only on a card with Anki's typing box: on AnkiVocabulary, mean2word.
-3. **Word Mastery** replaces it with the score of the card's own quiz: the wordweb choice and
+3. **Memory Stages** replaces it with the score of the card's own quiz: the wordweb choice and
    typing rounds.
 4. **Overdue Guard** lowers the grade of a card you answer very late, but only when nothing
    measured the answer. A grade from Typing Accuracy or a quiz score is left alone.
@@ -225,8 +225,8 @@ AnkiVocabulary card does both.
 | mean2word, typed, Typing Accuracy on | Typing Accuracy | 70 % of the letters right or more: Good; less, or nothing typed: Hard |
 | mean2word, choice round, Typing Accuracy on | Typing Accuracy: your click types the word | the right word: Good; a wrong word: usually Hard |
 | mean2word, Typing Accuracy off | your button, or Auto Flip's Good; Overdue Guard may lower it | what was pressed, whatever you typed or clicked |
-| wordweb, choice round finished | Word Mastery's quiz score | all right: Good, or Hard if it took over 60 seconds; some right: Hard; none right: Again |
-| wordweb, typing round finished | Word Mastery's quiz score (Typing Accuracy plays no part) | as for the choice round |
+| wordweb, choice round finished | Memory Stages's quiz score | all right: Good, or Hard if it took over 60 seconds; some right: Hard; none right: Again |
+| wordweb, typing round finished | Memory Stages's quiz score (Typing Accuracy plays no part) | as for the choice round |
 | wordweb, cued round | your button, or Auto Flip's Good; Overdue Guard may lower it | what was pressed |
 | wordweb, flipped before the quiz was finished | as for the cued round | what was pressed |
 
@@ -271,11 +271,11 @@ AnkiVocabulary card does both.
 - **A card you answered Again earlier today** is asked in the choice round until tomorrow, or
   until you recall it in a review. Overdue Guard leaves it alone, since it was just reviewed.
 - **Slow answers.** The 60 seconds count from the moment the card appears, its audio included.
-  Change them under Word Mastery → **Slow answer after**; a value you saved before is kept.
+  Change them under Memory Stages → **Slow answer after**; a value you saved before is kept.
 - **Undo** puts the card back as it was before you answered; its next answer is measured afresh
-  (you redo the quiz or retype the word). Word Mastery still counts an Again you undid as a
+  (you redo the quiz or retype the word). Memory Stages still counts an Again you undid as a
   failure for the rest of the day, so the card keeps the choice round.
-- **Word Mastery off.** wordweb shows only the cued round and mean2word always asks you to
+- **Memory Stages off.** wordweb shows only the cued round and mean2word always asks you to
   type; no quiz reports a score.
 
 ### What we recommend
@@ -292,7 +292,7 @@ AnkiVocabulary card does both.
    outlined block, let it move on.
 2. **The same or the next day: mean2word.** Type the word. Auto Flip in **semi-auto** mode
    lets you flip yourself and then grades for you.
-3. **Later: wordweb.** Nothing to schedule. With Word Mastery on, it unlocks by itself when
+3. **Later: wordweb.** Nothing to schedule. With Memory Stages on, it unlocks by itself when
    mean2word shows the word is solid.
 4. Do your reviews before your new cards. When the review pile grows, lower new cards per day
    rather than skipping days.
