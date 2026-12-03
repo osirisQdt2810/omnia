@@ -44,8 +44,8 @@ tests/core/test_config.py -q`; in Anki, Tools → Omnia → Grading: two cards, 
 button top right; press it, turn off "Show the label", Save, review: no label.
 **Notes / rollback:** no key renamed or dropped (ADR-010): `[grading_status]` gains `show_label`,
 `[plugins.grading_status] enabled` is left as it was and an older build still reads it. Rolling
-back restores the card; `show_label` is then an unknown key carried along. The VI guide is new on
-this branch and overlaps `docs/plugin-guides-content`'s translation (same text, updated sections).
+back restores the card; `show_label` is then an unknown key carried along. Both guides (EN + VI)
+say where the settings now open and list **Show the label** with the other settings.
 
 ---
 
