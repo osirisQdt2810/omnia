@@ -39,23 +39,55 @@ class TestTheShippedLibrary:
             "wordweb",
         ]
 
-    def test_interview_speaking_is_hidden_and_not_installable(self, catalog):
+    def test_interview_speaking_is_a_listed_guide_with_nothing_to_install(
+        self, catalog
+    ):
+        # Listed so its study guide can be read inside Omnia; the deck itself is the learner's.
         speaking = catalog.get("interview-speaking")
 
-        assert speaking.manifest.hidden
+        assert speaking in catalog.samples()
+        assert not speaking.manifest.hidden
         assert not speaking.installable
-        assert "coming soon" in speaking.guide.lower()
+        assert "coming soon" not in speaking.guide.lower()
 
-    def test_the_guide_covers_every_card_and_marks_speaking_as_coming(self, catalog):
+    def test_the_interview_guide_describes_the_memory_stages_design(self, catalog):
+        guide = catalog.get("interview-speaking").guide
+
+        for template in ("**Ask**", "**Order**", "**Shadow**", "**Run**"):
+            assert template in guide
+        for fact in (
+            "Show the missing parts",
+            "Say the answer out loud",
+            "▶ Mock interview",
+        ):
+            assert fact in guide
+        # The grading order it quotes is the ease pipeline's: keep them in step.
+        order = [
+            guide.index(f"| {step} | **{name}**")
+            for step, name in (
+                (1, "Typing Accuracy"),
+                (2, "Voice Answer"),
+                (3, "Memory Stages"),
+                (4, "Overdue Guard"),
+            )
+        ]
+        assert order == sorted(order)
+
+    def test_both_interview_guides_have_the_same_headings(self):
+        folder = SHIPPED / "interview-speaking"
+
+        def levels(name: str) -> list[str]:
+            lines = (folder / name).read_text(encoding="utf-8").splitlines()
+            return [line.split(" ")[0] for line in lines if line.startswith("#")]
+
+        assert levels("guide.md") == levels("guide.vi.md")
+
+    def test_the_guide_covers_every_card_and_points_to_speaking(self, catalog):
         guide = catalog.get("ankivocabulary").guide
 
-        for heading in (
-            "word2mean",
-            "mean2word",
-            "wordweb",
-            "Speaking (coming soon)",
-        ):
+        for heading in ("word2mean", "mean2word", "wordweb", "## Speaking"):
             assert heading in guide
+        assert "**Interview Speaking**" in guide
 
     def test_the_guide_explains_how_memory_is_measured(self, catalog):
         guide = catalog.get("ankivocabulary").guide
