@@ -35,7 +35,6 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from aqt.qt import (  # type: ignore[attr-defined]
-    QAbstractItemView,
     QButtonGroup,
     QCheckBox,
     QComboBox,
@@ -47,8 +46,6 @@ from aqt.qt import (  # type: ignore[attr-defined]
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QListWidget,
-    QListWidgetItem,
     QLocale,
     QMessageBox,
     QPushButton,
@@ -65,6 +62,8 @@ from omnia.core import anki_compat
 from omnia.core.config.schema import schema_from_model
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
+from omnia.gui.note_type_picker import NoteTypePicker
+from omnia.gui.note_type_selection import PickerTexts
 from omnia.gui.widgets import hint_label
 from omnia.gui.word_mastery.fields import SECTIONS, SettingRow, ShownValue, Unit
 from omnia.gui.word_mastery.help_content import (
@@ -479,8 +478,9 @@ class WordMasteryDialog(QDialog):
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
         self._retranslate()
-        if self._list.count():
-            self._list.setCurrentRow(0)
+        chosen = self._picker.chosen()
+        if chosen:
+            self._picker.select(chosen[0])
 
     # --- construction -----------------------------------------------------------------
     @staticmethod
@@ -527,20 +527,10 @@ class WordMasteryDialog(QDialog):
         row = QHBoxLayout()
         self._types_box = QGroupBox()
         types = QVBoxLayout(self._types_box)
-        self._list = QListWidget()
-        self._list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self._list.setMinimumHeight(150)
-        for name in self._names:
-            item = QListWidgetItem(name)
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(
-                Qt.CheckState.Checked
-                if self._map.is_enabled(name)
-                else Qt.CheckState.Unchecked
-            )
-            self._list.addItem(item)
-        self._list.currentRowChanged.connect(self._on_note_type_changed)
-        types.addWidget(self._list, 1)
+        self._picker = NoteTypePicker(self._in_collection, self._chosen_on_open())
+        self._picker.setMinimumHeight(150)
+        self._picker.currentChanged.connect(self._on_note_type_changed)
+        types.addWidget(self._picker, 1)
         self._types_hint = hint_label(self, "")
         types.addWidget(self._types_hint)
         row.addWidget(self._types_box, 2)
@@ -640,10 +630,16 @@ class WordMasteryDialog(QDialog):
         self._roles_title.setText(ui["roles_title"])
         self._roles_text.setText(ui["roles"])
         self._no_selection.setText(ui["no_note_type"])
-        present = set(self._in_collection)
-        for row, name in enumerate(self._names):
-            suffix = "" if name in present else ui["missing_suffix"]
-            self._list.item(row).setText(name + suffix)
+        self._picker.set_texts(
+            PickerTexts(
+                placeholder=ui["note_types_search"],
+                add=ui["note_types_add"],
+                empty=ui["note_types_empty"],
+                missing_suffix=ui["missing_suffix"],
+                missing_tip=ui["note_types_missing_tip"],
+                remove_tip=ui["note_types_remove"],
+            )
+        )
         for editor in self._editors.values():
             editor.retranslate(text)
         for name, overlay in self._overlay_editors.items():
@@ -680,11 +676,14 @@ class WordMasteryDialog(QDialog):
         return control.facts(self._book.text(language)) if control else ""
 
     # --- note types -------------------------------------------------------------------
-    def _on_note_type_changed(self, row: int) -> None:
-        if not 0 <= row < len(self._names):
+    def _chosen_on_open(self) -> list[str]:
+        """The note types listed when the dialog opens: every enabled stored entry."""
+        return [name for name in self._names if self._map.is_enabled(name)]
+
+    def _on_note_type_changed(self, name: Optional[str]) -> None:
+        if name is None:
             self._stack.setCurrentWidget(self._no_selection)
             return
-        name = self._names[row]
         if name not in self._editors:
             self._stack.addWidget(self._note_type_page(name))
         self._stack.setCurrentWidget(self._editors[name].parentWidget())
@@ -828,14 +827,15 @@ class WordMasteryDialog(QDialog):
     def _note_types_to_save(self) -> dict[str, Any]:
         """The whole map: what was stored, with only what the user changed written over it.
 
-        An untouched stored entry is not rewritten at all, and a tick change alone flips only
-        ``enabled`` — so an entry for a note type this collection lacks, or one holding keys a
-        newer Omnia added, comes back exactly as it was stored.
+        An untouched stored entry is not rewritten at all, and adding or removing it alone
+        flips only ``enabled`` — so an entry for a note type this collection lacks, or one
+        holding keys a newer Omnia added, comes back exactly as it was stored.
         """
         current = NoteTypeMap(self._section.get("note_types"))
         stored = set(current.names())
-        for row, name in enumerate(self._names):
-            ticked = self._list.item(row).checkState() == Qt.CheckState.Checked
+        chosen = set(self._picker.chosen())
+        for name in self._names:
+            ticked = name in chosen
             editor = self._editors.get(name)
             if editor is not None and editor.is_touched:
                 lists = TemplateRole.to_lists(editor.assigned())
@@ -884,9 +884,5 @@ class WordMasteryDialog(QDialog):
         return current
 
     def _ticked_names(self) -> set[str]:
-        """The note types ticked in the list now."""
-        return {
-            name
-            for row, name in enumerate(self._names)
-            if self._list.item(row).checkState() == Qt.CheckState.Checked
-        }
+        """The note types chosen in the picker now."""
+        return set(self._picker.chosen())
