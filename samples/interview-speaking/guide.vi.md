@@ -414,3 +414,14 @@ lần (*Cài đặt AI → Runtime cục bộ*), rồi nhấn **Ctrl+Shift+R** �
 sau hiện những gì bạn đã nói và các cụm từ khóa bạn đã nói tới ✓ hay bỏ sót ✗. Muốn điểm đó chấm thẻ,
 hãy bật **Chấm thẻ nói theo độ bao phủ** trong phần cài đặt của nó. Hướng dẫn riêng của nó, trong
 *Chi tiết →* của Voice Answer, có đủ các bước thiết lập.
+
+## Sắp tới
+
+Deck đang được lên kế hoạch thiết kế lại; chưa phần nào trong đó chạy cả. Sáu note type sẽ gộp thành
+một note type, **Interview Speaking**, với bốn card template (**Ask**, **Order**, **Shadow** và
+**Run**), và Memory Stages sẽ quản lý nó. Ở thẻ Ask, dạng hỏi sẽ đi theo mức bạn nhớ câu trả lời: khi
+còn yếu, bạn chọn trong bốn phương án; ở mức trung bình, bạn trả lời với các cụm từ khóa bị che làm
+gợi ý; khi đã chắc, bạn nói cả câu trả lời rồi lật thẻ. Lượt chọn đáp án và lượt cued sẽ báo điểm, nên
+trả lời sai sẽ bị chấm Again thay vì Good của Auto Flip; phần nói cả câu trả lời vẫn do bạn tự chấm.
+Auto Flip sẽ chờ trong lúc lượt chọn đáp án hoặc lượt cued đang mở. Cho đến lúc đó, mọi điều ở trên
+mô tả deck đúng như nó đang chạy hôm nay.

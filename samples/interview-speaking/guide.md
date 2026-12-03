@@ -424,3 +424,14 @@ Switch on **Voice Answer** (*Tools → Omnia*, under *Reviewing*) and its speech
 back shows what you said and which key phrases you covered ✓ or missed ✗. To let that score grade
 the card, switch on **Grade speaking cards from coverage** in its settings. Its own guide, under
 Voice Answer's *Details →*, has the full setup.
+
+## Coming next
+
+A redesign of the deck is planned; none of it is live yet. The six note types will become one note
+type, **Interview Speaking**, with four card templates (**Ask**, **Order**, **Shadow** and
+**Run**), and Memory Stages will manage it. On an Ask card the format will follow how well you know
+the answer: while it is weak you pick among four options; at medium strength you answer with its
+key phrases hidden as cues; once it is strong you say the whole answer, then flip. The choice and
+cued rounds will report a score, so a wrong answer is graded Again instead of Auto Flip's Good;
+saying the whole answer stays graded by you. Auto Flip will wait while a choice or cued round is
+open. Until then, everything above describes the deck as it works today.
