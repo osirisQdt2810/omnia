@@ -226,6 +226,8 @@ docker build -f deploy/Dockerfile -t omnia-ci . && docker run --rm omnia-ci
 All documentation (README, `docs/`, `.md` describing a process/feature, code docstrings,
 comments) **must be in English**, regardless of the conversation language. Exception: only
 when the user explicitly asks for Vietnamese in a specific file.
+Standing exceptions the user asked for: `docs/guidance/**/README.vi.md` (the in-app guide's
+VI tab) and `samples/*/guide.vi.md` are Vietnamese translations of their English siblings.
 
 **User guides (`docs/guidance/`) are usage only:** what the feature does, where it is, how to
 set it up and use it, and what to do when it looks wrong. No code, no scripts, no test
