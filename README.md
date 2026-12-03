@@ -2,239 +2,324 @@
 
 # Omnia
 
-**One Anki add-on, many independent feature plugins.**
+**One Anki add-on, many study features. Switch on the ones you want from one settings page.**
 
 [![CI](https://github.com/osirisQdt2810/omnia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/osirisQdt2810/omnia/actions/workflows/ci.yml)
-[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FosirisQdt2810%2Fomnia%2Fbadges%2Fcoverage.json)](https://github.com/osirisQdt2810/omnia/actions/workflows/ci.yml)
-[![python](https://img.shields.io/badge/python-3.10%20|%203.11%20|%203.12%20|%203.13-blue)](https://github.com/osirisQdt2810/omnia/actions/workflows/ci.yml)
-[![platforms](https://img.shields.io/badge/platforms-macOS%20|%20Windows%20|%20Linux-lightgrey)](#install-on-your-machine)
 [![Anki](https://img.shields.io/badge/Anki-25.09%2B-brightgreen)](https://apps.ankiweb.net/)
+[![platforms](https://img.shields.io/badge/platforms-macOS%20|%20Windows%20|%20Linux-lightgrey)](docs/reference.md#install)
+[![AnkiWeb](https://img.shields.io/badge/AnkiWeb-726991726-blue)](https://ankiweb.net/shared/info/726991726)
 
 </div>
 
-Tick a plugin on in the settings dialog and that feature turns on. Adding a new feature is the
-same "pluginize" move every time: drop a `FeaturePlugin` subclass into `plugins/`, register it,
-and it appears in the UI.
+## What Omnia is
 
-Every PR runs the suite on **four Python versions across three operating systems**, gets an
-automated architecture review, and merges itself only when both pass — so `main` is always a
-build you can install.
+Omnia adds study features to Anki: cards that fill themselves in from one word, questions that
+change with how well you remember a card, hands-free review that still grades you honestly,
+answers you can say out loud, and more.
 
-## Why a plugin architecture
-Most Anki power-features touch the same few seams — they rewrite a card's grade, inject JS
-into the reviewer, call an AI provider, or read config. Omnia builds those seams **once**
-in `core/` and keeps each feature thin and isolated:
+You do not install them one by one. Omnia is a single add-on, and every feature sits on one
+settings page with its own switch. Turn on what helps you; everything else stays out of your way.
 
-- **Plugin system** — `FeaturePlugin` + `@register` + a `PluginManager` lifecycle.
-- **Reviewer ease pipeline** — one wrap of `Reviewer._answerCard`; features register
-  ordered ease transformers and *cooperate* instead of fighting over the monkeypatch.
-- **Web injector** — one place to inject reviewer JS/CSS and route the `pycmd` bridge.
-- **Provider layer** — `LLMProvider` / `TTSProvider` interfaces so AI features work against
-  an interface; adding a provider is one subclass.
+![Omnia's settings page: Reviewing, Grading, AI, Editing, Samples & study and Progress](docs/images/readme/settings-home.png)
 
-## Bundled feature plugins
-| Plugin | What it does |
+## Get started in 3 steps
+
+1. **Install it.** In Anki, open **Tools → Add-ons → Get Add-ons…**, paste the code
+   **`726991726`**, press **OK**, and restart Anki.
+2. **Open it.** Choose **Tools → Omnia**. You see the categories above.
+3. **Switch on a feature.** Click a category, then flip the switch on a feature's card. It works
+   at once, with no restart. **Configure…** on the same card opens its options.
+
+![The Reviewing category: each feature has a Configure button and an on/off switch](docs/images/readme/settings-reviewing.png)
+
+Most features start switched off, and a feature that is off does nothing at all. The AI features
+also need a provider key or a local engine; see [Setting up AI](#setting-up-ai).
+
+---
+
+## The standout features
+
+- [Smart Notes: a whole card from one word](#smart-notes-a-whole-card-from-one-word)
+- [Memory Stages: cards that ask the way your memory needs today](#memory-stages-cards-that-ask-the-way-your-memory-needs-today)
+- [Hands-free review that still grades you honestly](#hands-free-review-that-still-grades-you-honestly)
+- [Voice Answer: say the answer out loud](#voice-answer-say-the-answer-out-loud)
+- [Sample Library: a ready-made vocabulary deck with a study guide](#sample-library-a-ready-made-vocabulary-deck-with-a-study-guide)
+- [Cultivation: see your level grow](#cultivation-see-your-level-grow)
+- [Capture words from anything you read](#capture-words-from-anything-you-read)
+
+### Smart Notes: a whole card from one word
+
+*AI category.* Making good cards takes longer than studying them. With Smart Notes you type the
+word, and Omnia writes the rest: a definition, the pronunciation, example sentences, a
+translation, a cloze sentence, audio of every part, and a picture.
+
+![The Smart Notes window: one row per field, each with its prompt, provider and voice](docs/images/readme/smart-notes-window.png)
+
+**How to use it**
+
+1. Set up a provider once in [AI settings](#setting-up-ai).
+2. In **Tools → Omnia → AI**, switch on **Smart Notes** and press **Configure…**.
+3. Pick your note type and its **base field** (usually `Word`).
+4. For each field you want filled, switch on **Generate** and write a short prompt, such as
+   `One natural example sentence using {{Word}}.` Not sure what to write? **✨ Auto-prompt**
+   drafts every prompt for you. Press **Save**.
+5. Add a note with only the word, then press the **✨** button in the editor (or
+   `Ctrl+Shift+G`). To fill many notes at once, select them in the Browser, right-click and
+   choose **✨ Omnia · Generate Smart Fields**.
+
+![The ✨ button in Anki's Add window](docs/images/readme/smart-notes-editor-button.png)
+
+**Example.** You type `resilient` and press ✨. A few seconds later the note has the
+pronunciation `/rɪˈzɪliənt/`, the definition *able to recover quickly from difficult
+situations*, the example *Children are often more resilient than adults think*, the cloze
+*Children are often more r_______ than adults think*, the translation, the audio of the word and
+of the example, and a small picture.
+
+Good to know:
+
+- **Some fields cost nothing.** A cloze is made from your own example sentence without asking
+  the AI, and the free voices (`edge_tts`, `google_translate`) need no key.
+- **Natural voices on your own computer.** Kokoro (English, American and British accents),
+  Piper and VietTTS (Vietnamese) run offline once installed from AI settings.
+- **Your edits are safe.** A field you wrote yourself is not overwritten unless you ask.
+
+Full guide: [Smart Notes](docs/guidance/smart-notes/README.md).
+
+### Memory Stages: cards that ask the way your memory needs today
+
+*Reviewing category.* Anki's interval says how long it waited last time, not how well you know
+the card today. Come back after six weeks away and every card still looks "mature". Memory
+Stages looks at your chance of remembering each card **right now** (from FSRS) and asks the
+question in the format that fits:
+
+| Your memory of the card | How it is asked |
 |---|---|
-| `auto_flip` | Auto-advances question → answer → grade after a configurable delay, waiting for the card's audio to finish. |
-| `typed_accuracy` | Grades a typed card again/hard/good/easy from how accurately you typed it. |
-| `display_interval` | Shows the predicted next interval on the answer side, and exposes it to card templates. |
-| `overdue_guard` | Forces very overdue cards to Hard/Again regardless of what you press. |
-| `word_lookup` | Search a word across your collection from the reviewer or a clipper, with word-form matching. |
-| `note_maintenance` | Batch clean-up of notes you already have — deterministic, no AI. Configured per note type (fields picked from dropdowns, several note types in one run); preview the diff, then apply with full undo. |
-| `smart_notes` | Fills note fields (text, image, TTS audio) — see below. |
+| new, or shaky | **choice**: pick the answer from four buttons |
+| getting there | **cued**: a hint, such as the first letters (`g___ u_`) |
+| strong | **produce**: type the answer from memory |
 
-Step-by-step guides for the larger features, including running your own models, are in
-[`docs/guidance/`](docs/guidance/README.md).
+It works on **any note type**, with no template editing: you pick the field to recall, and a
+panel under the card asks the question. Your answer grades the card, so a wrong click is graded
+Again even if you press Good afterwards.
 
-### Generating fields without paying for it
+![A Phrasal Verbs card asked as multiple choice; the wrong pick is red and the right answer green](docs/images/readme/memory-stages-overlay-choice.png)
 
-`smart_notes` does not have to mean "call an LLM". Each generated field runs an **ordered chain
-of tools**, and the model is only reached when the deterministic ones decline:
+**How to use it**
 
-| Tool | Cost | What it does |
-|---|---|---|
-| `cloze` | free | Hides the note's word in its example sentence, in the one format you pick: a letter hint (`s______`, `s_____e`) or Anki's own `{{c1::…}}` markup, with or without the hint. Matches inflections both ways (`run` ⇄ `ran`, `survive` ⇄ `survived`). |
-| `cloze_audio` | TTS only | Speaks the sentence with the answer replaced by silence or a beep — a listening cloze. It **never** speaks the answer: if it cannot mask, it fails rather than falling back to plain speech. |
-| `ai` | tokens | The LLM path. |
-| `user:<yours>` | free | A tool you describe once in your own words; the generated Python is shown to you, tested, and saved as a file that then runs offline forever. |
+1. Turn on FSRS in Anki (**Deck options → Advanced → FSRS**). Memory Stages works without it,
+   but less precisely.
+2. In **Tools → Omnia → Reviewing**, switch on **Memory Stages** and press **Configure…**.
+3. Search for your note type and press **Add**.
+4. Give each card template a role. The card where you really produce the answer is **Truth**;
+   other cards about the note itself are **Core**.
+5. Under **Answer overlay**, choose the **Answer field** (the thing you must recall). Leave the
+   other two at *(none)* to start. Press **Save**.
 
-A field configured `cloze → ai` costs nothing when the word really is in the sentence, and only
-reaches the provider when it is not.
+![Memory Stages settings: a Phrasal Verbs note type with its answer field set](docs/images/readme/memory-stages-settings.png)
 
----
+**Example.** A *Phrasal Verbs* note shows the meaning *to stop trying to do something*, and you
+must recall `give up`. On day one you get four buttons: *give up*, *give in*, *take up*,
+*find out*. After a long break you get a hint, *g___ u_*. Once you know it well, you get an
+empty box and type it yourself.
 
-## Install on your machine
+Memory Stages can also keep "extra" cards (synonyms, antonyms, word family) locked until you
+know the main card well, and unlock a few each day.
 
-Omnia runs **inside Anki** (25.09+ / 26.x, which bundles Python 3.13 + PyQt6). It is **not**
-a server — there is nothing to run separately.
+Full guide: [Memory Stages](docs/guidance/memory-stages/README.md).
 
-There are three versions you can install, and they differ only in *where the code comes from*.
-Pick one — installing two at once means two copies of every feature fighting over the same
-seams:
+### Hands-free review that still grades you honestly
 
-| Version | Who it is for | How you install it | Updates |
-|---|---|---|---|
-| **A · AnkiWeb** — code `726991726` | everyone | paste the code into Anki | Anki updates it for you |
-| **B · `.ankiaddon` file** | a specific build; offline or air-gapped installs | *Install from file…* | manual, by installing the next file |
-| **C · a clone of this repo** | developers, and anyone who wants to edit the code | `python scripts/sync_to_anki.py` | `git pull` + re-run that one command |
+*Reviewing and Grading categories.* Three features work together:
 
-All three end in the same place: **Tools → Omnia**. Which plugins are on and how they are
-configured is done entirely in that GUI and stored in your collection — see *Where your
-settings & data live* below. There is no config file to edit **unless** you use the AI
-features, which need `providers.toml` (next section).
+- **Auto Flip** turns the card over and answers it for you on a timer, after the card's audio
+  has finished. Good for listening practice, or for reviewing on the move.
+- **Typing Accuracy** grades a typed card from how much you got right, so a near miss is not
+  the same as a blank.
+- **Grading Status** puts a small label in the corner of the card that tells you which feature
+  will grade this card, and how.
 
-> Whichever route you take, the download is deliberately small (~1 MB): the offline **piper**
-> TTS voice models (~60 MB each) are **not** bundled, so you don't re-download them on every
-> add-on update. The first time you actually synthesize with a piper voice, Omnia fetches it
-> into `user_files/` once per machine and reuses it forever after. When you triggered the
-> generation yourself (the editor button, a Studio preview, a voice test) the fetch reports its
-> progress in Anki's progress dialog and its **Cancel** button stops it; review-time
-> pre-generation runs silently in the background by design, so there it is invisible. Every
-> other TTS provider needs no download at all. Note that piper *also* needs its opt-in native
-> runtime (**Smart Notes → Options → Advanced**) — Omnia checks that first, so it never
-> downloads a voice it could not have used.
+![A typed answer with one missing letter, graded Good by Typing Accuracy; the label explains why](docs/images/readme/grading-status-typed-answer.png)
 
-> Installing on another machine? Just repeat the same route there. Your **plugin settings sync
-> automatically** with the rest of your collection through AnkiWeb (they live in the collection,
-> not in a local file). The only per-machine step is re-creating `providers.toml` with your API
-> keys, because secrets are deliberately **not** synced (see below).
+**How to use it**
 
-### A · From AnkiWeb (the normal install)
-1. In Anki: **Tools → Add-ons → Get Add-ons…**
-2. Paste the code **`726991726`** and confirm.
-3. **Restart Anki.**
+1. In **Tools → Omnia → Reviewing**, switch on **Auto Flip**. Its **Configure…** sets how many
+   seconds the question and the answer stay on screen.
+2. Start reviewing and press **Ctrl+J** to start Auto Flip (it starts paused each time Anki
+   opens). Press it again to pause.
+3. In **Grading**, switch on **Typing Accuracy** for cards where you type the answer (for
+   example Anki's *Basic (type in the answer)*). Grading Status is on already.
+4. Hover over or click the label in the card's corner to see each feature's reason.
 
-Anki puts it in `addons21/726991726` and checks for updates on its own, so this is the version
-to use unless you have a reason not to.
+**Example.** The card asks for the word meaning *to make someone extremely interested*. You type
+`fasinate`. That is 89% right, so Typing Accuracy grades it **Good**, whichever button you or
+Auto Flip press. Type `fasc` instead and it is graded **Hard**.
 
-### B · From an `.ankiaddon` file
-1. Get the file — build it from a checkout with `python scripts/build_addon.py`, which writes
-   `dist/omnia.ankiaddon`.
-2. In Anki: **Tools → Add-ons → Install from file…** and pick it.
-3. **Restart Anki.**
+Full guides: [Typing Accuracy](docs/guidance/typed-accuracy/README.md) ·
+[Grading Status](docs/guidance/grading-status/README.md).
 
-This installs into `addons21/omnia` (the name in `manifest.json`), not the numeric folder, so
-it never collides with an AnkiWeb copy — which also means Anki will not update it. Use it for
-an offline machine, or to try a build before it is published.
+### Voice Answer: say the answer out loud
 
-### C · From a clone of this repo (developers)
-```bash
-git clone --recurse-submodules https://github.com/osirisQdt2810/omnia.git
-cd omnia
-python scripts/sync_to_anki.py       # the whole install, one command
-```
-Then **restart Anki**. That is it — `sync_to_anki.py` checks your interpreter and the vendored
-deps, reports whether the piper voice weights came down as real files or Git LFS pointers
-(either is fine), and assembles `src/omnia` + `vendor/` + `models/` + `config/` into
-`addons21/omnia`. Re-run it any time; it never touches `user_files/` (your config, secrets, and
-downloaded voices).
+*Reviewing category.* Speaking is a different skill from recognising. Voice Answer lets you say
+your answer instead of typing it. Your speech is turned into text **on your own computer**: no
+account, no key, and nothing is sent anywhere.
 
-The assembled folder is made of **links**, so editing `core/`, `gui/` or `plugins/` in the repo
-changes what Anki loads on its next start — no reinstall. Only the three top-level files
-(`__init__.py`, `envs.py`, `manifest.json`) need a re-run after you edit them, and only on
-Windows (see below).
+- On a card with a typing box, your words go into the box and the card is answered, just as if
+  you had typed them.
+- On a speaking card, the back shows what you said under the model answer, with each key point
+  you covered ✓ or missed ✗.
 
-```bash
-python scripts/sync_to_anki.py --dev          # also create .venv + install pytest/ruff/black/mypy
-python scripts/sync_to_anki.py --copy         # a snapshot instead of links (re-run after edits)
-python scripts/sync_to_anki.py --submodules   # also fetch the companion clippers
-```
+![After speaking: "You said:", 3 of 4 key phrases, and the one that was missed](docs/images/readme/voice-answer-speaking-card.png)
 
-> **Windows:** no Developer Mode, no admin shell, nothing to enable. Creating a *symlink* on
-> Windows needs one of those, so where the OS refuses, each directory is placed as a **junction**
-> instead (just as live as a symlink) and the three top-level files are copied. The run prints
-> exactly which items are links and which are snapshots.
+**How to use it**
 
-> Installing into a **second, throwaway Anki** (a scratch collection you don't mind writing to)?
-> Set `ANKI_BASE` to that base folder for both Anki and the script, and they will agree on where
-> the add-on goes: `ANKI_BASE=/tmp/anki-test python scripts/sync_to_anki.py`.
+1. Open [AI settings](#setting-up-ai) → **Native runtimes** and switch on
+   **Speech recognition (faster-whisper, local)**. It installs once (about 250 MB).
+2. In **Tools → Omnia → Reviewing**, switch on **Voice Answer**.
+3. During review, press **Ctrl+Shift+R** (or click 🎤 in the card's corner), speak, and press it
+   again. The first time, the speech model downloads; after that it works offline.
+4. For speaking cards, add a `KeyPhrases` field to the note and list the points to cover,
+   separated by `||`.
 
----
+**Example.** The card asks *Describe your morning routine.* The key phrases are
+`wake up || have breakfast || take the bus || listen to a podcast`. You say "I wake up around
+seven, eat breakfast quickly and then I take the bus to work". The back shows **3/4 key phrases
+(75%)**, with *listen to a podcast* marked as missed.
 
-## Where your settings & data live (no files in this repo — by design)
+Full guide: [Voice Answer](docs/guidance/voice-answer/README.md).
 
-You will not find `storage.json`, `usage.json`, `voices.json`, or a live `config` in this
-repository. That is intentional: **Omnia keeps its runtime state inside Anki's own database,
-created on your machine on first run** (ADR-006). Nothing runtime is committed to the repo.
+### Sample Library: a ready-made vocabulary deck with a study guide
 
-| What | Where it is stored | Synced by AnkiWeb? |
-|---|---|---|
-| Plugin settings + enable toggles | Anki **collection config** (`col.set_config`) | ✅ Yes — follows your collection to every device |
-| AI usage accounting (LLM/TTS call counts) | Anki **collection config** (`col.set_config`) | ✅ Yes — usage aggregates across your devices |
-| Fetched-voice cache (TTS voice lists) | Anki **collection config** | ✅ Yes |
-| A tiny backend marker | `user_files/.storage.json` | ❌ No — device-local |
-| **AI provider config + API keys** | **`user_files/config/providers.toml`** + `user_files/config/.secrets/` | ❌ No — stays a local file, never synced |
-| Downloaded piper voice models (~60 MB each) | `user_files/models/piper/<voice>.onnx` (+ `.onnx.json`) | ❌ No — device-local, fetched on first use |
+*Samples & study category.* Designing a good note type takes days. The Sample Library installs a
+finished one in one click: its fields, its card designs, the Smart Notes setup that fills it,
+and a guide that explains what each card is for and how to review it.
 
-The piper voice is the largest thing Omnia ever writes to your disk, and it is **safe to
-delete**: the next synthesis with that voice simply fetches it again.
+**AnkiVocabulary** is the first sample: an English vocabulary note type with three cards per
+word. *word2mean* (hear the word, recall its meaning), *mean2word* (type the word from its
+meaning) and *wordweb* (synonyms, antonyms and word family, unlocked once you know the word).
 
-`user_files/` is the one directory Anki **preserves across add-on updates**, so your local
-config and secrets survive upgrades (the rest of the add-on folder is replaced on update).
+![The Sample Library with the AnkiVocabulary study guide](docs/images/readme/sample-library-ankivocabulary.png)
 
-**Swappable backends.** Each storage concern above is dispatched by an environment knob so a
-backend can be swapped without losing data — `OMNIA_CONFIG_STORAGE`, `OMNIA_USAGE_STORAGE`,
-`OMNIA_VOICE_CACHE_STORAGE` (each defaults to `database`). When you change a knob, Omnia reads
-the `user_files/.storage.json` marker, notices the change, and **syncs the concern's data from
-the old backend into the new one** before using it — so switching is safe. Most users never
-touch these; the default (everything in the Anki DB) is what the tables above describe.
+**How to use it**
 
----
+1. In **Tools → Omnia → Samples & study**, press **Configure…** on **Sample Library**.
+2. Select **AnkiVocabulary** and press **Install**. Read the summary and confirm.
+3. Restart Anki, so Smart Notes picks up the sample's helper tools.
+4. Switch on **Smart Notes** and **Memory Stages**, and set up a provider in
+   [AI settings](#setting-up-ai).
+5. Add a note with only the **Word** field, for example `thrive`, and press ✨.
 
-## Set up AI providers (only for `smart_notes` / TTS)
+Installing never deletes a field, a card type or a note. The guide can be read in English or
+Vietnamese.
 
-The AI features need provider credentials. **You do not create or copy any file** — the add-on
-**auto-creates** `user_files/config/providers.toml` (from the shipped template) on first run.
-Configure everything **in the GUI**:
+Full guide: [Sample Library](docs/guidance/sample-library/README.md).
 
-> **Tools → Omnia**, open the **Smart Notes** plugin's **Configure**, go to the **Usage & Keys**
-> tab, pick your LLM/TTS provider + model and paste your API key. That's it — the dialog writes
-> `providers.toml` and stores the key under `user_files/config/.secrets/` for you.
+### Cultivation: see your level grow
 
-Models on a server of your own (a GPU box, or your Mac) connect the same way, with the
-server's address and a token: see [Self-hosted models](docs/guidance/local-server/README.md).
+*Progress category.* Hundreds of reviews a week can still feel like standing still. Cultivation
+turns them into a level you can watch: an estimate of how many English words you can actually
+recall today, shown as a CEFR level (A1 to C2) and as a cultivation realm (Luyện Khí, Trúc Cơ,
+Kim Đan, …). It goes up as you learn and slowly down if you stop. It only reads your
+collection; it never changes a card.
 
-Keys are the **one** thing kept in a local file rather than the synced collection, so they never
-sync to AnkiWeb or land in the DB. *Advanced:* you can edit `user_files/config/providers.toml`
-directly instead — `config/providers.example.toml` documents every option and
-`config/secrets.README.md` explains the `.secrets/` references. Both `providers.toml` and
-`.secrets/` are gitignored and live-only. (Do **not** copy the template over an existing
-`providers.toml` — that would overwrite your keys.)
+![Cultivation: 15 words recalled so far, level A1, with today's gain and streak](docs/images/readme/cultivation-vocabulary.png)
 
----
+**How to use it**
 
-## Companion clippers (capture into Anki from anywhere)
+1. In **Tools → Omnia → Progress**, switch on **Cultivation**. Today becomes your start day.
+2. Study as usual.
+3. Press **Configure…** on its card to open the window: your level, today's change, your
+   streak and a history chart.
 
-Two optional companion tools push words + context into your running Anki (via AnkiConnect),
-where `smart_notes` auto-generates the rest of the card. They are tracked here as **git
-submodules** under [`3rdparty/`](3rdparty/) — each has its own repo and its own README with
-per-machine install steps:
+**Example.** After your first session the window reads *A1 · Luyện Khí*, *15 words*,
+*1,485 to go* until *A2 · Trúc Cơ* at 1,500 words. Each word counts by how likely you are to
+recall it right now, so a word you typed from memory counts more than one you only recognised.
 
-| Tool | Capture from | Repo |
-|---|---|---|
-| [Omnia Web Clipper](3rdparty/omnia-web-clipper) | any web page (Chrome/Chromium) | <https://github.com/osirisQdt2810/omnia-web-clipper> |
-| [Omnia Desktop Clipper](3rdparty/omnia-desktop-clipper) | any desktop app + screen OCR (macOS/Windows/Linux) | <https://github.com/osirisQdt2810/omnia-desktop-clipper> |
+If you also practise coding problems, Cultivation can show a second level, a rating like
+LeetCode's, from the companion `dsa-journey` repository.
 
-Enable each in **Tools → Omnia** → the **Smart Notes** plugin's **Configure** → **Integrations**
-tab. If you cloned without `--recurse-submodules`, run `git submodule update --init --recursive`.
+Full guide: [Cultivation](docs/guidance/cultivation/README.md).
+
+### Capture words from anything you read
+
+*Companion apps.* Most new words turn up outside Anki: in an article, a PDF, a video's
+subtitles. The **Omnia Web Clipper** (a Chrome extension) and the **Omnia Desktop Clipper** (an
+app for macOS, Windows and Linux) let you select a word wherever you are and send it, with the
+sentence around it, to Anki. Smart Notes then fills in the rest of the card.
+
+- **Word Lookup** tells you first whether the word is already in your collection, and shows
+  that note.
+- **Phrase Check** answers a different question: *is this sentence right?* Select a phrase and
+  you get each mistake as its own small fix, with the reason behind a button, and then the whole
+  phrase rewritten.
+
+**How to use it**
+
+1. Go to **Tools → Omnia → AI → Smart Notes → Configure… → ⚙ Options → Integrations**.
+2. Press **Install app** (Desktop Clipper) or **Set up…** (Web Clipper) and follow the steps.
+3. Switch on **Word Lookup** (and **Phrase Check**, if you want it) in **Tools → Omnia**.
+4. While reading, double-click a word or drag across a phrase. A small button appears: **(+)**
+   adds it to Anki, the search icon looks it up first.
+
+**Example.** Reading an article, you double-click *ubiquitous*. The lookup shows it is not in
+your collection yet, so you press **(+)**: a new note arrives with the word and the sentence it
+came from, and Smart Notes fills in the definition, audio and picture. Later you write
+*I am agree with you* in an email, select it and run Phrase Check: it suggests *I agree with
+you* and explains that *agree* is a verb, so it needs no *am*.
+
+Full walkthrough: [the user guide](docs/guide.md#5-installing-the-clippers).
 
 ---
 
-## Develop
-```bash
-python scripts/sync_to_anki.py --dev          # .venv + tooling + hooks + install into Anki
+## Also included
 
-source .venv/bin/activate                     # Windows: .venv\Scripts\activate
-pytest tests/ -vv                             # logic tests (Anki is stubbed)
-python scripts/sync_to_anki.py                # re-assemble after changing the layout
-python scripts/build_addon.py                 # -> dist/omnia.ankiaddon (no *.onnx weights)
-```
+- **Display Interval**: shows on the answer side when you will see the card again.
+- **Overdue Guard**: a card you left for months cannot jump straight to a long interval with one
+  lucky answer.
+- **Audio Speed**: separate playback speeds for the front and the back of a card, with
+  shortcuts.
+- **Note Maintenance**: tidy text your notes already contain (remove IPA, reformat lists,
+  find and replace), with a preview first. No AI, no network.
+- **Sync**: copy the decks you choose straight from one of your computers to another, with
+  their media and your Omnia settings, without AnkiWeb or export files.
+  [Sync guide](docs/guidance/sync/README.md).
 
-`sync_to_anki.py` is the front door — it calls `install_addon.py`, which does the assembling
-and can still be run directly if that is all you want.
+---
 
-The add-on runs inside Anki's bundled Python (3.13, latest Anki) with PyQt6 — no server, no external
-services. Third-party runtime deps (if any) are vendored, pure-Python, cross-platform.
+## Setting up AI
 
-See `.claude/CLAUDE.md` for the full architecture and `.claude/CONVENTIONS.md` for coding
-standards. `references/` holds read-only snapshots of the add-ons Omnia draws from.
+Smart Notes and Phrase Check need a language model, and the voice features need a voice. Every
+AI feature shares one window: **Tools → Omnia → AI → AI settings** (top right).
+
+![AI settings, Keys tab: one card per provider](docs/images/readme/ai-settings-keys.png)
+
+1. **🔑 Keys**: fill in the card of the provider you use (for example a Gemini or OpenRouter
+   API key) and press **Save**. Keys stay on this computer and are never synced.
+2. **Text**, **Image**, **Sound**: choose the default model and voice. Type something under
+   **Test playground** and press **Run test** to check it works.
+3. **Native runtimes**: optional engines that run on your own computer, such as offline voices
+   and speech recognition. Switch one on to install it, off to remove it.
+
+![AI settings, Native runtimes tab: audio codec, speech recognition, Kokoro, Piper and VietTTS](docs/images/readme/ai-settings-native-runtimes.png)
+
+Running models on a machine of your own instead of a paid service? See
+[Self-hosted models](docs/guidance/local-server/README.md).
+
+Full guide: [AI settings](docs/guidance/ai-settings/README.md).
+
+---
+
+## Reference
+
+- **Install**: from AnkiWeb with the code `726991726` (above), or from an `.ankiaddon` file with
+  **Tools → Add-ons → Install from file…**. Requires Anki 25.09 or newer on macOS, Windows or
+  Linux. Details: [Reference → Install](docs/reference.md#install).
+- **Where your settings live**: feature settings are stored in your collection and sync through
+  AnkiWeb with it. API keys stay in a local file on each computer and never sync.
+  Details: [Reference → Where your settings and data live](docs/reference.md#where-your-settings-and-data-live).
+- **Every feature, step by step**: [the user guide](docs/guide.md) and the
+  [feature guides](docs/guidance/README.md).
+- **Something looks wrong?** Each feature guide ends with a *When it looks wrong* table. Omnia's
+  log is in **Tools → Add-ons → Omnia → View Files → `user_files/omnia.log`**.
+- **Report a bug or ask a question**: [GitHub issues](https://github.com/osirisQdt2810/omnia/issues).
+- **For developers**: installing from source, the architecture and the coding standards are in
+  [Reference → For developers](docs/reference.md#for-developers).
