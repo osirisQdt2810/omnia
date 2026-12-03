@@ -1412,7 +1412,12 @@ _relabelling_menu: Any = None
 def relabel_tools_menu_actions() -> None:
     """Show every Omnia Tools-menu action in the current language."""
     for action, label in list(_tools_labels.items()):
-        action.setText(tr(label))
+        try:
+            action.setText(tr(label))
+        except (
+            RuntimeError
+        ):  # its C++ object is gone (a plugin left without removing it)
+            _tools_labels.pop(action, None)
 
 
 def _relabel_when_shown(menu: Any) -> None:

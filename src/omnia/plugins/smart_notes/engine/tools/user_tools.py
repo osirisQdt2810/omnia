@@ -77,7 +77,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Final, Optional
 
-from omnia.core.i18n import Text, message_of, t, tr
+from omnia.core.i18n import Text, t, text_of, tr
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.smart_notes.engine.tools.base import (
@@ -736,8 +736,8 @@ class UserToolLoader:
 
 
 def _reason(exc: Exception) -> str:
-    """A one-line, user-facing reason for a failure (its message, else its type)."""
-    return message_of(exc) or exc.__class__.__name__
+    """A one-line reason for a failure, still a pair (its message, else its type)."""
+    return text_of(exc) or exc.__class__.__name__
 
 
 #: What a tool reaching for one of these modules is actually able to do, in the reader's terms.
