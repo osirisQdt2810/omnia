@@ -119,8 +119,8 @@
   function makeTypeSelect(current) {
     const sel = document.createElement("select");
     sel.className = "sn-type";
-    SN_TYPES.forEach(function (t) {
-      sel.appendChild(opt(t, TYPE_LABELS[t] || t, t === current));
+    SN_TYPES.forEach(function (type) {
+      sel.appendChild(opt(type, TYPE_LABELS[type] || type, type === current));
     });
     return sel;
   }

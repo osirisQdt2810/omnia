@@ -7,14 +7,17 @@ in the symlinked ``src/omnia`` dev install AND inside the packaged ``.ankiaddon`
 (module-relative paths, never web-export). :func:`read_assets` reads several pieces of one
 split blob (a large CSS/JS file cut into cohesive parts) and concatenates them in an
 explicit, deterministic order. :func:`script_safe` makes baked JSON safe inside an inline
-``<script>``.
+``<script>``. :func:`with_i18n` gives a page's script Omnia's interface language.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+
+from omnia.core import i18n
 
 
 def read_asset(module_file: str, *parts: str) -> str:
@@ -67,4 +70,22 @@ def script_safe(s: str) -> str:
         .replace("<!--", "<\\!--")
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
+    )
+
+
+def with_i18n(js: str) -> str:
+    """``js`` with Omnia's interface language in front of it — what every page builder runs.
+
+    Prepends ``window.__OMNIA_LANG`` (the language now), ``web/i18n.js`` (the global ``t()`` and
+    ``applyStaticText()``) and one ``applyStaticText(document.body)``, which puts the Vietnamese
+    of the static template (``data-vi…`` attributes) in place BEFORE the page's own script runs —
+    so a script that reads or clones a static element sees the language it will show.
+
+    The language is read when the page is BUILT: a switch re-renders the page.
+    """
+    return (
+        f"window.__OMNIA_LANG = {json.dumps(i18n.language())};\n"
+        + read_asset(__file__, "web", "i18n.js")
+        + "\napplyStaticText(document.body);\n"
+        + js
     )

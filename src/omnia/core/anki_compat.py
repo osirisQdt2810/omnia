@@ -29,6 +29,20 @@ def gui_hooks() -> Any:
     return gui_hooks
 
 
+def anki_ui_language() -> str:
+    """Anki's own interface language (``"vi_VN"``, ``"en"``…), or ``""`` when unknown.
+
+    Read at call time: ``anki.lang.current_lang`` is rebound whenever the user changes Anki's
+    language, so importing the name once would freeze the first value.
+    """
+    try:
+        from anki.lang import current_lang
+    # Headless, or a build that moved it: Omnia falls back to English.
+    except ImportError:
+        return ""
+    return str(current_lang or "")
+
+
 def next_interval_seconds(
     card: Any, ease: int, col: Optional[Any] = None
 ) -> Optional[int]:

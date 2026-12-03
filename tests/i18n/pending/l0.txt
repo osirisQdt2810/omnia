@@ -1,0 +1,14 @@
+# Lane L0 (commit C2): the settings page and the GUI every window shares. Deleted by C2.
+# Globs are relative to src/omnia; see tests/i18n/i18n_collect.py:Pending.
+__init__.py
+core/i18n.py
+core/plugin.py
+core/config/schema.py
+gui/settings_*
+gui/config_*
+gui/assets.py
+gui/web_dialog.py
+gui/widgets.py
+gui/note_type_*
+gui/guides/**
+gui/web/**

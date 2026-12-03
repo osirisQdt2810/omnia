@@ -433,8 +433,8 @@
     }
     const tX = dx !== 0 ? s.w / 2 / Math.abs(dx) : Infinity;
     const tY = dy !== 0 ? s.h / 2 / Math.abs(dy) : Infinity;
-    const t = Math.min(tX, tY);
-    return {x: cx + dx * t, y: cy + dy * t};
+    const k = Math.min(tX, tY);
+    return {x: cx + dx * k, y: cy + dy * k};
   }
 
   /**
@@ -1196,13 +1196,13 @@
     // Never hijack Delete/Backspace while the user is typing in a field (the prompt-editor modal,
     // the Save-diff textarea, etc. sit over the still-"visible" graph). Otherwise correcting text
     // there would silently delete the selected edge AND swallow the keystroke.
-    var t = e.target;
+    var target = e.target;
     if (
-      t &&
-      (t.isContentEditable ||
-        t.tagName === "INPUT" ||
-        t.tagName === "TEXTAREA" ||
-        t.tagName === "SELECT")
+      target &&
+      (target.isContentEditable ||
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT")
     ) {
       return;
     }

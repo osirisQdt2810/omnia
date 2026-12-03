@@ -36,7 +36,7 @@
   // ---------------------------------------------------------------------------------------
   document.querySelectorAll(".cv-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      document.querySelectorAll(".cv-tab").forEach((t) => t.classList.toggle("cv-tab-on", t === tab));
+      document.querySelectorAll(".cv-tab").forEach((other) => other.classList.toggle("cv-tab-on", other === tab));
       document.querySelectorAll(".cv-panel").forEach((p) =>
         p.classList.toggle("cv-hidden", p.dataset.panel !== tab.dataset.tab));
     });
