@@ -331,7 +331,11 @@ class ProviderHub:
         return config
 
     def llm(
-        self, *, model: str = "", image_model: str = "", provider: str = ""
+        self,
+        *,
+        model: str = "",
+        image_model: Optional[str] = None,
+        provider: str = "",
     ) -> LLMProvider:
         """Build an LLM provider, optionally pinned to a different ``provider``/model.
 
@@ -343,18 +347,21 @@ class ProviderHub:
         ``(provider, model, image_model)`` so repeated rules reuse one instance. ``model``
         overrides the text/chat model; ``image_model`` overrides the image model — they are
         distinct fields on the same provider, so an image rule pins ``image_model`` (a text rule
-        pins ``model``) and never clobbers the other. An image call goes through
-        :meth:`image_llm`, which follows the IMAGE preset instead.
+        pins ``model``) and never clobbers the other.
+
+        Passing ``image_model`` at all — even ``""`` — makes it an image request, answered by
+        :meth:`image_llm`: an unpinned one follows the IMAGE choice, never the text one.
 
         Args:
             provider: Override the active provider name (empty = the configured one).
             model: Override the text model id (empty = the subsection's configured model).
-            image_model: Override the image model id (empty = the subsection's configured one).
+            image_model: Ask for an image provider; its id overrides the image model (empty =
+                the image choice's, else the subsection's configured one). ``None``: text.
         """
-        if not image_model:
-            choice = self._request("text", provider, model)
-            provider, model = choice.provider, choice.model
-        return self._build_llm(provider, model, image_model)
+        if image_model is not None:
+            return self.image_llm(provider=provider, model=image_model)
+        choice = self._request("text", provider, model)
+        return self._build_llm(choice.provider, choice.model, "")
 
     def image_llm(self, *, provider: str = "", model: str = "") -> LLMProvider:
         """Build the LLM provider an image is generated with.

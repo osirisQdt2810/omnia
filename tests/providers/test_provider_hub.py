@@ -379,6 +379,24 @@ class TestPerPluginViews:
         )
         assert (chosen.name, chosen._image_model) == ("gemini", "imagen")
 
+    def test_an_image_asked_of_llm_follows_the_image_choice(self):
+        # However an image is asked for, the text choice never answers it.
+        view = self._hub(
+            {
+                "checker": {
+                    "text": AIChoice("openai", "gpt-text"),
+                    "image": AIChoice("gemini", "imagen"),
+                }
+            }
+        ).for_plugin("checker")
+
+        unpinned = view.llm(image_model="")
+        pinned = view.llm(image_model="gpt-image", provider="openai")
+
+        assert (unpinned.name, unpinned._image_model) == ("gemini", "imagen")
+        assert unpinned is view.image_llm()
+        assert (pinned.name, pinned._image_model) == ("openai_compatible", "gpt-image")
+
     def test_an_image_pin_wins_as_a_pair(self):
         view = self._hub(
             {"checker": {"image": AIChoice("gemini", "imagen")}}
