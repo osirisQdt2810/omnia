@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine import compile_note_type_rules, in_deck_scope
 from omnia.plugins.smart_notes.engine.staleness import FieldEdit
@@ -265,8 +266,13 @@ class ReviewEditRefresher:
         errors = len(by_status.get(STATUS_ERROR, []))
         if errors:
             anki_compat.show_tooltip(
-                f"Omnia: couldn't refresh {errors} field(s) after your edit "
-                "— see the Omnia log."
+                t(
+                    "Omnia: couldn't refresh {count} field(s) after your edit "
+                    "— see the Omnia log.",
+                    "Omnia: không làm mới được {count} field sau khi bạn sửa "
+                    "— xem log của Omnia.",
+                    count=errors,
+                )
             )
         self._follow_up(note_id)
 
@@ -281,7 +287,10 @@ class ReviewEditRefresher:
         if self._closed:
             return
         anki_compat.show_tooltip(
-            "Omnia: couldn't refresh the fields after your edit — see the Omnia log."
+            t(
+                "Omnia: couldn't refresh the fields after your edit — see the Omnia log.",
+                "Omnia: không làm mới được các field sau khi bạn sửa — xem log của Omnia.",
+            )
         )
         self._follow_up(note_id)
 

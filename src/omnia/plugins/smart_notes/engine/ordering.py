@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.rules import rule_prerequisites
 
@@ -160,7 +161,10 @@ def _build_adjacency(rules: list[SmartNotesFieldRule]) -> list[set[int]]:
             if producer == index:
                 if kind == "hard":
                     raise SmartNotesCycleError(
-                        f"smart_notes rule for {rule.target_field!r} references itself"
+                        Text(
+                            "smart_notes rule for {field} references itself",
+                            "quy tắc smart_notes của {field} tham chiếu chính nó",
+                        ).format(field=repr(rule.target_field))
                     )
                 continue  # soft self-reference — always empty, ignore for ordering
             if producer in seen:
@@ -231,5 +235,8 @@ def _raise_if_cyclic(
             rules[i].target_field for i in range(count) if indegree[i] > 0
         )
         raise SmartNotesCycleError(
-            f"smart_notes chained field rules form a cycle: {unresolved}"
+            Text(
+                "smart_notes chained field rules form a cycle: {fields}",
+                "các quy tắc field nối nhau của smart_notes tạo thành vòng: {fields}",
+            ).format(fields=unresolved)
         )

@@ -1794,7 +1794,7 @@
       validateDiffNow();
     } else {
       setDiffErr([
-        (res && res.error) || t("Improve failed — see logs.", "Cải thiện không thành công — xem log."),
+        (res && res.error) || t("Improve failed — see logs.", "Improve không thành công — xem log."),
       ]);
     }
   };

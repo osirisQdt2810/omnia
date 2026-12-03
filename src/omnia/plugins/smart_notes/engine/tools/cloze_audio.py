@@ -468,9 +468,14 @@ class WavCodec(SpeechCodec):
             return WavClip.from_bytes(data)
         except WavFormatError as exc:
             raise ToolError(
-                f"cloze_audio cannot cut this voice's audio ({exc}). Use a WAV voice "
-                f"({_voices_named('wav')}), or install the audio runtime in Tools → Omnia → "
-                "AI → AI settings → Native runtimes to handle compressed voices."
+                Text(
+                    "cloze_audio cannot cut this voice's audio ({error}). Use a WAV voice "
+                    "({wav}), or install the audio runtime in Tools → Omnia → AI → AI "
+                    "settings → Native runtimes to handle compressed voices.",
+                    "cloze_audio không cắt được âm thanh của giọng này ({error}). Hãy dùng "
+                    "một giọng WAV ({wav}), hoặc cài runtime âm thanh ở Tools → Omnia → AI → "
+                    "Cài đặt AI → Runtime cục bộ để xử lý giọng nén.",
+                ).format(error=exc, wav=_voices_named("wav"))
             ) from exc
 
     def encode(self, clip: WavClip) -> bytes:
@@ -500,7 +505,10 @@ class SidecarCodec(SpeechCodec):
             return WavClip.from_bytes(wav)
         except WavFormatError as exc:
             raise ToolError(
-                f"the audio runtime returned audio cloze_audio cannot cut ({exc})."
+                Text(
+                    "the audio runtime returned audio cloze_audio cannot cut ({error}).",
+                    "runtime âm thanh trả về âm thanh mà cloze_audio không cắt được ({error}).",
+                ).format(error=exc)
             ) from exc
 
     def encode(self, clip: WavClip) -> bytes:
@@ -513,8 +521,12 @@ class SidecarCodec(SpeechCodec):
             return call()
         except ProviderError as exc:
             raise ToolError(
-                f"cloze_audio needs the audio runtime to {what} this voice's audio "
-                f"({_voices_named('mp3')} return MP3, which Anki's Python cannot open): {exc}"
+                Text(
+                    "cloze_audio needs the audio runtime to {what} this voice's audio ({mp3} "
+                    "return MP3, which Anki's Python cannot open): {error}",
+                    "cloze_audio cần runtime âm thanh để {what} âm thanh của giọng này ({mp3} "
+                    "trả về MP3, thứ mà Python của Anki không mở được): {error}",
+                ).format(what=what, mp3=_voices_named("mp3"), error=exc)
             ) from exc
 
 
@@ -580,7 +592,11 @@ class MaskedAudioBuilder:
                 pieces.append(self._mask(self._speak(speech.measures[index])))
         if not pieces:
             raise ToolError(
-                "cloze_audio produced no audio for this sentence (the voice returned nothing)."
+                Text(
+                    "cloze_audio produced no audio for this sentence (the voice returned "
+                    "nothing).",
+                    "cloze_audio không tạo được âm thanh cho câu này (giọng không trả về gì).",
+                )
             )
         self._verify_params(pieces)
         return self._codec.encode(WavClip.concat(pieces))
@@ -601,7 +617,12 @@ class MaskedAudioBuilder:
             data = self._voice.synthesize(text)
         except ProviderError as exc:
             # Raised, never a silent decline: this tool does not hand a cloze field on quietly.
-            raise ToolError(f"cloze_audio could not synthesize a part: {exc}") from exc
+            raise ToolError(
+                Text(
+                    "cloze_audio could not synthesize a part: {error}",
+                    "cloze_audio không đọc được một đoạn: {error}",
+                ).format(error=exc)
+            ) from exc
         return self._codec.decode(data)
 
     def _mask(self, measured: WavClip) -> WavClip:
@@ -641,8 +662,12 @@ class MaskedAudioBuilder:
         for piece in pieces[1:]:
             if piece.params != head:
                 raise ToolError(
-                    f"cloze_audio got audio in two different formats from one voice "
-                    f"({head} and {piece.params}), which cannot be spliced."
+                    Text(
+                        "cloze_audio got audio in two different formats from one voice "
+                        "({first} and {second}), which cannot be spliced.",
+                        "cloze_audio nhận âm thanh ở hai định dạng khác nhau từ cùng một "
+                        "giọng ({first} và {second}), nên không ghép được.",
+                    ).format(first=head, second=piece.params)
                 )
 
 
@@ -758,9 +783,16 @@ class ClozeAudioTool(Tool):
             return super().parse_params(params)
         except ValidationError as exc:
             raise ToolError(
-                f"cloze_audio cannot read its own settings ({exc}), so it cannot know how to "
-                "hide the answer, so it produced nothing. Fix the tool's options on this field — and "
-                "note that any tts tool AFTER it in the chain will now speak this field."
+                Text(
+                    "cloze_audio cannot read its own settings ({error}), so it cannot know "
+                    "how to hide the answer, so it produced nothing. Fix the tool's options on "
+                    "this field — and note that any tts tool AFTER it in the chain will now "
+                    "speak this field.",
+                    "cloze_audio không đọc được thiết lập của chính nó ({error}), nên không "
+                    "biết cách ẩn đáp án, vì vậy nó không tạo ra gì. Hãy sửa tùy chọn của công "
+                    "cụ trên field này — và lưu ý rằng mọi công cụ tts đặt SAU nó trong chuỗi "
+                    "giờ sẽ đọc field này.",
+                ).format(error=exc)
             ) from exc
 
     def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
@@ -793,10 +825,14 @@ class ClozeAudioTool(Tool):
             # holding only "&nbsp;" while a Hint ref holds "The cat {{c1::sat}} down." is both
             # unspeakable HERE and a leak THERE.
             raise ToolError(
-                "cloze_audio has nothing to speak in "
-                f"{source_field or 'the source field'}, so it produced nothing. It never speaks a "
-                "field it cannot mask; a tts tool after it in the chain would speak this "
-                "field's other sources, answers included."
+                Text(
+                    "cloze_audio has nothing to speak in {field}, so it produced nothing. It "
+                    "never speaks a field it cannot mask; a tts tool after it in the chain "
+                    "would speak this field's other sources, answers included.",
+                    "cloze_audio không có gì để đọc trong {field}, nên không tạo ra gì. Nó "
+                    "không bao giờ đọc một field mà nó không ẩn được đáp án; một công cụ tts "
+                    "sau nó trong chuỗi sẽ đọc các nguồn khác của field này, kể cả đáp án.",
+                ).format(field=source_field or "the source field")
             )
         word = strip_markup(
             field_value(request.fields, word_field), keep_line_breaks=False
@@ -804,17 +840,33 @@ class ClozeAudioTool(Tool):
         speech = ClozeMaskPlanner(word).plan(source)
         if speech is None:
             raise ToolError(
-                f"cloze_audio found nothing to hide in {source_field!r}: no {{{{c1::…}}}} "
-                "marker, no ______ run left by the cloze tool, and "
-                + (
-                    f"{word!r} does not occur in it"
-                    if word
-                    else f"{word_field or 'word_field'} is empty, so there is no word to look "
-                    "for — set it, since even an already-masked run needs the answer to "
-                    "measure its gap against"
+                Text(
+                    "cloze_audio found nothing to hide in {field}: no {{{{c1::…}}}} marker, "
+                    "no ______ run left by the cloze tool, and {word} does not occur in it. "
+                    "It produced nothing rather than speak the sentence with the answer in "
+                    "it; a tts tool after it in the chain would speak it.",
+                    "cloze_audio không tìm thấy gì để ẩn trong {field}: không có dấu "
+                    "{{{{c1::…}}}}, không có đoạn ______ do công cụ cloze để lại, và {word} "
+                    "không có trong đó. Nó thà không tạo ra gì còn hơn đọc câu kèm đáp án; một "
+                    "công cụ tts sau nó trong chuỗi sẽ đọc câu đó.",
+                ).format(field=repr(source_field), word=repr(word))
+                if word
+                else Text(
+                    "cloze_audio found nothing to hide in {field}: no {{{{c1::…}}}} marker, "
+                    "no ______ run left by the cloze tool, and {word_field} is empty, so there "
+                    "is no word to look for — set it, since even an already-masked run needs "
+                    "the answer to measure its gap against. It produced nothing rather than "
+                    "speak the sentence with the answer in it; a tts tool after it in the "
+                    "chain would speak it.",
+                    "cloze_audio không tìm thấy gì để ẩn trong {field}: không có dấu "
+                    "{{{{c1::…}}}}, không có đoạn ______ do công cụ cloze để lại, và "
+                    "{word_field} trống, nên không có từ nào để tìm — hãy đặt nó, vì ngay cả "
+                    "đoạn đã được ẩn cũng cần đáp án để đo khoảng trống. Nó thà không tạo ra "
+                    "gì còn hơn đọc câu kèm đáp án; một công cụ tts sau nó trong chuỗi sẽ "
+                    "đọc câu đó.",
+                ).format(
+                    field=repr(source_field), word_field=word_field or "word_field"
                 )
-                + ". It produced nothing rather than speak the sentence with the answer in "
-                "it; a tts tool after it in the chain would speak it."
             )
         # PAST THIS LINE THERE IS AN ANSWER TO PROTECT, so every remaining failure RAISES —
         # including ones raised by code this tool merely calls (an unconfigured Auto-detect
@@ -827,8 +879,12 @@ class ClozeAudioTool(Tool):
             raise
         except Exception as exc:
             raise ToolError(
-                f"cloze_audio could not mask the answer in {source_field!r} ({exc}), so it produced "
-                "nothing. A tts tool after it in the chain would speak this field."
+                Text(
+                    "cloze_audio could not mask the answer in {field} ({error}), so it "
+                    "produced nothing. A tts tool after it in the chain would speak this field.",
+                    "cloze_audio không ẩn được đáp án trong {field} ({error}), nên không tạo ra "
+                    "gì. Một công cụ tts sau nó trong chuỗi sẽ đọc field này.",
+                ).format(field=repr(source_field), error=exc)
             ) from exc
 
     def _produce(

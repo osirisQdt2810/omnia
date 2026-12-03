@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
+from omnia.core.i18n import Text
 from omnia.core.providers.llm.base import PromptParts
 from omnia.plugins.smart_notes.gen_status import is_status_field
 from omnia.plugins.smart_notes.provenance import unstamp
@@ -58,6 +59,13 @@ def rename_field_refs(prompt: str, renames: Mapping[str, str]) -> str:
     return _FIELD_RE.sub(_swap, prompt)
 
 
+#: The one sentence for an opener with no closer (reported from two places in the scan).
+_UNCLOSED = Text(
+    "Unclosed '{{' — every '{{' needs a matching '}}'.",
+    "'{{' chưa đóng — mỗi '{{' cần một '}}' đi cùng.",
+)
+
+
 def validate_brace_syntax(prompt: str) -> list[str]:
     """Return human-readable errors for malformed ``{{Field}}`` placeholders in ``prompt``.
 
@@ -90,22 +98,30 @@ def validate_brace_syntax(prompt: str) -> list[str]:
             continue
         close_at = prompt.find("}}", open_at + 2)
         if close_at == -1:
-            errors.append("Unclosed '{{' — every '{{' needs a matching '}}'.")
+            errors.append(_UNCLOSED)
             break
         # The inner text may itself contain stray '{{' (e.g. "{{Wo{{rd}}"); take the LAST '{{'
         # before this '}}' as the real opener so the leading stray brace is reported separately.
         inner_open = prompt.rfind("{{", open_at + 2, close_at)
         real_open = inner_open if inner_open != -1 else open_at
         if inner_open != -1:
-            errors.append("Unclosed '{{' — every '{{' needs a matching '}}'.")
+            errors.append(_UNCLOSED)
         if not prompt[real_open + 2 : close_at].strip():
             errors.append(
-                "Empty placeholder '{{}}' — name the field inside the braces."
+                Text(
+                    "Empty placeholder '{{}}' — name the field inside the braces.",
+                    "Chỗ trống '{{}}' rỗng — hãy ghi tên field vào trong dấu ngoặc.",
+                )
             )
         index = close_at + 2
     # A stray '}}' with no preceding '{{' (scan the parts outside the placeholders we matched).
     if _has_unopened_close(prompt):
-        errors.append("Stray '}}' — a '}}' has no matching '{{'.")
+        errors.append(
+            Text(
+                "Stray '}}' — a '}}' has no matching '{{'.",
+                "'}}' thừa — một '}}' không có '{{' đi cùng.",
+            )
+        )
     return errors
 
 

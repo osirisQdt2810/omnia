@@ -39,6 +39,7 @@ from dataclasses import field as dataclass_field
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Optional
 
+from omnia.core.i18n import Text, message_of, tr
 from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.tools.base import (
     Empty,
@@ -66,11 +67,20 @@ AttemptStatus = Literal[
 # summary names a couple of them under their field. So the raw status token — a config-level
 # enum value — must never be shown on its own.
 _STATUS_SENTENCES: dict[str, str] = {
-    "not_applicable": "the tool did not apply to this field",
-    "empty": "the tool ran but produced nothing",
-    "error": "the tool failed",
-    "unknown_tool": "no such tool is installed",
-    "wrong_kind": "the tool cannot generate this field's type",
+    "not_applicable": Text(
+        "the tool did not apply to this field", "công cụ không áp dụng cho field này"
+    ),
+    "empty": Text(
+        "the tool ran but produced nothing", "công cụ đã chạy nhưng không tạo ra gì"
+    ),
+    "error": Text("the tool failed", "công cụ bị lỗi"),
+    "unknown_tool": Text(
+        "no such tool is installed", "không có công cụ nào như vậy được cài"
+    ),
+    "wrong_kind": Text(
+        "the tool cannot generate this field's type",
+        "công cụ không tạo được kiểu của field này",
+    ),
 }
 
 
@@ -110,8 +120,13 @@ def summarize_attempts(attempts: tuple[ToolAttempt, ...]) -> str:
     token (see :attr:`ToolAttempt.text`).
     """
     if not attempts:
-        return "no tools configured for this field"
-    return "; ".join(f"{attempt.tool}: {attempt.text}" for attempt in attempts)
+        return tr(
+            Text(
+                "no tools configured for this field",
+                "field này chưa thiết lập công cụ nào",
+            )
+        )
+    return "; ".join(f"{attempt.tool}: {tr(attempt.text)}" for attempt in attempts)
 
 
 @dataclass(frozen=True)
@@ -212,7 +227,7 @@ class GenerationPipeline:
                     note_id,
                 )
                 attempt, result = (
-                    ToolAttempt(spec.name, "error", str(exc), error=exc),
+                    ToolAttempt(spec.name, "error", message_of(exc), error=exc),
                     None,
                 )
             attempts.append(attempt)
@@ -247,7 +262,13 @@ class GenerationPipeline:
         tool = resolve_tool(spec.name)
         if tool is None:
             return (
-                ToolAttempt(spec.name, "unknown_tool", f"no tool named {spec.name!r}"),
+                ToolAttempt(
+                    spec.name,
+                    "unknown_tool",
+                    Text(
+                        "no tool named {name}", "không có công cụ nào tên {name}"
+                    ).format(name=repr(spec.name)),
+                ),
                 None,
             )
         if rule.kind not in tool.kinds:
@@ -255,7 +276,10 @@ class GenerationPipeline:
                 ToolAttempt(
                     spec.name,
                     "wrong_kind",
-                    f"{spec.name!r} cannot generate {rule.kind!r} fields",
+                    Text(
+                        "{name} cannot generate {kind} fields",
+                        "{name} không tạo được field {kind}",
+                    ).format(name=repr(spec.name), kind=repr(rule.kind)),
                 ),
                 None,
             )
@@ -282,7 +306,12 @@ class GenerationPipeline:
                 # exactly like a raise so the chain still falls through.
                 return (
                     ToolAttempt(
-                        spec.name, "error", f"returned {outcome!r}, not a ToolOutcome"
+                        spec.name,
+                        "error",
+                        Text(
+                            "returned {outcome}, not a ToolOutcome",
+                            "trả về {outcome}, không phải một ToolOutcome",
+                        ).format(outcome=repr(outcome)),
                     ),
                     None,
                 )

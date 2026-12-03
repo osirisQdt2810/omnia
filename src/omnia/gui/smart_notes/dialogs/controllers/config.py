@@ -14,7 +14,7 @@ from typing import Any
 
 from omnia import addon_user_files_dir
 from omnia.core import anki_compat
-from omnia.core.i18n import tr
+from omnia.core.i18n import message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.core.providers import available_llm_providers
 from omnia.gui.smart_notes.dialogs.context import (
@@ -177,13 +177,23 @@ class ConfigController:
         note_type = str(data.get("note_type", ""))
         field_name = str(data.get("field_name", "")).strip()
         if not field_name:
-            return {"error": "Field name cannot be empty."}
+            return {
+                "error": t(
+                    "Field name cannot be empty.", "Tên field không được để trống."
+                )
+            }
         # Boundary: surface a schema-change failure to the page instead of crashing the dialog.
         try:
             all_fields = anki_compat.add_note_type_field(note_type, field_name)
         except Exception as exc:
             logger.exception("smart_notes: failed to add field %r", field_name)
-            return {"error": f"Could not add the field: {exc}"}
+            return {
+                "error": t(
+                    "Could not add the field: {error}",
+                    "Không thêm được field: {error}",
+                    error=message_of(exc),
+                )
+            }
         return {"all_fields": smart_field_names(all_fields)}
 
     def on_save(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -209,7 +219,9 @@ class ConfigController:
                 stored, self._ctx.repo.llm_settings().canonical_provider
             )
         if not config.note_type:
-            return {"error": "Pick a note type first."}
+            return {
+                "error": t("Pick a note type first.", "Hãy chọn một note type trước.")
+            }
         # Persistence backstop (W2): never save a config whose field dependencies form a cycle
         # (the client cycle-precheck is complete given a fresh graph, but a stale graph / bug
         # must not slip a cyclic prompt+deps into a row).
@@ -396,7 +408,13 @@ class ConfigController:
         key = str(data.get("key", ""))
         integration = integration_for_key(key)
         if integration is None or not integration.install_kind:
-            return {"started": False, "error": "This integration can't be installed."}
+            return {
+                "started": False,
+                "error": t(
+                    "This integration can't be installed.",
+                    "Không cài được tích hợp này.",
+                ),
+            }
 
         installer = self._build_installer()
 
@@ -411,7 +429,11 @@ class ConfigController:
             on_failure=lambda exc: self._push_install_done(
                 key, ok=False, error=self._install_error_text(exc)
             ),
-            label=f"Omnia: installing {integration.name}…",
+            label=t(
+                "Omnia: installing {name}…",
+                "Omnia: đang cài {name}…",
+                name=integration.name,
+            ),
         )
         return {"started": True}
 
@@ -429,7 +451,12 @@ class ConfigController:
         key = str(data.get("key", ""))
         integration = integration_for_key(key)
         if integration is None or not integration.install_kind:
-            return {"started": False, "error": "This integration can't be opened."}
+            return {
+                "started": False,
+                "error": t(
+                    "This integration can't be opened.", "Không mở được tích hợp này."
+                ),
+            }
 
         # No host-Python probe: launching runs no build, and probing is a main-thread
         # subprocess sweep that would delay the very thing the user wants to be instant.
@@ -547,9 +574,9 @@ class ConfigController:
         """
         logger.exception("smart_notes: clipper launch failed")
         return (
-            str(exc)
+            message_of(exc)
             if isinstance(exc, InstallError)
-            else "Could not open it — see the log."
+            else t("Could not open it — see the log.", "Không mở được — xem log.")
         )
 
     @staticmethod
@@ -557,9 +584,9 @@ class ConfigController:
         """A user-facing one-liner for a failed install (full detail goes to the log)."""
         logger.exception("smart_notes: clipper install failed")
         return (
-            str(exc)
+            message_of(exc)
             if isinstance(exc, InstallError)
-            else "Install failed — see the log."
+            else t("Install failed — see the log.", "Cài không thành công — xem log.")
         )
 
     def _push_install_progress(self, key: str, message: str) -> None:
@@ -665,11 +692,18 @@ class ConfigController:
 
 def _status_field_question(note_types: list[str]) -> str:
     """The one confirmation asked before adding the status field."""
-    return (
-        f"Recording the generation status needs a field named “{STATUS_FIELD}” on: "
-        f"{', '.join(note_types)}.\n\n"
+    return t(
+        "Recording the generation status needs a field named “{field}” on: "
+        "{note_types}.\n\n"
         "Add it now? Adding a field changes the note type, so your next sync will be a "
         "one-way full sync (Anki asks which side to keep).\n\n"
         "If you choose No, the option stays on and Omnia still tags notes that did not "
-        "fully generate. Omnia asks again the next time you save a note type that lacks it."
+        "fully generate. Omnia asks again the next time you save a note type that lacks it.",
+        "Để ghi trạng thái tạo cần một field tên “{field}” trên: {note_types}.\n\n"
+        "Thêm ngay bây giờ? Thêm field làm thay đổi note type, nên lần đồng bộ tới sẽ là "
+        "đồng bộ toàn bộ một chiều (Anki sẽ hỏi giữ bên nào).\n\n"
+        "Nếu bạn chọn Không, tùy chọn vẫn bật và Omnia vẫn gắn tag cho note chưa được tạo "
+        "đầy đủ. Omnia sẽ hỏi lại lần tới bạn lưu một note type còn thiếu field này.",
+        field=STATUS_FIELD,
+        note_types=", ".join(note_types),
     )

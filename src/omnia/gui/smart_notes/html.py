@@ -65,6 +65,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 
+from omnia.core.i18n import message_of, t
 from omnia.core.providers.catalog import catalog_payload
 from omnia.core.providers.tts import TTS_PROVIDERS
 from omnia.gui.assets import read_asset, read_assets, script_safe, with_i18n
@@ -481,7 +482,11 @@ def cycle_error_for_config(config: SmartNotesNoteTypeConfig) -> str:
     try:
         FieldGraph.from_config(config).validate_acyclic()
     except SmartNotesCycleError as exc:
-        return f"Can't save — the field dependencies form a cycle: {exc}."
+        return t(
+            "Can't save — the field dependencies form a cycle: {cycle}.",
+            "Không lưu được — các phụ thuộc giữa field tạo thành vòng: {cycle}.",
+            cycle=message_of(exc),
+        )
     return ""
 
 

@@ -24,6 +24,7 @@ from __future__ import annotations
 from typing import Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.core.progress import JobTracker
 
@@ -90,18 +91,33 @@ class ModalDialog(ProgressSurface):
     """
 
     def start(self, total: int) -> None:
-        anki_compat.progress_start(f"Omnia: generating… (0/{total})", total)
+        anki_compat.progress_start(
+            t(
+                "Omnia: generating… ({done}/{total})",
+                "Omnia: đang tạo… ({done}/{total})",
+                done=0,
+                total=total,
+            ),
+            total,
+        )
 
     def hold(self, reason: str) -> None:
         if not reason:
             return
-        anki_compat.progress_label(f"Omnia: {reason}")
+        anki_compat.progress_label(f"Omnia: {tr(reason)}")
 
     def publish(self, done: int, total: int) -> None:
         def show() -> None:
             try:
                 anki_compat.progress_update(
-                    f"Omnia: generating… ({done}/{total})", done, total
+                    t(
+                        "Omnia: generating… ({done}/{total})",
+                        "Omnia: đang tạo… ({done}/{total})",
+                        done=done,
+                        total=total,
+                    ),
+                    done,
+                    total,
                 )
             except Exception:  # pragma: no cover - defensive
                 logger.exception("smart_notes: progress update failed")

@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Any, Final, Optional
 
 from omnia import addon_user_files_dir
 from omnia.core import anki_compat
-from omnia.core.i18n import t
+from omnia.core.i18n import message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 from omnia.plugins.smart_notes.engine import LanguageDetector
@@ -186,7 +186,12 @@ class UserToolsController:
         field = str(data.get("field", "")).strip()
         kind = str(data.get("kind", TEXT_INPUT)) or TEXT_INPUT
         if not field:
-            return {"error": "That input has no name, so a file has nowhere to go."}
+            return {
+                "error": t(
+                    "That input has no name, so a file has nowhere to go.",
+                    "Ô nhập này không có tên, nên tệp không có chỗ để vào.",
+                )
+            }
         start = ""
         try:
             start = anki_compat.media_dir()
@@ -205,7 +210,13 @@ class UserToolsController:
         # all mean the same thing to the user, and none may take the tab down.
         except Exception as exc:
             logger.exception("smart_notes: could not stage the sample file %r", path)
-            return {"error": f"Could not use that file ({exc})."}
+            return {
+                "error": t(
+                    "Could not use that file ({error}).",
+                    "Không dùng được tệp đó ({error}).",
+                    error=message_of(exc),
+                )
+            }
         # From the FILE's extension, not from the declared kind: a "file" input holding a .png
         # still needs the <img> form, because that is what a real note would hold.
         return {"reference": media_reference(name), "name": name}
@@ -255,7 +266,12 @@ class UserToolsController:
         card's ``[sound:clip.mp4]`` uses, and nothing is marshalled into the page.
         """
         if self._last_output is None:
-            return {"error": "There is nothing to play — run the tool first."}
+            return {
+                "error": t(
+                    "There is nothing to play — run the tool first.",
+                    "Chưa có gì để phát — hãy chạy công cụ trước.",
+                )
+            }
         data, ext = self._last_output
         try:
             anki_compat.play_audio(data, ext)
@@ -263,7 +279,13 @@ class UserToolsController:
         # container all mean "it did not play" to the user, and none may take the tab down.
         except Exception as exc:
             logger.exception("smart_notes: could not play the tool's output")
-            return {"error": f"Could not play it ({exc})."}
+            return {
+                "error": t(
+                    "Could not play it ({error}).",
+                    "Không phát được ({error}).",
+                    error=message_of(exc),
+                )
+            }
         return {"ok": True}
 
     def on_open_dir(self, _data: dict[str, Any]) -> dict[str, Any]:
@@ -281,7 +303,14 @@ class UserToolsController:
         # and a folder that will not open must not take the Tools tab down with it.
         except Exception as exc:
             logger.exception("smart_notes: could not open the user tools folder")
-            return {"error": f"Could not open {directory} ({exc})."}
+            return {
+                "error": t(
+                    "Could not open {directory} ({error}).",
+                    "Không mở được {directory} ({error}).",
+                    directory=directory,
+                    error=message_of(exc),
+                )
+            }
         return {"ok": True}
 
     def ensure_loaded(self) -> None:
@@ -376,10 +405,15 @@ class UserToolsController:
         try:
             slug = self._slug_from(data)
         except UserToolError as exc:
-            return {"error": str(exc)}
+            return {"error": message_of(exc)}
         hub = self._ctx.build_hub()
         if hub is None:
-            return {"error": "Provider config error — see logs."}
+            return {
+                "error": t(
+                    "Provider config error — see logs.",
+                    "Lỗi cấu hình nhà cung cấp — xem log.",
+                )
+            }
         fields = [str(name) for name in data.get("all_fields", [])]
 
         from omnia.plugins.smart_notes.authoring import ToolAuthor
@@ -389,9 +423,12 @@ class UserToolsController:
             lambda: author.generate(slug, description, fields),
             on_success=lambda code: self._push_source(slug, source=code),
             on_failure=lambda exc: self._push_source(
-                slug, error=self._ctx.friendly(exc, "Could not write the tool")
+                slug,
+                error=self._ctx.friendly(
+                    exc, t("Could not write the tool", "Không viết được công cụ")
+                ),
             ),
-            label="Omnia: writing the tool…",
+            label=t("Omnia: writing the tool…", "Omnia: đang viết công cụ…"),
         )
         return None
 
@@ -409,9 +446,14 @@ class UserToolsController:
         try:
             slug = self._slug_from(data)
         except UserToolError as exc:
-            return {"error": str(exc)}
+            return {"error": message_of(exc)}
         if not code.strip():
-            return {"error": "Generate (or paste) the tool's code first."}
+            return {
+                "error": t(
+                    "Generate (or paste) the tool's code first.",
+                    "Hãy tạo (hoặc dán) mã của công cụ trước.",
+                )
+            }
 
         def work() -> ToolTestResult:
             cls = self._loader.compile_tool(UserToolSource(slug=slug, code=code))
@@ -423,9 +465,13 @@ class UserToolsController:
             work,
             on_success=lambda result: self._push_test(slug, code, result=result),
             on_failure=lambda exc: self._push_test(
-                slug, code, error=self._ctx.friendly(exc, "The tool could not run")
+                slug,
+                code,
+                error=self._ctx.friendly(
+                    exc, t("The tool could not run", "Công cụ không chạy được")
+                ),
             ),
-            label="Omnia: running the tool…",
+            label=t("Omnia: running the tool…", "Omnia: đang chạy công cụ…"),
         )
         return None
 
@@ -439,11 +485,15 @@ class UserToolsController:
         try:
             slug = self._slug_from(data)
         except UserToolError as exc:
-            return {"error": str(exc)}
+            return {"error": message_of(exc)}
         if not self._gate.is_tested(code):
             return {
-                "error": "Run the tool on a sample first — it is saved only after you have "
-                "seen it work."
+                "error": t(
+                    "Run the tool on a sample first — it is saved only after you have "
+                    "seen it work.",
+                    "Hãy chạy thử công cụ trên một mẫu trước — chỉ lưu được sau khi bạn đã "
+                    "thấy nó chạy.",
+                )
             }
         source = UserToolSource(
             slug=slug, code=code, prompt=str(data.get("prompt", ""))
@@ -451,10 +501,16 @@ class UserToolsController:
         try:
             self._loader.store.write(source)
         except UserToolError as exc:
-            return {"error": str(exc)}
+            return {"error": message_of(exc)}
         load = self._loader.load(slug)
         if not load.ok:
-            return {"error": f"Saved, but it could not be loaded: {load.error}"}
+            return {
+                "error": t(
+                    "Saved, but it could not be loaded: {error}",
+                    "Đã lưu, nhưng không nạp được: {error}",
+                    error=load.error,
+                )
+            }
         return {"ok": True, "slug": slug, "name": source.name}
 
     def on_delete(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -468,14 +524,14 @@ class UserToolsController:
         try:
             slug = self._slug_from(data)
         except UserToolError as exc:
-            return {"error": str(exc)}
+            return {"error": message_of(exc)}
         usages = [str(usage) for usage in self._settings_usages(user_tool_name(slug))]
         if usages and not data.get("confirm"):
             return {"usages": usages, "slug": slug}
         try:
             existed = self._loader.store.delete(slug)
         except UserToolError as exc:
-            return {"error": str(exc)}
+            return {"error": message_of(exc)}
         self._loader.load_all()  # drops the registration of the file that just disappeared
         return {"ok": True, "slug": slug, "deleted": existed, "usages": usages}
 
@@ -610,14 +666,17 @@ class UserToolsController:
         """
         if error or result is None:
             self._last_output = None
-            payload: dict[str, Any] = {"error": error or "The tool returned no result."}
+            payload: dict[str, Any] = {
+                "error": error
+                or t("The tool returned no result.", "Công cụ không trả về kết quả.")
+            }
         else:
             self._gate.mark_tested(code)
             payload = {
                 "ok": result.ok,
                 "status": result.status,
                 "output": result.output,
-                "detail": result.detail,
+                "detail": tr(result.detail),
                 # What this tool reaches for, in the reader's words. The import allowlist is no
                 # longer the boundary — this review is — and a review is only worth something
                 # if the reader is told what to look for. Spotting a subprocess import on line
@@ -677,8 +736,11 @@ class UserToolsController:
             else:
                 # Never a blank box: the name, the size and the reason are always present, so
                 # "it produced nothing" is never the impression a large picture leaves.
-                payload["note"] = (
-                    f"{len(data)} bytes — too large to preview here. It is a real file; a "
-                    "field generated with this tool will hold it."
+                payload["note"] = t(
+                    "{size} bytes — too large to preview here. It is a real file; a "
+                    "field generated with this tool will hold it.",
+                    "{size} byte — quá lớn để xem trước ở đây. Đây là một tệp thật; field "
+                    "được tạo bằng công cụ này sẽ chứa nó.",
+                    size=len(data),
                 )
         return payload

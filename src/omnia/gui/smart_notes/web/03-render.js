@@ -143,7 +143,7 @@
     // froze the whole row, and a plain lie once it was narrowed to Type and Prompt.
     lock.title = t(
       "Freeze this prompt — Auto-smart and Improve will skip it",
-      "Khóa prompt này — Tự viết prompt và Cải thiện sẽ bỏ qua nó"
+      "Khóa prompt này — Auto-prompt và Improve sẽ bỏ qua nó"
     );
     lock.addEventListener("click", function () {
       const isLocked = lock.classList.toggle("sn-locked");

@@ -54,7 +54,7 @@
       <thead>
         <tr>
           <th class="sn-th-field"><span data-vi="Field">Field</span><button id="sn-sort-field" class="sn-sort" type="button" title="Sort rows by field name" data-vi-title="Sắp xếp các dòng theo tên field">↕</button></th>
-          <th class="sn-th-toggle" data-toggle="generate" title="Generate this field in batches / Auto-prompt / Editor ✨ — click to toggle ALL" data-vi-title="Tạo field này khi chạy hàng loạt / Tự viết prompt / nút ✨ của trình soạn thảo — bấm để bật/tắt TẤT CẢ" data-vi="Tạo">Generate</th>
+          <th class="sn-th-toggle" data-toggle="generate" title="Generate this field in batches / Auto-prompt / Editor ✨ — click to toggle ALL" data-vi-title="Tạo field này khi chạy hàng loạt / Auto-prompt / nút ✨ của trình soạn thảo — bấm để bật/tắt TẤT CẢ" data-vi="Tạo">Generate</th>
           <th title="How this field is generated: an ordered chain of tools, tried until one produces a result. Default: AI only." data-vi-title="Cách tạo field này: một chuỗi công cụ theo thứ tự, thử lần lượt tới khi một công cụ cho ra kết quả. Mặc định: chỉ AI." data-vi="Tools">Tools</th>
           <th data-vi="Kiểu">Type</th>
           <th><span data-vi="Prompt">Prompt</span><button type="button" class="sn-sort sn-th-toggle" data-toggle="lock" title="Lock / unlock every prompt" data-vi-title="Khóa / mở khóa mọi prompt">🔒</button></th>
@@ -103,8 +103,8 @@
   <footer class="sn-footer">
     <div class="sn-footer-left">
       <button id="sn-create" class="sn-btn" data-vi="+ Tạo field">+ Create field</button>
-      <button id="sn-auto" class="sn-btn sn-btn-magic" title="Draft a prompt + type for every Generate-on, unlocked field using the default model" data-vi-title="Viết nháp prompt + kiểu cho mọi field đang bật Tạo và chưa khóa, bằng model mặc định" data-vi="✨ Tự viết prompt">✨ Auto-prompt</button>
-      <button id="sn-improve-all" class="sn-btn sn-btn-magic" data-vi="✦ Cải thiện mọi prompt">✦ Improve all prompts</button>
+      <button id="sn-auto" class="sn-btn sn-btn-magic" title="Draft a prompt + type for every Generate-on, unlocked field using the default model" data-vi-title="Viết nháp prompt + kiểu cho mọi field đang bật Tạo và chưa khóa, bằng model mặc định" data-vi="✨ Auto-prompt">✨ Auto-prompt</button>
+      <button id="sn-improve-all" class="sn-btn sn-btn-magic" data-vi="✦ Improve mọi prompt">✦ Improve all prompts</button>
       <button id="sn-options" class="sn-btn" title="Smart Notes generation options" data-vi-title="Tùy chọn tạo của Smart Notes" data-vi="⚙ Tùy chọn">⚙ Options</button>
       <button id="sn-export" class="sn-btn" title="Save this note type's Smart Notes setup to a file" data-vi-title="Lưu thiết lập Smart Notes của note type này ra một tệp" data-vi="⤓ Xuất">⤓ Export</button>
       <button id="sn-import" class="sn-btn" title="Load a note type's Smart Notes setup from a file" data-vi-title="Nạp thiết lập Smart Notes của một note type từ tệp" data-vi="⤒ Nhập">⤒ Import</button>
@@ -125,11 +125,11 @@
     </div>
     <textarea id="sn-modal-prompt" class="sn-modal-prompt"
       placeholder="Describe what to generate — reference fields as {{{{Field}}}}. Rough is fine; ✨ Improve turns it into a polished prompt."
-      data-vi-placeholder="Mô tả thứ cần tạo — gọi field bằng {{{{Field}}}}. Viết sơ cũng được; ✨ Cải thiện sẽ biến nó thành một prompt chỉn chu."></textarea>
+      data-vi-placeholder="Mô tả thứ cần tạo — gọi field bằng {{{{Field}}}}. Viết sơ cũng được; ✨ Improve sẽ biến nó thành một prompt chỉn chu."></textarea>
     <div id="sn-modal-fields" class="sn-modal-fields"></div>
     <div id="sn-modal-warn" class="sn-modal-warn" hidden></div>
     <div class="sn-modal-actions">
-      <button id="sn-modal-improve" class="sn-btn sn-btn-magic" data-vi="✨ Cải thiện">✨ Improve</button>
+      <button id="sn-modal-improve" class="sn-btn sn-btn-magic" data-vi="✨ Improve">✨ Improve</button>
       <button id="sn-modal-preview" class="sn-btn" data-vi="▶ Xem trước">▶ Preview</button>
       <span id="sn-modal-msg" class="sn-msg"></span>
     </div>
@@ -159,7 +159,7 @@
     </div>
     <div id="sn-diff-err" class="sn-diff-err" hidden></div>
     <div class="sn-diff-foot">
-      <button id="sn-diff-improve" class="sn-btn sn-btn-magic" data-vi="✨ Cải thiện">✨ Improve</button>
+      <button id="sn-diff-improve" class="sn-btn sn-btn-magic" data-vi="✨ Improve">✨ Improve</button>
       <span class="sn-diff-spacer"></span>
       <button id="sn-diff-discard" class="sn-btn" data-vi="Bỏ">Discard</button>
       <button id="sn-diff-apply" class="sn-btn sn-btn-primary" data-vi="Áp dụng">Apply</button>
