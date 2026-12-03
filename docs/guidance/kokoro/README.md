@@ -100,5 +100,5 @@ model), but its voice picker lists OpenAI's voice names, not Kokoro's.
 | The first audio of a session is slow | Normal: the model loads once per Anki session, then each note takes a moment |
 | A batch of many sound fields takes a while | Kokoro reads one note at a time on your computer, so a batch finishes field by field rather than all at once |
 
-To free the disk space, untick the runtime in **Advanced**: that removes the runtime and the
+To free the disk space, untick the runtime in **AI settings → Native runtimes**: that removes the runtime and the
 downloaded model together.

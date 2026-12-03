@@ -36,9 +36,10 @@ Omnia's settings. Nothing changes in your collection until you press **Install**
 - **Show hidden samples:** also lists samples that are still being prepared.
 - **Right:** the sample's summary, its **Install** and **Update** buttons, and its study guide,
   followed by a table of recommended settings.
-- **Guide language (EN / VI):** above the guide. Shows the study guide in English or
-  Vietnamese. Your choice is remembered the next time you open the library. A sample without a
-  Vietnamese guide shows its English one, and VI is greyed out.
+- **EN / VI:** above the guide. Switches Omnia's language, the same switch as **EN | VI** beside
+  **Sync** at the top of Omnia's settings: the study guide and the rest of Omnia change together,
+  and the choice follows your collection to your other computers. A sample without a Vietnamese
+  guide shows its English one, with a note above it saying so.
 
 ## Install a sample
 

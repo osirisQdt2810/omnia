@@ -28,9 +28,9 @@ class TestTheShippedLibrary:
         assert catalog.broken == {}
 
     def test_ankivocabulary_is_listed_and_installable(self, catalog):
-        [visible] = catalog.samples()
+        visible = catalog.get("ankivocabulary")
 
-        assert visible.id == "ankivocabulary"
+        assert visible in catalog.samples()
         assert visible.installable
         assert visible.note_type.name == "AnkiVocabulary"
         assert [t.name for t in visible.note_type.templates] == [
@@ -192,7 +192,7 @@ class TestTheRolesParseWithWordMasterysOwnModel:
         from omnia.plugins.sample_library.ledger import WordMasteryRolesLink
         from omnia.plugins.word_mastery.config import WordMasterySettings
 
-        [sample] = catalog.samples()
+        sample = catalog.get("ankivocabulary")
         repo = FakeRepo()
         assert WordMasteryRolesLink(repo).write(
             sample.note_type.name, sample.manifest.word_mastery
