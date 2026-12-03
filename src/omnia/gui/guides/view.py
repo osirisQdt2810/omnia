@@ -19,9 +19,13 @@ from urllib.parse import urlsplit
 
 from aqt.qt import (
     QButtonGroup,
+    QEvent,
     QHBoxLayout,
+    QImageReader,
+    QObject,
     QPushButton,
     QTextBrowser,
+    QTextCursor,
     QUrl,
     QVBoxLayout,
     QWidget,
@@ -31,6 +35,9 @@ from omnia.core import anki_compat
 from omnia.core.i18n import DEFAULT_LANGUAGE, LANGUAGES, t
 from omnia.gui.guides.catalog import EXTERNAL_SCHEMES
 from omnia.gui.widgets import hint_label
+
+#: Pixels kept free beside a fitted image, so rounding never brings back the scroll bar.
+_IMAGE_GUTTER = 4
 
 
 class GuideView(QWidget):
@@ -81,6 +88,10 @@ class GuideView(QWidget):
         self._browser.setOpenLinks(False)
         self._browser.anchorClicked.connect(self._on_anchor)
         layout.addWidget(self._browser, 1)
+        self._base_dir: Optional[Path] = None
+        self._fitted_width = -1
+        self._fitting = False
+        self._browser.viewport().installEventFilter(self)
         self.relanguage()
 
     def relanguage(self) -> None:
@@ -116,9 +127,82 @@ class GuideView(QWidget):
             button.setVisible(True)
             button.setEnabled(code in texts)
             button.setChecked(code == shown)
+        self._base_dir = base_dir
         self._browser.setSearchPaths([str(base_dir)] if base_dir is not None else [])
         self._browser.setMarkdown(texts.get(shown, "") + suffix)
+        self._fitted_width = -1
+        self._fit_images()
         return shown
+
+    def eventFilter(  # noqa: N802 (Qt override name)
+        self, watched: QObject, event: QEvent
+    ) -> bool:
+        """Refit the page's images when the page is resized."""
+        if event.type() == QEvent.Type.Resize and watched is self._browser.viewport():
+            self._fit_images()
+        return super().eventFilter(watched, event)
+
+    def _fit_images(self) -> None:
+        """Shrink every image wider than the page to the page's width; never enlarge one.
+
+        A guide's screenshots are taken at their natural size, often wider than this window,
+        and ``QTextBrowser`` draws an image at its natural size: the reader would see a slice
+        of it and a horizontal scroll bar. The width is set on the image's format, so the file
+        is untouched and a wider window shows it larger again, up to its natural size.
+        """
+        if self._fitting:
+            return  # a resize the refit itself caused (a scroll bar came or went)
+        self._fitting = True
+        try:
+            # A refit can show or hide the scroll bar, which changes the room: settle on it.
+            for _attempt in range(3):
+                room = (
+                    self._browser.viewport().width()
+                    - 2 * int(self._browser.document().documentMargin())
+                    - _IMAGE_GUTTER
+                )
+                if room <= 0 or room == self._fitted_width:
+                    return
+                self._fitted_width = room
+                self._fit_images_to(room)
+        finally:
+            self._fitting = False
+
+    def _fit_images_to(self, room: int) -> None:
+        document = self._browser.document()
+        # Collected first, then reformatted: a format change can merge or split the fragments
+        # being walked.
+        images: list[tuple[int, int]] = []
+        block = document.begin()
+        while block.isValid():
+            fragments = block.begin()
+            while not fragments.atEnd():
+                fragment = fragments.fragment()
+                if fragment.charFormat().isImageFormat():
+                    images.append((fragment.position(), fragment.length()))
+                fragments += 1
+            block = block.next()
+        cursor = QTextCursor(document)
+        for position, length in images:
+            cursor.setPosition(position)
+            cursor.setPosition(position + length, QTextCursor.MoveMode.KeepAnchor)
+            image = cursor.charFormat().toImageFormat()
+            natural = self._natural_size(image.name())
+            if natural is None:
+                continue
+            width = min(natural[0], room)
+            image.setWidth(width)
+            image.setHeight(natural[1] * width / natural[0])
+            cursor.setCharFormat(image)
+
+    def _natural_size(self, name: str) -> Optional[tuple[int, int]]:
+        """The pixel size of the image file ``name`` (relative to the page), or None."""
+        if self._base_dir is None or urlsplit(name).scheme:
+            return None
+        size = QImageReader(str(self._base_dir / name)).size()
+        if not size.isValid() or size.width() <= 0:
+            return None
+        return size.width(), size.height()
 
     def clear(self) -> None:
         """Show nothing, and no language buttons."""
