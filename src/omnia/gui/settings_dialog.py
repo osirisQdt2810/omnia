@@ -450,9 +450,10 @@ class SettingsDialog(WebDialog):
 
         The redraw is DEFERRED off this bridge callback, like every window opened from here:
         replacing the page from inside its own pycmd callback tears down the page that is
-        still waiting for the answer. Open guide windows follow straight away; a modal window
-        (Sync, AI settings) picks the language up the next time it opens, and the reviewer on
-        the next card.
+        still waiting for the answer. Every open child window that has a ``relanguage()`` —
+        guides, Memory Stages, the Sample Library, Sync, AI settings — follows straight away;
+        any other window picks the language up the next time it opens, and the reviewer on the
+        next card.
         """
         code = str(data.get("language", ""))
         if code not in i18n.LANGUAGE_CODES:

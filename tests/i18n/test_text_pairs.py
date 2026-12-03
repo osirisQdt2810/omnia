@@ -71,6 +71,20 @@ class TestText:
 
         assert text == "2 of 5 on" and text.vi == "Bật 2/5"
 
+    def test_a_text_argument_fills_each_half_with_its_own_language(self):
+        grade = Text("Good")
+        where = Text("Keys tab", "thẻ Key")
+        text = Text("Open the {where} ({grade}, {0})", "Mở {where} ({grade}, {0})")
+
+        filled = text.format(Text("one", "một"), where=where, grade=grade)
+
+        assert filled == "Open the Keys tab (Good, one)"
+        assert filled.vi == "Mở thẻ Key (Good, một)"
+        i18n.set_language("vi")
+        assert t("Saved to {where}", "Đã lưu vào {where}", where=where) == (
+            "Đã lưu vào thẻ Key"
+        )
+
     def test_a_broken_vietnamese_template_falls_back_to_english_logged_once(
         self, caplog
     ):
@@ -271,7 +285,8 @@ class TestTheBrowserHalf:
       this.hasAttribute = (k) => k in this.attrs;
     }
     const nodes = [new Node({"data-vi": "Lưu"}), new Node({"data-vi-title": "Mẹo",
-      "title": "Tip"}), new Node({"data-vi": ""})];
+      "title": "Tip"}), new Node({"data-vi": ""}), new Node({"data-vi-alt": "Ảnh",
+      "alt": "Image"})];
     const root = {querySelectorAll: (sel) => nodes.filter(
       (n) => sel.slice(1, -1) in n.attrs)};
     """
@@ -306,11 +321,11 @@ class TestTheBrowserHalf:
     def test_static_text_is_replaced_only_in_vietnamese(self):
         body = (
             "applyStaticText(root); console.log(JSON.stringify([nodes[0].textContent,"
-            " nodes[1].attrs.title, nodes[2].textContent]));"
+            " nodes[1].attrs.title, nodes[2].textContent, nodes[3].attrs.alt]));"
         )
 
-        assert json.loads(self._run("vi", body)) == ["Lưu", "Mẹo", "EN"]
-        assert json.loads(self._run("en", body)) == ["EN", "Tip", "EN"]
+        assert json.loads(self._run("vi", body)) == ["Lưu", "Mẹo", "EN", "Ảnh"]
+        assert json.loads(self._run("en", body)) == ["EN", "Tip", "EN", "Image"]
 
 
 class TestChoiceLabelsReachTheSchema:

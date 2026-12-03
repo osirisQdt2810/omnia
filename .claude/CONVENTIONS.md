@@ -268,8 +268,8 @@ setting (`UiLanguage(repo).choose(code)`), never settings of their own.
   defines the global `t(en, vi, params)` (`gui/web/i18n.js`) and bakes the language in when the
   page is built — a switch re-renders. Static template text carries `data-vi` (text; it REPLACES
   the element's content, so put it on the innermost element), `data-vi-html`, `data-vi-title`,
-  `data-vi-placeholder`, `data-vi-aria-label`. Never name a local `t` in a bundle (it shadows the
-  translator; the bundle lint's `id-denylist` refuses it).
+  `data-vi-placeholder`, `data-vi-aria-label`, `data-vi-alt`. Never name a local `t` in a
+  bundle (it shadows the translator; the bundle lint's `id-denylist` refuses it).
 - **Reviewer JS** gets its strings resolved by Python and passed as JSON (Voice Answer's
   `LABELS` pattern) — no English UI literal lives in reviewer JS.
 - **Not translated:** anything sent to a model (prompts, auto-smart instructions), op names, CSS

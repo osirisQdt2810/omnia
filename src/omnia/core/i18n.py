@@ -63,6 +63,9 @@ class Text(str):
     def format(self, *args: Any, **kwargs: Any) -> Text:
         """Fill the placeholders of BOTH halves.
 
+        An argument that is itself a :class:`Text` fills the English half with its English and
+        the Vietnamese half with its Vietnamese, so a pair built from pairs keeps both.
+
         A Vietnamese half whose placeholders do not match is a translation bug, not a reason
         to break the screen: that half falls back to the formatted English (logged once).
         """
@@ -70,7 +73,10 @@ class Text(str):
         vi = ""
         if self.vi:
             try:
-                vi = self.vi.format(*args, **kwargs)
+                vi = self.vi.format(
+                    *(_vi_of(arg) for arg in args),
+                    **{key: _vi_of(arg) for key, arg in kwargs.items()},
+                )
             except (KeyError, IndexError, ValueError):
                 _log_broken(self.vi)
                 vi = en
@@ -78,6 +84,13 @@ class Text(str):
 
     def __repr__(self) -> str:
         return f"Text({str.__repr__(self)}, vi={self.vi!r})"
+
+
+def _vi_of(value: Any) -> Any:
+    """``value``'s Vietnamese when it is a :class:`Text` that has one, else ``value`` itself."""
+    if isinstance(value, Text) and value.vi:
+        return value.vi
+    return value
 
 
 def _log_broken(vi: str) -> None:
