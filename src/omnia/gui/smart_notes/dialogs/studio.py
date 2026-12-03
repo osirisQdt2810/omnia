@@ -14,9 +14,9 @@ flags (generate-at-review, regenerate-when-batching, allow-empty-sources).
 This module is now a THIN shell: it builds the shared
 :class:`~omnia.gui.smart_notes.dialogs.context.SmartNotesContext` + the responsibility-grouped
 controllers (config table, prompt↔graph sync, authoring, tools, transfer, and the link to the
-AI settings window) and assembles their ``ops()`` maps into the single ``pycmd`` handler dict. The pure row↔config mapping +
-page markup live in ``html.py``; each controller is the thin Qt/Anki glue for its slice. Only
-loaded inside Anki.
+AI settings window) and assembles their ``ops()`` maps into the single ``pycmd`` handler dict.
+The pure row↔config mapping + page markup live in ``html.py``; each controller is the thin
+Qt/Anki glue for its slice. Only loaded inside Anki.
 """
 
 from __future__ import annotations

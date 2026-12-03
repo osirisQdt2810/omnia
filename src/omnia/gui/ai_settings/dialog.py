@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from aqt.theme import theme_manager
 
 from omnia import active_voice_cache
+from omnia.core.logging import get_logger
 from omnia.core.runtime.native_runtime import default_manager
 from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 from omnia.gui.ai_settings.context import AiSettingsContext
@@ -23,6 +24,8 @@ from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
     from omnia.core.config import ConfigRepository
+
+logger = get_logger("ai_settings")
 
 
 class AiSettingsDialog(WebDialog):
@@ -43,6 +46,15 @@ class AiSettingsDialog(WebDialog):
         )
         account = AccountController(self._ctx)
         native = NativeRuntimeController(self._ctx)
+        try:
+            # Baked so the first paint needs no bridge round trip. Read-only and synchronous
+            # (config + the usage snapshot, no network).
+            initial: dict[str, Any] | None = account.on_account_data({})
+        except (
+            Exception
+        ):  # boundary: the page can still ask for it once the bridge is up
+            logger.exception("ai_settings: could not read the usage tables to bake")
+            initial = None
         super().__init__(
             parent,
             title="Omnia — AI settings",
@@ -52,6 +64,7 @@ class AiSettingsDialog(WebDialog):
                     self._ctx.cached_fetched_voices()
                 ),
                 tab=tab,
+                account=initial,
             ),
             handlers={**account.ops(), **native.ops()},
             width=820,

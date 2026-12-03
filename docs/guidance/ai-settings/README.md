@@ -62,6 +62,7 @@ When a feature needs a runtime you have not installed, its message names this ta
 | A feature says a provider has no key, or answers "HTTP 401" | The card on **🔑 Keys**: the key, then **Save** |
 | "This provider has no Base URL set" | The endpoint's card on **🔑 Keys**: fill in **Base URL**, then **Save** |
 | An endpoint you just added is missing from Smart Notes' pickers | Close AI settings: Smart Notes refreshes its pickers when the window closes |
+| Voices fetched with **↻ Refresh voices** are missing from Smart Notes' pickers | The window was closed before the refresh finished. Close and reopen Smart Notes; the voices are kept, so they appear then |
 | "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** |
 | An install ends with an error | Make sure the computer is online and has a Python 3 installed, then switch it on again |
 | The usage table shows only the defaults | Nothing else has been used yet. Rows appear after the first call |

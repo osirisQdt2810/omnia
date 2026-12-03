@@ -60,6 +60,10 @@
         setTimeout(function () {
           send(op, data, cb, (tries || 0) + 1);
         }, 50);
+      } else {
+        // Said rather than dropped silently: a control that does nothing with no trace is the
+        // hardest report there is to diagnose.
+        console.warn("ai_settings: the Anki bridge never connected; dropped op " + op);
       }
       return;
     }
@@ -192,7 +196,7 @@
   // --- image lightbox --------------------------------------------------------------
   // Generated images are shown as a line + a "Preview" button (never inlined — a full-res
   // picture overflows the dialog and breaks the layout). The button opens this borderless
-  // overlay across the whole Smart Notes UI; click anywhere or press Esc to close.
+  // overlay across the whole window; click anywhere or press Esc to close.
   /**
    * Open the full-screen image lightbox for a data URI.
    * @param {string} src The image data URI.
@@ -219,8 +223,8 @@
 
   /**
    * Build an image-result block: a "🖼️ <message>" line + a Preview button that opens the
-   * lightbox. Shared by the playground and the prompt-editor preview so a generated image is
-   * presented identically and never overflows.
+   * lightbox. Used by the test playground (Smart Notes' Preview keeps the original), so a
+   * generated image never overflows the window.
    * @param {!Object} payload {image: dataURI, message}.
    * @return {!HTMLElement}
    */

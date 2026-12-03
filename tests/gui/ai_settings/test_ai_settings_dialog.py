@@ -57,6 +57,25 @@ class TestTheShell:
 
         assert 'window.__AI_TAB = "keys"' in seen["html"]
 
+    def test_it_bakes_the_usage_tables(self, monkeypatch, config_dir):
+        seen = _build(monkeypatch, config_dir)
+
+        assert 'window.__AI_ACCOUNT = {"models"' in seen["html"]
+
+    def test_tables_it_cannot_read_are_left_for_the_page_to_ask(
+        self, monkeypatch, config_dir
+    ):
+        from omnia.gui.ai_settings.controllers.account import AccountController
+
+        def boom(self, _data):
+            raise RuntimeError("providers.toml is unreadable")
+
+        monkeypatch.setattr(AccountController, "on_account_data", boom)
+
+        seen = _build(monkeypatch, config_dir)
+
+        assert "window.__AI_ACCOUNT = null;" in seen["html"]
+
     def test_the_users_endpoints_reach_its_pickers(self, monkeypatch, config_dir):
         from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
@@ -91,10 +110,49 @@ class TestOpeningIt:
 
         assert calls == [("repo", "parent", "runtimes"), "exec"]
 
-    def test_the_shell_imports_no_feature(self):
-        """It is reached from the settings page with every AI feature off, so opening it must
-        not hang on a feature module; the controllers reach Smart Notes lazily, per op, behind
-        a fallback (see AccountController._models_in_use)."""
-        source = Path(dialog_module.__file__).read_text(encoding="utf-8")
+    def test_every_feature_import_is_function_local(self):
+        """The window opens with every AI feature off, so no module of it may import a feature
+        at load time: each `omnia.plugins` import sits inside the function that needs it, behind
+        that function's own error boundary. A `TYPE_CHECKING` block never runs, so it is allowed.
+        """
+        import ast
 
-        assert "omnia.plugins" not in source
+        package = Path(dialog_module.__file__).resolve().parent
+        offenders: list[str] = []
+        for path in sorted(package.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            offenders += _module_level_feature_imports(tree, path.relative_to(package))
+
+        assert not offenders, offenders
+
+
+def _module_level_feature_imports(tree, name) -> list[str]:
+    """``omnia.plugins`` imports reachable at import time (not in a def, not TYPE_CHECKING)."""
+    import ast
+
+    found: list[str] = []
+
+    def visit(node, guarded: bool) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                continue
+            is_tc = (
+                isinstance(child, ast.If)
+                and isinstance(child.test, ast.Name)
+                and child.test.id == "TYPE_CHECKING"
+            )
+            if isinstance(child, ast.Import | ast.ImportFrom) and not guarded:
+                modules = (
+                    [child.module or ""]
+                    if isinstance(child, ast.ImportFrom)
+                    else [alias.name for alias in child.names]
+                )
+                found.extend(
+                    f"{name}:{child.lineno} {m}"
+                    for m in modules
+                    if m.startswith("omnia.plugins")
+                )
+            visit(child, guarded or is_tc)
+
+    visit(tree, False)
+    return found

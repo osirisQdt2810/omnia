@@ -62,9 +62,9 @@ class AiSettingsContext:
         self.repo = repo
         self.native_manager = native_manager
         self._voice_cache = voice_cache
-        # The temp clip of the last sound preview/test, replayed by the "Play again" button.
-        # Lives here because result_payload (shared by preview + account test) writes it and the
-        # account replay op reads it — shared state, so it sits on the shared context.
+        # The temp clip of the last sound test, replayed by the playground's "Play again". Lives
+        # here because result_payload writes it and the replay op reads it. Smart Notes' Preview
+        # goes through the same result_payload and simply has no replay button to read it.
         self.last_audio_path = ""
 
     def build_hub(self) -> Optional[ProviderHub]:

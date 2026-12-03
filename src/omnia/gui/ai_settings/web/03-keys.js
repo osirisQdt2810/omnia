@@ -12,15 +12,11 @@
   // a note for providers whose quota lives in their console), and a console link.
 
   /**
-   * Render the Keys subtab from the account_keys response.
-   * @param {?Object} res {providers: [{id, label, console, credit, note, active, fields}]}.
-   */
-  /**
    * Apply an add/remove reply: the Keys cards, the provider list the default picker is built
    * from, and the central defaults.
    *
    * The catalog is baked when the dialog opens, so without this a removed endpoint stayed
-   * selectable in the Account default picker — and choosing a model for it wrote its section
+   * selectable in the default picker — and choosing a model for it wrote its section
    * back, resurrecting in Keys an endpoint whose key had already been shredded. A newly added
    * one, conversely, could not be chosen as a default until the dialog was reopened.
    * @param {?Object} res The reply from add_endpoint / remove_endpoint.
@@ -33,6 +29,10 @@
     renderKeys(res);
   }
 
+  /**
+   * Render the Keys subtab from the account_keys response.
+   * @param {?Object} res {providers: [{id, label, console, credit, note, active, fields}]}.
+   */
   function renderKeys(res) {
     keysData = (res && res.providers) || [];
     keysEl.innerHTML = "";

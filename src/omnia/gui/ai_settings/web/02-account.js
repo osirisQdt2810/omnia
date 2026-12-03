@@ -27,6 +27,8 @@
     sound: {provider: "", model: ""}
   };
   let acctSubtab = "text";
+  // Whether the credit line has been asked for in this window (05-init.js asks once).
+  let creditLoaded = false;
   // The saved global Auto-detect map (lang -> "provider:voice"), cached from account_data. The
   // SOURCE OF TRUTH for generation; the catalog's auto_voice_options only populate the picker.
   let acctAutoVoices = {};

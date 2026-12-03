@@ -31,6 +31,12 @@
     } else if (name === "runtimes") {
       loadNativeRuntimes();
     } else {
+      // The credit line is a network round trip, so it is asked once per window, and only
+      // when a pane that shows it is first opened — not every time the window opens on Keys.
+      if (!creditLoaded) {
+        creditLoaded = true;
+        send("account_credit", {}, null);
+      }
       renderAccountPane();
       restorePlayground();
     }
@@ -42,10 +48,14 @@
     });
   });
 
-  // The usage tables, defaults and the credit line serve all three kind panes, so they load
-  // once, whichever subtab the window opens on. Python already turned an unknown tab into
-  // "text"; the fallback here only covers a page built without one.
-  send("account_data", {}, renderAccount);
-  send("account_credit", {}, null);
+  // The usage tables and defaults serve all three kind panes. Python bakes them into the page
+  // so the first paint needs no bridge; a page built without them (the dialog could not read
+  // them) asks instead. Python already turned an unknown tab into "text"; the fallback here
+  // only covers a page built without one.
+  if (window.__AI_ACCOUNT) {
+    renderAccount(window.__AI_ACCOUNT);
+  } else {
+    send("account_data", {}, renderAccount);
+  }
   showSubtab(window.__AI_TAB || "text");
 })();
