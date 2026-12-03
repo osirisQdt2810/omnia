@@ -9,6 +9,9 @@ from omnia.plugins.word_mastery.quiz import (
     ChoiceList,
     CueMasker,
     DistractorPool,
+    PhraseCue,
+    ScopedPool,
+    is_sentence,
     normalize,
     seeded_order,
 )
@@ -61,6 +64,19 @@ class TestAnswerComparison:
         assert normalize("Don't give up!") == "dont give up"
         assert AnswerText("don't").matches("dont")
 
+    def test_a_semicolon_in_a_sentence_is_punctuation_not_a_spelling(self):
+        answer = AnswerText("I listened to both sides first; then I proposed a fix")
+        assert not answer.matches("then I proposed a fix")
+        assert answer.matches("I listened to both sides first; then I proposed a fix")
+
+    def test_short_parts_are_spellings_up_to_four_words_each(self):
+        answer = AnswerText("look forward to it / can't wait for it")
+        assert answer.matches("can't wait for it") and answer.matches(
+            "look forward to it"
+        )
+        longer = AnswerText("I look forward to it / I really cannot wait for it")
+        assert not longer.matches("I look forward to it")
+
     def test_an_answer_of_only_markup_or_spaces_is_empty(self):
         assert AnswerText("  ").is_empty
         assert AnswerText("...").is_empty
@@ -73,6 +89,10 @@ class TestLetterCue:
 
     def test_only_the_first_spelling_is_hinted(self):
         assert AnswerText("colour; color").letter_cue() == "c_____"
+
+    def test_a_sentence_with_a_semicolon_is_hinted_whole(self):
+        answer = AnswerText("I listened first; then I fixed it myself")
+        assert answer.letter_cue() == "I l_______ f____; t___ I f____ i_ m_____"
 
     def test_an_apostrophe_is_kept(self):
         assert AnswerText("don't give up").letter_cue() == "d__'_ g___ u_"
@@ -144,6 +164,44 @@ class TestCueMasking:
     def test_every_accepted_spelling_is_masked(self):
         masked = CueMasker().mask("colour or color", AnswerText("colour; color"))
         assert masked == "c_____ or c____"
+
+
+class TestPhraseCue:
+    _ANSWER = AnswerText("We shipped it in two weeks by cutting the scope early")
+
+    def test_the_phrases_are_masked_in_the_answer_in_answer_order(self):
+        masked, phrases = PhraseCue().mask(
+            self._ANSWER, ["cutting the scope", "two weeks"]
+        )
+        assert masked == "We shipped it in t__ w____ by c______ t__ s____ early"
+        assert phrases == ("two weeks", "cutting the scope")
+
+    def test_a_phrase_is_found_in_any_inflection(self):
+        masked, phrases = PhraseCue().mask(
+            AnswerText("In the end she gave up smoking"), ["give up"]
+        )
+        assert masked == "In the end she g___ u_ smoking"
+        assert phrases == ("give up",)
+
+    def test_phrases_not_in_the_answer_are_skipped(self):
+        masked, phrases = PhraseCue().mask(self._ANSWER, ["two weeks", "on budget"])
+        assert phrases == ("two weeks",)
+        assert "t__ w____" in masked
+
+    def test_nothing_found_leaves_the_answer_as_shown(self):
+        answer = AnswerText("  We   shipped it ")
+        assert PhraseCue().mask(answer, ["on budget"]) == ("We shipped it", ())
+        assert PhraseCue().mask(answer, []) == ("We shipped it", ())
+
+    def test_a_phrase_inside_an_already_masked_one_is_not_found_twice(self):
+        _masked, phrases = PhraseCue().mask(self._ANSWER, ["two weeks", "weeks"])
+        assert phrases == ("two weeks",)
+
+    def test_typographic_apostrophes_do_not_hide_a_phrase(self):
+        masked, phrases = PhraseCue().mask(
+            AnswerText("I’d rather ask early"), ["ask early"]
+        )
+        assert masked == "I'd rather a__ e____" and phrases == ("ask early",)
 
 
 class TestChoiceParsing:
@@ -250,6 +308,96 @@ class TestDistractorPool:
         picked = pool.pick(AnswerText("gxxxx up"), "1:0")
         assert len(picked) == 3 and all(p.startswith("g") for p in picked)
         assert pool.pick(AnswerText("gxxxx up"), "1:1") != picked
+
+
+class TestSentenceDistractors:
+    _ANSWER = AnswerText("I start by listening to every side first")  # 7 words
+    # Sentences of 8-9 words starting with other letters, and short replies starting with
+    # the answer's own "I": by first letter the short ones would look as close.
+    _POOL = [
+        "Then we measured it again the next week",
+        "We split all of the work into tracks",
+        "So I wrote the plan down for the team",
+        "I agree",
+        "I do",
+        "I see",
+        "In a way",
+        "A very long answer that goes on and on and on for far too many words",
+    ]
+
+    def test_a_sentence_is_four_words_or_more(self):
+        assert is_sentence("give up on it!")  # punctuation is not a word
+        assert not is_sentence("give up - now")
+
+    def test_sentences_are_matched_by_word_count_not_first_letter(self):
+        picked = DistractorPool(self._POOL).pick(self._ANSWER, "1:0")
+        assert sorted(picked) == sorted(self._POOL[:3])
+
+    def test_a_short_answer_still_prefers_its_first_letter(self):
+        picked = DistractorPool(["take up", "give in"]).pick(AnswerText("give up"), "s")
+        assert picked[0] == "give in"
+
+
+class TestScopedPool:
+    _ROWS = [
+        ("we cut the scope early", "Behavioural", "Deadlines"),
+        ("we shipped in two weeks", "Behavioural", "Deadlines"),
+        ("i asked my lead for help", "Behavioural", "Conflict"),
+        ("i listened to both sides first", "Behavioural", "Conflict"),
+        ("we added a cache in front", "System design", "Caching"),
+        ("we sharded the table by user", "System design", "Storage"),
+        ("we kept a write ahead log", "System design", "Storage"),
+    ]
+    _ANSWER = AnswerText("we cut the scope early")
+
+    def _pick(self, rows=None, seed="1:0", **kwargs):
+        return ScopedPool(rows or self._ROWS).pick(self._ANSWER, seed, **kwargs)
+
+    def test_never_an_answer_of_the_same_distinct_value(self):
+        for seed in range(20):
+            picked = self._pick(seed=str(seed), distinct="Deadlines")
+            assert "we shipped in two weeks" not in picked
+            assert len(picked) == 3
+
+    def test_the_same_group_comes_first(self):
+        picked = self._pick(group="Behavioural", distinct="Deadlines")
+        assert sorted(picked[:2]) == [
+            "i asked my lead for help",
+            "i listened to both sides first",
+        ]
+        assert picked[2] in {r[0] for r in self._ROWS if r[1] == "System design"}
+
+    def test_the_whole_pool_tops_up_a_small_group(self):
+        rows = [*self._ROWS, ("we wrote it down", "Solo", "")]
+        picked = self._pick(rows, group="Solo")
+        assert picked[0] == "we wrote it down" and len(picked) == 3
+
+    def test_empty_values_scope_nothing(self):
+        rows = [(answer, "", "") for answer, _g, _d in self._ROWS]
+        assert self._pick(rows, group="", distinct="") == DistractorPool(
+            r[0] for r in rows
+        ).pick(self._ANSWER, "1:0")
+        # An empty distinct value on the asked note keeps nobody out, even notes with none.
+        assert len(self._pick(rows, distinct="")) == 3
+
+    def test_the_answer_and_excluded_options_are_never_offered(self):
+        picked = self._pick(
+            exclude=["we added a cache in front"], group="System design"
+        )
+        assert "we added a cache in front" not in picked
+        assert "we cut the scope early" not in picked
+
+    def test_the_same_seed_gives_the_same_pick(self):
+        first = self._pick(group="System design", distinct="Deadlines")
+        assert self._pick(group="System design", distinct="Deadlines") == first
+
+    def test_a_group_is_indexed_once(self):
+        pool = ScopedPool(self._ROWS)
+        pool.pick(self._ANSWER, "1", group="Behavioural")
+        indexed = dict(pool._group_pools)
+        pool.pick(self._ANSWER, "2", group="behavioural")  # the same group, any case
+        assert pool._group_pools == indexed and len(indexed) == 1
+        assert len(pool) == len(self._ROWS)
 
 
 class TestSeededOrder:

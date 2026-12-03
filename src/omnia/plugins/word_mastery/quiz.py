@@ -8,9 +8,13 @@ from three of its fields, so everything here works on the PLAIN text of a field
   it, which other spellings count as "the answer", and its letter hint (``g___ u_``).
 * :class:`CueMasker` — hides the answer inside a hint field that happens to contain it, in any
   inflection ("gave up" in a hint for "give up", "l'homme" in a hint for "homme").
+* :class:`PhraseCue` — hides a list of key phrases inside the answer itself, for a cued card
+  whose answer is a sentence ("I s___ w___ t__ u___ b___, then …").
 * :class:`ChoiceList` — reads a field of wrong options, in the three shapes people write them.
 * :class:`DistractorPool` — when no options are written, picks wrong answers from the other
   notes of the same note type, the most confusable first.
+* :class:`ScopedPool` — the same, scoped by two more fields of each note: wrong options from
+  the same group (a section) first, never from the same distinct value (a topic).
 
 Everything random is SEEDED: the same card on the same review shows the same options in the
 same order, however often it is redrawn, while the next review changes them.
@@ -36,6 +40,14 @@ from omnia.core.lang.word_forms import (
 
 #: How many wrong options a multiple choice shows.
 DISTRACTOR_COUNT = 3
+#: An answer of at least this many words is a sentence: its distractors are compared by word
+#: count rather than by first letter, and its options are stacked one per line.
+SENTENCE_WORDS = 4
+# ";" and " / " separate spellings only when every part is this short: in a sentence-long
+# answer ("I listened first; then I proposed a fix") they are punctuation, not alternatives.
+_VARIANT_MAX_WORDS = 4
+# A sentence's distractors match its word count within this share.
+_SENTENCE_WORDS_SLACK = 0.3
 
 # Separators between the accepted spellings of one answer: "colour; color", "big / large".
 # Never a comma: "Yes, please" and "1,000" are ONE answer, and accepting "yes" or "1" for them
@@ -79,6 +91,24 @@ def normalize(text: str) -> str:
     return _SPACES.sub(" ", letters).strip()
 
 
+def word_count(text: str) -> int:
+    """How many words ``text`` has, as compared (punctuation is not a word)."""
+    return len(normalize(text).split())
+
+
+def is_sentence(text: str) -> bool:
+    """``text`` is sentence-long (:data:`SENTENCE_WORDS` words or more)."""
+    return word_count(text) >= SENTENCE_WORDS
+
+
+def _variants(text: str) -> list[str]:
+    """``text``'s spellings: its parts when it lists several short ones, else ``[text]``."""
+    parts = _VARIANT_SPLIT.split(text)
+    if len(parts) > 1 and all(word_count(p) <= _VARIANT_MAX_WORDS for p in parts):
+        return parts
+    return [text]
+
+
 def _letters_hint(text: str) -> str:
     """Every word of ``text`` reduced to its first letter, the rest of its letters underscored.
 
@@ -117,9 +147,11 @@ class AnswerText:
 
         The whole answer, and each part of it separated by ``;`` or a spaced slash: a field
         holding "colour; color" accepts either spelling, and the whole string too. A comma
-        does NOT separate spellings (see :data:`_VARIANT_SPLIT`).
+        does NOT separate spellings (see :data:`_VARIANT_SPLIT`), and neither does a ``;`` in
+        a sentence: the parts are spellings only when each is at most
+        :data:`_VARIANT_MAX_WORDS` words.
         """
-        parts = [self.text, *_VARIANT_SPLIT.split(self.text)]
+        parts = [self.text, *_variants(self.text)]
         return frozenset(p for p in (normalize(part) for part in parts) if p)
 
     def matches(self, typed: str) -> bool:
@@ -133,7 +165,7 @@ class AnswerText:
         ``give up`` → ``g___ u_``. Only the first accepted spelling is hinted: a hint for
         "colour; color" spelling out both would give the answer away.
         """
-        first = _VARIANT_SPLIT.split(self.shown, maxsplit=1)[0]
+        first = _variants(self.shown)[0]
         return _SPACES.sub(" ", _letters_hint(first)).strip()
 
 
@@ -225,6 +257,49 @@ class CueMasker:
         return None
 
 
+@dataclass(frozen=True)
+class PhraseCue:
+    """Hides an answer's key phrases inside the answer itself.
+
+    For an answer that is a sentence the first letters of every word are no hint at all, and
+    a separate hint field rarely exists. A list of key phrases does (the words a good answer
+    must contain): showing the answer with exactly those phrases masked asks the learner to
+    say the whole answer and to recall what is missing. Each phrase is found as
+    :class:`CueMasker` finds an answer in a hint, in any inflection; a phrase the answer does
+    not contain is skipped.
+    """
+
+    masker: CueMasker = field(default_factory=CueMasker)
+
+    def mask(
+        self, answer: AnswerText, phrases: Iterable[str]
+    ) -> tuple[str, tuple[str, ...]]:
+        """The answer with every phrase found in it masked, and those phrases in answer order.
+
+        Returns:
+            The masked answer and the phrases that were found (as listed), ordered by where
+            they first occur in the answer. Nothing found: the answer as shown and ``()``.
+        """
+        shown = answer.shown
+        masked = shown.translate(_APOSTROPHES)
+        found: list[tuple[int, str]] = []
+        for phrase in phrases:
+            before = masked
+            masked = self.masker.mask(before, AnswerText(phrase)).translate(
+                _APOSTROPHES
+            )
+            if masked != before:
+                first = next(
+                    i
+                    for i, (a, b) in enumerate(zip(before, masked, strict=True))
+                    if a != b
+                )
+                found.append((first, phrase))
+        if not found:
+            return shown, ()
+        return masked, tuple(phrase for _pos, phrase in sorted(found))
+
+
 class ChoiceList:
     """Reads the wrong options a choices field holds.
 
@@ -306,7 +381,9 @@ class DistractorPool:
     A distractor that is obviously wrong teaches nothing; one that LOOKS like the answer makes
     the learner recall it rather than recognise its shape. A candidate scores a point for each
     of: the same first letter, the same number of words (a phrasal verb among phrasal verbs),
-    a similar length (within ``length_slack`` characters, or 30 % of the answer).
+    a similar length (within ``length_slack`` characters, or 30 % of the answer). A sentence
+    (:data:`SENTENCE_WORDS` words or more) is not recognised by its first letter: its
+    candidates score two points for a word count within 30 % of its own instead.
 
     Built once per note type and review session, so picking costs no pass over the pool: the
     answers are grouped by (first letter, word count) and sorted by length, which makes every
@@ -386,9 +463,14 @@ class DistractorPool:
         slack = max(self._slack, round(len(target) * 0.3))
         low, high = len(target) - slack, len(target) + slack
         first, words = target[0], len(target.split())
+        sentence = words >= SENTENCE_WORDS
+        word_slack = round(words * _SENTENCE_WORDS_SLACK)
         tiers: list[list[tuple[_Group, int, int]]] = [[], [], [], []]
         for group in self._groups:
-            base = int(group.first == first) + int(group.words == words)
+            if sentence:
+                base = 2 * int(abs(group.words - words) <= word_slack)
+            else:
+                base = int(group.first == first) + int(group.words == words)
             lo = bisect.bisect_left(group.lengths, low)
             hi = bisect.bisect_right(group.lengths, high)
             if hi > lo:
@@ -413,3 +495,73 @@ class DistractorPool:
             slot = bisect.bisect_right(offsets, flat) - 1
             group, lo, _hi = tier[slot]
             yield group.entries[lo + flat - offsets[slot]]
+
+
+class ScopedPool:
+    """A :class:`DistractorPool` that knows each answer's group and distinct value.
+
+    Built from rows ``(answer, group, distinct)``, one per note. A pick never offers an
+    answer whose note shares the asked note's distinct value (two answers to questions on the
+    same topic are often both right), and draws from the notes of the same group first (a
+    wrong option from the same interview section is the confusable one), then from the whole
+    pool. An empty group or distinct value never forms a group: it scopes nothing. Each
+    group's own pool is indexed the first time a card of that group asks, then kept.
+    """
+
+    def __init__(self, rows: Iterable[tuple[str, str, str]], *, cap: int = 64) -> None:
+        """Index ``rows`` of plain-text ``(answer, group, distinct)``."""
+        self._cap = cap
+        by_group: dict[str, list[str]] = {}
+        by_distinct: dict[str, set[str]] = {}
+        answers: list[str] = []
+        for answer, group, distinct in rows:
+            answers.append(answer)
+            group_key, distinct_key = normalize(group), normalize(distinct)
+            if group_key:
+                by_group.setdefault(group_key, []).append(answer)
+            if distinct_key and normalize(answer):
+                by_distinct.setdefault(distinct_key, set()).add(normalize(answer))
+        self._whole = DistractorPool(answers, cap=cap)
+        self._by_group = by_group
+        self._by_distinct = by_distinct
+        self._group_pools: dict[str, DistractorPool] = {}
+
+    def __len__(self) -> int:
+        return len(self._whole)
+
+    def pick(
+        self,
+        answer: AnswerText,
+        seed: str,
+        *,
+        count: int = DISTRACTOR_COUNT,
+        exclude: Iterable[str] = (),
+        group: str = "",
+        distinct: str = "",
+    ) -> list[str]:
+        """Up to ``count`` distractors: the same group's first, then anyone's.
+
+        Args:
+            answer: The answer to keep out and to compare candidates with.
+            seed: Varies the pick between reviews; the same seed gives the same pick.
+            exclude: Options already chosen, kept out as well.
+            group: The asked note's group value (empty: no group).
+            distinct: The asked note's distinct value (empty: nothing is kept out for it).
+        """
+        taken = [*exclude, *self._by_distinct.get(normalize(distinct), ())]
+        picked: list[str] = []
+        scoped = self._group_pool(normalize(group))
+        if scoped is not None:
+            picked = scoped.pick(answer, seed, count=count, exclude=taken)
+        if len(picked) < count:
+            picked += self._whole.pick(
+                answer, seed, count=count - len(picked), exclude=[*taken, *picked]
+            )
+        return picked
+
+    def _group_pool(self, key: str) -> Optional[DistractorPool]:
+        if not key or key not in self._by_group:
+            return None
+        if key not in self._group_pools:
+            self._group_pools[key] = DistractorPool(self._by_group[key], cap=self._cap)
+        return self._group_pools[key]
