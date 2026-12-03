@@ -67,18 +67,29 @@ class FeaturePresetController:
         """Store one feature's choice for one kind and answer with the refreshed cards.
 
         A model belongs to the provider it was picked for, so with Omnia's default provider
-        (a blank one) no model is kept. A feature or kind the page should not have offered is
-        refused by the repository and answered with a message, never a crash.
+        (a blank one) no model is kept. A provider must be one the kind can use on this
+        computer — a payload is input like any other, and a name nothing can build would only
+        fail later, at generation time. A feature or kind the page should not have offered is
+        refused by the repository. Either way the answer is a message, never a crash.
         """
-        plugin_id = str(data.get("plugin", ""))
-        kind = str(data.get("kind", ""))
-        provider = str(data.get("provider", "")).strip()
-        model = str(data.get("model", "")).strip() if provider else ""
+        plugin_id = str(data.get("plugin") or "")
+        kind = str(data.get("kind") or "")
+        provider = str(data.get("provider") or "").strip()
+        model = str(data.get("model") or "").strip() if provider else ""
+        if provider and provider not in self._provider_names(kind):
+            return {
+                **self.on_presets_data({}),
+                "error": t(
+                    "“{provider}” is not a provider this computer can use for that.",
+                    "“{provider}” không phải nhà cung cấp mà máy tính này dùng được cho việc "
+                    "đó.",
+                    provider=provider,
+                ),
+            }
         try:
             self._ctx.repo.set_ai_choice(plugin_id, kind, AIChoice(provider, model))
-        except (
-            Exception
-        ):  # boundary: a refused or failed write must not crash the window
+        # Boundary: a refused or failed write must not crash the window.
+        except Exception:
             logger.exception(
                 "ai_settings: could not save the %s choice of %s", kind, plugin_id
             )
@@ -90,6 +101,21 @@ class FeaturePresetController:
                 ),
             }
         return self.on_presets_data({})
+
+    def _provider_names(self, kind: str) -> set[str]:
+        """Every provider a ``kind`` row may name: the speech engines for ``stt``; otherwise
+        every registered LLM provider plus the endpoints the learner added on this computer.
+        """
+        if kind == "stt":
+            from omnia.core.providers.stt import available_stt_providers
+
+            return set(available_stt_providers())
+        from omnia.core.providers.llm import available_llm_providers
+
+        return {
+            *available_llm_providers(),
+            *self._ctx.repo.llm_settings().custom_providers(),
+        }
 
     def on_open_feature_guide(self, data: dict[str, Any]) -> None:
         """Open a feature's guide (its card's Details button), deferred off the bridge."""

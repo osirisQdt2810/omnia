@@ -96,6 +96,53 @@ class TestSavingAChoice:
         stored = controller._ctx.repo.raw_section("ai_presets")
         assert stored == {"phrase_check": {"text": {"provider": "", "model": ""}}}
 
+    @pytest.mark.parametrize(
+        ("kind", "provider"),
+        [("text", "no-such-provider"), ("stt", "gemini"), ("text", "faster_whisper")],
+    )
+    def test_a_provider_the_kind_cannot_use_is_refused(
+        self, controller, kind, provider
+    ):
+        plugin = "voice_answer"
+
+        res = controller.on_set_preset(
+            {"plugin": plugin, "kind": kind, "provider": provider, "model": "m"}
+        )
+
+        assert provider in res["error"]
+        assert controller._ctx.repo.raw_section("ai_presets") == {}
+
+    @pytest.mark.parametrize(
+        ("kind", "provider"), [("stt", "openai"), ("text", "openrouter")]
+    )
+    def test_a_provider_the_kind_can_use_is_stored(self, controller, kind, provider):
+        res = controller.on_set_preset(
+            {"plugin": "voice_answer", "kind": kind, "provider": provider}
+        )
+
+        assert "error" not in res
+        stored = controller._ctx.repo.stored_ai_preset("voice_answer").choice(kind)
+        assert stored == AIChoice(provider, "")
+
+    def test_an_endpoint_added_on_this_computer_is_a_text_provider(self, controller):
+        endpoint = controller._ctx.repo.add_custom_provider("llm", "gpu")
+
+        res = controller.on_set_preset(
+            {"plugin": "phrase_check", "kind": "text", "provider": endpoint}
+        )
+
+        assert "error" not in res
+
+    def test_a_missing_or_null_provider_is_omnias_default(self, controller):
+        res = controller.on_set_preset(
+            {"plugin": "phrase_check", "kind": "text", "provider": None, "model": None}
+        )
+
+        assert "error" not in res
+        assert controller._ctx.repo.raw_section("ai_presets") == {
+            "phrase_check": {"text": {"provider": "", "model": ""}}
+        }
+
     def test_a_kind_the_feature_does_not_use_is_refused_with_a_message(
         self, controller
     ):
