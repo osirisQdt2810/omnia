@@ -192,7 +192,7 @@ The five tabs of the Options modal overall are **General**, **Usage & Keys**, **
 ### 3.4 Text-to-speech
 
 TTS is configured in **⚙ Options → Usage & Keys → Sound**, separately from the LLM. The dropdown
-offers five, and **four of them need no account at all**:
+offers six, and **five of them need no account at all**:
 
 | Voice provider | Key needed? | Notes |
 |---|---|---|
@@ -200,6 +200,7 @@ offers five, and **four of them need no account at all**:
 | **Google Translate TTS** | No | Free; pick a language rather than a named voice. Fine for vocabulary |
 | **Piper** | No | Fully offline. Downloads a voice model on first use |
 | **VietTTS** | No | A local open-source server — good Vietnamese, but you run the server |
+| **Kokoro** | No | Natural English voices, offline once set up — see [Kokoro voices](guidance/kokoro/README.md) |
 | **Google Cloud TTS** | **Yes** | Paid, via your Google Cloud project |
 
 If you just want audio working now, choose **Edge TTS** and move on.
