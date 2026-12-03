@@ -2632,3 +2632,68 @@ a card ended up Hard. Features that redraw on a grade change (Display Interval) 
 ### Alternatives considered
 - Each display feature re-deriving the rules: duplicates every grader's logic and drifts.
 - Keeping `services` lookups for the refresh: two copies already existed; the bus replaces both.
+
+---
+
+## ADR-029: Data a managed runtime needs is fetched and verified by that runtime, inside its venv
+
+**Date**: 2026-12-03
+**Status**: Accepted (refines ADR-015 for providers that run in an ADR-005 managed venv)
+
+### Context
+ADR-015 lets a run path fetch inert data on first use, and its closing rule tells the next provider
+how: Omnia itself downloads the file into `user_files`, through temp-file → verify → `fsync` →
+`os.replace`. That rule was written for piper, whose `.onnx` voice is read by a runtime that takes a
+path.
+
+The Kokoro TTS provider (and Voice Answer's local speech-to-text after it) is different. Its model is
+a set of Hugging Face files that only the runtime's own libraries can load, and the runtime is a server
+process in its own venv. Writing the files from Anki's process would mean re-implementing the Hugging
+Face layout (revisions, cache folders, per-file URLs) in stdlib inside the add-on, for files Anki's
+process never opens.
+
+### Decision
+When the data is only usable by a managed runtime, the **runtime fetches it, inside its venv**, under
+the same guarantees ADR-015 asks for, met in a different place:
+
+* **Pinned.** Every file is fetched at one fixed repository revision (never a moving `main`) and is
+  also pinned to its exact byte count and SHA-256, kept in the server script.
+* **Verified before use.** The server checks size and digest after the download. A file that does not
+  match is deleted and reported in a message naming it, and is never loaded. A file not in the pin table
+  (an unknown voice, for example) is refused rather than fetched unpinned.
+* **Atomic.** The download goes through `huggingface_hub`, which writes to an `.incomplete` file and
+  renames it only once complete. A crash leaves no file that looks finished.
+* **Cached with the runtime.** Files live under `<venv>/models`, so unticking the runtime frees them
+  together with the runtime.
+* **The cheap check still runs first** (ADR-015 is unchanged). The provider confirms the runtime is
+  installed, and validates what it can (Kokoro: the voice name), before starting the server or
+  triggering any download. Download progress is polled from the server's `/health`, and the work can
+  be cancelled.
+
+Data that Anki's process reads itself (piper voices) still follows ADR-015 exactly.
+
+### Rationale
+The guarantees in ADR-015 are what matter: pinned bytes, verified before use, no half-written file,
+fetched once, and only for a user who can use it. Where the writing happens is a detail. Doing it in the
+runtime keeps the Hugging Face specifics in the one process that already depends on `huggingface_hub`,
+keeps Anki's process free of model files it never reads, and keeps the "unticking removes everything"
+property of ADR-005.
+
+### Consequences
+- (+) No second downloader in the add-on. A new managed provider gets pinned, verified downloads by
+  listing revision, size and digest.
+- (+) Removing the runtime removes its models; nothing is left behind in `user_files`.
+- (−) The pin tables live in server scripts, which run in a venv rather than in Anki. Their verification
+  is tested by running the script's functions in the test suite, not through the add-on's own writer.
+- (−) Re-installing the runtime downloads the models again (the cache lives in the venv).
+- (−) Atomicity relies on `huggingface_hub`'s download behaviour; the runtime pins a major version
+  (`huggingface_hub<3`) so that behaviour cannot change underneath.
+
+### Alternatives considered
+- **Download from Anki's process into `user_files`, as ADR-015 describes.** Rejected: it duplicates the
+  Hugging Face URL and cache layout in stdlib for files Anki never reads, and the files would outlive an
+  unticked runtime.
+- **Fetch the model as part of the runtime install toggle.** Rejected for the same reason as in ADR-015:
+  it ties a large download to the install, and Kokoro voices are fetched one at a time as they are first
+  used.
+- **Bundle the weights.** Rejected: hundreds of MB, far beyond what an add-on package can carry.

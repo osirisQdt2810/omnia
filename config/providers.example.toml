@@ -94,7 +94,7 @@ json_output = false
 # TTS uses the SAME per-provider shape as [llm]: [tts].provider selects which subsection is
 # active, so you only fill in the fields for the provider you use.
 [tts]
-# provider: google_translate | openai | openrouter | openai_compatible | google_cloud | edge_tts | piper
+# provider: google_translate | openai | openrouter | openai_compatible | google_cloud | edge_tts | piper | viettts | kokoro
 provider = "google_translate"
 
 # How fast every generated voice speaks, as a multiplier of its natural pace (0.5–2.0).
@@ -159,6 +159,17 @@ autostart = true       # auto-start the local viet-tts server on first use (need
 # the voice model itself is not packaged and downloads itself into user_files on first use.
 [tts.piper]
 model = ""             # voice name (e.g. "vi_VN-vais1000-medium") or a path to a .onnx; empty -> default
+
+# Kokoro-82M (Apache-2.0) English neural voices, offline. Enable its runtime in Smart Notes ->
+# Options -> Advanced (native runtimes; ~1.5 GB with PyTorch on macOS/Windows, several GB on Linux,
+# whose PyTorch bundles CUDA); the ~330 MB model downloads itself
+# into user_files on first use. Voices: af_*/am_* American, bf_*/bm_* British.
+# To use a Kokoro server running elsewhere instead, set base_url (an OpenAI-compatible
+# /v1/audio/speech endpoint such as Kokoro-FastAPI) and nothing is installed or started locally.
+[tts.kokoro]
+voice = "af_heart"
+device = "auto"        # auto (CUDA if present, else CPU; Windows PyTorch is CPU-only) | cpu | cuda | mps
+base_url = ""          # e.g. "http://<server>:8880/v1"; empty -> the managed local runtime
 
 # Speech-to-text (Voice Answer): the same per-provider shape as [llm]/[tts]. Voice Answer picks
 # the provider and the local model size in its own settings; these subsections hold each

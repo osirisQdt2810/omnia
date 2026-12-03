@@ -212,7 +212,7 @@ class SampleInstaller:
             )
             raise InstallError(
                 f"“{target}” spells some names differently from the sample: {pairs}. Smart "
-                "Notes and Word Mastery match names exactly, so an update would set up "
+                "Notes and Memory Stages match names exactly, so an update would set up "
                 "fields that are not there. Rename them in Tools → Manage Note Types, or "
                 "install a copy instead."
             )

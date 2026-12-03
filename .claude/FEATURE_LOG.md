@@ -92,6 +92,106 @@ follow-up. STT usage is not recorded in the Account tab, and `[stt]` keys have n
 (edit `providers.toml`). A shortcut change applies from the next review session. Rollback: drop
 the plugin import line in `plugins/__init__.py`; the STT kind is inert without a consumer.
 
+---
+
+## 2026-12-03 — Kokoro-82M TTS provider (managed local runtime, optional remote server)
+
+**What:** A new TTS provider `kokoro` (`KokoroTTS`, `@register_tts("kokoro")`, MP3) offering 13
+curated Kokoro-82M English voices (af_heart default; American `a*`, British `b*`; `lang_code`
+`"en"`, so they appear in the English Auto-detect row and `random:en` picks among them). It and
+`VietTTS` now share a new `ManagedServerTTS(OpenAICompatibleTTS)` base
+(`core/providers/tts/managed_server.py`: managed → `ensure_running` → `_after_start` hook →
+POST at the returned address via `_server_http`; unmanaged → `base_url`; failures name the
+server; an optional per-class `REQUEST_GATE`). With `[tts.kokoro] base_url` empty it starts/reuses
+a managed-venv server (`kokoro` runtime: `kokoro==0.9.4`, `misaki[en]==0.9.4`, spaCy
+`en_core_web_sm` 3.8.0 so misaki never pip-installs it at first use, `av`, `huggingface_hub<3`,
+`numpy<2` on Intel Macs), validates the voice against the server's pinned list BEFORE starting
+anything, polls `/health` while the ~330 MB weights download on first use (progress + Cancel
+through `AnkiProgressFeedback`, moved from `piper.py` to `voice_models.py`; piper still imports
+it), and holds Kokoro's process-wide gate so exactly one request is in flight — the server
+serialises inference, and with the shared 60 s timeout + retries, 8 concurrent long fields timed
+out and were re-sent while still being synthesised. Local requests use a no-retry client whose
+timeout is 120 s + 0.25 s/char. It then POSTs `/v1/audio/speech`
+with two private fields (`lang_code` a/b from the voice prefix, `device`
+auto|cpu|cuda|mps; `auto` = CUDA else CPU, because MPS measured 2-3x slower than the CPU on an
+M-series Mac). With `base_url` set it posts the plain OpenAI shape to that server
+(Kokoro-FastAPI) and starts nothing. The server (`core/providers/tts/kokoro_server.py`, stdlib
+`ThreadingHTTPServer`, torch/kokoro imported lazily, never in Anki's process; run as
+`python -I` so its own folder's `kokoro.py` cannot shadow the package; exits when its stdin pipe
+closes, so an Anki crash leaves no orphan; requires JSON, caps the body, clamps speed; sets a
+short relative `ESPEAK_DATA_PATH` because espeakng-loader honours at most 160 chars) pins every file
+to one HF revision plus exact size and SHA-256 (ADR-015), caches them in `<venv>/models`
+(unticking the runtime frees them), serialises inference, joins Kokoro's own chunks, and
+encodes MP3 with the add-on's one encoder (`core/audio/sidecar_cli.encode`, now public; the old
+`_encode` name stays as an alias). Seam changes: `NativeRuntimeSpec.max_python` (exclusive
+ceiling) + `host_python(min, max)` — kokoro declares `<3.13` while the bootstrap ranks 3.13 best —
+plus Windows discovery globs (`%LOCALAPPDATA%\Programs\Python\Python3*`, `%ProgramFiles%\Python3*`,
+`%LOCALAPPDATA%\Python\pythoncore-3.*`), because `py`/`python` only ever answer with the newest;
+`SubprocessRunner` strips `PYTHONPATH`/`PYTHONHOME` from every child and gives `popen` a stdin
+pipe; `OpenAICompatibleTTS._extra_payload` hook (empty by default; extras can only ADD keys) and
+`_post_speech(base_url=, http=)` so a managed call never rewrites shared instance state.
+**Why:** The learner chose Kokoro over Edge's neural voices for an English interview-speaking
+deck and wanted it inside Smart Notes, including a random voice per note.
+**Files:** `src/omnia/core/providers/tts/{kokoro,kokoro_server,managed_server}.py` (new),
+`src/omnia/core/providers/tts/{__init__,openai_compatible,viettts,piper,voice_models}.py`,
+`src/omnia/core/audio/sidecar_cli.py`,
+`src/omnia/core/runtime/native_runtime.py`, `src/omnia/core/config/models.py`
+(`KokoroTTSSettings`), `config/providers.example.toml`, `tests/providers/test_kokoro.py` (new),
+`tests/{core/test_native_runtime,providers/test_provider_metadata,providers/test_sweep,
+providers/test_anki_runtime,providers/test_tts,plugins/smart_notes/test_voice_pick,conftest}.py`,
+`docs/guidance/kokoro/README.md` (new), `docs/guidance/{README,smart-notes/README}.md`,
+`docs/guide.md`.
+**How to verify:** `pytest tests/providers/test_kokoro.py tests/core/test_native_runtime.py
+tests/plugins/smart_notes/test_voice_pick.py -q`; manually: Smart Notes → Options → Advanced →
+tick *Kokoro (English neural, local)*, set a sound row to `kokoro` / *Random voice (English)*,
+generate.
+**Notes / rollback:** Remove `kokoro` from the tts `__init__` import + `TTS_PROVIDERS` and the
+two new modules; `max_python` and `_extra_payload` are inert without it. A synced
+`provider = "kokoro"` on an older device fails loudly with "Unknown provider" (ADR-014). The
+default Auto-detect map is not changed (English still resolves to whatever the user set).
+`cloze_audio` treats kokoro as an MP3 voice (needs the audio runtime for splicing).
+## 2026-12-03 — Word Mastery shown as "Memory Stages"; per-note-type supported question formats
+
+**What:** (1) The `word_mastery` plugin is now displayed as **Memory Stages**: plugin `name`,
+description and tooltip, the settings dialog (EN/VI title, heading, intro, warnings), the undo
+step label ("Omnia: Memory Stages"), the grading-status label (it uses `plugin.name`), Sample
+Library's messages, `docs/ankiweb.md`, the guide index, the grading-status and sample-library
+guides, the AnkiVocabulary sample guides (EN/VI) and `config/features.example.toml`. The guide
+moved to `docs/guidance/memory-stages/README.md` (no stub left at the old path: no test or
+in-repo link pointed there) and gained "Use it for any note type": what is and is not required
+(no special field; FSRS or the SM-2 interval fallback; ticking the note type and giving roles),
+the three formats defined with one example each, a fully worked Phrasal Verbs note type (roles,
+week-by-week stages/formats/unlock/hold-back with R values from the decay-0.15 curve) and a
+minimal template snippet that switches its hint by `format`. Dialog texts dropped the
+AnkiVocabulary card names from their generic definitions ("Relation cards: unlock & hold-back").
+(2) New optional per-note-type key `word_mastery.note_types.<name>.formats` (list of
+"choice"/"cued"/"produce"; absent = all three). `logic.SupportedFormats.fit` maps the format
+memory suggests to the nearest supported one (up from choice, down from produce, the easier one
+on a tie, the only one when one is ticked). `window.omniaMastery` gains `format_wanted` (what
+memory alone suggests); `format` is now always a supported one. The dialog draws a "Formats
+these cards can show" checkbox row under each note type's templates (the last one cannot be
+unticked), linked to a new `supported_formats` glossary entry in EN and VI.
+**Why:** Learners read the old name and docs as tied to the AnkiVocabulary note type, though the
+mechanism (stages, formats, gated relation cards) is generic. And a template that cannot draw a
+format (no options list) was still told to ask in it.
+**Files:** `src/omnia/plugins/word_mastery/{__init__,logic,config,sweeper}.py`,
+`src/omnia/gui/word_mastery/{dialog,help_en,help_vi}.py`,
+`src/omnia/plugins/sample_library/{library,installer}.py`, `config/features.example.toml`,
+`docs/ankiweb.md`, `docs/guidance/{README.md,memory-stages/README.md,grading-status/README.md,
+sample-library/README.md}`, `samples/ankivocabulary/guide{,.vi}.md`; tests in
+`tests/plugins/word_mastery/{test_mastery_logic,test_mastery_settings,test_mastery_plugin,
+test_settings_dialog,test_score_grading}.py`, `tests/plugins/sample_library/test_bundled_samples.py`,
+`tests/core/test_web_injector.py`.
+**How to verify:** `pytest tests/plugins/word_mastery -q`; in Anki, *Tools → Omnia* shows the
+**Memory Stages** tile; *Configure…* → select a note type → untick *choice* → a new card of that
+note type reports `format: "cued"`, `format_wanted: "choice"` in `window.omniaMastery`.
+**Notes / rollback:** Display rename only. The id `word_mastery` (config section, enable-map
+key), the pycmd prefix `omnia:word_mastery:`, `window.omniaMastery`, the `omnia:mastery` event,
+the payload keys and the custom-data keys `omwl`/`omws` are unchanged: they are persisted or
+template contracts (ADR-010/026). `format_wanted` is append-only (ADR-026). Older Omnia builds
+keep the new `formats` key (PersistedModel + merge-on-edit) and ignore it. Code identifiers and
+docstrings still say "word mastery" (the package name); only learner-facing text changed.
+
 ## 2026-12-03 — Grading Status: a reviewer label saying which features grade the card, and why
 
 **What:** A new default-on plugin `grading_status` (Grading group) draws a small pill in a corner

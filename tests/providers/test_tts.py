@@ -509,6 +509,11 @@ class TestPiperRealTTS(_RealTTSProviderSuite):
     PROVIDER = "piper"
 
 
+class TestKokoroRealTTS(_RealTTSProviderSuite):
+    # Open-weight local model; auto-skips unless [tts.kokoro] base_url reaches a server.
+    PROVIDER = "kokoro"
+
+
 # Keyed / cloud — marked ``tts`` (network + creds); these are the "có llm/credentials" path.
 @pytest.mark.tts
 class TestGoogleCloudRealTTS(_RealTTSProviderSuite):

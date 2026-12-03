@@ -20,6 +20,7 @@ from omnia.plugins.word_mastery.logic import (
     RecallFormat,
     RelationAction,
     RelationGate,
+    SupportedFormats,
     WordMastery,
 )
 
@@ -331,8 +332,21 @@ class TestMasteryReport:
             "auto_flip_active": True,
             "reps": 7,
             "lapses": 2,
+            "format_wanted": "cued",
         }
         json.dumps(payload)  # template-bound: must serialize
+
+    def test_format_wanted_is_what_memory_suggested(self):
+        report = MasteryReport(
+            card=CardMastery(MasteryStage.MEANING, 0.6, 5.0),
+            word=WordMastery.unknown(),
+            format=RecallFormat.CUED,
+            format_wanted=RecallFormat.CHOICE,
+        )
+
+        payload = report.payload()
+
+        assert (payload["format"], payload["format_wanted"]) == ("cued", "choice")
 
     def test_no_reviewed_truth_card_is_null(self):
         report = MasteryReport(
@@ -345,6 +359,51 @@ class TestMasteryReport:
         assert payload["truth_retrievability"] is None
         assert payload["auto_flip_active"] is False
         assert (payload["reps"], payload["lapses"]) == (0, 0)
+
+
+_C, _Q, _P = RecallFormat.CHOICE, RecallFormat.CUED, RecallFormat.PRODUCE
+
+
+class TestSupportedFormats:
+    def test_all_three_by_default(self):
+        assert SupportedFormats().values() == ["choice", "cued", "produce"]
+        for wanted in (_C, _Q, _P):
+            assert SupportedFormats().fit(wanted) is wanted
+
+    @pytest.mark.parametrize(
+        ("supported", "wanted", "shown"),
+        [
+            # from choice: step up — cued, then produce
+            ({_Q, _P}, _C, _Q),
+            ({_P}, _C, _P),
+            # from produce: step down — cued, then choice
+            ({_C, _Q}, _P, _Q),
+            ({_C}, _P, _C),
+            # cued with both neighbours: the easier one
+            ({_C, _P}, _Q, _C),
+            ({_P}, _Q, _P),
+            # supported: shown as wanted
+            ({_C, _Q}, _C, _C),
+            ({_Q, _P}, _P, _P),
+        ],
+    )
+    def test_the_nearest_supported_format_is_shown(self, supported, wanted, shown):
+        assert SupportedFormats(frozenset(supported)).fit(wanted) is shown
+
+    @pytest.mark.parametrize("only", [_C, _Q, _P])
+    def test_a_single_format_is_always_shown(self, only):
+        formats = SupportedFormats(frozenset({only}))
+        assert {formats.fit(wanted) for wanted in (_C, _Q, _P)} == {only}
+
+    @pytest.mark.parametrize(
+        "stored", [None, "cued", [], ["speak"], [1, {"x": 1}], {"cued": True}]
+    )
+    def test_an_absent_or_unreadable_list_means_every_format(self, stored):
+        assert SupportedFormats.of(stored) == SupportedFormats()
+
+    def test_unknown_values_are_ignored_beside_known_ones(self):
+        formats = SupportedFormats.of(["produce", "speak", "cued"])
+        assert formats.values() == ["cued", "produce"]
 
 
 class TestNoteTypeRoles:

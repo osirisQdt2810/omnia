@@ -86,6 +86,26 @@ class OpenAICompatibleTTS(TTSProvider):
         voice: Optional[str] = None,
         speed: float = NORMAL,
     ) -> bytes:
+        return self._post_speech(
+            text, voice=voice, speed=speed, base_url=self._base_url, http=self._http
+        )
+
+    def _post_speech(
+        self,
+        text: str,
+        *,
+        voice: Optional[str],
+        speed: float,
+        base_url: str,
+        http: HttpClient,
+    ) -> bytes:
+        """POST one ``/audio/speech`` request to ``base_url`` through ``http``.
+
+        The address and transport are parameters rather than read from ``self`` so a subclass
+        that runs its own server (:class:`~omnia.core.providers.tts.managed_server.ManagedServerTTS`)
+        can aim one call at the address it just started, with the transport that server
+        needs, without rewriting state another thread may be reading.
+        """
         payload: dict[str, object] = {
             "model": self._model,
             "input": text,
@@ -97,8 +117,24 @@ class OpenAICompatibleTTS(TTSProvider):
             # obliged to implement every field of the spec, and one that rejects an unknown key
             # would start failing every synthesis for a preference nobody set.
             payload["speed"] = tts_speed.clamp(speed)
-        return self._http.post_json_for_bytes(
-            f"{require_base_url(self._base_url)}/audio/speech",
+        for key, value in self._extra_payload(str(payload["voice"])).items():
+            # Extras may only ADD fields: the spec's own keys above are not theirs to rewrite.
+            payload.setdefault(key, value)
+        return http.post_json_for_bytes(
+            f"{require_base_url(base_url)}/audio/speech",
             payload,
             headers={"Authorization": f"Bearer {self._api_key}"},
         )
+
+    def _extra_payload(self, voice: str) -> dict[str, object]:
+        """Request fields beyond the OpenAI spec, for a server that understands them.
+
+        Empty here, so every OpenAI-family request stays exactly the spec's shape. A subclass
+        that owns its server (kokoro's managed sidecar) adds what that server needs; one that
+        might be pointed at somebody else's server must return nothing in that mode, for the
+        same reason ``speed`` is only sent when asked for.
+
+        Args:
+            voice: The voice this request resolved to (the per-call one, else the default).
+        """
+        return {}

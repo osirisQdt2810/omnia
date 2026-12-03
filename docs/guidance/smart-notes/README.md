@@ -29,7 +29,8 @@ and **⤒ Import**. Press **Save** to keep your changes.
    - *Text and images:* a hosted provider with its API key, or your own server (see
      [Self-hosted models](../local-server/README.md)).
    - *Audio:* `google_translate` and `edge_tts` need no key. `google_cloud` (the Neural2 and
-     WaveNet voices) needs a Google Cloud project with **billing enabled**.
+     WaveNet voices) needs a Google Cloud project with **billing enabled**. `kokoro` gives
+     natural English voices on your own computer (see [Kokoro voices](../kokoro/README.md)).
 2. **A note type.** Pick the note type and its base field, for example `Word`. **Decks** limits
    generation to some decks; with none ticked, every deck counts.
 3. **A row per field.** In the Fields table, give each field you want filled a **Type** (text,
