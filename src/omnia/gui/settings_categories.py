@@ -89,7 +89,7 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
         ),  # sparkles
         blurb=Text(
             "Generate and fill fields with language models.",
-            "Tạo nội dung và điền vào field bằng mô hình ngôn ngữ.",
+            "Tạo nội dung và điền vào field bằng model ngôn ngữ.",
         ),
         title=Text("AI", "AI"),
         accent_from="#8b5cf6",

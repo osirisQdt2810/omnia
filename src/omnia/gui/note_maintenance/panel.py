@@ -263,10 +263,10 @@ class _NoteTypeTasksEditor(QWidget):
         # to hold the whole sequence in their head and guess a gap between two of them.
         moves = QHBoxLayout()
         self._move_up = _move_button(
-            "▲", t("Run earlier", "Chạy sớm hơn"), lambda: self._move(-1)
+            "▲", t("Run earlier", "Chạy trước"), lambda: self._move(-1)
         )
         self._move_down = _move_button(
-            "▼", t("Run later", "Chạy muộn hơn"), lambda: self._move(1)
+            "▼", t("Run later", "Chạy sau"), lambda: self._move(1)
         )
         moves.addWidget(self._move_up)
         moves.addWidget(self._move_down)

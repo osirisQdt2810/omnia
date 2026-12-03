@@ -326,7 +326,7 @@ Recurring words inside sentences: card → thẻ; note → note; review → ôn 
 collection → bộ sưu tập; feature → tính năng; provider → nhà cung cấp; model → model; key / API
 key → key / API key; interval → interval; computer → máy tính; see the Omnia log → xem log của
 Omnia; see logs → xem log; image → ảnh; a TTS voice → giọng; overdue → quá hạn; measured →
-đã đo. Category names: Reviewing → Ôn tập, Grading → Chấm điểm, AI → AI, Editing → Chỉnh sửa,
+đã đo; language model → model ngôn ngữ; "X failed" → "Không X được" (Không cài được). Category names: Reviewing → Ôn tập, Grading → Chấm điểm, AI → AI, Editing → Chỉnh sửa,
 Samples & study → Mẫu & cách học, Progress → Tiến độ, General → Chung. The whole-string rows above
 are enforced (`STANDARD_VI` in `tests/i18n/i18n_collect.py` is the machine copy — change both).
 

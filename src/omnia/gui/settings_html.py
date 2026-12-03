@@ -169,7 +169,7 @@ def build_settings_html(
         view="category" if shown else "landing",
         lang=i18n.language(),
         title=html.escape(
-            t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ tất cả trong một")
+            t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
         ),
         css=read_asset(__file__, "web", "settings.css"),
         actions=_header_actions_html(),

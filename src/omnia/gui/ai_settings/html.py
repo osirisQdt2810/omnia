@@ -186,7 +186,5 @@ def _native_error(exc: Exception) -> str:
     from omnia.core.providers.errors import ProviderError
 
     if isinstance(exc, ProviderError):
-        return t(
-            "Install failed: {error}", "Cài không được: {error}", error=exc
-        )
-    return t("Install failed — see logs.", "Cài không được — xem log.")
+        return t("Install failed: {error}", "Không cài được: {error}", error=exc)
+    return t("Install failed — see logs.", "Không cài được — xem log.")

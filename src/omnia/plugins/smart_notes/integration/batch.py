@@ -256,7 +256,7 @@ class BatchSummary:
             parts.append(
                 t(
                     "{count} field(s) fell back to a later tool",
-                    "{count} field phải chuyển sang công cụ phía sau",
+                    "{count} field chuyển sang công cụ kế tiếp",
                     count=self.tool_fallbacks,
                 )
             )

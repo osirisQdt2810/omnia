@@ -586,7 +586,7 @@ class ConfigController:
         return (
             message_of(exc)
             if isinstance(exc, InstallError)
-            else t("Install failed — see the log.", "Cài không thành công — xem log.")
+            else t("Install failed — see the log.", "Không cài được — xem log.")
         )
 
     def _push_install_progress(self, key: str, message: str) -> None:

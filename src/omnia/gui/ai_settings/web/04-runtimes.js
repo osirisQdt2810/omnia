@@ -174,7 +174,7 @@
       check.checked = false;
       setNativeStatus(
         status,
-        t("Error: {error}", "Lỗi: {error}", {error: (res && res.error) || t("install failed", "cài không được")}),
+        t("Error: {error}", "Lỗi: {error}", {error: (res && res.error) || t("install failed", "không cài được")}),
         false,
         false,
         true
