@@ -39,10 +39,13 @@ class TestTheShippedLibrary:
             "wordweb",
         ]
 
-    def test_interview_speaking_is_hidden_and_not_installable(self, catalog):
+    def test_interview_speaking_is_a_listed_guide_with_nothing_to_install(
+        self, catalog
+    ):
+        # Listed so its study guide can be read inside Omnia; the note type ships later.
         speaking = catalog.get("interview-speaking")
 
-        assert speaking.manifest.hidden
+        assert not speaking.manifest.hidden
         assert not speaking.installable
         assert "coming soon" in speaking.guide.lower()
 
