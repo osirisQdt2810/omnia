@@ -136,12 +136,12 @@ Sau khi lưu:
 
 ## Ví dụ
 
-Một note *Phrasal Verbs* hiện nghĩa *to stop doing something*, và bạn phải nhớ ra `give up`. Với
+Một note *Phrasal Verbs* hiện nghĩa *to stop trying to do something*, và bạn phải nhớ ra `give up`. Với
 **Phrasal** là field đáp án:
 
 | Khi nào | Khả năng bạn nhớ ra | Thẻ hỏi thế nào |
 |---|---|---|
-| Ngày đầu | thẻ mới | **choice**: bốn nút, *give in*, *give out*, *give away*, *give up* |
+| Ngày đầu | thẻ mới | **choice**: bốn nút, *give up*, *give in*, *take up*, *find out* (như trong hình trên) |
 | Sau một kỳ nghỉ dài | từ 75% tới dưới 90% | **cued**: một gợi ý, *g___ u_* (hoặc field gợi ý của bạn, như *từ bỏ*) |
 | Khi bạn đã biết rõ | từ 90% trở lên | **produce**: một ô trống; bạn tự gõ ra |
 

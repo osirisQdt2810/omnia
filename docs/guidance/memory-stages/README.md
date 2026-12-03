@@ -139,12 +139,12 @@ After you save:
 
 ## Example
 
-A *Phrasal Verbs* note shows the meaning *to stop doing something*, and you must recall
+A *Phrasal Verbs* note shows the meaning *to stop trying to do something*, and you must recall
 `give up`. With **Phrasal** as the answer field:
 
 | When | Your chance of recall | How the card asks |
 |---|---|---|
-| Day one | new card | **choice**: four buttons, *give in*, *give out*, *give away*, *give up* |
+| Day one | new card | **choice**: four buttons, *give up*, *give in*, *take up*, *find out* (as in the picture above) |
 | After a long break | between 75% and 90% | **cued**: a hint, *g___ u_* (or your cue field, such as *từ bỏ*) |
 | Once you know it well | 90% and above | **produce**: an empty box; you type it yourself |
 
