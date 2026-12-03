@@ -351,7 +351,9 @@ class SampleInstaller:
         self._check(plan.mode, plan.target_name, model)
         merge = self._merge_smart_notes(col, plan.target_name)
 
-        undo = col.add_custom_undo_entry(f"Install sample: {self._sample.title}")
+        undo = col.add_custom_undo_entry(
+            t("Install sample: {title}", "Cài mẫu: {title}", title=self._sample.title)
+        )
         try:
             if model is not None:
                 self._update(col, model)

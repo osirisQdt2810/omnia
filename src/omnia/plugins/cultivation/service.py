@@ -23,6 +23,7 @@ from datetime import date
 from itertools import pairwise
 from typing import Any, Optional
 
+from omnia.core.i18n import message_of
 from omnia.plugins.cultivation.config import CultivationSettings
 from omnia.plugins.cultivation.dsa import DsaFeed, EloEngine, FeedError, RatingBook
 from omnia.plugins.cultivation.reader import CollectionReader
@@ -125,7 +126,7 @@ class CultivationService:
             return {
                 "domain": DSA,
                 "missing": True,
-                "error": str(exc),
+                "error": message_of(exc),
                 "feed_path": str(path),
             }
         if feed is None:

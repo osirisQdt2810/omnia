@@ -253,7 +253,10 @@ class PhraseCheckPlugin(FeaturePlugin):
             # the note is still added is as small as this design allows.
             if abandoned is not None and abandoned.is_set():
                 raise library.SaveError(
-                    "Anki was busy for too long — nothing was saved. Try again."
+                    Text(
+                        "Anki was busy for too long — nothing was saved. Try again.",
+                        "Anki bận quá lâu — chưa lưu gì cả. Hãy thử lại.",
+                    )
                 )
             target = col
             if target is None:
@@ -270,7 +273,8 @@ class PhraseCheckPlugin(FeaturePlugin):
         try:
             saved = on_main(write) if on_main is not None else write()
         except library.SaveError as exc:
-            raise PhraseCheckError(str(exc)) from exc
+            # The pair travels on: the clipper's endpoint reads it with ``message_of``.
+            raise PhraseCheckError(*(exc.args or (str(exc),))) from exc
         return {
             "note_id": saved.note_id,
             "deck": saved.deck,
@@ -282,7 +286,9 @@ class PhraseCheckPlugin(FeaturePlugin):
     def _checker(self, settings: PhraseCheckSettings) -> PhraseChecker:
         ctx = self._ctx
         if ctx is None:
-            raise PhraseCheckError("Phrase Check is not running.")
+            raise PhraseCheckError(
+                Text("Phrase Check is not running.", "Phrase Check chưa chạy.")
+            )
         # A file under user_files/, NOT the config: a check runs on the HTTP worker thread and
         # col.db must not be written from one, the config blob is also rewritten by the settings
         # dialog, and the feature domain SYNCS -- five hundred cached corrections have no
@@ -300,7 +306,9 @@ class PhraseCheckPlugin(FeaturePlugin):
         """Read settings PER REQUEST, so changing a language takes effect on the next check."""
         ctx = self._ctx
         if ctx is None:
-            raise PhraseCheckError("Phrase Check is not running.")
+            raise PhraseCheckError(
+                Text("Phrase Check is not running.", "Phrase Check chưa chạy.")
+            )
         try:
             current = ctx.config.feature_settings(self.id)
         except Exception:

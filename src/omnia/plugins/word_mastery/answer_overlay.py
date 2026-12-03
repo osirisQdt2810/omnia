@@ -141,9 +141,13 @@ class AnswerOverlay:
             or question.card_id != int(card.id)
             or question.kind is not RecallFormat.PRODUCE
         ):
-            return None, {"ok": False, "error": "no typed question on this card"}
+            # An "error" here is read by the overlay's script (it unlocks the box), never shown.
+            return None, {
+                "ok": False,
+                "error": "no typed question on this card",  # i18n: keep
+            }
         if not isinstance(typed, str):
-            return None, {"ok": False, "error": "invalid answer"}
+            return None, {"ok": False, "error": "invalid answer"}  # i18n: keep
         correct = question.answer.matches(typed)
         score = TemplateScore.parse(
             {
@@ -154,7 +158,7 @@ class AnswerOverlay:
             }
         )
         if score is None:
-            return None, {"ok": False, "error": "invalid answer"}
+            return None, {"ok": False, "error": "invalid answer"}  # i18n: keep
         return score, {"correct": correct, "answer": question.answer.shown}
 
     def forget(self) -> None:
