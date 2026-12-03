@@ -22,7 +22,7 @@ Pure: no ``aqt``/``anki`` import, so every rule here tests headless.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
 from omnia.core.logging import get_logger
@@ -87,7 +87,14 @@ class Text(str):
 
 
 def _vi_of(value: Any) -> Any:
-    """``value``'s Vietnamese when it is a :class:`Text` that has one, else ``value`` itself."""
+    """``value``'s Vietnamese when it has one, else ``value`` itself.
+
+    A :class:`Text` gives its ``.vi``; so does an exception raised with one, so
+    ``Text("Install failed: {error}", …).format(error=exc)`` reads Vietnamese all the way
+    through rather than carrying the error's English inside the Vietnamese sentence.
+    """
+    if isinstance(value, BaseException):
+        value = text_of(value)
     if isinstance(value, Text) and value.vi:
         return value.vi
     return value
@@ -143,15 +150,40 @@ def t(en: str, vi: str, /, **params: Any) -> str:
     return tr(Text(en, vi).format(**params) if params else Text(en, vi))
 
 
+def text_of(exc: BaseException) -> str:
+    """What an error says, still as a pair: its :class:`Text` message, else ``str(exc)``.
+
+    For pure code that passes an error's message ON (a trace, a summary, a reply) without
+    deciding the language: the pair travels, and whoever shows it resolves it with :func:`tr`
+    while a log or a clipper reply reads its English.
+    """
+    if exc.args and isinstance(exc.args[0], Text):
+        return exc.args[0]
+    return str(exc)
+
+
 def message_of(exc: BaseException) -> str:
     """What an error says to the reader: its :class:`Text` message resolved, else ``str(exc)``.
 
     An exception raised with a :class:`Text` logs English (``str(exc)``); a UI boundary shows
     this instead.
     """
-    if exc.args and isinstance(exc.args[0], Text):
-        return tr(exc.args[0])
-    return str(exc)
+    return tr(text_of(exc))
+
+
+def join(sep: str, parts: Iterable[object]) -> Text:
+    """``sep.join(parts)`` for both halves: a :class:`Text` part gives each half its own
+    language, any other part is used as it is in both.
+
+    The pair-keeping form of ``"; ".join(tr(p) for p in parts)``, which decides the language
+    too early: a pure module that joins pairs hands back a pair, and only the code that SHOWS
+    it calls :func:`tr`.
+    """
+    items = list(parts)
+    return Text(
+        sep.join(str(item) for item in items),
+        sep.join(str(_vi_of(item)) for item in items),
+    )
 
 
 class _Sections(Protocol):

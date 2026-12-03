@@ -191,7 +191,7 @@ class ConfigController:
                 "error": t(
                     "Could not add the field: {error}",
                     "Không thêm được field: {error}",
-                    error=message_of(exc),
+                    error=exc,
                 )
             }
         return {"all_fields": smart_field_names(all_fields)}

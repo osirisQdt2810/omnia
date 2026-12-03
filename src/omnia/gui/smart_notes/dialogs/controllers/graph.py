@@ -21,7 +21,7 @@ from dataclasses import field as dataclass_field
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import message_of, t, tr
+from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.smart_notes.dialogs.context import (
     SmartNotesContext,
@@ -99,7 +99,7 @@ class GraphController:
                 "error": t(
                     "Could not lay out the graph: {error}",
                     "Không sắp xếp được đồ thị: {error}",
-                    error=message_of(exc),
+                    error=exc,
                 )
             }
 

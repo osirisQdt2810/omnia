@@ -226,7 +226,7 @@ class VoiceController:
                 t(
                     "Could not open the microphone: {error}",
                     "Không mở được micro: {error}",
-                    error=message_of(exc),
+                    error=exc,
                 )
             )
             return
@@ -308,7 +308,7 @@ class VoiceController:
                 t(
                     "Transcription failed: {error}",
                     "Chép lời thất bại: {error}",
-                    error=message_of(exc),
+                    error=exc,
                 )
             )
 
@@ -432,7 +432,7 @@ class VoiceController:
             if result is None:
                 return
             result.pending.discard(tier)
-            result.notes.append(_TIER_FAILED[tier].format(error=message_of(exc)))
+            result.notes.append(_TIER_FAILED[tier].format(error=exc))
             self._refresh(result)
 
         self._bridge.run_in_background(op, merged, failed)

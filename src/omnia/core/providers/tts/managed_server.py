@@ -26,7 +26,7 @@ import contextlib
 import threading
 from typing import ClassVar, Optional
 
-from omnia.core.i18n import Text, message_of
+from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts.openai_compatible import OpenAICompatibleTTS
@@ -135,6 +135,6 @@ class ManagedServerTTS(OpenAICompatibleTTS):
                 Text(
                     "{error}. Is the {server} server reachable at {url}?",
                     "{error}. Server {server} có kết nối được tại {url} không?",
-                ).format(error=message_of(exc), server=self.SERVER_LABEL, url=base_url),
+                ).format(error=exc, server=self.SERVER_LABEL, url=base_url),
                 status_code=exc.status_code,
             ) from exc

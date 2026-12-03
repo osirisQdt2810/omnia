@@ -984,6 +984,34 @@ class TestWhoIsBlamedForASkip:
         assert "empty" in outcome.message
 
 
+class TestAClipperReplyStaysEnglish:
+    """The outcomes go back to a clipper, which speaks its own language (ADR-032)."""
+
+    def test_a_failed_field_reads_english_while_omnia_speaks_vietnamese(
+        self, monkeypatch
+    ):
+        from omnia.core import i18n
+        from omnia.core.i18n import Text
+
+        i18n.set_language("vi")
+        config = _config(base_field="Base", fields=[_row("Word", prompt="the word")])
+        note = _FakeNote(1, "Vocab", {"Base": "seed", "Word": ""})
+        compat = _FakeCompat({note.id: note})
+        _patch(monkeypatch, compat)
+        broken = _BrokenLLM(
+            "the word", Text("HTTP 401: invalid key", "HTTP 401: key không hợp lệ")
+        )
+        service = RegenerationService(
+            lambda: _settings(config), _service(compat, broken)
+        )
+
+        (outcome,) = service.regenerate(1, ["Word"])
+
+        assert outcome.status == regen.STATUS_ERROR
+        assert outcome.message == "ai: HTTP 401: invalid key"
+        assert type(outcome.message) is str
+
+
 class TestTheClipperHonoursTheOverwriteScope:
     """`overwrite_scope` matters most HERE, and here is where it was not passed.
 

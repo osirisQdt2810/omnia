@@ -261,6 +261,13 @@ setting (`UiLanguage(repo).choose(code)`), never settings of their own.
 - **Whole sentences with `{placeholders}`**: `t("{on} of {total} on", "Bật {on}/{total}",
   on=n, total=m)`. Never an f-string inside a pair, never sentence fragments glued with `+`
   (`Text + str` is plain English and loses the Vietnamese).
+- **Pass pairs and errors on as they are.** A placeholder takes a `Text` or the exception
+  itself (`error=exc`, not `error=message_of(exc)`): each half is filled in its own language.
+  Join pairs with `i18n.join("; ", parts)`, never `"; ".join` + `tr()` in pure modules; hand an
+  error's message on with `text_of(exc)`. Only the code that SHOWS a string calls `tr()` — the
+  same pair also reaches logs and clipper replies, which read its English.
+- **Literal braces:** Python `t()` collapses `{{` to `{` only when params are passed (it then
+  runs `format`); JS `t()` never does. Without params, write a single `{`.
 - **Stored values never change.** A choice shown as words gets a label:
   `Field("semi_auto", choices=(...), choice_labels={"semi_auto": Text("Semi-auto", "Bán tự động")})`.
   A generic-form field always declares `title=Text(...)` (the humanised key has no Vietnamese).
