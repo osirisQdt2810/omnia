@@ -38,7 +38,7 @@ cài**.
 - **EN / VI:** phía trên hướng dẫn. Đổi ngôn ngữ của Omnia, cũng chính là công tắc **EN | VI** cạnh
   **Đồng bộ** ở đầu trang cài đặt của Omnia: hướng dẫn học và phần còn lại của Omnia đổi cùng lúc, và
   lựa chọn này đi theo bộ sưu tập sang các máy tính khác của bạn. Mẫu không có hướng dẫn tiếng Việt sẽ
-  hiện bản tiếng Anh, và VI bị làm mờ.
+  hiện bản tiếng Anh, kèm một dòng ghi chú phía trên.
 
 ## Cài một mẫu
 
