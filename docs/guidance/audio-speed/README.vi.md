@@ -1,32 +1,44 @@
 # Audio Speed
 
 Audio Speed giúp bạn phát âm thanh của thẻ nhanh hơn hoặc chậm hơn bằng phím tắt, với tốc độ riêng
-cho mặt trước và mặt sau: một từ gợi ý ngắn và một câu ví dụ dài hiếm khi cần cùng một tốc độ. Tính
-năng này dùng được cho đoạn `[sound:]` và cả âm thanh do card template tự phát, và tốc độ bạn chọn
-vẫn còn nguyên ở lần mở Anki sau.
+cho mặt trước và mặt sau.
+
+![Thẻ Audio Speed trong cài đặt của Omnia, với bảng (i) đang mở](images/settings-card.png)
+
+## Tác dụng
+
+- **Nhanh hơn hay chậm hơn, ngay từ bàn phím.** Mỗi lần nhấn dời tốc độ một bước, và một thông báo
+  nhỏ hiện tốc độ mới.
+- **Mỗi mặt một tốc độ.** Một từ gợi ý ngắn và một câu ví dụ dài hiếm khi cần cùng một tốc độ, nên mặt
+  trước và mặt sau giữ tốc độ riêng.
+- **Dùng được cho mọi âm thanh của thẻ.** Tính năng này dùng được cho đoạn `[sound:]` và cả âm thanh
+  do card template tự phát, và tốc độ bạn chọn vẫn còn nguyên ở lần mở Anki sau.
 
 ## Ở đâu
 
-*Tools → Omnia* → ô **Ôn tập** → **Audio Speed** → bật công tắc → *Thiết lập…*.
-
-Khi tính năng đang bật, menu **Tools** của Anki có bảy mục tên *Omnia · Âm thanh: …*, mỗi mục ứng
-với một phím tắt. Bạn dùng các phím tắt này trong lúc ôn.
+- *Tools → Omnia* → ô **Ôn tập** → **Audio Speed** → bật công tắc → *Thiết lập…*.
+- Khi tính năng đang bật, menu **Tools** của Anki có bảy mục tên *Omnia · Âm thanh: …*, mỗi mục ứng
+  với một phím tắt. Bạn dùng các phím tắt này trong lúc ôn.
 
 ## Cách dùng
 
 1. Bắt đầu ôn một deck có thẻ chứa âm thanh.
-2. Nhấn `]` để cả hai mặt nhanh hơn một bước (`0.1×`), `[` để chậm hơn. Một thông báo nhỏ hiện tốc
-   độ mới, ví dụ *Tốc độ âm thanh 1.2×*.
-3. Nhấn `Alt+]` / `Alt+[` để chỉ đổi mặt trước, `Shift+]` / `Shift+[` để chỉ đổi mặt sau. Thông báo
+2. Nhấn một phím tắt:
+
+   | Nhấn | Để |
+   |---|---|
+   | `]` / `[` | cả hai mặt nhanh hơn / chậm hơn một bước (`0.1×`) |
+   | `Alt+]` / `Alt+[` | chỉ đổi mặt trước |
+   | `Shift+]` / `Shift+[` | chỉ đổi mặt sau |
+   | `Ctrl+]` | đưa cả hai mặt về `1×` |
+
+3. Một thông báo nhỏ hiện tốc độ mới, ví dụ *Tốc độ âm thanh 1.2×*; khi chỉ đổi một mặt, thông báo
    ghi rõ mặt nào: *Tốc độ âm thanh 0.8× (mặt sau)*.
-4. Nhấn `Ctrl+]` để đưa cả hai mặt về `1×`.
 
-Trên macOS, `Ctrl` trong các phím tắt này là phím **Cmd**, còn `Alt` là **Option**.
-
-Bạn có thể đổi tốc độ mặt sau ngay khi mặt trước đang hiện: tốc độ mới được giữ lại và bạn sẽ nghe
-thấy khi thẻ lật sang.
-
-`]` và `[` dời cả hai mặt cùng một bước, nên chênh lệch bạn đã đặt giữa hai mặt vẫn được giữ.
+- Trên macOS, `Ctrl` trong các phím tắt này là phím **Cmd**, còn `Alt` là **Option**.
+- Bạn có thể đổi tốc độ mặt sau ngay khi mặt trước đang hiện: tốc độ mới được giữ lại và bạn sẽ nghe
+  thấy khi thẻ lật sang.
+- `]` và `[` dời cả hai mặt cùng một bước, nên chênh lệch bạn đã đặt giữa hai mặt vẫn được giữ.
 
 ## Ví dụ
 
@@ -37,6 +49,16 @@ Mặt trước của thẻ phát một từ, mặt sau phát một câu ví dụ
 | `Shift+[` hai lần | 1× | 0.8× | *Tốc độ âm thanh 0.8× (mặt sau)* |
 | `]` một lần | 1.1× | 0.9× | *Tốc độ âm thanh — mặt trước 1.1×, mặt sau 0.9×* |
 | `Ctrl+]` | 1× | 1× | *Tốc độ âm thanh 1×* |
+
+## Lưu ý
+
+> **⚠ Trước khi dựa vào một phím tắt**
+>
+> - Nếu một add-on khác đang giữ một phím (thường là một add-on chỉnh tốc độ âm thanh cũ), Omnia báo
+>   cho bạn khi bật Audio Speed, và phím đó không có tác dụng: gỡ add-on kia hoặc chọn phím khác.
+> - Đoạn `[sound:]` chỉ đổi tốc độ khi Anki phát âm thanh qua mpv; âm thanh do template tự phát thì
+>   luôn đổi được.
+> - Khi **Nhớ tốc độ** tắt, mỗi lần mở Anki đều bắt đầu ở `1×`.
 
 ## Cài đặt
 
@@ -51,7 +73,7 @@ Mặt trước của thẻ phát một từ, mặt sau phát một câu ví dụ
 
 ## Khi có gì đó không đúng
 
-| Bạn thấy | Nguyên nhân thường gặp / cách xử lý |
+| Bạn thấy | Nên làm gì |
 |---|---|
 | Thông báo *"… đã được dùng cho …"* khi bật Audio Speed, và phím đó không có tác dụng | Một add-on khác đang giữ cùng phím, thường là một add-on chỉnh tốc độ âm thanh cũ. Gỡ add-on đó (*Tools → Add-ons*) hoặc chọn phím khác trong *Thiết lập…*. |
 | `Alt+]` hoặc `Alt+[` không có tác dụng | Bố cục bàn phím của bạn không gửi được tổ hợp đó. Chọn phím khác cho hai phím tắt chỉ đổi mặt trước. |

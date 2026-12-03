@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -45,6 +46,9 @@ class _Browser:
     def setMarkdown(self, text: str) -> None:
         self.markdown = text
 
+    def document(self) -> SimpleNamespace:
+        return SimpleNamespace(setUndoRedoEnabled=lambda _on: None)
+
 
 def _view(picked: list):
     install_gui_stubs()
@@ -55,6 +59,8 @@ def _view(picked: list):
     view._browser = _Browser()
     view._fallback_note = _Label()
     view._on_language = picked.append
+    # Image fitting is covered in test_guide_images.py.
+    view._fit_images = lambda: None
     return view
 
 

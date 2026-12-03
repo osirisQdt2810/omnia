@@ -1,17 +1,24 @@
 # Display Interval
 
 Display Interval puts a small **interval: X** label on the answer side: how long until you see
-the card again if you answer **Good**. It counts Omnia's own grading, so when Overdue Guard,
-Typing Accuracy or Voice Answer will change the grade, the label shows the interval the card will
-really get. Anki's own times above the answer buttons do not know about those features; this
-label does.
+the card again if you answer **Good**.
+
+![The Display Interval card in Omnia's settings, with its (i) popover open](images/settings-card.png)
+
+## What it does
+
+- **Shows the next interval.** On the answer side, at the bottom right of the Again / Hard /
+  Good / Easy bar, the label says when the card comes back if you answer Good.
+- **Counts Omnia's own grading.** When Overdue Guard, Typing Accuracy or Voice Answer will change
+  the grade, the label shows the interval the card will really get. Anki's own times above the
+  answer buttons do not know about those features; this label does.
+- **Can hand the number to your templates** (optional), for templates written to use it.
 
 ## Where
 
-*Tools → Omnia* → the **Reviewing** tile → **Display Interval** → switch it on → *Configure…*.
-
-The label appears in the reviewer, on the answer side, at the bottom right of the Again / Hard /
-Good / Easy bar. It is hidden while the question is shown.
+- *Tools → Omnia* → the **Reviewing** tile → **Display Interval** → switch it on → *Configure…*.
+- In the reviewer, on the answer side, at the bottom right of the Again / Hard / Good / Easy bar.
+  It is hidden while the question is shown.
 
 ## How to use
 
@@ -19,21 +26,36 @@ Good / Easy bar. It is hidden while the question is shown.
 2. Review as usual and show the answer.
 3. Read the label at the bottom right of the answer buttons, for example *interval: 4d*.
 
-The units are short: `<5m` (under ten minutes), `25m`, `3h`, `4d` (days), `2mo` (months), `1.3y`
-(years).
+The units are short:
+
+| Label | Means |
+|---|---|
+| `<5m` | under ten minutes |
+| `25m` | minutes |
+| `3h` | hours |
+| `4d` | days |
+| `2mo` | months |
+| `1.3y` | years |
 
 ## Example
 
-A card with a 3-day interval comes up on its due date. Anki shows about *8d* above Good, and the
-label reads *interval: 8d*: nothing changes the grade.
+- **On time:** a card with a 3-day interval comes up on its due date. Anki shows about *8d* above
+  Good, and the label reads *interval: 8d*: nothing changes the grade.
+- **4 days late, with Overdue Guard on:** Overdue Guard will lower a Good to Hard, so the label
+  reads the shorter interval Hard gives, for example *interval: 5d*, while Anki's time above Good
+  still shows a long one. The label is right: that is the interval the card will get whether you
+  press Hard, Good or Easy.
+- **A typed card, with Typing Accuracy on:** the label is drawn again a moment after the answer
+  appears, once your typed answer has been scored.
 
-The same card comes up 4 days late, with **Overdue Guard** on. Overdue Guard will lower a Good to
-Hard, so the label reads the shorter interval Hard gives, for example *interval: 5d*, while Anki's
-time above Good still shows a long one. The label is right: that is the interval the card will
-get whether you press Hard, Good or Easy.
+## Watch out
 
-On a card with a typing box and **Typing Accuracy** on, the label is drawn again a moment after
-the answer appears, once your typed answer has been scored.
+> **⚠ It shows the grade; it never changes it**
+>
+> - The label shows the interval of the grade Omnia's grading features will record. Who decides
+>   that grade, and in which order, is explained in the [Grading Status guide](../grading-status/README.md).
+> - **Expose to card templates** only works while a feature that changes grades (Overdue Guard,
+>   Typing Accuracy) is on.
 
 ## Settings
 
@@ -42,9 +64,9 @@ the answer appears, once your typed answer has been scored.
 | **Text color** | The label's colour (default a muted red). |
 | **Expose to card templates** | Also gives the predicted interval to the card template, for templates written to use it (for example to play the definition while a card is still new to you, the example once it is well known). Only while a feature that changes grades (Overdue Guard, Typing Accuracy) is on. Templates that do not use it are not affected. |
 
-## When it looks wrong
+## When something looks wrong
 
-| You see | Likely cause / what to do |
+| You see | What to do |
 |---|---|
 | No label | It only shows on the answer side. Check that Display Interval is on, then show the next card. |
 | The label disagrees with the time above Good | Expected when an Omnia feature will change the grade. With **Grading Status** on, its label says which feature and why. |

@@ -1,22 +1,32 @@
 # Phrase Check
 
-Phrase Check tells you what is wrong with a sentence you are reading or writing, and why. Select a
-phrase on a web page or in any desktop app, press the green wand of an Omnia clipper, and each fix
-appears as its own small card with its reason behind a **Why?** button, followed by the whole
-phrase rewritten. It judges the phrase as writing or as speech, because a sentence can be right in
-one and wrong in the other.
+Phrase Check tells you what is wrong with a sentence you are reading or writing, and why. It works
+from the Omnia clippers, on any web page or desktop app.
+
+![Phrase Check: "I am agree with you" becomes "I agree with you", with the reason](../clippers/images/fix.png)
+
+## What it does
+
+- **One small card per fix.** Select a phrase, press the green wand of an Omnia clipper, and each
+  fix appears as its own card, with its reason behind a **Why?** button.
+- **The whole phrase rewritten.** Under the fixes, the phrase comes back corrected; copy it or save
+  it to Anki.
+- **Writing or speech.** It judges the phrase as writing or as speech, because a sentence can be
+  right in one and wrong in the other.
 
 ## Where
 
-*Tools → Omnia* → the **AI** tile → **Phrase Check** → switch it on → *Configure…*.
-
-You use it from the **Omnia Web Clipper** (in Chrome) or the **Omnia Desktop Clipper** (in any
-app), not from Anki's own windows. Corrections you save go to the deck **Omnia::Phrase Check**.
+- *Tools → Omnia* → the **AI** tile → **Phrase Check** → switch it on → *Configure…*.
+- You use it from the **Omnia Web Clipper** (in Chrome) or the **Omnia Desktop Clipper** (in any
+  app), not from Anki's own windows. See the [Note clippers guide](../clippers/README.md).
+- Corrections you save go to the deck **Omnia::Phrase Check**.
 
 Before the first check you need:
 
-- a text model: *Tools → Omnia* → the **AI** tile → **AI settings** (see [AI settings](../ai-settings/README.md));
-- a clipper: *Tools → Omnia* → the **AI** tile → **Smart Notes** → *Configure…* → **⚙ Options** → **Integrations**;
+- a text model: *Tools → Omnia* → the **AI** tile → **AI settings** (see
+  [AI settings](../ai-settings/README.md));
+- a clipper: *Tools → Omnia* → the **AI** tile → **Smart Notes** → *Configure…* → **⚙ Options** →
+  **Integrations**;
 - word lookup switched on in the clipper: the wand sits beside its magnifier.
 
 ## How to use
@@ -24,6 +34,9 @@ Before the first check you need:
 1. Select a phrase or a sentence or two (up to 2,000 characters).
 2. A small row of round buttons appears beside the selection: **+**, the magnifier and a green
    wand. Click the wand (*Check this phrase for mistakes*).
+
+   ![The clipper's pill under a selected word: add, look up and the green wand](../clippers/images/pill.png)
+
 3. The **Correction** panel opens. At the top, **Writing** / **Speaking** says how the phrase is
    judged; click the other one to check it the other way.
 4. Each fix is a card: the words before → after. Press **Why?** to read the reason, **Hide** to
@@ -31,22 +44,31 @@ Before the first check you need:
 5. Under **Corrected**, the whole phrase is rewritten with the changes marked. **Copy** copies it
    as plain text; **Save to Anki** adds it as a note.
 
-When nothing needs fixing, the panel says *This reads correctly as writing. Nothing to change.*
-
-Answers are remembered on this computer: checking the same phrase again answers at once and does
-not call the model again.
+- When nothing needs fixing, the panel says *This reads correctly as writing. Nothing to change.*
+- Answers are remembered on this computer: checking the same phrase again answers at once and does
+  not call the model again.
 
 ## Example
 
 You select *I ain't got none* and press the wand.
 
-- As **Writing**, the panel lists fixes such as *ain't got → don't have* and *none → any*, each
-  with **Why?** explaining that the forms are informal or a double negative, and **Corrected**
-  reads *I don't have any*.
-- As **Speaking**, the same sentence may be accepted as ordinary conversation.
+| Checked as | The panel shows |
+|---|---|
+| **Writing** | Fixes such as *ain't got → don't have* and *none → any*, each with **Why?** explaining that the forms are informal or a double negative. **Corrected** reads *I don't have any*. |
+| **Speaking** | The same sentence may be accepted as ordinary conversation. |
 
 **Save to Anki** adds a note to **Omnia::Phrase Check**: the phrase on the front, the fixes and
 the corrected phrase on the back.
+
+## Watch out
+
+> **⚠ Before you rely on it**
+>
+> - Anki must be running: the clipper asks Omnia, which asks your text model.
+> - Every new phrase is one request to your text model; a phrase you already checked is answered
+>   from this computer's memory, at no cost.
+> - A sentence can be right as speech and wrong as writing: when a fix surprises you, switch
+>   between **Writing** and **Speaking**.
 
 ## Settings
 
@@ -60,9 +82,9 @@ the corrected phrase on the back.
 | **Note type** | The note type for saved corrections (default **Omnia Phrase Check**), created on the first save. |
 | **Model** | Empty = the text model chosen in AI settings. Pick another to use a cheaper or stronger one only here. |
 
-## When it looks wrong
+## When something looks wrong
 
-| You see | Likely cause / what to do |
+| You see | What to do |
 |---|---|
 | No green wand beside the selection | Word lookup is off in that clipper (no magnifier either), or the clipper is out of date: update it from **Integrations**. |
 | *Phrase Check is switched off in Omnia — turn it on to correct a phrase* | Switch Phrase Check on in *Tools → Omnia*. Anki must be running. |
