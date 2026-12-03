@@ -56,6 +56,8 @@ Press **Save** to keep your changes.
    - *Audio:* `google_translate` and `edge_tts` need no key. `google_cloud` (the Neural2 and
      WaveNet voices) needs a Google Cloud project with **billing enabled**. `kokoro` gives
      natural English voices on your own computer (see [Kokoro voices](../kokoro/README.md)).
+   - *A model of its own:* to give Smart Notes a different text or image model from the rest of
+     Omnia, set it on Smart Notes' card under **AI settings → Per feature**.
 2. **A note type.** In *Tools → Omnia* → **AI**, switch on **Smart Notes** and press
    *Configure…*. Pick the note type and its base field, for example `Word`. **Decks** limits
    generation to some decks; with none ticked, every deck counts.
@@ -74,7 +76,8 @@ Press **Save** to keep your changes.
      itself.
    - **Tools** can fill a field without an AI: a cloze made from another field, or a tool of your
      own from **⚙ Options → Tools**. The default is the AI alone.
-   - **Provider** and **Model** left on *(inherit)* use the defaults from **AI settings**.
+   - On a text or image row, **Provider** and **Model** left on *(inherit)* use Smart Notes'
+     choice under **AI settings → Per feature**, or Omnia's default when it has none.
    - **Preview** tries a row's prompt on a random note.
 4. **Save.**
 

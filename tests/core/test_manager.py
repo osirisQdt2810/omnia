@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core import registry
+from omnia.core.ai_presets import AIChoice, AINeed
 from omnia.core.config import ConfigLoader, ConfigRepository
 from omnia.core.manager import PluginManager, group_plugins, grouped_plugins
 from omnia.core.plugin import AddonPaths, FeaturePlugin
@@ -60,6 +61,36 @@ class TestPluginManager:
             assert mgr.is_active("off_plugin") is False
             assert ("enable", "on_plugin") in events
             assert ("enable", "off_plugin") not in events
+        finally:
+            mgr.teardown()
+
+    def test_each_plugin_gets_its_own_view_of_the_one_hub(self, make_manager):
+        # Its unpinned AI calls follow ITS choice under AI settings → Per feature (ADR-034).
+        seen = {}
+
+        @registry.register("ai_user")
+        class AiUser(FeaturePlugin):
+            ai_needs = (AINeed("text", "Writes."),)
+
+            def on_enable(self, ctx):
+                seen[self.id] = ctx
+
+            def on_disable(self, ctx):
+                pass
+
+        @registry.register("other")
+        class Other(AiUser):
+            pass
+
+        mgr, repo = make_manager()
+        repo.set_enabled("ai_user", True)
+        repo.set_enabled("other", True)
+        repo.set_ai_choice("ai_user", "text", AIChoice("gemini", "flash"))
+        try:
+            mgr.setup()
+            mine, theirs = seen["ai_user"].providers, seen["other"].providers
+            assert mine.preset_choice("text") == AIChoice("gemini", "flash")
+            assert theirs.preset_choice("text") == AIChoice()
         finally:
             mgr.teardown()
 

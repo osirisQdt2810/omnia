@@ -2934,6 +2934,95 @@ better-informed of the two, which is ADR-026 (c)'s rule.
 
 ---
 
+## ADR-034: A feature declares its AI needs; core resolves a synced per-feature choice ahead of Omnia's default
+
+**Date**: 2026-12-03
+**Status**: Accepted — applies ADR-024 (translate on read) to two plugins' own model settings
+
+### Context
+Smart Notes, Phrase Check and Voice Answer all reach the same providers, and until now one global
+default per kind (`[llm]`, `[stt]` in `providers.toml`) decided for all of them. The learner wants
+a feature to have its own: a cheap model for Phrase Check's short, frequent corrections, a stronger
+one for Smart Notes, a cloud speech service for Voice Answer only. Two features had already grown
+their own knob, each with its own meaning: Phrase Check's `model` (a model id on whichever provider
+Omnia was set to) and Voice Answer's `speech_provider` + `local_model` (a provider, else the
+machine's; a size only for the local engine). A third AI feature would have grown a third.
+
+### Decision
+1. **A plugin declares, core resolves.** `FeaturePlugin.ai_needs` is a tuple of
+   `AINeed(kind, purpose)` (`core/ai_presets.py`), kinds `text`, `image`, `stt`. A plugin never
+   reads a preset itself: its `ctx.providers` is `ProviderHub.for_plugin(plugin_id)`, a view that
+   shares the hub's settings, HTTP client, usage recorder and one `ProviderCache`, and whose calls
+   resolve the plugin's choice — `llm()` the text one, `image_llm()` the image one, `stt()` the
+   stt one.
+2. **Order.** A caller's pin wins as a PAIR (a Smart Notes field pinned to a provider keeps that
+   provider's own model); else the plugin's stored choice; else its older setting, translated;
+   else Omnia's default — exactly the fall-through every call had before. A stored blank choice
+   ("Omnia's default", picked on purpose) beats the older setting by presence.
+3. **Storage.** One core-owned section of `features.toml`, `[ai_presets]` =
+   `{plugin_id: {kind: {provider, model}}}`, synced with the collection. Not typed on
+   `OmniaConfig`: read raw and parsed tolerantly (`AIPreset.from_raw` skips what it cannot read),
+   written by merging onto the stored map (`AIPresetBook.with_choice`), so another device's
+   plugins, kinds and keys survive (ADR-010, ADR-027). `ConfigRepository.set_ai_choice` refuses a
+   plugin or kind nothing would read.
+4. **Older settings are translated on read, never rewritten** (ADR-024).
+   `FeaturePlugin.legacy_ai_choices(section, active)` turns the plugin's raw section into choices:
+   Phrase Check's `model` becomes that model on Omnia's text provider; Voice Answer's two fields go
+   through the same table `speech_request` applied. The fields stay on the models for older builds
+   and leave the generic forms. A hook that raises is logged and ignored.
+5. **What stays out.** Hardware (`[stt.faster_whisper].device`, compute type) stays per provider
+   per machine: two features asking a single-process runtime for two devices would reload its
+   model between them. No `sound` kind (Smart Notes' inherited voice is the per-language
+   Auto-detect map) and no `embedding` kind yet.
+6. **A missing provider is an error, never a fallback.** A choice naming a provider this machine
+   has no key or endpoint for fails with the provider's own message, as a pinned field always did.
+7. **The window.** AI settings gains a **Per feature** subtab (one card per feature with
+   `ai_needs`, built by `accounts.feature_preset_cards`) and a **Speech recognition** subtab for
+   Omnia's `[stt]` default, which had no picker. The AI settings playground stays unscoped: it
+   tests Omnia's default. Smart Notes' own windows build a hub scoped to it.
+
+### Rationale
+- **Declare, don't configure per plugin.** The choice is the same decision in every feature, so
+  it gets one mechanism, one storage and one screen; a feature adds one class attribute and gets
+  its card. The resolution lives where providers are built, so no feature can forget a step.
+- **Synced, while keys stay local.** Which model a feature should use is the learner's intent and
+  follows them; a key is a secret of one machine. The price is a computer without that key (see
+  Consequences), which the guide names.
+- **A view per plugin over one cache.** The views resolve differently but build identical
+  providers for identical requests; one cache keeps one warm token source per provider.
+
+### Consequences
+- (+) A new AI feature declares `ai_needs`, calls `ctx.providers`, and appears under Per feature.
+- (+) Every older per-feature setting keeps working on every device, and shows as the starting
+  choice; nothing is written to the collection without the learner's click.
+- (−) A computer without the key for a synced choice fails there until the key is added or the
+  row is set back to Omnia's default (the guide's troubleshooting table says so).
+- (−) Phrase Check keys its cache on `provider/model` once a provider is named. An older `model`
+  setting translates onto Omnia's provider, so a miss on that key also reads (never writes) the
+  bare-model key every answer was remembered under before; with no provider named the key is
+  unchanged.
+- (−) An older build ignores `[ai_presets]`: on it, a feature follows its old field or Omnia's
+  default until the device upgrades. An older build's form can still edit the old fields; a
+  stored choice outranks them on a newer build.
+- (−) The usage table still lists only Omnia's defaults and Smart Notes' pinned models; a model
+  chosen under Per feature appears there once it has been called.
+
+### Alternatives considered
+- **Keep a model field per plugin.** Rejected: three spellings of one decision, each with its own
+  fall-through, and no single place to see what a feature will reach.
+- **Store the choices in `providers.toml`.** Rejected: per machine, so a learner would set every
+  feature on every computer; the per-machine part (keys, hardware) already lives there.
+- **Migrate the old fields into `[ai_presets]` on load.** Rejected: a write to the synced
+  collection nobody asked for, raced by older devices that keep writing the old fields
+  (ADR-022's reasoning); translating on read gets the same result with no write.
+- **A typed `ai_presets` model on `OmniaConfig`.** Rejected: core's config model would have to
+  know plugin ids, and a rebuilt map would drop another device's entries; raw-and-merge is the
+  shape ADR-027 already settled for cross-owner data.
+- **One cache per view.** Rejected: duplicate token sources and duplicate warm-ups for the same
+  provider.
+
+---
+
 ## ADR-036: A sample is one generated Markdown document, read strictly and written byte-exact
 
 **Date**: 2026-12-03

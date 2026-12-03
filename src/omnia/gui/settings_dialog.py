@@ -20,6 +20,7 @@ from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
 from omnia.gui.config_panel import panel_payload
 from omnia.gui.guides.catalog import GuideCatalog
+from omnia.gui.guides.windows import GuideWindows
 from omnia.gui.settings_categories import category_order, category_style
 from omnia.gui.settings_html import (
     PluginCardModel,
@@ -72,8 +73,12 @@ class SettingsDialog(WebDialog):
         # Before `super().__init__`: that renders the page, and every card asks whether its
         # guide ships.
         self._guide_catalog = GuideCatalog(GuideCatalog.default_root())
-        #: The open guide window per plugin id, so a second Details press raises it.
-        self._guides: dict[str, Any] = {}
+        #: The open guide windows, one per plugin, so a second Details press raises it.
+        self._guides = GuideWindows(
+            manager.config,
+            catalog=self._guide_catalog,
+            on_language=self._language_changed_elsewhere,
+        )
         #: The language the page on screen was built in (see :meth:`_open_custom_dialog`).
         self._shown_language = i18n.language()
         super().__init__(
@@ -398,6 +403,9 @@ class SettingsDialog(WebDialog):
         from omnia.gui.ai_settings.dialog import open_ai_settings
 
         open_ai_settings(self._manager.config, self)
+        # A guide opened from its Per feature cards may have switched the language (its EN | VI).
+        if i18n.language() != self._shown_language:
+            self._language_changed_elsewhere()
 
     def _on_guide(self, data: dict[str, Any]) -> None:
         """Open a plugin's guide (its card's Details button).
@@ -410,29 +418,8 @@ class SettingsDialog(WebDialog):
             return
         from aqt.qt import QTimer
 
-        QTimer.singleShot(0, lambda p=plugin: self._open_guide(p))
-
-    def _open_guide(self, plugin: FeaturePlugin) -> None:
-        """One guide window per plugin: raise the open one, or open it (closing with this)."""
-        shown = self._guides.get(plugin.id)
-        if shown is not None:
-            shown.raise_()
-            shown.activateWindow()
-            return
-        from omnia.gui.guides.dialog import open_plugin_guide
-
-        window = open_plugin_guide(
-            plugin,
-            self._manager.config,
-            self,
-            catalog=self._guide_catalog,
-            on_language=self._language_changed_elsewhere,
-        )
-        if window is not None:
-            self._guides[plugin.id] = window
-            window.finished.connect(
-                lambda _result, pid=plugin.id: self._guides.pop(pid, None)
-            )
+        # A child of this window, so it closes with it.
+        QTimer.singleShot(0, lambda p=plugin: self._guides.show(p, self))
 
     def _open_custom_dialog(self, plugin: FeaturePlugin) -> None:
         """Open a plugin's own dialog (it owns its persistence), then re-apply it."""

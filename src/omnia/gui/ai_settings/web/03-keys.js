@@ -1,6 +1,6 @@
 
   /**
-   * AI settings page — part 3 of 5 of the page IIFE.
+   * AI settings page — part 3 of 6 of the page IIFE.
    * The 🔑 Keys subtab: one card per credentialed provider we ship and per endpoint the user
    * added, the "Add endpoint" row, model listing and GPU control for an endpoint, and the
    * OpenRouter quota bar.

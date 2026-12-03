@@ -12,7 +12,11 @@ import types
 
 import pytest
 
-from omnia.gui.ai_settings.controllers import AccountController, NativeRuntimeController
+from omnia.gui.ai_settings.controllers import (
+    AccountController,
+    FeaturePresetController,
+    NativeRuntimeController,
+)
 from omnia.gui.ai_settings.html import TABS, build_ai_settings_html
 
 
@@ -53,7 +57,15 @@ class TestTheOpeningTab:
         html = _page()
 
         labels = re.findall(r'data-subtab="[a-z]+"[^>]*>([^<]+)</button>', html)
-        assert labels == ["Text", "Image", "Sound", "🔑 Keys", "Native runtimes"]
+        assert labels == [
+            "Text",
+            "Image",
+            "Sound",
+            "Speech recognition",
+            "Per feature",
+            "🔑 Keys",
+            "Native runtimes",
+        ]
 
 
 class TestThePage:
@@ -130,6 +142,29 @@ class TestThePage:
         assert "window.__AI_ACCOUNT = null;" in html
         assert 'send("account_data", {}, renderAccount)' in _page_js(html)
 
+    def test_the_per_feature_cards_are_baked_so_the_first_paint_needs_no_bridge(self):
+        html = _page(presets={"features": [{"id": "x", "name": "</script>"}]})
+
+        assert 'window.__AI_PRESETS = {"features"' in html
+        assert "<\\/script>" in html
+        assert "applyPresets(window.__AI_PRESETS)" in _page_js(html)
+
+    def test_without_baked_cards_the_page_asks_for_them(self):
+        html = _page()
+
+        assert "window.__AI_PRESETS = null;" in html
+        assert 'send("presets_data"' in _page_js(html)
+
+    def test_the_script_parts_open_and_close_one_iife(self):
+        from omnia.gui.ai_settings.html import _PAGE_JS_PARTS
+
+        js = _page_js(_page())
+
+        assert (
+            _PAGE_JS_PARTS[0].startswith("01-") and _PAGE_JS_PARTS[-1] == "06-init.js"
+        )
+        assert js.rstrip().endswith("})();")
+
     def test_every_element_the_script_looks_up_is_in_the_markup(self):
         html = _page()
         js = _page_js(html)
@@ -159,7 +194,7 @@ def _fake_ctx() -> types.SimpleNamespace:
 
 
 class TestAiSettingsOps:
-    """The two controllers answer exactly what the page sends, and nothing else."""
+    """The three controllers answer exactly what the page sends, and nothing else."""
 
     _EXPECTED_OPS = {
         "account_data",
@@ -181,22 +216,29 @@ class TestAiSettingsOps:
         "replay_audio",
         "native_runtimes",
         "set_native_runtime",
+        "presets_data",
+        "set_preset",
+        "open_feature_guide",
     }
 
     @staticmethod
     def _ops() -> list[str]:
         ctx = _fake_ctx()
         keys: list[str] = []
-        for controller in (AccountController(ctx), NativeRuntimeController(ctx)):
+        for controller in (
+            AccountController(ctx),
+            NativeRuntimeController(ctx),
+            FeaturePresetController(ctx),
+        ):
             keys.extend(controller.ops())
         return keys
 
-    def test_the_two_controllers_cover_exactly_the_19_ops(self):
+    def test_the_three_controllers_cover_exactly_the_22_ops(self):
         keys = self._ops()
 
-        assert len(keys) == len(set(keys)), "an op is registered by both controllers"
+        assert len(keys) == len(set(keys)), "an op is registered by two controllers"
         assert set(keys) == self._EXPECTED_OPS
-        assert len(keys) == 19
+        assert len(keys) == 22
 
     def test_every_op_the_page_sends_has_a_handler(self):
         # WebDialog drops an unrouted op without a word, so a control whose op nothing

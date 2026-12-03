@@ -24,7 +24,8 @@ clipper của Omnia, trên mọi trang web hay ứng dụng trên máy tính.
 Trước lần kiểm tra đầu tiên, bạn cần:
 
 - một model văn bản: *Tools → Omnia* → ô **AI** → **Cài đặt AI** (xem
-  [Cài đặt AI](../ai-settings/README.md));
+  [Cài đặt AI](../ai-settings/README.md)). Phrase Check dùng model văn bản mặc định của Omnia, trừ
+  khi bạn cho nó model riêng trên thẻ của nó ở **Theo tính năng**;
 - một clipper: *Tools → Omnia* → ô **AI** → **Smart Notes** → *Thiết lập…* → **⚙ Tùy chọn** →
   **Tích hợp**;
 - bật tra từ (word lookup) trong clipper: cây đũa thần nằm cạnh kính lúp của nó.
@@ -79,7 +80,9 @@ từ đã sửa ở mặt sau.
 | **Hiện tối đa** | Khung liệt kê bao nhiêu chỗ sửa cùng lúc (mặc định 5), quan trọng nhất trước. Cụm từ đã sửa và note đã lưu vẫn giữ mọi chỗ sửa. |
 | **Lưu vào deck** | Nơi lưu các bản sửa (mặc định **Omnia::Phrase Check**). Được tạo ở lần lưu đầu tiên. |
 | **Note type** | Note type cho các bản sửa đã lưu (mặc định **Omnia Phrase Check**), được tạo ở lần lưu đầu tiên. |
-| **Model** | Để trống = model văn bản đã chọn trong Cài đặt AI. Chọn model khác để chỉ dùng một model rẻ hơn hoặc mạnh hơn ở đây. |
+
+Model không đặt ở đây: Phrase Check dùng model văn bản mặc định của Omnia, hoặc model trên thẻ của nó
+ở **Cài đặt AI → Theo tính năng**, khi bạn muốn một model rẻ hơn hoặc mạnh hơn chỉ cho riêng nó.
 
 ## Khi có gì đó không đúng
 
@@ -89,6 +92,6 @@ từ đã sửa ở mặt sau.
 | *Phrase Check is switched off in Omnia — turn it on to correct a phrase* | Bật Phrase Check trong *Tools → Omnia*. Anki phải đang chạy. |
 | *Đoạn này quá dài để kiểm tra một lần* | Chỉ bôi đen một hai câu. |
 | *Có lỗi khi hỏi model — xem log của Omnia.* | Kiểm tra key và model văn bản trong **Cài đặt AI**; thử lại. |
-| Khung báo *Omnia did not return a correction for that phrase.* | Thử lại, hoặc thử model khác ở mục **Model**. |
+| Khung báo *Omnia did not return a correction for that phrase.* | Thử lại, hoặc cho Phrase Check một model khác trên thẻ của nó ở **Cài đặt AI → Theo tính năng**. |
 | Một câu bạn nghĩ là đúng lại bị sửa | Nó đang được xét theo kiểu còn lại: chuyển giữa **Writing** và **Speaking**. |
 | Note đã lưu không nằm ở chỗ bạn nghĩ | Kiểm tra **Lưu vào deck** trong *Thiết lập…*. |
