@@ -1,8 +1,8 @@
 """The AI settings window: provider choice, keys, usage, the playground and native runtimes.
 
 A thin :class:`~omnia.gui.web_dialog.WebDialog` shell. It builds the shared
-:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the two controllers, and hands the
-page their ``ops()``; everything that decides anything lives in the controllers and in
+:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the three controllers (the third
+being Per feature, ADR-034), and hands the page their ``ops()``; everything that decides anything lives in the controllers and in
 ``html.py``. Not a FeaturePlugin: it is reached from the AI category of the settings page and
 from Smart Notes, and it works whichever AI features are switched on. Only loaded inside Anki.
 """
@@ -19,7 +19,11 @@ from omnia.core.logging import get_logger
 from omnia.core.runtime.native_runtime import default_manager
 from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 from omnia.gui.ai_settings.context import AiSettingsContext
-from omnia.gui.ai_settings.controllers import AccountController, NativeRuntimeController
+from omnia.gui.ai_settings.controllers import (
+    AccountController,
+    FeaturePresetController,
+    NativeRuntimeController,
+)
 from omnia.gui.ai_settings.html import build_ai_settings_html
 from omnia.gui.web_dialog import WebDialog
 
@@ -46,13 +50,14 @@ class AiSettingsDialog(WebDialog):
             voice_cache=active_voice_cache(),
         )
         self._account = AccountController(self._ctx)
+        self._presets = FeaturePresetController(self._ctx)
         self._tab = tab
         native = NativeRuntimeController(self._ctx)
         super().__init__(
             parent,
             title=_window_title(),
             html=self._render(),
-            handlers={**self._account.ops(), **native.ops()},
+            handlers={**self._account.ops(), **native.ops(), **self._presets.ops()},
             width=820,
             height=640,
         )
@@ -68,6 +73,15 @@ class AiSettingsDialog(WebDialog):
         ):  # boundary: the page can still ask for it once the bridge is up
             logger.exception("ai_settings: could not read the usage tables to bake")
             initial = None
+        try:
+            presets: dict[str, Any] | None = self._presets.on_presets_data({})
+        except (
+            Exception
+        ):  # boundary: the page can still ask for them, as for the tables
+            logger.exception(
+                "ai_settings: could not read the per-feature choices to bake"
+            )
+            presets = None
         return build_ai_settings_html(
             dark=theme_manager.night_mode,
             catalog=CatalogInputs.read(self._ctx).catalog(
@@ -75,6 +89,7 @@ class AiSettingsDialog(WebDialog):
             ),
             tab=self._tab,
             account=initial,
+            presets=presets,
         )
 
     def relanguage(self) -> None:

@@ -15,7 +15,9 @@ from omnia.core.config.models import (
     EdgeTTSSettings,
     LLMSettings,
     OpenAICompatibleLLMSettings,
+    OpenAICompatibleSTTSettings,
     PiperTTSSettings,
+    STTSettings,
     TTSSettings,
     VietTTSSettings,
 )
@@ -25,8 +27,10 @@ from omnia.core.providers.accounts import (
     central_models,
     credit_note,
     default_models,
+    feature_preset_cards,
     key_cards,
     merge_usage,
+    stt_options,
 )
 from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
 
@@ -115,32 +119,126 @@ class TestMergeUsage:
 
 class TestDefaultModels:
     def test_text_and_image_read_active_llm_models(self):
-        defaults = default_models(_llm(), TTSSettings())
+        defaults = default_models(_llm(), TTSSettings(), STTSettings())
         assert defaults["text"] == {"provider": "openai", "model": "gpt-text"}
         assert defaults["image"] == {"provider": "openai", "model": "gpt-image"}
 
     def test_sound_reads_active_tts_voice(self):
         tts = TTSSettings(provider="edge_tts", edge_tts=EdgeTTSSettings(voice="v-id"))
-        defaults = default_models(_llm(), tts)
+        defaults = default_models(_llm(), tts, STTSettings())
         assert defaults["sound"] == {"provider": "edge_tts", "model": "v-id"}
 
     def test_sound_voiceless_provider_has_blank_model(self):
         # google_translate has no voice field, so the sound default model is blank.
-        defaults = default_models(_llm(), TTSSettings())
+        defaults = default_models(_llm(), TTSSettings(), STTSettings())
         assert defaults["sound"] == {"provider": "google_translate", "model": ""}
 
     def test_sound_blank_voice_stays_blank_not_model(self):
         # viettts carries an OpenAI-compat model="tts-1" alongside its voice; a blank voice must
         # report blank (the provider's own default), NOT leak the unrelated model id.
         tts = TTSSettings(provider="viettts", viettts=VietTTSSettings(voice=""))
-        defaults = default_models(_llm(), tts)
+        defaults = default_models(_llm(), tts, STTSettings())
         assert defaults["sound"] == {"provider": "viettts", "model": ""}
 
     def test_sound_piper_uses_onnx_model_as_voice(self):
         # piper has no voice field — its selectable "voice" is the .onnx model path.
         tts = TTSSettings(provider="piper", piper=PiperTTSSettings(model="vi.onnx"))
-        defaults = default_models(_llm(), tts)
+        defaults = default_models(_llm(), tts, STTSettings())
         assert defaults["sound"] == {"provider": "piper", "model": "vi.onnx"}
+
+    def test_speech_to_text_reads_the_active_engine_and_its_model(self):
+        assert default_models(_llm(), TTSSettings(), STTSettings())["stt"] == {
+            "provider": "faster_whisper",
+            "model": "small.en",
+        }
+        cloud = STTSettings(
+            provider="openai", openai=OpenAICompatibleSTTSettings(model="whisper-1")
+        )
+        assert default_models(_llm(), TTSSettings(), cloud)["stt"] == {
+            "provider": "openai",
+            "model": "whisper-1",
+        }
+
+
+class TestSpeechToTextOptions:
+    def test_every_registered_engine_and_the_local_sizes(self):
+        from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
+
+        options = stt_options()
+
+        assert options["providers"] == list(available_stt_providers())
+        assert options["local"] in options["providers"]
+        assert options["local_models"] == list(LOCAL_STT_MODELS)
+
+
+class _PresetRepo:
+    """Only what the Per feature cards read off a repository."""
+
+    def __init__(self, presets: dict | None = None, off: tuple = ()) -> None:
+        self.presets = presets or {}
+        self.off = off
+
+    def ai_preset(self, plugin_id):
+        from omnia.core.ai_presets import AIPreset
+
+        return AIPreset(self.presets.get(plugin_id, {}))
+
+    def is_enabled(self, plugin_id):
+        return plugin_id not in self.off
+
+
+class TestFeaturePresetCards:
+    @staticmethod
+    def _cards(repo=None):
+        import omnia.plugins  # noqa: F401  (registration side effect)
+
+        return {
+            card["id"]: card for card in feature_preset_cards(repo or _PresetRepo())
+        }
+
+    def test_one_card_per_feature_that_does_ai_work(self):
+        assert set(self._cards()) == {"smart_notes", "phrase_check", "voice_answer"}
+
+    def test_cards_follow_the_settings_list_order(self):
+        import omnia.plugins  # noqa: F401
+        from omnia.core.registry import FEATURE_REGISTRY
+
+        ids = [card["id"] for card in feature_preset_cards(_PresetRepo())]
+
+        assert ids == sorted(
+            ids,
+            key=lambda pid: (FEATURE_REGISTRY[pid].order, FEATURE_REGISTRY[pid].name),
+        )
+
+    def test_each_need_carries_its_purpose_and_current_choice(self):
+        from omnia.core.ai_presets import AIChoice
+
+        repo = _PresetRepo(
+            {"voice_answer": {"stt": AIChoice("faster_whisper", "tiny.en")}}
+        )
+
+        needs = self._cards(repo)["voice_answer"]["needs"]
+
+        assert [need["kind"] for need in needs] == ["stt", "text"]
+        assert needs[0]["provider"] == "faster_whisper"
+        assert needs[0]["model"] == "tiny.en"
+        assert needs[1]["provider"] == needs[1]["model"] == ""
+        assert needs[0]["purpose"] == "Turns your spoken answer into text."
+
+    def test_a_feature_that_is_off_says_so(self):
+        cards = self._cards(_PresetRepo(off=("phrase_check",)))
+
+        assert cards["phrase_check"]["enabled"] is False
+        assert cards["smart_notes"]["enabled"] is True
+
+    def test_the_words_follow_omnias_language(self):
+        from omnia.core import i18n
+
+        i18n.set_language("vi")
+
+        card = self._cards()["phrase_check"]
+
+        assert card["needs"][0]["purpose"] == "Sửa cụm từ và giải thích từng chỗ sửa."
 
 
 class TestKeyCards:

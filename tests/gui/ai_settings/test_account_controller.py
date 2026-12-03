@@ -474,3 +474,52 @@ class TestTheCreditFetch:
         AccountController(ctx).on_account_credit({})
 
         assert calls and calls[0]["uses_collection"] is False
+
+
+class TestTheSpeechRecognitionDefault:
+    """Omnia's default speech-to-text engine is picked on its own subtab (ADR-034)."""
+
+    def _controller(self, config_dir):
+        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.repository import ConfigRepository
+
+        ctx = _fake_ctx()
+        ctx.repo = ConfigRepository(ConfigLoader(config_dir))
+        return AccountController(ctx)
+
+    def test_it_is_one_of_the_defaults(self, config_dir):
+        res = self._controller(config_dir).on_account_data({})
+
+        assert res["defaults"]["stt"] == {
+            "provider": "faster_whisper",
+            "model": "small.en",
+        }
+
+    def test_picking_one_writes_the_engine_and_its_model(self, config_dir):
+        controller = self._controller(config_dir)
+
+        res = controller.on_set_default_model(
+            {"kind": "stt", "provider": "openai", "model": "whisper-1"}
+        )
+
+        assert res["defaults"]["stt"] == {"provider": "openai", "model": "whisper-1"}
+        stored = controller._ctx.repo._loader.read_file("providers.toml")["stt"]
+        assert (
+            stored["provider"] == "openai" and stored["openai"]["model"] == "whisper-1"
+        )
+
+    def test_a_blank_model_only_switches_the_engine(self, config_dir):
+        controller = self._controller(config_dir)
+        controller.on_set_default_model(
+            {"kind": "stt", "provider": "faster_whisper", "model": "tiny.en"}
+        )
+        controller.on_set_default_model({"kind": "stt", "provider": "openai"})
+
+        res = controller.on_set_default_model(
+            {"kind": "stt", "provider": "faster_whisper", "model": ""}
+        )
+
+        assert res["defaults"]["stt"] == {
+            "provider": "faster_whisper",
+            "model": "tiny.en",
+        }
