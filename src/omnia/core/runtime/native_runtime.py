@@ -102,8 +102,8 @@ def _preferred_host_versions() -> tuple[tuple[int, int], ...]:
 # Common install locations to glob for a host Python *off* PATH. Anki's app subprocess PATH on
 # macOS is minimal (often only ``/usr/bin/python3``, which is 3.9.6 and too old for some runtimes),
 # so a user's Homebrew / MacPorts / python.org interpreter won't be on PATH. Globbing these lets
-# ``host_python`` still find a suitable interpreter. POSIX-only; skipped on Windows (which uses the
-# ``which``-name list incl. the ``py`` launcher). Tests monkeypatch this to ``[]`` to stay hermetic.
+# ``host_python`` still find a suitable interpreter. POSIX-only; Windows has its own list below.
+# Tests monkeypatch this to ``()`` to stay hermetic.
 _PYTHON_SEARCH_GLOBS = (
     "/opt/homebrew/bin/python3.*",
     "/usr/local/bin/python3.*",
@@ -111,6 +111,28 @@ _PYTHON_SEARCH_GLOBS = (
     "/Library/Frameworks/Python.framework/Versions/3.*/bin/python3",
     "/usr/bin/python3.*",
 )
+
+# The Windows counterpart, as ``(environment variable, pattern under it)``. On Windows ``py`` and
+# ``python`` both answer with the NEWEST interpreter, so a runtime with a ceiling (kokoro needs
+# < 3.13) could never reach the 3.12 installed beside a 3.13 without looking in the folders the
+# installers use: python.org per-user, python.org all-users, and the Python install manager.
+# Anchored on environment variables (never a hard-coded drive or user name); tests monkeypatch
+# this to ``()`` or point the variables at a temp dir.
+_WINDOWS_PYTHON_SEARCH_GLOBS: tuple[tuple[str, str], ...] = (
+    ("LOCALAPPDATA", "Programs/Python/Python3*/python.exe"),
+    ("ProgramFiles", "Python3*/python.exe"),
+    ("LOCALAPPDATA", "Python/pythoncore-3.*/python.exe"),
+)
+
+# Interpreter-steering variables a child must not inherit. Anki (or whoever launched it) may set
+# them for its OWN bundled interpreter; inherited by the host Python that builds a venv, by pip, or
+# by a sidecar, they point that interpreter at Anki's stdlib / vendored packages instead of its own.
+_STRIPPED_CHILD_ENV = ("PYTHONPATH", "PYTHONHOME")
+
+
+def _child_env() -> dict[str, str]:
+    """The environment every runtime child gets: ours, minus :data:`_STRIPPED_CHILD_ENV`."""
+    return {k: v for k, v in os.environ.items() if k not in _STRIPPED_CHILD_ENV}
 
 
 @dataclass(frozen=True)
@@ -143,6 +165,10 @@ class NativeRuntimeSpec:
             The manager only bootstraps the venv from an interpreter ``>=`` this. Defaults to
             ``(3, 9)`` (Anki's minimum); a provider whose package needs newer (e.g. viet-tts
             requires ``>=3.10``) sets it explicitly.
+        max_python: EXCLUSIVE upper bound on the host-Python ``(major, minor)``, or None for
+            no ceiling. For a runtime whose package caps the interpreter (kokoro declares
+            ``<3.13``): without it the bootstrap would pick the best-ranked 3.13 and pip would
+            reject the package with no hint that a 3.12 sitting next to it would have worked.
     """
 
     name: str
@@ -156,6 +182,7 @@ class NativeRuntimeSpec:
     host: str = "127.0.0.1"
     port: int = 0
     min_python: tuple[int, int] = (3, 9)
+    max_python: Optional[tuple[int, int]] = None
 
     def __post_init__(self) -> None:
         if (
@@ -166,6 +193,16 @@ class NativeRuntimeSpec:
             raise ValueError(
                 f"NativeRuntimeSpec {self.name!r}: min_python must be a (major, minor) "
                 f"int tuple, got {self.min_python!r}"
+            )
+        if self.max_python is not None and (
+            not isinstance(self.max_python, tuple)
+            or len(self.max_python) != 2
+            or not all(isinstance(part, int) for part in self.max_python)
+            or self.max_python <= self.min_python
+        ):
+            raise ValueError(
+                f"NativeRuntimeSpec {self.name!r}: max_python must be a (major, minor) "
+                f"int tuple above min_python, got {self.max_python!r}"
             )
         if self.mode not in ("server", "cli"):
             raise ValueError(
@@ -340,6 +377,7 @@ class SubprocessRunner:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             creationflags=_NO_WINDOW,
+            env=_child_env(),
             check=False,
         )
         return completed.returncode
@@ -362,16 +400,22 @@ class SubprocessRunner:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT if merge_stderr else subprocess.DEVNULL,
             creationflags=_NO_WINDOW,
+            env=_child_env(),
             check=False,
         )
         return completed.returncode, completed.stdout or b""
 
     def popen(self, argv: Sequence[str]) -> subprocess.Popen[bytes]:
+        # stdin is a pipe nobody writes to: it closes when this process dies, however it dies,
+        # which is how a server that watches its stdin (kokoro's) knows to exit instead of being
+        # orphaned by an Anki crash. A server that never reads stdin is unaffected.
         return subprocess.Popen(
             list(argv),
+            stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             creationflags=_NO_WINDOW,
+            env=_child_env(),
         )
 
     def is_listening(self, host: str, port: int, timeout: float = 1.0) -> bool:
@@ -458,7 +502,11 @@ class NativeRuntimeManager:
         atexit.register(self.shutdown_all)
 
     # -- interpreter / path resolution ----------------------------------------------------
-    def host_python(self, min_python: tuple[int, int] = (3, 9)) -> str | None:
+    def host_python(
+        self,
+        min_python: tuple[int, int] = (3, 9),
+        max_python: tuple[int, int] | None = None,
+    ) -> str | None:
         """Detect a bootstrap interpreter to create the venv (NOT Anki's frozen one).
 
         An explicit ``host_python`` override wins unconditionally (an explicit/test choice; no
@@ -478,9 +526,12 @@ class NativeRuntimeManager:
 
         Args:
             min_python: Minimum acceptable ``(major, minor)`` (the hard floor).
+            max_python: EXCLUSIVE ceiling, or None for none. A candidate at or above it is
+                dropped before ranking, so a capped runtime gets the best interpreter it can
+                actually install into rather than the best one overall.
 
         Returns:
-            The interpreter path, or None when no candidate meets ``min_python``.
+            The interpreter path, or None when no candidate fits the bounds.
         """
         if self._host_python_override:
             return self._host_python_override
@@ -499,8 +550,11 @@ class NativeRuntimeManager:
         qualifying: list[tuple[int, int, str]] = []
         for index, path in enumerate(self._python_candidates()):
             version = self._runner.python_version(path)
-            if version is not None and version >= min_python:
-                qualifying.append((rank(version), index, path))
+            if version is None or version < min_python:
+                continue
+            if max_python is not None and version >= max_python:
+                continue
+            qualifying.append((rank(version), index, path))
         if not qualifying:
             return None
         return min(qualifying)[2]
@@ -537,15 +591,21 @@ class NativeRuntimeManager:
     def _glob_python_candidates() -> list[str]:
         """Glob common off-PATH install locations for python interpreters.
 
-        Returns the (sorted, de-duplicated) matches for the POSIX ``_PYTHON_SEARCH_GLOBS``. Empty
-        on Windows (handled via the ``which``-name list incl. ``py``). Tests set
-        ``_PYTHON_SEARCH_GLOBS = ()`` to keep discovery hermetic. Final preference among hits is
-        the version ranking in :meth:`host_python`, not this order.
+        Returns the (sorted, de-duplicated) matches for the POSIX ``_PYTHON_SEARCH_GLOBS``, or on
+        Windows for ``_WINDOWS_PYTHON_SEARCH_GLOBS`` under each environment variable that is set.
+        Tests set both to ``()`` to keep discovery hermetic. Final preference among hits is the
+        version ranking in :meth:`host_python`, not this order.
         """
         if _IS_WINDOWS:
-            return []
+            patterns = [
+                str(Path(os.environ[var]) / pattern)
+                for var, pattern in _WINDOWS_PYTHON_SEARCH_GLOBS
+                if os.environ.get(var)
+            ]
+        else:
+            patterns = list(_PYTHON_SEARCH_GLOBS)
         matches: list[str] = []
-        for pattern in _PYTHON_SEARCH_GLOBS:
+        for pattern in patterns:
             matches.extend(glob.glob(pattern))
         return sorted(set(matches))
 
@@ -629,12 +689,17 @@ class NativeRuntimeManager:
             if self.is_installed(spec):
                 return
 
-            host_python = self.host_python(spec.min_python)
+            host_python = self.host_python(spec.min_python, spec.max_python)
             if host_python is None:
                 maj, minr = spec.min_python
+                needs, install = f">= {maj}.{minr}", f"{maj}.{minr}+"
+                if spec.max_python is not None:
+                    top_maj, top_min = spec.max_python
+                    needs += f" and < {top_maj}.{top_min}"
+                    install += f" (below {top_maj}.{top_min})"
                 raise ProviderError(
-                    f"{spec.name}: needs Python >= {maj}.{minr}, but no suitable interpreter "
-                    f"was found. Anki's PATH can be minimal — install Python {maj}.{minr}+ "
+                    f"{spec.name}: needs Python {needs}, but no suitable interpreter "
+                    f"was found. Anki's PATH can be minimal — install Python {install} "
                     f"(python.org) or ensure it's on PATH, then try again."
                 )
 

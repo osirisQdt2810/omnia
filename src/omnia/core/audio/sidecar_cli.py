@@ -74,7 +74,7 @@ def _decode(source: Path, target: Path) -> None:
         writer.writeframes(b"".join(chunks))
 
 
-def _encode(source: Path, target: Path) -> None:
+def encode(source: Path, target: Path) -> None:
     """Encode the WAV at ``source`` into an MP3 at ``target``.
 
     The rate is carried over when libmp3lame supports it (piper's 22050 Hz and viet-tts's
@@ -106,7 +106,11 @@ def _encode(source: Path, target: Path) -> None:
             output.mux(out_stream.encode(None))  # flush the encoder
 
 
-_COMMANDS = {"decode": _decode, "encode": _encode}
+#: The old private name, kept for callers written before ``encode`` was made public for the
+#: kokoro server (which loads this file by path and uses it as its MP3 encoder).
+_encode = encode
+
+_COMMANDS = {"decode": _decode, "encode": encode}
 
 
 def main(argv: list[str]) -> int:

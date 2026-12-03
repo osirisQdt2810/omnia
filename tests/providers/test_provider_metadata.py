@@ -38,6 +38,7 @@ _TTS_NAMES = [
     "edge_tts",
     "google_cloud",
     "google_translate",
+    "kokoro",
     "openai",
     "openai_compatible",
     "openrouter",
@@ -67,12 +68,14 @@ class TestProviderClassification:
 
     def test_keyless_tts_are_the_free_offline_ones(self):
         # Free/offline/local-open-source providers need no cloud key: google_translate + Edge
-        # (both pure-stdlib clients), piper (local model), viettts (local self-hosted server).
+        # (both pure-stdlib clients), piper (local model), viettts (local self-hosted server),
+        # kokoro (local open-weight model).
         assert set(available_keyless_tts_providers()) == {
             "google_translate",
             "edge_tts",
             "piper",
             "viettts",
+            "kokoro",
         }
 
 

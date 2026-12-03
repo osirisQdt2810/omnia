@@ -250,6 +250,18 @@ class TestNativeRuntimeSpec:
         with pytest.raises(ValueError, match="min_python must be"):
             _server_spec(min_python=(3, "10"))
 
+    def test_max_python_defaults_to_no_ceiling(self) -> None:
+        assert _server_spec().max_python is None
+
+    def test_max_python_is_carried(self) -> None:
+        spec = _server_spec(min_python=(3, 10), max_python=(3, 13))
+        assert spec.max_python == (3, 13)
+
+    @pytest.mark.parametrize("bad", [(3,), (3, "13"), (3, 10), (3, 9)])
+    def test_max_python_must_be_a_pair_above_the_floor(self, bad: Any) -> None:
+        with pytest.raises(ValueError, match="max_python must be"):
+            _server_spec(min_python=(3, 10), max_python=bad)
+
     def test_viettts_spec_requires_python_3_10(self) -> None:
         from omnia.core.providers.tts.viettts import SPEC
 
@@ -262,6 +274,7 @@ class TestHostPython:
         # Keep discovery hermetic: no real filesystem globbing. Candidates are driven purely
         # through the fake runner's ``which`` + ``python_version``.
         monkeypatch.setattr(native_runtime, "_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(native_runtime, "_WINDOWS_PYTHON_SEARCH_GLOBS", ())
 
     def test_explicit_override_wins(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(which_map={"python3": "/usr/bin/python3"})
@@ -359,6 +372,62 @@ class TestHostPython:
         manager = NativeRuntimeManager(tmp_path, runner)
         assert manager.host_python((3, 10)) == "/usr/bin/python3.13"
 
+    def test_a_ceiling_skips_the_best_ranked_too_new_python(
+        self, tmp_path: Path
+    ) -> None:
+        # 3.13 outranks 3.11, but a runtime capped below 3.13 (kokoro) cannot install into it.
+        runner = _FakeProcessRunner(
+            which_map={
+                "python3.13": "/usr/bin/python3.13",
+                "python3.11": "/opt/py/bin/python3.11",
+            },
+            python_versions={
+                "/usr/bin/python3.13": (3, 13),
+                "/opt/py/bin/python3.11": (3, 11),
+            },
+        )
+        manager = NativeRuntimeManager(tmp_path, runner)
+        assert manager.host_python((3, 10)) == "/usr/bin/python3.13"
+        assert manager.host_python((3, 10), (3, 13)) == "/opt/py/bin/python3.11"
+
+    def test_windows_ceiling_finds_the_installer_folder_python(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # `py` answers with the newest (3.13); the 3.12 is only reachable through the folder
+        # the python.org installer uses, which is what a < 3.13 runtime (kokoro) needs.
+        monkeypatch.setattr(native_runtime, "_IS_WINDOWS", True)
+        monkeypatch.setattr(
+            native_runtime,
+            "_WINDOWS_PYTHON_SEARCH_GLOBS",
+            (("LOCALAPPDATA", "Programs/Python/Python3*/python.exe"),),
+        )
+        local = tmp_path / "AppData" / "Local"
+        py312 = local / "Programs" / "Python" / "Python312" / "python.exe"
+        py312.parent.mkdir(parents=True)
+        py312.write_text("", encoding="utf-8")
+        monkeypatch.setenv("LOCALAPPDATA", str(local))
+        runner = _FakeProcessRunner(
+            which_map={"py": r"C:\Windows\py.exe"},
+            python_versions={r"C:\Windows\py.exe": (3, 13), str(py312): (3, 12)},
+        )
+        manager = NativeRuntimeManager(tmp_path / "envs", runner)
+
+        assert manager.host_python((3, 10), (3, 13)) == str(py312)
+        assert manager.host_python((3, 10)) == r"C:\Windows\py.exe"
+
+    def test_windows_globs_skip_an_unset_variable(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(native_runtime, "_IS_WINDOWS", True)
+        monkeypatch.setattr(
+            native_runtime,
+            "_WINDOWS_PYTHON_SEARCH_GLOBS",
+            (("OMNIA_TEST_UNSET_DIR", "Python3*/python.exe"),),
+        )
+        monkeypatch.delenv("OMNIA_TEST_UNSET_DIR", raising=False)
+
+        assert NativeRuntimeManager._glob_python_candidates() == []
+
     def test_returns_none_when_only_too_old_python(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(
             which_map={"python3": "/usr/bin/python3"},
@@ -398,6 +467,7 @@ class TestEnsureInstalled:
     def _no_fs_globs(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # Hermetic: drive host-Python discovery through the fake runner only, no real FS.
         monkeypatch.setattr(native_runtime, "_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(native_runtime, "_WINDOWS_PYTHON_SEARCH_GLOBS", ())
 
     def test_idempotent_when_marker_present(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(which_map={"python3": "/usr/bin/python3"})
@@ -467,6 +537,19 @@ class TestEnsureInstalled:
             manager.ensure_installed(spec)
         assert runner.run_calls == []  # no venv, no pip
         assert not manager.venv_dir(spec).exists()
+
+    def test_raises_naming_both_bounds_when_only_too_new_python(
+        self, tmp_path: Path
+    ) -> None:
+        runner = _FakeProcessRunner(
+            which_map={"python3": "/usr/bin/python3"},
+            python_versions={"/usr/bin/python3": (3, 13)},
+        )
+        manager = NativeRuntimeManager(tmp_path, runner)
+        spec = _server_spec(min_python=(3, 10), max_python=(3, 13))
+        with pytest.raises(ProviderError, match=r"needs Python >= 3\.10 and < 3\.13"):
+            manager.ensure_installed(spec)
+        assert runner.run_calls == []  # no venv, no pip
 
     def test_raises_when_venv_create_fails(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(
@@ -731,6 +814,7 @@ class TestInstallLock:
     @pytest.fixture(autouse=True)
     def _no_fs_globs(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(native_runtime, "_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(native_runtime, "_WINDOWS_PYTHON_SEARCH_GLOBS", ())
 
     def test_lock_is_per_spec_name(self, tmp_path: Path) -> None:
         manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
@@ -866,6 +950,44 @@ class TestNoWindowFlag:
         monkeypatch.setattr(native_runtime.subprocess, "run", fake_run)
         native_runtime.SubprocessRunner().run_capture(["echo", "hi"])
         assert captured["creationflags"] == native_runtime._NO_WINDOW
+
+    @pytest.mark.parametrize("method", ["run", "run_capture", "popen"])
+    def test_children_do_not_inherit_python_steering_env(
+        self, monkeypatch, method
+    ) -> None:
+        captured: dict = {}
+
+        class _Completed:
+            returncode = 0
+            stdout = b""
+
+        def fake(argv, **kwargs):
+            captured.update(kwargs)
+            return _Completed()
+
+        monkeypatch.setattr(native_runtime.subprocess, "run", fake)
+        monkeypatch.setattr(native_runtime.subprocess, "Popen", fake)
+        monkeypatch.setenv("PYTHONPATH", "/anki/vendor")
+        monkeypatch.setenv("PYTHONHOME", "/anki/python")
+        monkeypatch.setenv("OMNIA_KEEP_ME", "1")
+
+        getattr(native_runtime.SubprocessRunner(), method)(["child"])
+
+        assert "PYTHONPATH" not in captured["env"]
+        assert "PYTHONHOME" not in captured["env"]
+        assert captured["env"]["OMNIA_KEEP_ME"] == "1"
+
+    def test_popen_gives_the_server_a_stdin_pipe(self, monkeypatch) -> None:
+        captured: dict = {}
+
+        def fake_popen(argv, **kwargs):
+            captured.update(kwargs)
+            return object()
+
+        monkeypatch.setattr(native_runtime.subprocess, "Popen", fake_popen)
+        native_runtime.SubprocessRunner().popen(["server"])
+        # Closed by the OS when Anki dies: a server watching it exits instead of lingering.
+        assert captured["stdin"] == native_runtime.subprocess.PIPE
 
     def test_popen_passes_creationflags(self, monkeypatch) -> None:
         captured: dict = {}
