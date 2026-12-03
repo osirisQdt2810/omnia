@@ -198,6 +198,44 @@ class TestSpeakingCard:
         assert controller.result_for(bridge.card).report.phrase_coverage == 1.0
 
 
+class TestLanguage:
+    def test_the_settings_language_reaches_the_provider_and_the_check(self):
+        bridge = FakeBridge(
+            card=FakeCard(fields={"Back": "x", "KeyPhrases": "tiết kiệm"})
+        )
+        controller, _b, _r, stt, _ = _build(
+            bridge=bridge,
+            stt=FakeSTT(text="Tôi muốn tiết kiệm."),
+            settings=VoiceAnswerSettings(language="vi"),
+        )
+        _speak(controller)
+        assert stt.calls[0][1]["language"] == "vi"
+        result = controller.result_for(bridge.card)
+        assert result.language == "vi"
+        assert result.report.phrase_coverage == 1.0
+
+    def test_without_a_setting_the_detected_language_is_used(self):
+        controller, bridge, *_ = _build(
+            stt=FakeSTT(text="投資は報われる", language="ja"),
+            settings=VoiceAnswerSettings(language=""),
+        )
+        _speak(controller)
+        assert controller.result_for(bridge.card).report.unsupported == "ja"
+
+    def test_the_meaning_check_is_skipped_with_a_note_for_other_languages(self):
+        def embedder():
+            raise AssertionError("not for French")
+
+        controller, bridge, *_ = _build(
+            settings=VoiceAnswerSettings(language="fr", semantic_check=True),
+            embedder=embedder,
+        )
+        _speak(controller)
+        assert controller.result_for(bridge.card).notes == [
+            "The meaning check reads English only, so it was skipped."
+        ]
+
+
 class TestSlowTiers:
     def test_meaning_and_feedback_arrive_after_tier_one(self):
         bridge = FakeBridge()
@@ -305,6 +343,29 @@ class TestAttempts:
         bridge.run_deferred()
         assert controller.result_for(bridge.card) is None
         assert not any("typeans" in js for js in bridge.evals)
+
+    def test_a_first_takes_timers_never_touch_a_re_recording_on_the_same_card(self):
+        bridge = FakeBridge(side="answer")
+        controller, _b, recorder, stt, _ = _build(bridge=bridge)
+        _speak(controller)  # take 1, shown on the answer side
+        controller.toggle()  # take 2 starts on the same card
+        bridge.fire_timers(MAX_RECORDING_MS)  # both takes' auto-stop timers fire
+        bridge.fire_timers(STOP_WATCHDOG_MS)  # and take 1's watchdog
+        # Only take 2's own auto-stop stopped it: one stop per take, no false failure.
+        assert recorder.stops == 2 and len(stt.calls) == 2
+        assert bridge.tooltips == []
+
+    def test_a_late_result_of_a_superseded_take_is_dropped(self):
+        bridge = FakeBridge(side="answer")
+        recorder = FakeRecorder()
+        recorder.hold = True
+        controller, *_ = _build(bridge=bridge, recorder=recorder)
+        controller.toggle()
+        controller.toggle()  # take 1 stops; its file is not written yet
+        controller.on_question(bridge.card)  # a new question: take 1 is superseded
+        recorder.held[0](b"RIFF", "")
+        assert controller.result_for(bridge.card) is None
+        assert bridge.tooltips == []
 
     def test_a_new_question_discards_a_recording_in_progress(self):
         controller, _bridge, recorder, *_ = _build()

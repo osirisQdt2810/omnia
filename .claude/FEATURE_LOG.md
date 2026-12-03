@@ -21,76 +21,84 @@ Format for each entry:
 
 ---
 
-## 2026-12-03 — Voice Answer + the STT provider kind (local faster-whisper sidecar)
+## 2026-12-03 — Voice Answer + the STT provider kind (local faster-whisper runtime)
 
 **What:** A third provider kind, speech-to-text, on the generic `ProviderRegistry` (ADR-014):
 `core/providers/stt/{base,registry,__init__}.py` (`STTProvider.transcribe(audio, *, mime,
-language) -> Transcript(text, confidence, language)`, plus a concrete `pending_download()` hook
-that names a first-use model download). Providers: `openai`/`openai_compatible`
-(`OpenAICompatibleSTT`, multipart POST to `{base_url}/audio/transcriptions` — `base_url` ends in
-`/v1` like the rest of the openai family; covers OpenAI, Groq and self-hosted servers; a server's
-`{"error": {"message"}}` is surfaced in its own words) and `faster_whisper` (`FasterWhisperSTT`,
-keyless, the registry default). The local engine is a new `speech` native runtime (ADR-005,
-section `stt`, `faster-whisper>=1.1,<2`, Python >= 3.10, server mode on a free loopback port):
-`speech_sidecar.py` holds the spec, the pinned model table (9 Whisper sizes + all-MiniLM-L6-v2's
-ONNX export, each a HF repo at a commit + the weight file's SHA-256 and size),
-`SpeechSidecar` (cheap `require_installed` first, then `ensure_running`) and `LocalEmbedder`;
-`speech_server.py` runs IN the venv (stdlib `http.server`, OpenAI-shaped
-`/v1/audio/transcriptions` + `/v1/embeddings`, models fetched with `huggingface_hub` into
-`user_files/models/speech/…`, weight digest verified once then marked, a mismatch deleted and
-refused, browser requests (`Origin` header) refused, exits when its parent dies on POSIX). The
-embeddings use onnxruntime + tokenizers that faster-whisper already installs, so there is one
-venv and no extra package. `HttpClient` gains `post_multipart` (+ a pure `encode_multipart`);
-`[stt]` settings (`STTSettings`: provider, `faster_whisper`, `openai`, `openai_compatible`) live
-in `providers.toml` (`_file_for`, secret resolution, and the three sync never-send/offer/apply
-sets now include `stt`); `ProviderHub.stt(provider=, model=)`; `anki_compat.MicRecorder` wraps
-Anki's own recorders (NativeMacRecorder on Apple Silicon, QtAudioInputRecorder elsewhere — the
-choice Anki's RecordDialog makes) and hands back bytes.
-New opt-in plugin `voice_answer` (Reviewing): a reviewer shortcut (default Ctrl+Shift+R, added
-through `state_shortcuts_will_change`, refused with a one-time message when Anki or a menu action
-already holds it) and a 🎤 button (web injector) toggle recording; transcription runs in a
-QueryOp without the collection (a first-use model download gets a labelled progress dialog).
-Typing card on its question: the cleaned transcript (whitespace collapsed, final full stop
-dropped) is typed into `#typeans` and, with "submit after transcribing" (default on), answered
-with `pycmd("ans")` — Anki's own Enter path, so Typing Accuracy measures it as typed. Any other
-card: the answer side publishes `window.omniaVoice` + a cancelable `omnia:voice` event (ADR-026
-contract, append-only) and draws a panel unless the template prevents it. The check is tiered:
-Tier 1 key-phrase coverage (offline; `||`/line-separated KeyPhrases, a small suffix stemmer,
-order-free token overlap with a threshold, plus word overlap with the model answer; default
-fields `Back, Say` + `KeyPhrases`, per-note-type overrides in `note_types`), Tier 2 meaning
-(local embeddings; a missed phrase whose best transcript-chunk similarity clears the threshold
-counts "in other words"; whole-answer similarity shown), Tier 3 AI feedback (the configured LLM;
-covered/missed points + one suggestion; never graded). Tiers 2/3 are off by default and merge
-into the panel as they finish. Grading is display-only unless "grade speaking cards from
-coverage" is on: then the Tier 1 score (paraphrases accepted so far included) is a
-`MeasuredEase` at priority 105 (>= 0.8 Good, >= 0.5 Hard, else Again, never Easy; consumed by the
-real answer, peeked by previews) with a describer for Grading Status. Results carry an attempt
-token, so a late transcription never lands on the next card (or the same card after Again).
+language) -> Transcript(text, confidence, language)`, plus a concrete `pending_download()` that
+names a first-use model download). Providers: `openai`/`openai_compatible` (`OpenAICompatibleSTT`,
+multipart POST to `{base_url}/audio/transcriptions` — `base_url` ends in `/v1` like the rest of
+the openai family; OpenAI, Groq, self-hosted; own transport with a 180 s timeout and no retry, so
+a timeout never re-uploads a paid recording; a server's `{"error": {"message"}}` is shown in its
+own words via the new `errors.readable`) and `faster_whisper` (`FasterWhisperSTT`, keyless,
+registry default, sends only a model NAME + device/precision). The local engine is a new `speech`
+native runtime in `core/runtime/speech/` (ADR-005; `faster-whisper>=1.1,<2`, `huggingface_hub<3`,
+Python >= 3.10, server mode): `sidecar.py` (spec, `SpeechSidecar` — `require_installed` first,
+then `ensure_running` — and `LocalEmbedder`) and `server/speech_server.py`, alone in its folder
+and started as `python -I … --exit-with-stdin --idle-exit 900` (kokoro's stdin-pipe watchdog, so
+no orphan on Windows either; an idle server exits and frees Whisper's memory, and the manager
+restarts it on the next request). Following ADR-029 the server holds the pin table — 9 Whisper
+sizes + all-MiniLM-L6-v2's ONNX export, one commit each, size + SHA-256 for EVERY file
+(config/tokenizer/vocabulary/preprocessor too) — downloads with `hf_hub_download` into
+`<venv>/models`, deletes a mismatched file AND its `blobs/` entry (so the hub cannot re-link it),
+reports one message naming the file, writes `models/verified/<name>` once all files match (later
+starts check sizes only; the add-on reads the marker for "downloading ~N MB"). The client never
+sends a repo, revision or path: an unknown model name is refused. Request guards: `Origin` header
+-> 403, absent/negative/oversized `Content-Length` -> 411, embedding batch/length caps. Sentence
+vectors use onnxruntime + tokenizers that faster-whisper already installs: one venv, no extra
+package. Core: `HttpClient.post_multipart` (+ pure `encode_multipart`); `[stt]` settings
+(`STTSettings`) in `providers.toml`; one `PROVIDER_SECTIONS = {"llm","tts","stt"}` constant used by
+the repository (domain checks, file routing, secret resolution, default provider) and the three
+sync never-offer/send/apply sets; `ProviderHub.stt(provider=, model=)`, `active_stt_provider()`,
+`embedder()`; `core/providers/embedding.Embedder` Protocol (not a registry kind);
+`core/audio/recorder.MicRecorder` over Anki's own recorders (NativeMacRecorder on Apple Silicon,
+QtAudioInputRecorder elsewhere — Anki's RecordDialog choice), a unique temp file per take;
+`anki_compat.card_has_typing_box` (typed_accuracy uses it too).
+New opt-in plugin `voice_answer` (Reviewing): a reviewer shortcut (default Ctrl+Shift+R, via
+`state_shortcuts_will_change`, refused with a one-time message when Anki or a menu action holds
+it) and a 🎤 button toggle recording; transcription runs in a QueryOp without the collection (a
+first-use model download gets a labelled progress dialog). Typing card on its question: the
+cleaned transcript is typed into `#typeans` and, by default, answered with `pycmd("ans")` —
+Anki's own Enter path, so Typing Accuracy measures it as typed. Any other card: the answer side
+publishes `window.omniaVoice` + a cancelable `omnia:voice` event (ADR-026 contract, append-only)
+and draws a panel unless the template prevents it. Tiered check: Tier 1 key-phrase coverage
+(offline; NFC + casefold, Unicode words; English stopwords/stemmer only for `en`/unset language;
+ja/zh/th and other unspaced scripts get no score), Tier 2 meaning (local embeddings, English
+only), Tier 3 AI feedback (the configured LLM; never graded). `speech_provider`/`local_model`
+default to "" = this computer's `[stt]` (machine properties; the plugin section syncs). Every
+recording is a new take token, checked by the auto-stop, the watchdog and every late result.
+Grading is display-only unless "grade speaking cards from coverage" is on: then key-PHRASE
+coverage only (no key phrases -> no grade; word overlap is display-only) is a `MeasuredEase`
+(>= 0.8 Good, >= 0.5 Hard, else Again, never Easy), never on a card with a typing box, with a
+describer for Grading Status. **Priority 105:** after typed_accuracy (100), which it never meets
+on the same card (typing cards are skipped here), before word_mastery (110) so a template's own
+quiz score outranks a word count (ADR-026's "later measured wins"), and before overdue_guard
+(200), which yields to any measured grade (ADR-023).
 **Why:** the learner practises interview speaking and vocabulary and wants to answer aloud:
 transcribed into the typing box where there is one, and on speaking cards to see what they said
 and whether it covered the answer's key points — offline and free by default.
-**Files:** `src/omnia/core/providers/stt/*`, `src/omnia/core/network/http.py`,
-`src/omnia/core/providers/__init__.py`, `src/omnia/core/config/{models,repository}.py`,
-`src/omnia/core/anki_compat.py` (`MicRecorder`), `src/omnia/gui/sync/{collect,export,apply}.py`,
-`src/omnia/plugins/voice_answer/*`, `src/omnia/gui/voice_answer/web/voice.{js,css}`,
-`config/{providers,features,omnia}.example.toml`, `docs/guidance/voice-answer/README.md`,
-`docs/ankiweb.md`; tests `tests/providers/test_stt.py`, `tests/providers/test_speech_server.py`,
-`tests/core/test_mic_recorder.py`, `tests/plugins/voice_answer/*`.
+**Files:** `src/omnia/core/providers/stt/*`, `src/omnia/core/runtime/speech/{__init__,sidecar}.py`,
+`src/omnia/core/runtime/speech/server/{__init__,speech_server}.py`,
+`src/omnia/core/providers/{__init__,embedding,errors}.py`, `src/omnia/core/network/http.py`,
+`src/omnia/core/config/{models,repository}.py`, `src/omnia/core/audio/recorder.py`,
+`src/omnia/core/anki_compat.py`, `src/omnia/gui/sync/{collect,export,apply}.py`,
+`src/omnia/plugins/typed_accuracy/__init__.py`, `src/omnia/plugins/voice_answer/*`,
+`src/omnia/gui/voice_answer/web/voice.{js,css}`, `config/{providers,features,omnia}.example.toml`,
+`docs/guidance/voice-answer/README.md`, `docs/ankiweb.md`; tests `tests/providers/test_stt.py`,
+`tests/providers/test_speech_server.py` (incl. a real `python -I` subprocess: `/health`, exit on
+stdin EOF, no `omnia`/`aqt`/`anki` import, no shadowing sibling), `tests/core/test_audio_recorder.py`,
+`tests/plugins/voice_answer/*`.
 **How to verify:** `pytest tests/providers/test_stt.py tests/providers/test_speech_server.py
-tests/core/test_mic_recorder.py tests/plugins/voice_answer -q`. Live: enable *Speech
+tests/core/test_audio_recorder.py tests/plugins/voice_answer -q`. Live: enable *Speech
 recognition (faster-whisper, local)* in Smart Notes → Options → Advanced, switch Voice Answer on,
 answer a `{{type:}}` card and a KeyPhrases card with Ctrl+Shift+R.
-**Notes / rollback:** Not live-tested in Anki in this change (recorder, sidecar and model
-download are exercised only through fakes). Decisions worth an ADR: (1) the model download runs
-inside the opt-in runtime via `huggingface_hub`, pinned to a commit + weight SHA-256 and verified
-by the sidecar — ADR-015's "Omnia writes temp → verify → fsync → replace" is delegated to
-`huggingface_hub`'s own atomic writes plus the digest check; (2) coverage grading uses its own
-transformer rather than Word Mastery's template-score message (that seam is another plugin's,
-only routed while it is on, and grades a quiz). Third copy of "a measured grade staged after the
-answer is shown" (after typed_accuracy, word_mastery) — the shared seam ADR-026 records as a
-follow-up. STT usage is not recorded in the Account tab, and `[stt]` keys have no key card yet
-(edit `providers.toml`). A shortcut change applies from the next review session. Rollback: drop
-the plugin import line in `plugins/__init__.py`; the STT kind is inert without a consumer.
+**Notes / rollback:** Not live-tested in Anki yet (recorder, venv install, model download and
+transcription are exercised through fakes plus the server's own process smoke test). Follow-up
+(deferred, D1): this is the third copy of "a measured grade staged after the answer is shown"
+(typed_accuracy, word_mastery, voice_answer) — the shared StagedGrades seam ADR-026 records.
+STT usage is not recorded in the Account tab, and `[stt]` keys have no key card yet (edit
+`providers.toml`). A shortcut change applies from the next review session. Rollback: drop the
+plugin import line in `plugins/__init__.py`; the STT kind is inert without a consumer.
 
 ---
 

@@ -7,11 +7,17 @@ openai family's convention), so the request goes to ``{base_url}/audio/transcrip
 
 from __future__ import annotations
 
-import json
 from typing import Any, Optional
 
-from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient, MultipartFile
-from omnia.core.providers.errors import ProviderError
+from omnia.core.network.http import (
+    HttpClient,
+    MultipartFile,
+    RetryPolicy,
+    ThrottledHttpClient,
+    UrllibHttpClient,
+)
+from omnia.core.network.limiter import PROVIDER_LIMITER
+from omnia.core.providers.errors import ProviderError, readable
 from omnia.core.providers.openai_family import (
     openai_family_base_url,
     require_base_url,
@@ -20,6 +26,23 @@ from omnia.core.providers.stt.base import STTProvider, Transcript, audio_filenam
 from omnia.core.providers.stt.registry import register_stt
 
 _DEFAULT_MODEL = "whisper-1"
+#: An upload of two minutes of audio on a slow link, plus the server's own transcription time.
+UPLOAD_TIMEOUT_SECONDS = 180
+
+
+def upload_http_client() -> HttpClient:
+    """The default transport: a long timeout, and NO retry.
+
+    The shared client retries a POST on a network error, which for a transcription means
+    sending (and paying for) the whole recording again after a timeout the server may have
+    survived. Still throttled: the remote quota is the same one every provider shares.
+    """
+    return ThrottledHttpClient(
+        UrllibHttpClient(
+            timeout=UPLOAD_TIMEOUT_SECONDS, retry=RetryPolicy(max_attempts=1)
+        ),
+        PROVIDER_LIMITER,
+    )
 
 
 @register_stt("openai", "openai_compatible")
@@ -43,7 +66,7 @@ class OpenAICompatibleSTT(STTProvider):
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
         self._model = model
-        self._http = http or DEFAULT_HTTP_CLIENT
+        self._http = http or upload_http_client()
 
     @classmethod
     def from_config(
@@ -75,9 +98,7 @@ class OpenAICompatibleSTT(STTProvider):
                 headers={"Authorization": f"Bearer {self._api_key}"},
             )
         except ProviderError as exc:
-            raise ProviderError(
-                _server_message(str(exc)), status_code=exc.status_code
-            ) from exc
+            raise readable(exc) from exc
         return self._parse(response, language)
 
     def _extra_fields(self) -> dict[str, str]:
@@ -100,22 +121,3 @@ class OpenAICompatibleSTT(STTProvider):
             ),
             language=str(response.get("language") or language or ""),
         )
-
-
-def _server_message(error: str) -> str:
-    """The server's own ``{"error": {"message": …}}`` out of an HTTP error, else ``error``.
-
-    Every OpenAI-shaped server (and the local speech server) explains a refusal that way, and
-    "the downloaded model does not match its pinned digest" is a sentence a learner can act
-    on, where the raw ``HTTP 400 from http://127.0.0.1:…: {...}`` is not.
-    """
-    start = error.find("{")
-    if start < 0:
-        return error
-    try:
-        body = json.loads(error[start:])
-    except ValueError:
-        return error
-    detail = body.get("error") if isinstance(body, dict) else None
-    message = detail.get("message") if isinstance(detail, dict) else detail
-    return str(message) if isinstance(message, str) and message else error

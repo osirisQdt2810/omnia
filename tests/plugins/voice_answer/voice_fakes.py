@@ -137,9 +137,15 @@ class FakeRecorder:
 
 class FakeSTT:
     def __init__(
-        self, text: str = "It will pay off.", *, pending: str = "", error=None
+        self,
+        text: str = "It will pay off.",
+        *,
+        pending: str = "",
+        error=None,
+        language: str = "",
     ) -> None:
         self.text = text
+        self.detected = language
         self.pending = pending
         self.error = error
         self.calls: list[tuple[bytes, dict]] = []
@@ -151,4 +157,4 @@ class FakeSTT:
         self.calls.append((audio, {"mime": mime, "language": language}))
         if self.error is not None:
             raise self.error
-        return Transcript(self.text, 0.9, language)
+        return Transcript(self.text, 0.9, language or self.detected)

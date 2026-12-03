@@ -22,10 +22,17 @@ class _Providers:
     def __init__(self, stt: FakeSTT) -> None:
         self._stt = stt
         self.stt_calls: list[dict] = []
+        self.machine_provider = "faster_whisper"
 
     def stt(self, *, provider: str = "", model: str = ""):
         self.stt_calls.append({"provider": provider, "model": model})
         return self._stt
+
+    def active_stt_provider(self) -> str:
+        return self.machine_provider
+
+    def embedder(self):
+        raise AssertionError("the meaning check is off in these tests")
 
     def llm(self):
         raise AssertionError("AI feedback is off in these tests")
@@ -37,7 +44,7 @@ def env(monkeypatch, gui_hooks):
     reviewer = object()
     evals: list[str] = []
     tooltips: list[str] = []
-    monkeypatch.setattr(anki_compat, "MicRecorder", FakeRecorder)
+    monkeypatch.setattr("omnia.plugins.voice_answer.MicRecorder", FakeRecorder)
     monkeypatch.setattr(
         anki_compat, "main_window", lambda: types.SimpleNamespace(reviewer=reviewer)
     )
@@ -126,13 +133,29 @@ class TestPycmd:
         assert result["ok"] is False
         assert plugin._controller.phase == "idle"
 
-    def test_the_speech_provider_comes_from_the_settings(self, env):
+    def test_by_default_the_machines_own_provider_and_model_are_used(self, env):
+        env.enable()
+        env.plugin._controller.toggle()
+        env.plugin._controller.toggle()
+        assert env.ctx.providers.stt_calls == [
+            {"provider": "faster_whisper", "model": ""}
+        ]
+
+    def test_a_model_set_here_pins_the_size_on_the_local_engine(self, env):
         env.enable(local_model="tiny.en")
         env.plugin._controller.toggle()
         env.plugin._controller.toggle()
         assert env.ctx.providers.stt_calls == [
             {"provider": "faster_whisper", "model": "tiny.en"}
         ]
+
+    def test_the_machine_provider_is_read_per_recording(self, env):
+        env.enable(local_model="tiny.en")
+        env.ctx.providers.machine_provider = "openai"
+        env.plugin._controller.toggle()
+        env.plugin._controller.toggle()
+        # A cloud provider never receives the local size.
+        assert env.ctx.providers.stt_calls == [{"provider": "openai", "model": ""}]
 
 
 class TestShortcut:
@@ -221,6 +244,29 @@ class TestGrading:
         self._speak(env)
         assert env.ctx.ease.decide(env.bridge.card, 4, ease_max=4).final == 3
 
+    def test_an_answer_side_re_record_on_a_typing_card_is_never_graded(self, env):
+        bridge = FakeBridge(box=True, side="answer")
+        env.enable(grade_from_coverage=True, bridge=bridge)
+        self._speak(env)
+        result = env.plugin._controller.result_for(bridge.card)
+        assert result is not None and not result.typed  # shown, not typed
+        assert env.ctx.ease.decide(bridge.card, 3, ease_max=4).steps == ()
+
+    def test_a_note_without_key_phrases_is_shown_but_never_graded(self, env):
+        card = FakeCard(fields={"Back": "Training pays off in the long run."})
+        env.enable(grade_from_coverage=True, bridge=FakeBridge(card=card))
+        assert env.ctx.ease.describe_all(card) == []
+        self._speak(env)
+        result = env.plugin._controller.result_for(card)
+        assert result.report.answer_overlap is not None  # the overlap is displayed
+        assert env.ctx.ease.decide(card, 3, ease_max=4).steps == ()
+        assert env.ctx.ease.describe_all(card) == []
+
+    def test_a_language_without_spaces_is_never_graded(self, env):
+        env.enable(grade_from_coverage=True, language="ja")
+        self._speak(env)
+        assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()
+
     def test_a_typed_answer_is_left_to_typing_accuracy(self, env):
         env.enable(grade_from_coverage=True, bridge=FakeBridge(box=True))
         self._speak(env)
@@ -252,10 +298,24 @@ class TestGrading:
 
 
 class TestSettings:
+    def test_machine_properties_default_to_the_machine(self):
+        settings = VoiceAnswerSettings()
+        assert (settings.speech_provider, settings.local_model) == ("", "")
+        assert settings.speech_request("faster_whisper") == ("faster_whisper", "")
+        assert settings.speech_request("openai") == ("openai", "")
+
     def test_the_local_model_is_only_sent_to_the_local_engine(self):
-        assert VoiceAnswerSettings().speech_request() == ("faster_whisper", "small.en")
+        pinned = VoiceAnswerSettings(local_model="tiny")
+        assert pinned.speech_request("faster_whisper") == ("faster_whisper", "tiny")
         remote = VoiceAnswerSettings(speech_provider="openai", local_model="tiny")
-        assert remote.speech_request() == ("openai", "")
+        assert remote.speech_request("faster_whisper") == ("openai", "")
+
+    def test_the_provider_choices_come_from_the_registry(self):
+        from omnia.core.providers.stt import available_stt_providers
+
+        fields = {f.key: f for f in schema_from_model(VoiceAnswerSettings)}
+        assert fields["speech_provider"].choices == ("", *available_stt_providers())
+        assert fields["local_model"].choices[0] == ""
 
     def test_a_note_type_override_wins_and_the_default_applies_elsewhere(self):
         settings = VoiceAnswerSettings(

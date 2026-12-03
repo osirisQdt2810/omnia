@@ -69,6 +69,47 @@ class TestTextNormaliser:
         assert normaliser.stems("of the") == ["of", "the"]
 
 
+class TestOtherLanguages:
+    def test_vietnamese_words_with_diacritics_match_after_nfc(self):
+        # The phrase is typed precomposed, the transcript arrives decomposed (NFD).
+        import unicodedata
+
+        answer = ModelAnswer("", ("tiết kiệm tiền", "đầu tư dài hạn"))
+        said = unicodedata.normalize("NFD", "Tôi muốn TIẾT KIỆM tiền để đầu tư.")
+        report = KeyPhraseCoverage(0.6, "vi").check(said, answer)
+        assert [(p.phrase, p.covered) for p in report.phrases] == [
+            ("tiết kiệm tiền", True),
+            ("đầu tư dài hạn", False),  # 2 of 4 words < 0.6
+        ]
+        assert report.grade_score == 0.5
+
+    def test_french_elision_splits_at_the_apostrophe(self):
+        answer = ModelAnswer("", ("l'économie", "à long terme"))
+        report = KeyPhraseCoverage(0.6, "fr").check(
+            "C'est bon pour l’économie, à long terme.", answer
+        )
+        assert all(p.covered for p in report.phrases)
+
+    def test_english_rules_stay_off_for_other_languages(self):
+        normaliser = TextNormaliser("fr")
+        # No English stemming ("investis" kept whole) and no English stopwords dropped.
+        assert normaliser.stems("on investit") == ["on", "investit"]
+
+    def test_english_with_a_region_still_uses_english_rules(self):
+        assert TextNormaliser("en-GB").english
+        assert TextNormaliser("").english
+
+    @pytest.mark.parametrize("language", ["ja", "zh-CN", "th"])
+    def test_languages_without_spaces_get_no_score_at_all(self, language):
+        report = KeyPhraseCoverage(0.6, language).check(
+            "投資は長期的に報われる", ModelAnswer("長期的に報われる", ("長期的",))
+        )
+        assert report.score is None and report.grade_score is None
+        assert report.phrases == () and report.answer_overlap is None
+        assert "cannot split" in report.summary()
+        assert report.payload()["unsupported"] == language.split("-")[0]
+
+
 class TestKeyPhraseCoverage:
     def test_marks_each_phrase_and_scores_the_share_covered(self):
         report = KeyPhraseCoverage().check(
@@ -96,6 +137,7 @@ class TestKeyPhraseCoverage:
         )
         assert report.phrase_coverage is None
         assert report.score == pytest.approx(3 / 4)
+        assert report.grade_score is None  # word overlap is shown, never graded
         assert report.summary() == "75% of the model answer's words"
 
     def test_payload_is_json_ready(self):
@@ -253,7 +295,8 @@ class TestAnswerChecker:
 
         settings = VoiceAnswerSettings(semantic_check=True, llm_feedback=True)
         checker = AnswerChecker(settings, embedder=embedder, llm=_unused)
-        assert (checker.wants_meaning, checker.wants_feedback) == (True, True)
+        assert (checker.wants_meaning("en"), checker.wants_feedback) == (True, True)
+        assert not checker.wants_meaning("vi")  # the model is English
         assert built == []
         report = checker.first("pay off", _ANSWER)
         checker.meaning(report, "pay off", _ANSWER)

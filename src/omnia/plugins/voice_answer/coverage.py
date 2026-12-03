@@ -3,16 +3,23 @@
 The default check, because it needs nothing — no runtime, no key, no network — and because its
 verdict can be explained in one line ("3 of 4 key phrases"). It compares WORDS, not meaning:
 
-1. both texts are normalised — lower-cased, punctuation dropped, contractions joined
-   ("don't" -> "dont") — and every word reduced to a crude stem, so "invested" matches
-   "investing" and "companies" matches "company";
+1. both texts are normalised — Unicode NFC, case-folded, punctuation dropped — into words of
+   any script ("tiết kiệm", "économie"). In English (or when no language is set) contractions
+   are joined ("don't" -> "dont"), stopwords are dropped and every word is reduced to a crude
+   stem, so "invested" matches "investing"; other languages compare whole words, split at
+   apostrophes ("l'économie" -> "l", "économie");
 2. each key phrase is covered when at least ``threshold`` of its content words appear in the
    transcript (in any order: speech reorders, and a phrase said as "the long run, in" is still
    said);
 3. separately, the share of the model answer's content words the transcript used.
 
-The score is the key-phrase coverage when the note lists key phrases, else the word overlap —
-the number the panel shows and, when grading is switched on, the one graded.
+The score shown is the key-phrase coverage when the note lists key phrases, else the word
+overlap. Only the key-phrase coverage is ever GRADED (:attr:`CoverageReport.grade_score`): a
+share of the model answer's words says little about whether the answer was right.
+
+Languages written without spaces between words (Japanese, Chinese, Thai …) cannot be split into
+words this way, so for them the report carries no score at all — the transcript is shown, and
+nothing is graded.
 
 Paraphrase is invisible to this tier by design; Tier 2 (:mod:`.semantic`) is the one that
 hears "over time" for "in the long run".
@@ -21,12 +28,21 @@ hears "over time" for "in the long run".
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from omnia.plugins.voice_answer.answer import ModelAnswer
 
-_WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
+#: A word in any script; English keeps an inner apostrophe so a contraction stays one word.
+_WORD_EN = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
+_WORD = re.compile(r"[^\W_]+")
+
+
+def primary_language(code: str) -> str:
+    """``"en-US"`` -> ``"en"``; ``""`` stays ``""`` (no language given)."""
+    return code.strip().replace("_", "-").split("-")[0].casefold()
+
 
 #: Words that carry no content of their own. A phrase made only of them ("on the other hand")
 #: is matched on all its words instead, or it could never be covered.
@@ -133,6 +149,9 @@ STOPWORDS = frozenset(
     ]
 )
 
+#: Languages written without spaces between words: no word split, so no key-phrase score.
+UNSPACED_LANGUAGES = frozenset({"ja", "zh", "th", "lo", "km", "my", "bo"})
+
 
 class Stemmer:
     """A deliberately small English suffix stripper (no dictionary, no dependency).
@@ -186,22 +205,33 @@ class Stemmer:
 
 
 class TextNormaliser:
-    """Words of a text, normalised and stemmed, with or without stopwords."""
+    """Words of a text, normalised; for English also stemmed and without stopwords.
 
-    def __init__(self, stemmer: Optional[Stemmer] = None) -> None:
+    Args:
+        language: The answer's language code; ``""`` or ``en`` turns the English rules on.
+        stemmer: The English stemmer.
+    """
+
+    def __init__(self, language: str = "", stemmer: Optional[Stemmer] = None) -> None:
+        self.english = primary_language(language) in ("", "en")
         self._stemmer = stemmer or Stemmer()
 
     def words(self, text: str) -> list[str]:
-        """Every word of ``text``, lower-cased, apostrophes joined, punctuation dropped."""
-        lowered = (text or "").lower().replace("’", "'")
-        return [word.replace("'", "") for word in _WORD.findall(lowered)]
+        """Every word of ``text`` (NFC, case-folded, punctuation dropped)."""
+        folded = unicodedata.normalize("NFC", text or "").casefold()
+        folded = folded.replace("\u2019", "'")
+        if not self.english:
+            return _WORD.findall(folded)
+        return [word.replace("'", "") for word in _WORD_EN.findall(folded)]
 
     def stems(self, text: str, *, content_only: bool = True) -> list[str]:
-        """The stems of ``text``'s words (stopwords dropped unless ``content_only`` is off).
+        """What ``text`` is compared on: English stems without stopwords, else its words.
 
         A text made only of stopwords keeps them all, so it still has something to match.
         """
         words = self.words(text)
+        if not self.english:
+            return words
         kept = [w for w in words if w not in STOPWORDS] if content_only else words
         return [self._stemmer.stem(word) for word in (kept or words)]
 
@@ -234,12 +264,15 @@ class CoverageReport:
             model answer text.
         similarity: Tier 2's meaning similarity to the model answer, once it ran.
         feedback: Tier 3's verdict, once it ran (see :class:`.feedback.Feedback`).
+        unsupported: The language code when the language cannot be split into words (then
+            there is no score of any kind), else ``""``.
     """
 
     phrases: tuple[PhraseResult, ...] = ()
     answer_overlap: Optional[float] = None
     similarity: Optional[float] = None
     feedback: Optional[Any] = field(default=None, compare=False)
+    unsupported: str = ""
 
     @property
     def phrase_coverage(self) -> Optional[float]:
@@ -249,6 +282,11 @@ class CoverageReport:
         return sum(1 for p in self.phrases if p.covered) / len(self.phrases)
 
     @property
+    def grade_score(self) -> Optional[float]:
+        """What grading reads: the key-phrase coverage only (None without key phrases)."""
+        return self.phrase_coverage
+
+    @property
     def score(self) -> Optional[float]:
         """The headline number: key-phrase coverage, else word overlap, else None."""
         coverage = self.phrase_coverage
@@ -256,6 +294,11 @@ class CoverageReport:
 
     def summary(self) -> str:
         """One line for a tooltip or the grading status, e.g. ``3/4 key phrases (75%)``."""
+        if self.unsupported:
+            return (
+                f"The key-phrase check cannot split {self.unsupported!r} into words, so "
+                "only what you said is shown."
+            )
         if self.phrases:
             covered = sum(1 for p in self.phrases if p.covered)
             return (
@@ -285,6 +328,7 @@ class CoverageReport:
             "similarity": _rounded(self.similarity),
             "feedback": feedback,
             "summary": self.summary(),
+            "unsupported": self.unsupported,
         }
 
     def with_paraphrases(self, accepted: dict[str, float]) -> CoverageReport:
@@ -310,17 +354,18 @@ class KeyPhraseCoverage:
     Args:
         threshold: Share of a phrase's content words that must be heard for it to count
             (``0.6``: two of three words, three of four).
-        normaliser: How texts become comparable stems.
+        language: The answer's language code (``""``: English rules).
     """
 
-    def __init__(
-        self, threshold: float = 0.6, normaliser: Optional[TextNormaliser] = None
-    ) -> None:
+    def __init__(self, threshold: float = 0.6, language: str = "") -> None:
         self._threshold = min(1.0, max(0.0, threshold))
-        self._normaliser = normaliser or TextNormaliser()
+        self._language = primary_language(language)
+        self._normaliser = TextNormaliser(language)
 
     def check(self, transcript: str, answer: ModelAnswer) -> CoverageReport:
         """Compare ``transcript`` with ``answer`` and return the report."""
+        if self._language in UNSPACED_LANGUAGES:
+            return CoverageReport(unsupported=self._language)
         heard = set(self._normaliser.stems(transcript, content_only=False))
         phrases = tuple(self._phrase(phrase, heard) for phrase in answer.key_phrases)
         overlap = None

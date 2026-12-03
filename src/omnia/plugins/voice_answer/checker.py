@@ -14,11 +14,16 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Optional
 
+from omnia.core.providers.embedding import Embedder
 from omnia.plugins.voice_answer.answer import ModelAnswer
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.voice_answer.coverage import CoverageReport, KeyPhraseCoverage
+from omnia.plugins.voice_answer.coverage import (
+    CoverageReport,
+    KeyPhraseCoverage,
+    primary_language,
+)
 from omnia.plugins.voice_answer.feedback import LLMFeedback, TextGenerator
-from omnia.plugins.voice_answer.semantic import Embedder, SemanticSimilarity
+from omnia.plugins.voice_answer.semantic import SemanticSimilarity
 
 
 class AnswerChecker:
@@ -38,25 +43,26 @@ class AnswerChecker:
         llm: Callable[[], TextGenerator],
     ) -> None:
         self._settings = settings
-        self._coverage = KeyPhraseCoverage(settings.phrase_threshold)
         self._embedder = embedder
         self._llm = llm
-
-    @property
-    def wants_meaning(self) -> bool:
-        """Whether Tier 2 is switched on."""
-        return self._settings.semantic_check
 
     @property
     def wants_feedback(self) -> bool:
         """Whether Tier 3 is switched on."""
         return self._settings.llm_feedback
 
-    def first(self, transcript: str, answer: ModelAnswer) -> Optional[CoverageReport]:
+    def wants_meaning(self, language: str) -> bool:
+        """Whether Tier 2 runs for an answer in ``language`` (switched on, and English)."""
+        return self._settings.semantic_check and meaning_supported(language)
+
+    def first(
+        self, transcript: str, answer: ModelAnswer, language: str = ""
+    ) -> Optional[CoverageReport]:
         """Tier 1's report, or None when the note has nothing to compare with."""
         if answer.is_empty():
             return None
-        return self._coverage.check(transcript, answer)
+        coverage = KeyPhraseCoverage(self._settings.phrase_threshold, language)
+        return coverage.check(transcript, answer)
 
     def meaning(
         self, report: CoverageReport, transcript: str, answer: ModelAnswer
@@ -86,3 +92,8 @@ class AnswerChecker:
         """
         verdict = LLMFeedback(self._llm()).check(transcript, answer, question=question)
         return replace(report, feedback=verdict)
+
+
+def meaning_supported(language: str) -> bool:
+    """Whether Tier 2's model reads ``language`` (all-MiniLM-L6-v2 is English)."""
+    return primary_language(language) in ("", "en")

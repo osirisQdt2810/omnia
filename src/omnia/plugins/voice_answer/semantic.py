@@ -8,8 +8,9 @@ for "pay off". Two numbers come out of one embedding call:
 * for each key phrase Tier 1 missed, its best similarity to any stretch of the transcript —
   at or above ``threshold`` the phrase is counted as covered "by meaning".
 
-The embedder is injected (anything with ``embed(texts) -> vectors``), so this module never
-imports the sidecar and tests pass a fake.
+The embedder is injected (:class:`omnia.core.providers.embedding.Embedder`, handed out by
+the provider hub), so this module never imports the runtime and tests pass a fake. The model
+(all-MiniLM-L6-v2) is English, so the check runs for English answers only.
 """
 
 from __future__ import annotations
@@ -17,8 +18,8 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Sequence
-from typing import Protocol
 
+from omnia.core.providers.embedding import Embedder
 from omnia.plugins.voice_answer.answer import ModelAnswer
 from omnia.plugins.voice_answer.coverage import CoverageReport
 
@@ -26,14 +27,6 @@ _SENTENCES = re.compile(r"(?<=[.!?;])\s+")
 #: A transcript is often one long run-on sentence; it is also compared in windows of this many
 #: words (overlapping by half), so a phrase is matched against a stretch its own length.
 _WINDOW = 8
-
-
-class Embedder(Protocol):
-    """Anything that turns texts into vectors, one per text, in order."""
-
-    def embed(self, texts: list[str]) -> list[list[float]]:
-        """Return one vector per text."""
-        ...
 
 
 def cosine(a: Sequence[float], b: Sequence[float]) -> float:

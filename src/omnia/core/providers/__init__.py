@@ -41,6 +41,7 @@ from omnia.core.providers.usage import (
 if TYPE_CHECKING:
     from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
     from omnia.core.network.http import HttpClient
+    from omnia.core.providers.embedding import Embedder
 
 #: What a use of the retired ``openai_compatible`` slot is told when the slot had no address,
 #: so there was nothing to move into a named endpoint (ADR-022).
@@ -354,6 +355,24 @@ class ProviderHub:
         if model:
             config["model"] = model
         return create_stt_provider(config, self._http)
+
+    def active_stt_provider(self) -> str:
+        """This machine's ``[stt].provider`` (the registry default when nothing is configured).
+
+        A feature whose synced settings leave the provider to the machine asks this to know
+        which provider a recording will reach — e.g. whether a local model size applies.
+        """
+        settings = self._stt_settings()
+        return str(settings.provider) if settings is not None else "faster_whisper"
+
+    def embedder(self) -> Embedder:
+        """Sentence vectors from the local ``speech`` runtime (built per call; it is cheap).
+
+        Raises nothing here: an uninstalled runtime is reported by the first ``embed``.
+        """
+        from omnia.core.runtime.speech.sidecar import LocalEmbedder
+
+        return LocalEmbedder()
 
     def _stt_config(self, provider: str = "") -> dict[str, Any]:
         """Flatten the active (or named ``provider``) ``[stt.<provider>]`` subsection."""

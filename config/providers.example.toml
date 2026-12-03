@@ -179,9 +179,11 @@ base_url = ""          # e.g. "http://<server>:8880/v1"; empty -> the managed lo
 provider = "faster_whisper"
 
 # Local and offline: Whisper on this computer. Enable its runtime in Smart Notes -> Options ->
-# Advanced (native runtimes). The model you pick downloads itself into user_files the first time
-# you use it (tiny ~75 MB, base ~145 MB, small ~480 MB, medium ~1.5 GB, large-v3 ~3 GB); after
-# that nothing leaves this machine. ".en" models are English-only and better at English.
+# Advanced (native runtimes). The model you pick downloads itself into the runtime's own folder
+# the first time you use it (tiny ~80 MB, base ~150 MB, small ~490 MB, medium ~1.5 GB, large-v3
+# ~3.1 GB), checked against a pinned checksum; after that nothing leaves this machine. Unticking
+# the runtime removes the models too. ".en" models are English-only and better at English.
+# Voice Answer uses this model unless its own "Local model" setting names one.
 [stt.faster_whisper]
 model = "small.en"     # tiny | tiny.en | base | base.en | small | small.en | medium | medium.en | large-v3
 device = "cpu"         # cpu (Apple Silicon too) | cuda (an NVIDIA GPU with CUDA installed)

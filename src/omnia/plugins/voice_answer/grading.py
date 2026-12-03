@@ -1,9 +1,11 @@
 """Grading a speaking card from its key-phrase coverage — only when the learner asks (pure).
 
 Off by default: a spoken answer is shown and compared, and the button the learner presses
-stands. With "grade speaking cards from coverage" on, the Tier 1 score (key phrases covered,
-paraphrases Tier 2 accepted included) becomes a MEASURED grade through the ease pipeline, like a
-typed answer's accuracy (ADR-023):
+stands. With "grade speaking cards from coverage" on, the share of KEY PHRASES covered
+(paraphrases Tier 2 accepted before the answer included) becomes a MEASURED grade through the
+ease pipeline, like a typed answer's accuracy (ADR-023). A note without key phrases is never
+graded: the overlap with the model answer's words is shown, but it says too little about
+whether the answer was right to teach FSRS anything:
 
 * score >= ``good_from`` (default 0.8) -> Good;
 * score >= ``hard_from`` (default 0.5) -> Hard;
@@ -49,7 +51,7 @@ class CoverageGrader:
         self, plugin_id: str, name: str, report: Optional[CoverageReport]
     ) -> GraderStatus:
         """What grading will do to the card on screen (waiting, or the measured grade)."""
-        if report is None or report.score is None:
+        if report is None or report.grade_score is None:
             return GraderStatus(
                 plugin_id,
                 name,
@@ -57,7 +59,7 @@ class CoverageGrader:
                 "waiting for a spoken answer",
                 "Speak your answer; its key-phrase coverage will set the grade.",
             )
-        ease = self.ease_for(report.score)
+        ease = self.ease_for(report.grade_score)
         return GraderStatus(
             plugin_id,
             name,
