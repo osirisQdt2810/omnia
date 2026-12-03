@@ -59,8 +59,9 @@ entry; **Back** returns to the previous page. The help window stays open while y
 so you can read and adjust side by side. The top line of each page shows the current value, the
 default, and how the value is stored in Omnia's configuration.
 
-**EN / VI** switches the whole window and its explanations between English and Vietnamese. Your
-choice is remembered the next time you open it, and follows your collection to your other
+**EN / VI** switches Omnia's language between English and Vietnamese: this window, its
+explanations and the rest of Omnia change together. It is the same switch as **EN | VI** beside
+**Sync** at the top of Omnia's settings, and the choice follows your collection to your other
 computers.
 
 Values are shown in everyday units: a chance of recall as a percentage (85 %, stored as 0.85), the
