@@ -49,13 +49,13 @@
     const wrap = document.createElement("div");
     wrap.className = "sn-img-result";
     const line = document.createElement("div");
-    line.textContent = "🖼️ " + (payload.message || "Image generated.");
+    line.textContent = "🖼️ " + (payload.message || t("Image generated.", "Đã tạo hình ảnh."));
     wrap.appendChild(line);
     if (payload.image) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sn-btn sn-img-preview";
-      btn.textContent = "🔍 Preview image";
+      btn.textContent = t("🔍 Preview image", "🔍 Xem hình ảnh");
       btn.addEventListener("click", function () {
         openLightbox(payload.image);
       });
@@ -80,7 +80,7 @@
     wrap.className = "sn-preview-inputs";
     const label = document.createElement("div");
     label.className = "sn-preview-inputs-label";
-    label.textContent = "Ran on these input fields:";
+    label.textContent = t("Ran on these input fields:", "Đã chạy trên các field đầu vào này:");
     wrap.appendChild(label);
     inputs.forEach(function (inp) {
       const row = document.createElement("div");
@@ -93,7 +93,7 @@
       if (inp.value) {
         val.textContent = inp.value;
       } else {
-        val.textContent = "(empty)";
+        val.textContent = t("(empty)", "(trống)");
         val.classList.add("sn-preview-input-empty");
       }
       row.appendChild(name);
@@ -109,7 +109,9 @@
    */
   function openPromptEditor(tr) {
     modalRow = tr;
-    modalTitle.textContent = "Edit prompt — " + tr.dataset.field;
+    modalTitle.textContent = t("Edit prompt — {field}", "Sửa prompt — {field}", {
+      field: tr.dataset.field,
+    });
     modalPrompt.value = tr.dataset.prompt || "";
     setModalMsg("", false);
     setModalResult("", false);
@@ -142,7 +144,9 @@
       .map(function (n) {
         return "{{" + n + "}}";
       });
-    return refs.length ? "Reference fields: " + refs.join("  ") : "";
+    return refs.length
+      ? t("Reference fields: {refs}", "Field có thể gọi: {refs}", {refs: refs.join("  ")})
+      : "";
   }
 
   /** A lower-cased set of every field name that exists on this note type (base + all rows). */
@@ -204,13 +208,22 @@
       return "";
     }
     if (/output\s+only\b[^.]{0,60}\b(prompt|text)\b/.test(text)) {
-      return "it tells the model to “output only … text/prompt”";
+      return t(
+        "it tells the model to “output only … text/prompt”",
+        "nó bảo model “chỉ xuất … văn bản/prompt”"
+      );
     }
     if (/\bimage[\s-]?(generation\s+)?prompt\b/.test(text)) {
-      return "it asks the model to write an image PROMPT (text)";
+      return t(
+        "it asks the model to write an image PROMPT (text)",
+        "nó yêu cầu model viết một PROMPT hình ảnh (văn bản)"
+      );
     }
     if (/\b(dall[\s-]?e|dall·e|midjourney|stable\s+diffusion)\b/.test(text)) {
-      return "it writes a prompt for another image tool (DALL·E / Midjourney)";
+      return t(
+        "it writes a prompt for another image tool (DALL·E / Midjourney)",
+        "nó viết prompt cho một công cụ tạo ảnh khác (DALL·E / Midjourney)"
+      );
     }
     return "";
   }
@@ -239,14 +252,19 @@
     const parts = [];
     let blocking = false;
     if (issues.syntaxBad) {
-      parts.push("Unbalanced <b>{{ }}</b> — check the braces.");
+      parts.push(t(
+        "Unbalanced <b>{{ }}</b> — check the braces.",
+        "<b>{{ }}</b> không cân — hãy kiểm tra dấu ngoặc."
+      ));
       blocking = true;
     }
     if (issues.unknown.length) {
       parts.push(
-        "Not a field on this note type: <b>" +
-          issues.unknown.map(esc).join(" ") +
-          "</b> — fix or remove it (it won’t be filled in)."
+        t(
+          "Not a field on this note type: <b>{refs}</b> — fix or remove it (it won’t be filled in).",
+          "Không phải field của note type này: <b>{refs}</b> — hãy sửa hoặc xóa đi (nó sẽ không được điền).",
+          {refs: issues.unknown.map(esc).join(" ")}
+        )
       );
       blocking = true;
     }
@@ -255,11 +273,11 @@
       if (imgIssue) {
         // Advisory only — warn, but don't set `blocking` (don't gate Save on a heuristic).
         parts.push(
-          "This is an <b>image</b> field — its prompt is sent to the image model AS the picture " +
-            "description, but this one reads like a text prompt (" +
-            esc(imgIssue) +
-            "), so the model returns text, not a picture. Describe the image directly, e.g. " +
-            "“A photorealistic photo of {{Word}} …”."
+          t(
+            "This is an <b>image</b> field — its prompt is sent to the image model AS the picture description, but this one reads like a text prompt ({issue}), so the model returns text, not a picture. Describe the image directly, e.g. “A photorealistic photo of {{Word}} …”.",
+            "Đây là field <b>hình ảnh</b> — prompt của nó được gửi tới model hình ảnh để LÀM mô tả bức ảnh, nhưng prompt này đọc như một prompt văn bản ({issue}), nên model trả về chữ chứ không phải ảnh. Hãy mô tả thẳng bức ảnh, ví dụ “A photorealistic photo of {{Word}} …”.",
+            {issue: esc(imgIssue)}
+          )
         );
       }
     }
@@ -333,7 +351,11 @@
     // `sn-lockable`: the button plainly looked frozen. Freeing the cell (the lock now covers
     // just Type and Prompt) turned the same early return into a DEAD BUTTON — fully lit,
     // clicking it did nothing at all, not even an error.
-    setMsg('<span class="sn-spin"></span>Previewing ' + esc(tr.dataset.field) + "…", false);
+    setMsg(
+      '<span class="sn-spin"></span>' +
+        t("Previewing {field}…", "Đang xem trước {field}…", {field: esc(tr.dataset.field)}),
+      false
+    );
     send("preview", previewPayload(tr, null), null);
   }
 
@@ -377,7 +399,11 @@
     if (newPrompt === oldPrompt || !/\{\{(?!c\d+::)[^{}]+\}\}/.test(newPrompt)) {
       return;
     }
-    setMsg('<span class="sn-spin"></span>↻ Updating dependencies…', false);
+    setMsg(
+      '<span class="sn-spin"></span>' +
+        t("↻ Updating dependencies…", "↻ Đang cập nhật phụ thuộc…"),
+      false
+    );
     send(
       "classify_deps",
       {
@@ -401,7 +427,10 @@
       return;
     }
     modalImprove.disabled = true;
-    setModalMsg('<span class="sn-spin"></span>Improving the prompt…', false);
+    setModalMsg(
+      '<span class="sn-spin"></span>' + t("Improving the prompt…", "Đang cải thiện prompt…"),
+      false
+    );
     send(
       "improve_prompt",
       {
@@ -427,7 +456,10 @@
       if (modalRow && modalRow.dataset.field === field && !modal.hidden) {
         modalPrompt.value = res.prompt;
         refreshModalWarn(); // the prompt just changed — re-evaluate the guard band, don't leave it stale
-        setModalMsg("Improved — review and Save prompt.", false);
+        setModalMsg(
+          t("Improved — review and Save prompt.", "Đã cải thiện — xem lại rồi bấm Lưu prompt."),
+          false
+        );
       } else {
         const tr = rowByField(field);
         if (tr) {
@@ -436,7 +468,10 @@
         }
       }
     } else {
-      setModalMsg(esc((res && res.error) || "Improve failed — see logs."), true);
+      setModalMsg(
+        esc((res && res.error) || t("Improve failed — see logs.", "Cải thiện không thành công — xem log.")),
+        true
+      );
     }
   };
 
@@ -446,7 +481,10 @@
       return;
     }
     modalPreview.disabled = true;
-    setModalMsg('<span class="sn-spin"></span>Generating a preview…', false);
+    setModalMsg(
+      '<span class="sn-spin"></span>' + t("Generating a preview…", "Đang tạo bản xem trước…"),
+      false
+    );
     send("preview", previewPayload(modalRow, modalPrompt.value), null);
   });
 
@@ -462,7 +500,9 @@
     if (!res || res.error) {
       // The error can be ProviderError text (untrusted) written into an innerHTML sink — escape
       // it so it renders as text, not markup.
-      const msg = esc((res && res.error) || "Preview failed — see logs.");
+      const msg = esc(
+        (res && res.error) || t("Preview failed — see logs.", "Xem trước không thành công — xem log.")
+      );
       if (inModal) {
         setModalMsg("", false);
         setModalResult(msg, true);
@@ -493,11 +533,11 @@
     const out = document.createElement("div");
     out.className = "sn-preview-output";
     if (res.kind === "text") {
-      out.textContent = res.text || "(empty result)"; // model output as TEXT, not HTML (XSS guard)
+      out.textContent = res.text || t("(empty result)", "(kết quả trống)"); // model output as TEXT, not HTML (XSS guard)
     } else if (res.kind === "tts") {
-      out.textContent = "🔊 " + (res.message || "Audio preview played.");
+      out.textContent = "🔊 " + (res.message || t("Audio preview played.", "Đã phát bản nghe thử."));
     } else {
-      out.textContent = "🖼️ " + (res.message || "Image generated.");
+      out.textContent = "🖼️ " + (res.message || t("Image generated.", "Đã tạo hình ảnh."));
     }
     container.appendChild(out);
   };

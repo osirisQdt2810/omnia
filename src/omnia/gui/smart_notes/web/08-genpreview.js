@@ -237,7 +237,9 @@ function gpBuildSeedList() {
   const base = baseSel.value || "";
   const pin = document.createElement("span");
   pin.className = "sn-gp-seed-base";
-  pin.textContent = base ? "🔵 " + base + " (always given)" : "(no base field)";
+  pin.textContent = base
+    ? t("🔵 {field} (always given)", "🔵 {field} (luôn có)", {field: base})
+    : t("(no base field)", "(không có field gốc)");
   gpSeedList.appendChild(pin);
   (graphData.nodes || []).forEach(function (nd) {
     if (nd.is_base || nd.name.toLowerCase() === base.toLowerCase()) {
@@ -265,8 +267,10 @@ function gpOpen() {
   }
   gpBuildSeedList();
   gpResetVisuals();
-  gpStatus.textContent =
-    "Pick what you'll provide, then Play to see the generation order.";
+  gpStatus.textContent = t(
+    "Pick what you'll provide, then Play to see the generation order.",
+    "Chọn những gì bạn sẽ cung cấp, rồi bấm Phát để xem thứ tự tạo."
+  );
   gpReplay.hidden = true;
   gpPlay.disabled = false;
   gpPanel.hidden = false;
@@ -338,10 +342,11 @@ function gpPlay_() {
   function next() {
     if (step >= order.length) {
       const gen = Object.keys(working).length - Object.keys(seed).length;
-      gpStatus.innerHTML =
-        "✓ Done — <b>" +
-        gen +
-        "</b> fields generate in order (blocked ones are missing an input their tool reads).";
+      gpStatus.innerHTML = t(
+        "✓ Done — <b>{n}</b> fields generate in order (blocked ones are missing an input their tool reads).",
+        "✓ Xong — <b>{n}</b> field được tạo theo thứ tự (field bị chặn là do thiếu đầu vào mà công cụ của nó cần đọc).",
+        {n: gen}
+      );
       gpPlay.disabled = false;
       gpTimer = null;
       return;
@@ -370,10 +375,11 @@ function gpPlay_() {
         step +
         "/" +
         order.length +
-        ") ⛔ <b>" +
-        esc(node.name) +
-        "</b> blocked — missing input: " +
-        missing.map(esc).join(", ");
+        ") ⛔ " +
+        t("<b>{field}</b> blocked — missing input: {missing}", "<b>{field}</b> bị chặn — thiếu đầu vào: {missing}", {
+          field: esc(node.name),
+          missing: missing.map(esc).join(", "),
+        });
     } else {
       if (el) {
         el.classList.add("sn-gp-gen");
@@ -388,13 +394,16 @@ function gpPlay_() {
         msg += " ← " + blockers.map(esc).join(", ");
       }
       if (soft.length) {
-        msg += " · enriched by " + soft.map(esc).join(", ");
+        msg += " · " + t("enriched by {fields}", "bổ sung từ {fields}", {fields: soft.map(esc).join(", ")});
       }
       gpStatus.innerHTML = msg;
     }
     gpTimer = setTimeout(next, gpStepMs);
   }
-  gpStatus.textContent = "Seed given → generating in dependency order…";
+  gpStatus.textContent = t(
+    "Seed given → generating in dependency order…",
+    "Đã có dữ liệu → đang tạo theo thứ tự phụ thuộc…"
+  );
   gpTimer = setTimeout(next, gpStepMs);
 }
 

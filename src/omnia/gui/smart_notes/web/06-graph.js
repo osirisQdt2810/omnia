@@ -229,7 +229,11 @@
    */
   window.__snDepsResult = function (items) {
     if (!Array.isArray(items)) {
-      setMsg((items && items.error) || "Could not update dependencies — see logs.", true);
+      setMsg(
+        (items && items.error) ||
+          t("Could not update dependencies — see logs.", "Không cập nhật được phụ thuộc — xem log."),
+        true
+      );
       return;
     }
     items.forEach(function (item) {
@@ -237,7 +241,7 @@
         applyFieldDeps(item.field, item.depends_on || []);
       }
     });
-    setMsg("Dependencies updated.", false);
+    setMsg(t("Dependencies updated.", "Đã cập nhật phụ thuộc."), false);
   };
 
   /** Briefly show a status message over the graph. */
@@ -614,7 +618,13 @@
       cancelConnect(); // a dblclick fires two mousedowns → drop any transient connect gesture
       hideNodeTip();
       if (isFieldLocked(n.name)) {
-        graphToastMsg("“" + n.name + "” is locked — unlock it to edit its prompt.");
+        graphToastMsg(
+          t(
+            "“{field}” is locked — unlock it to edit its prompt.",
+            "“{field}” đang khóa — mở khóa để sửa prompt của nó.",
+            {field: n.name}
+          )
+        );
         return;
       }
       const row = rowByField(n.name);
@@ -654,8 +664,8 @@
     glyph.textContent = n.locked ? "🔒" : "🔓";
     const tip = svgEl("title");
     tip.textContent = n.locked
-      ? "Locked — click to unlock"
-      : "Unlocked — click to lock";
+      ? t("Locked — click to unlock", "Đang khóa — bấm để mở khóa")
+      : t("Unlocked — click to lock", "Đang mở — bấm để khóa");
     ctrl.appendChild(circle);
     ctrl.appendChild(glyph);
     ctrl.appendChild(tip);
@@ -701,8 +711,8 @@
     glyph.textContent = "⚡";
     const tip = svgEl("title");
     tip.textContent = n.enabled
-      ? "Generation ON — click to turn off"
-      : "Generation OFF — click to turn on";
+      ? t("Generation ON — click to turn off", "Đang BẬT tạo — bấm để tắt")
+      : t("Generation OFF — click to turn on", "Đang TẮT tạo — bấm để bật");
     ctrl.appendChild(circle);
     ctrl.appendChild(glyph);
     ctrl.appendChild(tip);
@@ -789,7 +799,7 @@
       "</div>" +
       (prompt
         ? esc(prompt)
-        : '<span style="opacity:.6">(no prompt yet)</span>');
+        : '<span style="opacity:.6">' + t("(no prompt yet)", "(chưa có prompt)") + "</span>");
     nodeTip.hidden = false;
 
     const margin = 8;
@@ -1122,19 +1132,30 @@
 
   function addEdge(src, dst) {
     if (isFieldLocked(dst)) {
-      graphToastMsg("“" + dst + "” is locked — unlock it to change its dependencies.");
+      graphToastMsg(
+        t("“{field}” is locked — unlock it to change its dependencies.", "“{field}” đang khóa — mở khóa để đổi phụ thuộc của nó.", {field: dst})
+      );
       return;
     }
     if (dst.toLowerCase() === (baseSel.value || "").toLowerCase()) {
-      graphToastMsg("The base field is the input — it can’t depend on another field.");
+      graphToastMsg(
+        t(
+          "The base field is the input — it can’t depend on another field.",
+          "Field gốc là đầu vào — nó không thể phụ thuộc vào field khác."
+        )
+      );
       return;
     }
     if (wouldCreateCycle(src, dst)) {
-      graphToastMsg("That would create a cycle.");
+      graphToastMsg(t("That would create a cycle.", "Như vậy sẽ tạo thành vòng."));
       return;
     }
     if (!updateRowDep(dst, src, "hard")) {
-      graphToastMsg("Add “" + dst + "” to the field list first.");
+      graphToastMsg(
+        t("Add “{field}” to the field list first.", "Hãy thêm “{field}” vào danh sách field trước.", {
+          field: dst,
+        })
+      );
       return;
     }
     selectedEdge = {src: src, dst: dst, derived: false, fromTool: false};
@@ -1145,7 +1166,9 @@
     // Click toggles hard↔soft AND selects (so Delete can then remove it). Toggling a derived
     // edge writes an explicit override entry on the dependent's row.
     if (isFieldLocked(e.dst)) {
-      graphToastMsg("“" + e.dst + "” is locked — unlock it to change its dependencies.");
+      graphToastMsg(
+        t("“{field}” is locked — unlock it to change its dependencies.", "“{field}” đang khóa — mở khóa để đổi phụ thuộc của nó.", {field: e.dst})
+      );
       return;
     }
     const newKind = e.kind === "soft" ? "hard" : "soft";
@@ -1156,7 +1179,9 @@
 
   function removeEdge(sel) {
     if (isFieldLocked(sel.dst)) {
-      graphToastMsg("“" + sel.dst + "” is locked — unlock it to change its dependencies.");
+      graphToastMsg(
+        t("“{field}” is locked — unlock it to change its dependencies.", "“{field}” đang khóa — mở khóa để đổi phụ thuộc của nó.", {field: sel.dst})
+      );
       return;
     }
     if (sel.fromTool) {
@@ -1171,8 +1196,11 @@
       // worse than the no-op this branch was added to replace, which at least stayed truthful.
       updateRowDep(sel.dst, sel.src, null);
       graphToastMsg(
-        "“" + sel.dst + "” reads “" + sel.src + "” in its Tools settings — " +
-          "change it there to remove this dependency."
+        t(
+          "“{dst}” reads “{src}” in its Tools settings — change it there to remove this dependency.",
+          "“{dst}” đọc “{src}” trong thiết lập Tools của nó — hãy đổi ở đó để bỏ phụ thuộc này.",
+          {dst: sel.dst, src: sel.src}
+        )
       );
       selectedEdge = null;
       recomputeGraph();
@@ -1520,9 +1548,9 @@
           // A successful save makes the current edges the new graph→prompt sync baseline.
           removedEdges = {};
           snapshotSyncedDeps();
-          setMsg("Saved.", false);
+          setMsg(t("Saved.", "Đã lưu."), false);
         } else {
-          setMsg((res && res.error) || "Could not save — see logs.", true);
+          setMsg((res && res.error) || t("Could not save — see logs.", "Không lưu được — xem log."), true);
         }
       }
     );
@@ -1552,7 +1580,11 @@
       return;
     }
     saveBtn.disabled = true;
-    setMsg('<span class="sn-spin"></span>Rewriting “' + node.field + "” …", false);
+    setMsg(
+      '<span class="sn-spin"></span>' +
+        t("Rewriting “{field}” …", "Đang viết lại “{field}” …", {field: node.field}),
+      false
+    );
     const intended = incomingEdges(node.field); // the FULL intended edge set at this node
     // For a 1-change node the kept_deps are the intended set minus the changed src.
     const change = node.changes[0];
@@ -1591,7 +1623,9 @@
       return;
     }
     if (!Array.isArray(res)) {
-      graphToastMsg((res && res.error) || "Rewrite failed — see logs.");
+      graphToastMsg(
+        (res && res.error) || t("Rewrite failed — see logs.", "Viết lại không thành công — xem log.")
+      );
       abortSync();
       return;
     }
@@ -1611,9 +1645,16 @@
       intendedDeps: incomingEdges(node.field),
       notice: result.ok
         ? ""
-        : "Couldn't auto-rewrite this prompt to match the edge change" +
-          (result.reason ? " (" + esc(result.reason) + ")" : "") +
-          ". Edit it below — Apply unlocks once it matches the dependencies.",
+        : result.reason
+          ? t(
+            "Couldn't auto-rewrite this prompt to match the edge change ({reason}). Edit it below — Apply unlocks once it matches the dependencies.",
+            "Không tự viết lại được prompt này cho khớp với thay đổi cạnh ({reason}). Hãy sửa ở dưới — nút Áp dụng sẽ mở khi prompt khớp với các phụ thuộc.",
+            {reason: esc(result.reason)}
+          )
+          : t(
+            "Couldn't auto-rewrite this prompt to match the edge change. Edit it below — Apply unlocks once it matches the dependencies.",
+            "Không tự viết lại được prompt này cho khớp với thay đổi cạnh. Hãy sửa ở dưới — nút Áp dụng sẽ mở khi prompt khớp với các phụ thuộc."
+          ),
       onApply: function (text) {
         applySyncedPrompt(node, text);
       },
@@ -1678,7 +1719,11 @@
     for (let i = 0; i < intended.length; i++) {
       if (wouldCreateCycle(intended[i].field, node.field)) {
         graphToastMsg(
-          "Applying this would create a cycle via “" + intended[i].field + "” — skipped."
+          t(
+            "Applying this would create a cycle via “{field}” — skipped.",
+            "Áp dụng thay đổi này sẽ tạo vòng qua “{field}” — đã bỏ qua.",
+            {field: intended[i].field}
+          )
         );
         advanceSync();
         return;
@@ -1739,11 +1784,18 @@
       diffNew.value = res.prompt;
       diffNotice.hidden = true;
       if (res.ok === false && res.reason) {
-        showDiffNotice("Improved, but it changed the dependencies — review below.");
+        showDiffNotice(
+          t(
+            "Improved, but it changed the dependencies — review below.",
+            "Đã cải thiện, nhưng các phụ thuộc đã thay đổi — xem lại bên dưới."
+          )
+        );
       }
       validateDiffNow();
     } else {
-      setDiffErr([(res && res.error) || "Improve failed — see logs."]);
+      setDiffErr([
+        (res && res.error) || t("Improve failed — see logs.", "Cải thiện không thành công — xem log."),
+      ]);
     }
   };
 
@@ -1780,8 +1832,10 @@
       timer: 0,
       improving: false
     };
-    diffTitle.textContent = "Update “" + o.field + "” prompt";
-    diffOld.textContent = o.oldPrompt || "(empty)";
+    diffTitle.textContent = t("Update “{field}” prompt", "Cập nhật prompt của “{field}”", {
+      field: o.field,
+    });
+    diffOld.textContent = o.oldPrompt || t("(empty)", "(trống)");
     diffNew.value = o.newPrompt || "";
     if (o.notice) {
       showDiffNotice(o.notice);
@@ -1882,7 +1936,11 @@
         if (ok) {
           diffErr.hidden = true;
         } else {
-          setDiffErr(msgs.length ? msgs : ["This change doesn't match the dependencies."]);
+          setDiffErr(
+            msgs.length
+              ? msgs
+              : [t("This change doesn't match the dependencies.", "Thay đổi này không khớp với các phụ thuộc.")]
+          );
         }
       }
     );
@@ -1903,7 +1961,9 @@
       return;
     }
     setDiffImproving(true);
-    showDiffNotice('<span class="sn-spin"></span>Improving the wording…');
+    showDiffNotice(
+      '<span class="sn-spin"></span>' + t("Improving the wording…", "Đang cải thiện câu chữ…")
+    );
     send(
       "improve_prompt_pinned",
       {

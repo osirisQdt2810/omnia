@@ -77,6 +77,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Final, Optional
 
+from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.smart_notes.engine.tools.base import (
@@ -687,18 +688,27 @@ def _reason(exc: Exception) -> str:
 #: The point is not to scare — it is that "this tool writes files and runs programs" belongs
 #: ABOVE the code, not buried on line 40 of it, now that the import guard permits both.
 _RISK_BY_MODULE: dict[str, str] = {
-    "subprocess": "runs other programs on your computer",
+    "subprocess": Text(
+        "runs other programs on your computer",
+        "chạy chương trình khác trên máy tính của bạn",
+    ),
     # `os.system` and `os.popen` run programs, so this must say so — the model is told
     # "pathlib, subprocess and the rest are available", which makes os.system(f"ffmpeg …") a
     # likely generation, and a reviewer who has learned that "runs other programs" is how that
     # reads would otherwise conclude this tool does not.
-    "os": "reads and changes files and folders, and can run other programs",
-    "shutil": "copies, moves and deletes files",
-    "pathlib": "reads and writes files",
-    "io": "reads and writes files",
-    "tempfile": "creates temporary files",
-    "wave": "reads and writes audio files",
-    "omnia.core.audio": "decodes and re-encodes audio (runs the audio runtime)",
+    "os": Text(
+        "reads and changes files and folders, and can run other programs",
+        "đọc và sửa tệp, thư mục, và có thể chạy chương trình khác",
+    ),
+    "shutil": Text("copies, moves and deletes files", "sao chép, di chuyển và xóa tệp"),
+    "pathlib": Text("reads and writes files", "đọc và ghi tệp"),
+    "io": Text("reads and writes files", "đọc và ghi tệp"),
+    "tempfile": Text("creates temporary files", "tạo tệp tạm"),
+    "wave": Text("reads and writes audio files", "đọc và ghi tệp âm thanh"),
+    "omnia.core.audio": Text(
+        "decodes and re-encodes audio (runs the audio runtime)",
+        "giải mã và mã hóa lại âm thanh (chạy runtime âm thanh)",
+    ),
 }
 
 #: What a bare ``open()`` means, kept beside the module map because it is the SAME sentence.
@@ -706,7 +716,7 @@ _RISK_BY_MODULE: dict[str, str] = {
 #: refusing, on the grounds that the review would be told instead. A walk that looked only at
 #: imports missed it, so a tool doing `open(dir + "/" + name, "wb")` with no imports at all
 #: raised no banner, and an absent banner affirmatively says "this only reshapes text".
-_OPEN_RISK = "reads and writes files"
+_OPEN_RISK = Text("reads and writes files", "đọc và ghi tệp")
 
 
 def risky_operations(code: str) -> list[str]:
@@ -731,7 +741,8 @@ def risky_operations(code: str) -> list[str]:
         code: The module source.
 
     Returns:
-        Unique descriptions in a stable order; empty when the tool only transforms text.
+        Unique descriptions in a stable order, in the interface language; empty when the tool
+        only transforms text.
     """
     try:
         tree = ast.parse(code)
@@ -772,7 +783,7 @@ def risky_operations(code: str) -> list[str]:
             and node.func.id == "open"
         ):
             note(_OPEN_RISK)
-    return found
+    return [tr(risk) for risk in found]
 
 
 @dataclass(frozen=True)
