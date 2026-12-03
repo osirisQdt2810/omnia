@@ -18,21 +18,23 @@ Grading Status đặt một nhãn nhỏ ở một góc màn hình ôn, cho biế
 
 **Nên dùng cho**
 
-- Mọi bộ sưu tập có hơn một tính năng chấm điểm đang bật. Tính năng này bật sẵn.
+- Mọi bộ sưu tập có hơn một tính năng chấm điểm đang bật. Nhãn hiện sẵn.
 
 **Tránh dùng cho**
 
-- Không cần tắt nó: khi nhãn vướng, hãy bật **Chỉ biểu tượng** thay vì tắt hẳn, để lý do vẫn chỉ
+- Không cần ẩn nó: khi nhãn vướng, hãy bật **Chỉ biểu tượng** thay vì ẩn hẳn, để lý do vẫn chỉ
   cách một lần rê chuột.
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Chấm điểm** → **Grading Status** (bật sẵn) → *Thiết lập…*.
+- *Tools → Omnia* → mục **Chấm điểm** → nút **Trạng thái chấm điểm** ở góc trên bên phải, cạnh tên
+  mục. Grading Status không phải một tính năng để bật: nhãn lúc nào cũng có sẵn, và nút này mở phần
+  cài đặt của nó.
 - Trong màn hình ôn: một góc của vùng thẻ (trên bên phải, trừ khi bạn dời nó).
 
 ## Cách dùng
 
-1. Để Grading Status bật và bật các tính năng chấm điểm bạn muốn.
+1. Bật các tính năng chấm điểm bạn muốn. Nhãn hiện sẵn.
 2. Ôn như thường lệ. Ở **mặt câu hỏi**, nhãn liệt kê những tính năng sẽ tác động lên thẻ này.
 3. Lật đáp án. Nhãn giờ ghi điểm sắp chấm, ví dụ *→ Good do Typing Accuracy*.
 4. **Rê chuột** lên nhãn để xem bảng chi tiết, hoặc **nhấn** vào để giữ bảng mở. Nhấn vào nhãn lần
@@ -122,7 +124,7 @@ Ngoài ra trong bảng:
 > **⚠ Ẩn nhãn, hoặc cho nó khỏi vướng**
 >
 > - Muốn nhãn không vướng mà vẫn ở ngay đó khi cần, bật **Chỉ biểu tượng**.
-> - Muốn bỏ hẳn, tắt ô **Grading Status**.
+> - Muốn bỏ hẳn, tắt **Hiện nhãn** (nút **Trạng thái chấm điểm**).
 > - Nhãn nổi trên thẻ mà không đẩy thẻ đi. Nó không bao giờ che các nút trả lời của Anki, và các góc
 >   trên chừa chỗ cho cờ và ngôi sao đánh dấu của Anki.
 
@@ -130,14 +132,17 @@ Ngoài ra trong bảng:
 
 | Cài đặt | Tác dụng |
 |---|---|
+| **Hiện nhãn** | Bật sẵn; tắt đi để bỏ nhãn. Nếu trước đây bạn đã tắt Grading Status trong một phiên bản Omnia cũ, nhãn bắt đầu ở trạng thái ẩn; bật mục này để nhãn hiện lại. |
 | **Vị trí** | Góc của vùng thẻ nơi nhãn nằm: trên bên phải (mặc định), trên bên trái, dưới bên phải hoặc dưới bên trái. Dưới bên phải chừa chỗ cho vòng đếm ngược của Auto Flip. |
 | **Chỉ biểu tượng** | Chỉ hiện biểu tượng ⚖; rê chuột hoặc nhấn vào để xem phần còn lại. |
+
+Nhấn **Lưu**; nhãn theo cài đặt mới từ thẻ kế tiếp.
 
 ## Khi có gì đó không đúng
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không thấy nhãn | Kiểm tra ô Grading Status đang bật và có ít nhất một tính năng chấm điểm (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) đang bật, rồi mở thẻ tiếp theo: nhãn được vẽ khi một thẻ hiện ra. |
+| Không thấy nhãn | Kiểm tra **Hiện nhãn** đang bật (nút **Trạng thái chấm điểm** trong mục Chấm điểm) và có ít nhất một tính năng chấm điểm (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) đang bật, rồi mở thẻ tiếp theo: nhãn được vẽ khi một thẻ hiện ra. |
 | Một tính năng bạn đã bật không được liệt kê | Nó chỉ được liệt kê khi đang bật; tính năng đang bật nhưng không tác động lên thẻ này có trong bảng chi tiết, mờ đi, kèm lý do. |
 | Gõ được liệt kê là "không áp dụng" | Mặt trước của thẻ không có ô gõ, nên không có gì để đo. |
 | Memory Stages không được liệt kê cho một thẻ câu đố | Nó được liệt kê ngay khi template báo điểm. Trước đó, nó chỉ được liệt kê là *đang chờ trả lời bài kiểm tra* khi template gửi điểm theo cách mà [hướng dẫn Memory Stages](../memory-stages/README.md) mô tả. |

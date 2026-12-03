@@ -100,10 +100,17 @@ class ConfigRepository:
         read through the registry like ``feature_settings`` so this module still never
         imports ``plugins/*``.
         """
-        toggle = self._config.plugins.get(plugin_id)
-        if toggle is None or "enabled" not in toggle.__fields_set__:
+        stored = self._stored_enabled(plugin_id)
+        if stored is None:
             plugin_cls = get_registered().get(plugin_id)
             return bool(getattr(plugin_cls, "enabled_by_default", False))
+        return stored
+
+    def _stored_enabled(self, plugin_id: str) -> Optional[bool]:
+        """The ``enabled`` flag stored for ``plugin_id``, or None when none is stored."""
+        toggle = self._config.plugins.get(plugin_id)
+        if toggle is None or "enabled" not in toggle.__fields_set__:
+            return None
         return bool(toggle.enabled)
 
     def set_enabled(self, plugin_id: str, enabled: bool) -> None:
@@ -124,12 +131,22 @@ class ConfigRepository:
         that declares no ``config_model``. Keeping the lookup in the registry (which lives in
         ``core``) is what lets this stay coupling-clean: ``core/config`` never imports
         ``plugins/*``.
+
+        A plugin's :attr:`~omnia.core.plugin.FeaturePlugin.switch_setting` that is not stored
+        yet reads the plugin's old stored ``enabled`` flag. Done here, at the one read, so the
+        running plugin and the settings panel that shows the value cannot disagree; nothing is
+        written.
         """
         plugin_cls = get_registered().get(plugin_id)
         model_cls = getattr(plugin_cls, "config_model", None) if plugin_cls else None
         if model_cls is None:
             return None
-        return model_cls.parse_obj(self._merged.get(plugin_id, {}))
+        section = self._merged.get(plugin_id, {})
+        replaced = getattr(plugin_cls, "switch_setting", "")
+        stored = self._stored_enabled(plugin_id) if replaced else None
+        if stored is not None and isinstance(section, dict) and replaced not in section:
+            section = {**section, replaced: stored}
+        return model_cls.parse_obj(section)
 
     def section_rejects(self, plugin_id: str, values: dict[str, Any]) -> str:
         """Why merging ``values`` into ``plugin_id``'s section would not parse, or ``""``.

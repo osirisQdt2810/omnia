@@ -17,6 +17,10 @@ describer, so it simply is not listed.
 
 Drawn through the web injector: the CSS as a static asset, the label as per-card JS. The label
 is ``position:fixed`` outside Anki's ``#qa``, so the card's layout never moves.
+
+Always on, with no card in the settings grid: it explains the pipeline rather than being a
+feature to choose. Its settings — including ``show_label``, which replaced the old on/off switch
+and starts from it — open from the Grading category's "Grading status" button.
 """
 
 from __future__ import annotations
@@ -95,8 +99,8 @@ class GradingStatusPlugin(FeaturePlugin):
         "→ Hard by Overdue Guard, and the panel says why.\n"
         "\n"
         "**Tips**\n"
-        "- Pick the corner (or icon only) in Configure; switch the feature off to "
-        "hide the label completely.\n",
+        "- Pick the corner, show only the icon, or hide the label with the Grading "
+        "status button in the Grading category.\n",
         "**Đây là gì**\n"
         "- Một nhãn nhỏ ở góc vùng thẻ, nêu tên các tính năng có thể đổi điểm của thẻ "
         "này.\n"
@@ -115,8 +119,8 @@ class GradingStatusPlugin(FeaturePlugin):
         "→ Hard do Overdue Guard, và bảng chi tiết nói vì sao.\n"
         "\n"
         "**Mẹo**\n"
-        "- Chọn góc (hoặc chỉ biểu tượng) trong Thiết lập; tắt tính năng này để ẩn hẳn "
-        "nhãn.\n",
+        "- Chọn góc, chỉ hiện biểu tượng, hoặc ẩn nhãn bằng nút Trạng thái chấm điểm "
+        "ở mục Chấm điểm.\n",
     )
     usage = Text(
         "Keep it on and review: the label in a corner names the features that will "
@@ -126,7 +130,11 @@ class GradingStatusPlugin(FeaturePlugin):
     )
     guide = "grading-status"
     order = 50
-    enabled_by_default = True
+    # No card and no switch: the label explains how the grading features combine, so it is
+    # not one of them to turn on. Hiding it is a setting (``show_label``), which inherits the
+    # switch an earlier build stored.
+    always_on = True
+    switch_setting = "show_label"
     config_model = GradingStatusSettings
 
     def __init__(self) -> None:
@@ -140,6 +148,8 @@ class GradingStatusPlugin(FeaturePlugin):
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx
         self._settings = cast(GradingStatusSettings, ctx.settings)
+        if not self._settings.show_label:
+            return  # hidden: nothing to draw, so nothing is hooked (on_disable is idempotent)
         self._names = {pid: cls.name for pid, cls in get_registered().items()}
         ctx.web.add_asset(self.id, WebAsset(css=_CSS))
         ctx.web.add_dynamic(

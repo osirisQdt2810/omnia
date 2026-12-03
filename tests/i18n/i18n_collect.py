@@ -1276,6 +1276,13 @@ class HtmlScanner(HTMLParser):
 
 # --- the registry -------------------------------------------------------------------------
 
+#: Plugins whose generic form is drawn nowhere. Word Lookup is always on (no card, so no
+#: Configure…) and no category action opens it: its options live in Smart Notes' per-clipper
+#: "Lookup…" dialog. Every other form is checked, an always-on plugin's included — Grading
+#: Status' opens from the Grading category's button — so a new one is checked until it is
+#: listed here on purpose.
+_FORM_DRAWN_NOWHERE = frozenset({"word_lookup"})
+
 
 class RegistryScanner:
     """What the settings page draws from declarations rather than from literals at a sink."""
@@ -1302,7 +1309,7 @@ class RegistryScanner:
                 f"{plugin_cls.__name__}.{attr}",
             )
         plugin = plugin_cls()
-        if plugin.always_on or plugin.has_custom_config_dialog():
+        if plugin.has_custom_config_dialog() or plugin.id in _FORM_DRAWN_NOWHERE:
             return
         model = plugin.config_model
         model_file, _ = _source_of(model) if model is not None else (where, line)
