@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from omnia.core.i18n import Text
+
 
 @dataclass(frozen=True)
 class CategoryStyle:
@@ -28,15 +30,20 @@ class CategoryStyle:
         icon: SVG path data (the ``d`` attribute) drawn in a 24x24 viewBox, stroked with
             ``currentColor``. A TRUSTED constant — emitted raw into the page, so nothing
             derived from a plugin or from config may ever be assigned here.
-        blurb: One line, shown on the tile and in the category header.
+        blurb: One line, shown on the tile and in the category header (a ``Text`` pair).
         accent_from: Gradient start; either ``#rrggbb`` or a ``var(--…)`` theme reference.
         accent_to: Gradient end; same two forms as ``accent_from``.
+        title: The category's name on screen (a ``Text`` pair), or ``""`` to show the group
+            name itself. The group NAME stays the identity — what a plugin declares, what
+            :data:`~omnia.gui.settings_html.CATEGORY_ACTIONS` is keyed by, what the DOM handle
+            is built from — so translating a category never moves a plugin or breaks a link.
     """
 
     icon: str
     blurb: str
     accent_from: str
     accent_to: str
+    title: str = ""
 
 
 # Insertion order IS the section order on the landing page (see ``category_order``); a group
@@ -55,7 +62,11 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
         icon=(
             "M12 2 2 7l10 5 10-5-10-5z M2 17l10 5 10-5 M2 12l10 5 10-5"
         ),  # stacked cards
-        blurb="What happens while you review a card.",
+        blurb=Text(
+            "What happens while you review a card.",
+            "Những gì diễn ra khi bạn ôn một thẻ.",
+        ),
+        title=Text("Reviewing", "Ôn tập"),
         accent_from="#5b6ef5",
         accent_to="#8a5cf6",
     ),
@@ -63,7 +74,11 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
         icon=(
             "M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4 12 14.01l-3-3"
         ),  # check in a circle
-        blurb="How an answer turns into an ease.",
+        blurb=Text(
+            "How an answer turns into an ease.",
+            "Câu trả lời được chấm thành điểm ra sao.",
+        ),
+        title=Text("Grading", "Chấm điểm"),
         accent_from="#10b981",
         accent_to="#22d3ee",
     ),
@@ -72,7 +87,11 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
             "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z "
             "M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"
         ),  # sparkles
-        blurb="Generate and fill fields with language models.",
+        blurb=Text(
+            "Generate and fill fields with language models.",
+            "Tạo nội dung và điền vào field bằng mô hình ngôn ngữ.",
+        ),
+        title=Text("AI", "AI"),
         accent_from="#8b5cf6",
         accent_to="#ec4899",
     ),
@@ -80,7 +99,8 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
         icon=(
             "M12 20h9 M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
         ),  # pencil
-        blurb="Keep notes and fields tidy.",
+        blurb=Text("Keep notes and fields tidy.", "Giữ note và field gọn gàng."),
+        title=Text("Editing", "Chỉnh sửa"),
         accent_from="#f59e0b",
         accent_to="#f43f5e",
     ),
@@ -89,13 +109,20 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
             "M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z "
             "M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"
         ),  # open book
-        blurb="Ready-made note types and how to study with them.",
+        blurb=Text(
+            "Ready-made note types and how to study with them.",
+            "Note type dựng sẵn và cách học với chúng.",
+        ),
+        title=Text("Samples & study", "Mẫu & cách học"),
         accent_from="#14b8a6",
         accent_to="#6366f1",
     ),
     "Progress": CategoryStyle(
         icon="M3 17l6-6 4 4 8-8 M14 7h7v7",  # trending up
-        blurb="See how far your learning has come.",
+        blurb=Text(
+            "See how far your learning has come.", "Xem bạn đã học được tới đâu."
+        ),
+        title=Text("Progress", "Tiến độ"),
         accent_from="#0ea5e9",
         accent_to="#10b981",
     ),
@@ -103,7 +130,7 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
 
 DEFAULT_CATEGORY_STYLE = CategoryStyle(
     icon="M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z",  # grid
-    blurb="Features in this group.",
+    blurb=Text("Features in this group.", "Các tính năng trong nhóm này."),
     # Theme variables, not literal colours: an unlisted group inherits the active palette
     # instead of guessing one that only works in light or only in dark mode.
     accent_from="var(--accent)",
@@ -119,7 +146,11 @@ DEFAULT_CATEGORY_STYLE = CategoryStyle(
 # for attention.
 CATEGORY_STYLES["General"] = CategoryStyle(
     icon=DEFAULT_CATEGORY_STYLE.icon,
-    blurb="Everything that belongs to none of the above.",
+    blurb=Text(
+        "Everything that belongs to none of the above.",
+        "Những gì không thuộc nhóm nào ở trên.",
+    ),
+    title=Text("General", "Chung"),
     accent_from=DEFAULT_CATEGORY_STYLE.accent_from,
     accent_to=DEFAULT_CATEGORY_STYLE.accent_to,
 )

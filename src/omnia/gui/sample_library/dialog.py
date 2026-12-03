@@ -278,13 +278,20 @@ class SampleLibraryDialog(QDialog):
         )
 
     def _on_language(self, language: str) -> None:
-        """Show the guide in ``language`` and remember the choice for next time."""
-        sample = self._current()
+        """Switch Omnia to ``language`` (this switch mirrors the settings header's)."""
         try:
             self._library.choose_guide_language(language)
         # The choice is a convenience: a config write that fails must not stop the reading.
         except Exception:
-            logger.exception("sample_library: could not remember the guide language")
+            logger.exception(
+                "sample_library: could not remember the interface language"
+            )
+        self.relanguage()
+
+    def relanguage(self) -> None:
+        """Show the guide in Omnia's current language."""
+        self._guide.relanguage()
+        sample = self._current()
         if sample is not None:
             self._show_guide(sample)
 

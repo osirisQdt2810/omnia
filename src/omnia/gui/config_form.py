@@ -36,6 +36,8 @@ from aqt.qt import (
     QWidget,
 )
 
+from omnia.core.i18n import tr
+
 _INFO_ICON: QIcon | None = None
 
 
@@ -104,7 +106,7 @@ def _info_icon() -> QIcon:
     font.setPixelSize(int(px * 0.74))
     font.setWeight(QFont.Weight.Black)
     p.setFont(font)
-    p.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, "i")
+    p.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, "i")  # i18n: keep (a glyph)
     p.end()
     _INFO_ICON = QIcon(pm)
     return _INFO_ICON
@@ -146,7 +148,9 @@ class ConfigFieldEditor:
         if kind in ("int", "float"):
             return self.widget.value()
         if kind == "choice":
-            return self.widget.currentText()
+            # The stored value rides on the item; its text is only what it reads as.
+            data = self.widget.currentData()
+            return self.widget.currentText() if data is None else data
         if kind == "color":
             return self.widget.hex()
         return self.widget.text()
@@ -177,17 +181,20 @@ class ConfigFieldEditor:
             return w
         if field.kind == "choice":
             w = QComboBox()
-            w.addItems(list(field.choices))
             # settings.dict() (pydantic v1 without use_enum_values) hands back an Enum MEMBER,
             # not its string value, so a raw ``value in field.choices`` (stringy choices) misses
             # and the field silently resets to index 0. Normalize to the underlying value first.
             normalized = str(getattr(value, "value", value))
+            choices = list(field.choices)
             # Preserve an out-of-range stored value as its own option instead of silently
             # coercing to index 0 — otherwise OK would overwrite the user's real value on save.
-            if normalized and normalized not in field.choices:
-                w.addItem(normalized)
+            if normalized and normalized not in choices:
+                choices.append(normalized)
+            labels = field.choice_labels or {}
+            for choice in choices:
+                w.addItem(tr(labels[choice]) if choice in labels else choice, choice)
             if normalized:
-                w.setCurrentText(normalized)
+                w.setCurrentIndex(choices.index(normalized))
             return w
         if field.kind == "color":
             return _ColorButton(str(value or ""))

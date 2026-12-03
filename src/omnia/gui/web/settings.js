@@ -4,6 +4,8 @@
  * the per-plugin enable switches and "Configure…" buttons to the Omnia WebDialog bridge.
  * Each switch posts a `toggle` op and reflects a failed enable; each button posts a
  * `configure` op. The view switching is entirely client-side — no extra op, no round trip.
+ * The header's EN | VI posts `set-language`; Python re-renders the page in that language, on
+ * the view it names. Words this script writes itself go through `t()` (web/i18n.js).
  */
 
 (function () {
@@ -254,7 +256,11 @@
         }
         // Python already worked out the wording and handed it over; falling back to our own
         // only covers the bridge returning nothing (no media server -> inert callbacks).
-        setStatus(card, (res && res.status) || (active ? "active" : "off"), failed);
+        setStatus(
+          card,
+          (res && res.status) || (active ? t("active", "đang chạy") : t("off", "tắt")),
+          failed
+        );
         // AFTER the failed-enable uncheck above, so the tile can't count a switch that
         // bounced back off.
         refreshCount(card);
@@ -285,6 +291,46 @@
   });
 
   /**
+   * The category view on screen, as its handle, or "" on the landing — what a re-render in
+   * another language reopens.
+   * @return {string}
+   */
+  function currentView() {
+    if (document.body.dataset.view !== "category") {
+      return "";
+    }
+    const open = document.querySelector(".omnia-category:not([hidden])");
+    return open ? open.getAttribute("data-category") : "";
+  }
+
+  /**
+   * Ask Python to re-render the page in `lang`, on the view on screen. Not while a config panel
+   * is open: the re-render would throw its unsaved edits away (the switch is disabled there).
+   * @param {string} lang The language code.
+   */
+  function setLanguage(lang) {
+    if (document.body.dataset.view === "config") {
+      return;
+    }
+    send("set-language", {language: lang, view: currentView()}, null);
+  }
+
+  /** @param {boolean} off Whether the EN | VI switch should refuse presses. */
+  function lockLanguage(off) {
+    document.querySelectorAll('[data-op="set-language"]').forEach(function (btn) {
+      btn.disabled = off;
+    });
+  }
+
+  document.querySelectorAll('[data-op="set-language"]').forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (btn.getAttribute("aria-pressed") !== "true") {
+        setLanguage(btn.getAttribute("data-lang"));
+      }
+    });
+  });
+
+  /**
    * Re-state one card from Python. Configuring a plugin reloads it, and a reload can fail —
    * leaving a card that says "active" and a tile that counts it. There is no re-render to lean
    * on (that would throw the reader back to the landing), so the Qt side pushes the new state
@@ -294,6 +340,8 @@
   window.omniaSettings = {
     setActionProgress: setActionProgress,
     setCardProgress: setCardProgress,
+    // Another window (a guide's EN | VI) switched the language: redraw on the same view.
+    rerender: setLanguage,
     setCardState: function (state) {
       // Matched by attribute rather than a built selector: a plugin id is not our string.
       const cards = document.querySelectorAll(".omnia-card");
@@ -476,8 +524,8 @@
     group.setAttribute("role", "group");
     let current = String(field.value);
     const buttons = [];
-    (field.choices || []).forEach(function (choice) {
-      const btn = el("button", "omnia-seg-btn", choice);
+    (field.choices || []).forEach(function (choice, index) {
+      const btn = el("button", "omnia-seg-btn", labelFor(field, index));
       btn.type = "button";
       btn.setAttribute("aria-pressed", String(choice === current));
       btn.addEventListener("click", function () {
@@ -504,7 +552,9 @@
     btn.type = "button";
     btn.setAttribute("aria-haspopup", "listbox");
     btn.setAttribute("aria-expanded", "false");
-    const value = el("span", "omnia-drop-value", labelFor(field, field.value));
+    const value = el(
+      "span", "omnia-drop-value", labelFor(field, (field.choices || []).indexOf(String(field.value)))
+    );
     btn.appendChild(value);
     btn.appendChild(el("span", "omnia-drop-caret", "\u25be"));
     const list = el("div", "omnia-drop-list");
@@ -512,16 +562,16 @@
     list.hidden = true;
     let current = String(field.value);
 
-    (field.choices || []).forEach(function (choice) {
+    (field.choices || []).forEach(function (choice, index) {
       const item = el("button", "omnia-drop-item");
       item.type = "button";
       item.setAttribute("role", "option");
       item.setAttribute("aria-selected", String(choice === current));
       item.appendChild(el("span", "omnia-drop-tick", "\u2713"));
-      item.appendChild(el("span", null, labelFor(field, choice)));
+      item.appendChild(el("span", null, labelFor(field, index)));
       item.addEventListener("click", function () {
         current = choice;
-        value.textContent = labelFor(field, choice);
+        value.textContent = labelFor(field, index);
         list.querySelectorAll(".omnia-drop-item").forEach(function (other) {
           other.setAttribute("aria-selected", String(other === item));
         });
@@ -551,17 +601,23 @@
   }
 
   /**
-   * What a choice reads as on screen.
+   * What a choice reads as on screen: its label from Python (`choiceLabels`, index for index
+   * with `choices`, already in the page's language), else the stored value itself.
    *
    * An empty option means "whatever Omnia is set to" rather than "nothing", and a blank line in
    * a dropdown is a line people skip over wondering whether it is broken.
    * @param {!Object} field The field payload.
-   * @param {*} choice The stored value.
+   * @param {number} index The choice's position in `field.choices`.
    * @return {string}
    */
-  function labelFor(field, choice) {
-    const text = choice === null || choice === undefined ? "" : String(choice);
-    return text === "" ? "Omnia\u2019s default" : text;
+  function labelFor(field, index) {
+    const labels = field.choiceLabels || [];
+    const choice = (field.choices || [])[index];
+    let text = labels[index];
+    if (text === undefined || text === null) {
+      text = choice === null || choice === undefined ? "" : String(choice);
+    }
+    return text === "" ? t("Omnia\u2019s default", "Mặc định của Omnia") : text;
   }
 
   /**
@@ -804,7 +860,7 @@
       if (canClose && j === top) {
         // Empty with "off" showing, rather than the stored 0: 0 is how "closed" is STORED, not
         // what it means — and clearing the box is how it is typed.
-        box.placeholder = "off";
+        box.placeholder = t("off", "tắt");
       }
       box.addEventListener("input", function () { onType(j, box); });
       // Only once editing ends is a box tidied: out of range back inside, an abandoned edit
@@ -872,10 +928,12 @@
         seg.style.left = from;
         seg.style.width = "calc(" + to + " - " + from + ")";
         const on = toggles[j] !== String(band.off);
-        const text = on ? band.label : (field.offLabel || "Off");
+        const text = on ? band.label : (field.offLabel || t("Off", "Tắt"));
         segLabels[j].textContent = text;
         seg.setAttribute("aria-pressed", String(on));
-        seg.setAttribute("aria-label", band.label + " band: " + text);
+        seg.setAttribute(
+          "aria-label", t("{band} band: {state}", "Dải {band}: {state}", {band: band.label, state: text})
+        );
 
         const chip = chips[j];
         const range = startV === endV ? fmt(startV) : fmt(startV) + "\u2013" + fmt(endV);
@@ -883,7 +941,11 @@
         chip.children[0].textContent = text;
         chip.children[1].textContent = range;
         chip.setAttribute("aria-pressed", String(on));
-        chip.setAttribute("aria-label", band.label + " band, " + range + ": " + text);
+        chip.setAttribute("aria-label", t(
+          "{band} band, {range}: {state}",
+          "Dải {band}, {range}: {state}",
+          {band: band.label, range: range, state: text}
+        ));
       });
       // The rounded ends belong to whichever bands are visible at the ends right now: with no
       // Again band the Hard band starts the track, with no top band the one below ends it.
@@ -898,7 +960,7 @@
         h.style.left = shut ? "" : edge(i);
         h.classList.toggle("omnia-bands-parked", shut);
         h.setAttribute("aria-valuenow", String(shut ? high : pos[i]));
-        h.setAttribute("aria-valuetext", shut ? "off" : String(pos[i]));
+        h.setAttribute("aria-valuetext", shut ? t("off", "tắt") : String(pos[i]));
         if (editing !== boxes[i]) {
           boxes[i].value = shut ? "" : String(pos[i]);
         }
@@ -1184,12 +1246,13 @@
     const rest = el("div", "omnia-field-more");
     rest.hidden = true;
     paragraphs.slice(1).forEach(function (text) { rest.appendChild(helpBlock(text)); });
-    const toggle = el("button", "omnia-field-why", "Why this matters");
+    const why = t("Why this matters", "Vì sao nên quan tâm");
+    const toggle = el("button", "omnia-field-why", why);
     toggle.type = "button";
     toggle.setAttribute("aria-expanded", "false");
     toggle.addEventListener("click", function () {
       rest.hidden = !rest.hidden;
-      toggle.textContent = rest.hidden ? "Why this matters" : "Show less";
+      toggle.textContent = rest.hidden ? why : t("Show less", "Thu gọn");
       toggle.setAttribute("aria-expanded", String(!rest.hidden));
     });
     parent.appendChild(toggle);
@@ -1239,7 +1302,9 @@
       configFields.appendChild(built.node);
     });
     if (!(payload.fields || []).length) {
-      configFields.appendChild(el("div", "omnia-config-empty", "This feature has no options."));
+      configFields.appendChild(el(
+        "div", "omnia-config-empty", t("This feature has no options.", "Tính năng này không có tùy chọn nào.")
+      ));
     }
     config = {id: payload.id, category: payload.category || "", readers: readers};
 
@@ -1258,6 +1323,7 @@
     configView.hidden = false;
     replay(configView);
     document.body.dataset.view = "config";
+    lockLanguage(true);
     window.scrollTo(0, 0);
     configName.focus();
   }
@@ -1267,6 +1333,7 @@
     const key = config ? config.category : "";
     config = null;
     configView.hidden = true;
+    lockLanguage(false);
     const tile = key ? tileFor(key) : null;
     if (tile) {
       showCategory(tile);
@@ -1289,7 +1356,7 @@
       values[key] = config.readers[key]();
     });
     const id = config.id;
-    configNote.textContent = "Saving\u2026";
+    configNote.textContent = t("Saving\u2026", "Đang lưu\u2026");
     send("save-config", {id: id, values: values}, function (res) {
       // A save that could not be applied is not a save that did not happen: the value is
       // stored, and what failed is re-applying it to a running plugin. Saying so beats closing

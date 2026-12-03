@@ -58,8 +58,9 @@ from aqt.qt import (  # type: ignore[attr-defined]
     QWidget,
 )
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, i18n
 from omnia.core.config.schema import schema_from_model
+from omnia.core.i18n import UiLanguage
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
 from omnia.gui.note_type_picker import NoteTypePicker
@@ -67,11 +68,9 @@ from omnia.gui.note_type_selection import PickerTexts
 from omnia.gui.widgets import hint_label
 from omnia.gui.word_mastery.fields import SECTIONS, SettingRow, ShownValue, Unit
 from omnia.gui.word_mastery.help_content import (
-    LANGUAGES,
     SETTING_SCHEME,
     TERM_SCHEME,
     HelpBook,
-    HelpLanguage,
     HelpText,
 )
 from omnia.gui.word_mastery.overlay_editor import (
@@ -435,7 +434,7 @@ class WordMasteryDialog(QDialog):
 
         Args:
             repo: The ``ConfigRepository`` (read on open, written on Save; the EN / VI switch
-                writes its choice at once).
+                is a mirror of Omnia's interface language and switches it at once).
             parent: Parent widget.
         """
         super().__init__(parent)
@@ -451,8 +450,9 @@ class WordMasteryDialog(QDialog):
             n for n in self._map.names() if n not in self._in_collection
         ]
         self._book = HelpBook.shipped()
-        self._language_store = HelpLanguage(repo)
-        self._language = self._language_store.get()
+        self._language_store = UiLanguage(repo)
+        self._language = i18n.language()
+        self._language_buttons: dict[str, QPushButton] = {}
         self._controls: dict[str, _SettingControl] = {}
         self._sections: dict[str, tuple[QGroupBox, QLabel]] = {}
         self._help = _HelpWindow(self._book, self._facts, self)
@@ -509,10 +509,11 @@ class WordMasteryDialog(QDialog):
         row.addWidget(self._language_label)
         group = QButtonGroup(self)
         group.setExclusive(True)
-        for code in LANGUAGES:
-            button = QPushButton(code.upper())
+        for code, label, _name in i18n.LANGUAGES:
+            button = QPushButton(label)
             button.setCheckable(True)
             button.setChecked(code == self._language)
+            self._language_buttons[code] = button
             button.setFixedWidth(44)
             button.clicked.connect(lambda _on, c=code: self._on_language(c))
             group.addButton(button)
@@ -650,13 +651,19 @@ class WordMasteryDialog(QDialog):
         self._help.set_language(self._language)
 
     def _on_language(self, language: str) -> None:
-        """Switch the dialog to ``language`` and remember it for next time."""
-        self._language = language
+        """Switch Omnia to ``language`` (this switch mirrors the settings header's)."""
         try:
-            self._language_store.set(language)
+            self._language_store.choose(language)
         # The choice is a convenience: a config write that fails must not stop the reading.
         except Exception:
-            logger.exception("word_mastery: could not remember the help language")
+            logger.exception("word_mastery: could not remember the interface language")
+        self.relanguage()
+
+    def relanguage(self) -> None:
+        """Redraw the dialog in Omnia's current language."""
+        self._language = i18n.language()
+        for code, button in self._language_buttons.items():
+            button.setChecked(code == self._language)
         self._retranslate()
 
     def _show_setting(self, key: str) -> None:

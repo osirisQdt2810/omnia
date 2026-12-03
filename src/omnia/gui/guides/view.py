@@ -4,9 +4,10 @@ Shared by the Sample Library's study guides and the settings cards' Details wind
 read the same way. Native widgets: ``QTextBrowser`` renders the Markdown itself (Qt 5.14+),
 follows Anki's light/dark palette with no theme code, and runs no script.
 
-The pane owns neither the text nor the remembered language. Its owner says what to show
-(:meth:`GuideView.show_texts`) and hears which language the reader pressed — each owner keeps
-its own setting, so this module never touches config.
+The pane owns neither the text nor the language. Its owner says what to show
+(:meth:`GuideView.show_texts`) and hears which language the reader pressed. The switch is a
+mirror of Omnia's one interface language: the owner switches it (``UiLanguage.choose``), so
+this module never touches config.
 """
 
 from __future__ import annotations
@@ -27,11 +28,8 @@ from aqt.qt import (
 )
 
 from omnia.core import anki_compat
-from omnia.gui.guides.catalog import (
-    DEFAULT_LANGUAGE,
-    EXTERNAL_SCHEMES,
-    GUIDE_LANGUAGES,
-)
+from omnia.core.i18n import DEFAULT_LANGUAGE, LANGUAGES, t
+from omnia.gui.guides.catalog import EXTERNAL_SCHEMES
 from omnia.gui.widgets import hint_label
 
 
@@ -62,14 +60,15 @@ class GuideView(QWidget):
 
         switch = QHBoxLayout()
         switch.addStretch(1)
-        switch.addWidget(hint_label(self, "Guide language:"))
+        self._switch_label = hint_label(self, "")
+        switch.addWidget(self._switch_label)
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
         self._buttons: dict[str, QPushButton] = {}
-        for code, label, tip in GUIDE_LANGUAGES:
+        for code, label, name in LANGUAGES:
             button = QPushButton(label, self)
             button.setCheckable(True)
-            button.setToolTip(tip)
+            button.setToolTip(name)
             button.clicked.connect(lambda _on, c=code: on_language(c))
             self._group.addButton(button)
             self._buttons[code] = button
@@ -82,6 +81,11 @@ class GuideView(QWidget):
         self._browser.setOpenLinks(False)
         self._browser.anchorClicked.connect(self._on_anchor)
         layout.addWidget(self._browser, 1)
+        self.relanguage()
+
+    def relanguage(self) -> None:
+        """Re-label the pane's own words in Omnia's current language (the page is the owner's)."""
+        self._switch_label.setText(t("Language:", "Ngôn ngữ:"))
 
     def show_texts(
         self,

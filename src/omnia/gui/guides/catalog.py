@@ -27,19 +27,17 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import Any, Optional, Protocol
+from typing import Optional
 from urllib.parse import unquote, urlsplit
 
+from omnia.core.i18n import DEFAULT_LANGUAGE, LANGUAGE_CODES
 from omnia.core.logging import get_logger
 
 logger = get_logger()
 
-#: The languages a guide can be read in: ``(code, button label, tooltip)``. English first — it
-#: is the source every translation is made from, and what a missing translation falls back to.
-GUIDE_LANGUAGES = (("en", "EN", "English"), ("vi", "VI", "Tiếng Việt (Vietnamese)"))
-#: The language a page is shown in when the reader's choice has no version of its own.
-DEFAULT_LANGUAGE = "en"
-_LANGUAGE_CODES = tuple(code for code, _label, _tip in GUIDE_LANGUAGES)
+# A guide is read in Omnia's one interface language (core/i18n): English is the source every
+# translation is made from, and what a page with no version in the reader's language shows.
+_LANGUAGE_CODES = LANGUAGE_CODES
 
 #: A guide slug is one folder name: lowercase letters, digits and inner dashes.
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -64,7 +62,7 @@ class GuideDocument:
 
     @property
     def languages(self) -> tuple[str, ...]:
-        """The languages the page can be read in, in :data:`GUIDE_LANGUAGES` order."""
+        """The languages the page can be read in, in :data:`~omnia.core.i18n.LANGUAGES` order."""
         return tuple(code for code in _LANGUAGE_CODES if code in self.texts)
 
     def text_in(self, language: str) -> str:
@@ -187,45 +185,6 @@ class GuideCatalog:
         root = self._root.resolve()
         path = (root / rel).resolve()
         return path if root in path.parents else None
-
-
-class _Sections(Protocol):
-    def raw_section(self, section: str) -> dict[str, Any]: ...
-
-    def update_section(self, section: str, values: dict[str, Any]) -> None: ...
-
-
-class GuideLanguage:
-    """The ``[guides] language`` setting: the language the reader last chose for guides.
-
-    Omnia-level, not any one plugin's: the Details window opens from every card, whichever
-    plugin it belongs to and whether or not that plugin is on.
-    """
-
-    # ponytail: three keys hold one preference -- this, sample_library.guide_language and
-    # word_mastery.help_language -- so choosing Vietnamese in one place does not carry to the
-    # others; read this key from the other two (with a pin test, ADR-027) when that matters.
-    SECTION = "guides"
-    KEY = "language"
-
-    def __init__(self, repo: _Sections) -> None:
-        self._repo = repo
-
-    def get(self) -> str:
-        """The stored language; English when none (or one not offered) is stored."""
-        value = self._repo.raw_section(self.SECTION).get(self.KEY)
-        return value if value in _LANGUAGE_CODES else DEFAULT_LANGUAGE
-
-    def set(self, language: str) -> None:
-        """Remember ``language`` (no write when it is already the stored one).
-
-        Raises:
-            ValueError: ``language`` is not one of :data:`GUIDE_LANGUAGES`.
-        """
-        if language not in _LANGUAGE_CODES:
-            raise ValueError(f"unsupported guide language: {language!r}")
-        if self._repo.raw_section(self.SECTION).get(self.KEY) != language:
-            self._repo.update_section(self.SECTION, {self.KEY: language})
 
 
 def _english_name(name: str) -> str:

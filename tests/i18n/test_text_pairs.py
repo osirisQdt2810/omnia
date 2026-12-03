@@ -311,3 +311,25 @@ class TestTheBrowserHalf:
 
         assert json.loads(self._run("vi", body)) == ["Lưu", "Mẹo", "EN"]
         assert json.loads(self._run("en", body)) == ["EN", "Tip", "EN"]
+
+
+class TestChoiceLabelsReachTheSchema:
+    def test_a_declared_label_rides_on_the_field(self):
+        from pydantic import Field
+
+        from omnia.core.config.base import PersistedModel
+        from omnia.core.config.schema import schema_from_model
+
+        class Model(PersistedModel):
+            mode: str = Field(
+                "auto",
+                choices=("auto", "semi_auto"),
+                choice_labels={"semi_auto": Text("Semi-auto", "Bán tự động")},
+            )
+            other: str = Field("x", choice_labels="not a mapping")
+
+        mode, other = schema_from_model(Model)
+
+        assert mode.choice_labels == {"semi_auto": "Semi-auto"}
+        assert mode.choice_labels["semi_auto"].vi == "Bán tự động"
+        assert other.choice_labels is None

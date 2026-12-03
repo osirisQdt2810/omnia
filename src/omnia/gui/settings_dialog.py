@@ -14,6 +14,8 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from aqt.theme import theme_manager
 
+from omnia.core import i18n
+from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
 from omnia.gui.config_panel import panel_payload
@@ -49,6 +51,7 @@ HANDLERS = {
     "ai-settings": "_on_ai_settings",
     "stop-job": "_on_stop_job",
     "guide": "_on_guide",
+    "set-language": "_on_set_language",
 }
 
 
@@ -71,16 +74,24 @@ class SettingsDialog(WebDialog):
         self._guide_catalog = GuideCatalog(GuideCatalog.default_root())
         #: The open guide window per plugin id, so a second Details press raises it.
         self._guides: dict[str, Any] = {}
+        #: The language the page on screen was built in (see :meth:`_open_custom_dialog`).
+        self._shown_language = i18n.language()
         super().__init__(
             parent,
-            title="Omnia — All-in-One Toolkit",
+            title=self._window_title(),
             html=self._render(),
             handlers={op: getattr(self, name) for op, name in HANDLERS.items()},
             width=720,
             height=620,
         )
 
-    def _render(self) -> str:
+    @staticmethod
+    def _window_title() -> str:
+        return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ tất cả trong một")
+
+    def _render(self, view: str = "") -> str:
+        """The page in the current language, opened on the category ``view`` (or the landing)."""
+        self._shown_language = i18n.language()
         grouped = grouped_plugins(self._manager, order=category_order())
         # The names the page is ACTUALLY built from, remembered because the config panel has to
         # name the category to return to and the handles carry a position — see
@@ -90,7 +101,7 @@ class SettingsDialog(WebDialog):
             (name, [self._card(plugin) for plugin in plugins])
             for name, plugins in grouped
         ]
-        return build_settings_html(groups, dark=theme_manager.night_mode)
+        return build_settings_html(groups, dark=theme_manager.night_mode, view=view)
 
     def _card(self, plugin: FeaturePlugin) -> PluginCardModel:
         return PluginCardModel(
@@ -117,7 +128,10 @@ class SettingsDialog(WebDialog):
         try:
             active = self._manager.set_enabled(plugin_id, enabled)
         except KeyError:
-            return {"active": False, "status": "unknown plugin"}
+            return {
+                "active": False,
+                "status": t("unknown feature", "không có tính năng này"),
+            }
         return {
             "active": active,
             "status": status_text(enabled=enabled, active=active),
@@ -189,28 +203,46 @@ class SettingsDialog(WebDialog):
         """
         plugin = self._plugin(str(data.get("id", "")))
         if plugin is None:
-            return {"error": "That feature is no longer available."}
+            return {
+                "error": t(
+                    "That feature is no longer available.",
+                    "Tính năng này không còn nữa.",
+                )
+            }
         values = data.get("values")
         if not isinstance(values, dict):
-            return {"error": "Nothing to save."}
+            return {"error": t("Nothing to save.", "Không có gì để lưu.")}
         # BEFORE the write, not after: `update_section` does not validate, and a rejected
         # value persisted here deactivates the plugin AND makes this panel unopenable — so the
         # one place that can still report the problem is this one, while it is still on screen.
         rejected = self._manager.config.section_rejects(plugin.id, values)
         if rejected:
-            return {"error": f"Not saved — {rejected}."}
+            # The reason is pydantic's own text, which stays English (CONVENTIONS, "i18n").
+            return {
+                "error": t(
+                    "Not saved — {reason}.", "Chưa lưu — {reason}.", reason=rejected
+                )
+            }
         try:
             self._manager.config.update_section(plugin.id, values)
         except Exception:
             logger.exception("settings: saving %s failed", plugin.id)
-            return {"error": "Those settings could not be saved — see the Omnia log."}
+            return {
+                "error": t(
+                    "Those settings could not be saved — see the Omnia log.",
+                    "Không lưu được các cài đặt này — xem log của Omnia.",
+                )
+            }
         try:
             self._manager.reload(plugin.id)
         except Exception:
             logger.exception("settings: re-applying %s failed", plugin.id)
             self._push_card_state(plugin.id)
             return {
-                "error": "Saved, but the feature could not be re-applied. See the log."
+                "error": t(
+                    "Saved, but the feature could not be re-applied. See the log.",
+                    "Đã lưu, nhưng không áp dụng lại được tính năng. Xem log.",
+                )
             }
         self._push_card_state(plugin.id)
         return {}
@@ -390,7 +422,11 @@ class SettingsDialog(WebDialog):
         from omnia.gui.guides.dialog import open_plugin_guide
 
         window = open_plugin_guide(
-            plugin, self._manager.config, self, catalog=self._guide_catalog
+            plugin,
+            self._manager.config,
+            self,
+            catalog=self._guide_catalog,
+            on_language=self._language_changed_elsewhere,
         )
         if window is not None:
             self._guides[plugin.id] = window
@@ -404,6 +440,54 @@ class SettingsDialog(WebDialog):
         if dialog is not None and dialog.exec():
             self._manager.reload(plugin.id)
             self._push_card_state(plugin.id)
+        # Its own EN | VI is a mirror of Omnia's language, pressed while this page sat behind.
+        if i18n.language() != self._shown_language:
+            self._language_changed_elsewhere()
+
+    # --- the interface language ---------------------------------------------------------
+    def _on_set_language(self, data: dict[str, Any]) -> None:
+        """Switch Omnia to ``language`` and redraw this page in it, on the view it was on.
+
+        The redraw is DEFERRED off this bridge callback, like every window opened from here:
+        replacing the page from inside its own pycmd callback tears down the page that is
+        still waiting for the answer. Open guide windows follow straight away; a modal window
+        (Sync, AI settings) picks the language up the next time it opens, and the reviewer on
+        the next card.
+        """
+        code = str(data.get("language", ""))
+        if code not in i18n.LANGUAGE_CODES:
+            return
+        try:
+            UiLanguage(self._manager.config).choose(code)
+        # The choice is a convenience: a config write that fails must not stop the switch.
+        except Exception:
+            logger.exception("settings: could not remember the interface language")
+        from aqt.qt import QTimer
+
+        view = str(data.get("view", ""))
+        QTimer.singleShot(0, lambda: self._relanguage(view))
+
+    def _relanguage(self, view: str = "") -> None:
+        """Redraw everything this window owns in the current language."""
+        self.setWindowTitle(self._window_title())
+        # The page is new: what was pushed into the old one has to be pushed again.
+        self._jobs_shown.clear()
+        self._sync_shown = (None, "")
+        self.set_html(self._render(view=view))
+        from aqt.qt import QDialog
+
+        for child in self.findChildren(QDialog):
+            relanguage = getattr(child, "relanguage", None)
+            if callable(relanguage):
+                relanguage()
+
+    def _language_changed_elsewhere(self) -> None:
+        """Another window's EN | VI switched the language: redraw on the view on screen.
+
+        Asked of the page rather than done here, because only the page knows which category
+        it is showing — and whether a config panel with unsaved edits is open (then it waits).
+        """
+        self.eval_js(f"window.omniaSettings.rerender({json.dumps(i18n.language())});")
 
     def _push_card_state(self, plugin_id: str) -> None:
         """Re-state one card in the open page after its config changed.

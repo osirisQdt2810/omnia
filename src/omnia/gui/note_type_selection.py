@@ -18,6 +18,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from omnia.core.i18n import Text, tr
+
 
 def _key(name: str) -> str:
     """The identity of a note type name: surrounding space and case do not decide it."""
@@ -26,17 +28,28 @@ def _key(name: str) -> str:
 
 @dataclass(frozen=True)
 class PickerTexts:
-    """Every string the picker shows, so a bilingual dialog can hand it its own language."""
+    """Every string the picker shows, so a dialog can hand it words of its own.
 
-    placeholder: str = "Search note types…"
-    add: str = "Add"
-    empty: str = "Search for a note type above to add it."
-    missing_suffix: str = " — not in this collection"
-    missing_tip: str = (
-        "This note type is not in this collection (renamed, deleted, or another device's). "
-        "Its settings are kept."
+    The defaults are ``Text`` pairs; whatever is passed in is resolved with ``tr()`` where it is
+    shown, so a plain string (already in the dialog's language) works as well as a pair.
+    """
+
+    placeholder: str = Text("Search note types…", "Tìm note type…")
+    add: str = Text("Add", "Thêm")
+    empty: str = Text(
+        "Search for a note type above to add it.",
+        "Tìm một note type ở ô phía trên để thêm vào.",
     )
-    remove_tip: str = "Remove from the list"
+    missing_suffix: str = Text(
+        " — not in this collection", " — không có trong bộ sưu tập này"
+    )
+    missing_tip: str = Text(
+        "This note type is not in this collection (renamed, deleted, or another device's). "
+        "Its settings are kept.",
+        "Note type này không có trong bộ sưu tập này (đã đổi tên, đã xóa, hoặc của thiết bị "
+        "khác). Cài đặt của nó vẫn được giữ.",
+    )
+    remove_tip: str = Text("Remove from the list", "Gỡ khỏi danh sách")
 
 
 class NoteTypeSelection:
@@ -128,4 +141,4 @@ class NoteTypeSelection:
 
     def label(self, name: str, texts: PickerTexts) -> str:
         """The text a list row shows for ``name``: marked when the collection lacks it."""
-        return name + texts.missing_suffix if self.is_missing(name) else name
+        return name + tr(texts.missing_suffix) if self.is_missing(name) else name
