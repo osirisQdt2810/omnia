@@ -805,7 +805,9 @@ class NativeRuntimeManager:
                     "AI settings → Native runtimes.",
                     "{label} chưa được cài — hãy bật nó trong Tools → Omnia → AI → "
                     "Cài đặt AI → Runtime cục bộ.",
-                ).format(label=tr(spec.label))
+                ).format(
+                    label=spec.label
+                )  # a pair: each half takes its own label
             )
 
     # -- server (mode='server') -----------------------------------------------------------

@@ -47,7 +47,7 @@ from pathlib import Path
 from typing import Optional, Protocol, runtime_checkable
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, message_of
+from omnia.core.i18n import Text, text_of
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 
@@ -607,14 +607,16 @@ class PiperVoiceStore:
             return lock
 
 
-def _reason(exc: BaseException) -> str:
+def _reason(
+    exc: BaseException,
+) -> str:  # a pair when the error carries one (logs stay English)
     """Describe ``exc`` for the user-facing failure line.
 
     Falls back to the class name because several stdlib transport errors stringify to ``""``
     (a bare ``http.client.IncompleteRead`` subclass, some ``socket`` errors), and "Could not
     download the piper voice 'x': ." tells nobody anything.
     """
-    return message_of(exc) or type(exc).__name__
+    return text_of(exc) or type(exc).__name__
 
 
 def _progress_line(asset: RemoteAsset, written: int, percent: int) -> str:

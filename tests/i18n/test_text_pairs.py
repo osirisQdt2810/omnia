@@ -344,7 +344,7 @@ class TestTheBrowserHalf:
             + body
         )
         result = subprocess.run(
-            ["node", "-e", script], capture_output=True, text=True, timeout=60
+            ["node", "-e", script], capture_output=True, encoding="utf-8", timeout=60
         )
         assert result.returncode == 0, result.stderr
         return result.stdout.strip()
@@ -388,3 +388,23 @@ class TestChoiceLabelsReachTheSchema:
         assert mode.choice_labels == {"semi_auto": "Semi-auto"}
         assert mode.choice_labels["semi_auto"].vi == "Bán tự động"
         assert other.choice_labels is None
+
+
+class TestErrorDetailsStayPairs:
+    """An error folded into another error's message keeps both halves (logs read English)."""
+
+    def test_a_piper_download_reason_keeps_its_english_half_in_vietnamese(self):
+        from omnia.core import i18n
+        from omnia.core.i18n import Text
+        from omnia.core.providers.tts.voice_models import _reason
+
+        i18n.set_language("vi")
+        reason = _reason(
+            OSError(Text("network is unreachable", "mạng không kết nối được"))
+        )
+        outer = Text("Could not download: {why}", "Không tải được: {why}").format(
+            why=reason
+        )
+
+        assert str(outer) == "Could not download: network is unreachable"
+        assert i18n.tr(outer) == "Không tải được: mạng không kết nối được"

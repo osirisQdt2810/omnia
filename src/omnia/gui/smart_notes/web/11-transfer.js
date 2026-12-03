@@ -54,7 +54,7 @@
         const out = typeof res === "string" ? JSON.parse(res) : res;
         if (!out || out.cancelled) return;
         if (!out.ok) {
-          setMsg(out.error || t("Export failed.", "Xuất không thành công."), true);
+          setMsg((out.error && esc(out.error)) || t("Export failed.", "Xuất không thành công."), true);
           return;
         }
         let msg = t("Exported {count} field rules to {path}", "Đã xuất {count} quy tắc field ra {path}", {
@@ -81,7 +81,7 @@
         const out = typeof res === "string" ? JSON.parse(res) : res;
         if (!out || out.cancelled) return;
         if (!out.ok) {
-          setMsg(out.error || t("Could not read that file.", "Không đọc được tệp đó."), true);
+          setMsg((out.error && esc(out.error)) || t("Could not read that file.", "Không đọc được tệp đó."), true);
           return;
         }
         pendingImport = out;
