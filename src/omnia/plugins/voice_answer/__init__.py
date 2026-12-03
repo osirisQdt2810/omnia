@@ -79,7 +79,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "time”: pay off ✓, in the long run ✗ (✓ with the meaning check on).\n"
         "\n"
         "**Tips**\n"
-        "- Enable the speech runtime once in Smart Notes → Options → Advanced; the model "
+        "- Enable the speech runtime once in AI settings → Native runtimes; the model "
         "downloads the first time you speak.\n"
         "- Auto Flip's timer keeps running while you speak: pause it with Ctrl+J or "
         "give it a longer delay."

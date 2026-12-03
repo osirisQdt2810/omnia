@@ -60,7 +60,7 @@ class VoiceAnswerSettings(PersistedModel):
             "Who turns your voice into text. Leave on Omnia's default to use what each "
             "computer is set up with (its [stt] provider; out of the box the local engine).\n"
             "• faster_whisper: on this computer, offline and free. Enable its runtime once in "
-            "Smart Notes → Options → Advanced; the model downloads the first time you speak.\n"
+            "AI settings → Native runtimes; the model downloads the first time you speak.\n"
             "• openai / openai_compatible: a cloud or self-hosted server, set up under [stt] "
             "in providers.toml. Your recording is sent there.\n"
             "• This setting follows you to every computer you sync."
@@ -140,8 +140,8 @@ class VoiceAnswerSettings(PersistedModel):
         False,
         title="Ask the AI for feedback",
         description=(
-            "Sends your transcript and the model answer to the AI model set up for Smart "
-            "Notes, and shows the points you covered, the ones you missed, and one tip.\n"
+            "Sends your transcript and the model answer to Omnia's default text model "
+            "(AI settings → Text), and shows the points you covered, the ones you missed, and one tip.\n"
             "• Costs one request per answer; never changes the grade."
         ),
     )
