@@ -85,6 +85,29 @@ class TestText:
             "Đã lưu vào thẻ Key"
         )
 
+    def test_an_error_argument_raised_with_a_pair_fills_the_vietnamese_too(self):
+        error = RuntimeError(Text("disk full", "đầy ổ đĩa"))
+        text = Text("Install failed: {error}", "Không cài được: {error}")
+
+        filled = text.format(error=error)
+
+        assert filled == "Install failed: disk full"
+        assert filled.vi == "Không cài được: đầy ổ đĩa"
+        assert text.format(error=KeyError("x")).vi == "Không cài được: 'x'"
+
+    def test_join_keeps_both_halves(self):
+        joined = i18n.join("; ", [Text("off", "tắt"), "ai: HTTP 401", Text("on")])
+
+        assert joined == "off; ai: HTTP 401; on"
+        assert joined.vi == "tắt; ai: HTTP 401; on"
+        assert i18n.join(", ", []) == ""
+
+    def test_text_of_passes_the_pair_on(self):
+        pair = Text("Not saved", "Chưa lưu")
+
+        assert i18n.text_of(ValueError(pair)) is pair
+        assert i18n.text_of(KeyError("x")) == "'x'"
+
     def test_a_broken_vietnamese_template_falls_back_to_english_logged_once(
         self, caplog
     ):

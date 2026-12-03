@@ -43,7 +43,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 
 from omnia.core import anki_compat
-from omnia.core.i18n import message_of, t, tr
+from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
 from omnia.gui.config_form import ConfigFieldEditor
@@ -505,7 +505,7 @@ class NoteMaintenanceSettingsDialog(QDialog):
                 t(
                     "Omnia: could not save the Note Maintenance settings.\n\n{error}",
                     "Omnia: không lưu được cài đặt Note Maintenance.\n\n{error}",
-                    error=message_of(exc),
+                    error=exc,
                 )
             )
             return

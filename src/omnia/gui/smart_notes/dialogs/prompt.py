@@ -23,7 +23,7 @@ from aqt.qt import (
 )
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, message_of, t, tr
+from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
 
 if TYPE_CHECKING:
@@ -206,7 +206,7 @@ class CustomPromptDialog(QDialog):
             t(
                 "Omnia: generation failed:\n{error}",
                 "Omnia: tạo không thành công:\n{error}",
-                error=message_of(exc),
+                error=exc,
             )
         )
 
@@ -238,7 +238,7 @@ class CustomPromptDialog(QDialog):
                 t(
                     "Omnia: provider config error:\n{error}",
                     "Omnia: lỗi cấu hình nhà cung cấp:\n{error}",
-                    error=message_of(exc),
+                    error=exc,
                 )
             )
             return None

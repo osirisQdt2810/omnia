@@ -214,7 +214,7 @@ class UserToolsController:
                 "error": t(
                     "Could not use that file ({error}).",
                     "Không dùng được tệp đó ({error}).",
-                    error=message_of(exc),
+                    error=exc,
                 )
             }
         # From the FILE's extension, not from the declared kind: a "file" input holding a .png
@@ -283,7 +283,7 @@ class UserToolsController:
                 "error": t(
                     "Could not play it ({error}).",
                     "Không phát được ({error}).",
-                    error=message_of(exc),
+                    error=exc,
                 )
             }
         return {"ok": True}
@@ -308,7 +308,7 @@ class UserToolsController:
                     "Could not open {directory} ({error}).",
                     "Không mở được {directory} ({error}).",
                     directory=directory,
-                    error=message_of(exc),
+                    error=exc,
                 )
             }
         return {"ok": True}

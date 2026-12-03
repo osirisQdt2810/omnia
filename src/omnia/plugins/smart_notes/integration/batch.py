@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core import anki_compat
 from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.core.concurrency.pool import pooled_dispatch
-from omnia.core.i18n import Text, t
+from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine import (
     GenerationResult,
@@ -146,7 +146,8 @@ _MAX_EXAMPLE_CHARS = 90
 
 def _example(field_name: str, detail: str) -> str:
     """Render one "<field> — <why>" example, clipped so a tooltip stays a tooltip."""
-    text = " ".join(detail.split()) or t("produced nothing", "không tạo ra gì")
+    # Resolved HERE, where Omnia shows it: the engine hands the chain's reason on as a pair.
+    text = " ".join(tr(detail).split()) or t("produced nothing", "không tạo ra gì")
     if len(text) > _MAX_EXAMPLE_CHARS:
         text = text[: _MAX_EXAMPLE_CHARS - 1].rstrip() + "…"
     return f"{field_name} — {text}"

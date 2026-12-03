@@ -447,7 +447,7 @@ class SampleLibraryDialog(QDialog):
                 t(
                     "The sample could not be recorded:\n\n{error}",
                     "Không ghi nhận được mẫu:\n\n{error}",
-                    error=message_of(exc),
+                    error=exc,
                 ),
                 parent=self,
             )
@@ -477,7 +477,7 @@ class SampleLibraryDialog(QDialog):
                 t(
                     "The tools could not be installed:\n\n{error}",
                     "Không cài được công cụ:\n\n{error}",
-                    error=message_of(exc),
+                    error=exc,
                 ),
                 parent=self,
             )
@@ -618,7 +618,7 @@ class SampleLibraryDialog(QDialog):
                     "failed:\n\n{error}",
                     "Note type “{name}” đã được cài, nhưng bước hoàn tất bị lỗi:\n\n{error}",
                     name=plan.target_name,
-                    error=message_of(exc),
+                    error=exc,
                 ),
                 parent=self,
             )
@@ -635,7 +635,7 @@ class SampleLibraryDialog(QDialog):
             t(
                 "The sample was not installed:\n\n{error}",
                 "Mẫu chưa được cài:\n\n{error}",
-                error=message_of(exc),
+                error=exc,
             ),
             parent=self,
         )
