@@ -39,19 +39,40 @@ Format for each entry:
   synonym/antonym rotation and multi-answer quizzes; synonym/antonym lists audited and repaired (1,359
   notes); shared `_ow-<word>.mp3` audio (12,485 words); interview speaking deck (36,287 notes, 9 sections,
   Edge audio attaching in batches); Windows profile re-synced.
+- Later the same day, merged #148–#166:
+  - Memory Stages naming and its answer overlay (#148, #153);
+  - the Samples & study category (#149);
+  - Kokoro voices (#150);
+  - the note-type search picker (#151);
+  - Voice Answer (#152);
+  - the shared AI window (#154);
+  - learner README, Smart Notes graph point, then a short README with guides in short points,
+    pictures and grading warnings (#155, #159, #162);
+  - plugin guides in the (i) popover, with bilingual content for every card (#156, #157, #160);
+  - the Omnia-wide EN | VI switch (#158, ADR-032);
+  - spoken answers / key-phrase cues and the installable Interview Speaking sample (#161, ADR-033);
+  - per-feature AI presets (#163, ADR-034);
+  - Grading Status as a Grading-category setting (#164, ADR-035);
+  - samples as one `sample.md` (#165, ADR-036);
+  - the AI window renamed **Settings** (#166).
+- The learner's private speaking deck now uses the Interview Speaking note type (one note type, four
+  card templates, Memory Stages picking the format). It was migrated on a backed-up collection and
+  verified (0 render failures). Stale remote branches were deleted (only `main` and `badges` remain).
 
 ### In progress
-- Speaking-deck Edge audio on the GPU server (~105 clips/min, 72k total); a 30-minute loop on the Mac attaches
-  finished files. Windows needs one more media copy when it completes.
+- AnkiWeb still holds the pre-migration collection. The learner must sync the Mac and choose
+  **Upload**; other devices then Download. Auto-answering that dialog is not allowed.
+- The deployed checkout is on `main`; the running Anki picks it up on its next start.
 
 ### Decisions made
 - ADR-026 (templates as bridge clients, per-card custom data), ADR-027 (default-on on the class,
-  cross-plugin raw-JSON writes), ADR-028 (explaining ease pipeline).
+  cross-plugin raw-JSON writes), ADR-028 (explaining ease pipeline), ADR-032–036 (above).
 
 ### Next up
+- After the upload: open Omnia → Samples & study → Sample Library and confirm Interview Speaking
+  shows as installed; review a few Ask cards at each stage.
 - Live check of the wordweb quiz keys (1-4/Enter) inside Anki's reviewer; Typing Accuracy is off in the
   learner's profile though mean2word is the yardstick card.
-- Copy the remaining speaking audio to Windows when the batch ends.
 
 ---
 
