@@ -275,6 +275,13 @@
     });
   });
 
+  // Details opens the plugin's guide in a window of its own; nothing comes back to the page.
+  document.querySelectorAll(".omnia-guide").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      send("guide", {id: btn.getAttribute("data-id")}, null);
+    });
+  });
+
   /**
    * Re-state one card from Python. Configuring a plugin reloads it, and a reload can fail —
    * leaving a card that says "active" and a tile that counts it. There is no re-render to lean
