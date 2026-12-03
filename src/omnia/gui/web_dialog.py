@@ -71,6 +71,8 @@ class WebDialog(QDialog):
         # Diagnostic: log whether the page actually loaded + how much body content it has, so a
         # "blank dialog" report from a real (GPU) Anki — which the offscreen test harness can't
         # reproduce — is diagnosable from omnia.log alone (did it not render, or not paint?).
+        self._loading = False
+        self._pending_js: list[str] = []
         self._web.loadFinished.connect(self._on_load_finished)
 
         layout = QVBoxLayout(self)
@@ -99,7 +101,14 @@ class WebDialog(QDialog):
             web.cleanup()
 
     def _on_load_finished(self, ok: bool) -> None:
-        """Log the page-load outcome + rendered body size (real-Anki blank-dialog diagnostic)."""
+        """Log the page-load outcome + rendered body size (real-Anki blank-dialog diagnostic).
+
+        Also runs the scripts that arrived while the page was loading, in order.
+        """
+        self._loading = False
+        pending, self._pending_js = getattr(self, "_pending_js", []), []
+        for js in pending:
+            self.eval_js(js)
         title = self.windowTitle()
         logger.info("WebDialog %r loadFinished ok=%s", title, ok)
 
@@ -137,6 +146,9 @@ class WebDialog(QDialog):
         if self._web_cleaned or sip.isdeleted(self._web):
             return
         if getattr(mw, "mediaServer", None) is not None:
+            # setHtml is asynchronous: until loadFinished, eval_js would hit the old (or no)
+            # document and be lost, so scripts wait in a queue (see eval_js).
+            self._loading = True
             self._web.setHtml(html)
         else:
             QWebEngineView.setHtml(self._web, html)
@@ -154,6 +166,9 @@ class WebDialog(QDialog):
         from aqt.qt import sip
 
         if self._web_cleaned or sip.isdeleted(self._web):
+            return
+        if getattr(self, "_loading", False):
+            self._pending_js.append(js)
             return
         self._web.eval(js)
 
