@@ -1,8 +1,12 @@
 """Voice Answer settings (the plugin's own Pydantic v1 model, rendered by the generic form).
 
 Synced like every feature section, so nothing here is a credential: provider keys and
-addresses live in ``[stt.*]`` of ``providers.toml``. Choice-like fields are ``str`` with
-``choices`` rather than ``Literal``, so a value saved by a newer build still loads (ADR-010).
+addresses live in ``[stt.*]`` of ``providers.toml``. Which engine and which model size a
+computer runs are properties of that COMPUTER (a laptop may not manage ``large-v3``, another
+may have no runtime installed), so both default to ``""`` — "this computer's own ``[stt]``" —
+and a value set here deliberately overrides that on every device. Choice-like fields are
+``str`` with ``choices`` rather than ``Literal``, so a value saved by a newer build still loads
+(ADR-010).
 """
 
 from __future__ import annotations
@@ -12,12 +16,13 @@ from typing import Optional
 from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
-from omnia.core.providers.stt.speech_sidecar import WHISPER_MODELS
+from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
 from omnia.plugins.voice_answer.answer import AnswerFields, parse_field_list
 
 #: The local engine's registry name: the only provider that reads ``local_model``.
 LOCAL_PROVIDER = "faster_whisper"
-SPEECH_PROVIDERS = (LOCAL_PROVIDER, "openai", "openai_compatible")
+#: "" first: the default, meaning "this computer's own [stt] setting".
+SPEECH_PROVIDERS = ("", *available_stt_providers())
 
 
 class NoteTypeFields(PersistedModel):
@@ -48,26 +53,30 @@ class VoiceAnswerSettings(PersistedModel):
         ),
     )
     speech_provider: str = Field(
-        LOCAL_PROVIDER,
+        "",
         title="Speech recognition",
         choices=SPEECH_PROVIDERS,
         description=(
-            "Who turns your voice into text.\n"
+            "Who turns your voice into text. Leave on Omnia's default to use what each "
+            "computer is set up with (its [stt] provider; out of the box the local engine).\n"
             "• faster_whisper: on this computer, offline and free. Enable its runtime once in "
             "Smart Notes → Options → Advanced; the model downloads the first time you speak.\n"
             "• openai / openai_compatible: a cloud or self-hosted server, set up under [stt] "
-            "in providers.toml. Your recording is sent there."
+            "in providers.toml. Your recording is sent there.\n"
+            "• This setting follows you to every computer you sync."
         ),
     )
     local_model: str = Field(
-        "small.en",
+        "",
         title="Local model",
-        choices=tuple(WHISPER_MODELS),
+        choices=("", *LOCAL_STT_MODELS),
         description=(
-            "The size of the local model (faster_whisper only). Bigger is more accurate and "
-            "slower, and downloads once: tiny ~75 MB, base ~145 MB, small ~480 MB, medium "
-            "~1.5 GB, large-v3 ~3 GB.\n"
-            "• .en models are English-only and better at English for their size."
+            "The size of the local model (faster_whisper only). Leave on Omnia's default to "
+            "use each computer's own choice ([stt.faster_whisper], small.en out of the box).\n"
+            "• Bigger is more accurate and slower, and downloads once: tiny ~80 MB, base "
+            "~150 MB, small ~490 MB, medium ~1.5 GB, large-v3 ~3.1 GB.\n"
+            "• .en models are English-only and better at English for their size.\n"
+            "• A size set here applies on every computer you sync."
         ),
     )
     submit_after_transcribing: bool = Field(
@@ -178,8 +187,17 @@ class VoiceAnswerSettings(PersistedModel):
             ).strip(),
         )
 
-    def speech_request(self) -> tuple[str, str]:
-        """``(provider, model)`` to ask the hub for; the model only for the local engine."""
-        provider = self.speech_provider.strip() or LOCAL_PROVIDER
+    def speech_request(self, machine_provider: str) -> tuple[str, str]:
+        """``(provider, model)`` to ask the hub for.
+
+        Args:
+            machine_provider: This computer's ``[stt].provider``, used when this setting is
+                left on the default.
+
+        Returns:
+            The provider name, and the local model size to pin — only when the request goes
+            to the local engine and a size is set here (``""``: the machine's own).
+        """
+        provider = self.speech_provider.strip() or machine_provider
         model = self.local_model.strip() if provider == LOCAL_PROVIDER else ""
         return provider, model

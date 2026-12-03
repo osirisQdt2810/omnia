@@ -430,6 +430,13 @@ class STTSettings(PersistedModel):
         return sub if isinstance(sub, BaseModel) else None
 
 
+#: The top-level sections that hold provider settings. They can hold credentials, so they live
+#: in ``providers.toml`` (never the synced collection) and never travel with Sync. ONE constant,
+#: read by every place that has to tell them apart: a list kept in four modules once went stale
+#: in two of them when ``stt`` arrived.
+PROVIDER_SECTIONS: frozenset[str] = frozenset({"llm", "tts", "stt"})
+
+
 # --- top-level --------------------------------------------------------------------------
 class PluginToggle(PersistedModel):
     """Whether a plugin is enabled."""

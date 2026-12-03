@@ -1,13 +1,15 @@
-"""``anki_compat.MicRecorder``: Anki's own recorders behind one start/stop, bytes out."""
+"""``MicRecorder``: Anki's own recorders behind one start/stop, bytes out."""
 
 from __future__ import annotations
 
 import sys
 import types
+from pathlib import Path
 
 import pytest
 
 from omnia.core import anki_compat
+from omnia.core.audio.recorder import MicRecorder
 
 
 class _FakeAnkiRecorder:
@@ -62,7 +64,7 @@ class TestMicRecorder:
     def test_records_with_qt_and_hands_back_the_bytes_then_deletes_the_file(
         self, sound, tmp_path
     ):
-        recorder = anki_compat.MicRecorder()
+        recorder = MicRecorder()
         recorder.start()
         assert recorder.recording
         (made,) = _FakeAnkiRecorder.instances
@@ -74,18 +76,18 @@ class TestMicRecorder:
 
         assert out == [(b"RIFF-recorded", "")]
         assert not recorder.recording
-        assert not (tmp_path / "omnia-voice-answer.wav").exists()
+        assert list(tmp_path.iterdir()) == []
 
     def test_uses_the_native_recorder_on_apple_silicon_like_anki(
         self, sound, monkeypatch
     ):
         monkeypatch.setattr(sound, "macos_helper", object())
         monkeypatch.setattr("platform.machine", lambda: "arm64")
-        anki_compat.MicRecorder().start()
+        MicRecorder().start()
         assert isinstance(_FakeAnkiRecorder.instances[0], _Native)
 
     def test_a_recording_too_short_to_write_is_reported(self, sound):
-        recorder = anki_compat.MicRecorder()
+        recorder = MicRecorder()
         recorder.start()
         _FakeAnkiRecorder.instances[0].payload = None
         out: list = []
@@ -93,17 +95,16 @@ class TestMicRecorder:
         assert out[0][0] == b""
         assert "Nothing was recorded" in out[0][1]
 
-    def test_a_stale_file_from_the_last_answer_is_removed_before_recording(
-        self, sound, tmp_path
-    ):
-        stale = tmp_path / "omnia-voice-answer.wav"
-        stale.write_bytes(b"old")
-        recorder = anki_compat.MicRecorder()
-        recorder.start()
-        assert not stale.exists()
+    def test_every_recording_gets_its_own_file(self, sound):
+        first, second = MicRecorder(), MicRecorder()
+        first.start()
+        second.start()
+        paths = [made.path for made in _FakeAnkiRecorder.instances]
+        assert len(set(paths)) == 2
+        assert all(Path(p).name.startswith("omnia-voice-") for p in paths)
 
     def test_a_native_recorder_error_is_passed_on(self, sound):
-        recorder = anki_compat.MicRecorder()
+        recorder = MicRecorder()
         recorder.start()
         _FakeAnkiRecorder.instances[0]._error = "permission denied"
         out: list = []
@@ -112,5 +113,5 @@ class TestMicRecorder:
 
     def test_stop_without_start_says_so(self, sound):
         out: list = []
-        anki_compat.MicRecorder().stop(lambda data, error: out.append((data, error)))
+        MicRecorder().stop(lambda data, error: out.append((data, error)))
         assert out == [(b"", "Not recording.")]

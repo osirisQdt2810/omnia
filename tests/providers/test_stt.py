@@ -24,13 +24,14 @@ from omnia.core.providers.stt import (
 )
 from omnia.core.providers.stt.faster_whisper import FasterWhisperSTT
 from omnia.core.providers.stt.openai_compatible import OpenAICompatibleSTT
-from omnia.core.providers.stt.speech_sidecar import (
-    EMBEDDING_MODEL,
+from omnia.core.runtime.speech.server import speech_server
+from omnia.core.runtime.speech.sidecar import (
+    SERVER_SCRIPT,
     SPEC,
-    VERIFIED_MARKER,
-    WHISPER_MODELS,
     LocalEmbedder,
     SpeechSidecar,
+    local_model_names,
+    local_model_size_mb,
 )
 
 # Typed out by hand: a registered name is a persisted config value ([stt.<name>]), so a rename
@@ -41,7 +42,8 @@ _STT_NAMES = ["faster_whisper", "openai", "openai_compatible"]
 class _FakeManager:
     """Records the runtime calls in order; ``installed`` decides ``require_installed``."""
 
-    def __init__(self, installed: bool = True) -> None:
+    def __init__(self, venv: Path, installed: bool = True) -> None:
+        self.venv = venv
         self.installed = installed
         self.calls: list[str] = []
 
@@ -56,13 +58,21 @@ class _FakeManager:
         self.calls.append(f"run:{spec.name}")
         return "127.0.0.1", 4321
 
+    def venv_dir(self, spec) -> Path:
+        return self.venv
+
 
 def _sidecar(tmp_path: Path, http=None, installed: bool = True) -> SpeechSidecar:
     return SpeechSidecar(
-        manager=_FakeManager(installed),
-        models_dir=tmp_path,
+        manager=_FakeManager(tmp_path, installed),
         http=http or FakeHttpClient(json={"text": "hello", "confidence": 0.9}),
     )
+
+
+def _mark_verified(venv: Path, name: str) -> None:
+    marker = venv / "models" / speech_server.VERIFIED_DIR / name
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("ok")
 
 
 class TestRegistration:
@@ -225,20 +235,21 @@ class TestFasterWhisperSTT:
         assert fields["model"] == "small.en"
         assert (fields["device"], fields["compute_type"]) == ("cpu", "int8")
 
-    def test_sends_the_pin_and_the_model_cache_to_the_local_server(self, tmp_path):
+    def test_sends_a_model_name_never_a_repo_revision_or_path(self, tmp_path):
         sidecar = _sidecar(tmp_path)
         provider = FasterWhisperSTT(model="base.en", sidecar=sidecar)
 
         result = provider.transcribe(b"RIFF", language="en")
 
         _method, url, body, _headers = sidecar.http.calls[0]
-        pin = WHISPER_MODELS["base.en"]
         assert url == "http://127.0.0.1:4321/v1/audio/transcriptions"
-        assert body["fields"]["repo"] == "Systran/faster-whisper-base.en"
-        assert body["fields"]["revision"] == pin.revision
-        assert body["fields"]["sha256"] == pin.sha256
-        assert body["fields"]["weights"] == "model.bin"
-        assert body["fields"]["cache_dir"] == str(tmp_path / "whisper")
+        assert body["fields"] == {
+            "model": "base.en",
+            "response_format": "json",
+            "language": "en",
+            "device": "cpu",
+            "compute_type": "int8",
+        }
         assert result.text == "hello" and result.confidence == 0.9
 
     def test_checks_the_runtime_before_starting_anything(self, tmp_path):
@@ -259,11 +270,9 @@ class TestFasterWhisperSTT:
 
     def test_pending_download_names_the_model_until_it_is_verified(self, tmp_path):
         provider = FasterWhisperSTT(model="tiny", sidecar=_sidecar(tmp_path))
-        assert provider.pending_download() == "the speech model tiny (~76 MB)"
+        assert provider.pending_download() == "the speech model tiny (~78 MB)"
 
-        snapshot = WHISPER_MODELS["tiny"].snapshot(tmp_path / "whisper")
-        snapshot.mkdir(parents=True)
-        (snapshot / VERIFIED_MARKER).write_text("ok")
+        _mark_verified(tmp_path, "tiny")
 
         assert provider.pending_download() == ""
 
@@ -277,21 +286,18 @@ class TestFasterWhisperSTT:
             "float16",
         )
 
-    def test_the_runtime_spec_is_a_server_in_the_stt_section(self):
+    def test_the_runtime_spec_starts_the_isolated_server_with_both_watchdogs(self):
         assert (SPEC.name, SPEC.section, SPEC.mode) == ("speech", "stt", "server")
-        assert SPEC.server_argv[1].endswith("speech_server.py")
-        assert Path(SPEC.server_argv[1]).is_file()
+        assert SPEC.server_argv[:3] == ("{python}", "-I", str(SERVER_SCRIPT))
+        assert "--exit-with-stdin" in SPEC.server_argv
+        assert "--idle-exit" in SPEC.server_argv
+        assert "huggingface_hub<3" in SPEC.pip_packages
+        assert SERVER_SCRIPT.is_file()
 
 
-class TestPinnedModels:
-    def test_every_pin_is_a_commit_and_a_sha256(self):
-        for name, pin in {**WHISPER_MODELS, "embed": EMBEDDING_MODEL}.items():
-            assert len(pin.revision) == 40 and int(pin.revision, 16) >= 0, name
-            assert len(pin.sha256) == 64 and int(pin.sha256, 16) >= 0, name
-            assert pin.size_bytes > 1_000_000, name
-
+class TestModelTable:
     def test_offered_sizes(self):
-        assert list(WHISPER_MODELS) == [
+        assert local_model_names() == (
             "tiny",
             "tiny.en",
             "base",
@@ -301,12 +307,11 @@ class TestPinnedModels:
             "medium",
             "medium.en",
             "large-v3",
-        ]
+        )
 
-    def test_the_marker_matches_the_servers(self):
-        from omnia.core.providers.stt import speech_server
-
-        assert speech_server.VERIFIED_MARKER == VERIFIED_MARKER
+    def test_sizes_are_read_from_the_server_pins(self):
+        assert local_model_size_mb("small.en") == 486
+        assert local_model_size_mb("nope") == 0
 
 
 class TestLocalEmbedder:
@@ -325,10 +330,29 @@ class TestLocalEmbedder:
 
         method, url, payload, _ = http.calls[0]
         assert (method, url) == ("post_json", "http://127.0.0.1:4321/v1/embeddings")
-        assert payload["input"] == ["a", "b"]
-        assert payload["weights"] == "onnx/model.onnx"
-        assert payload["cache_dir"] == str(tmp_path / "embeddings")
+        assert payload == {"input": ["a", "b"]}
         assert vectors == [[1.0, 0.0], [0.0, 1.0]]
+
+    def test_pending_download_until_the_model_is_verified(self, tmp_path):
+        embedder = LocalEmbedder(_sidecar(tmp_path))
+        assert embedder.pending_download() == "the similarity model (~91 MB)"
+        _mark_verified(tmp_path, speech_server.EMBEDDING_NAME)
+        assert embedder.pending_download() == ""
+
+    def test_a_server_refusal_names_the_file(self, tmp_path):
+        class Refusing(FakeHttpClient):
+            def post_json(self, url, payload, *, headers=None):
+                raise ProviderError(
+                    'HTTP 502 from http://x: {"error": {"message": "onnx/model.onnx of '
+                    'the embedding model did not match"}}',
+                    status_code=502,
+                )
+
+        with pytest.raises(ProviderError) as caught:
+            LocalEmbedder(_sidecar(tmp_path, http=Refusing())).embed(["a"])
+        assert (
+            str(caught.value) == "onnx/model.onnx of the embedding model did not match"
+        )
 
     def test_a_short_reply_is_an_error(self, tmp_path):
         http = FakeHttpClient(json={"data": []})
@@ -369,3 +393,36 @@ class TestHubSTT:
     def test_the_stt_section_is_written_to_providers_toml(self, config_repo):
         # Never to the synced features file: the subsections hold API keys.
         assert config_repo._file_for("stt") == "providers.toml"
+
+
+class TestHubExtras:
+    def test_active_stt_provider_is_this_machines(self, config_repo):
+        hub = ProviderHub(config=config_repo)
+        assert hub.active_stt_provider() == "faster_whisper"
+        config_repo.update_section("stt", {"provider": "openai"})
+        assert hub.active_stt_provider() == "openai"
+
+    def test_embedder_is_the_local_runtimes(self, config_repo):
+        assert isinstance(ProviderHub(config=config_repo).embedder(), LocalEmbedder)
+
+
+class TestProviderSections:
+    def test_one_constant_names_every_provider_section(self):
+        from omnia.core.config.models import PROVIDER_SECTIONS
+        from omnia.gui.sync import apply, collect, export
+
+        assert {"llm", "tts", "stt"} == PROVIDER_SECTIONS
+        for never in (collect._NEVER_OFFERED, export._NEVER_SENT, apply._NEVER_APPLIED):
+            assert never >= PROVIDER_SECTIONS
+
+    def test_an_stt_key_is_stored_as_a_secret_reference(self, config_repo):
+        config_repo.set_provider_fields(
+            "stt", "openai", [("api_key", "secret", "sk-test")]
+        )
+        stored = config_repo._loader.read_file("providers.toml")["stt"]["openai"]
+        assert stored["api_key"] == "secret:stt.openai.api_key"
+        assert config_repo.stt_settings().openai.api_key == "sk-test"
+
+    def test_a_single_stt_field_can_be_written(self, config_repo):
+        config_repo.set_provider_secret("stt", "faster_whisper", "model", "tiny")
+        assert config_repo.stt_settings().faster_whisper.model == "tiny"

@@ -1,18 +1,18 @@
-"""faster-whisper — local, offline Whisper transcription through the ``speech`` sidecar.
+"""faster-whisper — local, offline Whisper transcription through the ``speech`` runtime.
 
-The engine runs out of process in the add-on-managed venv (ADR-005, see
-:mod:`omnia.core.providers.stt.speech_sidecar`), behind an OpenAI-shaped
+The engine runs out of process in the add-on-managed venv (ADR-005; see
+:mod:`omnia.core.runtime.speech.sidecar`), behind an OpenAI-shaped
 ``/v1/audio/transcriptions`` endpoint of our own. So this provider is
-:class:`OpenAICompatibleSTT` pointed at that local server — the same shape as viet-tts on the
-TTS side — plus the fields the local server needs: which pinned model to load, where to keep
-it, and the device/precision to run it at.
+:class:`OpenAICompatibleSTT` pointed at that local server — the shape viet-tts and kokoro have
+on the TTS side — plus the fields the local server reads: which pinned model to load, and the
+device/precision to run it at. Where the model lives and how it is verified is the server's
+business (ADR-029); this side never sends a repository, a revision or a path.
 
 ``requires_api`` is False: nothing leaves the machine, and there is no key.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Optional
 
 from omnia.core.network.http import HttpClient
@@ -20,10 +20,10 @@ from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.stt.base import Transcript
 from omnia.core.providers.stt.openai_compatible import OpenAICompatibleSTT
 from omnia.core.providers.stt.registry import register_stt
-from omnia.core.providers.stt.speech_sidecar import (
-    WHISPER_MODELS,
-    PinnedModel,
+from omnia.core.runtime.speech.sidecar import (
     SpeechSidecar,
+    local_model_names,
+    local_model_size_mb,
 )
 
 DEFAULT_MODEL = "small.en"
@@ -31,6 +31,8 @@ DEFAULT_MODEL = "small.en"
 #: int8 is its fastest CPU precision at a negligible accuracy cost.
 DEFAULT_DEVICE = "cpu"
 DEFAULT_COMPUTE_TYPE = "int8"
+#: The local model sizes, smallest first: what a settings picker offers.
+LOCAL_STT_MODELS: tuple[str, ...] = local_model_names()
 
 
 @register_stt("faster_whisper")
@@ -72,33 +74,24 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
         )
 
     def pending_download(self) -> str:
-        pinned = WHISPER_MODELS.get(self._model)
-        if pinned is None or pinned.is_cached(self._cache_dir()):
+        if self._model not in local_model_names() or self._sidecar.is_cached(
+            self._model
+        ):
             return ""
-        return f"the speech model {self._model} (~{pinned.size_mb} MB)"
+        size = local_model_size_mb(self._model)
+        return f"the speech model {self._model} (~{size} MB)"
 
     def transcribe(
         self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
     ) -> Transcript:
-        self._pinned()  # an unknown size fails before the server is started
+        if self._model not in local_model_names():
+            # Before the server starts: an unknown size is a settings mistake, not a download.
+            raise ProviderError(
+                f"Unknown local speech model {self._model!r}; choose one of "
+                f"{', '.join(local_model_names())}."
+            )
         self._base_url = self._sidecar.base_url()
         return super().transcribe(audio, mime=mime, language=language)
 
     def _extra_fields(self) -> dict[str, str]:
-        return {
-            "device": self._device,
-            "compute_type": self._compute_type,
-            **self._pinned().request_fields(self._cache_dir()),
-        }
-
-    def _pinned(self) -> PinnedModel:
-        pinned = WHISPER_MODELS.get(self._model)
-        if pinned is None:
-            raise ProviderError(
-                f"Unknown local speech model {self._model!r}; choose one of "
-                f"{', '.join(WHISPER_MODELS)}."
-            )
-        return pinned
-
-    def _cache_dir(self) -> Path:
-        return self._sidecar.models_dir / "whisper"
+        return {"device": self._device, "compute_type": self._compute_type}

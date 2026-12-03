@@ -14,9 +14,10 @@ One toggle drives it, from the shortcut or the 🎤 button:
      template (``window.omniaVoice`` + an ``omnia:voice`` event) and shown in a small panel
      with the key-phrase check, unless the template draws it itself.
 
-Every background result carries the ATTEMPT it belongs to. A new question (even the same card
-again after Again) starts a new attempt, so a slow transcription can never land on the card
-that replaced it.
+Every timer and background result carries the TAKE it belongs to. Each recording is a new take,
+and so is each new question (even the same card again after Again): a slow transcription never
+lands on the card that replaced it, and the auto-stop or watchdog timer of an earlier take on
+the same card never stops or fails the recording made after it.
 """
 
 from __future__ import annotations
@@ -47,9 +48,10 @@ logger = get_logger("voice_answer")
 #: upload cap the cloud transcription APIs apply.
 MAX_RECORDING_MS = 120_000
 #: Qt's recorder writes its file ~0.5 s after stop, and on failure shows its own warning and
-#: never calls back. Past this, the attempt is abandoned instead of saying "Transcribing…" for
+#: never calls back. Past this, the take is abandoned instead of saying "Transcribing…" for
 #: ever.
 STOP_WATCHDOG_MS = 10_000
+MEANING_ENGLISH_ONLY = "The meaning check reads English only, so it was skipped."
 
 
 @dataclass
@@ -61,6 +63,7 @@ class VoiceResult:
         transcript: The cleaned transcript.
         confidence: The provider's confidence, when it reports one.
         typed: True once delivered into the typing box (Typing Accuracy owns the grade).
+        language: The answer's language (the setting, else what the provider detected).
         answer: What the transcript is compared with (empty for a typed answer).
         report: The check's verdict so far (Tier 1, then extended), or None.
         notes: Lines for the panel about a tier that could not run.
@@ -71,6 +74,7 @@ class VoiceResult:
     transcript: str
     confidence: Optional[float] = None
     typed: bool = False
+    language: str = ""
     answer: ModelAnswer = field(default_factory=ModelAnswer)
     report: Optional[CoverageReport] = None
     notes: list[str] = field(default_factory=list)
@@ -120,7 +124,7 @@ class VoiceController:
         self._view = VoiceView()
         self._cleaner = TranscriptCleaner()
         self._phase = IDLE
-        self._attempt = 0
+        self._take = 0
         self._card_id: Optional[int] = None
         # True while the provider works on the recording (as opposed to waiting for the
         # recorder to write it), which is what tells the stop watchdog to stand down.
@@ -134,7 +138,7 @@ class VoiceController:
         return self._phase
 
     def result_for(self, card: Any) -> Optional[VoiceResult]:
-        """The spoken answer recorded for ``card`` in this attempt, if any."""
+        """The latest spoken answer recorded for ``card`` since its question was shown."""
         return self._results.get(getattr(card, "id", None))  # type: ignore[arg-type]
 
     def take_result(self, card: Any) -> Optional[VoiceResult]:
@@ -157,7 +161,7 @@ class VoiceController:
 
     # --- lifecycle hooks ------------------------------------------------------------------
     def on_question(self, _card: Any) -> None:
-        """A question was shown: a new attempt, with nothing carried over."""
+        """A question was shown: a new take, with nothing carried over."""
         self._abandon()
         if self._results:
             self._results.clear()
@@ -184,7 +188,9 @@ class VoiceController:
         result = self.result_for(card)
         if result is not None and result.typed:
             self._results.pop(result.card_id, None)
-            self._deliver_display(card, result.transcript, result.confidence)
+            self._deliver_display(
+                card, result.transcript, result.confidence, result.language
+            )
 
     def _start(self) -> None:
         card = self._bridge.current_card()
@@ -198,34 +204,35 @@ class VoiceController:
             logger.warning("voice_answer: could not start recording: %s", exc)
             self._fail(f"Could not open the microphone: {exc}")
             return
+        self._take += 1
         self._phase = RECORDING
         self._card_id = int(card.id)
-        attempt = self._attempt
+        take = self._take
         self._push(RECORDING, "Recording…", f"Press {self._settings.shortcut} to stop")
         if not self._settings.show_button:
             self._bridge.tooltip(
                 f"Recording… press {self._settings.shortcut} again to stop", 3000
             )
-        self._bridge.single_shot(MAX_RECORDING_MS, lambda: self._auto_stop(attempt))
+        self._bridge.single_shot(MAX_RECORDING_MS, lambda: self._auto_stop(take))
 
-    def _auto_stop(self, attempt: int) -> None:
-        if attempt == self._attempt and self._phase == RECORDING:
+    def _auto_stop(self, take: int) -> None:
+        if take == self._take and self._phase == RECORDING:
             self._stop()
 
     def _stop(self) -> None:
         self._phase = TRANSCRIBING
-        attempt = self._attempt
+        take = self._take
         self._push(TRANSCRIBING, "Transcribing…")
-        self._recorder.stop(lambda data, error: self._on_recorded(attempt, data, error))
-        self._bridge.single_shot(STOP_WATCHDOG_MS, lambda: self._watchdog(attempt))
+        self._recorder.stop(lambda data, error: self._on_recorded(take, data, error))
+        self._bridge.single_shot(STOP_WATCHDOG_MS, lambda: self._watchdog(take))
 
-    def _watchdog(self, attempt: int) -> None:
+    def _watchdog(self, take: int) -> None:
         # Still waiting for the recorder itself (not for the provider): it failed silently.
-        if attempt == self._attempt and self._phase == TRANSCRIBING and not self._busy:
+        if take == self._take and self._phase == TRANSCRIBING and not self._busy:
             self._fail("The recording could not be saved.")
 
-    def _on_recorded(self, attempt: int, data: bytes, error: str) -> None:
-        if attempt != self._attempt:
+    def _on_recorded(self, take: int, data: bytes, error: str) -> None:
+        if take != self._take:
             return
         if error or not data:
             self._fail(error or "Nothing was recorded.")
@@ -246,20 +253,20 @@ class VoiceController:
         language = self._settings.language.strip()
         self._bridge.run_in_background(
             lambda: provider.transcribe(data, mime="audio/wav", language=language),
-            lambda transcript: self._on_transcribed(attempt, transcript),
-            lambda exc: self._on_transcribe_failed(attempt, exc),
+            lambda transcript: self._on_transcribed(take, transcript),
+            lambda exc: self._on_transcribe_failed(take, exc),
             label=label,
         )
 
-    def _on_transcribe_failed(self, attempt: int, exc: Exception) -> None:
+    def _on_transcribe_failed(self, take: int, exc: Exception) -> None:
         self._busy = False
-        if attempt == self._attempt:
+        if take == self._take:
             logger.warning("voice_answer: transcription failed: %s", exc)
             self._fail(f"Transcription failed: {exc}")
 
-    def _on_transcribed(self, attempt: int, transcript: Any) -> None:
+    def _on_transcribed(self, take: int, transcript: Any) -> None:
         self._busy = False
-        if attempt != self._attempt:
+        if take != self._take:
             return
         card = self._bridge.current_card()
         if card is None or int(card.id) != self._card_id:
@@ -275,26 +282,34 @@ class VoiceController:
         self._phase = IDLE
         if self._bridge.side() == "question" and self._bridge.has_typing_box(card):
             self._results[int(card.id)] = VoiceResult(
-                int(card.id), text, confidence, typed=True
+                int(card.id),
+                text,
+                confidence,
+                typed=True,
+                language=str(getattr(transcript, "language", "") or ""),
             )
             self._push(IDLE, "", f"Heard: {text}")
             self._bridge.eval(
                 self._view.fill_js(text, self._settings.submit_after_transcribing)
             )
             return
-        self._deliver_display(card, text, confidence)
+        self._deliver_display(
+            card, text, confidence, str(getattr(transcript, "language", "") or "")
+        )
 
     # --- the speaking-card path -----------------------------------------------------------
     def _deliver_display(
-        self, card: Any, text: str, confidence: Optional[float]
+        self, card: Any, text: str, confidence: Optional[float], language: str = ""
     ) -> None:
         answer = self._model_answer(card)
+        language = self._settings.language.strip() or language
         result = VoiceResult(
             int(card.id),
             text,
             confidence,
             answer=answer,
-            report=self._checker.first(text, answer),
+            report=self._checker.first(text, answer, language),
+            language=language,
         )
         self._results[result.card_id] = result
         self._on_change()
@@ -318,11 +333,15 @@ class VoiceController:
         report = result.report
         if report is None:
             return
-        attempt = self._attempt
-        if self._checker.wants_meaning:
+        take = self._take
+        if self._settings.semantic_check and not self._checker.wants_meaning(
+            result.language
+        ):
+            result.notes.append(MEANING_ENGLISH_ONLY)
+        if self._checker.wants_meaning(result.language):
             result.pending.add("meaning")
             self._run_tier(
-                attempt,
+                take,
                 "meaning",
                 lambda: self._checker.meaning(report, result.transcript, result.answer),
                 "The meaning check is unavailable",
@@ -331,7 +350,7 @@ class VoiceController:
             question = self._bridge.question_text(card)
             result.pending.add("feedback")
             self._run_tier(
-                attempt,
+                take,
                 "feedback",
                 lambda: self._checker.feedback(
                     report, result.transcript, result.answer, question
@@ -341,7 +360,7 @@ class VoiceController:
 
     def _run_tier(
         self,
-        attempt: int,
+        take: int,
         tier: str,
         op: Callable[[], CoverageReport],
         failure: str,
@@ -349,7 +368,7 @@ class VoiceController:
         card_id = self._card_id
 
         def merged(report: CoverageReport) -> None:
-            result = self._live_result(attempt, card_id)
+            result = self._live_result(take, card_id)
             if result is None or result.report is None:
                 return
             result.pending.discard(tier)
@@ -361,7 +380,7 @@ class VoiceController:
 
         def failed(exc: Exception) -> None:
             logger.warning("voice_answer: %s tier failed: %s", tier, exc)
-            result = self._live_result(attempt, card_id)
+            result = self._live_result(take, card_id)
             if result is None:
                 return
             result.pending.discard(tier)
@@ -370,10 +389,8 @@ class VoiceController:
 
         self._bridge.run_in_background(op, merged, failed)
 
-    def _live_result(
-        self, attempt: int, card_id: Optional[int]
-    ) -> Optional[VoiceResult]:
-        if attempt != self._attempt or card_id is None:
+    def _live_result(self, take: int, card_id: Optional[int]) -> Optional[VoiceResult]:
+        if take != self._take or card_id is None:
             return None
         return self._results.get(card_id)
 
@@ -384,10 +401,10 @@ class VoiceController:
 
     # --- state helpers --------------------------------------------------------------------
     def _abandon(self) -> None:
-        """End the attempt: stop a recording (discarding it) and ignore late results."""
+        """End the take: stop a recording (discarding it) and ignore its late results."""
         if self._recorder.recording:
             self._recorder.stop(lambda _data, _error: None)
-        self._attempt += 1
+        self._take += 1
         self._reset()
 
     def _reset(self) -> None:

@@ -26,9 +26,9 @@ from __future__ import annotations
 from typing import Any, Optional, cast
 
 from omnia.core import anki_compat
+from omnia.core.audio.recorder import MicRecorder
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
-from omnia.core.providers.stt.speech_sidecar import LocalEmbedder
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
@@ -100,15 +100,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._grader = CoverageGrader(settings.good_from, settings.hard_from)
         self._warned_shortcut = False
         grading = settings.grade_from_coverage
-        provider, model = settings.speech_request()
         self._controller = VoiceController(
             settings,
             bridge=self._bridge,
-            recorder=anki_compat.MicRecorder(),
-            transcriber=lambda: ctx.providers.stt(provider=provider, model=model),
+            recorder=MicRecorder(),
+            transcriber=lambda: self._transcriber(ctx, settings),
             checker=AnswerChecker(
                 settings,
-                embedder=LocalEmbedder,
+                embedder=ctx.providers.embedder,
                 llm=lambda: ctx.providers.llm(),
             ),
             on_change=ctx.ease.announce_status_change if grading else lambda: None,
@@ -141,6 +140,16 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # The button lives on <body>, outside the card's HTML, so the next render would not
         # take it away; a feature switched off mid-review must leave nothing on screen.
         anki_compat.reviewer_eval(VoiceView.remove_js())
+
+    @staticmethod
+    def _transcriber(ctx: PluginContext, settings: VoiceAnswerSettings) -> Any:
+        """The speech provider for the next recording, resolved against this computer.
+
+        Per recording rather than once at enable: the machine's ``[stt]`` is read fresh, so a
+        provider or model changed in ``providers.toml`` applies to the next answer.
+        """
+        provider, model = settings.speech_request(ctx.providers.active_stt_provider())
+        return ctx.providers.stt(provider=provider, model=model)
 
     # --- reviewer hooks ---------------------------------------------------------------
     def _on_question(self, card: Any) -> None:
@@ -211,23 +220,28 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if controller is None:
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
+        # A typing card is Typing Accuracy's to grade, even when the answer was spoken on its
+        # answer side (a re-record there is shown, not typed into the already-compared box).
         if result is None or result.typed or result.report is None:
             return None
-        score = result.report.score
+        if self._bridge.has_typing_box(card):
+            return None
+        score = result.report.grade_score
         return None if score is None else MeasuredEase(self._grader.ease_for(score))
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
-        """Describer: speaking cards whose note has something to check against."""
+        """Describer: speaking cards whose note lists key phrases (the only thing graded)."""
         controller = self._controller
         if controller is None or self._bridge.has_typing_box(card):
             return None
         result = controller.result_for(card)
         if result is not None and not result.typed:
-            # A note with nothing to check against yields no report, and so no grade.
-            if result.report is None:
+            # Only key-phrase coverage grades: a report without it (no key phrases, or a
+            # language the check cannot split into words) grades nothing.
+            if result.report is None or result.report.grade_score is None:
                 return None
             return self._grader.status(self.id, self.name, result.report)
         fields = self._settings.fields_for(self._bridge.note_type(card))
-        if fields.read(self._bridge.note_fields(card)).is_empty():
+        if not fields.read(self._bridge.note_fields(card)).key_phrases:
             return None
         return self._grader.status(self.id, self.name, None)

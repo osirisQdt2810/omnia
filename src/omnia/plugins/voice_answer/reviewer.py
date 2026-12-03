@@ -58,8 +58,7 @@ class ReviewerBridge:
 
     def has_typing_box(self, card: Any) -> bool:
         """Whether ``card``'s front template asks for a typed answer (``{{type:…}}``)."""
-        front, _back = anki_compat.card_template_sources(card)
-        return "{{type:" in front
+        return anki_compat.card_has_typing_box(card)
 
     def note_type(self, card: Any) -> str:
         """The name of ``card``'s note type (``""`` when it cannot be read)."""

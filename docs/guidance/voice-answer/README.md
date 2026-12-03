@@ -24,23 +24,28 @@ there is no key to set up. A cloud or self-hosted service can be chosen instead.
    **Speech recognition (faster-whisper, local)** under *Native runtimes*. Omnia sets up a small
    private environment for it (about 250 MB). This needs Python 3.10 or newer installed on your
    computer; if Omnia cannot find one, it says so.
-2. **Pick a model size** in Voice Answer's settings (*Local model*). The default, `small.en`, is
+2. **Pick a model size** if you want another one. Out of the box each computer uses `small.en`,
    a good balance for English. Smaller models (`tiny`, `base`) are faster and less accurate;
    bigger ones (`medium`, `large-v3`) are more accurate and slower. Models ending in `.en`
    understand English only and are better at it for their size; for another language, choose
-   one without `.en` and set *Language*.
-3. **Speak your first answer.** The first time, the model downloads into Omnia's own folder (from
-   about 75 MB for `tiny` to about 3 GB for `large-v3`) and a progress window says so. After
-   that, everything works offline.
+   one without `.en` and set *Language*. Voice Answer's *Local model* setting picks a size for
+   every computer you sync; leave it on *Omnia's default* to let each computer keep its own
+   (set in the `[stt]` section of that computer's `providers.toml`), which suits a slow laptop
+   next to a fast desktop.
+3. **Speak your first answer.** The first time, the model downloads into the speech runtime's
+   own folder (from about 80 MB for `tiny` to about 3.1 GB for `large-v3`) and a progress window
+   says so. Every file is checked against a fixed checksum before it is used. After that,
+   everything works offline. Switching the runtime off in *Advanced* removes the models too.
 
 The first time you record, your system may ask whether Anki may use the microphone: allow it.
 
 ### Using a cloud or self-hosted service instead
 
-Set *Speech recognition* to `openai` or `openai_compatible`, then fill in that service's address
-and key in Omnia's provider settings file (`providers.toml`, the `[stt]` section, which has a
-commented example for OpenAI, Groq and a server of your own). With these, your recording is sent
-to that service.
+Fill in the service's address and key in Omnia's provider settings file (`providers.toml`, the
+`[stt]` section, which has a commented example for OpenAI, Groq and a server of your own), and
+choose it there as that computer's provider — or set *Speech recognition* in Voice Answer's
+settings to `openai` or `openai_compatible` to use it on every computer you sync. With these,
+your recording is sent to that service.
 
 ## Use it
 
@@ -72,10 +77,15 @@ Answer's configuration; the two settings above apply to every other note type.
 
 The check comes in three tiers. Only the first is on by default.
 
+It works in any language written with spaces between words (English, Vietnamese, French …); set
+*Language* to the language you answer in. For Japanese, Chinese or Thai, which are written
+without spaces, the key-phrase check cannot tell words apart: what you said is shown, with no
+score and no grade.
+
 | Tier | Setting | Needs | What it adds |
 |---|---|---|---|
-| Key phrases | always on | nothing | Each key phrase is ✓ when enough of its words were said (*Phrase match*, default 60%). Word forms count: *invest*, *invested*, *investing*. Without key phrases, the score is the share of the model answer's words you used. |
-| Meaning | *Also check meaning (local model)* | the speech runtime; a ~90 MB model downloads once | Counts paraphrases: “over time” can cover “in the long run” (marked *in other words*), and shows how close your answer's meaning is to the model answer. Offline. |
+| Key phrases | always on | nothing | Each key phrase is ✓ when enough of its words were said (*Phrase match*, default 60%). In English, word forms count: *invest*, *invested*, *investing*. Without key phrases, the panel shows the share of the model answer's words you used. |
+| Meaning | *Also check meaning (local model)* | the speech runtime; a ~90 MB model downloads once; English answers | Counts paraphrases: “over time” can cover “in the long run” (marked *in other words*), and shows how close your answer's meaning is to the model answer. Offline. |
 | AI feedback | *Ask the AI for feedback* | the AI model set up for Smart Notes | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
 
 ## Grading
@@ -91,8 +101,9 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 | at or above *Hard from* (default 0.5) | Hard |
 | below *Hard from* | Again |
 
-It never grades Easy. Phrases accepted by the meaning check count as covered if that check has
-finished before you answer; the AI feedback never affects the grade. Cards with a typing box are
+Only cards whose note lists key phrases are graded; on any other card what you said is shown and
+your own press counts. It never grades Easy. Phrases accepted by the meaning check count as
+covered if that check has finished before you answer; the AI feedback never affects the grade. Cards with a typing box are
 always left to Typing Accuracy. With **Grading Status** on, its label says when Voice Answer will
 grade a card, and why.
 
