@@ -21,6 +21,39 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Plugin guides: a "How to use" line and a Details window on every settings card
+
+**What:** `FeaturePlugin` gains `usage` (one plain-text imperative sentence, rendered under the
+card description as "How to use · …") and `guide` (a folder slug under `docs/guidance`). A card
+whose guide ships gets a **Details** button before Configure; it sends the `guide` pycmd op, and
+`SettingsDialog._on_guide` defers to `_open_guide`, which opens one non-modal `GuideDialog` per
+plugin (raised if already open, closed with the settings window). The window shows the usage
+line under the title and the guide in a shared `GuideView` (EN/VI switch + `QTextBrowser`
+Markdown) — the same pane the Sample Library dialog now uses for its study guides. Relative `.md`
+links open in the same window and language; web links go to the browser through
+`anki_compat.open_external_url`; anything else (absolute paths, `file:`, `javascript:`, escapes,
+symlinks out of the root) goes nowhere. `docs/guidance/**` now ships as `guidance/**` (build zip
+and dev-install sibling link). The guide language is an Omnia-level `[guides] language` (default
+`en`), separate from `sample_library.guide_language` and `word_mastery.help_language`. This entry
+is the mechanism only: no plugin declares `usage`/`guide` yet; the content comes in a follow-up.
+**Why:** Only the Sample Library offered a readable, bilingual guide; every other feature's help
+was a hover popover or a docs page the user had to find on GitHub. A uniform Details window on
+every card puts the guide where the feature is switched on.
+**Files:** `src/omnia/core/plugin.py`, `src/omnia/gui/guides/{catalog,view,dialog}.py`,
+`src/omnia/gui/sample_library/dialog.py`, `src/omnia/gui/settings_{dialog,html}.py`,
+`src/omnia/gui/web/settings.{css,js}`, `scripts/{build,install}_addon.py`;
+tests `tests/gui/test_guide_catalog.py`, `tests/gui/test_settings_html.py` (`TestCardGuide`),
+`tests/scripts/test_{build,install}_addon.py`.
+**How to verify:** `pytest tests/gui/test_guide_catalog.py tests/gui/test_settings_html.py
+tests/scripts -q`; then give a plugin `usage = "…"` and `guide = "typed-accuracy"` locally,
+open Tools → Omnia → its category: the card shows the "How to use" line and Details; Details
+opens the guide, EN/VI switches (disabled where no `README.vi.md`), and the choice persists in
+`[guides] language`.
+**Notes / rollback:** `GuideCatalog.follow` drops `#fragment`s (Qt's Markdown import names no
+heading anchors; `# ponytail:` note). The three guide-language keys are a `# ponytail:` on
+`GuideLanguage`. Rollback: revert the branch; the only persisted state is the `[guides]` section
+in `features.toml`, which older builds ignore (`extra="allow"`).
+
 ## 2026-12-03 — AI settings: provider configuration moves out of Smart Notes into an Omnia window
 
 **What:** Smart Notes' "Usage & Keys" tab (Text / Image / Sound / 🔑 Keys subtabs, the Auto-detect
