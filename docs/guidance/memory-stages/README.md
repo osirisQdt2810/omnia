@@ -7,7 +7,7 @@ treats the card as well known.
 
 Memory Stages measures something else: the chance you would recall the card **right now**. With
 FSRS this is the card's *retrievability*, and it falls every day you are away. Memory Stages uses
-it for three things:
+it for four things:
 
 - **It tells your card templates where you stand** with each card: its stage (meaning, usage or
   transfer) and the best way to ask it (multiple choice, a hint, or free recall). Templates can
@@ -20,6 +20,9 @@ it for three things:
 - **It grades from your template's own quiz.** A template that runs its own check (pick the right
   meaning, fill the gap) can report the result, and the card is graded from it instead of from
   the button press. This includes the Good that Auto Flip presses for you.
+- **It can ask the question itself.** Choose the field you must recall, and a panel under the
+  card asks it in the right format: four buttons, a hint, or a box to type in. No template
+  editing, for any note type. See [Ask without editing templates](#ask-without-editing-templates-the-answer-overlay).
 
 **It works with any note type.** Vocabulary is the obvious use, but nothing in it is tied to
 words or to a particular note type: phrasal verbs, grammar patterns, formulas or kanji work the
@@ -40,8 +43,10 @@ the card's interval stands in for stability and the results are rougher.
 The settings window has three parts:
 
 - **At the top**, your note types on the left and the card templates of the selected note type
-  beside them, each with its role, and under them the question formats its cards can show. A
-  short reminder of what the roles mean sits next to them.
+  beside them, each with its role and its **Overlay** switch, and under them the question
+  formats its cards can show. Below those, the note type's **Answer overlay** (the field to
+  recall, a hint field, a choices field) and the **Check of this note type**. A short reminder
+  of what the roles mean sits next to them.
 - **Below**, the thresholds, grouped into five sections: *Stages*, *Question format*, *Relation
   cards: unlock & hold-back*, *Grading of interactive cards* and *Templates*. Scroll if the
   window is small.
@@ -83,8 +88,14 @@ A value you do not touch is saved exactly as it was.
 3. **Tick the formats its cards can show** under the templates (*Formats these cards can
    show*: choice, cued, produce; all three by default). Untick the ones your templates cannot
    draw; see [When a card cannot show every format](#when-a-card-cannot-show-every-format).
-4. **Save.** A first check runs a couple of seconds later, and again every time you open your
-   profile, after every sync, and after you answer a core or truth card.
+4. **Optional: let Memory Stages ask the question.** Under *Answer overlay*, choose the
+   **Answer field**, and if you like a **Cue field** and a **Choices field**; see
+   [Ask without editing templates](#ask-without-editing-templates-the-answer-overlay).
+5. **Save.** Memory Stages first checks the setup of every ticked note type. If something looks
+   wrong (see [The check when you save](#the-check-when-you-save)) it lists the problems, and you
+   choose **Save anyway** or **Go back**. A first sweep of relation cards runs a couple of seconds
+   later, and again every time you open your profile, after every sync, and after you answer a
+   core or truth card.
 
 Until a note type is added, nothing is locked or held back. Templates of every note type still
 receive each card's own stage.
@@ -189,6 +200,9 @@ anything else you study.
 - **The note type added, and a role for each card type** (Truth, Core, Relation or Not used), as
   in [Set it up](#set-it-up). Without this, templates still receive each card's own stage, but
   nothing is locked, unlocked or held back.
+- **Optionally, an answer field.** With one chosen, Memory Stages draws the question itself, so
+  even a plain two-field note type gets multiple choice, hints and typed answers that follow
+  your memory. Without one, nothing is drawn and your templates decide alone.
 
 **What the stage and the format are:** hints a card template *may* read, as
 `window.omniaMastery.stage` and `window.omniaMastery.format`. A template that ignores them looks
@@ -321,6 +335,118 @@ never reads it.
 With Memory Stages off, or in the previewer, `window.omniaMastery` is missing and the card is
 the plain typed card it always was.
 
+## Ask without editing templates (the answer overlay)
+
+The stage and the format only change what you see if a card template reads them, and writing
+that template is the hard part. The answer overlay does it for you: Memory Stages draws the
+question in a panel at the bottom of the card area, on the question side, outside your card.
+Your card looks exactly as it does today; the panel floats over the bottom of it, in the light
+and the dark theme, and a long card gets a little room at its end so you can still scroll its
+last lines above the panel.
+
+### Choose the fields
+
+In the settings, select the note type, then under **Answer overlay**:
+
+| Setting | What to choose | If you leave it at (none) |
+|---|---|---|
+| **Answer field** | the field you must recall | no panel for this note type |
+| **Cue field** | a hint: a translation, a definition | the answer's first letters, *give up* → *g___ u_* |
+| **Choices field** | wrong options you wrote yourself | other notes' answers |
+| **Draw the overlay** | on (as soon as an answer field is chosen) | |
+
+Beside each card template, the **Overlay** column switches the panel on or off for that card
+type. By default it is on for Truth and Core card types and off for Relation and Not used
+ones; until you click a switch yourself, it follows the role you give the card type.
+
+### What you see
+
+- **choice**: the answer and three wrong options as buttons. Click one: it turns green if
+  right, red if wrong with the right one in green, the answer is shown, and about a second
+  later the card turns over. The card is graded from your click: right is Good (Hard if it
+  took longer than **Slow answer after**), wrong is Again, whichever button is pressed next,
+  including Auto Flip's.
+- **cued**: *Hint* and the hint, with a **Show answer** button. Recall the answer, turn the card
+  over and grade yourself as usual (or let Auto Flip do it). Nothing is measured.
+- **produce**: a box. Type the answer and press Enter (or **Check**). Case, spaces and
+  punctuation do not matter: *Give Up!* is *give up*. Spelling does: a typo is wrong, where
+  Typing Accuracy would grade a near miss Hard. A field holding several spellings separated by
+  a semicolon (*colour; color*) accepts any of them; a comma does not separate spellings, so
+  *Yes, please* and *1,000* are one answer each. Don't know it? Press Enter on the empty box:
+  the answer is shown and the card is graded Again. The box turns green or red, the answer is
+  shown, the card turns over, and it is graded like a choice.
+
+A card whose front already has Anki's own typing box gets no second box: when it is due for
+produce, nothing is drawn, and Typing Accuracy grades what you type in Anki's box. The hint
+and the choices are still drawn for it on the other formats; when Anki's box asks for the
+same field as the answer field, a click on a choice also fills it, so the answer side compares
+what you chose.
+
+A card type whose template already runs its own quiz and reports its score (the AnkiVocabulary
+*wordweb* card, for example) never gets the panel: it would ask twice.
+
+**With Auto Flip.** While a choice or a typing box waits for you, Auto Flip does not turn the
+card over: the card turns when you answer, and Auto Flip then times the answer side as usual,
+graded from your answer. A hint (cued) does not wait: Auto Flip turns it over on its timer, as
+it would without the panel.
+
+### The hint and the choices
+
+- **The hint never gives the answer away.** If the cue field contains the answer, in any form,
+  it is masked the same way as the first letters: *she gave up smoking* becomes
+  *she g___ u_ smoking*.
+- **Writing your own wrong options.** Put them in a field in any of three ways: on one line
+  separated by two bars (`give in || give out || take up`), one per line, or as JSON with an
+  `options` list. The answer may be in the list; it is left out. With fewer than three, the rest
+  come from other notes.
+- **Without a choices field**, the wrong options are other notes' answers from the same note
+  type, the most confusable first: the same first letter, the same number of words, a similar
+  length. The options and their order stay the same while the card is on screen and change from
+  one review to the next. A note type with fewer than four notes that have an answer cannot make
+  a choice, and the card is asked with the hint instead.
+- The panel respects **Formats these cards can show**: a format you untick is never drawn.
+
+### Example: Phrasal Verbs
+
+For the note type in the example above, choose **Phrasal** as the answer field and
+**Meaning (vi)** as the cue field. A choices field is optional: leave it at (none) and the
+wrong options come from your other phrasal verbs, or point it at a field holding
+`give in || give out || take up`. Turn the **Overlay** switch off for *Listening*, a card you
+study hands-free.
+
+For *give up* you then see, on *Meaning → Phrasal*: four buttons on day 1 (*give in*,
+*give out*, *give away*, *give up*); *Hint: từ bỏ* after a long break; a typing box when you
+know it well. If that card already has Anki's typing box, the produce days use Anki's box
+instead.
+
+### When not to use it
+
+A note type whose templates already read the format and draw their own options, like the
+AnkiVocabulary sample, should not get a second question: leave its answer field at (none), or
+untick **Draw the overlay**.
+
+## The check when you save
+
+When you press **Save**, every note type in your list is checked. If a note type you added or
+changed in this window looks wrong, its problems are listed and you choose: **Save anyway**
+keeps your settings as they are, **Go back** lets you fix them. Problems of note types you did
+not change are listed under them, for information only, and never stop a save on their own.
+The same list is shown under each note type's fields, as **Check of this note type**, and
+updates while you change things.
+
+| What is listed | Why it matters |
+|---|---|
+| no card type is Truth or Core | the note's strength has nothing to be read from |
+| a Truth card type has no typing box, Auto Flip grades its deck, and the panel is not drawn on it | the timer grades it Good, which says nothing about recall |
+| a Relation card type asks for the answer the same way as a Truth or Core one | it is really a main card; locked, it would hide the card that makes the note secure |
+| the answer field is not in the note type, or is empty in more than 20% of the notes checked | those cards get no panel |
+| the choices field cannot be read in more than 20% of the notes that fill it | the wrong options fall back to other notes' answers |
+| the cue field is the answer field | the hint would be the answer, so the first letters are shown instead |
+| the panel is on for a cloze note type | each cloze card hides a different part of one field, which one answer field cannot hold |
+| the panel is on for a card type whose template runs its own quiz | the panel is not drawn on it |
+
+The fields are checked on a sample of up to 300 notes of the note type.
+
 ## For template authors
 
 **The names a template uses keep the feature's original name.** The feature is called Memory
@@ -419,3 +545,15 @@ cards, card by card.
   did before.
 - **A locked card should be studied now.** Unsuspend it in the Browser as usual. Memory Stages
   does not suspend it again.
+- **The answer panel does not appear.** Check that the note type is ticked, that an
+  **Answer field** is chosen and **Draw the overlay** is on, that the card type's **Overlay**
+  switch is on, and that this note's answer field is not empty. A card with Anki's own typing
+  box shows no panel when it is due for produce. The panel is not drawn in the previewer or the
+  card editor.
+- **The panel asks with a hint instead of multiple choice.** There were not three wrong options
+  for this card: write some in a **Choices field**, or add more notes to the note type.
+- **A typed answer is marked wrong although it is right.** Only the answer field's text (and the
+  spellings in it separated by a semicolon) is accepted, exactly; add the other spelling to the
+  field, separated by `;`.
+- **Save shows a list of problems.** Read each line; **Go back** to fix it, or **Save anyway**
+  if it is what you meant.

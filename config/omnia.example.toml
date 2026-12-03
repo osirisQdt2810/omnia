@@ -36,6 +36,9 @@ enabled = false
 [plugins.note_maintenance]
 enabled = false
 
+[plugins.cultivation]
+enabled = false
+
 [plugins.word_mastery]
 enabled = false
 

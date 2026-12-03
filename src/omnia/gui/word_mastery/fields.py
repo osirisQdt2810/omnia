@@ -18,6 +18,8 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
+from omnia.plugins.word_mastery.overlay_settings import OVERLAY_KEYS
+
 #: Digits a stored 0-1 / days value is rounded to after a conversion. Far below anything a spin
 #: box can show, so it only removes float noise (``85.5 / 100`` -> ``0.855`` exactly).
 _STORE_DIGITS = 6
@@ -176,3 +178,7 @@ SECTIONS: tuple[SettingsSection, ...] = (
 
 #: Flat settings the sections deliberately leave out: the EN / VI switch writes this one.
 NOT_IN_SECTIONS = frozenset({"help_language"})
+
+#: Per-note-type settings (keys of one ``note_types`` entry) the dialog draws beside a note
+#: type's card templates; each has a help page like a flat setting.
+NOTE_TYPE_SETTINGS = OVERLAY_KEYS
