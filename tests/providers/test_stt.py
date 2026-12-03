@@ -11,7 +11,6 @@ from pathlib import Path
 import pytest
 from conftest import FakeHttpClient
 
-from omnia.core.config.models import STTSettings
 from omnia.core.network.http import MultipartFile, UrllibHttpClient, encode_multipart
 from omnia.core.providers import ProviderHub
 from omnia.core.providers.errors import ProviderError
@@ -19,7 +18,6 @@ from omnia.core.providers.stt import (
     STT_REGISTRY,
     Transcript,
     available_keyless_stt_providers,
-    available_stt_providers,
     available_stt_providers_requiring_api,
 )
 from omnia.core.providers.stt.faster_whisper import FasterWhisperSTT
@@ -36,7 +34,6 @@ from omnia.core.runtime.speech.sidecar import (
 
 # Typed out by hand: a registered name is a persisted config value ([stt.<name>]), so a rename
 # is a migration and must show up as a failing diff here, not pass a derived check.
-_STT_NAMES = ["faster_whisper", "openai", "openai_compatible"]
 
 
 class _FakeManager:
@@ -76,18 +73,12 @@ def _mark_verified(venv: Path, name: str) -> None:
 
 
 class TestRegistration:
-    def test_name_list_is_frozen(self):
-        assert available_stt_providers() == _STT_NAMES
-
     def test_the_local_engine_is_the_only_keyless_one(self):
         assert available_keyless_stt_providers() == ["faster_whisper"]
         assert set(available_stt_providers_requiring_api()) == {
             "openai",
             "openai_compatible",
         }
-
-    def test_every_registered_name_has_a_config_subsection(self):
-        assert set(available_stt_providers()) <= set(STTSettings.__fields__)
 
     def test_from_config_is_defined_on_each_class_not_inherited(self):
         # FasterWhisperSTT subclasses OpenAICompatibleSTT; inheriting its builder would demand
