@@ -189,6 +189,23 @@ class TestUiLanguage:
         assert UiLanguage(_Repo(), fallback=lambda: "de_DE").get() == "en"
         assert UiLanguage(_Repo()).get() == "en"
 
+    def test_a_fresh_install_seeded_from_the_template_still_falls_back(self, tmp_path):
+        # A stored "en" in the shipped template would win over the legacy keys and Anki's
+        # language for every file-backed install — the template leaves the key unset.
+        from pathlib import Path
+
+        from omnia.core.config.loader import TomlConfigLoader
+
+        templates = Path(__file__).resolve().parents[2] / "config"
+        loader = TomlConfigLoader(tmp_path, template_dir=templates)
+
+        class _Seeded:
+            def raw_section(self, section):
+                return dict(loader.load_merged().get(section) or {})
+
+        assert UiLanguage(_Seeded(), fallback=lambda: "vi_VN").get() == "vi"
+        assert UiLanguage(_Seeded(), fallback=lambda: "en_US").get() == "en"
+
     @pytest.mark.parametrize("junk", ["fr", "", None, 3, ["vi"]])
     def test_junk_stored_is_ignored(self, junk):
         assert UiLanguage(_Repo({"ui": {"language": junk}})).get() == "en"
