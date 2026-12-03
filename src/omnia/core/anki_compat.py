@@ -203,6 +203,15 @@ def card_template_sources(card: Any) -> tuple[str, str]:
     return (str(template.get("qfmt", "") or ""), str(template.get("afmt", "") or ""))
 
 
+def card_has_typing_box(card: Any) -> bool:
+    """Whether ``card``'s front template asks for a typed answer (``{{type:…}}``).
+
+    Read from the template SOURCE, so it is the same answer on either side of the card.
+    """
+    front, _back = card_template_sources(card)
+    return "{{type:" in front
+
+
 def card_note_type_name(card: Any) -> str:
     """The name of ``card``'s note type."""
     return str(card.note_type()["name"])

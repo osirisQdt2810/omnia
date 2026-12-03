@@ -12,7 +12,7 @@ cannot silently drop, rename, or orphan a provider name that users have in their
 
 from __future__ import annotations
 
-from omnia.core.config.models import LLMSettings, TTSSettings
+from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
 from omnia.core.providers import (
     available_keyless_llm_providers,
     available_keyless_tts_providers,
@@ -23,6 +23,7 @@ from omnia.core.providers import (
 )
 from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
 from omnia.core.providers.llm.registry import LLM_REGISTRY
+from omnia.core.providers.stt import available_stt_providers
 from omnia.core.providers.tts.openai_compatible import OpenAICompatibleTTS
 from omnia.core.providers.tts.registry import TTS_REGISTRY
 
@@ -34,10 +35,12 @@ from omnia.core.providers.tts.registry import TTS_REGISTRY
 # migration, not an edit. Order is part of the contract: ``available_*`` is sorted, and
 # conftest turns that order into pytest param IDs.
 _LLM_NAMES = ["gemini", "gemini_vertex", "openai", "openai_compatible", "openrouter"]
+_STT_NAMES = ["faster_whisper", "openai", "openai_compatible"]
 _TTS_NAMES = [
     "edge_tts",
     "google_cloud",
     "google_translate",
+    "kokoro",
     "openai",
     "openai_compatible",
     "openrouter",
@@ -67,12 +70,14 @@ class TestProviderClassification:
 
     def test_keyless_tts_are_the_free_offline_ones(self):
         # Free/offline/local-open-source providers need no cloud key: google_translate + Edge
-        # (both pure-stdlib clients), piper (local model), viettts (local self-hosted server).
+        # (both pure-stdlib clients), piper (local model), viettts (local self-hosted server),
+        # kokoro (local open-weight model).
         assert set(available_keyless_tts_providers()) == {
             "google_translate",
             "edge_tts",
             "piper",
             "viettts",
+            "kokoro",
         }
 
 
@@ -116,6 +121,9 @@ class TestPublicNameLists:
     def test_tts_name_list_is_frozen(self):
         assert available_tts_providers() == _TTS_NAMES
 
+    def test_stt_name_list_is_frozen(self):
+        assert available_stt_providers() == _STT_NAMES
+
     def test_every_registered_name_has_a_config_subsection(self):
         # Subset, not equality: a registered name with NO settings field is the bug — the hub
         # would hand the provider ``{"provider": name}`` with zero credentials and the user
@@ -123,3 +131,4 @@ class TestPublicNameLists:
         # is merely dead config.
         assert set(available_llm_providers()) <= set(LLMSettings.__fields__)
         assert set(available_tts_providers()) <= set(TTSSettings.__fields__)
+        assert set(available_stt_providers()) <= set(STTSettings.__fields__)

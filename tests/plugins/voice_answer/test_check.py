@@ -1,0 +1,324 @@
+"""The three tiers of the spoken-answer check, and the grade read off them (pure)."""
+
+from __future__ import annotations
+
+import pytest
+
+from omnia.core.providers.errors import ProviderError
+from omnia.plugins.voice_answer.answer import ModelAnswer
+from omnia.plugins.voice_answer.checker import AnswerChecker
+from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.voice_answer.coverage import (
+    CoverageReport,
+    KeyPhraseCoverage,
+    PhraseResult,
+    Stemmer,
+    TextNormaliser,
+)
+from omnia.plugins.voice_answer.feedback import Feedback, FeedbackError, LLMFeedback
+from omnia.plugins.voice_answer.grading import CoverageGrader
+from omnia.plugins.voice_answer.semantic import (
+    SemanticSimilarity,
+    cosine,
+    transcript_chunks,
+)
+
+_ANSWER = ModelAnswer(
+    "Investing in training pays off in the long run because skilled staff stay longer.",
+    ("pay off", "in the long run", "skilled staff"),
+)
+
+
+class TestStemmer:
+    @pytest.mark.parametrize(
+        ("left", "right"),
+        [
+            ("invested", "investing"),
+            ("invests", "invest"),
+            ("companies", "company"),
+            ("running", "runs"),
+            ("stopped", "stop"),
+            ("hoping", "hope"),
+            ("times", "time"),
+            ("boxes", "box"),
+        ],
+    )
+    def test_word_forms_meet(self, left, right):
+        stemmer = Stemmer()
+        assert stemmer.stem(left) == stemmer.stem(right)
+
+    def test_short_words_and_is_endings_are_left_alone(self):
+        stemmer = Stemmer()
+        assert stemmer.stem("is") == "is"
+        assert stemmer.stem("analysis") == "analysis"
+
+
+class TestTextNormaliser:
+    def test_lowercases_drops_punctuation_and_joins_contractions(self):
+        assert TextNormaliser().words("Don’t STOP, it's fine!") == [
+            "dont",
+            "stop",
+            "its",
+            "fine",
+        ]
+
+    def test_content_stems_drop_stopwords_unless_that_leaves_nothing(self):
+        normaliser = TextNormaliser()
+        assert normaliser.stems("in the long run") == ["long", "run"]
+        assert normaliser.stems("on the other hand") == ["hand"]
+        assert normaliser.stems("of the") == ["of", "the"]
+
+
+class TestOtherLanguages:
+    def test_vietnamese_words_with_diacritics_match_after_nfc(self):
+        # The phrase is typed precomposed, the transcript arrives decomposed (NFD).
+        import unicodedata
+
+        answer = ModelAnswer("", ("tiết kiệm tiền", "đầu tư dài hạn"))
+        said = unicodedata.normalize("NFD", "Tôi muốn TIẾT KIỆM tiền để đầu tư.")
+        report = KeyPhraseCoverage(0.6, "vi").check(said, answer)
+        assert [(p.phrase, p.covered) for p in report.phrases] == [
+            ("tiết kiệm tiền", True),
+            ("đầu tư dài hạn", False),  # 2 of 4 words < 0.6
+        ]
+        assert report.grade_score == 0.5
+
+    def test_french_elision_splits_at_the_apostrophe(self):
+        answer = ModelAnswer("", ("l'économie", "à long terme"))
+        report = KeyPhraseCoverage(0.6, "fr").check(
+            "C'est bon pour l’économie, à long terme.", answer
+        )
+        assert all(p.covered for p in report.phrases)
+
+    def test_english_rules_stay_off_for_other_languages(self):
+        normaliser = TextNormaliser("fr")
+        # No English stemming ("investis" kept whole) and no English stopwords dropped.
+        assert normaliser.stems("on investit") == ["on", "investit"]
+
+    def test_english_with_a_region_still_uses_english_rules(self):
+        assert TextNormaliser("en-GB").english
+        assert TextNormaliser("").english
+
+    @pytest.mark.parametrize("language", ["ja", "zh-CN", "th"])
+    def test_languages_without_spaces_get_no_score_at_all(self, language):
+        report = KeyPhraseCoverage(0.6, language).check(
+            "投資は長期的に報われる", ModelAnswer("長期的に報われる", ("長期的",))
+        )
+        assert report.score is None and report.grade_score is None
+        assert report.phrases == () and report.answer_overlap is None
+        assert "cannot split" in report.summary()
+        assert report.payload()["unsupported"] == language.split("-")[0]
+
+
+class TestKeyPhraseCoverage:
+    def test_marks_each_phrase_and_scores_the_share_covered(self):
+        report = KeyPhraseCoverage().check(
+            "Well, training really pays off over time, and staff who are skilled stay.",
+            _ANSWER,
+        )
+        assert [(p.phrase, p.covered) for p in report.phrases] == [
+            ("pay off", True),
+            ("in the long run", False),
+            ("skilled staff", True),
+        ]
+        assert report.phrase_coverage == pytest.approx(2 / 3)
+        assert report.score == report.phrase_coverage
+        assert report.summary() == "2/3 key phrases (67%)"
+
+    def test_the_threshold_decides_a_partial_phrase(self):
+        answer = ModelAnswer("", ("long term growth plan",))
+        said = "we need a long term plan"
+        assert KeyPhraseCoverage(0.6).check(said, answer).phrases[0].covered
+        assert not KeyPhraseCoverage(0.9).check(said, answer).phrases[0].covered
+
+    def test_without_phrases_the_score_is_word_overlap(self):
+        report = KeyPhraseCoverage().check(
+            "training pays off", ModelAnswer("Training pays off quickly.")
+        )
+        assert report.phrase_coverage is None
+        assert report.score == pytest.approx(3 / 4)
+        assert report.grade_score is None  # word overlap is shown, never graded
+        assert report.summary() == "75% of the model answer's words"
+
+    def test_payload_is_json_ready(self):
+        payload = KeyPhraseCoverage().check("pay off", _ANSWER).payload()
+        assert payload["phrases"][0] == {
+            "phrase": "pay off",
+            "covered": True,
+            "score": 1.0,
+            "how": "words",
+        }
+        assert payload["score"] == pytest.approx(0.333)
+        assert payload["feedback"] is None
+
+
+class _FakeEmbedder:
+    """Maps known texts to fixed vectors; anything else is orthogonal to all of them."""
+
+    def __init__(self, table: dict[str, list[float]]) -> None:
+        self.table = table
+        self.calls: list[list[str]] = []
+
+    def embed(self, texts):
+        self.calls.append(list(texts))
+        return [self.table.get(text, [0.0, 0.0, 1.0]) for text in texts]
+
+
+class TestSemanticSimilarity:
+    def test_cosine(self):
+        assert cosine([1, 0], [1, 0]) == 1.0
+        assert cosine([1, 0], [0, 1]) == 0.0
+        assert cosine([0, 0], [1, 1]) == 0.0
+
+    def test_chunks_are_sentences_then_windows(self):
+        chunks = transcript_chunks(
+            "First one. Then a much longer second sentence here."
+        )
+        assert chunks[:2] == ["First one.", "Then a much longer second sentence here."]
+        assert len(chunks) > 2
+
+    def test_a_close_paraphrase_counts_and_similarity_is_reported(self):
+        transcript = "It is worth it over time."
+        tier1 = CoverageReport(
+            phrases=(
+                PhraseResult("pay off", True, 1.0, "words"),
+                PhraseResult("in the long run", False, 0.0),
+            ),
+            answer_overlap=0.2,
+        )
+        embedder = _FakeEmbedder(
+            {
+                transcript: [1.0, 0.0, 0.0],
+                "in the long run": [1.0, 0.1, 0.0],
+                "the model answer": [0.8, 0.6, 0.0],
+            }
+        )
+        report = SemanticSimilarity(embedder, 0.6).extend(
+            tier1, transcript, ModelAnswer("the model answer", ())
+        )
+        assert [(p.covered, p.how) for p in report.phrases] == [
+            (True, "words"),
+            (True, "meaning"),
+        ]
+        assert report.similarity == pytest.approx(0.8)
+        # One embedding call for everything: the transcript, its chunks, the missed phrase
+        # (only the missed one) and the model answer.
+        assert len(embedder.calls) == 1
+        assert "pay off" not in embedder.calls[0]
+
+    def test_a_distant_phrase_stays_missed(self):
+        tier1 = CoverageReport(phrases=(PhraseResult("trade-off", False, 0.0),))
+        embedder = _FakeEmbedder({"trade-off": [0.0, 1.0, 0.0]})
+        report = SemanticSimilarity(embedder, 0.6).extend(
+            tier1, "something else", ModelAnswer("", ("trade-off",))
+        )
+        assert not report.phrases[0].covered
+        assert report.similarity is None
+
+
+class _FakeLLM:
+    def __init__(self, reply: str) -> None:
+        self.reply = reply
+        self.prompts: list[tuple[str, dict]] = []
+
+    def generate_text(self, prompt, *, system=None, temperature=None, max_tokens=None):
+        self.prompts.append((prompt, {"system": system, "temperature": temperature}))
+        return self.reply
+
+
+class TestLLMFeedback:
+    def test_prompt_carries_question_answer_phrases_and_transcript(self):
+        prompt = LLMFeedback.prompt("I said this", _ANSWER, question="Why train?")
+        assert "QUESTION:\nWhy train?" in prompt
+        assert "MODEL ANSWER:\nInvesting in training" in prompt
+        assert "- in the long run" in prompt
+        assert "LEARNER SAID (transcript):\nI said this" in prompt
+        assert '"suggestion"' in prompt
+
+    def test_parses_a_fenced_reply(self):
+        llm = _FakeLLM(
+            'Sure:\n```json\n{"covered": ["cost"], "missed": ["example", " "], '
+            '"suggestion": "Give an example."}\n```'
+        )
+        feedback = LLMFeedback(llm).check("x", _ANSWER)
+        assert feedback == Feedback(("cost",), ("example",), "Give an example.")
+        assert llm.prompts[0][1]["temperature"] == 0.2
+
+    def test_a_reply_without_json_is_an_error(self):
+        with pytest.raises(FeedbackError):
+            LLMFeedback.parse("I cannot help with that.")
+
+    def test_wrong_types_degrade_to_empty(self):
+        feedback = LLMFeedback.parse('{"covered": "all", "suggestion": 3}')
+        assert feedback == Feedback((), (), "3")
+
+
+class TestCoverageGrader:
+    @pytest.mark.parametrize(
+        ("score", "ease"), [(1.0, 3), (0.8, 3), (0.79, 2), (0.5, 2), (0.49, 1), (0, 1)]
+    )
+    def test_marks(self, score, ease):
+        assert CoverageGrader(0.8, 0.5).ease_for(score) == ease
+
+    def test_a_hard_mark_above_good_means_no_hard_band(self):
+        grader = CoverageGrader(0.6, 0.9)
+        assert grader.ease_for(0.7) == 3
+        assert grader.ease_for(0.5) == 1
+
+    def test_status_waits_then_reports_the_measured_grade(self):
+        grader = CoverageGrader()
+        waiting = grader.status("voice_answer", "Voice Answer", None)
+        assert waiting.state == "waiting for a spoken answer"
+        report = CoverageReport(
+            phrases=(
+                PhraseResult("a", True, 1.0, "words"),
+                PhraseResult("b", False, 0.0),
+            )
+        )
+        status = grader.status("voice_answer", "Voice Answer", report)
+        assert status.state == "measured: Hard"
+        assert status.reason.startswith("1/2 key phrases (50%)")
+
+
+class TestAnswerChecker:
+    def test_tier_one_needs_something_to_compare_with(self):
+        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+        assert checker.first("hello", ModelAnswer()) is None
+        assert checker.first("pay off", _ANSWER).phrases[0].covered
+
+    def test_slow_tiers_build_their_collaborators_only_when_run(self):
+        built: list[str] = []
+
+        def embedder():
+            built.append("embedder")
+            return _FakeEmbedder({})
+
+        settings = VoiceAnswerSettings(semantic_check=True, llm_feedback=True)
+        checker = AnswerChecker(settings, embedder=embedder, llm=_unused)
+        assert (checker.wants_meaning("en"), checker.wants_feedback) == (True, True)
+        assert not checker.wants_meaning("vi")  # the model is English
+        assert built == []
+        report = checker.first("pay off", _ANSWER)
+        checker.meaning(report, "pay off", _ANSWER)
+        assert built == ["embedder"]
+
+    def test_feedback_is_attached_to_the_report(self):
+        llm = _FakeLLM('{"covered": [], "missed": ["x"], "suggestion": "y"}')
+        checker = AnswerChecker(
+            VoiceAnswerSettings(llm_feedback=True), embedder=_unused, llm=lambda: llm
+        )
+        report = checker.feedback(CoverageReport(), "t", _ANSWER, "Q?")
+        assert report.feedback == Feedback((), ("x",), "y")
+        assert "QUESTION:\nQ?" in llm.prompts[0][0]
+
+    def test_a_provider_failure_propagates_to_the_caller(self):
+        def broken():
+            raise ProviderError("runtime not installed")
+
+        checker = AnswerChecker(VoiceAnswerSettings(), embedder=broken, llm=_unused)
+        with pytest.raises(ProviderError):
+            checker.meaning(CoverageReport(), "t", _ANSWER)
+
+
+def _unused():
+    raise AssertionError("this tier must not be built")
