@@ -1,0 +1,4 @@
+# Lane L3 — Smart Notes. The lane deletes this file in its last commit.
+# Globs are relative to src/omnia; see tests/i18n/i18n_collect.py:Pending.
+plugins/smart_notes/**
+gui/smart_notes/**

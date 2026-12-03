@@ -158,6 +158,16 @@ def _bootstrap() -> None:
         repository.migrate_legacy_endpoint()
     except Exception:
         logger.exception("Could not move [llm.openai_compatible] to a named endpoint")
+    # Before any window renders: the one interface language, from the synced [ui] language (or
+    # the first guess UiLanguage derives). Never fatal — a failure leaves Omnia in English.
+    try:
+        from omnia.core import anki_compat, i18n
+
+        i18n.set_language(
+            i18n.UiLanguage(repository, fallback=anki_compat.anki_ui_language).get()
+        )
+    except Exception:
+        logger.exception("Could not read Omnia's interface language")
     _manager = PluginManager(repository, paths)
     _manager.setup()
     _restore_sharing(repository)

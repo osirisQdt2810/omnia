@@ -21,7 +21,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from omnia.core.providers.catalog import catalog_payload
-from omnia.gui.assets import read_asset, read_assets, script_safe
+from omnia.gui.assets import read_asset, read_assets, script_safe, with_i18n
 
 if TYPE_CHECKING:
     from omnia.core.runtime.native_runtime import NativeRuntimeManager
@@ -72,7 +72,7 @@ def build_ai_settings_html(
         ),
         tab_json=json.dumps(tab if tab in TABS else TABS[0]),
         account_json=script_safe(json.dumps(account)) if account else "null",
-        js=read_assets(__file__, "web", names=_PAGE_JS_PARTS),
+        js=with_i18n(read_assets(__file__, "web", names=_PAGE_JS_PARTS)),
     )
 
 

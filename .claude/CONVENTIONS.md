@@ -242,6 +242,90 @@ never `black .` / `ruff check .` at the repo root.
   parse. This cost four review rounds on `note_maintenance`; it will recur for the next
   map-shaped plugin.
 
+## Interface language (i18n) — every user-visible string carries its Vietnamese
+Omnia speaks ONE language at a time, English or Vietnamese: the synced `[ui] language`
+(`core/i18n.UiLanguage`), switched by EN | VI beside Sync on the settings header. The EN / VI
+buttons inside the guide window, the Sample Library and Memory Stages are mirrors of that one
+setting (`UiLanguage(repo).choose(code)`), never settings of their own.
+
+**Pairs live next to the code that shows them** — no catalog files, no keys:
+- **`Text(en, vi)`** for anything defined at import time: class attributes (`description`,
+  `usage`, `tooltip`), module tables, `Field(title=Text(...), description=Text(...))`, `Band`
+  labels, `Bands.title`/`off_label`, `CategoryStyle.title`/`blurb`. A `Text` IS the English
+  `str` (compare, hash, log, store and serialize it freely — all see English) and carries `.vi`.
+- **`t(en, vi, **params)`** inside a function body — eager, the current language's half.
+  Never at module or class level (the language is not known yet; the test refuses it).
+- **`tr(value)`** at every render boundary — where a `Text` meets a widget, an HTML builder or a
+  JSON payload for a page. **`message_of(exc)`** where a UI shows an exception (one raised with a
+  `Text` logs English).
+- **Whole sentences with `{placeholders}`**: `t("{on} of {total} on", "Bật {on}/{total}",
+  on=n, total=m)`. Never an f-string inside a pair, never sentence fragments glued with `+`
+  (`Text + str` is plain English and loses the Vietnamese).
+- **Stored values never change.** A choice shown as words gets a label:
+  `Field("semi_auto", choices=(...), choice_labels={"semi_auto": Text("Semi-auto", "Bán tự động")})`.
+  A generic-form field always declares `title=Text(...)` (the humanised key has no Vietnamese).
+- **Pages (JS):** every page builder wraps its script with `gui/assets.with_i18n(js)`, which
+  defines the global `t(en, vi, params)` (`gui/web/i18n.js`) and bakes the language in when the
+  page is built — a switch re-renders. Static template text carries `data-vi` (text; it REPLACES
+  the element's content, so put it on the innermost element), `data-vi-html`, `data-vi-title`,
+  `data-vi-placeholder`, `data-vi-aria-label`. Never name a local `t` in a bundle (it shadows the
+  translator; the bundle lint's `id-denylist` refuses it).
+- **Reviewer JS** gets its strings resolved by Python and passed as JSON (Voice Answer's
+  `LABELS` pattern) — no English UI literal lives in reviewer JS.
+- **Not translated:** anything sent to a model (prompts, auto-smart instructions), op names, CSS
+  classes, config keys, pydantic validation text, provider HTTP error bodies, Anki's own dialogs,
+  log lines, the word_lookup loopback responses. Long-form guides stay `README.vi.md` /
+  `guide.vi.md` files and Memory Stages help stays `help_en.py` / `help_vi.py`.
+
+**Vietnamese style:** natural and concise, written for a Vietnamese learner rather than word for
+word (the register of `gui/word_mastery/help_vi.py`). **Protected terms stay English verbatim**,
+optionally glossed once in parentheses after the term — `Hard (khó)`: plugin names, provider and
+model names, Omnia, Anki and its buttons and menus (Again, Hard, Good, Easy, Browse, Tools), note
+type, card template, deck, field, FSRS, stability, retrievability, the Memory Stages formats and
+roles (cued, produce, choice, Core, Truth, Relation), and the brand/acronym list in
+`tests/i18n/i18n_collect.PROTECTED_TERMS`. Keyboard shortcuts and `{placeholders}` are copied
+exactly. A `→` path translates step by step: `Tools → Omnia → AI → Cài đặt AI`.
+
+| English | Tiếng Việt | English | Tiếng Việt |
+|---|---|---|---|
+| Settings | Cài đặt | Details / Details → | Chi tiết / Chi tiết → |
+| Configure… | Thiết lập… | How to use | Cách dùng |
+| Save | Lưu | What it is | Đây là gì |
+| Cancel | Hủy | What it does | Tác dụng |
+| Close | Đóng | What it does on your cards | Tác dụng trên thẻ của bạn |
+| Back | Quay lại | Example | Ví dụ |
+| Open | Mở | Tips | Mẹo |
+| Install | Cài | Terms | Thuật ngữ |
+| Remove | Gỡ | Enabled / Disabled | Đang bật / Đang tắt |
+| Delete | Xóa | On / Off | Bật / Tắt |
+| Add | Thêm | Yes / No | Có / Không |
+| Edit | Sửa | Language | Ngôn ngữ |
+| Search | Tìm kiếm | Guide | Hướng dẫn |
+| Apply | Áp dụng | Help | Trợ giúp |
+| Reset | Đặt lại | Default | Mặc định |
+| Refresh | Làm mới | Omnia’s default | Mặc định của Omnia |
+| Copy | Sao chép | Loading… / Saving… | Đang tải… / Đang lưu… |
+| Stop | Dừng | Saved | Đã lưu |
+| Try again | Thử lại | Error | Lỗi |
+| Preview | Xem trước | Status | Trạng thái |
+| Sync | Đồng bộ | Why this matters / Show less | Vì sao nên quan tâm / Thu gọn |
+| AI settings | Cài đặt AI | | |
+
+Recurring words inside sentences: card → thẻ; note → note; review → ôn (a review → lượt ôn);
+collection → bộ sưu tập; feature → tính năng; provider → nhà cung cấp; model → model; key / API
+key → key / API key; interval → interval; computer → máy tính; see the Omnia log → xem log của
+Omnia. Category names: Reviewing → Ôn tập, Grading → Chấm điểm, AI → AI, Editing → Chỉnh sửa,
+Samples & study → Mẫu & cách học, Progress → Tiến độ, General → Chung. The whole-string rows above
+are enforced (`STANDARD_VI` in `tests/i18n/i18n_collect.py` is the machine copy — change both).
+
+**Enforced by `tests/i18n/`:** `test_completeness` (no bare user-visible string outside the
+areas listed in `tests/i18n/pending/*.txt`; a lane deletes its file in its last commit),
+`test_glossary` (protected terms, placeholders, shortcuts, `→` paths, popover shape, the table
+above, one Vietnamese per English). `python tests/i18n/i18n_collect.py [area|glob]` prints the
+coverage of every area and the bare strings of one. **Opt out** of one line — a brand, a symbol,
+a debug string — with `# i18n: keep` (Python), `// i18n: keep` (JS) or `<!-- i18n: keep -->`
+(HTML), and say why when it is not obvious.
+
 ## Logging
 - Use the add-on logger from `core/logging`. Include the plugin id in messages.
 - Never log secrets, auth tokens, raw note content beyond what's needed, or PII.

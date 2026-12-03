@@ -314,6 +314,20 @@ def _clean_service_registry():
     services._SERVICES.update(before)
 
 
+@pytest.fixture(autouse=True)
+def _english_interface():
+    """Start and end every test in English (``core/i18n``'s language is process state).
+
+    A test that switches Omnia to Vietnamese — the settings switch, a VI render test — would
+    otherwise leave every test after it asserting English against Vietnamese text.
+    """
+    from omnia.core import i18n
+
+    i18n.set_language(i18n.DEFAULT_LANGUAGE)
+    yield
+    i18n.set_language(i18n.DEFAULT_LANGUAGE)
+
+
 @pytest.fixture
 def gui_hooks():
     """The fake ``aqt.gui_hooks`` namespace (reset between tests)."""

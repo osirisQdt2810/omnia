@@ -462,8 +462,8 @@
    * @param {string} name "general" | "tools" | "integrations" | "advanced".
    */
   function showTab(name) {
-    Array.prototype.forEach.call(document.querySelectorAll(".sn-tab"), function (t) {
-      t.classList.toggle("sn-tab-active", t.dataset.tab === name);
+    Array.prototype.forEach.call(document.querySelectorAll(".sn-tab"), function (tab) {
+      tab.classList.toggle("sn-tab-active", tab.dataset.tab === name);
     });
     Array.prototype.forEach.call(document.querySelectorAll(".sn-tabpane"), function (p) {
       p.hidden = p.dataset.pane !== name;

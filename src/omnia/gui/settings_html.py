@@ -27,7 +27,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import groupby
 
-from omnia.gui.assets import read_asset
+from omnia.gui.assets import read_asset, with_i18n
 from omnia.gui.settings_categories import CategoryStyle, category_style
 
 _NON_SLUG = re.compile(r"[^a-z0-9]+")
@@ -146,7 +146,7 @@ def build_settings_html(
         actions=_header_actions_html(),
         landing=_landing_html(categories),
         categories=views,
-        js=read_asset(__file__, "web", "settings.js"),
+        js=with_i18n(read_asset(__file__, "web", "settings.js")),
     )
 
 

@@ -1,0 +1,14 @@
+# Lane L2 — Memory, Samples, Progress, Editing. The lane deletes this file in its last commit.
+# Globs are relative to src/omnia; see tests/i18n/i18n_collect.py:Pending. (The lane also
+# aligns samples/*/guide.vi.md to the glossary; that folder is outside src/omnia.)
+plugins/word_mastery/**
+gui/word_mastery/**
+plugins/sample_library/**
+gui/sample_library/**
+plugins/cultivation/**
+gui/cultivation/**
+plugins/note_maintenance/**
+gui/note_maintenance/**
+plugins/phrase_check/**
+plugins/word_lookup/**
+gui/word_lookup/**

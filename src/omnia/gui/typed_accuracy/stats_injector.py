@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from omnia.core.logging import get_logger
+from omnia.gui.assets import with_i18n
 
 logger = get_logger("typed_accuracy")
 
@@ -58,7 +59,7 @@ class StatsInjector:
         try:
             css = self._read("typed_accuracy.css")
             html = self._read("typed_accuracy.html")
-            js = self._read_js()
+            js = with_i18n(self._read_js())
         except OSError:
             logger.exception("typed_accuracy: failed to read panel assets")
             return

@@ -21,7 +21,7 @@ from __future__ import annotations
 import html
 from dataclasses import dataclass
 
-from omnia.gui.assets import read_asset
+from omnia.gui.assets import read_asset, with_i18n
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ def build_sync_html(state: PanelState, *, dark: bool) -> str:
         css=read_asset(__file__, "web", "sync.css"),
         this_machine=_this_machine_html(state),
         other_machine=_other_machine_html(state),
-        js=read_asset(__file__, "web", "sync.js"),
+        js=with_i18n(read_asset(__file__, "web", "sync.js")),
     )
 
 

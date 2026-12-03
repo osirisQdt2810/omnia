@@ -128,7 +128,7 @@
   function buildToolApprovals(tools) {
     // Installing a carried tool RUNS it. Show the source and what it reaches for, and install
     // only what the reader ticks — the same read-and-run review the Tools tab asks for.
-    const needing = tools.filter(function (t) { return !t.already_installed; });
+    const needing = tools.filter(function (tool) { return !tool.already_installed; });
     importToolsList.innerHTML = "";
     importTools.hidden = needing.length === 0;
     needing.forEach(function (tool, index) {

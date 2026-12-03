@@ -1,0 +1,65 @@
+"""Every user-visible string carries its Vietnamese — except where a lane has not finished.
+
+The scan is :mod:`i18n_collect`'s. An area a lane is still translating is listed in
+``tests/i18n/pending/<lane>.txt`` and skipped here; the lane deletes its file in its last
+commit, and from then on its area is held to this test like every other. On failure the
+message holds the coverage of every area that is NOT pending, then each bare string as
+``file:line``.
+"""
+
+from __future__ import annotations
+
+import pytest
+from i18n_collect import (
+    Finding,
+    Inventory,
+    Pair,
+    Pending,
+    coverage,
+    coverage_table,
+)
+
+
+@pytest.fixture(scope="module")
+def inventory() -> Inventory:
+    return Inventory.build()
+
+
+@pytest.fixture(scope="module")
+def pending() -> Pending:
+    return Pending.load()
+
+
+class TestNothingIsBare:
+    def test_every_string_outside_the_pending_areas_has_its_vietnamese(
+        self, inventory, pending
+    ):
+        finished = pending.without(inventory)
+        table = coverage_table(coverage(finished))
+        print("\n" + table)
+        assert not finished.findings, (
+            table + "\n\n" + "\n".join(str(f) for f in finished.findings)
+        )
+
+
+class TestThePendingFiles:
+    def test_an_exclusion_takes_a_file_back(self):
+        pending = Pending({"l4": ["core/**", "!core/i18n.py"]})
+
+        assert pending.owner("core/manager.py") == "l4"
+        assert pending.owner("core/i18n.py") == ""
+
+    def test_pending_only_hides_its_own_area(self):
+        pending = Pending({"l3": ["plugins/smart_notes/**"]})
+        inventory = Inventory(
+            pairs=[Pair("gui/x.py", 1, "Save", "Lưu")],
+            findings=[
+                Finding("plugins/smart_notes/a.py", 2, "bare"),
+                Finding("gui/settings_html.py", 3, "bare"),
+            ],
+        )
+
+        left = pending.without(inventory)
+
+        assert [f.file for f in left.findings] == ["gui/settings_html.py"]
+        assert len(left.pairs) == 1
