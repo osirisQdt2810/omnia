@@ -2752,3 +2752,50 @@ whole add-on (Sync), and keeps the grid a list of features you switch on.
   switch that hides every AI feature's configuration is a trap.
 - **Put the button on the landing header beside Sync.** Rejected: the header is for actions that
   belong to the whole add-on; this one belongs to the AI category.
+
+---
+
+## ADR-031: A plugin's user guide is its docs/guidance page, shipped as guidance/
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+### Context
+Only the Sample Library had an in-app, bilingual guide. Every other feature explained itself through
+a hover popover on its settings card, or through a `docs/guidance` page the learner had to find on
+GitHub. The learner asked for a short "how to use" line on every card and a Details window with the
+full guide and examples, in English and Vietnamese, like the sample study guides.
+
+### Decision
+- A feature's user guide is the folder `docs/guidance/<slug>/` in the repository, shipped beside the
+  package as `guidance/` (by the build zip and the dev-install link). English `README.md` is the
+  source; `README.vi.md` is its translation, and a missing translation falls back to English.
+- A plugin names its guide with `FeaturePlugin.guide = "<slug>"` and gives a one-line, plain-text
+  `FeaturePlugin.usage`, both declared on the class (ADR-027 style). The card shows the usage line, and
+  a Details button only when the guide ships.
+- Details opens a non-modal `GuideDialog`; the Sample Library draws its guides with the same
+  `GuideView`. The pure `GuideCatalog` decides every link: web links go to the browser, relative `.md`
+  pages inside the root open in the same window, anything else (absolute paths, other schemes,
+  anything leaving the root, symlinks included) goes nowhere.
+- The reader's language is an Omnia-level `[guides] language` setting.
+
+### Rationale
+One source of truth: GitHub readers and the in-app window read the same files, and the existing
+usage-only rule for `docs/guidance` already describes what an in-app guide should be. Markdown in a
+`QTextBrowser` needs no webview and no new dependency, and the pages weigh tens of kilobytes.
+
+### Consequences
+- (+) A new feature gets a card line and a Details window by declaring two attributes and writing its
+  guide; a registry-wide test can enforce both languages.
+- (+) Guides for windows that are not plugins (AI settings, Sync) ship too, ready for a later Details link.
+- (−) Guide pages must stay usage-only and link relatively, since they are now part of the add-on.
+- (−) Three language preferences coexist (`guides.language`, `sample_library.guide_language`,
+  `word_mastery.help_language`) until they are merged (a `ponytail:` note on `GuideLanguage`).
+- (−) Heading anchors are not supported: a `#fragment` link opens the page at the top.
+
+### Alternatives considered
+- **Guide files inside each plugin package (`plugins/<id>/guide/{en,vi}.md`).** Rejected: it splits
+  user docs across two homes and puts prose into the source-only package.
+- **A separate root `guides/` folder.** Rejected: a second copy of `docs/guidance`.
+- **Longer hover popovers instead of a window.** Rejected: a popover cannot hold steps, examples and a
+  troubleshooting table, nor switch language.
