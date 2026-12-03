@@ -3,7 +3,8 @@
 The Anki-facing half of :mod:`.overlay` (which decides what to ask, headless). One
 :class:`AnswerOverlay` lives for one enable of the plugin: it reads the note's fields and the
 card's template through ``anki_compat``, keeps the question it drew, and indexes each note
-type's answers once per review session for the automatic distractors. Grading stays with the
+type's answers (with their group and distinct values) once per review session for the automatic
+distractors. Grading stays with the
 plugin: a typed check hands back the :class:`~.grading.TemplateScore` for the plugin to stage.
 
 It also owns the panel's web assets (``gui/word_mastery/web/overlay.{css,js}``), so nothing
@@ -31,7 +32,7 @@ from omnia.plugins.word_mastery.logic import (
 )
 from omnia.plugins.word_mastery.overlay import OverlayBuilder, OverlayQuestion
 from omnia.plugins.word_mastery.overlay_settings import OverlaySpec
-from omnia.plugins.word_mastery.quiz import DistractorPool
+from omnia.plugins.word_mastery.quiz import ScopedPool
 
 logger = get_logger()
 
@@ -74,7 +75,7 @@ class AnswerOverlay:
         self._report = report
         self._builder = builder or OverlayBuilder()
         self._question: Optional[OverlayQuestion] = None
-        self._pools: dict[tuple[str, str], DistractorPool] = {}
+        self._pools: dict[tuple[str, tuple[str, str, str]], ScopedPool] = {}
 
     @property
     def active(self) -> bool:
@@ -132,7 +133,8 @@ class AnswerOverlay:
 
         Returns:
             The score to stage and the reply's ``correct``/``answer``; or None and an error
-            reply when no box was drawn on ``card`` or the message is malformed.
+            reply when no box was drawn on ``card`` (a spoken answer has none) or the message
+            is malformed.
         """
         question = self._question
         typed = data.get("typed")
@@ -140,6 +142,7 @@ class AnswerOverlay:
             question is None
             or question.card_id != int(card.id)
             or question.kind is not RecallFormat.PRODUCE
+            or question.spoken
         ):
             # An "error" here is read by the overlay's script (it unlocks the box), never shown.
             return None, {
@@ -177,12 +180,12 @@ class AnswerOverlay:
         a ready pool. A pool that is not ready when needed is still built on the spot.
         """
         for name, spec in self._specs.items():
-            self._warm_one(name, spec.answer_field)
+            self._warm_one(name, spec.pool_fields())
 
-    def _warm_one(self, note_type: str, field: str) -> None:
-        key = (note_type, field)
+    def _warm_one(self, note_type: str, fields: tuple[str, str, str]) -> None:
+        key = (note_type, fields)
 
-        def store(pool: DistractorPool) -> None:
+        def store(pool: ScopedPool) -> None:
             self._pools.setdefault(key, pool)
 
         def failed(exc: Exception) -> None:
@@ -191,7 +194,7 @@ class AnswerOverlay:
             )
 
         anki_compat.run_in_background(
-            lambda: _read_pool(note_type, field), on_success=store, on_failure=failed
+            lambda: _read_pool(note_type, fields), on_success=store, on_failure=failed
         )
 
     def _build(self, card: Any) -> Optional[OverlayQuestion]:
@@ -216,7 +219,7 @@ class AnswerOverlay:
         }
         pool = None
         if report.format is RecallFormat.CHOICE:
-            pool = self._pool(note_type, spec.answer_field)
+            pool = self._pool(note_type, spec.pool_fields())
         return self._builder.build(
             spec,
             report.format,
@@ -226,13 +229,18 @@ class AnswerOverlay:
             pool=pool,
             supported=self._supported.get(note_type),
             typed_fields=tuple(type_answer_fields(front)),
+            hands_free=report.auto_flip_active,
         )
 
-    def _pool(self, note_type: str, field: str) -> DistractorPool:
-        """``note_type``'s answers in ``field``: the warmed pool, else built now (once)."""
-        key = (note_type, field)
+    def _pool(self, note_type: str, fields: tuple[str, str, str]) -> ScopedPool:
+        """``note_type``'s answers: the warmed pool, else built now (once).
+
+        Args:
+            fields: The answer, group and distinct field names (:meth:`OverlaySpec.pool_fields`).
+        """
+        key = (note_type, fields)
         if key not in self._pools:
-            self._pools[key] = _read_pool(note_type, field)
+            self._pools[key] = _read_pool(note_type, fields)
         return self._pools[key]
 
 
@@ -247,7 +255,20 @@ def _plain(value: str) -> str:
     return " ".join(value.split())
 
 
-def _read_pool(note_type: str, field: str) -> DistractorPool:
-    """Read and index ``note_type``'s answers in ``field`` (any thread the collection allows)."""
-    rows = anki_compat.note_type_field_values(note_type, [field])
-    return DistractorPool(_plain(values.get(field, "")) for _nid, values in rows)
+def _read_pool(note_type: str, fields: tuple[str, str, str]) -> ScopedPool:
+    """Read and index ``note_type``'s answers with their group and distinct values.
+
+    Any thread the collection allows. ``fields`` is ``(answer, group, distinct)``; an unnamed
+    group or distinct field is not read and reads as empty.
+    """
+    answer, group, distinct = fields
+    named = list(dict.fromkeys(name for name in fields if name))
+    rows = anki_compat.note_type_field_values(note_type, named)
+
+    def value(values: Mapping[str, str], name: str) -> str:
+        return _plain(values.get(name, "")) if name else ""
+
+    return ScopedPool(
+        (value(values, answer), value(values, group), value(values, distinct))
+        for _nid, values in rows
+    )
