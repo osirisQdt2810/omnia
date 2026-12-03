@@ -89,6 +89,7 @@ def require_base_url(base_url: str) -> str:
     if base_url:
         return base_url
     raise ProviderError(
-        "This provider has no Base URL set. Fill it in under Usage & keys — it is the "
-        "address of your own server, so there is nothing sensible to guess."
+        "This provider has no Base URL set. Fill it in under Tools → Omnia → AI → "
+        "AI settings → 🔑 Keys — it is the address of your own server, so there is nothing "
+        "sensible to guess."
     )

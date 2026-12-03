@@ -222,5 +222,5 @@ def _provider_failure(exc: BaseException) -> str:
     """
     detail = str(exc).strip()
     if not detail:
-        return "Could not reach the language model. Check the Omnia provider settings."
+        return "Could not reach the language model. Check Tools → Omnia → AI → AI settings."
     return f"Could not check that phrase — {detail}"

@@ -108,9 +108,9 @@ select:disabled { opacity: 0.7; }
 .sn-sort:hover { color: var(--accent); }
 .sn-sort.sn-sort-active { color: var(--accent); }
 
-/* Options modal: a tabbed (General / Account) card, wider than the other modals. The card is
+/* Options modal: a tabbed card, wider than the other modals. The card is
    height-capped (see .sn-modal-card); the ACTIVE pane scrolls inside it so the tab strip and the
-   Done button stay pinned and visible no matter how tall the content (e.g. the Keys subtab). */
+   Done button stay pinned and visible no matter how tall the content (e.g. the Tools tab). */
 .sn-options-card { max-width: 820px; overflow: hidden; }
 .sn-options-card .sn-tabpane:not([hidden]) {
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
@@ -365,7 +365,7 @@ select:disabled { opacity: 0.7; }
 .sn-modal[hidden] { display: none; }
 .sn-modal-card {
   width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 10px;
-  /* Never grow past the viewport: a tall card (the Keys subtab, a long preview) must scroll
+  /* Never grow past the viewport: a tall card (the Tools tab, a long preview) must scroll
      INSIDE the dialog, not push the page and lose its margins. */
   max-height: calc(100vh - 36px);
   background: linear-gradient(150deg, var(--bg-top), var(--bg-bottom));
