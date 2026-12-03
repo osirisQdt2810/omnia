@@ -1,6 +1,6 @@
 
   /**
-   * AI settings page — part 4 of 5 of the page IIFE.
+   * AI settings page — part 4 of 6 of the page IIFE.
    * The Native runtimes subtab: optional local engines installed into an isolated venv.
    */
 

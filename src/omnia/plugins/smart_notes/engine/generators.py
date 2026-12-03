@@ -83,9 +83,9 @@ class ImageGenerator(Generator):
     def generate(
         self, rule: SmartNotesFieldRule, fields: dict[str, str]
     ) -> GenerationResult:
-        # An image rule's model IS the image model — pin it as image_model so generate_image
-        # targets it (pinning the text model would leave image_model unset).
-        llm = self._providers.llm(image_model=rule.model, provider=rule.provider)
+        # An image rule's model IS the image model; an unpinned rule follows Smart Notes' own
+        # image choice, never its text one (ADR-034).
+        llm = self._providers.image_llm(provider=rule.provider, model=rule.model)
         data = llm.generate_image(prompt_for(rule, fields))
         return GenerationResult("image", data=data, ext="png")
 

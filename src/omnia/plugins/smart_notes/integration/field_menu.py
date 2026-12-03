@@ -116,7 +116,7 @@ def _open_custom_prompt(
                 break
 
     CustomPromptDialog(
-        ctx.config,
+        ctx.providers,
         kind=kind,
         note_type=note_type,
         field_names=field_names,

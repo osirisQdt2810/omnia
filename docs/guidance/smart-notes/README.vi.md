@@ -56,6 +56,8 @@ Nhấn **Lưu** để giữ các thay đổi.
    - *Âm thanh:* `google_translate` và `edge_tts` không cần key. `google_cloud` (các giọng Neural2 và
      WaveNet) cần một project Google Cloud **đã bật thanh toán**. `kokoro` cho giọng tiếng Anh tự
      nhiên ngay trên máy tính của bạn (xem [Giọng Kokoro](../kokoro/README.md)).
+   - *Model riêng:* để Smart Notes dùng model văn bản hoặc hình ảnh khác với phần còn lại của Omnia,
+     đặt nó trên thẻ của Smart Notes ở **Cài đặt AI → Theo tính năng**.
 2. **Một note type.** Trong *Tools → Omnia* → **AI**, bật **Smart Notes** rồi nhấn *Thiết lập…*.
    Chọn note type và field gốc của nó, ví dụ `Word`. **Deck** giới hạn việc tạo trong một số deck;
    khi không chọn deck nào, mọi deck đều được tính.
@@ -73,7 +75,8 @@ Nhấn **Lưu** để giữ các thay đổi.
    - `{{Word}}` được thay bằng field đó của note. Một dòng không có prompt sẽ gửi chính field gốc.
    - **Tools** có thể điền một field mà không cần AI: một cloze làm từ field khác, hoặc một công cụ
      của riêng bạn từ **⚙ Tùy chọn → Tools**. Mặc định chỉ dùng AI.
-   - **Nhà cung cấp** và **Model** để ở *(kế thừa)* thì dùng mặc định từ **Cài đặt AI**.
+   - Ở dòng văn bản hoặc hình ảnh, **Nhà cung cấp** và **Model** để ở *(kế thừa)* thì dùng lựa
+     chọn của Smart Notes ở **Cài đặt AI → Theo tính năng**, hoặc mặc định của Omnia khi chưa có.
    - **Xem trước** thử prompt của một dòng trên một note ngẫu nhiên.
 4. **Lưu.**
 
