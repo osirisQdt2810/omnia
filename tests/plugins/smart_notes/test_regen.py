@@ -1568,3 +1568,29 @@ class TestAWholeNoteFailureIsRecorded:
         assert outcome.status == "error" and "cycle" in outcome.message
         assert sorted(note.tags) == ["omnia::gen::blocked", "omnia::gen::failed"]
         assert compat.updated == [1]
+
+
+class TestADetectionFailureStaysEnglishUnderneath:
+    """The auto-voice detection reason travels as a pair, so the clipper reply reads English."""
+
+    def test_the_reason_keeps_both_halves(self):
+        from omnia.core import i18n
+        from omnia.core.i18n import Text
+        from omnia.plugins.smart_notes.engine.language import LanguageDetector
+
+        class _NoLLM:
+            def llm(self):
+                raise RuntimeError(
+                    Text("no provider configured", "chưa cấu hình nhà cung cấp")
+                )
+
+        i18n.set_language("vi")
+        guess = LanguageDetector().detect(_NoLLM(), "some text")
+        outer = Text(
+            " Detection failed with: {reason}.", " Lỗi khi nhận diện: {reason}."
+        )
+
+        message = outer.format(reason=guess.reason)
+
+        assert str(message) == " Detection failed with: no provider configured."
+        assert i18n.tr(message) == " Lỗi khi nhận diện: chưa cấu hình nhà cung cấp."
