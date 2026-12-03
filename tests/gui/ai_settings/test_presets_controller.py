@@ -62,6 +62,7 @@ class TestTheCards:
     ):
         monkeypatch.setattr(FEATURE_REGISTRY["voice_answer"], "guide", "voice-answer")
         monkeypatch.setattr(FEATURE_REGISTRY["phrase_check"], "guide", "no-such-guide")
+        monkeypatch.setattr(FEATURE_REGISTRY["smart_notes"], "guide", "")
 
         res = controller.on_presets_data({})
 
