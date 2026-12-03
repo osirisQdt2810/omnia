@@ -61,12 +61,15 @@ class CategoryModel:
         name: The raw group name, escaped at render time.
         style: How the category is painted (icon, blurb, gradient).
         cards: The category's feature cards, already in display order.
+        actions: Buttons on the category's own header, as ``(op, label, style)`` — see
+            :data:`CATEGORY_ACTIONS`. Empty for most categories.
     """
 
     key: str
     name: str
     style: CategoryStyle
     cards: list[PluginCardModel]
+    actions: tuple[tuple[str, str, CategoryStyle], ...] = ()
 
     @property
     def total(self) -> int:
@@ -111,6 +114,7 @@ def category_models(
             name=name,
             style=category_style(name),
             cards=cards,
+            actions=CATEGORY_ACTIONS.get(name, ()),
         )
         for index, (name, cards) in enumerate(groups)
     ]
@@ -236,6 +240,34 @@ HEADER_ACTIONS: tuple[tuple[str, str, CategoryStyle], ...] = (
 )
 
 
+#: Actions that belong to ONE category rather than to a feature in it: a window shared by the
+#: category's features. They sit on that category's header, beside its name, so they are found
+#: where the features that use them are — and only there, which is what keeps the landing grid a
+#: list of features you turn on.
+#:
+#: The AI settings window is the first: provider choice, keys, usage and the local engines are
+#: shared by every AI feature, so they cannot live inside any one of them, and must stay
+#: reachable with all of them switched off. Keyed by the group NAME (what a plugin declares);
+#: the op is answered by ``SettingsDialog.HANDLERS`` like a header action's.
+CATEGORY_ACTIONS: dict[str, tuple[tuple[str, str, CategoryStyle], ...]] = {
+    "AI": (
+        (
+            "ai-settings",
+            "AI settings",
+            CategoryStyle(
+                icon=(
+                    "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 "
+                    "M1 14h6 M9 8h6 M17 16h6"
+                ),  # sliders
+                blurb="Providers, keys, usage and local engines for every AI feature.",
+                accent_from="#8b5cf6",
+                accent_to="#ec4899",
+            ),
+        ),
+    ),
+}
+
+
 def _header_actions_html() -> str:
     """The buttons beside the title."""
     return (
@@ -320,9 +352,30 @@ def _category_view_html(category: CategoryModel) -> str:
         f"{name}</h2>"
         f'<div class="omnia-cat-blurb">{html.escape(category.style.blurb)}</div>'
         "</div>"
+        f"{_category_actions_html(category)}"
         "</div>"
         f'<div class="omnia-cards">{cards}</div>'
         "</section>"
+    )
+
+
+def _category_actions_html(category: CategoryModel) -> str:
+    """The category's own buttons, right of its heading, or "" when it has none.
+
+    The same button the header row uses (:func:`_header_action_html`), so it is bound by the
+    same ``[data-action]`` handler in settings.js and reads as the same kind of thing. Inside
+    the category VIEW only, never on its tile: the tile is itself a ``<button>``, and a button
+    inside a button is invalid markup that browsers repair by splitting the tile in two.
+    """
+    if not category.actions:
+        return ""
+    return (
+        '<div class="omnia-cat-actions">'
+        + "".join(
+            _header_action_html(op, label, style)
+            for op, label, style in category.actions
+        )
+        + "</div>"
     )
 
 
