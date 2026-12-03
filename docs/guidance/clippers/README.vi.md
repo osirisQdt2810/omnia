@@ -26,8 +26,8 @@ Anki thì cả từ lẫn câu vẫn còn. Sau đó Smart Notes viết phần c�
 
 ## Ở đâu
 
-- Cài đặt: *Tools → Omnia* → **AI** → **Smart Notes** → *Thiết lập…* → **⚙ Options** →
-  **Integrations**.
+- Cài đặt: *Tools → Omnia* → **AI** → **Smart Notes** → *Thiết lập…* → **⚙ Tùy chọn** →
+  **Tích hợp**.
 - Trang riêng của mỗi clipper:
   [Omnia Web Clipper](https://github.com/osirisQdt2810/omnia-web-clipper) ·
   [Omnia Desktop Clipper](https://github.com/osirisQdt2810/omnia-desktop-clipper).
@@ -36,7 +36,7 @@ Anki thì cả từ lẫn câu vẫn còn. Sau đó Smart Notes viết phần c�
 
 ## Cách dùng
 
-1. **Cài một clipper.** Trong **Integrations**, nhấn **Install app** cạnh Desktop Clipper, hoặc
+1. **Cài một clipper.** Trong **Tích hợp**, nhấn **Install app** cạnh Desktop Clipper, hoặc
    **Set up…** cạnh Web Clipper, rồi làm theo các bước trên màn hình. Web Clipper yêu cầu bạn nạp
    nó một lần trong trang tiện ích của Chrome; trang mở ra sẽ chỉ bạn cách làm.
 2. **Cài AnkiConnect**, một add-on miễn phí mà nút **(+)** dùng để thêm note: *Tools → Add-ons →
@@ -78,6 +78,6 @@ Anki thì cả từ lẫn câu vẫn còn. Sau đó Smart Notes viết phần c�
 | Bạn thấy | Nên làm gì |
 |---|---|
 | **(+)** không thêm gì | Kiểm tra Anki đang mở và AnkiConnect đã được cài (mã `2055492159`); với Web Clipper, kiểm tra AnkiConnect cho phép tiện ích. |
-| Không có cây đũa xanh cạnh phần đã chọn | Tra cứu từ đang tắt trong clipper đó (cũng không có kính lúp), hoặc clipper đã cũ: cập nhật nó từ **Integrations**. |
+| Không có cây đũa thần màu xanh lá cạnh phần đã chọn | Tra từ đang tắt trong clipper đó (cũng không có kính lúp), hoặc clipper đã cũ: cập nhật nó từ **Tích hợp**. |
 | *Phrase Check is switched off in Omnia* | Bật Phrase Check trong *Tools → Omnia* → **AI**. |
 | Note mới chỉ có từ và câu chứa nó | Smart Notes đang tắt, hoặc chưa được thiết lập cho note type đó: xem [hướng dẫn Smart Notes](../smart-notes/README.md). |
