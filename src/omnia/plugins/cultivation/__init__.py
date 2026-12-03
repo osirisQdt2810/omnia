@@ -31,7 +31,7 @@ from datetime import date
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text
+from omnia.core.i18n import Text, message_of
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -190,7 +190,9 @@ class CultivationPlugin(FeaturePlugin):
 
         def failed(exc: Exception) -> None:
             logger.error("cultivation: Anki refresh failed: %s", exc)
-            self._emit("anki", {"domain": "anki", "missing": True, "error": str(exc)})
+            self._emit(
+                "anki", {"domain": "anki", "missing": True, "error": message_of(exc)}
+            )
 
         anki_compat.run_in_background(
             work, on_success=lambda card: self._emit("anki", card), on_failure=failed

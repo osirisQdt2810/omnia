@@ -20,6 +20,7 @@ import json
 import re
 from typing import Any, Optional
 
+from omnia.core.i18n import Text, message_of
 from omnia.core.logging import get_logger
 from omnia.plugins.phrase_check import prompt as prompt_module
 from omnia.plugins.phrase_check.cache import CacheKey, CorrectionCache
@@ -40,6 +41,11 @@ MAX_CHARACTERS = 2000
 #: Low, because this is not a creative task. The same sentence should get the same correction on
 #: Tuesday as it did on Monday, and a model asked to be inventive about grammar invents grammar.
 TEMPERATURE = 0.2
+#: Said when a reply holds no JSON object to read as a correction.
+_NO_CORRECTION = Text(
+    "The model did not answer with a correction.",
+    "Model không trả lời bằng một bản sửa.",
+)
 
 
 class PhraseCheckError(RuntimeError):
@@ -105,11 +111,20 @@ class PhraseChecker:
         """
         phrase = (text or "").strip()
         if not phrase:
-            raise PhraseCheckError("There is nothing selected to check.")
+            raise PhraseCheckError(
+                Text(
+                    "There is nothing selected to check.",
+                    "Chưa chọn gì để kiểm tra.",
+                )
+            )
         if len(phrase) > MAX_CHARACTERS:
             raise PhraseCheckError(
-                f"That is too long to check at once — {len(phrase):,} characters, and the "
-                f"limit is {MAX_CHARACTERS:,}. Select a sentence or two."
+                Text(
+                    "That is too long to check at once — {count} characters, and the limit "
+                    "is {limit}. Select a sentence or two.",
+                    "Đoạn này quá dài để kiểm tra một lần — {count} ký tự, giới hạn là "
+                    "{limit}. Hãy chọn một hai câu thôi.",
+                ).format(count=f"{len(phrase):,}", limit=f"{MAX_CHARACTERS:,}")
             )
 
         key = CacheKey(
@@ -162,7 +177,10 @@ class PhraseChecker:
         except Exception as exc:
             logger.exception("phrase_check: the model call failed")
             raise PhraseCheckError(
-                "Something went wrong asking the model — see the Omnia log."
+                Text(
+                    "Something went wrong asking the model — see the Omnia log.",
+                    "Có lỗi khi hỏi model — xem log của Omnia.",
+                )
             ) from exc
         return _decode(answer)
 
@@ -174,7 +192,10 @@ class PhraseChecker:
             # correction into two charges and a coin flip, with nothing on screen saying either
             # happened.
             raise PhraseCheckError(
-                f"The model's answer could not be read — {exc}."
+                Text(
+                    "The model's answer could not be read — {error}.",
+                    "Không đọc được câu trả lời của model — {error}.",
+                ).format(error=exc)
             ) from exc
 
 
@@ -199,28 +220,32 @@ def _decode(answer: str) -> dict[str, Any]:
         # correction:" produces valid JSON that json.loads still refuses.
         start, end = text.find("{"), text.rfind("}")
         if start == -1 or end <= start:
-            raise PhraseCheckError(
-                "The model did not answer with a correction."
-            ) from None
+            raise PhraseCheckError(_NO_CORRECTION) from None
         try:
             payload = json.loads(text[start : end + 1])
         except ValueError:
-            raise PhraseCheckError(
-                "The model did not answer with a correction."
-            ) from None
+            raise PhraseCheckError(_NO_CORRECTION) from None
     if not isinstance(payload, dict):
-        raise PhraseCheckError("The model did not answer with a correction.")
+        raise PhraseCheckError(_NO_CORRECTION)
     return payload
 
 
-def _provider_failure(exc: BaseException) -> str:
+def _provider_failure(exc: BaseException) -> Text:
     """What a provider failure means, in words that name the next action.
 
     The provider's own message is kept where there is one: it carries the status and the
     provider's own explanation, which is the difference between "check your key" and "you are out
-    of credit" — and both are things only the user can fix.
+    of credit" — and both are things only the user can fix. It is read in Omnia's language
+    (``message_of``), so the sentence around it is one pair too.
     """
-    detail = str(exc).strip()
+    detail = message_of(exc).strip()
     if not detail:
-        return "Could not reach the language model. Check Tools → Omnia → AI → AI settings."
-    return f"Could not check that phrase — {detail}"
+        return Text(
+            "Could not reach the language model. Check Tools → Omnia → AI → AI settings.",
+            "Không kết nối được tới model ngôn ngữ. Hãy kiểm tra Tools → Omnia → AI → "
+            "Cài đặt AI.",
+        )
+    return Text(
+        "Could not check that phrase — {detail}",
+        "Không kiểm tra được cụm từ đó — {detail}",
+    ).format(detail=detail)

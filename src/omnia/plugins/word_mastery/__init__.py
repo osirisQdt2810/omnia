@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from typing import Any, Optional, cast
 
 from omnia.core import anki_compat, services
-from omnia.core.i18n import Text
+from omnia.core.i18n import Text, t
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -369,7 +369,12 @@ class WordMasteryPlugin(FeaturePlugin):
     def _clear_failed(exc: Exception) -> None:
         logger.error("word_mastery: could not release locked cards: %s", exc)
         anki_compat.show_tooltip(
-            "Omnia: Memory Stages could not unsuspend its locked cards — see the Omnia log."
+            t(
+                "Omnia: Memory Stages could not unsuspend its locked cards — see the Omnia "
+                "log.",
+                "Omnia: Memory Stages không bỏ tạm ngưng được các thẻ nó đã khóa — xem log "
+                "của Omnia.",
+            )
         )
 
     # --- reviewer hooks ---------------------------------------------------------------
@@ -514,11 +519,13 @@ class WordMasteryPlugin(FeaturePlugin):
         have open. A report naming a card id must name that card.
         """
         card = self._reviewer_card(context)
+        # A refusal's "error" is for the calling script (a template's or the overlay's) and the
+        # log; no Omnia window shows it.
         if card is None:
-            return {"ok": False, "error": "not from the reviewer"}
+            return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
         score = TemplateScore.parse(data)
         if score is None:
-            return {"ok": False, "error": "invalid score"}
+            return {"ok": False, "error": "invalid score"}  # i18n: keep
         return self._stage(card, score)
 
     @staticmethod
@@ -533,7 +540,7 @@ class WordMasteryPlugin(FeaturePlugin):
     def _stage(self, card: Any, score: TemplateScore) -> dict[str, Any]:
         """Keep ``score`` as the grade of ``card`` (refused when it names another card)."""
         if score.card_id is not None and score.card_id != int(card.id):
-            return {"ok": False, "error": "score is for another card"}
+            return {"ok": False, "error": "score is for another card"}  # i18n: keep
         self._scores[int(card.id)] = score
         # Drawn before this grade existed: the interval label and the grading-status pill
         # listen on the pipeline's status bus and redraw.
@@ -609,7 +616,7 @@ class WordMasteryPlugin(FeaturePlugin):
             or str(wanted) != str(int(card.id))
             or anki_compat.reviewer_side() != "question"
         ):
-            return {"ok": False, "error": "not the question on screen"}
+            return {"ok": False, "error": "not the question on screen"}  # i18n: keep
         anki_compat.reviewer_reveal_answer()
         return {"ok": True}
 
@@ -623,7 +630,7 @@ class WordMasteryPlugin(FeaturePlugin):
         """
         card = self._reviewer_card(context)
         if card is None or self._overlay is None:
-            return {"ok": False, "error": "not from the reviewer"}
+            return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
         score, reply = self._overlay.check_typed(card, data)
         if score is None:
             return reply
