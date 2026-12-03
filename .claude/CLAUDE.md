@@ -253,7 +253,7 @@ for tiny edits, typo fixes, and pure docs.
 ## Sub-agent Workflow
 
 > **STATUS: ENABLED.** Use the specialist subagents for non-trivial feature/refactor work.
-> All four run on **Claude Opus 4.8** (no Codex). Small tasks (<~20 lines) or obvious
+> All four run on **Claude Opus 5.5** (no Codex, no Fable). Small tasks (<~20 lines) or obvious
 > fixes: do them directly in the main session.
 
 | Phase  | Agent                | Tools                   | Purpose |
