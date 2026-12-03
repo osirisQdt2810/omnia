@@ -232,9 +232,12 @@ class CustomPromptDialog(QDialog):
 
     def _build_hub(self, show_warning: Callable[[str], None]) -> Any:
         from omnia.core.providers import ProviderHub
+        from omnia.plugins.smart_notes import SmartNotesPlugin
 
         try:
-            return ProviderHub(self._repo.llm_settings(), self._repo.tts_settings())
+            # Smart Notes' own view: an inherited one-off reaches the provider its
+            # generations reach (ADR-034).
+            return ProviderHub(config=self._repo, scope=SmartNotesPlugin.id)
         except Exception as exc:  # boundary: surface bad provider config to the user
             logger.exception("smart_notes: could not build provider hub")
             show_warning(

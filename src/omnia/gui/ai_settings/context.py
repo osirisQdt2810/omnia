@@ -48,6 +48,10 @@ class AiSettingsContext:
     #: The logger the shared helpers write to. A subclass serving one feature names it, so a
     #: failure logged from a shared helper is filed under the window it happened in.
     log_name = "ai_settings"
+    #: The plugin whose AI preset :meth:`build_hub`'s calls follow, or "" for none (ADR-034).
+    #: This window's playground tests Omnia's default, so it follows none; a feature's own
+    #: window names itself, so its previews reach what its generations reach.
+    hub_scope = ""
 
     def __init__(
         self,
@@ -69,8 +73,14 @@ class AiSettingsContext:
         self.last_audio_path = ""
 
     def build_hub(self) -> Optional[ProviderHub]:
-        """Build a :class:`ProviderHub` from the saved llm/tts settings, or ``None`` on error."""
+        """Build a :class:`ProviderHub` from the saved llm/tts settings, or ``None`` on error.
+
+        Scoped to :attr:`hub_scope` when it names a plugin: that hub reads the repository
+        itself, which is where the plugin's preset lives.
+        """
         try:
+            if self.hub_scope:
+                return ProviderHub(config=self.repo, scope=self.hub_scope)
             return ProviderHub(self.repo.llm_settings(), self.repo.tts_settings())
         except Exception:  # boundary: a bad provider config must not crash the dialog
             get_logger(self.log_name).exception(
