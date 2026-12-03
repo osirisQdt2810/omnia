@@ -34,9 +34,12 @@ DEFAULT_DEVICE = "cpu"
 DEFAULT_COMPUTE_TYPE = "int8"
 #: The local model sizes, smallest first: what a settings picker offers.
 LOCAL_STT_MODELS: tuple[str, ...] = local_model_names()
+#: The engine that runs on this computer, registered under this name: the one provider whose
+#: model is a size picked from :data:`LOCAL_STT_MODELS` (every other one names its own ids).
+LOCAL_STT_PROVIDER = "faster_whisper"
 
 
-@register_stt("faster_whisper")
+@register_stt(LOCAL_STT_PROVIDER)
 class FasterWhisperSTT(OpenAICompatibleSTT):
     """Whisper on the learner's own machine (CTranslate2, CPU int8 by default)."""
 

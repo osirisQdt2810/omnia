@@ -32,11 +32,12 @@ from omnia.core.audio.recorder import MicRecorder
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField, FeaturePlugin, PluginContext
+from omnia.core.providers.stt import LOCAL_STT_PROVIDER
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.plugins.voice_answer.checker import AnswerChecker
-from omnia.plugins.voice_answer.config import LOCAL_PROVIDER, VoiceAnswerSettings
+from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.voice_answer.controller import VoiceController
 from omnia.plugins.voice_answer.grading import CoverageGrader
 from omnia.plugins.voice_answer.reviewer import ReviewerBridge
@@ -157,7 +158,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         provider = str(section.get("speech_provider") or "").strip()
         resolved = provider or str(active.get("stt", ""))
         size = str(section.get("local_model") or "").strip()
-        model = size if resolved == LOCAL_PROVIDER else ""
+        model = size if resolved == LOCAL_STT_PROVIDER else ""
         if not provider and not model:
             return {}
         return {"stt": AIChoice(resolved, model)}

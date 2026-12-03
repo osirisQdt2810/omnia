@@ -20,8 +20,6 @@ from omnia.core.labels import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
 from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
 from omnia.plugins.voice_answer.answer import AnswerFields, parse_field_list
 
-#: The local engine's registry name: the only provider that reads ``local_model``.
-LOCAL_PROVIDER = "faster_whisper"
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
 

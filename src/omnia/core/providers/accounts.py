@@ -189,18 +189,17 @@ def _tts_default_voice(tts_active: object | None) -> str:
 
 
 # --- Per feature (ADR-034) -------------------------------------------------------------
-#: The speech-to-text engine that runs on this computer: the one whose model is a size picked
-#: from a list. Every other engine is a server, whose model ids are its own to name.
-LOCAL_STT_PROVIDER = "faster_whisper"
-
-
 def stt_options() -> Row:
     """The speech-to-text picker's choices: every registered engine, and the local model sizes.
 
     Returns:
         ``{"providers": [...], "local": <the local engine>, "local_models": [...]}``.
     """
-    from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
+    from omnia.core.providers.stt import (
+        LOCAL_STT_MODELS,
+        LOCAL_STT_PROVIDER,
+        available_stt_providers,
+    )
 
     return {
         "providers": list(available_stt_providers()),
