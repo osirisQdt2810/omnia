@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from aqt.qt import (
     QButtonGroup,
@@ -97,6 +97,9 @@ class GuideView(QWidget):
         layout.addWidget(self._browser, 1)
         self._base_dir: Optional[Path] = None
         self._fitted_width = -1
+        # Natural image sizes of the page on screen, by image name: fixed for a page, so a
+        # resize never reopens a file.
+        self._natural_sizes: dict[str, Optional[tuple[int, int]]] = {}
         self._browser.installEventFilter(self)
         self.relanguage()
 
@@ -145,6 +148,10 @@ class GuideView(QWidget):
         self._base_dir = base_dir
         self._browser.setSearchPaths([str(base_dir)] if base_dir is not None else [])
         self._browser.setMarkdown(texts.get(shown, "") + suffix)
+        # The page is read-only: without this, every image refit during a resize would pile
+        # an undo step onto a stack nothing ever pops.
+        self._browser.document().setUndoRedoEnabled(False)
+        self._natural_sizes = {}
         self._fitted_width = -1
         self._fit_images()
         return shown
@@ -226,10 +233,19 @@ class GuideView(QWidget):
         return int(indent)
 
     def _natural_size(self, name: str) -> Optional[tuple[int, int]]:
-        """The pixel size of the image file ``name`` (relative to the page), or None."""
+        """The pixel size of the image file ``name`` (relative to the page), or None.
+
+        ``name`` is the image's URL as written in the Markdown, so it is unquoted the way the
+        catalog unquotes links (``my%20shot.png`` is the file ``my shot.png``).
+        """
+        if name not in self._natural_sizes:
+            self._natural_sizes[name] = self._read_natural_size(name)
+        return self._natural_sizes[name]
+
+    def _read_natural_size(self, name: str) -> Optional[tuple[int, int]]:
         if self._base_dir is None or urlsplit(name).scheme:
             return None
-        size = QImageReader(str(self._base_dir / name)).size()
+        size = QImageReader(str(self._base_dir / unquote(name))).size()
         if not size.isValid() or size.width() <= 0:
             return None
         return size.width(), size.height()
