@@ -52,6 +52,6 @@ def _findings() -> list[str]:
 
 class TestPairsAreNotResolvedBeforeFormatting:
     def test_no_text_format_argument_is_resolved_first(self):
-        assert _findings() == [], (
-            "pass the Text (or the exception) itself; Text.format fills each half from it"
-        )
+        found = _findings()
+        hint = "pass the Text (or the exception) itself; Text.format fills each half"
+        assert found == [], hint
