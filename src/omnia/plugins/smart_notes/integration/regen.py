@@ -539,7 +539,9 @@ class RegenerationService:
             self._logger.exception(
                 "smart_notes: regeneration of note %s failed outright", snapshot.note_id
             )
-            reason = str(exc) or exc.__class__.__name__
+            # English on purpose, not ``message_of``: the outcomes go back to a clipper through
+            # the loopback, and its replies stay English (the clipper speaks its own language).
+            reason = str(exc) or exc.__class__.__name__  # i18n: keep
             self._record_broken(snapshot, writer, materialize_once, status_alone)
             return [
                 refusals.get(name) or FieldOutcome(name, STATUS_ERROR, reason)

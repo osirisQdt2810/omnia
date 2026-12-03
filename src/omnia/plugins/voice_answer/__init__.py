@@ -106,7 +106,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "pay off ✓, in the long run ✗ (✓ khi bật kiểm tra nghĩa).\n"
         "\n"
         "**Mẹo**\n"
-        "- Bật speech runtime một lần trong Cài đặt AI → Native runtimes; model được tải "
+        "- Bật speech runtime một lần trong Cài đặt AI → Runtime cục bộ; model được tải "
         "về lần đầu bạn nói.\n"
         "- Đồng hồ của Auto Flip vẫn chạy khi bạn nói: tạm dừng nó bằng Ctrl+J hoặc cho nó "
         "khoảng chờ dài hơn.",

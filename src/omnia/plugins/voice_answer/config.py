@@ -82,7 +82,7 @@ class VoiceAnswerSettings(PersistedModel):
             "máy tính đã thiết lập (nhà cung cấp [stt] của máy; ban đầu là engine chạy trên "
             "máy).\n"
             "• faster_whisper: chạy trên máy tính này, không cần mạng và miễn phí. Bật runtime "
-            "của nó một lần trong Cài đặt AI → Native runtimes; model được tải về lần đầu bạn "
+            "của nó một lần trong Cài đặt AI → Runtime cục bộ; model được tải về lần đầu bạn "
             "nói.\n"
             "• openai / openai_compatible: một máy chủ đám mây hoặc tự dựng, thiết lập trong "
             "[stt] của providers.toml. Bản ghi âm của bạn được gửi tới đó.\n"
@@ -199,7 +199,7 @@ class VoiceAnswerSettings(PersistedModel):
             "(AI settings → Text), and shows the points you covered, the ones you missed, and one tip.\n"
             "• Costs one request per answer; never changes the grade.",
             "Gửi bản chép lời và đáp án mẫu tới model văn bản mặc định của Omnia "
-            "(Cài đặt AI → Text), rồi hiện các ý bạn đã nói tới, các ý còn thiếu và một mẹo.\n"
+            "(Cài đặt AI → Văn bản), rồi hiện các ý bạn đã nói tới, các ý còn thiếu và một mẹo.\n"
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
         ),
     )
