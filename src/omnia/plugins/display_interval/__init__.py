@@ -143,6 +143,13 @@ class DisplayIntervalPlugin(FeaturePlugin):
         "**Thuật ngữ**\n"
         "- **Interval** — thời gian tới khi thẻ đến hạn lại: <5m, 3h, 4d, 2mo, 1.3y.",
     )
+    usage = Text(
+        "Turn it on and show an answer: the interval label at the bottom right says "
+        "when the card comes back.",
+        "Bật tính năng rồi mở đáp án: nhãn interval ở góc dưới bên phải cho biết khi "
+        "nào thẻ quay lại.",
+    )
+    guide = "display-interval"
     order = 30
     config_model = DisplayIntervalSettings
 
