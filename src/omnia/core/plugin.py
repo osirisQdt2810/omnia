@@ -180,6 +180,15 @@ class FeaturePlugin:
     # **What it is**, **What it does…**, **Example**, then optionally **Tips** and **Terms** —
     # which a test pins, so the popovers read alike.
     tooltip: str = ""
+    # ONE plain-text sentence, imperative, saying how to start using the feature ("Turn it on,
+    # then type the answer on the front of a card."). Shown under the card's description as
+    # "How to use"; nothing is shown when empty. Plain text, escaped — not the tooltip markup.
+    usage: str = ""
+    # The folder of this feature's user guide under ``docs/guidance`` (shipped as ``guidance/``
+    # beside the package), e.g. ``"typed-accuracy"``. Its ``README.md`` is the English guide and
+    # ``README.vi.md`` the translation. Empty, or a folder that is not shipped, means the card
+    # offers no Details button.
+    guide: str = ""
     # Lower sorts earlier in the settings list (within its group).
     order: int = 100
     # Runs whenever Anki does, and never appears in the settings grid.
