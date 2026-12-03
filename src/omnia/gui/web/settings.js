@@ -303,13 +303,18 @@
     return open ? open.getAttribute("data-category") : "";
   }
 
+  // A language chosen in another window while a config panel was open, applied once it closes.
+  let pendingLang = "";
+
   /**
    * Ask Python to re-render the page in `lang`, on the view on screen. Not while a config panel
-   * is open: the re-render would throw its unsaved edits away (the switch is disabled there).
+   * is open: the re-render would throw its unsaved edits away (the switch is disabled there), so
+   * a switch made elsewhere meanwhile waits for the panel to close (`releaseLanguage`).
    * @param {string} lang The language code.
    */
   function setLanguage(lang) {
     if (document.body.dataset.view === "config") {
+      pendingLang = lang;
       return;
     }
     send("set-language", {language: lang, view: currentView()}, null);
@@ -320,6 +325,19 @@
     document.querySelectorAll('[data-op="set-language"]').forEach(function (btn) {
       btn.disabled = off;
     });
+  }
+
+  /** A config panel closed: unlock the switch, then apply a language that waited for it. */
+  function releaseLanguage() {
+    lockLanguage(false);
+    const lang = pendingLang;
+    pendingLang = "";
+    if (lang) {
+      // On a later turn, once the caller has put the category back on screen to redraw on.
+      window.setTimeout(function () {
+        setLanguage(lang);
+      }, 0);
+    }
   }
 
   document.querySelectorAll('[data-op="set-language"]').forEach(function (btn) {
@@ -1333,7 +1351,7 @@
     const key = config ? config.category : "";
     config = null;
     configView.hidden = true;
-    lockLanguage(false);
+    releaseLanguage();
     const tile = key ? tileFor(key) : null;
     if (tile) {
       showCategory(tile);
