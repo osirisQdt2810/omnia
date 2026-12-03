@@ -9,6 +9,7 @@ loader — a tool that fails there installs cleanly and then fails every generat
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -55,23 +56,44 @@ class TestTheShippedLibrary:
 
         for template in ("**Ask**", "**Order**", "**Shadow**", "**Run**"):
             assert template in guide
-        for fact in (
-            "Show the missing parts",
-            "Say the answer out loud",
-            "▶ Mock interview",
-        ):
-            assert fact in guide
-        # The grading order it quotes is the ease pipeline's: keep them in step.
-        order = [
-            guide.index(f"| {step} | **{name}**")
-            for step, name in (
-                (1, "Typing Accuracy"),
-                (2, "Voice Answer"),
-                (3, "Memory Stages"),
-                (4, "Overdue Guard"),
-            )
-        ]
-        assert order == sorted(order)
+        assert "▶ Mock interview" in guide
+
+    @pytest.mark.parametrize(
+        ("name", "language"), [("guide.md", "en"), ("guide.vi.md", "vi")]
+    )
+    def test_the_interview_guide_quotes_the_panel_as_drawn(self, name, language):
+        # The words the panel shows come from the overlay's own labels, in each language.
+        from omnia.plugins.word_mastery.overlay import LABELS
+
+        guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+        for key in ("say", "show_parts", "done", "said_it", "show_answer"):
+            label = LABELS[key].vi if language == "vi" else str(LABELS[key])
+            assert label in guide, (name, key)
+
+    def test_the_interview_grading_order_is_the_ease_pipelines(self):
+        # The guide numbers the graders; the pipeline orders them by their priorities.
+        from omnia.plugins import (
+            overdue_guard,
+            typed_accuracy,
+            voice_answer,
+            word_mastery,
+        )
+
+        priorities = {
+            "Typing Accuracy": typed_accuracy._PRIORITY,
+            "Voice Answer": voice_answer._PRIORITY,
+            "Memory Stages": word_mastery._PRIORITY,
+            "Overdue Guard": overdue_guard._PRIORITY,
+        }
+        for name in ("guide.md", "guide.vi.md"):
+            text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
+            steps = {
+                match[1]: int(match[0])
+                for match in re.findall(r"^\| (\d) \| \*\*([^*]+)\*\* \|", text, re.M)
+            }
+            assert set(priorities) <= set(steps), (name, steps)
+            by_step = sorted(priorities, key=steps.__getitem__)
+            assert by_step == sorted(priorities, key=priorities.__getitem__), name
 
     def test_both_interview_guides_have_the_same_headings(self):
         folder = SHIPPED / "interview-speaking"
