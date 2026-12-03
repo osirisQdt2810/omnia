@@ -1,13 +1,14 @@
 """The exporter: a real collection's note type back out as a sample folder.
 
 Its job is refreshing a shipped sample, so the property that matters is the round trip —
-install a sample, export it again, and get the SAME bytes. That is pinned against the real
-``samples/ankivocabulary`` folder: if the exporter's output drifted from what ships, every
-refresh would be a noisy diff and a reviewer could not see what actually changed.
+install a sample, export it again, and get the SAME bytes. That is pinned against every real
+``samples/<id>`` folder: if the exporter's output drifted from what ships, every refresh would
+be a noisy diff and a reviewer could not see what actually changed.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import shutil
 from pathlib import Path
@@ -16,7 +17,12 @@ import pytest
 from library_fakes import FakeCollection, FakeRepo, write_sample
 
 from omnia.plugins.sample_library.catalog import SampleCatalog
-from omnia.plugins.sample_library.exporter import ExportError, SampleExporter
+from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
+from omnia.plugins.sample_library.exporter import (
+    SMART_NOTES_FILE,
+    ExportError,
+    SampleExporter,
+)
 from omnia.plugins.sample_library.installer import InstallMode
 from omnia.plugins.sample_library.library import SampleLibrary
 from omnia.plugins.sample_library.smart_notes_entry import SMART_NOTES_CONFIG_KEY
@@ -36,23 +42,26 @@ def _install(catalog, sample_id, col, tools):
 
 
 class TestRoundTrip:
-    def test_the_shipped_sample_exports_back_byte_for_byte(self, tmp_path):
+    @pytest.mark.parametrize("sample_id", ["ankivocabulary", "interview-speaking"])
+    def test_a_shipped_sample_exports_back_byte_for_byte(self, tmp_path, sample_id):
         col = FakeCollection()
         tools = UserToolFolder(tmp_path / "tools")
-        sample = _install(SampleCatalog(SHIPPED), "ankivocabulary", col, tools)
-        destination = tmp_path / "ankivocabulary"
+        sample = _install(SampleCatalog(SHIPPED), sample_id, col, tools)
+        destination = tmp_path / sample_id
         destination.mkdir()
-        shutil.copy(SHIPPED / "ankivocabulary" / "manifest.json", destination)
+        shutil.copy(SHIPPED / sample_id / DOCUMENT_FILE, destination)
 
         SampleExporter(col, tools).export(sample.note_type.name, destination)
 
-        source = SHIPPED / "ankivocabulary"
-        for name in ("note_type.json", "smart_notes.json", "manifest.json"):
+        source = SHIPPED / sample_id
+        shipped = [
+            n for n in (DOCUMENT_FILE, SMART_NOTES_FILE) if (source / n).is_file()
+        ]
+        assert sorted(p.name for p in destination.iterdir()) == sorted(shipped)
+        for name in shipped:
             assert (destination / name).read_bytes() == (
                 source / name
             ).read_bytes(), name
-        for tool in (source / "tools").glob("*.py"):
-            assert (destination / "tools" / tool.name).read_bytes() == tool.read_bytes()
 
     def test_an_export_installs_into_another_collection_unchanged(self, tmp_path):
         write_sample(tmp_path / "in")
@@ -60,11 +69,10 @@ class TestRoundTrip:
         tools = UserToolFolder(tmp_path / "tools")
         sample = _install(SampleCatalog(tmp_path / "in"), "vocab", first, tools)
         SampleExporter(first, tools).export("Vocab", tmp_path / "out" / "vocab")
-        manifest = json.loads(
-            (tmp_path / "out" / "vocab" / "manifest.json").read_text()
-        )
-        manifest["hidden"] = False
-        (tmp_path / "out" / "vocab" / "manifest.json").write_text(json.dumps(manifest))
+        path = tmp_path / "out" / "vocab" / DOCUMENT_FILE
+        exported = SampleDocument.read(path)
+        manifest = {**exported.manifest, "hidden": False}
+        dataclasses.replace(exported, manifest=manifest).write(path)
 
         exported = SampleCatalog(tmp_path / "out").get("vocab")
 
@@ -102,12 +110,17 @@ class TestExport:
     def test_a_new_folder_gets_a_hidden_manifest_skeleton(self, col, tools, tmp_path):
         result = SampleExporter(col, tools).export("Mine", tmp_path / "mine")
 
-        manifest = json.loads((tmp_path / "mine" / "manifest.json").read_text())
+        document = SampleDocument.read(tmp_path / "mine" / DOCUMENT_FILE)
         assert result.tools == ("tidy",)
-        assert manifest["hidden"] is True  # never offered before a human finishes it
-        assert manifest["id"] == "mine"
-        assert manifest["tools"] == ["tidy"]
-        assert (tmp_path / "mine" / "tools" / "tidy.py").read_text() == "TIDY = 1\n"
+        assert (
+            document.manifest["hidden"] is True
+        )  # never offered before it is finished
+        assert document.manifest["id"] == "mine"
+        assert document.manifest["smart_notes"] == SMART_NOTES_FILE
+        assert document.tools == {"tidy": "TIDY = 1\n"}
+        assert document.note_type["templates"] == [
+            {"name": "Card 1", "front": "old Card 1 front", "back": "old Card 1 back"}
+        ]
 
     def test_deck_ids_are_not_exported(self, col, tools, tmp_path):
         SampleExporter(col, tools).export("Mine", tmp_path / "mine")
@@ -115,32 +128,55 @@ class TestExport:
         entry = json.loads((tmp_path / "mine" / "smart_notes.json").read_text())
         assert entry["decks"] == []
 
-    def test_a_tool_no_longer_used_is_removed_from_the_folder(
+    def test_a_tool_no_longer_used_is_dropped_from_the_document(
         self, col, tools, tmp_path
     ):
-        stale = tmp_path / "mine" / "tools" / "gone.py"
-        stale.parent.mkdir(parents=True)
-        stale.write_text("OLD")
-
-        SampleExporter(col, tools).export("Mine", tmp_path / "mine")
-
-        assert not stale.exists()
-
-    def test_the_humans_manifest_fields_are_kept(self, col, tools, tmp_path):
         folder = tmp_path / "mine"
         folder.mkdir()
-        (folder / "manifest.json").write_text(
-            json.dumps(
-                {"id": "mine", "title": "My title", "version": "2.0", "tools": []}
-            )
+        SampleDocument({"id": "mine"}, tools={"gone": "OLD = 1\n"}).write(
+            folder / DOCUMENT_FILE
         )
 
         SampleExporter(col, tools).export("Mine", folder)
 
-        manifest = json.loads((folder / "manifest.json").read_text())
-        assert manifest["title"] == "My title"
-        assert manifest["version"] == "2.0"
-        assert manifest["tools"] == ["tidy"]
+        assert SampleDocument.read(folder / DOCUMENT_FILE).tools == {
+            "tidy": "TIDY = 1\n"
+        }
+
+    def test_the_humans_manifest_fields_are_kept(self, col, tools, tmp_path):
+        folder = tmp_path / "mine"
+        folder.mkdir()
+        manifest = {"id": "mine", "title": "My title", "version": "2.0", "new": [1]}
+        SampleDocument(manifest).write(folder / DOCUMENT_FILE)
+
+        SampleExporter(col, tools).export("Mine", folder)
+
+        document = SampleDocument.read(folder / DOCUMENT_FILE)
+        assert document.manifest == {**manifest, "smart_notes": SMART_NOTES_FILE}
+        assert document.manifest_data()["tools"] == ["tidy"]
+
+    def test_an_unreadable_sample_document_is_refused_and_left_alone(
+        self, col, tools, tmp_path
+    ):
+        folder = tmp_path / "mine"
+        folder.mkdir()
+        (folder / DOCUMENT_FILE).write_text("A title someone typed\n", encoding="utf-8")
+
+        with pytest.raises(ExportError, match=r"sample\.md cannot be read: line 1"):
+            SampleExporter(col, tools).export("Mine", folder)
+
+        assert (folder / DOCUMENT_FILE).read_text() == "A title someone typed\n"
+        assert not (folder / SMART_NOTES_FILE).exists()
+
+    def test_a_template_the_document_cannot_hold_is_refused(self, col, tools, tmp_path):
+        model = col.models.by_name("Mine")
+        model["tmpls"][0]["qfmt"] = "front\r\nwith a Windows line end"
+        col.models.update_dict(model)
+
+        with pytest.raises(ExportError, match="carriage return"):
+            SampleExporter(col, tools).export("Mine", tmp_path / "mine")
+
+        assert not (tmp_path / "mine" / DOCUMENT_FILE).exists()
 
     def test_a_note_type_without_smart_notes_exports_its_shape_only(
         self, tools, tmp_path
@@ -151,7 +187,10 @@ class TestExport:
         result = SampleExporter(col, tools).export("Plain", tmp_path / "plain")
 
         assert not result.has_smart_notes
-        assert not (tmp_path / "plain" / "smart_notes.json").exists()
+        assert not (tmp_path / "plain" / SMART_NOTES_FILE).exists()
+        document = SampleDocument.read(tmp_path / "plain" / DOCUMENT_FILE)
+        assert document.manifest["smart_notes"] == ""
+        assert document.tools == {}
 
     def test_an_unknown_note_type_is_refused(self, col, tools, tmp_path):
         with pytest.raises(ExportError, match="no note type"):

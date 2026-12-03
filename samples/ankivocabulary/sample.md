@@ -1,0 +1,3393 @@
+# AnkiVocabulary
+
+## Manifest
+
+```json manifest
+{
+  "manifest_version": 1,
+  "id": "ankivocabulary",
+  "title": "AnkiVocabulary",
+  "summary": "An English vocabulary note type with three cards per word: word2mean (listen and understand), mean2word (type the word) and wordweb (synonym, antonym, word family). Smart Notes fills every field from the word alone: definition, examples, Vietnamese meaning, cloze, audio and pictures.",
+  "version": "1.1.0",
+  "hidden": false,
+  "smart_notes": "smart_notes.json",
+  "guide": "guide.md",
+  "guides": {
+    "en": "guide.md",
+    "vi": "guide.vi.md"
+  },
+  "word_mastery": {
+    "core_templates": [
+      "word2mean",
+      "mean2word"
+    ],
+    "truth_templates": [
+      "mean2word"
+    ],
+    "relation_templates": [
+      "wordweb"
+    ]
+  },
+  "recommended": [
+    {
+      "card": "word2mean",
+      "feature": "Auto Flip",
+      "setting": "On (auto)",
+      "why": "Receptive card: listen, read the focus block, let it flip and grade itself."
+    },
+    {
+      "card": "wordweb",
+      "feature": "Auto Flip",
+      "setting": "Semi-auto (or a long question delay)",
+      "why": "The quiz needs time to answer; a finished quiz flips the card and grades it itself."
+    },
+    {
+      "card": "mean2word",
+      "feature": "Auto Flip + Typing Accuracy",
+      "setting": "Semi-auto + typing on",
+      "why": "You type the word yourself; how well you typed it becomes the grade."
+    },
+    {
+      "card": "All cards",
+      "feature": "Deck options",
+      "setting": "FSRS on, desired retention 0.90",
+      "why": "The card formats follow FSRS stability and current recall."
+    }
+  ]
+}
+```
+
+## Note type
+
+```json note-type
+{
+  "name": "AnkiVocabulary",
+  "fields": [
+    "Word",
+    "Word (ipa)",
+    "Word (part of speech)",
+    "Word (audio)",
+    "Word (audio filename)",
+    "Word (pattern)",
+    "Word (pattern audio)",
+    "Word (pattern audio filename)",
+    "Word (family)",
+    "Definition",
+    "Definition (audio)",
+    "Definition (audio filename)",
+    "Definition (cloze)",
+    "Definition (cloze audio)",
+    "Definition (cloze audio filename)",
+    "Meaning (vi)",
+    "Meaning (vi, formatted)",
+    "Meaning (vi, detailed)",
+    "Meaning (vi, primary)",
+    "Meaning (vi, audio)",
+    "Meaning (vi, audio filename)",
+    "Example 1",
+    "Example 1 (vi)",
+    "Example 1 (audio)",
+    "Example 1 (audio filename)",
+    "Example 1 (cloze)",
+    "Example 1 (cloze audio)",
+    "Example 2",
+    "Example 2 (vi)",
+    "Example 2 (audio)",
+    "Synonyms",
+    "Synonyms (explained)",
+    "Synonyms (audio)",
+    "Antonyms",
+    "Antonyms (explained)",
+    "Phrasal Verb",
+    "Note",
+    "Image",
+    "GIF",
+    "Meme",
+    "Topic",
+    "Context",
+    "Relation (synonym)",
+    "Relation (synonym, vi)",
+    "Relation (synonym audio)",
+    "Relation (synonym audio filename)",
+    "Relation (antonym)",
+    "Relation (antonym, vi)",
+    "Relation (antonym audio)",
+    "Relation (antonym audio filename)",
+    "Relation (family)",
+    "Relation (family audio)",
+    "Relation (family audio filename)",
+    "Word (quiz)",
+    "Example 2 (audio filename)",
+    "Example 1 (cloze audio filename)",
+    "Note ID"
+  ],
+  "sort_field": "Word"
+}
+```
+
+## Card templates
+
+### word2mean
+
+```html front
+<div class="word">{{edit:Word}}</div>
+<div class="spaceSmall"></div>
+{{#Word (part of speech)}}<span class="class compact">{{Word (part of speech)}}</span>{{/Word (part of speech)}}
+<span class="ipa compact2">{{Word (ipa)}}</span>
+<div class="spaceSmall"></div>
+<button class="btn-play" onclick="playWord();">
+<div id="word" style="display:none">{{Word (audio)}}</div>
+Audio
+</button>
+<div class="img">{{Image}}</div>
+<script>
+   function playWord (){
+       var audioDiv = document.getElementById('word');
+       var audio = audioDiv.getElementsByTagName("*");
+       if (audio.length) audio[0].click();
+   }
+</script>
+```
+
+```html back
+<div class="topGrid v3">
+    <div class="sideBlock leftBlock"><div class="sideInner">
+        <div class="sideCell noteCell">
+            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
+            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        </div>
+    </div></div>
+
+    <div class="centerCol">
+        <div class="word">{{edit:Word}}</div>
+        <div class="spaceSmall"></div>
+
+        {{#Word (part of speech)}}
+            <span class="class compact">{{Word (part of speech)}}</span>
+        {{/Word (part of speech)}}
+        <span class="ipa compact2">{{Word (ipa)}}</span>
+        {{#Word (pattern)}}
+            <div class="pattern">{{edit:Word (pattern)}}</div>
+        {{/Word (pattern)}}
+
+        {{#Relation (synonym)}}
+        <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
+<div class="webLine" id="webLine">
+            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w="{{text:Relation (synonym)}}">{{text:Relation (synonym)}}</span> <i>{{text:Relation (synonym, vi)}}</i></span>
+            {{#Relation (antonym)}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w="{{text:Relation (antonym)}}">{{text:Relation (antonym)}}</span> <i>{{text:Relation (antonym, vi)}}</i></span>{{/Relation (antonym)}}
+            <span id="wlSynA" data-file="{{text:Relation (synonym audio filename)}}" hidden></span>
+            <span id="wlAntA" data-file="{{text:Relation (antonym audio filename)}}" hidden></span>
+        </div>
+        {{/Relation (synonym)}}
+<script>
+    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the most opposite
+       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+       A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
+/* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
+       so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
+    function omniaRelWalk(list, seedText, reps){
+        function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+        function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+        function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
+            var w = items.map(function(it){ return 1 / (1 + 0.35 * list.indexOf(it)); }), sum = w.reduce(function(a, b){ return a + b; }, 0), x = rand() * sum;
+            for (var i = 0; i < items.length; i++) { x -= w[i]; if (x <= 0) return items[i]; }
+            return items[items.length - 1];
+        }
+        var seen = [], prev = [], answers = [], fresh = null;
+        for (var r = 0; r <= reps; r++) {
+            var rand = rng(hash(seedText + "|" + r)), unseen = list.filter(function(w){ return seen.indexOf(w) < 0; });
+            answers = []; fresh = null;
+            if (r === 0 || (unseen.length && rand() < 0.55)) { fresh = weighted(unseen.length ? unseen : list, rand); }
+            if (prev.length) answers.push(prev[Math.floor(rand() * prev.length)]);          /* always one word from last time */
+            if (fresh && answers.indexOf(fresh) < 0) answers.push(fresh);
+            if (!fresh && !prev.length) answers.push(weighted(list, rand));
+            /* more earlier words, by chance: none 40 %, one more 35 %, two more 25 % (at most 4 in all) */
+            var others = seen.filter(function(w){ return answers.indexOf(w) < 0; });
+            var x = rand(), extra = x < 0.40 ? 0 : (x < 0.75 ? 1 : 2);
+            while (extra-- > 0 && others.length && answers.length < 4) {
+                answers.push(others.splice(Math.floor(rand() * others.length), 1)[0]);
+            }
+            if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
+            prev = answers;
+        }
+        return { answers: answers, fresh: fresh, seen: seen };
+    }
+    window.omniaRelPick = window.omniaRelPick || function(kind){
+        var box = document.getElementById("relLists");
+        if (!box) return null;
+        function entries(sel){
+            var out = [];
+            box.querySelectorAll(sel + " li").forEach(function(li){
+                var t = (li.textContent || "").replace(/\s+/g, " ").trim();
+                var w = t.replace(/\s*\(.*$/, "").trim();
+                if (w) out.push(w);
+            });
+            return out;
+        }
+        function gloss(sel, word){
+            var vi = "";
+            box.querySelectorAll(sel + " li").forEach(function(li){
+                var t = (li.textContent || "").replace(/\s+/g, " ").trim(), head = t.split(":")[0];
+                if (head.replace(/\s*\(.*$/, "").trim().toLowerCase() !== word.toLowerCase()) return;
+                var p = head.match(/\(([^()]*)\)/g);
+                if (p && p.length >= 2) vi = p[p.length - 1].slice(1, -1);
+            });
+            return vi;
+        }
+        var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
+        if (!list.length) return null;
+        var mm = window.omniaMastery || {};
+        var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
+        var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
+        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        return { word: word, vi: gloss(kind === "syn" ? ".rlSynX" : ".rlAntX", word), all: list, answers: walk.answers,
+                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+    };
+</script>
+<script>
+    (function(){
+        [["syn", ".wlSyn", "wlSynA"], ["ant", ".wlAnt", "wlAntA"]].forEach(function(k){
+            var pick = window.omniaRelPick && window.omniaRelPick(k[0]);
+            var el = document.querySelector("#webLine " + k[1]);
+            if (!pick || !el) return;
+            var orig = (el.querySelector(".wlW") || {}).getAttribute ? el.querySelector(".wlW").getAttribute("data-w") : "";
+            if (pick.word === orig) return;
+            var w = el.querySelector(".wlW"), vi = el.querySelector("i");
+            if (w) { w.setAttribute("data-w", pick.word); w.textContent = pick.word; }
+            if (vi) vi.textContent = pick.vi;
+            var a = document.getElementById(k[2]);
+            if (a && pick.audio) a.setAttribute("data-file", pick.audio);
+        });
+    })();
+</script>
+
+
+        <div class="spaceSmall"></div>
+
+        {{#Definition}}
+            <div class="definition">{{edit:Definition}}</div>
+            <div class="space"></div>
+        {{/Definition}}
+
+        {{#Meaning (vi, formatted)}}
+            <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi, formatted)}}</div>
+        {{/Meaning (vi, formatted)}}
+        {{^Meaning (vi, formatted)}}
+            {{#Meaning (vi)}}
+                <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi)}}</div>
+            {{/Meaning (vi)}}
+        {{/Meaning (vi, formatted)}}
+
+        <div class="btnRow">
+            <audio id="dynPlayer" preload="auto"></audio>
+            {{#Word (audio filename)}}
+                <button class="btn-play" type="button" id="bWord"
+                        data-file="{{text:Word (audio filename)}}" onclick="playNoTag(this);">Audio</button>
+            {{/Word (audio filename)}}
+            {{#Word (pattern audio filename)}}
+                <button class="btn-play-pat" type="button" id="bPat"
+                        data-file="{{text:Word (pattern audio filename)}}" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
+            {{/Word (pattern audio filename)}}
+            {{#Definition (audio filename)}}
+                <button class="btn-play-de" type="button" id="bDef"
+                        data-file="{{text:Definition (audio filename)}}" onclick="playNoTag(this);">Definition</button>
+            {{/Definition (audio filename)}}
+            {{#Example 1 (audio filename)}}
+                <button class="btn-play1" type="button" id="bEg1"
+                        data-file="{{text:Example 1 (audio filename)}}" onclick="playNoTag(this);">E.g1</button>
+            {{/Example 1 (audio filename)}}
+            {{#Example 2 (audio filename)}}
+                <button class="btn-play1" type="button" id="bEg2"
+                        data-file="{{text:Example 2 (audio filename)}}" onclick="playNoTag(this);">E.g2</button>
+            {{/Example 2 (audio filename)}}
+            {{#Relation (synonym audio filename)}}
+                <button class="btn-web" type="button" id="bWeb" aria-pressed="false"
+                        title="Also read the closest synonym and the most opposite antonym (on/off)" onclick="toggleWebAudio(this);">≈≠</button>
+            {{/Relation (synonym audio filename)}}
+            {{#Meaning (vi, audio filename)}}
+                <button class="btn-vi" type="button" id="bVi" aria-pressed="false"
+                        title="Read the Vietnamese meaning a second after the other clips (on/off)"
+                        data-file="{{text:Meaning (vi, audio filename)}}" onclick="toggleViAudio(this);">VI</button>
+            {{/Meaning (vi, audio filename)}}
+        </div>
+    </div>
+
+    <div class="sideBlock rightBlock"><div class="sideInner">
+        <div class="sideCell antCell">
+            {{#Antonyms (explained)}}
+                <div class="therasus sideBox antSide">{{edit:Antonyms (explained)}}</div>
+            {{/Antonyms (explained)}}
+            {{^Antonyms (explained)}}{{#Antonyms}}
+                <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
+            {{/Antonyms}}{{/Antonyms (explained)}}
+        </div>
+    </div></div>
+</div>
+
+<div class="egGrid v3">
+    <div class="egCol leftEg">
+        {{#Example 1}}<div class="example1">{{edit:Example 1}}</div>{{/Example 1}}
+        {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
+        {{#Synonyms (explained)}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox pvBox synExplained">{{edit:Synonyms (explained)}}</div>
+        {{/Synonyms (explained)}}
+        {{^Synonyms (explained)}}{{#Synonyms}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox pvBox">{{edit:Synonyms}}</div>
+        {{/Synonyms}}{{/Synonyms (explained)}}
+    </div>
+
+    <div class="egCol midEg">
+        <div class="img">{{Image}}</div>
+    </div>
+
+    <div class="egCol rightEg">
+        {{#Example 2}}<div class="example1">{{edit:Example 2}}</div>{{/Example 2}}
+        {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
+        {{#Phrasal Verb}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox pvBox">{{edit:Phrasal Verb}}</div>
+        {{/Phrasal Verb}}
+        {{#Word (family)}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox wfBox">{{edit:Word (family)}}</div>
+        {{/Word (family)}}
+    </div>
+</div>
+
+<script>
+/* Note: an empty note folds into a button; pressing it opens the box and puts the cursor in it.
+   A note with text shows a box just tall enough for it. Editing and saving is done by the
+   "Edit Field During Review" add-on (the Note field becomes contenteditable, saved on blur).
+   Never write a field reference in a script here: Anki renders it, even inside a comment. */
+(function(){
+    var box = document.querySelector(".noteBox"), btn = document.querySelector(".noteBtn");
+    if (!box || !btn) return;
+    function editor(){ return box.querySelector("[contenteditable]"); }
+    function empty(){
+        var ed = editor(), title = box.querySelector(".noteTitle");
+        var t = ed ? ed.textContent : box.textContent.replace(title ? title.textContent : "", "");
+        return !(t || "").replace(/\s+/g, "").length;
+    }
+    function fold(){
+        if (empty()) { box.classList.add("collapsed"); btn.classList.remove("hidden"); }
+    }
+    btn.addEventListener("click", function(){
+        box.classList.remove("collapsed"); btn.classList.add("hidden");
+        var ed = editor();
+        if (ed) { ed.focus(); }
+    });
+    box.addEventListener("focusout", function(){ setTimeout(fold, 80); });
+    fold();
+})();
+</script>
+
+
+<script>
+    function dbg(msg){
+        var el = document.getElementById("dbg");
+        if (el) el.textContent += msg + "\n";
+    }
+    window.onerror = function(msg, src, line, col){
+        dbg("JS ERROR: " + msg + " @ " + line + ":" + col);
+        return false;
+    };
+    function trim(s){ return (s || "").replace(/^\s+|\s+$/g, ""); }
+
+    function playNoTag(btn){
+        var filename = btn && btn.getAttribute("data-file");
+        filename = trim(filename);
+        dbg("NoTag filename=[" + filename + "]");
+
+        if (!filename) { dbg("empty filename"); return; }
+
+        var p = document.getElementById("dynPlayer");
+        if (!p) { dbg("missing dynPlayer"); return; }
+
+        // thử 2 path
+        var url1 = filename;
+        var url2 = "/" + filename;
+
+        try { p.pause(); } catch(e){}
+        try { p.currentTime = 0; } catch(e){}
+
+        dbg("try url1=" + url1);
+        p.src = url1;
+        try { p.load(); } catch(e){}
+        var prom = null;
+        try { prom = p.play(); } catch(e) { dbg("play threw: " + e); return; }
+
+        if (prom && prom.catch){
+            prom.catch(function(err){
+                dbg("url1 rejected: " + err);
+                try { p.pause(); } catch(e2){}
+                try { p.currentTime = 0; } catch(e2){}
+                dbg("fallback url2=" + url2);
+                p.src = url2;
+                try { p.load(); } catch(e3){}
+                var prom2 = null;
+                try { prom2 = p.play(); } catch(e4) { dbg("url2 play threw: " + e4); return; }
+                if (prom2 && prom2.catch) prom2.catch(function(err2){ dbg("url2 rejected: " + err2); });
+            });
+        }
+    }
+</script>
+
+<script>
+    function playWord (){
+        var audioDiv = document.getElementById('word');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function playVN (){
+        var audioDiv = document.getElementById('vn');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function playeg1 (){
+        var audioDiv = document.getElementById('eg1');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function playeg2 (){
+        var audioDiv = document.getElementById('eg2');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function revealHintInNghia() {
+        var hintLink = document.querySelector(".nghia .hint");
+        if (!hintLink) return;
+
+        if (typeof hintLink.click === "function") {
+            hintLink.click();
+        }
+    }
+
+    var HINT_DELAY_SECONDS = 2;
+    setTimeout(revealHintInNghia, HINT_DELAY_SECONDS * 1000);
+</script>
+
+<script>
+    /* Vietnamese meaning audio. The VI toggle is remembered for this Anki session; while it is
+       on, the answer side reads the Vietnamese meaning about a second after its own clips end. */
+    var VI_DELAY_MS = 1000;
+    function viOn(){
+        try { return localStorage.getItem("omniaViAudio") === "1"; } catch(e) { return !!window.omniaViOn; }
+    }
+    function setViOn(on){
+        try { localStorage.setItem("omniaViAudio", on ? "1" : "0"); } catch(e) {}
+        window.omniaViOn = on;
+    }
+    function paintVi(){
+        var b = document.getElementById("bVi");
+        if (!b) return;
+        b.classList.toggle("on", viOn());
+        b.setAttribute("aria-pressed", viOn() ? "true" : "false");
+    }
+    function playViNow(){
+        var b = document.getElementById("bVi"), p = document.getElementById("dynPlayer");
+        if (!b) return;
+        if (p) p.onended = null;
+        playNoTag(b);
+    }
+    function toggleViAudio(){
+        setViOn(!viOn());
+        paintVi();
+        if (viOn()) playViNow();          /* switching it on lets you hear it once */
+    }
+    function omniaViAfter(){
+        if (viOn() && document.getElementById("bVi")) setTimeout(playViNow, VI_DELAY_MS);
+    }
+    paintVi();
+</script>
+<script>
+    /* Usage-pattern audio: a toggle remembered for this Anki session, like VI. While it is on,
+       the answer side reads the usage pattern in its autoplay; switching it on plays it once. */
+    function patOn(){
+        try { return localStorage.getItem("omniaPatAudio") === "1"; } catch(e) { return !!window.omniaPatOn; }
+    }
+    function setPatOn(on){
+        try { localStorage.setItem("omniaPatAudio", on ? "1" : "0"); } catch(e) {}
+        window.omniaPatOn = on;
+    }
+    function paintPat(){
+        var b = document.getElementById("bPat");
+        if (!b) return;
+        b.classList.toggle("on", patOn());
+        b.setAttribute("aria-pressed", patOn() ? "true" : "false");
+    }
+    function togglePatAudio(btn){
+        setPatOn(!patOn());
+        paintPat();
+        if (patOn()) { var p = document.getElementById("dynPlayer"); if (p) p.onended = null; playNoTag(btn); }
+    }
+    paintPat();
+</script>
+<script>
+    /* Auto-play chain on Word -> Mean, driven by how well the word is remembered NOW (Omnia
+       word_mastery): meaning -> the Definition, usage -> Example 1 (it uses the pattern),
+       transfer -> Example 2 (a new context). The block being read is outlined; every other
+       field stays visible. Without word_mastery it falls back to the interval (4 days). */
+    (function(){
+        var played = false;
+        function data(id){ var b = document.getElementById(id); return b ? trim(b.getAttribute("data-file")) : ""; }
+        function playFile(file, onEnded){
+            var p = document.getElementById("dynPlayer");
+            if (!p || !file) { if (onEnded) onEnded(); return; }
+            p.onended = onEnded || null;
+            var fake = document.createElement("button");
+            fake.setAttribute("data-file", file);
+            playNoTag(fake);
+        }
+        function stage(){
+            var m = window.omniaMastery;
+            if (m && m.stage) return m.stage;
+            var oi = window.omniaIntervals || {};
+            var learning = oi.state && oi.state !== "review";
+            var ivl = Number(oi.current_days);
+            return (!learning && isFinite(ivl) && ivl >= 4) ? "usage" : "meaning";
+        }
+        function mark(el, label){
+            if (!el) return;
+            el.classList.add("focusBlock");
+            el.setAttribute("title", label);
+        }
+        function run(){
+            if (played) return; played = true;
+            var s = stage(), second;
+            if (s === "transfer" && document.querySelector(".rightEg .example1")) { second = data("bEg2") || data("bEg1"); mark(document.querySelector(".rightEg .example1"), "focus · new context"); }
+            else if (s !== "meaning" && data("bEg1")) { second = data("bEg1"); mark(document.querySelector(".leftEg .example1"), "focus · usage"); }
+            else { second = data("bDef"); mark(document.querySelector(".centerCol .definition"), "focus · meaning"); }
+            var first = (patOn() && data("bPat")) || data("bWord");
+            var tail = function(){
+                var q = (typeof webOn === "function" && webOn()) ? webFiles() : [];
+                (function next(){ var f = q.shift(); if (!f) { omniaViAfter(); return; } playFile(f, function(){ setTimeout(next, 300); }); })();
+            };
+            if (first) playFile(first, function(){ playFile(second, tail); });
+            else playFile(second, tail);
+        }
+        if (window.omniaMastery || window.omniaIntervals) run();
+        else {
+            document.addEventListener("omnia:mastery", run, { once: true });
+            document.addEventListener("omnia:intervals", run, { once: true });
+            setTimeout(run, 400);
+        }
+    })();
+</script>
+
+<script>
+(function(){
+    document.querySelectorAll(".synExplained, .antSide").forEach(function(box){
+        var items = box.querySelectorAll("li");
+        if (!items.length) return;
+        var table = document.createElement("table");
+        table.className = "synTable";
+        var made = 0;
+        items.forEach(function(li){
+            var text = (li.textContent || "").replace(/\s+/g, " ").trim();
+            var m = text.match(/^(.+?)\s*((?:\([^)]*\)\s*)+):\s*(.+)$/);
+            if (!m) return;
+            var parens = m[2].match(/\(([^)]*)\)/g).map(function(x){ return x.slice(1, -1); });
+            var vi = parens.pop();
+            var tr = table.insertRow();
+            var w = tr.insertCell(); w.className = "w";
+            var b = document.createElement("b"); b.textContent = m[1]; w.appendChild(b);
+            if (parens.length) {
+                var ipa = document.createElement("span"); ipa.className = "ipaSmall";
+                ipa.textContent = "/" + parens.join(" ") + "/"; w.appendChild(ipa);
+            }
+            [[vi, "v"], [m[3], "d"]].forEach(function(cell){
+                var td = tr.insertCell(); td.className = cell[1]; td.textContent = cell[0];
+            });
+            made++;
+        });
+        if (made === items.length) {
+            var list = box.querySelector("ul");
+            if (list) list.replaceWith(table);
+        }
+    });
+})();
+</script>
+
+<script>
+    /* ≈≠ toggle (remembered like VI / Pattern): while on, the autoplay also reads the closest
+       synonym and the most opposite antonym before the Vietnamese meaning. */
+    function webOn(){ try { return localStorage.getItem("omniaWebAudio") === "1"; } catch(e) { return !!window.omniaWebOn; } }
+    function setWebOn(on){ try { localStorage.setItem("omniaWebAudio", on ? "1" : "0"); } catch(e) {} window.omniaWebOn = on; }
+    function paintWeb(){ var b = document.getElementById("bWeb"); if (!b) return; b.classList.toggle("on", webOn()); b.setAttribute("aria-pressed", webOn() ? "true" : "false"); }
+    function webFiles(){ return ["wlSynA", "wlAntA"].map(function(id){ var e = document.getElementById(id); return e ? trim(e.getAttribute("data-file")) : ""; }).filter(function(f){ return !!f; }); }
+    function toggleWebAudio(){
+        setWebOn(!webOn()); paintWeb();
+        if (webOn()) { var q = webFiles(), p = document.getElementById("dynPlayer"); (function next(){ var f = q.shift(); if (!f || !p) return; var b = document.createElement("button"); b.setAttribute("data-file", f); p.onended = next; playNoTag(b); })(); }
+    }
+    paintWeb();
+</script>
+```
+
+### mean2word
+
+```html front
+<div class="nghia">{{edit:hint:Meaning (vi)}}</div>
+<div class="space"></div>
+
+<div class="definition">{{#Definition (cloze)}}{{edit:Definition (cloze)}}{{/Definition (cloze)}}{{^Definition (cloze)}}{{edit:Definition}}{{/Definition (cloze)}}</div>
+<div class="space"></div>
+
+{{type:Word}}
+<span id="fEg1Cloze" style="display:none">{{Example 1 (cloze)}}</span>
+<span id="fEg1Audio" data-file="{{text:Example 1 (cloze audio filename)}}" style="display:none"></span>
+<script type="application/json" id="wwData">{{text:Word (quiz)}}</script>
+<div class="m2wChoice" id="m2wChoice"></div>
+<script>
+    /* Mean -> Word follows how well the word is remembered NOW (Omnia word_mastery):
+       - format "choice" (weak, or back after a break): four words to click; the click types the
+         answer and flips, so typed accuracy still grades it;
+       - stage "transfer" (well known): the sentence of Example 1 with the word hidden replaces
+         the definition, so the word must be produced inside its usage pattern.
+       No field reference may appear in a script: Anki renders it. */
+    (function(){
+        var m = window.omniaMastery || {};
+        if (m.stage === "transfer") {
+            var eg = document.getElementById("fEg1Cloze"), def = document.querySelector(".definition");
+            var audio = (document.getElementById("fEg1Audio") || {}).getAttribute ? document.getElementById("fEg1Audio").getAttribute("data-file") : "";
+            if (eg && def && eg.textContent.trim()) {
+                def.innerHTML = eg.innerHTML;
+                def.classList.add("focusBlock");
+                var fDef = document.getElementById("fDef");
+                if (fDef && audio && audio.trim()) { fDef.setAttribute("data-file", audio.trim()); fDef.removeAttribute("data-fallback"); fDef.textContent = "E.g1"; }
+            }
+        }
+        if (m.format !== "choice") return;
+        var quiz = {};
+        try { quiz = JSON.parse((document.getElementById("wwData") || {}).textContent || "{}"); } catch(e) {}
+        var opts = (quiz.usage && quiz.usage.options) || [];
+        var box = document.getElementById("m2wChoice"), input = document.getElementById("typeans");
+        if (opts.length < 3 || !box || !input) return;
+        var seed = opts.join("|"), h = 0, list = opts.slice();
+        for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+        for (var j = list.length - 1; j > 0; j--) { h = (h * 1103515245 + 12345) >>> 0; var k = h % (j + 1); var t = list[j]; list[j] = list[k]; list[k] = t; }
+        list.forEach(function(word){
+            var b = document.createElement("button"); b.type = "button"; b.textContent = word;
+            b.addEventListener("click", function(){
+                input.value = word;
+                if (typeof pycmd === "function") pycmd("ans");
+            });
+            box.appendChild(b);
+        });
+    })();
+</script>
+
+
+<div class="img">{{Image}}</div>
+
+<audio id="frontPlayer" preload="auto"></audio>
+{{#Definition (cloze audio filename)}}
+<button class="btn-play-de" type="button" id="fDef"
+        data-file="{{text:Definition (cloze audio filename)}}" onclick="playFront(this.getAttribute('data-file'), null);">Definition</button>
+{{/Definition (cloze audio filename)}}
+{{^Definition (cloze audio filename)}}{{#Definition (audio filename)}}
+<button class="btn-play-de" type="button" id="fDef" data-fallback="1"
+        data-file="{{text:Definition (audio filename)}}" onclick="playFront(this.getAttribute('data-file'), null);">Definition</button>
+<span id="fWord" style="display:none">{{text:Word}}</span>
+{{/Definition (audio filename)}}{{/Definition (cloze audio filename)}}
+{{#Meaning (vi, audio filename)}}
+<span id="fVi" data-file="{{text:Meaning (vi, audio filename)}}" style="display:none"></span>
+{{/Meaning (vi, audio filename)}}
+
+<script>
+
+    function playVN (){
+        var audioDiv = document.getElementById('vn');
+        if (!audioDiv) return;
+        var audio = audioDiv.getElementsByTagName("*");
+        if (audio.length > 0 && audio[0].click) {
+            audio[0].click();
+        }
+    }
+
+    function revealHintInNghia() {
+        var hintLink = document.querySelector(".nghia .hint");
+        if (!hintLink) return;
+
+        if (typeof hintLink.click === "function") {
+            hintLink.click();
+        }
+    }
+
+    var HINT_DELAY_SECONDS = 2;
+    setTimeout(revealHintInNghia, HINT_DELAY_SECONDS * 1000);
+</script>
+
+<script>
+    /* Question side of Mean->Word: the definition (the hidden word is a soft beep), then about
+       half a second later the Vietnamese meaning. Played through <audio>, not [sound:], so the
+       two can be chained. No field reference may appear in a script: Anki renders it. */
+    function frontFile(id){ var e = document.getElementById(id); return e ? (e.getAttribute("data-file") || "").trim() : ""; }
+    function playFront(file, onEnded){
+        var p = document.getElementById("frontPlayer");
+        if (!p || !file) { if (onEnded) onEnded(); return; }
+        p.onended = onEnded || null;
+        p.src = file;
+        var started = p.play();
+        if (started && started.catch) started.catch(function(){ p.src = "/" + file; p.play(); });
+    }
+    setTimeout(function(){
+        var def = frontFile("fDef"), b = document.getElementById("fDef");
+        if (b && b.getAttribute("data-fallback") === "1") {
+            /* no cloze version: the plain definition is only safe when it does not say the word */
+            var w = ((document.getElementById("fWord") || {}).textContent || "").trim().toLowerCase();
+            var d = ((document.querySelector(".definition") || {}).textContent || "").toLowerCase();
+            if (w && d.indexOf(w.slice(0, Math.max(4, w.length - 2))) >= 0) def = "";
+        }
+        playFront(def, function(){
+            setTimeout(function(){ playFront(frontFile("fVi"), null); }, 500);
+        });
+    }, 150);
+</script>
+
+```
+
+```html back
+<div class="topGrid v3">
+    <div class="sideBlock leftBlock"><div class="sideInner">
+        <div class="sideCell noteCell">
+            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
+            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        </div>
+    </div></div>
+
+    <div class="centerCol">
+        <div class="word">{{type:Word}}</div>
+        <div class="spaceSmall"></div>
+
+        {{#Word (part of speech)}}
+            <span class="class compact">{{Word (part of speech)}}</span>
+        {{/Word (part of speech)}}
+        <span class="ipa compact2">{{Word (ipa)}}</span>
+        {{#Word (pattern)}}
+            <div class="pattern">{{edit:Word (pattern)}}</div>
+        {{/Word (pattern)}}
+
+        {{#Relation (synonym)}}
+        <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
+<div class="webLine" id="webLine">
+            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w="{{text:Relation (synonym)}}">{{text:Relation (synonym)}}</span> <i>{{text:Relation (synonym, vi)}}</i></span>
+            {{#Relation (antonym)}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w="{{text:Relation (antonym)}}">{{text:Relation (antonym)}}</span> <i>{{text:Relation (antonym, vi)}}</i></span>{{/Relation (antonym)}}
+            <span id="wlSynA" data-file="{{text:Relation (synonym audio filename)}}" hidden></span>
+            <span id="wlAntA" data-file="{{text:Relation (antonym audio filename)}}" hidden></span>
+        </div>
+        {{/Relation (synonym)}}
+<script>
+    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the most opposite
+       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+       A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
+/* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
+       so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
+    function omniaRelWalk(list, seedText, reps){
+        function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+        function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+        function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
+            var w = items.map(function(it){ return 1 / (1 + 0.35 * list.indexOf(it)); }), sum = w.reduce(function(a, b){ return a + b; }, 0), x = rand() * sum;
+            for (var i = 0; i < items.length; i++) { x -= w[i]; if (x <= 0) return items[i]; }
+            return items[items.length - 1];
+        }
+        var seen = [], prev = [], answers = [], fresh = null;
+        for (var r = 0; r <= reps; r++) {
+            var rand = rng(hash(seedText + "|" + r)), unseen = list.filter(function(w){ return seen.indexOf(w) < 0; });
+            answers = []; fresh = null;
+            if (r === 0 || (unseen.length && rand() < 0.55)) { fresh = weighted(unseen.length ? unseen : list, rand); }
+            if (prev.length) answers.push(prev[Math.floor(rand() * prev.length)]);          /* always one word from last time */
+            if (fresh && answers.indexOf(fresh) < 0) answers.push(fresh);
+            if (!fresh && !prev.length) answers.push(weighted(list, rand));
+            /* more earlier words, by chance: none 40 %, one more 35 %, two more 25 % (at most 4 in all) */
+            var others = seen.filter(function(w){ return answers.indexOf(w) < 0; });
+            var x = rand(), extra = x < 0.40 ? 0 : (x < 0.75 ? 1 : 2);
+            while (extra-- > 0 && others.length && answers.length < 4) {
+                answers.push(others.splice(Math.floor(rand() * others.length), 1)[0]);
+            }
+            if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
+            prev = answers;
+        }
+        return { answers: answers, fresh: fresh, seen: seen };
+    }
+    window.omniaRelPick = window.omniaRelPick || function(kind){
+        var box = document.getElementById("relLists");
+        if (!box) return null;
+        function entries(sel){
+            var out = [];
+            box.querySelectorAll(sel + " li").forEach(function(li){
+                var t = (li.textContent || "").replace(/\s+/g, " ").trim();
+                var w = t.replace(/\s*\(.*$/, "").trim();
+                if (w) out.push(w);
+            });
+            return out;
+        }
+        function gloss(sel, word){
+            var vi = "";
+            box.querySelectorAll(sel + " li").forEach(function(li){
+                var t = (li.textContent || "").replace(/\s+/g, " ").trim(), head = t.split(":")[0];
+                if (head.replace(/\s*\(.*$/, "").trim().toLowerCase() !== word.toLowerCase()) return;
+                var p = head.match(/\(([^()]*)\)/g);
+                if (p && p.length >= 2) vi = p[p.length - 1].slice(1, -1);
+            });
+            return vi;
+        }
+        var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
+        if (!list.length) return null;
+        var mm = window.omniaMastery || {};
+        var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
+        var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
+        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        return { word: word, vi: gloss(kind === "syn" ? ".rlSynX" : ".rlAntX", word), all: list, answers: walk.answers,
+                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+    };
+</script>
+<script>
+    (function(){
+        [["syn", ".wlSyn", "wlSynA"], ["ant", ".wlAnt", "wlAntA"]].forEach(function(k){
+            var pick = window.omniaRelPick && window.omniaRelPick(k[0]);
+            var el = document.querySelector("#webLine " + k[1]);
+            if (!pick || !el) return;
+            var orig = (el.querySelector(".wlW") || {}).getAttribute ? el.querySelector(".wlW").getAttribute("data-w") : "";
+            if (pick.word === orig) return;
+            var w = el.querySelector(".wlW"), vi = el.querySelector("i");
+            if (w) { w.setAttribute("data-w", pick.word); w.textContent = pick.word; }
+            if (vi) vi.textContent = pick.vi;
+            var a = document.getElementById(k[2]);
+            if (a && pick.audio) a.setAttribute("data-file", pick.audio);
+        });
+    })();
+</script>
+
+
+        <div class="spaceSmall"></div>
+
+        {{#Definition}}
+            <div class="definition">{{edit:Definition}}</div>
+            <div class="space"></div>
+        {{/Definition}}
+
+        {{#Meaning (vi, formatted)}}
+            <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi, formatted)}}</div>
+        {{/Meaning (vi, formatted)}}
+        {{^Meaning (vi, formatted)}}
+            {{#Meaning (vi)}}
+                <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi)}}</div>
+            {{/Meaning (vi)}}
+        {{/Meaning (vi, formatted)}}
+
+        <div class="btnRow">
+            <audio id="dynPlayer" preload="auto"></audio>
+            {{#Word (audio filename)}}
+                <button class="btn-play" type="button" id="bWord"
+                        data-file="{{text:Word (audio filename)}}" onclick="playNoTag(this);">Audio</button>
+            {{/Word (audio filename)}}
+            {{#Word (pattern audio filename)}}
+                <button class="btn-play-pat" type="button" id="bPat"
+                        data-file="{{text:Word (pattern audio filename)}}" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
+            {{/Word (pattern audio filename)}}
+            {{#Definition (audio filename)}}
+                <button class="btn-play-de" type="button" id="bDef"
+                        data-file="{{text:Definition (audio filename)}}" onclick="playNoTag(this);">Definition</button>
+            {{/Definition (audio filename)}}
+            {{#Example 1 (audio filename)}}
+                <button class="btn-play1" type="button" id="bEg1"
+                        data-file="{{text:Example 1 (audio filename)}}" onclick="playNoTag(this);">E.g1</button>
+            {{/Example 1 (audio filename)}}
+        </div>
+    </div>
+
+    <div class="sideBlock rightBlock"><div class="sideInner">
+        <div class="sideCell antCell">
+            {{#Antonyms (explained)}}
+                <div class="therasus sideBox antSide">{{edit:Antonyms (explained)}}</div>
+            {{/Antonyms (explained)}}
+            {{^Antonyms (explained)}}{{#Antonyms}}
+                <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
+            {{/Antonyms}}{{/Antonyms (explained)}}
+        </div>
+    </div></div>
+</div>
+
+<div class="egGrid v3">
+    <div class="egCol leftEg">
+        {{#Example 1}}<div class="example1">{{edit:Example 1}}</div>{{/Example 1}}
+        {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
+        {{#Synonyms (explained)}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox pvBox synExplained">{{edit:Synonyms (explained)}}</div>
+        {{/Synonyms (explained)}}
+        {{^Synonyms (explained)}}{{#Synonyms}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox pvBox">{{edit:Synonyms}}</div>
+        {{/Synonyms}}{{/Synonyms (explained)}}
+    </div>
+
+    <div class="egCol midEg">
+        <div class="img">{{Image}}</div>
+    </div>
+
+    <div class="egCol rightEg">
+        {{#Example 2}}<div class="example1">{{edit:Example 2}}</div>{{/Example 2}}
+        {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
+        {{#Phrasal Verb}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox pvBox">{{edit:Phrasal Verb}}</div>
+        {{/Phrasal Verb}}
+        {{#Word (family)}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox wfBox">{{edit:Word (family)}}</div>
+        {{/Word (family)}}
+    </div>
+</div>
+
+<script>
+/* Note: an empty note folds into a button; pressing it opens the box and puts the cursor in it.
+   A note with text shows a box just tall enough for it. Editing and saving is done by the
+   "Edit Field During Review" add-on (the Note field becomes contenteditable, saved on blur).
+   Never write a field reference in a script here: Anki renders it, even inside a comment. */
+(function(){
+    var box = document.querySelector(".noteBox"), btn = document.querySelector(".noteBtn");
+    if (!box || !btn) return;
+    function editor(){ return box.querySelector("[contenteditable]"); }
+    function empty(){
+        var ed = editor(), title = box.querySelector(".noteTitle");
+        var t = ed ? ed.textContent : box.textContent.replace(title ? title.textContent : "", "");
+        return !(t || "").replace(/\s+/g, "").length;
+    }
+    function fold(){
+        if (empty()) { box.classList.add("collapsed"); btn.classList.remove("hidden"); }
+    }
+    btn.addEventListener("click", function(){
+        box.classList.remove("collapsed"); btn.classList.add("hidden");
+        var ed = editor();
+        if (ed) { ed.focus(); }
+    });
+    box.addEventListener("focusout", function(){ setTimeout(fold, 80); });
+    fold();
+})();
+</script>
+
+
+<script>
+    function dbg(msg){
+        var el = document.getElementById("dbg");
+        if (el) el.textContent += msg + "\n";
+    }
+    window.onerror = function(msg, src, line, col){
+        dbg("JS ERROR: " + msg + " @ " + line + ":" + col);
+        return false;
+    };
+    function trim(s){ return (s || "").replace(/^\s+|\s+$/g, ""); }
+
+    function playNoTag(btn){
+        var filename = btn && btn.getAttribute("data-file");
+        filename = trim(filename);
+        dbg("NoTag filename=[" + filename + "]");
+
+        if (!filename) { dbg("empty filename"); return; }
+
+        var p = document.getElementById("dynPlayer");
+        if (!p) { dbg("missing dynPlayer"); return; }
+
+        // thử 2 path
+        var url1 = filename;
+        var url2 = "/" + filename;
+
+        try { p.pause(); } catch(e){}
+        try { p.currentTime = 0; } catch(e){}
+
+        dbg("try url1=" + url1);
+        p.src = url1;
+        try { p.load(); } catch(e){}
+        var prom = null;
+        try { prom = p.play(); } catch(e) { dbg("play threw: " + e); return; }
+
+        if (prom && prom.catch){
+            prom.catch(function(err){
+                dbg("url1 rejected: " + err);
+                try { p.pause(); } catch(e2){}
+                try { p.currentTime = 0; } catch(e2){}
+                dbg("fallback url2=" + url2);
+                p.src = url2;
+                try { p.load(); } catch(e3){}
+                var prom2 = null;
+                try { prom2 = p.play(); } catch(e4) { dbg("url2 play threw: " + e4); return; }
+                if (prom2 && prom2.catch) prom2.catch(function(err2){ dbg("url2 rejected: " + err2); });
+            });
+        }
+    }
+</script>
+
+<script>
+    function playWord (){
+        var audioDiv = document.getElementById('word');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function playVN (){
+        var audioDiv = document.getElementById('vn');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function playeg1 (){
+        var audioDiv = document.getElementById('eg1');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function playeg2 (){
+        var audioDiv = document.getElementById('eg2');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function revealHintInNghia() {
+        var hintLink = document.querySelector(".nghia .hint");
+        if (!hintLink) return;
+
+        if (typeof hintLink.click === "function") {
+            hintLink.click();
+        }
+    }
+
+    var HINT_DELAY_SECONDS = 2;
+    setTimeout(revealHintInNghia, HINT_DELAY_SECONDS * 1000);
+</script>
+
+<script>
+    /* Usage-pattern audio: a toggle remembered for this Anki session, like VI. While it is on,
+       the answer side reads the usage pattern in its autoplay; switching it on plays it once. */
+    function patOn(){
+        try { return localStorage.getItem("omniaPatAudio") === "1"; } catch(e) { return !!window.omniaPatOn; }
+    }
+    function setPatOn(on){
+        try { localStorage.setItem("omniaPatAudio", on ? "1" : "0"); } catch(e) {}
+        window.omniaPatOn = on;
+    }
+    function paintPat(){
+        var b = document.getElementById("bPat");
+        if (!b) return;
+        b.classList.toggle("on", patOn());
+        b.setAttribute("aria-pressed", patOn() ? "true" : "false");
+    }
+    function togglePatAudio(btn){
+        setPatOn(!patOn());
+        paintPat();
+        if (patOn()) { var p = document.getElementById("dynPlayer"); if (p) p.onended = null; playNoTag(btn); }
+    }
+    paintPat();
+</script>
+<script>
+    /* Answer side of Mean->Word: the word, then its usage pattern; every other clip is on its button. */
+    /* the word, then its usage pattern */
+    setTimeout(function(){
+        var w = document.getElementById("bWord"), pat = document.getElementById("bPat");
+        var p = document.getElementById("dynPlayer");
+        function playPattern(){ if (pat && patOn()) { if (p) p.onended = null; playNoTag(pat); } }
+        if (!w) { playPattern(); return; }
+        if (p) p.onended = function(){ p.onended = null; setTimeout(playPattern, 300); };
+        playNoTag(w);
+    }, 150);
+</script>
+
+<script>
+(function(){
+    document.querySelectorAll(".synExplained, .antSide").forEach(function(box){
+        var items = box.querySelectorAll("li");
+        if (!items.length) return;
+        var table = document.createElement("table");
+        table.className = "synTable";
+        var made = 0;
+        items.forEach(function(li){
+            var text = (li.textContent || "").replace(/\s+/g, " ").trim();
+            var m = text.match(/^(.+?)\s*((?:\([^)]*\)\s*)+):\s*(.+)$/);
+            if (!m) return;
+            var parens = m[2].match(/\(([^)]*)\)/g).map(function(x){ return x.slice(1, -1); });
+            var vi = parens.pop();
+            var tr = table.insertRow();
+            var w = tr.insertCell(); w.className = "w";
+            var b = document.createElement("b"); b.textContent = m[1]; w.appendChild(b);
+            if (parens.length) {
+                var ipa = document.createElement("span"); ipa.className = "ipaSmall";
+                ipa.textContent = "/" + parens.join(" ") + "/"; w.appendChild(ipa);
+            }
+            [[vi, "v"], [m[3], "d"]].forEach(function(cell){
+                var td = tr.insertCell(); td.className = cell[1]; td.textContent = cell[0];
+            });
+            made++;
+        });
+        if (made === items.length) {
+            var list = box.querySelector("ul");
+            if (list) list.replaceWith(table);
+        }
+    });
+})();
+</script>
+
+<script>
+    /* mean2word answer: the synonym and antonym first appear as cues (first letter + Vietnamese),
+       then reveal themselves - a quick silent recall while the card waits; no key, no grade. */
+    (function(){
+        var words = document.querySelectorAll("#webLine .wlW");
+        if (!words.length) return;
+        words.forEach(function(w){
+            var full = w.getAttribute("data-w") || "";
+            w.textContent = full.split(" ").map(function(x){ return x.charAt(0) + x.slice(1).replace(/[A-Za-z]/g, "_"); }).join(" ");
+            w.classList.add("cue");
+            w.addEventListener("click", function(){ w.textContent = full; w.classList.remove("cue"); });
+        });
+        setTimeout(function(){ words.forEach(function(w){ w.textContent = w.getAttribute("data-w") || ""; w.classList.remove("cue"); w.classList.add("shown"); }); }, 1500);
+    })();
+</script>
+```
+
+### wordweb
+
+```html front
+{{#Relation (synonym)}}
+<div class="wwCard">
+<div class="word">{{edit:Word}}</div>
+<div class="spaceSmall"></div>
+{{#Word (part of speech)}}<span class="class compact">{{Word (part of speech)}}</span>{{/Word (part of speech)}}
+<span class="ipa compact2">{{Word (ipa)}}</span>
+<div class="spaceSmall"></div>
+<button class="btn-play" onclick="playWord();">
+<div id="word" style="display:none">{{Word (audio)}}</div>
+Audio
+</button>
+
+<script>
+   function playWord (){
+       var audioDiv = document.getElementById('word');
+       var audio = audioDiv.getElementsByTagName("*");
+       if (audio.length) audio[0].click();
+   }
+</script>
+<div class="wwPanel" id="wwPanel" data-side="front">
+    <div class="wwRow">
+        <div class="wwSlot wwSyn" data-slot="syn">
+            <div class="wwSign" title="closest synonym">≈</div>
+            <div class="wwBlank" data-answer="{{text:Relation (synonym)}}"></div>
+            <div class="wwVi">{{Relation (synonym, vi)}}</div>
+            <div class="wwOpts"></div>
+            {{#Relation (synonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (synonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (synonym audio filename)}}
+        </div>
+        <div class="wwHub"><span class="wwArrow">←</span><span class="wwHead">{{text:Word}}</span><span class="wwArrow">→</span></div>
+        {{#Relation (antonym)}}
+        <div class="wwSlot wwAnt" data-slot="ant">
+            <div class="wwSign" title="most opposite antonym">≠</div>
+            <div class="wwBlank" data-answer="{{text:Relation (antonym)}}"></div>
+            <div class="wwVi">{{Relation (antonym, vi)}}</div>
+            <div class="wwOpts"></div>
+            {{#Relation (antonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (antonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (antonym audio filename)}}
+        </div>
+        {{/Relation (antonym)}}
+    </div>
+    {{#Relation (family)}}
+    <div class="wwFam" data-slot="fam">
+        <div class="wwFamHead"><span class="wwSign small">⟲</span> word family</div>
+        <div class="wwFamSentence"></div>
+        <div class="wwOpts"></div>
+        <div class="wwFamForms">{{Relation (family)}}
+            {{#Relation (family audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (family audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (family audio filename)}}
+        </div>
+    </div>
+    {{/Relation (family)}}
+    <div class="wwStatus" id="wwStatus"></div>
+</div>
+<script type="application/json" id="wwData">{{text:Word (quiz)}}</script>
+
+<div class="img">{{Image}}</div>
+</div>
+<div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
+<script>
+    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the most opposite
+       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+       A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
+/* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
+       so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
+    function omniaRelWalk(list, seedText, reps){
+        function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+        function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+        function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
+            var w = items.map(function(it){ return 1 / (1 + 0.35 * list.indexOf(it)); }), sum = w.reduce(function(a, b){ return a + b; }, 0), x = rand() * sum;
+            for (var i = 0; i < items.length; i++) { x -= w[i]; if (x <= 0) return items[i]; }
+            return items[items.length - 1];
+        }
+        var seen = [], prev = [], answers = [], fresh = null;
+        for (var r = 0; r <= reps; r++) {
+            var rand = rng(hash(seedText + "|" + r)), unseen = list.filter(function(w){ return seen.indexOf(w) < 0; });
+            answers = []; fresh = null;
+            if (r === 0 || (unseen.length && rand() < 0.55)) { fresh = weighted(unseen.length ? unseen : list, rand); }
+            if (prev.length) answers.push(prev[Math.floor(rand() * prev.length)]);          /* always one word from last time */
+            if (fresh && answers.indexOf(fresh) < 0) answers.push(fresh);
+            if (!fresh && !prev.length) answers.push(weighted(list, rand));
+            /* more earlier words, by chance: none 40 %, one more 35 %, two more 25 % (at most 4 in all) */
+            var others = seen.filter(function(w){ return answers.indexOf(w) < 0; });
+            var x = rand(), extra = x < 0.40 ? 0 : (x < 0.75 ? 1 : 2);
+            while (extra-- > 0 && others.length && answers.length < 4) {
+                answers.push(others.splice(Math.floor(rand() * others.length), 1)[0]);
+            }
+            if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
+            prev = answers;
+        }
+        return { answers: answers, fresh: fresh, seen: seen };
+    }
+    window.omniaRelPick = window.omniaRelPick || function(kind){
+        var box = document.getElementById("relLists");
+        if (!box) return null;
+        function entries(sel){
+            var out = [];
+            box.querySelectorAll(sel + " li").forEach(function(li){
+                var t = (li.textContent || "").replace(/\s+/g, " ").trim();
+                var w = t.replace(/\s*\(.*$/, "").trim();
+                if (w) out.push(w);
+            });
+            return out;
+        }
+        function gloss(sel, word){
+            var vi = "";
+            box.querySelectorAll(sel + " li").forEach(function(li){
+                var t = (li.textContent || "").replace(/\s+/g, " ").trim(), head = t.split(":")[0];
+                if (head.replace(/\s*\(.*$/, "").trim().toLowerCase() !== word.toLowerCase()) return;
+                var p = head.match(/\(([^()]*)\)/g);
+                if (p && p.length >= 2) vi = p[p.length - 1].slice(1, -1);
+            });
+            return vi;
+        }
+        var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
+        if (!list.length) return null;
+        var mm = window.omniaMastery || {};
+        var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
+        var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
+        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        return { word: word, vi: gloss(kind === "syn" ? ".rlSynX" : ".rlAntX", word), all: list, answers: walk.answers,
+                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+    };
+</script>
+<script>
+    (function(){
+        var data = document.getElementById("wwData"), quiz = {};
+        try { quiz = JSON.parse((data || {}).textContent || "{}"); } catch(e) {}
+        var day = Math.floor(Date.now() / 864e5), changed = false, picks = {};
+        [["syn", ".wwSyn"], ["ant", ".wwAnt"]].forEach(function(k){
+            var pick = window.omniaRelPick && window.omniaRelPick(k[0]);
+            if (!pick) return;
+            picks[k[0]] = pick;
+            var slot = document.querySelector("#wwPanel " + k[1]);
+            var origW = slot && slot.querySelector(".wwBlank") ? slot.querySelector(".wwBlank").getAttribute("data-answer") : "";
+            if (slot && pick.word !== origW) {
+                var blank = slot.querySelector(".wwBlank"), vi = slot.querySelector(".wwVi"), play = slot.querySelector(".wwPlay");
+                if (blank) blank.setAttribute("data-answer", pick.word);
+                if (vi) vi.textContent = pick.vi;
+                if (play && pick.audio) play.setAttribute("data-file", pick.audio);
+            }
+        });
+        [["syn", "ant"], ["ant", "syn"]].forEach(function(k){
+            var pick = picks[k[0]], q = quiz[k[0]];
+            if (!pick || !q || !q.options) return;
+            var answers = pick.answers || [pick.word];
+            var same = pick.all.map(function(w){ return w.toLowerCase(); });
+            var other = picks[k[1]] ? picks[k[1]].word : null;
+            var wrong = q.options.filter(function(o){ return same.indexOf(String(o).toLowerCase()) < 0 && o !== other; });
+            q.answer = pick.word;
+            q.answers = answers;
+            q.options = answers.concat(other ? [other] : []).concat(wrong).slice(0, Math.max(4, answers.length + 3));
+            changed = true;
+        });
+        if (changed && data) data.textContent = JSON.stringify(quiz);
+    })();
+</script>
+<script>
+/* Word web: closest synonym (≈), most opposite antonym (≠) and a word-family form, as one card.
+   The task follows window.omniaMastery.format (Omnia's word_mastery plugin):
+     choice  - one click per blank among 4 options, immediate feedback (weak memory / after a break)
+     cued    - first letter + Vietnamese gloss, recall silently; auto-flip friendly
+     produce - type each word (strong memory)
+   A finished interactive task reports its score so the grade is real, then flips by itself.
+   Keys: 1-4 pick an option in the current blank; Enter checks a typed answer.
+   Never write a field reference in this script: Anki renders it, even inside a comment. */
+(function(){
+    var panel = document.getElementById("wwPanel");
+    if (!panel) return;
+    var side = panel.getAttribute("data-side");
+    var quiz = {};
+    try { quiz = JSON.parse((document.getElementById("wwData") || {}).textContent || "{}"); } catch(e) { quiz = {}; }
+    var m = window.omniaMastery || {};
+    var format = side === "back" ? "reveal" : (m.format || "cued");
+    var started = Date.now(), results = {}, total = 0;
+
+    function norm(s){ return (s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+    function seeded(list, seed){
+        var out = list.slice(), h = 0;
+        for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+        for (var j = out.length - 1; j > 0; j--) { h = (h * 1103515245 + 12345) >>> 0; var k = h % (j + 1); var t = out[j]; out[j] = out[k]; out[k] = t; }
+        return out;
+    }
+    function hint(word){
+        return word.split(" ").map(function(w){ return w.charAt(0) + w.slice(1).replace(/[A-Za-z]/g, "_"); }).join(" ");
+    }
+    function setBlank(el, text, cls){
+        el.textContent = text;
+        el.className = "wwBlank" + (cls ? " " + cls : "");
+    }
+
+    var slots = [];
+    panel.querySelectorAll(".wwSlot").forEach(function(s){
+        var key = s.getAttribute("data-slot"), blank = s.querySelector(".wwBlank");
+        slots.push({ key: key, el: s, blank: blank, opts: s.querySelector(".wwOpts"),
+                     answer: blank.getAttribute("data-answer"), q: quiz[key] });
+    });
+    var fam = panel.querySelector(".wwFam");
+    if (fam && quiz.family && quiz.family.sentence) {
+        var sentence = fam.querySelector(".wwFamSentence");
+        var parts = quiz.family.sentence.split("___");
+        sentence.innerHTML = "";
+        sentence.appendChild(document.createTextNode(parts[0] || ""));
+        var b = document.createElement("span"); sentence.appendChild(b);
+        sentence.appendChild(document.createTextNode(parts[1] || ""));
+        slots.push({ key: "fam", el: fam, blank: b, opts: fam.querySelector(".wwOpts"),
+                     answer: quiz.family.answer, q: quiz.family, pos: quiz.family.pos });
+    } else if (fam) {
+        fam.classList.add("noTask");
+    }
+
+    function finish(){
+        var correct = 0;
+        for (var k in results) if (results[k]) correct++;
+        var st = document.getElementById("wwStatus");
+        if (st) st.textContent = correct + " / " + total;
+        if (typeof pycmd === "function") {
+            pycmd("omnia:word_mastery:score:" + correct + ":" + total + ":" + (Date.now() - started)
+                  + (m.card_id ? ":" + m.card_id : ""));   /* the card id stops a late report grading the next card */
+            setTimeout(function(){ pycmd("ans"); }, correct === total ? 900 : 2200);
+        }
+    }
+    function answered(slot, ok){
+        if (slot.key in results) return;
+        results[slot.key] = ok;
+        slot.el.classList.add(ok ? "right" : "wrong");
+        setBlank(slot.blank, slot.answer, ok ? "good" : "bad");
+        if (Object.keys(results).length === total) finish();
+        else focusNext();
+    }
+    var current = null;
+    function focusNext(){
+        current = null;
+        slots.forEach(function(s){ s.el.classList.remove("active"); });
+        for (var i = 0; i < slots.length; i++) {
+            if (slots[i].task && !(slots[i].key in results)) { current = slots[i]; current.el.classList.add("active"); break; }
+        }
+    }
+
+    slots.forEach(function(s){
+        if (format === "reveal") {
+            setBlank(s.blank, s.answer, "good");
+            return;
+        }
+        var options = s.q && s.q.options;
+        if (format === "choice" && options && options.length >= 3 && s.q.answers && s.q.answers.length > 1) {
+            /* several right answers: tick every word that fits, then check (Enter or ✓) */
+            s.task = true; total++;
+            var rights = s.q.answers.map(norm);
+            setBlank(s.blank, "?", "empty");
+            var tip = document.createElement("div"); tip.className = "wwHint"; tip.textContent = "select all that fit";
+            s.opts.parentNode.insertBefore(tip, s.opts);
+            seeded(options, s.answer + s.key).forEach(function(opt, i){
+                var btn = document.createElement("button");
+                btn.type = "button"; btn.className = "wwOpt"; btn.textContent = (i + 1) + "  " + opt;
+                btn.setAttribute("data-w", opt);
+                btn.addEventListener("click", function(){ if (!(s.key in results)) btn.classList.toggle("sel"); });
+                s.opts.appendChild(btn);
+            });
+            var check = document.createElement("button");
+            check.type = "button"; check.className = "wwOpt wwCheck"; check.textContent = "✓ check";
+            s.check = function(){
+                if (s.key in results) return;
+                var ok = true;
+                s.opts.querySelectorAll(".wwOpt[data-w]").forEach(function(o){
+                    var right = rights.indexOf(norm(o.getAttribute("data-w"))) >= 0, picked = o.classList.contains("sel");
+                    o.classList.remove("sel");
+                    if (right && picked) o.classList.add("good");
+                    else if (right) { o.classList.add("missed"); ok = false; }
+                    else if (picked) { o.classList.add("bad"); ok = false; }
+                });
+                check.disabled = true;
+                s.answer = s.q.answers.join(", ");
+                answered(s, ok);
+            };
+            check.addEventListener("click", s.check);
+            s.opts.appendChild(check);
+        } else if (format === "choice" && options && options.length >= 3) {
+            s.task = true; total++;
+            setBlank(s.blank, s.key === "fam" ? "\u00a0" : "?", "empty");
+            seeded(options, s.answer + s.key).forEach(function(opt, i){
+                var btn = document.createElement("button");
+                btn.type = "button"; btn.className = "wwOpt"; btn.textContent = (i + 1) + "  " + opt;
+                btn.addEventListener("click", function(){
+                    if (s.key in results) return;
+                    var ok = norm(opt) === norm(s.answer);
+                    btn.classList.add(ok ? "good" : "bad");
+                    if (!ok) s.opts.querySelectorAll(".wwOpt").forEach(function(o){
+                        if (norm(o.textContent.replace(/^\d+\s+/, "")) === norm(s.answer)) o.classList.add("good");
+                    });
+                    answered(s, ok);
+                });
+                s.opts.appendChild(btn);
+            });
+        } else if (format === "produce" && s.answer) {
+            s.task = true; total++;
+            var input = document.createElement("input");
+            input.type = "text"; input.className = "wwInput"; input.autocomplete = "off";
+            input.placeholder = s.key === "fam" ? (s.pos || "form") : hint(s.answer).charAt(0) + "…";
+            input.addEventListener("keydown", function(ev){
+                if (ev.key !== "Enter") return;
+                ev.preventDefault(); ev.stopPropagation();
+                answered(s, norm(input.value) === norm(s.answer));
+            });
+            s.blank.textContent = ""; s.blank.className = "wwBlank empty";
+            s.blank.appendChild(input);
+        } else {
+            setBlank(s.blank, s.answer ? hint(s.answer) : "", "cue");   /* cued: recall it silently */
+            s.blank.addEventListener("click", function(){ setBlank(s.blank, s.answer, "good"); });
+        }
+    });
+    panel.classList.add("fmt-" + format);
+    focusNext();
+    if (current && format === "produce") { var f = current.blank.querySelector("input"); if (f) f.focus(); }
+
+    document.addEventListener("keydown", function(ev){
+        if (format !== "choice" || !current) return;
+        if (ev.key === "Enter" && current.check) { ev.preventDefault(); ev.stopPropagation(); current.check(); return; }
+        var n = parseInt(ev.key, 10);
+        if (n >= 1 && n <= 4) {
+            var btns = current.opts.querySelectorAll(".wwOpt");
+            if (btns[n - 1]) { ev.preventDefault(); ev.stopPropagation(); btns[n - 1].click(); }
+        }
+    }, true);
+})();
+</script>
+
+{{/Relation (synonym)}}
+```
+
+```html back
+<div class="topGrid v3">
+    <div class="sideBlock leftBlock"><div class="sideInner">
+        <div class="sideCell synCell">
+            {{#Synonyms (explained)}}
+                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms (explained)}}</div>
+            {{/Synonyms (explained)}}
+            {{^Synonyms (explained)}}{{#Synonyms}}
+                <div class="therasus sideBox synSide">{{edit:Synonyms}}</div>
+            {{/Synonyms}}{{/Synonyms (explained)}}
+        </div>
+    </div></div>
+
+    <div class="centerCol">
+        <div class="word">{{edit:Word}}</div>
+        <div class="spaceSmall"></div>
+
+        {{#Word (part of speech)}}
+            <span class="class compact">{{Word (part of speech)}}</span>
+        {{/Word (part of speech)}}
+        <span class="ipa compact2">{{Word (ipa)}}</span>
+        {{#Word (pattern)}}
+            <div class="pattern">{{edit:Word (pattern)}}</div>
+        {{/Word (pattern)}}
+
+        <div class="spaceSmall"></div>
+
+        {{#Definition}}
+            <div class="definition">{{edit:Definition}}</div>
+            <div class="space"></div>
+        {{/Definition}}
+
+        {{#Meaning (vi, formatted)}}
+            <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi, formatted)}}</div>
+        {{/Meaning (vi, formatted)}}
+        {{^Meaning (vi, formatted)}}
+            {{#Meaning (vi)}}
+                <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi)}}</div>
+            {{/Meaning (vi)}}
+        {{/Meaning (vi, formatted)}}
+
+        <div class="btnRow">
+            <audio id="dynPlayer" preload="auto"></audio>
+            {{#Word (audio filename)}}
+                <button class="btn-play" type="button" id="bWord"
+                        data-file="{{text:Word (audio filename)}}" onclick="playNoTag(this);">Audio</button>
+            {{/Word (audio filename)}}
+            {{#Word (pattern audio filename)}}
+                <button class="btn-play-pat" type="button" id="bPat"
+                        data-file="{{text:Word (pattern audio filename)}}" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
+            {{/Word (pattern audio filename)}}
+            {{#Definition (audio filename)}}
+                <button class="btn-play-de" type="button" id="bDef"
+                        data-file="{{text:Definition (audio filename)}}" onclick="playNoTag(this);">Definition</button>
+            {{/Definition (audio filename)}}
+            {{#Example 1 (audio filename)}}
+                <button class="btn-play1" type="button" id="bEg1"
+                        data-file="{{text:Example 1 (audio filename)}}" onclick="playNoTag(this);">E.g1</button>
+            {{/Example 1 (audio filename)}}
+            {{#Meaning (vi, audio filename)}}
+                <button class="btn-vi" type="button" id="bVi" aria-pressed="false"
+                        title="Read the Vietnamese meaning a second after the other clips (on/off)"
+                        data-file="{{text:Meaning (vi, audio filename)}}" onclick="toggleViAudio(this);">VI</button>
+            {{/Meaning (vi, audio filename)}}
+        </div>
+    </div>
+
+    <div class="sideBlock rightBlock"><div class="sideInner">
+        <div class="sideCell antCell">
+            {{#Antonyms (explained)}}
+                <div class="therasus sideBox antSide">{{edit:Antonyms (explained)}}</div>
+            {{/Antonyms (explained)}}
+            {{^Antonyms (explained)}}{{#Antonyms}}
+                <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
+            {{/Antonyms}}{{/Antonyms (explained)}}
+        </div>
+    </div></div>
+</div>
+
+<div class="wwPanel" id="wwPanel" data-side="back">
+    <div class="wwRow">
+        {{#Relation (synonym)}}
+        <div class="wwSlot wwSyn" data-slot="syn">
+            <div class="wwSign" title="closest synonym">≈</div>
+            <div class="wwBlank" data-answer="{{text:Relation (synonym)}}"></div>
+            <div class="wwVi">{{Relation (synonym, vi)}}</div>
+            <div class="wwOpts"></div>
+            {{#Relation (synonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (synonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (synonym audio filename)}}
+        </div>
+        {{/Relation (synonym)}}
+        <div class="wwHub"><span class="wwArrow">←</span><span class="wwHead">{{text:Word}}</span><span class="wwArrow">→</span></div>
+        {{#Relation (antonym)}}
+        <div class="wwSlot wwAnt" data-slot="ant">
+            <div class="wwSign" title="most opposite antonym">≠</div>
+            <div class="wwBlank" data-answer="{{text:Relation (antonym)}}"></div>
+            <div class="wwVi">{{Relation (antonym, vi)}}</div>
+            <div class="wwOpts"></div>
+            {{#Relation (antonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (antonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (antonym audio filename)}}
+        </div>
+        {{/Relation (antonym)}}
+    </div>
+    {{#Relation (family)}}
+    <div class="wwFam" data-slot="fam">
+        <div class="wwFamHead"><span class="wwSign small">⟲</span> word family</div>
+        <div class="wwFamSentence"></div>
+        <div class="wwOpts"></div>
+        <div class="wwFamForms">{{Relation (family)}}
+            {{#Relation (family audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (family audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (family audio filename)}}
+        </div>
+    </div>
+    {{/Relation (family)}}
+    <div class="wwStatus" id="wwStatus"></div>
+</div>
+<script type="application/json" id="wwData">{{text:Word (quiz)}}</script>
+
+<div class="egGrid v3">
+    <div class="egCol leftEg">
+        {{#Example 1}}<div class="example1">{{edit:Example 1}}</div>{{/Example 1}}
+        {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
+        <div class="gapAfterVN"></div>
+        <div class="noteLow">
+            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
+            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        </div>
+    </div>
+
+    <div class="egCol midEg">
+        <div class="img">{{Image}}</div>
+    </div>
+
+    <div class="egCol rightEg">
+        {{#Example 2}}<div class="example1">{{edit:Example 2}}</div>{{/Example 2}}
+        {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
+        {{#Phrasal Verb}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox pvBox">{{edit:Phrasal Verb}}</div>
+        {{/Phrasal Verb}}
+        {{#Word (family)}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox wfBox">{{edit:Word (family)}}</div>
+        {{/Word (family)}}
+    </div>
+</div>
+
+<script>
+/* Note: an empty note folds into a button; pressing it opens the box and puts the cursor in it.
+   A note with text shows a box just tall enough for it. Editing and saving is done by the
+   "Edit Field During Review" add-on (the Note field becomes contenteditable, saved on blur).
+   Never write a field reference in a script here: Anki renders it, even inside a comment. */
+(function(){
+    var box = document.querySelector(".noteBox"), btn = document.querySelector(".noteBtn");
+    if (!box || !btn) return;
+    function editor(){ return box.querySelector("[contenteditable]"); }
+    function empty(){
+        var ed = editor(), title = box.querySelector(".noteTitle");
+        var t = ed ? ed.textContent : box.textContent.replace(title ? title.textContent : "", "");
+        return !(t || "").replace(/\s+/g, "").length;
+    }
+    function fold(){
+        if (empty()) { box.classList.add("collapsed"); btn.classList.remove("hidden"); }
+    }
+    btn.addEventListener("click", function(){
+        box.classList.remove("collapsed"); btn.classList.add("hidden");
+        var ed = editor();
+        if (ed) { ed.focus(); }
+    });
+    box.addEventListener("focusout", function(){ setTimeout(fold, 80); });
+    fold();
+})();
+</script>
+
+
+<script>
+    function dbg(msg){
+        var el = document.getElementById("dbg");
+        if (el) el.textContent += msg + "\n";
+    }
+    window.onerror = function(msg, src, line, col){
+        dbg("JS ERROR: " + msg + " @ " + line + ":" + col);
+        return false;
+    };
+    function trim(s){ return (s || "").replace(/^\s+|\s+$/g, ""); }
+
+    function playNoTag(btn){
+        var filename = btn && btn.getAttribute("data-file");
+        filename = trim(filename);
+        dbg("NoTag filename=[" + filename + "]");
+
+        if (!filename) { dbg("empty filename"); return; }
+
+        var p = document.getElementById("dynPlayer");
+        if (!p) { dbg("missing dynPlayer"); return; }
+
+        // thử 2 path
+        var url1 = filename;
+        var url2 = "/" + filename;
+
+        try { p.pause(); } catch(e){}
+        try { p.currentTime = 0; } catch(e){}
+
+        dbg("try url1=" + url1);
+        p.src = url1;
+        try { p.load(); } catch(e){}
+        var prom = null;
+        try { prom = p.play(); } catch(e) { dbg("play threw: " + e); return; }
+
+        if (prom && prom.catch){
+            prom.catch(function(err){
+                dbg("url1 rejected: " + err);
+                try { p.pause(); } catch(e2){}
+                try { p.currentTime = 0; } catch(e2){}
+                dbg("fallback url2=" + url2);
+                p.src = url2;
+                try { p.load(); } catch(e3){}
+                var prom2 = null;
+                try { prom2 = p.play(); } catch(e4) { dbg("url2 play threw: " + e4); return; }
+                if (prom2 && prom2.catch) prom2.catch(function(err2){ dbg("url2 rejected: " + err2); });
+            });
+        }
+    }
+</script>
+
+<script>
+    function playWord (){
+        var audioDiv = document.getElementById('word');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function playVN (){
+        var audioDiv = document.getElementById('vn');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function playeg1 (){
+        var audioDiv = document.getElementById('eg1');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function playeg2 (){
+        var audioDiv = document.getElementById('eg2');
+        var audio = audioDiv.getElementsByTagName("*");
+        audio[0].click();
+    }
+    function revealHintInNghia() {
+        var hintLink = document.querySelector(".nghia .hint");
+        if (!hintLink) return;
+
+        if (typeof hintLink.click === "function") {
+            hintLink.click();
+        }
+    }
+
+    var HINT_DELAY_SECONDS = 2;
+    setTimeout(revealHintInNghia, HINT_DELAY_SECONDS * 1000);
+</script>
+
+<script>
+    /* Vietnamese meaning audio. The VI toggle is remembered for this Anki session; while it is
+       on, the answer side reads the Vietnamese meaning about a second after its own clips end. */
+    var VI_DELAY_MS = 1000;
+    function viOn(){
+        try { return localStorage.getItem("omniaViAudio") === "1"; } catch(e) { return !!window.omniaViOn; }
+    }
+    function setViOn(on){
+        try { localStorage.setItem("omniaViAudio", on ? "1" : "0"); } catch(e) {}
+        window.omniaViOn = on;
+    }
+    function paintVi(){
+        var b = document.getElementById("bVi");
+        if (!b) return;
+        b.classList.toggle("on", viOn());
+        b.setAttribute("aria-pressed", viOn() ? "true" : "false");
+    }
+    function playViNow(){
+        var b = document.getElementById("bVi"), p = document.getElementById("dynPlayer");
+        if (!b) return;
+        if (p) p.onended = null;
+        playNoTag(b);
+    }
+    function toggleViAudio(){
+        setViOn(!viOn());
+        paintVi();
+        if (viOn()) playViNow();          /* switching it on lets you hear it once */
+    }
+    function omniaViAfter(){
+        if (viOn() && document.getElementById("bVi")) setTimeout(playViNow, VI_DELAY_MS);
+    }
+    paintVi();
+</script>
+<script>
+    /* Usage-pattern audio: a toggle remembered for this Anki session, like VI. While it is on,
+       the answer side reads the usage pattern in its autoplay; switching it on plays it once. */
+    function patOn(){
+        try { return localStorage.getItem("omniaPatAudio") === "1"; } catch(e) { return !!window.omniaPatOn; }
+    }
+    function setPatOn(on){
+        try { localStorage.setItem("omniaPatAudio", on ? "1" : "0"); } catch(e) {}
+        window.omniaPatOn = on;
+    }
+    function paintPat(){
+        var b = document.getElementById("bPat");
+        if (!b) return;
+        b.classList.toggle("on", patOn());
+        b.setAttribute("aria-pressed", patOn() ? "true" : "false");
+    }
+    function togglePatAudio(btn){
+        setPatOn(!patOn());
+        paintPat();
+        if (patOn()) { var p = document.getElementById("dynPlayer"); if (p) p.onended = null; playNoTag(btn); }
+    }
+    paintPat();
+</script>
+<script>
+    /* Word web answer: the word, then the synonym, the antonym and the family forms, then the
+       Vietnamese meaning when VI is on. Every other field stays visible below. */
+    (function(){
+        function data(sel){ var b = document.querySelector(sel); return b ? trim(b.getAttribute("data-file")) : ""; }
+        function playFile(file, onEnded){
+            var p = document.getElementById("dynPlayer");
+            if (!p || !file) { if (onEnded) onEnded(); return; }
+            p.onended = onEnded || null;
+            var fake = document.createElement("button");
+            fake.setAttribute("data-file", file);
+            playNoTag(fake);
+        }
+        var queue = [data("#bWord"), data(".wwSyn .wwPlay"), data(".wwAnt .wwPlay"), data(".wwFam .wwPlay")]
+            .filter(function(f){ return !!f; });
+        (function next(){
+            var f = queue.shift();
+            if (!f) { omniaViAfter(); return; }
+            playFile(f, function(){ setTimeout(next, 350); });
+        })();
+    })();
+</script>
+
+<script>
+(function(){
+    document.querySelectorAll(".synExplained, .antSide").forEach(function(box){
+        var items = box.querySelectorAll("li");
+        if (!items.length) return;
+        var table = document.createElement("table");
+        table.className = "synTable";
+        var made = 0;
+        items.forEach(function(li){
+            var text = (li.textContent || "").replace(/\s+/g, " ").trim();
+            var m = text.match(/^(.+?)\s*((?:\([^)]*\)\s*)+):\s*(.+)$/);
+            if (!m) return;
+            var parens = m[2].match(/\(([^)]*)\)/g).map(function(x){ return x.slice(1, -1); });
+            var vi = parens.pop();
+            var tr = table.insertRow();
+            var w = tr.insertCell(); w.className = "w";
+            var b = document.createElement("b"); b.textContent = m[1]; w.appendChild(b);
+            if (parens.length) {
+                var ipa = document.createElement("span"); ipa.className = "ipaSmall";
+                ipa.textContent = "/" + parens.join(" ") + "/"; w.appendChild(ipa);
+            }
+            [[vi, "v"], [m[3], "d"]].forEach(function(cell){
+                var td = tr.insertCell(); td.className = cell[1]; td.textContent = cell[0];
+            });
+            made++;
+        });
+        if (made === items.length) {
+            var list = box.querySelector("ul");
+            if (list) list.replaceWith(table);
+        }
+    });
+})();
+</script>
+
+<div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
+<script>
+    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the most opposite
+       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+       A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
+/* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
+       so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
+    function omniaRelWalk(list, seedText, reps){
+        function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+        function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+        function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
+            var w = items.map(function(it){ return 1 / (1 + 0.35 * list.indexOf(it)); }), sum = w.reduce(function(a, b){ return a + b; }, 0), x = rand() * sum;
+            for (var i = 0; i < items.length; i++) { x -= w[i]; if (x <= 0) return items[i]; }
+            return items[items.length - 1];
+        }
+        var seen = [], prev = [], answers = [], fresh = null;
+        for (var r = 0; r <= reps; r++) {
+            var rand = rng(hash(seedText + "|" + r)), unseen = list.filter(function(w){ return seen.indexOf(w) < 0; });
+            answers = []; fresh = null;
+            if (r === 0 || (unseen.length && rand() < 0.55)) { fresh = weighted(unseen.length ? unseen : list, rand); }
+            if (prev.length) answers.push(prev[Math.floor(rand() * prev.length)]);          /* always one word from last time */
+            if (fresh && answers.indexOf(fresh) < 0) answers.push(fresh);
+            if (!fresh && !prev.length) answers.push(weighted(list, rand));
+            /* more earlier words, by chance: none 40 %, one more 35 %, two more 25 % (at most 4 in all) */
+            var others = seen.filter(function(w){ return answers.indexOf(w) < 0; });
+            var x = rand(), extra = x < 0.40 ? 0 : (x < 0.75 ? 1 : 2);
+            while (extra-- > 0 && others.length && answers.length < 4) {
+                answers.push(others.splice(Math.floor(rand() * others.length), 1)[0]);
+            }
+            if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
+            prev = answers;
+        }
+        return { answers: answers, fresh: fresh, seen: seen };
+    }
+    window.omniaRelPick = window.omniaRelPick || function(kind){
+        var box = document.getElementById("relLists");
+        if (!box) return null;
+        function entries(sel){
+            var out = [];
+            box.querySelectorAll(sel + " li").forEach(function(li){
+                var t = (li.textContent || "").replace(/\s+/g, " ").trim();
+                var w = t.replace(/\s*\(.*$/, "").trim();
+                if (w) out.push(w);
+            });
+            return out;
+        }
+        function gloss(sel, word){
+            var vi = "";
+            box.querySelectorAll(sel + " li").forEach(function(li){
+                var t = (li.textContent || "").replace(/\s+/g, " ").trim(), head = t.split(":")[0];
+                if (head.replace(/\s*\(.*$/, "").trim().toLowerCase() !== word.toLowerCase()) return;
+                var p = head.match(/\(([^()]*)\)/g);
+                if (p && p.length >= 2) vi = p[p.length - 1].slice(1, -1);
+            });
+            return vi;
+        }
+        var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
+        if (!list.length) return null;
+        var mm = window.omniaMastery || {};
+        var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
+        var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
+        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        return { word: word, vi: gloss(kind === "syn" ? ".rlSynX" : ".rlAntX", word), all: list, answers: walk.answers,
+                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+    };
+</script>
+<script>
+    (function(){
+        var data = document.getElementById("wwData"), quiz = {};
+        try { quiz = JSON.parse((data || {}).textContent || "{}"); } catch(e) {}
+        var day = Math.floor(Date.now() / 864e5), changed = false, picks = {};
+        [["syn", ".wwSyn"], ["ant", ".wwAnt"]].forEach(function(k){
+            var pick = window.omniaRelPick && window.omniaRelPick(k[0]);
+            if (!pick) return;
+            picks[k[0]] = pick;
+            var slot = document.querySelector("#wwPanel " + k[1]);
+            var origW = slot && slot.querySelector(".wwBlank") ? slot.querySelector(".wwBlank").getAttribute("data-answer") : "";
+            if (slot && pick.word !== origW) {
+                var blank = slot.querySelector(".wwBlank"), vi = slot.querySelector(".wwVi"), play = slot.querySelector(".wwPlay");
+                if (blank) blank.setAttribute("data-answer", pick.word);
+                if (vi) vi.textContent = pick.vi;
+                if (play && pick.audio) play.setAttribute("data-file", pick.audio);
+            }
+        });
+        [["syn", "ant"], ["ant", "syn"]].forEach(function(k){
+            var pick = picks[k[0]], q = quiz[k[0]];
+            if (!pick || !q || !q.options) return;
+            var answers = pick.answers || [pick.word];
+            var same = pick.all.map(function(w){ return w.toLowerCase(); });
+            var other = picks[k[1]] ? picks[k[1]].word : null;
+            var wrong = q.options.filter(function(o){ return same.indexOf(String(o).toLowerCase()) < 0 && o !== other; });
+            q.answer = pick.word;
+            q.answers = answers;
+            q.options = answers.concat(other ? [other] : []).concat(wrong).slice(0, Math.max(4, answers.length + 3));
+            changed = true;
+        });
+        if (changed && data) data.textContent = JSON.stringify(quiz);
+    })();
+</script>
+<script>
+/* Word web: closest synonym (≈), most opposite antonym (≠) and a word-family form, as one card.
+   The task follows window.omniaMastery.format (Omnia's word_mastery plugin):
+     choice  - one click per blank among 4 options, immediate feedback (weak memory / after a break)
+     cued    - first letter + Vietnamese gloss, recall silently; auto-flip friendly
+     produce - type each word (strong memory)
+   A finished interactive task reports its score so the grade is real, then flips by itself.
+   Keys: 1-4 pick an option in the current blank; Enter checks a typed answer.
+   Never write a field reference in this script: Anki renders it, even inside a comment. */
+(function(){
+    var panel = document.getElementById("wwPanel");
+    if (!panel) return;
+    var side = panel.getAttribute("data-side");
+    var quiz = {};
+    try { quiz = JSON.parse((document.getElementById("wwData") || {}).textContent || "{}"); } catch(e) { quiz = {}; }
+    var m = window.omniaMastery || {};
+    var format = side === "back" ? "reveal" : (m.format || "cued");
+    var started = Date.now(), results = {}, total = 0;
+
+    function norm(s){ return (s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+    function seeded(list, seed){
+        var out = list.slice(), h = 0;
+        for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+        for (var j = out.length - 1; j > 0; j--) { h = (h * 1103515245 + 12345) >>> 0; var k = h % (j + 1); var t = out[j]; out[j] = out[k]; out[k] = t; }
+        return out;
+    }
+    function hint(word){
+        return word.split(" ").map(function(w){ return w.charAt(0) + w.slice(1).replace(/[A-Za-z]/g, "_"); }).join(" ");
+    }
+    function setBlank(el, text, cls){
+        el.textContent = text;
+        el.className = "wwBlank" + (cls ? " " + cls : "");
+    }
+
+    var slots = [];
+    panel.querySelectorAll(".wwSlot").forEach(function(s){
+        var key = s.getAttribute("data-slot"), blank = s.querySelector(".wwBlank");
+        slots.push({ key: key, el: s, blank: blank, opts: s.querySelector(".wwOpts"),
+                     answer: blank.getAttribute("data-answer"), q: quiz[key] });
+    });
+    var fam = panel.querySelector(".wwFam");
+    if (fam && quiz.family && quiz.family.sentence) {
+        var sentence = fam.querySelector(".wwFamSentence");
+        var parts = quiz.family.sentence.split("___");
+        sentence.innerHTML = "";
+        sentence.appendChild(document.createTextNode(parts[0] || ""));
+        var b = document.createElement("span"); sentence.appendChild(b);
+        sentence.appendChild(document.createTextNode(parts[1] || ""));
+        slots.push({ key: "fam", el: fam, blank: b, opts: fam.querySelector(".wwOpts"),
+                     answer: quiz.family.answer, q: quiz.family, pos: quiz.family.pos });
+    } else if (fam) {
+        fam.classList.add("noTask");
+    }
+
+    function finish(){
+        var correct = 0;
+        for (var k in results) if (results[k]) correct++;
+        var st = document.getElementById("wwStatus");
+        if (st) st.textContent = correct + " / " + total;
+        if (typeof pycmd === "function") {
+            pycmd("omnia:word_mastery:score:" + correct + ":" + total + ":" + (Date.now() - started)
+                  + (m.card_id ? ":" + m.card_id : ""));   /* the card id stops a late report grading the next card */
+            setTimeout(function(){ pycmd("ans"); }, correct === total ? 900 : 2200);
+        }
+    }
+    function answered(slot, ok){
+        if (slot.key in results) return;
+        results[slot.key] = ok;
+        slot.el.classList.add(ok ? "right" : "wrong");
+        setBlank(slot.blank, slot.answer, ok ? "good" : "bad");
+        if (Object.keys(results).length === total) finish();
+        else focusNext();
+    }
+    var current = null;
+    function focusNext(){
+        current = null;
+        slots.forEach(function(s){ s.el.classList.remove("active"); });
+        for (var i = 0; i < slots.length; i++) {
+            if (slots[i].task && !(slots[i].key in results)) { current = slots[i]; current.el.classList.add("active"); break; }
+        }
+    }
+
+    slots.forEach(function(s){
+        if (format === "reveal") {
+            setBlank(s.blank, s.answer, "good");
+            return;
+        }
+        var options = s.q && s.q.options;
+        if (format === "choice" && options && options.length >= 3 && s.q.answers && s.q.answers.length > 1) {
+            /* several right answers: tick every word that fits, then check (Enter or ✓) */
+            s.task = true; total++;
+            var rights = s.q.answers.map(norm);
+            setBlank(s.blank, "?", "empty");
+            var tip = document.createElement("div"); tip.className = "wwHint"; tip.textContent = "select all that fit";
+            s.opts.parentNode.insertBefore(tip, s.opts);
+            seeded(options, s.answer + s.key).forEach(function(opt, i){
+                var btn = document.createElement("button");
+                btn.type = "button"; btn.className = "wwOpt"; btn.textContent = (i + 1) + "  " + opt;
+                btn.setAttribute("data-w", opt);
+                btn.addEventListener("click", function(){ if (!(s.key in results)) btn.classList.toggle("sel"); });
+                s.opts.appendChild(btn);
+            });
+            var check = document.createElement("button");
+            check.type = "button"; check.className = "wwOpt wwCheck"; check.textContent = "✓ check";
+            s.check = function(){
+                if (s.key in results) return;
+                var ok = true;
+                s.opts.querySelectorAll(".wwOpt[data-w]").forEach(function(o){
+                    var right = rights.indexOf(norm(o.getAttribute("data-w"))) >= 0, picked = o.classList.contains("sel");
+                    o.classList.remove("sel");
+                    if (right && picked) o.classList.add("good");
+                    else if (right) { o.classList.add("missed"); ok = false; }
+                    else if (picked) { o.classList.add("bad"); ok = false; }
+                });
+                check.disabled = true;
+                s.answer = s.q.answers.join(", ");
+                answered(s, ok);
+            };
+            check.addEventListener("click", s.check);
+            s.opts.appendChild(check);
+        } else if (format === "choice" && options && options.length >= 3) {
+            s.task = true; total++;
+            setBlank(s.blank, s.key === "fam" ? "\u00a0" : "?", "empty");
+            seeded(options, s.answer + s.key).forEach(function(opt, i){
+                var btn = document.createElement("button");
+                btn.type = "button"; btn.className = "wwOpt"; btn.textContent = (i + 1) + "  " + opt;
+                btn.addEventListener("click", function(){
+                    if (s.key in results) return;
+                    var ok = norm(opt) === norm(s.answer);
+                    btn.classList.add(ok ? "good" : "bad");
+                    if (!ok) s.opts.querySelectorAll(".wwOpt").forEach(function(o){
+                        if (norm(o.textContent.replace(/^\d+\s+/, "")) === norm(s.answer)) o.classList.add("good");
+                    });
+                    answered(s, ok);
+                });
+                s.opts.appendChild(btn);
+            });
+        } else if (format === "produce" && s.answer) {
+            s.task = true; total++;
+            var input = document.createElement("input");
+            input.type = "text"; input.className = "wwInput"; input.autocomplete = "off";
+            input.placeholder = s.key === "fam" ? (s.pos || "form") : hint(s.answer).charAt(0) + "…";
+            input.addEventListener("keydown", function(ev){
+                if (ev.key !== "Enter") return;
+                ev.preventDefault(); ev.stopPropagation();
+                answered(s, norm(input.value) === norm(s.answer));
+            });
+            s.blank.textContent = ""; s.blank.className = "wwBlank empty";
+            s.blank.appendChild(input);
+        } else {
+            setBlank(s.blank, s.answer ? hint(s.answer) : "", "cue");   /* cued: recall it silently */
+            s.blank.addEventListener("click", function(){ setBlank(s.blank, s.answer, "good"); });
+        }
+    });
+    panel.classList.add("fmt-" + format);
+    focusNext();
+    if (current && format === "produce") { var f = current.blank.querySelector("input"); if (f) f.focus(); }
+
+    document.addEventListener("keydown", function(ev){
+        if (format !== "choice" || !current) return;
+        if (ev.key === "Enter" && current.check) { ev.preventDefault(); ev.stopPropagation(); current.check(); return; }
+        var n = parseInt(ev.key, 10);
+        if (n >= 1 && n <= 4) {
+            var btns = current.opts.querySelectorAll(".wwOpt");
+            if (btns[n - 1]) { ev.preventDefault(); ev.stopPropagation(); btns[n - 1].click(); }
+        }
+    }, true);
+})();
+</script>
+
+```
+
+## Styling
+
+```css
+.card {
+ font-family: arial;
+ font-size: 20px;
+ text-align: center;
+ color: black;
+ background-color: white;
+}
+
+.hint {
+	color: #CC0000;
+}
+.space {
+	margin: 5px;
+}
+.spaceSmall {
+	margin: 10px;
+}
+
+.word {
+ 	box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+ 	transition: 0.3s;
+ 	background-color: #F7F6E7;
+	border: solid #035397;
+	color: #035397;
+	padding: 10px 15px 10px 15px;
+	border-radius:8px;
+	font-family: 'Verdana', cursive;
+	font-size: 150%; 
+	text-align: center;
+	margin: 0 auto;
+ 	width:fit-content;
+ 	width:-webkit-fit-content; 
+	width:-moz-fit-content;
+}
+
+.nightMode .word {
+	color: lightblue;
+	border-color: #82c4fd;
+	background-color: black;
+}
+
+.ipa {
+font-family: arial;
+font-size: 20px;
+text-align:center;
+color: blue;
+}
+
+.nightMode .ipa {
+color: lightblue;
+}
+
+.class {
+ 	transition: 0.3s;
+ 	background-color: #a500ff;
+	color: white;
+	padding: 5px 5px 5px 5px;
+	border-radius:8px;
+	font-family: 'Verdana', cursive;
+	font-size: 100%; 
+	text-align: center;
+	margin: 0 auto;
+ 	width:fit-content;
+ 	width:-webkit-fit-content; 
+	width:-moz-fit-content;
+}
+
+.nghia {
+  color: #CC0000;
+  box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+  transition: 0.3s;
+  background-color:#BEF6F0;
+  border: solid #CCCCFF;
+  padding: 10px 15px 10px 15px;
+  border-radius:8px;
+  font-family: 'Verdana', cursive;
+  font-size: 21px; 
+  text-align: center;
+  margin: 0 auto;
+  width:fit-content;
+  width:-webkit-fit-content; 
+  width:-moz-fit-content;
+}
+
+.nightMode .nghia {
+	color: #CC0000;
+	background-color: black;
+	border-color: #ffcccc;
+}
+
+.definition {
+  box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+  transition: 0.3s;
+  background-color:#ffc04d;80beaf;
+  color:#003333;
+  padding: 10px 10px 10px 10px;
+  border-radius: 20px;
+  font-family: 'arial', cursive;
+  font-size:20px; 
+  text-align: center;
+  width: 80%;
+  margin: 0 auto;
+  width:fit-content;
+  width:-webkit-fit-content; 
+  width:-moz-fit-content;
+}
+
+.audio {
+text-align: center;
+}
+
+.img {
+text-align: center;
+}
+
+img{
+	width: auto;
+    height: auto;
+    max-height: 400px;
+    border-radius: 20px;
+	border: solid 1px black;
+}
+
+.example {
+font-family: verdana;
+font-size: 100%;
+text-align: justify;
+padding: 10px;
+border-left: solid 20px;
+border-color: blue;
+background-color: #dbf6e9;
+border-radius: 15px 15px 15px 15px;
+}
+.nightMode .example {
+color:black;
+}
+
+.example1 {
+font-family: verdana;
+font-size: 100%;
+text-align: left;
+padding: 10px;
+border-left: solid 20px;
+border-color:green;
+background-color: #a8dda8;
+border-radius: 15px 15px 15px 15px;
+}
+
+.nightMode .example1 {
+color:black;
+}
+
+.mnemonic {
+padding-top: 5px;
+text-align: center;
+}
+
+.therasus {
+font-family: arial;
+font-size: 20px;
+text-align: center;
+padding: 10px;
+color: black;
+border-style: solid;
+max-width: 100%;
+background-color: #d6c0eb;
+border-width: 5px;
+border-color: transparent;
+-webkit-border-radius: 5px;
+-moz-border-radius: 5px;
+border-radius: 15px;
+margin: 0 auto;
+width:fit-content;
+width:-webkit-fit-content; 
+width:-moz-fit-content;
+}
+
+input[type=text] {
+max-width: 100%;
+text-align: center;
+padding: 5px 0px;
+margin: 8px 0;
+box-sizing: border-box;
+border-radius: 10px;
+border-color: #035397;
+background-color: #F5F5F5;
+font-size: 200%;
+}
+.nightMode input[type=text] {
+border-color: #82c4fd;
+background-color: black;
+}
+
+#typeans {
+ padding-top: 0.5em;
+ text-align: center;
+ max-width: 300px;
+height: auto;
+font-size: 140%;
+}
+input#typeans {
+ border-radius: 20px;
+}
+.nightMode #typeans span {background-color: black;}
+#typeans span {background-color:#F7F6E7;}
+.typeBad {color: #dc322f;font-weight:bold;font-size: 100%;}
+.typeMissed, .typePass { color: #268bd2;font-weight:bold;font-size: 100%;}
+.typeGood{color: #2ed85a;font-weight:bold;} 
+
+
+.type {
+  box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+text-align: center;
+color: black;
+font-family: arial;
+font-size: 110%;
+background-color: #F7F6E7;
+border: 3px solid  #035397;
+padding: 15px 15px 15px 15px;
+ border-radius:8px;
+ margin: 0 auto;
+ width:fit-content;
+ width:-webkit-fit-content; 
+ width:-moz-fit-content;
+}
+
+.nightMode .type {
+background-color: black;
+border-color: #82c4fd;
+}
+
+.nightMode .btn-play {
+    border-radius: 10px;
+    border: none;
+    padding: 10px;
+    color: white;
+    border-radius: 7px;
+    transition: all 0.2s;
+    margin: px;
+    border-bottom: 4px solid #035397;
+    background: #046ec9;
+}
+
+.btn-play {
+    border-radius: 10px;
+    border: none;
+    padding: 10px;
+    color: white;
+    border-radius: 7px;
+    transition: all 0.2s;
+    margin-top: 5px;
+	margin-bottom: 5px;
+    border-bottom: 4px solid #035397;
+    background: #046ec9;
+}
+
+.btn-play:active{
+    transform: scaleX(0.9) translateY(4px);
+}
+.btn-play:focus{
+    outline-style:none;
+}
+
+.btn-play-de {
+	color: black;
+    border-radius: 10px;
+    border: none;
+    padding: 10px;
+    color: black;
+    border-radius: 7px;
+    transition: all 0.2s;
+    margin-top: 5px;
+	margin-bottom: 5px;
+    border-bottom: 4px solid #ff9e11;
+    background: #FFB344;
+}
+
+.nightMode .btn-play-de {
+	color: black;
+    border-radius: 10px;
+    border: none;
+    padding: 10px;
+    color: black;
+    border-radius: 7px;
+    transition: all 0.2s;
+    margin-top: 5px;
+	margin-bottom: 5px;
+    border-bottom: 4px solid #ff9e11;
+    background: #FFB344;
+}
+
+.btn-play-de:active{
+    transform: scaleX(0.9) translateY(4px);
+}
+.btn-play-de:focus{
+    outline-style:none;
+}
+
+.btn-play1 {
+    border-radius: 10px;
+    border: none;
+    padding: 10px;
+    color: white;
+    border-radius: 7px;
+    transition: all 0.2s;
+    margin-top: 5px;
+	margin-bottom: 5px;
+    border-bottom: 4px solid #43A047;
+    background: #4CAF50;
+}
+
+.nightMode .btn-play1 {
+    border-radius: 10px;
+    border: none;
+    padding: 10px;
+    color: white;
+    border-radius: 7px;
+    transition: all 0.2s;
+    margin-top: 5px;
+	margin-bottom: 5px;
+    border-bottom: 4px solid #43A047;
+    background: #4CAF50;
+}
+
+.btn-play1:active{
+    transform: scaleX(0.9) translateY(4px);
+}
+.btn-play1:focus{
+    outline-style:none;
+}
+
+.btn-play2 {
+    border-radius: 10px;
+    border: none;
+    padding: 10px;
+    color: white;
+    border-radius: 7px;
+    transition: all 0.2s;
+    margin-top: 5px;
+	margin-bottom: 5px;
+    border-bottom: 4px solid #1a1aff;
+    background: #4d4dff;
+}
+
+.nightMode .btn-play2 {
+    border-radius: 10px;
+    border: none;
+    padding: 10px;
+    color: white;
+    border-radius: 7px;
+    transition: all 0.2s;
+    margin-top: 5px;
+	margin-bottom: 5px;
+    border-bottom: 4px solid #1a1aff;
+    background: #4d4dff;
+}
+
+.btn-play2:active{
+    transform: scaleX(0.9) translateY(4px);
+}
+.btn-play2:focus{
+    outline-style:none;
+}
+
+.compact {
+  font-size: 12px;
+  padding: 2px 6px;
+  border-width: 1px;
+  line-height: 1.2;
+}
+
+.compact2 {
+  font-size: 16px;
+  padding: 3px 7px;
+  border-width: 2px;
+  line-height: 1.5;
+}
+
+/*Start of style added by resize image add-on. Don't edit directly or the edition will be lost. Edit via the add-on configuration */
+.mobile .card img {height:unset  !important; width:unset  !important;}
+/*End of style added by resize image add-on*/
+/* --- 3-column top layout --- */
+/* --- Top layout: 3 columns + 2 rows (Syn/Ant aligned with Definition) --- */
+.topGrid{
+  display: grid;
+  grid-template-columns: 240px minmax(520px, 1fr) 240px; /* 2 side bằng nhau */
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  row-gap: 12px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Center column occupies BOTH rows */
+.centerCol{
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  text-align: center;
+}
+
+/* Synonyms + Antonyms are placed on row 2 (definition level) */
+.leftSide{
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  justify-content: flex-end;  /* đẩy box về phía giữa */
+}
+
+.rightSide{
+  grid-column: 3;
+  grid-row: 2;
+  display: flex;
+  justify-content: flex-start; /* đẩy box về phía giữa */
+}
+
+.side{
+  display: flex;
+  justify-content: center;
+}
+
+/* Button row stays compact and centered */
+.btnRow{
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+
+/* Synonyms/Antonyms: tighter padding, left aligned, purple accent bar */
+.therasus.sideBox{
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+
+  /* spacing */
+  padding: 10px 12px;          /* nhỏ hơn trước */
+  margin: 0;
+
+  /* layout */
+  text-align: left;            /* căn trái */
+  line-height: 1.35;
+
+  /* look */
+  background-color: #d6c0eb;   /* giữ nền tím hồng hiện tại */
+  border: none;                /* bỏ border cũ để nhìn gọn */
+  border-radius: 15px;
+
+  /* accent bar (giống example) */
+  border-left: 14px solid #6a1bb5;  /* tím đậm */
+  box-shadow: 0 4px 8px 0 rgba(0,0,0,0.15);
+
+}
+
+/* Responsive: stack into one column on small screens */
+@media (max-width: 900px){
+  .topGrid{
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .centerCol{
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .leftSide,
+  .rightSide{
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: center;
+  }
+}
+
+/* --- Example 1 | Image | Example 2 --- */
+.egGrid{
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 520px) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+  width: 100%;
+  margin: 12px auto 0;
+}
+
+.egCol{
+  text-align: left;
+}
+
+/* center image column */
+.midEg{
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* make image behave nicely inside middle column */
+.midEg img{
+  max-width: 100%;
+  height: auto;
+  max-height: 420px; /* bạn có thể tăng/giảm */
+}
+
+/* On small screens: stack vertically */
+@media (max-width: 900px){
+  .egGrid{
+    grid-template-columns: 1fr;
+  }
+  .egCol{
+    text-align: left;
+  }
+  .midEg{
+    justify-content: center;
+  }
+}
+
+.exampleVN{
+  font-size: 80%;     /* chỉnh 80–90% tuỳ mắt */
+  line-height: 1.35;
+  opacity: 0.95;      /* hơi dịu, dễ đọc */
+}
+
+.gapAfterVN{ height: 30px; }  /* hoặc 20px nếu bạn thích thoáng hơn */
+
+/* Word Family / Phrasal Verb boxes: lighter + smaller text */
+.extraBox{
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 14px;
+  line-height: 1.35;
+
+  font-size: 70%;          /* nhỏ hơn */
+  color: #111;
+
+  background: #f6f2ff;     /* mặc định (tím rất nhạt) */
+  box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+  border-left: 10px solid transparent;
+}
+
+/* Word Family (soft purple) */
+.wfBox{
+  background: #eef5ff;          /* tím nhạt */
+  border-left-color: #6a1bb5;   /* tím đậm */
+}
+
+/* Phrasal Verb (soft blue) */
+.pvBox{
+  background: #eef5ff;          /* xanh nhạt */
+  border-left-color: #035397;   /* xanh đậm */
+}
+
+/* Night mode (still readable) */
+.nightMode .extraBox{
+  background: #141414;
+  color: #eaeaea;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+}
+.nightMode .wfBox{ border-left-color: #82c4fd; }
+.nightMode .pvBox{ border-left-color: #82c4fd; }
+
+
+
+
+
+
+
+/* --- HTML lists in the Synonyms / Antonyms / word-family / phrase boxes (2026-11) --- */
+.therasus ul, .extraBox ul { margin: 0; padding-left: 1.2em; text-align: left; }
+.therasus li, .extraBox li { margin: 2px 0; }
+
+
+/* --- 2026-11-13 layout: Synonyms | Note | centre | Antonyms (explained) --- */
+.topGrid{ grid-template-columns: 250px 170px minmax(420px, 1fr) 360px; grid-template-rows: auto auto; }
+.leftSide{ grid-column: 1; grid-row: 1 / span 2; }
+.noteSide{ grid-column: 2; grid-row: 1 / span 2; }
+.centerCol{ grid-column: 3; grid-row: 1 / span 2; }
+.rightSide{ grid-column: 4; grid-row: 1 / span 2; }
+/* Side columns end level with the centre's button row: they fill the row the centre sets and
+   scroll inside, so a long list never stretches the grid and hollows out the middle. */
+.leftSide, .noteSide, .rightSide{ position: relative; min-height: 120px; display: block; }
+.leftSide > .sideBox, .rightSide > .sideBox, .noteSide > .noteBox{
+  position: absolute; inset: 0; overflow-y: auto; margin: 0; box-sizing: border-box; }
+.therasus.synSide{ font-size: 15px; line-height: 1.3; }
+.therasus.antSide{ font-size: 13px; line-height: 1.3; background-color: #fde7e7; border-left-color: #c62828; }
+.nightMode .therasus.antSide{ border-left-color: #ff8a80; }
+.noteBox{ border: 2px dashed #c9b26b; border-radius: 12px; padding: 8px 10px; text-align: left;
+  font-size: 14px; color: #6e5a00; background: #fffbea; }
+.noteTitle{ font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #a08a3c; margin-bottom: 4px; }
+.nightMode .noteBox{ background: #1f1b0e; color: #e3c766; border-color: #6b5a24; }
+
+/* HTML lists: one tight line per bullet, never a blank line between them */
+.therasus ul, .extraBox ul { margin: 0; padding-left: 1.2em; text-align: left; }
+.therasus li, .extraBox li { margin: 1px 0; }
+.therasus ul br, .extraBox ul br { display: none; }
+
+/* Narrower windows (≈1000–1400 px): shrink the side columns instead of clipping the right one */
+@media (max-width: 1400px){
+  .topGrid{ grid-template-columns: 200px 130px minmax(320px, 1fr) 280px; column-gap: 10px; }
+  .egGrid{ grid-template-columns: minmax(220px, 1fr) minmax(220px, 380px) minmax(220px, 1fr); gap: 10px; }
+}
+
+@media (max-width: 900px){
+  .topGrid{ grid-template-columns: 1fr; }
+  .leftSide, .noteSide, .centerCol, .rightSide{ grid-column: 1; grid-row: auto; }
+  .leftSide > .sideBox, .rightSide > .sideBox, .noteSide > .noteBox{ position: static; }
+}
+
+/* Synonyms (explained) as a table: word | Vietnamese | nuance, no header */
+.synTable{ width: 100%; border-collapse: collapse; text-align: left; color: inherit; font-size: inherit; font-family: inherit; line-height: inherit; }
+.synTable td{ color: inherit; font-size: inherit; }
+.synTable td{ padding: 3px 8px; vertical-align: top; border-bottom: 1px solid rgba(128,128,128,.25); }
+.synTable tr:last-child td{ border-bottom: 0; }
+.synTable td.w{ font-weight: 700; white-space: nowrap; }
+.synTable td.v{ white-space: nowrap; color: #1a7f37; }
+.nightMode .synTable td.v{ color: #7ee2a8; }
+
+/* IPA under the word in the explained tables; the narrow right column wraps its cells */
+.synTable .ipaSmall{ display: block; font-weight: 400; font-size: 85%; opacity: .75; white-space: nowrap; }
+.antSide .synTable td.w, .antSide .synTable td.v{ white-space: normal; }
+.antSide .synTable td{ padding: 3px 5px; }
+.antSide .synTable td.v{ color: #b3261e; }
+.nightMode .antSide .synTable td.v{ color: #b3261e; }
+
+/* --- 2026-11-16 layout v3: both rows share the columns  side | centre | side --- */
+.topGrid.v3, .egGrid.v3{
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 540px) minmax(0, 1fr);
+  column-gap: 16px; grid-template-rows: auto; align-items: stretch; width: 100%; margin: 0 auto;
+}
+.egGrid.v3{ margin-top: 12px; align-items: start; }
+.topGrid.v3 .leftBlock{ grid-column: 1; grid-row: 1; }
+.topGrid.v3 .centerCol{ grid-column: 2; grid-row: 1; }
+.topGrid.v3 .rightBlock{ grid-column: 3; grid-row: 1; }
+/* Side blocks are exactly as tall as the centre (word … buttons) and scroll inside. */
+.v3 .sideBlock{ position: relative; min-height: 150px; }
+.v3 .sideInner{ position: absolute; inset: 0; display: flex; gap: 12px; }
+.v3 .sideCell{ position: relative; min-width: 0; }
+.v3 .synCell{ flex: 1.8; } .v3 .noteCell{ flex: 1; } .v3 .antCell{ flex: 1; }
+.v3 .sideCell > .sideBox, .v3 .sideCell > .noteBox{
+  position: absolute; inset: 0; overflow-y: auto; margin: 0; box-sizing: border-box; width: auto; }
+.v3 .therasus.synSide{ font-size: 13px; line-height: 1.3; background-color: #e8f1fb; border-left: 14px solid #0b5cad; }
+.nightMode .v3 .therasus.synSide{ background-color: #dde9f7; }
+.v3 .synSide .synTable td.v{ color: #1a7f37; }
+.v3 .synSide .synTable td.w, .v3 .synSide .synTable td.v{ white-space: normal; }
+.v3 .synSide .synTable td{ padding: 3px 5px; }
+.v3 .egCol{ text-align: left; }
+.v3 .midEg{ display: flex; justify-content: center; }
+
+@media (max-width: 900px){
+  .topGrid.v3, .egGrid.v3{ grid-template-columns: 1fr; }
+  .topGrid.v3 .leftBlock, .topGrid.v3 .centerCol, .topGrid.v3 .rightBlock{ grid-column: 1; grid-row: auto; }
+  .v3 .sideInner{ position: static; flex-direction: column; }
+  .v3 .sideCell > .sideBox, .v3 .sideCell > .noteBox{ position: static; }
+}
+
+/* --- 2026-11-16 v3b: side boxes only as tall as their content (capped at the centre's height) --- */
+.v3 .sideCell > .sideBox, .v3 .sideCell > .noteBox{ inset: 0 0 auto 0; height: auto; max-height: 100%; }
+.v3 .noteCell{ flex: 1; } .v3 .antCell{ flex: 1; }
+.v3 .noteBox.collapsed{ display: none; }
+.v3 .noteBtn{ position: absolute; top: 0; left: 0; border: 2px dashed #c9b26b; background: transparent;
+  color: #a08a3c; border-radius: 10px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.v3 .noteBtn:hover{ background: rgba(201,178,107,.12); }
+.v3 .noteBtn.hidden{ display: none; }
+.noteBox [contenteditable]{ outline: none; min-height: 1.4em; }
+.noteBox [contenteditable]:focus{ box-shadow: inset 0 -2px 0 #c9b26b; }
+
+/* --- 2026-11-16 v3c: short side boxes sit at the BOTTOM of their cell, level with the buttons --- */
+.v3 .sideCell > .sideBox, .v3 .sideCell > .noteBox{ inset: auto 0 0 0; }
+.v3 .noteBtn{ top: auto; bottom: 0; }
+
+
+/* v3d: the bottom grid's middle column is as wide as the picture, not a fixed 420-540px, so the
+   examples and synonyms sit right next to it and wrap less; the example sentences are smaller and
+   the gap above the synonyms shorter, so the synonyms fit without scrolling. */
+.egGrid.v3{ grid-template-columns: minmax(0, 1fr) fit-content(440px) minmax(0, 1fr); column-gap: 14px; }
+.egGrid.v3 .midEg img{ max-width: 440px; max-height: 400px; width: auto; height: auto; }
+.egGrid.v3 .example1{ font-size: 80%; line-height: 1.3; padding: 8px 10px; }
+.egGrid.v3 .exampleVN{ font-size: 68%; line-height: 1.3; padding: 8px 10px; }
+.egGrid.v3 .gapAfterVN{ height: 12px; }
+.egGrid.v3 .synExplained .synTable td{ padding: 2px 5px; }
+
+/* v3e: the synonyms table under the examples keeps fixed column shares, so a long word or
+   Vietnamese meaning wraps instead of squeezing the explanation column; more air beside the image. */
+.egGrid.v3{ column-gap: 32px; }
+.egGrid.v3 .synExplained .synTable{ table-layout: fixed; width: 100%; }
+.egGrid.v3 .synExplained .synTable td:nth-child(1){ width: 24%; }
+.egGrid.v3 .synExplained .synTable td:nth-child(2){ width: 21%; }
+.egGrid.v3 .synExplained .synTable td{ white-space: normal; overflow-wrap: anywhere; }
+.egGrid.v3 .synExplained .synTable .ipaSmall{ white-space: normal; overflow-wrap: anywhere; }
+
+/* v3f: the explanation column of the synonym/antonym tables in smaller type, so rows take fewer lines. */
+.v3 .synExplained .synTable td:nth-child(3), .v3 .antSide .synTable td:nth-child(3){ font-size: 90%; line-height: 1.3; }
+
+/* VI toggle: reads the Vietnamese meaning after the other clips while it is on. */
+.btn-vi{ font-size: 13px; font-weight: 700; padding: 3px 10px; margin-left: 6px; border-radius: 12px;
+  border: 2px solid #c0392b; background: transparent; color: #c0392b; cursor: pointer; vertical-align: middle; }
+.btn-vi.on{ background: #c0392b; color: #fff; }
+.nightMode .btn-vi{ border-color: #ff7b6b; color: #ff7b6b; }
+.nightMode .btn-vi.on{ background: #ff7b6b; color: #111; }
+
+/* Usage pattern: under the IPA on the answer side, with its own button. */
+.pattern{ font-size: 22px; font-style: italic; color: #6a1b9a; margin-top: 6px; }
+.nightMode .pattern{ color: #ce93d8; }
+.btn-play-pat{ background: #6a1b9a; color: #fff; border: 0; border-radius: 14px; padding: 8px 14px;
+  font-size: 16px; cursor: pointer; margin: 0 4px; }
+.btn-play-pat:hover{ filter: brightness(1.1); }
+
+/* Pattern toggle: outlined while off, filled while on (like VI). */
+.btn-play-pat{ background: transparent; color: #6a1b9a; border: 2px solid #6a1b9a; }
+.btn-play-pat.on{ background: #6a1b9a; color: #fff; }
+.nightMode .btn-play-pat{ color: #ce93d8; border-color: #ce93d8; }
+.nightMode .btn-play-pat.on{ background: #ce93d8; color: #111; }
+
+/* ===== v4: Word web card + focus highlight (Omnia word_mastery) ===== */
+.wwPanel{ max-width: 860px; margin: 14px auto 4px; padding: 14px 16px 12px; border-radius: 18px;
+  background: #fbfaf3; box-shadow: 0 6px 18px rgba(0,0,0,.12); border: 2px solid #035397; }
+.nightMode .wwPanel{ background: #111; border-color: #82c4fd; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.wwRow{ display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: start; }
+.wwSlot{ position: relative; padding: 10px 12px 12px; border-radius: 14px; text-align: center; min-width: 0;
+  border-left: 10px solid transparent; box-shadow: 0 3px 8px rgba(0,0,0,.08); transition: box-shadow .2s, transform .2s; }
+.wwSyn{ background: #e8f1fb; border-left-color: #0b5cad; }
+.wwAnt{ background: #fde7e7; border-left-color: #c62828; }
+.nightMode .wwSyn{ background: #10233a; } .nightMode .wwAnt{ background: #3a1414; }
+.wwSign{ font-size: 26px; font-weight: 700; line-height: 1; opacity: .85; }
+.wwSign.small{ font-size: 16px; }
+.wwSyn .wwSign{ color: #0b5cad; } .wwAnt .wwSign{ color: #c62828; }
+.nightMode .wwSyn .wwSign{ color: #82c4fd; } .nightMode .wwAnt .wwSign{ color: #ff8a80; }
+.wwBlank{ font-family: 'Verdana', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: .5px; margin: 6px 0 2px;
+  min-height: 32px; color: #222; }
+.nightMode .wwBlank{ color: #eee; }
+.wwBlank.cue{ letter-spacing: 3px; cursor: pointer; color: #666; }
+.wwBlank.empty{ color: #aaa; }
+.wwBlank.good{ color: #1a7f37; } .wwBlank.bad{ color: #b3261e; text-decoration: underline wavy; }
+.nightMode .wwBlank.good{ color: #7ee2a8; } .nightMode .wwBlank.bad{ color: #ff8a80; }
+.wwVi{ font-size: 15px; color: #1a7f37; font-style: italic; }
+.wwAnt .wwVi{ color: #b3261e; }
+.nightMode .wwVi{ color: #7ee2a8; } .nightMode .wwAnt .wwVi{ color: #ff8a80; }
+.wwHub{ align-self: center; display: flex; align-items: center; gap: 8px; }
+.wwHead{ font-family: 'Verdana', sans-serif; font-size: 22px; font-weight: 700; color: #035397; padding: 6px 12px;
+  border: 2px solid #035397; border-radius: 10px; background: #F7F6E7; }
+.nightMode .wwHead{ color: lightblue; border-color: #82c4fd; background: #000; }
+.wwArrow{ font-size: 22px; color: #888; }
+/* on the question the hub IS the word: the usual word box above is hidden, the hub takes its look */
+.wwCard > .word{ display: none; }
+.wwCard .wwHead{ font-size: 30px; padding: 8px 16px; border-width: 3px; box-shadow: 0 4px 8px rgba(0,0,0,.2); }
+/* on the answer the big word box is already at the top: the hub is a quiet marker */
+[data-side="back"] .wwHead{ font-size: 16px; padding: 3px 10px; border-width: 1.5px; }
+.wwOpts{ display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+.wwOpts:empty{ display: none; }
+.wwOpt{ font-size: 15px; padding: 5px 12px; border-radius: 14px; border: 1.5px solid #9aa7b4; background: #fff;
+  color: #222; cursor: pointer; transition: transform .1s, background .15s; }
+.wwOpt:hover{ transform: translateY(-1px); background: #f1f5fa; }
+.wwOpt.good{ background: #1a7f37; border-color: #1a7f37; color: #fff; }
+.wwOpt.bad{ background: #b3261e; border-color: #b3261e; color: #fff; }
+.nightMode .wwOpt{ background: #1d1d1d; color: #eee; border-color: #555; }
+.wwInput{ font-size: 20px; width: 80%; max-width: 220px; padding: 4px 8px; text-align: center; border-radius: 8px; }
+.wwFam{ margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: #eef5ff; border-left: 10px solid #6a1bb5;
+  text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,.08); }
+.nightMode .wwFam{ background: #1a1426; border-left-color: #ce93d8; }
+.wwFamHead{ font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #6a1bb5; }
+.nightMode .wwFamHead{ color: #ce93d8; }
+.wwFamSentence{ font-size: 19px; margin: 6px 0 2px; }
+.wwFamSentence .wwBlank{ display: inline-block; font-size: 19px; min-width: 70px; border-bottom: 2px solid #6a1bb5; margin: 0 4px; }
+.wwFamForms{ font-size: 15px; color: #555; margin-top: 4px; }
+.nightMode .wwFamForms{ color: #bbb; }
+[data-side="front"] .wwFamForms, [data-side="front"] .wwPlay, [data-side="front"] .wwVi:empty{ display: none; }
+[data-side="front"] .wwFam.noTask{ display: none; }
+.wwSlot.active, .wwFam.active{ box-shadow: 0 0 0 3px #f5b400, 0 3px 8px rgba(0,0,0,.08); transform: translateY(-1px); }
+.wwPlay{ position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; border: 0;
+  background: #046ec9; color: #fff; font-size: 12px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+.wwFam .wwPlay{ position: static; margin-left: 6px; width: 24px; height: 24px; font-size: 10px; }
+.wwStatus{ font-size: 13px; color: #888; margin-top: 6px; min-height: 16px; }
+@media (max-width: 700px){
+  .wwRow{ grid-template-columns: 1fr; } .wwHub{ justify-content: center; } .wwArrow{ display: none; }
+}
+/* the block this showing is about (stage from word_mastery); everything else stays visible */
+.focusBlock{ outline: 3px solid #f5b400; outline-offset: 4px; }
+.nightMode .focusBlock{ outline-color: #ffd54f; }
+.focusTag{ display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+  color: #8a6d00; background: #fff4c2; border-radius: 8px; padding: 1px 8px; margin-bottom: 4px; }
+.nightMode .focusTag{ color: #ffd54f; background: #3a3000; }
+.m2wChoice{ display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px auto 2px; max-width: 640px; }
+.m2wChoice button{ font-size: 18px; padding: 6px 16px; border-radius: 16px; border: 2px solid #035397; background: #fff;
+  color: #035397; cursor: pointer; }
+.m2wChoice button:hover{ background: #e8f1fb; }
+.nightMode .m2wChoice button{ background: #111; color: #82c4fd; border-color: #82c4fd; }
+
+/* ===== v5: ≈ / ≠ line inside word2mean and mean2word ===== */
+.webLine{ display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 6px auto 2px; font-size: 17px; }
+.webLine .wl{ padding: 3px 12px; border-radius: 14px; box-shadow: 0 2px 5px rgba(0,0,0,.08); }
+.webLine .wlSyn{ background: #e8f1fb; color: #0b5cad; } .webLine .wlAnt{ background: #fde7e7; color: #b3261e; }
+.nightMode .webLine .wlSyn{ background: #10233a; color: #82c4fd; } .nightMode .webLine .wlAnt{ background: #3a1414; color: #ff8a80; }
+.webLine .wlW{ font-weight: 700; letter-spacing: .3px; transition: opacity .3s; }
+.webLine .wlW.cue{ letter-spacing: 2px; opacity: .75; cursor: pointer; }
+.webLine i{ font-size: 14px; opacity: .85; }
+.btn-web{ font-size: 13px; font-weight: 700; padding: 3px 10px; margin-left: 6px; border-radius: 12px; background: transparent;
+  color: #0b5cad; border: 2px solid #0b5cad; cursor: pointer; }
+.btn-web.on{ background: #0b5cad; color: #fff; }
+.nightMode .btn-web{ color: #82c4fd; border-color: #82c4fd; } .nightMode .btn-web.on{ background: #82c4fd; color: #111; }
+
+/* ===== v6: no Vietnamese under the blanks on the wordweb question ===== */
+[data-side="front"] .wwVi{ display: none; }
+.wwHint{ font-size: 12px; color: #888; margin-top: 4px; }
+.wwOpt.sel{ background: #fff4c2; border-color: #f5b400; }
+.wwOpt.missed{ border: 2px dashed #1a7f37; color: #1a7f37; }
+.wwCheck{ font-weight: 700; border-color: #035397; color: #035397; }
+.nightMode .wwOpt.sel{ background: #3a3000; }
+
+/* ===== v9: wordweb back - synonyms top-left facing the antonyms, the note under Example 1 ===== */
+.v3 .synCell{ flex: 1; }
+.v3 .therasus.synSide{ background-color: #e8f1fb; border-left: 14px solid #0b5cad; font-size: 13px; line-height: 1.3; }
+.nightMode .v3 .therasus.synSide{ background-color: #10233a; color: #eaeaea; }
+.noteLow{ text-align: left; position: relative; }
+.noteLow .noteBtn, .noteLow .noteBox{ position: static; inset: auto; width: auto; height: auto; }
+
+```
+
+## Tools
+
+### extract-audio-file-name
+
+```python
+# omnia-user-tool: {"prompt": "Với input là field của 1 sound, tôi cần extract file name của nó.\nVí dụ:\n[sound:4000B6_overdose_meaning.mp3]\n-> 4000B6_overdose_meaning.mp3"}
+from __future__ import annotations
+
+import re
+from typing import ClassVar
+
+from pydantic import Field
+
+from omnia.core.config.base import PersistedModel
+from omnia.plugins.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
+
+
+class ExtractAudioFileNameParams(PersistedModel):
+    """Options for extracting audio filename tool."""
+
+    source_field: str = Field(
+        "", description="Field holding the sound reference. Blank = this rule's first prompt reference."
+    )
+
+
+@register_tool("user:extract-audio-file-name")
+class ExtractAudioFileNameTool(Tool):
+    """Extracts the file name from an audio/sound field tag or path."""
+
+    name: ClassVar[str] = "user:extract-audio-file-name"
+    label: ClassVar[str] = "Extract Audio Filename"
+    description: ClassVar[str] = "Extract the file name of an audio file from a sound tag or field."
+    kinds: ClassVar[frozenset[str]] = frozenset({"text"})
+    deterministic: ClassVar[bool] = True
+    params_model: ClassVar[type[PersistedModel]] = ExtractAudioFileNameParams
+    input_kinds: ClassVar[dict[str, str]] = {"Sample": "audio"}
+
+    @classmethod
+    def referenced_fields(cls, params):
+        name = str(params.get("source_field", "") or "").strip()
+        return [name] if name else []
+
+    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
+        name = str(request.params.get("source_field", "") or "").strip()
+        value = _field_value(request.fields, name) if name else _first_value(request)
+        if not value.strip():
+            return NotApplicable("the source field is empty")
+
+        # Check for standard Anki audio format: [sound:filename.mp3]
+        match = re.search(r"\[sound:\s*([^\]]+?)\s*\]", value, re.IGNORECASE)
+        if match:
+            filename = match.group(1).strip()
+        else:
+            # Fallback: remove HTML tags and find standard filename pattern or stripped string
+            clean = re.sub(r"<[^>]+>", "", value).strip()
+            file_match = re.search(r"([^\s\\/]+\.[a-zA-Z0-9]{2,4})", clean)
+            if file_match:
+                filename = file_match.group(1).strip()
+            elif clean:
+                filename = clean
+            else:
+                return Empty("no audio filename found in the field")
+
+        if not filename:
+            return Empty("extracted filename is empty")
+
+        return Produced(GenerationResult("text", text=filename))
+
+
+def _field_value(fields, name):
+    """Read a note field case-insensitively."""
+    for key, value in fields.items():
+        if key.strip().lower() == name.strip().lower():
+            return str(value)
+    return ""
+
+
+def _first_value(request):
+    """Fall back to the field this rule's prompt references first, else the base field."""
+    from omnia.plugins.smart_notes.engine.rules import rule_source_fields
+
+    sources = rule_source_fields(request.rule)
+    fallback = sources[0] if sources else request.rule.base_field
+    return _field_value(request.fields, fallback)
+
+```
+
+### extract-primary-meaning
+
+```python
+# omnia-user-tool: {"prompt": "Lấy riêng nghĩa chính (phần in đậm + gạch chân) để đọc thành audio.\nVí dụ:\n<b><u>vô ý</u></b>, không chú ý\n-> vô ý"}
+from __future__ import annotations
+
+import html
+import re
+from typing import ClassVar
+
+from pydantic import Field
+
+from omnia.core.config.base import PersistedModel
+from omnia.plugins.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
+
+# The primary meaning is the text that is BOTH bold and underlined, nested either way round.
+_PRIMARY = re.compile(
+    r"<b\b[^>]*>\s*<u\b[^>]*>(.*?)</u>\s*</b>|<u\b[^>]*>\s*<b\b[^>]*>(.*?)</b>\s*</u>",
+    re.I | re.S,
+)
+
+
+class ExtractPrimaryMeaningParams(PersistedModel):
+    """Options for the primary-meaning extractor."""
+
+    source_field: str = Field(
+        "", description="Field whose bold + underlined part is the primary meaning."
+    )
+
+
+@register_tool("user:extract-primary-meaning")
+class ExtractPrimaryMeaningTool(Tool):
+    """The bold + underlined part of a field as plain text; the first comma-separated
+    meaning when nothing is marked."""
+
+    name: ClassVar[str] = "user:extract-primary-meaning"
+    label: ClassVar[str] = "Extract Primary Meaning"
+    description: ClassVar[str] = "Plain text of the <b><u>…</u></b> part (else the first meaning)."
+    kinds: ClassVar[frozenset[str]] = frozenset({"text"})
+    deterministic: ClassVar[bool] = True
+    params_model: ClassVar[type[PersistedModel]] = ExtractPrimaryMeaningParams
+
+    @classmethod
+    def referenced_fields(cls, params):
+        name = str(params.get("source_field", "") or "").strip()
+        return [name] if name else []
+
+    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
+        name = str(request.params.get("source_field", "") or "").strip()
+        value = _field_value(request.fields, name) if name else ""
+        if not _plain(value):
+            return NotApplicable("the source field is empty")
+        match = _PRIMARY.search(value)
+        if match:
+            text = _plain(match.group(1) or match.group(2) or "")
+        else:
+            parts = [p.strip() for p in re.split(r"\s*[,;]\s*", _plain(value)) if p.strip()]
+            text = parts[0] if parts else ""
+        if not text:
+            return Empty("no primary meaning to extract")
+        return Produced(GenerationResult("text", text=text))
+
+
+def _plain(value):
+    """Text without tags, entities decoded, spaces collapsed."""
+    text = html.unescape(re.sub(r"<[^>]+>", "", value or ""))
+    return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
+
+
+def _field_value(fields, name):
+    """Read a note field case-insensitively."""
+    for key, value in fields.items():
+        if key.strip().lower() == name.strip().lower():
+            return str(value)
+    return ""
+
+```
+
+### format-primary-meaning
+
+```python
+# omnia-user-tool: {"prompt": "Định dạng nghĩa tiếng Việt: in đậm + gạch chân nghĩa đầu tiên.\nVí dụ:\nkinh khủng, khủng khiếp\n-> <b><u>kinh khủng</u></b>, khủng khiếp"}
+from __future__ import annotations
+
+import re
+from typing import ClassVar
+
+from pydantic import Field
+
+from omnia.core.config.base import PersistedModel
+from omnia.plugins.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
+
+
+class FormatPrimaryMeaningParams(PersistedModel):
+    """Options for the primary-meaning formatter."""
+
+    source_field: str = Field("", description="Field holding the comma-separated meanings.")
+
+
+@register_tool("user:format-primary-meaning")
+class FormatPrimaryMeaningTool(Tool):
+    """Bold + underline the first meaning of a comma-separated list; leave the rest as is."""
+
+    name: ClassVar[str] = "user:format-primary-meaning"
+    label: ClassVar[str] = "Format Primary Meaning"
+    description: ClassVar[str] = "Wrap the first comma-separated meaning in <b><u>…</u></b>."
+    kinds: ClassVar[frozenset[str]] = frozenset({"text"})
+    deterministic: ClassVar[bool] = True
+    params_model: ClassVar[type[PersistedModel]] = FormatPrimaryMeaningParams
+
+    @classmethod
+    def referenced_fields(cls, params):
+        name = str(params.get("source_field", "") or "").strip()
+        return [name] if name else []
+
+    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
+        name = str(request.params.get("source_field", "") or "").strip()
+        value = _field_value(request.fields, name) if name else ""
+        text = re.sub(r"<[^>]+>", "", value).replace("&nbsp;", " ").strip()
+        if not text:
+            return NotApplicable("the source field is empty")
+        parts = [p.strip() for p in re.split(r"\s*[,;]\s*", text) if p.strip()]
+        if not parts:
+            return Empty("no meaning to format")
+        head = f"<b><u>{parts[0]}</u></b>"
+        return Produced(GenerationResult("text", text=", ".join([head, *parts[1:]])))
+
+
+def _field_value(fields, name):
+    """Read a note field case-insensitively."""
+    for key, value in fields.items():
+        if key.strip().lower() == name.strip().lower():
+            return str(value)
+    return ""
+
+```
+
+### pick-relation
+
+```python
+# omnia-user-tool: {"prompt": "Lấy 1 từ cho card Word web: synonym gần nghĩa nhất (đầu danh sách), antonym trái nghĩa nhất (cuối danh sách), hoặc các dạng word family.\nVí dụ: Synonyms = benefit, asset, edge -> benefit"}
+from __future__ import annotations
+
+import html
+import re
+from typing import ClassVar
+
+from pydantic import Field
+
+from omnia.core.config.base import PersistedModel
+from omnia.plugins.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
+
+_POS = ("noun", "verb", "adjective", "adverb")
+
+
+class PickRelationParams(PersistedModel):
+    """Options for the relation picker."""
+
+    source_field: str = Field("", description="List field: Synonyms, Antonyms or Word (family).")
+    explained_field: str = Field("", description="Its explained twin (for the Vietnamese gloss).")
+    which: str = Field("first", description="first (closest synonym) or last (most opposite antonym).")
+    part: str = Field("word", description="word, vi (its Vietnamese gloss) or family (the other forms).")
+    word_field: str = Field("Word", description="The head word (left out of the family forms).")
+
+
+@register_tool("user:pick-relation")
+class PickRelationTool(Tool):
+    """One relation of the word as plain text, for the Word web card."""
+
+    name: ClassVar[str] = "user:pick-relation"
+    label: ClassVar[str] = "Pick Relation"
+    description: ClassVar[str] = "Closest synonym / most opposite antonym / family forms, as plain text."
+    kinds: ClassVar[frozenset[str]] = frozenset({"text"})
+    deterministic: ClassVar[bool] = True
+    params_model: ClassVar[type[PersistedModel]] = PickRelationParams
+
+    @classmethod
+    def referenced_fields(cls, params):
+        return [str(params.get(k, "") or "").strip() for k in ("source_field", "explained_field", "word_field")
+                if str(params.get(k, "") or "").strip()]
+
+    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
+        p = request.params
+        source = _field_value(request.fields, str(p.get("source_field", "")))
+        entries = _items(source)
+        if not entries:
+            return NotApplicable("the source list is empty")
+        part = str(p.get("part", "word") or "word")
+        if part == "family":
+            head = _plain(_field_value(request.fields, str(p.get("word_field", "Word")))).lower()
+            forms = []
+            for entry in entries:
+                m = re.match(r"^(\w+)\s*:\s*([^()]+?)\s*(?:\(([^()]*)\))?$", entry)
+                if m and m.group(1).lower() in _POS and m.group(2).strip().lower() != head \
+                        and len(m.group(2).split()) <= 3:
+                    forms.append(f"{m.group(1).lower()}: {m.group(2).strip()}")
+            return Produced(GenerationResult("text", text=" · ".join(forms[:4]))) if forms else Empty("no other forms")
+        words = [re.sub(r"\s*\(.*$", "", e).strip() for e in entries]
+        word = words[-1] if str(p.get("which", "first")) == "last" else words[0]
+        if part == "word":
+            return Produced(GenerationResult("text", text=word))
+        for entry in _items(_field_value(request.fields, str(p.get("explained_field", "")))):
+            head = entry.split(":", 1)[0]
+            if re.sub(r"\s*\(.*$", "", head).strip().lower() == word.lower():
+                parens = re.findall(r"\(([^()]*)\)", head)
+                if len(parens) >= 2:
+                    return Produced(GenerationResult("text", text=parens[-1].strip()))
+        return Empty("no Vietnamese gloss for it")
+
+
+def _items(value):
+    return [_plain(li) for li in re.findall(r"<li\b[^>]*>(.*?)</li>", value or "", re.S | re.I) if _plain(li)]
+
+
+def _plain(value):
+    text = html.unescape(re.sub(r"<!--.*?-->|<[^>]+>", " ", value or ""))
+    return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
+
+
+def _field_value(fields, name):
+    for key, value in fields.items():
+        if key.strip().lower() == name.strip().lower():
+            return str(value)
+    return ""
+
+```
+
+### relation-audio-pack
+
+```python
+# omnia-user-tool: {"prompt": "Tạo audio cho MỌI synonym / antonym của từ (mỗi từ một file dùng chung _ow-<từ>.mp3), để card wordweb và dòng ≈/≠ đọc được từ xoay vòng. Từ nào đã có file thì dùng lại."}
+from __future__ import annotations
+
+import hashlib
+import html
+import os
+import re
+from typing import ClassVar
+
+from pydantic import Field
+
+from omnia.core.config.base import PersistedModel
+from omnia.plugins.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.smart_notes.engine.tools import (
+    Empty,
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
+
+# The same voices and file names the card templates and the one-off batch use.
+_VOICES = ["en-US-AndrewNeural", "en-US-BrianNeural", "en-US-EmmaNeural", "en-US-AvaNeural",
+           "en-US-ChristopherNeural", "en-US-JennyNeural", "en-GB-RyanNeural", "en-GB-SoniaNeural"]
+
+
+class RelationAudioPackParams(PersistedModel):
+    """Options for the relation audio pack."""
+
+    sources: str = Field("Synonyms, Antonyms", description="Comma-separated list fields to voice.")
+    provider: str = Field("edge_tts", description="TTS provider for the word files.")
+
+
+@register_tool("user:relation-audio-pack")
+class RelationAudioPackTool(Tool):
+    """One shared audio file per synonym / antonym word (_ow-<word>.mp3), made once, reused by every note."""
+
+    name: ClassVar[str] = "user:relation-audio-pack"
+    label: ClassVar[str] = "Relation Audio Pack"
+    description: ClassVar[str] = "Shared _ow-<word>.mp3 files for every listed synonym / antonym."
+    kinds: ClassVar[frozenset[str]] = frozenset({"text"})
+    deterministic: ClassVar[bool] = False
+    params_model: ClassVar[type[PersistedModel]] = RelationAudioPackParams
+
+    @classmethod
+    def referenced_fields(cls, params):
+        return [s.strip() for s in str(params.get("sources", "") or "").split(",") if s.strip()]
+
+    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
+        media = ctx.media_dir()
+        if not media:
+            return NotApplicable("no media folder")
+        words = []
+        for name in self.referenced_fields(request.params):
+            for entry in _items(_field_value(request.fields, name)):
+                word = re.sub(r"\s*\(.*$", "", entry).strip()
+                if word and word.lower() not in (w.lower() for w in words):
+                    words.append(word)
+        if not words:
+            return Empty("no synonyms or antonyms to voice")
+        tts = ctx.providers.tts(provider=str(request.params.get("provider", "edge_tts") or "edge_tts"))
+        made, files = 0, []
+        for word in words:
+            slug = re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", word.lower()))
+            if not slug:
+                continue
+            fname = f"_ow-{slug}.mp3"
+            files.append(fname)
+            path = os.path.join(media, fname)
+            if os.path.exists(path):
+                continue
+            voice = _VOICES[int(hashlib.sha1(word.lower().encode()).hexdigest(), 16) % len(_VOICES)]
+            try:
+                data = tts.synthesize(word, lang="en", voice=voice)
+            except Exception as exc:  # one word failing must not lose the others
+                ctx.logger.warning("relation-audio-pack: %s failed: %s", word, exc)
+                continue
+            with open(path + ".part", "wb") as fh:
+                fh.write(data)
+            os.replace(path + ".part", path)
+            made += 1
+        ctx.logger.info("relation-audio-pack: %d words, %d new files", len(files), made)
+        return Produced(GenerationResult("text", text=" ".join(files)))
+
+
+def _items(value):
+    return [_plain(li) for li in re.findall(r"<li\b[^>]*>(.*?)</li>", value or "", re.S | re.I) if _plain(li)]
+
+
+def _plain(value):
+    text = html.unescape(re.sub(r"<!--.*?-->|<[^>]+>", " ", value or ""))
+    return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
+
+
+def _field_value(fields, name):
+    for key, value in fields.items():
+        if key.strip().lower() == name.strip().lower():
+            return str(value)
+    return ""
+
+```

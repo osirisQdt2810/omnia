@@ -21,6 +21,44 @@ Format for each entry:
 
 ---
 
+## 2026-12-03 — Sample Library: each sample is one readable `sample.md`
+
+**What:** A sample is now `samples/<id>/sample.md` plus its data files. The document holds, in a
+fixed order, `## Manifest` (a `json manifest` block), `## Note type` (a `json note-type` block:
+name, fields, sort field and any unknown key), `## Card templates` (`### <name>` with
+`html front` / `html back` blocks), `## Styling` (`css`) and `## Tools` (`### <slug>` + `python`).
+`smart_notes.json` and the guides stay separate files. `plugins/sample_library/document.py`
+(`SampleDocument`, pure, stdlib) is the one reader and writer: strict on read (prose outside a
+block is an error naming its line), byte-exact on write (fence one backtick longer than any run
+in the body, bodies line for line, `\n` line ends; refuses a CR, a template name a heading
+cannot carry, extra template keys, a non-slug tool name, a manifest holding `note_type`/`tools`).
+The catalog lists a folder only when it holds `sample.md`; the exporter writes it, keeping the
+human's manifest and refusing (never overwriting) a malformed one. `manifest.json`,
+`note_type.json` and `tools/*.py` are gone, with no reader for that layout. Both shipped samples
+were converted (versions not bumped: content identical). `.gitattributes`: `samples/** -text`.
+**Why:** A template change used to be a one-line JSON diff of `\n`-escaped HTML, and one note
+type was spread over up to eight files. Now a template, the CSS or a tool reads and diffs as
+itself, and a sample is one file to review.
+**Files:** `src/omnia/plugins/sample_library/{document,catalog,exporter,note_type,__init__}.py`,
+`samples/ankivocabulary/sample.md`, `samples/interview-speaking/sample.md`, `.gitattributes`,
+`tests/plugins/sample_library/{test_document,test_sample_catalog,test_exporter,
+test_bundled_samples,test_installer,library_fakes}.py`,
+`tests/plugins/word_mastery/{test_setup_checks,test_overlay_plugin}.py`,
+`tests/scripts/{test_build_addon,test_install_addon}.py`.
+**How to verify:** `pytest tests/plugins/sample_library tests/plugins/word_mastery tests/scripts
+-q`; `TestTheShippedDocuments` holds every shipped `sample.md` to what the writer writes, and
+the exporter round trip (install, export, same bytes) covers both samples. The converting commit
+carried a golden test proving the documents equal the old files' raw dicts (manifest incl. the
+`word_mastery` block, note type, every tool byte); it was deleted with the old files.
+**Notes / rollback:** Decision record: ADR-036. Anything that read `note_type.json`,
+`manifest.json` or `tools/` directly must switch to `SampleDocument.read(...)` (`.note_type`,
+`.manifest`, `.tools`). An installed sample is unaffected (the install record keys on id and
+version; tool fingerprints are unchanged because tool bytes are). A hand edit that the writer
+would format differently fails the canonical test: re-render the file through `SampleDocument`
+or re-export. Rollback: revert the branch (the old files come back with it).
+
+---
+
 ## 2026-12-03 — Grading Status becomes a setting of the Grading category, not a card
 
 **What:** Grading Status is `always_on`: no card and no switch in the Grading category, whose tile

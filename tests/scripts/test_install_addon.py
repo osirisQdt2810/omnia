@@ -423,7 +423,7 @@ class TestTheSamplesShipBesideThePackage:
 
         catalog_py = target / "plugins" / "sample_library" / "catalog.py"
         samples = catalog_py.parents[2] / "samples"  # SampleCatalog.default_root's rule
-        assert (samples / "ankivocabulary" / "manifest.json").is_file()
+        assert (samples / "ankivocabulary" / "sample.md").is_file()
 
 
 class TestTheGuidesShipBesideThePackage:
