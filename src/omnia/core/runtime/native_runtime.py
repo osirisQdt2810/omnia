@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional, Protocol, runtime_checkable
 
+from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 
@@ -667,7 +668,8 @@ class NativeRuntimeManager:
 
         No-op if already installed. Otherwise: require a host Python, create the venv,
         ``pip install`` the declared packages, and write the install marker on success.
-        ``on_progress`` (if given) receives short human-readable status strings.
+        ``on_progress`` (if given) receives short human-readable status strings, in Omnia's
+        current language (the log keeps them as they were said).
 
         Args:
             spec: The provider runtime to install.
@@ -678,10 +680,10 @@ class NativeRuntimeManager:
                 returns a non-zero exit code.
         """
 
-        def _progress(message: str) -> None:
-            _logger.info("[%s] %s", spec.name, message)
+        def _progress(message: Text) -> None:
+            _logger.info("[%s] %s", spec.name, message)  # the English half
             if on_progress is not None:
-                on_progress(message)
+                on_progress(tr(message))
 
         # Serialise per runtime (held across the install) so a concurrent ensure_installed sees
         # the finished install on entry, and an uninstall can't delete the venv mid-pip.
@@ -698,13 +700,23 @@ class NativeRuntimeManager:
                     needs += f" and < {top_maj}.{top_min}"
                     install += f" (below {top_maj}.{top_min})"
                 raise ProviderError(
-                    f"{spec.name}: needs Python {needs}, but no suitable interpreter "
-                    f"was found. Anki's PATH can be minimal — install Python {install} "
-                    f"(python.org) or ensure it's on PATH, then try again."
+                    Text(
+                        "{name}: needs Python {needs}, but no suitable interpreter was found. "
+                        "Anki's PATH can be minimal — install Python {install} (python.org) or "
+                        "ensure it's on PATH, then try again.",
+                        "{name}: cần Python {needs} nhưng không tìm thấy trình thông dịch nào "
+                        "phù hợp. PATH của Anki có thể rất tối giản — hãy cài Python {install} "
+                        "(python.org) hoặc đảm bảo nó nằm trong PATH, rồi thử lại.",
+                    ).format(name=spec.name, needs=needs, install=install)
                 )
 
             venv_dir = self.venv_dir(spec)
-            _progress(f"creating runtime environment at {venv_dir}")
+            _progress(
+                Text(
+                    "creating runtime environment at {path}",
+                    "đang tạo môi trường runtime tại {path}",
+                ).format(path=venv_dir)
+            )
             # ``--clear`` rebuilds from scratch: a prior failed install may have left a venv built
             # by a different (e.g. too-old) interpreter, and ``venv`` without it would REUSE that
             # stale interpreter's symlinks (only rewriting pyvenv.cfg) — so pip would still run
@@ -714,17 +726,24 @@ class NativeRuntimeManager:
             )
             if code != 0:
                 raise ProviderError(
-                    f"{spec.name}: failed to create its runtime environment "
-                    f"(`python -m venv` exited {code})."
+                    Text(
+                        "{name}: failed to create its runtime environment "
+                        "(`python -m venv` exited {code}).",
+                        "{name}: không tạo được môi trường runtime "
+                        "(`python -m venv` thoát với mã {code}).",
+                    ).format(name=spec.name, code=code)
                 )
 
             venv_python = str(self.venv_python(spec))
             # Best-effort pip upgrade: a fresh venv's pip can be old (e.g. 21.x), which struggles
             # with VCS installs + heavy resolutions; ignore failure (existing pip may suffice).
-            _progress("updating pip")
+            _progress(Text("updating pip", "đang cập nhật pip"))
             self._runner.run([venv_python, "-m", "pip", "install", "--upgrade", "pip"])
             _progress(
-                f"installing {', '.join(spec.pip_packages)} (this may take a while)"
+                Text(
+                    "installing {packages} (this may take a while)",
+                    "đang cài {packages} (có thể mất một lúc)",
+                ).format(packages=", ".join(spec.pip_packages))
             )
             code, output = self._runner.run_capture(
                 [venv_python, "-m", "pip", "install", *spec.pip_packages],
@@ -732,15 +751,22 @@ class NativeRuntimeManager:
             )
             if code != 0:
                 tail = _tail(output)
+                # pip's own words stay as pip said them, under the sentence.
                 raise ProviderError(
-                    f"{spec.name}: failed to install its packages "
-                    f"(`pip install` exited {code})." + (f"\n{tail}" if tail else "")
+                    Text(
+                        "{name}: failed to install its packages (`pip install` exited "
+                        "{code}).{tail}",
+                        "{name}: không cài được các gói của nó (`pip install` thoát với mã "
+                        "{code}).{tail}",
+                    ).format(
+                        name=spec.name, code=code, tail=f"\n{tail}" if tail else ""
+                    )
                 )
 
             marker = self._marker_path(spec)
             marker.parent.mkdir(parents=True, exist_ok=True)
             marker.write_text("ok", encoding="utf-8")
-            _progress("runtime ready")
+            _progress(Text("runtime ready", "runtime đã sẵn sàng"))
 
     def uninstall(self, spec: NativeRuntimeSpec) -> None:
         """Stop ``spec``'s sidecar (if this manager started one) and delete its venv.
@@ -774,8 +800,12 @@ class NativeRuntimeManager:
         """
         if not self.is_installed(spec):
             raise ProviderError(
-                f"{spec.label} isn't installed — enable it in Tools → Omnia → AI → "
-                f"AI settings → Native runtimes."
+                Text(
+                    "{label} isn't installed — enable it in Tools → Omnia → AI → "
+                    "AI settings → Native runtimes.",
+                    "{label} chưa được cài — hãy bật nó trong Tools → Omnia → AI → "
+                    "Cài đặt AI → Runtime cục bộ.",
+                ).format(label=tr(spec.label))
             )
 
     # -- server (mode='server') -----------------------------------------------------------
@@ -796,7 +826,7 @@ class NativeRuntimeManager:
                 or the server exits / does not start listening before the timeout.
         """
         if spec.mode != "server":
-            raise ProviderError(
+            raise ProviderError(  # i18n: keep (a programming error, not the learner's)
                 f"{spec.name}: ensure_running requires mode='server', got {spec.mode!r}."
             )
 
@@ -828,7 +858,10 @@ class NativeRuntimeManager:
                     proc = self._runner.popen(argv)
                 except OSError as exc:
                     raise ProviderError(
-                        f"{spec.name}: failed to start its server: {exc}"
+                        Text(
+                            "{name}: failed to start its server: {error}",
+                            "{name}: không khởi động được server của nó: {error}",
+                        ).format(name=spec.name, error=exc)
                     ) from exc
                 server = _Server(spec=spec, proc=proc, host=host, port=port)
                 self._servers[spec.name] = server
@@ -841,13 +874,25 @@ class NativeRuntimeManager:
                 return server.host, server.port
             if server.proc.poll() is not None:
                 raise ProviderError(
-                    f"{spec.name}: its server exited during startup "
-                    f"(check the install / logs)."
+                    Text(
+                        "{name}: its server exited during startup (check the install / logs).",
+                        "{name}: server của nó đã thoát khi đang khởi động (hãy kiểm tra bản "
+                        "cài / log).",
+                    ).format(name=spec.name)
                 )
             time.sleep(_SERVER_POLL_INTERVAL)
         raise ProviderError(
-            f"{spec.name}: its server did not start listening at "
-            f"{server.host}:{server.port} within {_SERVER_STARTUP_TIMEOUT:.0f}s."
+            Text(
+                "{name}: its server did not start listening at {host}:{port} within "
+                "{seconds}s.",
+                "{name}: server của nó không bắt đầu lắng nghe tại {host}:{port} trong vòng "
+                "{seconds} giây.",
+            ).format(
+                name=spec.name,
+                host=server.host,
+                port=server.port,
+                seconds=f"{_SERVER_STARTUP_TIMEOUT:.0f}",
+            )
         )
 
     # -- one-shot (mode='cli') ------------------------------------------------------------
@@ -864,7 +909,7 @@ class NativeRuntimeManager:
             ProviderError: If ``spec.mode`` is not ``"cli"``, or the runtime is not installed.
         """
         if spec.mode != "cli":
-            raise ProviderError(
+            raise ProviderError(  # i18n: keep (a programming error, not the learner's)
                 f"{spec.name}: run_in_venv requires mode='cli', got {spec.mode!r}."
             )
         self.require_installed(spec)

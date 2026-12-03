@@ -30,6 +30,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Optional
 
+from omnia.core.i18n import Text, t, tr
+
 #: What a pull is doing. Ordered, and the order is what the UI shows as "step 2 of 4".
 PREPARING = "preparing"
 DOWNLOADING = "downloading"
@@ -42,11 +44,13 @@ PHASES: tuple[str, ...] = (PREPARING, DOWNLOADING, IMPORTING, DONE)
 #: Words for each phase. Written from the TARGET's point of view — this is the machine the user
 #: is sitting at — and naming the other machine where it is the one doing the work.
 _LABELS = {
-    PREPARING: "Packing it up on the other computer…",
-    DOWNLOADING: "Copying it over…",
-    IMPORTING: "Adding it to this collection…",
-    DONE: "Done.",
-    FAILED: "Stopped.",
+    PREPARING: Text(
+        "Packing it up on the other computer…", "Máy tính kia đang đóng gói…"
+    ),
+    DOWNLOADING: Text("Copying it over…", "Đang chép sang…"),
+    IMPORTING: Text("Adding it to this collection…", "Đang thêm vào bộ sưu tập này…"),
+    DONE: Text("Done.", "Xong."),
+    FAILED: Text("Stopped.", "Đã dừng."),
 }
 
 #: How many recent samples the rate is averaged over. Enough to ride out a stalled second, few
@@ -66,12 +70,13 @@ class Progress:
     done_bytes: int = 0
     total_bytes: Optional[int] = None
     eta_seconds: Optional[float] = None
+    #: A closing sentence; may be a :class:`~omnia.core.i18n.Text`, resolved when shown.
     detail: str = ""
 
     @property
     def label(self) -> str:
-        """The sentence for this phase."""
-        return _LABELS.get(self.phase, "")
+        """The sentence for this phase, in Omnia's current language."""
+        return tr(_LABELS.get(self.phase, ""))
 
     @property
     def fraction(self) -> Optional[float]:
@@ -97,14 +102,20 @@ class Progress:
         return None if fraction is None else int(fraction * 100)
 
     def summary(self) -> str:
-        """One line for a tooltip: how far, and how much longer."""
+        """One line for a tooltip: how far, and how much longer (in Omnia's language)."""
         parts = [self.label]
         if self.percent is not None and self.phase not in (DONE, FAILED):
             parts.append(f"{self.percent}%")
         if self.eta_seconds is not None and self.phase not in (DONE, FAILED):
-            parts.append(f"about {format_duration(self.eta_seconds)} left")
+            parts.append(
+                t(
+                    "about {time} left",
+                    "còn khoảng {time}",
+                    time=format_duration(self.eta_seconds),
+                )
+            )
         if self.detail:
-            parts.append(self.detail)
+            parts.append(tr(self.detail))
         return " · ".join(part for part in parts if part)
 
 
@@ -180,22 +191,31 @@ def format_duration(seconds: float) -> str:
     """``"12 seconds"``, ``"3 minutes"``, ``"1 hour 5 minutes"`` — never ``"0:03:05"``.
 
     Rounded coarsely on purpose: an estimate to the second implies a precision it does not have,
-    and a number that ticks 47, 52, 45 reads as broken rather than as honest.
+    and a number that ticks 47, 52, 45 reads as broken rather than as honest. In Omnia's current
+    language.
     """
     seconds = max(0.0, float(seconds))
     if seconds < 10:
-        return "a few seconds"
+        return t("a few seconds", "vài giây")
     if seconds < 90:
-        return f"{round(seconds / 5.0) * 5} seconds"
+        return t("{count} seconds", "{count} giây", count=round(seconds / 5.0) * 5)
     minutes = seconds / 60.0
     if minutes < 60:
-        return f"{round(minutes)} minute" + ("" if round(minutes) == 1 else "s")
+        return _minutes(round(minutes))
     hours, rest = divmod(round(minutes), 60)
-    hour_part = f"{hours} hour" + ("" if hours == 1 else "s")
+    hour_part = (
+        t("1 hour", "1 giờ")
+        if hours == 1
+        else t("{count} hours", "{count} giờ", count=hours)
+    )
+    return hour_part if not rest else f"{hour_part} {_minutes(rest)}"
+
+
+def _minutes(count: int) -> str:
     return (
-        hour_part
-        if not rest
-        else f"{hour_part} {rest} minute" + ("" if rest == 1 else "s")
+        t("1 minute", "1 phút")
+        if count == 1
+        else t("{count} minutes", "{count} phút", count=count)
     )
 
 

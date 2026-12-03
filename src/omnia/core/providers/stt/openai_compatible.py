@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.network.http import (
     HttpClient,
     MultipartFile,
@@ -60,8 +61,12 @@ class OpenAICompatibleSTT(STTProvider):
     ) -> None:
         if not api_key:
             raise ProviderError(
-                "OpenAI-compatible speech-to-text requires an api_key (any text for a "
-                "server of your own that does not check one)."
+                Text(
+                    "OpenAI-compatible speech-to-text requires an api_key (any text for a "
+                    "server of your own that does not check one).",
+                    "Chuyển giọng nói thành chữ kiểu OpenAI-compatible cần một api_key (gõ "
+                    "gì cũng được nếu server của bạn không kiểm tra).",
+                )
             )
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
@@ -85,7 +90,12 @@ class OpenAICompatibleSTT(STTProvider):
         self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
     ) -> Transcript:
         if not audio:
-            raise ProviderError("There is no recorded audio to transcribe.")
+            raise ProviderError(
+                Text(
+                    "There is no recorded audio to transcribe.",
+                    "Không có đoạn ghi âm nào để chuyển thành chữ.",
+                )
+            )
         fields = {"model": self._model, "response_format": "json"}
         if language:
             fields["language"] = language
@@ -111,7 +121,10 @@ class OpenAICompatibleSTT(STTProvider):
         text = response.get("text")
         if not isinstance(text, str):
             raise ProviderError(
-                "The speech-to-text server answered without a transcript."
+                Text(
+                    "The speech-to-text server answered without a transcript.",
+                    "Server chuyển giọng nói thành chữ trả lời mà không kèm bản chữ.",
+                )
             )
         confidence = response.get("confidence")
         return Transcript(

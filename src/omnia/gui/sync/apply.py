@@ -27,6 +27,7 @@ import os
 from typing import Any
 
 from omnia.core.config.models import PROVIDER_SECTIONS
+from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 
 logger = get_logger("sync")
@@ -56,29 +57,67 @@ class ApplyResult:
         Every kind of thing that can arrive gets a clause. A pull that created a note type and
         nothing else used to report "nothing new — this machine already had it all", telling the
         user the thing that just worked did not happen — and that sentence is what the picker's
-        strip and the Sync button tooltip both show.
+        strip and the Sync button tooltip both show. In Omnia's language at the time it is read.
         """
         parts = []
         if self.notes_added:
-            parts.append(_count(self.notes_added, "new note"))
+            parts.append(
+                _count(
+                    self.notes_added,
+                    t("{count} new note", "{count} note mới", count=1),
+                    t(
+                        "{count} new notes",
+                        "{count} note mới",
+                        count=f"{self.notes_added:,}",
+                    ),
+                )
+            )
         if self.notes_updated:
-            parts.append(_count(self.notes_updated, "note") + " updated")
+            parts.append(
+                _count(
+                    self.notes_updated,
+                    t("{count} note updated", "{count} note được cập nhật", count=1),
+                    t(
+                        "{count} notes updated",
+                        "{count} note được cập nhật",
+                        count=f"{self.notes_updated:,}",
+                    ),
+                )
+            )
         if self.note_types_added:
-            parts.append(_count(len(self.note_types_added), "note type"))
+            added = len(self.note_types_added)
+            parts.append(
+                _count(
+                    added,
+                    t("{count} note type", "{count} note type", count=1),
+                    t("{count} note types", "{count} note type", count=f"{added:,}"),
+                )
+            )
         if self.sections:
-            parts.append(_count(len(self.sections), "setting"))
+            sections = len(self.sections)
+            parts.append(
+                _count(
+                    sections,
+                    t("{count} setting", "{count} cài đặt", count=1),
+                    t("{count} settings", "{count} cài đặt", count=f"{sections:,}"),
+                )
+            )
         if parts:
             return ", ".join(parts)
         if self.notes_found:
             # The difference that matters: the package arrived and held notes, and this machine
             # already had every one of them. "Nothing happened" would read as a failure.
-            return f"nothing new — this machine already had all {self.notes_found:,} of them"
-        return "nothing arrived"
+            return t(
+                "nothing new — this machine already had all {count} of them",
+                "không có gì mới — máy này đã có đủ cả {count} note",
+                count=f"{self.notes_found:,}",
+            )
+        return t("nothing arrived", "không có gì được chép tới")
 
 
-def _count(number: int, noun: str) -> str:
-    """``3, "new note"`` → ``"3 new notes"``."""
-    return f"{number:,} {noun}" + ("" if number == 1 else "s")
+def _count(number: int, one: str, many: str) -> str:
+    """``one`` for a single thing, else ``many`` (both already worded)."""
+    return one if number == 1 else many
 
 
 def backup_first(reason: str = "before an Omnia sync") -> bool:

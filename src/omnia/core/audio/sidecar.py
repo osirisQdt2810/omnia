@@ -28,6 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
+from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime import (
     NativeRuntimeManager,
@@ -46,7 +47,9 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
         name="audio",
         section="audio",
-        label="Audio codec (MP3 voices, PyAV)",
+        label=Text(
+            "Audio codec (MP3 voices, PyAV)", "Bộ mã hóa âm thanh (giọng MP3, PyAV)"
+        ),
         pip_packages=("av",),
         # PyAV's wheels bundle FFmpeg, so the download is chunky but a one-off, and the newest
         # wheels no longer build for 3.9 — the same floor viet-tts needs.
@@ -137,8 +140,24 @@ class AudioSidecar:
             code = self.manager.run_in_venv(SPEC, [command, str(source), str(target)])
             if code != 0 or not target.exists():
                 raise ProviderError(
-                    f"the audio runtime could not {command} this clip (exit={code}). "
-                    "Re-install it in Tools → Omnia → AI → AI settings → Native runtimes "
-                    "if this persists."
+                    (
+                        Text(
+                            "the audio runtime could not decode this clip (exit={code}). "
+                            "Re-install it in Tools → Omnia → AI → AI settings → Native "
+                            "runtimes if this persists.",
+                            "runtime âm thanh không giải mã được đoạn âm thanh này "
+                            "(exit={code}). Nếu vẫn bị, hãy cài lại nó trong Tools → Omnia → "
+                            "AI → Cài đặt AI → Runtime cục bộ.",
+                        )
+                        if command == "decode"
+                        else Text(
+                            "the audio runtime could not encode this clip (exit={code}). "
+                            "Re-install it in Tools → Omnia → AI → AI settings → Native "
+                            "runtimes if this persists.",
+                            "runtime âm thanh không mã hóa được đoạn âm thanh này "
+                            "(exit={code}). Nếu vẫn bị, hãy cài lại nó trong Tools → Omnia → "
+                            "AI → Cài đặt AI → Runtime cục bộ.",
+                        )
+                    ).format(code=code)
                 )
             return target.read_bytes()

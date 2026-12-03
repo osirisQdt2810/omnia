@@ -19,6 +19,7 @@ import urllib.parse
 from collections.abc import Mapping
 from typing import Any
 
+from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 
 #: Config name -> API base URL. Only for the names that HAVE one: a vendor's endpoint is a fact
@@ -89,7 +90,12 @@ def require_base_url(base_url: str) -> str:
     if base_url:
         return base_url
     raise ProviderError(
-        "This provider has no Base URL set. Fill it in under Tools → Omnia → AI → "
-        "AI settings → 🔑 Keys — it is the address of your own server, so there is nothing "
-        "sensible to guess."
+        Text(
+            "This provider has no Base URL set. Fill it in under Tools → Omnia → AI → "
+            "AI settings → 🔑 Keys — it is the address of your own server, so there is nothing "
+            "sensible to guess.",
+            "Nhà cung cấp này chưa có Base URL. Hãy điền nó trong Tools → Omnia → AI → "
+            "Cài đặt AI → 🔑 Key — đó là địa chỉ server của riêng bạn nên Omnia không đoán "
+            "được.",
+        )
     )

@@ -52,7 +52,7 @@ class TestTheOpeningTab:
     def test_the_subtabs_are_the_ones_the_window_promises(self):
         html = _page()
 
-        labels = re.findall(r'data-subtab="[a-z]+">([^<]+)</button>', html)
+        labels = re.findall(r'data-subtab="[a-z]+"[^>]*>([^<]+)</button>', html)
         assert labels == ["Text", "Image", "Sound", "🔑 Keys", "Native runtimes"]
 
 

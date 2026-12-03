@@ -27,8 +27,15 @@ from collections.abc import Callable
 from typing import Any, Optional
 from urllib.parse import quote
 
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
-from omnia.core.sync.inventory import PROTOCOL, Inventory, InventoryError
+from omnia.core.sync.inventory import (
+    NEWER_OMNIA,
+    OLDER_OMNIA,
+    PROTOCOL,
+    Inventory,
+    InventoryError,
+)
 from omnia.core.sync.package import PackageError, PackageOffer, PackageRequest
 from omnia.core.sync.pairing import PairingAddress
 from omnia.core.sync.service import (
@@ -58,18 +65,32 @@ logger = get_logger("sync")
 
 #: What a machine that is not sharing looks like on the wire: nothing is listening on the port,
 #: so the OS refuses the connection outright.
-_REFUSED = "Nothing is sharing on that machine right now — open Omnia there and turn sharing on."
+_REFUSED = Text(
+    "Nothing is sharing on that machine right now — open Omnia there and turn sharing on.",
+    "Lúc này máy đó không chia sẻ gì — hãy mở Omnia ở máy đó và bật chia sẻ.",
+)
 
 #: One sentence for every way something answers that is not an Omnia — a router page, an ssh
 #: banner, a connection reset. They differ on the wire and not in what the user should do.
-_NOT_OMNIA = (
+_NOT_OMNIA = Text(
     "Something answered at that ID, but it was not Omnia. Check the ID, and that the other "
-    "machine is sharing."
+    "machine is sharing.",
+    "Có gì đó trả lời tại ID này nhưng không phải Omnia. Hãy kiểm tra lại ID, và xem máy kia "
+    "đã bật chia sẻ chưa.",
+)
+#: How a copy that did not finish ends, wherever it stopped.
+_STOPPED_PART_WAY = Text(
+    "The copy stopped part way through. Nothing was added to this collection — try again.",
+    "Việc chép dừng giữa chừng. Chưa có gì được thêm vào bộ sưu tập này — hãy thử lại.",
 )
 
 
 class SyncError(RuntimeError):
-    """A pull that did not happen, carrying the sentence to show."""
+    """A pull that did not happen, carrying the sentence to show.
+
+    The sentence is usually a :class:`~omnia.core.i18n.Text`; a window shows it with
+    :func:`~omnia.core.i18n.message_of`.
+    """
 
 
 class SyncClient:
@@ -131,8 +152,8 @@ class SyncClient:
             return Inventory.from_json(self._get(INVENTORY_PATH).decode("utf-8"))
         except InventoryError as exc:
             # Already a sentence about which machine to update — pass it straight through rather
-            # than wrapping it in a second, vaguer one.
-            raise SyncError(str(exc)) from exc
+            # than wrapping it in a second, vaguer one (its Vietnamese included).
+            raise SyncError(*exc.args) from exc
 
     def request_package(self, request: PackageRequest) -> PackageOffer:
         """Ask the other machine to pack a selection, and learn how big it is.
@@ -162,7 +183,7 @@ class SyncClient:
                 )
             )
         except PackageError as exc:
-            raise SyncError(str(exc)) from exc
+            raise SyncError(*exc.args) from exc
 
     def download_package(
         self,
@@ -211,10 +232,7 @@ class SyncClient:
             raise SyncError(_transfer_failure(exc)) from None
         if offer.bytes and received != offer.bytes:
             _discard(destination)
-            raise SyncError(
-                "The copy stopped part way through. Nothing was added to this collection — "
-                "try again."
-            )
+            raise SyncError(_STOPPED_PART_WAY)
         return received
 
     def _headers(self) -> dict[str, str]:
@@ -252,8 +270,12 @@ class SyncClient:
             raise SyncError(_from_url_error(exc.reason)) from None
         except TimeoutError:
             raise SyncError(
-                "The other machine did not answer in time. It may be asleep, or busy with a "
-                "long sync of its own."
+                Text(
+                    "The other machine did not answer in time. It may be asleep, or busy with "
+                    "a long sync of its own.",
+                    "Máy kia không trả lời kịp. Có thể nó đang ngủ, hoặc đang bận một lần "
+                    "đồng bộ dài của chính nó.",
+                )
             ) from None
         except (http.client.HTTPException, OSError) as exc:
             # `urllib` wraps only what `h.request()` raises; `h.getresponse()` is outside that
@@ -284,20 +306,24 @@ def _transfer_failure(exc: BaseException) -> str:
     that will go looking for a half-imported deck.
     """
     if isinstance(exc, SyncError):
-        return str(exc)
+        return exc.args[0] if exc.args else str(exc)
     if isinstance(exc, urllib.error.HTTPError):
         return _from_status(exc.code, _reason(exc))
     if isinstance(exc, urllib.error.URLError):
         return _from_url_error(exc.reason)
     if isinstance(exc, (socket.timeout, TimeoutError)):
-        return (
+        return Text(
             "The copy stopped part way through — the other machine stopped answering. Nothing "
-            "was added to this collection."
+            "was added to this collection.",
+            "Việc chép dừng giữa chừng — máy kia không trả lời nữa. Chưa có gì được thêm vào "
+            "bộ sưu tập này.",
         )
     if isinstance(exc, OSError) and getattr(exc, "filename", None):
-        return f"Could not write the file: {exc.strerror or exc}."
+        return Text(
+            "Could not write the file: {reason}.", "Không ghi được tệp: {reason}."
+        ).format(reason=exc.strerror or exc)
     logger.debug("sync: the transfer failed: %r", exc)
-    return "The copy stopped part way through. Nothing was added to this collection — try again."
+    return _STOPPED_PART_WAY
 
 
 def _reason(exc: urllib.error.HTTPError) -> str:
@@ -321,31 +347,48 @@ def _from_status(status: int, reason: str) -> str:
         # key and a wrong one, or the difference tells a caller which half they got right. This
         # side knows there is a fix and what it is, so it says so; the server's own sentence
         # becomes the first half and never the whole of it.
-        return (
+        return Text(
             "That access code does not open the other machine. It may have been changed there "
-            "— read it off that screen again."
+            "— read it off that screen again.",
+            "Mã truy cập này không mở được máy kia. Có thể nó đã được đổi ở máy đó — hãy đọc "
+            "lại mã trên màn hình máy đó.",
         )
+    # Where the service sent its own sentence it is shown as sent: it is the other machine's
+    # reply, worded on that machine (CONVENTIONS, "i18n": a reply body is not translated).
     if status == 429:
-        return reason or (
-            "The other machine has had too many wrong codes — wait a minute and try again."
+        return reason or Text(
+            "The other machine has had too many wrong codes — wait a minute and try again.",
+            "Máy kia đã nhận quá nhiều mã sai — hãy chờ một phút rồi thử lại.",
         )
     if status == 410:
         # The endpoint is there and what it named is gone: a package already collected, or one
         # discarded when the other machine stopped sharing. Its own sentence, not "check both
         # are up to date" — the builds are fine.
-        return reason or "That package is no longer waiting on the other machine."
+        return reason or Text(
+            "That package is no longer waiting on the other machine.",
+            "Gói đó không còn chờ sẵn ở máy kia nữa.",
+        )
     if status == 501:
-        return reason or (
-            "The other machine can list what it has but cannot copy it — update Omnia there."
+        return reason or Text(
+            "The other machine can list what it has but cannot copy it — update Omnia there.",
+            "Máy kia liệt kê được những gì nó có nhưng không chép được — hãy cập nhật Omnia ở "
+            "máy đó.",
         )
     if status == 404:
-        return (
+        return Text(
             "The other machine answered, but not as an Omnia that can share. Check both are "
-            "up to date."
+            "up to date.",
+            "Máy kia có trả lời, nhưng không phải một Omnia có thể chia sẻ. Hãy kiểm tra cả "
+            "hai đã được cập nhật chưa.",
         )
     if status == 503:
-        return reason or "The other machine is busy — try again in a moment."
-    return reason or f"The other machine answered {status}."
+        return reason or Text(
+            "The other machine is busy — try again in a moment.",
+            "Máy kia đang bận — hãy thử lại sau giây lát.",
+        )
+    return reason or Text(
+        "The other machine answered {status}.", "Máy kia trả lời {status}."
+    ).format(status=status)
 
 
 def _from_url_error(reason: Any) -> str:
@@ -356,15 +399,23 @@ def _from_url_error(reason: Any) -> str:
     Reporting them as one "could not connect" is what leaves a user with nothing to do next.
     """
     if isinstance(reason, (socket.timeout, TimeoutError)):
-        return (
+        return Text(
             "The other machine did not answer in time. It may be asleep, or on a network this "
-            "one cannot reach."
+            "one cannot reach.",
+            "Máy kia không trả lời kịp. Có thể nó đang ngủ, hoặc ở một mạng mà máy này không "
+            "tới được.",
         )
     if isinstance(reason, ConnectionRefusedError) or "refused" in str(reason).lower():
         return _REFUSED
     if isinstance(reason, socket.gaierror) or "name or service" in str(reason).lower():
-        return "That ID does not point anywhere this machine can reach."
-    return f"Could not reach the other machine: {reason}"
+        return Text(
+            "That ID does not point anywhere this machine can reach.",
+            "ID này không trỏ tới nơi nào mà máy này tới được.",
+        )
+    return Text(
+        "Could not reach the other machine: {reason}",
+        "Không kết nối được tới máy kia: {reason}",
+    ).format(reason=reason)
 
 
 def _int(value: Any) -> int:
@@ -382,12 +433,6 @@ def _check_protocol(protocol: int) -> None:
     wherever the user happens to meet it.
     """
     if protocol > PROTOCOL:
-        raise SyncError(
-            "the other machine runs a newer Omnia than this one — update this machine "
-            "before syncing from it"
-        )
+        raise SyncError(NEWER_OMNIA)
     if protocol < PROTOCOL:
-        raise SyncError(
-            "the other machine runs an older Omnia than this one — update that machine "
-            "before syncing from it"
-        )
+        raise SyncError(OLDER_OMNIA)

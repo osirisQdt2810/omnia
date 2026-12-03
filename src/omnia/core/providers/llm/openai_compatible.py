@@ -6,6 +6,7 @@ import base64
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.base import LLMProvider, PromptParts
@@ -41,7 +42,9 @@ class ListedModel:
         """
         data = payload.get("data") if isinstance(payload, dict) else None
         if not isinstance(data, list):
-            raise ProviderError(f"Not a model list: {str(payload)[:200]}")
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Not a model list: {str(payload)[:200]}"
+            )
         models: list[ListedModel] = []
         seen: set[str] = set()
         for entry in data:
@@ -114,7 +117,12 @@ class OpenAICompatibleProvider(LLMProvider):
         json_output: bool = False,
     ) -> None:
         if not api_key:
-            raise ProviderError("OpenAI-compatible provider requires an api_key")
+            raise ProviderError(
+                Text(
+                    "OpenAI-compatible provider requires an api_key",
+                    "Nhà cung cấp kiểu OpenAI-compatible cần một api_key",
+                )
+            )
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
         self._model = model
@@ -208,7 +216,9 @@ class OpenAICompatibleProvider(LLMProvider):
         try:
             return str(resp["choices"][0]["message"]["content"]), usage
         except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError(f"Unexpected chat response shape: {resp}") from exc
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Unexpected chat response shape: {resp}"
+            ) from exc
 
     def generate_text_with_usage(
         self,
@@ -357,4 +367,6 @@ class OpenAICompatibleProvider(LLMProvider):
         try:
             return base64.b64decode(resp["data"][0]["b64_json"]), None
         except (KeyError, IndexError, TypeError, ValueError) as exc:
-            raise ProviderError(f"Unexpected image response shape: {resp}") from exc
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Unexpected image response shape: {resp}"
+            ) from exc

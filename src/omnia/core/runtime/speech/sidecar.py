@@ -20,6 +20,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from omnia.core.i18n import Text, t
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.providers.errors import ProviderError, readable
 from omnia.core.runtime.native_runtime import (
@@ -45,7 +46,10 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
         name="speech",
         section="stt",
-        label="Speech recognition (faster-whisper, local)",
+        label=Text(
+            "Speech recognition (faster-whisper, local)",
+            "Nhận dạng giọng nói (faster-whisper, chạy trên máy)",
+        ),
         pip_packages=(
             # Upper bounds: the server is written against these APIs (WhisperModel's
             # arguments; hf_hub_download's revision=/cache_dir=, and its atomic writes, which
@@ -56,7 +60,7 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
         # CTranslate2 and onnxruntime publish no wheels for 3.9 any more.
         min_python=(3, 10),
         mode="server",
-        size_hint="~250 MB + the model you pick",
+        size_hint=Text("~250 MB + the model you pick", "~250 MB + model bạn chọn"),
         server_argv=(
             "{python}",
             "-I",
@@ -164,7 +168,11 @@ class LocalEmbedder:
         if self._sidecar.is_cached(_server.EMBEDDING_NAME):
             return ""
         size = round(_server.EMBEDDING_MODEL.total_bytes / 1_000_000)
-        return f"the similarity model (~{size} MB)"
+        return t(
+            "the similarity model (~{size} MB)",
+            "model so độ tương đồng (~{size} MB)",
+            size=size,
+        )
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         """Return one vector per text, in order.
@@ -181,11 +189,19 @@ class LocalEmbedder:
             raise readable(exc) from exc
         rows = response.get("data")
         if not isinstance(rows, list) or len(rows) != len(texts):
-            raise ProviderError("The local similarity model returned no vectors.")
+            raise ProviderError(
+                Text(
+                    "The local similarity model returned no vectors.",
+                    "Model so độ tương đồng trên máy không trả về vector nào.",
+                )
+            )
         try:
             ordered = sorted(rows, key=lambda row: int(row["index"]))
             return [[float(x) for x in row["embedding"]] for row in ordered]
         except (KeyError, TypeError, ValueError) as exc:
             raise ProviderError(
-                "The local similarity model returned unreadable vectors."
+                Text(
+                    "The local similarity model returned unreadable vectors.",
+                    "Model so độ tương đồng trên máy trả về vector không đọc được.",
+                )
             ) from exc

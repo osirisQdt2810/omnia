@@ -23,6 +23,7 @@ import this one (the dependency runs one way).
 
 from __future__ import annotations
 
+from omnia.core.i18n import t, tr
 from omnia.core.providers.llm import (
     _IMAGE_MODELS,
     _TEXT_MODELS,
@@ -137,9 +138,17 @@ def _options_for_language(
     The free language-only providers come first (synthetic empty-voice options), then every
     named voice whose ``lang_code`` matches.
     """
-    label = _LANGUAGE_LABELS.get(lang, lang)
+    label = tr(_LANGUAGE_LABELS.get(lang, lang))
     options: list[dict[str, str]] = [
-        {"value": f"{provider}:", "label": f"{provider} · {label} (auto voice)"}
+        {
+            "value": f"{provider}:",
+            "label": t(
+                "{provider} · {language} (auto voice)",
+                "{provider} · {language} (giọng tự động)",
+                provider=provider,
+                language=label,
+            ),
+        }
         for provider in _LANGUAGE_ONLY_TTS_PROVIDERS
     ]
     options.extend(
@@ -270,7 +279,10 @@ def catalog_payload(
             custom_providers, providers_for(KIND_IMAGE)
         ),
         "tts_providers": list(TTS_PROVIDERS),
-        "languages": [dict(lang) for lang in LANGUAGES],
+        # The names in Omnia's current language: the payload is baked into a page as it is.
+        "languages": [
+            {"code": lang["code"], "label": tr(lang["label"])} for lang in LANGUAGES
+        ],
         "auto_voice_options": {
             lang["code"]: _options_for_language(lang["code"], all_voices)
             for lang in LANGUAGES
