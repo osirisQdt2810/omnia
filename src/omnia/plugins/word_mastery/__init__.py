@@ -225,6 +225,7 @@ class WordMasteryPlugin(FeaturePlugin):
             self._roles,
             self._supported,
             self._report,
+            hands_free=self._auto_flip_flips_question,
         )
         self._overlay = overlay if overlay.active else None
         self._runner = SweepRunner(self._make_sweeper, ctx.log, self._on_swept)
@@ -505,14 +506,36 @@ class WordMasteryPlugin(FeaturePlugin):
         self._shown = _Shown(cid, report, memory.last_stage)
         return report
 
+    @classmethod
+    def _auto_flip_grades(cls, card: Any) -> bool:
+        return cls._ask_auto_flip(("grades",), card)
+
+    @classmethod
+    def _auto_flip_flips_question(cls, card: Any) -> bool:
+        """A timer will turn ``card``'s question over (Auto mode, not Semi-auto).
+
+        An Auto Flip without ``flips_question`` (an older build) is asked ``grades`` instead:
+        in its Semi-auto mode a spoken cue is then a plain hint, which costs a measurement
+        but never leaves a panel waiting under a question the timer turns over.
+        """
+        return cls._ask_auto_flip(("flips_question", "grades"), card)
+
     @staticmethod
-    def _auto_flip_grades(card: Any) -> bool:
+    def _ask_auto_flip(calls: tuple[str, ...], card: Any) -> bool:
+        """The answer of the first of ``calls`` Auto Flip's runtime offers; False: none."""
         runtime = services.lookup(_AUTO_FLIP_SERVICE)
-        grades = getattr(runtime, "grades", None)
-        if not callable(grades):
+        ask = next(
+            (
+                getattr(runtime, name)
+                for name in calls
+                if callable(getattr(runtime, name, None))
+            ),
+            None,
+        )
+        if ask is None:
             return False
         try:
-            return bool(grades(card))
+            return bool(ask(card))
         except (
             Exception
         ):  # another plugin's answer is never worth losing the payload over

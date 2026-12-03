@@ -416,10 +416,13 @@ Với **Say**, dấu chấm phẩy hay dấu gạch chéo có khoảng trắng n
 án chỉ được đọc thành nhiều cách viết khi mọi phần đều không quá bốn từ (*look forward to it / can't
 wait*).
 
-**Với Auto Flip.** Khi một thẻ cued tự đánh dấu đang chờ bạn, Auto Flip không lật thẻ. Nhưng khi
-Auto Flip đang chấm deck của thẻ, thẻ cued được hỏi kiểu rảnh tay: gợi ý, khoảng dừng của Auto Flip,
-rồi đáp án, và không có gì được đo. Muốn tự đánh dấu, hãy tạm dừng Auto Flip (Ctrl+J) hoặc tắt nó cho
-deck đó.
+**Với Auto Flip.** Tùy chế độ của nó:
+
+- **Semi-auto**: bạn tự lật mặt câu hỏi, nên thẻ cued hỏi bạn đánh dấu, và Auto Flip chờ bạn. Sau
+  **Xong**, mặt đáp án được tính giờ và chấm như thường, theo đánh dấu của bạn.
+- **Auto**: Auto Flip tự lật mặt câu hỏi, nên thẻ cued được hỏi kiểu rảnh tay: gợi ý, khoảng dừng
+  của Auto Flip, rồi đáp án, và không có gì được đo. Muốn tự đánh dấu, hãy chuyển Auto Flip sang
+  Semi-auto, hoặc tạm dừng nó (Ctrl+J).
 
 ### Gợi ý bằng cụm từ chính
 
@@ -488,7 +491,7 @@ cập nhật ngay khi bạn thay đổi.
 | field cụm từ gợi ý không có trong note type, hoặc không cụm nào của nó có trong đáp án ở hơn 20% số note có điền nó | những thẻ đó lấy field gợi ý hoặc chữ cái đầu làm gợi ý |
 | field nhóm hoặc field phân biệt không có trong note type | nó không phân nhóm gì cả |
 | field nhóm cũng là field phân biệt | nhóm sẽ không bao giờ được dùng |
-| đáp án được nói to, và Auto Flip chấm deck của một loại thẻ có khung | trong lúc đó, thẻ cued được hỏi kiểu rảnh tay và không có gì đo nó |
+| đáp án được nói to, và Auto Flip ở chế độ Auto tự lật mặt câu hỏi của một loại thẻ có khung | trong lúc đó, thẻ cued được hỏi kiểu rảnh tay và không có gì đo nó |
 
 Các field được kiểm tra trên một mẫu tối đa 300 note của note type.
 
@@ -597,8 +600,9 @@ một.
 - **Một câu trả lời gõ bị chấm sai dù đúng.** Chỉ phần chữ của field đáp án (và các cách viết trong đó
   ngăn cách bằng dấu chấm phẩy) được chấp nhận, đúng chính xác; hãy thêm cách viết kia vào field, ngăn
   cách bằng `;`.
-- **Thẻ cued nói to không có phần nào để đánh dấu.** Auto Flip đang chấm deck của thẻ đó, nên thẻ được
-  hỏi kiểu rảnh tay. Tạm dừng Auto Flip (Ctrl+J) để tự đánh dấu.
+- **Thẻ cued nói to không có phần nào để đánh dấu.** Auto Flip ở chế độ Auto đang tự lật mặt câu hỏi
+  của thẻ đó, nên thẻ được hỏi kiểu rảnh tay. Chuyển Auto Flip sang Semi-auto, hoặc tạm dừng nó
+  (Ctrl+J), để tự đánh dấu.
 - **Gợi ý hiện chữ cái đầu thay vì che các cụm từ chính.** Không cụm nào được liệt kê của note có
   trong đáp án: kiểm tra chính tả trong **Field cụm từ gợi ý**.
 - **Lưu thì hiện một danh sách vấn đề.** Đọc từng dòng; **Quay lại sửa** để sửa, hoặc **Vẫn lưu** nếu

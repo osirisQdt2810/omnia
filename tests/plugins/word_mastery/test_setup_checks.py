@@ -310,6 +310,13 @@ class TestSpokenAutoFlip:
         assert _checks(auto_flipped=flipped).spoken_auto_flip() == []
         assert _checks(spec=self._SPOKEN).spoken_auto_flip() == []
 
+    def test_nothing_to_say_in_semi_auto_where_the_learner_flips(self):
+        flipped = frozenset({_TYPED.name})
+        checks = _checks(
+            spec=self._SPOKEN, auto_flipped=flipped, auto_flips_question=False
+        )
+        assert checks.spoken_auto_flip() == []
+
     def test_it_is_part_of_the_full_run(self):
         flipped = frozenset({_TYPED.name})
         codes = _codes(_checks(spec=self._SPOKEN, auto_flipped=flipped).run())
@@ -335,6 +342,13 @@ class TestAutoFlipDecks:
         }
         owner = effective_delays(AutoFlipSettings.parse_obj(section), deck_id)[0]
         assert AutoFlipDecks.from_section(True, section).flips(deck_id) is owner
+
+    @pytest.mark.parametrize("mode", ["auto", "semi_auto", "a newer mode"])
+    def test_the_mode_matches_auto_flips_own(self, mode):
+        # ADR-027: the restated mode rule is pinned to the owner's model.
+        owner = AutoFlipSettings.parse_obj({"mode": mode}).flips_question
+        assert AutoFlipDecks.from_section(True, {"mode": mode}).flips_question is owner
+        assert AutoFlipDecks.from_section(True, {}).flips_question
 
     def test_an_unreadable_row_reads_as_no_override(self):
         assert AutoFlipDecks.from_section(True, self._SECTION).flips(5)
