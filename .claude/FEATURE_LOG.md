@@ -28,28 +28,37 @@ Format for each entry:
 `distinct_field`. With **Say**, produce draws a "say it, then show it" prompt (no box, unmeasured)
 and a cued card is self-marked: say the whole answer from the hint, show the missing parts,
 untick the ones not said, Done → `score:<ticked>:<total>` through the existing template-score seam
-(held from Auto Flip; while Auto Flip grades the card it is hands-free and unscored). A cued hint
-can be the answer with its listed key phrases masked (`quiz.PhraseCue`, inflection-aware). Wrong
-options come from a `quiz.ScopedPool`: same group first, never an answer sharing the distinct
-value; sentence-long answers match distractors by word count and stack their options. `;` / ` / `
-split spellings only when every part is ≤ 4 words. Setup checks, dialog pickers, EN/VI help and the
-Memory Stages guide cover all of it; the Interview Speaking sample is listed again with a study
-guide for the Memory Stages design.
+(held from Auto Flip; while Auto Flip's timer turns the question over, i.e. Auto mode, it is
+hands-free and unscored — Auto Flip's runtime capability gained `flips_question(card)` for this,
+so Semi-auto users mark). One derived `OverlayQuestion.panel` drives the score flag, the payload
+and the page. A cued hint can be the answer with its listed key phrases masked
+(`quiz.PhraseCue`, inflection-aware, longest first). Wrong options come from a `quiz.ScopedPool`
+(groups indexed when warmed): same group first, never an answer sharing the distinct value;
+sentence-long answers match distractors by word count and stack their options. In a spoken note
+type `;` / ` / ` split spellings only when every part is ≤ 4 words; typed ones split as before.
+Setup checks, dialog pickers, EN/VI help and the Memory Stages guide cover all of it; the
+Interview Speaking sample is listed again with a study guide for the Memory Stages design.
 **Why:** Interview answers are sentences said aloud: a typing box, a first-letter hint and
 first-letter distractors do not fit them, and a choice offering another answer to the same
 question as "wrong" teaches something false. Generic keys, so any spoken note type can use them.
 **Files:** `src/omnia/plugins/word_mastery/{overlay_settings,quiz,overlay,answer_overlay,
 setup_checks,config,__init__}.py`, `src/omnia/gui/word_mastery/{overlay_editor,help_en,help_vi}.py`,
-`src/omnia/gui/word_mastery/web/overlay.{js,css}`, `docs/guidance/memory-stages/README{,.vi}.md`,
+`src/omnia/gui/word_mastery/web/overlay.{js,css}`, `src/omnia/plugins/auto_flip/__init__.py`
+(`flips_question`), `docs/guidance/memory-stages/README{,.vi}.md`,
 `samples/interview-speaking/*`, `samples/ankivocabulary/guide{,.vi}.md`; tests in
 `tests/plugins/word_mastery/` and `tests/plugins/sample_library/test_bundled_samples.py`.
 **How to verify:** `pytest tests/plugins/word_mastery tests/plugins/sample_library -q`; in Anki,
-set a note type's Answer mode to Say and a Cue phrases field, pause Auto Flip, and study a card at
-75–90 % recall: mark the parts and watch Grading Status show the measured grade.
+set a note type's Answer mode to Say and a Cue phrases field, put Auto Flip in Semi-auto mode (or
+pause it), and study a card at 75–90 % recall: mark the parts and watch Grading Status show the
+measured grade.
 **Notes / rollback:** ADR-010: every key is optional and read leniently (an unknown `answer_mode`
-reads as `type` and is kept in storage; the dialog writes only keys the user changed), so an older
-Omnia simply ignores them. A produce card whose front has Anki's own `{{type:}}` box still gets no
-panel in either mode. Rollback: revert the commits; stored keys stay harmless.
+reads as `type` and is kept in storage; the dialog writes only keys the user changed). An older
+Omnia KEEPS the new keys when it saves, but does not understand them: for a Say note type it
+draws a typing box on produce cards that demands the whole sentence exactly, shows the cue field
+or first letters instead of masked key phrases, picks wrong options from the whole note type, and
+splits `;` / ` / ` the old way — update every synced device before switching a note type to Say.
+A produce card whose front has Anki's own `{{type:}}` box still gets no panel in either mode.
+Rollback: revert the commits; stored keys stay harmless.
 
 ---
 
