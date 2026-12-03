@@ -182,6 +182,33 @@ class TestItsOwnModel:
 
         assert hub.built == 0
 
+    def test_an_older_model_read_onto_a_provider_still_finds_its_answers(self):
+        # An older `model` setting becomes that model on Omnia's provider, which puts the
+        # provider in the key; the answer remembered under the bare id is still found.
+        hub, cache = _Hub(), _cache()
+        bare = CacheKey(text=PHRASE, mode=WRITTEN, language="English", model="gpt-4o")
+        cache.put(bare, ANSWER)
+
+        correction = PhraseChecker(
+            hub, cache, choice=AIChoice("openrouter", "gpt-4o")
+        ).check(PHRASE)
+
+        assert hub.built == 0
+        assert correction.rewritten == "I have gone to the shop."
+
+    def test_a_new_answer_is_filed_under_the_provider_key_only(self):
+        hub, cache = _Hub(), _cache()
+
+        PhraseChecker(hub, cache, choice=AIChoice("openrouter", "gpt-4o")).check(PHRASE)
+
+        key = CacheKey(text=PHRASE, mode=WRITTEN, language="English", model="gpt-4o")
+        assert cache.get(key) is None, "the old key was written"
+        assert cache.get(
+            CacheKey(
+                text=PHRASE, mode=WRITTEN, language="English", model="openrouter/gpt-4o"
+            )
+        )
+
     def test_the_same_model_on_another_provider_is_another_answer(self):
         hub, cache = _Hub(), _cache()
 

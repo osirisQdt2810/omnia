@@ -18,13 +18,14 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core.ai_presets import AIChoice
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.plugins.phrase_check import prompt as prompt_module
-from omnia.plugins.phrase_check.cache import CacheKey, CorrectionCache
+from omnia.plugins.phrase_check.cache import CacheKey, CorrectionCache, Remembered
 from omnia.plugins.phrase_check.correction import (
     WRITTEN,
     Correction,
@@ -137,7 +138,7 @@ class PhraseChecker:
             target_language=self._target_language,
         )
         if self._cache is not None and not refresh:
-            remembered = self._cache.get(key)
+            remembered = self._recall(self._cache, key)
             if remembered is not None:
                 logger.debug("phrase_check: answered from the cache")
                 # Re-read against the phrase the answer was FOR, not the one just selected.
@@ -156,17 +157,31 @@ class PhraseChecker:
             self._cache.put(key, payload)
         return correction
 
-    # --- the model ------------------------------------------------------------------------
+    # --- the cache ------------------------------------------------------------------------
     def _cache_model(self) -> str:
         """Who answered, as the cache key records it.
 
         Just the model id while no provider is named — exactly the key every answer was
-        remembered under before presets, so those are still found. A named provider is part of
-        it: the same id on two providers is two different models.
+        remembered under before presets. A named provider is part of it: the same id on two
+        providers is two different models.
         """
         choice = self._choice
         return f"{choice.provider}/{choice.model}" if choice.provider else choice.model
 
+    def _recall(self, cache: CorrectionCache, key: CacheKey) -> Optional[Remembered]:
+        """The remembered answer to ``key``, else the one filed before presets named a provider.
+
+        A learner's older Phrase Check model is read as a choice on Omnia's provider, which puts
+        the provider in the key; without this second look every correction they had remembered
+        would be asked for (and paid for) again. Read-only: a new answer is filed under the new
+        key alone.
+        """
+        remembered = cache.get(key)
+        if remembered is None and self._choice.provider:
+            remembered = cache.get(replace(key, model=self._choice.model))
+        return remembered
+
+    # --- the model ------------------------------------------------------------------------
     def _ask(self, phrase: str, mode: str) -> dict[str, Any]:
         from omnia.core.providers import ProviderError
 

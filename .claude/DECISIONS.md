@@ -2942,8 +2942,9 @@ machine's; a size only for the local engine). A third AI feature would have grow
 - (−) A computer without the key for a synced choice fails there until the key is added or the
   row is set back to Omnia's default (the guide's troubleshooting table says so).
 - (−) Phrase Check keys its cache on `provider/model` once a provider is named. An older `model`
-  setting translates onto Omnia's provider, so those learners miss their remembered corrections
-  once after upgrading; with no provider named the key is unchanged.
+  setting translates onto Omnia's provider, so a miss on that key also reads (never writes) the
+  bare-model key every answer was remembered under before; with no provider named the key is
+  unchanged.
 - (−) An older build ignores `[ai_presets]`: on it, a feature follows its old field or Omnia's
   default until the device upgrades. An older build's form can still edit the old fields; a
   stored choice outranks them on a newer build.
