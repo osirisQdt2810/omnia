@@ -71,10 +71,11 @@ returns to the grid.
 
 | Category | Features |
 |---|---|
-| Reviewing | Auto Flip, Display Interval, Audio Speed |
-| Grading | Typing Accuracy, Overdue Guard |
-| AI | Smart Notes |
+| Reviewing | Auto Flip, Display Interval, Audio Speed, Memory Stages |
+| Grading | Typing Accuracy, Overdue Guard, Grading Status |
+| AI | Smart Notes, Phrase Check |
 | Editing | Note Maintenance |
+| Samples & study | Sample Library |
 | General | Word Lookup |
 
 > There is no **Integrations** category here. That word belongs to a tab *inside* Smart Notes
