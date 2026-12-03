@@ -34,6 +34,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
     pyqtSignal,
 )
 
+from omnia.core.i18n import tr
 from omnia.gui.note_type_selection import NoteTypeSelection, PickerTexts
 from omnia.gui.widgets import hint_label
 
@@ -88,7 +89,7 @@ class NoteTypePicker(QWidget):
             available: The collection's note type names.
             chosen: The note types chosen on open, in their stored spelling. Any the collection
                 lacks stay listed and marked.
-            texts: The strings to show (English by default; see :meth:`set_texts`).
+            texts: The strings to show (Omnia's language by default; see :meth:`set_texts`).
             parent: Parent widget.
         """
         super().__init__(parent)
@@ -132,9 +133,9 @@ class NoteTypePicker(QWidget):
     def set_texts(self, texts: PickerTexts) -> None:
         """Re-label everything in ``texts``' language (keeps the choice and the selection)."""
         self._texts = texts
-        self._search.lineEdit().setPlaceholderText(texts.placeholder)
-        self._add.setText(texts.add)
-        self._empty.setText(texts.empty)
+        self._search.lineEdit().setPlaceholderText(tr(texts.placeholder))
+        self._add.setText(tr(texts.add))
+        self._empty.setText(tr(texts.empty))
         self._rebuild(self._current)
 
     # -- construction -------------------------------------------------------------------
@@ -205,9 +206,9 @@ class NoteTypePicker(QWidget):
             label = self._selection.label(name, self._texts)
             row = _ChosenRow(
                 label,
-                f"{label}\n\n{self._texts.missing_tip}" if missing else label,
+                f"{label}\n\n{tr(self._texts.missing_tip)}" if missing else label,
                 missing,
-                self._texts.remove_tip,
+                tr(self._texts.remove_tip),
             )
             row.remove.clicked.connect(lambda _on=False, n=name: self._remove(n))
             item = QListWidgetItem()

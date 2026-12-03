@@ -1,9 +1,10 @@
 """The Details window a settings card opens: one feature's guide, in English or Vietnamese.
 
-Qt glue only. Which page a link leads to, which files may be read and which language is
-remembered are decided by :mod:`omnia.gui.guides.catalog`, which tests headless; the page
-itself is drawn by the shared :class:`~omnia.gui.guides.view.GuideView`, so it reads like the
-Sample Library's study guides.
+Qt glue only. Which page a link leads to and which files may be read are decided by
+:mod:`omnia.gui.guides.catalog`, which tests headless; the language is Omnia's one interface
+language (:mod:`omnia.core.i18n`), which the window's EN / VI mirrors; the page itself is drawn
+by the shared :class:`~omnia.gui.guides.view.GuideView`, so it reads like the Sample Library's
+study guides.
 
 Non-modal: a guide is read beside the thing it explains, so the settings page (and Anki behind
 it) stays usable while it is open.
@@ -11,13 +12,15 @@ it) stays usable while it is open.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Optional
 
 from aqt.qt import QDialog, QDialogButtonBox, QLabel, Qt, QVBoxLayout, QWidget
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, i18n
+from omnia.core.i18n import UiLanguage, t, tr
 from omnia.core.logging import get_logger
-from omnia.gui.guides.catalog import GuideCatalog, GuideDocument, GuideLanguage
+from omnia.gui.guides.catalog import GuideCatalog, GuideDocument
 from omnia.gui.guides.view import GuideView
 from omnia.gui.widgets import hint_label
 
@@ -35,35 +38,39 @@ class GuideDialog(QDialog):
         self,
         catalog: GuideCatalog,
         document: GuideDocument,
-        language: GuideLanguage,
+        language: UiLanguage,
         *,
         title: str,
         usage: str = "",
         parent: Optional[QWidget] = None,
+        on_language: Optional[Callable[[], None]] = None,
     ) -> None:
         """Build the window on ``document``.
 
         Args:
             catalog: Where the pages that links name are read from.
             document: The page to open on.
-            language: The remembered guide language, read on every page and written on a
-                press of the switch.
+            language: Omnia's interface language setting, which the window's EN / VI switches.
             title: The feature's name, shown as the heading and in the window title.
-            usage: The card's one-line "How to use", shown under the heading ("" for none).
+            usage: The card's one-line "How to use" (a ``Text`` pair, or "" for none).
             parent: The Qt parent; the window closes with it.
+            on_language: Called after the reader switched the language here, so the window
+                that opened this one can follow.
         """
         super().__init__(parent)
         self._catalog = catalog
         self._document = document
         self._language = language
+        self._title = title
+        self._usage = usage
+        self._on_language_changed = on_language
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self.setModal(False)
-        self.setWindowTitle(f"Omnia · {title} guide")
         self.setMinimumSize(720, 620)
-        self._build(title, usage)
-        self._show()
+        self._build(title)
+        self.relanguage()
 
-    def _build(self, title: str, usage: str) -> None:
+    def _build(self, title: str) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 12)
         layout.setSpacing(8)
@@ -75,8 +82,9 @@ class GuideDialog(QDialog):
         font.setBold(True)
         heading.setFont(font)
         layout.addWidget(heading)
-        if usage:
-            layout.addWidget(hint_label(self, f"How to use · {usage}"))
+        self._usage_label = hint_label(self, "")
+        self._usage_label.setVisible(bool(str(self._usage).strip()))
+        layout.addWidget(self._usage_label)
 
         self._view = GuideView(
             self, on_language=self._on_language, on_link=self._on_link
@@ -96,26 +104,35 @@ class GuideDialog(QDialog):
         self._show()
         return True
 
+    def relanguage(self) -> None:
+        """Redraw the window in Omnia's current language (its own words and the page)."""
+        self.setWindowTitle(
+            t("Omnia · {name} guide", "Omnia · Hướng dẫn {name}", name=self._title)
+        )
+        self._usage_label.setText(
+            t("How to use · {usage}", "Cách dùng · {usage}", usage=tr(self._usage))
+        )
+        self._view.relanguage()
+        self._show()
+
     def _show(self) -> None:
         self._view.show_texts(
             self._document.texts,
-            self._language.get(),
+            i18n.language(),
             base_dir=self._document.directory,
         )
 
     def _on_language(self, language: str) -> None:
-        """Show the page in ``language`` and remember the choice for every guide."""
+        """Switch Omnia to ``language`` (this switch mirrors the settings header's)."""
         try:
-            self._language.set(language)
+            self._language.choose(language)
         # The choice is a convenience: a config write that fails must not stop the reading.
         # Broad at the UI boundary because what a failed write raises depends on the backend.
         except Exception:
-            logger.exception("guides: could not remember the guide language")
-            self._view.show_texts(
-                self._document.texts, language, base_dir=self._document.directory
-            )
-            return
-        self._show()
+            logger.exception("guides: could not remember the interface language")
+        self.relanguage()
+        if self._on_language_changed is not None:
+            self._on_language_changed()
 
     def _on_link(self, href: str) -> None:
         link = self._catalog.follow(self._document, href)
@@ -131,8 +148,11 @@ def open_plugin_guide(
     repo: ConfigRepository,
     parent: Optional[QWidget] = None,
     catalog: Optional[GuideCatalog] = None,
+    on_language: Optional[Callable[[], None]] = None,
 ) -> Optional[GuideDialog]:
     """Open ``plugin``'s guide in a new non-modal window and return it.
+
+    ``on_language`` is called after the reader switches the language in the window.
 
     Returns:
         The window, or None when the plugin names no guide that ships (the user is told).
@@ -146,17 +166,21 @@ def open_plugin_guide(
             "guides: %s names a guide that is missing: %r", plugin.id, plugin.guide
         )
         showWarning(
-            "This feature's guide could not be found. Reinstall Omnia if this persists.",
+            t(
+                "This feature's guide could not be found. Reinstall Omnia if this persists.",
+                "Không tìm thấy hướng dẫn của tính năng này. Hãy cài lại Omnia nếu vẫn bị.",
+            ),
             parent=parent,
         )
         return None
     dialog = GuideDialog(
         catalog,
         document,
-        GuideLanguage(repo),
+        UiLanguage(repo),
         title=plugin.name or plugin.id,
         usage=plugin.usage,
         parent=parent,
+        on_language=on_language,
     )
     dialog.show()
     return dialog

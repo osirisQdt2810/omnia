@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from omnia.gui.word_mastery.help_content import LANGUAGES, HelpBook
+from omnia.core.i18n import LANGUAGE_CODES as LANGUAGES
+from omnia.gui.word_mastery.help_content import HelpBook
 from omnia.plugins.auto_flip.config import AutoFlipSettings
 from omnia.plugins.auto_flip.logic import effective_delays
 from omnia.plugins.word_mastery.logic import NoteTypeRoles

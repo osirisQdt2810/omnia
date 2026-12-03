@@ -8,6 +8,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   ``secret``; ``str`` named like a colour -> ``color`` (rendered as a colour picker);
   ``Literal[...]`` / ``Enum`` -> ``choice`` with its values),
 * ``Field(..., description=)`` -> the field's ``help`` (the GUI tooltip),
+* ``Field(..., title=)`` -> the label; both stay the ``Text`` pairs they were declared as,
+* ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,
 * ``ge``/``le`` -> ``minimum``/``maximum``,
 * the field's default -> ``default``.
 
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import enum
 import typing
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
@@ -61,6 +64,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     field_info = model_field.field_info
     kind, choices = _kind_and_choices(name, model_field)
     bands = field_info.extra.get("bands")
+    labels = field_info.extra.get("choice_labels")
     return ConfigField(
         key=name,
         # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
@@ -76,6 +80,9 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         # this without the schema module knowing any plugin's field names. Anything else under
         # that name is ignored: a wrong declaration costs the track, never the field.
         bands=bands if isinstance(bands, Bands) else None,
+        # Parked in ``extra`` like ``bands``: the stored values stay what they are, and only
+        # the words a control shows for them are declared here.
+        choice_labels=dict(labels) if isinstance(labels, Mapping) else None,
     )
 
 

@@ -7,8 +7,6 @@ seam; never ``mw.addonManager``, never another plugin's module):
   installed, as which note type, and the fingerprint of each tool it wrote. That is what turns
   "a note type with this name exists" into "installed", "update available", "already in your
   collection" or "someone else's note type with the same name";
-* :class:`GuideLanguage` — the same section's ``guide_language``: the language the reader last
-  chose for the study guides;
 * :class:`WordMasteryRolesLink` — the ``word_mastery`` section's ``note_types`` map, which is
   where the Word Mastery plugin reads which card template plays which role. Written by section
   name only: this plugin never imports Word Mastery (ADR-019), so the roles are in place whether
@@ -27,11 +25,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Protocol
 
 from omnia.core.logging import get_logger
-from omnia.plugins.sample_library.catalog import (
-    DEFAULT_LANGUAGE,
-    Sample,
-    WordMasteryRoles,
-)
+from omnia.plugins.sample_library.catalog import Sample, WordMasteryRoles
 from omnia.plugins.sample_library.note_type import NoteTypeNames
 
 logger = get_logger("sample_library")
@@ -193,29 +187,6 @@ class InstallLedger:
     def _installed(self) -> dict[str, Any]:
         stored = self._repo.raw_section(SECTION).get("installed")
         return dict(stored) if isinstance(stored, Mapping) else {}
-
-
-class GuideLanguage:
-    """The ``sample_library`` section's ``guide_language``: the reader's choice of language.
-
-    Kept in config, so it is remembered between openings (and follows the collection to the
-    user's other computers, which is what a reader who chose Vietnamese wants anyway).
-    """
-
-    KEY = "guide_language"
-
-    def __init__(self, repo: ConfigSections) -> None:
-        self._repo = repo
-
-    def get(self) -> str:
-        """The stored language; English when none (or something unreadable) is stored."""
-        value = self._repo.raw_section(SECTION).get(self.KEY)
-        return value if isinstance(value, str) and value else DEFAULT_LANGUAGE
-
-    def set(self, language: str) -> None:
-        """Remember ``language`` (no write when it is already the stored one)."""
-        if language != self.get():
-            self._repo.update_section(SECTION, {self.KEY: language})
 
 
 class WordMasteryRolesLink:

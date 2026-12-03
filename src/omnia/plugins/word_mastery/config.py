@@ -204,8 +204,8 @@ class WordMasterySettings(PersistedModel):
         "en",
         title="Settings language",
         description=(
-            'The language of the settings window and its explanations: "en" or "vi". Set by '
-            "the EN / VI switch in the window; anything else reads as English."
+            "Legacy: read once as Omnia's initial language; no longer written. The window "
+            "follows Omnia's interface language ([ui] language)."
         ),
     )
     unlock_counter: dict[str, Any] = Field(
