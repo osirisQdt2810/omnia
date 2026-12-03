@@ -34,6 +34,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat, services
+from omnia.core.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
@@ -92,9 +93,12 @@ class AutoFlipPlugin(FeaturePlugin):
     """Auto-advances the reviewer after configurable delays."""
 
     name = "Auto Flip"
-    description = "Auto-advance question -> answer -> grade after a configurable delay."
+    description = Text(
+        "Auto-advance question -> answer -> grade after a configurable delay.",
+        "Tự lật từ câu hỏi sang đáp án rồi chấm điểm, sau một khoảng chờ bạn đặt.",
+    )
     group = "Reviewing"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Hands-free reviewing: the card is turned over and graded for you after a "
         "delay.\n"
@@ -114,7 +118,25 @@ class AutoFlipPlugin(FeaturePlugin):
         "**Tips**\n"
         "- Ctrl+J pauses or resumes it; it starts paused each time Anki opens.\n"
         "- Press Enter once to cancel the pending step, again to do it yourself.\n"
-        "- Per-deck delays: deck gear menu → Omnia: Auto-Flip…"
+        "- Per-deck delays: deck gear menu → Omnia: Auto-Flip…",
+        "**Đây là gì**\n"
+        "- Ôn rảnh tay: thẻ được lật và chấm điểm giúp bạn sau một khoảng chờ.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Hiện câu hỏi trong khoảng chờ của nó, lật sang đáp án, rồi chấm Good sau "
+        "khoảng chờ của đáp án.\n"
+        "- Chờ âm thanh của thẻ phát xong trước, và hiện một vòng đếm ngược ở góc.\n"
+        "- Chế độ Bán tự động: bạn tự lật câu hỏi; chỉ đáp án được chấm giúp bạn.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Với 3 s / 3 s: âm thanh mặt trước phát, 3 s sau mặt sau hiện ra, âm thanh "
+        "của nó phát, và 3 s sau thẻ được chấm Good.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Ctrl+J tạm dừng hoặc chạy tiếp; mỗi lần mở Anki nó bắt đầu ở trạng thái tạm "
+        "dừng.\n"
+        "- Nhấn Enter một lần để hủy bước đang chờ, nhấn lần nữa để tự làm.\n"
+        "- Khoảng chờ riêng cho từng deck: menu bánh răng của deck → Omnia: Auto-Flip…",
     )
     order = 10
     config_model = AutoFlipSettings

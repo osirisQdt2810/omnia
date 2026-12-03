@@ -27,6 +27,7 @@ from typing import Any, Optional, cast
 
 from omnia.core import anki_compat
 from omnia.core.audio.recorder import MicRecorder
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -53,12 +54,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
     """Answers a card by voice: transcribed into the typing box, or checked on the back."""
 
     name = "Voice Answer"
-    description = (
+    description = Text(
         "Say your answer instead of typing it: it is transcribed into the typing box, or "
-        "shown on the back with the key phrases you covered."
+        "shown on the back with the key phrases you covered.",
+        "Nói câu trả lời thay vì gõ: lời bạn được chép vào ô gõ đáp án, hoặc hiện ở mặt sau "
+        "cùng các cụm từ khóa bạn đã nói tới.",
     )
     group = "Reviewing"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Answer a card out loud. Press Ctrl+Shift+R (or the 🎤 button), speak, press "
         "again.\n"
@@ -82,7 +85,31 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "- Enable the speech runtime once in AI settings → Native runtimes; the model "
         "downloads the first time you speak.\n"
         "- Auto Flip's timer keeps running while you speak: pause it with Ctrl+J or "
-        "give it a longer delay."
+        "give it a longer delay.",
+        "**Đây là gì**\n"
+        "- Trả lời thẻ bằng giọng nói. Nhấn Ctrl+Shift+R (hoặc nút 🎤), nói, rồi nhấn "
+        "lại.\n"
+        "- Mặc định giọng nói được nhận dạng ngay trên máy tính của bạn, không cần mạng và "
+        "miễn phí.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Thẻ có ô gõ đáp án: lời bạn được điền vào ô và thẻ được trả lời, nên Typing "
+        "Accuracy chấm nó như thể bạn đã gõ.\n"
+        "- Thẻ nói: mặt sau hiện những gì bạn đã nói, và cụm từ khóa nào bạn đã nói tới ✓ "
+        "hay bỏ sót ✗.\n"
+        "- Tùy chọn: kiểm tra nghĩa để tính cả cách nói khác, và nhận xét từ AI kèm một "
+        "mẹo.\n"
+        "- Nút bạn nhấn chấm điểm thẻ nói, trừ khi bạn bật chấm điểm theo độ bao phủ.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Cụm từ khóa “pay off || in the long run”. Bạn nói “it will pay off over time”: "
+        "pay off ✓, in the long run ✗ (✓ khi bật kiểm tra nghĩa).\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Bật speech runtime một lần trong Cài đặt AI → Native runtimes; model được tải "
+        "về lần đầu bạn nói.\n"
+        "- Đồng hồ của Auto Flip vẫn chạy khi bạn nói: tạm dừng nó bằng Ctrl+J hoặc cho nó "
+        "khoảng chờ dài hơn.",
     )
     order = 45
     config_model = VoiceAnswerSettings

@@ -27,6 +27,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.web_injector import WebAsset
@@ -85,12 +86,14 @@ class AudioSpeedPlugin(FeaturePlugin):
 
     id = "audio_speed"
     name = "Audio Speed"
-    description = (
+    description = Text(
         "Play card audio faster or slower with a shortcut — for [sound:] clips and for audio "
-        "the template plays itself — with a separate speed for the front and the back."
+        "the template plays itself — with a separate speed for the front and the back.",
+        "Phát âm thanh của thẻ nhanh hơn hoặc chậm hơn bằng phím tắt — cho đoạn [sound:] và "
+        "cả âm thanh template tự phát — với tốc độ riêng cho mặt trước và mặt sau.",
     )
     group = "Reviewing"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Shortcuts that play card audio faster or slower, with separate speeds "
         "for the front and the back.\n"
@@ -107,7 +110,24 @@ class AudioSpeedPlugin(FeaturePlugin):
         "Shift+[ twice and only the back plays at 0.8×.\n"
         "\n"
         "**Tips**\n"
-        "- Every shortcut can be changed in Configure."
+        "- Every shortcut can be changed in Configure.",
+        "**Đây là gì**\n"
+        "- Phím tắt để phát âm thanh của thẻ nhanh hơn hoặc chậm hơn, với tốc độ riêng cho "
+        "mặt trước và mặt sau.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Dùng được cho đoạn [sound:] và cho âm thanh template tự phát.\n"
+        "- ] nhanh hơn, [ chậm hơn (mỗi bước 0.1×), Ctrl+] về lại 1× — cả hai mặt cùng "
+        "lúc, giữ nguyên chênh lệch giữa chúng.\n"
+        "- Alt+] / Alt+[ chỉ đổi mặt trước; Shift+] / Shift+[ chỉ đổi mặt sau.\n"
+        "- Tốc độ được giữ qua các phiên học.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Mặt trước là một từ, mặt sau là một câu dài: nhấn Shift+[ hai lần và chỉ mặt "
+        "sau phát ở 0.8×.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Mọi phím tắt đều đổi được trong Thiết lập.",
     )
     order = 45
     config_model = AudioSpeedSettings

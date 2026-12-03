@@ -6,6 +6,7 @@ import time
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
@@ -25,11 +26,12 @@ class OverdueGuardPlugin(FeaturePlugin):
     """Forces overdue cards to Hard/Again regardless of the pressed/decided ease."""
 
     name = "Overdue Guard"
-    description = (
-        "Force very overdue cards to Hard/Again regardless of the pressed button."
+    description = Text(
+        "Force very overdue cards to Hard/Again regardless of the pressed button.",
+        "Ép thẻ quá hạn lâu về Hard/Again, bất kể bạn nhấn nút nào.",
     )
     group = "Grading"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- A safety rule for cards reviewed long after they were due, so a "
         "half-forgotten card cannot jump to a long interval.\n"
@@ -48,7 +50,26 @@ class OverdueGuardPlugin(FeaturePlugin):
         "**Terms**\n"
         "- **Days late** — how far past the due date you review it.\n"
         "- **Overdue** — days late ÷ interval ≥ Overdue Ratio (0.8), and at least "
-        "Min days (2) late."
+        "Min days (2) late.",
+        "**Đây là gì**\n"
+        "- Một quy tắc an toàn cho thẻ được ôn rất lâu sau ngày đến hạn, để thẻ đã quên "
+        "một nửa không nhảy lên một interval dài.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Thẻ quá hạn được trả lời Hard, Good hoặc Easy sẽ bị chấm Hard; Again vẫn là "
+        "Again.\n"
+        "- Nếu Hard vẫn xếp lịch thẻ xa hơn 7 ngày, thẻ bị chấm Again (đặt 0 để tắt "
+        "điều này).\n"
+        "- Điểm đo từ phần gõ của bạn (Typing Accuracy) được giữ nguyên.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Interval 10 ngày, ôn trễ 8 ngày: 8 ÷ 10 = 0.8 chạm tỉ lệ 0.8, nên Good "
+        "thành Hard. Đúng hạn: 0 ÷ 10 = 0, không bao giờ quá hạn.\n"
+        "\n"
+        "**Thuật ngữ**\n"
+        "- **Số ngày trễ** — bạn ôn thẻ trễ bao nhiêu ngày so với ngày đến hạn.\n"
+        "- **Quá hạn** — số ngày trễ ÷ interval ≥ Tỉ lệ quá hạn (0.8), và trễ ít nhất "
+        "Số ngày tối thiểu (2).",
     )
     order = 40
     config_model = OverdueGuardSettings

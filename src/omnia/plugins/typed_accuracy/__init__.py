@@ -31,6 +31,7 @@ from typing import Any, Optional
 
 import omnia.gui.typed_accuracy.stats_injector as _ta_gui
 from omnia.core import anki_compat
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -64,12 +65,14 @@ class TypedAccuracyPlugin(FeaturePlugin):
     """Auto-grades typed cards (again/hard/good/easy) and shows an interactive stats panel."""
 
     name = "Typing Accuracy"
-    description = (
+    description = Text(
         "Grade typed cards again/hard/good/easy from how accurately you typed, "
-        "and show an interactive accuracy panel on the Statistics screen."
+        "and show an interactive accuracy panel on the Statistics screen.",
+        "Chấm thẻ gõ đáp án là Again/Hard/Good/Easy theo độ chính xác khi gõ, và thêm "
+        "một bảng độ chính xác tương tác vào màn hình Statistics.",
     )
     group = "Grading"
-    tooltip = (
+    tooltip = Text(
         "**What it is**\n"
         "- Grades a typing card for you from how accurately you typed the answer.\n"
         "\n"
@@ -87,7 +90,26 @@ class TypedAccuracyPlugin(FeaturePlugin):
         "**Tips**\n"
         "- Overdue Guard leaves a typed grade alone, so the two can be on together.\n"
         "- In Configure, click a band to switch it to “No”: your own press then "
-        "stands."
+        "stands.",
+        "**Đây là gì**\n"
+        "- Tự chấm thẻ gõ đáp án dựa trên độ chính xác bạn gõ.\n"
+        "\n"
+        "**Tác dụng trên thẻ của bạn**\n"
+        "- Đếm các ký tự mà phần so sánh của Anki đánh dấu đúng, sai và thiếu, rồi đổi "
+        "điểm đó thành mức chấm.\n"
+        "- Mặc định dưới 70% là Hard, từ 70% trở lên là Good; dải Again và Easy tắt cho "
+        "tới khi bạn đặt.\n"
+        "- Thêm bảng độ chính xác vào màn hình Statistics của Anki.\n"
+        "\n"
+        "**Ví dụ**\n"
+        "- Đáp án là “necessary” và bạn gõ “neccesary”: đúng khoảng 80%, nên thẻ được "
+        "chấm Good dù bạn nhấn nút nào.\n"
+        "\n"
+        "**Mẹo**\n"
+        "- Overdue Guard không đụng tới điểm đo từ phần gõ, nên có thể bật cả hai cùng "
+        "lúc.\n"
+        "- Trong Thiết lập, bấm vào một dải để chuyển nó sang “Không”: khi đó nút bạn "
+        "nhấn được giữ nguyên.",
     )
     order = 20
     config_model = TypedAccuracySettings
