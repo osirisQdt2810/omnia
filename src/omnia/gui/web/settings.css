@@ -178,7 +178,7 @@ body {
   background: var(--card-top); transition: color 0.15s ease, border-color 0.15s ease;
 }
 .omnia-info:hover .omnia-info-icon,
-.omnia-info:focus .omnia-info-icon { color: var(--accent); border-color: var(--accent); }
+.omnia-info:focus-within .omnia-info-icon { color: var(--accent); border-color: var(--accent); }
 /* The card under the pointer (or holding focus) goes above every other card, and so does its
    popover. Without this the popover loses to the NEXT card: each card's text layer is
    `z-index: 1` in the page's stacking context (so it paints over the progress fill), the
@@ -209,8 +209,10 @@ body {
      scrolled into empty space. Opening fades it in instead of transitioning a visibility. */
   display: none;
 }
+/* :focus-within, not :focus — the popover holds a button (Details →); with :focus alone, Tab
+   onto it closed the popover and dropped keyboard focus to <body>. */
 .omnia-info:hover .omnia-tip,
-.omnia-info:focus .omnia-tip {
+.omnia-info:focus-within .omnia-tip {
   display: block; animation: omnia-tip-in 0.12s ease backwards;
 }
 @keyframes omnia-tip-in {
@@ -252,17 +254,22 @@ body {
 .omnia-info.omnia-tip-pinned .omnia-tip::before,
 .omnia-info.omnia-tip-pinned .omnia-tip::after { display: none; }
 .omnia-card-desc { color: var(--muted); margin-top: 2px; line-height: 1.35; }
+/* The popover's last section: the one-line usage, then Details → (the guide window). */
+.omnia-tip-how { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--card-border); }
+.omnia-tip-how:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.omnia-tip .omnia-guide { margin-top: 6px; padding: 3px 10px; font-size: 12px; }
 .omnia-card-status { font-size: 11px; color: var(--muted); margin-top: 6px; }
 .omnia-card.omnia-failed .omnia-card-status { color: var(--fail); font-weight: 600; }
 .omnia-card-actions { display: flex; align-items: center; gap: 10px; }
-.omnia-configure {
+/* Details (the guide) wears Configure's button, so the two read as one row of actions. */
+.omnia-configure, .omnia-guide {
   border: 1px solid var(--card-border); border-radius: 9px; cursor: pointer;
   padding: 6px 12px; font-size: 13px; color: var(--fg);
   background: var(--card-top);
   transition: border-color 0.15s ease, transform 0.1s ease;
 }
-.omnia-configure:hover { border-color: var(--accent); }
-.omnia-configure:active { transform: scale(0.97); }
+.omnia-configure:hover, .omnia-guide:hover { border-color: var(--accent); }
+.omnia-configure:active, .omnia-guide:active { transform: scale(0.97); }
 .omnia-switch { position: relative; display: inline-block; width: 46px; height: 26px; }
 .omnia-switch input { opacity: 0; width: 0; height: 0; }
 .omnia-slider {
@@ -422,9 +429,9 @@ body {
   .omnia-landing.omnia-enter .omnia-tile,
   .omnia-category.omnia-enter .omnia-card { animation: none; }
   .omnia-tile, .omnia-tile::before, .omnia-tile-count,
-  .omnia-card, .omnia-configure, .omnia-back, .omnia-back-arrow,
+  .omnia-card, .omnia-configure, .omnia-guide, .omnia-back, .omnia-back-arrow,
   .omnia-slider, .omnia-slider::before { transition: none; }
-  .omnia-info:hover .omnia-tip, .omnia-info:focus .omnia-tip { animation: none; }
+  .omnia-info:hover .omnia-tip, .omnia-info:focus-within .omnia-tip { animation: none; }
 }
 
 /* ======================================================================================

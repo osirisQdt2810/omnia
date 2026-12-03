@@ -1,0 +1,130 @@
+"""One guide pane: an EN / VI switch above a Markdown page.
+
+Shared by the Sample Library's study guides and the settings cards' Details window, so the two
+read the same way. Native widgets: ``QTextBrowser`` renders the Markdown itself (Qt 5.14+),
+follows Anki's light/dark palette with no theme code, and runs no script.
+
+The pane owns neither the text nor the remembered language. Its owner says what to show
+(:meth:`GuideView.show_texts`) and hears which language the reader pressed — each owner keeps
+its own setting, so this module never touches config.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Optional
+from urllib.parse import urlsplit
+
+from aqt.qt import (
+    QButtonGroup,
+    QHBoxLayout,
+    QPushButton,
+    QTextBrowser,
+    QUrl,
+    QVBoxLayout,
+    QWidget,
+)
+
+from omnia.core import anki_compat
+from omnia.gui.guides.catalog import (
+    DEFAULT_LANGUAGE,
+    EXTERNAL_SCHEMES,
+    GUIDE_LANGUAGES,
+)
+from omnia.gui.widgets import hint_label
+
+
+class GuideView(QWidget):
+    """An exclusive language switch and the page it chooses the language of."""
+
+    def __init__(
+        self,
+        parent: Optional[QWidget] = None,
+        *,
+        on_language: Callable[[str], None],
+        on_link: Optional[Callable[[str], None]] = None,
+    ) -> None:
+        """Build the pane.
+
+        Args:
+            parent: The Qt parent.
+            on_language: Called with a language code when the reader presses its button. The
+                owner remembers it and calls :meth:`show_texts` again.
+            on_link: Called with the ``href`` of a clicked link. Without one, web links open
+                in the browser and every other link does nothing.
+        """
+        super().__init__(parent)
+        self._on_link = on_link
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+
+        switch = QHBoxLayout()
+        switch.addStretch(1)
+        switch.addWidget(hint_label(self, "Guide language:"))
+        self._group = QButtonGroup(self)
+        self._group.setExclusive(True)
+        self._buttons: dict[str, QPushButton] = {}
+        for code, label, tip in GUIDE_LANGUAGES:
+            button = QPushButton(label, self)
+            button.setCheckable(True)
+            button.setToolTip(tip)
+            button.clicked.connect(lambda _on, c=code: on_language(c))
+            self._group.addButton(button)
+            self._buttons[code] = button
+            switch.addWidget(button)
+        layout.addLayout(switch)
+
+        self._browser = QTextBrowser(self)
+        # Every click is decided here, not by the browser: a relative link would otherwise
+        # replace the page with whatever file it names, outside any catalog rule.
+        self._browser.setOpenLinks(False)
+        self._browser.anchorClicked.connect(self._on_anchor)
+        layout.addWidget(self._browser, 1)
+
+    def show_texts(
+        self,
+        texts: Mapping[str, str],
+        language: str,
+        *,
+        base_dir: Optional[Path] = None,
+        suffix: str = "",
+    ) -> str:
+        """Show the page in ``language``, or in English when it has no such version.
+
+        Args:
+            texts: The Markdown per language code.
+            language: The reader's choice.
+            base_dir: The folder images in the page are looked up in.
+            suffix: Markdown appended to the page whatever its language.
+
+        Returns:
+            The language actually shown. Buttons for languages the page lacks are disabled.
+        """
+        if language in texts:
+            shown = language
+        elif DEFAULT_LANGUAGE in texts:
+            shown = DEFAULT_LANGUAGE
+        else:
+            shown = next(iter(texts), DEFAULT_LANGUAGE)
+        for code, button in self._buttons.items():
+            button.setVisible(True)
+            button.setEnabled(code in texts)
+            button.setChecked(code == shown)
+        self._browser.setSearchPaths([str(base_dir)] if base_dir is not None else [])
+        self._browser.setMarkdown(texts.get(shown, "") + suffix)
+        return shown
+
+    def clear(self) -> None:
+        """Show nothing, and no language buttons."""
+        for button in self._buttons.values():
+            button.setVisible(False)
+        self._browser.clear()
+
+    def _on_anchor(self, url: QUrl) -> None:
+        href = url.toString()
+        if self._on_link is not None:
+            self._on_link(href)
+        elif urlsplit(href).scheme.lower() in EXTERNAL_SCHEMES:
+            anki_compat.open_external_url(href)
