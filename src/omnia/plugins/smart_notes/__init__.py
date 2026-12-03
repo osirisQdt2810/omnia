@@ -18,7 +18,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat, services
 from omnia.core.concurrency.pool import pooled_dispatch
-from omnia.core.i18n import Text, tr
+from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.progress import JobTracker, progress_service
@@ -114,7 +114,7 @@ def _release_browser_editor(browser: Any, then: Callable[[], None]) -> None:
 #: and a tracker owned by the instance would be replaced mid-batch by an empty one, so a running
 #: generation would appear to have stopped. A batch outlives the object that started it, so what
 #: reports on it has to as well.
-_BATCH_PROGRESS = JobTracker("Generating")
+_BATCH_PROGRESS = JobTracker(Text("Generating", "Đang tạo"))
 
 _BROWSER_HOOK = "browser_will_show_context_menu"
 _SIDEBAR_HOOK = "browser_sidebar_will_show_context_menu"
@@ -333,7 +333,10 @@ class SmartNotesPlugin(FeaturePlugin):
 
         if not self._settings().note_types:
             tooltip(
-                "Omnia: configure smart_notes for a note type first (Tools → Omnia)."
+                t(
+                    "Omnia: configure smart_notes for a note type first (Tools → Omnia).",
+                    "Omnia: hãy thiết lập smart_notes cho một note type trước (Tools → Omnia).",
+                )
             )
             return
         _release_browser_editor(
@@ -363,12 +366,22 @@ class SmartNotesPlugin(FeaturePlugin):
         service = self._service
         settings = self._settings()
         if service is None or not settings.note_types or not note_ids:
-            tooltip("Omnia: no smart_notes config for the selection.")
+            tooltip(
+                t(
+                    "Omnia: no smart_notes config for the selection.",
+                    "Omnia: không có thiết lập smart_notes cho phần đã chọn.",
+                )
+            )
             return
         if _BATCH_PROGRESS.active:
             # One at a time. Two batches would share one tracker, so the bar would report
             # whichever started last while both spent the provider budget.
-            tooltip("Omnia: a batch is already running.")
+            tooltip(
+                t(
+                    "Omnia: a batch is already running.",
+                    "Omnia: đang có một lượt chạy hàng loạt.",
+                )
+            )
             return
         BatchGenerator(service, settings).run(
             [int(nid) for nid in note_ids],
@@ -394,7 +407,12 @@ class SmartNotesPlugin(FeaturePlugin):
         note = getattr(editor, "note", None)
         config = self._config_for_note(note)
         if note is None or config is None or not config.generatable_fields():
-            tooltip("Omnia: open a note with smart_notes configured (Tools → Omnia).")
+            tooltip(
+                t(
+                    "Omnia: open a note with smart_notes configured (Tools → Omnia).",
+                    "Omnia: hãy mở một note đã thiết lập smart_notes (Tools → Omnia).",
+                )
+            )
             return
         set_button_enabled(editor, False)
         self._generate_into_note(editor, note, config)
@@ -441,7 +459,7 @@ class SmartNotesPlugin(FeaturePlugin):
                 editor, note, outcome[0], materialize_once, writer, outcome[1]
             ),
             on_failure=lambda exc: self._on_editor_error(editor, exc),
-            label="Omnia: generating…",
+            label=t("Omnia: generating…", "Omnia: đang tạo…"),
         )
 
     def _apply_to_editor(
@@ -469,17 +487,32 @@ class SmartNotesPlugin(FeaturePlugin):
                 anki_compat.update_note(note)
             self._reload_editor(editor)
         if written:
-            tooltip(f"Omnia: generated {written} field(s).")
+            tooltip(
+                t(
+                    "Omnia: generated {count} field(s).",
+                    "Omnia: đã tạo {count} field.",
+                    count=written,
+                )
+            )
         elif results:
             showWarning(
-                "Omnia: generation succeeded but no fields could be written — see logs."
+                t(
+                    "Omnia: generation succeeded but no fields could be written — see logs.",
+                    "Omnia: đã tạo xong nhưng không ghi được field nào — xem log.",
+                )
             )
 
     def _on_editor_error(self, editor: Any, exc: Exception) -> None:
         from aqt.utils import showWarning
 
         set_button_enabled(editor, True)
-        showWarning(f"Omnia smart_notes generation failed:\n{exc}")
+        showWarning(
+            t(
+                "Omnia smart_notes generation failed:\n{error}",
+                "Omnia: smart_notes tạo không thành công:\n{error}",
+                error=message_of(exc),
+            )
+        )
 
     # --- editor field right-click menu -----------------------------------------------
     def _on_editor_context_menu(self, editor_webview: Any, menu: Any) -> None:
@@ -500,7 +533,12 @@ class SmartNotesPlugin(FeaturePlugin):
         config = self._config_for_note(note)
         one = single_field_config(config, field) if config else None
         if one is None:
-            tooltip("Omnia: no smart_notes config targets this field.")
+            tooltip(
+                t(
+                    "Omnia: no smart_notes config targets this field.",
+                    "Omnia: không có thiết lập smart_notes nào cho field này.",
+                )
+            )
             return
         self._generate_into_note(editor, note, one)
 

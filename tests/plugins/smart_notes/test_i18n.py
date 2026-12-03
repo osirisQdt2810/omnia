@@ -81,3 +81,51 @@ class TestWhatElsePythonWritesForThePage:
 
         assert 'window.__OMNIA_LANG = "vi";' in html
         assert 'data-vi="Field gốc"' in html
+
+
+class TestMessagesKeepEnglishUnderneath:
+    """A message raised or recorded as a pair logs English and reads in the learner's language."""
+
+    def test_the_batch_summary_reads_in_vietnamese(self, vietnamese):
+        from omnia.plugins.smart_notes.integration import BatchSummary
+
+        message = BatchSummary(processed=3, failed=1, cancelled=True).message()
+
+        assert message == "Đã hủy — Đã xử lý 3 note, 1 lỗi."
+
+    def test_the_batch_summary_in_english_is_unchanged(self):
+        from omnia.plugins.smart_notes.integration import BatchSummary
+
+        assert BatchSummary(processed=1).message() == "Processed 1 note(s)."
+
+    def test_an_exhausted_chain_names_each_tool_in_vietnamese(self, vietnamese):
+        from omnia.plugins.smart_notes.engine.tools.pipeline import (
+            ToolAttempt,
+            summarize_attempts,
+        )
+
+        summary = summarize_attempts((ToolAttempt("cloze", "empty"),))
+
+        assert summary == "cloze: công cụ đã chạy nhưng không tạo ra gì"
+
+    def test_a_transfer_error_logs_english_and_shows_vietnamese(self, vietnamese):
+        from omnia.core.i18n import message_of
+        from omnia.plugins.smart_notes.transfer.bundle import BundleError, parse_bundle
+
+        with pytest.raises(BundleError) as caught:
+            parse_bundle("[]")
+
+        assert str(caught.value) == "This file does not contain an Omnia bundle."
+        assert message_of(caught.value) == "Tệp này không chứa gói thiết lập của Omnia."
+
+    def test_a_prompt_syntax_error_reads_in_vietnamese_only_at_the_page(
+        self, vietnamese
+    ):
+        from omnia.core.i18n import tr
+        from omnia.plugins.smart_notes.engine.interpolation import validate_brace_syntax
+
+        (error,) = validate_brace_syntax("{{Word")
+
+        # English underneath: the same list is quoted back to the model on a retry.
+        assert str(error).startswith("Unclosed '{{'")
+        assert tr(error).startswith("'{{' chưa đóng")

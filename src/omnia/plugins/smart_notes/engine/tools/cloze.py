@@ -698,20 +698,19 @@ class ClozeTool(Tool):
             field_value(request.fields, word_field), keep_line_breaks=False
         ).strip()
         if not strip_markup(sentence).strip():
-            return NotApplicable(
-                f"nothing to cloze — {sentence_field or 'the sentence field'} is empty"
-            )
+            return NotApplicable(_nothing_to_cloze(sentence_field, word=False))
         if not word:
-            return NotApplicable(
-                f"nothing to cloze — {word_field or 'the word field'} is empty"
-            )
+            return NotApplicable(_nothing_to_cloze(word_field, word=True))
         if sentence_field.strip().lower() == word_field.strip().lower():
             # Both default independently — sentence_field to the rule's first prompt ref and
             # word_field to the note type's base field — so a rule whose only ref IS the base
             # field lands on the same field twice. Clozing a word inside itself just yields
             # "{{c1::word}}", which is not a card; decline so the chain can fall through.
             return NotApplicable(
-                f"the sentence and the word would both come from {sentence_field!r}"
+                Text(
+                    "the sentence and the word would both come from {field}",
+                    "câu và từ sẽ cùng lấy từ {field}",
+                ).format(field=repr(sentence_field))
             )
         clozed = ClozeRewriter(
             word,
@@ -720,7 +719,10 @@ class ClozeTool(Tool):
         ).rewrite(sentence)
         if clozed is None:
             return NotApplicable(
-                f"{word!r} (and its word forms) is not in {sentence_field!r}"
+                Text(
+                    "{word} (and its word forms) is not in {field}",
+                    "{word} (và các dạng của nó) không có trong {field}",
+                ).format(word=repr(word), field=repr(sentence_field))
             )
         return Produced(GenerationResult("text", text=clozed))
 
@@ -759,3 +761,21 @@ def field_value(fields: Mapping[str, str], name: str) -> str:
         if key.strip().lower() == lowered:
             return str(value)
     return ""
+
+
+def _nothing_to_cloze(field: str, *, word: bool) -> str:
+    """Why ``cloze`` declined: the field it reads (or, unnamed, which one) is empty."""
+    if field:
+        return Text(
+            "nothing to cloze — {field} is empty",
+            "không có gì để cloze — {field} trống",
+        ).format(field=field)
+    if word:
+        return Text(
+            "nothing to cloze — the word field is empty",
+            "không có gì để cloze — field từ trống",
+        )
+    return Text(
+        "nothing to cloze — the sentence field is empty",
+        "không có gì để cloze — field câu trống",
+    )

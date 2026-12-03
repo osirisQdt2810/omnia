@@ -599,7 +599,7 @@
       setMsg(
         t(
           "Auto-prompt wrote prompts for {n} field(s).",
-          "Tự viết prompt đã viết prompt cho {n} field.",
+          "Auto-prompt đã viết prompt cho {n} field.",
           {n: n}
         ) + depsSuffix(colored),
         false
@@ -608,7 +608,7 @@
       setMsg(
         esc(
           (res && res.error) ||
-            t("Auto-prompt failed — see logs.", "Tự viết prompt không thành công — xem log.")
+            t("Auto-prompt failed — see logs.", "Auto-prompt không thành công — xem log.")
         ),
         true
       );
@@ -618,7 +618,7 @@
     autoBtn.disabled = true;
     setMsg(
       '<span class="sn-spin"></span>' +
-        t("Auto-prompt is writing prompts…", "Tự viết prompt đang viết prompt…"),
+        t("Auto-prompt is writing prompts…", "Auto-prompt đang viết prompt…"),
       false
     );
     send(
@@ -657,7 +657,7 @@
       setMsg(
         esc(
           (res && res.error) ||
-            t("Improve all failed — see logs.", "Cải thiện tất cả không thành công — xem log.")
+            t("Improve all failed — see logs.", "Improve mọi prompt không thành công — xem log.")
         ),
         true
       );
