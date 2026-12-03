@@ -449,6 +449,9 @@ class ModelStore:
         snapshot = snapshot_dir(self.root, pinned)
         if self.marker(name).is_file() and self._sizes_match(snapshot, pinned):
             return snapshot
+        # A marker whose files are gone (disk cleaned by hand) would tell the add-on "cached"
+        # and hide a multi-GB download behind "Transcribing…": drop it before fetching again.
+        self.marker(name).unlink(missing_ok=True)
         for filename, (size, sha256) in pinned.files.items():
             self._fetch(name, pinned, filename, size, sha256)
         marker = self.marker(name)
@@ -673,6 +676,10 @@ def make_handler(app: SpeechApp, activity: Activity) -> type[BaseHTTPRequestHand
     """The request handler class bound to ``app``, guarding what reaches it."""
 
     class Handler(BaseHTTPRequestHandler):
+        # The server is single-threaded: a client that stalls mid-body must not wedge it (and
+        # pin the idle timer at zero) forever.
+        timeout = 60
+
         def _reply(self, method: str) -> None:
             with activity:
                 status, payload = self._route(method)

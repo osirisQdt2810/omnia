@@ -180,6 +180,22 @@ class TestModelStore:
 
         assert len(layout.calls) == 4
 
+    def test_a_marker_whose_files_went_missing_is_dropped_before_fetching(
+        self, tmp_path
+    ):
+        # Otherwise the add-on keeps reading "cached" and hides the re-download's progress.
+        layout = _HubLayout({"config.json": _CONFIG, "model.bin": _GOOD})
+        ModelStore(tmp_path, layout).ensure("demo", _PIN)
+        (snapshot_dir(tmp_path, _PIN) / "model.bin").unlink()
+
+        def offline(*_args):
+            raise OSError("no route to host")
+
+        store = ModelStore(tmp_path, offline)
+        with pytest.raises(AssetError):
+            store.ensure("demo", _PIN)
+        assert not store.marker("demo").exists()
+
 
 class _Transcriber:
     def __init__(self) -> None:
@@ -352,6 +368,12 @@ class TestHttpHandler:
         yield f"http://127.0.0.1:{server.server_address[1]}"
         server.shutdown()
         server.server_close()
+
+    def test_a_stalled_client_cannot_wedge_the_single_threaded_server(self):
+        handler = speech_server.make_handler(
+            SpeechApp(_Transcriber(), _Embedder()), Activity()
+        )
+        assert handler.timeout == 60
 
     def test_omnias_client_is_served(self, base):
         with urllib.request.urlopen(f"{base}/health", timeout=5) as response:
