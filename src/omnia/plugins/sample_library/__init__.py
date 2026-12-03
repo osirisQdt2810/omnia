@@ -9,6 +9,7 @@ deleting a field, a template or a note on the way.
 The moving parts, everything but the dialog unit-testable headless:
 
 * :mod:`.catalog` — reading and validating ``samples/<id>/``;
+* :mod:`.document` — ``sample.md``, one sample as one readable document;
 * :mod:`.note_type` — a note type's shape (fields, templates, CSS, sort field);
 * :mod:`.installer` — the collection half: plan, then apply as ONE undo step;
 * :mod:`.smart_notes_entry` — merging the Smart Notes rules into ``omnia:smart_notes``;

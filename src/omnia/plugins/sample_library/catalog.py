@@ -4,10 +4,11 @@ A sample is a folder of DATA next to the add-on package (like ``models/`` and ``
 assembled in by ``scripts/install_addon.py`` / ``scripts/build_addon.py``)::
 
     samples/<id>/
-        manifest.json     what the sample is, and which of the files below it uses
-        note_type.json    the note type's shape (see :mod:`.note_type`)
+        sample.md         the sample as one document (see :mod:`.document`): its manifest —
+                          what it is, and which of the files below it uses — the note type's
+                          shape (see :mod:`.note_type`), its card templates and styling, and
+                          the user tools its Smart Notes chains name (``user:<slug>``)
         smart_notes.json  ONE Smart Notes ``note_types[]`` entry for it
-        tools/<slug>.py   the user tools that entry's chains name (``user:<slug>``)
         guide.md          the study guide shown in the library
         guide.<lang>.md   the same guide in another language (listed in ``guides``)
 
@@ -31,13 +32,17 @@ from typing import Any, Optional
 
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
+from omnia.plugins.sample_library.document import (
+    DOCUMENT_FILE,
+    SampleDocument,
+    SampleDocumentError,
+)
 from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
 from omnia.plugins.sample_library.smart_notes_entry import (
     TOOL_SLUG_RE,
     referenced_user_tools,
 )
 
-MANIFEST_FILE = "manifest.json"
 #: Bumped when a manifest gains something an older Omnia could not simply ignore. A HIGHER one
 #: is refused (the sample is left out) rather than half-understood.
 MANIFEST_VERSION = 1
@@ -216,10 +221,11 @@ def _overlay_keys(data: Mapping[str, Any]) -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class SampleManifest:
-    """``manifest.json``: what a sample is and which of its files it uses.
+    """The manifest: what a sample is and which of its files it uses.
 
-    ``note_type`` / ``smart_notes`` / ``guide`` are file names inside the sample folder; an
-    empty ``note_type`` means the sample has nothing to install yet (a guide-only placeholder).
+    ``smart_notes`` / ``guide`` are file names inside the sample folder. ``tools`` lists the
+    document's Tools section (:meth:`~.document.SampleDocument.manifest_data`); a sample with no
+    Note type section has nothing to install yet (a guide-only placeholder).
 
     ``guide_files`` is ``{language: file name}``. ``guide`` is the English guide (what a
     manifest written before translations names); the optional ``guides`` map adds the other
@@ -231,7 +237,6 @@ class SampleManifest:
     summary: str
     version: str
     hidden: bool = False
-    note_type_file: str = ""
     smart_notes_file: str = ""
     guide_files: dict[str, str] = field(
         default_factory=lambda: {DEFAULT_LANGUAGE: "guide.md"}
@@ -242,10 +247,10 @@ class SampleManifest:
 
     @classmethod
     def from_dict(cls, data: Any, *, folder_name: str) -> SampleManifest:
-        """Parse and validate ``manifest.json``.
+        """Parse and validate the manifest.
 
         Args:
-            data: The decoded JSON.
+            data: The decoded JSON (:meth:`~.document.SampleDocument.manifest_data`).
             folder_name: The sample folder's name, which the manifest's ``id`` must match —
                 the id is what the install record is keyed by, and two folders claiming one id
                 would share it.
@@ -254,7 +259,7 @@ class SampleManifest:
             ManifestError: Anything is missing, mistyped, or inconsistent.
         """
         if not isinstance(data, Mapping):
-            raise ManifestError("manifest.json must hold a JSON object")
+            raise ManifestError("the manifest must hold a JSON object")
         schema = data.get("manifest_version", 1)
         if not isinstance(schema, int) or schema > MANIFEST_VERSION:
             raise ManifestError(
@@ -282,7 +287,6 @@ class SampleManifest:
             summary=_string(data, "summary", required=False),
             version=version,
             hidden=hidden,
-            note_type_file=_string(data, "note_type", required=False),
             smart_notes_file=_string(data, "smart_notes", required=False),
             guide_files=_guide_files(data),
             tools=tools,
@@ -368,18 +372,20 @@ class Sample:
         Raises:
             ManifestError: The folder is not a usable sample.
         """
+        try:
+            document = SampleDocument.read(directory / DOCUMENT_FILE)
+        except SampleDocumentError as exc:
+            raise ManifestError(f"{DOCUMENT_FILE}: {exc}") from exc
         manifest = SampleManifest.from_dict(
-            _read_json(directory / MANIFEST_FILE), folder_name=directory.name
+            document.manifest_data(), folder_name=directory.name
         )
         note_type: Optional[NoteTypeSpec] = None
         entry: Optional[dict[str, Any]] = None
-        if manifest.note_type_file:
+        if document.note_type is not None:
             try:
-                note_type = NoteTypeSpec.from_dict(
-                    _read_json(_inside(directory, manifest.note_type_file))
-                )
+                note_type = NoteTypeSpec.from_dict(document.note_type)
             except NoteTypeSpecError as exc:
-                raise ManifestError(f"{manifest.note_type_file}: {exc}") from exc
+                raise ManifestError(f"{DOCUMENT_FILE}: {exc}") from exc
         elif (
             manifest.smart_notes_file
             or manifest.tools
@@ -392,10 +398,7 @@ class Sample:
             entry = _smart_notes_entry(
                 _read_json(_inside(directory, manifest.smart_notes_file)), note_type
             )
-        tools = {
-            slug: _read_text(directory / "tools" / f"{slug}.py")
-            for slug in manifest.tools
-        }
+        tools = dict(document.tools)
         if entry is not None:
             _require_shipped_tools(entry, manifest.tools)
         if note_type is not None:
@@ -465,7 +468,7 @@ class SampleCatalog:
             self._log.warning("sample_library: no samples folder at %s", self._root)
             return
         for directory in sorted(p for p in self._root.iterdir() if p.is_dir()):
-            if not (directory / MANIFEST_FILE).is_file():
+            if not (directory / DOCUMENT_FILE).is_file():
                 continue
             try:
                 self._samples.append(Sample.load(directory))

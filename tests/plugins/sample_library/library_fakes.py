@@ -17,6 +17,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
+
 
 class FakeModels:
     """``col.models``: note types as Anki's legacy dicts, keyed by name."""
@@ -190,7 +192,7 @@ def write_sample(
 ) -> Path:
     """Write a small, valid sample folder (any part overridable) and return it."""
     folder = root / sample_id
-    (folder / "tools").mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     tools = {"say-it": TOOL_TEXT} if tools is None else tools
     base_manifest: dict[str, Any] = {
         "manifest_version": 1,
@@ -199,10 +201,8 @@ def write_sample(
         "summary": "A small vocabulary note type.",
         "version": "1.0.0",
         "hidden": False,
-        "note_type": "note_type.json",
         "smart_notes": "smart_notes.json",
         "guide": "guide.md",
-        "tools": sorted(tools),
         "word_mastery": {
             "core_templates": ["Recognise", "Recall"],
             "truth_templates": ["Recall"],
@@ -213,20 +213,18 @@ def write_sample(
         ],
     }
     base_manifest.update(manifest or {})
-    (folder / "manifest.json").write_text(json.dumps(base_manifest), encoding="utf-8")
-    (folder / "note_type.json").write_text(
-        json.dumps(
-            note_type
-            or {
-                "name": "Vocab",
-                "fields": FIELDS,
-                "templates": TEMPLATES,
-                "css": ".card { color: red; }",
-                "sort_field": "Word",
-            }
-        ),
-        encoding="utf-8",
-    )
+    SampleDocument(
+        manifest=base_manifest,
+        note_type=note_type
+        or {
+            "name": "Vocab",
+            "fields": FIELDS,
+            "templates": TEMPLATES,
+            "css": ".card { color: red; }",
+            "sort_field": "Word",
+        },
+        tools=tools,
+    ).write(folder / DOCUMENT_FILE)
     (folder / "smart_notes.json").write_text(
         json.dumps(
             entry
@@ -240,7 +238,5 @@ def write_sample(
         ),
         encoding="utf-8",
     )
-    for slug, text in tools.items():
-        (folder / "tools" / f"{slug}.py").write_text(text, encoding="utf-8")
     (folder / "guide.md").write_text(guide, encoding="utf-8")
     return folder

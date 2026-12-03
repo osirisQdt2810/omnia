@@ -1,11 +1,11 @@
 """Writing an existing note type out as a sample folder — a developer aid, not a UI feature.
 
 Used to REFRESH a shipped sample after its note type was improved in a real collection: the
-templates, the CSS, the Smart Notes rules and the user tools they call are written into
-``samples/<id>/`` exactly as an install would read them back, and the manifest's ``tools`` list
-is brought in line. Everything else in the manifest — title, summary, version, roles,
-recommendations — is a human's and is left alone; bump ``version`` by hand so installed copies
-show "Update available".
+note type's shape, templates and CSS and the user tools its Smart Notes rules call are written
+into ``samples/<id>/sample.md`` (see :mod:`.document`), and the rules themselves into
+``smart_notes.json``, exactly as an install would read them back. Everything in the document's
+manifest but ``smart_notes`` — title, summary, version, roles, recommendations — is a human's
+and is left alone; bump ``version`` by hand so installed copies show "Update available".
 
 What would identify one person's setup never ships: deck ids and the graph layout are cleared,
 and a rule run by a non-public provider (a ``custom:`` endpoint, the self-hosted slot) loses its
@@ -15,9 +15,9 @@ Run it from Anki's debug console (*Tools → Debug Console*) against the open co
 ``SampleExporter(mw.col, UserToolFolder(<user_files>/tools)).export("AnkiVocabulary",
 Path("<repo>/samples/ankivocabulary"))``.
 
-The output is deterministic (stable key order, one-space JSON indent, as the shipped samples
-use), so re-exporting an unchanged note type leaves ``git diff`` empty — checked against a real
-Anki collection as well as the test fake.
+The output is deterministic (the document is written byte-exact; ``smart_notes.json`` has
+sorted keys and a one-space indent), so re-exporting an unchanged note type leaves ``git diff``
+empty — checked against a real Anki collection as well as the test fake.
 """
 
 from __future__ import annotations
@@ -28,7 +28,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.plugins.sample_library.catalog import MANIFEST_FILE, MANIFEST_VERSION
+from omnia.plugins.sample_library.catalog import MANIFEST_VERSION
+from omnia.plugins.sample_library.document import (
+    DOCUMENT_FILE,
+    SampleDocument,
+    SampleDocumentError,
+)
 from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
 from omnia.plugins.sample_library.smart_notes_entry import (
     SMART_NOTES_CONFIG_KEY,
@@ -37,7 +42,6 @@ from omnia.plugins.sample_library.smart_notes_entry import (
 )
 from omnia.plugins.sample_library.tools import UserToolFolder
 
-NOTE_TYPE_FILE = "note_type.json"
 SMART_NOTES_FILE = "smart_notes.json"
 
 
@@ -84,7 +88,8 @@ class SampleExporter:
         """Write ``note_type`` into ``destination`` (created if absent).
 
         Raises:
-            ExportError: No such note type, or a tool its rules use is not on this machine.
+            ExportError: No such note type, a tool its rules use is not on this machine, the
+                folder's ``sample.md`` cannot be read, or something cannot be written into one.
         """
         model = self._col.models.by_name(note_type)
         if model is None:
@@ -99,16 +104,23 @@ class SampleExporter:
         missing = [slug for slug, text in sources.items() if text is None]
         if missing:
             raise ExportError(f"These user tools are not on this machine: {missing}")
+        tools = {slug: text for slug, text in sources.items() if text is not None}
+        document = SampleDocument(
+            manifest=self._manifest(destination, note_type, entry is not None),
+            note_type=spec.to_dict(),
+            tools=tools,
+        )
 
         destination.mkdir(parents=True, exist_ok=True)
-        _write_json(destination / NOTE_TYPE_FILE, spec.to_dict())
+        try:
+            document.write(destination / DOCUMENT_FILE)
+        except SampleDocumentError as exc:
+            raise ExportError(str(exc)) from exc
         if entry is not None:
             # Sorted: Anki's config store hands a blob back with its keys sorted, while a
             # fake (or a fresh install) keeps insertion order. Sorting makes the file the same
             # whichever way the entry was read.
             _write_json(destination / SMART_NOTES_FILE, entry, sort_keys=True)
-        self._write_tools(destination / "tools", sources)
-        self._write_manifest(destination, note_type, entry is not None, slugs)
         return ExportResult(
             directory=destination,
             note_type=note_type,
@@ -126,28 +138,23 @@ class SampleExporter:
         return None
 
     @staticmethod
-    def _write_tools(folder: Path, sources: Mapping[str, Optional[str]]) -> None:
-        """Make ``folder`` hold exactly ``sources`` — a stale tool would ship otherwise."""
-        folder.mkdir(parents=True, exist_ok=True)
-        for stale in folder.glob("*.py"):
-            if stale.stem not in sources:
-                stale.unlink()
-        for slug, text in sources.items():
-            (folder / f"{slug}.py").write_text(text or "", encoding="utf-8")
+    def _manifest(destination: Path, note_type: str, has_entry: bool) -> dict[str, Any]:
+        """The folder's own manifest with ``smart_notes`` brought in line; nothing else changed.
 
-    @staticmethod
-    def _write_manifest(
-        destination: Path, note_type: str, has_entry: bool, slugs: list[str]
-    ) -> None:
-        """Bring the manifest's file names and tool list in line; keep everything else.
+        The document's sections replace the note type and the tools whole, so the Tools
+        section holds exactly what the rules use (a stale tool would ship otherwise). A folder
+        with no ``sample.md`` yet gets a HIDDEN skeleton, so a half-authored sample is never
+        offered to users before someone has written its title, summary and guide.
 
-        A folder with no manifest yet gets a HIDDEN skeleton, so a half-authored sample is
-        never offered to users before someone has written its title, summary and guide.
+        Raises:
+            ExportError: The folder's ``sample.md`` cannot be read (it is not overwritten: the
+                manifest in it is a human's work).
         """
-        path = destination / MANIFEST_FILE
-        current: dict[str, Any] = (
-            json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-        )
+        path = destination / DOCUMENT_FILE
+        try:
+            current = SampleDocument.read(path).manifest if path.is_file() else {}
+        except SampleDocumentError as exc:
+            raise ExportError(f"{DOCUMENT_FILE} cannot be read: {exc}") from exc
         manifest = dict(current) or {
             "manifest_version": MANIFEST_VERSION,
             "id": destination.name,
@@ -157,16 +164,8 @@ class SampleExporter:
             "hidden": True,
             "guide": "guide.md",
         }
-        manifest.update(
-            note_type=NOTE_TYPE_FILE,
-            smart_notes=SMART_NOTES_FILE if has_entry else "",
-            tools=list(slugs),
-        )
-        if manifest != current:
-            path.write_text(
-                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
+        manifest["smart_notes"] = SMART_NOTES_FILE if has_entry else ""
+        return manifest
 
 
 def public_provider_names() -> frozenset[str]:

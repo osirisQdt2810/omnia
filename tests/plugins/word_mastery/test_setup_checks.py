@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
@@ -11,6 +10,7 @@ from omnia.core.i18n import LANGUAGE_CODES as LANGUAGES
 from omnia.gui.word_mastery.help_content import HelpBook
 from omnia.plugins.auto_flip.config import AutoFlipSettings
 from omnia.plugins.auto_flip.logic import effective_delays
+from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.word_mastery.logic import NoteTypeRoles
 from omnia.plugins.word_mastery.overlay import OverlaySpec
 from omnia.plugins.word_mastery.setup_checks import (
@@ -123,8 +123,8 @@ class TestRelationCards:
 
     def test_the_ankivocabulary_sample_is_not_flagged(self):
         sample = Path(__file__).resolve().parents[3] / "samples" / "ankivocabulary"
-        data = json.loads((sample / "note_type.json").read_text(encoding="utf-8"))
-        roles = json.loads((sample / "manifest.json").read_text(encoding="utf-8"))
+        document = SampleDocument.read(sample / DOCUMENT_FILE)
+        data, roles = document.note_type, document.manifest
         model = NoteTypeModel(
             data["name"],
             tuple(f["name"] if isinstance(f, dict) else f for f in data["fields"]),
