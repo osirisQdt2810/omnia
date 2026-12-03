@@ -305,6 +305,10 @@ class TestTheCardOffersWhatWasListed:
             r"  window\.__snEndpointModels = function.*?\n  \};", source, re.S
         )
         assert receiver, "__snEndpointModels moved"
+        # The page's translator, as every page builder prepends it (gui/assets.with_i18n).
+        i18n_js = (
+            Path(__file__).resolve().parents[2] / "src/omnia/gui/web/i18n.js"
+        ).read_text(encoding="utf-8")
         pick_js = ""
         if pick:
             kind, chosen = pick
@@ -312,6 +316,7 @@ class TestTheCardOffersWhatWasListed:
                 f"picks.{kind}.value = {json.dumps(chosen)}; picks.{kind}.onchange();"
             )
         script = f"""
+{i18n_js}
 function node(props) {{ return Object.assign({{children: [], className: "", textContent: "",
   value: "", hidden: false, selectedIndex: -1,
   appendChild(c) {{ this.children.push(c); }}, getAttribute(k) {{ return this.attrs[k]; }}, attrs: {{}} }}, props); }}

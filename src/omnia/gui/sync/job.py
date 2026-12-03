@@ -31,6 +31,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.i18n import Text, message_of, tr
 from omnia.core.logging import get_logger
 from omnia.core.sync.package import PackageOffer, PackageRequest
 from omnia.core.sync.progress import (
@@ -94,8 +95,13 @@ class PullJob:
 
     @property
     def result(self) -> str:
-        """The closing sentence, once there is one."""
-        return self._result
+        """The closing sentence, once there is one, in Omnia's current language.
+
+        Kept as a :class:`~omnia.core.i18n.Text` where it is one and resolved on every read:
+        the Sync button shows it long after the pull, and a language switch in between must
+        reword it.
+        """
+        return tr(self._result)
 
     # --- the run ---------------------------------------------------------------------------
     def start(self, on_change: Optional[Callable[[], None]] = None) -> None:
@@ -175,8 +181,12 @@ class PullJob:
         except Exception as exc:
             logger.exception("sync: could not add what arrived to this collection")
             self._fail(
-                "The copy arrived but could not be added to this collection. Nothing was "
-                f"changed — see the Omnia log. ({exc})"
+                Text(
+                    "The copy arrived but could not be added to this collection. Nothing was "
+                    "changed — see the Omnia log. ({error})",
+                    "Bản chép đã tới nhưng không thêm được vào bộ sưu tập này. Chưa có gì bị "
+                    "thay đổi — xem log của Omnia. ({error})",
+                ).format(error=exc)
             )
             return
         finally:
@@ -189,11 +199,7 @@ class PullJob:
         if not isinstance(exc, SyncError):
             logger.exception("sync: the pull failed", exc_info=exc)
         self._discard()
-        self._fail(
-            str(exc)
-            if isinstance(exc, SyncError)
-            else "Something went wrong on this computer — see the Omnia log."
-        )
+        self._fail(message_of(exc) if isinstance(exc, SyncError) else _OUR_FAULT)
 
     def _fail(self, message: str) -> None:
         self._result = message
@@ -217,6 +223,12 @@ class PullJob:
         except OSError:
             logger.warning("sync: could not remove the downloaded package at %s", path)
 
+
+#: What a failure that is a bug HERE says: the person still gets words, the log gets the trace.
+_OUR_FAULT = Text(
+    "Something went wrong on this computer — see the Omnia log.",
+    "Đã có lỗi trên máy tính này — xem log của Omnia.",
+)
 
 #: The one pull allowed at a time. Module-level because it outlives every window that can show it
 #: — that is the feature, not an accident: the user closes the picker and keeps studying.
@@ -252,7 +264,10 @@ def start_pull(
     with _CURRENT_LOCK:
         if _CURRENT is not None and _CURRENT.running:
             raise PullRefusedError(
-                "A copy is already running. Wait for it to finish before starting another."
+                Text(
+                    "A copy is already running. Wait for it to finish before starting another.",
+                    "Đang có một lần chép chạy. Hãy chờ nó xong rồi mới bắt đầu lần khác.",
+                )
             )
         job = PullJob(client, request, repo, machine=machine, policy=policy)
         _CURRENT = job

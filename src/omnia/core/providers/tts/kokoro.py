@@ -40,6 +40,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts.base import TTSVoice
@@ -93,7 +94,9 @@ def _size_hint(platform: str) -> str:
     PyPI's Linux torch is the CUDA build (several GB of NVIDIA libraries, needed or not); the
     macOS and Windows wheels are CPU-only and far smaller. Measured on macOS: 1.2 GB.
     """
-    return "~6 GB (PyTorch with CUDA)" if platform.startswith("linux") else "~1.5 GB"
+    if platform.startswith("linux"):
+        return Text("~6 GB (PyTorch with CUDA)", "~6 GB (PyTorch kèm CUDA)")
+    return "~1.5 GB"
 
 
 # The managed-venv spec (ADR-005): a persistent localhost server (port picked per launch), so
@@ -102,7 +105,9 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
         name="kokoro",
         section="tts",
-        label="Kokoro (English neural, local)",
+        label=Text(
+            "Kokoro (English neural, local)", "Kokoro (giọng Anh neural, chạy trên máy)"
+        ),
         pip_packages=(
             # Pinned: the server script is written against this kokoro/misaki API.
             "kokoro==0.9.4",

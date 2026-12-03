@@ -259,7 +259,12 @@ class TestTheCardShowsTheServer:
             r"  window\.__snEndpointServer = function.*?\n  \};", source, re.S
         )
         assert receiver, "__snEndpointServer moved"
+        # The page's translator, as every page builder prepends it (gui/assets.with_i18n).
+        i18n_js = (
+            Path(__file__).resolve().parents[2] / "src/omnia/gui/web/i18n.js"
+        ).read_text(encoding="utf-8")
         script = f"""
+{i18n_js}
 function node(props) {{ return Object.assign({{className: "", textContent: "", value: "",
   hidden: false, disabled: true}}, props); }}
 const parts = {{

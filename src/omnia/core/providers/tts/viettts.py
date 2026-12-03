@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar, Optional
 
+from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient
 from omnia.core.providers.tts.base import TTSVoice
 from omnia.core.providers.tts.managed_server import ManagedServerTTS
@@ -43,7 +44,9 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
         name="viettts",
         section="tts",
-        label="VietTTS (Vietnamese, local)",
+        label=Text(
+            "VietTTS (Vietnamese, local)", "VietTTS (tiếng Việt, chạy trên máy)"
+        ),
         # Not on PyPI — installed from GitHub (needs `git` + a Python 3.10+ host). The VCS
         # install pulls PyTorch, hence the ~2 GB size hint.
         pip_packages=("git+https://github.com/dangvansam/viet-tts.git",),
