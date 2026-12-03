@@ -94,7 +94,7 @@ json_output = false
 # TTS uses the SAME per-provider shape as [llm]: [tts].provider selects which subsection is
 # active, so you only fill in the fields for the provider you use.
 [tts]
-# provider: google_translate | openai | openrouter | openai_compatible | google_cloud | edge_tts | piper
+# provider: google_translate | openai | openrouter | openai_compatible | google_cloud | edge_tts | piper | viettts | kokoro
 provider = "google_translate"
 
 # How fast every generated voice speaks, as a multiplier of its natural pace (0.5–2.0).
@@ -159,3 +159,48 @@ autostart = true       # auto-start the local viet-tts server on first use (need
 # the voice model itself is not packaged and downloads itself into user_files on first use.
 [tts.piper]
 model = ""             # voice name (e.g. "vi_VN-vais1000-medium") or a path to a .onnx; empty -> default
+
+# Kokoro-82M (Apache-2.0) English neural voices, offline. Enable its runtime in Smart Notes ->
+# Options -> Advanced (native runtimes; ~1.5 GB with PyTorch on macOS/Windows, several GB on Linux,
+# whose PyTorch bundles CUDA); the ~330 MB model downloads itself
+# into user_files on first use. Voices: af_*/am_* American, bf_*/bm_* British.
+# To use a Kokoro server running elsewhere instead, set base_url (an OpenAI-compatible
+# /v1/audio/speech endpoint such as Kokoro-FastAPI) and nothing is installed or started locally.
+[tts.kokoro]
+voice = "af_heart"
+device = "auto"        # auto (CUDA if present, else CPU; Windows PyTorch is CPU-only) | cpu | cuda | mps
+base_url = ""          # e.g. "http://<server>:8880/v1"; empty -> the managed local runtime
+
+# Speech-to-text (Voice Answer): the same per-provider shape as [llm]/[tts]. Voice Answer picks
+# the provider and the local model size in its own settings; these subsections hold each
+# provider's address, key and defaults.
+[stt]
+# provider: faster_whisper | openai | openai_compatible
+provider = "faster_whisper"
+
+# Local and offline: Whisper on this computer. Enable its runtime in Smart Notes -> Options ->
+# Advanced (native runtimes). The model you pick downloads itself into the runtime's own folder
+# the first time you use it (tiny ~80 MB, base ~150 MB, small ~490 MB, medium ~1.5 GB, large-v3
+# ~3.1 GB), checked against a pinned checksum; after that nothing leaves this machine. Unticking
+# the runtime removes the models too. ".en" models are English-only and better at English.
+# Voice Answer uses this model unless its own "Local model" setting names one.
+[stt.faster_whisper]
+model = "small.en"     # tiny | tiny.en | base | base.en | small | small.en | medium | medium.en | large-v3
+device = "cpu"         # cpu (Apple Silicon too) | cuda (an NVIDIA GPU with CUDA installed)
+compute_type = "int8"  # int8 is the fastest on a CPU; float16 on a GPU
+
+# OpenAI's /audio/transcriptions. Never inline the key: api_key = "secret:stt.openai.api_key"
+# with the value in .secrets/stt.openai.api_key.
+[stt.openai]
+api_key = ""
+base_url = "https://api.openai.com/v1"
+model = "whisper-1"
+
+# Any other OpenAI-compatible transcription server: Groq (base_url
+# "https://api.groq.com/openai/v1", model "whisper-large-v3-turbo"), or a faster-whisper / vLLM
+# server of your own ("https://<your-server>/v1"). api_key is required; any text works for a
+# server that does not check one.
+[stt.openai_compatible]
+api_key = ""
+base_url = ""
+model = "whisper-1"

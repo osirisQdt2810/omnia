@@ -200,7 +200,7 @@ Smart Notes' own **⚙ Options** modal has four tabs, **General**, **Tools**, **
 ### 3.4 Text-to-speech
 
 TTS is configured in **AI settings → Sound**, separately from the LLM. The dropdown
-offers five, and **four of them need no account at all**:
+offers six, and **five of them need no account at all**:
 
 | Voice provider | Key needed? | Notes |
 |---|---|---|
@@ -208,9 +208,10 @@ offers five, and **four of them need no account at all**:
 | **Google Translate TTS** | No | Free; pick a language rather than a named voice. Fine for vocabulary |
 | **Piper** | No | Fully offline. Downloads a voice model on first use |
 | **VietTTS** | No | A local open-source server — good Vietnamese, but you run the server |
+| **Kokoro** | No | Natural English voices, offline once set up — see [Kokoro voices](guidance/kokoro/README.md) |
 | **Google Cloud TTS** | **Yes** | Paid, via your Google Cloud project |
 
-Piper and VietTTS run on this computer: switch their engine on under **AI settings → Native
+Piper, VietTTS and Kokoro run on this computer: switch their engine on under **AI settings → Native
 runtimes** first. Until then, choosing them ends in a message that says so.
 
 If you just want audio working now, choose **Edge TTS** and move on.

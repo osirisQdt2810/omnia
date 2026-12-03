@@ -17,6 +17,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -71,6 +72,57 @@ class RetryPolicy:
         return min(self.base_delay * (2**attempt) + self.jitter(), self.max_delay)
 
 
+@dataclass(frozen=True)
+class MultipartFile:
+    """One file part of a ``multipart/form-data`` body (e.g. the audio of a transcription)."""
+
+    filename: str
+    data: bytes
+    content_type: str = "application/octet-stream"
+
+
+def encode_multipart(
+    fields: dict[str, str],
+    files: dict[str, MultipartFile],
+    *,
+    boundary: Optional[str] = None,
+) -> tuple[bytes, str]:
+    """Encode ``fields`` + ``files`` as a ``multipart/form-data`` body (RFC 7578).
+
+    Stdlib has no encoder (``email`` writes MIME for mail, with line folding a server would
+    choke on), so the body is built by hand: one part per field, then one per file, each
+    framed by the boundary, CRLF line endings throughout.
+
+    Args:
+        fields: Plain text parts, in order.
+        files: File parts keyed by their form field name, in order.
+        boundary: The separator; a random one when omitted. Injectable so a test can pin the
+            exact bytes.
+
+    Returns:
+        ``(body, content_type)`` — the header value carries the boundary.
+    """
+    marker = boundary or f"omnia-{uuid.uuid4().hex}"
+    chunks: list[bytes] = []
+    for name, value in fields.items():
+        chunks.append(
+            f'--{marker}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n'.encode()
+        )
+        chunks.append(str(value).encode("utf-8") + b"\r\n")
+    for name, part in files.items():
+        chunks.append(
+            (
+                f"--{marker}\r\n"
+                f'Content-Disposition: form-data; name="{name}"; '
+                f'filename="{part.filename}"\r\n'
+                f"Content-Type: {part.content_type}\r\n\r\n"
+            ).encode()
+        )
+        chunks.append(part.data + b"\r\n")
+    chunks.append(f"--{marker}--\r\n".encode())
+    return b"".join(chunks), f"multipart/form-data; boundary={marker}"
+
+
 class HttpClient(ABC):
     """The HTTP surface the provider layer depends on."""
 
@@ -109,6 +161,21 @@ class HttpClient(ABC):
         """POST ``fields`` as ``application/x-www-form-urlencoded``; return the JSON object.
 
         Required by OAuth2 token endpoints (e.g. Google's), which reject a JSON body.
+        """
+
+    @abstractmethod
+    def post_multipart(
+        self,
+        url: str,
+        fields: dict[str, str],
+        files: dict[str, MultipartFile],
+        *,
+        headers: Optional[dict[str, str]] = None,
+    ) -> dict[str, Any]:
+        """POST ``fields`` + ``files`` as ``multipart/form-data``; return the JSON object.
+
+        Required by speech-to-text endpoints (``/audio/transcriptions``), which take the audio
+        as a file upload rather than inside JSON.
         """
 
     @abstractmethod
@@ -183,6 +250,19 @@ class UrllibHttpClient(HttpClient):
         return self._parse_json_object(
             self._request(self._build_form(url, fields, headers)), url
         )
+
+    def post_multipart(
+        self,
+        url: str,
+        fields: dict[str, str],
+        files: dict[str, MultipartFile],
+        *,
+        headers: Optional[dict[str, str]] = None,
+    ) -> dict[str, Any]:
+        body, content_type = encode_multipart(fields, files)
+        all_headers = {"Content-Type": content_type, **(headers or {})}
+        req = urllib.request.Request(url, data=body, headers=all_headers, method="POST")
+        return self._parse_json_object(self._request(req), url)
 
     def post_json_for_bytes(
         self,
@@ -363,6 +443,17 @@ class ThrottledHttpClient(HttpClient):
     ) -> dict[str, Any]:
         with self._limiter.permit():
             return self._inner.post_form(url, fields, headers=headers)
+
+    def post_multipart(
+        self,
+        url: str,
+        fields: dict[str, str],
+        files: dict[str, MultipartFile],
+        *,
+        headers: Optional[dict[str, str]] = None,
+    ) -> dict[str, Any]:
+        with self._limiter.permit():
+            return self._inner.post_multipart(url, fields, files, headers=headers)
 
     def post_json_for_bytes(
         self,
