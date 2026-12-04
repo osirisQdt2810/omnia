@@ -505,9 +505,8 @@ class TestInterviewSpeakingFigure:
                 assert not ("tts" in tag and "Figure" in tag), (template.name, tag)
 
     def test_an_update_adds_the_figure_and_writes_no_note(self, sample):
-        from library_fakes import FakeCollection
-
         from omnia.plugins.sample_library.installer import InstallMode, SampleInstaller
+        from tests.plugins.sample_library.library_fakes import FakeCollection
 
         col = FakeCollection()
         name = sample.note_type.name
