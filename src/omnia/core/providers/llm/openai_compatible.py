@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import json
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -13,7 +15,7 @@ from omnia.core.providers.endpoints.openai_family import (
     require_base_url,
 )
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.llm.base import LLMProvider, PromptParts
+from omnia.core.providers.llm.base import LLMProvider, PromptParts, StreamChunk
 from omnia.core.providers.llm.registry import register_llm
 
 #: The kinds a listed model can be for. A model with no ``kind`` is a text model: that is what
@@ -86,6 +88,113 @@ def _usage_from_openai(resp: object) -> Optional[dict[str, int]]:
     if cached:
         counts["cached"] = cached
     return counts
+
+
+class _ChatStreamDecoder:
+    """Reads a streamed ``/chat/completions`` answer (server-sent events) into text pieces.
+
+    The wire format is the one OpenAI defined and every compatible server copies: ``data:
+    {json}`` lines, each a ``chat.completion.chunk`` whose ``choices[0].delta.content`` is the
+    next piece of text, separated by blank lines, ended by ``data: [DONE]``. With
+    ``stream_options.include_usage`` the last JSON chunk has empty ``choices`` and the call's
+    ``usage``. Lines starting with ``:`` are keep-alive comments (OpenRouter sends them while a
+    model is queued). An ``error`` object in a chunk is a failure the server could only report
+    after the 200 had gone out, so it is raised, not shown.
+
+    A line that is not JSON is skipped rather than fatal: one garbled keep-alive must not throw
+    away an answer the learner is watching arrive.
+
+    A body with no ``data:`` line at all is not a stream. Some endpoints ignore ``stream: true``
+    and answer with the ordinary buffered completion, and some gateways report a bad model or
+    key as a plain JSON error with a 200. Skipping those lines would turn both into a silent
+    empty answer, so the body is read as a buffered reply instead: its text is yielded as one
+    piece, its error is raised, and anything else is raised as an unexpected shape.
+    """
+
+    _DONE = "[DONE]"
+    # How much of a non-SSE body is kept to read as a buffered reply; a chat answer is far
+    # smaller, and a runaway body must not grow memory without bound.
+    _BUFFER_LIMIT = 1 << 20
+
+    def __init__(self) -> None:
+        self.usage: Optional[dict[str, int]] = None
+
+    def texts(self, lines: Iterable[bytes]) -> Iterator[str]:
+        """Yield each non-empty text piece, in order; stop at ``[DONE]`` or the end of input.
+
+        Raises:
+            ProviderError: When the server reports an error inside the stream, or the body is
+                neither a stream nor a buffered chat reply.
+        """
+        saw_data = False
+        other: list[bytes] = []
+        kept = 0
+        for raw in lines:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                # Blank separators, ``:`` keep-alives, ``event:``/``id:`` fields — or, while no
+                # ``data:`` line has come, possibly a buffered reply (see the class docstring).
+                if not saw_data and kept < self._BUFFER_LIMIT:
+                    other.append(raw)
+                    kept += len(raw)
+                continue
+            saw_data = True
+            data = line[len("data:") :].strip()
+            if data == self._DONE:
+                return
+            try:
+                chunk = json.loads(data)
+            except ValueError:
+                continue
+            if not isinstance(chunk, dict):
+                continue
+            # Truthiness, not presence: some gateways put ``"error": null`` on every chunk.
+            error = chunk.get("error")
+            if error:
+                raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                    f"Stream error: {str(error)[:500]}"
+                )
+            self.usage = _usage_from_openai(chunk) or self.usage
+            piece = self._delta_text(chunk)
+            if piece:
+                yield piece
+        if not saw_data:
+            yield from self._buffered(b"\n".join(other))
+
+    def _buffered(self, body: bytes) -> Iterator[str]:
+        """Read a body that carried no ``data:`` line as an ordinary chat reply."""
+        try:
+            resp = json.loads(body) if body.strip() else None
+        except ValueError:
+            resp = None
+        if not isinstance(resp, dict):
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Not a chat stream: {body[:500].decode('utf-8', 'replace')!r}"
+            )
+        error = resp.get("error")
+        if error:
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Stream error: {str(error)[:500]}"
+            )
+        try:
+            content = resp["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Unexpected chat response shape: {str(resp)[:500]}"
+            ) from exc
+        self.usage = _usage_from_openai(resp)
+        if content:
+            yield str(content)
+
+    @staticmethod
+    def _delta_text(chunk: dict[str, Any]) -> str:
+        choices = chunk.get("choices")
+        if not isinstance(choices, list) or not choices:
+            return ""
+        first = choices[0]
+        delta = first.get("delta") if isinstance(first, dict) else None
+        content = delta.get("content") if isinstance(delta, dict) else None
+        return content if isinstance(content, str) else ""
 
 
 @register_llm("openai", "openrouter", "openai_compatible")
@@ -191,20 +300,13 @@ class OpenAICompatibleProvider(LLMProvider):
         the caller asked for it. Shared so the paths can only differ in those two values — the
         model, temperature, token cap, headers and parsing are literally the same code.
         """
-        # ``object`` values, not ``str``: the cache-control path puts a content-parts LIST here.
-        messages: list[dict[str, object]] = []
-        if system:
-            messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": content})
-        payload: dict[str, object] = {
-            "model": self._model,
-            "messages": messages,
-            "temperature": self._temperature if temperature is None else temperature,
-        }
-        if max_tokens is not None:
-            payload["max_tokens"] = max_tokens
-        if response_format is not None:
-            payload["response_format"] = response_format
+        payload = self._chat_payload(
+            content,
+            system=system,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            response_format=response_format,
+        )
         resp = self._http.post_json(
             f"{require_base_url(self._base_url)}/chat/completions",
             payload,
@@ -219,6 +321,77 @@ class OpenAICompatibleProvider(LLMProvider):
             raise ProviderError(  # i18n: keep (the service's own reply, for the log)
                 f"Unexpected chat response shape: {resp}"
             ) from exc
+
+    def _chat_payload(
+        self,
+        content: object,
+        *,
+        system: Optional[str],
+        temperature: Optional[float],
+        max_tokens: Optional[int],
+        response_format: Optional[dict[str, Any]] = None,
+    ) -> dict[str, Any]:
+        """The ``/chat/completions`` body, shared by the buffered and the streamed call."""
+        # ``object`` values, not ``str``: the cache-control path puts a content-parts LIST here.
+        messages: list[dict[str, object]] = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": content})
+        payload: dict[str, Any] = {
+            "model": self._model,
+            "messages": messages,
+            "temperature": self._temperature if temperature is None else temperature,
+        }
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+        if response_format is not None:
+            payload["response_format"] = response_format
+        return payload
+
+    def stream_text(
+        self,
+        parts: PromptParts,
+        *,
+        system: Optional[str] = None,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> Iterator[StreamChunk]:
+        """Stream the answer over server-sent events (ADR-050).
+
+        The same request as :meth:`generate_cached_text` (same messages, same cache marker)
+        plus ``stream: true`` and ``stream_options.include_usage``, so the usage arrives in the
+        final chunk and is yielded ONCE, after the last piece of text. A server that ignores
+        ``stream_options`` simply reports no usage, as a buffered call without ``usage`` does.
+
+        Closing this generator closes the connection (and gives back the limiter permit the
+        HTTP layer holds for it): that is how a learner's Stop ends the call.
+        """
+        payload = self._chat_payload(
+            self._content_for(parts),
+            system=system,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+        payload["stream"] = True
+        payload["stream_options"] = {"include_usage": True}
+        lines = self._http.post_json_lines(
+            f"{require_base_url(self._base_url)}/chat/completions",
+            payload,
+            headers={**self._headers(), "Accept": "text/event-stream"},
+        )
+        decoder = _ChatStreamDecoder()
+        try:
+            for piece in decoder.texts(lines):
+                yield StreamChunk(text=piece)
+        finally:
+            close = getattr(lines, "close", None)
+            if callable(close):
+                close()
+            # Set for external readers, as the buffered call does, on every exit (an early
+            # stop included, so no earlier call's numbers are left behind); never read here.
+            self.last_usage = decoder.usage
+        if decoder.usage is not None:
+            yield StreamChunk(usage=decoder.usage)
 
     def generate_text_with_usage(
         self,

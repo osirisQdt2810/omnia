@@ -19,15 +19,17 @@ import urllib.parse
 import urllib.request
 import uuid
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Optional, TypeVar
 
 from omnia.core.i18n import Text
 from omnia.core.network.limiter import PROVIDER_LIMITER, ProviderLimiter
 from omnia.core.providers.errors import ProviderError
 
 DEFAULT_TIMEOUT = 60
+
+_T = TypeVar("_T")
 
 # HTTP methods safe to retry on a 5xx: a 5xx may mean the server DID process a non-idempotent
 # request, so retrying a POST risks a double-charge (e.g. a duplicate LLM/TTS billing). GET/HEAD
@@ -209,6 +211,39 @@ class HttpClient(ABC):
     ) -> dict[str, Any]:
         """GET ``url`` (with optional query ``params``); return the parsed JSON object."""
 
+    def post_json_lines(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        *,
+        headers: Optional[dict[str, str]] = None,
+        timeout: Optional[float] = None,
+    ) -> Iterator[bytes]:
+        """POST ``payload`` as JSON; yield the response body one line at a time, as it arrives.
+
+        The transport for a streamed answer (server-sent events). Each line comes without its
+        line ending, blank lines included, because a blank line is how SSE separates events;
+        what a line MEANS is the caller's business. Closing the iterator early (a learner's
+        Stop) closes the connection.
+
+        A NEW method with a default rather than an abstract one (ADR-016): a client that cannot
+        stream still answers correctly, just all at once. The default buffers the whole body
+        through :meth:`post_json_for_bytes` and splits it, so every existing client and fake
+        keeps working; :class:`UrllibHttpClient` overrides it to yield lines as they arrive.
+
+        Args:
+            url: The endpoint.
+            payload: The JSON body.
+            headers: Extra request headers.
+            timeout: Seconds to wait for the next bytes; ``None`` uses the client's default.
+                Ignored by the buffering default.
+
+        Raises:
+            ProviderError: On an HTTP or network failure, before or during the stream.
+        """
+        body = self.post_json_for_bytes(url, payload, headers=headers)
+        return iter(body.splitlines())
+
 
 class UrllibHttpClient(HttpClient):
     """Stdlib (``urllib``) implementation of :class:`HttpClient`."""
@@ -300,6 +335,35 @@ class UrllibHttpClient(HttpClient):
             self.get_bytes(url, params=params, headers=headers), full
         )
 
+    def post_json_lines(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        *,
+        headers: Optional[dict[str, str]] = None,
+        timeout: Optional[float] = None,
+    ) -> Iterator[bytes]:
+        """Yield the response lines as the server sends them.
+
+        A generator, so nothing is sent until the first line is asked for. Opening the
+        connection goes through the same retry loop as every other POST (429 and network errors
+        only); once the first byte has arrived nothing is retried, because a retry would replay
+        text the caller has already shown. Closing the generator closes the response.
+        """
+        req = self._build_post(url, payload, headers)
+        resp = self._attempt(req, lambda r: self._open_stream(r, timeout))
+        with resp:
+            try:
+                for line in resp:
+                    yield line.rstrip(b"\r\n")
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                raise ProviderError(
+                    Text(
+                        "Network error calling {url}: {error}",
+                        "Lỗi mạng khi gọi {url}: {error}",
+                    ).format(url=req.full_url, error=exc)
+                ) from exc
+
     @staticmethod
     def _build_post(
         url: str,
@@ -341,7 +405,7 @@ class UrllibHttpClient(HttpClient):
         return parsed
 
     def _open(self, req: urllib.request.Request) -> bytes:
-        """Perform ONE attempt and return the body. The only I/O in this class.
+        """Perform ONE attempt and return the body. The only buffered I/O in this class.
 
         Separated from :meth:`_request` so a test or the throughput benchmark can substitute a
         transport and still run the REAL retry loop above it. Before this seam existed the
@@ -353,7 +417,27 @@ class UrllibHttpClient(HttpClient):
             body: bytes = resp.read()
             return body
 
+    def _open_stream(
+        self, req: urllib.request.Request, timeout: Optional[float]
+    ) -> Any:
+        """Open ``req`` and return the live response, unread: :meth:`_open`'s streaming twin."""
+        return urllib.request.urlopen(
+            req, timeout=self._timeout if timeout is None else timeout
+        )
+
     def _request(self, req: urllib.request.Request) -> bytes:
+        return self._attempt(req, self._open)
+
+    def _attempt(
+        self,
+        req: urllib.request.Request,
+        open_: Callable[[urllib.request.Request], _T],
+    ) -> _T:
+        """Run ``open_(req)`` under :class:`RetryPolicy`; the one retry loop of this client.
+
+        ``open_`` is :meth:`_open` for a buffered request and :meth:`_open_stream` for a
+        streamed one, so both retry by exactly the same rules.
+        """
         retry = self._retry
         # A non-idempotent method (POST) retries only on 429 (rate-limited — rejected, not
         # processed) + network errors, NEVER on 5xx (which may mean the request WAS processed →
@@ -366,7 +450,7 @@ class UrllibHttpClient(HttpClient):
             last = attempt >= retry.max_attempts - 1
             retry_after: Optional[float] = None
             try:
-                return self._open(req)
+                return open_(req)
             except urllib.error.HTTPError as exc:
                 if last or exc.code not in retriable:
                     body = exc.read().decode("utf-8", "replace")[:500]
@@ -408,6 +492,12 @@ class ThrottledHttpClient(HttpClient):
     the side — goes through an ``HttpClient``, while a bound placed on rules or notes counts
     the wrong thing (one rule can be several calls). Non-nesting, because an HTTP request never
     contains another HTTP request, so a permit can never be waited on by the holder of one.
+
+    One exception to non-nesting: a STREAM (:meth:`post_json_lines`) holds its permit while
+    the caller's own code runs between lines. A caller must therefore never make another
+    provider call while it reads a stream — under a capacity of one (a narrowed run) that
+    call would wait for the permit its own stream holds, forever. Read the stream to the end
+    (or close it) first, then call again.
 
     The permit is held ACROSS :class:`RetryPolicy`'s backoff, deliberately. That is natural
     backpressure, and it is what keeps the two mechanisms from being confused for each other:
@@ -492,6 +582,25 @@ class ThrottledHttpClient(HttpClient):
             # The inner client's get_json calls its OWN get_bytes, not this decorator's, so
             # exactly one permit is spent per request — never two for one round trip.
             return self._inner.get_json(url, params=params, headers=headers)
+
+    def post_json_lines(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        *,
+        headers: Optional[dict[str, str]] = None,
+        timeout: Optional[float] = None,
+    ) -> Iterator[bytes]:
+        """Stream through the inner client while holding ONE permit for the whole stream.
+
+        The permit is taken when the first line is asked for and given back when the stream
+        ends or is closed: a streamed answer occupies the provider for as long as it flows, so
+        it counts against the bound for as long as it flows.
+        """
+        with self._limiter.permit():
+            yield from self._inner.post_json_lines(
+                url, payload, headers=headers, timeout=timeout
+            )
 
 
 # Process-wide default; providers fall back to this when none is injected. Note this is NOT a
