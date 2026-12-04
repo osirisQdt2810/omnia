@@ -64,9 +64,9 @@ Good to know:
 ## Where
 
 - *Tools → Omnia* → **Memory Stages** in the sidebar, under **Reviewing**. Switch it on at the top
-  right of its page; **Open Memory Stages…** opens its settings window.
+  right of its page; its settings are on the same page, below. You can set it up while it is off.
 
-The settings window has three parts:
+Its settings have three parts:
 
 - **At the top**, your note types on the left and the card templates of the selected note type
   beside them, each with its role and its **Overlay** switch, and under them the question
@@ -74,21 +74,21 @@ The settings window has three parts:
   recall, a hint field, a choices field) and the **Check of this note type**. A short reminder
   of what the roles mean sits next to them.
 - **Below**, the thresholds, grouped into five sections: *Stages*, *Question format*, *Relation
-  cards: unlock & hold-back*, *Grading of interactive cards* and *Templates*. Scroll if the
-  window is small.
-- **In the header**, a **Glossary** button.
+  cards: unlock & hold-back*, *Grading of interactive cards* and *Templates*.
+- **At the top right**, a **Glossary** button; **at the bottom**, **Revert** and **Save**.
 
 Help is one click away:
 
-- **Every setting's name is a link.** Click it (or the small ⓘ after it) and a help window opens
-  beside the settings, with four parts: what the setting is, what it changes on your cards, a
+- **Every setting's name is a link.** Click it (or the small ⓘ after it) and a help panel opens
+  over the right of the page, with four parts: what the setting is, what it changes on your cards, a
   worked example with real numbers, and the terms it uses.
-- Each term is a link to its glossary entry; **Back** returns to the previous page.
-- The help window stays open while you change values, so you can read and adjust side by side.
+- Each term is a link to its glossary entry; **Back** returns to the previous page, **×** (or
+  Escape) closes the panel.
+- The panel stays open while you change values, so you can read and adjust side by side.
 - The top line of each page shows the current value, the default, and how the value is stored in
   Omnia's configuration.
 
-The window and its explanations are in Omnia's language: switch it with **EN | VI** at the bottom
+The settings and their explanations are in Omnia's language: switch it with **EN | VI** at the bottom
 of the sidebar in Omnia's settings, which changes the rest of Omnia too and follows your
 collection to your other computers.
 
@@ -124,11 +124,12 @@ Decimals always use a dot. A value you do not touch is saved exactly as it was.
 4. **Optional: let Memory Stages ask the question.** Under *Answer overlay*, choose the
    **Answer field**, and if you like a **Cue field** and a **Choices field**; see
    [Ask without editing templates](#ask-without-editing-templates-the-answer-overlay).
-5. **Save.** Memory Stages first checks the setup of every ticked note type. If something looks
+5. **Save** (at the bottom; nothing is kept until you press it, and **Revert** throws your changes
+   away). Memory Stages first checks the setup of every note type in your list. If something looks
    wrong (see [The check when you save](#the-check-when-you-save)) it lists the problems, and you
    choose **Save anyway** or **Go back**.
 
-![Memory Stages settings: a Phrasal Verbs note type with its answer field set](images/settings.png)
+![Memory Stages' page: AnkiVocabulary's card templates with their roles, its answer overlay and its check](images/settings.png)
 
 After you save:
 
@@ -295,7 +296,7 @@ assumed for a card with no decay value) R falls faster: about 0.82 after two mon
 after six.
 
 Every threshold is a **starting value**. Study with the defaults for a few weeks, then adjust
-them in its settings window: for example, if transfer cards feel too hard, raise **Transfer stage:
+them on its page: for example, if transfer cards feel too hard, raise **Transfer stage:
 stability at least** (say from 21 to 30 days); if notes you know well keep getting multiple
 choice, lower **Cued question from recall**. Click either name first to see what it will change.
 
@@ -605,7 +606,8 @@ untick **Draw the overlay**.
 ## The check when you save
 
 When you press **Save**, every note type in your list is checked. If a note type you added or
-changed in this window looks wrong, its problems are listed and you choose: **Save anyway**
+changed since the page was opened looks wrong, its problems are listed above the Save bar and you
+choose: **Save anyway**
 keeps your settings as they are, **Go back** lets you fix them. Problems of note types you did
 not change are listed under them, for information only, and never stop a save on their own.
 The same list is shown under each note type's fields, as **Check of this note type**, and
