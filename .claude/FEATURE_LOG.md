@@ -21,6 +21,25 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Voice Answer works on every note type (ADR-043)
+
+**What:** Voice Answer compares a spoken answer with the right field on any note type. Each note type
+can have its own entry (answer fields, key-phrases field, language) edited with the shared
+per-note-type map control; a note type with no entry falls back to the stored global value, then to
+what the card shows (Cloze answers, or the first text-only back field), then to `Back, Say`.
+The plugin was also layered into `domain/`, `services/`, `integration/` and `ui/` (#185).
+**Why:** the old global field names fitted one note type and compared with nothing elsewhere.
+**Files:** `src/omnia/plugins/voice_answer/{domain/answer_source.py,config.py,services/controller.py,
+integration/reviewer.py}`, `src/omnia/core/lang/card_template.py`,
+`src/omnia/gui/settings/controls/note_type_map.py`, `docs/guidance/voice-answer/README{,.vi}.md`;
+PRs #185, #188, #190.
+**How to verify:** `pytest tests/plugins/voice_answer -q`; in Anki, record an answer on a Basic,
+a reversed and a Cloze card: each compares with its own back.
+**Notes / rollback:** stored global `answer_fields` / `key_phrases_field` are still read and never
+rewritten. The Interview Speaking sample still needs to preset its entry (S6).
+
+---
+
 ## 2026-12-04 — Sample features: Conversation View runs per note type, the Sample Library has no switch
 
 **What:** A feature made for one sample's note type is now a *sample feature* (ADR-040), declared by
