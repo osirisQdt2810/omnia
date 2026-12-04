@@ -8,6 +8,12 @@ from __future__ import annotations
 
 from omnia.gui.ai_settings.controllers.account import AccountController
 from omnia.gui.ai_settings.controllers.native_runtime import NativeRuntimeController
+from omnia.gui.ai_settings.controllers.omnia_llm import OmniaLlmController
 from omnia.gui.ai_settings.controllers.presets import FeaturePresetController
 
-__all__ = ["AccountController", "FeaturePresetController", "NativeRuntimeController"]
+__all__ = [
+    "AccountController",
+    "FeaturePresetController",
+    "NativeRuntimeController",
+    "OmniaLlmController",
+]

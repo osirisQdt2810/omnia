@@ -46,6 +46,7 @@ _PAGE_JS_PARTS = [
     "02-account.js",
     "03-keys.js",
     "04-runtimes.js",
+    "04-omnia-llm.js",
     "05-features.js",
     "06-init.js",
 ]
@@ -53,6 +54,11 @@ _PAGE_JS_PARTS = [
 #: A Native-runtimes section's heading, where its id is not already the word to show (``tts``
 #: and ``stt`` read as themselves).
 _SECTION_TITLES = {"audio": Text("Audio", "Âm thanh")}
+
+#: Runtimes drawn by a row of their own rather than the generic install switch: omnia-llm's
+#: install also serves, registers an endpoint and has Restart/Stop (ADR-049), none of which a
+#: switch can say. Its row is ``04-omnia-llm.js``; the generic list leaves it out.
+OWN_ROWS = frozenset({"omnia_llm"})
 
 
 def build_ai_settings_html(
@@ -105,7 +111,8 @@ def native_runtimes_payload(manager: NativeRuntimeManager) -> dict[str, Any]:
 
     Walks the process-wide native-runtime registry (grouped by section) and, for each spec,
     reports its identity, download-size hint, and whether ``manager`` already has it installed.
-    Pure: takes the manager (its only Anki-touching collaborator) so it unit-tests with a fake
+    A runtime in :data:`OWN_ROWS` is left out (and a section left empty by that): its row is its
+    own. Pure: takes the manager (its only Anki-touching collaborator) so it unit-tests with a fake
     manager + the registry, no venv/pip/network.
 
     Args:
@@ -119,7 +126,10 @@ def native_runtimes_payload(manager: NativeRuntimeManager) -> dict[str, Any]:
     from omnia.core.runtime.native_runtime import native_runtimes_by_section
 
     sections: list[dict[str, Any]] = []
-    for section, specs in native_runtimes_by_section().items():
+    for section, all_specs in native_runtimes_by_section().items():
+        specs = [spec for spec in all_specs if spec.name not in OWN_ROWS]
+        if not specs:
+            continue
         sections.append(
             {
                 "section": section,
@@ -177,7 +187,7 @@ def set_native_runtime(
     from omnia.core.runtime.native_runtime import native_runtime
 
     spec = native_runtime(name)
-    if spec is None:
+    if spec is None or name in OWN_ROWS:
         push_done(name, False, t("Unknown runtime.", "Không có runtime này."))
         return None
 

@@ -150,3 +150,27 @@ class TestWhenTheServerSaysNo:
             ServerControl("https://h", "bad", http).settings()
 
         assert caught.value is error
+
+
+class TestCapabilities:
+    def test_the_report_is_read_from_the_root_with_the_key(self):
+        report = {"version": "0.3.0", "modes": {}}
+        http = _Http(report)
+
+        assert ServerControl("https://h/v1", "tok", http).capabilities() == report
+        assert http.calls == [
+            ("GET", "https://h/capabilities", None, {"Authorization": "Bearer tok"})
+        ]
+
+    def test_an_older_server_answers_none(self):
+        http = _Http(_refused(404, "https://h/capabilities", "not found"))
+
+        assert ServerControl("https://h/v1", "tok", http).capabilities() is None
+
+    def test_a_wrong_key_is_an_error(self):
+        http = _Http(_refused(401, "https://h/capabilities", "{}"))
+
+        with pytest.raises(ProviderError) as caught:
+            ServerControl("https://h/v1", "tok", http).capabilities()
+
+        assert caught.value.status_code == 401
