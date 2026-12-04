@@ -79,6 +79,7 @@
     secret: textControl,
     color: colorControl,
     shortcut: shortcutControl,
+    picker: pickerControl,
   };
 
   /**
@@ -98,8 +99,7 @@
     const control = (CONTROLS[field.control] || textControl)(field);
     // Every control's root names its control, so one can be restyled without knowing how it
     // is built.
-    control.node.classList.add("omnia-ctl");
-    control.node.classList.add("omnia-ctl--" + field.control);
+    control.node.classList.add("omnia-ctl", "omnia-ctl--" + field.control);
     const holder = el("div", "omnia-field-control");
     holder.appendChild(control.node);
     // A switch and a colour chip are small enough to sit on the label's line; everything else
@@ -130,8 +130,10 @@
       node: row,
       read: control.read,
       extra: control.extra || {},
-      // A control whose value can arrive from outside the page (a recorded shortcut).
+      // A control whose value can arrive from outside the page (a recorded shortcut), and
+      // which can be told about a clash on the panel.
       set: control.set || null,
+      warn: control.warn || null,
       // Greyed, not hidden, and still read on save: the value is kept as it is, and the row
       // says which switch brings it back.
       setAvailable: function (on) {
@@ -260,7 +262,9 @@
       readers[field.key] = built.read;
       rows[field.key] = built;
       if (field.control === "shortcut" && built.set) {
-        shortcuts[field.key] = {label: field.label, read: built.read, set: built.set};
+        shortcuts[field.key] = {
+          label: field.label, read: built.read, set: built.set, warn: built.warn,
+        };
       }
       // A control may own more than one setting — a bands track writes every cutoff and every
       // band toggle. Registering the extra readers here keeps saving a plain "read every key"
@@ -312,10 +316,23 @@
     if (!shortcuts[key]) {
       return;
     }
-    const alsoHere = Object.keys(shortcuts).filter(function (other) {
-      return other !== key && captured.value && shortcuts[other].read() === captured.value;
-    }).map(function (other) { return shortcuts[other].label; });
-    shortcuts[key].set(captured, alsoHere);
+    shortcuts[key].set(captured);
+    recheckShortcuts();
+  }
+
+  /**
+   * Name, under each shortcut of the open panel, the other shortcuts here that hold the same
+   * keys. Run after any of them changes — recorded or cleared — so a clash that is gone stops
+   * being reported on the field it was reported on.
+   */
+  function recheckShortcuts() {
+    const shortcuts = config ? config.shortcuts : {};
+    Object.keys(shortcuts).forEach(function (key) {
+      const value = shortcuts[key].read();
+      shortcuts[key].warn(Object.keys(shortcuts).filter(function (other) {
+        return other !== key && value && shortcuts[other].read() === value;
+      }).map(function (other) { return shortcuts[other].label; }));
+    });
   }
 
   /** Leave the panel without saving, back to the category it was opened from. */
