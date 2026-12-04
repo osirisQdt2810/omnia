@@ -2,17 +2,20 @@
 
 The bar sends the compact ``pycmd`` form under the seam's own namespace::
 
-    omnia:bottom_bar:hover:<plugin id>:<x>   the pointer went over a button at x
-    omnia:bottom_bar:leave:<plugin id>       ... and left it
-    omnia:bottom_bar:pin:<plugin id>:<x>     a button with a panel was clicked
-    omnia:bottom_bar:close                   Esc in the bar: close every popover
+    omnia:bottom_bar:hover:<plugin id>:<at>   the pointer went over a button at ``at``
+    omnia:bottom_bar:leave:<plugin id>        ... and left it
+    omnia:bottom_bar:pin:<plugin id>:<at>     a button with a panel was clicked
+    omnia:bottom_bar:close                    Esc in the bar: close every popover
 
-``x`` is the button's left edge in CSS pixels. Both webviews span the window's width, so the
-same number places a popover in the card webview right above the button.
+``at`` is the button's left edge as a fraction of the bar's width (0 to 1). Both webviews span
+the window's width, but only the card webview zooms (View → Zoom In), so a pixel count from
+the bar would land in the wrong place there; the same fraction of the card webview's width
+lands right above the button.
 """
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -26,8 +29,6 @@ CLOSE = "close"
 OPS: dict[str, bool] = {HOVER: True, LEAVE: True, PIN: True, CLOSE: False}
 
 _PLUGIN = re.compile(r"[a-z][a-z0-9_]*\Z")
-# Wider than any screen: a value past it is not a position.
-_MAX_X = 100_000
 
 
 @dataclass(frozen=True)
@@ -37,12 +38,13 @@ class BarEvent:
     Attributes:
         op: One of :data:`OPS`.
         plugin: The button's plugin id; ``""`` for :data:`CLOSE`.
-        x: The button's left edge, in CSS pixels (0 when the message carries none).
+        at: The button's left edge as a fraction of the bar's width, 0 to 1 (0 when the
+            message carries none).
     """
 
     op: str
     plugin: str = ""
-    x: int = 0
+    at: float = 0.0
 
     @classmethod
     def parse(cls, op: str, data: Mapping[str, Any]) -> Optional[BarEvent]:
@@ -56,13 +58,15 @@ class BarEvent:
             return cls(op)
         if not args or not _PLUGIN.match(args[0]):
             return None
-        return cls(op, args[0], _x(args[1] if len(args) > 1 else ""))
+        return cls(op, args[0], _fraction(args[1] if len(args) > 1 else ""))
 
 
-def _x(text: str) -> int:
-    """A left edge read from the page: a whole number of pixels, clamped; 0 if unreadable."""
+def _fraction(text: str) -> float:
+    """A fraction read from the page, clamped to 0..1; 0 when it is not a finite number."""
     try:
-        value = int(float(text))
-    except (ValueError, OverflowError):  # "", "nan", "inf"
-        return 0
-    return min(max(value, 0), _MAX_X)
+        value = float(text)
+    except ValueError:
+        return 0.0
+    if not math.isfinite(value):  # "nan", "inf"
+        return 0.0
+    return min(max(value, 0.0), 1.0)

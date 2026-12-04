@@ -42,7 +42,7 @@ class TestThePanel:
     ):
         peeked, left = run_in_page(
             _CARD,
-            Popover.peek_js(_PANEL, 84),
+            Popover.peek_js(_PANEL, 0.084),
             _snap("peeked"),
             Popover.unpeek_js(_PANEL),
             _snap("left"),
@@ -50,13 +50,22 @@ class TestThePanel:
         assert (peeked["open"], peeked["left"]) == (True, "84px")
         assert left["open"] is False
 
+    def test_a_zoomed_card_webview_still_places_it_above_the_button(self, run_in_page):
+        # View → Zoom In zooms the card webview only: 1000 px of window are 800 CSS px there.
+        (state,) = run_in_page(
+            _CARD, "window.innerWidth = 800;", Popover.peek_js(_PANEL, 0.1), _snap("x")
+        )
+        assert (
+            state["left"] == "80px"
+        )  # 10% of the way across, as the button is in the bar
+
     def test_it_never_runs_past_either_edge(self, run_in_page):
         right, left = run_in_page(
             _CARD,
-            Popover.peek_js(_PANEL, 900),
+            Popover.peek_js(_PANEL, 0.9),
             _snap("right"),
             Popover.close_js(),
-            Popover.peek_js(_PANEL, 2),
+            Popover.peek_js(_PANEL, 0.002),
             _snap("left"),
         )
         assert right["left"] == f"{1000 - 290 - 8}px"
@@ -65,12 +74,12 @@ class TestThePanel:
     def test_a_click_keeps_it_open_until_a_second_click(self, run_in_page):
         pinned, kept, unpinned = run_in_page(
             _CARD,
-            Popover.peek_js(_PANEL, 84),
-            Popover.pin_js(_PANEL, 84),
+            Popover.peek_js(_PANEL, 0.084),
+            Popover.pin_js(_PANEL, 0.084),
             _snap("pinned"),
             Popover.unpeek_js(_PANEL),
             _snap("pointer left"),
-            Popover.pin_js(_PANEL, 84),
+            Popover.pin_js(_PANEL, 0.084),
             _snap("clicked again"),
         )
         assert (pinned["open"], kept["open"], unpinned["open"]) == (True, True, False)
@@ -80,10 +89,10 @@ class TestThePanel:
     ):
         esc, inside, outside = run_in_page(
             _CARD,
-            Popover.pin_js(_PANEL, 84),
+            Popover.pin_js(_PANEL, 0.084),
             'fire(document.body, "keydown", {key: "Escape"});',
             _snap("esc"),
-            Popover.pin_js(_PANEL, 84),
+            Popover.pin_js(_PANEL, 0.084),
             "fire(inside, 'click');",
             _snap("inside"),
             "fire(qa, 'click');",
@@ -96,15 +105,15 @@ class TestThePanel:
         # before the next card's close; card C draws it again: one click opens it.
         after_close, without_close = run_in_page(
             _CARD,
-            Popover.pin_js(_PANEL, 84),
+            Popover.pin_js(_PANEL, 0.084),
             "panel.parentNode.removeChild(panel);",
             Popover.close_js(),
             "document.body.appendChild(panel);",
-            Popover.pin_js(_PANEL, 84),
+            Popover.pin_js(_PANEL, 0.084),
             _snap("after the next card's close"),
             "panel.parentNode.removeChild(panel); panel.removeAttribute('data-omnia-open');",
             "document.body.appendChild(panel);",
-            Popover.pin_js(_PANEL, 84),
+            Popover.pin_js(_PANEL, 0.084),
             _snap("redrawn without a close in between"),
         )
         assert after_close["open"] is True
@@ -113,8 +122,8 @@ class TestThePanel:
     def test_a_panel_that_is_not_on_the_page_is_not_kept(self, run_in_page):
         (state,) = run_in_page(
             _CARD,
-            Popover.pin_js("voice_answer", 84),
-            Popover.pin_js(_PANEL, 84),
+            Popover.pin_js("voice_answer", 0.084),
+            Popover.pin_js(_PANEL, 0.084),
             _snap("x"),
         )
         assert state["open"] is True  # the missing panel left nothing pinned behind
@@ -124,7 +133,7 @@ class TestTheTip:
     def test_a_tip_is_shown_above_the_bar_as_text_and_hidden_again(self, run_in_page):
         shown, hidden = run_in_page(
             _CARD,
-            Popover.tip_js("Answer by voice <Ctrl+Shift+R>", 84),
+            Popover.tip_js("Answer by voice <Ctrl+Shift+R>", 0.084),
             _snap("shown"),
             Popover.untip_js(),
             _snap("hidden"),
@@ -135,7 +144,10 @@ class TestTheTip:
 
     def test_opening_a_panel_hides_the_tip(self, run_in_page):
         (state,) = run_in_page(
-            _CARD, Popover.tip_js("x", 1), Popover.peek_js(_PANEL, 84), _snap("x")
+            _CARD,
+            Popover.tip_js("x", 0.001),
+            Popover.peek_js(_PANEL, 0.084),
+            _snap("x"),
         )
         assert state["tip"]["shown"] is False
 
@@ -144,8 +156,8 @@ class TestClosingEverything:
     def test_close_shuts_the_panels_and_the_tip(self, run_in_page):
         (state,) = run_in_page(
             _CARD,
-            Popover.pin_js(_PANEL, 84),
-            Popover.tip_js("x", 1),
+            Popover.pin_js(_PANEL, 0.084),
+            Popover.tip_js("x", 0.001),
             Popover.close_js(),
             _snap("closed"),
         )
@@ -154,8 +166,8 @@ class TestClosingEverything:
     def test_remove_leaves_no_listener_tip_or_library(self, run_in_page):
         (state,) = run_in_page(
             _CARD,
-            Popover.pin_js(_PANEL, 84),
-            Popover.tip_js("x", 1),
+            Popover.pin_js(_PANEL, 0.084),
+            Popover.tip_js("x", 0.001),
             Popover.remove_js(),
             _snap("removed"),
         )

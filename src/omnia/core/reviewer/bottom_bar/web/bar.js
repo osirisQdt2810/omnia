@@ -86,9 +86,11 @@
     return null;
   }
 
-  // The left edge the popover is placed by: both webviews span the window's width.
-  function left(button) {
-    return Math.round(button.getBoundingClientRect().left);
+  // Where the popover goes: the button's left edge as a fraction of the bar's width. Both
+  // webviews span the window, but only the card webview zooms (View → Zoom In), so a fraction
+  // lands above the button there where a pixel count would not.
+  function at(button) {
+    return (button.getBoundingClientRect().left / (window.innerWidth || 1)).toFixed(4);
   }
 
   function width(node) {
@@ -149,7 +151,7 @@
     button.appendChild(icon);
     button.appendChild(label);
     button.addEventListener("mouseenter", function () {
-      send(SEAM + "hover:" + plugin + ":" + left(button));
+      send(SEAM + "hover:" + plugin + ":" + at(button));
     });
     button.addEventListener("mouseleave", function () {
       send(SEAM + "leave:" + plugin);
@@ -160,7 +162,7 @@
       var spec = specs[plugin];
       if (spec && spec.panel) {
         mayBeOpen = true;
-        send(SEAM + "pin:" + plugin + ":" + left(button));
+        send(SEAM + "pin:" + plugin + ":" + at(button));
       } else if (spec && spec.click) {
         send(spec.click);
       }

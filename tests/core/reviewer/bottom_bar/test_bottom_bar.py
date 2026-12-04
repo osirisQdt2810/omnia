@@ -207,26 +207,29 @@ class TestRouting:
     def test_hovering_a_panel_button_opens_its_panel_and_leaving_closes_it(
         self, routed
     ):
-        assert _send(routed, "omnia:bottom_bar:hover:grading_status:84") == (
+        assert _send(routed, "omnia:bottom_bar:hover:grading_status:0.084") == (
             True,
             {"ok": True},
         )
         _send(routed, "omnia:bottom_bar:leave:grading_status")
 
         assert routed.card == [
-            Popover.peek_js("grading_status", 84),
+            Popover.peek_js("grading_status", 0.084),
             Popover.unpeek_js("grading_status"),
         ]
 
     def test_a_click_on_a_panel_button_pins_it_and_esc_closes(self, routed):
-        _send(routed, "omnia:bottom_bar:pin:grading_status:84")
+        _send(routed, "omnia:bottom_bar:pin:grading_status:0.084")
         _send(routed, "omnia:bottom_bar:close")
-        assert routed.card == [Popover.pin_js("grading_status", 84), Popover.close_js()]
+        assert routed.card == [
+            Popover.pin_js("grading_status", 0.084),
+            Popover.close_js(),
+        ]
 
     def test_hovering_a_button_without_a_panel_shows_its_tip_and_follows_it(
         self, routed
     ):
-        _send(routed, "omnia:bottom_bar:hover:voice_answer:12")
+        _send(routed, "omnia:bottom_bar:hover:voice_answer:0.012")
         routed.seam.show(
             "voice_answer", ButtonLook("🎤", "Recording…", "Press to stop")
         )
@@ -234,14 +237,14 @@ class TestRouting:
         _send(routed, "omnia:bottom_bar:leave:voice_answer")
 
         assert routed.card == [
-            Popover.tip_js("Answer by voice", 12),
-            Popover.tip_js("Press to stop", 12),
+            Popover.tip_js("Answer by voice", 0.012),
+            Popover.tip_js("Press to stop", 0.012),
             Popover.untip_js(),  # the new look has no tip
             Popover.untip_js(),
         ]
 
     def test_a_tip_is_not_followed_once_the_pointer_left(self, routed):
-        _send(routed, "omnia:bottom_bar:hover:voice_answer:12")
+        _send(routed, "omnia:bottom_bar:hover:voice_answer:0.012")
         _send(routed, "omnia:bottom_bar:leave:voice_answer")
         routed.card.clear()
         routed.seam.show("voice_answer", ButtonLook("🎤", tip="Press to stop"))
@@ -264,15 +267,15 @@ class TestRouting:
         ]
         for context in others:
             assert _send(
-                routed, "omnia:bottom_bar:hover:grading_status:84", context
+                routed, "omnia:bottom_bar:hover:grading_status:0.084", context
             ) == (True, {"ok": False})
         assert routed.card == []
 
     def test_a_malformed_or_unknown_button_message_is_refused(self, routed):
         for message in (
             "omnia:bottom_bar:hover",
-            "omnia:bottom_bar:hover:auto_flip:1",
-            "omnia:bottom_bar:pin:voice_answer:1",  # no panel to pin
+            "omnia:bottom_bar:hover:auto_flip:0.1",
+            "omnia:bottom_bar:pin:voice_answer:0.1",  # no panel to pin
         ):
             _send(routed, message)
         assert routed.card == []

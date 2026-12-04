@@ -2,7 +2,8 @@
 
 Anki's bottom webview is only as tall as its buttons, so a panel or a tip opened from a bar
 button is drawn in the card webview, fixed to its bottom edge (the top of the bar) and opening
-upward, at the button's left edge (``web/popover.js``).
+upward, at the button's left edge (``web/popover.js``). That edge comes as a fraction of the
+bar's width (``at``, 0 to 1): only the card webview zooms, so a pixel count would miss.
 
 A plugin whose button has a panel draws that panel itself, as an element of its own in the card
 webview marked ``data-omnia-panel="<plugin id>"``, and prepends :data:`POPOVER_CSS` to its
@@ -41,9 +42,9 @@ class Popover:
     """
 
     @staticmethod
-    def peek_js(plugin_id: str, x: int) -> str:
-        """Open ``plugin_id``'s panel at ``x`` while the pointer is on its button."""
-        return Popover._call("peek", plugin_id, x)
+    def peek_js(plugin_id: str, at: float) -> str:
+        """Open ``plugin_id``'s panel at ``at`` while the pointer is on its button."""
+        return Popover._call("peek", plugin_id, at)
 
     @staticmethod
     def unpeek_js(plugin_id: str) -> str:
@@ -51,9 +52,9 @@ class Popover:
         return Popover._guarded("unpeek", plugin_id)
 
     @staticmethod
-    def pin_js(plugin_id: str, x: int) -> str:
-        """A click on the button: keep its panel open at ``x``, or close it if it was kept."""
-        return Popover._call("pin", plugin_id, x)
+    def pin_js(plugin_id: str, at: float) -> str:
+        """A click on the button: keep its panel open at ``at``, or close it if it was kept."""
+        return Popover._call("pin", plugin_id, at)
 
     @staticmethod
     def close_js(plugin_id: str = "") -> str:
@@ -61,9 +62,9 @@ class Popover:
         return Popover._guarded("close", plugin_id)
 
     @staticmethod
-    def tip_js(text: str, x: int) -> str:
-        """Show ``text`` in the tip above the bar, at ``x``."""
-        return Popover._call("tip", text, x)
+    def tip_js(text: str, at: float) -> str:
+        """Show ``text`` in the tip above the bar, at ``at``."""
+        return Popover._call("tip", text, at)
 
     @staticmethod
     def untip_js() -> str:
