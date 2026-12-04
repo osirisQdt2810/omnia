@@ -19,8 +19,10 @@ FEATURE_REGISTRY: dict[str, type[FeaturePlugin]] = {}
 #: Ids no plugin may take: the ``pycmd`` router namespaces of core seams (the bottom bar's,
 #: ``core/reviewer/bottom_bar.NAMESPACE``, and voice input's,
 #: ``core/reviewer/voice_input.NAMESPACE``). A plugin under one would share the seam's handlers,
-#: and its ``ctx.web.remove(id)`` on disable would remove the seam's along with its own.
-RESERVED_IDS = frozenset({"bottom_bar", "voice_input"})
+#: and its ``ctx.web.remove(id)`` on disable would remove the seam's along with its own. Also
+#: the ids of Omnia's own AI consumers (``core/ai_presets.OMNIA_AI_CONSUMERS``, ADR-048): a
+#: plugin under one would share its stored Per feature choice.
+RESERVED_IDS = frozenset({"bottom_bar", "voice_input", "assistant"})
 
 
 def register(plugin_id: str) -> Callable[[type[FeaturePlugin]], type[FeaturePlugin]]:
@@ -39,7 +41,9 @@ def register(plugin_id: str) -> Callable[[type[FeaturePlugin]], type[FeaturePlug
     if not plugin_id:
         raise ValueError("plugin_id must be a non-empty string")
     if plugin_id in RESERVED_IDS:
-        raise ValueError(f"Reserved plugin id (a core seam's): {plugin_id!r}")
+        raise ValueError(
+            f"Reserved plugin id (a core seam's or Omnia's): {plugin_id!r}"
+        )
 
     def decorator(cls: type[FeaturePlugin]) -> type[FeaturePlugin]:
         if plugin_id in FEATURE_REGISTRY:

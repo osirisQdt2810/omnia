@@ -27,6 +27,8 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Optional
 
+from omnia.core.i18n import Text
+
 #: The kinds of AI work a feature can be given its own provider for. Sound is not one: Smart
 #: Notes' inherited voice is the per-language Auto-detect map, which a per-feature choice would
 #: only shadow.
@@ -56,6 +58,57 @@ class AINeed:
     def __post_init__(self) -> None:
         if self.kind not in AI_KINDS:
             raise ValueError(f"unknown AI kind: {self.kind!r}")
+
+
+@dataclass(frozen=True)
+class AIConsumer:
+    """Something in Omnia that does AI work without being a feature plugin (ADR-048).
+
+    It gets a Per feature choice exactly like a plugin: stored under its ``id`` in
+    :data:`AI_PRESETS_SECTION`, offered on its own card, and resolved by a provider view scoped
+    to that id. It declares no default of its own; whoever uses it decides what an empty choice
+    falls back to. Its ``id`` is in the registry's ``RESERVED_IDS``, so no plugin can take it
+    and the two can never share one stored entry.
+
+    Attributes:
+        id: The stored key and the provider view's scope; persisted, never renamed (ADR-010).
+        name: Shown as the card's title (a :class:`~omnia.core.i18n.Text` pair).
+        needs: The kinds of AI work it does, like ``FeaturePlugin.ai_needs``.
+        guide: Its guide folder under the guidance root, ``""`` for none.
+    """
+
+    id: str
+    name: str
+    needs: tuple[AINeed, ...]
+    guide: str = ""
+
+    @classmethod
+    def find(cls, consumer_id: str) -> Optional[AIConsumer]:
+        """The consumer in :data:`OMNIA_AI_CONSUMERS` with ``consumer_id``, or None."""
+        return next(
+            (consumer for consumer in OMNIA_AI_CONSUMERS if consumer.id == consumer_id),
+            None,
+        )
+
+
+#: Omnia's own AI consumers, in the order the Per feature list shows them. Static: what is in
+#: Omnia does not depend on which plugins are loaded.
+OMNIA_AI_CONSUMERS: tuple[AIConsumer, ...] = (
+    AIConsumer(
+        "assistant",
+        Text("Omnia Assistant", "Trợ lý Omnia"),
+        (
+            AINeed(
+                "text",
+                Text(
+                    "Answers your questions about Omnia and Anki from the bundled guides.",
+                    "Trả lời câu hỏi của bạn về Omnia và Anki dựa trên các hướng dẫn đi kèm.",
+                ),
+            ),
+        ),
+        "assistant",
+    ),
+)
 
 
 @dataclass(frozen=True)
