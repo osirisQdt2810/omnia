@@ -1,8 +1,8 @@
 """Which of a note's derived fields went stale because the user edited a field.
 
 Pure: no ``aqt``, no ``anki``. The review-edit refresher
-(:mod:`omnia.plugins.smart_notes.integration.generation.review_edit`) snapshots a note when its card is
-shown and reads it again after the answer lands; this module turns those two field maps into
+(:mod:`omnia.plugins.smart_notes.integration.generation.review_edit`) snapshots a note when its
+card is shown and reads it again after the answer lands; this module turns those two field maps into
 the answer to "what has to be made again", in two steps that each carry a trap:
 
 * **What counts as an edit.** Not every difference is the user's. Between the snapshot and the
