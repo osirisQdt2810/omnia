@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 
 from omnia.core.providers.errors import ProviderError
-from omnia.plugins.voice_answer.checker import AnswerChecker
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.voice_answer.controller import (
+from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
+from omnia.plugins.voice_answer.services.controller import (
     MAX_RECORDING_MS,
     STOP_WATCHDOG_MS,
     VoiceController,
 )
-from omnia.plugins.voice_answer.view import (
+from omnia.plugins.voice_answer.ui.view import (
     ERROR,
     IDLE,
     LABELS,

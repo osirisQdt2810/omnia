@@ -12,18 +12,22 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from omnia.core.providers.embedding import Embedder
-from omnia.plugins.voice_answer.answer import ModelAnswer
-from omnia.plugins.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.voice_answer.coverage import (
+from omnia.plugins.voice_answer.domain.answer import ModelAnswer
+from omnia.plugins.voice_answer.domain.check.coverage import (
     CoverageReport,
     KeyPhraseCoverage,
     primary_language,
 )
-from omnia.plugins.voice_answer.feedback import LLMFeedback, TextGenerator
-from omnia.plugins.voice_answer.semantic import SemanticSimilarity
+from omnia.plugins.voice_answer.domain.check.feedback import LLMFeedback, TextGenerator
+from omnia.plugins.voice_answer.domain.check.semantic import SemanticSimilarity
+
+if TYPE_CHECKING:
+    # Only the annotation: the settings model imports the domain (its field list), so a
+    # load-time import here would close a cycle through the domain package's re-exports.
+    from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 
 
 class AnswerChecker:
