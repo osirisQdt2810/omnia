@@ -83,8 +83,14 @@ class LiveMicInput:
             if not device.isFormatSupported(wanted):
                 wanted = device.preferredFormat()
         source = QAudioSource(device, wanted, anki_compat.main_window())
-        pcm = pcm_format_of(source.format())
-        stream = source.start()
+        # Kept before anything else can fail, so a failure below still releases the device.
+        self._source = source
+        try:
+            pcm = pcm_format_of(source.format())
+            stream = source.start()
+        except Exception:
+            self.stop()
+            raise
 
         def read() -> None:
             data = stream.readAll().data()
@@ -92,12 +98,14 @@ class LiveMicInput:
                 on_chunk(data)
 
         stream.readyRead.connect(read)
-        self._source = source
         return pcm
 
     def stop(self) -> None:
         """Close the stream (nothing more is delivered). Safe when none is open."""
         source, self._source = self._source, None
-        if source is not None:
+        if source is None:
+            return
+        try:
             source.stop()
+        finally:
             source.deleteLater()
