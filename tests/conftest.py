@@ -420,6 +420,15 @@ class FakeHttpClient:
             return self._responder("get_json", url, params, headers)
         return self._json
 
+    def post_json_lines(self, url, payload, *, headers=None, timeout=None):
+        # ``data`` (or the responder's bytes) is the whole streamed body, split into lines.
+        self.calls.append(("post_json_lines", url, payload, headers))
+        if self._responder:
+            body = self._responder("post_json_lines", url, payload, headers)
+        else:
+            body = self._data
+        return iter(body.splitlines())
+
 
 class FakeCard:
     """A duck-typed card for pure-logic tests."""
