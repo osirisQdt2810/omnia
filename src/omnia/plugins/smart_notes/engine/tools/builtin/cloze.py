@@ -425,10 +425,11 @@ class ClozeRewriter:
         """Return each occurrence of the word in ``value`` as ``(start, end, surface)``.
 
         Offsets index the ORIGINAL value, markup included, so a caller can cut it up without
-        re-deriving anything. Public because :mod:`~omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio`
-        needs the same spans for a different surgery (replacing them with silence instead of
-        wrapping them): the matcher here handles markup projection, the two-way de-inflection
-        and the function-word filter, and a second copy of that would drift from this one.
+        re-deriving anything. Public because
+        :mod:`~omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio` needs the same spans
+        for a different surgery (replacing them with silence instead of wrapping them): the
+        matcher here handles markup projection, the two-way de-inflection and the function-word
+        filter, and a second copy of that would drift from this one.
 
         Args:
             value: The raw sentence field value (markup included).

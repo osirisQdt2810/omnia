@@ -961,7 +961,8 @@ class PromptAuthor:
         validated against soft). Each candidate prompt is then derived FROM ITS OWN ``{{refs}}``
         ONLY (no explicit deps) and diffed against the intended set: the gate passes when no ref
         was added or removed and the candidate's braces are well-formed. A KIND difference does
-        NOT fail the gate (:class:`~omnia.plugins.smart_notes.engine.dependencies.consistency.ConsistencyResult`
+        NOT fail the gate
+        (:class:`~omnia.plugins.smart_notes.engine.dependencies.consistency.ConsistencyResult`
         leaves ``ok`` True on a kind change), which is exactly why a soft add — whose prompt ref
         derives a default-hard edge — does not falsely fail. A first failure re-asks the model
         once with the violation appended; a second failure returns ``old_prompt`` with

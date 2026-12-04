@@ -703,8 +703,8 @@ class FieldBatchRunner:
 
         Only notes whose gate already said "dispatch" are here at all: the block gate, the skip
         predicate and the overwrite rule ran on the driver thread before the wave was built
-        (:meth:`~omnia.plugins.smart_notes.engine.execution.note_run.NoteRun.next_dispatch`), so "only
-        notes that actually need the field enter a chunk" costs this method nothing.
+        (:meth:`~omnia.plugins.smart_notes.engine.execution.note_run.NoteRun.next_dispatch`), so
+        "only notes that actually need the field enter a chunk" costs this method nothing.
         """
         tasks: list[WaveTask] = []
         groups: dict[tuple[str, ...], list[int]] = {}

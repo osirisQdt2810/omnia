@@ -33,9 +33,9 @@ Three consequences, each visible in the code below:
    left by the ``cloze`` tool in one of its ``anki`` formats, saying outright what to hide. Every other value is masked at BOTH the
    runs the ``cloze`` tool already masked (``They s______ the crash.``) and the occurrences of
    the headword, located with
-   :class:`~omnia.plugins.smart_notes.engine.tools.builtin.cloze.ClozeRewriter`, the same matcher that
-   tool uses. Either source alone leaves the answer audible on a sentence the other covers: the
-   text tool skips an occurrence a tag reads across, so its output can arrive half-masked with
+   :class:`~omnia.plugins.smart_notes.engine.tools.builtin.cloze.ClozeRewriter`, the same matcher
+   that tool uses. Either source alone leaves the answer audible on a sentence the other covers:
+   the text tool skips an occurrence a tag reads across, so its output can arrive half-masked with
    the other half intact; and its output no longer contains the headword, so the matcher alone
    finds nothing and the field fails — which on a ``[cloze_audio, ai]`` chain is rule 1 handing
    the sentence to a tool that reads it out whole. (Inflected forms are always matched — the
@@ -126,9 +126,9 @@ class ClozeAudioParams(PersistedModel):
     """The ``cloze_audio`` tool's per-field options.
 
     A :class:`~omnia.core.config.base.PersistedModel` for the same reason
-    :class:`~omnia.plugins.smart_notes.engine.tools.builtin.cloze.ClozeParams` is (ADR-010): these live
-    in the field row's persisted chain, which syncs to devices on other Omnia releases, and an
-    option a newer release added must not turn this tool into an error attempt on an older one.
+    :class:`~omnia.plugins.smart_notes.engine.tools.builtin.cloze.ClozeParams` is (ADR-010): these
+    live in the field row's persisted chain, which syncs to devices on other Omnia releases, and
+    an option a newer release added must not turn this tool into an error attempt on an older one.
     """
 
     source_field: str = Field(
