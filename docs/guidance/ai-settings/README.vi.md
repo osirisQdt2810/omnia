@@ -40,7 +40,9 @@ Cửa sổ có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm
 
    Nhấn **Lưu** trên thẻ. Key chỉ được giữ trên máy tính này; chúng không bao giờ được đồng bộ.
 2. Mở **Văn bản** và đặt **Mặc định của Omnia**: nhà cung cấp và model mà mọi tính năng AI dùng, trừ
-   khi bạn cho tính năng đó một lựa chọn riêng ở **Theo tính năng**. Làm tương tự ở **Hình ảnh** nếu
+   khi bạn cho tính năng đó một lựa chọn riêng ở **Theo tính năng**. Model thuộc về nhà cung cấp của
+   nó, nên hai thứ được lưu cùng nhau: chọn cả hai, rồi nhấn **Lưu** trên thanh hiện ra bên dưới
+   (`Ctrl+S`, `⌘S` trên macOS), hoặc **Hoàn lại** để giữ như đã lưu. Làm tương tự ở **Hình ảnh** nếu
    bạn tạo ảnh, ở **Nhận dạng giọng nói** nếu bạn trả lời thẻ bằng giọng nói, và ở **Âm thanh** cho
    phần đọc thành tiếng. Ở **Âm thanh**, **↻ Làm mới giọng** tải về toàn bộ danh sách giọng, còn
    **Chọn giọng…** đặt giọng nào đọc mỗi ngôn ngữ khi một field âm thanh để ở *Tự nhận diện*.
