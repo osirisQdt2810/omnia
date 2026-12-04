@@ -4,7 +4,9 @@ Built on the reusable :class:`~omnia.gui.web_dialog.WebDialog` seam: the whole U
 JS rendered inside an ``AnkiWebView``. The page is built by the pure ``html`` module; this class
 is the thin Qt glue that supplies the view-models, answers the ``pycmd`` ops in
 :data:`HANDLERS`, titles the window after the pane on screen and reopens it on the pane it was
-last on. Only loaded inside Anki.
+last on. A category's settings are a pane too: Grading's settings sections, one tab each
+(ADR-041), and the AI settings, a page of their own drawn in the pane's frame and answered
+through ``embed`` (``gui/settings/embedded``). Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -20,8 +22,12 @@ from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
 from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.windows import GuideWindows
-from omnia.gui.settings.categories import category_order, feature_style
-from omnia.gui.settings.category_window.sections import CategorySettings
+from omnia.gui.settings.categories import (
+    category_order,
+    category_style,
+    feature_style,
+)
+from omnia.gui.settings.category_settings import CategorySettings
 from omnia.gui.settings.config_panel import panel_payload, stored_values
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.gui.settings.controls.note_type_map import NoteTypeMap
@@ -29,8 +35,17 @@ from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
     describe_shortcut,
 )
+from omnia.gui.settings.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
 from omnia.gui.settings.html import SAVE_BEFORE_CLOSE, build_settings_html
-from omnia.gui.settings.page import FeatureModel, StatusLines, status_text
+from omnia.gui.settings.page import (
+    EMBEDDED_SETTINGS,
+    SECTIONS,
+    SETTINGS_PANE_PREFIX,
+    FeatureModel,
+    SettingsPane,
+    StatusLines,
+    status_text,
+)
 from omnia.gui.settings.previews import Previews
 from omnia.gui.settings.undo import SettingsUndo
 from omnia.gui.web_dialog import WebDialog
@@ -56,11 +71,12 @@ HANDLERS = {
     "configure": "_on_configure",
     "save-config": "_on_save_config",
     "undo-config": "_on_undo_config",
+    "save-sections": "_on_save_sections",
+    "undo-sections": "_on_undo_sections",
+    "embed": "_on_embed",
     "capture-shortcut": "_on_capture_shortcut",
     "sample-library": "_on_sample_library",
     "sync": "_on_sync",
-    "ai-settings": "_on_ai_settings",
-    "category-settings": "_on_category_settings",
     "stop-job": "_on_stop_job",
     "guide": "_on_guide",
     "set-language": "_on_set_language",
@@ -107,6 +123,16 @@ class SettingsDialog(WebDialog):
         self._status_lines = StatusLines(describe_shortcut)
         #: What the last save replaced, for the toast's Undo.
         self._undo = SettingsUndo()
+        #: The pages drawn in settings panes' frames (the AI settings), built when first opened.
+        self._frames = EmbeddedFrames(
+            {
+                SETTINGS_PANE_PREFIX + category: page
+                for category, page in self._embedded_pages().items()
+            },
+            eval_js=lambda js: self.eval_js(js),
+            parent_widget=lambda: self,
+            language_changed=lambda: self._language_changed_elsewhere(),
+        )
         width, height = self.SIZE
         super().__init__(
             parent,
@@ -119,15 +145,37 @@ class SettingsDialog(WebDialog):
             save_before_close=SAVE_BEFORE_CLOSE,
         )
 
+    def _embedded_pages(self) -> dict[str, Any]:
+        """Each category whose settings are a page of their own, and how to build that page.
+
+        Keyed like ``page.EMBEDDED_SETTINGS``, which says how its pane looks (a test keeps the
+        two in step).
+        """
+        return {"AI": self._ai_settings_page}
+
+    def _ai_settings_page(self, host: FrameHost) -> EmbeddedPage:
+        from omnia.gui.ai_settings.page import AiSettingsPage
+
+        return AiSettingsPage(self._manager.config, host)
+
     def _window_title(self) -> str:
         """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
+        category = self._settings_category(self._pane)
+        if category is not None:
+            return t(
+                "Omnia — {name}",
+                "Omnia — {name}",
+                name=self._settings_pane(category).title(
+                    self._category_title(category)
+                ),
+            )
         plugin = self._plugin(self._pane) if self._pane else None
         if plugin is None:
             return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
         return t("Omnia — {name}", "Omnia — {name}", name=plugin.name or plugin.id)
 
     def _render(self, view: str = "") -> str:
-        """The page in the current language, opened on feature ``view``'s pane (or the overview)."""
+        """The page in the current language, opened on pane ``view`` (or the overview)."""
         self._shown_language = i18n.language()
         grouped = grouped_plugins(self._manager, order=category_order())
         groups = [
@@ -135,22 +183,48 @@ class SettingsDialog(WebDialog):
             for name, plugins in grouped
         ]
         repo = self._manager.config
+        sections = self._sections()
         return build_settings_html(
             groups,
             dark=theme_manager.night_mode,
             view=view,
-            settings_categories=CategorySettings.of(
-                self._manager.plugins()
-            ).categories(),
-            # For search: what each pane's form will draw. The repo, so a plugin whose options
-            # depend on current settings answers as its pane would.
+            settings_tabs=sections.section_tabs(has_guide=self._has_guide),
+            # For search: what each pane's form will draw, and each settings tab's. The repo,
+            # so a plugin whose options depend on current settings answers as its pane would.
             fields={
                 plugin.id: plugin.config_schema(repo)
-                for _, plugins in grouped
-                for plugin in plugins
+                for plugin in [
+                    *(plugin for _, plugins in grouped for plugin in plugins),
+                    *(plugin for tabs in sections.sections.values() for plugin in tabs),
+                ]
                 if not plugin.has_custom_config_dialog()
             },
         )
+
+    def _sections(self) -> CategorySettings:
+        return CategorySettings.of(self._manager.plugins())
+
+    def _has_guide(self, plugin: FeaturePlugin) -> bool:
+        return bool(plugin.guide) and self._guide_catalog.has(plugin.guide)
+
+    def _settings_category(self, pane_id: str) -> Optional[str]:
+        """The category whose settings pane ``pane_id`` is, or None for any other pane."""
+        if not pane_id.startswith(SETTINGS_PANE_PREFIX):
+            return None
+        category = pane_id[len(SETTINGS_PANE_PREFIX) :]
+        if category in EMBEDDED_SETTINGS or self._sections().tabs(category):
+            return category
+        return None
+
+    def _settings_pane(self, category: str) -> SettingsPane:
+        """``category``'s settings pane as the page drew it (a category that has one)."""
+        if category in EMBEDDED_SETTINGS:
+            return SettingsPane(category, EMBEDDED_SETTINGS[category], embedded=True)
+        return SettingsPane(category, SECTIONS)
+
+    @staticmethod
+    def _category_title(category: str) -> str:
+        return i18n.tr(category_style(category).title or category)
 
     def _feature(self, plugin: FeaturePlugin) -> FeatureModel:
         custom = plugin.has_custom_config_dialog()
@@ -165,7 +239,7 @@ class SettingsDialog(WebDialog):
             active=self._manager.is_active(plugin.id),
             configurable=bool(custom or plugin.config_schema()),
             usage=plugin.usage,
-            has_guide=bool(plugin.guide) and self._guide_catalog.has(plugin.guide),
+            has_guide=self._has_guide(plugin),
             custom=custom,
             status_line=self._status_line(plugin.id),
             style=feature_style(plugin.id, plugin.group),
@@ -182,20 +256,55 @@ class SettingsDialog(WebDialog):
 
     # --- pycmd handlers -------------------------------------------------------------
     def _on_open_pane(self, data: dict[str, Any]) -> dict[str, Any]:
-        """A view was opened: title the window after it, remember it, send its settings.
+        """A view was opened: title the window after it, remember it, send what it draws.
 
-        Answers a feature with declared settings with the payload its pane's form draws, and
-        anything else (the overview, a feature whose settings are a window of its own, an id
-        this build does not have) with ``{}``. Opening never opens that window: its pane's own
-        button does (``configure``).
+        Answers a feature with declared settings with the payload its pane's form draws; a
+        category's settings sections with one payload per tab (``tabs``); a settings pane that
+        draws a page of its own with that page (``embed``), the first time only — its frame
+        keeps it; and anything else (the overview, a feature whose settings are a window of its
+        own, an id this build does not have) with ``{}``. Opening never opens that window: its
+        pane's own button does (``configure``).
         """
-        plugin = self._plugin(str(data.get("id", "")))
-        self._pane = plugin.id if plugin is not None else ""
+        pane_id = str(data.get("id", ""))
+        category = self._settings_category(pane_id)
+        plugin = self._plugin(pane_id) if category is None else None
+        self._pane = pane_id if category is not None or plugin is not None else ""
         _remember_pane(self._pane)
         self.setWindowTitle(self._window_title())
+        if category is not None:
+            return self._settings_payload(category)
         if plugin is None or plugin.has_custom_config_dialog():
             return {}
         return self._panel_payload(plugin)
+
+    def _settings_payload(self, category: str) -> dict[str, Any]:
+        """What ``category``'s settings pane draws: its page (once), or its tabs' forms."""
+        pane_id = SETTINGS_PANE_PREFIX + category
+        if self._frames.has(pane_id):
+            page = self._frames.open(pane_id)
+            return {"embed": page} if page is not None else {}
+        return {
+            "tabs": [
+                self._tab_payload(plugin) for plugin in self._sections().tabs(category)
+            ]
+        }
+
+    def _tab_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
+        """One settings tab as the pane draws it, on the values stored now."""
+        repo = self._manager.config
+        return CategorySettings.tab_payload(
+            plugin,
+            stored_values(repo, plugin.id),
+            repo=repo,
+            has_guide=self._has_guide(plugin),
+            describe_shortcut=describe_shortcut,
+        )
+
+    def _on_embed(self, data: dict[str, Any]) -> Any:
+        """A message from the page drawn in a settings pane's frame, answered by that page."""
+        return self._frames.answer(
+            str(data.get("id", "")), str(data.get("message", ""))
+        )
 
     def _on_toggle(self, data: dict[str, Any]) -> dict[str, Any]:
         """Apply a switch toggle; return the resulting active state for the JS to reflect."""
@@ -378,6 +487,83 @@ class SettingsDialog(WebDialog):
             return problem
         return {"id": plugin.id, "payload": self._panel_payload(plugin)}
 
+    def _on_save_sections(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Keep every settings tab the page sends, or none of them when one would be refused.
+
+        Every section is checked against its model BEFORE any is written: ``update_section``
+        does not validate, and a refused value, once written, switches the section's plugin
+        off and stops its tab opening. Then what they replace is remembered for the toast's
+        Undo (``undo-sections``), and each is written and re-applied. The page sends a tab as
+        the learner changes it.
+
+        Returns:
+            ``{}``, or ``{"errors": {plugin id: message}}`` — each message names its tab.
+        """
+        posted = data.get("sections")
+        tabs = self._section_plugins()
+        sections = {
+            plugin_id: values
+            for plugin_id, values in (
+                posted.items() if isinstance(posted, dict) else ()
+            )
+            if plugin_id in tabs and isinstance(values, dict)
+        }
+        repo = self._manager.config
+        errors: dict[str, str] = {}
+        for plugin_id, values in sections.items():
+            rejected = repo.section_rejects(plugin_id, values)
+            if rejected:
+                # The reason is pydantic's own text, which stays English (CONVENTIONS, "i18n").
+                errors[plugin_id] = t(
+                    "{name}: not saved — {reason}.",
+                    "{name}: chưa lưu — {reason}.",
+                    name=tabs[plugin_id].name,
+                    reason=rejected,
+                )
+        if errors:
+            return {"errors": errors}
+        self._undo.remember(repo, sections)
+        for plugin_id, values in sections.items():
+            problem = self._write(tabs[plugin_id], values).get("error")
+            if problem:
+                errors[plugin_id] = t(
+                    "{name}: {problem}",
+                    "{name}: {problem}",
+                    name=tabs[plugin_id].name,
+                    problem=problem,
+                )
+        return {"errors": errors} if errors else {}
+
+    def _on_undo_sections(self, _data: dict[str, Any]) -> dict[str, Any]:
+        """Take the last save back: write what its tabs held before it, and re-apply.
+
+        Returns:
+            ``{"tabs": [...]}`` — each undone tab as stored now, so the page redraws it — or
+            ``{"errors": {plugin id: message}}`` naming what could not be written back.
+        """
+        tabs = self._section_plugins()
+        before = {
+            plugin_id: values
+            for plugin_id, values in self._undo.take().items()
+            if plugin_id in tabs
+        }
+        errors = {
+            plugin_id: problem
+            for plugin_id, values in before.items()
+            if (problem := self._write(tabs[plugin_id], values).get("error"))
+        }
+        if errors:
+            return {"errors": errors}
+        return {"tabs": [self._tab_payload(tabs[plugin_id]) for plugin_id in before]}
+
+    def _section_plugins(self) -> dict[str, FeaturePlugin]:
+        """Every plugin that is a settings tab, by id: the only sections a tab may write."""
+        return {
+            plugin.id: plugin
+            for plugins in self._sections().sections.values()
+            for plugin in plugins
+        }
+
     def _write(self, plugin: FeaturePlugin, values: dict[str, Any]) -> dict[str, Any]:
         """Write ``values`` into ``plugin``'s section and re-apply it; ``{}`` or the error."""
         try:
@@ -555,45 +741,6 @@ class SettingsDialog(WebDialog):
 
         open_sync_dialog(self._manager.config, self)
 
-    def _on_ai_settings(self, _data: dict[str, Any]) -> None:
-        """Open the AI settings window — the AI category's own button, owned by no plugin.
-
-        Deferred for the same reason :meth:`_on_sync` is: a webview dialog opened from inside
-        this webview's bridge callback loads but never composites.
-        """
-        from aqt.qt import QTimer
-
-        QTimer.singleShot(0, self._open_ai_settings)
-
-    def _open_ai_settings(self) -> None:
-        from omnia.gui.ai_settings.dialog import open_ai_settings
-
-        open_ai_settings(self._manager.config, self)
-        # A guide opened from its Per feature cards may have switched the language (its EN | VI).
-        if i18n.language() != self._shown_language:
-            self._language_changed_elsewhere()
-
-    def _on_category_settings(self, data: dict[str, Any]) -> None:
-        """Open a category's settings window — its "Settings" button (ADR-041).
-
-        One tab per plugin of that category that is a setting rather than a feature (Grading:
-        Grading Status, Display Interval). Deferred like every window opened from this page.
-        """
-        category = str(data.get("category", ""))
-        if not CategorySettings.of(self._manager.plugins()).tabs(category):
-            return
-        from aqt.qt import QTimer
-
-        QTimer.singleShot(0, lambda: self._open_category_settings(category))
-
-    def _open_category_settings(self, category: str) -> None:
-        from omnia.gui.settings.category_window.dialog import open_category_settings
-
-        open_category_settings(self._manager, category, self)
-        # A guide opened from one of its tabs may have switched the language (its EN | VI).
-        if i18n.language() != self._shown_language:
-            self._language_changed_elsewhere()
-
     def _on_guide(self, data: dict[str, Any]) -> None:
         """Open a plugin's guide (its pane's Guide button).
 
@@ -625,9 +772,9 @@ class SettingsDialog(WebDialog):
         The redraw is DEFERRED off this bridge callback, like every window opened from here:
         replacing the page from inside its own pycmd callback tears down the page that is
         still waiting for the answer. Every open child window that has a ``relanguage()`` —
-        guides, Memory Stages, the Sample Library, Sync, AI settings — follows straight away;
-        any other window picks the language up the next time it opens, and the reviewer on the
-        next card.
+        guides, Memory Stages, the Sample Library, Sync — follows straight away, and the pages
+        in the panes' frames are drawn anew; any other window picks the language up the next
+        time it opens, and the reviewer on the next card.
         """
         code = str(data.get("language", ""))
         if code not in i18n.LANGUAGE_CODES:
@@ -645,9 +792,11 @@ class SettingsDialog(WebDialog):
     def _relanguage(self, view: str = "") -> None:
         """Redraw everything this window owns in the current language."""
         self.setWindowTitle(self._window_title())
-        # The page is new: what was pushed into the old one has to be pushed again.
+        # The page is new: what was pushed into the old one has to be pushed again, and the
+        # pages its frames held are gone with it (each is built anew when its pane opens).
         self._jobs_shown.clear()
         self._sync_shown = (None, "")
+        self._frames.close_all()
         self.set_html(self._render(view=view))
         from aqt.qt import QDialog
 
@@ -684,6 +833,17 @@ class SettingsDialog(WebDialog):
             }
         )
         self.eval_js(f"window.omniaSettings.setCardState({state});")
+
+    def done(self, result: int) -> None:
+        """The window is going: the pages in its frames let go of what they hold."""
+        self._frames.close_all()
+        super().done(result)
+
+    def closeEvent(self, evt: Any) -> None:  # noqa: N802 (Qt override name)
+        """As :meth:`done`, for a window closed by its title bar (once it really closes)."""
+        super().closeEvent(evt)
+        if evt.isAccepted():
+            self._frames.close_all()
 
     def showEvent(self, evt: Any) -> None:  # noqa: N802 (Qt override name)
         """Start watching once the page is on screen.

@@ -1408,13 +1408,19 @@ class RegistryScanner:
         actions = list(settings_entries.OMNIA_ACTIONS)
         for group in settings_entries.CATEGORY_ACTIONS.values():
             actions += list(group)
-        actions.append(settings_entries.CATEGORY_SETTINGS)
         for action in actions:
             at = _line_of(page_lines, f'"{action.op}"', 1)
             self._value(
                 action.label, page, at, f"action {action.op} label", always=True
             )
             self._value(action.blurb, page, at, f"action {action.op} blurb")
+        # A settings pane's look: its title is a `t()` pair in the code; its blurb is here.
+        for name, look in (
+            ("AI_SETTINGS", settings_entries.AI_SETTINGS),
+            ("SECTIONS", settings_entries.SECTIONS),
+        ):
+            at = _line_of(page_lines, f"{name} = PaneLook(", 1)
+            self._value(look.blurb, page, at, f"pane {name} blurb")
 
     def _value(
         self, value: Any, where: str, line: int, what: str, *, always: bool = False

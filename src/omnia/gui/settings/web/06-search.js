@@ -1,5 +1,5 @@
   /**
-   * Settings page — part 6 of 7 of the page IIFE: search.
+   * Settings page — a part of the page IIFE: search.
    *
    * Typing in the sidebar's box narrows the sidebar to what matches and lists the matching
    * features, windows and settings as a view of their own ("Record shortcut — Voice Answer ›
@@ -116,18 +116,29 @@
       send(hit.action, {category: hit.target || ""}, null);
       return;
     }
-    goTo(hit.pane, hit.key || "");
+    goTo(hit.pane, hit.key || "", hit.tab || "");
   }
 
   /**
-   * Point at setting `key`'s row in the open pane: scrolled to, and briefly highlighted.
+   * Point at setting `key`'s row in the open pane: its tab put on screen, scrolled to, and
+   * briefly highlighted.
    * @param {string} key "" points at nothing.
+   * @param {string=} tab The tab of a settings pane the setting is on.
    */
-  function flash(key) {
+  function flash(key, tab) {
     if (!key) {
       return;
     }
-    const row = withAttr(".omnia-field", "data-key", key)[0];
+    const pane = paneOf(current);
+    if (tab && pane) {
+      showTab(pane, tab);
+    }
+    const row = withAttr(".omnia-field", "data-key", key).filter(function (node) {
+      return !pane || pane.contains(node);
+    }).filter(function (node) {
+      const panel = node.closest(".omnia-tab-panel");
+      return !panel || !panel.hidden;
+    })[0];
     if (!row) {
       return;
     }

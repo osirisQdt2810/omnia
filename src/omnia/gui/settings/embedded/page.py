@@ -1,0 +1,57 @@
+"""A page drawn in a pane of the settings window: what it must say, and what it is given.
+
+Omnia's other windows (the AI settings, and in turn Sync, Cultivation, Smart Notes) are whole web
+pages, each with its own sheet, its own script, its own ``window.*`` hooks and its own ``pycmd``
+ops. They are drawn inside the settings window as they are: each in a frame under its pane's
+header, so none of its names can meet the settings page's (``frames.EmbeddedFrames`` carries its
+messages and its pushes).
+
+Pure: nothing here imports ``aqt``/``anki``.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+#: One op of a page: ``(data) -> result`` sent back to the page's ``pycmd`` callback.
+PageOp = Callable[[dict[str, Any]], Any]
+
+
+@dataclass(frozen=True)
+class FrameHost:
+    """What the window around a page gives it.
+
+    Attributes:
+        eval_js: Runs a script inside the page's own document: a push the page cannot receive
+            through a ``pycmd`` callback (a result computed off the Qt main thread).
+        parent_widget: The window to parent a native dialog on (a file picker, a confirmation).
+        language_changed: Says Omnia's language was switched from inside the page (a guide it
+            opened), so the window is drawn again in it.
+    """
+
+    eval_js: Callable[[str], None]
+    parent_widget: Callable[[], Any]
+    language_changed: Callable[[], None] = lambda: None
+
+
+class EmbeddedPage(ABC):
+    """A whole page shown in a pane: its document and the ops it sends.
+
+    Built when its pane is first opened, and kept while the window is open, so a pane left and
+    reopened finds the page as it was left. :meth:`close` is called when its frame goes: the
+    window closed, or the settings page was drawn anew (a language switch).
+    """
+
+    @abstractmethod
+    def html(self) -> str:
+        """The page's complete, self-contained document, in Omnia's current language."""
+
+    @abstractmethod
+    def ops(self) -> Mapping[str, PageOp]:
+        """The ops the page sends, by name, each answered as its own window answered it."""
+
+    def close(self) -> None:  # noqa: B027 (a hook; most pages hold nothing)
+        """Let go of what the page holds: a listener, a timer. Nothing by default."""

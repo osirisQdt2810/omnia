@@ -69,7 +69,7 @@ Anki thì cả từ lẫn câu vẫn còn. Sau đó Smart Notes viết phần c�
 > - Anki phải đang mở: các clipper làm việc với nó trong lúc bạn đọc.
 > - **(+)** cần add-on AnkiConnect; Web Clipper còn cần AnkiConnect cho phép nó.
 > - **🪄** cần bật Phrase Check và đã thiết lập một model văn bản trong
->   [Cài đặt](../ai-settings/README.md).
+>   [Cài đặt: AI](../ai-settings/README.md).
 > - Smart Notes chỉ điền note mới của note type đã được thiết lập cho nó (xem
 >   [hướng dẫn Smart Notes](../smart-notes/README.md)).
 

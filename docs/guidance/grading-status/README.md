@@ -29,9 +29,9 @@ graded.
 
 ## Where
 
-- *Tools → Omnia* → **Settings** in the sidebar, under **Grading** → the **Grading Status**
-  tab. Grading Status is not a feature you switch on: the label is always
-  available, and this tab holds its settings.
+- *Tools → Omnia* → the ⚙ button at the left of **Grading** in the sidebar (**Grading
+  settings**) → the **Grading Status** tab. Grading Status is not a feature you switch on: the
+  label is always available, and this tab holds its settings.
 - In the reviewer: Anki's bottom bar, right after **Edit** (after Voice Answer's 🎤 when that is
   on). **Position** moves it to a corner of the card area instead.
 
@@ -128,7 +128,7 @@ Also in the panel:
 > **⚠ Hide it, or keep it out of the way**
 >
 > - To keep it out of the way but still at hand, switch on **Icon only**.
-> - To remove it completely, switch off **Show the label** (Grading → Settings → Grading Status).
+> - To remove it completely, switch off **Show the label** (⚙ Grading settings → Grading Status).
 > - In the bottom bar the label never covers the card, and never moves or covers Anki's answer
 >   buttons: a long label is cut short (the panel says it in full); in a narrow window only the
 >   ⚖ shows, and in a very narrow one it is left out.
@@ -153,7 +153,7 @@ an example card's answer side with the label where **Position** puts it, as it w
 
 | You see | What to do |
 |---|---|
-| The label is missing | Check that **Show the label** is on (Grading → Settings → Grading Status) and that at least one grading feature (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) is on, then show the next card: the label is drawn when a card is shown. |
+| The label is missing | Check that **Show the label** is on (⚙ Grading settings → Grading Status) and that at least one grading feature (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) is on, then show the next card: the label is drawn when a card is shown. |
 | A feature you switched on is not listed | It is only listed while it is on; a feature that is on but will not act on this card appears in the details panel, dimmed, with the reason. |
 | Typing is listed as "will not apply" | The card's front has no typing box, so there is nothing to measure. |
 | Memory Stages is not listed for a quiz card | It is listed as soon as the template reports a score. Before that, it is listed as *waiting for a quiz answer* only when the template sends its score the way the [Memory Stages guide](../memory-stages/README.md) describes. |

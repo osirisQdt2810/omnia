@@ -28,7 +28,7 @@ Nên biết:
 | Để… | Vào |
 |---|---|
 | Thiết lập | *Tools → Omnia* → **Smart Notes** ở thanh bên → **Mở Smart Notes…** (cửa sổ "Smart Notes ✨") |
-| Chọn nhà cung cấp, nhập key, xem mức dùng, thử một prompt | [Cài đặt](../ai-settings/README.md): *Tools → Omnia* → **Cài đặt** trong mục **AI** ở thanh bên, hoặc từ cửa sổ đó → **⚙ Tùy chọn** → **Cài đặt ↗** |
+| Chọn nhà cung cấp, nhập key, xem mức dùng, thử một prompt | [Cài đặt: AI](../ai-settings/README.md): *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**), hoặc từ cửa sổ đó → **⚙ Tùy chọn** → **Cài đặt ↗** |
 | Đổi cách tạo nội dung | Cửa sổ đó → **⚙ Tùy chọn** → **Chung** |
 | Điền một note | Trong trình soạn thảo Add hoặc Browse: nút **✨**, hoặc `Ctrl+Shift+G` |
 | Điền một field | Chuột phải trong field → **✨ Omnia · Tạo field này** |
@@ -55,7 +55,7 @@ hiện bên cạnh **Lưu**. Nhấn **Lưu** (`Ctrl+S`, `⌘S` trên macOS) đ�
 
 ### Thiết lập
 
-1. **Một nhà cung cấp.** Trong [Cài đặt](../ai-settings/README.md), nhập key ở **🔑 Key**, chọn
+1. **Một nhà cung cấp.** Trong [Cài đặt: AI](../ai-settings/README.md), nhập key ở **🔑 Key**, chọn
    một mặc định cho từng loại ở các thẻ **Văn bản**, **Hình ảnh** và **Âm thanh**, và kiểm tra từng
    cái bằng **Chạy thử**:
    - *Chữ và ảnh:* một nhà cung cấp trực tuyến với API key của nó, hoặc máy chủ của riêng bạn (xem
