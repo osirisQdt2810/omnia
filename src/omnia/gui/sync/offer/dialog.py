@@ -6,7 +6,7 @@ comes back to. Sharing one window would mean the ID and the access code scrollin
 when the other machine's owner is trying to read them out.
 
 Thin Qt glue. The tree's behaviour is in the page, the selection rules are in
-:mod:`omnia.core.sync.pull.tree`, and the markup is in :mod:`omnia.gui.sync.offer_html`.
+:mod:`omnia.core.sync.pull.tree`, and the markup is in :mod:`omnia.gui.sync.offer.html`.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from omnia.core.logging import get_logger
 from omnia.core.sync.protocol.package import PackageError, PackageRequest
 from omnia.core.sync.pull.progress import DONE, FAILED
 from omnia.core.sync.pull.selection import OfferSelection
-from omnia.gui.sync.offer_html import build_offer_html, machine_name
+from omnia.gui.sync.offer.html import build_offer_html, machine_name
 from omnia.gui.web_dialog import WebDialog
 
 logger = get_logger("sync")
@@ -139,7 +139,7 @@ class OfferDialog(WebDialog):
 
     def _local_inventory(self) -> Any:
         """What THIS machine already has, for the clash check."""
-        from omnia.gui.sync.collect import read_inventory
+        from omnia.gui.sync.sharing.collect import read_inventory
 
         return read_inventory(self._repo)
 
@@ -158,7 +158,7 @@ class OfferDialog(WebDialog):
         carry on studying — so progress is PUSHED in while the window happens to be open, rather
         than the page asking for it.
         """
-        from omnia.gui.sync.job import PullRefusedError, start_pull
+        from omnia.gui.sync.pull.job import PullRefusedError, start_pull
 
         try:
             request = self._build_request()

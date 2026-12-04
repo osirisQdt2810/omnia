@@ -69,7 +69,7 @@ class TestThePanel:
 
 class TestThePicker:
     def test_it_is_drawn_in_vietnamese(self):
-        from omnia.gui.sync.offer_html import build_offer_html
+        from omnia.gui.sync.offer.html import build_offer_html
 
         i18n.set_language("vi")
 
@@ -102,7 +102,7 @@ class TestProgressAndOutcome:
         assert summary == "Đang chép sang… · 50% · còn khoảng 10 phút"
 
     def test_what_arrived_is_said_in_vietnamese(self):
-        from omnia.gui.sync.apply import ApplyResult
+        from omnia.gui.sync.pull.apply import ApplyResult
 
         result = ApplyResult()
         result.notes_added = 3
@@ -113,7 +113,7 @@ class TestProgressAndOutcome:
         assert result.summary == "3 note mới, 1 note được cập nhật"
 
     def test_a_finished_pull_rewords_its_outcome_after_a_switch(self):
-        from omnia.gui.sync.job import _OUR_FAULT, PullJob
+        from omnia.gui.sync.pull.job import _OUR_FAULT, PullJob
 
         job = PullJob(client=None, request=None, repo=None)
         job._result = _OUR_FAULT

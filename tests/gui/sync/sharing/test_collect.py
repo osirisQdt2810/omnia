@@ -1,9 +1,9 @@
-"""What Sync offers of this machine's settings: ``gui/sync/collect``'s config summary."""
+"""What Sync offers of this machine's settings: ``gui/sync/sharing/collect``'s config summary."""
 
 from __future__ import annotations
 
 import omnia.plugins  # noqa: F401 - registers every plugin, as the add-on does
-from omnia.gui.sync import collect
+from omnia.gui.sync.sharing import collect
 from tests.plugins.sample_library.library_fakes import FakeRepo
 
 
