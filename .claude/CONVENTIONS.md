@@ -228,9 +228,14 @@ That is the shape to avoid. When you write or move code:
   class a second responsibility, do the split first as its own `refactor:` commit (or PR), then
   the feature.
 - **Moves are mechanical:** `git mv`, update the imports, no compatibility re-export shims for
-  internal modules (an add-on has no outside importers). What must never move or rename: plugin
-  ids, config keys and section names, `pycmd` op names, sample ids, provider registry names
-  (ADR-010 — they are persisted or synced).
+  internal modules (they have no outside importers; the user-tool surface below is the
+  exception). What must never move or rename:
+  - persisted or synced names (ADR-010): plugin ids, config keys and section names, `pycmd` op
+    names, sample ids, sample feature ids (each is also its config section, card slot id and
+    `pycmd` namespace), the `features` key of a sample's manifest, provider registry names;
+  - the user-tool import surface (ADR-039): the one place where the add-on HAS outside
+    importers. User tools, the tools inside samples and transfer bundles import those modules
+    by path.
 
 ## Coupling & cohesion (the design we protect)
 - `plugins/*` → may import `core/*`. **`core/*` must NOT import `plugins/*`.** No
