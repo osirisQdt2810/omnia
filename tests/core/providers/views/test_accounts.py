@@ -193,19 +193,62 @@ class TestFeaturePresetCards:
             card["id"]: card for card in feature_preset_cards(repo or _PresetRepo())
         }
 
-    def test_one_card_per_feature_that_does_ai_work(self):
-        assert set(self._cards()) == {"smart_notes", "phrase_check", "voice_answer"}
+    def test_one_card_per_feature_that_does_ai_work_and_per_omnia_consumer(self):
+        assert set(self._cards()) == {
+            "assistant",
+            "smart_notes",
+            "phrase_check",
+            "voice_answer",
+        }
 
-    def test_cards_follow_the_settings_list_order(self):
+    def test_omnias_consumers_lead_then_features_in_the_settings_list_order(self):
         import omnia.plugins  # noqa: F401
+        from omnia.core.ai_presets import OMNIA_AI_CONSUMERS
         from omnia.core.registry import FEATURE_REGISTRY
 
         ids = [card["id"] for card in feature_preset_cards(_PresetRepo())]
+        consumers = [consumer.id for consumer in OMNIA_AI_CONSUMERS]
+        features = ids[len(consumers) :]
 
-        assert ids == sorted(
-            ids,
+        assert ids[: len(consumers)] == consumers
+        assert features == sorted(
+            features,
             key=lambda pid: (FEATURE_REGISTRY[pid].order, FEATURE_REGISTRY[pid].name),
         )
+
+    def test_the_assistant_card_is_always_on_with_its_stored_choice(self):
+        from omnia.core.ai_presets import AIChoice
+
+        repo = _PresetRepo(
+            {"assistant": {"text": AIChoice("custom:home", "qwen")}},
+            off=("assistant",),  # a consumer has no switch; the enable map is not read
+        )
+
+        card = self._cards(repo)["assistant"]
+
+        assert card["name"] == "Omnia Assistant"
+        assert card["enabled"] is True
+        assert card["usage"] == ""
+        assert card["guide"] == "assistant"
+        assert card["needs"] == [
+            {
+                "kind": "text",
+                "purpose": "Answers your questions about Omnia and Anki from the "
+                "bundled guides.",
+                "provider": "custom:home",
+                "model": "qwen",
+            }
+        ]
+
+    def test_the_assistant_card_follows_omnias_language(self):
+        from omnia.core import i18n
+
+        i18n.set_language("vi")
+
+        card = self._cards()["assistant"]
+
+        assert card["name"] == "Trợ lý Omnia"
+        assert card["needs"][0]["purpose"].startswith("Trả lời câu hỏi")
 
     def test_each_need_carries_its_purpose_and_current_choice(self):
         from omnia.core.ai_presets import AIChoice
