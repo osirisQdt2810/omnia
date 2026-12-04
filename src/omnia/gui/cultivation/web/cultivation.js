@@ -229,26 +229,26 @@
   }
 
   function renderDsaDetail(card) {
-    const debts = (card.debts || []).map((d) => "<tr><td>" + esc(d.lc_id) + "</td><td>" + esc(d.title || "") +
-      "</td><td>" + esc(d.opened) + '</td><td class="cv-num">' +
+    const debts = (card.debts || []).map((d) => '<tr><td class="omnia-fit">' + esc(d.lc_id) + "</td><td>" + esc(d.title || "") +
+      '</td><td class="omnia-fit">' + esc(d.opened) + '</td><td class="omnia-num">' +
       (d.warn ? '<span class="cv-pill cv-pill-bad">' + days(d.days) + "</span>" : days(d.days)) +
       "</td></tr>").join("");
-    const recent = (card.recent || []).map((a) => "<tr><td>" + esc(a.day) + "</td><td>" + esc(a.lc_id) + ". " +
-      esc(a.title || "") + "</td><td>" + esc(a.status) + '</td><td class="cv-num">' + (a.rating == null ? "—" : esc(a.rating)) +
-      '</td><td class="cv-num">' + signed(a.delta, 1) + '</td><td class="cv-muted">' + esc(a.note) + "</td></tr>").join("");
+    const recent = (card.recent || []).map((a) => '<tr><td class="omnia-fit">' + esc(a.day) + "</td><td>" + esc(a.lc_id) + ". " +
+      esc(a.title || "") + '</td><td class="omnia-fit">' + esc(a.status) + '</td><td class="omnia-num">' + (a.rating == null ? "—" : esc(a.rating)) +
+      '</td><td class="omnia-num">' + signed(a.delta, 1) + '</td><td class="cv-muted">' + esc(a.note) + "</td></tr>").join("");
     $("cv-dsa-detail").innerHTML =
       '<div class="cv-box"><h2>' + esc(t("Debts (tâm ma)", "Nợ (tâm ma)")) + "</h2>" + (debts
-        ? '<table class="cv-table"><tr>' + th("LC") + // i18n: keep (LeetCode's problem number)
-          th(t("Title", "Tên bài")) + th(t("Opened", "Mở từ")) +
-          th(t("Open for", "Đã mở"), "cv-num") + "</tr>" + debts + "</table>" +
+        ? '<table class="omnia-table"><tr>' + th("LC", "omnia-fit") + // i18n: keep (LeetCode's problem number)
+          th(t("Title", "Tên bài")) + th(t("Opened", "Mở từ"), "omnia-fit") +
+          th(t("Open for", "Đã mở"), "omnia-num") + "</tr>" + debts + "</table>" +
           textLine(t(
             "A debt closes when you solve the problem again yourself (self or hint) at least a week later.",
             "Một khoản nợ được xóa khi bạn tự giải lại bài đó (self hoặc hint) sau ít nhất một tuần."))
         : textLine(t("No open debts.", "Không còn khoản nợ nào."))) + "</div>" +
       '<div class="cv-box"><h2>' + esc(t("Latest attempts", "Lượt làm gần đây")) + "</h2>" + (recent
-        ? '<table class="cv-table"><tr>' + th(t("Day", "Ngày")) + th(t("Problem", "Bài")) +
-          th(t("Status", "Trạng thái")) + th(t("Problem rating", "Điểm của bài"), "cv-num") +
-          th(t("Your change", "Thay đổi của bạn"), "cv-num") + th(t("Note", "Ghi chú")) + "</tr>" +
+        ? '<table class="omnia-table"><tr>' + th(t("Day", "Ngày"), "omnia-fit") + th(t("Problem", "Bài")) +
+          th(t("Status", "Trạng thái"), "omnia-fit") + th(t("Problem rating", "Điểm của bài"), "omnia-num") +
+          th(t("Your change", "Thay đổi của bạn"), "omnia-num") + th(t("Note", "Ghi chú")) + "</tr>" +
           recent + "</table>"
         : textLine(t("No attempts since the start day yet.", "Chưa có lượt làm nào từ ngày bắt đầu."))) + "</div>";
   }
@@ -261,7 +261,7 @@
   }
 
   function effectTable(rows) {
-    return '<table class="cv-table"><tr>' + th(t("You do", "Bạn làm")) + th(t("Effect", "Kết quả")) + "</tr>" +
+    return '<table class="omnia-table"><tr>' + th(t("You do", "Bạn làm")) + th(t("Effect", "Kết quả")) + "</tr>" +
       rows.join("") + "</table>";
   }
 

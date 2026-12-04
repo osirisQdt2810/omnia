@@ -491,13 +491,15 @@
       return;
     }
     let html =
-      '<table class="sn-acct-table"><thead><tr>' +
+      // The shared data table (gui/web/tokens.css): a figure column's header wears the class its
+      // cells do, so the header sits over its figures.
+      '<table class="omnia-table"><thead><tr>' +
       "<th>" + esc(t("Provider", "Nhà cung cấp")) + "</th>" +
       "<th>" + esc(t("Model", "Model")) + "</th>" +
-      "<th>" + esc(t("Calls", "Lượt gọi")) + "</th>" +
-      "<th>" + esc(t("In", "Vào")) + "</th>" +
-      "<th>" + esc(t("Out", "Ra")) + "</th>" +
-      "<th>" + esc(t("Last", "Gần nhất")) + "</th>" +
+      '<th class="omnia-num">' + esc(t("Calls", "Lượt gọi")) + "</th>" +
+      '<th class="omnia-num">' + esc(t("In", "Vào")) + "</th>" +
+      '<th class="omnia-num">' + esc(t("Out", "Ra")) + "</th>" +
+      '<th class="omnia-fit">' + esc(t("Last", "Gần nhất")) + "</th>" +
       "</tr></thead><tbody>";
     rows.forEach(function (r) {
       html +=
@@ -506,13 +508,13 @@
         "</td><td>" +
         // "(default)" is the row's join key, so it is translated only here, where it is shown.
         esc(r.model === "(default)" ? t("(default)", "(mặc định)") : r.model) +
-        '</td><td class="sn-acct-num">' +
+        '</td><td class="omnia-num">' +
         (r.calls || 0) +
-        '</td><td class="sn-acct-num">' +
+        '</td><td class="omnia-num">' +
         amount(r.in_tokens, r.in_chars) +
-        '</td><td class="sn-acct-num">' +
+        '</td><td class="omnia-num">' +
         amount(r.out_tokens, r.out_chars) +
-        "</td><td>" +
+        '</td><td class="omnia-fit">' +
         fmtTime(r.last_used_ts) +
         "</td></tr>";
     });
