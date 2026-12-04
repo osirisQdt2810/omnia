@@ -33,7 +33,7 @@ force_again_after_days = 7     # if the Hard interval would exceed this, force A
 
 [grading_status]
 # show_label = true            # false hides the label; unset: hidden only if Grading Status was switched off
-position = "top_right"        # corner of the card area: top_right, top_left, bottom_right, bottom_left
+position = "bottom_bar"       # bottom_bar (Anki's bottom bar, after Edit), or a corner: top_right, top_left, bottom_right, bottom_left
 compact = false                # true: show only the ⚖ icon; hover or click it for the details
 
 [thread_view]

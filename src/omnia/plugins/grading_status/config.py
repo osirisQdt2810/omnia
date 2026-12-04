@@ -10,7 +10,7 @@ from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
-from omnia.core.reviewer.corner import CORNER_LABELS
+from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS
 from omnia.plugins.grading_status.logic import DEFAULT_POSITION, POSITIONS
 
 
@@ -24,34 +24,39 @@ class GradingStatusSettings(PersistedModel):
         True,
         title=Text("Show the label", "Hiện nhãn"),
         description=Text(
-            "Draw the label in a corner of the reviewer.\n"
+            "Draw the label in the reviewer.\n"
             "• Off: no label at all; the features it describes grade exactly as before.\n"
             "• To keep it at hand but small, leave this on and turn on Icon only.",
-            "Vẽ nhãn ở một góc màn hình ôn.\n"
+            "Vẽ nhãn trong màn hình ôn.\n"
             "• Tắt: không có nhãn nào; các tính năng mà nhãn mô tả vẫn chấm điểm y như "
             "trước.\n"
             "• Muốn giữ nhãn trong tầm tay mà gọn, hãy để bật và bật Chỉ biểu tượng.",
         ),
     )
-    # A plain ``str`` with ``choices`` rather than a ``Literal`` (ADR-010): a corner added by a
+    # A plain ``str`` with ``choices`` rather than a ``Literal`` (ADR-010): a place added by a
     # newer build must not make this one refuse the section; an unknown value is drawn in the
-    # default corner (``logic.normalize_position``).
+    # bottom bar (``logic.normalize_position``). A corner stored by an earlier build is kept.
     position: str = Field(
         DEFAULT_POSITION,
         title=Text("Position", "Vị trí"),
         choices=POSITIONS,
-        choice_labels=CORNER_LABELS,
+        choice_labels=BAR_PLACEMENTS.labels,
         description=Text(
-            "Which corner of the card area the label sits in.\n"
-            "• Top right (default), top left, bottom right or bottom left.\n"
-            "• It floats over the card without moving it, and never covers Anki's "
-            "answer buttons; the top corners sit below Anki's flag and mark star.\n"
-            "• Bottom right leaves room for Auto Flip's countdown ring.",
-            "Nhãn nằm ở góc nào của vùng thẻ.\n"
-            "• Trên bên phải (mặc định), trên bên trái, dưới bên phải hoặc dưới bên trái.\n"
-            "• Nhãn nổi trên thẻ mà không đẩy thẻ đi, và không bao giờ che các nút trả lời "
-            "của Anki; hai góc trên nằm dưới cờ và ngôi sao đánh dấu của Anki.\n"
-            "• Dưới bên phải chừa chỗ cho vòng đếm ngược của Auto Flip.",
+            "Where the label sits.\n"
+            "• Bottom bar, after Edit (default): in Anki's bottom bar, right after the Edit "
+            "button. Hover it for the details, which open above the bar; click it to keep "
+            "them open.\n"
+            "• Or a corner of the card area: top right, top left, bottom right or bottom left. "
+            "It floats over the card without moving it; the top corners sit below Anki's flag "
+            "and mark star, and bottom right leaves room for Auto Flip's countdown ring.",
+            "Nhãn nằm ở đâu.\n"
+            "• Thanh dưới cùng, sau nút Edit (mặc định): trong thanh dưới cùng của Anki, ngay "
+            "sau nút Edit. Rê chuột lên nhãn để xem chi tiết, hiện phía trên thanh; bấm vào "
+            "để giữ chi tiết mở.\n"
+            "• Hoặc một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải hoặc "
+            "dưới bên trái. Nhãn nổi trên thẻ mà không đẩy thẻ đi; hai góc trên nằm dưới cờ "
+            "và ngôi sao đánh dấu của Anki, còn dưới bên phải chừa chỗ cho vòng đếm ngược của "
+            "Auto Flip.",
         ),
     )
     compact: bool = Field(
