@@ -1,0 +1,48 @@
+"""What the library DOES with a sample: install it, remember it, export one (headless-testable).
+
+* :mod:`.library` — :class:`SampleLibrary`, the facade the dialog drives;
+* :mod:`.installer` — the collection half: plan, then apply as ONE undo step;
+* :mod:`.tools` — copying user tools without clobbering an edited one;
+* :mod:`.ledger` — the install record, and the roles handed to Word Mastery, via config;
+* :mod:`.exporter` — the developer aid that refreshes a sample from a real collection.
+"""
+
+from __future__ import annotations
+
+from omnia.plugins.sample_library.services.exporter import ExportError, SampleExporter
+from omnia.plugins.sample_library.services.installer import (
+    InstallError,
+    InstallMode,
+    InstallPlan,
+    SampleInstaller,
+)
+from omnia.plugins.sample_library.services.ledger import (
+    ConfigSections,
+    InstallLedger,
+    SampleStatus,
+    WordMasteryRolesLink,
+)
+from omnia.plugins.sample_library.services.library import InstallReport, SampleLibrary
+from omnia.plugins.sample_library.services.tools import (
+    ToolAction,
+    ToolChange,
+    UserToolFolder,
+)
+
+__all__ = [
+    "ConfigSections",
+    "ExportError",
+    "InstallError",
+    "InstallLedger",
+    "InstallMode",
+    "InstallPlan",
+    "InstallReport",
+    "SampleExporter",
+    "SampleInstaller",
+    "SampleLibrary",
+    "SampleStatus",
+    "ToolAction",
+    "ToolChange",
+    "UserToolFolder",
+    "WordMasteryRolesLink",
+]
