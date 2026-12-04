@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from omnia.core import i18n
-from omnia.plugins.thread_view.domain import ANSWER, LABELS, QUESTION, ThreadButton
+from omnia.core.reviewer.side import ANSWER, QUESTION
+from omnia.plugins.thread_view.domain import LABELS, ThreadButton
 
 
 class TestPayload:

@@ -11,7 +11,7 @@ from typing import Any
 
 from omnia.core.i18n import Text, tr
 from omnia.core.reviewer.corner import normalize_corner
-from omnia.plugins.thread_view.domain.conversation import QUESTION, SIDES
+from omnia.core.reviewer.side import normalize_side
 
 #: The button's corner unless the learner moves it: Grading Status' label starts top right.
 DEFAULT_POSITION = "top_left"
@@ -52,7 +52,7 @@ class ThreadButton:
         """
         return {
             "note_id": int(self.note_id),
-            "side": self.side if self.side in SIDES else QUESTION,
+            "side": normalize_side(self.side),
             "position": normalize_corner(self.position, DEFAULT_POSITION),
             "labels": {key: tr(label) for key, label in LABELS.items()},
         }

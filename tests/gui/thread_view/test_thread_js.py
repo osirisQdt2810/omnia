@@ -14,13 +14,8 @@ import subprocess
 
 import pytest
 
-from omnia.plugins.thread_view.domain import (
-    ANSWER,
-    QUESTION,
-    Conversation,
-    ThreadButton,
-    ThreadSpec,
-)
+from omnia.core.reviewer.side import ANSWER, QUESTION
+from omnia.plugins.thread_view.domain import Conversation, ThreadButton, ThreadSpec
 from omnia.plugins.thread_view.integration import LIB_JS
 
 _SPEC = ThreadSpec()
