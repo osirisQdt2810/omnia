@@ -56,6 +56,9 @@ SETTLE_MS = 400
 #: How far past the start timeout (by the clock) a listen may go undecided. Audio arrives in
 #: chunks, a little behind; past this the microphone is taken to have sent nothing.
 LISTEN_GRACE_MS = 2000
+#: How many times a card is listened to again when what was said answers nothing it offers
+#: (a choice nobody named, an order with a line missing), before the learner is left to it.
+MAX_RETRIES = 2
 
 
 class HandsFreeController(VoiceController):
@@ -76,6 +79,8 @@ class HandsFreeController(VoiceController):
         self._endpointing = Endpointing.from_settings(self._settings)
         # The take is hands-free: the listener ends it, and nothing said is an empty answer.
         self._hands_free = False
+        # Turns heard again on this question because they answered nothing it offers.
+        self._retries = 0
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
     def hands_free(self, card: Any) -> bool:
@@ -93,6 +98,7 @@ class HandsFreeController(VoiceController):
     def on_question(self, card: Any) -> None:
         """A new take, with nothing carried over; a hands-free card waits, then listens."""
         super().on_question(card)
+        self._retries = 0
         if self.hands_free(card):
             self._await_audio(card)
 
@@ -319,6 +325,13 @@ class HandsFreeController(VoiceController):
     # --- the base controller's hooks ------------------------------------------------------
     def _accepts_empty(self) -> bool:
         return self._hands_free
+
+    def _not_understood(self, kind: str) -> None:
+        """Say how to answer, then listen again: the learner only has to say it once more."""
+        super()._not_understood(kind)
+        if self._hands_free and self._retries < MAX_RETRIES:
+            self._retries += 1
+            self._listen()
 
     def _stop(self) -> None:
         self._stop_listening()

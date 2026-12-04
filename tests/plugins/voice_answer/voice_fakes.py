@@ -61,6 +61,7 @@ class FakeBridge:
         self.deferred: list[tuple[Any, Any, Any]] = []
         self.holds: list[int] = []
         self.note_type_name = "Interview"
+        self.expected_typed = ""
 
     # --- the ReviewerBridge surface ---
     def current_card(self):
@@ -97,6 +98,9 @@ class FakeBridge:
 
     def has_typing_box(self, card) -> bool:
         return self.box
+
+    def typed_answer(self, card) -> str:
+        return self.expected_typed
 
     def note_type(self, card) -> str:
         return self.note_type_name
@@ -280,3 +284,19 @@ class FakeLiveInput:
 
     def send(self, chunk: bytes) -> None:
         self._on_chunk(chunk)
+
+
+class FakeVoiceInput:
+    """The voice input seam: ``expect`` a kind for card 7, and see what was published."""
+
+    def __init__(self) -> None:
+        self.published: list[tuple[int, str, str]] = []
+        self._expected: dict[int, Any] = {}
+
+    def expect(self, card_id: int, expectation) -> None:
+        self._expected[card_id] = expectation
+
+    def publish(self, card_id: int, text: str, *, language: str = ""):
+        self.published.append((card_id, text, language))
+        expectation = self._expected.get(card_id)
+        return expectation.resolve(text, language) if expectation else None

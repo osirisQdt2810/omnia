@@ -10,6 +10,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat, services
+from omnia.core.lang.card_template import type_answer_fields
 from omnia.core.logging import get_logger
 from omnia.plugins.voice_answer.domain.answer import field_text
 from omnia.plugins.voice_answer.domain.answer_source import CardView
@@ -107,6 +108,14 @@ class ReviewerBridge:
             fields=self.note_fields(card),
             ordinal=int(getattr(card, "ord", 0) or 0),
         )
+
+    def typed_answer(self, card: Any) -> str:
+        """The plain text ``card``'s first typing box expects (``""`` when it has none)."""
+        front, _back = anki_compat.card_template_sources(card)
+        fields = type_answer_fields(front)
+        if not fields:
+            return ""
+        return field_text(self.note_fields(card).get(fields[0], ""))
 
     def question_text(self, card: Any) -> str:
         """The question side as plain text (for the AI feedback's context)."""
