@@ -452,15 +452,14 @@ class SampleCatalog:
     def default_root() -> Path:
         """Locate ``samples/`` beside the add-on (deployed) or at the repo root (dev).
 
-        ``samples`` is not inside the source package. Deployed, it is a sibling of the package
-        items, three levels above this file (``<addon>/plugins/sample_library/catalog.py``) —
-        reached through the UNRESOLVED path, so the ``plugins`` symlink of a dev install is not
-        followed back into ``src/omnia`` where no ``samples`` sibling exists. In a checkout it
-        is at the repo root, two levels further up. The same two-layout rule as
-        ``core/providers/tts/voice_models.bundled_models_dir``.
+        ``samples`` is not inside the source package: deployed, it is a sibling of the package
+        items in the add-on folder; in a checkout it is at the repo root. Both are found from
+        :func:`omnia.addon_dir`, so this module can move without the lookup changing. The same
+        two-layout rule as ``core/providers/tts/voice_models.bundled_models_dir``.
         """
-        here = Path(__file__)
-        candidates = (here.parents[2] / "samples", here.parents[4] / "samples")
+        from omnia import addon_dir
+
+        candidates = (addon_dir() / "samples", addon_dir().parents[1] / "samples")
         return next((c for c in candidates if c.is_dir()), candidates[0])
 
     def _load(self) -> None:

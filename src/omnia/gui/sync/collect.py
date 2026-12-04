@@ -213,17 +213,16 @@ def _machine_name() -> str:
 def _version() -> str:
     """The add-on's own version, read from the manifest the build stamps it into.
 
-    Walked up to the PACKAGE directory rather than by a parent index: this file is
-    ``omnia/gui/sync/collect.py`` and the manifest sits beside ``omnia/__init__.py``, and an
-    index off by one is an empty version with no error anywhere — which is exactly how the first
-    live run of this reported no version at all.
+    The manifest sits beside ``omnia/__init__.py``, in :func:`omnia.addon_dir`. Not found from
+    this file's own path: an index off by one is an empty version with no error anywhere —
+    which is exactly how the first live run of this reported no version at all.
     """
     import json
-    from pathlib import Path
+
+    from omnia import addon_dir
 
     try:
-        package = Path(__file__).resolve().parent.parent.parent  # .../omnia
-        raw = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+        raw = json.loads((addon_dir() / "manifest.json").read_text(encoding="utf-8"))
         return str(raw.get("human_version") or "")
     except Exception:
         # A source checkout has no stamped version — build_addon.py adds it — and the peer only

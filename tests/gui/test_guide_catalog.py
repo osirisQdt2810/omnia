@@ -256,13 +256,7 @@ class TestDefaultRoot:
         assert root.parts[-2:] == ("docs", "guidance")
         assert (root / GuideCatalog.INDEX).is_file()
 
-    def test_a_deployed_guidance_folder_wins(self, tmp_path, monkeypatch):
-        from omnia.gui.guides import catalog as module
+    def test_a_deployed_guidance_folder_wins(self, deployed_addon):
+        (deployed_addon / "guidance").mkdir()
 
-        addon = tmp_path / "addons21" / "omnia"
-        (addon / "guidance").mkdir(parents=True)
-        monkeypatch.setattr(
-            module, "__file__", str(addon / "gui" / "guides" / "catalog.py")
-        )
-
-        assert GuideCatalog.default_root() == addon / "guidance"
+        assert GuideCatalog.default_root() == deployed_addon / "guidance"
