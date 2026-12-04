@@ -57,7 +57,12 @@ _PATH_TAKING_CALLS = frozenset(
     }
 )
 
-_PYTHON_FENCE = re.compile(r"^(`{3,})python\n(.*?)^\1$", re.MULTILINE | re.DOTALL)
+#: A ``python`` block of a sample document, with or without words after ``python``.
+_PYTHON_FENCE = re.compile(
+    r"^(`{3,})python\b[^\n]*\n(.*?)^\1$", re.MULTILINE | re.DOTALL
+)
+_PYTHON_OPENER = re.compile(r"^`{3,}python\b", re.MULTILINE)
+_SAMPLES = sorted(p.parent.name for p in (REPO_ROOT / "samples").glob("*/sample.md"))
 
 
 @pytest.fixture(scope="module")
@@ -147,7 +152,7 @@ def _dotted_strings(module: ModuleFile) -> list[tuple[int, str]]:
             if name in _PATH_TAKING_CALLS:
                 found.extend(
                     (node.lineno, arg.value)
-                    for arg in node.args
+                    for arg in [*node.args, *(k.value for k in node.keywords)]
                     if isinstance(arg, ast.Constant)
                     and isinstance(arg.value, str)
                     and arg.value.startswith("omnia.")
@@ -160,6 +165,19 @@ def _dotted_strings(module: ModuleFile) -> list[tuple[int, str]]:
         ):
             found.append((node.lineno, node.slice.value))
     return found
+
+
+def _tool_blocks(sample: str) -> list[ModuleFile]:
+    """The ``python`` blocks of ``samples/<sample>/sample.md``, each read as a module."""
+    path = REPO_ROOT / "samples" / sample / "sample.md"
+    document = path.read_text(encoding="utf-8")
+    blocks = [
+        ModuleFile("tool", path, m.group(2)) for m in _PYTHON_FENCE.finditer(document)
+    ]
+    assert len(blocks) == len(
+        _PYTHON_OPENER.findall(document)
+    ), f"unread block in {path}"
+    return blocks
 
 
 def _rel(module: ModuleFile) -> str:
@@ -219,17 +237,24 @@ class TestEveryOmniaPathResolves:
         assert _omnia_refs(example), "the example imports nothing from omnia"
         assert [p for p in problems if p] == []
 
-    @pytest.mark.parametrize(
-        "sample",
-        sorted(p.parent.name for p in (REPO_ROOT / "samples").glob("*/sample.md")),
-    )
+    @pytest.mark.parametrize("sample", _SAMPLES)
     def test_the_tools_a_sample_ships_import_what_exists(self, tree, sample):
-        path = REPO_ROOT / "samples" / sample / "sample.md"
-        document = path.read_text(encoding="utf-8")
         resolver = _PathResolver(tree)
-        problems = []
-        for match in _PYTHON_FENCE.finditer(document):
-            block = ModuleFile("tool", path, match.group(2))
-            problems += [resolver.import_problem(ref) for ref in _omnia_refs(block)]
+        problems = [
+            resolver.import_problem(ref)
+            for block in _tool_blocks(sample)
+            for ref in _omnia_refs(block)
+        ]
 
         assert [p for p in problems if p] == []
+
+    def test_the_shipped_tools_are_read_at_all(self):
+        """The check above passes on a sample with no tools; at least one sample has some."""
+        refs = [
+            ref
+            for sample in _SAMPLES
+            for block in _tool_blocks(sample)
+            for ref in _omnia_refs(block)
+        ]
+
+        assert refs, "no python block of any sample imports omnia; is the fence read?"
