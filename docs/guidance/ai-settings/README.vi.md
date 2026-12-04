@@ -22,7 +22,7 @@ lập chúng, ngay trong cài đặt của Omnia.
 | Để… | Vào |
 |---|---|
 | Mở trang | *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**) |
-| Mở từ Smart Notes | Cửa sổ Smart Notes → **⚙ Tùy chọn** → **Cài đặt ↗** (mở ngay tab **🔑 Key**) |
+| Mở từ Smart Notes | Trang Smart Notes → **⚙ Tùy chọn** → **Cài đặt ↗** (mở ngay tab **🔑 Key**) |
 | Cài một engine chạy trên máy từ Smart Notes | **⚙ Tùy chọn → Nâng cao** → **Runtime cục bộ** → **Mở Cài đặt ↗** |
 
 Trang có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm thanh**, **Nhận dạng giọng nói**,

@@ -88,6 +88,12 @@ HANDLERS = {
 }
 
 
+#: The features whose pane draws their page only while they run: it shows what the running
+#: feature computes, so switched off there is nothing to draw. Switching one off lets its page
+#: go; switching it on asks for it again. Every other feature's page sets it up, on or off, and
+#: stays.
+_PAGES_WHILE_RUNNING = frozenset({"cultivation"})
+
 #: Where the pane the window was last on is kept: Anki's per-profile state, beside the window
 #: sizes Anki itself remembers there. Local to this computer and never synced — where a window
 #: was left is not a setting.
@@ -131,7 +137,11 @@ class SettingsDialog(WebDialog):
             eval_js=lambda js: self.eval_js(js),
             parent_widget=lambda: self,
             show_guide=self._show_guide,
+            open_pane=self._open_pane_with,
         )
+        #: A script for the page a pane draws, waiting for that pane to open (a page's link to
+        #: another pane: Smart Notes' to a subtab of the AI settings).
+        self._pane_scripts: dict[str, str] = {}
         width, height = self.SIZE
         super().__init__(
             parent,
@@ -165,7 +175,15 @@ class SettingsDialog(WebDialog):
 
         Keyed by plugin id: the pane is the feature's own, with its switch and its guide.
         """
-        return {"cultivation": self._cultivation_page}
+        return {
+            "smart_notes": self._smart_notes_page,
+            "cultivation": self._cultivation_page,
+        }
+
+    def _smart_notes_page(self, host: FrameHost) -> EmbeddedPage:
+        from omnia.gui.smart_notes.dialogs.page import SmartNotesPage
+
+        return SmartNotesPage(self._manager.config, host)
 
     def _cultivation_page(self, host: FrameHost) -> Optional[EmbeddedPage]:
         """Cultivation's cards, once it is running: switched off, it has nothing to compute."""
@@ -326,9 +344,21 @@ class SettingsDialog(WebDialog):
         }
 
     def _embed_payload(self, pane_id: str) -> dict[str, Any]:
-        """The page pane ``pane_id`` draws in its frame, the first time only (the frame keeps it)."""
+        """The page pane ``pane_id`` draws in its frame, the first time only (the frame keeps it).
+
+        A script another page left for it (:meth:`_open_pane_with`) runs in it once it is
+        there: the page queues it until its document has loaded.
+        """
         page = self._frames.open(pane_id)
+        script = self._pane_scripts.pop(pane_id, "")
+        if script:
+            self._frames.run(pane_id, script)
         return {"embed": page} if page is not None else {}
+
+    def _open_pane_with(self, pane_id: str, script: str) -> None:
+        """Put pane ``pane_id`` on screen, running ``script`` in the page it draws."""
+        self._pane_scripts[pane_id] = script
+        self.eval_js(f"window.omniaSettings.openPane({json.dumps(pane_id)});")
 
     def _tab_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
         """One settings tab as the pane draws it, on the values stored now."""
@@ -358,12 +388,14 @@ class SettingsDialog(WebDialog):
                 "active": False,
                 "status": t("unknown feature", "không có tính năng này"),
             }
-        if not active:
-            # A page its pane drew is let go with its feature (the page empties its frame).
+        follows = plugin_id in _PAGES_WHILE_RUNNING
+        if follows and not active:
+            # Its page is let go with its feature (the page empties its frame).
             self._frames.close(plugin_id)
         return {
             "active": active,
             "status": status_text(enabled=enabled, active=active),
+            "pageFollows": follows,
         }
 
     def _on_configure(self, data: dict[str, Any]) -> Optional[dict[str, Any]]:

@@ -68,6 +68,17 @@ class TestTheOpeningTab:
         ]
 
 
+class TestAnotherPagePicksASubtab:
+    def test_smart_notes_can_put_a_subtab_on_screen(self):
+        # Its links to 🔑 Keys and Native runtimes, when this page is drawn in its pane.
+        js = _page_js(_page())
+
+        assert "window.aiSettings = {showTab: showSubtab};" in js
+
+    def test_drawn_in_its_pane_it_drops_its_own_header(self):
+        assert ".omnia-embedded .sn-header { display: none; }" in _page()
+
+
 class TestThePage:
     def test_both_palettes_render(self):
         assert 'class="omnia-light"' in _page()

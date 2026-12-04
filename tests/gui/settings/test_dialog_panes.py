@@ -9,6 +9,7 @@ so what is written is read back from the real files.
 
 from __future__ import annotations
 
+import json
 import types
 
 import pytest
@@ -91,6 +92,7 @@ def dialog(repo, profile):
         eval_js=window.eval_js,
         parent_widget=lambda: window,
     )
+    window._pane_scripts = {}
     window.reloaded = reloaded
     return window
 
@@ -321,6 +323,12 @@ class _Cultivation:
         return []
 
 
+class _SmartNotes(_Cultivation):
+    id = "smart_notes"
+    name = "Smart Notes"
+    group = "AI"
+
+
 class TestAFeatureDrawnInItsPane:
     """Cultivation's page is drawn in its own pane while it runs (decision item 8)."""
 
@@ -363,8 +371,25 @@ class TestAFeatureDrawnInItsPane:
 
         answer = window._on_toggle({"id": "cultivation", "enabled": False})
 
-        assert answer["active"] is False
+        assert answer["active"] is False and answer["pageFollows"] is True
         assert page.closed and "cultivation" not in window._frames._pages
+
+    def test_a_page_that_sets_its_feature_up_stays_when_it_is_switched_off(
+        self, window, profile
+    ):
+        window._manager.plugins = lambda: [_Cultivation(), _SmartNotes()]
+        window._frames = EmbeddedFrames(
+            {"smart_notes": lambda host: _Page(host)},
+            eval_js=window.eval_js,
+            parent_widget=lambda: window,
+        )
+        window._on_open_pane({"id": "smart_notes"})
+        page = window._frames._pages["smart_notes"]
+
+        answer = window._on_toggle({"id": "smart_notes", "enabled": False})
+
+        assert answer["pageFollows"] is False
+        assert not page.closed and "smart_notes" in window._frames._pages
 
     def test_its_model_says_so_and_its_pane_has_no_open_button(self, window):
         window._status_line = lambda _id: ""
@@ -374,3 +399,42 @@ class TestAFeatureDrawnInItsPane:
         model = window._feature(_Cultivation())
 
         assert model.custom and model.embedded
+
+
+class TestAPagesLinkToAnotherPane:
+    """Smart Notes' link to a subtab of the AI settings opens their pane in this window."""
+
+    def test_the_pane_opens_and_its_page_runs_the_script_once_drawn(
+        self, dialog, profile
+    ):
+        dialog._open_pane_with("settings:AI", "window.aiSettings.showTab('keys');")
+
+        assert dialog.pushed == ['window.omniaSettings.openPane("settings:AI");']
+        page = dialog._on_open_pane({"id": "settings:AI"})
+
+        assert page["embed"]
+        script = json.dumps("window.aiSettings.showTab('keys');")
+        assert dialog.pushed[-1] == (
+            f'window.omniaEmbed && window.omniaEmbed.run("settings:AI", {script});'
+        )
+        assert dialog._pane_scripts == {}
+
+    def test_a_page_already_drawn_runs_it_too(self, dialog, profile):
+        dialog._on_open_pane({"id": "settings:AI"})
+        dialog._open_pane_with("settings:AI", "x();")
+
+        assert dialog._on_open_pane({"id": "settings:AI"}) == {}
+        assert dialog.pushed[-1].endswith('"settings:AI", "x();");')
+
+    def test_smart_notes_pane_draws_its_page(self, dialog, monkeypatch):
+        import omnia.gui.smart_notes.dialogs.page as smart_notes_page
+
+        monkeypatch.setattr(
+            smart_notes_page, "SmartNotesPage", lambda repo, host: ("page", repo, host)
+        )
+
+        assert dialog._feature_pages()["smart_notes"]("host") == (
+            "page",
+            dialog._manager.config,
+            "host",
+        )

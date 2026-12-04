@@ -188,6 +188,6 @@ type it brings starts straight away.
 |---|---|
 | The list is empty | The samples did not ship with your copy of Omnia. Reinstall Omnia. |
 | Your own copy of a sample shows "Another note type uses this name" | At least one field or card type is missing or named differently, even only in capitals (*Word Web* is not *wordweb*). Compare the names in *Tools → Manage Note Types* with the sample's guide, or press **Install** and choose an update (your fields are kept, missing ones are added) or a copy. |
-| A sample's fields stay empty after adding a note | Check that Smart Notes is on and has a provider set up (*Tools → Omnia → Smart Notes → Open Smart Notes…*). If the library shows **Tools missing on this computer**, press **Install tools**, then restart Anki. |
+| A sample's fields stay empty after adding a note | Check that Smart Notes is on and has a provider set up (*Tools → Omnia → Smart Notes*). If the library shows **Tools missing on this computer**, press **Install tools**, then restart Anki. |
 | You chose Update by mistake | Use *Edit → Undo* straight away. Tools and card roles are not part of the undo; your previous tool versions are in the `.bak` files. |
 | You want a clean start | Install as a copy, try it on a spare profile, or delete the copied note type afterwards in *Tools → Manage Note Types*. |
