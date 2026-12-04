@@ -25,7 +25,7 @@ trả lời **Good**.
 
 ## Cách dùng
 
-1. Bật **Hiện interval** (xem *Ở đâu*) rồi nhấn **Lưu**.
+1. Bật **Hiện interval** (xem *Ở đâu*). Thay đổi có hiệu lực ngay.
 2. Ôn như bình thường và mở đáp án.
 3. Đọc nhãn ở góc dưới bên phải các nút trả lời, ví dụ *interval: 4d*.
 

@@ -98,5 +98,6 @@ class TestThePage:
             "04-bands.js",
             "04-map.js",
             "05-form.js",
+            "05-apply.js",
         ]
         assert set(settings_html.FORM_JS_PARTS) <= set(settings_html._PAGE_JS_PARTS)

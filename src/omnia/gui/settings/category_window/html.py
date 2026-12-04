@@ -1,8 +1,9 @@
 """Pure HTML builder for a category's settings window (ADR-041).
 
-A header, one tab per settings section, and a footer with Save. Each tab's fields are drawn by
-the settings page's own form script (``FORM_JS_PARTS`` of ``gui/settings/web``) on the settings
-page's own sheet, from the baked tab payloads — so a section reads exactly as its panel did.
+A header, one tab per settings section, each saved as it changes, and a footer with Close and the
+reason a change was refused. Each tab's fields are drawn by the settings page's own form script
+(``FORM_JS_PARTS`` of ``gui/settings/web``) on the settings page's own sheet, from the baked tab
+payloads — so a section reads exactly as its pane does.
 Everything is inlined, because the host webview applies a strict CSP.
 
 Imports nothing from ``aqt``/``anki``, so it tests headless.

@@ -45,8 +45,8 @@ over, and a few seconds later answers **Good**.
 
 ## How to use
 
-1. Switch Auto Flip on, set the two delays on its page (3 seconds each by default) and press
-   **Save**.
+1. Switch Auto Flip on and set the two delays on its page (3 seconds each by default). A change
+   is saved as you make it; **Undo** in the message that appears takes it back.
 2. Start reviewing. Auto Flip starts **paused** every time Anki opens: press `Ctrl+J` (`Cmd+J` on
    macOS) to start it. Press it again to pause.
 3. A ring in the corner counts down. When it runs out, the question turns to the answer; when the

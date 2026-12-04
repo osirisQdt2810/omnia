@@ -9,7 +9,7 @@ it just does nothing yet.
 What follows depends on the feature:
 
 * declared settings (``config_schema``): an empty form the page fills from the panel payload
-  when the pane opens, with Save and Cancel;
+  when the pane opens, saved as it changes, and a callout for a change that was refused;
 * a window of its own (Smart Notes, Note Maintenance, Memory Stages…): one row with a button
   that opens it;
 * nothing to set: one line saying so.
@@ -147,13 +147,10 @@ class FeaturePanes:
                 )
                 + "</p>"
             )
-        # Filled from the panel payload when the pane opens (07-panel.js).
+        # Filled from the panel payload when the pane opens, and saved as it changes
+        # (07-panel.js, 05-apply.js); a change Python refuses is said above the rows.
         return (
+            '<div class="omnia-callout omnia-callout-error omnia-pane-refused" role="alert" '
+            f'hidden>{icon_svg(ICONS["alert"])}<span class="omnia-callout-text"></span></div>'
             f'<div class="omnia-config-fields" data-fields="{plugin_id}"></div>'
-            '<footer class="omnia-config-foot">'
-            '<div class="omnia-config-note" role="status"></div>'
-            f'<button type="button" class="omnia-btn omnia-config-cancel">{html.escape(t("Cancel", "Hủy"))}</button>'
-            '<button type="button" class="omnia-btn omnia-btn-primary omnia-config-save">'
-            f'{html.escape(t("Save", "Lưu"))}</button>'
-            "</footer>"
         )

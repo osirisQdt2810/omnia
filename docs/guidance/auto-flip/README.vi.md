@@ -41,8 +41,8 @@ Auto Flip ôn giúp bạn, rảnh tay: nó hiện câu hỏi trong vài giây, l
 
 ## Cách dùng
 
-1. Bật Auto Flip, đặt hai khoảng chờ trên trang của nó (mặc định mỗi khoảng 3 giây) rồi nhấn
-   **Lưu**.
+1. Bật Auto Flip và đặt hai khoảng chờ trên trang của nó (mặc định mỗi khoảng 3 giây). Thay đổi
+   được lưu ngay khi bạn chỉnh; **Hoàn tác** trong thông báo hiện ra sẽ lấy lại thay đổi đó.
 2. Bắt đầu ôn. Mỗi lần mở Anki, Auto Flip bắt đầu ở trạng thái **tạm dừng**: nhấn `Ctrl+J`
    (`Cmd+J` trên macOS) để chạy. Nhấn lần nữa để tạm dừng.
 3. Một vòng tròn ở góc đếm ngược. Khi hết giờ, câu hỏi lật sang đáp án; khi vòng tiếp theo hết

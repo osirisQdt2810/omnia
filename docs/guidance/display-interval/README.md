@@ -25,7 +25,7 @@ the card again if you answer **Good**.
 
 ## How to use
 
-1. Turn on **Show the interval** (see *Where*) and press **Save**.
+1. Turn on **Show the interval** (see *Where*). It applies at once.
 2. Review as usual and show the answer.
 3. Read the label at the bottom right of the answer buttons, for example *interval: 4d*.
 

@@ -280,6 +280,9 @@
     side.appendChild(adder.node);
     root.appendChild(side);
     root.appendChild(detail);
+    // Every listed entry's form is built now, not when first shown: what the map reads must
+    // not change because an entry was looked at, or looking would save it (05-apply).
+    listed.forEach(open);
     select(selected, false);
     return {
       node: root,

@@ -104,7 +104,7 @@ with one tab per setting that is not a feature of its own:
   and whether card templates get the number.
 
 They explain or show what the grading features do rather than being one of them, so they have no
-page and no switch of their own. **Save** keeps every tab you changed at once.
+page and no switch of their own. A change on a tab is saved as you make it.
 
 A setting that only matters while a switch is on is greyed until you turn that switch on; its
 value is kept.
@@ -121,9 +121,16 @@ state written beside it.
 
 | Feature | Its page holds |
 |---|---|
-| Auto Flip, Typing Accuracy, Overdue Guard, Audio Speed, Voice Answer, Phrase Check | Its options, grouped — **Save** keeps them, **Cancel** puts back what is saved |
+| Auto Flip, Typing Accuracy, Overdue Guard, Audio Speed, Voice Answer, Phrase Check | Its options, grouped — each change is saved as you make it |
 | Smart Notes, Note Maintenance, Memory Stages, Cultivation | A button that opens a window of their own (**Open Smart Notes…**, …) |
 | Word Lookup | A small form with the loopback **port** and the clipper **token**. What each clipper searches and shows is set per clipper instead, from its own **Lookup…** button in Smart Notes → Integrations (§5) |
+
+A change on a page, or on a tab of the Grading settings window, is **saved as you make it** — half a
+second after the last one — and the feature takes it up at once. A message at the bottom says what
+was saved, with **Undo** to take it back (also Ctrl+Z, ⌘Z on macOS, while you are not typing in a
+box). Ctrl+S (⌘S) saves at once. A value the feature cannot accept is not saved: the page says why
+above its settings, and the next change tries again. The windows a feature opens for itself (Smart
+Notes, Note Maintenance, Memory Stages, AI Settings…) keep their own **Save**.
 
 Smart Notes' panel is the largest, and has its own **⚙ Options** modal inside it (§4.8) — which
 is why its settings are two levels deep rather than one. Its providers and keys are not in
@@ -278,8 +285,8 @@ grades Good, as in `auto` mode. Press Enter during that countdown to stop it and
 
 Shows the interval each answer button would give you, on the answer side.
 
-**Turn on:** *Grading* → **Settings** → the *Display Interval* tab → **Show the interval**, then
-**Save**. It is a setting rather than a feature with a page (if you had it switched on in an
+**Turn on:** *Grading* → **Settings** → the *Display Interval* tab → **Show the interval** (it
+applies at once). It is a setting rather than a feature with a page (if you had it switched on in an
 earlier version, it is still on).
 
 **Options:** `text_color`, and `expose_to_templates` if you want to place the value yourself in
@@ -605,7 +612,7 @@ clipper for Anki's browser.
 If you just want to see everything work, in order:
 
 1. Install from AnkiWeb (§1), open **Tools → Omnia**.
-2. **Grading → Settings → Display Interval**: turn on **Show the interval** and **Save**. Study
+2. **Grading → Settings → Display Interval**: turn on **Show the interval**. Study
    one card — the interval shows. *(No setup, proves the add-on is live.)*
 3. Tick **Auto Flip**, delays `3`/`3`, timer on. Study one card — it advances itself.
 4. Tick **Typing Accuracy**. Study a typed card, mistype a letter — the grade follows accuracy.

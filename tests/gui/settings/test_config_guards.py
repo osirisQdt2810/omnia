@@ -54,11 +54,12 @@ def _dialog(manager):
 
     install_gui_stubs()
     from omnia.gui.settings.dialog import SettingsDialog
+    from omnia.gui.settings.undo import SettingsUndo
 
     class _Dialog(SettingsDialog):
         def __init__(self) -> None:  # deliberately NOT SettingsDialog's
             self._manager = manager
-            self._category_names = ["Reviewing", "AI"]
+            self._undo = SettingsUndo()
             self.pushed: list[str] = []
 
         def _push_card_state(self, plugin_id: str) -> None:

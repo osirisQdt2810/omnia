@@ -227,3 +227,79 @@ class TestAStateIsPushedWithItsLine:
         dialog._push_card_state("auto_flip")
 
         assert '"line": "Question 5 s, answer 3 s \\u00b7 waits for audio"' in pushed[0]
+
+
+class _Written(_Repo):
+    """A repository that records what is written, and accepts everything."""
+
+    def __init__(self, stored: dict) -> None:
+        super().__init__()
+        self.sections = stored
+        self.writes: list = []
+
+    def feature_settings(self, plugin_id: str):
+        return types.SimpleNamespace(
+            dict=lambda: {"delay": 3.0, **self.sections.get(plugin_id, {})}
+        )
+
+    def section_rejects(self, _plugin_id: str, _values: dict) -> str:
+        return ""
+
+    def update_section(self, section: str, values: dict) -> None:
+        self.writes.append((section, dict(values)))
+        self.sections.setdefault(section, {}).update(values)
+
+
+@pytest.fixture
+def saving(monkeypatch):
+    from omnia.gui.settings.undo import SettingsUndo
+
+    window = SettingsDialog.__new__(SettingsDialog)
+    repo = _Written({"auto_flip": {"delay": 5.0}})
+    reloaded: list = []
+    window._manager = types.SimpleNamespace(
+        plugins=lambda: [_Fields()],
+        config=repo,
+        is_active=lambda _id: True,
+        reload=reloaded.append,
+    )
+    window._undo = SettingsUndo()
+    window._push_card_state = lambda _id: None
+    window.reloaded = reloaded
+    monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
+    return window
+
+
+class TestUndoingTheLastSave:
+    def test_it_is_routed(self):
+        assert HANDLERS["undo-config"] == "_on_undo_config"
+
+    def test_it_writes_back_what_the_save_replaced_and_redraws(self, saving):
+        assert (
+            saving._on_save_config({"id": "auto_flip", "values": {"delay": 8.0}}) == {}
+        )
+
+        answer = saving._on_undo_config({})
+
+        repo = saving._manager.config
+        assert repo.writes == [
+            ("auto_flip", {"delay": 8.0}),
+            ("auto_flip", {"delay": 5.0}),
+        ]
+        assert saving.reloaded == ["auto_flip", "auto_flip"]
+        assert answer["id"] == "auto_flip"
+        assert [field["key"] for field in answer["payload"]["fields"]] == ["delay"]
+
+    def test_there_is_only_one_step_back(self, saving):
+        saving._on_save_config({"id": "auto_flip", "values": {"delay": 8.0}})
+        saving._on_undo_config({})
+
+        assert saving._on_undo_config({}) == {"error": "Nothing to undo."}
+
+    def test_a_refused_save_leaves_nothing_to_undo(self, saving):
+        saving._manager.config.section_rejects = lambda _id, _values: "bad"
+
+        assert "error" in saving._on_save_config(
+            {"id": "auto_flip", "values": {"delay": -1}}
+        )
+        assert saving._on_undo_config({}) == {"error": "Nothing to undo."}
