@@ -650,21 +650,21 @@ def _mismatch(asset: RemoteAsset, written: int, digest: str) -> str:
 def bundled_models_dir() -> Path:
     """Locate the ``models/piper`` dir shipped / checked out beside the add-on.
 
-    ``models`` is NOT inside the source package — it sits at the repo/add-on root. Two layouts
-    resolve differently from ``__file__`` (``<root>/core/providers/tts/voice_models.py``):
+    ``models`` is NOT inside the source package — it sits at the repo/add-on root. Both
+    layouts are found from :func:`omnia.addon_dir`, so this module can move without the lookup
+    changing:
 
-    * Deployed (per-item symlinks): ``models`` is a symlinked SIBLING of the package items, so
-      it is ``parents[3]/models`` — using the un-resolved path so the ``core`` symlink isn't
-      chased back into ``src/omnia`` (where no ``models`` sibling exists).
-    * Dev/headless (``src/omnia`` package, repo-root ``models``): it is ``parents[5]/models``.
+    * Deployed: ``models`` is a SIBLING of the package items in the add-on folder.
+    * Dev/headless (``src/omnia`` package, repo-root ``models``): two levels above it.
 
     Prefer whichever ``models/piper`` actually exists; fall back to the deploy location so a
     fresh install still names a sensible directory in its messages.
     """
-    here = Path(__file__)
+    from omnia import addon_dir
+
     candidates = (
-        here.parents[3] / "models" / "piper",  # deployed add-on root sibling
-        here.parents[5] / "models" / "piper",  # dev repo root
+        addon_dir() / "models" / "piper",  # deployed add-on root sibling
+        addon_dir().parents[1] / "models" / "piper",  # dev repo root
     )
     for candidate in candidates:
         if candidate.is_dir():

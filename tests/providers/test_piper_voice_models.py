@@ -144,6 +144,18 @@ def _write(directory: Path, name: str, data: bytes) -> Path:
     return path
 
 
+class TestBundledModelsDir:
+    """``models/piper`` sits beside the add-on once deployed, at the repo root in a checkout."""
+
+    def test_the_checkout_reads_the_repo_models(self):
+        assert bundled_models_dir() == (REPO_ROOT / "models" / "piper").resolve()
+
+    def test_a_deployed_models_folder_wins(self, deployed_addon):
+        (deployed_addon / "models" / "piper").mkdir(parents=True)
+
+        assert bundled_models_dir() == (deployed_addon / "models" / "piper").resolve()
+
+
 class TestVoiceResolutionOrder:
     """user_files wins over the bundled copy, and both win over the network."""
 
