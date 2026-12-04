@@ -21,7 +21,8 @@ var tr = make(table, "tr");
 var leftCell = make(tr, "td", {class: "stat", align: "start"});
 var edit = make(leftCell, "button", {onclick: "pycmd('edit');"}, "Edit");
 var middle = make(tr, "td", {id: "middle"});
-make(middle, "button", {id: "ansbut"}, "Show Answer");
+// Far to the right: the row has all the room it wants unless a test says otherwise.
+make(middle, "button", {id: "ansbut"}, "Show Answer")._left = 600;
 var rightCell = make(tr, "td", {class: "stat"});
 make(rightCell, "button", {onclick: "pycmd('more');"}, "More");
 function row() { return document.getElementById("omnia-bar"); }
@@ -41,6 +42,8 @@ function snap(label) {
     middle: middle.children.length,
     styles: document.querySelectorAll("#omnia-bar-style").length,
     keys: docListeners.filter(function (l) { return l.type === "keydown"; }).length,
+    resize: windowListeners.length,
+    watching: observers.length,
     lib: !!window.omniaBar,
     calls: calls.slice(),
   });
@@ -185,13 +188,12 @@ class TestTakingItOff:
         assert none_left["present"] is False
 
     def test_remove_leaves_no_row_style_listener_or_library(self, run_in_page):
-        (state,) = run_in_page(_ANKI_BAR, _voice(), BarPage.remove_js(), _snap("gone"))
-        assert (state["present"], state["styles"], state["keys"], state["lib"]) == (
-            False,
-            0,
-            0,
-            False,
+        drawn, gone = run_in_page(
+            _ANKI_BAR, _voice(), _snap("drawn"), BarPage.remove_js(), _snap("gone")
         )
+        assert (drawn["keys"], drawn["resize"], drawn["watching"]) == (1, 1, 1)
+        assert (gone["present"], gone["styles"], gone["lib"]) == (False, 0, False)
+        assert (gone["keys"], gone["resize"], gone["watching"]) == (0, 0, 0)
 
     def test_drop_and_remove_are_harmless_on_a_page_without_the_bar(self, run_in_page):
         (state,) = run_in_page(
@@ -230,12 +232,117 @@ class TestWhatItSends:
             "omnia:bottom_bar:leave:voice_answer",
         ]
 
-    def test_escape_in_the_bar_closes_the_popovers(self, run_in_page):
-        (state,) = run_in_page(
+    def test_escape_closes_a_pinned_panel_and_is_silent_otherwise(self, run_in_page):
+        nothing_open, pinned, again = run_in_page(
             _ANKI_BAR,
-            _voice(),
+            _status(),
             'fire(document.body, "keydown", {key: "Escape"});',
+            _snap("nothing pinned"),
+            'fire(button("grading_status"), "click");',
             'fire(document.body, "keydown", {key: "a"});',
-            _snap("esc"),
+            'fire(document.body, "keydown", {key: "Escape"});',
+            _snap("pinned"),
+            'fire(document.body, "keydown", {key: "Escape"});',
+            _snap("already closed"),
         )
-        assert state["calls"] == ["omnia:bottom_bar:close"]
+        assert nothing_open["calls"] == []
+        assert pinned["calls"][-1] == "omnia:bottom_bar:close"
+        assert again["calls"] == pinned["calls"]
+
+
+#: A small layout for the row (the fake page lays nothing out): a button is ``full`` wide with
+#: its label and ``icon`` wide when the row shows icons only, nothing when left out; the row is
+#: as wide as its buttons, 6px after each, and starts at ``ROW_LEFT``, right after Edit.
+_LAYOUT = """
+var ROW_LEFT = 104;
+var SIZES = {voice_answer: {full: 40, icon: 30}, grading_status: {full: 200, icon: 30}};
+var rectOf = Node.prototype.getBoundingClientRect;
+Node.prototype.getBoundingClientRect = function () {
+  var plugin = this.getAttribute("data-plugin");
+  if (plugin && this.parentNode) {
+    var cramped = this.parentNode.classList.contains("omnia-bar--cramped");
+    var w = this.classList.contains("omnia-bar__btn--left-out") ? 0
+      : cramped ? SIZES[plugin].icon : SIZES[plugin].full;
+    return {left: 0, top: 0, width: w, right: w};
+  }
+  if (this.id === "omnia-bar") {
+    var total = 0;
+    this.children.forEach(function (b) { var w = b.getBoundingClientRect().width; if (w) { total += w + 6; } });
+    return {left: ROW_LEFT, top: 0, width: total, right: ROW_LEFT + total};
+  }
+  return rectOf.call(this);
+};
+var ansbut = document.getElementById("ansbut");
+edit._height = 23;
+function fitted(label) {
+  var r = row();
+  out.push({label: label, cap: r.style.maxWidth, cramped: r.classList.contains("omnia-bar--cramped"),
+    shown: r.children.filter(function (b) { return !b.classList.contains("omnia-bar__btn--left-out"); })
+      .map(function (b) { return b.getAttribute("data-plugin"); }),
+    minWidths: r.children.map(function (b) { return b.style.minWidth || null; }),
+    heights: r.children.map(function (b) { return b.style.height; })});
+}
+"""
+
+
+def _fit(run_in_page, first_middle_left: int) -> dict:
+    """The row fitted before a first middle button at ``first_middle_left`` (row at 104)."""
+    (state,) = run_in_page(
+        _ANKI_BAR,
+        _LAYOUT,
+        f"ansbut._left = {first_middle_left};",
+        _voice(),
+        _status(),
+        'fitted("x");',
+    )
+    return state
+
+
+class TestFittingTheRoom:
+    """The row never reaches Anki's first middle button (Show Answer, or Again)."""
+
+    def test_with_room_for_everything_it_is_only_capped(self, run_in_page):
+        state = _fit(run_in_page, 400)  # room 288 for 252
+        assert (state["cap"], state["cramped"]) == ("288px", False)
+        assert state["shown"] == ["voice_answer", "grading_status"]
+        assert state["minWidths"] == [None, None]
+
+    def test_a_long_label_is_cut_but_no_icon_is(self, run_in_page):
+        state = _fit(run_in_page, 300)  # room 188: icons (72) and 64 of label fit
+        assert (state["cap"], state["cramped"]) == ("188px", False)
+        assert state["minWidths"] == ["30px", "30px"]
+
+    def test_with_less_room_only_the_icons_stay(self, run_in_page):
+        state = _fit(run_in_page, 220)  # room 108 < 72 + 64
+        assert (state["cap"], state["cramped"]) == ("108px", True)
+        assert state["shown"] == ["voice_answer", "grading_status"]
+
+    def test_with_less_still_the_last_buttons_are_left_out_whole(self, run_in_page):
+        state = _fit(run_in_page, 160)  # room 48: one icon
+        assert (state["cramped"], state["shown"]) == (True, ["voice_answer"])
+
+    def test_with_no_room_nothing_is_shown(self, run_in_page):
+        state = _fit(run_in_page, 110)
+        assert (state["cap"], state["shown"]) == ("0px", [])
+
+    def test_every_button_takes_edits_height(self, run_in_page):
+        assert _fit(run_in_page, 400)["heights"] == ["23px", "23px"]
+
+    def test_it_refits_when_anki_swaps_the_middle_cell_and_on_resize(self, run_in_page):
+        wide, swapped, resized = run_in_page(
+            _ANKI_BAR,
+            _LAYOUT,
+            "ansbut._left = 400;",
+            _voice(),
+            _status(),
+            'fitted("wide");',
+            # Anki replaces #middle (showAnswer): Again where Show Answer was, further left.
+            "ansbut._left = 160; mutated(middle);",
+            'fitted("answer buttons");',
+            "ansbut._left = 400; fireWindow('resize');",
+            'fitted("resized");',
+        )
+        assert wide["shown"] == ["voice_answer", "grading_status"]
+        assert swapped["shown"] == ["voice_answer"]
+        assert resized["shown"] == wide["shown"]
+        assert resized["cramped"] is False
