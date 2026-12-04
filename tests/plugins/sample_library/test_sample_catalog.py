@@ -367,7 +367,7 @@ class TestNoteTypeSpec:
         with pytest.raises(NoteTypeSpecError, match="cloze"):
             NoteTypeSpec.from_anki_model(model)
 
-    def test_field_refs_read_every_tag_form(self):
+    def test_gap_refs_read_every_tag_form(self):
         spec = NoteTypeSpec.from_dict(
             self._data(
                 templates=[
@@ -380,7 +380,29 @@ class TestNoteTypeSpec:
             )
         )
 
-        assert {"A", "B", "C", "D", "E"} <= spec.templates[0].field_refs()
+        refs = spec.templates[0].gap_refs()
+
+        assert {"A", "D", "E"} <= refs
+        assert not {"B", "C"} & refs  # a section only tests its field
+
+    def test_a_field_shown_only_inside_its_own_section_leaves_no_gap(self):
+        spec = NoteTypeSpec.from_dict(
+            self._data(
+                templates=[
+                    {
+                        "name": "Card",
+                        "front": "{{#F}}<div>{{F}}</div>{{/F}} {{#A}}{{G}}{{/A}}",
+                        "back": "{{#H}}{{H}}{{/H}} {{H}}",
+                    }
+                ]
+            )
+        )
+
+        refs = spec.templates[0].gap_refs()
+
+        assert "F" not in refs
+        assert "G" in refs  # inside another field's section: empty G still leaves a gap
+        assert "H" in refs  # guarded once, shown bare once
 
 
 class TestSampleIds:

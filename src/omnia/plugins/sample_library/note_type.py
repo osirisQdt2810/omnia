@@ -42,17 +42,21 @@ class TemplateSpec:
         """The JSON shape (``name``, ``front``, ``back``)."""
         return {"name": self.name, "front": self.front, "back": self.back}
 
-    def field_refs(self) -> set[str]:
-        """The field names this template renders, on either side.
+    def gap_refs(self) -> set[str]:
+        """The fields this template shows where an empty value leaves a gap, on either side.
 
         A tag is ``{{Field}}``, ``{{#Field}}``/``{{^Field}}``/``{{/Field}}`` (sections) or
-        ``{{filter:...:Field}}``; the field is what follows the last colon. ``FrontSide`` and
-        the like come out too, which is harmless: callers intersect with real field names.
+        ``{{filter:...:Field}}``; the field is what follows the last colon. A section only
+        tests its field, and a field shown only inside its own ``{{#Field}}…{{/Field}}``
+        section renders nothing when it is empty: neither leaves a gap. ``FrontSide`` and the
+        like come out too, which is harmless: callers intersect with real field names.
         """
-        refs = set()
-        for tag in _TAG_RE.findall(self.front + self.back):
-            refs.add(tag.strip().lstrip("#^/").split(":")[-1].strip())
-        return refs
+        return {
+            name
+            for side in (self.front, self.back)
+            for name in _shown(side)
+            if name in _shown(_without_sections_of(name, side))
+        }
 
 
 @dataclass(frozen=True)
@@ -214,6 +218,26 @@ def _require_unique(kind: str, names: Any) -> None:
         seen.add(key)
 
 
+def _shown(source: str) -> set[str]:
+    """The fields ``source`` puts on the card: every tag but a section's (``#``/``^``/``/``)."""
+    return {
+        tag.split(":")[-1].strip()
+        for tag in (raw.strip() for raw in _TAG_RE.findall(source))
+        if tag and tag[0] not in "#^/"
+    }
+
+
+def _without_sections_of(name: str, source: str) -> str:
+    """``source`` with every ``{{#name}}…{{/name}}`` section cut out."""
+    field = re.escape(name)
+    return re.sub(
+        r"\{\{#\s*" + field + r"\s*\}\}.*?\{\{/\s*" + field + r"\s*\}\}",
+        "",
+        source,
+        flags=re.DOTALL,
+    )
+
+
 def _text(data: Mapping[str, Any], key: str, *, required: bool = True) -> str:
     value = data.get(key, None if required else "")
     if not isinstance(value, str):
@@ -234,8 +258,9 @@ class NoteTypeDiff:
         case_mismatches: ``(theirs, the sample's)`` names that differ only in case. Anki
             treats them as one name, but Smart Notes rules and Word Mastery roles match
             names exactly, so an update over them would configure fields that do not exist.
-        blank_fields: Added fields that the rewritten/added templates render — existing
-            notes have them empty, so those cards show a gap until they are generated.
+        blank_fields: Added fields that the rewritten/added templates render outside their
+            own ``{{#Field}}`` section — existing notes have them empty, so those cards show
+            a gap until they are generated.
     """
 
     fields_to_add: tuple[str, ...] = ()
@@ -253,7 +278,7 @@ class NoteTypeDiff:
         templates = [str(t.get("name", "")) for t in model.get("tmpls", [])]
         sample_templates = [t.name for t in spec.templates]
         fields_to_add = tuple(f for f in spec.fields if _match(f, fields) is None)
-        rendered = set().union(*(t.field_refs() for t in spec.templates))
+        rendered = set().union(*(t.gap_refs() for t in spec.templates))
         return cls(
             fields_to_add=fields_to_add,
             templates_to_add=tuple(
