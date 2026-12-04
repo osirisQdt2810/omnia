@@ -13,7 +13,12 @@
   display: grid; grid-template-columns: 228px minmax(0, 1fr); height: 100vh; overflow: hidden;
 }
 .omnia-main { min-width: 0; height: 100vh; overflow-y: auto; }
-.omnia-content { max-width: 780px; padding: 26px 34px 40px; }
+/* The view follows the window: it fills the width beside the sidebar, up to a comfortable
+   maximum, and is centred beyond it, with padding that grows with the window. A pane's header
+   and every row lay their controls at the view's right edge, so they move with the window. */
+.omnia-content {
+  max-width: 1280px; margin: 0 auto; padding: 26px clamp(20px, 3.5vw, 56px) 40px;
+}
 .omnia-overview[hidden], .omnia-pane[hidden], .omnia-results[hidden] { display: none; }
 
 /* -- the one focus ring ---------------------------------------------------------------- */
@@ -550,11 +555,30 @@
 .omnia-field[data-variant="cards"] .omnia-field-control {
   grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
 }
+/* A wide window: a slider or a text box would stretch across the whole view, so it moves to the
+   row's right edge, where every other control is, at a width a hand can sweep. A bands track,
+   choice cards and the per-note-type list keep the full width: their layout is the point. Only
+   on the settings page's own rows, not inside a note type's entry, which is narrower. */
+@media (min-width: 1200px) {
+  .omnia-content .omnia-config-fields > .omnia-field[data-control="slider"] .omnia-field-control,
+  .omnia-content .omnia-section > .omnia-field[data-control="slider"] .omnia-field-control,
+  .omnia-content .omnia-config-fields > .omnia-field[data-control="text"] .omnia-field-control,
+  .omnia-content .omnia-section > .omnia-field[data-control="text"] .omnia-field-control,
+  .omnia-content .omnia-config-fields > .omnia-field[data-control="secret"] .omnia-field-control,
+  .omnia-content .omnia-section > .omnia-field[data-control="secret"] .omnia-field-control {
+    grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: end; width: 380px;
+    margin: 0;
+  }
+}
 
 .omnia-field-help {
   margin-top: 1px; color: var(--fg-muted); font-size: var(--t-help); line-height: 1.42;
   white-space: pre-line;
 }
+/* However wide the row grows, its words keep a line that reads in one sweep (UI_DESIGN §4.3:
+   help is a line of at most 80 characters). */
+.omnia-field-help, .omnia-field-more, .omnia-field-reason, .omnia-choice-help,
+.omnia-ov-sub { max-width: 80ch; }
 /* Inline code in the help, e.g. a value you could type. The plugins author these with RST
    double backticks; leaving them as literal characters put ``vi`` on screen. */
 .omnia-field-help code {
