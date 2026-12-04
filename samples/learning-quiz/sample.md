@@ -128,10 +128,14 @@ window.LQ = (function () {
   };
   /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
      how you give the answer, by the way the card asks for it ("check": a Self card with key
-     points; "self": you grade it). A step written as a pair reads its first half where the card
-     can report its score to Omnia (pycmd: Anki's reviewer), and its second where you grade it
-     (another app). */
+     points; "self": you grade it). A step written as a list reads, by what the template can
+     tell: its first item when Memory Stages passes card info (it is on, so it grades the card);
+     its second when the card can report its score (pycmd) but has no card info, where Memory
+     Stages may grade it (its "Expose to card templates" off) or not (it is off); its third when
+     the card cannot report (another app). */
   var GRADED = ["The card turns over and grades itself.",
+    "The card turns over and, with Memory Stages on, grades itself; otherwise grade yourself " +
+      "with the buttons.",
     "On the back, grade yourself with the buttons."];
   var TODO = {
     CQ: ["Recall the term or fact the question asks for, before you look at any answer."],
@@ -158,6 +162,8 @@ window.LQ = (function () {
       GRADED],
     self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
     check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
+      "Untick each key point you missed: with Memory Stages on, that is your grade; otherwise " +
+        "grade yourself with the buttons.",
       "Untick each key point you missed, then grade yourself with the buttons."]]
   };
   var STORE = "lq.last";
@@ -298,18 +304,17 @@ window.LQ = (function () {
     });
   };
   /* The "What to do" box for a card answered `way`: the format's steps, then how to answer.
-     Who grades follows pycmd, as the Quiz front and the Self back do: the card reports its score
-     whether or not Memory Stages exposes card info to the template.
+     Its grading step is picked as ANSWER's comment says: by card info, else pycmd, else you.
      In full while the card is new or young (answered fewer than two times before, or no card
      info from Omnia); on a familiar card, folded to one line, its key step, that a click opens.
      The click keeps the focus where it was, so a typed card's input still has the keyboard. */
   L.todo = function (way) {
     var box = document.getElementById("lq-todo");
     if (!box) return;
-    var m = L.mastery(), live = typeof pycmd === "function";
+    var m = L.mastery(), who = typeof pycmd !== "function" ? 2 : m ? 0 : 1;
     var think = TODO[L.raw("format").toUpperCase()] || [];
     var steps = think.concat(ANSWER[way] || []).map(function (s) {
-      return typeof s === "string" ? s : s[live ? 0 : 1];
+      return typeof s === "string" ? s : s[who];
     });
     var fold = L.el(box, "details", "lq-todo-box"), head = L.el(fold, "summary", "lq-todo-head");
     head.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
@@ -620,10 +625,14 @@ window.LQ = (function () {
   };
   /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
      how you give the answer, by the way the card asks for it ("check": a Self card with key
-     points; "self": you grade it). A step written as a pair reads its first half where the card
-     can report its score to Omnia (pycmd: Anki's reviewer), and its second where you grade it
-     (another app). */
+     points; "self": you grade it). A step written as a list reads, by what the template can
+     tell: its first item when Memory Stages passes card info (it is on, so it grades the card);
+     its second when the card can report its score (pycmd) but has no card info, where Memory
+     Stages may grade it (its "Expose to card templates" off) or not (it is off); its third when
+     the card cannot report (another app). */
   var GRADED = ["The card turns over and grades itself.",
+    "The card turns over and, with Memory Stages on, grades itself; otherwise grade yourself " +
+      "with the buttons.",
     "On the back, grade yourself with the buttons."];
   var TODO = {
     CQ: ["Recall the term or fact the question asks for, before you look at any answer."],
@@ -650,6 +659,8 @@ window.LQ = (function () {
       GRADED],
     self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
     check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
+      "Untick each key point you missed: with Memory Stages on, that is your grade; otherwise " +
+        "grade yourself with the buttons.",
       "Untick each key point you missed, then grade yourself with the buttons."]]
   };
   var STORE = "lq.last";
@@ -790,18 +801,17 @@ window.LQ = (function () {
     });
   };
   /* The "What to do" box for a card answered `way`: the format's steps, then how to answer.
-     Who grades follows pycmd, as the Quiz front and the Self back do: the card reports its score
-     whether or not Memory Stages exposes card info to the template.
+     Its grading step is picked as ANSWER's comment says: by card info, else pycmd, else you.
      In full while the card is new or young (answered fewer than two times before, or no card
      info from Omnia); on a familiar card, folded to one line, its key step, that a click opens.
      The click keeps the focus where it was, so a typed card's input still has the keyboard. */
   L.todo = function (way) {
     var box = document.getElementById("lq-todo");
     if (!box) return;
-    var m = L.mastery(), live = typeof pycmd === "function";
+    var m = L.mastery(), who = typeof pycmd !== "function" ? 2 : m ? 0 : 1;
     var think = TODO[L.raw("format").toUpperCase()] || [];
     var steps = think.concat(ANSWER[way] || []).map(function (s) {
-      return typeof s === "string" ? s : s[live ? 0 : 1];
+      return typeof s === "string" ? s : s[who];
     });
     var fold = L.el(box, "details", "lq-todo-box"), head = L.el(fold, "summary", "lq-todo-head");
     head.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
@@ -959,10 +969,14 @@ window.LQ = (function () {
   };
   /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
      how you give the answer, by the way the card asks for it ("check": a Self card with key
-     points; "self": you grade it). A step written as a pair reads its first half where the card
-     can report its score to Omnia (pycmd: Anki's reviewer), and its second where you grade it
-     (another app). */
+     points; "self": you grade it). A step written as a list reads, by what the template can
+     tell: its first item when Memory Stages passes card info (it is on, so it grades the card);
+     its second when the card can report its score (pycmd) but has no card info, where Memory
+     Stages may grade it (its "Expose to card templates" off) or not (it is off); its third when
+     the card cannot report (another app). */
   var GRADED = ["The card turns over and grades itself.",
+    "The card turns over and, with Memory Stages on, grades itself; otherwise grade yourself " +
+      "with the buttons.",
     "On the back, grade yourself with the buttons."];
   var TODO = {
     CQ: ["Recall the term or fact the question asks for, before you look at any answer."],
@@ -989,6 +1003,8 @@ window.LQ = (function () {
       GRADED],
     self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
     check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
+      "Untick each key point you missed: with Memory Stages on, that is your grade; otherwise " +
+        "grade yourself with the buttons.",
       "Untick each key point you missed, then grade yourself with the buttons."]]
   };
   var STORE = "lq.last";
@@ -1129,18 +1145,17 @@ window.LQ = (function () {
     });
   };
   /* The "What to do" box for a card answered `way`: the format's steps, then how to answer.
-     Who grades follows pycmd, as the Quiz front and the Self back do: the card reports its score
-     whether or not Memory Stages exposes card info to the template.
+     Its grading step is picked as ANSWER's comment says: by card info, else pycmd, else you.
      In full while the card is new or young (answered fewer than two times before, or no card
      info from Omnia); on a familiar card, folded to one line, its key step, that a click opens.
      The click keeps the focus where it was, so a typed card's input still has the keyboard. */
   L.todo = function (way) {
     var box = document.getElementById("lq-todo");
     if (!box) return;
-    var m = L.mastery(), live = typeof pycmd === "function";
+    var m = L.mastery(), who = typeof pycmd !== "function" ? 2 : m ? 0 : 1;
     var think = TODO[L.raw("format").toUpperCase()] || [];
     var steps = think.concat(ANSWER[way] || []).map(function (s) {
-      return typeof s === "string" ? s : s[live ? 0 : 1];
+      return typeof s === "string" ? s : s[who];
     });
     var fold = L.el(box, "details", "lq-todo-box"), head = L.el(fold, "summary", "lq-todo-head");
     head.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
@@ -1225,10 +1240,14 @@ window.LQ = (function () {
   };
   /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
      how you give the answer, by the way the card asks for it ("check": a Self card with key
-     points; "self": you grade it). A step written as a pair reads its first half where the card
-     can report its score to Omnia (pycmd: Anki's reviewer), and its second where you grade it
-     (another app). */
+     points; "self": you grade it). A step written as a list reads, by what the template can
+     tell: its first item when Memory Stages passes card info (it is on, so it grades the card);
+     its second when the card can report its score (pycmd) but has no card info, where Memory
+     Stages may grade it (its "Expose to card templates" off) or not (it is off); its third when
+     the card cannot report (another app). */
   var GRADED = ["The card turns over and grades itself.",
+    "The card turns over and, with Memory Stages on, grades itself; otherwise grade yourself " +
+      "with the buttons.",
     "On the back, grade yourself with the buttons."];
   var TODO = {
     CQ: ["Recall the term or fact the question asks for, before you look at any answer."],
@@ -1255,6 +1274,8 @@ window.LQ = (function () {
       GRADED],
     self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
     check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
+      "Untick each key point you missed: with Memory Stages on, that is your grade; otherwise " +
+        "grade yourself with the buttons.",
       "Untick each key point you missed, then grade yourself with the buttons."]]
   };
   var STORE = "lq.last";
@@ -1395,18 +1416,17 @@ window.LQ = (function () {
     });
   };
   /* The "What to do" box for a card answered `way`: the format's steps, then how to answer.
-     Who grades follows pycmd, as the Quiz front and the Self back do: the card reports its score
-     whether or not Memory Stages exposes card info to the template.
+     Its grading step is picked as ANSWER's comment says: by card info, else pycmd, else you.
      In full while the card is new or young (answered fewer than two times before, or no card
      info from Omnia); on a familiar card, folded to one line, its key step, that a click opens.
      The click keeps the focus where it was, so a typed card's input still has the keyboard. */
   L.todo = function (way) {
     var box = document.getElementById("lq-todo");
     if (!box) return;
-    var m = L.mastery(), live = typeof pycmd === "function";
+    var m = L.mastery(), who = typeof pycmd !== "function" ? 2 : m ? 0 : 1;
     var think = TODO[L.raw("format").toUpperCase()] || [];
     var steps = think.concat(ANSWER[way] || []).map(function (s) {
-      return typeof s === "string" ? s : s[live ? 0 : 1];
+      return typeof s === "string" ? s : s[who];
     });
     var fold = L.el(box, "details", "lq-todo-box"), head = L.el(fold, "summary", "lq-todo-head");
     head.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
