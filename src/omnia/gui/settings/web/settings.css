@@ -392,8 +392,9 @@
 .omnia-tab-panel[hidden] { display: none; }
 .omnia-tab-intro { display: flex; align-items: center; gap: 12px; margin: 0 2px 12px; }
 .omnia-tab-desc { flex: 1; min-width: 0; max-width: 80ch; margin: 0; color: var(--fg-muted); }
+/* At the right edge, however wide the window: the line beside it keeps its own length. */
 .omnia-tab-intro .omnia-guide {
-  border-color: transparent; box-shadow: none; background: transparent;
+  margin-left: auto; border-color: transparent; box-shadow: none; background: transparent;
   color: var(--accent-text); padding: 0 8px;
 }
 .omnia-tab-intro .omnia-guide:hover { background: var(--hover); }
