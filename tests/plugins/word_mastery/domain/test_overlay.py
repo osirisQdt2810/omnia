@@ -7,19 +7,13 @@ import re
 
 import pytest
 
-from omnia.plugins.word_mastery.answer_overlay import (
-    CLEAR_JS,
-    OVERLAY_CSS,
-    OVERLAY_LIB_JS,
-    REMOVE_JS,
-)
 from omnia.plugins.word_mastery.config import TemplateRole
-from omnia.plugins.word_mastery.logic import (
+from omnia.plugins.word_mastery.domain.logic import (
     NoteTypeRoles,
     RecallFormat,
     SupportedFormats,
 )
-from omnia.plugins.word_mastery.overlay import (
+from omnia.plugins.word_mastery.domain.overlay import (
     FLIP_DELAY_MS,
     LABELS,
     PANEL_CHOICE,
@@ -29,13 +23,19 @@ from omnia.plugins.word_mastery.overlay import (
     PANEL_TYPE,
     OverlayBuilder,
 )
-from omnia.plugins.word_mastery.overlay_settings import (
+from omnia.plugins.word_mastery.domain.overlay_settings import (
     OVERLAY_DEFAULT_ROLES,
     OVERLAY_KEYS,
     OverlaySpec,
     role_key,
 )
-from omnia.plugins.word_mastery.quiz import ScopedPool
+from omnia.plugins.word_mastery.domain.quiz import ScopedPool
+from omnia.plugins.word_mastery.integration.answer_overlay import (
+    CLEAR_JS,
+    OVERLAY_CSS,
+    OVERLAY_LIB_JS,
+    REMOVE_JS,
+)
 
 _SPEC = OverlaySpec(answer_field="Phrasal", cue_field="Meaning (vi)")
 _FIELDS = {"Phrasal": "give up", "Meaning (vi)": "từ bỏ", "Choices": ""}

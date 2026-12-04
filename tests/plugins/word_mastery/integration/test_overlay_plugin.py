@@ -12,8 +12,8 @@ from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.word_mastery import WordMasteryPlugin
-from omnia.plugins.word_mastery.answer_overlay import CLEAR_JS, REMOVE_JS
 from omnia.plugins.word_mastery.config import WordMasterySettings
+from omnia.plugins.word_mastery.integration.answer_overlay import CLEAR_JS, REMOVE_JS
 from tests.conftest import REPO_ROOT
 from tests.plugins.word_mastery.mastery_fakes import NOW, FakeCollection
 

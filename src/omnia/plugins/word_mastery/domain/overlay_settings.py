@@ -21,7 +21,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.plugins.word_mastery.logic import NoteTypeRoles
+from omnia.plugins.word_mastery.domain.logic import NoteTypeRoles
 
 ANSWER_FIELD = "answer_field"
 CUE_FIELD = "cue_field"

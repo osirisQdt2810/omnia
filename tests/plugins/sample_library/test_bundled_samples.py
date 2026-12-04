@@ -118,7 +118,7 @@ class TestTheShippedLibrary:
     def test_interview_speaking_has_no_template_quizzing_the_ask_card(self, catalog):
         # The Ask card is asked by the overlay; a template reporting its own score there would
         # turn the panel off (two quizzes). Order reports its taps, and is meant to.
-        from omnia.plugins.word_mastery.grading import TemplateScore
+        from omnia.plugins.word_mastery.domain.grading import TemplateScore
 
         templates = {
             t.name: t for t in catalog.get("interview-speaking").note_type.templates
@@ -140,7 +140,7 @@ class TestTheShippedLibrary:
     )
     def test_the_interview_guide_quotes_the_panel_as_drawn(self, name, language):
         # The words the panel shows come from the overlay's own labels, in each language.
-        from omnia.plugins.word_mastery.overlay import LABELS
+        from omnia.plugins.word_mastery.domain.overlay import LABELS
 
         guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
         for key in ("say", "show_parts", "done", "said_it", "show_answer"):
@@ -149,7 +149,7 @@ class TestTheShippedLibrary:
 
     @pytest.mark.parametrize("name", ["guide.md", "guide.vi.md"])
     def test_the_interview_guides_cued_example_is_what_the_panel_shows(self, name):
-        from omnia.plugins.word_mastery.quiz import AnswerText, PhraseCue
+        from omnia.plugins.word_mastery.domain.quiz import AnswerText, PhraseCue
 
         answer = (
             "I enjoy my current team, but I want to own a product end to end, and this "
@@ -440,7 +440,7 @@ class TestInterviewSpeakingSetsUpMemoryStages:
     def test_roles_and_overlay_read_back_with_word_masterys_model(self, catalog):
         from omnia.plugins.sample_library.services.ledger import NoteTypeEntryLink
         from omnia.plugins.word_mastery.config import WordMasterySettings
-        from omnia.plugins.word_mastery.setup_checks import (
+        from omnia.plugins.word_mastery.domain.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,
