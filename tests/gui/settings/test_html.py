@@ -837,6 +837,39 @@ class TestPageAssets:
         width = int(re.search(r"max-width:\s*min\((\d+)px", rule).group(1))
         assert 360 <= width <= 420
 
+    def test_the_page_is_drawn_on_omnias_tokens(self):
+        css = _page_css(build_settings_html([], dark=False))
+
+        # The tokens first, so the page's own rules read them; the page names no palette.
+        assert css.index("--canvas:") < css.index(".omnia-shell {")
+        assert "--bg-top" not in css and "--card-top" not in css
+
+    def test_no_control_wears_a_gradient(self):
+        # One accent, flat (UI_DESIGN §4): the only gradients left draw a value — the slider's
+        # filled share and the hatching of a band switched off — never a control's paint.
+        css = _page_css(build_settings_html([], dark=False))
+        painted = {
+            selector.strip()
+            for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+            if "gradient(" in body
+        }
+
+        assert painted == {
+            ".omnia-range::-webkit-slider-runnable-track",
+            '.omnia-bands-seg[aria-pressed="false"]::before',
+        }
+
+    def test_nothing_lifts_on_hover(self):
+        css = _page_css(build_settings_html([], dark=False))
+        hovers = [
+            body
+            for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+            if ":hover" in selector
+        ]
+
+        assert hovers
+        assert not [body for body in hovers if "transform" in body]
+
     def test_no_stylesheet_rule_is_left_without_a_producer(self):
         # The flat-list markup that wore `omnia-section` is gone. The name came back for the
         # config panel's field groups, so its rules must have that producer, not linger.
