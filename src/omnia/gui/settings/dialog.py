@@ -992,6 +992,8 @@ class SettingsDialog(WebDialog):
         self._jobs_shown.clear()
         self._sync_shown = (None, "")
         self._frames.close_all()
+        # A script left for a pane's page was for the page that is gone.
+        self._pane_scripts.clear()
         self.set_html(self._render(view=view))
         from aqt.qt import QDialog
 
