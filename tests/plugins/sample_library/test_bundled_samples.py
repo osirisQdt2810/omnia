@@ -190,7 +190,9 @@ class TestTheShippedLibrary:
         ):
             assert plugin in guide
 
-    @pytest.mark.parametrize("sample_id", ["ankivocabulary", "interview-speaking"])
+    @pytest.mark.parametrize(
+        "sample_id", ["ankivocabulary", "interview-speaking", "learning-quiz"]
+    )
     def test_every_guide_has_a_vietnamese_version_of_the_same_shape(
         self, catalog, sample_id
     ):
