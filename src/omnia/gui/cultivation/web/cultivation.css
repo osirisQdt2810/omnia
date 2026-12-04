@@ -3,6 +3,11 @@
    it wears one; everything else (the DSA detail, the setup) is quieter and one tab away. Drawn
    on Omnia's design tokens (prepended by gui/assets.with_tokens). */
 .cv-page { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; min-height: 100vh; }
+/* Drawn in Cultivation's pane of the settings window (gui/embedded): the pane's header names it
+   and its margins frame it, so only the tabs and Refresh stay above the cards. */
+.omnia-embedded .cv-page { padding: 0 0 18px; min-height: 0; }
+.omnia-embedded .cv-head-title { display: none; }
+.omnia-embedded .cv-head { justify-content: flex-end; }
 .cv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .cv-head h1 { margin: 0; font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em; }
 .cv-sub { margin: 4px 0 0; color: var(--fg-muted); }

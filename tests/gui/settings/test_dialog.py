@@ -15,6 +15,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 from omnia.core.plugin import ConfigField, FeaturePlugin  # noqa: E402
+from omnia.gui.embedded import EmbeddedFrames  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
 
@@ -80,6 +81,9 @@ def dialog(monkeypatch):
     window._pane = ""
     window.titles = []
     window.setWindowTitle = window.titles.append
+    window._frames = EmbeddedFrames(
+        {}, eval_js=lambda js: None, parent_widget=lambda: None
+    )
     monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
     return window
 
@@ -201,6 +205,7 @@ class TestEachFeaturesModel:
             window, plugin_id
         )
         window._has_guide = lambda plugin: SettingsDialog._has_guide(window, plugin)
+        window._feature_pages = dict
 
         model = SettingsDialog._feature(window, _Plugin())
 
@@ -218,6 +223,7 @@ class TestEachFeaturesModel:
             _guide_catalog=types.SimpleNamespace(has=lambda slug: False),
             _status_line=lambda plugin_id: "",
             _has_guide=lambda plugin: False,
+            _feature_pages=dict,
         )
 
         model = SettingsDialog._feature(window, _Window())

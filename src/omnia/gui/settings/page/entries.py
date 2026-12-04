@@ -49,6 +49,8 @@ class FeatureModel:
     #: Whether its settings are a window of its own (Smart Notes, Note Maintenance…) rather
     #: than fields its pane draws.
     custom: bool = False
+    #: Whether that window's page is drawn in its pane instead, in a frame (Cultivation).
+    embedded: bool = False
     #: How it is set up now, in one line ("" shows the description instead).
     status_line: str = ""
     style: FeatureStyle = field(default_factory=lambda: feature_style("", ""))
