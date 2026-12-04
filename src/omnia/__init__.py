@@ -182,6 +182,9 @@ def _bootstrap() -> None:
         )
     except Exception:
         logger.exception("Could not read Omnia's interface language")
+    # Before the plugins: a provider a plugin builds for omnia-llm's endpoint must find its
+    # waker registered, or it is cached without one.
+    _restore_omnia_llm(repository)
     _manager = PluginManager(repository, paths)
     _manager.setup()
     _restore_sharing(repository)
@@ -203,6 +206,21 @@ def _restore_sharing(repository: Any) -> None:
         start_if_enabled(repository, inventory_reader(repository))
     except Exception:
         get_logger().exception("omnia: could not restore sync sharing")
+
+
+def _restore_omnia_llm(repository: Any) -> None:
+    """Make the local omnia-llm runtime reachable, and start it if the learner left it on.
+
+    Its endpoint is woken before each request from now on (ADR-049). The start itself runs on a
+    thread of its own and only when the learner installed it and did not press Stop; a failure
+    is the row's to show, never a dialog in the middle of startup.
+    """
+    try:
+        from omnia.core.runtime.omnia_llm import activate
+
+        activate(repository)
+    except Exception:
+        get_logger().exception("omnia: could not restore the omnia-llm runtime")
 
 
 def _install_menu() -> None:

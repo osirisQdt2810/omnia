@@ -29,6 +29,7 @@ from __future__ import annotations
 import atexit
 import glob
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -132,6 +133,15 @@ _WINDOWS_PYTHON_SEARCH_GLOBS: tuple[tuple[str, str], ...] = (
     ("LOCALAPPDATA", "Python/pythoncore-3.*/python.exe"),
 )
 
+# How often a cancellable tool run asks whether the learner gave up. A child that prints nothing
+# for minutes (pip resolving, a silent download) is still ended within this long of the click.
+_CANCEL_POLL_SECONDS = 0.25
+
+# An argv token that is a placeholder and nothing else (``"{mode}"``). Only whole tokens are
+# checked for being left unfilled: a placeholder embedded in a longer token is always one of the
+# built-ins (``"{bin}/piper"``), and a literal brace inside a path is the user's business.
+_PLACEHOLDER = re.compile(r"\{[a-z_]+\}")
+
 # Interpreter-steering variables a child must not inherit. Anki (or whoever launched it) may set
 # them for its OWN bundled interpreter; inherited by the host Python that builds a venv, by pip, or
 # by a sidecar, they point that interpreter at Anki's stdlib / vendored packages instead of its own.
@@ -152,6 +162,17 @@ def _feed_stdin(stdin: Any, data: bytes | None) -> None:
             stdin.close()
         except OSError:
             _logger.debug("closing a child's stdin failed", exc_info=True)
+
+
+def _kill_when_cancelled(
+    proc: Any, cancelled: Callable[[], bool], finished: threading.Event
+) -> None:
+    """Kill ``proc`` once ``cancelled()`` answers True, unless ``finished`` is set first."""
+    while not finished.wait(_CANCEL_POLL_SECONDS):
+        if cancelled():
+            if proc.poll() is None:
+                proc.kill()
+            return
 
 
 def _within(version: tuple[int, int], spec: NativeRuntimeSpec) -> bool:
@@ -378,11 +399,14 @@ class ProcessRunner(Protocol):
         *,
         input: bytes | None = None,
         on_line: Callable[[str], None] | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> tuple[int, bytes]:
         """Run ``argv`` to completion, handing each output line to ``on_line`` as it arrives.
 
         stderr is folded into stdout (captured, never inherited). ``input`` (if given) is
-        written to the child's stdin, which is then closed. Returns ``(exit_code, output)``.
+        written to the child's stdin, which is then closed. ``cancelled`` (if given) is polled
+        while the child runs, silent or not; once it answers True the child is killed and its
+        exit code returned. Returns ``(exit_code, output)``.
         """
         ...
 
@@ -495,6 +519,7 @@ class SubprocessRunner:
         *,
         input: bytes | None = None,
         on_line: Callable[[str], None] | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> tuple[int, bytes]:
         # Unbuffered, or a Python child's progress lines sit in its pipe buffer and all arrive
         # at the end — the opposite of what streaming them is for.
@@ -514,6 +539,17 @@ class SubprocessRunner:
             target=_feed_stdin, args=(proc.stdin, input), daemon=True
         )
         feeder.start()
+        # The read below blocks for as long as the child prints nothing, so a Cancel cannot be
+        # noticed there: a watcher polls it and kills the child, which ends the read.
+        finished = threading.Event()
+        watcher: threading.Thread | None = None
+        if cancelled is not None:
+            watcher = threading.Thread(
+                target=_kill_when_cancelled,
+                args=(proc, cancelled, finished),
+                daemon=True,
+            )
+            watcher.start()
         output = bytearray()
         try:
             assert proc.stdout is not None  # stdout=PIPE above
@@ -529,7 +565,10 @@ class SubprocessRunner:
                 proc.wait()
             if proc.stdout is not None:
                 proc.stdout.close()
+            finished.set()
             feeder.join(timeout=5)
+            if watcher is not None:
+                watcher.join(timeout=5)
         return code, bytes(output)
 
     def is_listening(self, host: str, port: int, timeout: float = 1.0) -> bool:
@@ -564,16 +603,25 @@ class SubprocessRunner:
 class _ProgressFeedback(DownloadFeedback):
     """Forwards a bootstrap download's progress lines to ``ensure_installed``'s callback.
 
-    Never cancels: the install row has no Cancel of its own yet, and a download nobody can
-    stop is still bounded by its pinned size.
+    Cancels when the install it belongs to was given a ``cancelled`` check that says so (the
+    omnia-llm row's Cancel); without one it never does, and a download nobody can stop is still
+    bounded by its pinned size.
     """
 
-    def __init__(self, on_progress: Callable[[str], None] | None) -> None:
+    def __init__(
+        self,
+        on_progress: Callable[[str], None] | None,
+        cancelled: Callable[[], bool] | None = None,
+    ) -> None:
         self._on_progress = on_progress
+        self._cancelled = cancelled
 
     def report(self, message: str) -> None:
         if self._on_progress is not None:
             self._on_progress(tr(message))
+
+    def cancelled(self) -> bool:
+        return self._cancelled is not None and self._cancelled()
 
 
 @dataclass
@@ -883,6 +931,8 @@ class NativeRuntimeManager:
         self,
         spec: NativeRuntimeSpec,
         on_progress: Callable[[str], None] | None = None,
+        *,
+        cancelled: Callable[[], bool] | None = None,
     ) -> None:
         """Idempotently create the venv and pip-install ``spec``'s packages.
 
@@ -895,10 +945,14 @@ class NativeRuntimeManager:
         Args:
             spec: The provider runtime to install.
             on_progress: Optional callback for status updates.
+            cancelled: Polled during the standalone-Python download (the slow part a host
+                without Python pays); True stops it with nothing partial kept. The venv and
+                pip steps are not interrupted by it: a caller checks it again once this returns.
 
         Raises:
             ProviderError: If no interpreter is available (see :meth:`bootstrap_python`), or
                 venv creation / pip install returns a non-zero exit code.
+            DownloadCancelledError: ``cancelled`` answered True during the Python download.
         """
 
         def _progress(message: Text) -> None:
@@ -912,7 +966,9 @@ class NativeRuntimeManager:
             if self.is_installed(spec):
                 return
 
-            host_python = self.bootstrap_python(spec, _ProgressFeedback(on_progress))
+            host_python = self.bootstrap_python(
+                spec, _ProgressFeedback(on_progress, cancelled)
+            )
 
             venv_dir = self.venv_dir(spec)
             _progress(
@@ -1016,6 +1072,7 @@ class NativeRuntimeManager:
         spec: NativeRuntimeSpec,
         *,
         extra: Mapping[str, str] | None = None,
+        port: int | None = None,
     ) -> tuple[str, int]:
         """Ensure ``spec``'s sidecar server is listening; start it if needed.
 
@@ -1030,6 +1087,9 @@ class NativeRuntimeManager:
             spec: The server runtime.
             extra: More placeholders for this launch, keyed WITHOUT braces —
                 ``{"mode": "cpu"}`` fills ``{mode}``. They never override the built-in ones.
+            port: The port for this launch, over ``spec.port``: for a runtime whose port is
+                chosen per machine and kept in its settings (omnia-llm) rather than fixed in
+                its spec.
 
         Returns:
             The ``(host, port)`` the server listens on.
@@ -1037,6 +1097,8 @@ class NativeRuntimeManager:
         Raises:
             ProviderError: If ``spec.mode`` is not ``"server"``, the runtime is not installed,
                 or the server exits / does not start listening before the timeout.
+            ValueError: The serve command names a placeholder nothing filled (a programming
+                error: an ``extra`` the caller forgot).
         """
         if spec.mode != "server":
             raise ProviderError(  # i18n: keep (a programming error, not the learner's)
@@ -1044,7 +1106,7 @@ class NativeRuntimeManager:
             )
 
         host = spec.host
-        port = spec.port or self._free_port()
+        port = port or spec.port or self._free_port()
 
         # Decide (and, if needed, spawn) under the lock so two concurrent callers can't both
         # spawn: the loser reuses the winner's tracked, still-starting server. The startup poll
@@ -1058,6 +1120,7 @@ class NativeRuntimeManager:
                 server = existing
             else:
                 self.require_installed(spec)
+                # Built-ins last, so an extra can never override one.
                 replacements = {
                     f"{{{key}}}": value for key, value in (extra or {}).items()
                 }
@@ -1173,6 +1236,7 @@ class NativeRuntimeManager:
         *,
         stdin: bytes | None = None,
         on_line: Callable[[str], None] | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> tuple[int, bytes]:
         """Run one admin command of an installed runtime, whatever its mode.
 
@@ -1189,17 +1253,31 @@ class NativeRuntimeManager:
             stdin: Bytes written to the command's stdin, which is then closed.
             on_line: Called with each output line as it arrives (stdout and stderr merged),
                 for a progress display; runs on the calling thread.
+            cancelled: Polled while the command runs, even while it prints nothing; once it
+                answers True the command is killed and its exit code returned. The caller asks
+                it again to tell a cancel from a failure.
+
+        The runtime's ``{home}`` is created first: a command that only reads it (omnia-llm's
+        ``capabilities``) would otherwise be the first to need it and fail on its absence.
+
+        This does not take the install lock — a command can run for many minutes (a model
+        download), and holding the lock would make a concurrent ``ensure_installed`` wait that
+        long. A caller that runs tools keeps its own runtime from being uninstalled meanwhile.
 
         Returns:
             ``(exit_code, output)``; a non-zero code is the caller's to interpret.
 
         Raises:
             ProviderError: The runtime is not installed, or the command could not start.
+            ValueError: ``argv`` names a placeholder nothing fills (a programming error).
         """
         self.require_installed(spec)
         command = self._substitute(argv, self._placeholders(spec))
+        self.home_dir(spec).mkdir(parents=True, exist_ok=True)
         try:
-            return self._runner.run_streaming(command, input=stdin, on_line=on_line)
+            return self._runner.run_streaming(
+                command, input=stdin, on_line=on_line, cancelled=cancelled
+            )
         except OSError as exc:
             raise ProviderError(
                 Text(
@@ -1251,12 +1329,25 @@ class NativeRuntimeManager:
         Replacement is by substring so a placeholder embedded in a larger argument is handled
         too — e.g. ``"{bin}/viettts"`` expands to ``"<venv>/bin/viettts"``, while a standalone
         ``"{port}"`` expands as before.
+
+        One pass over each template token: a substituted VALUE is never scanned again, so a
+        path or an ``extra`` value that happens to contain ``{python}`` stays as it is.
+
+        Raises:
+            ValueError: A token that is only a placeholder (``"{mode}"``) has no value — it
+                would otherwise reach the child literally, and fail there with a message about
+                an argument nobody typed.
         """
         result: list[str] = []
         for token in argv:
-            for placeholder, value in replacements.items():
-                token = token.replace(placeholder, value)
-            result.append(token)
+            if _PLACEHOLDER.fullmatch(token) and token not in replacements:
+                raise ValueError(f"no value for the argv placeholder {token}")
+            result.append(
+                _PLACEHOLDER.sub(
+                    lambda match: replacements.get(match.group(0), match.group(0)),
+                    token,
+                )
+            )
         return result
 
 

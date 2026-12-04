@@ -1,8 +1,9 @@
 """The AI settings page: provider choice, keys, usage, the playground and native runtimes.
 
 What used to be the AI settings window's whole body: it builds the shared
-:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the three controllers (the third
-being Per feature, ADR-034), draws the page, and names the ops it answers. Everything that
+:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the four controllers (Per feature,
+ADR-034, and the omnia-llm runtime row, ADR-049, beside the first two), draws the page, and names
+the ops it answers. Everything that
 decides anything lives in the controllers and in ``html.py``. Drawn in the AI category's
 settings pane of the settings window (``gui/embedded``), and by
 :class:`~omnia.gui.ai_settings.dialog.AiSettingsDialog` for a caller that still opens it as a
@@ -25,6 +26,7 @@ from omnia.gui.ai_settings.controllers import (
     AccountController,
     FeaturePresetController,
     NativeRuntimeController,
+    OmniaLlmController,
 )
 from omnia.gui.ai_settings.html import build_ai_settings_html
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
@@ -61,11 +63,17 @@ class AiSettingsPage(EmbeddedPage):
         # A Per feature card's Details: the feature's guide, in the settings window.
         self._presets = FeaturePresetController(self._ctx, show_guide=host.show_guide)
         self._native = NativeRuntimeController(self._ctx)
+        self._omnia_llm = OmniaLlmController(self._ctx)
         self._tab = tab
 
     def ops(self) -> Mapping[str, PageOp]:
-        """The ops of the three controllers."""
-        return {**self._account.ops(), **self._native.ops(), **self._presets.ops()}
+        """The ops of the four controllers."""
+        return {
+            **self._account.ops(),
+            **self._native.ops(),
+            **self._presets.ops(),
+            **self._omnia_llm.ops(),
+        }
 
     def html(self) -> str:
         """The whole page, in Omnia's current language, on the subtab it was opened on."""

@@ -86,6 +86,7 @@ class _FakeProcessRunner:
         self.popen_logs: list[Path | None] = []
         self.streaming_calls: list[list[str]] = []
         self.streaming_inputs: list[bytes | None] = []
+        self.streaming_cancels: list[Any] = []
         self.streaming_output: bytes = b""
         self.streaming_code: int = 0
 
@@ -139,9 +140,11 @@ class _FakeProcessRunner:
         *,
         input: bytes | None = None,
         on_line: Any = None,
+        cancelled: Any = None,
     ) -> tuple[int, bytes]:
         self.streaming_calls.append(list(argv))
         self.streaming_inputs.append(input)
+        self.streaming_cancels.append(cancelled)
         if on_line is not None:
             for line in self.streaming_output.decode().splitlines():
                 on_line(line)
