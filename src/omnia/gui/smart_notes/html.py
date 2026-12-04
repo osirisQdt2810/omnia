@@ -51,7 +51,7 @@ Python through the WebDialog bridge with these ops:
 * ``save`` ``{note_type, base_field, rows, decks, options}`` → ``{ok: true}`` once persisted
 
 The Provider/Model/Voice dropdowns are driven by a catalog baked into ``window.__SN_CATALOG``
-(see :func:`~omnia.core.providers.catalog.catalog_payload`); the ``load`` response's
+(see :func:`~omnia.core.providers.views.catalog.catalog_payload`); the ``load`` response's
 ``providers`` list is kept for back-compat but the page no longer needs it. The per-row Tools
 picker is baked the same way, into ``window.__SN_TOOLS`` (see
 :func:`~omnia.plugins.smart_notes.engine.tools.registry.tools_catalog`).
@@ -66,8 +66,8 @@ import json
 from collections.abc import Mapping
 
 from omnia.core.i18n import message_of, t
-from omnia.core.providers.catalog import catalog_payload
 from omnia.core.providers.tts import TTS_PROVIDERS
+from omnia.core.providers.views.catalog import catalog_payload
 from omnia.gui.assets import read_asset, read_assets, script_safe, with_i18n
 from omnia.plugins.smart_notes.config import (
     DEFAULT_TOOL_NAME,
@@ -658,7 +658,7 @@ def build_smart_notes_html(
         init: ``{note_types, note_type, base_field, all_fields, rows, providers}`` for the
             initially-selected note type. None/empty falls back to a JS ``list_note_types``.
         catalog: The provider/model/voice catalog (``window.__SN_CATALOG``). Defaults to the
-            real :func:`~omnia.core.providers.catalog.catalog_payload`.
+            real :func:`~omnia.core.providers.views.catalog.catalog_payload`.
         tools: The generation-tools catalog (``window.__SN_TOOLS``), from
             :func:`~omnia.plugins.smart_notes.engine.tools.registry.tools_catalog`, so the row
             Tools picker paints without a ``pycmd`` round-trip. Unlike ``catalog`` it has no

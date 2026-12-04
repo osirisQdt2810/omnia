@@ -12,8 +12,11 @@ import base64
 from typing import Any, ClassVar, Optional
 
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
+from omnia.core.providers.endpoints.token_source import (
+    TokenSource,
+    resolve_token_source,
+)
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.token_source import TokenSource, resolve_token_source
 from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
 from omnia.core.providers.tts.registry import register_tts

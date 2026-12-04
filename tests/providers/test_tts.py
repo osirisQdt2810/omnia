@@ -28,7 +28,7 @@ from omnia.core.providers import (
     available_tts_providers_requiring_api,
     create_tts_provider,
 )
-from omnia.core.providers.token_source import StaticTokenSource
+from omnia.core.providers.endpoints.token_source import StaticTokenSource
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
 from omnia.core.providers.tts.edge_tts import EdgeTTS
 from omnia.core.providers.tts.google_cloud import GoogleCloudTTS

@@ -20,13 +20,13 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core import anki_compat
 from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
-from omnia.core.providers.accounts import credit_note
+from omnia.core.providers.views.accounts import credit_note
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
-    from omnia.core.providers.accounts import Row
-    from omnia.core.providers.server_control import ServerControl
+    from omnia.core.providers.endpoints.server_control import ServerControl
+    from omnia.core.providers.views.accounts import Row
     from omnia.plugins.smart_notes.engine import GenerationResult
 
 logger = get_logger("ai_settings")
@@ -68,7 +68,7 @@ class AccountController:
         (no network). The credit line is fetched separately off-thread (``account_credit``).
         """
         from omnia.core.providers import usage
-        from omnia.core.providers.accounts import merge_usage
+        from omnia.core.providers.views.accounts import merge_usage
 
         models = self._models_in_use()
         rows = usage.default_recorder().snapshot()
@@ -92,7 +92,7 @@ class AccountController:
         (no collection yet, a blob a newer build wrote) costs only those extra rows: the
         central defaults are listed on their own and the failure is logged.
         """
-        from omnia.core.providers.accounts import central_models
+        from omnia.core.providers.views.accounts import central_models
 
         llm = self._ctx.repo.llm_settings()
         tts = self._ctx.repo.tts_settings()
@@ -233,7 +233,7 @@ class AccountController:
 
     def _defaults_payload(self) -> dict[str, Any]:
         """The central default (provider, model) per kind for the Account default picker."""
-        from omnia.core.providers.accounts import default_models
+        from omnia.core.providers.views.accounts import default_models
 
         return default_models(
             self._ctx.repo.llm_settings(),
@@ -281,7 +281,7 @@ class AccountController:
 
         def fetch() -> dict[str, Any]:
             from omnia.core.providers import tts
-            from omnia.core.providers.catalog import catalog_payload
+            from omnia.core.providers.views.catalog import catalog_payload
 
             voices = tts.refresh_voices()
             payload = catalog_payload(voices)
@@ -319,7 +319,7 @@ class AccountController:
 
     def on_account_keys(self, _data: dict[str, Any]) -> dict[str, Any]:
         """The Keys subtab cards: each managed provider's credential fields + state."""
-        from omnia.core.providers.accounts import key_cards
+        from omnia.core.providers.views.accounts import key_cards
 
         return {"providers": key_cards(self._ctx.repo.llm_settings())}
 
@@ -375,7 +375,7 @@ class AccountController:
         * the central defaults, since removing the active endpoint resets the domain's provider
           and the panel would otherwise go on showing the one that is gone.
         """
-        from omnia.core.providers.accounts import key_cards
+        from omnia.core.providers.views.accounts import key_cards
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         return {
@@ -476,11 +476,11 @@ class AccountController:
         auto = bool(data.get("auto"))
 
         def fetch() -> tuple[list[Any], str]:
+            from omnia.core.providers.endpoints.openai_family import with_api_path
             from omnia.core.providers.errors import ProviderError
             from omnia.core.providers.llm.openai_compatible import (
                 OpenAICompatibleProvider,
             )
-            from omnia.core.providers.openai_family import with_api_path
 
             http = self._endpoint_http(auto)
 
@@ -660,12 +660,12 @@ class AccountController:
         auto = bool(data.get("auto"))
 
         def work() -> dict[str, Any]:
-            from omnia.core.providers.server_control import ServerControl
+            from omnia.core.providers.endpoints.server_control import ServerControl
 
             return action(ServerControl(base_url, api_key, self._endpoint_http(auto)))
 
         def on_failure(exc: Exception) -> None:
-            from omnia.core.providers.server_control import (
+            from omnia.core.providers.endpoints.server_control import (
                 RemoteControlUnsupportedError,
             )
 

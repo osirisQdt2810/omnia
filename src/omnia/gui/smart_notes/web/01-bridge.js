@@ -89,7 +89,7 @@
   const modalCancel = document.getElementById("sn-modal-cancel");
   const modalClose = document.getElementById("sn-modal-close");
 
-  // Provider / model / voice catalog baked into the page (see core/providers/catalog.py).
+  // Provider / model / voice catalog baked into the page (see core/providers/views/catalog.py).
   const CATALOG = window.__SN_CATALOG || {};
 
   // Display labels for the Type dropdown ("tts" reads as "sound" in the UI; the stored value

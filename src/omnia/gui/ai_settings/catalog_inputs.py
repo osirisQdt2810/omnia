@@ -1,11 +1,10 @@
 """What a live settings context contributes to the provider catalog.
 
-The catalog itself (:mod:`omnia.core.providers.catalog`) is a pure module: it knows the shipped
-providers and their curated model ids, and takes everything user-specific as arguments. This is
-the other half — reading those arguments off a context — and it lives here, in one place,
-because three readers need it and they must not disagree: the AI settings window bakes it, the
-Smart Notes dialog bakes it, and adding or removing an endpoint rebuilds it.
-
+The catalog itself (:mod:`omnia.core.providers.views.catalog`) is a pure module: it knows the
+shipped providers and their curated model ids, and takes everything user-specific as arguments.
+This is the other half — reading those arguments off a context — and it lives here, in one
+place, because three readers need it and they must not disagree: the AI settings window bakes
+it, the Smart Notes dialog bakes it, and adding or removing an endpoint rebuilds it.
 The windows bake the catalog once, when they open. The AI settings window then lets the user
 add and remove their own endpoints while it is open, so it has to rebuild the same thing from
 the same reader; a second derivation of "which providers exist" is how a removed endpoint
@@ -17,8 +16,8 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core.logging import get_logger
-from omnia.core.providers.catalog import catalog_payload
 from omnia.core.providers.llm import LLM_PROVIDERS
+from omnia.core.providers.views.catalog import catalog_payload
 
 logger = get_logger(__name__)
 
@@ -84,7 +83,7 @@ class CatalogInputs:
         speech-to-text engines and the local model sizes, for the Speech recognition default
         and the Per feature rows alike.
         """
-        from omnia.core.providers.accounts import stt_options
+        from omnia.core.providers.views.accounts import stt_options
 
         return {
             **catalog_payload(
