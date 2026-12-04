@@ -128,12 +128,17 @@ documentElement.appendChild(document.body);
 
 var observers = [];
 function MutationObserver(callback) { this.callback = callback; this.target = null; }
-MutationObserver.prototype.observe = function (target) { this.target = target; observers.push(this); };
+MutationObserver.prototype.observe = function (target, options) {
+  this.target = target;
+  this.options = options || {};
+  observers.push(this);
+};
 MutationObserver.prototype.disconnect = function () {
   var self = this;
   observers = observers.filter(function (o) { return o !== self; });
 };
-// What the browser does after ``node``'s children change: tell whoever observes it.
+// What the browser does after ``node``'s children (or, for a subtree observer, anything inside
+// it) change: tell whoever observes it.
 function mutated(node) {
   observers.filter(function (o) { return o.target === node; }).forEach(function (o) { o.callback([]); });
 }

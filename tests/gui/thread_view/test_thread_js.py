@@ -367,11 +367,11 @@ class TestInTheCardsSlot:
         )
         assert (state["where"], state["cls"]) == ("slot", "omnia-tv--slot")
 
-    def test_a_card_without_one_gets_it_in_the_top_right_corner(self, run_in_page):
+    def test_a_card_without_one_gets_it_in_the_top_left_corner(self, run_in_page):
         (state,) = self._run(
             run_in_page, "card(false);", _placed(QUESTION), 'snap("x");'
         )
-        assert (state["where"], state["cls"]) == ("body", "omnia-tv--top_right")
+        assert (state["where"], state["cls"]) == ("body", "omnia-tv--top_left")
 
     def test_a_chosen_corner_ignores_the_slot(self, run_in_page):
         (state,) = self._run(
