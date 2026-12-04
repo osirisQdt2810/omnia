@@ -16,6 +16,44 @@ other words.
 | **mean2word** | Productive (the honest test) | type the word from its meaning | Typing, Auto Flip semi-auto |
 | **wordweb** | Connections | recall a synonym, an antonym and a word-family form | Auto Flip |
 
+## Grading tips
+
+Set Omnia's grading features up once for this note type. The short version is here; *Which
+graders to turn on for this note type* has the detail, card by card.
+
+- **Typing Accuracy: on.** It grades mean2word from how much of the word you typed was right, and
+  mean2word is the yardstick for the whole word. Without it, your button or Auto Flip's Good
+  grades mean2word, whatever you typed.
+- **Memory Stages: on, with AnkiVocabulary ticked in its settings.** It picks each card's format,
+  opens wordweb once mean2word shows the word is solid, and grades wordweb's choice and typing
+  rounds from their score. Leave its answer overlay off for this note type (its *Answer field* at
+  **(none)**): the cards draw their own questions.
+- **Auto Flip: Auto for word2mean, Semi-auto for mean2word and wordweb.** The mode is one setting
+  for every deck: switch to Semi-auto while you study mean2word and wordweb, or keep Auto and give
+  those decks longer delays (the deck's gear → **Omnia: Auto-Flip…**). Keep the answer delay at 1
+  second or more.
+- **Overdue Guard: on.** It lowers a late card's grade only when nothing measured the answer:
+  word2mean, and wordweb's cued rounds or unfinished quizzes.
+- **Voice Answer: not as a grader.** These notes list no key phrases, so it grades nothing here.
+  On mean2word it can type what you say into the box, and Typing Accuracy grades that.
+- **Grading Status: label shown.** By default it sits in Anki's bottom bar, after Edit. It says
+  which feature will grade the card and, on the back, which one did.
+
+### Who decides the grade
+
+The grade starts as your button, or Auto Flip's Good. A measured grade replaces it, Again and Easy
+included: Typing Accuracy's on mean2word, the quiz score on wordweb. Overdue Guard comes last and
+lowers only a grade nothing measured. The full order is in *Who decides, in order*.
+
+### Traps to avoid
+
+- **mean2word without Typing Accuracy.** With Auto Flip, a wrong word is then graded Good, the
+  word looks stronger than it is, and its wordweb card may open before you know the word.
+- **wordweb in Auto mode with a short question delay.** The card flips before you finish the quiz;
+  an unfinished quiz reports nothing, and the card gets a plain Good.
+- **An answer delay of 0 on mean2word.** Auto Flip grades before Typing Accuracy has measured the
+  answer, and the card gets a plain Good.
+
 ## How a note is organized
 
 **One note is one word.** Anki makes three cards from it, one per card template: word2mean,
@@ -256,8 +294,8 @@ grade that nothing measured.
   Overdue Guard does not touch it, even if the card is late.
 - **Display Interval** only shows the interval the coming grade will give; it never changes it.
 
-**Grading Status** shows this decision live, in a corner of the card: on the question side, which
-features will act; on the answer side, the grade the card is about to get and who decided it, such
+**Grading Status** shows this decision live, in Anki's bottom bar after Edit: on the question side,
+which features will act; on the answer side, the grade the card is about to get and who decided it, such
 as *→ Good by Typing Accuracy*, *→ Hard by Overdue Guard* or *→ your press stands*.
 
 ### word2mean

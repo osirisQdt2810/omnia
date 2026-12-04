@@ -19,6 +19,15 @@ from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
 from tests.conftest import REPO_ROOT
 
 SHIPPED = REPO_ROOT / "samples"
+#: Every Omnia feature that can set or show a card's grade: each guide's Grading tips names all.
+_GRADERS = (
+    "Typing Accuracy",
+    "Memory Stages",
+    "Voice Answer",
+    "Auto Flip",
+    "Overdue Guard",
+    "Grading Status",
+)
 
 
 @pytest.fixture(scope="module")
@@ -204,6 +213,24 @@ class TestTheShippedLibrary:
         # same structure: the same number of sections and sub-sections, tables and rows
         for prefix in ("# ", "## ", "### ", "| "):
             assert _count_lines(vietnamese, prefix) == _count_lines(english, prefix)
+
+    @pytest.mark.parametrize(
+        "sample_id", ["ankivocabulary", "interview-speaking", "learning-quiz"]
+    )
+    @pytest.mark.parametrize(
+        ("language", "heading"),
+        [("en", "## Grading tips"), ("vi", "## Nên chấm điểm thế nào")],
+    )
+    def test_every_guide_has_grading_tips_near_the_top(
+        self, catalog, sample_id, language, heading
+    ):
+        guide = catalog.get(sample_id).guide_in(language)
+        sections = [line for line in guide.splitlines() if line.startswith("## ")]
+        tips = guide.split(heading, 1)[1].split("\n## ", 1)[0]
+
+        assert heading in sections[:2]
+        for grader in _GRADERS:
+            assert f"**{grader}" in tips, grader
 
     def test_the_vietnamese_guide_keeps_the_card_names_and_the_numbers(self, catalog):
         guide = catalog.get("ankivocabulary").guide_in("vi")
