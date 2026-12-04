@@ -410,6 +410,40 @@ def body_length(header: Optional[str]) -> int:
     return length
 
 
+#: The attribute :func:`patch_av_open` sets on its wrapper, so a second call can recognise it.
+_AV_OPEN_COMPAT = "_omnia_metadata_errors_compat"
+
+
+def patch_av_open(av: Any) -> None:
+    """Let ``av.open`` take the ``metadata_errors`` keyword PyAV 19 dropped.
+
+    faster-whisper's ``decode_audio`` (1.1 and 1.2) opens every recording with
+    ``av.open(..., metadata_errors="ignore")``. PyAV 19 removed that keyword, so every
+    transcription failed with ``TypeError: open() got an unexpected keyword argument
+    'metadata_errors'``. A pin cannot reach a runtime already installed (the manager never
+    re-runs pip on one), so the server adapts instead: when PyAV refuses that keyword, the
+    call is retried without it. A PyAV that accepts it gets the call unchanged, and any other
+    ``TypeError`` propagates.
+
+    Idempotent: the wrapper marks itself, so a second call leaves ``av.open`` as it is.
+    """
+    original = av.open
+    if getattr(original, _AV_OPEN_COMPAT, False):
+        return
+
+    def open_compat(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return original(*args, **kwargs)
+        except TypeError as exc:
+            if "metadata_errors" not in kwargs or "metadata_errors" not in str(exc):
+                raise
+            kwargs.pop("metadata_errors")
+            return original(*args, **kwargs)
+
+    setattr(open_compat, _AV_OPEN_COMPAT, True)
+    av.open = open_compat
+
+
 # --- model store -------------------------------------------------------------------------
 def _hf_download(repo: str, filename: str, revision: str, cache_dir: str) -> str:
     from huggingface_hub import hf_hub_download
@@ -538,7 +572,11 @@ class Transcriber:
     def _model(self, root: Path, device: str, compute_type: str) -> Any:
         key = (str(root), device, compute_type)
         if key not in self._models:
+            import av
             from faster_whisper import WhisperModel
+
+            # Before any audio is decoded: faster-whisper looks ``av.open`` up per call.
+            patch_av_open(av)
 
             # One model resident at a time: a learner switching size should not double the
             # memory this process holds.

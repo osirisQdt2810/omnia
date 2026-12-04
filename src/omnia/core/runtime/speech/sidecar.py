@@ -53,7 +53,11 @@ SPEC: NativeRuntimeSpec = register_native_runtime(
         pip_packages=(
             # Upper bounds: the server is written against these APIs (WhisperModel's
             # arguments; hf_hub_download's revision=/cache_dir=, and its atomic writes, which
-            # ADR-029 relies on).
+            # ADR-029 relies on). PyAV (``av``) is deliberately NOT capped: PyAV 19 dropped the
+            # ``av.open(metadata_errors=)`` keyword faster-whisper passes, and the server's
+            # ``patch_av_open`` adapts to that at run time. A cap could not repair a runtime
+            # that is already installed (this list is read only on a first install), and it
+            # would hold fresh installs to a PyAV that may ship no wheel for a newer Python.
             "faster-whisper>=1.1,<2",
             "huggingface_hub<3",
         ),
