@@ -1,22 +1,16 @@
-"""Tests for Conversation View's pure logic: reading thread tags, ordering turns, spoilers."""
+"""Tests for ``domain/conversation``: ordering turns and parts, and what each side hides."""
 
 from __future__ import annotations
 
 import json
 
-import pytest
-
 from omnia.core import i18n
-from omnia.plugins.thread_view.config import ThreadViewSettings
-from omnia.plugins.thread_view.logic import (
+from omnia.plugins.thread_view.domain import (
     ANSWER,
-    LABELS,
     QUESTION,
     Conversation,
-    LoadRequest,
     ThreadNote,
     ThreadSpec,
-    button_payload,
 )
 
 _SPEC = ThreadSpec()
@@ -50,101 +44,6 @@ def _hidden(payload: dict) -> list[tuple[int, list[bool], bool]]:
         (t["step"], [p["hidden"] for p in t["parts"]], t["hidden"])
         for t in payload["turns"]
     ]
-
-
-class TestReadingTags:
-    def test_step_and_part_read_numerically_padded_or_not(self):
-        note = _SPEC.read(
-            7, ["thread::a", "thread-step::03", "thread-part::10"], {"Answer": "x"}
-        )
-        assert (note.thread, note.step, note.part) == ("a", 3, 10)
-
-    def test_a_note_without_a_thread_tag_has_no_button(self):
-        assert _SPEC.thread_of(["vocab", "thread-step::1"]) is None
-        assert _SPEC.thread_of(["vocab", "thread::interview-1"]) == "interview-1"
-
-    def test_a_bare_prefix_names_no_thread(self):
-        assert _SPEC.thread_of(["thread::"]) is None
-
-    def test_a_tag_is_matched_without_case_as_anki_does(self):
-        note = _SPEC.read(1, ["Thread::Amazon", "THREAD-STEP::2"], {})
-        assert note.in_thread("amazon")
-        assert note.step == 2
-
-    def test_a_step_that_is_not_a_number_counts_as_missing(self):
-        note = _SPEC.read(1, ["thread::a", "thread-step::intro", "thread-part::1"], {})
-        assert note.step is None
-        assert not note.is_content
-
-    def test_the_most_specific_prefix_wins(self):
-        spec = ThreadSpec(step_prefix="thread::step::", part_prefix="thread::part::")
-        note = spec.read(1, ["thread::a", "thread::step::2", "thread::part::1"], {})
-        assert (note.threads, note.step, note.part) == (("a",), 2, 1)
-
-    def test_a_child_tag_is_another_thread(self):
-        note = _SPEC.read(1, ["thread::a::b"], {})
-        assert not note.in_thread("a")
-
-
-class TestReadingFields:
-    def test_the_answer_falls_back_when_empty(self):
-        note = _SPEC.read(1, [], {"Prompt": "Q", "Answer": " ", "Back": "from back"})
-        assert note.answer == "from back"
-
-    def test_the_answer_falls_back_when_the_field_is_missing(self):
-        assert _SPEC.read(1, [], {"Back": "b"}).answer == "b"
-
-    def test_field_markup_is_read_as_plain_text(self):
-        fields = {"Prompt": "<b>Why</b>&nbsp;us?", "Answer": "one<br>two[sound:a.mp3]"}
-        note = _SPEC.read(1, [], fields)
-        assert (note.question, note.answer) == ("Why us?", "one\ntwo")
-
-    def test_script_markup_never_survives(self):
-        note = _SPEC.read(1, [], {"Answer": "<script>alert(1)</script>hi"})
-        assert "<" not in note.answer
-
-
-class TestSettings:
-    def test_prefixes_and_fields_come_from_the_settings(self):
-        settings = ThreadViewSettings(
-            thread_prefix="conv::",
-            step_prefix="turn::",
-            part_prefix="piece::",
-            question_field="Front",
-            answer_field="Reply",
-            fallback_field="Extra",
-        )
-        spec = ThreadSpec.from_settings(settings)
-        note = spec.read(
-            1,
-            ["conv::x", "turn::2", "piece::1", "thread::y"],
-            {"Front": "q", "Reply": "", "Extra": "e"},
-        )
-        assert (note.threads, note.step, note.part) == (("x",), 2, 1)
-        assert (note.question, note.answer) == ("q", "e")
-
-    def test_a_blank_setting_reads_as_its_default(self):
-        settings = ThreadViewSettings(thread_prefix="  ", answer_field="")
-        spec = ThreadSpec.from_settings(settings)
-        assert (spec.thread_prefix, spec.answer_field) == ("thread::", "Answer")
-
-    def test_the_defaults(self):
-        settings = ThreadViewSettings()
-        assert ThreadSpec.from_settings(settings) == ThreadSpec()
-        assert (settings.position, settings.show_later_turns) == ("top_left", False)
-
-    def test_a_key_from_a_newer_build_is_kept(self):
-        # ADR-010: the section syncs; a key this build does not know must round-trip.
-        settings = ThreadViewSettings.parse_obj({"future": 1, "position": "middle"})
-        assert settings.dict()["future"] == 1
-
-
-class TestSearch:
-    def test_the_search_is_the_thread_tag(self):
-        assert _SPEC.search("amazon-01") == '"tag:thread::amazon-01"'
-
-    def test_quotes_and_backslashes_cannot_end_the_term(self):
-        assert _SPEC.search('a"b\\c') == '"tag:thread::a\\"b\\\\c"'
 
 
 class TestConversation:
@@ -254,48 +153,8 @@ class TestSpoilers:
         assert payload["turns"][1]["questions"] == ["A project?"]
 
 
-class TestButtonPayload:
-    def test_carries_the_note_side_corner_and_every_label(self):
-        payload = button_payload(42, ANSWER, "bottom_right")
-        assert (payload["note_id"], payload["side"], payload["position"]) == (
-            42,
-            "answer",
-            "bottom_right",
-        )
-        assert set(payload["labels"]) == set(LABELS)
-
-    def test_an_unknown_corner_or_side_reads_as_the_default(self):
-        payload = button_payload(1, "elsewhere", "middle")
-        assert (payload["side"], payload["position"]) == ("question", "top_left")
-
-    def test_the_labels_follow_the_interface_language(self):
-        i18n.set_language("vi")
-        labels = button_payload(1, QUESTION, "top_left")["labels"]
-        assert labels["interviewer"] == "Người phỏng vấn:"
-        assert labels["show_rest"] == "Xem phần còn lại"
-
+class TestInVietnamese:
     def test_the_turn_titles_follow_the_interface_language(self):
         i18n.set_language("vi")
         payload = _payload(_thread()[0], ANSWER)
         assert [t["title"] for t in payload["turns"]] == ["Lượt 1", "Lượt 2", "Lượt 3"]
-
-
-class TestLoadRequest:
-    @pytest.mark.parametrize(
-        "args,expected",
-        [
-            (["12", "answer"], (12, "answer")),
-            (["12"], (12, "question")),
-            (["12", "elsewhere"], (12, "question")),
-        ],
-    )
-    def test_reads_the_note_and_side(self, args, expected):
-        request = LoadRequest.parse({"args": args})
-        assert request is not None
-        assert (request.note_id, request.side) == expected
-
-    @pytest.mark.parametrize(
-        "data", [{}, {"args": []}, {"args": ["-1"]}, {"args": ["x"]}, {"args": [3]}]
-    )
-    def test_refuses_a_malformed_message(self, data):
-        assert LoadRequest.parse(data) is None

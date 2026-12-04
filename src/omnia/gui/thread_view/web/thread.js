@@ -2,7 +2,7 @@
 //
 // Injected by the web injector on both sides, before the per-card statement that calls
 // render(payload) (a card whose note is in a thread) or clear() (any other card). The payload
-// and every word come from plugins/thread_view/logic.py; none is written here. Every string
+// and every word come from plugins/thread_view/domain; none is written here. Every string
 // reaches the page through textContent, never innerHTML: the conversation is note content.
 //
 // The element is position:fixed and appended to <body>, outside Anki's #qa, so the card never
