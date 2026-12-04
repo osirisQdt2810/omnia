@@ -181,12 +181,16 @@
       // The switch stays where it was put — that is what is stored — and an enable that could
       // not start says so beside it. Without a media server the bridge answers nothing (inert
       // callbacks); then what was asked is what is shown.
+      const active = res ? !!res.active : enabled;
       setFeatureState({
         id: id,
         enabled: enabled,
-        active: res ? !!res.active : enabled,
+        active: active,
         status: (res && res.status) || "",
       });
+      // A pane that draws its feature's own page: the page comes with the feature, and goes
+      // with it (06-embed).
+      featurePageFollows(id, active);
     });
   }
 

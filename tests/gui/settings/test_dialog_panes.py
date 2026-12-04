@@ -304,3 +304,73 @@ class TestTheSyncPane:
     def test_the_old_window_op_is_gone(self):
         assert "sync" not in HANDLERS
         assert not hasattr(SettingsDialog, "_on_sync")
+
+
+class _Cultivation:
+    id = "cultivation"
+    name = "Cultivation"
+    group = "Progress"
+    description = "Levels."
+    tooltip = ""
+    usage = ""
+
+    def has_custom_config_dialog(self) -> bool:
+        return True
+
+    def config_schema(self, repo=None) -> list:
+        return []
+
+
+class TestAFeatureDrawnInItsPane:
+    """Cultivation's page is drawn in its own pane while it runs (decision item 8)."""
+
+    @pytest.fixture
+    def window(self, dialog, monkeypatch):
+        state = {"active": True}
+        dialog._manager.plugins = lambda: [_Cultivation()]
+        dialog._manager.is_active = lambda _id: state["active"]
+        dialog._manager.set_enabled = lambda _id, on: state.update(active=on) or on
+        import omnia.gui.cultivation.page as cultivation_page
+
+        monkeypatch.setattr(
+            cultivation_page, "CultivationPage", lambda plugin, host: _Page(host)
+        )
+        dialog._frames = EmbeddedFrames(
+            {"cultivation": dialog._cultivation_page},
+            eval_js=dialog.eval_js,
+            parent_widget=lambda: dialog,
+        )
+        dialog.state = state
+        return dialog
+
+    def test_its_pane_draws_its_page_once(self, window, profile):
+        first = window._on_open_pane({"id": "cultivation"})
+        again = window._on_open_pane({"id": "cultivation"})
+
+        assert "parent.omniaEmbed.send" in first["embed"] and again == {}
+        assert window.titles[-1] == "Omnia — Cultivation"
+
+    def test_switched_off_it_draws_nothing_until_it_runs(self, window, profile):
+        window.state["active"] = False
+
+        assert window._on_open_pane({"id": "cultivation"}) == {}
+        window.state["active"] = True
+        assert window._on_open_pane({"id": "cultivation"})["embed"]
+
+    def test_switching_it_off_lets_its_page_go(self, window, profile):
+        window._on_open_pane({"id": "cultivation"})
+        page = window._frames._pages["cultivation"]
+
+        answer = window._on_toggle({"id": "cultivation", "enabled": False})
+
+        assert answer["active"] is False
+        assert page.closed and "cultivation" not in window._frames._pages
+
+    def test_its_model_says_so_and_its_pane_has_no_open_button(self, window):
+        window._status_line = lambda _id: ""
+        window._has_guide = lambda _plugin: False
+        window._manager.config = types.SimpleNamespace(is_enabled=lambda _id: True)
+
+        model = window._feature(_Cultivation())
+
+        assert model.custom and model.embedded
