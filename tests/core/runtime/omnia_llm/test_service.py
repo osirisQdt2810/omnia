@@ -515,6 +515,39 @@ class TestKeys:
         assert "ready" in text
 
 
+class TestReviewNotes:
+    def test_a_reinstall_registers_the_key_it_just_adopted(self, world, running):
+        old = running.status().key
+        running.uninstall()  # the endpoint, and its old key, stay
+
+        status = running.install()
+
+        assert status.key != old
+        assert status.key == world.installer.adopted[-1]
+        assert OmniaLlmEndpointLink(world.repo).token() == status.key
+
+    def test_a_stopped_state_says_press_restart_even_if_desired_disagrees(
+        self, world, running
+    ):
+        running.stop()
+        OmniaLlmSettings(world.repo).set_desired("running")  # a hand-edited file
+
+        with pytest.raises(ProviderError) as caught:
+            running.wake()
+
+        assert str(caught.value) == str(STOPPED_MESSAGE)
+
+    def test_capabilities_refuse_while_an_operation_holds_the_lock(
+        self, world, running
+    ):
+        running._op_lock.acquire()
+        try:
+            with pytest.raises(ProviderError, match="busy"):
+                running.capabilities()
+        finally:
+            running._op_lock.release()
+
+
 class TestUninstall:
     def test_uninstall_stops_removes_and_keeps_the_endpoint(self, world, running):
         status = running.uninstall()

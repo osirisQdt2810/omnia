@@ -170,7 +170,7 @@ class OmniaLlmController:
         auto = bool(data.get("auto"))
 
         def ask() -> dict[str, Any]:
-            from omnia.core.runtime.omnia_llm import ServerCapabilities
+            from omnia.core.runtime.omnia_llm import ServerCapabilities, SetupState
 
             try:
                 report = self._ask_server(base_url, api_key, auto) if base_url else None
@@ -179,7 +179,11 @@ class OmniaLlmController:
                     raise
                 report = None  # this machine's server is down: its command line answers
             if report is None:
-                if runtime is None:
+                # No answer, and nothing installed here to ask instead: today's row.
+                if (
+                    runtime is None
+                    or runtime.status().state is SetupState.NOT_INSTALLED
+                ):
                     return {"unsupported": True}
                 return self._managed_payload(runtime, runtime.capabilities())
             caps = ServerCapabilities.parse(report)
