@@ -3,7 +3,7 @@
 Making good cards takes longer than studying them. With Smart Notes you type the word, and Omnia
 writes the rest of the note: text, images and audio.
 
-![The Smart Notes window: the models its fields use, one sentence saying what is filled, then one row per field with its prompt, provider and voice](images/window.png)
+![Smart Notes' page: the models its fields use, one sentence saying what is filled, then one row per field with its prompt, provider and voice](images/window.png)
 
 ## What it does
 
@@ -27,21 +27,21 @@ Good to know:
 
 | To… | Go to |
 |---|---|
-| Set it up | *Tools → Omnia* → **Smart Notes** in the sidebar → **Open Smart Notes…** (the "Smart Notes ✨" window) |
-| Choose providers, enter keys, see usage, try a prompt | [AI settings](../ai-settings/README.md): *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**), or that window → **⚙ Options** → **Settings ↗** |
-| Change how generation behaves | That window → **⚙ Options** → **General** |
+| Set it up | *Tools → Omnia* → **Smart Notes** in the sidebar: its page, under its switch |
+| Choose providers, enter keys, see usage, try a prompt | [AI settings](../ai-settings/README.md): *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**), or Smart Notes' page → **⚙ Options** → **Settings ↗** |
+| Change how generation behaves | Smart Notes' page → **⚙ Options** → **General** |
 | Fill one note | In the Add or Browse editor: the **✨** button, or `Ctrl+Shift+G` |
 | Fill one field | Right-click inside the field → **✨ Omnia · Generate this field** |
 | Fill many notes | Browser → select notes → right-click → **✨ Omnia · Generate Smart Fields**. It is also on a deck or note type in the Browser's sidebar |
-| See the order fields are made in | The window's **Dependencies** view → **▶ Preview gen order** |
+| See the order fields are made in | The page's **Dependencies** view → **▶ Preview gen order** |
 
-The window shows one note type at a time:
+The page shows one note type at a time:
 
 - at the top, the **models these fields use** for text, speech and images: Smart Notes' own
   choice under **Settings → Per feature**, or Omnia's default. For speech it is your
   **Auto-detect voices** (**Settings → Sound**), since a voice left on **Auto-detect** speaks
   with the one set for the note's language; *(not set)* means none is set yet. **Change in
-  Settings** opens that window;
+  Settings** opens the AI settings on that tab, in the same window;
 - then one sentence saying what is filled: *Fill [note type] notes from their [base field]
   field, in [decks]*, where each bracket is a control;
 - then the **Fields** table (or the **Dependencies** view);
@@ -65,8 +65,8 @@ The table, its decks and its options are saved together: when something waits to
      natural English voices on your own computer (see [Kokoro voices](../kokoro/README.md)).
    - *A model of its own:* to give Smart Notes a different text or image model from the rest of
      Omnia, set it on Smart Notes' card under **Settings → Per feature**.
-2. **A note type.** In *Tools → Omnia*, open **Smart Notes** in the sidebar, switch it on and
-   press **Open Smart Notes…**. In the sentence at the top, pick the note type and its base field,
+2. **A note type.** In *Tools → Omnia*, open **Smart Notes** in the sidebar and switch it on. In
+   the sentence at the top of its page, pick the note type and its base field,
    for example `Word`. The decks button (*All decks*) limits generation to some decks; with none
    ticked, every deck counts.
 3. **A row per field.** In the Fields table, give each field you want filled a **Type** (text,

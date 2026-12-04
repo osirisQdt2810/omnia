@@ -3,7 +3,7 @@
 Làm thẻ tốt tốn thời gian hơn học thẻ. Với Smart Notes, bạn gõ từ vựng, và Omnia viết phần còn lại
 của note: chữ, ảnh và âm thanh.
 
-![Cửa sổ Smart Notes: các model mà field dùng, một câu cho biết điền gì, rồi mỗi field một dòng có prompt, nhà cung cấp và giọng](images/window.png)
+![Trang Smart Notes: các model mà field dùng, một câu cho biết điền gì, rồi mỗi field một dòng có prompt, nhà cung cấp và giọng](images/window.png)
 
 ## Tác dụng
 
@@ -27,21 +27,21 @@ Nên biết:
 
 | Để… | Vào |
 |---|---|
-| Thiết lập | *Tools → Omnia* → **Smart Notes** ở thanh bên → **Mở Smart Notes…** (cửa sổ "Smart Notes ✨") |
-| Chọn nhà cung cấp, nhập key, xem mức dùng, thử một prompt | [Cài đặt: AI](../ai-settings/README.md): *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**), hoặc từ cửa sổ đó → **⚙ Tùy chọn** → **Cài đặt ↗** |
-| Đổi cách tạo nội dung | Cửa sổ đó → **⚙ Tùy chọn** → **Chung** |
+| Thiết lập | *Tools → Omnia* → **Smart Notes** ở thanh bên: trang của nó, bên dưới công tắc |
+| Chọn nhà cung cấp, nhập key, xem mức dùng, thử một prompt | [Cài đặt: AI](../ai-settings/README.md): *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**), hoặc từ trang Smart Notes → **⚙ Tùy chọn** → **Cài đặt ↗** |
+| Đổi cách tạo nội dung | Trang Smart Notes → **⚙ Tùy chọn** → **Chung** |
 | Điền một note | Trong trình soạn thảo Add hoặc Browse: nút **✨**, hoặc `Ctrl+Shift+G` |
 | Điền một field | Chuột phải trong field → **✨ Omnia · Tạo field này** |
 | Điền nhiều note | Browser → chọn các note → chuột phải → **✨ Omnia · Tạo field thông minh**. Lệnh này cũng có trên một deck hoặc note type ở thanh bên của Browser |
-| Xem thứ tự các field được tạo | Chế độ xem **Phụ thuộc** của cửa sổ → **▶ Xem thứ tự tạo** |
+| Xem thứ tự các field được tạo | Chế độ xem **Phụ thuộc** của trang → **▶ Xem thứ tự tạo** |
 
-Cửa sổ hiện mỗi lần một note type:
+Trang hiện mỗi lần một note type:
 
 - trên cùng là **model mà các field này dùng** cho chữ, giọng nói và hình ảnh: lựa chọn riêng của
   Smart Notes ở **Cài đặt → Theo tính năng**, hoặc mặc định của Omnia. Với giọng nói đó là
   **Giọng tự nhận diện** của bạn (**Cài đặt → Âm thanh**), vì giọng để ở **Tự nhận diện** sẽ đọc
   bằng giọng gán cho ngôn ngữ của note; *(chưa đặt)* nghĩa là chưa gán giọng nào. **Đổi trong Cài
-  đặt** mở cửa sổ đó;
+  đặt** mở Cài đặt: AI ở đúng tab đó, ngay trong cửa sổ này;
 - tiếp theo là một câu cho biết điền gì: *Điền các note [note type] từ field [field gốc] của chúng,
   trong [deck]*, mỗi chỗ trong ngoặc là một ô để chọn;
 - tiếp theo là bảng **Field** (hoặc chế độ xem **Phụ thuộc**);
@@ -65,9 +65,8 @@ hiện bên cạnh **Lưu**. Nhấn **Lưu** (`Ctrl+S`, `⌘S` trên macOS) đ�
      nhiên ngay trên máy tính của bạn (xem [Giọng Kokoro](../kokoro/README.md)).
    - *Model riêng:* để Smart Notes dùng model văn bản hoặc hình ảnh khác với phần còn lại của Omnia,
      đặt nó trên thẻ của Smart Notes ở **Cài đặt → Theo tính năng**.
-2. **Một note type.** Trong *Tools → Omnia*, mở **Smart Notes** ở thanh bên, bật nó rồi nhấn
-   **Mở Smart Notes…**.
-   Trong câu ở đầu cửa sổ, chọn note type và field gốc của nó, ví dụ `Word`. Nút deck (*Mọi deck*)
+2. **Một note type.** Trong *Tools → Omnia*, mở **Smart Notes** ở thanh bên rồi bật nó.
+   Trong câu ở đầu trang của nó, chọn note type và field gốc của nó, ví dụ `Word`. Nút deck (*Mọi deck*)
    giới hạn việc tạo trong một số deck; khi không chọn deck nào, mọi deck đều được tính.
 3. **Mỗi field một dòng.** Trong bảng Field, với mỗi field bạn muốn được điền, đặt một **Kiểu** (chữ,
    ảnh hoặc âm thanh) và một prompt, rồi đánh dấu **Tạo**. Không biết viết gì? **✨ Auto-prompt** soạn

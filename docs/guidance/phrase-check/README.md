@@ -27,7 +27,7 @@ Before the first check you need:
 - a text model: *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**) (see
   [AI settings](../ai-settings/README.md)). Phrase Check uses Omnia's default text model, unless
   you give it its own on its card under **Per feature**;
-- a clipper: *Tools → Omnia* → **Smart Notes** → **Open Smart Notes…** → **⚙ Options** →
+- a clipper: *Tools → Omnia* → **Smart Notes** → **⚙ Options** →
   **Integrations**;
 - word lookup switched on in the clipper: the wand sits beside its magnifier.
 

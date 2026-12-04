@@ -190,6 +190,6 @@ luôn.
 |---|---|
 | Danh sách trống | Các mẫu không đi kèm bản Omnia của bạn. Cài lại Omnia. |
 | Bản riêng của bạn của một mẫu hiện "Một note type khác đang dùng tên này" | Có ít nhất một field hoặc loại thẻ bị thiếu hoặc đặt tên khác, kể cả chỉ khác chữ hoa (*Word Web* không phải *wordweb*). So các tên trong *Tools → Manage Note Types* với hướng dẫn của mẫu, hoặc nhấn **Cài** và chọn cập nhật (field của bạn được giữ, field còn thiếu được thêm) hoặc bản sao. |
-| Các field của mẫu vẫn trống sau khi thêm note | Kiểm tra Smart Notes đang bật và đã thiết lập một nhà cung cấp (*Tools → Omnia → Smart Notes → Mở Smart Notes…*). Nếu thư viện hiện **Máy tính này thiếu công cụ của mẫu**, nhấn **Cài công cụ**, rồi khởi động lại Anki. |
+| Các field của mẫu vẫn trống sau khi thêm note | Kiểm tra Smart Notes đang bật và đã thiết lập một nhà cung cấp (*Tools → Omnia → Smart Notes*). Nếu thư viện hiện **Máy tính này thiếu công cụ của mẫu**, nhấn **Cài công cụ**, rồi khởi động lại Anki. |
 | Bạn lỡ chọn Cập nhật | Dùng *Edit → Undo* ngay. Công cụ và vai trò thẻ không nằm trong bước hoàn tác; các phiên bản công cụ trước của bạn nằm trong các file `.bak`. |
 | Bạn muốn bắt đầu lại từ đầu | Cài thành bản sao, thử nó trên một profile phụ, hoặc xóa note type bản sao sau đó trong *Tools → Manage Note Types*. |
