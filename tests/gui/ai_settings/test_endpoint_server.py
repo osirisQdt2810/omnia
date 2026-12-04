@@ -17,7 +17,7 @@ import types
 import pytest
 
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.server_control import (
+from omnia.core.providers.endpoints.server_control import (
     RemoteControlUnsupportedError,
     ServerControl,
     ServerSettings,

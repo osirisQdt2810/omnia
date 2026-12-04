@@ -22,7 +22,7 @@ import pytest
 
 from omnia.core.network.http import RetryPolicy, UrllibHttpClient
 from omnia.core.providers import create_tts_provider
-from omnia.core.providers.catalog import voice_options_for_language
+from omnia.core.providers.views.catalog import voice_options_for_language
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts import TTS_PROVIDERS
 from omnia.core.providers.tts import kokoro_server as server

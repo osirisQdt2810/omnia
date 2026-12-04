@@ -19,7 +19,7 @@ from omnia.core.network.http import (
 )
 from omnia.core.network.limiter import PROVIDER_LIMITER
 from omnia.core.providers.errors import ProviderError, readable
-from omnia.core.providers.openai_family import (
+from omnia.core.providers.endpoints.openai_family import (
     openai_family_base_url,
     require_base_url,
 )

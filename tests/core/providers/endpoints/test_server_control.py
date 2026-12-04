@@ -1,4 +1,4 @@
-"""Tests for the endpoint's remote control (``core/providers/server_control.py``).
+"""Tests for the endpoint's remote control (``core/providers/endpoints/server_control.py``).
 
 A server of the user's own (omnia-llm) keeps a model on the GPU until it has sat idle for a
 while. These endpoints let the Keys card free the GPU at once and change how long "a while" is.
@@ -13,7 +13,7 @@ import json
 import pytest
 
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.server_control import (
+from omnia.core.providers.endpoints.server_control import (
     RemoteControlUnsupportedError,
     ServerControl,
     ServerSettings,

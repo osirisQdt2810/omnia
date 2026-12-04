@@ -290,7 +290,7 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
 
     def test_the_speech_engines_come_with_it(self, config_dir):
         # The Speech recognition default picker reads them before Per feature is ever opened.
-        from omnia.core.providers.accounts import stt_options
+        from omnia.core.providers.views.accounts import stt_options
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 
         assert CatalogInputs([], {}, {}).catalog()["stt"] == stt_options()

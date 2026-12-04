@@ -1,8 +1,8 @@
 """LLM provider package — interface, registry, and the curated provider/model catalog data.
 
 The provider/model literals the settings catalog offers live HERE (with the providers), not in
-``core/providers/catalog`` — that module is a thin functions-only aggregator over this data.
-Pure module — no Anki imports; never imports ``omnia.core.providers.catalog``.
+``core/providers/views/catalog`` — that module is a thin functions-only aggregator over this
+data. Pure module — no Anki imports; never imports ``omnia.core.providers.views.catalog``.
 """
 
 from __future__ import annotations

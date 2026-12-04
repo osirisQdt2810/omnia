@@ -127,7 +127,7 @@ class TestOfferingThem:
     def test_they_are_appended_after_the_shipped_ones(self):
         """Shipped first because that is what a fresh profile has; custom in the order added,
         so the picker does not reshuffle when one is edited."""
-        from omnia.core.providers.catalog import providers_with_custom
+        from omnia.core.providers.views.catalog import providers_with_custom
         from omnia.core.providers.llm import LLM_PROVIDERS
 
         offered = providers_with_custom(["custom:a", "custom:b"])
@@ -136,14 +136,14 @@ class TestOfferingThem:
         assert offered[len(LLM_PROVIDERS) :] == ["custom:a", "custom:b"]
 
     def test_none_configured_leaves_the_list_alone(self):
-        from omnia.core.providers.catalog import providers_with_custom
+        from omnia.core.providers.views.catalog import providers_with_custom
         from omnia.core.providers.llm import LLM_PROVIDERS
 
         assert providers_with_custom(None) == list(LLM_PROVIDERS)
 
     def test_each_gets_a_model_entry_of_its_own(self):
         """Without one the picker finds nothing for it — not even the configured model."""
-        from omnia.core.providers.catalog import catalog_payload
+        from omnia.core.providers.views.catalog import catalog_payload
 
         payload = catalog_payload(
             None, {"custom:a": "model-a"}, None, ["custom:a", "custom:b"]
@@ -536,7 +536,7 @@ class TestACustomEndpointCanBeChosenForAnImageField:
     """
 
     def _catalog(self, custom=("custom:mine",)):
-        from omnia.core.providers.catalog import catalog_payload
+        from omnia.core.providers.views.catalog import catalog_payload
 
         return catalog_payload(
             None, {"custom:mine": "my-llm"}, {"custom:mine": "my-sdxl"}, list(custom)
@@ -561,7 +561,7 @@ class TestACustomEndpointCanBeChosenForAnImageField:
         assert "openrouter" not in catalog["image_providers"]
 
     def test_with_no_endpoints_the_two_lists_are_the_shipped_ones(self):
-        from omnia.core.providers.catalog import KIND_IMAGE, providers_for
+        from omnia.core.providers.views.catalog import KIND_IMAGE, providers_for
 
         assert self._catalog(custom=())["image_providers"] == providers_for(KIND_IMAGE)
 
@@ -859,7 +859,7 @@ class TestANewEndpointClaimsNoModel:
         assert repo.llm_settings().subsection("custom:gpu").image_model == ""
 
     def test_its_card_shows_empty_model_boxes(self, repo):
-        from omnia.core.providers.accounts import key_cards
+        from omnia.core.providers.views.accounts import key_cards
 
         repo.add_custom_provider("llm", "gpu")
         card = next(
