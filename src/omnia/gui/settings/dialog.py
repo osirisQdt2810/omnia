@@ -126,6 +126,7 @@ class SettingsDialog(WebDialog):
                     for category, page in self._embedded_pages().items()
                 },
                 **self._omnia_pages(),
+                **self._feature_pages(),
             },
             eval_js=lambda js: self.eval_js(js),
             parent_widget=lambda: self,
@@ -158,6 +159,22 @@ class SettingsDialog(WebDialog):
         the two in step).
         """
         return {SYNC.id: self._sync_page}
+
+    def _feature_pages(self) -> dict[str, Any]:
+        """Each feature whose window's page is drawn in its pane instead, and how to build it.
+
+        Keyed by plugin id: the pane is the feature's own, with its switch and its guide.
+        """
+        return {"cultivation": self._cultivation_page}
+
+    def _cultivation_page(self, host: FrameHost) -> Optional[EmbeddedPage]:
+        """Cultivation's cards, once it is running: switched off, it has nothing to compute."""
+        plugin = self._plugin("cultivation")
+        if plugin is None or not self._manager.is_active(plugin.id):
+            return None
+        from omnia.gui.cultivation.page import CultivationPage
+
+        return CultivationPage(plugin, host)
 
     def _ai_settings_page(self, host: FrameHost) -> EmbeddedPage:
         from omnia.gui.ai_settings.page import AiSettingsPage
@@ -254,6 +271,7 @@ class SettingsDialog(WebDialog):
             usage=plugin.usage,
             has_guide=self._has_guide(plugin),
             custom=custom,
+            embedded=plugin.id in self._feature_pages(),
             status_line=self._status_line(plugin.id),
             style=feature_style(plugin.id, plugin.group),
         )
@@ -290,6 +308,8 @@ class SettingsDialog(WebDialog):
             return self._embed_payload(omnia.id)
         if category is not None:
             return self._settings_payload(category)
+        if plugin is not None and self._frames.has(plugin.id):
+            return self._embed_payload(plugin.id)
         if plugin is None or plugin.has_custom_config_dialog():
             return {}
         return self._panel_payload(plugin)
@@ -338,6 +358,9 @@ class SettingsDialog(WebDialog):
                 "active": False,
                 "status": t("unknown feature", "không có tính năng này"),
             }
+        if not active:
+            # A page its pane drew is let go with its feature (the page empties its frame).
+            self._frames.close(plugin_id)
         return {
             "active": active,
             "status": status_text(enabled=enabled, active=active),

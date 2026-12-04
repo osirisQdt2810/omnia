@@ -201,3 +201,32 @@ class TestRedrawing:
         assert frames.answer("omnia:sync", _message("pick")) is None
         frames._pages["omnia:sync"].picker = True
         assert frames.answer("omnia:sync", _message("pick")) == "picked"
+
+
+class TestAFeaturesPage:
+    """A feature's own page is built only while it runs, and let go when it stops."""
+
+    def test_a_page_that_declines_is_not_kept_and_is_asked_for_again(self):
+        built: list = []
+
+        def factory(host):
+            built.append(host)
+            return None if len(built) == 1 else _Page(host)
+
+        frames = _frames(**{"cultivation": factory})
+
+        assert frames.open("cultivation") is None
+        assert frames.open("cultivation") is not None
+        assert len(built) == 2
+
+    def test_one_page_is_let_go_and_the_others_kept(self):
+        frames = _frames(**{"cultivation": _Page, "settings:AI": _Page})
+        frames.open("cultivation")
+        frames.open("settings:AI")
+        page = frames._pages["cultivation"]
+
+        frames.close("cultivation")
+        frames.close("cultivation")  # twice is fine
+
+        assert page.closed
+        assert list(frames._pages) == ["settings:AI"]
