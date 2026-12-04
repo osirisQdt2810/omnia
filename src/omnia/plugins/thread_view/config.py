@@ -34,12 +34,12 @@ class ThreadViewSettings(PersistedModel):
         title=Text("Thread tag prefix", "Tiền tố tag cuộc hội thoại"),
         description=Text(
             "The start of the tag naming the thread a note belongs to.\n"
-            "• thread:: (default): a note tagged thread::amazon-01 is in the thread "
-            "amazon-01.\n"
+            "• thread:: (default): a note tagged thread::mock-01 is in the thread "
+            "mock-01.\n"
             "• The button shows only on cards whose note has such a tag.",
             "Phần đầu của tag cho biết note thuộc cuộc hội thoại nào.\n"
-            "• thread:: (mặc định): note có tag thread::amazon-01 thuộc cuộc hội thoại "
-            "amazon-01.\n"
+            "• thread:: (mặc định): note có tag thread::mock-01 thuộc cuộc hội thoại "
+            "mock-01.\n"
             "• Nút chỉ hiện trên thẻ có note mang tag như vậy.",
         ),
     )

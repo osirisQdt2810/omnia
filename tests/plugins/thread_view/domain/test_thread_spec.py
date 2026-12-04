@@ -23,8 +23,8 @@ class TestReadingTags:
         assert _SPEC.thread_of(["thread::"]) is None
 
     def test_a_tag_is_matched_without_case_as_anki_does(self):
-        note = _SPEC.read(1, ["Thread::Amazon", "THREAD-STEP::2"], {})
-        assert note.in_thread("amazon")
+        note = _SPEC.read(1, ["Thread::Mock", "THREAD-STEP::2"], {})
+        assert note.in_thread("mock")
         assert note.step == 2
 
     def test_a_step_that_is_not_a_number_counts_as_missing(self):
@@ -43,13 +43,13 @@ class TestReadingTags:
 
     def test_with_two_thread_tags_the_first_opens(self):
         # Anki keeps a note's tags in alphabetical order, so "first" is alphabetical.
-        note = _SPEC.read(1, ["thread::amazon", "thread::google"], {})
-        assert note.thread == "amazon"
-        assert _SPEC.thread_of(["thread::amazon", "thread::google"]) == "amazon"
+        note = _SPEC.read(1, ["thread::mock", "thread::drill"], {})
+        assert note.thread == "mock"
+        assert _SPEC.thread_of(["thread::mock", "thread::drill"]) == "mock"
 
     def test_with_two_thread_tags_the_note_is_in_both(self):
-        note = _SPEC.read(1, ["thread::amazon", "thread::google"], {})
-        assert note.in_thread("amazon") and note.in_thread("google")
+        note = _SPEC.read(1, ["thread::mock", "thread::drill"], {})
+        assert note.in_thread("mock") and note.in_thread("drill")
 
 
 class TestTheSearchSuperset:
@@ -116,5 +116,5 @@ class TestFromSettings:
 
 class TestThreadTag:
     def test_the_prefix_and_the_id(self):
-        assert _SPEC.thread_tag("amazon-01") == "thread::amazon-01"
+        assert _SPEC.thread_tag("mock-01") == "thread::mock-01"
         assert ThreadSpec(thread_prefix="conv::").thread_tag("a") == "conv::a"
