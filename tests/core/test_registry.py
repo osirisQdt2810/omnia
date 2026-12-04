@@ -40,6 +40,13 @@ class TestRegistry:
             registry.register(NAMESPACE)
         assert NAMESPACE not in registry.FEATURE_REGISTRY
 
+    def test_register_refuses_the_voice_input_namespace(self):
+        # Voice input routes a page's declarations under this name.
+        from omnia.core.reviewer.voice_input import NAMESPACE
+
+        with pytest.raises(ValueError, match="Reserved"):
+            registry.register(NAMESPACE)
+
     def test_register_rejects_duplicate_id(self):
         @registry.register("dup")
         class A(FeaturePlugin):

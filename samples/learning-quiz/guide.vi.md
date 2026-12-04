@@ -56,13 +56,16 @@ bạn bấm. Hãy thiết lập các tính năng chấm điểm của Omnia mộ
 | **Overdue Guard** | bật | sau một thời gian nghỉ, nó chỉ hạ những điểm không được đo |
 | **Grading Status** | hiện nhãn | nó cho biết tính năng nào sẽ chấm thẻ, và tính năng nào đã chấm |
 | **Typing Accuracy** | không có tác dụng: cứ để nguyên | nó chỉ chấm ô gõ của Anki, còn các thẻ này có ô riêng |
-| **Voice Answer** | đừng ghi âm trên các thẻ này | ở đây nó không có gì để chấm, và ghi âm sẽ lật thẻ trước khi bạn trả lời |
+| **Voice Answer** | không bắt buộc, để trả lời thẻ Quiz bằng giọng nói | điều bạn nói được chọn, gõ hoặc bấm như khi làm bằng tay, và được đo y như vậy; tự nó không chấm gì |
 
 - **Tắt Auto Flip:** trong danh sách deck, bánh răng của deck → **Omnia: Auto-Flip…**, bỏ chọn *Tự
   lật trong deck này*. Làm vậy cho mọi deck chứa những thẻ này (cài đặt của deck cha không áp dụng
   cho deck con), hoặc để Auto Flip tạm dừng bằng Ctrl+J trong lúc học chúng.
 - **Memory Stages:** đừng thêm **Learning Quiz** vào danh sách note type của nó (hoặc đặt *Field đáp
   án* là **(không chọn)**), để khung hỏi đáp của nó không hỏi thêm một câu dưới câu của thẻ.
+- **Voice Answer, để trả lời thành tiếng:** nói số, chữ cái hoặc nội dung của lựa chọn, một giá trị,
+  hoặc số của các dòng theo thứ tự; "không" hoặc "tôi không biết" là 0, và mỗi câu được đo như một cú
+  bấm. Thẻ Self bị lật trước khi bạn đánh dấu: hãy trả lời thành tiếng mà không ghi âm.
 
 **Ai quyết định.** Điểm bắt đầu là nút bạn bấm. Memory Stages thay nó bằng điểm đã đo, kể cả Again
 và Easy; điểm đã đo không bao giờ là Easy. Overdue Guard đứng cuối và chỉ hạ những điểm không được
@@ -154,8 +157,8 @@ quá 0.000001), trong một tỉ lệ của đáp án (10% cho một ước lư�
 có Accept thì chỉ đúng giá trị **Answer** mới được tính. Ví dụ: một cuốn sách 300 trang, mỗi trang
 khoảng 400 chữ, tính bằng nghìn chữ: 120 lệch 10%, nên 110 và 130 là đúng, 100 thì không.
 
-**Order.** Các dòng được xáo, không bao giờ ở đúng thứ tự. Chạm chúng theo thứ tự, hoặc bấm phím số
-cạnh mỗi dòng; *Reset* (làm lại) để bắt đầu lại. Chỉ khi mọi dòng đúng chỗ mới là đúng: một quy trình
+**Order.** Các dòng được xáo, không bao giờ ở đúng thứ tự. Chạm chúng theo thứ tự, bấm phím số
+cạnh mỗi dòng, hoặc nói các số theo thứ tự (Voice Answer); *Reset* (làm lại) để bắt đầu lại. Chỉ khi mọi dòng đúng chỗ mới là đúng: một quy trình
 sai thứ tự là quy trình sai. Khi đó mỗi dòng đặt sai chỗ hiện chỗ bạn đã đặt và chỗ đúng của nó
 ("2 → 4").
 

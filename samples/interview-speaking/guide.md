@@ -63,7 +63,7 @@ Set Omnia's grading features up once for this note type:
 |---|---|---|
 | **Memory Stages** | on (Install sets it up); its answer overlay on **Ask** only | it picks each Ask card's format and grades your pick, your marks and your Order taps |
 | **Auto Flip** | Semi-auto on most days; Auto only for hands-free review | Semi-auto keeps every measurement and still grades the answer side for you |
-| **Voice Answer** | optional | record to see which key phrases you said; its coverage grading can grade the speaking cards |
+| **Voice Answer** | optional | record to see which key phrases you said; its coverage grading can grade the speaking cards; a choice or Order card can be answered aloud |
 | **Overdue Guard** | on | it lowers only grades nothing measured, after a break |
 | **Typing Accuracy** | no effect | no card of this note type has a typing box |
 | **Grading Status** | label shown | in Anki's bottom bar, after Edit: which feature will grade the card, and which one did |
@@ -88,8 +88,9 @@ nothing measured.
   **Again** or **Hard** before the ring ends; the first Enter stops the countdown.
 - **Auto mode on a marking day:** hidden-phrase cards are not measured, and Order cards turn
   over before you finish tapping.
-- **Recording on a choice, hidden-phrase or Order card:** Voice Answer turns the card over as
-  soon as it has transcribed you, before you pick, mark or tap.
+- **Recording on a hidden-phrase card:** Voice Answer turns the card over as soon as it has
+  transcribed you, before you mark. On a choice or Order card, saying your pick or the order is
+  fine: it is measured as a tap.
 
 ## Reference
 
@@ -340,8 +341,11 @@ every time Anki opens; Ctrl+J starts or pauses it.
 **Voice Answer.** Switch it on, and its speech recognition once in *AI → Settings → Native
 runtimes*. Press **Ctrl+Shift+R** to record and again to stop: the back shows what you said and
 which key phrases you covered ✓ or missed ✗. **Grade speaking cards from coverage** lets that
-grade the speaking cards. Installing the sample tells Voice Answer to compare with **Back** and
-**Say** and to look for the **KeyPhrases**.
+grade the speaking cards. On a choice card say the option's number, letter or words; on an Order
+card, the beats' letters in order ("B, A, C"): either is measured exactly as a tap, and "I don't
+know" is a miss. With its **Mode** on *Auto (hands-free)* and Auto Flip in Auto mode you can review
+by speaking only (Voice Answer's guide, *Hands-free review*). Installing the sample tells Voice
+Answer to compare with **Back** and **Say** and to look for the **KeyPhrases**.
 
 ### When something looks wrong
 
@@ -351,9 +355,9 @@ grade the speaking cards. Installing the sample tells Voice Answer to compare wi
   Semi-auto, or pause it with Ctrl+J.
 - **An Order card turned over before I finished.** In Auto mode its question delay runs while you
   tap.
-- **The card turned over before I picked, marked or tapped.** Voice Answer was recording; with
-  *Show the answer after transcribing* on (its default) it turns the card over once it has
-  transcribed you.
+- **The card turned over before I marked.** Voice Answer was recording on a hidden-phrase card;
+  with *Show the answer after transcribing* on (its default) it turns the card over once it has
+  transcribed you. On a choice or Order card it picks or taps what you said instead.
 - **The grade is not the button I pressed.** A measured grade replaced it; Grading Status says
   who set it.
 - **A card I answered well got Hard.** It was late, and nothing measured it: Overdue Guard.

@@ -14,6 +14,7 @@ from omnia.core.plugin import AddonPaths, PluginContext
 from omnia.core.providers import ProviderHub
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector, build_message
 from omnia.plugins.typed_accuracy import TypedAccuracyPlugin
 from omnia.plugins.typed_accuracy.config import (
@@ -480,6 +481,7 @@ def _context(settings, user_files: Path | None = None):
         ease=EasePipeline(),
         web=WebInjector(),
         bar=BottomBar(WebInjector()),
+        voice=VoiceInput(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(uf, _WEB_DIR, uf),
         config=None,  # not exercised by these seam tests

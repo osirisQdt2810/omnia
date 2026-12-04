@@ -136,6 +136,37 @@ Hover the button to see, above the bar, what it is doing and which key stops it.
 - If it does not notice you speaking, set **Sensitivity** to *High*, or move closer to the
   microphone. If you need longer before you start, raise **Wait for you to speak**.
 
+### Hands-free review
+
+With Voice Answer and Auto Flip both in Auto mode you can review by speaking only:
+
+1. In Voice Answer's settings, set **Mode** to **Auto (hands-free)**.
+2. Switch on **Auto Flip** in its **Auto** mode, and press **Ctrl+J** in the reviewer to start it.
+3. Optional: switch on **Grade speaking cards from coverage**, so what you say grades a speaking
+   card.
+
+Each card then goes: the question (and its audio), you answer aloud, your answer is checked and
+the card turns over, Auto Flip grades it after the answer's delay, and the next card comes up.
+
+| The card asks for | Say | What happens |
+|---|---|---|
+| A choice: Memory Stages' answer panel, a Learning Quiz choice, an Interview Speaking pick | the option's number ("two"), its letter ("B") or its words | it is picked as a tap would pick it, and measured the same way |
+| A value: a Learning Quiz number | the value ("zero point two five", "one quarter", "1/4") | it is typed into the card's box and checked |
+| An order: a Learning Quiz order, an Interview Speaking Order card | the numbers or letters in order ("three, one, two", "B, A, C") | the lines are tapped in that order |
+| A typing box | the answer | it is typed into the box and the card is answered; a number is written the way the card writes it |
+| A spoken answer | the answer | the back shows what you said and the key phrases you covered |
+
+- Numbers, letters and "I don't know" are understood in English and in Vietnamese ("hai", "câu
+  B", "không biết").
+- "I don't know", "skip" or "zero" is not knowing: the card counts it as a miss.
+- When it cannot place what you said (no such option, a line missing), it says how to answer and
+  listens again, twice.
+- Saying nothing in time is *No answer*: a miss on a quiz, and Again on a speaking card while
+  coverage grading is on.
+- Auto Flip waits while you answer and grades only the answer side. A card measured by what you
+  said keeps that grade; Auto Flip's Good counts only where nothing was measured.
+- **Ctrl+J** pauses Auto Flip; **Esc** drops the answer in progress.
+
 ### Using a cloud or self-hosted service instead
 
 - Fill in the service's address and key in Omnia's provider settings file (`providers.toml`, the
@@ -316,5 +347,6 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | *"No sound reached Omnia from the microphone"* | The microphone sent nothing. Check that it is connected, chosen as the system's input, and that Anki may use it. |
 | *"Could not listen for your answer"* | The microphone could not be opened for listening; the message says why. Press the shortcut to try again, or set **Mode** back to *Manual*. |
 | Listening stopped when you clicked on the card | Pressing a button or a box on the card answers it another way. Press the shortcut to answer by voice. |
+| *"Didn't catch which one"* or *"Say every line's number"* | What you said named no option, or left out a line. Say the option's number or letter, or every number in order; in Auto mode it listens again by itself. |
 | What you said is compared with the wrong text | Voice Answer picked another field than you meant, or follows the *Model answer fields* you set in an earlier version. Add the note type under **Fields per note type**: leave *Model answer fields* on *Detect from the card* to let each card say (a reversed card then uses its own side), or choose the fields (see *Speaking cards: what is checked*). |
 | A key phrase you said is marked ✗ | The recogniser may have heard a different word (look at *You said:*), or *Phrase match* is too strict. Lower it a little, or turn on the meaning check. |

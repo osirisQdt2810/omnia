@@ -8,7 +8,7 @@
   "id": "interview-speaking",
   "title": "Interview Speaking",
   "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; plus Order, Shadow and Run cards. Add your own questions and answers, or import a deck.",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "hidden": false,
   "smart_notes": "",
   "guide": "guide.md",
@@ -237,7 +237,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="focus">{{Prompt}}</div>
-  <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>tap the beats in the order you would say them · or say the order aloud</span></div>
+  <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>tap the beats in the order you would say them · or say their letters in order</span></div>
   <div class="opts" id="iv-opts"></div>
   <div class="row"><button class="btn" id="iv-reset" type="button">reset</button><span class="muted" id="iv-msg"></span></div>
   <div class="foot"><span>Then tell the answer once from the ordered beats.</span><span class="src">{{ID}}</span></div>
@@ -248,16 +248,29 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 (function(){
   var beats=IV.split(document.getElementById('iv-raw-opts').textContent);          // stored in correct order
   var order=beats.map(function(_,i){return i;});IV.shuffle(order);
-  var box=document.getElementById('iv-opts'),msg=document.getElementById('iv-msg'),seq=[],done=false,t0=Date.now();
+  var box=document.getElementById('iv-opts'),msg=document.getElementById('iv-msg'),seq=[],done=false,gaveUp=false,t0=Date.now();
   // Memory Stages grades the card from the taps: beats in place / beats, and how long it took
   function report(inPlace,total){try{if(typeof pycmd!=='function')return;var m=window.omniaMastery,c='omnia:word_mastery:score:'+inPlace+':'+total+':'+(Date.now()-t0);
     if(m&&m.card_id)c+=':'+m.card_id;pycmd(c);}catch(e){}}
-  function render(){box.innerHTML='';order.forEach(function(idx){var b=document.createElement('button');b.type='button';b.className='opt';var p=seq.indexOf(idx);
-    b.innerHTML='<span class="n">'+(p>=0?p+1:'·')+'</span><span></span>';b.lastChild.textContent=beats[idx];
-    if(p>=0)b.classList.add(p===idx?'ok':'bad');
-    b.onclick=function(){if(done||seq.indexOf(idx)>=0)return;seq.push(idx);render();if(seq.length===beats.length){done=true;var inPlace=seq.filter(function(v,i){return v===i;}).length;msg.textContent=inPlace===beats.length?'perfect order':'see the right order on the back';window.__ivSeq=seq;report(inPlace,beats.length);setTimeout(IV.showAnswer,1000);}};
+  // A beat not tapped yet shows its letter (what is said aloud); a tapped one, its place; after
+  // "I don't know", every beat its right place.
+  function render(){box.innerHTML='';order.forEach(function(idx,pos){var b=document.createElement('button');b.type='button';b.className='opt';var p=seq.indexOf(idx);
+    var mark=gaveUp?idx+1:p>=0?p+1:String.fromCharCode(65+pos);
+    b.innerHTML='<span class="n">'+mark+'</span><span></span>';b.lastChild.textContent=beats[idx];
+    if(!gaveUp&&p>=0)b.classList.add(p===idx?'ok':'bad');
+    b.onclick=function(){tap(idx);};
     box.appendChild(b);});}
+  function tap(idx){if(done||seq.indexOf(idx)>=0)return;seq.push(idx);render();if(seq.length===beats.length){done=true;var inPlace=seq.filter(function(v,i){return v===i;}).length;msg.textContent=inPlace===beats.length?'perfect order':'see the right order on the back';window.__ivSeq=seq;report(inPlace,beats.length);setTimeout(IV.showAnswer,1000);}}
   document.getElementById('iv-reset').onclick=function(){if(done)return;seq=[];msg.textContent='';render();};render();
+  // Said aloud (Omnia's Voice Answer): the letters in order ("B, A, C") tap the beats, as taps
+  // would; "I don't know" shows the right order. One listener per page, aimed at this card.
+  if(typeof pycmd==='function'){var mv=window.omniaMastery,card=mv&&mv.card_id,decl={kind:'order',options:order.map(function(i){return beats[i];})};if(card)decl.card_id=card;
+    try{pycmd('omnia:'+JSON.stringify({plugin:'voice_input',op:'expect',data:decl}));}catch(e){}
+    window.ivVoice=function(d){if(done||!box.isConnected||!d.understood)return;
+      if(card&&d.card_id!==undefined&&String(d.card_id)!==String(card))return;  // another card's answer
+      if(d.dont_know){done=true;gaveUp=true;render();msg.textContent='see the right order on the back';report(0,beats.length);setTimeout(IV.showAnswer,1000);return;}
+      seq=[];d.sequence.forEach(function(pos){tap(order[pos]);});};
+    if(!window.ivVoiceListening){window.ivVoiceListening=true;document.addEventListener('omnia-voice',function(ev){if(window.ivVoice)window.ivVoice(ev.detail||{});});}}
 })();
 </script>
 {{/OrderCard}}

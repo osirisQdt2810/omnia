@@ -22,6 +22,10 @@
   var PLUGIN = "word_mastery";
   var PADDING_GAP = 16;
   var savedPadding = null;
+  // The panel on screen that takes a spoken answer (Omnia's voice input seam): its card and
+  // what it does with the answer. Python declared what the panel expects when it drew it, and
+  // the "omnia-voice" event carries the answer read against that.
+  var spoken = null;
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -59,6 +63,7 @@
   }
 
   function clear() {
+    spoken = null;
     var node = document.getElementById(ID);
     if (node && node.parentNode) {
       node.parentNode.removeChild(node);
@@ -84,35 +89,43 @@
     var row = el("div", "omw-ov__options" + (p.stack ? " omw-ov__options--stack" : ""));
     var buttons = [];
     var done = false;
+    // index: the option picked; -1: none ("I don't know", or nothing said), which is wrong.
+    function pick(index) {
+      if (done) {
+        return;
+      }
+      done = true;
+      // Only a real button: a resolution without an index (null >= 0 is true in JS) is no pick.
+      var chosen = typeof index === "number" && index >= 0 && buttons[index] ? index : -1;
+      var right = chosen === p.correct;
+      buttons[p.correct].classList.add("omw-ov__option--right");
+      if (!right && chosen >= 0) {
+        buttons[chosen].classList.add("omw-ov__option--wrong");
+      }
+      buttons.forEach(function (b) { b.disabled = true; });
+      result(root, right, p.labels, p.answer);
+      // The card's own typing box asks for this same field: it gets the pick, so its
+      // answer side compares what was chosen.
+      var typed = document.getElementById("typeans");
+      if (typed && p.fill_type_box && chosen >= 0) {
+        typed.value = p.options[chosen];
+      }
+      send("omnia:" + PLUGIN + ":score:" + (right ? 1 : 0) + ":1:" +
+           (Date.now() - started) + ":" + p.card_id);
+      flipAfter(root, p);
+    }
     p.options.forEach(function (option, index) {
       var button = el("button", "omw-ov__option", option);
       button.type = "button";
-      button.addEventListener("click", function () {
-        if (done) {
-          return;
-        }
-        done = true;
-        var right = index === p.correct;
-        buttons[p.correct].classList.add("omw-ov__option--right");
-        if (!right) {
-          button.classList.add("omw-ov__option--wrong");
-        }
-        buttons.forEach(function (b) { b.disabled = true; });
-        result(root, right, p.labels, p.answer);
-        // The card's own typing box asks for this same field: it gets the pick, so its
-        // answer side compares what was chosen.
-        var typed = document.getElementById("typeans");
-        if (typed && p.fill_type_box) {
-          typed.value = option;
-        }
-        send("omnia:" + PLUGIN + ":score:" + (right ? 1 : 0) + ":1:" +
-             (Date.now() - started) + ":" + p.card_id);
-        flipAfter(root, p);
-      });
+      button.addEventListener("click", function () { pick(index); });
       buttons.push(button);
       row.appendChild(button);
     });
     root.appendChild(row);
+    spoken = {
+      card: p.card_id,
+      answer: function (d) { pick(d.dont_know ? -1 : d.index); }
+    };
   }
 
   function hint(root, p) {
@@ -227,6 +240,13 @@
         flipAfter(root, p);
       });
     }
+    spoken = {
+      card: p.card_id,
+      answer: function (d) {
+        input.value = d.dont_know ? "" : d.text;
+        check();
+      }
+    };
     input.addEventListener("keydown", function (event) {
       // Keys typed here are the learner's answer, not reviewer shortcuts.
       event.stopPropagation();
@@ -256,8 +276,19 @@
 
   var PANELS = { choice: choice, hint: hint, self_mark: selfMark, type: produce, say: say };
 
+  // A spoken answer reaches the panel it was said to; one not understood is left to the
+  // voice that heard it (it says how to answer, and listens again).
+  function onVoice(event) {
+    var d = event.detail || {};
+    if (spoken && d.understood && String(d.card_id) === String(spoken.card)) {
+      spoken.answer(d);
+    }
+  }
+  document.addEventListener("omnia-voice", onVoice);
+
   function remove() {
     clear();
+    document.removeEventListener("omnia-voice", onVoice);
     var style = document.getElementById(STYLE_ID);
     if (style && style.parentNode) {
       style.parentNode.removeChild(style);
