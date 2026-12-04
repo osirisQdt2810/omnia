@@ -359,6 +359,18 @@ class TestTheRow:
 
         assert sent == [{"action": "stop"}]
 
+    def test_after_a_click_the_row_asks_again(self, run_in_page, script):
+        # The reply may predate the action's first step: the row must not settle on it.
+        (polls,) = _run(
+            run_in_page,
+            script,
+            _RUNNING,
+            "fire(row().querySelector('.sn-ollm-stop'), 'click');"
+            "out.push(timers.length);",
+        )
+
+        assert polls == 1
+
     def test_show_log_opens_the_log(self, run_in_page, script):
         shown, text = _run(
             run_in_page,
