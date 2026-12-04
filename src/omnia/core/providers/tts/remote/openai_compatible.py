@@ -108,9 +108,10 @@ class OpenAICompatibleTTS(TTSProvider):
         """POST one ``/audio/speech`` request to ``base_url`` through ``http``.
 
         The address and transport are parameters rather than read from ``self`` so a subclass
-        that runs its own server (:class:`~omnia.core.providers.tts.managed_server.ManagedServerTTS`)
-        can aim one call at the address it just started, with the transport that server
-        needs, without rewriting state another thread may be reading.
+        that runs its own server
+        (:class:`~omnia.core.providers.tts.local.managed_server.ManagedServerTTS`) can aim one
+        call at the address it just started, with the transport that server needs, without
+        rewriting state another thread may be reading.
         """
         payload: dict[str, object] = {
             "model": self._model,

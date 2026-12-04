@@ -39,7 +39,7 @@ from omnia.core.network.websocket import (
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
-from omnia.core.providers.tts.edge_drm import SecMsGecToken
+from omnia.core.providers.tts.remote.edge_drm import SecMsGecToken
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.providers.tts.speed import NORMAL
 
@@ -207,7 +207,7 @@ class EdgeProtocolSynthesizer(EdgeSynthesizer):
 
     Self-contained — the Edge-specific protocol (endpoint constants, the two request messages,
     binary audio extraction, and long-text splitting) lives here, the ``Sec-MS-GEC`` DRM token
-    in its sibling :mod:`~omnia.core.providers.tts.edge_drm`; only the generic WebSocket
+    in its sibling :mod:`~omnia.core.providers.tts.remote.edge_drm`; only the generic WebSocket
     transport is shared via the core client.
     """
 

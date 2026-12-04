@@ -579,7 +579,7 @@ class SampleCatalog:
         ``samples`` is not inside the source package: deployed, it is a sibling of the package
         items in the add-on folder; in a checkout it is at the repo root. Both are found from
         :func:`omnia.addon_dir`, so this module can move without the lookup changing. The same
-        two-layout rule as ``core/providers/tts/voice_models.bundled_models_dir``.
+        two-layout rule as ``core/providers/tts/local/voice_models.bundled_models_dir``.
         """
         from omnia import addon_dir
 

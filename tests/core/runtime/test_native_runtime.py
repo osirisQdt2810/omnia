@@ -263,7 +263,7 @@ class TestNativeRuntimeSpec:
             _server_spec(min_python=(3, 10), max_python=bad)
 
     def test_viettts_spec_requires_python_3_10(self) -> None:
-        from omnia.core.providers.tts.viettts import SPEC
+        from omnia.core.providers.tts.local.viettts import SPEC
 
         assert SPEC.min_python == (3, 10)
 

@@ -26,7 +26,7 @@ from typing import Any, ClassVar, Optional
 from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient
 from omnia.core.providers.tts.base import TTSVoice
-from omnia.core.providers.tts.managed_server import ManagedServerTTS
+from omnia.core.providers.tts.local.managed_server import ManagedServerTTS
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.runtime.native_runtime import (
     NativeRuntimeManager,
