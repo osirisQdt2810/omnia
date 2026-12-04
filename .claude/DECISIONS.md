@@ -3936,3 +3936,32 @@ ADR-005 named this option; it is now needed. A pinned, checked archive is reprod
 ### Alternatives considered
 - **Asking the learner to install Python**: rejected; the install must be semi-automatic.
 - **Anki's bundled interpreter**: rejected; frozen, without `venv`/`ensurepip` on every platform.
+
+---
+
+## ADR-052: Sync across networks goes through Tailscale, installed from the Sync pane with the publisher's checksum
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+Sync connects two computers directly (no server, ADR-001); the ID carries the sharing computer's best address (`core/sync/identity/reachability.py`, mesh first). On different networks a LAN address cannot be dialled, so a learner with two computers in two places had no working path. AnyDesk-style tools solve this with a vendor rendezvous server, NAT hole punching and relays, which Omnia does not have.
+
+### Decision
+- Cross-network Sync uses a mesh VPN, Tailscale, signed in with the same account on both computers. The ID already prefers its address; nothing in the Sync protocol changes.
+- The Sync pane's "This computer" card gets a Tailscale row (`core/sync/tailscale/`, `gui/sync/tailscale/`): detection by file checks plus the existing reachability probe (no subprocess, no registry), and one action per state: Install (Windows/macOS), Open install page (Linux), Open Tailscale, Check again; connected is claimed only when Tailscale is found on disk and a mesh address exists.
+- Install downloads the current stable installer listed by `pkgs.tailscale.com/stable/?mode=json`, verified against the `<file>.sha256` the publisher serves beside it and the HEAD size, through `PinnedDownloader`, only on the learner's click; then the OS opens it. Installation and sign-in stay the learner's (UAC, macOS system extension and VPN approval); nothing is silent.
+- A relay transport (a public relay server, end-to-end encryption keyed from the access code, optional hole punching) is deferred until a server with a public address exists.
+
+### Rationale
+Tailscale already does rendezvous, hole punching and relays; one sign-in per computer is the whole cost. Unlike ADR-015's checked-in pins, the installer changes with every Tailscale release, so the pin is the publisher's per-file digest fetched at click time over HTTPS.
+
+### Consequences
+- (+) Two computers anywhere can Sync with no server to run.
+- (+) The installer is verified before it is opened; a stale temp copy is re-hashed before reuse.
+- (−) Trust in the digest rests on HTTPS to pkgs.tailscale.com (same origin as the file), weaker than a checked-in pin; the OS code-signature check of the installer is the second layer.
+- (−) Each computer needs a Tailscale account sign-in; a learner without one cannot Sync across networks.
+
+### Alternatives considered
+- **A relay server run by the maintainer**: deferred; needs a public host, bandwidth, and an E2E layer.
+- **Checked-in installer pins**: rejected; they would go stale with every Tailscale release.
+- **Silent install**: impossible; both OSes require the user's approval.
