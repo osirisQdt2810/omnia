@@ -1,7 +1,9 @@
-"""The 💬 button of one card, and every word its panel shows: :class:`ThreadButton`.
+"""The 💬 button of one card, and the fixed words of its panel: :class:`ThreadButton`.
 
-All wording lives here and is resolved (``tr``) when the card is drawn: the reviewer script only
-places what it is given.
+The fixed words (:data:`LABELS`) ride with the button, so the panel can say "Loading…" before
+anything else arrives. The rest of what the panel shows comes with the conversation: a turn's
+title (``Conversation``) and why a conversation could not be loaded (``ThreadReviewer``). Every
+word is resolved in Python (``tr``): the reviewer script only places what it is given.
 """
 
 from __future__ import annotations

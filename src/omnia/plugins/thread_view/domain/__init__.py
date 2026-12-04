@@ -3,9 +3,9 @@
 Pure — no ``aqt``/``anki`` import — so every rule here tests headless:
 
 * :class:`ThreadSpec` — the tag prefixes and field names; reads a note into a :class:`ThreadNote`.
-* :class:`Conversation` — a thread's :class:`Turn` s in order, and the panel payload that marks
-  the current turn and what stays hidden on this side of this card.
-* :class:`ThreadButton` — the button of one card, with every word of the panel (:data:`LABELS`).
+* :class:`Conversation` — a thread's :class:`Turn` s in order, and the turns the panel draws,
+  marking the current one and what stays hidden on this side of this card.
+* :class:`ThreadButton` — the button of one card, with the panel's fixed words (:data:`LABELS`).
 * :class:`LoadRequest` — the panel's ``load`` message, validated.
 """
 

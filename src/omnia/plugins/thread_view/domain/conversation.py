@@ -1,4 +1,8 @@
-"""A thread's turns in order, and what the panel shows of them: :class:`Conversation`."""
+"""A thread's turns in order, and what the panel shows of them: :class:`Conversation`.
+
+A turn's title (``"Turn 3"``) is worded here, beside the turn it names; the panel's fixed words
+are :data:`~omnia.plugins.thread_view.domain.thread_button.LABELS`.
+"""
 
 from __future__ import annotations
 
@@ -75,10 +79,13 @@ class Conversation:
             )
         )
 
-    def payload(
+    def panel_turns(
         self, current: ThreadNote, side: str, *, show_later: bool
-    ) -> dict[str, Any]:
-        """The JSON the panel draws for ``current``'s card on ``side``.
+    ) -> list[dict[str, Any]]:
+        """The turns the panel draws for ``current``'s card on ``side``, JSON-ready.
+
+        Each turn carries its title in Omnia's language (``"Turn 3"``), whether it is the card's
+        turn, and what of it is hidden.
 
         What is hidden behind "Show the rest" follows the card's place in the conversation:
 
@@ -113,7 +120,7 @@ class Conversation:
                     ],
                 }
             )
-        return {"ok": True, "turns": turns}
+        return turns
 
     @staticmethod
     def _hides(

@@ -27,18 +27,15 @@ def _thread() -> list[ThreadNote]:
     ]
 
 
-def _payload(current: ThreadNote, side: str, *, show_later: bool = False) -> dict:
-    return Conversation.of("amazon", _thread()).payload(
+def _turns(current: ThreadNote, side: str, *, show_later: bool = False) -> list:
+    return Conversation.of("amazon", _thread()).panel_turns(
         current, side, show_later=show_later
     )
 
 
-def _hidden(payload: dict) -> list[tuple[int, list[bool], bool]]:
+def _hidden(turns: list) -> list[tuple[int, list[bool], bool]]:
     """``(step, [part hidden…], turn hidden)`` per turn."""
-    return [
-        (t["step"], [p["hidden"] for p in t["parts"]], t["hidden"])
-        for t in payload["turns"]
-    ]
+    return [(t["step"], [p["hidden"] for p in t["parts"]], t["hidden"]) for t in turns]
 
 
 class TestConversation:
@@ -92,7 +89,7 @@ class TestConversation:
 class TestSpoilers:
     def test_question_side_hides_the_current_answer_and_later_turns(self):
         current = _thread()[2]  # turn 2, part 1
-        assert _hidden(_payload(current, QUESTION)) == [
+        assert _hidden(_turns(current, QUESTION)) == [
             (1, [False], False),
             (2, [True, True], False),
             (3, [True], True),
@@ -100,7 +97,7 @@ class TestSpoilers:
 
     def test_answer_side_shows_the_current_answer_and_hides_what_follows(self):
         current = _thread()[2]  # turn 2, part 1
-        assert _hidden(_payload(current, ANSWER)) == [
+        assert _hidden(_turns(current, ANSWER)) == [
             (1, [False], False),
             (2, [False, True], False),
             (3, [True], True),
@@ -108,48 +105,47 @@ class TestSpoilers:
 
     def test_earlier_parts_of_the_current_turn_stay_shown(self):
         current = _thread()[1]  # turn 2, part 2
-        assert _hidden(_payload(current, QUESTION))[1] == (2, [False, True], False)
+        assert _hidden(_turns(current, QUESTION))[1] == (2, [False, True], False)
 
     def test_a_practice_variant_hides_its_whole_turn_on_the_question_side(self):
         variant = _thread()[3]  # turn 2, no part
-        assert _hidden(_payload(variant, QUESTION))[1] == (2, [True, True], False)
-        assert _hidden(_payload(variant, ANSWER))[1] == (2, [False, False], False)
+        assert _hidden(_turns(variant, QUESTION))[1] == (2, [True, True], False)
+        assert _hidden(_turns(variant, ANSWER))[1] == (2, [False, False], False)
 
     def test_show_later_turns_reveals_what_follows_but_not_this_cards_answer(self):
         current = _thread()[2]  # turn 2, part 1
-        assert _hidden(_payload(current, QUESTION, show_later=True)) == [
+        assert _hidden(_turns(current, QUESTION, show_later=True)) == [
             (1, [False], False),
             (2, [True, False], False),
             (3, [False], False),
         ]
 
     def test_the_current_turn_is_marked(self):
-        payload = _payload(_thread()[0], QUESTION)
-        assert [t["current"] for t in payload["turns"]] == [True, False, False]
+        turns = _turns(_thread()[0], QUESTION)
+        assert [t["current"] for t in turns] == [True, False, False]
 
     def test_a_card_without_a_step_hides_every_answer_until_shown(self):
         loose = _SPEC.read(8, ["thread::amazon"], {"Answer": "x"})
-        question = _payload(loose, QUESTION)
-        assert [t["current"] for t in question["turns"]] == [False, False, False]
+        question = _turns(loose, QUESTION)
+        assert [t["current"] for t in question] == [False, False, False]
         assert _hidden(question) == [
             (1, [True], False),
             (2, [True, True], False),
             (3, [True], False),
         ]
         assert not any(
-            p for _s, parts, _h in _hidden(_payload(loose, ANSWER)) for p in parts
+            p for _s, parts, _h in _hidden(_turns(loose, ANSWER)) for p in parts
         )
 
-    def test_the_payload_is_json_with_titles(self):
-        payload = _payload(_thread()[0], ANSWER)
-        assert json.loads(json.dumps(payload)) == payload
-        assert payload["ok"] is True
-        assert payload["turns"][2]["title"] == "Turn 3"
-        assert payload["turns"][1]["questions"] == ["A project?"]
+    def test_the_turns_are_json_with_titles(self):
+        turns = _turns(_thread()[0], ANSWER)
+        assert json.loads(json.dumps(turns)) == turns
+        assert turns[2]["title"] == "Turn 3"
+        assert turns[1]["questions"] == ["A project?"]
 
 
 class TestInVietnamese:
     def test_the_turn_titles_follow_the_interface_language(self):
         i18n.set_language("vi")
-        payload = _payload(_thread()[0], ANSWER)
-        assert [t["title"] for t in payload["turns"]] == ["Lượt 1", "Lượt 2", "Lượt 3"]
+        turns = _turns(_thread()[0], ANSWER)
+        assert [t["title"] for t in turns] == ["Lượt 1", "Lượt 2", "Lượt 3"]
