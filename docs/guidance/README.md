@@ -19,7 +19,7 @@ sidebar in Omnia's settings changes Omnia's language everywhere, these guides in
 | Audio Speed | [audio-speed](audio-speed/README.md) | Playing card audio faster or slower with shortcuts, with a separate speed for the front and the back |
 | Auto Flip | [auto-flip](auto-flip/README.md) | Hands-free review: the timed flip and Good, pausing with Ctrl+J, per-deck delays |
 | Conversation View | [thread-view](thread-view/README.md) | The 💬 button on interview cards: the whole thread turn by turn, how the thread tags work, and keeping the card's answer hidden |
-| Cultivation | [cultivation](cultivation/README.md) | Your English (CEFR) and DSA (Elo) level, named as cultivation realms: what it measures, setup |
+| Cultivation | [cultivation](cultivation/README.md) | Your English (CEFR) level, named as cultivation realms: what it measures, setup |
 | Display Interval | [display-interval](display-interval/README.md) | The "interval: X" label on the answer side, and why it can differ from Anki's own times |
 | Grading Status | [grading-status](grading-status/README.md) | The reviewer label that says which features will change a card's grade, and why |
 | Memory Stages | [memory-stages](memory-stages/README.md) | Templates and relation cards of any note type that follow how well each card is remembered now, a worked example outside vocabulary, and the template reference |
