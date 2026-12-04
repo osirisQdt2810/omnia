@@ -1,5 +1,5 @@
   /**
-   * Settings page — part 2 of 5 of the page IIFE: placing a card's (i) popover
+   * Settings page — part 2 of 6 of the page IIFE: placing a card's (i) popover
    * inside the window.
    */
 

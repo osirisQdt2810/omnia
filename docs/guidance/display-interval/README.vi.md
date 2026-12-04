@@ -3,7 +3,7 @@
 Display Interval đặt một nhãn nhỏ **interval: X** ở mặt đáp án: bao lâu nữa bạn sẽ gặp lại thẻ nếu
 trả lời **Good**.
 
-![Thẻ Display Interval trong cài đặt của Omnia, với bảng (i) đang mở](images/settings-card.png)
+![Tab Display Interval trong cửa sổ cài đặt Chấm điểm](images/settings-tab.png)
 
 ## Tác dụng
 
@@ -16,13 +16,16 @@ trả lời **Good**.
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Ôn tập** → **Display Interval** → bật công tắc → *Thiết lập…*.
+- *Tools → Omnia* → mục **Chấm điểm** → **Cài đặt** (góc trên bên phải, cạnh tên mục) → tab
+  **Display Interval**. Đây là một cài đặt, không phải tính năng có công tắc riêng: bật **Hiện
+  interval** ở đó.
+- Nếu trước đây bạn đã bật Display Interval trong một phiên bản Omnia cũ, nhãn vẫn đang bật.
 - Trong màn hình ôn, ở mặt đáp án, góc dưới bên phải thanh Again / Hard / Good / Easy. Nhãn được ẩn
   khi câu hỏi đang hiện.
 
 ## Cách dùng
 
-1. Bật tính năng.
+1. Bật **Hiện interval** (xem *Ở đâu*) rồi nhấn **Lưu**.
 2. Ôn như bình thường và mở đáp án.
 3. Đọc nhãn ở góc dưới bên phải các nút trả lời, ví dụ *interval: 4d*.
 
@@ -61,6 +64,7 @@ trả lời **Good**.
 
 | Cài đặt | Tác dụng |
 |---|---|
+| **Hiện interval** | Hiện nhãn. Tắt sẵn, trừ khi trước đây bạn đã bật Display Interval trong một phiên bản Omnia cũ. Hai cài đặt bên dưới mờ đi khi nó đang tắt; giá trị của chúng vẫn được giữ. |
 | **Màu chữ** | Màu của nhãn (mặc định là đỏ trầm). |
 | **Đưa vào card template** | Đưa luôn interval dự kiến cho card template, dành cho những template được viết để dùng nó (ví dụ phát phần định nghĩa khi thẻ còn mới với bạn, phát câu ví dụ khi bạn đã thuộc chắc). Chỉ có tác dụng khi một tính năng đổi điểm (Overdue Guard, Typing Accuracy) đang bật. Template không dùng tới thì không bị ảnh hưởng. |
 
@@ -68,7 +72,7 @@ trả lời **Good**.
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không thấy nhãn | Nhãn chỉ hiện ở mặt đáp án. Kiểm tra Display Interval đang bật, rồi mở thẻ tiếp theo. |
+| Không thấy nhãn | Nhãn chỉ hiện ở mặt đáp án. Kiểm tra **Hiện interval** đang bật (Chấm điểm → Cài đặt → Display Interval), rồi mở thẻ tiếp theo. |
 | Nhãn khác với thời gian phía trên nút Good | Bình thường khi một tính năng của Omnia sắp đổi điểm. Khi **Grading Status** đang bật, nhãn của nó cho biết tính năng nào và vì sao. |
 | Nhãn đổi một chút sau khi đáp án hiện ra | Typing Accuracy hoặc Voice Answer vừa chấm xong câu trả lời, và nhãn giờ hiện interval của điểm đó. |
 | Khó đọc trên giao diện của bạn | Chọn **Màu chữ** khác. |
