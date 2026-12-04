@@ -27,8 +27,8 @@ from typing import Any, Optional, Protocol
 
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
-from omnia.plugins.sample_library.catalog import Sample, WordMasteryRoles
-from omnia.plugins.sample_library.note_type import NoteTypeNames
+from omnia.plugins.sample_library.domain.catalog import Sample, WordMasteryRoles
+from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
 
 logger = get_logger("sample_library")
 

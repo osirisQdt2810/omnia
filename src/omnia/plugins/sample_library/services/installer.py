@@ -29,9 +29,9 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.i18n import Text, join, t
-from omnia.plugins.sample_library.catalog import Sample
-from omnia.plugins.sample_library.note_type import NoteTypeDiff, NoteTypeSpec
-from omnia.plugins.sample_library.smart_notes_entry import (
+from omnia.plugins.sample_library.domain.catalog import Sample
+from omnia.plugins.sample_library.domain.note_type import NoteTypeDiff, NoteTypeSpec
+from omnia.plugins.sample_library.domain.smart_notes_entry import (
     SMART_NOTES_CONFIG_KEY,
     EntryMergeResult,
     SmartNotesBlobError,

@@ -2,8 +2,8 @@
 
 Qt glue only. Every decision — a sample's status, what an install would change, which tools
 need the user's say, what to record afterwards — is made by
-:class:`~omnia.plugins.sample_library.library.SampleLibrary` and its collaborators, which test
-headless; this module asks the questions and shows the answers.
+:class:`~omnia.plugins.sample_library.services.library.SampleLibrary` and its collaborators,
+which test headless; this module asks the questions and shows the answers.
 
 Native widgets rather than a webview, like the other per-plugin dialogs: they follow Anki's
 light/dark palette with no theme code, and the guide is rendered by ``QTextBrowser``'s own
@@ -37,17 +37,17 @@ from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.guides.view import GuideView
 from omnia.gui.widgets import hint_label, localize_buttons
-from omnia.plugins.sample_library.catalog import Sample, SampleCatalog
-from omnia.plugins.sample_library.installer import (
+from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
+from omnia.plugins.sample_library.services.installer import (
     InstallError,
     InstallMode,
     InstallPlan,
     SampleInstaller,
 )
-from omnia.plugins.sample_library.ledger import ConfigSections, SampleStatus
-from omnia.plugins.sample_library.library import SampleLibrary
-from omnia.plugins.sample_library.note_type import NoteTypeNames
-from omnia.plugins.sample_library.tools import ToolAction, ToolChange, UserToolFolder
+from omnia.plugins.sample_library.services.ledger import ConfigSections, SampleStatus
+from omnia.plugins.sample_library.services.library import SampleLibrary
+from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
+from omnia.plugins.sample_library.services.tools import ToolAction, ToolChange, UserToolFolder
 
 logger = get_logger("sample_library")
 

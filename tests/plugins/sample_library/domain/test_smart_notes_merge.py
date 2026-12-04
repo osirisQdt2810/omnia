@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.sample_library.smart_notes_entry import (
+from omnia.plugins.sample_library.domain.smart_notes_entry import (
     SMART_NOTES_CONFIG_KEY,
     TOOL_SLUG_RE,
     USER_TOOL_PREFIX,

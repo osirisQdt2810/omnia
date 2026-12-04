@@ -5,7 +5,7 @@ whole install — status, tool plan, the post-collection steps and the summary t
 is exercised by headless tests with a fake repository and a ``tmp_path`` tools folder.
 
 An install runs in two halves because the halves need different threads. The collection half
-(:class:`~omnia.plugins.sample_library.installer.SampleInstaller`) runs inside a
+(:class:`~omnia.plugins.sample_library.services.installer.SampleInstaller`) runs inside a
 ``CollectionOp``, off the main thread, as one undo step. :meth:`SampleLibrary.finish` runs after
 it succeeds, on the main thread: it copies the tools, hands the template roles to Word Mastery
 and records the install. None of that is part of the undo step — files and add-on config are
@@ -20,21 +20,21 @@ from typing import Optional
 
 from omnia.core import i18n
 from omnia.core.i18n import UiLanguage
-from omnia.plugins.sample_library.catalog import Sample, SampleCatalog
-from omnia.plugins.sample_library.installer import (
+from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
+from omnia.plugins.sample_library.services.installer import (
     InstallMode,
     InstallPlan,
     SampleInstaller,
 )
-from omnia.plugins.sample_library.ledger import (
+from omnia.plugins.sample_library.services.ledger import (
     ConfigSections,
     InstalledRecord,
     InstallLedger,
     SampleStatus,
     WordMasteryRolesLink,
 )
-from omnia.plugins.sample_library.note_type import NoteTypeNames
-from omnia.plugins.sample_library.tools import (
+from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
+from omnia.plugins.sample_library.services.tools import (
     ToolAction,
     ToolChange,
     ToolCopyResult,

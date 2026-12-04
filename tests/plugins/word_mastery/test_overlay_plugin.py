@@ -10,7 +10,7 @@ import pytest
 from omnia.core import anki_compat, services
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.web_injector import WebInjector
-from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
+from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.word_mastery import WordMasteryPlugin
 from omnia.plugins.word_mastery.answer_overlay import CLEAR_JS, REMOVE_JS
 from omnia.plugins.word_mastery.config import WordMasterySettings
