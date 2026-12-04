@@ -28,8 +28,20 @@ if TYPE_CHECKING:
 # Supported config-field kinds the settings GUI knows how to render. The first seven follow
 # from a field's type; the rest say what a ``str`` MEANS, declared with
 # ``Field(..., renders_as=<kind>)`` (ADR-042) — a key combination is stored as text, but is
-# recorded by pressing it.
-FIELD_KINDS = ("bool", "int", "float", "text", "secret", "choice", "color", "shortcut")
+# recorded by pressing it; a deck or a note type is stored by name, but picked from the
+# collection's.
+FIELD_KINDS = (
+    "bool",
+    "int",
+    "float",
+    "text",
+    "secret",
+    "choice",
+    "color",
+    "shortcut",
+    "deck",
+    "note_type",
+)
 
 
 @dataclass(frozen=True)
@@ -133,6 +145,9 @@ class ConfigField:
         requires: The key of a ``bool`` field in the same form that this one only acts under.
             While that switch is off, this field is drawn greyed with the reason; its value is
             kept and saved as it is. ``""``: it always acts.
+        allow_new: For a ``deck`` or ``note_type``: a name the collection does not have yet may
+            be typed, because the feature creates it the first time it is used. Without it,
+            only an existing one can be picked (a stored name that has gone is still kept).
     """
 
     key: str
@@ -148,6 +163,7 @@ class ConfigField:
     step: Optional[float] = None
     section: str = ""
     requires: str = ""
+    allow_new: bool = False
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

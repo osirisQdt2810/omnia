@@ -78,8 +78,8 @@ từ đã sửa ở mặt sau.
 | **Giải thích bằng (ngôn ngữ)** | Chỉ là ngôn ngữ của các lý do sau nút **Why?**. |
 | **Kiểm tra theo** | Khung mở ra ở *văn viết* hay *văn nói*. Bạn đổi được cho từng cụm từ. |
 | **Hiện tối đa** | Khung liệt kê bao nhiêu chỗ sửa cùng lúc (mặc định 5), quan trọng nhất trước. Cụm từ đã sửa và note đã lưu vẫn giữ mọi chỗ sửa. |
-| **Lưu vào deck** | Nơi lưu các bản sửa (mặc định **Omnia::Phrase Check**). Được tạo ở lần lưu đầu tiên. |
-| **Note type** | Note type cho các bản sửa đã lưu (mặc định **Omnia Phrase Check**), được tạo ở lần lưu đầu tiên. |
+| **Lưu vào deck** | Nơi lưu các bản sửa (mặc định **Omnia::Phrase Check**). Chọn một deck của bạn, hoặc gõ tên mới rồi nhấn Enter; deck chưa có sẽ được tạo ở lần lưu đầu tiên. |
+| **Note type** | Note type cho các bản sửa đã lưu (mặc định **Omnia Phrase Check**). Chọn một note type, hoặc gõ tên mới; nó được tạo ở lần lưu đầu tiên. |
 
 Model không đặt ở đây: Phrase Check dùng model văn bản mặc định của Omnia, hoặc model trên thẻ của nó
 ở **Cài đặt → Theo tính năng**, khi bạn muốn một model rẻ hơn hoặc mạnh hơn chỉ cho riêng nó.

@@ -79,6 +79,7 @@
     secret: textControl,
     color: colorControl,
     shortcut: shortcutControl,
+    picker: pickerControl,
   };
 
   /**

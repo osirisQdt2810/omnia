@@ -1,4 +1,4 @@
-"""The config panel's sections, dependent fields and shortcuts, run in the shipped page script.
+"""The config panel's sections, dependent fields, shortcuts and pickers, in the shipped script.
 
 The page script is run whole, as the page builder assembles it, on the shared fake DOM
 (``tests/fake_dom.js``): a Configure press opens Voice Answer's real panel payload, and what
@@ -12,15 +12,17 @@ import json
 
 import pytest
 
+from omnia.core.plugin import ConfigField
 from omnia.gui.assets import read_assets, with_i18n
 from omnia.gui.settings import html as settings_html
 from omnia.gui.settings.config_panel import panel_payload
+from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.plugins.audio_speed import AudioSpeedPlugin
 from omnia.plugins.voice_answer import VoiceAnswerPlugin
 
 #: What the page script needs of the document and the window to load and open a panel, beyond
 #: what the fake DOM gives: the panel's skeleton from ``settings.html``, a Configure button,
-#: inline style properties, text nodes, ``dataset``, focus and scrolling.
+#: inline style properties, text nodes, ``closest``, ``dataset``, focus and scrolling.
 _PAGE = """
 const _create = document.createElement;
 document.createElement = function (tag) {
@@ -35,6 +37,12 @@ document.createTextNode = function (text) {
   return node;
 };
 Node.prototype.focus = function () {};
+Node.prototype.closest = function (selector) {
+  for (let node = this; node && node.classList; node = node.parentNode) {
+    if (matches(node, selector)) { return node; }
+  }
+  return null;
+};
 window.scrollTo = function () {};
 document.body.dataset = {};
 make(document.body, "div", {id: "omnia-landing"});
@@ -303,3 +311,110 @@ class TestTheShortcutControl:
 
         assert (state["keys"], state["button"]) == ("Not set", "Record\u2026")
         assert values["reset_shortcut"] == ""
+
+
+_DECKS = CollectionChoices(decks=("Default", "Languages::French", "Words"))
+
+
+def _picker_payload(value: str, *, allow_new: bool) -> dict:
+    field = ConfigField(
+        key="deck", label="Deck", kind="deck", default="", allow_new=allow_new
+    )
+    return panel_payload(
+        plugin_id="va",
+        name="Picker",
+        fields=[field],
+        values={"deck": value},
+        choices=_DECKS,
+    )
+
+
+#: The picker as the test reads it, and the value a Save would send.
+_PICKER = """
+const box = () => fields.querySelector(".omnia-pick-input");
+function seen() {
+  const root = fields.querySelector(".omnia-pick");
+  const note = root.querySelector(".omnia-pick-note");
+  return {
+    typed: box().value,
+    state: root.getAttribute("data-state"),
+    note: note.hidden ? "" : note.textContent,
+    listed: root.querySelectorAll(".omnia-drop-item").map(function (item) {
+      return item.textContent.slice(1);
+    }),
+  };
+}
+function saved() {
+  fire(save, "click");
+  return JSON.parse(calls[calls.length - 1].slice("omnia:".length)).data.values.deck;
+}
+function type(text) { box().value = text; fire(box(), "input"); }
+function enter() { fire(box(), "keydown", {key: "Enter"}); }
+"""
+
+
+class TestThePicker:
+    def test_focus_lists_every_name_and_typing_narrows_it(self, run_in_page):
+        everything, narrowed = run_in_page(
+            _PAGE,
+            _script(),
+            _PICKER,
+            _open(_picker_payload("Words", allow_new=False)),
+            "fire(box(), 'focus'); out.push(seen().listed);"
+            "type('fren'); out.push(seen().listed);",
+        )
+
+        assert everything == ["Default", "Languages::French", "Words"]
+        assert narrowed == ["Languages::French"]
+
+    def test_picking_a_name_is_what_is_saved(self, run_in_page):
+        (value,) = run_in_page(
+            _PAGE,
+            _script(),
+            _PICKER,
+            _open(_picker_payload("Words", allow_new=False)),
+            "fire(box(), 'focus');"
+            "fire(fields.querySelectorAll('.omnia-drop-item')[0], 'click');"
+            "out.push(saved());",
+        )
+
+        assert value == "Default"
+
+    def test_a_stored_name_the_collection_lacks_is_kept_and_said(self, run_in_page):
+        state, value = run_in_page(
+            _PAGE,
+            _script(),
+            _PICKER,
+            _open(_picker_payload("Gone", allow_new=False)),
+            "out.push(seen()); out.push(saved());",
+        )
+
+        assert (state["typed"], state["state"]) == ("Gone", "missing")
+        assert state["note"] == "Not in this collection: kept as it is."
+        assert value == "Gone"
+
+    def test_a_new_name_is_kept_where_new_ones_are_allowed(self, run_in_page):
+        state, value = run_in_page(
+            _PAGE,
+            _script(),
+            _PICKER,
+            _open(_picker_payload("Words", allow_new=True)),
+            "type('Omnia::Fresh'); enter(); out.push(seen()); out.push(saved());",
+        )
+
+        assert state["state"] == "new"
+        assert state["note"] == (
+            "Not in this collection yet: created the first time it is used."
+        )
+        assert value == "Omnia::Fresh"
+
+    def test_elsewhere_a_typed_name_that_matches_nothing_is_not_kept(self, run_in_page):
+        state, value = run_in_page(
+            _PAGE,
+            _script(),
+            _PICKER,
+            _open(_picker_payload("Words", allow_new=False)),
+            "type('Nowhere'); enter(); out.push(seen()); out.push(saved());",
+        )
+
+        assert (state["typed"], value) == ("Words", "Words")
