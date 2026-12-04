@@ -171,7 +171,9 @@ class TestFirstRun:
                 built.append(1)
                 super().__init__(*a, **k)
 
-        monkeypatch.setattr("omnia.core.config.storage.loader.TomlConfigLoader", _SpyToml)
+        monkeypatch.setattr(
+            "omnia.core.config.storage.loader.TomlConfigLoader", _SpyToml
+        )
         PersistenceDispatcher(user_files).config_loader(config_dir)
         assert (
             built == []
@@ -262,7 +264,9 @@ class TestNoChange:
                 built.append(1)
                 super().__init__(*a, **k)
 
-        monkeypatch.setattr("omnia.core.config.storage.loader.TomlConfigLoader", _SpyToml)
+        monkeypatch.setattr(
+            "omnia.core.config.storage.loader.TomlConfigLoader", _SpyToml
+        )
         PersistenceDispatcher(user_files).config_loader(config_dir)
         assert (
             built == []

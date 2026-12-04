@@ -19,10 +19,10 @@ from typing import Any, Optional
 from omnia.core import anki_compat, services
 from omnia.core.ai_presets import AINeed
 from omnia.core.concurrency.pool import pooled_dispatch
+from omnia.core.concurrency.progress import JobTracker, progress_service
 from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
-from omnia.core.concurrency.progress import JobTracker, progress_service
 from omnia.core.registry import register
 from omnia.plugins.smart_notes.config import SmartNotesSettings
 from omnia.plugins.smart_notes.engine import (

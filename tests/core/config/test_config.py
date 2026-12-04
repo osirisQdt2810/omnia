@@ -16,8 +16,8 @@ from pydantic import ValidationError
 
 import omnia.plugins  # noqa: F401 — registers plugins so feature_settings resolves config_model
 from omnia.core.config import ConfigLoader, ConfigRepository
-from omnia.core.config.storage.loader import deep_merge
 from omnia.core.config.models import OmniaConfig
+from omnia.core.config.storage.loader import deep_merge
 from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
 
 

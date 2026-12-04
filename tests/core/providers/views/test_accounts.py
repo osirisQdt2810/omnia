@@ -256,8 +256,8 @@ class TestKeyCards:
         assert "openai_compatible" not in {c["id"] for c in key_cards(llm)}
 
     def test_a_moved_slot_is_the_active_self_hosted_card(self, config_dir):
-        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
 
         (config_dir / "providers.toml").write_text(
             '[llm]\nprovider = "openai_compatible"\n\n'
