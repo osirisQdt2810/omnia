@@ -2,42 +2,44 @@
 
 No ``aqt``/``anki`` import, so every rule here tests headless:
 
-* :mod:`.logic` — how well a card is remembered now, its stage, the word's strength, and the
-  relation gate;
+* :mod:`.memory` — how well a card is remembered now, its stage, the word's strength, and the
+  report a card template reads;
+* :mod:`.formats` — how a card is asked, and the formats a note type's templates can show;
+* :mod:`.roles` — what each of a note type's templates is for (core, truth, relation);
+* :mod:`.relations` — when a word's relation cards may be studied;
 * :mod:`.grading` — a template's own quiz score, turned into a grade;
 * :mod:`.sweep` — which relation cards to lock, release and hold back today;
 * :mod:`.setup_checks` — the checks run on one note type's setup when the settings are saved;
-* :mod:`.overlay_settings` — one note type's answer-overlay keys and how they are read;
-* :mod:`.overlay` — what the answer overlay asks, per format;
-* :mod:`.quiz` — the overlay's text logic: the answer, its hint, its options.
+* :mod:`.overlay` — the answer overlay: its settings, its questions and their text.
 """
 
 from __future__ import annotations
 
+from omnia.plugins.word_mastery.domain.formats import (
+    FormatPolicy,
+    RecallFormat,
+    SupportedFormats,
+)
 from omnia.plugins.word_mastery.domain.grading import (
     DEFAULT_SLOW_MS,
     ScoreGrader,
     TemplateScore,
 )
-from omnia.plugins.word_mastery.domain.logic import (
+from omnia.plugins.word_mastery.domain.memory import (
     CardMastery,
     CardMemory,
     CardState,
-    FormatPolicy,
     MasteryPolicy,
     MasteryReport,
     MasteryStage,
-    NoteTypeRoles,
     Recall,
-    RecallFormat,
-    RelationAction,
-    RelationGate,
-    SupportedFormats,
     WordMastery,
 )
-from omnia.plugins.word_mastery.domain.overlay import OverlayBuilder, OverlayQuestion
-from omnia.plugins.word_mastery.domain.overlay_settings import OVERLAY_KEYS, OverlaySpec
-from omnia.plugins.word_mastery.domain.quiz import (
+from omnia.plugins.word_mastery.domain.overlay.builder import (
+    OverlayBuilder,
+    OverlayQuestion,
+)
+from omnia.plugins.word_mastery.domain.overlay.quiz import (
     AnswerText,
     ChoiceList,
     CueMasker,
@@ -45,6 +47,9 @@ from omnia.plugins.word_mastery.domain.quiz import (
     PhraseCue,
     ScopedPool,
 )
+from omnia.plugins.word_mastery.domain.overlay.spec import OVERLAY_KEYS, OverlaySpec
+from omnia.plugins.word_mastery.domain.relations import RelationAction, RelationGate
+from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
 from omnia.plugins.word_mastery.domain.setup_checks import SetupChecks, SetupWarning
 from omnia.plugins.word_mastery.domain.sweep import (
     Mark,
