@@ -1,0 +1,138 @@
+# Conversation View
+
+Conversation View đặt một nút 💬 nhỏ trên các thẻ thuộc một *cuộc hội thoại* phỏng vấn. Bấm vào là
+mở toàn bộ cuộc hội thoại tới lúc này: từng câu hỏi của người phỏng vấn, rồi câu trả lời của bạn,
+lần lượt từng lượt, với lượt của thẻ bạn đang ôn được tô sáng.
+
+## Tác dụng
+
+- **Cho thấy cuộc hội thoại quanh một thẻ.** Một bộ thẻ phỏng vấn thường hỏi một câu mỗi thẻ và
+  chia một câu trả lời dài ra nhiều thẻ. Khi ôn một thẻ trong đó, bạn thấy nó nằm ở đâu: trước đó
+  đã hỏi gì, bạn đã trả lời gì, và tiếp theo là gì.
+- **Giữ kín đáp án của thẻ tới khi bạn muốn xem.** Ở mặt câu hỏi, câu trả lời của thẻ này và mọi
+  lượt sau nằm sau nút **Xem phần còn lại**. Ở mặt đáp án, câu trả lời của thẻ này được hiện còn
+  các lượt sau vẫn chờ.
+- **Không làm vướng.** Nút chỉ hiện trên thẻ có note mang tag cuộc hội thoại, và cuộc hội thoại chỉ
+  được đọc khi bạn bấm vào.
+
+**Nên dùng cho**
+
+- Bộ thẻ phỏng vấn hoặc hội thoại mà một cuộc hội thoại trải ra nhiều note. Note thuộc note type
+  Interview Speaking (trong Sample Library) đã dùng sẵn các field mặc định, Prompt và Answer: chỉ
+  cần thêm cho chúng các tag cuộc hội thoại mô tả bên dưới. Các tag `story::` của chúng không được
+  đọc.
+
+**Tránh dùng cho**
+
+- Không có: trên mọi thẻ khác không có nút nào. Tính năng bật sẵn.
+
+## Ở đâu
+
+- *Tools → Omnia* → ô **Ôn tập** → **Conversation View**. Tính năng bật sẵn; *Thiết lập…* chứa
+  phần cài đặt của nó.
+- Trong màn hình ôn: một nút 💬 ở một góc của vùng thẻ (trên bên trái, trừ khi bạn dời nó).
+
+## Cách dùng
+
+1. Gắn tag cho các note của một cuộc hội thoại (xem *Các tag hoạt động thế nào* bên dưới).
+2. Ôn như thường lệ. Trên một thẻ của cuộc hội thoại, bấm **💬**.
+3. Đọc cuộc hội thoại. Lượt được tô sáng là lượt mà thẻ này nói tới, và bảng tự cuộn tới đó.
+4. Bấm **Xem phần còn lại** để xem những gì thẻ đang giấu; bấm **Ẩn phần còn lại** để ẩn lại.
+5. Đóng bảng bằng **✕**, phím **Esc**, hoặc bấm vào bất cứ đâu bên ngoài bảng.
+
+Nếu bảng đang mở khi bạn lật đáp án, bảng vẫn mở và giờ hiện câu trả lời của thẻ này.
+
+## Các tag hoạt động thế nào
+
+Ba tag đặt một note vào một cuộc hội thoại:
+
+| Tag | Nghĩa là | Ví dụ |
+|---|---|---|
+| `thread::<tên>` | cuộc hội thoại mà note thuộc về | `thread::amazon-01` |
+| `thread-step::<số>` | lượt: số thứ tự câu hỏi của người phỏng vấn | `thread-step::2` hoặc `thread-step::02` |
+| `thread-part::<số>` | note giữ phần nào của câu trả lời | `thread-part::1` |
+
+- Lượt và phần được xếp theo thứ tự số: `2` đứng trước `10`, và `02` cũng là `2`.
+- Các note cùng một lượt thường có chung câu hỏi. Câu hỏi được hiện một lần, rồi tới các phần theo
+  thứ tự.
+- **Chỉ note có tag phần mới được liệt kê.** Một note trong cuộc hội thoại mà không có tag đó, như
+  thẻ "nói cả câu trả lời" hay thẻ "chọn câu trả lời tốt hơn" cho cùng lượt, không bao giờ được
+  liệt kê, nhưng thẻ của nó vẫn hiện nút và tô sáng lượt của nó.
+- Note có hai tag cuộc hội thoại được liệt kê trong cả hai cuộc hội thoại. Nút 💬 của chính nó mở
+  cuộc hội thoại có tag đứng trước theo thứ tự chữ cái, cũng là thứ tự Anki liệt kê tag của note.
+- Note không có tag lượt cũng không được liệt kê; thẻ của nó hiện nút, và ở mặt câu hỏi mọi câu
+  trả lời đều bị ẩn.
+- Câu hỏi được đọc từ field **Prompt** và câu trả lời từ **Answer** (hoặc **Back** khi Answer
+  trống). Các field được hiện dưới dạng chữ thuần: định dạng, ảnh và âm thanh được bỏ qua.
+
+## Ví dụ
+
+Một buổi phỏng vấn ba lượt, câu trả lời thứ hai chia làm hai phần:
+
+| Note | Tag | Prompt | Answer |
+|---|---|---|---|
+| 1 | `thread::amazon-01` `thread-step::1` `thread-part::1` | Why do you want to join us? | Because I like building for customers. |
+| 2 | `thread::amazon-01` `thread-step::2` `thread-part::1` | Tell me about a project you led. | Last year I led a migration… |
+| 3 | `thread::amazon-01` `thread-step::2` `thread-part::2` | Tell me about a project you led. | In the end we cut costs by a third. |
+| 4 | `thread::amazon-01` `thread-step::2` | Tell me about a project you led. | (cả câu trả lời, để nói một lèo) |
+| 5 | `thread::amazon-01` `thread-step::3` `thread-part::1` | Do you have questions for us? | What does a first week look like? |
+
+Khi ôn note 3 ở mặt câu hỏi, bảng hiện:
+
+> **Lượt 1** · Người phỏng vấn: Why do you want to join us? · Bạn: Because I like building for
+> customers.
+>
+> **Lượt 2** (tô sáng) · Người phỏng vấn: Tell me about a project you led. · Bạn: Last year I led
+> a migration…
+>
+> **Xem phần còn lại**
+
+Phần 1 của lượt 2 được hiện, vì nó đứng trước phần của thẻ này. Phần 2 (câu trả lời của thẻ này)
+và lượt 3 nằm sau **Xem phần còn lại**. Note 4 không bao giờ được liệt kê, nhưng trên thẻ của nó nút
+hiện đúng cuộc hội thoại này, với toàn bộ câu trả lời của lượt 2 được ẩn tới khi bạn mở.
+
+## Lưu ý
+
+> **⚠ Đáp án của thẻ vẫn có thể chỉ cách một cú bấm**
+>
+> - **Xem phần còn lại** để lộ câu trả lời của thẻ này ở mặt câu hỏi. Hãy mở sau khi bạn đã thử trả
+>   lời, đừng mở trước.
+> - **Hiện những gì sau thẻ này** hiện các phần sau trong lượt của thẻ này và các lượt sau, nhưng
+>   không bao giờ hiện câu trả lời của chính thẻ này: ở mặt câu hỏi, nó vẫn nằm sau **Xem phần
+>   còn lại**.
+
+> **⚠ Đừng để nó vướng**
+>
+> - Nút nổi trên thẻ mà không đẩy thẻ đi. Nó không bao giờ che các nút trả lời của Anki, và hai góc
+>   trên chừa chỗ cho cờ và ngôi sao đánh dấu của Anki.
+> - Nhãn của Grading Status mặc định ở góc trên bên phải, nên nút này mặc định ở góc trên bên trái.
+>   Nếu bạn dời một trong hai, hãy để chúng ở hai góc khác nhau.
+
+## Cài đặt
+
+| Cài đặt | Tác dụng |
+|---|---|
+| **Tiền tố tag cuộc hội thoại** | Phần đầu của tag cho biết tên cuộc hội thoại (mặc định `thread::`). |
+| **Tiền tố tag lượt** | Phần đầu của tag cho biết số lượt (mặc định `thread-step::`). |
+| **Tiền tố tag phần** | Phần đầu của tag cho biết số phần (mặc định `thread-part::`). |
+| **Field câu hỏi** | Field chứa câu hỏi của người phỏng vấn (mặc định **Prompt**). |
+| **Field câu trả lời** | Field chứa phần câu trả lời của bạn (mặc định **Answer**). |
+| **Field câu trả lời dự phòng** | Được đọc khi field câu trả lời trống hoặc không có (mặc định **Back**). |
+| **Vị trí** | Góc của vùng thẻ mà nút nằm: trên bên trái (mặc định), trên bên phải, dưới bên phải hoặc dưới bên trái. |
+| **Hiện những gì sau thẻ này** | Tắt sẵn. Bật: các phần sau trong lượt của thẻ này và các lượt sau hiện ngay mà không cần bấm **Xem phần còn lại**; câu trả lời của chính thẻ này vẫn chờ ở mặt câu hỏi. |
+
+Bấm **Lưu**; nút theo cài đặt mới từ thẻ tiếp theo. Một tiền tố hoặc tên field để trống được hiểu là
+giá trị mặc định.
+
+## Khi có gì đó trông không đúng
+
+| Bạn thấy | Cần làm |
+|---|---|
+| Không có nút 💬 | Kiểm tra **Conversation View** đang bật và note của thẻ có một tag bắt đầu bằng tiền tố cuộc hội thoại (mặc định `thread::`), rồi chuyển sang thẻ tiếp theo: nút được vẽ khi một thẻ hiện ra. |
+| Bảng ghi *Chưa có gì để hiện* | Chưa note nào của cuộc hội thoại có cả tag lượt lẫn tag phần. Thêm `thread-step::<số>` và `thread-part::<số>` cho các note chứa câu trả lời. |
+| Một note không có trong bảng | Note đó không có tag phần, không có tag lượt, hoặc có lượt hay phần không phải số nguyên (`thread-step::intro`). Note không có tag phần được bỏ qua có chủ ý. |
+| Câu hỏi hoặc câu trả lời trống | Note type dùng tên field khác. Đặt **Field câu hỏi**, **Field câu trả lời** và **Field câu trả lời dự phòng** trong *Thiết lập…*. |
+| Hai lượt hiện sai thứ tự | Kiểm tra tag lượt của chúng: mỗi lượt cần một số riêng. |
+| Note của một cuộc hội thoại khác xuất hiện | Chúng mang cùng tag cuộc hội thoại. Đặt cho mỗi cuộc hội thoại một tên riêng sau `thread::`. |
+| Nút che mất một phần thẻ | Dời nó sang góc khác bằng **Vị trí**. |
+| Bảng ghi *Note này không còn nữa* | Note đã bị xóa khi thẻ của nó đang hiện. Chuyển sang thẻ tiếp theo. |

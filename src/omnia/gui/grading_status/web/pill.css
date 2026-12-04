@@ -1,16 +1,13 @@
 /* Grading Status: a small label in a corner of the reviewer's CARD webview.
  *
- * position:fixed and appended to <body>, outside Anki's #qa: it floats over the card and never
- * moves it. Anki's answer buttons live in a SEPARATE webview, so nothing here can cover them.
- * Every rule is scoped under the element's id, so card CSS written against bare tags
- * (div { text-align: center } and the like) does not restyle the label.
+ * Appended to <body>, outside Anki's #qa: it floats over the card and never moves it. Anki's
+ * answer buttons live in a SEPARATE webview, so nothing here can cover them. Its placement in
+ * the chosen corner (position, offsets, stacking) is core/reviewer/corner.py's corner_css,
+ * prepended to this sheet. Every rule is scoped under the element's id, so card CSS written
+ * against bare tags (div { text-align: center } and the like) does not restyle the label.
  */
 #omnia-grading-status {
-  position: fixed;
   z-index: 2147483646;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
   gap: 3px;
   max-width: min(340px, calc(100vw - 24px));
   margin: 0;
@@ -40,18 +37,6 @@
 #omnia-grading-status.omnia-gs--open {
   opacity: 1;
 }
-/* The top corners start below Anki's own flag (#_flag, top right) and mark star (#_mark, top
- * left), which sit in the first ~40px of the card area. */
-#omnia-grading-status.omnia-gs--top_right { top: 44px; right: 8px; }
-#omnia-grading-status.omnia-gs--top_left { top: 44px; left: 8px; align-items: flex-start; }
-/* Clear of Auto Flip's countdown ring (48px at 16px from the bottom-right corner). */
-#omnia-grading-status.omnia-gs--bottom_right {
-  bottom: 8px; right: 72px; flex-direction: column-reverse;
-}
-#omnia-grading-status.omnia-gs--bottom_left {
-  bottom: 8px; left: 8px; align-items: flex-start; flex-direction: column-reverse;
-}
-
 #omnia-grading-status .omnia-gs__pill {
   display: inline-flex;
   align-items: center;
