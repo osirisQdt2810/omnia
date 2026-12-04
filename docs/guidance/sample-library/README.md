@@ -13,6 +13,9 @@ with a study guide that explains what each card is for.
 - **A study guide with each one:** what every card is for, and the order to review them in. The
   guide can be read in English or Vietnamese.
 - **Safe to install.** Installing never deletes a field, a card type or a note.
+- **Features for its note type.** A sample can bring a feature made for its note type, such as
+  Conversation View with Interview Speaking. It is on for that note type once the sample is
+  installed, and you can turn it on for other note types too (see *Note type features* below).
 
 Use it to get a note type you built on one computer onto another, or to give someone new a working
 setup without explaining how it was made.
@@ -27,9 +30,9 @@ setup without explaining how it was made.
 
 ## Where
 
-- *Tools → Omnia* → the **Samples & study** tile → **Sample Library** → *Configure…*.
-- The library is on by default and adds nothing to Anki's menus; it opens from its tile in Omnia's
-  settings.
+- *Tools → Omnia* → **Samples**, at the top of the window beside **Sync**.
+- The library is always there: it has no switch and is not one of the features you turn on. It
+  adds nothing to Anki's menus.
 - Nothing changes in your collection until you press **Install**, **Update** or **Mark as
   installed**.
 
@@ -51,7 +54,7 @@ The note type change is one step: *Edit → Undo* right after installing takes i
 
 Installing **AnkiVocabulary**:
 
-1. In *Tools → Omnia* → **Samples & study**, press *Configure…* on **Sample Library**.
+1. In *Tools → Omnia*, press **Samples** at the top of the window.
 2. Select **AnkiVocabulary** and press **Install**. Read the summary and confirm.
 3. Restart Anki, so Smart Notes picks up the sample's helper tools.
 4. Switch on **Smart Notes** and **Memory Stages**, and set up a provider in
@@ -64,7 +67,7 @@ Installing **AnkiVocabulary**:
 |---|---|
 | **Left** | the samples, each with its status (below) |
 | **Show hidden samples** | also lists samples that are still being prepared |
-| **Right** | the sample's summary, its **Install** and **Update** buttons, and its study guide, followed by a table of recommended settings |
+| **Right** | the sample's summary, its **Install** and **Update** buttons, then two tabs: **Study guide** (the guide, followed by a table of recommended settings) and **Note type features** (below) |
 | **EN / VI** | above the guide; switches Omnia's language (see below) |
 
 | Status | Means | What to do |
@@ -127,6 +130,26 @@ same place as tools you create on the Smart Notes *Tools* tab.
 4. Restart Anki.
 
 Do not press **Install** there: the note type is already in your collection.
+
+## Note type features
+
+Some features are made for one sample's note type rather than for every card. **Conversation
+View** is the first: it shows the whole interview thread of an Interview Speaking card. Such a
+feature has no switch among Omnia's features; it is on or off per note type, here.
+
+1. Select the sample and open the **Note type features** tab. A sample without any says so.
+2. Each feature has its description and **Details →**, which opens its guide.
+3. The list on the left holds the note types the feature can run on. The sample's own note type is
+   listed once the sample is installed, and the feature is on there unless you turn it off.
+4. To use the feature on another note type, search for it above the list and press **Add**.
+5. Select a note type to see its settings on the right: whether the feature is on there, and which
+   of its fields the feature reads, picked from that note type's own fields.
+6. Below the list are the settings that are the same for every note type.
+7. Press **Save**. The change applies from the next card.
+
+**×** beside a note type forgets its settings; the sample's own note type then goes back to its
+default. Installing or updating a sample also applies at once: a feature that is on for the note
+type it brings starts straight away.
 
 ## Card roles for Memory Stages
 

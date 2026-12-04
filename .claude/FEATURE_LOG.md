@@ -21,6 +21,44 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Sample features: Conversation View runs per note type, the Sample Library has no switch
+
+**What:** A feature made for one sample's note type is now a *sample feature* (ADR-040), declared by
+the sample's manifest (`"features"`) and hosted by the Sample Library, which is always on, has no
+card and opens from a **Samples** button on the settings page. Conversation View is the first: it
+left `FEATURE_REGISTRY` for `SAMPLE_FEATURE_REGISTRY`, runs on the note types it is on for (the
+installed Interview Speaking note type by default; any other one added in the library), and reads
+each note of a thread with its own note type's fields. The library's new **Note type features** tab
+edits it: a per-note-type list (`NoteTypeMapEditor`, the native twin of the page's map control)
+and the settings shared by every note type; Save writes only what changed, merged onto the stored
+table. `FeaturePlugin.config_sections()` keeps `[thread_view]` in Sync's offer;
+`ConfigRepository.stored_enabled` reads the old `[plugins.thread_view] enabled` as the default of
+the sample's own note type.
+**Why:** A plugin applies to every note type; Conversation View only ever served Interview
+Speaking, and the Sample Library is the library of note types Omnia designs, not a feature to
+switch on.
+**Files:** `plugins/sample_library/features/{base,registry,scope,declarations,host}.py` +
+`features/thread_view/` (moved from `plugins/thread_view/`, config split into `ThreadViewSettings`
+and `ThreadViewNoteType`); `plugins/sample_library/{__init__,domain/catalog}.py`;
+`gui/sample_library/{dialog,feature_settings,features_panel}.py`;
+`gui/settings/controls/note_type_map_editor.py`; `gui/settings/{html,dialog}.py` (the Samples
+button); `core/plugin.py` (`config_sections`), `core/config/repository.py` (`stored_enabled`),
+`core/anki_compat.py` (`note_note_type_name`), `gui/sync/collect.py`;
+`samples/interview-speaking/sample.md` (the `features` block, no version bump); guides
+(thread-view, sample-library, EN + VI), `samples/interview-speaking/guide{,.vi}.md`,
+`docs/{guide,ankiweb}.md`, `README.md`, `config/{features,omnia}.example.toml`; tests under
+`tests/plugins/sample_library/features/`, `tests/gui/sample_library/`, `tests/gui/sync/test_collect.py`.
+**How to verify:** `pytest tests/plugins/sample_library tests/gui/sample_library tests/architecture -q`;
+in an isolated Anki with Interview Speaking installed: the 💬 shows on its thread cards and on no
+other note type; **Samples** → Interview Speaking → **Note type features** lists it ticked; adding
+Basic with its fields makes the button show there after Save.
+**Notes / rollback:** Nothing stored is renamed or rewritten: an older build keeps its global
+plugin and keeps the `note_types` map it does not read. A learner who tagged `thread::` on a note
+type of their own loses the button until they add it in the library (the guide's troubleshooting
+says so). Reverting restores the plugin; the stored `note_types` entries are then ignored.
+
+---
+
 ## 2026-12-04 — Grading settings window: Display Interval and Grading Status become settings
 
 **What:** The Grading category's header has a **Settings** button that opens a separate window, like

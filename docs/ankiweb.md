@@ -16,14 +16,14 @@ Open it from **Tools → Omnia**.
 | **Memory Stages** | Works with any note type: tells your card templates how well each card is remembered right now (meaning, usage or transfer, and how to ask it), so a card you have not seen for weeks goes back to its definition; keeps relation cards (synonyms, related phrases) locked until the note itself is secure; grades a template's own quiz. |
 | **Overdue Guard** | Caps the grade on a card you left sitting for months, so one lucky answer does not send it away for a year. |
 | **Grading Status** | A small label in the reviewer's bottom bar, after Edit, naming the features that will change this card's grade, and on the answer side the grade it is about to get and why. |
-| **Conversation View** | For interview decks that spread one conversation over many notes: a 💬 button on the card opens the whole thread turn by turn — the questions, your answer parts, the current turn highlighted — with the card's own answer hidden until you ask for it. |
+| **Conversation View** | For interview decks that spread one conversation over many notes: a 💬 button on the card opens the whole thread turn by turn — the questions, your answer parts, the current turn highlighted — with the card's own answer hidden until you ask for it. Comes with the Interview Speaking sample; turn it on for any other note type in the Sample Library. |
 | **Audio Speed** | Separate playback speeds for the front and the back, with shortcuts to nudge either side. |
 | **Note Maintenance** | Batch, deterministic clean-up of text your notes already contain — strip IPA, reformat synonyms, find-and-replace across fields — with a diff preview before anything is written. No AI, no network. |
 | **Smart Notes** | Fills note fields with an LLM or TTS — definitions, examples, cloze, images, audio — with a dependency graph so each field waits for what it reads. |
 | **Word Lookup** | Answers "is this word already in my collection?" for the companion web and desktop clippers. |
 | **Phrase Check** | Corrects a phrase you select in a clipper: every mistake as its own card with its own reason, then the sentence rewritten with the changes marked. |
 | **Cultivation** | Your English level as CEFR (A1–C2) from what your Anki cards show you can recall, and your DSA level as an Elo rating from your LeetCode solutions — both named as cultivation realms, rising with practice and falling with neglect. Read-only on your collection. |
-| **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. |
+| **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. Always there, under Samples at the top of the settings; a sample's own features (Conversation View) are turned on per note type here. |
 
 ## Sync — two computers, a few decks, no export files
 

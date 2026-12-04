@@ -13,6 +13,9 @@ nhấn, kèm một hướng dẫn học giải thích từng thẻ dùng để l
 - **Mỗi mẫu một hướng dẫn học:** từng thẻ dùng để làm gì, và nên ôn theo thứ tự nào. Hướng dẫn đọc
   được bằng tiếng Anh hoặc tiếng Việt.
 - **Cài an toàn.** Việc cài không bao giờ xóa một field, một loại thẻ hay một note.
+- **Tính năng cho note type của nó.** Một mẫu có thể kèm một tính năng làm riêng cho note type của
+  nó, như Conversation View đi với Interview Speaking. Tính năng bật cho note type đó ngay khi mẫu
+  được cài, và bạn có thể bật nó cho các note type khác (xem *Tính năng của note type* bên dưới).
 
 Dùng nó để đưa một note type bạn đã dựng trên máy tính này sang máy khác, hoặc để trao cho người mới
 một bộ chạy được ngay mà không cần giải thích nó được làm ra thế nào.
@@ -27,8 +30,9 @@ một bộ chạy được ngay mà không cần giải thích nó được làm
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Mẫu & cách học** → **Sample Library** → *Thiết lập…*.
-- Thư viện bật sẵn và không thêm gì vào menu của Anki; nó mở từ ô của nó trong cài đặt của Omnia.
+- *Tools → Omnia* → **Mẫu**, ở đầu cửa sổ cạnh **Đồng bộ**.
+- Thư viện luôn có sẵn: nó không có công tắc và không phải một trong các tính năng bạn bật. Nó không
+  thêm gì vào menu của Anki.
 - Không gì trong bộ sưu tập của bạn thay đổi cho tới khi bạn nhấn **Cài**, **Cập nhật** hoặc **Đánh
   dấu đã cài**.
 
@@ -50,7 +54,7 @@ Thay đổi note type là một bước: *Edit → Undo* ngay sau khi cài sẽ 
 
 Cài **AnkiVocabulary**:
 
-1. Trong *Tools → Omnia* → **Mẫu & cách học**, nhấn *Thiết lập…* trên **Sample Library**.
+1. Trong *Tools → Omnia*, nhấn **Mẫu** ở đầu cửa sổ.
 2. Chọn **AnkiVocabulary** rồi nhấn **Cài**. Đọc phần tóm tắt rồi xác nhận.
 3. Khởi động lại Anki, để Smart Notes nhận các công cụ phụ trợ của mẫu.
 4. Bật **Smart Notes** và **Memory Stages**, và thiết lập một nhà cung cấp trong
@@ -63,7 +67,7 @@ Cài **AnkiVocabulary**:
 |---|---|
 | **Bên trái** | các mẫu, mỗi mẫu kèm trạng thái (bên dưới) |
 | **Hiện mẫu ẩn** | liệt kê cả những mẫu còn đang được chuẩn bị |
-| **Bên phải** | phần tóm tắt của mẫu, các nút **Cài** và **Cập nhật**, và hướng dẫn học của nó, tiếp theo là một bảng cài đặt được khuyên dùng |
+| **Bên phải** | phần tóm tắt của mẫu, các nút **Cài** và **Cập nhật**, rồi hai thẻ: **Hướng dẫn học** (hướng dẫn, tiếp theo là một bảng cài đặt được khuyên dùng) và **Tính năng của note type** (bên dưới) |
 | **EN / VI** | phía trên hướng dẫn; đổi ngôn ngữ của Omnia (xem bên dưới) |
 
 | Trạng thái | Nghĩa là | Nên làm gì |
@@ -126,6 +130,27 @@ chỗ với các công cụ bạn tạo ở thẻ *Tools* của Smart Notes.
 4. Khởi động lại Anki.
 
 Đừng nhấn **Cài** ở đó: note type đã có trong bộ sưu tập của bạn rồi.
+
+## Tính năng của note type
+
+Có những tính năng làm riêng cho note type của một mẫu chứ không cho mọi thẻ. **Conversation View**
+là tính năng đầu tiên: nó hiện toàn bộ cuộc hội thoại phỏng vấn của một thẻ Interview Speaking. Một
+tính năng như vậy không có công tắc trong danh sách tính năng của Omnia; nó bật hay tắt theo từng
+note type, ngay tại đây.
+
+1. Chọn mẫu rồi mở thẻ **Tính năng của note type**. Mẫu không có tính năng nào sẽ ghi rõ như vậy.
+2. Mỗi tính năng có phần mô tả và **Chi tiết →**, mở hướng dẫn của nó.
+3. Danh sách bên trái chứa các note type mà tính năng có thể chạy. Note type của chính mẫu có trong
+   danh sách khi mẫu đã được cài, và tính năng bật ở đó trừ khi bạn tắt.
+4. Muốn dùng tính năng cho một note type khác, tìm nó ở ô phía trên danh sách rồi bấm **Thêm**.
+5. Chọn một note type để xem cài đặt của nó ở bên phải: tính năng có bật ở đó không, và tính năng
+   đọc những field nào, chọn từ chính các field của note type đó.
+6. Bên dưới danh sách là các cài đặt giống nhau cho mọi note type.
+7. Bấm **Lưu**. Thay đổi áp dụng từ thẻ tiếp theo.
+
+**×** cạnh một note type sẽ bỏ cài đặt của nó; note type của chính mẫu khi đó trở về mặc định. Cài
+hoặc cập nhật một mẫu cũng áp dụng ngay: tính năng đang bật cho note type mà mẫu mang tới sẽ chạy
+luôn.
 
 ## Vai trò thẻ cho Memory Stages
 
