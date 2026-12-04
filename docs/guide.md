@@ -132,6 +132,16 @@ box). Ctrl+S (⌘S) saves at once. A value the feature cannot accept is not save
 above its settings, and the next change tries again. The windows a feature opens for itself (Smart
 Notes, Note Maintenance, Memory Stages, AI Settings…) keep their own **Save**.
 
+Some pages open with a **preview** of what the feature does, drawn as it looks in the reviewer and
+redrawn as you change its settings: Auto Flip's timeline and countdown ring, and Overdue Guard's
+grade path for an example card (pick its interval, how late it is and the button pressed). The
+Grading settings window has one on each tab: Grading Status' label on a card, and Display
+Interval's label on Anki's answer bar in its light and dark themes, with how well the colour reads.
+Each setting has one line of help; **Show more** after it gives the rest. A number shows its unit
+in its box (*3.0 s*, *7 days*, *70%*, *0.8×*), and one that can be switched off (*Never*) has a
+switch beside it. Closing the window, by its Close button, its title bar or Esc, saves a change
+still waiting first.
+
 Smart Notes' panel is the largest, and has its own **⚙ Options** modal inside it (§4.8) — which
 is why its settings are two levels deep rather than one. Its providers and keys are not in
 there: they are in **Settings** (§3), shared with every other AI feature.

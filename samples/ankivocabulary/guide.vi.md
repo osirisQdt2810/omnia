@@ -390,8 +390,8 @@ Nó hạ mức chấm của thẻ bạn trả lời quá trễ, vì để lâu n
 | 2 ngày | 2 | 1.0 | Hard: Hard xếp lịch thẻ vài ngày sau |
 | 30 ngày | 30 | 1.0 | Again: Hard vẫn chờ tới vài tuần |
 
-Các con số (*Tỉ lệ quá hạn*, *Số ngày tối thiểu*, *Ép Again sau số ngày*) đổi được trong **Thiết
-lập…** của Overdue Guard.
+Các con số (*Trễ ít nhất*, *Và trễ ít nhất*, *Again khi Hard vẫn chờ quá*) đổi được trên trang
+của Overdue Guard trong cài đặt của Omnia.
 
 ### Typing Accuracy
 
@@ -470,7 +470,7 @@ lên thẻ đó.
 
 **Auto Flip** (*Chế độ* là một cài đặt chung cho mọi deck)
 
-- **word2mean: Tự động.** Rảnh tay, khoảng 3 giây mỗi mặt, bật **Chờ âm thanh**.
+- **word2mean: Tự động.** Rảnh tay, khoảng 3 giây mỗi mặt, bật **Chờ audio của thẻ**.
 - **mean2word: Bán tự động.** Bạn tự lật thẻ khi đã gõ xong; sau đó khoảng chờ đáp án chạy, và mức
   chấm của Typing Accuracy thay cho Good của Auto Flip. Giữ khoảng chờ đáp án từ 1 giây trở lên: ở
   0, Auto Flip chấm trước khi Typing Accuracy kịp đo câu trả lời, và thẻ chỉ nhận Good bình thường.
@@ -488,7 +488,7 @@ lên thẻ đó.
 - Mức chấm gõ của mean2word và điểm bài kiểm tra của wordweb không bao giờ bị đụng tới, dù thẻ trễ bao
   lâu.
 - Sau một kỳ nghỉ, Good của Auto Flip trên một thẻ word2mean trễ hạn thường được ghi là Again. Với
-  FSRS, hãy cân nhắc đặt **Ép Again sau số ngày** về `0`.
+  FSRS, hãy cân nhắc tắt **Again khi Hard vẫn chờ quá** (*Không bao giờ*).
 
 **Voice Answer**
 
