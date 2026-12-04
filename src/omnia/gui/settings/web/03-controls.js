@@ -1,0 +1,289 @@
+  /**
+   * Settings page — part 3 of 5 of the page IIFE: the config panel's element
+   * handles and the simple controls (switch, segmented, dropdown, slider). Each control is a
+   * function from a field payload to `{node, read}`; 05-panel registers them in `CONTROLS`.
+   */
+
+  // ======================================================================================
+  // Config panel — one plugin's settings, rendered in place of a second window.
+  //
+  // Everything below builds DOM with createElement and textContent rather than innerHTML. Not
+  // ceremony: a field's value is whatever the user last typed into it, and a label is authored
+  // by a plugin — neither has any business being parsed as markup.
+  //
+  // WHICH control a field gets is decided in Python (gui/settings/config_panel.py), where it
+  // can be tested without a browser. This half draws what it is told and reads the answers back.
+  // ======================================================================================
+
+  const configView = document.getElementById("omnia-config");
+  const configFields = document.getElementById("omnia-config-fields");
+  const configName = document.getElementById("omnia-config-name");
+  const configNote = document.getElementById("omnia-config-note");
+
+  // The open panel: which plugin, which category to go back to, and one reader per field.
+  let config = null;
+  // The Configure button that opened it, so Back/Escape hands focus to where the eye was.
+  let configButton = null;
+
+  /** @return {?Element} The open dropdown, if any. */
+  function openDropdown() {
+    return configView.querySelector(".omnia-drop.omnia-open");
+  }
+
+  /**
+   * Close whichever dropdown is open.
+   * @return {boolean} Whether one was actually open — Escape uses this to decide whether it
+   *     has already been spent on closing a popup, or should leave the panel.
+   */
+  function closeOpenDropdown() {
+    const drop = openDropdown();
+    if (!drop) {
+      return false;
+    }
+    drop.classList.remove("omnia-open");
+    const row = drop.closest(".omnia-field");
+    if (row) { row.classList.remove("omnia-raised"); }
+    const list = drop.querySelector(".omnia-drop-list");
+    const btn = drop.querySelector(".omnia-drop-btn");
+    if (list) { list.hidden = true; }
+    if (btn) { btn.setAttribute("aria-expanded", "false"); btn.focus(); }
+    return true;
+  }
+
+  /**
+   * Build an element.
+   * @param {string} tag The tag name.
+   * @param {string=} cls Class name.
+   * @param {string=} text Text content.
+   * @return {!Element}
+   */
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) { node.className = cls; }
+    if (text !== undefined && text !== null) { node.textContent = String(text); }
+    return node;
+  }
+
+  /**
+   * A switch, drawn exactly like the ones on the cards so the page has one kind of switch.
+   * @param {!Object} field The field payload.
+   * @return {{node: !Element, read: function(): *}}
+   */
+  function switchControl(field) {
+    const label = el("label", "omnia-switch");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = !!field.value;
+    label.appendChild(input);
+    label.appendChild(el("span", "omnia-slider"));
+    return {node: label, read: function () { return input.checked; }};
+  }
+
+  /**
+   * A segmented control: every option visible, one click to pick.
+   * @param {!Object} field The field payload.
+   * @return {{node: !Element, read: function(): *}}
+   */
+  function segmentedControl(field) {
+    const group = el("div", "omnia-seg");
+    group.setAttribute("role", "group");
+    let current = String(field.value);
+    const buttons = [];
+    (field.choices || []).forEach(function (choice, index) {
+      const btn = el("button", "omnia-seg-btn", labelFor(field, index));
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(choice === current));
+      btn.addEventListener("click", function () {
+        current = choice;
+        buttons.forEach(function (other) {
+          other.setAttribute("aria-pressed", String(other === btn));
+        });
+      });
+      buttons.push(btn);
+      group.appendChild(btn);
+    });
+    return {node: group, read: function () { return current; }};
+  }
+
+  /**
+   * A dropdown. Omnia's own rather than a native `<select>`, whose popup is drawn by the OS
+   * and cannot be given this page's gradient, radius or animation.
+   * @param {!Object} field The field payload.
+   * @return {{node: !Element, read: function(): *}}
+   */
+  function dropdownControl(field) {
+    const wrap = el("div", "omnia-drop");
+    const btn = el("button", "omnia-drop-btn");
+    btn.type = "button";
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+    const value = el(
+      "span", "omnia-drop-value", labelFor(field, (field.choices || []).indexOf(String(field.value)))
+    );
+    btn.appendChild(value);
+    btn.appendChild(el("span", "omnia-drop-caret", "\u25be"));
+    const list = el("div", "omnia-drop-list");
+    list.setAttribute("role", "listbox");
+    list.hidden = true;
+    let current = String(field.value);
+
+    (field.choices || []).forEach(function (choice, index) {
+      const item = el("button", "omnia-drop-item");
+      item.type = "button";
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", String(choice === current));
+      item.appendChild(el("span", "omnia-drop-tick", "\u2713"));
+      item.appendChild(el("span", null, labelFor(field, index)));
+      item.addEventListener("click", function () {
+        current = choice;
+        value.textContent = labelFor(field, index);
+        list.querySelectorAll(".omnia-drop-item").forEach(function (other) {
+          other.setAttribute("aria-selected", String(other === item));
+        });
+        closeOpenDropdown();
+      });
+      list.appendChild(item);
+    });
+
+    btn.addEventListener("click", function () {
+      const isOpen = wrap.classList.contains("omnia-open");
+      closeOpenDropdown();
+      if (isOpen) {
+        return;  // it was open and the click closed it
+      }
+      wrap.classList.add("omnia-open");
+      const row = wrap.closest(".omnia-field");
+      if (row) { row.classList.add("omnia-raised"); }
+      list.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      const selected = list.querySelector('[aria-selected="true"]');
+      if (selected) { selected.focus(); }
+    });
+
+    wrap.appendChild(btn);
+    wrap.appendChild(list);
+    return {node: wrap, read: function () { return current; }};
+  }
+
+  /**
+   * What a choice reads as on screen: its label from Python (`choiceLabels`, index for index
+   * with `choices`, already in the page's language), else the stored value itself.
+   *
+   * An empty option means "whatever Omnia is set to" rather than "nothing", and a blank line in
+   * a dropdown is a line people skip over wondering whether it is broken.
+   * @param {!Object} field The field payload.
+   * @param {number} index The choice's position in `field.choices`.
+   * @return {string}
+   */
+  function labelFor(field, index) {
+    const labels = field.choiceLabels || [];
+    const choice = (field.choices || [])[index];
+    let text = labels[index];
+    if (text === undefined || text === null) {
+      text = choice === null || choice === undefined ? "" : String(choice);
+    }
+    return text === "" ? t("Omnia\u2019s default", "Mặc định của Omnia") : text;
+  }
+
+  /**
+   * A slider with a live readout, for a number that has both ends. The bounds are the useful
+   * part of such a setting and a spin box hides them.
+   * @param {!Object} field The field payload.
+   * @return {{node: !Element, read: function(): *}}
+   */
+  function sliderControl(field) {
+    const row = el("div", "omnia-slide-row");
+    const input = document.createElement("input");
+    input.type = "range";
+    input.className = "omnia-range";
+    input.min = String(field.min);
+    input.max = String(field.max);
+    // `any`, NOT the field's step. A range input snaps its value to `min + n * step`, and the
+    // two are rarely aligned: Audio Speed's rate is min 0.25 step 0.1, so a stored 1.0 landed
+    // on 1.05 the moment the panel opened. Opening settings to LOOK at them and pressing Save
+    // would then have shifted every rate by 0.05, silently. The step still governs what a drag
+    // produces — see `snap` — it just no longer rewrites the value on the way in.
+    input.step = "any";
+    input.value = String(field.value);
+    const isInt = field.kind === "int";
+    // An EDITABLE readout, not a label. Dragging is for "about here"; a particular value is
+    // typed. Without it the reachable values are whatever the track's pixel count allows, and
+    // a default you nudged off can be unreachable — which is what a range input is, and why the
+    // spin box this replaced was not simply worse.
+    const readout = document.createElement("input");
+    readout.type = "number";
+    readout.className = "omnia-slide-value";
+    readout.min = String(field.min);
+    readout.max = String(field.max);
+    readout.step = String(field.step);
+    readout.setAttribute("aria-label", field.label);
+    const step = Number(field.step) || (isInt ? 1 : 0.1);
+
+    /**
+     * The nearest value on the step grid, anchored at zero rather than at `min`.
+     *
+     * Anchored at zero so a rate lands on 1.0, 1.1, 1.2 — the numbers someone means — instead
+     * of on 1.05, 1.15 as it would if the grid started wherever the minimum happened to be.
+     * `toFixed` mops up the binary-float dust that `round(v / 0.1) * 0.1` leaves behind.
+     */
+    const snap = function (value) {
+      const on = Math.round(Number(value) / step) * step;
+      return isInt ? Math.round(on) : Number(on.toFixed(4));
+    };
+
+    // The value to report. Until the slider is actually moved it is the STORED one, untouched:
+    // a form must not change a setting because it was looked at.
+    let picked = isInt ? Math.round(Number(field.value)) : Number(field.value);
+
+    const low = Number(field.min);
+    const high = Number(field.max);
+    const clamp = function (value) { return Math.min(high, Math.max(low, value)); };
+
+    // `writeBox` is skipped while the box itself is being typed into: rewriting the input under
+    // the cursor turns "1" on the way to "12" into a fight with the user.
+    const paint = function (writeBox) {
+      const span = high - low;
+      const at = span ? ((picked - low) / span) * 100 : 0;
+      input.style.setProperty("--fill", Math.max(0, Math.min(100, at)) + "%");
+      input.value = String(picked);
+      if (writeBox) {
+        readout.value = String(picked);
+      }
+    };
+
+    input.addEventListener("input", function () {
+      picked = clamp(snap(input.value));
+      paint(true);
+    });
+    // The range's own arrow keys move by a fraction of the span, because `step` is "any" — so
+    // they are handled here instead, by exactly one step, which is what the declared step is
+    // for. Page keys move ten, the way a spin box does.
+    input.addEventListener("keydown", function (ev) {
+      const by = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1,
+                  PageDown: -10, PageUp: 10}[ev.key];
+      if (by === undefined) {
+        return;
+      }
+      ev.preventDefault();
+      picked = clamp(snap(picked + by * step));
+      paint(true);
+    });
+    readout.addEventListener("input", function () {
+      const typed = isInt ? parseInt(readout.value, 10) : parseFloat(readout.value);
+      if (isNaN(typed)) {
+        return;  // mid-edit: "", "-", "1." are all on the way to something
+      }
+      picked = clamp(typed);
+      paint(false);
+    });
+    // Only once editing ends is the box allowed to tidy what was typed — out-of-range back
+    // inside it, an abandoned edit back to the value that is actually stored.
+    readout.addEventListener("blur", function () {
+      paint(true);
+    });
+    paint(true);
+
+    row.appendChild(input);
+    row.appendChild(readout);
+    return {node: row, read: function () { return picked; }};
+  }

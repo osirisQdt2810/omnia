@@ -213,3 +213,49 @@ def test_str_field_with_choices_renders_as_a_dropdown():
 def test_str_field_with_choices_still_loads_a_value_outside_them():
     # ADR-010: the dropdown is presentation only; a value another build saved still loads.
     assert _Offered(language="vi").language == "vi"
+
+
+class _Presented(BaseModel):
+    on: bool = Field(True, section="Main")
+    rate: float = Field(0.5, ge=0.3, le=0.95, step=0.05, section="Main", requires="on")
+    plain: int = Field(1, ge=0, le=9)
+    bad_step: float = Field(0.5, ge=0.0, le=1.0, step="fine")
+    zero_step: float = Field(0.5, ge=0.0, le=1.0, step=0)
+    bool_step: float = Field(0.5, ge=0.0, le=1.0, step=True)
+    bad_section: str = Field("", section=5, requires=None)
+
+
+class TestPresentationExtras:
+    """``step``, ``section`` and ``requires`` ride on ``Field`` extras into the ConfigField."""
+
+    def test_each_extra_reaches_the_config_field(self):
+        rate = _by_key(_Presented)["rate"]
+
+        assert (rate.step, rate.section, rate.requires) == (0.05, "Main", "on")
+
+    def test_a_field_without_them_has_the_neutral_values(self):
+        plain = _by_key(_Presented)["plain"]
+
+        assert (plain.step, plain.section, plain.requires) == (None, "", "")
+
+    def test_a_step_that_is_not_a_positive_number_is_dropped(self):
+        fields = _by_key(_Presented)
+
+        assert fields["bad_step"].step is None
+        assert fields["zero_step"].step is None
+        assert fields["bool_step"].step is None
+
+    def test_a_section_or_requires_of_the_wrong_type_is_dropped(self):
+        field = _by_key(_Presented)["bad_section"]
+
+        assert (field.section, field.requires) == ("", "")
+
+    def test_a_section_keeps_its_text_pair(self):
+        from omnia.core.i18n import Text
+
+        class _Model(BaseModel):
+            x: bool = Field(True, section=Text("Recording", "Ghi âm"))
+
+        section = _by_key(_Model)["x"].section
+
+        assert isinstance(section, Text) and section.vi == "Ghi âm"

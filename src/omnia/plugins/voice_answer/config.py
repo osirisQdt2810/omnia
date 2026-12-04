@@ -18,11 +18,25 @@ from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
 from omnia.core.labels import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
 from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
+from omnia.core.providers.tts import LANGUAGES
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
 from omnia.plugins.voice_answer.answer import AnswerFields, parse_field_list
 
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
+
+#: The languages an answer can be in, by code; "" first: let the model detect it.
+ANSWER_LANGUAGES = ("", *(language["code"] for language in LANGUAGES))
+_LANGUAGE_LABELS = {
+    "": Text("Detect automatically", "Tự nhận ra"),
+    **{language["code"]: language["label"] for language in LANGUAGES},
+}
+
+# The headings the settings panel groups the fields under, in order.
+_RECORDING = Text("Recording", "Ghi âm")
+_MODEL_ANSWER = Text("Model answer", "Đáp án mẫu")
+_CHECKING = Text("Checking", "Kiểm tra")
+_GRADING = Text("Grading", "Chấm điểm")
 
 
 class NoteTypeFields(PersistedModel):
@@ -38,6 +52,7 @@ class VoiceAnswerSettings(PersistedModel):
     shortcut: str = Field(
         "Ctrl+Shift+R",
         title=Text("Record shortcut", "Phím ghi âm"),
+        section=_RECORDING,
         description=Text(
             "Press once to start recording, again to stop and transcribe (reviewer only).\n"
             "• Any Qt key sequence, e.g. Ctrl+Shift+R or F9.\n"
@@ -48,14 +63,21 @@ class VoiceAnswerSettings(PersistedModel):
             "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
         ),
     )
+    # A plain ``str`` with ``choices`` (ADR-010): a code this list does not offer — one a newer
+    # build added, or typed by hand before the dropdown — is kept and shown as itself.
     language: str = Field(
         "en",
         title=Text("Language", "Ngôn ngữ"),
+        choices=ANSWER_LANGUAGES,
+        choice_labels=_LANGUAGE_LABELS,
+        section=_RECORDING,
         description=Text(
-            "The language you answer in, as a two-letter code (en, vi, fr …).\n"
-            "• Empty: the model detects it (slower, and short answers are guessed wrong).",
-            "Ngôn ngữ bạn dùng để trả lời, dạng mã hai chữ cái (en, vi, fr …).\n"
-            "• Để trống: model tự nhận ra (chậm hơn, và câu trả lời ngắn dễ bị đoán sai).",
+            "The language you answer in.\n"
+            "• Detect automatically: the model works it out (slower, and short answers are "
+            "guessed wrong).",
+            "Ngôn ngữ bạn dùng để trả lời.\n"
+            "• Tự nhận ra: model tự đoán ngôn ngữ (chậm hơn, và câu trả lời ngắn dễ bị đoán "
+            "sai).",
         ),
     )
     # The two settings below are kept for older builds and read as Voice Answer's first
@@ -77,6 +99,7 @@ class VoiceAnswerSettings(PersistedModel):
         title=Text(
             "Show the answer after transcribing", "Hiện đáp án sau khi chép lời"
         ),
+        section=_RECORDING,
         description=Text(
             "On a typing card, your words go into the answer box and the card flips, so "
             "Typing Accuracy grades it exactly as if you had typed. On a speaking card, the "
@@ -91,6 +114,7 @@ class VoiceAnswerSettings(PersistedModel):
     show_button: bool = Field(
         True,
         title=Text("Show the 🎤 button", "Hiện nút 🎤"),
+        section=_RECORDING,
         description=Text(
             "A microphone button, where Position puts it. The shortcut works either way.",
             "Một nút micro, ở chỗ mà Vị trí chọn. Dù bật hay tắt, phím tắt vẫn dùng được.",
@@ -103,6 +127,8 @@ class VoiceAnswerSettings(PersistedModel):
         title=Text("Position", "Vị trí"),
         choices=BAR_PLACEMENTS.values,
         choice_labels=BAR_PLACEMENTS.labels,
+        section=_RECORDING,
+        requires="show_button",
         description=Text(
             "Where the 🎤 button sits.\n"
             "• Bottom bar, after Edit (default): in Anki's bottom bar, right after the Edit "
@@ -119,6 +145,7 @@ class VoiceAnswerSettings(PersistedModel):
     answer_fields: str = Field(
         "Back, Say",
         title=Text("Model answer fields", "Field đáp án mẫu"),
+        section=_MODEL_ANSWER,
         description=Text(
             "On cards without a typing box: the fields holding the model answer, comma "
             "separated. Fields a note does not have are skipped.",
@@ -129,6 +156,7 @@ class VoiceAnswerSettings(PersistedModel):
     key_phrases_field: str = Field(
         "KeyPhrases",
         title=Text("Key phrases field", "Field cụm từ khóa"),
+        section=_MODEL_ANSWER,
         description=Text(
             "The field listing the phrases a good answer uses, separated by || or one per "
             "line. Empty: compare with the model answer's words only.",
@@ -141,6 +169,7 @@ class VoiceAnswerSettings(PersistedModel):
         ge=0.3,
         le=1.0,
         title=Text("Phrase match", "Khớp cụm từ"),
+        section=_CHECKING,
         description=Text(
             "How much of a key phrase you must say for it to count (0.6: two words of "
             "three). Word forms match: invest / invested / investing.",
@@ -153,6 +182,7 @@ class VoiceAnswerSettings(PersistedModel):
         title=Text(
             "Also check meaning (local model)", "Kiểm tra cả nghĩa (model trên máy)"
         ),
+        section=_CHECKING,
         description=Text(
             "Counts paraphrases: “over time” for “in the long run”, and shows how close your "
             "answer's meaning is to the model answer.\n"
@@ -166,7 +196,11 @@ class VoiceAnswerSettings(PersistedModel):
         0.6,
         ge=0.3,
         le=0.95,
+        # A twentieth: the tenths grid stops at 0.9 and never reaches the top of the scale.
+        step=0.05,
         title=Text("Meaning match", "Khớp nghĩa"),
+        section=_CHECKING,
+        requires="semantic_check",
         description=Text(
             "How close in meaning a missed phrase must be to count as paraphrased.",
             "Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác.",
@@ -175,6 +209,7 @@ class VoiceAnswerSettings(PersistedModel):
     llm_feedback: bool = Field(
         False,
         title=Text("Ask the AI for feedback", "Nhờ AI nhận xét"),
+        section=_CHECKING,
         description=Text(
             "Sends your transcript and the model answer to Voice Answer's text model, chosen "
             "in {window} → Per feature (Omnia's default until you pick one), and shows the "
@@ -191,6 +226,7 @@ class VoiceAnswerSettings(PersistedModel):
         title=Text(
             "Grade speaking cards from coverage", "Chấm thẻ nói theo độ bao phủ"
         ),
+        section=_GRADING,
         description=Text(
             "On cards without a typing box, grade from the share of key phrases you said "
             "instead of the button you press: at or above the Good mark → Good, at or above "
@@ -207,6 +243,8 @@ class VoiceAnswerSettings(PersistedModel):
         ge=0.0,
         le=1.0,
         title=Text("Good from", "Good từ"),
+        section=_GRADING,
+        requires="grade_from_coverage",
         description=Text(
             "Coverage at or above this is graded Good.",
             "Độ bao phủ từ mức này trở lên được chấm Good.",
@@ -217,6 +255,8 @@ class VoiceAnswerSettings(PersistedModel):
         ge=0.0,
         le=1.0,
         title=Text("Hard from", "Hard từ"),
+        section=_GRADING,
+        requires="grade_from_coverage",
         description=Text(
             "Coverage at or above this (and below Good) is graded Hard; below is Again.",
             "Độ bao phủ từ mức này trở lên (và dưới Good) được chấm Hard; thấp hơn là Again.",

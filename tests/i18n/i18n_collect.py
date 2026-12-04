@@ -23,8 +23,8 @@ Four scanners, one result shape:
 * :class:`HtmlScanner` (``html.parser``) over ``gui/**/web/*.html`` — every text node and every
   ``title``/``placeholder``/``aria-label``/``alt`` needs its ``data-vi…`` twin.
 * :class:`RegistryScanner` (imports the registry) — each plugin's ``description``/``usage``/
-  ``tooltip``; for a plugin drawn by the generic form, each field's label, help, choice labels
-  and bands; the settings categories' titles and blurbs; the header and category actions.
+  ``tooltip``; for a plugin drawn by the generic form, each field's label, help, section, choice
+  labels and bands; the settings categories' titles and blurbs; the header and category actions.
 
 "Bare" means a literal that reads as words to a person (:func:`is_human`): placeholders, tags,
 identifiers (``omnia-card``, ``set-language``), URLs and strings made only of protected terms
@@ -1333,6 +1333,7 @@ class RegistryScanner:
         if toggle:
             return
         self._value(config_field.label, where, line, f"{name} label", always=True)
+        self._value(config_field.section, where, line, f"{name} section", always=True)
         if config_field.kind == "choice" and config_field.bands is None:
             labels = getattr(config_field, "choice_labels", None) or {}
             for choice in config_field.choices:

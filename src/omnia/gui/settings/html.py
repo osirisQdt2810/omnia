@@ -1,10 +1,10 @@
 """Pure HTML/CSS/JS builder for the Omnia settings page.
 
 The settings dialog (``dialog.py``) is thin Qt/webview glue; all of the page's
-markup lives in asset files under the sibling ``web/`` folder (``web/settings.html`` /
-``web/settings.css`` / ``web/settings.js``) and is assembled here by a pure, unit-testable
-function. Everything is inlined into one document (no external <link>/<script src>) because
-the host webview applies a strict CSP.
+markup lives in asset files under the sibling ``web/`` folder (``web/settings.html``,
+``web/settings.css`` and the ``web/0N-*.js`` pieces of its script) and is assembled here by a
+pure, unit-testable function. Everything is inlined into one document (no external
+<link>/<script src>) because the host webview applies a strict CSP.
 
 The page has TWO views inside that one document: a landing grid of category tiles, and one
 detail view per category holding that category's feature cards. Every view is rendered up
@@ -34,7 +34,7 @@ from itertools import groupby
 from omnia.core import i18n
 from omnia.core.i18n import Text, t, tr
 from omnia.core.labels import AI_SETTINGS_WINDOW
-from omnia.gui.assets import read_asset, with_i18n
+from omnia.gui.assets import read_asset, read_assets, with_i18n
 from omnia.gui.settings.categories import CategoryStyle, category_style
 
 _NON_SLUG = re.compile(r"[^a-z0-9]+")
@@ -45,6 +45,16 @@ _TIP_BOLD = re.compile(r"\*\*([^*]+?)\*\*")
 _TIP_BULLET = "- "
 #: A category tile's count. Written once, here; settings.js rewrites only the number in <b>.
 _TILE_COUNT = Text("{on} of {total} on", "{on}/{total} đang bật")
+
+#: The page script's pieces, in load order: one IIFE, opened by the first and closed by the
+#: last (see each file's header).
+_PAGE_JS_PARTS = [
+    "01-page.js",
+    "02-tips.js",
+    "03-controls.js",
+    "04-bands.js",
+    "05-panel.js",
+]
 
 
 @dataclass(frozen=True)
@@ -176,7 +186,7 @@ def build_settings_html(
         actions=_header_actions_html(),
         landing=_landing_html(categories, hidden=bool(shown)),
         categories=views,
-        js=with_i18n(read_asset(__file__, "web", "settings.js")),
+        js=with_i18n(read_assets(__file__, "web", names=_PAGE_JS_PARTS)),
     )
 
 

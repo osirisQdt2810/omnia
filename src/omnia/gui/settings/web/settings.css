@@ -532,6 +532,22 @@ body {
 .omnia-field[data-control="switch"] .omnia-field-control,
 .omnia-field[data-control="color"] .omnia-field-control { margin-top: 0; flex: none; }
 
+/* A section: the fields a plugin groups under one heading (ConfigField.section). The rows keep
+   their own look; the heading is quiet, so it orders the panel without competing with them. */
+.omnia-section { display: flex; flex-direction: column; gap: 10px; }
+.omnia-section + .omnia-section, .omnia-field + .omnia-section { margin-top: 10px; }
+.omnia-section-head {
+  margin: 4px 2px 0; font-size: 12.5px; font-weight: 700; letter-spacing: .02em;
+  color: var(--muted);
+}
+/* A field that only acts while a switch is on (ConfigField.requires): greyed with the reason,
+   its value kept. The control itself is inert, so it cannot be changed by accident. */
+.omnia-field[aria-disabled="true"] .omnia-field-label,
+.omnia-field[aria-disabled="true"] .omnia-field-control,
+.omnia-field[aria-disabled="true"] .omnia-field-help { opacity: .45; }
+.omnia-field-reason { margin-top: 8px; font-size: 12px; font-weight: 650; color: var(--muted); }
+.omnia-field-reason[hidden] { display: none; }
+
 /* -- text / secret / number ----------------------------------------------------------- */
 .omnia-input {
   width: 100%; padding: 9px 12px; font: inherit; font-size: 13.5px;
