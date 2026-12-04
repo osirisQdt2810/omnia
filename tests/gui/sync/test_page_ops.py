@@ -18,6 +18,7 @@ from omnia.core.sync import MachineSettings  # noqa: E402
 from omnia.gui.sync.html import PanelState  # noqa: E402
 from omnia.gui.sync.page import SyncPage  # noqa: E402
 from omnia.gui.sync.sharing import session  # noqa: E402
+from omnia.gui.sync.tailscale import TailscaleHelper  # noqa: E402
 
 
 class _Repo:
@@ -40,6 +41,7 @@ def dialog(monkeypatch):
     panel._settings = MachineSettings(repo)
     panel._inventory = lambda: None
     panel._offer = None
+    panel._tailscale = TailscaleHelper(panel._tailscale_changed)
     # Seeded with a SUCCESSFUL peer result. Every op below touches only this machine's half, and
     # an assertion against an empty `status` is vacuous — it passes whether the op preserves the
     # peer's sentence or wipes it, which is exactly how a regression here went unnoticed.
@@ -281,6 +283,7 @@ def pane(monkeypatch):
     page._inventory = lambda: None
     page._offer = None
     page._client = "the client"
+    page._tailscale = TailscaleHelper(page._tailscale_changed)
     page._state = PanelState(sharing=True, machine_id="1", access_code="2")
     monkeypatch.setattr(SyncPage, "_render", lambda self: "<p>pairing</p>")
     monkeypatch.setattr(OfferPage, "html", lambda self: "<p>picker</p>")
@@ -355,3 +358,99 @@ class TestThePickerInThePane:
         (push,) = pane._host.pushed
         assert push.startswith("window.omniaSync && window.omniaSync.showProgress(")
         assert '"summary": "3 new notes"' in push and '"finished": true' in push
+
+
+class TestTheTailscaleRow:
+    """The row's ops are the page's, and a detection that moves the best address renews the ID."""
+
+    _MESH = "100.101.102.103"
+    _LAN = "192.168.1.40"
+
+    def _detected(self, *addresses: str):
+        from omnia.core.sync.tailscale import CONNECTED, NOT_CONNECTED, TailscaleStatus
+
+        state = CONNECTED if self._MESH in addresses else NOT_CONNECTED
+        return TailscaleStatus(state=state, platform="darwin", addresses=addresses)
+
+    def test_its_ops_are_answered_by_the_page(self, dialog):
+        assert {"mesh-check", "mesh-install", "mesh-open"} <= set(dialog.ops())
+
+    def test_an_id_built_before_tailscale_connected_is_rebuilt(self, dialog):
+        from omnia.core.sync import format_machine_id
+
+        dialog._state = PanelState(
+            sharing=True, machine_id=format_machine_id(self._LAN, 8767)
+        )
+
+        dialog._tailscale_changed(self._detected(self._MESH, self._LAN))
+
+        state = dialog.shown[-1]
+        assert state.machine_id == format_machine_id(self._MESH, 8767)
+        assert "works from any network" in state.local_status
+
+    def test_the_other_computers_half_is_left_alone(self, dialog):
+        dialog._state = PanelState(
+            sharing=True,
+            machine_id="1",
+            peer_id="168 191 591 45",
+            status="Connected to the-mac.",
+            connected=True,
+        )
+
+        dialog._tailscale_changed(self._detected(self._MESH))
+
+        state = dialog.shown[-1]
+        assert (state.peer_id, state.status, state.connected) == (
+            "168 191 591 45",
+            "Connected to the-mac.",
+            True,
+        )
+
+    def test_an_id_that_still_matches_is_not_touched(self, dialog):
+        from omnia.core.sync import format_machine_id
+
+        same = format_machine_id(self._MESH, 8767)
+        dialog._state = PanelState(sharing=True, machine_id=same)
+
+        dialog._tailscale_changed(self._detected(self._MESH))
+
+        assert dialog.shown[-1].machine_id == same
+        assert dialog.shown[-1].local_status == ""
+
+    def test_a_network_that_moved_off_tailscale_says_the_id_changed(self, dialog):
+        from omnia.core.sync import format_machine_id
+
+        dialog._state = PanelState(
+            sharing=True, machine_id=format_machine_id(self._MESH, 8767)
+        )
+
+        dialog._tailscale_changed(self._detected(self._LAN))
+
+        assert dialog.shown[-1].machine_id == format_machine_id(self._LAN, 8767)
+        assert "network changed" in dialog.shown[-1].local_status
+
+    def test_no_id_is_shown_while_sharing_is_off(self, dialog):
+        dialog._state = PanelState(sharing=False)
+
+        dialog._tailscale_changed(self._detected(self._MESH))
+
+        assert dialog.shown[-1].machine_id == ""
+
+    def test_a_probe_that_found_nothing_keeps_the_id(self, dialog):
+        dialog._state = PanelState(sharing=True, machine_id="1")
+
+        dialog._tailscale_changed(self._detected())
+
+        assert dialog.shown[-1].machine_id == "1"
+
+    def test_a_note_alone_does_not_rebuild_the_id(self, dialog):
+        dialog._state = PanelState(sharing=True, machine_id="1")
+
+        dialog._tailscale_changed(None)
+
+        assert dialog.shown[-1].machine_id == "1"
+
+    def test_the_page_draws_the_row(self, dialog, monkeypatch):
+        monkeypatch.undo()  # the real _render, which the fixture's _show replacement left alone
+
+        assert 'id="sync-mesh"' in dialog._render()

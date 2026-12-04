@@ -13,11 +13,17 @@ Two things are deliberate about the shape:
 * **Nothing here blocks the Qt thread on the network.** Checking another machine dials a host
   that may be asleep, which costs the full timeout, so it goes through
   :func:`~omnia.core.anki_compat.run_in_background` and the answer is rendered when it lands.
+
+The Tailscale row in this computer's half is :mod:`omnia.gui.sync.tailscale`'s: it detects off
+the Qt thread each time the pane opens, and the one thing it changes HERE is the ID — an ID
+built before Tailscale connected names an address the other network cannot reach, so a detection
+that finds a different best address rebuilds it.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core import anki_compat
@@ -34,12 +40,14 @@ from omnia.core.sync import (
     parse_machine_id,
     parse_passcode,
 )
+from omnia.core.sync.tailscale import TailscaleStatus
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.sync.html import PanelState, build_sync_html
 from omnia.gui.sync.offer.html import machine_name
 from omnia.gui.sync.offer.page import OfferPage
 from omnia.gui.sync.sharing import session
 from omnia.gui.sync.sharing.collect import inventory_reader
+from omnia.gui.sync.tailscale import TailscaleHelper
 
 logger = get_logger("sync")
 
@@ -61,6 +69,22 @@ _PORT_TAKEN = Text(
 )
 
 
+def _new_id(fresh: str, status: TailscaleStatus) -> Text:
+    """Why the ID on screen just changed, and that the old one should not be handed out."""
+    if status.connected and status.id_on_mesh(fresh):
+        return Text(
+            "Connected through Tailscale: this computer has a new ID that works from any "
+            "network. Give the other computer this one.",
+            "Đã kết nối qua Tailscale: máy tính này có ID mới, dùng được từ mạng bất kỳ. "
+            "Hãy đưa ID này cho máy tính kia.",
+        )
+    return Text(
+        "This computer's network changed, so its ID did too. Give the other computer the "
+        "new one.",
+        "Mạng của máy tính này đã đổi nên ID cũng đổi. Hãy đưa ID mới cho máy tính kia.",
+    )
+
+
 class SyncPage(EmbeddedPage):
     """Shows this machine's ID, and asks the other machine what it has.
 
@@ -78,6 +102,10 @@ class SyncPage(EmbeddedPage):
         self._offer: Optional[OfferPage] = None
         self._client: Any = None
         self._state = self._initial_state()
+        self._tailscale = TailscaleHelper(
+            self._tailscale_changed, parent=host.parent_widget
+        )
+        self._tailscale.check()
 
     def html(self) -> str:
         """What the pane shows: the picker once the other computer answered, else this page."""
@@ -90,14 +118,20 @@ class SyncPage(EmbeddedPage):
             "connect": self._on_connect,
             "copy": self._on_copy,
             "regenerate": self._on_regenerate,
+            **self._tailscale.ops(),
         }
         if self._offer is not None:
             ops.update(self._offer.ops())
             ops["back"] = self._on_back
         return ops
 
+    def shown(self) -> None:
+        """The pane opened again: Tailscale may have been installed or signed in meanwhile."""
+        self._tailscale.check()
+
     def close(self) -> None:
         """The pane is gone: the picker stops watching a pull (the pull itself carries on)."""
+        self._tailscale.close()
         if self._offer is not None:
             self._offer.close()
 
@@ -128,7 +162,11 @@ class SyncPage(EmbeddedPage):
     def _render(self) -> str:
         from aqt.theme import theme_manager
 
-        return build_sync_html(self._state, dark=theme_manager.night_mode)
+        return build_sync_html(
+            self._state,
+            dark=theme_manager.night_mode,
+            tailscale_row=self._tailscale.row.html(),
+        )
 
     def _show(self, state: PanelState) -> None:
         """Adopt ``state`` and rebuild the page in place, unless the picker is on screen.
@@ -263,6 +301,24 @@ class SyncPage(EmbeddedPage):
         )
 
     # --- callbacks ---------------------------------------------------------------------
+    def _tailscale_changed(self, detected: Optional[TailscaleStatus]) -> None:
+        """Redraw with the Tailscale row's news; after a detection, rebuild a stale ID.
+
+        Built from the addresses the detection already found, so the Qt thread probes nothing.
+        Only a NON-empty ID replaces the one on screen: a probe that found no route at all is a
+        moment without a network, and the switch's own path already says what to do about that.
+        """
+        state = self._state
+        if detected is not None and state.sharing:
+            fresh = machine_id(
+                self._settings.identity(), addresses=list(detected.addresses)
+            )
+            if fresh and fresh != state.machine_id:
+                state = replace(
+                    state, machine_id=fresh, local_status=_new_id(fresh, detected)
+                )
+        self._show(state)
+
     def _show_offer(self, peer_id: str, peer_code: str, inventory: Any) -> None:
         """Remember it connected, and show what the other machine has in this page's place.
 
