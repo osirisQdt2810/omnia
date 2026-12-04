@@ -4,19 +4,17 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.cultivation.config import (
-    ACTIVE_RECALL,
-    ACTIVE_RECALL_TYPED,
-    PASSIVE_RECALL,
-    AnkiTuning,
-)
-from omnia.plugins.cultivation.memory import (
+from omnia.plugins.cultivation.config import AnkiTuning
+from omnia.plugins.cultivation.domain.memory import (
     SECONDS_PER_DAY,
     CardMemory,
     parse_card_data,
     retrievability,
 )
-from omnia.plugins.cultivation.vocab import (
+from omnia.plugins.cultivation.domain.vocab import (
+    ACTIVE_RECALL,
+    ACTIVE_RECALL_TYPED,
+    PASSIVE_RECALL,
     VocabCard,
     VocabularyPower,
     group_words,

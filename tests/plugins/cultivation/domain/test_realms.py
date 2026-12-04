@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.plugins.cultivation.config import AnkiTuning, DsaTuning
-from omnia.plugins.cultivation.realms import (
+from omnia.plugins.cultivation.domain.realms import (
     DSA_LABELS,
     ENGLISH_LABELS,
     Ladder,

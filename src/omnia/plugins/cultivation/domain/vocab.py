@@ -20,12 +20,19 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Optional
 
-from omnia.plugins.cultivation.config import (
+from omnia.plugins.cultivation.domain.memory import CardMemory
+
+#: Modalities in increasing strength of evidence (Laufer & Goldstein 2004).
+RECOGNITION = "recognition"
+PASSIVE_RECALL = "passive_recall"
+ACTIVE_RECALL = "active_recall"
+ACTIVE_RECALL_TYPED = "active_recall_typed"
+MODALITIES: tuple[str, ...] = (
+    RECOGNITION,
+    PASSIVE_RECALL,
     ACTIVE_RECALL,
     ACTIVE_RECALL_TYPED,
-    PASSIVE_RECALL,
 )
-from omnia.plugins.cultivation.memory import CardMemory
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _SOUND_RE = re.compile(r"\[sound:[^\]]*\]")

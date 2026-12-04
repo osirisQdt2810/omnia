@@ -26,7 +26,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.plugins.cultivation.memory import CardMemory
+from omnia.plugins.cultivation.domain.memory import CardMemory
 
 ANKI = "anki"
 DSA = "dsa"
