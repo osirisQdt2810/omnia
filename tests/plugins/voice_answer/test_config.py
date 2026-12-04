@@ -10,7 +10,9 @@ from __future__ import annotations
 from itertools import groupby
 
 from omnia.core import i18n
+from omnia.core.config.base import PersistedModel
 from omnia.gui.settings.config_panel import panel_payload
+from omnia.gui.settings.controls.note_type_map import NoteTypeMap
 from omnia.plugins.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 
@@ -87,3 +89,86 @@ class TestTheForm:
 
         assert row["step"] == 0.05
         assert round(row["max"] / row["step"], 9) == 19
+
+
+class TestTheNoteTypeMap:
+    def test_it_sits_with_the_two_settings_it_overrides(self):
+        rows = _rows()
+        keys = list(rows)
+
+        assert rows["note_types"]["control"] == "note_type_map"
+        assert rows["note_types"]["section"] == "Model answer"
+        assert keys.index("note_types") == keys.index("key_phrases_field") + 1
+
+    def test_an_entry_picks_its_note_types_fields(self):
+        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+
+        assert [(f.key, f.kind) for f in entry.entry_fields] == [
+            ("answer_fields", "note_fields"),
+            ("key_phrases_field", "note_field"),
+        ]
+
+    def test_an_entry_it_cannot_read_no_longer_refuses_the_section(self):
+        # Before, the map was typed with its entry model, so one entry in another shape made
+        # the WHOLE section fail, and Voice Answer then never switched on (ADR-010).
+        settings = VoiceAnswerSettings.parse_obj(
+            {
+                "note_types": {
+                    "Odd": "x",
+                    "Listy": ["Back"],
+                    "IV": {"answer_fields": "Say"},
+                }
+            }
+        )
+
+        assert settings.fields_for("Odd").answer == ("Back", "Say")
+        assert settings.fields_for("Listy").answer == ("Back", "Say")
+        assert settings.fields_for("IV").answer == ("Say",)
+
+    def test_an_entry_reads_as_before_with_its_own_defaults_for_a_missing_key(self):
+        settings = VoiceAnswerSettings(
+            answer_fields="Front",
+            key_phrases_field="Points",
+            note_types={"IV": {"key_phrases_field": "KeyPhrases"}},
+        )
+
+        assert settings.fields_for("IV").answer == ("Back", "Say")
+        assert settings.fields_for("Other").answer == ("Front",)
+        assert settings.fields_for("Other").key_phrases == "Points"
+
+
+class _OldNoteTypeFields(PersistedModel):
+    """A frozen copy of the entry model every earlier build reads entries with."""
+
+    answer_fields: str = "Back, Say"
+    key_phrases_field: str = "KeyPhrases"
+
+
+class _OldSettings(PersistedModel):
+    """The map as earlier builds type it: every entry parsed as the frozen copy above."""
+
+    note_types: dict[str, _OldNoteTypeFields] = {}
+
+
+class TestWhatAnOlderBuildReads:
+    """Entries written through the map must parse on a device that has not upgraded."""
+
+    def test_every_entry_the_map_writes_parses_with_the_old_entry_model(self):
+        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        written = NoteTypeMap(field).merged(
+            {},
+            {
+                "entries": {
+                    "Basic": {"answer_fields": "Back", "key_phrases_field": ""},
+                    "Cloze": {"answer_fields": "", "key_phrases_field": "KeyPhrases"},
+                    "IV": {"answer_fields": "Back, Say"},
+                }
+            },
+        )
+
+        old = _OldSettings.parse_obj({"note_types": written})
+
+        assert old.note_types["Basic"].answer_fields == "Back"
+        assert old.note_types["Basic"].key_phrases_field == ""
+        assert old.note_types["IV"].answer_fields == "Back, Say"
+        assert old.note_types["Cloze"].answer_fields == ""

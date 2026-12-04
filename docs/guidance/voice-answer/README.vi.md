@@ -118,8 +118,18 @@ Voice Answer đọc hai thứ từ note:
 - **các cụm từ khóa**, từ *Field cụm từ khóa* (mặc định `KeyPhrases`), ngăn cách bằng `||` hoặc mỗi
   cụm một dòng.
 
-Note type đặt tên field khác có thể được cho tên field riêng trong cấu hình của Voice Answer; hai cài
-đặt trên áp dụng cho mọi note type còn lại.
+Note type nào đặt tên field khác thì có field riêng trong mục **Note type**, cùng nhóm:
+
+1. Gõ vào *Thêm note type…* rồi chọn note type đó.
+2. Ở *Field đáp án mẫu*, bỏ một field bằng dấu ✕ của nó và thêm field bằng *Thêm field*; thứ tự các
+   field là thứ tự nội dung của chúng được nối lại.
+3. Chọn *Field cụm từ khóa* của nó, hoặc *(không có)* để chỉ so với các từ trong đáp án mẫu.
+4. Nhấn **Lưu**.
+
+Mọi note type không có trong danh sách đó dùng hai cài đặt ở trên. Field nào note type không còn
+nữa vẫn được giữ trong mục của nó, kèm dòng *không có trong note type này*, cho tới khi bạn đổi; note
+type không có trong bộ sưu tập này được đánh dấu ⚠ và giữ nguyên. **Gỡ** bỏ một note type khỏi danh
+sách.
 
 Nó hoạt động với mọi ngôn ngữ viết có khoảng trắng giữa các từ (tiếng Anh, tiếng Việt, tiếng Pháp …);
 đặt *Ngôn ngữ* là ngôn ngữ bạn dùng để trả lời. Với tiếng Nhật, tiếng Trung hay tiếng Thái, vốn viết
@@ -207,6 +217,7 @@ mờ đi cho tới khi bạn bật công tắc đó; giá trị của nó vẫn 
 | **Hiện nút 🎤** / **Vị trí** | Nút micro, và chỗ của nó: **Thanh dưới cùng, sau nút Edit** (mặc định) hoặc một góc của vùng thẻ. Tắt: chỉ phím tắt ghi âm. |
 | **Ngôn ngữ** | Ngôn ngữ bạn dùng để trả lời, chọn trong danh sách. **Tự nhận ra** để model tự đoán ngôn ngữ, chậm hơn và dễ đoán sai với câu trả lời ngắn. Engine và cỡ model của nó được chọn trong *AI → Cài đặt* (xem *Thiết lập, một lần*). |
 | **Field đáp án mẫu** / **Field cụm từ khóa** | Nơi đọc đáp án mẫu (mặc định `Back, Say`) và các cụm từ khóa (mặc định `KeyPhrases`). |
+| **Note type** | Các note type có field riêng: chọn field đáp án mẫu và field cụm từ khóa của từng note type trong chính các field của nó (xem *Thẻ luyện nói: kiểm tra những gì*). |
 | **Khớp cụm từ** | Phải nói được bao nhiêu phần của một cụm từ khóa thì được ✓ (mặc định 60%). |
 | **Kiểm tra cả nghĩa (model trên máy)** / **Nhờ AI nhận xét** | Hai tầng kiểm tra tùy chọn. |
 | **Khớp nghĩa** | Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác (mặc định 0.6). |

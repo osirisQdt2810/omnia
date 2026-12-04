@@ -118,8 +118,18 @@ Voice Answer reads two things from the note:
 - the **key phrases**, from *Key phrases field* (default `KeyPhrases`), separated by `||` or
   written one per line.
 
-A note type that names its fields differently can be given its own field names in Voice Answer's
-configuration; the two settings above apply to every other note type.
+A note type that names its fields differently gets its own fields under **Note types**, in the
+same group:
+
+1. Type in *Add a note type…* and pick the note type.
+2. Under *Model answer fields*, remove a field with its ✕ and add one with *Add a field*; the
+   order is the order their text is joined in.
+3. Pick its *Key phrases field*, or *(none)* to compare with the model answer's words only.
+4. Press **Save**.
+
+Every note type not in that list uses the two settings above. A field the note type no longer has
+stays in its entry, marked *not in this note type*, until you change it; a note type that is not in
+this collection is marked ⚠ and kept as it is. **Remove** takes a note type off the list.
 
 It works in any language written with spaces between words (English, Vietnamese, French …); set
 *Language* to the language you answer in. For Japanese, Chinese or Thai, which are written without
@@ -206,6 +216,7 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | **Show the 🎤 button** / **Position** | The microphone button, and where it sits: **Bottom bar, after Edit** (the default) or a corner of the card area. Off: only the shortcut records. |
 | **Language** | The language you answer in, picked from the list. **Detect automatically** lets the model work it out, which is slower and guesses short answers wrong. The engine and its model size are chosen in *AI → Settings* (see *Set it up*). |
 | **Model answer fields** / **Key phrases field** | Where the model answer (default `Back, Say`) and the key phrases (default `KeyPhrases`) are read from. |
+| **Note types** | Note types with fields of their own: pick each one's model answer fields and key phrases field from its own fields (see *Speaking cards: what is checked*). |
 | **Phrase match** | How much of a key phrase must be said for a ✓ (default 60%). |
 | **Also check meaning (local model)** / **Ask the AI for feedback** | The two optional check tiers. |
 | **Meaning match** | How close in meaning a missed phrase must be to count as said another way (default 0.6). |

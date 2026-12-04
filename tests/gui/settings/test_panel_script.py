@@ -507,3 +507,165 @@ class TestClosingADropdownLeavesTheFocus:
         )
 
         assert returned is True
+
+
+@pytest.fixture
+def map_payload() -> dict:
+    plugin = VoiceAnswerPlugin()
+    return panel_payload(
+        plugin_id="va",
+        name="Voice Answer",
+        fields=plugin.config_schema(),
+        values={
+            "note_types": {
+                "Interview": {"answer_fields": "Back, Say"},
+                "Gone": {"answer_fields": "Back"},
+            }
+        },
+        choices=CollectionChoices(
+            note_types=("Basic", "Cloze", "Interview"),
+            fields_by_note_type={
+                "Basic": ("Front", "Back"),
+                "Cloze": ("Text", "Back Extra"),
+                "Interview": ("Prompt", "Back", "Say", "KeyPhrases"),
+            },
+        ),
+    )
+
+
+#: The map as the test reads it, and what a Save sends for it.
+_MAP = """
+function map() { return fields.querySelector(".omnia-ctl--note_type_map"); }
+function listed() {
+  return map().querySelectorAll(".omnia-map-item").map(function (item) {
+    return {
+      name: item.querySelector(".omnia-map-name").textContent,
+      selected: item.getAttribute("aria-selected") === "true",
+      state: item.getAttribute("data-state"),
+    };
+  });
+}
+function pane() {
+  return map().querySelectorAll(".omnia-map-entry").filter(function (p) { return !p.hidden; })[0];
+}
+function chips() {
+  return pane().querySelectorAll(".omnia-chip").map(function (chip) {
+    return chip.querySelector(".omnia-chip-label").textContent;
+  });
+}
+function item(name) {
+  return map().querySelectorAll(".omnia-map-item").filter(function (i) {
+    return i.querySelector(".omnia-map-name").textContent === name;
+  })[0];
+}
+function add(typed) {
+  const box = map().querySelector(".omnia-map-add-input");
+  box.value = typed;
+  fire(box, "input");
+  fire(box, "keydown", {key: "Enter"});
+}
+function saved() {
+  fire(save, "click");
+  return JSON.parse(calls[calls.length - 1].slice("omnia:".length)).data.values.note_types;
+}
+"""
+
+
+class TestThePerNoteTypeMap:
+    def _run(self, run_in_page, payload, check: str):
+        return run_in_page(_PAGE, _script(), _MAP, _open(payload), check)[0]
+
+    def test_the_stored_note_types_are_listed_and_the_first_is_open(
+        self, run_in_page, map_payload
+    ):
+        drawn = self._run(run_in_page, map_payload, "out.push(listed());")
+
+        assert drawn == [
+            {"name": "Interview", "selected": True, "state": None},
+            {"name": "Gone", "selected": False, "state": "missing"},
+        ]
+
+    def test_the_open_entry_shows_its_fields_as_chips(self, run_in_page, map_payload):
+        assert self._run(run_in_page, map_payload, "out.push(chips());") == [
+            "Back",
+            "Say",
+        ]
+
+    def test_a_save_sends_only_what_was_opened_and_nothing_removed(
+        self, run_in_page, map_payload
+    ):
+        sent = self._run(run_in_page, map_payload, "out.push(saved());")
+
+        assert sent == {
+            "entries": {
+                "Interview": {
+                    "answer_fields": "Back, Say",
+                    "key_phrases_field": "KeyPhrases",
+                }
+            },
+            "removed": [],
+        }
+
+    def test_chips_are_removed_and_added_in_order(self, run_in_page, map_payload):
+        edit = """
+        fire(pane().querySelectorAll(".omnia-chip")[0], "click");
+        const button = pane().querySelector(".omnia-fields-add-btn");
+        fire(button, "click");
+        const back = pane().querySelectorAll(".omnia-drop-item").filter(function (i) {
+          return i.textContent === "Back";
+        })[0];
+        fire(back, "click");
+        out.push(saved().entries.Interview.answer_fields);
+        """
+
+        assert self._run(run_in_page, map_payload, edit) == "Say, Back"
+
+    def test_a_note_type_is_added_with_its_own_fields_offered(
+        self, run_in_page, map_payload
+    ):
+        added = """
+        add("clo");
+        out.push({list: listed(), chips: chips(), sent: saved()});
+        """
+
+        drawn = self._run(run_in_page, map_payload, added)
+
+        assert drawn["list"][-1] == {"name": "Cloze", "selected": True, "state": None}
+        assert drawn["chips"] == []
+        assert drawn["sent"]["entries"]["Cloze"] == {
+            "answer_fields": "",
+            "key_phrases_field": "",
+        }
+
+    def test_a_removed_note_type_is_sent_as_removed(self, run_in_page, map_payload):
+        removed = """
+        fire(item("Gone"), "click");
+        fire(pane().querySelector(".omnia-map-remove"), "click");
+        out.push({list: listed(), sent: saved()});
+        """
+
+        drawn = self._run(run_in_page, map_payload, removed)
+
+        assert [row["name"] for row in drawn["list"]] == ["Interview"]
+        assert drawn["sent"]["removed"] == ["Gone"]
+        assert "Gone" not in drawn["sent"]["entries"]
+
+    def test_a_field_the_note_type_lacks_is_kept_and_marked(
+        self, run_in_page, map_payload
+    ):
+        lost = """
+        fire(item("Gone"), "click");
+        out.push({
+          chip: pane().querySelector(".omnia-chip").getAttribute("data-state"),
+          note: pane().querySelector(".omnia-map-entry-note").textContent,
+          sent: saved().entries.Gone.answer_fields,
+        });
+        """
+
+        drawn = self._run(run_in_page, map_payload, lost)
+
+        assert drawn == {
+            "chip": "stale",
+            "note": "Not in this collection: kept as it is.",
+            "sent": "Back",
+        }
