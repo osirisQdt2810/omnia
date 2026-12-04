@@ -7,10 +7,12 @@ by a pure, unit-testable function. Everything is inlined into one document (no e
 <link>/<script src>) because the host webview applies a strict CSP.
 
 The page is a sidebar beside one view at a time: the overview (every feature, grouped, with its
-status line and switch), one pane — a feature's, or a category's settings — or search results.
+status line and switch), one pane — a feature's, a sample's, or a category's settings — or
+search results.
 Every view is rendered up front and all but one is ``hidden``; switching between them is
 client-side, and opening a pane asks Python only for what it draws (``open-pane``): a feature's
-form, a settings pane's tabs, or the page a settings pane holds in its frame. The ops the page
+form, a settings pane's tabs, a sample's state and features, or the page a pane holds in its
+frame. The ops the page
 sends are the ones ``SettingsDialog.HANDLERS`` answers.
 
 Everything on the page is in Omnia's current language (``core/i18n``): plugin text and the
@@ -43,6 +45,7 @@ from omnia.gui.settings.page import (
     FeatureModel,
     Overview,
     Panes,
+    SampleModel,
     SearchIndex,
     SectionTab,
     Sidebar,
@@ -79,6 +82,7 @@ _PAGE_JS_PARTS = [
     "06-sections.js",
     "06-embed.js",
     "06-guide.js",
+    "06-samples.js",
     "07-panel.js",
 ]
 
@@ -90,6 +94,7 @@ def build_settings_html(
     view: str = "",
     settings_tabs: Optional[Mapping[str, Sequence[SectionTab]]] = None,
     fields: Optional[Mapping[str, Sequence[ConfigField]]] = None,
+    samples: Sequence[SampleModel] = (),
 ) -> str:
     """Build the full settings page HTML, in Omnia's current language.
 
@@ -102,14 +107,16 @@ def build_settings_html(
         settings_tabs: Each category's settings sections, in tab order (ADR-041).
         fields: Each feature's and settings section's declared settings by plugin id, for
             search.
+        samples: The samples, each an item of the Samples category with a pane of its own.
 
     Returns:
         A complete, self-contained HTML document string.
     """
     categories = category_models(
-        groups, order=category_order(), settings_tabs=settings_tabs
+        groups, order=category_order(), settings_tabs=settings_tabs, samples=samples
     )
     listed = {feature.id for category in categories for feature in category.features}
+    listed |= {sample.pane_id for category in categories for sample in category.samples}
     listed |= {c.settings.id for c in categories if c.settings is not None}
     listed |= {pane.id for pane in OMNIA_PANES}
     shown = view if view in listed else ""

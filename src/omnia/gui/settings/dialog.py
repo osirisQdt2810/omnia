@@ -6,7 +6,10 @@ is the thin Qt glue that supplies the view-models, answers the ``pycmd`` ops in
 :data:`HANDLERS`, titles the window after the pane on screen and reopens it on the pane it was
 last on. A category's settings are a pane too: Grading's settings sections, one tab each
 (ADR-041), and the AI settings, a page of their own drawn in the pane's frame and answered
-through ``embed`` (``gui/embedded``). Only loaded inside Anki.
+through ``embed`` (``gui/embedded``). Each sample is a pane as well (``sample:<id>``), drawn
+and answered by :class:`~omnia.gui.sample_library.pane.SamplePanes`; its buttons ask their
+questions in Qt dialogs (:class:`~omnia.gui.sample_library.actions.SampleActions`). Only loaded
+inside Anki.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ from omnia.core.manager import grouped_plugins
 from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
 from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.tabs import GuideTabs
+from omnia.gui.sample_library.pane import SamplePanes
 from omnia.gui.settings.categories import (
     category_order,
     category_style,
@@ -56,10 +60,12 @@ from omnia.gui.web_dialog import WebDialog
 if TYPE_CHECKING:
     from omnia.core.manager import PluginManager
     from omnia.core.plugin import FeaturePlugin
+    from omnia.plugins.sample_library.domain.catalog import Sample
 
 logger = get_logger()
 
-#: The plugin behind the sidebar's Samples entry (``sample-library``).
+#: The plugin that hosts the sample features: restarted when a sample is installed, or when a
+#: feature's settings are saved from a sample's pane, so the features run where they now should.
 _SAMPLE_LIBRARY = "sample_library"
 
 #: Every ``pycmd`` op the page can send, and the method that answers it. Declared rather than
@@ -78,7 +84,9 @@ HANDLERS = {
     "undo-sections": "_on_undo_sections",
     "embed": "_on_embed",
     "capture-shortcut": "_on_capture_shortcut",
-    "sample-library": "_on_sample_library",
+    "sample-action": "_on_sample_action",
+    "save-sample-feature": "_on_save_sample_feature",
+    "undo-sample-feature": "_on_undo_sample_feature",
     "stop-job": "_on_stop_job",
     "guide": "_on_guide",
     "guide-link": "_on_guide_link",
@@ -121,6 +129,8 @@ class SettingsDialog(WebDialog):
         # Before `super().__init__`: that renders the page, and every pane asks whether its
         # guide ships.
         self._guide_catalog = GuideCatalog(GuideCatalog.default_root())
+        #: Every sample's pane: its item, its state and buttons, its features, its guide.
+        self._samples = SamplePanes(manager.config, self._guide_catalog)
         self._status_lines = StatusLines(describe_shortcut)
         #: What the last save replaced, for the toast's Undo.
         self._undo = SettingsUndo()
@@ -209,6 +219,9 @@ class SettingsDialog(WebDialog):
         omnia = _omnia_pane(self._pane)
         if omnia is not None:
             return t("Omnia — {name}", "Omnia — {name}", name=i18n.tr(omnia.label))
+        sample = self._samples.sample_of_pane(self._pane)
+        if sample is not None:
+            return t("Omnia — {name}", "Omnia — {name}", name=sample.title)
         category = self._settings_category(self._pane)
         if category is not None:
             return t(
@@ -247,6 +260,7 @@ class SettingsDialog(WebDialog):
                 ]
                 if not plugin.has_custom_config_dialog()
             },
+            samples=self._samples.models(),
         )
 
     def _sections(self) -> CategorySettings:
@@ -308,22 +322,25 @@ class SettingsDialog(WebDialog):
         """A view was opened: title the window after it, remember it, send what it draws.
 
         Answers a feature with declared settings with the payload its pane's form draws; a
-        category's settings sections with one payload per tab (``tabs``); a settings pane that
-        draws a page of its own with that page (``embed``), the first time only — its frame
-        keeps it; and anything else (the overview, a feature whose settings are a window of its
+        category's settings sections with one payload per tab (``tabs``); a sample with its
+        state, buttons and features (``sample``); a settings pane that draws a page of its own
+        with that page (``embed``), the first time only — its frame keeps it; and anything else (the overview, a feature whose settings are a window of its
         own, an id this build does not have) with ``{}``. Opening never opens that window: its
         pane's own button does (``configure``).
         """
         pane_id = str(data.get("id", ""))
         omnia = _omnia_pane(pane_id)
-        category = self._settings_category(pane_id) if omnia is None else None
-        plugin = self._plugin(pane_id) if omnia is None and category is None else None
-        known = omnia is not None or category is not None or plugin is not None
+        sample = self._samples.sample_of_pane(pane_id)
+        category = self._settings_category(pane_id)
+        plugin = self._plugin(pane_id)
+        known = any(pane is not None for pane in (omnia, sample, category, plugin))
         self._pane = pane_id if known else ""
         _remember_pane(self._pane)
         self.setWindowTitle(self._window_title())
         if omnia is not None:
             return self._embed_payload(omnia.id)
+        if sample is not None:
+            return {"sample": self._sample_payload(sample)}
         if category is not None:
             return self._settings_payload(category)
         if plugin is not None and self._frames.has(plugin.id):
@@ -787,41 +804,125 @@ class SettingsDialog(WebDialog):
             + ");"
         )
 
-    def _on_sample_library(self, _data: dict[str, Any]) -> None:
-        """Open the Sample Library — the sidebar's Samples entry (ADR-040).
+    # --- the samples' panes --------------------------------------------------------------
+    def _sample_payload(self, sample: Sample) -> dict[str, Any]:
+        """What ``sample``'s pane draws, as it stands now."""
+        return self._samples.payload(
+            sample,
+            # Read once per pane, on the main thread (it is cheap), for the features' pickers.
+            choices=CollectionChoices.read(),
+            describe_shortcut=describe_shortcut,
+        )
 
-        The library is the note types Omnia designs, not a feature: it has no pane, and opens
-        here as its own window. It is still the plugin that owns it, so the window is its
-        ``custom_config_dialog``, deferred like every window opened from this page.
+    def _on_sample_action(self, data: dict[str, Any]) -> None:
+        """Run one of a sample's buttons (``install``, ``update``, ``tools``, ``mark``).
+
+        Its questions are Qt dialogs, so the flow is DEFERRED off this bridge callback, like
+        every window opened from this page; when it ends the pane is drawn again
+        (``showSample``).
         """
-        plugin = self._plugin(_SAMPLE_LIBRARY)
-        if plugin is None:
+        sample = self._samples.sample(str(data.get("id", "")))
+        op = str(data.get("op", ""))
+        if sample is None:
             return
         from aqt.qt import QTimer
 
-        QTimer.singleShot(0, lambda: self._open_custom_dialog(plugin))
+        from omnia.gui.sample_library.actions import SampleActions
+
+        actions = SampleActions(
+            self._samples,
+            self,
+            on_done=self._show_sample,
+            on_features_changed=self._restart_sample_features,
+        )
+        QTimer.singleShot(0, lambda: actions.run(op, sample))
+
+    def _show_sample(self, sample_id: str) -> None:
+        """Draw sample ``sample_id``'s pane again from what is stored now."""
+        sample = self._samples.sample(sample_id)
+        if sample is not None:
+            payload = json.dumps(self._sample_payload(sample))
+            self.eval_js(f"window.omniaSettings.showSample({payload});")
+
+    def _on_save_sample_feature(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Keep a sample feature's form as it changes, and restart the sample features.
+
+        Sent by a feature's form in a sample's pane half a second after the last change; what it
+        replaces is remembered for the toast's Undo (``undo-sample-feature``).
+
+        Returns:
+            ``{}``, or ``{"error": ...}`` when nothing was written.
+        """
+        feature = self._samples.feature(str(data.get("feature", "")))
+        values = data.get("values")
+        if feature is None or not isinstance(values, dict):
+            return {"error": t("Nothing to save.", "Không có gì để lưu.")}
+        # Broad at the UI boundary: what a failed config write raises depends on the storage
+        # backend, and the learner must see that nothing was saved.
+        try:
+            error = self._samples.save_feature(feature, values)
+        except Exception:
+            logger.exception("settings: saving %s failed", feature.id)
+            error = t(
+                "Those settings could not be saved — see the Omnia log.",
+                "Không lưu được các cài đặt này — xem log của Omnia.",
+            )
+        if error:
+            return {"error": error}
+        self._restart_sample_features()
+        return {}
+
+    def _on_undo_sample_feature(self, _data: dict[str, Any]) -> dict[str, Any]:
+        """Take the last feature save back, and answer the sample's pane as it now stands.
+
+        Returns:
+            ``{"sample": payload}`` for the sample pane on screen, or ``{"error": ...}``.
+        """
+        try:
+            undone = self._samples.undo_feature()
+        except Exception:
+            logger.exception("settings: undoing a sample feature's save failed")
+            undone = None
+        if undone is None:
+            return {"error": t("Nothing to undo.", "Không có gì để hoàn tác.")}
+        self._restart_sample_features()
+        sample = self._samples.sample_of_pane(self._pane)
+        return {"sample": self._sample_payload(sample)} if sample is not None else {}
+
+    def _restart_sample_features(self) -> None:
+        """Start the sample features again on what is stored now; a failure is only logged."""
+        try:
+            self._manager.reload(_SAMPLE_LIBRARY)
+        except Exception:
+            logger.exception("settings: restarting the sample features failed")
 
     def _on_guide(self, data: dict[str, Any]) -> dict[str, Any]:
-        """A plugin's guide, read inside its pane as tabs (decision items 14 and 15).
+        """A guide, read inside the pane that asked for it as tabs (decision items 14 and 15).
 
-        Asked by its pane's Guide button, and by a settings tab's. No window opens: the page
-        draws the tabs in place of the pane's settings, with the way back.
+        Asked by a pane's Guide button — a feature's, a settings tab's, or a sample's (its study
+        guide, by its pane id) — and by a sample feature's Details, by the feature's id. No
+        window opens: the page draws the tabs in place of the pane's settings, with the way
+        back.
 
         Returns:
             ``{"id", "name", "path", "title", "fallback", "tabs"}`` (``GuideTabs.payload``),
-            or ``{}`` when the plugin names no guide that ships.
+            or ``{}`` when there is no such guide.
         """
-        plugin = self._plugin(str(data.get("id", "")))
+        wanted = str(data.get("id", ""))
+        sample = self._samples.sample_of_pane(wanted)
+        if sample is not None:
+            return self._samples.guide(sample, i18n.language())
+        owner = self._plugin(wanted) or self._samples.feature(wanted)
         document = (
-            self._guide_catalog.for_plugin(plugin.guide)
-            if plugin is not None and plugin.guide
+            self._guide_catalog.for_plugin(owner.guide)
+            if owner is not None and owner.guide
             else None
         )
-        if plugin is None or document is None:
+        if owner is None or document is None:
             return {}
         return {
-            "id": plugin.id,
-            "name": plugin.name or plugin.id,
+            "id": owner.id,
+            "name": owner.name or owner.id,
             **GuideTabs(self._guide_catalog, document).payload(i18n.language()),
         }
 
@@ -829,18 +930,21 @@ class SettingsDialog(WebDialog):
         """Follow a link on the guide page at ``path``: another page in place, or the browser.
 
         The catalog decides where it goes (``GuideCatalog.follow``): a web link opens in the
-        browser, deferred off this bridge callback, and answers ``{}``; a link to another guide
-        page answers that page, drawn in the same place; anything else goes nowhere.
+        browser, deferred off this bridge callback, and answers ``{}`` — from any guide, a
+        sample's study guide included; a link to another guide page answers that page, drawn in
+        the same place; anything else goes nowhere.
         """
+        href = str(data.get("href", ""))
+        web = GuideCatalog.external(href)
+        if web:
+            from aqt.qt import QTimer
+
+            QTimer.singleShot(0, lambda: anki_compat.open_external_url(web))
+            return {}
         current = self._guide_catalog.document(str(data.get("path", "")))
         if current is None:
             return {}
-        link = self._guide_catalog.follow(current, str(data.get("href", "")))
-        if link.external:
-            from aqt.qt import QTimer
-
-            QTimer.singleShot(0, lambda: anki_compat.open_external_url(link.external))
-            return {}
+        link = self._guide_catalog.follow(current, href)
         if link.document is None:
             return {}
         return GuideTabs(self._guide_catalog, link.document).payload(i18n.language())
@@ -863,7 +967,7 @@ class SettingsDialog(WebDialog):
         The redraw is DEFERRED off this bridge callback, like every window opened from here:
         replacing the page from inside its own pycmd callback tears down the page that is
         still waiting for the answer. Every open child window that has a ``relanguage()`` —
-        guides, Memory Stages, the Sample Library, Sync — follows straight away, and the pages
+        guides, Memory Stages — follows straight away, and the pages
         in the panes' frames are drawn anew; any other window picks the language up the next
         time it opens, and the reviewer on the next card.
         """

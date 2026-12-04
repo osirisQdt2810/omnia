@@ -1,12 +1,12 @@
 """The settings window's sidebar: every feature one click away, always showing where you are.
 
 Top to bottom: Omnia's mark with Sync beside it, the search box, Overview, then each category's
-features (and the Samples window), and the EN | VI switch at the foot. The list holds features
+features (and, under Samples, each sample), and the EN | VI switch at the foot. The list holds features
 and samples only: a category's settings open from a small button at the far left of its heading
 ("Grading settings"), and Sync — which belongs to the whole add-on — from a button on Omnia's own
 row. A feature's item carries a dot that says whether it is on (or an alert glyph when it failed
 to start); the words for the state are on the overview and the feature's own pane, so the dot is
-never the only signal.
+never the only signal. A sample's item opens its pane, as a feature's does.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -20,11 +20,12 @@ from omnia.core import i18n
 from omnia.core.i18n import Text, t, tr
 from omnia.gui.settings.page.entries import (
     OMNIA_PANES,
+    SAMPLE_LOOK,
     CategoryModel,
     FeatureModel,
     OmniaPane,
+    SampleModel,
     SettingsPane,
-    WindowAction,
 )
 from omnia.gui.settings.page.markup import ICONS, icon_svg
 
@@ -36,8 +37,8 @@ class Sidebar:
     """The sidebar of the settings window, built from what the page lists.
 
     Args:
-        categories: The categories, in display order, each with its features and windows.
-        current: The pane open on load (a plugin id), or ``""`` for the overview.
+        categories: The categories, in display order, each with its features and samples.
+        current: The pane open on load (a pane id), or ``""`` for the overview.
     """
 
     def __init__(
@@ -91,9 +92,7 @@ class Sidebar:
 
     def _group_html(self, category: CategoryModel) -> str:
         items = "".join(self._feature_html(feature) for feature in category.features)
-        items += "".join(
-            self._window_html(action, category.name) for action in category.actions
-        )
+        items += "".join(self._sample_html(sample) for sample in category.samples)
         settings = (
             self._settings_html(category, category.settings)
             if category.settings is not None
@@ -155,24 +154,14 @@ class Sidebar:
             "</button>"
         )
 
-    @staticmethod
-    def _window_html(action: WindowAction, target: str) -> str:
-        """An item that opens a window: marked ``data-action``, never ``data-pane``.
-
-        ``target`` is the category it belongs to, sent with its op as ``category``
-        (``data-for``), so one op serves every category that has the window. The fill and the
-        readout show a background job's progress (Sync's), driven by one custom property.
-        """
-        target_attr = f' data-for="{html.escape(target)}"' if target else ""
+    def _sample_html(self, sample: SampleModel) -> str:
+        """A sample's item: it opens the sample's pane, like a feature's."""
+        pane = html.escape(sample.pane_id)
         return (
-            f'<button type="button" class="omnia-nav omnia-nav-window" '
-            f'data-action="{html.escape(action.op)}"{target_attr} '
-            f'data-hue="{html.escape(action.hue)}">'
-            '<span class="omnia-action-fill" aria-hidden="true"></span>'
-            f'<span class="omnia-nav-ico">{icon_svg(action.icon)}</span>'
-            f'<span class="omnia-nav-name">{html.escape(tr(action.label))}</span>'
-            f'<span class="omnia-nav-opens">{icon_svg(ICONS["window"])}</span>'
-            '<span class="omnia-action-tip" role="status"></span>'
+            f'<button type="button" class="omnia-nav" data-pane="{pane}" '
+            f'data-hue="{html.escape(SAMPLE_LOOK.hue)}"{self._current_attr(sample.pane_id)}>'
+            f'<span class="omnia-nav-ico">{icon_svg(SAMPLE_LOOK.icon)}</span>'
+            f'<span class="omnia-nav-name">{html.escape(sample.title)}</span>'
             "</button>"
         )
 
@@ -180,8 +169,7 @@ class Sidebar:
     def _foot_html() -> str:
         """EN | VI: Omnia's one interface language, at the foot because it is the whole add-on's.
 
-        Each button sends ``set-language`` with its code (``data-op``, not ``data-action``: the
-        window handler would send it without the language). The pressed one is the language
+        Each button sends ``set-language`` with its code (``data-op``). The pressed one is the language
         the page was built in. Each is named in its own language, which is how a reader who
         cannot read the other language finds theirs.
         """

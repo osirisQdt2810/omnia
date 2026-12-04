@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import types
 
 import pytest
 
@@ -198,6 +199,7 @@ def dialog():
         def __init__(self, repo: _Repo) -> None:  # deliberately NOT SettingsDialog's
             self._manager = type("M", (), {"config": repo})()
             self._pane = ""
+            self._samples = types.SimpleNamespace(sample_of_pane=lambda _id: None)
             self._jobs_shown = {"x": (1, "", False)}
             self._sync_shown = (5, "tip")
             self.children = [_Child(), object()]

@@ -11,6 +11,7 @@ import pytest
 from omnia.core.plugin import Band, Bands, ConfigField
 from omnia.gui.settings.categories import FEATURE_STYLES
 from omnia.gui.settings.html import build_settings_html
+from omnia.gui.settings.page import SampleModel
 from tests.gui.settings.page.fixtures import feature, section_tab
 
 _CSS_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
@@ -70,6 +71,26 @@ def _view_of(html: str, start: str) -> str:
     """The opening tag of the element whose markup starts with ``start``."""
     at = html.index(start)
     return html[at : html.index(">", at) + 1]
+
+
+def _samples() -> list[SampleModel]:
+    return [
+        SampleModel(
+            id="vocab",
+            title="AnkiVocabulary",
+            summary="Three cards per word.",
+            status="Installed",
+            tone="green",
+            has_guide=True,
+        ),
+        SampleModel(
+            id="quiz",
+            title="Learning Quiz",
+            summary="",
+            status="Not installed",
+            tone="indigo",
+        ),
+    ]
 
 
 def _panes(html: str) -> dict[str, str]:
@@ -149,11 +170,12 @@ class TestThePage:
 
         assert "</script><b>" not in js
 
-    def test_the_samples_window_is_there_without_any_feature_in_its_category(self):
-        # The Sample Library is not a feature (maintainer decision); its window stays.
-        html = build_settings_html(_groups(), dark=False)
+    def test_the_samples_are_there_without_any_feature_in_their_category(self):
+        # The Sample Library is not a feature (ADR-040): its samples are the category's items.
+        html = build_settings_html(_groups(), dark=False, samples=_samples())
 
-        assert 'data-action="sample-library" data-for="Samples &amp; study"' in html
+        assert ">Samples &amp; study<" in html
+        assert 'data-pane="sample:vocab"' in html and 'data-pane="sample:quiz"' in html
 
     def test_no_native_tooltip_anywhere(self):
         html = build_settings_html(
@@ -450,15 +472,16 @@ class TestTheDialogAnswersThePage:
         assert sent, "no literal op found in the page JS"
         assert sent <= set(handlers), sorted(sent - set(handlers))
 
-    def test_every_window_the_page_offers_has_a_handler(self):
-        handlers, _dialog = self._handlers()
+    def test_nothing_on_the_page_opens_a_window_of_its_own(self):
+        # Every item opens a pane in this window (decision item 8): no window entry is left.
         html = build_settings_html(
-            _groups(), dark=False, settings_tabs={"Grading": [section_tab("x")]}
+            _groups(),
+            dark=False,
+            settings_tabs={"Grading": [section_tab("x")]},
+            samples=_samples(),
         )
-        offered = set(re.findall(r'data-action="([a-z-]+)"', html))
 
-        assert {"sample-library"} <= offered and "sync" not in offered
-        assert offered <= set(handlers), sorted(offered - set(handlers))
+        assert "data-action=" not in html
 
     def test_the_handler_map_names_methods_that_exist(self):
         handlers, dialog = self._handlers()
@@ -539,26 +562,24 @@ class TestTheGradingCategory:
         assert "grading_status" not in panes and "display_interval" not in panes
         assert real and real <= panes
 
-    def test_the_page_sends_the_category_with_a_windows_op(self):
-        js = _page_js(build_settings_html(_groups(), dark=False))
-        start = js.index("function activate(")
-        handler = js[start : js.index("\n  }\n", start)]
 
-        assert 'getAttribute("data-for")' in handler
+class TestEachSampleIsAPane:
+    """Each sample is an item of the Samples category with a pane of its own (item 11)."""
 
-
-class TestTheSamplesEntryOpensTheLibrary:
-    """The Sample Library has no pane: the Samples entry in its category opens it (ADR-040)."""
-
-    def test_it_sits_in_the_samples_category_with_no_switch(self):
-        html = build_settings_html(_groups(), dark=False)
+    def test_each_sits_in_the_samples_category_with_no_switch(self):
+        html = build_settings_html(_groups(), dark=False, samples=_samples())
         side = html[html.index('<aside class="omnia-side"') : html.index("</aside>")]
 
-        assert 'data-action="sample-library" data-for="Samples &amp; study"' in side
         assert side.index(">Samples &amp; study<") < side.index(
-            'data-action="sample-library"'
+            'data-pane="sample:vocab"'
+        )
+        assert side.index('data-pane="sample:vocab"') < side.index(
+            'data-pane="sample:quiz"'
         )
         assert 'data-pane="sample_library"' not in html
+        row = html[html.index('data-sample="vocab"') :]
+        row = row[: row.index("</div>")]
+        assert 'role="switch"' not in row and ">Installed<" in row
 
     def test_the_grid_has_no_samples_feature_left(self):
         import omnia.plugins  # noqa: F401 - registers every plugin
@@ -568,39 +589,28 @@ class TestTheSamplesEntryOpensTheLibrary:
         groups = group_plugins([cls() for cls in FEATURE_REGISTRY.values()])
         assert "Samples & study" not in [name for name, _ in groups]
 
-    def test_the_entry_opens_the_librarys_own_window(self):
-        import types
+    def test_its_pane_has_its_guide_its_summary_and_a_body_drawn_when_it_opens(self):
+        html = build_settings_html(_groups(), dark=False, samples=_samples())
+        start = html.index('data-pane="sample:vocab" data-kind="sample"')
+        pane = html[start : html.index("</section>", start)]
 
-        from tests.gui.aqt_stubs import install_gui_stubs
+        assert 'class="omnia-guide" data-id="sample:vocab"' in pane
+        assert "Three cards per word." in pane
+        assert '<div class="omnia-sample" data-sample="vocab"></div>' in pane
+        assert (
+            "omnia-guide"
+            not in html[
+                html.index('data-pane="sample:quiz" data-kind="sample"') :
+            ].split("</section>", 1)[0]
+        ), "a sample with no guide offers none"
 
-        install_gui_stubs()
-        from omnia.gui.settings.dialog import SettingsDialog
+    def test_the_page_can_open_on_a_sample(self):
+        html = build_settings_html(
+            _groups(), dark=False, view="sample:vocab", samples=_samples()
+        )
 
-        library = types.SimpleNamespace(id="sample_library")
-        opened: list = []
-        dialog = SettingsDialog.__new__(SettingsDialog)
-        dialog._manager = types.SimpleNamespace(plugins=lambda: [library])
-        dialog._open_custom_dialog = opened.append
-
-        # The root conftest's QTimer runs its closure inline.
-        assert dialog._on_sample_library({}) is None
-        assert opened == [library]
-
-    def test_without_the_library_nothing_opens(self):
-        import types
-
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.gui.settings.dialog import SettingsDialog
-
-        opened: list = []
-        dialog = SettingsDialog.__new__(SettingsDialog)
-        dialog._manager = types.SimpleNamespace(plugins=lambda: [])
-        dialog._open_custom_dialog = opened.append
-
-        dialog._on_sample_library({})
-        assert opened == []
+        assert 'data-view="pane" data-pane="sample:vocab"' in html
+        assert not _panes(html)["sample:vocab"].endswith(" hidden>")
 
 
 _DOM_STUB = """

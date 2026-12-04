@@ -158,11 +158,20 @@ class GuideCatalog:
                 texts[code] = text
         return GuideDocument(path=rel.as_posix(), directory=english.parent, texts=texts)
 
+    @staticmethod
+    def external(href: str) -> str:
+        """``href`` when it is a web link, for the browser (whatever page it is on); else ""."""
+        return (
+            href.strip()
+            if urlsplit(href.strip()).scheme.lower() in EXTERNAL_SCHEMES
+            else ""
+        )
+
     def follow(self, current: GuideDocument, href: str) -> GuideLink:
         """Where the link ``href`` on the page ``current`` goes."""
+        if self.external(href):
+            return GuideLink(external=self.external(href))
         parts = urlsplit(href.strip())
-        if parts.scheme.lower() in EXTERNAL_SCHEMES:
-            return GuideLink(external=href.strip())
         # Any other scheme (file:, javascript:, data:, a Windows drive letter) or a host.
         if parts.scheme or parts.netloc:
             return GuideLink()

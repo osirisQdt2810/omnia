@@ -1,7 +1,9 @@
-"""One sample feature's settings as the library's Note type features tab edits them (pure).
+"""One sample feature's settings as a sample's pane edits them (pure).
 
-What the tab shows comes from the same resolver the reviewer runs on
-(:class:`~omnia.plugins.sample_library.features.scope.FeatureScopeResolver`), so the tab and the
+A sample's pane in Omnia's settings window lists the features the sample brings, each with a
+form: its note types, each with its own entry, and the settings that are the same on every note
+type. What the form shows comes from the same resolver the reviewer runs on
+(:class:`~omnia.plugins.sample_library.features.scope.FeatureScopeResolver`), so the form and the
 cards cannot disagree about where a feature is on. What a save writes follows the config rules
 every settings dialog follows (CONVENTIONS, "Config schema"; ADR-010):
 
@@ -13,26 +15,39 @@ every settings dialog follows (CONVENTIONS, "Config schema"; ADR-010):
   collection does not list, and a key this build does not draw, survive;
 * nothing is written when the section would no longer parse.
 
-No Qt and no ``aqt``: the tab is drawn by ``features_panel`` from what this decides.
+No Qt and no ``aqt``: the page draws the form from :meth:`FeatureSettings.payload` and posts it
+back as it changes (:meth:`FeatureSettings.save_posted`).
 """
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import ValidationError
 
 from omnia.core.config.schema import schema_from_model
-from omnia.core.i18n import t
+from omnia.core.i18n import Text, t, tr
 from omnia.core.plugin import ConfigField
+from omnia.gui.settings.config_panel import (
+    ShortcutDescriber,
+    field_payload,
+    panel_payload,
+)
 from omnia.gui.settings.controls.note_type_map import KIND, NoteTypeMap
 from omnia.plugins.sample_library.features import FeatureDeclarations, SampleFeature
 from omnia.plugins.sample_library.features.scope import ENABLED_KEY, NOTE_TYPES_KEY
 
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from omnia.gui.settings.controls.collection_choices import CollectionChoices
+
+#: The heading over the settings that are the same on every note type.
+EVERY_NOTE_TYPE = Text("For every note type", "Cho mọi note type")
+
 
 class FeatureSettings:
-    """The tab's model for ONE sample feature: what it draws, and what Save writes."""
+    """The form of ONE sample feature: what it draws, and what a save writes."""
 
     def __init__(
         self,
@@ -80,7 +95,7 @@ class FeatureSettings:
         return {name: dict(row) for name, row in self._rows.items()}
 
     def new_row(self, note_fields: Sequence[str]) -> dict[str, Any]:
-        """The entry a note type added in the tab starts with: on, reading what it has.
+        """The entry a note type added to the form starts with: on, reading what it has.
 
         The fallback's field names (the old global ones, else the defaults) where the note type
         has them; a field it lacks starts blank, so a new entry never opens on a missing field.
@@ -91,6 +106,67 @@ class FeatureSettings:
                 row[field.key] = ""
         row[ENABLED_KEY] = True
         return row
+
+    def payload(
+        self,
+        *,
+        choices: Optional[CollectionChoices] = None,
+        describe_shortcut: ShortcutDescriber = str,
+    ) -> dict[str, Any]:
+        """The feature's form, as the page draws it.
+
+        Args:
+            choices: The collection's note types and their fields, for the list and the field
+                pickers; without it only the listed note types are drawn.
+            describe_shortcut: How a stored shortcut reads on this platform.
+
+        Returns:
+            ``{"id", "name", "description", "fields"}``: the note types first — the listed ones
+            (:meth:`rows`), then the collection's others, each starting as :meth:`new_row` —
+            then the settings shared by every note type, under their own heading.
+        """
+        shared = [
+            dataclasses.replace(field, section=EVERY_NOTE_TYPE)
+            for field in self.form_fields
+        ]
+        rows = field_payload(
+            self._map,
+            self.rows(),
+            describe_shortcut=describe_shortcut,
+            choices=choices,
+            fresh=self.new_row,
+        )
+        form = panel_payload(
+            plugin_id=self.feature.id,
+            name=self.feature.name,
+            fields=shared,
+            values=self.values(),
+            describe_shortcut=describe_shortcut,
+            choices=choices,
+        )
+        return {
+            **form,
+            "description": tr(self.feature.description),
+            "fields": [rows, *form["fields"]],
+        }
+
+    def save_posted(self, values: Mapping[str, Any]) -> str:
+        """Write what the page posted; return why nothing was written, or ``""``.
+
+        ``values`` is the form as read: the shared settings by key, and under ``note_types``
+        the map's edit, ``{"entries": {note type: entry}, "removed": [note type]}``.
+        """
+        edit = values.get(NOTE_TYPES_KEY)
+        entries = edit.get("entries") if isinstance(edit, Mapping) else None
+        removed = edit.get("removed") if isinstance(edit, Mapping) else None
+        rows = {
+            str(name): dict(entry)
+            for name, entry in (entries.items() if isinstance(entries, Mapping) else ())
+            if isinstance(entry, Mapping)
+        }
+        form = {key: value for key, value in values.items() if key != NOTE_TYPES_KEY}
+        gone = [str(name) for name in removed] if isinstance(removed, list) else []
+        return self.save(form, rows, gone)
 
     def save(
         self,

@@ -79,6 +79,11 @@ def dialog(monkeypatch):
         is_active=lambda _id: True,
     )
     window._pane = ""
+    window._samples = types.SimpleNamespace(
+        sample=lambda _id: None,
+        sample_of_pane=lambda _id: None,
+        feature=lambda _id: None,
+    )
     window.titles = []
     window.setWindowTitle = window.titles.append
     window._frames = EmbeddedFrames(

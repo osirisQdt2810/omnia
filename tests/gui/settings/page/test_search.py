@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from omnia.core.i18n import Text
 from omnia.core.plugin import Band, Bands, ConfigField
-from omnia.gui.settings.page import SearchIndex, category_models
+from omnia.gui.settings.page import SampleModel, SearchIndex, category_models
 from tests.gui.settings.page.fixtures import feature, section_tab
 
 
@@ -26,8 +26,22 @@ class TestTheIndex:
             "where": "Reviewing",
             "pane": "voice_answer",
             "key": "",
-            "action": "",
-            "target": "",
+            "tab": "",
+        } in entries
+
+    def test_a_sample_is_found_by_its_title_and_opens_its_pane(self):
+        sample = SampleModel(
+            id="vocab", title="AnkiVocabulary", summary="", status="", tone="green"
+        )
+        categories = category_models([], order=("Samples & study",), samples=[sample])
+
+        entries = SearchIndex.build(categories, {}).payload()
+
+        assert {
+            "label": "AnkiVocabulary",
+            "where": "Samples & study",
+            "pane": "sample:vocab",
+            "key": "",
             "tab": "",
         } in entries
 
@@ -40,8 +54,6 @@ class TestTheIndex:
                 "where": "AI",
                 "pane": "settings:AI",
                 "key": "",
-                "action": "",
-                "target": "",
                 "tab": "",
             }
         ]
@@ -65,8 +77,6 @@ class TestTheIndex:
             "where": "Interval",
             "pane": "settings:Grading",
             "key": "show_interval",
-            "action": "",
-            "target": "",
             "tab": "display_interval",
         } in entries
         assert {

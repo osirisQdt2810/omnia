@@ -82,6 +82,11 @@ def dialog(repo, profile):
     window._pane = ""
     window._undo = SettingsUndo()
     window._guide_catalog = types.SimpleNamespace(has=lambda _slug: False)
+    window._samples = types.SimpleNamespace(
+        sample=lambda _id: None,
+        sample_of_pane=lambda _id: None,
+        feature=lambda _id: None,
+    )
     window._push_card_state = lambda _plugin_id: None
     window.titles = []
     window.setWindowTitle = window.titles.append

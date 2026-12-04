@@ -58,6 +58,7 @@ class NoteTypeMap:
         stored: Any,
         choices: Optional[CollectionChoices],
         entry_form: EntryForm,
+        fresh: Optional[Callable[[Sequence[str]], Mapping[str, Any]]] = None,
     ) -> dict[str, Any]:
         """The map's rows, as the page needs them.
 
@@ -66,6 +67,8 @@ class NoteTypeMap:
             choices: The collection's note types and their fields; without it only the stored
                 note types are listed, each marked as not in this collection.
             entry_form: Builds one entry's form (see :data:`EntryForm`).
+            fresh: The entry a note type starts with when it is added, from its fields; the
+                declared defaults when not given (see :meth:`_fresh`).
 
         Returns:
             ``{"noteTypes": [{"name", "stored", "inCollection", "fields"}]}``: the stored note
@@ -76,8 +79,9 @@ class NoteTypeMap:
         table = self.entries(stored)
         known = choices.note_types if choices is not None else ()
         listed = [(name, entry, True) for name, entry in table.items()]
+        start = fresh or self._fresh
         listed.extend(
-            (name, self._fresh(_fields_of(choices, name)), False)
+            (name, start(_fields_of(choices, name)), False)
             for name in known
             if name not in table
         )
