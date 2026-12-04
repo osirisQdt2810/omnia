@@ -13,10 +13,8 @@ import re
 import shutil
 import subprocess
 import types
-from pathlib import Path
 
 import pytest
-from aqt_stubs import install_gui_stubs
 
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.server_control import (
@@ -24,6 +22,8 @@ from omnia.core.providers.server_control import (
     ServerControl,
     ServerSettings,
 )
+from tests.conftest import SRC_ROOT
+from tests.gui.aqt_stubs import install_gui_stubs
 
 # The Account controller's module imports Qt widgets; there is no display here.
 install_gui_stubs()
@@ -251,18 +251,15 @@ class TestTheCardShowsTheServer:
     """The page half: the shipped receiver, run in node over a DOM just big enough."""
 
     def _run(self, payload, idle=""):
-        source = (
-            Path(__file__).resolve().parents[2]
-            / "src/omnia/gui/ai_settings/web/03-keys.js"
-        ).read_text(encoding="utf-8")
+        source = (SRC_ROOT / "omnia/gui/ai_settings/web/03-keys.js").read_text(
+            encoding="utf-8"
+        )
         receiver = re.search(
             r"  window\.__snEndpointServer = function.*?\n  \};", source, re.S
         )
         assert receiver, "__snEndpointServer moved"
         # The page's translator, as every page builder prepends it (gui/assets.with_i18n).
-        i18n_js = (
-            Path(__file__).resolve().parents[2] / "src/omnia/gui/web/i18n.js"
-        ).read_text(encoding="utf-8")
+        i18n_js = (SRC_ROOT / "omnia/gui/web/i18n.js").read_text(encoding="utf-8")
         script = f"""
 {i18n_js}
 function node(props) {{ return Object.assign({{className: "", textContent: "", value: "",

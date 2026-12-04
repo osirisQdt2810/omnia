@@ -50,7 +50,7 @@ class _Manager:
 
 def _dialog(manager):
     """A SettingsDialog with its fields set directly — no Qt, no webview."""
-    from aqt_stubs import install_gui_stubs
+    from tests.gui.aqt_stubs import install_gui_stubs
 
     install_gui_stubs()
     from omnia.gui.settings_dialog import SettingsDialog

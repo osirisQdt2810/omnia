@@ -9,7 +9,6 @@ defers an unknown provider to the factory's clear error (so config load never br
 from __future__ import annotations
 
 import pytest
-from conftest import FakeHttpClient
 
 from omnia.core.ai_presets import AIChoice, AIPreset
 from omnia.core.config.models import (
@@ -26,6 +25,7 @@ from omnia.core.providers import (
     ProviderHub,
     split_provider_voice,
 )
+from tests.conftest import FakeHttpClient
 
 
 class TestProviderHub:

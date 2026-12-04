@@ -16,7 +16,6 @@ import threading
 import time
 
 import pytest
-from conftest import FakeLLMProvider, FakeTTSProvider
 
 from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.core.concurrency.pool import (
@@ -34,6 +33,7 @@ from omnia.plugins.smart_notes.config import (
 )
 from omnia.plugins.smart_notes.engine import GenerationService
 from omnia.plugins.smart_notes.integration.batch import BatchGenerator
+from tests.conftest import FakeLLMProvider, FakeTTSProvider
 
 
 def _text(note, field):

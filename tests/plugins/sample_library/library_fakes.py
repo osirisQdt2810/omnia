@@ -1,9 +1,5 @@
 """Fakes for the sample-library tests: a collection, a config repository, a sample folder.
 
-Named ``library_fakes`` rather than ``conftest``/``fakes``: pytest puts every non-package test
-directory on ``sys.path``, so a second ``conftest`` would shadow the root one and a second
-``fakes`` would collide with ``tests/benchmarks/fakes.py`` (see ``transfer_fakes.py``).
-
 The collection fake mirrors the slice of Anki's API the installer calls — ``models.new`` /
 ``new_field`` / ``add_field`` / ``new_template`` / ``add_template`` / ``set_sort_index`` /
 ``add_dict`` / ``update_dict``, the config getters/setters with ``undoable``, and the custom

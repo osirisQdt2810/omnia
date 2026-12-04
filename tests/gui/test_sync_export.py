@@ -20,7 +20,8 @@ import types
 from dataclasses import dataclass, field
 
 import pytest
-from aqt_stubs import install_gui_stubs
+
+from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 

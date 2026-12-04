@@ -7,12 +7,12 @@ into ``synthesize``; a pinned voice skips detection; a detection failure is swal
 from __future__ import annotations
 
 import pytest
-from conftest import FakeLLMProvider, FakeTTSProvider, real_llm_provider_or_skip
 
 from omnia.core.providers import ProviderError
 from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.smart_notes.engine import GenerationService
 from omnia.plugins.smart_notes.engine.language import LanguageDetector, detect_language
+from tests.conftest import FakeLLMProvider, FakeTTSProvider, real_llm_provider_or_skip
 
 
 class _CodeLLM(FakeLLMProvider):

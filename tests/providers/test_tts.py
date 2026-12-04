@@ -22,14 +22,6 @@ from __future__ import annotations
 import base64
 
 import pytest
-from conftest import (
-    FakeHttpClient,
-    FakeTTSProvider,
-    assert_valid_audio,
-    call_or_xfail,
-    real_tts_provider_for_or_skip,
-    real_tts_subsection_or_skip,
-)
 
 from omnia.core.providers import (
     ProviderError,
@@ -41,6 +33,14 @@ from omnia.core.providers.tts.base import TTSProvider, TTSVoice
 from omnia.core.providers.tts.edge_tts import EdgeTTS
 from omnia.core.providers.tts.google_cloud import GoogleCloudTTS
 from omnia.core.providers.tts.google_translate import split_text
+from tests.conftest import (
+    FakeHttpClient,
+    FakeTTSProvider,
+    assert_valid_audio,
+    call_or_xfail,
+    real_tts_provider_for_or_skip,
+    real_tts_subsection_or_skip,
+)
 
 # TTS providers that talk HTTP (so a FakeHttpClient can stand in for the network). edge_tts
 # (websocket) and piper (subprocess) have no HTTP wiring and are excluded from wiring tests.

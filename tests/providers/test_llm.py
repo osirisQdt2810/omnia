@@ -24,7 +24,14 @@ import json
 import re
 
 import pytest
-from conftest import (
+
+from omnia.core.providers import (
+    ProviderError,
+    available_llm_providers,
+    create_llm_provider,
+)
+from omnia.core.providers.llm.base import LLMProvider, PromptParts
+from tests.conftest import (
     FakeHttpClient,
     FakeLLMProvider,
     call_or_xfail,
@@ -33,13 +40,6 @@ from conftest import (
     real_llm_provider_for_or_skip,
     real_llm_subsection_or_skip,
 )
-
-from omnia.core.providers import (
-    ProviderError,
-    available_llm_providers,
-    create_llm_provider,
-)
-from omnia.core.providers.llm.base import LLMProvider, PromptParts
 
 
 # --- helpers ---------------------------------------------------------------------------

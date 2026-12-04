@@ -11,9 +11,7 @@ importing any ``omnia.gui`` dialog module::
 
     from tests.gui import aqt_stubs  # noqa: F401  (installs the stubs)
 
-Not a ``conftest`` on purpose: ``tests/gui/conftest.py`` would shadow the root one for anything
-doing ``from conftest import …``. Everything uses ``setdefault``, so a file that installed its own
-stubs first keeps them.
+Everything uses ``setdefault``, so a file that installed its own stubs first keeps them.
 """
 
 from __future__ import annotations

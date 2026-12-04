@@ -10,7 +10,8 @@ message holds the coverage of every area that is NOT pending, then each bare str
 from __future__ import annotations
 
 import pytest
-from i18n_collect import (
+
+from tests.i18n.i18n_collect import (
     Finding,
     Inventory,
     Pair,
@@ -69,7 +70,7 @@ class TestStandardButtons:
     """Qt labels a standard button in Anki's language; Omnia's must relabel it."""
 
     def _findings(self, tmp_path, monkeypatch, source: str) -> list[str]:
-        import i18n_collect
+        from tests.i18n import i18n_collect
 
         monkeypatch.setattr(i18n_collect, "SRC", tmp_path)
         path = tmp_path / "gui" / "dialog.py"

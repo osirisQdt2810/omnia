@@ -9,18 +9,6 @@ from __future__ import annotations
 import base64
 
 import pytest
-from conftest import (
-    FakeHttpClient,
-    FakeLLMProvider,
-    FakeTTSProvider,
-    assert_valid_audio,
-    call_or_xfail,
-    is_provider_limit_error,
-    llm_provider_params,
-    real_llm_provider_for_or_skip,
-    real_tts_provider_for_or_skip,
-    tts_provider_params,
-)
 
 from omnia.core.config.models import (
     LLMSettings,
@@ -58,6 +46,18 @@ from omnia.plugins.smart_notes.engine import (
     should_skip_rule,
 )
 from omnia.plugins.smart_notes.provenance import unstamp
+from tests.conftest import (
+    FakeHttpClient,
+    FakeLLMProvider,
+    FakeTTSProvider,
+    assert_valid_audio,
+    call_or_xfail,
+    is_provider_limit_error,
+    llm_provider_params,
+    real_llm_provider_for_or_skip,
+    real_tts_provider_for_or_skip,
+    tts_provider_params,
+)
 
 # ---------------------------------------------------------------------------
 # Mocked / offline tests

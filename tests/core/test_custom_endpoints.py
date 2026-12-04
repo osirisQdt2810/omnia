@@ -883,9 +883,8 @@ class TestANewEndpointClaimsNoModel:
         fallback exactly as before. Only the box stopped claiming it."""
         import base64
 
-        from conftest import FakeHttpClient
-
         from omnia.core.providers import ProviderHub
+        from tests.conftest import FakeHttpClient
 
         http = FakeHttpClient(
             json={"data": [{"b64_json": base64.b64encode(b"png").decode()}]}
@@ -908,9 +907,8 @@ class TestANewEndpointClaimsNoModel:
         the hub always passes it, so the provider's own fallback never applies. An endpoint
         written by hand without a `text_model` sent gpt-4o-mini before this release, and an
         empty default would have sent no model at all."""
-        from conftest import FakeHttpClient
-
         from omnia.core.providers import ProviderHub
+        from tests.conftest import FakeHttpClient
 
         http = FakeHttpClient(json={"choices": [{"message": {"content": "hi"}}]})
         llm = LLMSettings.parse_obj(

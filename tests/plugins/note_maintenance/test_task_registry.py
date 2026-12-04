@@ -9,6 +9,8 @@ from typing import Any
 
 import pytest
 
+from tests.conftest import REPO_ROOT
+
 try:  # stdlib on Python 3.11+; the vendored tomli covers 3.10 (same fallback as loader.py)
     import tomllib  # noqa: TID251 - guarded here, which is what the ban asks for
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
@@ -29,7 +31,7 @@ from omnia.plugins.note_maintenance.base import (
 from omnia.plugins.note_maintenance.config import NoteMaintenanceSettings
 from omnia.plugins.note_maintenance.runner import MaintenanceRunner
 
-_CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
+_CONFIG_DIR = REPO_ROOT / "config"
 
 
 class _DemoConfig(TaskConfigBase):
