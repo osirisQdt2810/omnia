@@ -97,6 +97,7 @@ SYNC = WindowAction(
     hue="blue",
 )
 
+
 @dataclass(frozen=True)
 class PaneLook:
     """How a pane that is not a feature presents itself: its blurb, icon and hue.
@@ -215,7 +216,6 @@ OMNIA_ACTIONS: tuple[WindowAction, ...] = (SYNC,)
 CATEGORY_ACTIONS: dict[str, tuple[WindowAction, ...]] = {
     "Samples & study": (SAMPLES,),
 }
-
 
 
 @dataclass(frozen=True)

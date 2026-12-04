@@ -53,5 +53,5 @@ class EmbeddedPage(ABC):
     def ops(self) -> Mapping[str, PageOp]:
         """The ops the page sends, by name, each answered as its own window answered it."""
 
-    def close(self) -> None:  # noqa: B027 (a hook: most pages hold nothing to let go of)
+    def close(self) -> None:  # noqa: B027 (a hook; most pages hold nothing)
         """Let go of what the page holds: a listener, a timer. Nothing by default."""

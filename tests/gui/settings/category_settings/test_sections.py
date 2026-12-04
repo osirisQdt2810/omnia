@@ -40,7 +40,10 @@ class TestWhichPluginsAreTabs:
 
     def test_the_page_gets_each_categorys_tabs_in_order_with_their_guides(self):
         settings = CategorySettings.of(
-            [_plugin("late", "Grading", 50, True), _plugin("early", "Grading", 10, True)]
+            [
+                _plugin("late", "Grading", 50, True),
+                _plugin("early", "Grading", 10, True),
+            ]
         )
 
         tabs = settings.section_tabs(has_guide=lambda plugin: plugin.id == "late")

@@ -48,10 +48,14 @@ class TestTheIndex:
 
     def test_a_setting_on_a_settings_tab_opens_that_pane_on_that_tab(self):
         groups = [("Grading", [feature("typed_accuracy", name="Typing Accuracy")])]
-        fields = {"display_interval": [ConfigField("show_interval", "Show it", "bool", False)]}
+        fields = {
+            "display_interval": [ConfigField("show_interval", "Show it", "bool", False)]
+        }
         categories = category_models(
             groups,
-            settings_tabs={"Grading": [section_tab("display_interval", name="Interval")]},
+            settings_tabs={
+                "Grading": [section_tab("display_interval", name="Interval")]
+            },
         )
 
         entries = SearchIndex.build(categories, fields).payload()
@@ -65,7 +69,10 @@ class TestTheIndex:
             "target": "",
             "tab": "display_interval",
         } in entries
-        assert {"label": "Grading settings", "pane": "settings:Grading"}.items() <= next(
+        assert {
+            "label": "Grading settings",
+            "pane": "settings:Grading",
+        }.items() <= next(
             e for e in entries if e["label"] == "Grading settings"
         ).items()
 

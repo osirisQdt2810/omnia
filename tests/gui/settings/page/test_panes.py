@@ -159,7 +159,9 @@ class TestTheSettingsPanes:
 
     def test_settings_sections_are_tabs_each_with_an_empty_form(self):
         pane = _pane(
-            _settings_panes(section_tab("a", name="Alpha"), section_tab("b", name="Beta")),
+            _settings_panes(
+                section_tab("a", name="Alpha"), section_tab("b", name="Beta")
+            ),
             "settings:Grading",
         )
 
