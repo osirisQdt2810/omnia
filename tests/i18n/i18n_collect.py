@@ -353,6 +353,7 @@ def area_of(path: str) -> str:
         not in (
             "web",
             "guides",
+            "settings",
         )
     ):
         return parts[1]
@@ -1351,7 +1352,8 @@ class RegistryScanner:
                 self._value(band.label, where, line, f"{name} band {band.key}")
 
     def _settings_tables(self) -> None:
-        from omnia.gui import settings_categories, settings_html
+        import omnia.gui.settings.categories as settings_categories
+        import omnia.gui.settings.html as settings_html
 
         categories = rel(Path(settings_categories.__file__))
         lines = (SRC / categories).read_text(encoding="utf-8").splitlines()

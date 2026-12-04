@@ -328,7 +328,7 @@ class TestTheBrowserHalf:
     """
 
     def _run(self, lang: str, body: str) -> str:
-        import omnia.gui.settings_html as page
+        import omnia.gui.assets as page
         from omnia.gui.assets import read_asset
 
         script = (

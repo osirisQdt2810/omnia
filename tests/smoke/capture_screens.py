@@ -171,7 +171,7 @@ def _shoot_settings_panels(shot, out: Path) -> list[str]:
     Returns:
         The file names written.
     """
-    from omnia.gui.settings_dialog import SettingsDialog
+    from omnia.gui.settings.dialog import SettingsDialog
 
     dialog = SettingsDialog(shot.manager, None)
     written = []

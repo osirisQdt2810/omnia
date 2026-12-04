@@ -9,8 +9,8 @@ import shutil
 import pytest
 
 from omnia.core.plugin import Band, Bands, ConfigField
-from omnia.gui.settings_categories import CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE
-from omnia.gui.settings_html import (
+from omnia.gui.settings.categories import CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE
+from omnia.gui.settings.html import (
     CATEGORY_ACTIONS,
     HEADER_ACTIONS,
     PluginCardModel,
@@ -527,7 +527,7 @@ class TestCardGuide:
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
-        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
 
         assert HANDLERS["guide"] == "_on_guide"
         assert callable(getattr(SettingsDialog, "_on_guide", None))
@@ -539,7 +539,7 @@ class TestCardGuide:
 
         install_gui_stubs()
         from omnia.core.plugin import FeaturePlugin
-        from omnia.gui.settings_dialog import SettingsDialog
+        from omnia.gui.settings.dialog import SettingsDialog
 
         class _Plugin(FeaturePlugin):
             id = "typed_accuracy"
@@ -851,7 +851,7 @@ class TestEveryTileIsWiredToSomething:
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
-        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
 
         return HANDLERS, SettingsDialog
 
@@ -891,7 +891,7 @@ class TestACategoryCarriesItsOwnActions:
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
-        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
 
         for actions in CATEGORY_ACTIONS.values():
             for op, name, _style in actions:
@@ -956,7 +956,7 @@ class TestACategoryCarriesItsOwnActions:
 
         install_gui_stubs()
         import omnia.gui.ai_settings.dialog as ai_dialog
-        from omnia.gui.settings_dialog import SettingsDialog
+        from omnia.gui.settings.dialog import SettingsDialog
 
         opened: list = []
         monkeypatch.setattr(
@@ -982,7 +982,7 @@ class TestACategoryCarriesItsOwnActions:
         install_gui_stubs()
         import omnia.gui.ai_settings.dialog as ai_dialog
         from omnia.core import i18n
-        from omnia.gui.settings_dialog import SettingsDialog
+        from omnia.gui.settings.dialog import SettingsDialog
 
         monkeypatch.setattr(
             ai_dialog,
@@ -1034,7 +1034,7 @@ class TestTheGradingCategoryOpensGradingStatusSettings:
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
-        from omnia.gui.settings_dialog import SettingsDialog
+        from omnia.gui.settings.dialog import SettingsDialog
         from omnia.plugins.grading_status import GradingStatusPlugin
 
         dialog = SettingsDialog.__new__(SettingsDialog)
@@ -1084,7 +1084,7 @@ class TestTheGradingCategoryOpensGradingStatusSettings:
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
-        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
 
         assert HANDLERS["grading-status"] == "_on_grading_status"
         assert callable(getattr(SettingsDialog, "_on_grading_status", None))
@@ -1123,7 +1123,7 @@ class TestTheGradingCategoryOpensGradingStatusSettings:
         import omnia.plugins  # noqa: F401  (runs every @register)
         from omnia.core.manager import group_plugins
         from omnia.core.registry import get_registered
-        from omnia.gui.settings_categories import category_order
+        from omnia.gui.settings.categories import category_order
 
         features = [cls() for cls in get_registered().values()]
         grouped = group_plugins(features, order=category_order())
@@ -1171,7 +1171,7 @@ class TestTheConfigPanelIsReachable:
     def test_the_js_renders_every_control_the_payload_can_ask_for(self):
         # Python decides which control a field gets; a name it can produce and this page cannot
         # draw is a settings row that silently is not there.
-        from omnia.gui.config_panel import CONTROLS
+        from omnia.gui.settings.config_panel import CONTROLS
 
         js = _page_js(self._page())
         for control in CONTROLS:
@@ -1200,7 +1200,7 @@ class TestTheConfigPanelIsReachable:
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
-        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
 
         assert "save-config" in HANDLERS
         assert callable(getattr(SettingsDialog, HANDLERS["save-config"], None))
@@ -1213,7 +1213,7 @@ class TestTheConfigPanelIsReachable:
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
-        from omnia.gui.settings_dialog import HANDLERS
+        from omnia.gui.settings.dialog import HANDLERS
 
         js = _page_js(self._page())
         sent = set(re.findall(r'send\(\s*"([a-z-]+)"', js))
@@ -1312,12 +1312,13 @@ def _extract(*names: str) -> str:
     """
     import re
 
-    import omnia.gui.settings_html as settings_html
+    import omnia.gui.assets as assets
+    import omnia.gui.settings.html as settings_html
     from omnia.gui.assets import read_asset
 
     source = read_asset(settings_html.__file__, "web", "settings.js")
     # The page's `t()` comes from web/i18n.js, which every page builder prepends (with_i18n).
-    out = [read_asset(settings_html.__file__, "web", "i18n.js")]
+    out = [read_asset(assets.__file__, "web", "i18n.js")]
     for name in names:
         found = re.search(r"  function " + name + r"\(.*?\n  \}", source, re.S)
         assert found, f"{name} moved"
@@ -1373,7 +1374,7 @@ class TestBandsPayload:
     """Python decides whether a declared track can be drawn, and what it carries."""
 
     def _payloads(self, fields, values=None):
-        from omnia.gui.config_panel import _field_payloads
+        from omnia.gui.settings.config_panel import _field_payloads
 
         return _field_payloads(fields, values or {})
 
@@ -1484,7 +1485,7 @@ _LIVE = {"again_threshold": 0.4, "threshold": 0.9, "high_threshold": 1.0}
 
 def _typed_accuracy_rows(values):
     from omnia.core.config.schema import schema_from_model
-    from omnia.gui.config_panel import _field_payloads
+    from omnia.gui.settings.config_panel import _field_payloads
     from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
 
     return _field_payloads(schema_from_model(TypedAccuracySettings), values)
@@ -2058,7 +2059,7 @@ class TestATrackWhoseTopBandCannotClose:
 
 class TestTheBandsControlIsWiredIn:
     def _js(self) -> str:
-        import omnia.gui.settings_html as settings_html
+        import omnia.gui.settings.html as settings_html
         from omnia.gui.assets import read_asset
 
         return read_asset(settings_html.__file__, "web", "settings.js")
