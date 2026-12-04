@@ -147,6 +147,37 @@ class TestRunTool:
             manager.run_tool(spec, ["{bin}/omnia-llm", "init"])
 
 
+class TestRunToolHomeAndCancel:
+    def test_the_home_folder_exists_before_the_command_runs(self, tmp_path):
+        spec = _llm_spec()
+        manager, _ = _installed(tmp_path, spec)
+        assert not manager.home_dir(spec).exists()
+
+        manager.run_tool(spec, ["{python}", "-m", "omnia_llm", "capabilities"])
+
+        assert manager.home_dir(spec).is_dir()
+
+    def test_the_cancel_check_reaches_the_runner(self, tmp_path):
+        spec = _llm_spec()
+        manager, runner = _installed(tmp_path, spec)
+
+        def check() -> bool:
+            return False
+
+        manager.run_tool(spec, ["{python}", "-V"], cancelled=check)
+
+        assert runner.streaming_cancels == [check]
+
+    def test_an_unfilled_placeholder_is_refused_before_anything_runs(self, tmp_path):
+        spec = _llm_spec()
+        manager, runner = _installed(tmp_path, spec)
+
+        with pytest.raises(ValueError, match=r"\{mode\}"):
+            manager.run_tool(spec, ["{python}", "serve", "--mode", "{mode}"])
+
+        assert runner.streaming_calls == []
+
+
 class TestPlaceholders:
     def test_home_and_extra_placeholders_fill_the_server_argv(self, tmp_path):
         spec = _llm_spec()
@@ -172,6 +203,36 @@ class TestPlaceholders:
         argv = runner.popen_calls[0]
         assert argv[argv.index("--port") + 1] == "8765"
         assert argv[argv.index("--home") + 1] == str(manager.home_dir(spec))
+
+    def test_a_missing_extra_is_refused_and_nothing_is_started(self, tmp_path):
+        spec = _llm_spec()
+        manager, runner = _installed(tmp_path, spec, listening=[False, True])
+
+        with pytest.raises(ValueError, match=r"\{mode\}"):
+            manager.ensure_running(spec)
+
+        assert runner.popen_calls == []
+
+    def test_a_substituted_value_is_never_expanded_again(self, tmp_path):
+        spec = _llm_spec()
+        manager, runner = _installed(tmp_path, spec, listening=[False, True])
+
+        manager.ensure_running(spec, extra={"mode": "{python}"})
+
+        argv = runner.popen_calls[0]
+        assert argv[argv.index("--mode") + 1] == "{python}"
+
+    def test_the_port_argument_wins_over_the_spec(self, tmp_path):
+        spec = _llm_spec()
+        manager, runner = _installed(tmp_path, spec, listening=[False, True])
+
+        assert manager.ensure_running(spec, extra={"mode": "cpu"}, port=9123) == (
+            "127.0.0.1",
+            9123,
+        )
+        argv = runner.popen_calls[0]
+        assert argv[argv.index("--port") + 1] == "9123"
+        assert runner.is_listening_calls[0] == ("127.0.0.1", 9123)
 
     def test_home_is_inside_the_venv(self, tmp_path):
         manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
@@ -324,6 +385,25 @@ class TestSubprocessRunnerStreaming:
 
         # Killed, not waited out: the call returned long before the child's sleep ended.
         assert time.monotonic() - started < 30
+
+    def test_a_cancel_ends_a_child_that_prints_nothing(self):
+        script = "import time\ntime.sleep(60)\n"
+        started = time.monotonic()
+
+        code, _ = SubprocessRunner().run_streaming(
+            [sys.executable, "-c", script], cancelled=lambda: True
+        )
+
+        assert code != 0
+        assert time.monotonic() - started < 30
+
+    def test_a_cancel_check_that_never_fires_lets_the_child_finish(self):
+        code, output = SubprocessRunner().run_streaming(
+            [sys.executable, "-c", "print('done')"], cancelled=lambda: False
+        )
+
+        assert code == 0
+        assert b"done" in output
 
     def test_popen_with_a_log_writes_the_output_there(self, tmp_path):
         log = tmp_path / "server.log"
