@@ -68,7 +68,8 @@ class TestFinding:
 class TestClearing:
     def test_our_leftover_is_stopped(self, tmp_path):
         home = _home(tmp_path)
-        command = f"{home}/bin/llama.cpp/b12977-cpu/llama-server --port 50123".encode()
+        binary = home / "bin" / "llama.cpp" / "b12977-cpu" / "llama-server"
+        command = f"{binary} --port 50123".encode()
         runner = _Runner(listening=[False], pids=b"4242\n", command=command)
         killed: list[tuple[int, int]] = []
 
@@ -78,7 +79,7 @@ class TestClearing:
 
     def test_a_leftover_that_ignores_sigterm_is_killed(self, tmp_path):
         home = _home(tmp_path)
-        command = f"{home}/bin/llama.cpp/x/llama-server".encode()
+        command = str(home / "bin" / "llama.cpp" / "x" / "llama-server").encode()
         runner = _Runner(listening=[True] * 6 + [False], pids=b"4242", command=command)
         killed: list[tuple[int, int]] = []
 
