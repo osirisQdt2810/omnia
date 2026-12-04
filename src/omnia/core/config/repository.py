@@ -780,10 +780,11 @@ class ConfigRepository:
             return "providers.toml"
         if section in ("log_level", "plugins"):
             return "omnia.toml"
-        if section == "sync":
+        if section in ("sync", "omnia_llm"):
             # Per-machine, and it has to stay that way: features.toml lives in the collection,
             # so a synced sharing switch would turn sharing on over there too, and a synced
-            # machine key would give two machines one identity.
+            # machine key would give two machines one identity. omnia-llm's port and its
+            # running/stopped choice describe the runtime installed on THIS computer (ADR-049).
             return "machine.toml"
         return "features.toml"
 
