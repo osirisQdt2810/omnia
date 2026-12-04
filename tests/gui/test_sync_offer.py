@@ -1,9 +1,9 @@
 """Tests for the picker page: the tree it renders, and what it refuses to decide for the user.
 
-The rules live in :mod:`omnia.core.sync.tree` and are tested next door. What is here is what the
-PAGE has to get right for those rules to be usable: only the top level visible to begin with,
-every row carrying the name the script navigates by, and no second model of the structure that
-could drift from what is on screen.
+The rules live in :mod:`omnia.core.sync.pull.tree` and are tested next door. What is here is
+what the PAGE has to get right for those rules to be usable: only the top level visible to begin
+with, every row carrying the name the script navigates by, and no second model of the structure
+that could drift from what is on screen.
 """
 
 from __future__ import annotations
@@ -186,7 +186,7 @@ class TestWhatAClickAnswersWith:
     """
 
     def _selection(self):
-        from omnia.core.sync.tree import DeckSelection, DeckTree
+        from omnia.core.sync.pull.tree import DeckSelection, DeckTree
 
         tree = DeckTree.from_entries(_inventory().decks)
         return tree, DeckSelection(tree)

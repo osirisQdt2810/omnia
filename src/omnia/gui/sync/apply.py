@@ -222,7 +222,7 @@ def _condition(policy: str) -> int:
     """
     from anki.import_export_pb2 import ImportAnkiPackageUpdateCondition as Condition
 
-    from omnia.core.sync.clash import OVERRIDE, normalise
+    from omnia.core.sync.pull.clash import OVERRIDE, normalise
 
     if normalise(policy) == OVERRIDE:
         return int(Condition.IMPORT_ANKI_PACKAGE_UPDATE_CONDITION_ALWAYS)

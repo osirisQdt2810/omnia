@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.sync.package import PackageError, PackageOffer, PackageRequest
+from omnia.core.sync.protocol.package import PackageError, PackageOffer, PackageRequest
 
 
 class TestWhatARequestRefusesToMean:

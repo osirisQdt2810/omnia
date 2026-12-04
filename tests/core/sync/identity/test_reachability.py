@@ -21,8 +21,8 @@ from omnia.core.sync import (
     KIND_ULA,
     KIND_VIRTUAL,
     rank_addresses,
-    reachability,
 )
+from omnia.core.sync.identity import reachability
 
 
 class TestRankingWhatToPublish:

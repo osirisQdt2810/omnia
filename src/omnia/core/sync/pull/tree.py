@@ -22,7 +22,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core.sync.inventory import DeckEntry
+from omnia.core.sync.protocol.inventory import DeckEntry
 
 SEPARATOR = "::"
 

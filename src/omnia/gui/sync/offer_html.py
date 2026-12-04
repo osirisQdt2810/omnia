@@ -16,7 +16,7 @@ How the tree behaves is the whole design:
   it as picked would promise to bring a parent nobody chose.
 
 Pure string building, no ``aqt`` — the page unit-tests headless. The selection rules live in
-:mod:`omnia.core.sync.tree`, which has no HTML in it.
+:mod:`omnia.core.sync.pull.tree`, which has no HTML in it.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ import html
 from typing import Any
 
 from omnia.core.i18n import t
-from omnia.core.sync.tree import DeckRow, DeckTree
+from omnia.core.sync.pull.tree import DeckRow, DeckTree
 from omnia.gui.assets import read_asset, with_i18n
 
 

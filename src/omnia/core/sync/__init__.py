@@ -6,18 +6,11 @@ applies to the target, and what has to be skipped and why.
 
 This package holds the parts that need no Anki:
 
-* :mod:`.pairing` — the number one machine shows and the code that opens it;
-* :mod:`.reachability` — which of this machine's addresses another one could actually dial;
-* :mod:`.inventory` — what a source offers, as data;
-* :mod:`.tree` — those decks as a tree, and what picking one of them means;
-* :mod:`.selection` — the whole of what is being asked for: decks, the note types they drag along,
-  and the settings;
-* :mod:`.service` — the source's read-only session (ADR-020's five conditions, in code);
-* :mod:`.clash` — what a pull would land on top of, and what happens to a note that is on both;
-* :mod:`.package` — what one machine asks another to pack, and what that request may mean;
-* :mod:`.progress` — how far a pull has got and how much longer it has, as a value;
-* :mod:`.client` — the target's side, whose whole job is that every failure names its own fix;
-* :mod:`.machine` — this machine's key, port and sharing switch, kept OFF the collection.
+* :mod:`.identity` — which machine this is, how another one reaches it, and the code that
+  opens it;
+* :mod:`.protocol` — the wire: what a source offers, what one machine asks another to pack, the
+  source's read-only session (ADR-020's five conditions, in code) and the target's client;
+* :mod:`.pull` — what the target asks for, what it would land on, and how far the pull has got.
 
 Nothing here imports ``aqt`` or ``anki``: the service takes a callable that reads the collection,
 and marshalling that onto the Qt main thread is the caller's job.
@@ -25,20 +18,20 @@ and marshalling that onto the Qt main thread is the caller's job.
 
 from __future__ import annotations
 
-from omnia.core.sync.clash import (
+from omnia.core.sync.pull.clash import (
     KEEP,
     OVERRIDE,
     Clashes,
     NoteTypeClash,
     find_clashes,
 )
-from omnia.core.sync.client import (
+from omnia.core.sync.protocol.client import (
     PACK_TIMEOUT_SECONDS,
     TIMEOUT_SECONDS,
     SyncClient,
     SyncError,
 )
-from omnia.core.sync.inventory import (
+from omnia.core.sync.protocol.inventory import (
     PROTOCOL,
     ConfigSummary,
     DeckEntry,
@@ -46,18 +39,18 @@ from omnia.core.sync.inventory import (
     InventoryError,
     NoteTypeEntry,
 )
-from omnia.core.sync.machine import (
+from omnia.core.sync.identity.machine import (
     MachineIdentity,
     MachineSettings,
     access_code,
     machine_id,
 )
-from omnia.core.sync.package import (
+from omnia.core.sync.protocol.package import (
     PackageError,
     PackageOffer,
     PackageRequest,
 )
-from omnia.core.sync.pairing import (
+from omnia.core.sync.identity.pairing import (
     DEFAULT_PORT,
     GROUP,
     ID_DIGITS,
@@ -70,7 +63,7 @@ from omnia.core.sync.pairing import (
     parse_machine_id,
     parse_passcode,
 )
-from omnia.core.sync.progress import (
+from omnia.core.sync.pull.progress import (
     DONE,
     DOWNLOADING,
     FAILED,
@@ -81,7 +74,7 @@ from omnia.core.sync.progress import (
     format_bytes,
     format_duration,
 )
-from omnia.core.sync.reachability import (
+from omnia.core.sync.identity.reachability import (
     KIND_LAN,
     KIND_MESH,
     KIND_OTHER,
@@ -91,13 +84,13 @@ from omnia.core.sync.reachability import (
     local_addresses,
     rank_addresses,
 )
-from omnia.core.sync.selection import (
+from omnia.core.sync.pull.selection import (
     DROPPED,
     IDLE,
     NEEDED,
     OfferSelection,
 )
-from omnia.core.sync.service import (
+from omnia.core.sync.protocol.service import (
     HELLO_PATH,
     INVENTORY_PATH,
     LOCKOUT_SECONDS,
@@ -106,7 +99,7 @@ from omnia.core.sync.service import (
     TOKEN_HEADER,
     Session,
 )
-from omnia.core.sync.tree import (
+from omnia.core.sync.pull.tree import (
     PARTIAL,
     PICKED,
     UNPICKED,
