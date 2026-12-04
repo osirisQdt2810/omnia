@@ -13,11 +13,18 @@ first run from the tracked ``*.example.toml`` templates; credential files live u
 validates the CORE sections into a typed :class:`OmniaConfig`. Per-feature settings are owned by
 each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
 :meth:`ConfigRepository.feature_settings` — so this core package never imports ``plugins/*``.
+
+* :mod:`.base` — :class:`~.base.PersistedModel`, the base of every stored model (frozen: user
+  tools import it, ADR-039);
+* :mod:`.models`, :mod:`.schema` — the core sections' models, and a model's settings-form schema;
+* :mod:`.repository`, :mod:`.legacy_endpoint` — the read/write facade, and the one-time move of
+  the retired self-hosted slot (ADR-022);
+* :mod:`.storage` — where it is stored: the loaders, the secret store and the dispatcher.
 """
 
 from __future__ import annotations
 
-from omnia.core.config.loader import (
+from omnia.core.config.storage.loader import (
     BaseConfigLoader,
     CollectionConfigLoader,
     ConfigLoader,
@@ -31,7 +38,7 @@ from omnia.core.config.models import (
 )
 from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.schema import schema_from_model
-from omnia.core.config.secrets import SecretsStore
+from omnia.core.config.storage.secrets import SecretsStore
 
 __all__ = [
     "BaseConfigLoader",

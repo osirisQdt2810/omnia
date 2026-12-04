@@ -18,8 +18,8 @@ stateless module helpers below):
   ``omnia``/``features`` files — the two worlds are separate, created fresh from defaults.
 
 :func:`build_config_loader` maps a backend name (``"database"`` | ``"toml"``) to a loader; at
-runtime the ``PersistenceDispatcher`` (``core/config/dispatch.py``) owns the selection from
-``OMNIA_CONFIG_STORAGE``. TOML is read with the stdlib ``tomllib`` (Python 3.11+) and written
+runtime the ``PersistenceDispatcher`` (``core/config/storage/dispatch.py``) owns the selection
+from ``OMNIA_CONFIG_STORAGE``. TOML is read with the stdlib ``tomllib`` (Python 3.11+) and written
 with ``tomli_w``.
 """
 

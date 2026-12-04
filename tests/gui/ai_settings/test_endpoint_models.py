@@ -93,7 +93,7 @@ class TestTheKeysCardOp:
 
     def _controller(self, config_dir, monkeypatch, provider_answer):
         from omnia.core import anki_compat
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
         from omnia.gui.ai_settings.controllers.account import AccountController
 

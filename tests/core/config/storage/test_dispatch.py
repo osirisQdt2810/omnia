@@ -1,11 +1,11 @@
 """Tests for the env-driven persistence dispatch + sync-on-change layer (ADR-006).
 
-:class:`~omnia.core.config.dispatch.PersistenceDispatcher` picks each concern's backend from the
-``OMNIA_*_STORAGE`` knobs and, when a knob changed since last startup, copies that concern's data
-from the previously-used backend into the new one. Everything runs headless: the env knobs are
-driven with ``monkeypatch.setenv``, the collection/DB backends are fed a fake ``mw.col`` (a plain
-dict for config/voices, an in-memory sqlite for usage), and the marker + file backends live under
-a ``tmp_path`` ``user_files`` dir. No real Anki is touched.
+:class:`~omnia.core.config.storage.dispatch.PersistenceDispatcher` picks each concern's backend
+from the ``OMNIA_*_STORAGE`` knobs and, when a knob changed since last startup, copies that
+concern's data from the previously-used backend into the new one. Everything runs headless: the
+env knobs are driven with ``monkeypatch.setenv``, the collection/DB backends are fed a fake
+``mw.col`` (a plain dict for config/voices, an in-memory sqlite for usage), and the marker +
+file backends live under a ``tmp_path`` ``user_files`` dir. No real Anki is touched.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ import types
 
 import pytest
 
-from omnia.core.config.dispatch import PersistenceDispatcher
-from omnia.core.config.loader import CollectionConfigLoader, TomlConfigLoader
+from omnia.core.config.storage.dispatch import PersistenceDispatcher
+from omnia.core.config.storage.loader import CollectionConfigLoader, TomlConfigLoader
 from omnia.core.providers.tts.base import TTSVoice
 from omnia.core.providers.tts.voice_cache import CollectionVoiceCache, JsonVoiceCache
 from omnia.core.providers.usage import (
@@ -171,7 +171,7 @@ class TestFirstRun:
                 built.append(1)
                 super().__init__(*a, **k)
 
-        monkeypatch.setattr("omnia.core.config.loader.TomlConfigLoader", _SpyToml)
+        monkeypatch.setattr("omnia.core.config.storage.loader.TomlConfigLoader", _SpyToml)
         PersistenceDispatcher(user_files).config_loader(config_dir)
         assert (
             built == []
@@ -262,7 +262,7 @@ class TestNoChange:
                 built.append(1)
                 super().__init__(*a, **k)
 
-        monkeypatch.setattr("omnia.core.config.loader.TomlConfigLoader", _SpyToml)
+        monkeypatch.setattr("omnia.core.config.storage.loader.TomlConfigLoader", _SpyToml)
         PersistenceDispatcher(user_files).config_loader(config_dir)
         assert (
             built == []

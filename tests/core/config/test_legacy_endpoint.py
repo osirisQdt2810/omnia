@@ -19,7 +19,7 @@ import logging
 
 import pytest
 
-from omnia.core.config.loader import (
+from omnia.core.config.storage.loader import (
     CollectionConfigLoader,
     ConfigLoader,
     read_toml,
@@ -27,7 +27,7 @@ from omnia.core.config.loader import (
 )
 from omnia.core.config.models import LLMSettings, OpenAICompatibleLLMSettings
 from omnia.core.config.repository import ConfigRepository
-from omnia.core.config.secrets import SecretsStore
+from omnia.core.config.storage.secrets import SecretsStore
 from omnia.core.providers import ProviderError, ProviderHub
 
 _OLD_KEY_FILE = "llm.openai_compatible.api_key"

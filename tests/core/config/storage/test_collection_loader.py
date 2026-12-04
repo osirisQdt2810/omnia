@@ -14,7 +14,7 @@ try:  # stdlib on Python 3.11+; tomli covers the 3.10 CI matrix (same fallback a
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
     import tomli as tomllib  # type: ignore[no-redef]
 
-from omnia.core.config.loader import (
+from omnia.core.config.storage.loader import (
     BaseConfigLoader,
     CollectionConfigLoader,
     build_config_loader,
@@ -46,7 +46,7 @@ class TestBackendSelector:
         assert isinstance(loader, BaseConfigLoader)
 
     def test_toml_backend_is_selectable(self, tmp_path):
-        from omnia.core.config.loader import TomlConfigLoader
+        from omnia.core.config.storage.loader import TomlConfigLoader
 
         assert isinstance(
             build_config_loader(tmp_path, backend="toml"), TomlConfigLoader

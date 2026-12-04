@@ -8,7 +8,7 @@ plumbing rather than about generation.
 
 from __future__ import annotations
 
-from omnia.core.progress import JobTracker
+from omnia.core.concurrency.progress import JobTracker
 from omnia.plugins.smart_notes.integration.progress import (
     BackgroundBar,
     ModalDialog,
@@ -138,7 +138,7 @@ class TestThePluginPublishesItsProgress:
 
     def test_enable_publishes_and_disable_withdraws(self):
         from omnia.core import services
-        from omnia.core.progress import progress_service
+        from omnia.core.concurrency.progress import progress_service
 
         name = progress_service("smart_notes")
         plugin, ctx = self._plugin_and_ctx()
@@ -161,7 +161,7 @@ class TestThePluginPublishesItsProgress:
         generation would appear to have stopped.
         """
         from omnia.core import services
-        from omnia.core.progress import progress_service
+        from omnia.core.concurrency.progress import progress_service
 
         name = progress_service("smart_notes")
         plugin, ctx = self._plugin_and_ctx()

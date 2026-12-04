@@ -1454,7 +1454,7 @@ class TestTheConfiguredModelReachesTheCatalog:
     """
 
     def _context(self, config_dir, **endpoint):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         repo = ConfigRepository(ConfigLoader(config_dir))
