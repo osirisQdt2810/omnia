@@ -38,14 +38,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from omnia.plugins.word_mastery.domain.logic import (
+from omnia.plugins.word_mastery.domain.memory import (
     CardMemory,
     MasteryPolicy,
-    NoteTypeRoles,
-    RelationAction,
-    RelationGate,
     WordMastery,
 )
+from omnia.plugins.word_mastery.domain.relations import RelationAction, RelationGate
+from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
 
 
 class Mark(enum.Enum):

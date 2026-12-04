@@ -6,23 +6,24 @@ import json
 
 import pytest
 
-from omnia.plugins.word_mastery.domain.logic import (
+from omnia.plugins.word_mastery.domain.formats import (
+    FormatPolicy,
+    RecallFormat,
+    SupportedFormats,
+)
+from omnia.plugins.word_mastery.domain.memory import (
     DEFAULT_DECAY,
     CardMastery,
     CardMemory,
     CardState,
-    FormatPolicy,
     MasteryPolicy,
     MasteryReport,
     MasteryStage,
-    NoteTypeRoles,
     Recall,
-    RecallFormat,
-    RelationAction,
-    RelationGate,
-    SupportedFormats,
     WordMastery,
 )
+from omnia.plugins.word_mastery.domain.relations import RelationAction, RelationGate
+from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
 
 
 def _memory(

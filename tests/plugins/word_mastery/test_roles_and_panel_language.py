@@ -5,10 +5,10 @@ from __future__ import annotations
 from omnia.core import i18n
 from omnia.gui.word_mastery.help_content import HelpBook
 from omnia.plugins.word_mastery.config import TemplateRole
+from omnia.plugins.word_mastery.domain.formats import RecallFormat
 from omnia.plugins.word_mastery.domain.grading import ScoreGrader, TemplateScore
-from omnia.plugins.word_mastery.domain.logic import RecallFormat
-from omnia.plugins.word_mastery.domain.overlay import LABELS, OverlayQuestion
-from omnia.plugins.word_mastery.domain.quiz import AnswerText
+from omnia.plugins.word_mastery.domain.overlay.builder import LABELS, OverlayQuestion
+from omnia.plugins.word_mastery.domain.overlay.quiz import AnswerText
 
 
 class TestTheRoleDropdown:
