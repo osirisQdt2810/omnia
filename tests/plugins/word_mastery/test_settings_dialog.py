@@ -22,7 +22,7 @@ from omnia.gui.word_mastery.fields import (
     ShownValue,
     Unit,
 )
-from omnia.gui.word_mastery.help_content import (
+from omnia.gui.word_mastery.help import (
     SETTING_SCHEME,
     TERM_SCHEME,
     HelpBook,
