@@ -3772,3 +3772,34 @@ first syllable), mid-speech clipping (ending on a pause), and hangover overrun (
   count pauses the Browser's table for as long.
 - **A bool for the mode**: rejected; the maintainer asked for a choice, and a later mode can join it
   without a new key.
+
+---
+
+## ADR-046: A spoken answer reaches a card through a voice input seam: the owner declares, the voice publishes, pure readers resolve
+
+
+### Context
+Voice Answer could fill a `{{type:}}` box or show a spoken answer on the back, but most quiz cards are drawn by someone else: Memory Stages' answer panel, a sample's template script. Those own their question, its options and its grading; Voice Answer may not import them (ADR-019), and a template is a bridge client (ADR-026). Interpreting "two", "B", "the second one", "câu hai", "zero point two five" or "three, one, two" needs real parsing, in two languages, and it must not drift between consumers.
+
+### Decision
+- `core/reviewer/voice_input/` is a seam, `ctx.voice`, owned by the manager like the bottom bar: `install()` registers the page op under the reserved router namespace `voice_input` (added to `RESERVED_IDS`) and follows the reviewer's hooks.
+- **The owner declares** an `Expectation(kind, options)` — `choice`, `order`, `number`, `text` — when it draws the question: from Python (`ctx.voice.expect(card_id, …)`) or from the page (`omnia:{"plugin":"voice_input","op":"expect","data":{kind, options}}`), only from the live reviewer, for the card on screen, checked for shape (≤ 50 options of strings; two at least for a choice or order).
+- **The voice publishes** what was said, `""` for nothing. The seam resolves it against the declaration with the pure readers and returns the `Resolution` to the publisher; the page gets an `omnia-voice` event whose `detail` holds the words and the resolution (keys append-only).
+- **The owner applies it** exactly as a tap or key, and grades as it always does. An understood "I don't know" or nothing said is the owner's own don't-know. Words that place nothing are left to the publisher, which says how to answer and asks again.
+- The readers resolve in this order: the option's own text (or the same number), then a position (number, letter, ordinal; EN and VI with or without accents), then a near match that must beat the runner-up clearly. An order must name every line once.
+- A card that declares nothing gets the event too (words only); the publisher then answers it its own way (typing box, speaking panel).
+
+### Consequences
+- (+) Voice Answer stays ignorant of who draws a question; consumers never parse speech; a fix to a reader reaches every consumer.
+- (+) A template opts in with one `pycmd` and one listener; templates on other devices (no `pycmd`) are unaffected.
+- (+) With Auto Flip in Auto mode, a review runs by speech alone; Auto Flip needed no change.
+- (−) A near match can pick the wrong option when two options share most words; it then picks neither (the margin), and the learner says the number.
+- (−) The Interview Speaking Order card changed its look (letters before a beat is tapped).
+- (−) Declarations live in memory for the card on screen; a page re-rendered without re-declaring loses voice until the next question.
+
+### Alternatives considered
+- **Consumers parse in JS**: rejected; the parsing would be written three times, untested in Python, and drift.
+- **Voice Answer reads the page's options from the DOM**: rejected; it would know every consumer's markup.
+- **A round trip per utterance (page asks Python to match)**: rejected; the declaration is made once, and the resolution is ready the moment the answer is heard.
+- **A Python-only hook, no DOM event**: rejected; templates are JavaScript.
+
