@@ -1,7 +1,9 @@
 /**
- * @fileoverview Settings page behavior — part 1 of 5 of the page IIFE.
+ * @fileoverview Settings page behavior — part 1 of 6 of the page IIFE.
  * This fragment OPENS the IIFE; load order matters (01-page, 02-tips, 03-controls, 04-bands,
- * 05-panel are concatenated with "\n" by gui/settings/html.py, and the last one closes it).
+ * 05-form, 06-panel are concatenated with "\n" by gui/settings/html.py, and the last one closes
+ * it). 03-controls, 04-bands and 05-form are the settings FORM, shared with a category's settings
+ * window; the rest is this page's own.
  *
  * Two jobs: switch between the category landing and a category's detail view (both are
  * already in the document — only one is visible), and wire the per-plugin enable switches and

@@ -1,12 +1,12 @@
   /**
-   * Settings page — part 3 of 5 of the page IIFE: the config panel's element
-   * handles and the simple controls (switch, segmented, dropdown, slider, picker, shortcut). Each
-   * control is a function from a field payload to `{node, read}`; 05-panel registers them in
-   * `CONTROLS`.
+   * Settings form — the simple controls (switch, segmented, dropdown, slider, picker, shortcut).
+   * Each control is a function from a field payload to `{node, read}`; 05-form registers them in
+   * `CONTROLS`. Shared by every page that draws a feature's declared settings (the settings page
+   * and a category's settings window), so nothing here names a page's own elements.
    */
 
   // ======================================================================================
-  // Config panel — one plugin's settings, rendered in place of a second window.
+  // A feature's settings, drawn from the fields Python declares.
   //
   // Everything below builds DOM with createElement and textContent rather than innerHTML. Not
   // ceremony: a field's value is whatever the user last typed into it, and a label is authored
@@ -16,19 +16,9 @@
   // can be tested without a browser. This half draws what it is told and reads the answers back.
   // ======================================================================================
 
-  const configView = document.getElementById("omnia-config");
-  const configFields = document.getElementById("omnia-config-fields");
-  const configName = document.getElementById("omnia-config-name");
-  const configNote = document.getElementById("omnia-config-note");
-
-  // The open panel: which plugin, which category to go back to, and one reader per field.
-  let config = null;
-  // The Configure button that opened it, so Back/Escape hands focus to where the eye was.
-  let configButton = null;
-
   /** @return {?Element} The open dropdown, if any. */
   function openDropdown() {
-    return configView.querySelector(".omnia-drop.omnia-open");
+    return document.querySelector(".omnia-drop.omnia-open");
   }
 
   /**
@@ -427,14 +417,16 @@
    * A key combination, recorded by pressing it. The page cannot record one itself: Qt matches a
    * shortcut through its own key mapping, per platform and keyboard layout, which a browser key
    * event knows nothing of. So Record… asks Python for the native recorder, and its answer comes
-   * back through `setShortcut` (05-panel). The stored text is saved back untouched until a new
+   * back through `setShortcut` (05-form). The stored text is saved back untouched until a new
    * one is recorded; ✕ leaves the setting unbound ("").
    * @param {!Object} field The field payload: `value` as stored, `display` as this platform
    *     writes it (⇧⌘R on macOS).
+   * @param {?Object} form The form it is drawn in (05-form), whose other shortcuts it is
+   *     checked against.
    * @return {{node: !Element, read: function(): *, set: function(!Object),
    *     warn: function(!Array<string>)}}
    */
-  function shortcutControl(field) {
+  function shortcutControl(field, form) {
     const wrap = el("div", "omnia-keys");
     const row = el("div", "omnia-keys-row");
     const keys = el("kbd", "omnia-keys-value");
@@ -475,7 +467,7 @@
       value = "";
       menuHolders = [];
       paint("");
-      recheckShortcuts();
+      if (form) { recheckShortcuts(form); }
     });
     row.appendChild(keys);
     row.appendChild(record);
