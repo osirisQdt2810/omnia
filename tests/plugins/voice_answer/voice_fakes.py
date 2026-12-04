@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core.providers.stt import Transcript
+from omnia.plugins.voice_answer.domain.answer_source import CardView
 
 
 class FakeNote:
@@ -16,8 +17,19 @@ class FakeNote:
 
 
 class FakeCard:
-    def __init__(self, cid: int = 7, fields: Optional[dict[str, str]] = None) -> None:
+    def __init__(
+        self,
+        cid: int = 7,
+        fields: Optional[dict[str, str]] = None,
+        *,
+        front: str = "",
+        back: str = "",
+        ord: int = 0,
+    ) -> None:
         self.id = cid
+        self.ord = ord
+        self.front = front
+        self.back = back
         self._note = FakeNote(
             fields
             if fields is not None
@@ -82,6 +94,15 @@ class FakeBridge:
 
     def note_fields(self, card) -> dict[str, str]:
         return dict(card.note().items())
+
+    def card_view(self, card) -> CardView:
+        return CardView(
+            note_type=self.note_type(card),
+            front=card.front,
+            back=card.back,
+            fields=self.note_fields(card),
+            ordinal=card.ord,
+        )
 
     def question_text(self, card) -> str:
         return "Why train staff?"

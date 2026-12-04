@@ -66,10 +66,13 @@ class TestTheForm:
 
         assert [name for name, _ in groupby(sections)] == [
             "Recording",
-            "Model answer",
+            "Note types",
             "Checking",
             "Grading",
         ]
+
+    def test_the_answer_fields_every_note_type_shared_are_off_the_form(self):
+        assert not set(_rows()) & {"answer_fields", "key_phrases_field"}
 
     def test_each_dependent_field_names_its_switch(self):
         rows = _rows()
@@ -92,25 +95,35 @@ class TestTheForm:
 
 
 class TestTheNoteTypeMap:
-    def test_it_sits_with_the_two_settings_it_overrides(self):
+    def test_it_opens_the_note_types_group_with_the_default_language_under_it(self):
         rows = _rows()
         keys = list(rows)
 
         assert rows["note_types"]["control"] == "note_type_map"
-        assert rows["note_types"]["section"] == "Model answer"
-        assert keys.index("note_types") == keys.index("key_phrases_field") + 1
+        assert rows["note_types"]["section"] == "Note types"
+        assert keys.index("language") == keys.index("note_types") + 1
+        assert rows["language"]["label"] == "Default language"
 
-    def test_an_entry_picks_its_note_types_fields(self):
+    def test_an_entry_picks_its_fields_and_its_language(self):
         entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
 
         assert [(f.key, f.kind) for f in entry.entry_fields] == [
             ("answer_fields", "note_fields"),
             ("key_phrases_field", "note_field"),
+            ("language", "choice"),
         ]
 
-    def test_an_entry_it_cannot_read_no_longer_refuses_the_section(self):
-        # Before, the map was typed with its entry model, so one entry in another shape made
-        # the WHOLE section fail, and Voice Answer then never switched on (ADR-010).
+    def test_an_entrys_blanks_say_what_they_mean(self):
+        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        fields = {f.key: f for f in entry.entry_fields}
+
+        assert fields["answer_fields"].blank_label == "Detect from the card"
+        assert fields["key_phrases_field"].blank_label == "(none)"
+        assert fields["language"].choice_labels[""] == "Default language"
+
+    def test_an_entry_it_cannot_read_does_not_refuse_the_section(self):
+        # The map was once typed with its entry model, so one entry in another shape made the
+        # WHOLE section fail, and Voice Answer then never switched on (ADR-010).
         settings = VoiceAnswerSettings.parse_obj(
             {
                 "note_types": {
@@ -121,20 +134,7 @@ class TestTheNoteTypeMap:
             }
         )
 
-        assert settings.fields_for("Odd").answer == ("Back", "Say")
-        assert settings.fields_for("Listy").answer == ("Back", "Say")
-        assert settings.fields_for("IV").answer == ("Say",)
-
-    def test_an_entry_reads_as_before_with_its_own_defaults_for_a_missing_key(self):
-        settings = VoiceAnswerSettings(
-            answer_fields="Front",
-            key_phrases_field="Points",
-            note_types={"IV": {"key_phrases_field": "KeyPhrases"}},
-        )
-
-        assert settings.fields_for("IV").answer == ("Back", "Say")
-        assert settings.fields_for("Other").answer == ("Front",)
-        assert settings.fields_for("Other").key_phrases == "Points"
+        assert settings.note_types["Odd"] == "x"
 
 
 class _OldNoteTypeFields(PersistedModel):
@@ -160,8 +160,8 @@ class TestWhatAnOlderBuildReads:
             {
                 "entries": {
                     "Basic": {"answer_fields": "Back", "key_phrases_field": ""},
-                    "Cloze": {"answer_fields": "", "key_phrases_field": "KeyPhrases"},
-                    "IV": {"answer_fields": "Back, Say"},
+                    "Cloze": {"answer_fields": "", "language": "fr"},
+                    "IV": {"answer_fields": "Back, Say", "language": ""},
                 }
             },
         )
@@ -171,4 +171,17 @@ class TestWhatAnOlderBuildReads:
         assert old.note_types["Basic"].answer_fields == "Back"
         assert old.note_types["Basic"].key_phrases_field == ""
         assert old.note_types["IV"].answer_fields == "Back, Say"
-        assert old.note_types["Cloze"].answer_fields == ""
+
+    def test_a_blank_answer_is_left_out_so_an_older_build_reads_its_own_default(self):
+        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        written = NoteTypeMap(field).merged(
+            {}, {"entries": {"Cloze": {"answer_fields": "", "language": ""}}}
+        )
+
+        assert written == {"Cloze": {}}
+        assert (
+            _OldSettings.parse_obj({"note_types": written})
+            .note_types["Cloze"]
+            .answer_fields
+            == "Back, Say"
+        )

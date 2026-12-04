@@ -223,5 +223,5 @@ class TestASavedNoteTypeMap:
 
         settings = repo.feature_settings("voice_answer")
 
-        assert settings.fields_for("Kept").answer == ("Back",)
-        assert settings.fields_for("Odd").answer == ("Back", "Say")
+        assert settings.note_types["Odd"] == "a newer build's shape"
+        assert settings.note_types["Kept"]["answer_fields"] == "Back"
