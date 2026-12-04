@@ -90,9 +90,7 @@ class TestFromSettings:
         assert (settings.position, settings.show_later_turns) == ("top_left", False)
 
 
-class TestSearch:
-    def test_the_search_is_the_thread_tag(self):
-        assert _SPEC.search("amazon-01") == '"tag:thread::amazon-01"'
-
-    def test_quotes_and_backslashes_cannot_end_the_term(self):
-        assert _SPEC.search('a"b\\c') == '"tag:thread::a\\"b\\\\c"'
+class TestThreadTag:
+    def test_the_prefix_and_the_id(self):
+        assert _SPEC.thread_tag("amazon-01") == "thread::amazon-01"
+        assert ThreadSpec(thread_prefix="conv::").thread_tag("a") == "conv::a"

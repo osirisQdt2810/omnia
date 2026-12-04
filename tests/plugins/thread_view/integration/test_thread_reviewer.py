@@ -190,6 +190,14 @@ class TestLoad:
         assert collection.searches == ['"tag:conv::a"']
         assert [t["questions"] for t in reply["turns"]] == [["Q"], ["Q2"]]
 
+    def test_quotes_and_backslashes_cannot_end_the_search_term(self, monkeypatch):
+        collection = _Col([_Note(1, ['thread::a"b\\c', "thread-step::1"], Prompt="Q")])
+        monkeypatch.setattr(aqt, "mw", types.SimpleNamespace(col=collection))
+        injector = WebInjector()
+        ThreadReviewer(ThreadViewSettings()).attach(injector, "thread_view")
+        _load(injector, "omnia:thread_view:load:1:question")
+        assert collection.searches == ['"tag:thread::a\\"b\\\\c"']
+
     def test_a_deleted_note_says_so(self, web, col):
         reply = _load(web, "omnia:thread_view:load:99:question")
         assert reply == {"ok": False, "error": "This note no longer exists."}
