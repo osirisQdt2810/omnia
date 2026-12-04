@@ -21,6 +21,50 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Learning Quiz sample: a note type whose cards grade themselves
+
+**What:** A third bundled sample, `samples/learning-quiz/`: the note type **Learning Quiz** for
+learning a technical subject in small steps. 23 fields in a fixed order (ID first and the sort
+field, the QuizCard/SelfCard markers last); two templates, **Quiz** and **Self**, each wrapped in
+its marker's section so a note makes exactly one card. Quiz draws its widget from hidden data divs
+(fields read through `textContent`, so HTML-escaped JSON decodes; `||` lists for notes typed by
+hand): choice (options shuffled with the seed `card_id:reps` from `window.omniaMastery`, keys 1–n,
+0 = I don't know, the right option marked and the picked option's why shown), typed (one value
+read as Python prints it, `tensor(...)` unwrapped, `a/b`, True/False, scientific notation, compared
+like `math.isclose` with `abs_tol`/`rel_tol`, or an `also` spelling) and order (never shown in the
+right order; all in place or wrong). It reports `omnia:word_mastery:score:<1|0>:1:<ms>:<card_id>`
+and flips after 0.9 s or 2.2 s, only while its widget is still on screen. The back reads the
+attempt from a window global (sessionStorage for apps that reload the page) and lists every option
+with ✓/✗ and its why, plus the grade Omnia staged (the `pycmd` callback's `ease`). Self shows the
+worked steps, then a key-point checklist whose first touch reports ticked/total in the bridge's
+JSON form, timed to the flip. One helper block (`window.LQ`) opens every side; one capture keydown
+listener lives for the page's life and answers only while its widget is connected. Without Omnia
+the widgets run in the stored order and say "grade yourself". 13 formats (CQ … NE) are named on a
+chip; light and night mode, phone widths and Pygments token classes are styled.
+**Why:** Quiz cards for code need exact options, one-number answers and orders graded honestly.
+Memory Stages' answer overlay is tuned for words (its normalisation merges code outputs that differ
+only in shape or sign) and Typing Accuracy's character diff misgrades numbers. The template-score
+seam (ADR-026) already turns a template's own result into a measured grade, and ADR-033 covers
+self-marks, so no plugin code changed.
+**Files:** `samples/learning-quiz/{sample.md,guide.md,guide.vi.md}`;
+`tests/plugins/sample_library/{learning_quiz_page.py,test_learning_quiz_note_type.py,test_learning_quiz_widgets.py}`,
+`test_bundled_samples.py` (the Vietnamese-shape check covers it); `tests/{conftest.py,fake_dom.js}`
+copied byte for byte from main's `run_in_page` (#169), merged after this branch was cut.
+**How to verify:** `pytest tests/plugins/sample_library -q -k "learning or bundled"`. The widget
+tests render a side the way Anki does (`learning_quiz_page.CardTemplate`, which also implements
+Anki's card-generation rule) and run its scripts in node on `tests/fake_dom.js`; they skip without
+node. In Anki: Sample Library → Learning Quiz → Install, add a note with QuizCard filled, review it
+with Memory Stages on and Auto Flip off for its deck; Grading Status lists Quiz while it waits.
+**Notes / rollback:** The four copies of the helper block must stay identical (a test pins it).
+Grading Status detects a reporting template by the compact string only, so Self uses the JSON form
+on purpose: it is not announced as waiting before its checklist is touched. The keys follow the
+AnkiVocabulary wordweb precedent (capture listener, `preventDefault` + `stopPropagation`); confirm
+on a live Anki. Auto Flip is not held for template quizzes (the optional change the design
+mentions was not made); the guides say to switch it off for these decks. Rollback: delete
+`samples/learning-quiz/` and the three test files.
+
+---
+
 ## 2026-12-04 — Reviewer widgets move to Anki's bottom bar and a card slot (ADR-038)
 
 **What:** Two new reviewer seams.
