@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from omnia.core.i18n import Text
 from omnia.core.reviewer.corner import (
     CORNER_LABELS,
     CORNERS,
-    Placements,
     corner_css,
     normalize_corner,
 )
@@ -47,21 +45,3 @@ class TestCornerCss:
         css = corner_css("#w", "w--")
         assert "#w.w--bottom_right { bottom: 8px; right: 72px;" in css
         assert css.count("flex-direction: column-reverse;") == 2
-
-
-class TestPlacements:
-    """A widget's own home first, then the corners (ADR-038)."""
-
-    _HOME = Placements("home", Text("At home", "Ở nhà"))
-
-    def test_the_home_comes_first_then_every_corner(self):
-        assert self._HOME.values == ("home", *CORNERS)
-        assert list(self._HOME.labels) == ["home", *CORNERS]
-        assert self._HOME.labels["home"].vi == "Ở nhà"
-
-    def test_a_known_value_is_kept_and_anything_else_reads_as_home(self):
-        # Synced: a value from a newer build, or a hand edit, is translated (ADR-024).
-        for value in self._HOME.values:
-            assert self._HOME.normalize(value) == value
-        for value in ("centre", None, ["home"], ""):
-            assert self._HOME.normalize(value) == "home"

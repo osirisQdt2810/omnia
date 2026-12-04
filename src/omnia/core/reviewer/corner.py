@@ -9,7 +9,7 @@ in any one plugin (``plugins/*`` may not import each other, ADR-019).
 
 A corner is no widget's usual place any more: each has a home of its own (Anki's bottom bar,
 or a slot its card template keeps for it, ADR-038) and keeps the corners for a learner who
-prefers them. :class:`Placements` is that choice: the home first, then the corners.
+prefers them (:mod:`omnia.core.reviewer.placement`).
 
 :func:`corner_css` is the placement: a widget's stylesheet prepends it and keeps only its own
 look. The corners, and what else lives in them:
@@ -29,7 +29,6 @@ Pure: only :mod:`omnia.core.i18n`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.i18n import Text
@@ -53,40 +52,6 @@ def normalize_corner(value: Any, default: str) -> str:
     by hand) must still put the widget somewhere (ADR-024).
     """
     return value if value in CORNERS else default
-
-
-@dataclass(frozen=True)
-class Placements:
-    """Where a reviewer widget may be put: a home of its own first, then the four corners.
-
-    A widget whose usual place is not a corner (the bottom bar after Edit, a slot its card
-    template keeps for it) still offers the corners for a learner who prefers them. The home is
-    the default, and what a value this build does not know reads as (ADR-024).
-
-    Attributes:
-        home: The stored value of the widget's own place, e.g. ``"bottom_bar"``.
-        home_label: What that value reads as in a settings form.
-    """
-
-    home: str
-    home_label: Text
-
-    @property
-    def values(self) -> tuple[str, ...]:
-        """Every stored value, the home first: the ``choices`` of a ``position`` field."""
-        return (self.home, *CORNERS)
-
-    @property
-    def labels(self) -> dict[str, Text]:
-        """What each stored value reads as: the ``choice_labels`` of a ``position`` field."""
-        return {self.home: self.home_label, **CORNER_LABELS}
-
-    def normalize(self, value: Any) -> str:
-        """``value`` when it names one of :attr:`values`, else the home.
-
-        Translated, never rejected: the setting is synced (ADR-010, ADR-024).
-        """
-        return value if value in self.values else self.home
 
 
 #: How each corner places a widget: its offsets from the card area's edges, and the direction its
