@@ -1,11 +1,13 @@
-"""Memory Stages' Anki glue: the relation sweep and the answer overlay at review time.
+"""Memory Stages' Anki glue: the relation sweep, the answer overlay, the template bridge.
 
 Everything here runs against a live collection or reviewer, through
 :mod:`omnia.core.anki_compat`:
 
 * :mod:`.sweeper` — reads cards into the domain's value objects, sweeps, and applies the plan
   in one undoable step;
-* :mod:`.answer_overlay` — what to draw on the card on screen, and the typed check.
+* :mod:`.answer_overlay` — what to draw on the card on screen, and the typed check;
+* :mod:`.template_bridge` — what a card template is told about the card on screen
+  (``window.omniaMastery``), and what it was told.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from omnia.plugins.word_mastery.integration.sweeper import (
     CollectionSweeper,
     SweepRunner,
 )
+from omnia.plugins.word_mastery.integration.template_bridge import mastery_js
 
 __all__ = [
     "CLEAR_JS",
@@ -36,4 +39,5 @@ __all__ = [
     "CardReader",
     "CollectionSweeper",
     "SweepRunner",
+    "mastery_js",
 ]
