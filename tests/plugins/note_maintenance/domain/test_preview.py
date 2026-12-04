@@ -2,16 +2,20 @@
 
 The dialog itself is Qt glue (no Qt headless), but everything it decides — the rows it builds,
 which changes stay ticked, and the plan Apply hands to the writer — lives in the pure
-:mod:`~omnia.plugins.note_maintenance.preview` model and is exercised here. The last class runs
+:mod:`~omnia.plugins.note_maintenance.domain.preview` model and is exercised here. The last class runs
 the selected plan through the REAL applier against a fake collection, so "only the included
 changes are submitted" is proven end to end.
 """
 
 from __future__ import annotations
 
-from omnia.plugins.note_maintenance.apply import ChangeApplier
-from omnia.plugins.note_maintenance.preview import PreviewModel
-from omnia.plugins.note_maintenance.runner import ChangePlan, FieldChange, NoteChange
+from omnia.plugins.note_maintenance.domain.preview import PreviewModel
+from omnia.plugins.note_maintenance.domain.runner import (
+    ChangePlan,
+    FieldChange,
+    NoteChange,
+)
+from omnia.plugins.note_maintenance.integration.apply import ChangeApplier
 
 
 class _FakeNote(dict):

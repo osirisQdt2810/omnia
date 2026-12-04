@@ -26,7 +26,7 @@ map, which THIS version never rewrites and never runs. The two coexist: each dev
 map it understands, and neither destroys the other's.
 
 Skipping is reported, never silent: a note whose type has no settings is counted into the
-plan's :attr:`~omnia.plugins.note_maintenance.runner.ChangePlan.skipped`, and the preview says
+plan's :attr:`~omnia.plugins.note_maintenance.domain.runner.ChangePlan.skipped`, and the preview says
 so. "Nothing happened" and "nothing happened because this note type is not set up" must not
 look the same.
 
@@ -39,15 +39,15 @@ from collections.abc import Iterable, Mapping
 from typing import Any, Optional, Union
 
 from omnia.core.logging import get_logger
-from omnia.plugins.note_maintenance.base import NoteView
-from omnia.plugins.note_maintenance.registry import build_tasks
-from omnia.plugins.note_maintenance.runner import (
+from omnia.plugins.note_maintenance.domain.runner import (
     ChangePlan,
     MaintenanceRunner,
     NoteChange,
     SkippedNotes,
     SkipReason,
 )
+from omnia.plugins.note_maintenance.tasks.base import NoteView
+from omnia.plugins.note_maintenance.tasks.registry import build_tasks
 
 logger = get_logger("note_maintenance")
 
@@ -154,9 +154,9 @@ class NoteTypePlanner:
             notes: The selected note snapshots, in any mix of note types.
 
         Returns:
-            A :class:`~omnia.plugins.note_maintenance.runner.ChangePlan` holding the changes in
+            A :class:`~omnia.plugins.note_maintenance.domain.runner.ChangePlan` holding the changes in
             the order the notes came in, and one
-            :class:`~omnia.plugins.note_maintenance.runner.SkippedNotes` entry per (note type,
+            :class:`~omnia.plugins.note_maintenance.domain.runner.SkippedNotes` entry per (note type,
             reason) that was passed over.
         """
         changes: list[NoteChange] = []

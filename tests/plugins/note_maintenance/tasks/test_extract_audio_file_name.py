@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.plugins.note_maintenance.base import NoteView
+from omnia.plugins.note_maintenance.tasks.base import NoteView
 from omnia.plugins.note_maintenance.tasks.extract_audio_file_name import (
     ExtractAudioFileNameConfig,
     ExtractAudioFileNameTask,

@@ -27,13 +27,13 @@ from pydantic import Field
 
 from omnia.core.i18n import Text
 from omnia.core.lang.text import as_field_html, strip_markup
-from omnia.plugins.note_maintenance.base import (
+from omnia.plugins.note_maintenance.tasks.base import (
     MaintenanceTask,
     NoteView,
     OptionKind,
     TaskConfigBase,
 )
-from omnia.plugins.note_maintenance.registry import register_task
+from omnia.plugins.note_maintenance.tasks.registry import register_task
 
 _WORD_RE = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*|\d+", re.UNICODE)
 

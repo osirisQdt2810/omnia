@@ -21,13 +21,13 @@ import re
 from pydantic import Field
 
 from omnia.core.i18n import Text
-from omnia.plugins.note_maintenance.base import (
+from omnia.plugins.note_maintenance.tasks.base import (
     MaintenanceTask,
     NoteView,
     OptionKind,
     TaskConfigBase,
 )
-from omnia.plugins.note_maintenance.registry import register_task
+from omnia.plugins.note_maintenance.tasks.registry import register_task
 
 # "<words> (<transcriptions>)" — the whole field, with one trailing parenthesised group.
 _SPLIT_RE = re.compile(r"^(.*?)\s*\((.*?)\)\s*$")
