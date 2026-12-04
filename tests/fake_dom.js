@@ -21,6 +21,8 @@ function Node(tag) {
   this._left = 0;
   this._width = 0;
   this._height = 0;
+  this.scrollTop = 0;
+  this.offsetTop = 0;
   var self = this;
   this.classList = {
     contains: function (c) { return self.className.split(/\s+/).indexOf(c) >= 0; },
