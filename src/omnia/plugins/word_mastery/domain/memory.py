@@ -1,7 +1,9 @@
-"""Pure word-mastery logic: how well a card is remembered NOW, and what that unlocks.
+"""How well a card, and its word, is remembered NOW — and what a card template is told about it.
 
-No ``aqt``/``anki`` imports — the glue (:mod:`~omnia.plugins.word_mastery.integration.sweeper`) reads the
-collection into the value objects here, so every rule unit-tests headless.
+No ``aqt``/``anki`` imports — the glue (:mod:`~omnia.plugins.word_mastery.integration.sweeper`)
+reads the collection into the value objects here, so every rule unit-tests headless. What the
+memory decides is in the sibling modules: how a card is asked (:mod:`.formats`), when relation
+cards unlock (:mod:`.relations`), and which template plays which role (:mod:`.roles`).
 
 **Why "now", and not the interval.** A template that switches emphasis on ``ivl >= 4`` treats a
 word studied a year ago and then abandoned exactly like a word reviewed yesterday: the interval
@@ -33,7 +35,12 @@ from __future__ import annotations
 import enum
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
+
+if TYPE_CHECKING:
+    # Annotation only: the formats module reads a card's memory, so a load-time import back
+    # from here would close a cycle.
+    from omnia.plugins.word_mastery.domain.formats import RecallFormat
 
 #: The decay used when the card carries none: the FSRS-4.5 forgetting curve.
 DEFAULT_DECAY = 0.5
@@ -67,22 +74,6 @@ class MasteryStage(enum.IntEnum):
     def label(self) -> str:
         """The name templates compare against: ``"meaning"`` / ``"usage"`` / ``"transfer"``."""
         return self.name.lower()
-
-
-class RecallFormat(enum.Enum):
-    """How a template should ASK, given how likely the learner is to recall right now.
-
-    Asking for free recall of a word the learner has mostly lost produces a blank stare and a
-    failed card; offering four choices for a word they know cold teaches nothing. The format
-    follows retrievability so the question is hard enough to be worth answering, and no harder.
-    """
-
-    #: One-click multiple choice with immediate feedback.
-    CHOICE = "choice"
-    #: A hint (first letter, a cloze) — or, hands-free, prompt / pause / answer.
-    CUED = "cued"
-    #: Typed or free recall.
-    PRODUCE = "produce"
 
 
 @dataclass(frozen=True)
@@ -280,78 +271,6 @@ class MasteryPolicy:
 
 
 @dataclass(frozen=True)
-class FormatPolicy:
-    """Picks the :class:`RecallFormat` from the shown card's current retrievability.
-
-    ``R < cued_from`` → choice; ``cued_from <= R < produce_from`` → cued; above → produce. New,
-    (re)learning and failed-this-session cards always get choice: there is nothing reliable to
-    recall yet.
-    """
-
-    cued_from: float = 0.75
-    produce_from: float = 0.90
-
-    @classmethod
-    def from_settings(cls, settings: Any) -> FormatPolicy:
-        """Read the thresholds off the plugin's settings model."""
-        return cls(cued_from=settings.cued_from, produce_from=settings.produce_from)
-
-    def format_for(self, memory: CardMemory) -> RecallFormat:
-        """The format for a card with ``memory``."""
-        if memory.is_new or memory.unsettled:
-            return RecallFormat.CHOICE
-        retrievability = memory.recall.retrievability
-        if retrievability >= self.produce_from:
-            return RecallFormat.PRODUCE
-        if retrievability >= self.cued_from:
-            return RecallFormat.CUED
-        return RecallFormat.CHOICE
-
-
-#: The formats from easiest to hardest: the scale :class:`SupportedFormats` measures distance on.
-_FORMAT_ORDER = (RecallFormat.CHOICE, RecallFormat.CUED, RecallFormat.PRODUCE)
-
-
-@dataclass(frozen=True)
-class SupportedFormats:
-    """The question formats one note type's templates can actually draw.
-
-    :class:`FormatPolicy` says what memory strength alone suggests; a template with no options
-    list cannot ask in ``choice``, one with no hint cannot ask ``cued``. :meth:`fit` maps the
-    wanted format to the nearest one the templates support — up the scale from ``choice``, down
-    it from ``produce`` — so the template is never told a format it cannot show. On a tie (a
-    ``cued`` card whose templates have only ``choice`` and ``produce``) the EASIER one wins: a
-    question too easy costs one easy answer, one too hard costs a failed card and a lapse.
-
-    Attributes:
-        formats: The supported formats; never empty.
-    """
-
-    formats: frozenset[RecallFormat] = frozenset(_FORMAT_ORDER)
-
-    @classmethod
-    def of(cls, stored: Any) -> SupportedFormats:
-        """Read the stored list leniently (ADR-010).
-
-        Absent, not a list, or naming no format this version knows: every format. A value this
-        version does not know (a newer Omnia's format) is ignored here and kept in storage.
-        """
-        if not isinstance(stored, list):
-            return cls()
-        known = {f for f in _FORMAT_ORDER if f.value in stored}
-        return cls(frozenset(known)) if known else cls()
-
-    def fit(self, wanted: RecallFormat) -> RecallFormat:
-        """The supported format nearest to ``wanted``; the easier one on a tie."""
-        rank = _FORMAT_ORDER.index
-        return min(self.formats, key=lambda f: (abs(rank(f) - rank(wanted)), rank(f)))
-
-    def values(self) -> list[str]:
-        """The supported formats' names, easiest first."""
-        return [f.value for f in _FORMAT_ORDER if f in self.formats]
-
-
-@dataclass(frozen=True)
 class WordMastery:
     """How well a WORD (a note) is known.
 
@@ -426,7 +345,7 @@ class MasteryReport:
     card_id: int = 0
     reps: int = 0
     lapses: int = 0
-    #: What memory strength alone suggests, before :meth:`SupportedFormats.fit`; None: the
+    #: What memory strength alone suggests, before :meth:`~.formats.SupportedFormats.fit`; None: the
     #: same as ``format``.
     format_wanted: Optional[RecallFormat] = None
 
@@ -441,7 +360,7 @@ class MasteryReport:
                 can never land on a different card.
             stage / stage_index / retrievability / stability_days: the card on screen.
             format: ``"choice" | "cued" | "produce"`` — how to ask it: always one the note
-                type's templates can show (:class:`SupportedFormats`).
+                type's templates can show (:class:`~.formats.SupportedFormats`).
             word_stage / word_retrievability: the note as a whole (:class:`WordMastery`).
             truth_stage / truth_retrievability: its weakest reviewed truth card, or ``null``
                 when none has been reviewed yet.
@@ -451,7 +370,7 @@ class MasteryReport:
                 before this showing (Anki's own counts). A template can rotate what it asks by
                 ``reps`` — the n-th showing asks the n-th item — where the calendar day would
                 repeat the same item when a card comes back on the same day.
-            format_wanted: the format memory strength alone suggests (:class:`FormatPolicy`),
+            format_wanted: the format memory strength alone suggests (:class:`~.formats.FormatPolicy`),
                 which differs from ``format`` only when the templates cannot show it.
         """
         truth = self.word.truth
@@ -473,148 +392,3 @@ class MasteryReport:
             "lapses": self.lapses,
             "format_wanted": (self.format_wanted or self.format).value,
         }
-
-
-@dataclass(frozen=True)
-class NoteTypeRoles:
-    """What each of a note type's card templates is for.
-
-    ``None`` and an empty set mean different things for the two optional roles: ``None`` is
-    "not configured, use the default", an empty set is "configured: none". The settings dialog
-    always writes explicit lists, so a user who sets every template to "Not used" gets exactly
-    that, not the default back.
-
-    Attributes:
-        core_templates: Templates whose cards measure the word itself (definition, example
-            cloze). None: every template that is not a relation template.
-        relation_templates: Synonym / antonym / family / phrasal cards, gated by
-            :class:`RelationGate`. A template named here is never core or truth.
-        truth_templates: The templates where recall is actually measured (the typed card);
-            the word's strength is read from them once one is reviewed. None: filled in by
-            :meth:`with_default_truth` (the typed templates). Empty: the weakest core card
-            speaks for the word.
-    """
-
-    core_templates: Optional[frozenset[str]] = None
-    relation_templates: frozenset[str] = frozenset()
-    truth_templates: Optional[frozenset[str]] = None
-
-    @classmethod
-    def of(
-        cls,
-        core: Optional[Sequence[str]] = None,
-        relation: Sequence[str] = (),
-        truth: Optional[Sequence[str]] = None,
-    ) -> NoteTypeRoles:
-        """Build from name lists (None for "not configured")."""
-        return cls(
-            None if core is None else frozenset(core),
-            frozenset(relation),
-            None if truth is None else frozenset(truth),
-        )
-
-    def with_default_truth(self, templates: Iterable[str]) -> NoteTypeRoles:
-        """These roles, with ``templates`` as the truth templates if none were configured."""
-        if self.truth_templates is not None:
-            return self
-        return replace(
-            self,
-            truth_templates=frozenset(t for t in templates if not self.is_relation(t)),
-        )
-
-    def named(self) -> frozenset[str]:
-        """Every template name any role lists."""
-        return (
-            (self.core_templates or frozenset())
-            | self.relation_templates
-            | (self.truth_templates or frozenset())
-        )
-
-    def is_relation(self, template: str) -> bool:
-        """``template`` is gated."""
-        return template in self.relation_templates
-
-    def is_truth(self, template: str) -> bool:
-        """``template`` measures recall for real."""
-        return (
-            self.truth_templates is not None
-            and template in self.truth_templates
-            and not self.is_relation(template)
-        )
-
-    def is_core(self, template: str) -> bool:
-        """``template`` measures the word."""
-        if self.is_relation(template):
-            return False
-        return self.core_templates is None or template in self.core_templates
-
-
-class RelationAction(enum.Enum):
-    """What a sweep does with one note's relation cards."""
-
-    #: Not ready, and never released: keep locked cards locked, lock never-seen new ones.
-    LOCK = "lock"
-    #: Ready: release them (subject to the daily unlock cap).
-    UNLOCK = "unlock"
-    #: Released before and still holding: leave everything as it is.
-    KEEP = "keep"
-    #: Released before but shaky today: bury the relation cards due today (back tomorrow).
-    HOLD = "hold"
-
-
-@dataclass(frozen=True)
-class RelationGate:
-    """Decides when a word's relation cards may be studied.
-
-    A relation card (synonym, antonym, word family) asks about the word's neighbours, and only
-    makes sense once the word itself is secure; studied too early it is noise that competes with
-    the meaning for the same memory.
-
-    * **Unlock** needs the word (its truth card, see :class:`WordMastery`) to be settled with
-      ``S >= unlock_stability_days`` and ``R >= unlock_retrievability``.
-    * A note whose relation cards have never been released stays **locked** until then.
-    * A released note is never locked again — its cards may hold review history the learner
-      would lose sight of — but it is **held back** for the day when the word is shaky: a
-      card read in (re)learning or failed this session, or ``R < hold_below`` (typically after
-      a break). Otherwise it is **kept** as it is.
-
-    The unlock bar (0.85) sitting above the hold bar (0.80) is deliberate: a word hovering
-    around one number would otherwise flip between states on alternate days.
-    """
-
-    unlock_stability_days: float = 21.0
-    unlock_retrievability: float = 0.85
-    hold_below: float = 0.80
-
-    @classmethod
-    def from_settings(cls, settings: Any) -> RelationGate:
-        """Read the thresholds off the plugin's settings model."""
-        return cls(
-            unlock_stability_days=settings.unlock_stability_days,
-            unlock_retrievability=settings.unlock_retrievability,
-            hold_below=settings.hold_below,
-        )
-
-    def is_ready(self, word: WordMastery) -> bool:
-        """The word is secure enough to study its relations."""
-        return (
-            not word.unsettled
-            and word.stability_days >= self.unlock_stability_days
-            and word.retrievability >= self.unlock_retrievability
-        )
-
-    def decide(self, word: WordMastery, *, released: bool) -> RelationAction:
-        """The action for one note.
-
-        Args:
-            word: The note's word strength.
-            released: The note's relation cards were released before (one has been studied,
-                or Omnia marked one released).
-        """
-        if self.is_ready(word):
-            return RelationAction.UNLOCK
-        if not released:
-            return RelationAction.LOCK
-        if word.unsettled or word.retrievability < self.hold_below:
-            return RelationAction.HOLD
-        return RelationAction.KEEP

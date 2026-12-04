@@ -82,11 +82,12 @@ from omnia.plugins.word_mastery.config import (
     TemplateRole,
     WordMasterySettings,
 )
-from omnia.plugins.word_mastery.domain.logic import NoteTypeRoles, SupportedFormats
-from omnia.plugins.word_mastery.domain.overlay_settings import (
+from omnia.plugins.word_mastery.domain.formats import SupportedFormats
+from omnia.plugins.word_mastery.domain.overlay.spec import (
     OVERLAY_TEMPLATES,
     OverlaySpec,
 )
+from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
 from omnia.plugins.word_mastery.domain.setup_checks import SetupWarning
 
 logger = get_logger("word_mastery")

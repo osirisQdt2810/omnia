@@ -12,7 +12,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.plugins.word_mastery.domain.logic import MasteryReport, MasteryStage
+from omnia.plugins.word_mastery.domain.memory import MasteryReport, MasteryStage
 
 
 def mastery_js(payload: dict[str, Any]) -> str:

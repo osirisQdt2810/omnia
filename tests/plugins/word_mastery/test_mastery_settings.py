@@ -9,7 +9,8 @@ from omnia.plugins.word_mastery.config import (
     TemplateRole,
     WordMasterySettings,
 )
-from omnia.plugins.word_mastery.domain.logic import NoteTypeRoles, SupportedFormats
+from omnia.plugins.word_mastery.domain.formats import SupportedFormats
+from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
 
 
 class TestSettingsRoundTrip:

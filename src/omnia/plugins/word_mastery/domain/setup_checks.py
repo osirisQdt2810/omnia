@@ -18,9 +18,13 @@ from typing import Any
 from omnia.core.lang.card_template import asks_typing
 from omnia.core.lang.text import strip_markup
 from omnia.plugins.word_mastery.domain.grading import TemplateScore
-from omnia.plugins.word_mastery.domain.logic import NoteTypeRoles
-from omnia.plugins.word_mastery.domain.overlay_settings import OverlaySpec
-from omnia.plugins.word_mastery.domain.quiz import AnswerText, ChoiceList, PhraseCue
+from omnia.plugins.word_mastery.domain.overlay.quiz import (
+    AnswerText,
+    ChoiceList,
+    PhraseCue,
+)
+from omnia.plugins.word_mastery.domain.overlay.spec import OverlaySpec
+from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
 
 #: A field problem is reported once it affects more than this share of the notes checked.
 PROBLEM_SHARE = 0.20

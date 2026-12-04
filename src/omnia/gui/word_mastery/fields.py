@@ -18,7 +18,7 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.plugins.word_mastery.domain.overlay_settings import OVERLAY_KEYS
+from omnia.plugins.word_mastery.domain.overlay.spec import OVERLAY_KEYS
 
 #: Digits a stored 0-1 / days value is rounded to after a conversion. Far below anything a spin
 #: box can show, so it only removes float noise (``85.5 / 100`` -> ``0.855`` exactly).
