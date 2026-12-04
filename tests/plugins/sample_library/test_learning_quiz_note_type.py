@@ -84,6 +84,11 @@ class TestTheNoteType:
         # note type; configuring roles would also draw its answer overlay under the card.
         assert sample.manifest.word_mastery.is_empty
 
+    def test_version_1_1_0_offers_installed_copies_the_update(self, sample):
+        # 1.1.0 adds the What to do box: an installed 1.0.0 is offered Update.
+        assert sample.manifest.version == "1.1.0"
+        assert sample.manifest.is_newer_than("1.0.0")
+
     def test_the_recommended_setup_switches_auto_flip_off_and_gathers_by_deck(
         self, sample
     ):
@@ -169,12 +174,25 @@ class TestTheTemplateSource:
         assert len(cores) == 1
         assert "window.LQ = (function () {" in cores.pop()
 
+    @pytest.mark.parametrize("name", ["Quiz", "Self"])
+    def test_the_what_to_do_box_sits_under_the_question_on_the_front_only(self, name):
+        front, back = templates()[name]
+        box = 'id="lq-todo"'
+        after = 'id="lq-widget"' if name == "Quiz" else 'class="lq-foot"'
+
+        assert front.count(box) == 1 and box not in back
+        assert front.index('class="lq-code"') < front.index(box)
+        assert front.index(box) < front.index('id="lq-steps"') < front.index(after)
+
     def test_the_styling_covers_night_mode_and_highlighted_code(self, sample):
         css = sample.note_type.css
 
         assert ".card.nightMode" in css and ".card.night_mode" in css
         for token in (".k,", ".s1,", ".mi,", ".c1,", ".nf,"):
             assert token in css
+        # the box draws only with the shared colours, so night mode follows on its own
+        box = "\n".join(line for line in css.splitlines() if ".lq-todo" in line)
+        assert "var(--lq-soft)" in box and "#" not in box.replace(".lq-todo", "")
 
 
 class TestTheGuides:
@@ -193,6 +211,39 @@ class TestTheGuides:
             return [line.split(" ")[0] for line in lines if line.startswith("#")]
 
         assert levels("guide.md") == levels("guide.vi.md")
+
+    @pytest.mark.parametrize(
+        ("name", "first"),
+        [
+            ("guide.md", ["## How to study", "## Grading tips", "## Install"]),
+            (
+                "guide.vi.md",
+                ["## Cách học mỗi ngày", "## Nên chấm điểm thế nào", "## Cài đặt"],
+            ),
+        ],
+    )
+    def test_the_guides_open_with_how_to_study_then_grading_tips(self, name, first):
+        lines = (SAMPLE_DIR / name).read_text(encoding="utf-8").splitlines()
+
+        assert [line for line in lines if line.startswith("## ")][:3] == first
+
+    def test_the_grading_tips_name_every_grader_and_match_the_manifest(self, sample):
+        guide = (SAMPLE_DIR / "guide.md").read_text(encoding="utf-8")
+        tips = guide.split("## Grading tips", 1)[1].split("\n## ", 1)[0]
+        rows = dict(re.findall(r"^\| \*\*([^*]+)\*\* \| ([^|]+) \|", tips, re.M))
+
+        assert set(rows) == {
+            "Memory Stages",
+            "Auto Flip",
+            "Overdue Guard",
+            "Grading Status",
+            "Typing Accuracy",
+            "Voice Answer",
+        }
+        for row in sample.manifest.recommended:
+            if row.feature in rows:
+                setting = row.setting.split(" (")[0].lower()
+                assert rows[row.feature].lower().startswith(setting), row.feature
 
     def test_every_format_the_cards_name_is_explained(self, guides):
         core = _SCRIPT.findall(templates()["Quiz"][0])[0]
@@ -214,6 +265,7 @@ class TestTheGuides:
             "You typed ",
             "grade yourself",
             "This card needs Options and an AnswerKey",
+            "What to do",
         ],
     )
     def test_the_guides_quote_the_cards_own_words(self, guides, words):

@@ -9,6 +9,7 @@ runs them. Skips without node.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -585,3 +586,130 @@ class TestWithoutOmnia:
         )
 
         assert note == "2 of 3 recalled · grade yourself with the buttons"
+
+
+#: How the guide's format table says each format is answered (CQ and FE may also be Self).
+_USUAL_WAY = {
+    "CQ": "choice",
+    "PM": "choice",
+    "PT": "typed",
+    "KC": "choice",
+    "PO": "order",
+    "SB": "choice",
+    "WE": "self",
+    "FE": "choice",
+    "EW": "self",
+    "CC": "choice",
+    "DL": "choice",
+    "SC": "choice",
+    "NE": "typed",
+}
+_BY_WAY = {"choice": _CHOICE, "typed": _TYPED, "order": _ORDER, "self": _SELF}
+_PM_KEY_STEP = "Predict the exact output in your head, before you look at the options."
+_GRADES_ITSELF = "The card turns over and grades itself."
+_GRADE_YOURSELF = "On the back, grade yourself with the buttons."
+_READ_BOX = """
+var box = byClass("lq-todo-box")[0];
+out.push(box ? {open: box.open, hint: byClass("lq-todo-hint")[0].textContent,
+  steps: byClass("lq-todo-steps")[0].children.map(function (li) { return li.textContent; })}
+  : null);
+"""
+
+
+def _card(fmt: str, way: str) -> tuple[CardTemplate, dict[str, str]]:
+    """The front of a card of format ``fmt`` answered ``way`` ("self": a Self card)."""
+    return (_SELF_FRONT if way == "self" else _QUIZ_FRONT), {
+        **_BY_WAY[way],
+        "Format": fmt,
+    }
+
+
+class TestWhatToDo:
+    """The box under the question: the format's own steps, then how to answer; in full until
+    the card is familiar."""
+
+    def test_the_usual_ways_cover_every_format_the_cards_name(self):
+        core = templates()["Quiz"][0].split("<script>")[1]
+        formats = re.search(r"var FORMATS = \{(.*?)\};", core, re.S)
+
+        assert formats is not None
+        assert set(re.findall(r"\b([A-Z]{2}):", formats[1])) == set(_USUAL_WAY)
+
+    def test_every_format_has_its_own_two_to_four_steps(self, run_in_page):
+        # a card without a format shows only how to answer
+        cases = [*_USUAL_WAY.items(), *(("", way) for way in _BY_WAY)]
+        chunks = [PRELUDE, _mastery(0)]
+        for fmt, way in cases:
+            chunks += [_side(*_card(fmt, way)), _READ_BOX]
+        steps = [box["steps"] for box in run_in_page(*chunks)]
+        formats = steps[: len(_USUAL_WAY)]
+        bare = dict(zip(_BY_WAY, steps[len(_USUAL_WAY) :], strict=True))
+
+        for (fmt, way), shown in zip(_USUAL_WAY.items(), formats, strict=True):
+            assert 2 <= len(shown) <= 4, fmt
+            # the format's own steps come first, then how to answer
+            assert len(shown) > len(bare[way]), fmt
+            assert shown[-len(bare[way]) :] == bare[way], fmt
+        assert len({tuple(shown) for shown in formats}) == len(_USUAL_WAY)
+
+    @pytest.mark.parametrize(("fmt", "way"), [("CQ", "self"), ("FE", "self")])
+    def test_a_format_answered_on_a_self_card_ends_with_the_checklist(
+        self, run_in_page, fmt, way
+    ):
+        (box,) = run_in_page(PRELUDE, _mastery(0), _side(*_card(fmt, way)), _READ_BOX)
+
+        assert box["steps"][-2:] == [
+            "Flip the card.",
+            "Untick each key point you missed: that is your grade.",
+        ]
+
+    @pytest.mark.parametrize(
+        ("reps", "full"), [(0, True), (1, True), (2, False), (9, False)]
+    )
+    def test_it_folds_to_its_key_step_once_the_card_is_familiar(
+        self, run_in_page, reps, full
+    ):
+        (box,) = run_in_page(
+            PRELUDE, _mastery(reps), _side(_QUIZ_FRONT, _CHOICE), _READ_BOX
+        )
+
+        assert box["open"] is full
+        assert box["hint"] == _PM_KEY_STEP
+        assert box["steps"][1] == _PM_KEY_STEP
+        assert box["steps"][-1] == _GRADES_ITSELF
+
+    def test_without_omnia_it_shows_in_full_and_you_grade(self, run_in_page):
+        quiz, self_card = run_in_page(
+            PRELUDE,
+            _NO_OMNIA,
+            _side(_QUIZ_FRONT, _CHOICE),
+            _READ_BOX,
+            _side(_SELF_FRONT, _SELF),
+            _READ_BOX,
+        )
+
+        assert quiz["open"] is True and self_card["open"] is True
+        assert quiz["steps"][-1] == _GRADE_YOURSELF
+        assert self_card["steps"][-1] == (
+            "Untick each key point you missed, then grade yourself with the buttons."
+        )
+
+    @pytest.mark.parametrize(
+        ("front", "back", "fields"),
+        [
+            (_QUIZ_FRONT, _QUIZ_BACK, _CHOICE),
+            (_SELF_FRONT, _SELF_BACK, _SELF),
+        ],
+    )
+    def test_it_is_drawn_on_the_front_only(self, run_in_page, front, back, fields):
+        shown, flipped = run_in_page(
+            PRELUDE,
+            _mastery(0),
+            _side(front, fields),
+            'out.push(byClass("lq-todo-box").length);',
+            _side(back, fields),
+            'out.push([textOf("lq-todo"), byClass("lq-todo-box").length]);',
+        )
+
+        assert shown == 1
+        assert flipped == [None, 0]
