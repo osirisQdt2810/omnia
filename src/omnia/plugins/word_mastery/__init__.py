@@ -4,44 +4,50 @@ Shown to learners as "Memory Stages"; the id ``word_mastery`` (config section, p
 ``omnia:word_mastery:``, custom-data keys) is persisted and a template contract (ADR-010/026),
 so it keeps its original name. Works for any note type: nothing here reads a field.
 
-Four things, all driven by the forgetting curve (see :mod:`.logic`) rather than the interval:
+Four things, all driven by the forgetting curve (see :mod:`.domain.logic`) rather than the
+interval:
 
 1. **Template exposure.** Both sides of every reviewed card get ``window.omniaMastery`` —
    prepended through ``card_will_show`` like display_interval's ``window.omniaIntervals``, so it
    exists before the template's own scripts run — and an ``omnia:mastery`` event carrying the
-   same object as its ``detail``. Keys: see :meth:`.logic.MasteryReport.payload`. A template
-   reads the global (the event has already fired by the time its listener could register) and
-   falls back to its own logic when the global is absent (feature off, a preview, the editor).
+   same object as its ``detail``. Keys: see :meth:`.domain.logic.MasteryReport.payload`. A
+   template reads the global (the event has already fired by the time its listener could
+   register) and falls back to its own logic when the global is absent (feature off, a preview,
+   the editor).
    The question side needs it too: a typing card chooses WHICH cloze to ask on the front.
 
 2. **Relation cards lifecycle** for the note types configured with relation templates: locked
    (suspended + marked) until the word is secure, released within a daily cap, held back for
    the day when the word gets shaky. Swept in the background (``CollectionOp``) on profile open,
-   after a sync, and after answering a core card (that note only). See :mod:`.sweep`.
+   after a sync, and after answering a core card (that note only). See :mod:`.domain.sweep`.
 
 3. **Template score seam.** A template running its own quiz reports
    ``pycmd("omnia:word_mastery:score:<correct>:<total>:<elapsed_ms>[:<card_id>]")``; an ease
-   transformer then grades the card from that report (:mod:`.grading`) — including the Good
-   Auto Flip presses on a timer, which flows through the same ease pipeline. A report is only
+   transformer then grades the card from that report (:mod:`.domain.grading`) — including the
+   Good Auto Flip presses on a timer, which flows through the same ease pipeline. A report is only
    taken from the REVIEWER's webview, for the card it is showing (ADR-026): Card Layout and the
    Previewer render the same template and call the same ``pycmd``.
 
 4. **Answer overlay.** A ticked note type that names an answer field gets a panel on the
    question side of its Core and Truth cards that asks in the chosen format itself — no
-   template editing (:mod:`.overlay`, :mod:`.answer_overlay`). Drawn through the web injector
-   outside the card's own HTML; a choice (and a spoken answer's self-marked cue) reports
-   through the template-score seam, a typed attempt is checked here
+   template editing (:mod:`.domain.overlay`, :mod:`.integration.answer_overlay`). Drawn through
+   the web injector outside the card's own HTML; a choice (and a spoken answer's self-marked cue)
+   reports through the template-score seam, a typed attempt is checked here
    (``omnia:word_mastery:check``) and staged the same way. A spoken produce card only prompts
    to say the answer; the grade stays the learner's (or Auto Flip's).
 
 The stage a card showed is recorded on the card when it is answered (configured note types
 only), as the anchor of the stage hysteresis; that write joins the answer's own undo step.
+
+Layered: :mod:`.domain` (pure: memory and stages, grading, the relation sweep plan, the setup
+checks, the answer overlay's settings, questions and text), :mod:`.integration` (the collection
+sweeper, the answer overlay at review time, and the template bridge), :mod:`.config` (the
+settings model), ``gui/word_mastery`` (the settings dialog and the overlay's web assets). This
+module is the plugin and its hooks.
 """
 
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass
 from typing import Any, Optional, cast
 
 from omnia.core import anki_compat, services
@@ -51,32 +57,32 @@ from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.plugins.word_mastery.answer_overlay import (
+from omnia.plugins.word_mastery.config import WordMasterySettings
+from omnia.plugins.word_mastery.domain.grading import ScoreGrader, TemplateScore
+from omnia.plugins.word_mastery.domain.logic import (
+    CardState,
+    FormatPolicy,
+    MasteryPolicy,
+    MasteryReport,
+    NoteTypeRoles,
+    RelationGate,
+    SupportedFormats,
+    WordMastery,
+)
+from omnia.plugins.word_mastery.domain.sweep import SweepPlanner, UnlockBudget
+from omnia.plugins.word_mastery.integration.answer_overlay import (
     CLEAR_JS,
     OVERLAY_CSS,
     OVERLAY_LIB_JS,
     REMOVE_JS,
     AnswerOverlay,
 )
-from omnia.plugins.word_mastery.config import WordMasterySettings
-from omnia.plugins.word_mastery.grading import ScoreGrader, TemplateScore
-from omnia.plugins.word_mastery.logic import (
-    CardState,
-    FormatPolicy,
-    MasteryPolicy,
-    MasteryReport,
-    MasteryStage,
-    NoteTypeRoles,
-    RelationGate,
-    SupportedFormats,
-    WordMastery,
-)
-from omnia.plugins.word_mastery.sweep import SweepPlanner, UnlockBudget
-from omnia.plugins.word_mastery.sweeper import (
+from omnia.plugins.word_mastery.integration.sweeper import (
     CardReader,
     CollectionSweeper,
     SweepRunner,
 )
+from omnia.plugins.word_mastery.integration.template_bridge import _Shown, mastery_js
 
 logger = get_logger()
 
@@ -92,25 +98,6 @@ _REVIEW_KINDS = ("reviewQuestion", "reviewAnswer")
 _FIRST_SWEEP_DELAY_MS = 2000
 # Published by other plugins (core.services, ADR-019) — asked for by NAME, never imported.
 _AUTO_FLIP_SERVICE = "auto_flip.runtime"
-
-
-def mastery_js(payload: dict[str, Any]) -> str:
-    """The statement pair that publishes ``window.omniaMastery`` and announces it."""
-    encoded = json.dumps(payload)
-    return (
-        f"window.omniaMastery = {encoded}; "
-        'document.dispatchEvent(new CustomEvent("omnia:mastery", '
-        f"{{detail: {encoded}}}));"
-    )
-
-
-@dataclass(frozen=True)
-class _Shown:
-    """What the card on screen was told, kept until it is answered."""
-
-    card_id: int
-    report: MasteryReport
-    stored_stage: Optional[MasteryStage]
 
 
 @register("word_mastery")
@@ -658,7 +645,7 @@ class WordMasteryPlugin(FeaturePlugin):
         """Check a typed attempt from the overlay's box and stage its score.
 
         Checked here rather than in the page, so there is one comparison
-        (:meth:`.quiz.AnswerText.matches`); staged in the same round trip as the reply, so the
+        (:meth:`.domain.quiz.AnswerText.matches`); staged in the same round trip as the reply, so the
         grade is in place whatever flips the card next. The same rules as a template score:
         only from the reviewer, only for the card it shows and the question drawn on it.
         """

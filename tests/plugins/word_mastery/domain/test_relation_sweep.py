@@ -6,7 +6,7 @@ import itertools
 
 import pytest
 
-from omnia.plugins.word_mastery.logic import (
+from omnia.plugins.word_mastery.domain.logic import (
     CardMemory,
     CardState,
     MasteryPolicy,
@@ -15,7 +15,7 @@ from omnia.plugins.word_mastery.logic import (
     RelationAction,
     RelationGate,
 )
-from omnia.plugins.word_mastery.sweep import (
+from omnia.plugins.word_mastery.domain.sweep import (
     Mark,
     SweepCard,
     SweepNote,

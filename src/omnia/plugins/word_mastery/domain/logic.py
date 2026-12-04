@@ -1,6 +1,6 @@
 """Pure word-mastery logic: how well a card is remembered NOW, and what that unlocks.
 
-No ``aqt``/``anki`` imports — the glue (:mod:`~omnia.plugins.word_mastery.sweeper`) reads the
+No ``aqt``/``anki`` imports — the glue (:mod:`~omnia.plugins.word_mastery.integration.sweeper`) reads the
 collection into the value objects here, so every rule unit-tests headless.
 
 **Why "now", and not the interval.** A template that switches emphasis on ``ivl >= 4`` treats a

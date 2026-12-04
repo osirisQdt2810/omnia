@@ -322,7 +322,7 @@ class TestWordMasteryOverlayKeys:
             OVERLAY_TEMPLATES_KEY,
             OVERLAY_TEXT_KEYS,
         )
-        from omnia.plugins.word_mastery.overlay_settings import OVERLAY_KEYS
+        from omnia.plugins.word_mastery.domain.overlay_settings import OVERLAY_KEYS
 
         restated = {*OVERLAY_TEXT_KEYS, OVERLAY_SWITCH_KEY, OVERLAY_TEMPLATES_KEY}
         assert restated == set(OVERLAY_KEYS)

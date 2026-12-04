@@ -1,7 +1,7 @@
 """English texts of the Memory Stages settings dialog (see :mod:`.help_content` for the format).
 
 Every R value quoted below was computed with the FSRS-6 forgetting curve the plugin uses
-(:class:`omnia.plugins.word_mastery.logic.Recall`): decay 0.15 unless the text says otherwise.
+(:class:`omnia.plugins.word_mastery.domain.logic.Recall`): decay 0.15 unless the text says otherwise.
 Change a default in ``config.py`` and the examples that quote it must change with it.
 """
 
