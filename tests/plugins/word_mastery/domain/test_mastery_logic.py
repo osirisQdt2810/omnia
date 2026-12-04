@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from omnia.plugins.word_mastery.logic import (
+from omnia.plugins.word_mastery.domain.logic import (
     DEFAULT_DECAY,
     CardMastery,
     CardMemory,

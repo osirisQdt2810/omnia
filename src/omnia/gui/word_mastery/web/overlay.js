@@ -1,7 +1,7 @@
 // Memory Stages answer overlay: defines window.omniaOverlay once per page.
 //
 // Injected by the web injector on both sides, before the per-card statement that calls
-// render(payload) or clear(). The payload is built in plugins/word_mastery/overlay.py (all
+// render(payload) or clear(). The payload is built in plugins/word_mastery/domain/overlay.py (all
 // wording lives there); every string reaches the page through textContent, never innerHTML,
 // because it comes from the learner's own fields.
 //

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.word_mastery.quiz import (
+from omnia.plugins.word_mastery.domain.quiz import (
     AnswerText,
     ChoiceList,
     CueMasker,

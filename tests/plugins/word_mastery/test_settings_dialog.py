@@ -362,7 +362,7 @@ class TestSaveCheck:
     _ENTRY = {"enabled": True, "core_templates": ["Typing"], "truth_templates": []}
 
     def _dialog(self, monkeypatch, found: dict[str, list[str]]):
-        from omnia.plugins.word_mastery.setup_checks import SetupWarning
+        from omnia.plugins.word_mastery.domain.setup_checks import SetupWarning
 
         dialog = _mastery_dialog(
             {"Vocab": dict(self._ENTRY), "Verbs": dict(self._ENTRY)},
@@ -428,7 +428,7 @@ class TestOverlayEditorValues:
     def _editor(self, **shown: str) -> Any:
         _dialog_module()
         from omnia.gui.word_mastery import overlay_editor
-        from omnia.plugins.word_mastery.overlay_settings import OverlaySpec
+        from omnia.plugins.word_mastery.domain.overlay_settings import OverlaySpec
 
         spec = OverlaySpec.of(self._STORED)
         editor = overlay_editor.OverlayEditor.__new__(overlay_editor.OverlayEditor)

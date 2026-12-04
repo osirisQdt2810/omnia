@@ -14,7 +14,7 @@ import re
 import pytest
 
 from omnia.core.reviewer.web_injector import parse_message
-from omnia.plugins.word_mastery.grading import TemplateScore
+from omnia.plugins.word_mastery.domain.grading import TemplateScore
 from tests.plugins.sample_library.learning_quiz_page import (
     PRELUDE,
     CardTemplate,

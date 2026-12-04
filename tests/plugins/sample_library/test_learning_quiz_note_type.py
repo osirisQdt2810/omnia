@@ -15,7 +15,7 @@ import pytest
 
 from omnia.core import i18n
 from omnia.plugins.sample_library.domain.catalog import SampleCatalog
-from omnia.plugins.word_mastery.grading import ScoreGrader, TemplateScore
+from omnia.plugins.word_mastery.domain.grading import ScoreGrader, TemplateScore
 from tests.plugins.sample_library.learning_quiz_page import (
     SAMPLE_DIR,
     CardTemplate,

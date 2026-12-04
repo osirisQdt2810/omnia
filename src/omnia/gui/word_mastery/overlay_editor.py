@@ -7,7 +7,7 @@ Two pieces, kept out of :mod:`.dialog` so it stays about note types, roles and t
   pickers, and the list of what the setup check found.
 * :class:`SetupInspector` — reads what the check needs from the collection (the note type's
   fields and fronts, a sample of its notes, which card types Auto Flip grades), once per note
-  type, and runs :class:`~omnia.plugins.word_mastery.setup_checks.SetupChecks`.
+  type, and runs :class:`~omnia.plugins.word_mastery.domain.setup_checks.SetupChecks`.
 
 A field the stored settings name but the note type no longer has stays selectable, marked, so
 saving never silently drops it (CONVENTIONS: keep what you could read but not use).
@@ -36,8 +36,8 @@ from omnia.gui.settings.controls.field_choices import UNSET_LABEL, FieldChoices
 from omnia.gui.settings.controls.field_combos import NoteFieldCombo
 from omnia.gui.widgets import hint_label
 from omnia.gui.word_mastery.help_content import SETTING_SCHEME, HelpText
-from omnia.plugins.word_mastery.logic import NoteTypeRoles
-from omnia.plugins.word_mastery.overlay_settings import (
+from omnia.plugins.word_mastery.domain.logic import NoteTypeRoles
+from omnia.plugins.word_mastery.domain.overlay_settings import (
     ANSWER_FIELD,
     ANSWER_MODE,
     CHOICES_FIELD,
@@ -50,7 +50,7 @@ from omnia.plugins.word_mastery.overlay_settings import (
     OVERLAY,
     OverlaySpec,
 )
-from omnia.plugins.word_mastery.setup_checks import (
+from omnia.plugins.word_mastery.domain.setup_checks import (
     AutoFlipDecks,
     NoteTypeModel,
     SetupChecks,

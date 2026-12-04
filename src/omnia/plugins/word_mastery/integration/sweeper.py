@@ -26,14 +26,14 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
-from omnia.plugins.word_mastery.logic import (
+from omnia.plugins.word_mastery.domain.logic import (
     CardMemory,
     CardState,
     MasteryStage,
     NoteTypeRoles,
     Recall,
 )
-from omnia.plugins.word_mastery.sweep import (
+from omnia.plugins.word_mastery.domain.sweep import (
     Mark,
     SweepCard,
     SweepNote,
