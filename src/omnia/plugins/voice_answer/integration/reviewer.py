@@ -11,6 +11,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.plugins.voice_answer.domain.answer import field_text
+from omnia.plugins.voice_answer.domain.answer_source import CardView
 
 
 class ReviewerBridge:
@@ -70,6 +71,17 @@ class ReviewerBridge:
     def note_fields(self, card: Any) -> dict[str, str]:
         """``{field name: HTML}`` of ``card``'s note."""
         return {str(name): str(value) for name, value in card.note().items()}
+
+    def card_view(self, card: Any) -> CardView:
+        """``card`` as the model-answer resolver reads it: note type, templates, fields, number."""
+        front, back = anki_compat.card_template_sources(card)
+        return CardView(
+            note_type=self.note_type(card),
+            front=front,
+            back=back,
+            fields=self.note_fields(card),
+            ordinal=int(getattr(card, "ord", 0) or 0),
+        )
 
     def question_text(self, card: Any) -> str:
         """The question side as plain text (for the AI feedback's context)."""

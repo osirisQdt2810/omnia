@@ -518,13 +518,21 @@ class TestInterviewSpeakingFigure:
         # own fields; a Figure must change none of them (Memory Stages: see its own test).
         from omnia.plugins.thread_view.domain import ThreadSpec
         from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+        from omnia.plugins.voice_answer.domain.answer_source import (
+            CardView,
+            ModelAnswerResolver,
+        )
 
         note = {name: "" for name in sample.note_type.fields}
         note.update(Prompt="Q?", KeyPhrases="own a product")
         with_figure = {**note, "Figure": _FIGURE}
 
-        fields = VoiceAnswerSettings().fields_for(sample.note_type.name)
-        assert fields.read(with_figure) == fields.read(note)
+        answers = ModelAnswerResolver(VoiceAnswerSettings())
+        for template in sample.note_type.templates:
+            name, front, back = sample.note_type.name, template.front, template.back
+            assert answers.answer(CardView(name, front, back, with_figure)) == (
+                answers.answer(CardView(name, front, back, note))
+            ), template.name
         tags = ("thread::t", "thread-step::1", "thread-part::1")
         assert ThreadSpec().read(1, tags, with_figure).answer == ""
         for template in sample.note_type.templates:

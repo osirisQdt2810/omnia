@@ -199,15 +199,15 @@ help_language = "en"             # legacy: read once as Omnia's first [ui] langu
 # providers.toml; this section only chooses and tunes.
 [voice_answer]
 shortcut = "Ctrl+Shift+R"            # toggles recording in the reviewer
-language = "en"                      # two-letter code; empty = detect. ja/zh/th: no key-phrase check
+language = "en"                      # the default language: two-letter code; empty = detect. ja/zh/th: no key-phrase check
 # These two follow you to every synced computer; empty = each computer's own [stt] choice.
 speech_provider = ""                 # "" | faster_whisper (local) | openai | openai_compatible
 local_model = ""                     # "" | tiny … large-v3; ".en" = English-only
 submit_after_transcribing = true     # typing card: fill + answer; speaking card: flip
 show_button = true                   # the 🎤 button (false: the shortcut only)
 position = "bottom_bar"              # bottom_bar (Anki's bottom bar, after Edit), or a corner: top_right, top_left, bottom_right, bottom_left
-answer_fields = "Back, Say"          # speaking cards: the model answer
-key_phrases_field = "KeyPhrases"     # phrases separated by || or one per line
+# answer_fields / key_phrases_field: what every note type shared before each had its own
+# (note_types below). Off the form; read only when set, for a note type with no entry.
 phrase_threshold = 0.6               # share of a phrase's words that must be said
 semantic_check = false               # Tier 2: paraphrases count (local model, ~90 MB; English)
 semantic_threshold = 0.6
@@ -215,7 +215,11 @@ llm_feedback = false                 # Tier 3: AI feedback (Smart Notes' model, 
 grade_from_coverage = false          # off: your own press grades; only notes with key phrases
 good_from = 0.8                      # coverage >= this -> Good
 hard_from = 0.5                      # coverage >= this -> Hard; below -> Again
-# A note type whose fields are named differently:
+# A note type's own fields (Settings → Voice Answer → Fields per note type). Without an entry,
+# or with answer_fields left out, the answer is worked out from the card: a cloze card's hidden
+# text, else the first field the back shows that the front does not. key_phrases_field = ""
+# means none; left out, a field named "KeyPhrases" is used. language left out = the default.
 #   [voice_answer.note_types."Interview Speaking"]
 #   answer_fields = "Answer"
 #   key_phrases_field = "Phrases"
+#   language = "en"

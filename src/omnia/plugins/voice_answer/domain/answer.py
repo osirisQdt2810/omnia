@@ -1,6 +1,6 @@
 """What a spoken answer is compared against: the model answer and its key phrases (pure).
 
-Both come from the note's own fields, named per note type in the settings. Field content is
+Both come from the note's own fields (which ones: :mod:`.answer_source`). Field content is
 HTML a template renders, so it is reduced to the words a learner would say: tags, ``[sound:]``
 references and entities go; ``<br>`` and block ends become line breaks first, so a key-phrase
 list written one per line still splits.
