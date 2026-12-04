@@ -14,16 +14,16 @@ class TestPayload:
         assert (payload["slot"], payload["corner"]) == (False, "bottom_right")
         assert set(payload["labels"]) == set(LABELS)
 
-    def test_by_default_it_goes_in_the_cards_slot_else_top_right(self):
+    def test_by_default_it_goes_in_the_cards_slot_else_top_left(self):
         payload = ThreadButton(42, QUESTION).payload()
-        assert (payload["slot"], payload["corner"]) == (True, "top_right")
+        assert (payload["slot"], payload["corner"]) == (True, "top_left")
 
     def test_an_unknown_place_or_side_reads_as_the_default(self):
         payload = ThreadButton(1, "elsewhere", "middle").payload()
         assert (payload["side"], payload["slot"], payload["corner"]) == (
             "question",
             True,
-            "top_right",
+            "top_left",
         )
 
     def test_the_labels_follow_the_interface_language(self):

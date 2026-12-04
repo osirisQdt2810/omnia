@@ -16,7 +16,7 @@ from omnia.core.reviewer.card_slot import CARD_SLOT, CardSlot
 from omnia.core.reviewer.side import normalize_side
 
 #: The button's place unless the learner moves it: the slot its card template keeps for it, and
-#: the top right corner on a card without one (ADR-038).
+#: the top left corner on a card without one (ADR-038).
 DEFAULT_POSITION = CARD_SLOT
 
 #: The words the button and the panel show, resolved into Omnia's language when a card is drawn.

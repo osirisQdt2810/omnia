@@ -104,14 +104,14 @@ class ThreadViewSettings(PersistedModel):
             "Where the 💬 button sits.\n"
             "• In the card (default): where the card template keeps a place for it, such as "
             "the end of the Interview Speaking sample's top row; its panel opens below it. "
-            "On a card whose template has no such place, top right.\n"
+            "On a card whose template has no such place, top left.\n"
             "• Or always a corner of the card area: top right, top left, bottom right or "
             "bottom left. It floats over the card without moving it; the top corners sit "
             "below Anki's flag and mark star.",
             "Nút 💬 nằm ở đâu.\n"
             "• Trong thẻ (mặc định): ở chỗ mà card template dành cho nó, ví dụ cuối hàng "
             "trên cùng của mẫu Interview Speaking; bảng của nó mở ra bên dưới. Ở thẻ có "
-            "template không dành chỗ như vậy: trên bên phải.\n"
+            "template không dành chỗ như vậy: trên bên trái.\n"
             "• Hoặc luôn ở một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải "
             "hoặc dưới bên trái. Nút nổi trên thẻ mà không đẩy thẻ đi; hai góc trên nằm dưới "
             "cờ và ngôi sao đánh dấu của Anki.",

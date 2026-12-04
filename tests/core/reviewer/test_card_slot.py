@@ -22,10 +22,11 @@ class TestCardSlot:
             '<span class="omnia-slot" data-omnia="thread_view"></span>'
         )
 
-    def test_the_slot_is_the_default_and_falls_back_to_the_top_right(self):
+    def test_the_slot_is_the_default_and_falls_back_to_the_top_left(self):
+        # Clear of Grading Status' label, which a stored top_right corner keeps there.
         assert SLOT_PLACEMENTS.values == (CARD_SLOT, *CORNERS)
-        assert FALLBACK_CORNER == "top_right"
-        assert CardSlot.placement(CARD_SLOT) == {"slot": True, "corner": "top_right"}
+        assert FALLBACK_CORNER == "top_left"
+        assert CardSlot.placement(CARD_SLOT) == {"slot": True, "corner": "top_left"}
 
     def test_a_chosen_corner_is_kept_whatever_the_template_holds(self):
         assert CardSlot.placement("bottom_left") == {
@@ -35,7 +36,7 @@ class TestCardSlot:
 
     def test_an_unknown_value_reads_as_the_slot(self):
         # ADR-024: a synced value this build does not know is translated, never refused.
-        assert CardSlot.placement("middle") == {"slot": True, "corner": "top_right"}
+        assert CardSlot.placement("middle") == {"slot": True, "corner": "top_left"}
         assert CardSlot.placement(None)["slot"] is True
 
 
@@ -94,6 +95,23 @@ class TestTheScript:
         assert no_slot["where"] == "body"
         assert slot_again["where"] == "slot"
         assert slot_again["told"] == [True, True, False, True]
+
+    def test_a_template_that_rebuilds_its_row_gets_the_widget_back(self, run_in_page):
+        # The card's own script replaces the row the slot is in; #qa's children stay.
+        state = run_in_page(
+            _PAGE,
+            SLOT_JS,
+            "card(true);",
+            "place();",
+            "var top = qa.children[0];",
+            "top.parentNode.removeChild(top);",
+            "make(make(qa, 'div', {class: 'iv-top'}), 'span',"
+            " {class: 'omnia-slot', 'data-omnia': 'thread_view'});",
+            "mutated(qa);",
+            'snap("rebuilt");',
+            "out.push({subtree: observers[0].options.subtree === true});",
+        )
+        assert (state[0]["where"], state[1]) == ("slot", {"subtree": True})
 
     def test_the_library_is_defined_once(self, run_in_page):
         (state,) = run_in_page(

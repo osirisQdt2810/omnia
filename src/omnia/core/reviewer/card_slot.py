@@ -6,9 +6,10 @@ top row::
     <span class="omnia-slot" data-omnia="thread_view"></span>
 
 The widget's script prepends :data:`SLOT_JS` (``web/card_slot.js``), which mounts the widget
-there when the card shows and keeps it there across Anki's redraws of ``#qa``. A card whose
-template has no slot gets the widget in a corner instead (:data:`FALLBACK_CORNER`, through the
-corner rules of :mod:`omnia.core.reviewer.corner`). Inside a slot the widget is part of the
+there when the card shows and keeps it there across Anki's redraws of ``#qa`` (and a template's
+own rebuild of the row the slot is in). A card whose template has no slot gets the widget in a
+corner instead (:data:`FALLBACK_CORNER`, through the corner rules of
+:mod:`omnia.core.reviewer.corner`). Inside a slot the widget is part of the
 card's own layout; its stylesheet styles that case (a panel opens below a button there).
 
 A widget's ``position`` setting offers :data:`SLOT_PLACEMENTS`: the slot (the default), then the
@@ -31,12 +32,13 @@ from omnia.core.reviewer.placement import Placements
 CARD_SLOT = "card_slot"
 #: The class of a slot element; its ``data-omnia`` names the plugin it is kept for.
 SLOT_CLASS = "omnia-slot"
-#: Where a slotted widget goes on a card whose template keeps no slot for it.
-FALLBACK_CORNER = "top_right"
+#: Where a slotted widget goes on a card whose template keeps no slot for it. Top LEFT: top right
+#: is where Grading Status' label sat before the bottom bar, and a stored corner keeps it there.
+FALLBACK_CORNER = "top_left"
 #: The slot (the default) or a corner.
 SLOT_PLACEMENTS = Placements(
     CARD_SLOT,
-    Text("In the card (else top right)", "Trong thẻ (nếu không có thì trên bên phải)"),
+    Text("In the card (else top left)", "Trong thẻ (nếu không có thì trên bên trái)"),
 )
 #: Defines ``window.omniaSlot`` (``place(plugin, node, onPlace)``, ``release(plugin)``) once.
 SLOT_JS = (Path(__file__).resolve().parent / "web" / "card_slot.js").read_text(
