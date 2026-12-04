@@ -53,7 +53,8 @@ Hãy thiết lập các tính năng chấm điểm của Omnia một lần cho n
   Auto-Flip…** đặt thời gian chờ, hoặc tắt Auto Flip.
 - **Voice Answer: không bắt buộc.** Ghi âm câu trả lời để xem bạn đã nói những cụm từ chính nào. Bật
   phần chấm theo độ bao phủ của nó (*Chấm thẻ nói theo độ bao phủ*) để các cụm từ chính bạn đã nói
-  chấm thẻ *say*, Shadow và Run; đánh dấu của bạn ở thẻ cued vẫn thắng.
+  chấm thẻ *say*, Shadow và Run; đánh dấu của bạn ở thẻ cued vẫn thắng. Cài hoặc cập nhật mẫu này
+  sẽ cho Voice Answer biết cần so với **Back** và **Say** và tìm các **KeyPhrases**.
 - **Overdue Guard: bật.** Nó chỉ hạ những mức chấm không gì đo được, nên chủ yếu là mức chấm của thẻ
   *say*, Shadow và Run, và của thẻ cued rảnh tay.
 - **Typing Accuracy: không tác dụng.** Không thẻ nào của note type này có ô gõ.

@@ -1,7 +1,8 @@
-"""The install record, the Word Mastery hand-off, and a whole install end to end.
+"""The install record, the hand-offs to Word Mastery and Voice Answer, and a whole install.
 
-Both writers go through the config repository by SECTION NAME — this plugin may not import
-Word Mastery (ADR-019) — so the shape they write is the contract, and it is pinned here.
+Every writer goes through the config repository by SECTION NAME — this plugin may not import
+Word Mastery or Voice Answer (ADR-019) — so the shape they write is the contract, and it is
+pinned here.
 """
 
 from __future__ import annotations
@@ -9,14 +10,18 @@ from __future__ import annotations
 import pytest
 
 from omnia.core import i18n
-from omnia.plugins.sample_library.domain.catalog import SampleCatalog, WordMasteryRoles
+from omnia.plugins.sample_library.domain.catalog import (
+    SampleCatalog,
+    VoiceAnswerFields,
+    WordMasteryRoles,
+)
 from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
 from omnia.plugins.sample_library.services.installer import InstallMode
 from omnia.plugins.sample_library.services.ledger import (
     InstalledRecord,
     InstallLedger,
+    NoteTypeEntryLink,
     SampleStatus,
-    WordMasteryRolesLink,
 )
 from omnia.plugins.sample_library.services.library import SampleLibrary
 from omnia.plugins.sample_library.services.tools import (
@@ -197,11 +202,11 @@ class TestGuideLanguage:
         assert repo.sections["sample_library"] == {"installed": {"x": {}}}
 
 
-class TestWordMasteryRolesLink:
+class TestTheWordMasteryLink:
     def test_a_new_entry_is_enabled_with_the_samples_roles(self):
         repo = FakeRepo()
 
-        assert WordMasteryRolesLink(repo).write("Vocab", ROLES)
+        assert NoteTypeEntryLink(repo, "word_mastery").write("Vocab", ROLES)
 
         assert repo.sections["word_mastery"]["note_types"]["Vocab"] == {
             "enabled": True,
@@ -220,7 +225,7 @@ class TestWordMasteryRolesLink:
         }
         repo = FakeRepo({"word_mastery": stored})
 
-        WordMasteryRolesLink(repo).write("Vocab", ROLES)
+        NoteTypeEntryLink(repo, "word_mastery").write("Vocab", ROLES)
 
         section = repo.sections["word_mastery"]
         assert section["note_types"]["Vocab"] == {
@@ -235,7 +240,7 @@ class TestWordMasteryRolesLink:
 
     def test_nothing_is_written_when_nothing_would_change(self):
         repo = FakeRepo()
-        link = WordMasteryRolesLink(repo)
+        link = NoteTypeEntryLink(repo, "word_mastery")
         link.write("Vocab", ROLES)
 
         assert not link.write("Vocab", ROLES)
@@ -244,13 +249,15 @@ class TestWordMasteryRolesLink:
     def test_no_roles_write_nothing(self):
         repo = FakeRepo()
 
-        assert not WordMasteryRolesLink(repo).write("Vocab", WordMasteryRoles())
+        assert not NoteTypeEntryLink(repo, "word_mastery").write(
+            "Vocab", WordMasteryRoles()
+        )
         assert repo.writes == []
 
     def test_a_note_types_value_that_is_not_a_map_is_left_alone(self):
         repo = FakeRepo({"word_mastery": {"note_types": ["newer", "shape"]}})
 
-        assert not WordMasteryRolesLink(repo).write("Vocab", ROLES)
+        assert not NoteTypeEntryLink(repo, "word_mastery").write("Vocab", ROLES)
         assert repo.sections["word_mastery"]["note_types"] == ["newer", "shape"]
 
 
@@ -270,7 +277,7 @@ class TestWordMasteryOverlayKeys:
     def test_a_new_entry_gets_every_overlay_key(self):
         repo = FakeRepo()
 
-        assert WordMasteryRolesLink(repo).write("IS", self.OVERLAY)
+        assert NoteTypeEntryLink(repo, "word_mastery").write("IS", self.OVERLAY)
 
         assert repo.sections["word_mastery"]["note_types"]["IS"] == {
             "enabled": True,
@@ -291,7 +298,7 @@ class TestWordMasteryOverlayKeys:
         }
         repo = FakeRepo({"word_mastery": {"note_types": {"IS": stored}}})
 
-        WordMasteryRolesLink(repo).write("IS", self.OVERLAY)
+        NoteTypeEntryLink(repo, "word_mastery").write("IS", self.OVERLAY)
 
         entry = repo.sections["word_mastery"]["note_types"]["IS"]
         assert entry["answer_field"] == "" and entry["answer_mode"] == "a newer mode"
@@ -303,7 +310,7 @@ class TestWordMasteryOverlayKeys:
         stored = {"enabled": True, "overlay_templates": ["newer", "shape"]}
         repo = FakeRepo({"word_mastery": {"note_types": {"IS": stored}}})
 
-        WordMasteryRolesLink(repo).write("IS", self.OVERLAY)
+        NoteTypeEntryLink(repo, "word_mastery").write("IS", self.OVERLAY)
 
         entry = repo.sections["word_mastery"]["note_types"]["IS"]
         assert entry["overlay_templates"] == ["newer", "shape"]
@@ -319,6 +326,69 @@ class TestWordMasteryOverlayKeys:
 
         restated = {*OVERLAY_TEXT_KEYS, OVERLAY_SWITCH_KEY, OVERLAY_TEMPLATES_KEY}
         assert restated == set(OVERLAY_KEYS)
+
+
+class TestTheVoiceAnswerLink:
+    """A sample presets which fields Voice Answer reads: only where the entry lacks them."""
+
+    FIELDS = VoiceAnswerFields(
+        {"answer_fields": "Back, Say", "key_phrases_field": "Keys"}
+    )
+
+    def test_a_new_entry_gets_the_preset(self):
+        repo = FakeRepo()
+
+        assert NoteTypeEntryLink(repo, "voice_answer").write("IS", self.FIELDS)
+
+        assert repo.sections["voice_answer"]["note_types"]["IS"] == {
+            "answer_fields": "Back, Say",
+            "key_phrases_field": "Keys",
+        }
+
+    def test_the_learners_choices_and_other_keys_are_kept(self):
+        stored = {
+            "language": "en",
+            "note_types": {
+                "IS": {"key_phrases_field": "", "later": 1},  # "(none)" is a choice
+                "Basic": {"answer_fields": "Back"},
+            },
+        }
+        repo = FakeRepo({"voice_answer": stored})
+
+        NoteTypeEntryLink(repo, "voice_answer").write("IS", self.FIELDS)
+
+        section = repo.sections["voice_answer"]
+        assert section["note_types"]["IS"] == {
+            "key_phrases_field": "",
+            "later": 1,
+            "answer_fields": "Back, Say",
+        }
+        assert section["note_types"]["Basic"] == {"answer_fields": "Back"}
+        assert section["language"] == "en"
+
+    def test_an_entry_that_has_everything_writes_nothing(self):
+        stored = {
+            "note_types": {"IS": {"answer_fields": "Say", "key_phrases_field": ""}}
+        }
+        repo = FakeRepo({"voice_answer": stored})
+
+        assert not NoteTypeEntryLink(repo, "voice_answer").write("IS", self.FIELDS)
+        assert repo.writes == []
+
+    def test_no_preset_writes_nothing(self):
+        repo = FakeRepo()
+
+        assert not NoteTypeEntryLink(repo, "voice_answer").write(
+            "IS", VoiceAnswerFields()
+        )
+        assert repo.writes == []
+
+    def test_the_restated_keys_are_voice_answers_own(self):
+        # ADR-027: the library restates the entry keys instead of importing them.
+        from omnia.plugins.sample_library.domain.catalog import VOICE_ANSWER_KEYS
+        from omnia.plugins.voice_answer.config import NoteTypeFields
+
+        assert set(VOICE_ANSWER_KEYS) <= set(NoteTypeFields.__fields__)
 
 
 class TestAWholeInstall:

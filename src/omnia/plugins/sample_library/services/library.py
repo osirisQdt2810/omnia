@@ -8,7 +8,7 @@ An install runs in two halves because the halves need different threads. The col
 (:class:`~omnia.plugins.sample_library.services.installer.SampleInstaller`) runs inside a
 ``CollectionOp``, off the main thread, as one undo step. :meth:`SampleLibrary.finish` runs after
 it succeeds, on the main thread: it copies the tools, hands the template roles to Word Mastery
-and records the install. None of that is part of the undo step — files and add-on config are
+and the answer fields to Voice Answer, and records the install. None of that is part of the undo step — files and add-on config are
 not the collection's to undo — which the guide states.
 """
 
@@ -28,11 +28,13 @@ from omnia.plugins.sample_library.services.installer import (
     SampleInstaller,
 )
 from omnia.plugins.sample_library.services.ledger import (
+    VOICE_ANSWER_SECTION,
+    WORD_MASTERY_SECTION,
     ConfigSections,
     InstalledRecord,
     InstallLedger,
+    NoteTypeEntryLink,
     SampleStatus,
-    WordMasteryRolesLink,
 )
 from omnia.plugins.sample_library.services.tools import (
     ToolAction,
@@ -50,6 +52,7 @@ class InstallReport:
     headline: str
     tools: ToolCopyResult
     roles_written: bool = False
+    voice_written: bool = False
 
     @property
     def needs_restart(self) -> bool:
@@ -100,6 +103,13 @@ class InstallReport:
                     "Đã thiết lập vai trò thẻ cho Memory Stages.",
                 )
             )
+        if self.voice_written:
+            lines.append(
+                i18n.t(
+                    "Voice Answer now knows which fields hold this note type's answer.",
+                    "Voice Answer đã biết field nào chứa câu trả lời của note type này.",
+                )
+            )
         if self.needs_restart:
             lines.append(
                 i18n.t(
@@ -117,13 +127,15 @@ class SampleLibrary:
         self,
         catalog: SampleCatalog,
         ledger: InstallLedger,
-        roles: WordMasteryRolesLink,
+        roles: NoteTypeEntryLink,
+        voice: NoteTypeEntryLink,
         tools: UserToolFolder,
         language: UiLanguage,
     ) -> None:
         self._catalog = catalog
         self._ledger = ledger
         self._roles = roles
+        self._voice = voice
         self._tools = tools
         self._language = language
 
@@ -135,7 +147,8 @@ class SampleLibrary:
         return cls(
             catalog,
             InstallLedger(repo),
-            WordMasteryRolesLink(repo),
+            NoteTypeEntryLink(repo, WORD_MASTERY_SECTION),
+            NoteTypeEntryLink(repo, VOICE_ANSWER_SECTION),
             tools,
             UiLanguage(repo),
         )
@@ -202,7 +215,7 @@ class SampleLibrary:
         *,
         replace: Collection[str] = (),
     ) -> InstallReport:
-        """The steps after the collection op succeeded: tools, roles, the install record.
+        """The steps after the collection op succeeded: tools, roles, fields, the record.
 
         Args:
             sample: The sample just installed.
@@ -213,6 +226,9 @@ class SampleLibrary:
         copied = self._tools.apply(actions, sample.tools, replace=replace)
         roles_written = self._roles.write(
             plan.target_name, sample.manifest.word_mastery
+        )
+        voice_written = self._voice.write(
+            plan.target_name, sample.manifest.voice_answer
         )
         self._ledger.save(
             sample.id,
@@ -240,6 +256,7 @@ class SampleLibrary:
             headline=headline,
             tools=copied,
             roles_written=roles_written,
+            voice_written=voice_written,
         )
 
     def mark_installed(self, sample: Sample) -> InstalledRecord:
