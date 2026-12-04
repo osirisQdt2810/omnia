@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.phrase_check.cache import (
+from omnia.plugins.phrase_check.services.cache import (
     CacheKey,
     CorrectionCache,
     file_store,
