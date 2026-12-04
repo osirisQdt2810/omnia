@@ -25,8 +25,8 @@ from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
-    from omnia.core.providers.views.accounts import Row
     from omnia.core.providers.endpoints.server_control import ServerControl
+    from omnia.core.providers.views.accounts import Row
     from omnia.plugins.smart_notes.engine import GenerationResult
 
 logger = get_logger("ai_settings")
@@ -476,11 +476,11 @@ class AccountController:
         auto = bool(data.get("auto"))
 
         def fetch() -> tuple[list[Any], str]:
+            from omnia.core.providers.endpoints.openai_family import with_api_path
             from omnia.core.providers.errors import ProviderError
             from omnia.core.providers.llm.openai_compatible import (
                 OpenAICompatibleProvider,
             )
-            from omnia.core.providers.endpoints.openai_family import with_api_path
 
             http = self._endpoint_http(auto)
 

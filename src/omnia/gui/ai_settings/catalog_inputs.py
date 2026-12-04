@@ -16,8 +16,8 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core.logging import get_logger
-from omnia.core.providers.views.catalog import catalog_payload
 from omnia.core.providers.llm import LLM_PROVIDERS
+from omnia.core.providers.views.catalog import catalog_payload
 
 logger = get_logger(__name__)
 

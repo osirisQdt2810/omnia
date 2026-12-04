@@ -6,6 +6,8 @@ Pure data + helpers — no provider is built and no network is touched.
 from __future__ import annotations
 
 from omnia.core.providers import available_llm_providers, available_tts_providers
+from omnia.core.providers.llm import _IMAGE_MODELS, _TEXT_MODELS
+from omnia.core.providers.tts.base import TTSVoice
 from omnia.core.providers.views.catalog import (
     LLM_PROVIDERS,
     TTS_PROVIDERS,
@@ -17,8 +19,6 @@ from omnia.core.providers.views.catalog import (
     voice_options_for_language,
     voices_for,
 )
-from omnia.core.providers.llm import _IMAGE_MODELS, _TEXT_MODELS
-from omnia.core.providers.tts.base import TTSVoice
 
 
 class TestProviderSubsets:

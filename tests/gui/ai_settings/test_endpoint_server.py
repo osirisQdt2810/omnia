@@ -16,12 +16,12 @@ import types
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.endpoints.server_control import (
     RemoteControlUnsupportedError,
     ServerControl,
     ServerSettings,
 )
+from omnia.core.providers.errors import ProviderError
 from tests.conftest import SRC_ROOT
 from tests.gui.aqt_stubs import install_gui_stubs
 

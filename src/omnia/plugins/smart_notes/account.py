@@ -13,13 +13,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from omnia.core.providers.tts import voices_for
 from omnia.core.providers.views.accounts import (
     Row,
     canonical_llm_provider,
     central_models,
     llm_default_model,
 )
-from omnia.core.providers.tts import voices_for
 from omnia.plugins.smart_notes.engine.voice_pick import RandomVoice
 
 if TYPE_CHECKING:

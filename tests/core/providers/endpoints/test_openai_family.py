@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.providers.llm.registry import create_llm_provider
 from omnia.core.providers.endpoints.openai_family import (
     OPENAI_FAMILY_BASE_URLS,
     openai_family_base_url,
     with_api_path,
 )
+from omnia.core.providers.llm.registry import create_llm_provider
 from omnia.core.providers.tts.registry import create_tts_provider
 
 #: The vendor endpoints as they stand. A hand-written literal on purpose: a test that derives
@@ -111,8 +111,8 @@ class TestAServerYouRunYourselfHasNoDefault:
         assert out == "http://127.0.0.1:8721/v1"
 
     def test_calling_without_one_raises_where_it_can_be_fixed(self):
-        from omnia.core.providers.errors import ProviderError
         from omnia.core.providers.endpoints.openai_family import require_base_url
+        from omnia.core.providers.errors import ProviderError
 
         with pytest.raises(ProviderError) as caught:
             require_base_url("")

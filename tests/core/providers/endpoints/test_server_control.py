@@ -12,12 +12,12 @@ import json
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.endpoints.server_control import (
     RemoteControlUnsupportedError,
     ServerControl,
     ServerSettings,
 )
+from omnia.core.providers.errors import ProviderError
 
 _SETTINGS = {"idle_timeout_minutes": 30, "default_idle_timeout_minutes": 30}
 

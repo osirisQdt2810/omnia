@@ -127,8 +127,8 @@ class TestOfferingThem:
     def test_they_are_appended_after_the_shipped_ones(self):
         """Shipped first because that is what a fresh profile has; custom in the order added,
         so the picker does not reshuffle when one is edited."""
-        from omnia.core.providers.views.catalog import providers_with_custom
         from omnia.core.providers.llm import LLM_PROVIDERS
+        from omnia.core.providers.views.catalog import providers_with_custom
 
         offered = providers_with_custom(["custom:a", "custom:b"])
 
@@ -136,8 +136,8 @@ class TestOfferingThem:
         assert offered[len(LLM_PROVIDERS) :] == ["custom:a", "custom:b"]
 
     def test_none_configured_leaves_the_list_alone(self):
-        from omnia.core.providers.views.catalog import providers_with_custom
         from omnia.core.providers.llm import LLM_PROVIDERS
+        from omnia.core.providers.views.catalog import providers_with_custom
 
         assert providers_with_custom(None) == list(LLM_PROVIDERS)
 

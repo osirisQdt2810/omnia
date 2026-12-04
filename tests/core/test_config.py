@@ -688,8 +688,8 @@ class TestShippedModelDefaultsAreOffered:
         # of truth, reachable whenever a caller builds a provider from a dict with no model.
         # Assert the BEHAVIOUR — the id in the URL it actually requests — rather than scanning
         # source text, which would trip over a retired id merely mentioned in a comment.
-        from omnia.core.providers.views import catalog
         from omnia.core.providers.llm import create_llm_provider
+        from omnia.core.providers.views import catalog
 
         called: dict[str, str] = {}
 

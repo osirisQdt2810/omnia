@@ -18,11 +18,11 @@ from omnia.core.network.http import (
     UrllibHttpClient,
 )
 from omnia.core.network.limiter import PROVIDER_LIMITER
-from omnia.core.providers.errors import ProviderError, readable
 from omnia.core.providers.endpoints.openai_family import (
     openai_family_base_url,
     require_base_url,
 )
+from omnia.core.providers.errors import ProviderError, readable
 from omnia.core.providers.stt.base import STTProvider, Transcript, audio_filename
 from omnia.core.providers.stt.registry import register_stt
 

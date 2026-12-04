@@ -66,8 +66,8 @@ import json
 from collections.abc import Mapping
 
 from omnia.core.i18n import message_of, t
-from omnia.core.providers.views.catalog import catalog_payload
 from omnia.core.providers.tts import TTS_PROVIDERS
+from omnia.core.providers.views.catalog import catalog_payload
 from omnia.gui.assets import read_asset, read_assets, script_safe, with_i18n
 from omnia.plugins.smart_notes.config import (
     DEFAULT_TOOL_NAME,

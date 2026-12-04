@@ -8,13 +8,13 @@ from typing import Any, Optional
 
 from omnia.core.i18n import Text
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.llm.base import LLMProvider, PromptParts
-from omnia.core.providers.llm.registry import register_llm
 from omnia.core.providers.endpoints.openai_family import (
     openai_family_base_url,
     require_base_url,
 )
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.llm.base import LLMProvider, PromptParts
+from omnia.core.providers.llm.registry import register_llm
 
 #: The kinds a listed model can be for. A model with no ``kind`` is a text model: that is what
 #: every stock OpenAI-compatible server (vLLM, Ollama, LM Studio, llama.cpp) lists, and none of
