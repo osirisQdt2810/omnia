@@ -1,0 +1,127 @@
+/* ==========================================================================================
+   Omnia design tokens — the one palette, type scale and spacing every Omnia web page is drawn
+   with (archive/plans/ui-design/UI_DESIGN.md §4.1). A page prepends this sheet to its own
+   (gui/assets.with_tokens) and uses the tokens; it never names a colour of its own.
+
+   * Both themes are anchored on Anki's own tokens (canvas #f5f5f5 / #2c2c2c, elevated white /
+     #363636, primary #306bec), so a page reads as part of Anki in either theme.
+   * One accent: Anki's blue is the colour of every interactive control. A grade colour
+     (--again … --easy) appears only where a grade is shown; --ok/--warn/--danger always come
+     with a word or an icon.
+   * Every tint is rgba(var(--x-rgb), a). The QtWebEngine floor has no color-mix(); var() is
+     substituted before the value is parsed, so this works on it.
+   * The theme is the body class (omnia-light / omnia-dark), as every page already sets it.
+   ========================================================================================== */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui,
+    sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+
+  /* Type: hierarchy comes from weight and colour first, size last. */
+  --t-cap: 11px;      /* captions, keycaps, small heads (never uppercase) */
+  --t-help: 12px;     /* one line of help */
+  --t-body: 13px;     /* labels, controls */
+  --t-lead: 15px;     /* a lead heading */
+  --t-title: 21px;    /* a pane's title */
+  --t-display: 26px;  /* the overview's title */
+
+  /* Spacing: a 4px grid. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+  --s10: 40px;
+
+  /* Radii, chosen by hierarchy: a control < a group < a hero. Pills are 999px. */
+  --r-ctl: 7px; --r-group: 10px; --r-hero: 14px;
+
+  /* Motion is for state only (a switch, a menu, a toast), never decoration. */
+  --dur: 140ms; --ease: cubic-bezier(.2, .7, .3, 1);
+
+  font: 400 var(--t-body)/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+  color: var(--fg);
+  background: var(--canvas);
+}
+
+body.omnia-light {
+  --canvas: #f5f5f5;
+  --side: #ebebeb;
+  --surface: #ffffff;
+  --surface-2: #fafafa;
+  --hover: rgba(0, 0, 0, .045);
+  --pressed: rgba(0, 0, 0, .08);
+  --hairline: #e2e2e2;
+  --hairline-strong: #d2d2d2;
+  --group-line: #e4e4e6;
+  --fg: #1c1c1e;
+  --fg-muted: #6a6a6e;
+  --fg-faint: #9a9a9e;
+  --control-bg: #ffffff;
+  --control-border: #cdcdd1;
+  --control-shadow: 0 1px 1px rgba(0, 0, 0, .05);
+  --raised: #ffffff;
+  --seg-bg: #ececee;
+  --track: #dcdcde;
+  --switch-off: #d6d6d9;
+  --kbd-bg: #ffffff; --kbd-border: #c9c9cd; --kbd-shadow: #b9b9bd;
+  --popover: #ffffff;
+  --shadow-pop: 0 10px 30px rgba(0, 0, 0, .14), 0 2px 6px rgba(0, 0, 0, .06);
+
+  --accent: #306bec; --accent-rgb: 48, 107, 236; --accent-text: #1d4ed8; --on-accent: #ffffff;
+  --selected: #dbe5fc;
+  --focus: #3b82f6;
+
+  --ok: #15803d;   --ok-rgb: 21, 128, 61;
+  --warn: #b45309; --warn-rgb: 180, 83, 9;
+  --danger: #dc2626; --danger-rgb: 220, 38, 38;
+
+  /* Anki's answer buttons: the grade colours, with the ink that reads on them. */
+  --again: #dc2626; --again-rgb: 220, 38, 38;
+  --hard: #b45309;  --hard-rgb: 180, 83, 9;
+  --good: #15803d;  --good-rgb: 21, 128, 61;
+  --easy: #1d4ed8;  --easy-rgb: 29, 78, 216;
+  --grade-ink: #ffffff;
+}
+
+/* Dark: Anki's night mode. Hairlines are light and translucent (Anki's own #202020 borders read
+   as grooves on raised dark surfaces); raised surfaces are lighter; accents are desaturated. */
+body.omnia-dark {
+  --canvas: #2a2a2b;
+  --side: #232324;
+  --surface: #353536;
+  --surface-2: #303031;
+  --hover: rgba(255, 255, 255, .06);
+  --pressed: rgba(255, 255, 255, .10);
+  --hairline: rgba(255, 255, 255, .08);
+  --hairline-strong: rgba(255, 255, 255, .13);
+  --group-line: rgba(255, 255, 255, .075);
+  --fg: #f2f2f3;
+  --fg-muted: #a9a9ad;
+  --fg-faint: #78787c;
+  --control-bg: #414143;
+  --control-border: rgba(255, 255, 255, .12);
+  --control-shadow: 0 1px 1px rgba(0, 0, 0, .25);
+  --raised: #5a5a5d;
+  --seg-bg: #2b2b2c;
+  --track: #4a4a4d;
+  --switch-off: #57575a;
+  --kbd-bg: #4a4a4c; --kbd-border: rgba(255, 255, 255, .14); --kbd-shadow: #1f1f20;
+  --popover: #3c3c3e;
+  --shadow-pop: 0 12px 34px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3);
+
+  --accent: #3b78f0; --accent-rgb: 59, 120, 240; --accent-text: #93b8ff; --on-accent: #ffffff;
+  --selected: rgba(59, 120, 240, .28);
+  --focus: #5b95ff;
+
+  --ok: #4ade80;   --ok-rgb: 74, 222, 128;
+  --warn: #fbbf24; --warn-rgb: 251, 191, 36;
+  --danger: #f87171; --danger-rgb: 248, 113, 113;
+
+  --again: #f87171; --again-rgb: 248, 113, 113;
+  --hard: #fbbf24;  --hard-rgb: 251, 191, 36;
+  --good: #4ade80;  --good-rgb: 74, 222, 128;
+  --easy: #93c5fd;  --easy-rgb: 147, 197, 253;
+  --grade-ink: #141416;
+}

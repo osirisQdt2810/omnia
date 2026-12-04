@@ -34,7 +34,7 @@ from itertools import groupby
 from omnia.core import i18n
 from omnia.core.i18n import Text, t, tr
 from omnia.core.labels import AI_SETTINGS_WINDOW
-from omnia.gui.assets import read_asset, read_assets, with_i18n
+from omnia.gui.assets import read_asset, read_assets, with_i18n, with_tokens
 from omnia.gui.settings.categories import CategoryStyle, category_style
 
 _NON_SLUG = re.compile(r"[^a-z0-9]+")
@@ -191,7 +191,7 @@ def build_settings_html(
         title=html.escape(
             t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
         ),
-        css=read_asset(__file__, "web", "settings.css"),
+        css=with_tokens(read_asset(__file__, "web", "settings.css")),
         actions=_header_actions_html(),
         landing=_landing_html(categories, hidden=bool(shown)),
         categories=views,
