@@ -1,7 +1,7 @@
 """The Tools tab's controller: author, review, test, save and delete user-authored tools.
 
 The Anki glue over
-:mod:`omnia.plugins.smart_notes.engine.tools.user_tools` (the on-disk store + loader + the
+:mod:`omnia.plugins.smart_notes.engine.tools.user` (the on-disk store + loader + the
 review gate) and :class:`~omnia.plugins.smart_notes.authoring.tool_author.ToolAuthor` (the one
 LLM call). The flow it enforces is the safety model, so it is worth stating in one place:
 
@@ -10,7 +10,7 @@ LLM call). The flow it enforces is the safety model, so it is worth stating in o
 2. ``user_tool_test`` compiles that exact source and runs it once on the user's sample value,
    also off-thread (a user tool is arbitrary Python; the main thread must not wait on it).
 3. ``user_tool_save`` REFUSES unless that exact source has been through step 2 in this session
-   (:class:`~omnia.plugins.smart_notes.engine.tools.user_tools.ReviewGate`). The disabled Save
+   (:class:`~omnia.plugins.smart_notes.engine.tools.user.tester.ReviewGate`). The disabled Save
    button in the page is a courtesy; this is the rule.
 4. ``user_tool_delete`` first reports which fields reference the tool and only deletes once the
    page confirms.
@@ -50,7 +50,7 @@ from omnia.plugins.smart_notes.engine.tools import (
     user_tool_name,
     validate_slug,
 )
-from omnia.plugins.smart_notes.engine.tools.media_sample import (
+from omnia.plugins.smart_notes.engine.tools.user.media_sample import (
     MediaSampleStage,
     image_data_uri,
     media_family,
@@ -131,7 +131,7 @@ class UserToolsController:
         this flow arbitrary execution happens exactly once — on Run, after the risk banner has
         told the user what the code reaches for. The form is needed before Run, so it is read
         from the source text instead (see
-        :func:`~omnia.plugins.smart_notes.engine.tools.user_tools.declared_inputs`). One AST
+        :func:`~omnia.plugins.smart_notes.engine.tools.user.tester.declared_inputs`). One AST
         parse, cheap enough to answer on a keystroke debounce, like ``user_tool_risks`` beside
         it — so this is synchronous and un-threaded too.
         """
@@ -165,7 +165,7 @@ class UserToolsController:
         The picker is filtered to the kind that input declares and opens in the collection's
         media folder — where the interesting files already are — but accepts a file from
         anywhere. Whatever is chosen is staged OUTSIDE the collection (see
-        :class:`~omnia.plugins.smart_notes.engine.tools.media_sample.MediaSampleStage` for why a
+        :class:`~omnia.plugins.smart_notes.engine.tools.user.media_sample.MediaSampleStage` for why a
         test must not add to synced media), under this input's own slot, so another input's file
         stays staged.
 

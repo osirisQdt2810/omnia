@@ -55,8 +55,10 @@ from omnia.plugins.smart_notes.config import (  # noqa: E402
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
 )
-from omnia.plugins.smart_notes.engine.tools.user_tools import (  # noqa: E402
+from omnia.plugins.smart_notes.engine.tools.user.loader import (  # noqa: E402
     UserToolLoader,
+)
+from omnia.plugins.smart_notes.engine.tools.user.store import (  # noqa: E402
     UserToolStore,
 )
 from omnia.plugins.smart_notes.transfer.bundle import parse_bundle  # noqa: E402

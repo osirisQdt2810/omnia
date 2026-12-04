@@ -255,7 +255,7 @@ class SmartNotesPlugin(FeaturePlugin):
         """Import every ``user_files/tools/*.py`` so its ``@register_tool`` runs.
 
         Real Python the user authored through the Tools tab (see
-        :mod:`omnia.plugins.smart_notes.engine.tools.user_tools` for what that means and why it
+        :mod:`omnia.plugins.smart_notes.engine.tools.user` for what that means and why it
         is acceptable). The loader isolates each file, so a broken one is logged and skipped;
         this guard is the outer belt — nothing about optional user tools may stop the feature
         from enabling.

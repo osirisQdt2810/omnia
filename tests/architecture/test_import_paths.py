@@ -215,7 +215,7 @@ class TestEveryOmniaPathResolves:
         assert moved == [], f"user tools import these paths (ADR-039): {moved}"
 
     def test_every_omnia_module_a_user_tool_may_import_exists(self, tree):
-        from omnia.plugins.smart_notes.engine.tools.user_tools import ImportGuard
+        from omnia.plugins.smart_notes.engine.tools.user.guard import ImportGuard
 
         allowed = sorted(
             m for m in ImportGuard.ALLOWED_MODULES if m.startswith("omnia")

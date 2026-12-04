@@ -1297,10 +1297,8 @@ class TestTeardownIsKeyedOnTheNamespace:
             get_tool,
             register_tool,
         )
-        from omnia.plugins.smart_notes.engine.tools.user_tools import (
-            UserToolLoader,
-            UserToolStore,
-        )
+        from omnia.plugins.smart_notes.engine.tools.user.loader import UserToolLoader
+        from omnia.plugins.smart_notes.engine.tools.user.store import UserToolStore
 
         before = dict(TOOL_REGISTRY)
         try:
@@ -1327,10 +1325,8 @@ class TestTeardownIsKeyedOnTheNamespace:
 
     def test_a_builtin_is_never_dropped(self, tmp_path):
         from omnia.plugins.smart_notes.engine.tools.registry import get_tool
-        from omnia.plugins.smart_notes.engine.tools.user_tools import (
-            UserToolLoader,
-            UserToolStore,
-        )
+        from omnia.plugins.smart_notes.engine.tools.user.loader import UserToolLoader
+        from omnia.plugins.smart_notes.engine.tools.user.store import UserToolStore
 
         UserToolLoader(UserToolStore(tmp_path / "tools")).unload_all()
 

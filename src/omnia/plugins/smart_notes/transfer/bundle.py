@@ -29,7 +29,7 @@ from pydantic import Field
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
 from omnia.plugins.smart_notes.config import SmartNotesNoteTypeConfig
-from omnia.plugins.smart_notes.engine.tools.user_tools import USER_TOOL_PREFIX
+from omnia.plugins.smart_notes.engine.tools.user.naming import USER_TOOL_PREFIX
 
 #: Bumped when a field is added that an older Omnia could not simply ignore. Import refuses a
 #: HIGHER version rather than guessing: a bundle from a newer Omnia may encode a chain shape
