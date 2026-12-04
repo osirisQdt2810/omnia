@@ -31,10 +31,10 @@ from omnia.core.sync import (
     parse_machine_id,
     parse_passcode,
 )
-from omnia.gui.sync.sharing import session
-from omnia.gui.sync.sharing.collect import inventory_reader
 from omnia.gui.sync.html import PanelState, build_sync_html
 from omnia.gui.sync.offer.html import machine_name
+from omnia.gui.sync.sharing import session
+from omnia.gui.sync.sharing.collect import inventory_reader
 from omnia.gui.web_dialog import WebDialog
 
 logger = get_logger("sync")
