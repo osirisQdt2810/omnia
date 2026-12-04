@@ -44,11 +44,11 @@ import omnia.core
 from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.network.pinned_download import DownloadFeedback
+from omnia.core.network.progress_feedback import AnkiProgressFeedback
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts.base import TTSVoice
 from omnia.core.providers.tts.local.kokoro_server import VOICE_FILES
 from omnia.core.providers.tts.local.managed_server import ManagedServerTTS
-from omnia.core.providers.tts.local.voice_models import AnkiProgressFeedback
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.providers.tts.speed import NORMAL
 from omnia.core.runtime.native_runtime import (

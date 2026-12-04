@@ -25,9 +25,9 @@ from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, message_of, t, tr
+from omnia.core.i18n import Text, message_of, t
 from omnia.core.logging import get_logger
-from omnia.core.network.pinned_download import DownloadFeedback
+from omnia.core.network.progress_feedback import AnkiProgressFeedback
 from omnia.core.providers.errors import ProviderError
 from omnia.core.sync.tailscale import (
     LINUX_INSTALL_PAGE,
@@ -40,28 +40,6 @@ from omnia.gui.embedded import PageOp
 from omnia.gui.sync.tailscale.row import TailscaleRow
 
 logger = get_logger("sync")
-
-
-class _DialogFeedback(DownloadFeedback):
-    """The download's two-way conversation with the progress dialog it runs under.
-
-    The same shape as the voice store's: a label that counts the megabytes, and a Cancel the
-    download polls between chunks. Neither may break a working download, so both swallow what
-    a vanished dialog raises.
-    """
-
-    def report(self, message: str) -> None:
-        try:
-            anki_compat.progress_label(tr(message))
-        except Exception:
-            logger.debug("sync: could not update the progress dialog", exc_info=True)
-
-    def cancelled(self) -> bool:
-        try:
-            return anki_compat.progress_was_cancelled()
-        except Exception:  # no dialog: nobody can have clicked Cancel
-            logger.debug("sync: could not read the cancel flag", exc_info=True)
-            return False
 
 
 class TailscaleHelper:
@@ -145,7 +123,7 @@ class TailscaleHelper:
             return
         self._update(note="", failed=False, busy=True)
         anki_compat.run_in_background(
-            lambda: self._installer.download(_DialogFeedback()),
+            lambda: self._installer.download(AnkiProgressFeedback()),
             on_success=self._downloaded,
             on_failure=self._download_failed,
             parent=self._parent(),
