@@ -195,6 +195,17 @@ class TestOpenAIStreamParsing:
         with pytest.raises(ProviderError, match="overloaded"):
             next(stream)
 
+    def test_an_empty_error_key_on_every_chunk_is_not_an_error(self):
+        # Some gateways send ``"error": null`` on every chunk; only a real error aborts.
+        body = _sse({**_delta("he"), "error": None}, {**_delta("llo"), "error": {}})
+        chunks = list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
+        assert [c.text for c in chunks] == ["he", "llo"]
+
+    def test_the_streamed_usage_is_left_for_external_readers(self):
+        provider = _openai(FakeHttpClient(data=_sse(_delta("a"), _USAGE)))
+        list(provider.stream_text(_PARTS))
+        assert provider.last_usage == {"in": 9, "out": 3, "total": 12}
+
 
 class _ClosableLines:
     """A line iterator that records whether it was closed (the connection, in real life)."""
