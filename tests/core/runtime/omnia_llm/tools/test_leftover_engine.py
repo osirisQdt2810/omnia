@@ -84,7 +84,9 @@ class TestClearing:
         killed: list[tuple[int, int]] = []
 
         assert _engine(home, runner, killed).clear() is True
-        assert [sig for _, sig in killed] == [signal.SIGTERM, signal.SIGKILL]
+        # Windows has no SIGKILL; the code falls back to SIGTERM there, as this does.
+        hard = getattr(signal, "SIGKILL", signal.SIGTERM)
+        assert [sig for _, sig in killed] == [signal.SIGTERM, hard]
 
     def test_a_process_that_is_not_ours_is_never_touched(self, tmp_path):
         runner = _Runner(pids=b"999", command=b"/usr/bin/some-other-server")
