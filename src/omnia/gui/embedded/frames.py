@@ -28,7 +28,7 @@ from typing import Any, Optional
 
 from omnia.core.logging import get_logger
 from omnia.core.reviewer.web_injector import parse_message
-from omnia.gui.settings.embedded.page import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.embedded.page import EmbeddedPage, FrameHost, PageOp
 
 logger = get_logger()
 
@@ -113,6 +113,9 @@ class EmbeddedFrames:
         not open is answered with None — as a window answers a message it does not route. An op
         that raises is logged and answered with None, so one failing control cannot break the
         window.
+
+        Routed on the op alone, not the envelope's ``plugin``: the pane the message came from
+        already names its page, which is all a window's own routing ever told apart.
         """
         ops = self._ops.get(pane_id)
         parsed = parse_message(message) if ops is not None else None

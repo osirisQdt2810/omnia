@@ -6,7 +6,7 @@ is the thin Qt glue that supplies the view-models, answers the ``pycmd`` ops in
 :data:`HANDLERS`, titles the window after the pane on screen and reopens it on the pane it was
 last on. A category's settings are a pane too: Grading's settings sections, one tab each
 (ADR-041), and the AI settings, a page of their own drawn in the pane's frame and answered
-through ``embed`` (``gui/settings/embedded``). Only loaded inside Anki.
+through ``embed`` (``gui/embedded``). Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
     describe_shortcut,
 )
-from omnia.gui.settings.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
+from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
 from omnia.gui.settings.html import SAVE_BEFORE_CLOSE, build_settings_html
 from omnia.gui.settings.page import (
     EMBEDDED_SETTINGS,

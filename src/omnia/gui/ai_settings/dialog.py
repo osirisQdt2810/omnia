@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from omnia.core.i18n import t
 from omnia.gui.ai_settings.page import AiSettingsPage
-from omnia.gui.settings.embedded import FrameHost
+from omnia.gui.embedded import FrameHost
 from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:

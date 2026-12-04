@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from omnia.gui.settings.embedded import EmbeddedFrames, EmbeddedPage, with_bridge
+from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage, with_bridge
 
 
 class _Page(EmbeddedPage):
