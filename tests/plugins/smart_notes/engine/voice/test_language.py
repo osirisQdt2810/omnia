@@ -11,7 +11,10 @@ import pytest
 from omnia.core.providers import ProviderError
 from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.smart_notes.engine import GenerationService
-from omnia.plugins.smart_notes.engine.language import LanguageDetector, detect_language
+from omnia.plugins.smart_notes.engine.voice.language import (
+    LanguageDetector,
+    detect_language,
+)
 from tests.conftest import FakeLLMProvider, FakeTTSProvider, real_llm_provider_or_skip
 
 

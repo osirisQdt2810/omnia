@@ -703,7 +703,7 @@ class FieldBatchRunner:
 
         Only notes whose gate already said "dispatch" are here at all: the block gate, the skip
         predicate and the overwrite rule ran on the driver thread before the wave was built
-        (:meth:`~omnia.plugins.smart_notes.engine.note_run.NoteRun.next_dispatch`), so "only
+        (:meth:`~omnia.plugins.smart_notes.engine.execution.note_run.NoteRun.next_dispatch`), so "only
         notes that actually need the field enter a chunk" costs this method nothing.
         """
         tasks: list[WaveTask] = []
@@ -800,7 +800,7 @@ def _errored(exc: Exception) -> PipelineResult:
     """An exhausted chain carrying ``exc``, so the note records a field ERROR.
 
     The ``kind`` matters more than the message: ``"error"`` is what
-    :class:`~omnia.plugins.smart_notes.engine.note_run.NoteRun` turns into a
+    :class:`~omnia.plugins.smart_notes.engine.execution.note_run.NoteRun` turns into a
     ``FailedField(kind="error")``, and that is what keeps the note out of ``empty_note_ids`` and
     therefore out of the clip discarder. A chunk failure miscategorised as "nothing to make
     here" would turn a provider outage into deleted user notes.

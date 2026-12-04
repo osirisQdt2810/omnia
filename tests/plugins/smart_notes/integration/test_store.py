@@ -228,7 +228,7 @@ class TestSyncedBlobForwardCompat:
     def test_unknown_dep_kind_survives_and_never_blocks(self):
         # A dependency kind from a future release: kept verbatim (so the newer device gets it
         # back) and treated as the weaker "soft" semantics — it orders, it cannot block.
-        from omnia.plugins.smart_notes.engine.graph import FieldGraph
+        from omnia.plugins.smart_notes.engine.dependencies.graph import FieldGraph
 
         config = SmartNotesNoteTypeConfig(
             note_type="Basic",

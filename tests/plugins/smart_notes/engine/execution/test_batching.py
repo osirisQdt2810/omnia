@@ -27,7 +27,7 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesSettings,
 )
 from omnia.plugins.smart_notes.engine import GenerationService
-from omnia.plugins.smart_notes.engine.batching import (
+from omnia.plugins.smart_notes.engine.execution.batching import (
     SOLO_PLANNER,
     BatchShapeError,
     ChunkTask,

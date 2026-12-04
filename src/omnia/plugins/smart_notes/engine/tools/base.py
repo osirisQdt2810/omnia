@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from omnia.core.providers import ProviderHub
     from omnia.plugins.smart_notes.config import SmartNotesFieldRule
     from omnia.plugins.smart_notes.engine.generators import GenerationResult
-    from omnia.plugins.smart_notes.engine.language import LanguageDetector
+    from omnia.plugins.smart_notes.engine.voice.language import LanguageDetector
 
 
 #: What testing one of a tool's inputs asks of a person. ``"text"`` is typed in place; every
@@ -87,7 +87,7 @@ class ToolError(ProviderError):
     """Raised by a tool that BROKE (bad params, provider failure, unusable input).
 
     A :class:`~omnia.core.providers.errors.ProviderError` subclass, mirroring
-    :class:`~omnia.plugins.smart_notes.engine.ordering.SmartNotesCycleError`, so every caller
+    :class:`~omnia.plugins.smart_notes.engine.dependencies.ordering.SmartNotesCycleError`, so every caller
     that already handles provider failures handles a tool failure too. Raising is the ONLY way
     a tool reports breakage — the three outcome types all mean "no result, and that's fine".
     """
