@@ -12,12 +12,12 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.providers import ProviderError, create_tts_provider
-from omnia.core.providers.tts.remote.edge_tts import EdgeTTS
-from omnia.core.providers.tts.remote.openai_compatible import OpenAICompatibleTTS
 from omnia.core.providers.tts.registry import (
     available_tts_providers,
     tts_providers_with_ext,
 )
+from omnia.core.providers.tts.remote.edge_tts import EdgeTTS
+from omnia.core.providers.tts.remote.openai_compatible import OpenAICompatibleTTS
 
 
 class TestProvidersByFormat:

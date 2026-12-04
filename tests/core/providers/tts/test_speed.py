@@ -93,7 +93,9 @@ class TestWhatEachProviderActuallySends:
         assert seen["rate"] == "-20%"
 
     def test_openai_sends_speed_only_when_asked(self):
-        from omnia.core.providers.tts.remote.openai_compatible import OpenAICompatibleTTS
+        from omnia.core.providers.tts.remote.openai_compatible import (
+            OpenAICompatibleTTS,
+        )
 
         sent: list = []
 

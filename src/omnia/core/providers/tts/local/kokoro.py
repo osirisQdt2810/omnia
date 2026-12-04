@@ -47,9 +47,12 @@ from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts.base import TTSVoice
 from omnia.core.providers.tts.local.kokoro_server import VOICE_FILES
 from omnia.core.providers.tts.local.managed_server import ManagedServerTTS
+from omnia.core.providers.tts.local.voice_models import (
+    AnkiProgressFeedback,
+    DownloadFeedback,
+)
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.providers.tts.speed import NORMAL
-from omnia.core.providers.tts.local.voice_models import AnkiProgressFeedback, DownloadFeedback
 from omnia.core.runtime.native_runtime import (
     NativeRuntimeManager,
     NativeRuntimeSpec,
