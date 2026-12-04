@@ -105,6 +105,10 @@ class VoiceView:
         )
 
 
+# ponytail: this module holds both the card scripts and the RecordButton strategy below, inside a
+# flat package of 13 modules -- when voice_answer is layered (domain/services/integration/ui, the
+# restructure series), move ButtonState, RecordButton and its two buttons to a ui/ module of
+# their own.
 @dataclass(frozen=True)
 class ButtonState:
     """What the 🎤 button says: its phase, a short label and what hovering it explains."""
