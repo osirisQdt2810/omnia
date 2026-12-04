@@ -68,7 +68,6 @@ Installing **AnkiVocabulary**:
 | **Left** | the samples, each with its status (below) |
 | **Show hidden samples** | also lists samples that are still being prepared |
 | **Right** | the sample's summary, its **Install** and **Update** buttons, then two tabs: **Study guide** (the guide, followed by a table of recommended settings) and **Note type features** (below) |
-| **EN / VI** | above the guide; switches Omnia's language (see below) |
 
 | Status | Means | What to do |
 |---|---|---|
@@ -80,9 +79,9 @@ Installing **AnkiVocabulary**:
 | **Another note type uses this name** | You have a note type with the same name, but its fields or card types differ from the sample's (for example, one you built by hand). Hover the status for the details. | **Install**, then choose between updating it and installing a copy. |
 | **Coming soon** | Being prepared; its guide can be read, but there is nothing to install yet. | nothing yet |
 
-**EN / VI** is the same switch as **EN | VI** at the bottom of the sidebar in Omnia's settings: the
-study guide and the rest of Omnia change together, and the choice follows your collection to your
-other computers. A sample without a Vietnamese guide shows its English one, with a note above it saying so.
+The study guide is in Omnia's language: switch it with **EN | VI** at the bottom of the sidebar in
+Omnia's settings, which changes the rest of Omnia too and follows your collection to your other
+computers. A sample without a Vietnamese guide shows its English one, with a note above it saying so.
 
 ## A sample that is already in your collection
 

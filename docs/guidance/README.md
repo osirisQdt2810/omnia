@@ -1,9 +1,13 @@
 # Guides
 
-How to use Omnia's features, step by step. In Omnia, the same guide opens from a feature's page:
-*Tools → Omnia* → the feature in the sidebar → **Guide** at the top right of its page.
+How to use Omnia's features, step by step. In Omnia, the same guide opens on a feature's page:
+*Tools → Omnia* → the feature in the sidebar → **Guide** at the top right of its page. The guide
+takes the place of the settings, one tab per section; **← Settings** (or **Guide** again) brings
+the settings back.
 
 ![Omnia's settings: the sidebar lists every feature; the overview shows how each one is set up](images/settings-home.png)
+
+![Auto Flip's guide read on its page: one tab per section, and the way back to its settings](images/guide-pane.png)
 
 Every guide can be read in English or Vietnamese. The **EN | VI** switch at the bottom of the
 sidebar in Omnia's settings changes Omnia's language everywhere, these guides included.
