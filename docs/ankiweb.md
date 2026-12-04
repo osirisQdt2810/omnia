@@ -23,7 +23,7 @@ Open it from **Tools → Omnia**.
 | **Word Lookup** | Answers "is this word already in my collection?" for the companion web and desktop clippers. |
 | **Phrase Check** | Corrects a phrase you select in a clipper: every mistake as its own card with its own reason, then the sentence rewritten with the changes marked. |
 | **Cultivation** | Your English level as CEFR (A1–C2) from what your Anki cards show you can recall, named as a cultivation realm, rising with practice and falling with neglect. Read-only on your collection. |
-| **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. Always there, under Samples at the top of the settings; a sample's own features (Conversation View) are turned on per note type here. |
+| **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. Always there: each sample is an item of the settings' sidebar, under Samples & study, and a sample's own features (Conversation View) are turned on per note type in its pane. |
 
 ## Sync — two computers, a few decks, no export files
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import types
 
 import pytest
 
@@ -198,6 +199,7 @@ def dialog():
         def __init__(self, repo: _Repo) -> None:  # deliberately NOT SettingsDialog's
             self._manager = type("M", (), {"config": repo})()
             self._pane = ""
+            self._samples = types.SimpleNamespace(sample_of_pane=lambda _id: None)
             self._jobs_shown = {"x": (1, "", False)}
             self._sync_shown = (5, "tip")
             self.children = [_Child(), object()]
@@ -207,6 +209,7 @@ def dialog():
             self._frames = EmbeddedFrames(
                 {}, eval_js=self.evaluated.append, parent_widget=lambda: self
             )
+            self._pane_scripts = {"settings:AI": "window.aiSettings.showTab('keys');"}
 
         def _render(self, view: str = "") -> str:
             self.rendered.append(view)
@@ -252,6 +255,7 @@ class TestSetLanguage:
 
         assert window._jobs_shown == {}
         assert window._sync_shown == (None, "")
+        assert window._pane_scripts == {}  # it was for a page that is gone
 
     def test_a_failed_write_still_switches(self, dialog):
         window = dialog(_Repo(fail=True))

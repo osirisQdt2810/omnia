@@ -10,7 +10,9 @@ This package holds the parts that need no Anki:
   opens it;
 * :mod:`.protocol` — the wire: what a source offers, what one machine asks another to pack, the
   source's read-only session (ADR-020's five conditions, in code) and the target's client;
-* :mod:`.pull` — what the target asks for, what it would land on, and how far the pull has got.
+* :mod:`.pull` — what the target asks for, what it would land on, and how far the pull has got;
+* :mod:`.tailscale` — whether this computer can be reached from another network, and the
+  official installer that makes it so.
 
 Nothing here imports ``aqt`` or ``anki``: the service takes a callable that reads the collection,
 and marshalling that onto the Qt main thread is the caller's job.

@@ -102,11 +102,11 @@ missed.
 
 ### Sample Library: a ready-made vocabulary deck with a study guide
 
-*Samples, at the top of Omnia's settings.* Install a finished note type in one click: its fields,
-its card designs, the Smart Notes setup that fills it, and a guide to studying with it. The first
-sample, AnkiVocabulary, has three cards per English word.
+*Samples & study, in the sidebar of Omnia's settings: one item per sample.* Install a finished
+note type in one click: its fields, its card designs, the Smart Notes setup that fills it, and a
+guide to studying with it. The first sample, AnkiVocabulary, has three cards per English word.
 
-![The Sample Library with the AnkiVocabulary study guide](docs/guidance/sample-library/images/ankivocabulary.png)
+![A sample's pane in Omnia's settings: its status, its buttons and its note type features](docs/guidance/sample-library/images/sample-pane.png)
 
 **[Full guide →](docs/guidance/sample-library/README.md)**
 

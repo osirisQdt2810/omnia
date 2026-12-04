@@ -63,6 +63,48 @@ ordinary endpoint the learner can remove).
 
 ---
 
+## 2026-12-05 — Sync: a "Set up Tailscale" row in the Sync pane
+
+**What:** The Sync pane's *This computer* card gains a Tailscale row with one line of state and one
+action: **not installed** → *Install Tailscale* (Windows: the official `tailscale-setup-<ver>.exe`;
+macOS: the standalone `Tailscale-<ver>-macos.pkg`; Linux: opens the official install page, since
+there is no installer file), **installed, not connected** → *Open Tailscale* plus the sign-in hint
+(same account on both), **connected** → "your ID works from any network". Every state but
+connected says it is not needed on the same network; *Check again* re-detects. When a detection
+finds a different best address while sharing is on (Tailscale connected after the ID was built),
+the ID is rebuilt from the addresses that detection found and the card says why.
+**Why:** Sync dials the other computer directly, so two computers on different networks need a mesh
+network; learners hit "did not answer in time" and had to read networking docs to get past it.
+**Files:** `src/omnia/core/sync/tailscale/` (new: `detector.py` — `TailscaleDetector`/`TailscaleStatus`
+from file checks + the existing `reachability` probe, no subprocess; `installer.py` —
+`TailscaleInstaller` resolves `pkgs.tailscale.com/stable/?mode=json`, the `.sha256` beside the file
+and its `HEAD` Content-Length into a `RemoteAsset`, downloaded via `PinnedDownloader`),
+`src/omnia/gui/sync/tailscale/` (new: `row.py` pure HTML, `helper.py` glue: background detection,
+download under the progress dialog, `open_local_path`/`open_external_url`), `gui/sync/page.py`
+(ops `mesh-check`/`mesh-install`/`mesh-open`, `shown()` re-detects, ID refresh), `gui/sync/html.py`,
+`web/sync.js|css`, `docs/guidance/sync/README.md` + `README.vi.md`; tests under
+`tests/core/sync/tailscale/` and `tests/gui/sync/tailscale/`.
+**How to verify:** `pytest tests/core/sync/tailscale tests/gui/sync -q`. By hand on a spare profile:
+Tools → Omnia → Sync; the row reads the state; on a machine without Tailscale, *Install Tailscale*
+downloads (progress dialog) and opens the OS installer.
+**Notes / rollback:** No config keys, no change to the sync protocol or the ID format. The pin is the
+digest Tailscale publishes beside each file (fetched over HTTPS from the same origin), not one kept in
+this repo — a checked-in pin would go stale every Tailscale release; a file that does not match it is
+deleted, never opened. The installer is opened, never run silently: UAC / the macOS installer and its
+system-extension + VPN prompts are the user's. DOM hooks are named `mesh-*` so the pairing page itself
+still never names the transport (`test_the_page_never_mentions_the_transport`). "Connected through
+Tailscale" is only said when a mesh-range address AND Tailscale on disk agree (`through_tailscale`):
+the range is shared address space a phone tether can hand out, so an address alone gets a neutral
+"may already be reachable" line that keeps the install step. A copy of the installer already in the
+temp folder is re-hashed before reuse (the downloader's own reuse is by size). A detection that
+moves the ID, and the row's first answer, redraw the pane; every other row update is pushed in
+place (`window.omniaSyncMesh`, via `FrameHost.eval_js`), so a reopened pane keeps a typed but
+unchecked peer ID and code, and a pressed *Check again* always gets its button back.
+`AnkiProgressFeedback` moved to `core/network/progress_feedback.py` (shared with piper/kokoro).
+Rollback: revert the PR.
+
+---
+
 ## 2026-12-05 — Native runtimes: admin tools, Stop, {home}/{mode} and a server log
 
 **What:** `NativeRuntimeManager` gains `run_tool(spec, argv, *, stdin, on_line)` (an admin command

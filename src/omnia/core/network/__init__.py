@@ -40,6 +40,7 @@ _EXPORTS: dict[str, str] = {
     "PinnedDownloader": "pinned_download",
     "RemoteAsset": "pinned_download",
     "UrllibByteStreamer": "pinned_download",
+    "AnkiProgressFeedback": "progress_feedback",
     "OPCODE_BINARY": "websocket",
     "OPCODE_CLOSE": "websocket",
     "OPCODE_CONTINUATION": "websocket",

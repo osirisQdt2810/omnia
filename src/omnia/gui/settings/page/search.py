@@ -1,4 +1,4 @@
-"""What the settings page's search looks through: every feature, pane and setting by name.
+"""What the settings page's search looks through: every feature, sample, pane and setting by name.
 
 Built in Python from what each plugin declares (``config_schema()``, pure and cheap) and baked
 into the page as JSON, so searching costs no round trip. It holds labels and section titles in
@@ -27,10 +27,8 @@ class SearchEntry:
     Attributes:
         label: What it is called, as the page shows it.
         where: Where it lives: a setting's feature (and section), a feature's category.
-        pane: The pane it opens: a feature's, or a category's settings ("" for a window).
+        pane: The pane it opens: a feature's, a sample's, or a category's settings.
         key: The setting's key, so the page can point at its row ("" for a whole feature).
-        action: The op of the window it opens ("" for a pane).
-        target: The category that window belongs to, sent with its op.
         tab: The tab of a settings pane the setting is on ("" elsewhere).
     """
 
@@ -38,8 +36,6 @@ class SearchEntry:
     where: str
     pane: str = ""
     key: str = ""
-    action: str = ""
-    target: str = ""
     tab: str = ""
 
 
@@ -55,7 +51,7 @@ class SearchIndex:
         categories: Sequence[CategoryModel],
         fields: Mapping[str, Sequence[ConfigField]],
     ) -> SearchIndex:
-        """The index of ``categories``' features and windows, and each feature's ``fields``.
+        """The index of ``categories``' features and samples, and each feature's ``fields``.
 
         Args:
             categories: What the sidebar lists, in order.
@@ -73,12 +69,9 @@ class SearchIndex:
                 entries.extend(cls._settings(feature.id, feature.name, fields))
             entries.extend(
                 SearchEntry(
-                    label=tr(action.label),
-                    where=category.title,
-                    action=action.op,
-                    target=category.name,
+                    label=sample.title, where=category.title, pane=sample.pane_id
                 )
-                for action in category.actions
+                for sample in category.samples
             )
             if category.settings is not None:
                 entries.extend(cls._settings_pane(category, category.settings, fields))

@@ -1,4 +1,4 @@
-"""The panes of the settings page: one per feature, and one per category that has settings.
+"""The panes of the settings page: one per feature, per sample, and per category with settings.
 
 The header carries everything that is about the feature rather than one of its settings: its
 icon and category, its name with the (i) popover, its one-line description, a Guide button when
@@ -21,6 +21,10 @@ ADR-041), or a frame in which the page that holds them is drawn (the AI settings
 ``gui/embedded``). A pane of the whole add-on (Sync) is drawn the same way, with "Omnia" above
 its title.
 
+A sample's pane has the same header, with its Guide (its study guide, read in place) and its
+summary under its title; its body — where it stands, its install buttons and its note type
+features — is drawn by the page from what Python sends when it opens.
+
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
 
@@ -32,10 +36,12 @@ from collections.abc import Sequence
 from omnia.core.i18n import t, tr
 from omnia.gui.settings.page.entries import (
     OMNIA_PANES,
+    SAMPLE_LOOK,
     CategoryModel,
     FeatureModel,
     OmniaPane,
     PaneLook,
+    SampleModel,
     SettingsPane,
 )
 from omnia.gui.settings.page.markup import ICONS, icon_svg, switch_html, tip_html
@@ -45,8 +51,9 @@ class Panes:
     """Every pane of the page, each hidden until it is opened.
 
     Args:
-        categories: The categories, in display order: a pane per feature in them, and one for
-            each category's settings. The panes of the whole add-on (Sync) come last.
+        categories: The categories, in display order: a pane per feature and per sample in
+            them, and one for each category's settings. The panes of the whole add-on (Sync)
+            come last.
     """
 
     def __init__(self, categories: Sequence[CategoryModel]) -> None:
@@ -59,6 +66,10 @@ class Panes:
             panes.extend(
                 self._pane_html(feature, category, shown=feature.id == shown)
                 for feature in category.features
+            )
+            panes.extend(
+                self._sample_html(sample, category, shown=sample.pane_id == shown)
+                for sample in category.samples
             )
             if category.settings is not None:
                 panes.append(
@@ -222,6 +233,40 @@ class Panes:
             shown=shown,
         )
 
+    @classmethod
+    def _sample_html(
+        cls, sample: SampleModel, category: CategoryModel, *, shown: bool
+    ) -> str:
+        """A sample's pane: its Guide in the header, its summary under its title.
+
+        Its body is filled from what Python sends when it opens (``open-pane``, 06-samples): a
+        change Python refuses is said above it.
+        """
+        guide = (
+            # A toggle, as a feature's (06-guide): its study guide, read in place.
+            f'<button type="button" class="omnia-guide" data-id="{html.escape(sample.pane_id)}" '
+            'aria-pressed="false">'
+            f'{icon_svg(ICONS["guide"])}{html.escape(t("Guide", "Hướng dẫn"))}</button>'
+            if sample.has_guide
+            else ""
+        )
+        return cls._page_pane_html(
+            sample.pane_id,
+            crumb=category.title,
+            title=sample.title,
+            look=SAMPLE_LOOK,
+            blurb=sample.summary,
+            actions=guide,
+            body=(
+                '<div class="omnia-callout omnia-callout-error omnia-pane-refused" '
+                f'role="alert" hidden>{icon_svg(ICONS["alert"])}'
+                '<span class="omnia-callout-text"></span></div>'
+                f'<div class="omnia-sample" data-sample="{html.escape(sample.id)}"></div>'
+            ),
+            kind="sample",
+            shown=shown,
+        )
+
     @staticmethod
     def _frame_html(pane_id: str, title: str) -> str:
         """The frame a page of its own is drawn in (``gui/embedded``), named for a reader."""
@@ -240,8 +285,14 @@ class Panes:
         body: str,
         kind: str,
         shown: bool,
+        blurb: str = "",
+        actions: str = "",
     ) -> str:
-        """A pane that is not a feature: a header with no switch, then ``body``."""
+        """A pane that is not a feature: a header with no switch, then ``body``.
+
+        ``blurb`` is the line under its title (its look's when empty); ``actions`` is TRUSTED
+        markup for its header's buttons.
+        """
         escaped = html.escape(pane_id)
         return (
             f'<section class="omnia-pane omnia-settings-pane" data-pane="{escaped}" '
@@ -255,8 +306,8 @@ class Panes:
             f'<h1 class="omnia-pane-title" id="omnia-pane-title-{escaped}" tabindex="-1">'
             f"{html.escape(title)}</h1>"
             "</div></div>"
-            '<div class="omnia-pane-actions"></div>'
-            f'<p class="omnia-pane-desc">{html.escape(tr(look.blurb))}</p>'
+            f'<div class="omnia-pane-actions">{actions}</div>'
+            f'<p class="omnia-pane-desc">{html.escape(blurb or tr(look.blurb))}</p>'
             "</header>"
             f'<div class="omnia-pane-body">{body}</div>'
             "</section>"

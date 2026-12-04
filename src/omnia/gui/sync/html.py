@@ -63,19 +63,26 @@ class PanelState:
     connected: bool = False
 
 
-def build_sync_html(state: PanelState, *, dark: bool) -> str:
-    """Build the complete Sync page."""
+def build_sync_html(state: PanelState, *, dark: bool, tailscale_row: str = "") -> str:
+    """Build the complete Sync page.
+
+    Args:
+        state: Everything the two halves show.
+        dark: Whether Anki is in night mode.
+        tailscale_row: The Tailscale row's markup (:mod:`omnia.gui.sync.tailscale.row`), drawn
+            at the foot of this computer's half; "" draws none.
+    """
     return read_asset(__file__, "web", "sync.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         css=with_tokens(read_asset(__file__, "web", "sync.css")),
-        this_machine=_this_machine_html(state),
+        this_machine=_this_machine_html(state, tailscale_row),
         other_machine=_other_machine_html(state),
         js=with_i18n(read_asset(__file__, "web", "sync.js")),
     )
 
 
-def _this_machine_html(state: PanelState) -> str:
-    """The half about this computer: the switch, and the ID to read out."""
+def _this_machine_html(state: PanelState, tailscale_row: str = "") -> str:
+    """The half about this computer: the switch, the ID to read out, and the Tailscale row."""
     checked = " checked" if state.sharing else ""
     if not state.sharing:
         # Not "no ID": the ID exists, it is simply not answering. Saying which of the two is the
@@ -137,7 +144,7 @@ def _this_machine_html(state: PanelState) -> str:
         f'<div class="sync-head"><h2>{html.escape(t("This computer", "Máy tính này"))}</h2>'
         '<label class="sync-switch"><input type="checkbox" id="sync-sharing"'
         f'{checked}><span class="sync-slider"></span></label></div>'
-        f"{body}{note}"
+        f"{body}{note}{tailscale_row}"
         "</section>"
     )
 

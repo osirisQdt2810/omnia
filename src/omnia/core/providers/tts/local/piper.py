@@ -29,11 +29,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
+from omnia.core.network.progress_feedback import AnkiProgressFeedback
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
 from omnia.core.providers.tts.local.voice_models import (
-    AnkiProgressFeedback,
     PiperVoiceStore,
     default_voice_store,
 )

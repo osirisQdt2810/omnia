@@ -1,4 +1,4 @@
-"""What the Note type features tab shows and what its Save writes (ADR-040, ADR-010)."""
+"""What a sample feature's form shows and what a save writes (ADR-040, ADR-010)."""
 
 from __future__ import annotations
 
@@ -177,3 +177,44 @@ class TestWhatSaveWrites:
 
         assert "show_later_turns" in error
         assert repo.writes == []
+
+
+class TestWhatThePagePosts:
+    def test_the_form_is_its_note_types_then_its_shared_settings(self, catalog):
+        payload = _settings(catalog, FakeRepo()).payload()
+
+        assert (payload["id"], payload["name"]) == ("thread_view", "Conversation View")
+        assert payload["description"]
+        assert [f["key"] for f in payload["fields"]] == [
+            "note_types",
+            "thread_prefix",
+            "step_prefix",
+            "part_prefix",
+            "position",
+            "show_later_turns",
+        ]
+
+    def test_a_posted_map_edit_lands_as_rows_and_removals(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})
+        settings = _settings(catalog, repo)
+        entry = {**settings.rows()[_INTERVIEW], "answer_field": "Say"}
+
+        error = settings.save_posted(
+            {
+                **settings.values(),
+                "note_types": {"entries": {_INTERVIEW: entry}, "removed": ["Basic"]},
+            }
+        )
+
+        assert error == ""
+        assert repo.sections["thread_view"]["note_types"] == {
+            _INTERVIEW: {"enabled": True, "answer_field": "Say"}
+        }
+
+    def test_a_map_edit_that_is_not_one_is_read_as_no_edit(self, catalog):
+        repo = FakeRepo()
+        settings = _settings(catalog, repo)
+
+        settings.save_posted({"note_types": "garbage", "position": "bottom_left"})
+
+        assert repo.writes == [("thread_view", {"position": "bottom_left"})]

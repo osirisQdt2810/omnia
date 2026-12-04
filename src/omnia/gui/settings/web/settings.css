@@ -138,9 +138,6 @@
   font-size: 10px; font-weight: 700; line-height: 14px; text-align: center;
 }
 .omnia-nav-state[data-state="failed"]::after { content: "!"; }
-/* An item that opens a window of its own, not a pane (Samples, until it is one). */
-.omnia-nav-opens { flex: none; display: inline-flex; color: var(--fg-faint); }
-.omnia-nav-opens svg { width: 12px; height: 12px; }
 /* A background job (Sync's pull): the button is the bar, driven by --progress alone. Set on
    whatever carries `data-job` (the Sync button on Omnia's row). */
 .omnia-action-fill {
@@ -265,7 +262,6 @@
 .omnia-frow-fail svg { flex: none; width: 13px; height: 13px; }
 .omnia-chev { flex: none; display: inline-flex; color: var(--fg-faint); }
 .omnia-chev svg { width: 14px; height: 14px; }
-.omnia-frow-window .omnia-chev svg { width: 13px; height: 13px; }
 /* A background job on a feature (a Smart Notes batch): a bar, the count and Stop, in place of
    its status line. `data-progress` is set by the page on the row:
      none    -> nothing running
@@ -399,6 +395,32 @@
   color: var(--accent-text); padding: 0 8px;
 }
 .omnia-tab-intro .omnia-guide:hover { background: var(--hover); }
+
+/* A sample on the overview: its status, with a dot in the status's hue, where a feature has
+   its line. */
+.omnia-frow-sample .omnia-frow-status { display: flex; align-items: center; gap: 6px; }
+.omnia-tone-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hue); }
+
+/* A sample's pane (06-samples.js): where it stands and its buttons, then the note type features
+   it brings, each a form of its own. */
+.omnia-sample-card { padding: 14px 16px; }
+.omnia-sample-state { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.omnia-sample-badge {
+  padding: 2px 9px; border-radius: 999px; font-size: var(--t-help); font-weight: 600;
+  color: var(--hue); background: rgba(var(--hue-rgb), .14);
+}
+.omnia-sample-version { font-size: var(--t-help); color: var(--fg-faint); }
+.omnia-sample-explain { max-width: 80ch; margin: 8px 0 0; color: var(--fg-muted); }
+.omnia-sample-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.omnia-sample-tip { max-width: 80ch; margin: 8px 0 0; font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-sample-heading { margin: 26px 2px 10px; font-size: var(--t-lead); font-weight: 650; }
+.omnia-sample-note { margin: 0 2px; color: var(--fg-muted); }
+.omnia-sample-feature + .omnia-sample-feature { margin-top: 26px; }
+.omnia-sample-feature-head { display: flex; align-items: flex-start; gap: 12px; margin: 0 2px 10px; }
+.omnia-sample-feature-titles { flex: 1; min-width: 0; }
+.omnia-sample-feature-name { margin: 0; font-size: var(--t-body); font-weight: 650; }
+.omnia-sample-feature-desc { max-width: 80ch; margin: 2px 0 0; color: var(--fg-muted); }
+.omnia-sample-details { flex: none; }
 
 /* A feature's guide, read in its pane in place of its settings (06-guide.js): the way back,
    its title, a tab per section, and the section on screen. Drawn on the tokens, at a reading

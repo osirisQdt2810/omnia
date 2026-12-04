@@ -35,8 +35,9 @@ và bạn có thể bật nó cho bất kỳ note type nào khác trong Sample L
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Mẫu** ở thanh bên → chọn **Interview Speaking** → thẻ **Tính năng của note
-  type** → **Conversation View**. Phần cài đặt của nó nằm ở đó; **Chi tiết →** mở hướng dẫn này.
+- *Tools → Omnia* → **Interview Speaking** ở thanh bên, trong mục **Mẫu & cách học** → **Tính năng
+  của note type** → **Conversation View**. Phần cài đặt của nó nằm ở đó; **Chi tiết** hiện hướng dẫn
+  này.
 - Nó không có công tắc riêng trong danh sách tính năng: nó bật hay tắt theo từng note type.
 - Trong màn hình ôn: một nút 💬 **trong thẻ**, ở chỗ mà card template của thẻ dành cho nó, ngang
   hàng với dòng đó (ở thẻ Interview Speaking: cuối hàng nhãn trên cùng, bên phải). Ở thẻ có
@@ -47,18 +48,18 @@ và bạn có thể bật nó cho bất kỳ note type nào khác trong Sample L
 
 ## Bật cho một note type
 
-Trong thẻ **Tính năng của note type**, Conversation View liệt kê các note type mà nó có thể chạy:
+Trong mục **Tính năng của note type**, Conversation View liệt kê các note type mà nó có thể chạy:
 
 - Note type **Interview Speaking** có trong danh sách khi mẫu đó đã được cài, với **Hiện nút** được
   đánh dấu. Bỏ đánh dấu để ẩn nút ở đó.
-- Muốn dùng cho một note type khác, tìm note type đó ở ô phía trên danh sách rồi bấm **Thêm**. Nó
-  được thêm vào với **Hiện nút** đã đánh dấu.
+- Muốn dùng cho một note type khác, gõ tên nó vào ô **Thêm note type…** dưới danh sách rồi chọn nó.
+  Nó được thêm vào với **Hiện nút** đã đánh dấu.
 - Chọn một note type trong danh sách để xem cài đặt của nó ở bên phải: **Hiện nút**, và field nào
   của note type đó chứa câu hỏi và câu trả lời (chọn từ chính các field của nó).
-- **×** cạnh một note type sẽ bỏ cài đặt của nó. Note type Interview Speaking khi đó trở về mặc
-  định: bật.
+- **Gỡ** trong phần cài đặt của một note type sẽ bỏ cài đặt của nó. Note type Interview Speaking
+  khi đó trở về mặc định: bật.
 
-Bấm **Lưu**. Nút theo cài đặt mới từ thẻ tiếp theo.
+Thay đổi được lưu ngay khi bạn chỉnh; nút theo cài đặt mới từ thẻ tiếp theo.
 
 ## Cách dùng
 
@@ -173,9 +174,9 @@ giá trị mặc định.
 
 | Bạn thấy | Cần làm |
 |---|---|
-| Không có nút 💬 | Kiểm tra Conversation View đang bật cho note type của thẻ (**Mẫu** → **Interview Speaking** → **Tính năng của note type**) và note của thẻ có một tag bắt đầu bằng tiền tố cuộc hội thoại (mặc định `thread::`), rồi chuyển sang thẻ tiếp theo: nút được vẽ khi một thẻ hiện ra. |
-| Nút biến mất khỏi một note type của riêng bạn sau khi cập nhật Omnia | Conversation View giờ chạy theo từng note type. Thêm note type của bạn trong **Tính năng của note type** rồi bấm **Lưu**. |
-| Nút biến mất khỏi thẻ Interview Speaking | Conversation View đã bị tắt ở một phiên bản Omnia trước, và lựa chọn đó được giữ. Đánh dấu **Hiện nút** cho note type Interview Speaking rồi bấm **Lưu**. |
+| Không có nút 💬 | Kiểm tra Conversation View đang bật cho note type của thẻ (**Interview Speaking** ở thanh bên → **Tính năng của note type**) và note của thẻ có một tag bắt đầu bằng tiền tố cuộc hội thoại (mặc định `thread::`), rồi chuyển sang thẻ tiếp theo: nút được vẽ khi một thẻ hiện ra. |
+| Nút biến mất khỏi một note type của riêng bạn sau khi cập nhật Omnia | Conversation View giờ chạy theo từng note type. Thêm note type của bạn trong **Tính năng của note type**: nó được lưu ngay khi thêm. |
+| Nút biến mất khỏi thẻ Interview Speaking | Conversation View đã bị tắt ở một phiên bản Omnia trước, và lựa chọn đó được giữ. Đánh dấu **Hiện nút** cho note type Interview Speaking. |
 | Bảng ghi *Chưa có gì để hiện* | Chưa note nào của cuộc hội thoại có cả tag lượt lẫn tag phần. Thêm `thread-step::<số>` và `thread-part::<số>` cho các note chứa câu trả lời. |
 | Một note không có trong bảng | Note đó không có tag phần, không có tag lượt, hoặc có lượt hay phần không phải số nguyên (`thread-step::intro`). Note không có tag phần được bỏ qua có chủ ý. |
 | Câu hỏi hoặc câu trả lời trống | Note type dùng tên field khác. Chọn nó trong **Tính năng của note type** rồi chọn **Field câu hỏi**, **Field câu trả lời** và **Field câu trả lời dự phòng** của nó. |

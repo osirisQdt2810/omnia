@@ -43,8 +43,8 @@ const features = make(side, "div", {class: "omnia-nav-group"});
 const navA = make(features, "button", {class: "omnia-nav", "data-pane": "a"});
 const dotA = make(navA, "span", {class: "omnia-nav-state", "data-id": "a", "data-state": "off"});
 const navB = make(features, "button", {class: "omnia-nav", "data-pane": "b"});
-const windows = make(side, "div", {class: "omnia-nav-group"});
-const navSamples = make(windows, "button", {class: "omnia-nav", "data-action": "sample-library"});
+const samples = make(side, "div", {class: "omnia-nav-group"});
+const navVocab = make(samples, "button", {class: "omnia-nav", "data-pane": "sample:vocab"});
 const syncButton = make(side, "button",
   {class: "omnia-side-btn omnia-brand-action", "data-pane": "omnia:sync", "data-job": "sync"});
 const main = make(document.body, "main", {id: "omnia-main"});
@@ -80,17 +80,21 @@ const paneSync = make(main, "section", {class: "omnia-pane", "data-pane": "omnia
   "data-kind": "embedded"});
 paneSync.hidden = true;
 make(paneSync, "h1", {});
+const paneVocab = make(main, "section", {class: "omnia-pane", "data-pane": "sample:vocab",
+  "data-kind": "sample"});
+paneVocab.hidden = true;
+make(paneVocab, "h1", {});
+make(paneVocab, "div", {class: "omnia-sample", "data-sample": "vocab"});
 const results = make(main, "section", {id: "omnia-results"});
 results.hidden = true;
 make(results, "h1", {id: "omnia-results-title"});
 const list = make(results, "div", {id: "omnia-results-list"});
 make(results, "p", {id: "omnia-results-empty"});
 window.__OMNIA_SEARCH = [
-  {label: "Speed", where: "Reviewing", pane: "a", key: "", action: "", target: ""},
-  {label: "Record shortcut", where: "B › Recording", pane: "b", key: "shortcut",
-   action: "", target: ""},
-  {label: "Samples", where: "Samples", pane: "", key: "", action: "sample-library", target: ""},
-  {label: "Sync", where: "Omnia", pane: "omnia:sync", key: "", action: "", target: ""},
+  {label: "Speed", where: "Reviewing", pane: "a", key: ""},
+  {label: "Record shortcut", where: "B › Recording", pane: "b", key: "shortcut"},
+  {label: "AnkiVocabulary", where: "Samples & study", pane: "sample:vocab", key: ""},
+  {label: "Sync", where: "Omnia", pane: "omnia:sync", key: ""},
 ];
 pycmd = function (msg, cb) {
   calls.push(JSON.parse(msg.slice("omnia:".length)));
@@ -187,16 +191,18 @@ class TestTheRows:
 
         assert out == {"b": "page", "a": None, "sent": {"id": "b"}}
 
-    def test_a_window_entry_sends_its_op_and_opens_no_pane(self, run_in_page):
+    def test_a_sample_item_opens_its_pane_and_is_marked(self, run_in_page):
         out = _run(
             run_in_page,
-            "fire(navSamples, 'click'); out.push({calls: calls, view: overview.hidden});",
+            "fire(navVocab, 'click');"
+            "out.push({calls: calls, pane: !paneVocab.hidden,"
+            " marked: navVocab.getAttribute('aria-current')});",
         )
 
         assert out["calls"] == [
-            {"plugin": "settings", "op": "sample-library", "data": {"category": ""}}
+            {"plugin": "settings", "op": "open-pane", "data": {"id": "sample:vocab"}}
         ]
-        assert out["view"] is False
+        assert out["pane"] is True and out["marked"] == "page"
 
     def test_the_sync_button_opens_its_pane_and_is_marked(self, run_in_page):
         out = _run(
@@ -239,7 +245,7 @@ class TestSearch:
             "search.value = 'shortcut'; fire(search, 'input');",
             "out.push({shown: !results.hidden, hits: list.children.length,"
             " label: list.children[0].children[0].textContent,"
-            " a: !!navA.hidden, b: !!navB.hidden, windows: !!windows.hidden,"
+            " a: !!navA.hidden, b: !!navB.hidden, samples: !!samples.hidden,"
             " overview: overview.hidden});",
         )
 
@@ -249,7 +255,7 @@ class TestSearch:
             "label": "Record shortcut",
             "a": True,
             "b": False,
-            "windows": True,
+            "samples": True,
             "overview": True,
         }
 
@@ -272,15 +278,15 @@ class TestSearch:
             False,
         )
 
-    def test_a_window_is_found_and_opened_by_its_op(self, run_in_page):
+    def test_a_sample_is_found_and_opens_its_pane(self, run_in_page):
         out = _run(
             run_in_page,
-            "search.value = 'samples'; fire(search, 'input');",
+            "search.value = 'ankivoc'; fire(search, 'input');",
             "fire(list.children[0], 'click'); out.push({calls: calls});",
         )
 
         assert out["calls"] == [
-            {"plugin": "settings", "op": "sample-library", "data": {"category": ""}}
+            {"plugin": "settings", "op": "open-pane", "data": {"id": "sample:vocab"}}
         ]
 
     def test_sync_is_found_and_opens_its_pane(self, run_in_page):

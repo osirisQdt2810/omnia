@@ -51,6 +51,11 @@ def dialog(tmp_path: Path):
     window = SettingsDialog.__new__(SettingsDialog)
     window._manager = types.SimpleNamespace(plugins=lambda: [_Plugin(), _NoGuide()])
     window._guide_catalog = GuideCatalog(tmp_path)
+    window._samples = types.SimpleNamespace(
+        sample=lambda _id: None,
+        sample_of_pane=lambda _id: None,
+        feature=lambda _id: None,
+    )
     window.pushed = []
     window.eval_js = window.pushed.append
     return window
