@@ -837,9 +837,11 @@ class TestPageAssets:
         assert 360 <= width <= 420
 
     def test_no_stylesheet_rule_is_left_without_a_producer(self):
-        # The flat-list markup is gone; its rules must not linger as dead weight.
-        css = _page_css(build_settings_html([], dark=False))
-        assert "omnia-section" not in css
+        # The flat-list markup that wore `omnia-section` is gone. The name came back for the
+        # config panel's field groups, so its rules must have that producer, not linger.
+        page = build_settings_html([], dark=False)
+        assert ".omnia-section" in _page_css(page)
+        assert 'el("section", "omnia-section")' in _page_js(page)
 
 
 class TestEveryTileIsWiredToSomething:
@@ -1274,7 +1276,7 @@ function make(tag, cls, text) {
     style: {setProperty() {}}, attrs: {}, children: [], _on: {}, hidden: false, title: "",
     // No layout here: 0 wide with nothing overflowing, until a test says otherwise.
     scrollWidth: 0, clientWidth: 0,
-    classList: {toggle() {}},
+    classList: {toggle() {}, add() {}},
     appendChild(child) { this.children.push(child); return child; },
     addEventListener(name, cb) { this._on[name] = cb; },
     setAttribute(name, value) { this.attrs[name] = value; },
@@ -1305,7 +1307,7 @@ function textOf(node) {
 
 
 def _extract(*names: str) -> str:
-    """Pull whole functions out of `settings.js` by name, as source.
+    """Pull whole functions out of the page script by name, as source.
 
     Running the shipped source is the point: a harness that reimplemented the control would
     have passed while the control itself was broken, which is what happened the first time.
@@ -1314,9 +1316,11 @@ def _extract(*names: str) -> str:
 
     import omnia.gui.assets as assets
     import omnia.gui.settings.html as settings_html
-    from omnia.gui.assets import read_asset
+    from omnia.gui.assets import read_asset, read_assets
 
-    source = read_asset(settings_html.__file__, "web", "settings.js")
+    source = read_assets(
+        settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
+    )
     # The page's `t()` comes from web/i18n.js, which every page builder prepends (with_i18n).
     out = [read_asset(assets.__file__, "web", "i18n.js")]
     for name in names:
@@ -2060,9 +2064,11 @@ class TestATrackWhoseTopBandCannotClose:
 class TestTheBandsControlIsWiredIn:
     def _js(self) -> str:
         import omnia.gui.settings.html as settings_html
-        from omnia.gui.assets import read_asset
+        from omnia.gui.assets import read_assets
 
-        return read_asset(settings_html.__file__, "web", "settings.js")
+        return read_assets(
+            settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
+        )
 
     def test_the_control_is_registered_under_its_payload_name(self):
         js = self._js()

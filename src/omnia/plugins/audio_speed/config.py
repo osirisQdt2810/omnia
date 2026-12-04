@@ -17,6 +17,11 @@ from pydantic import Field
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
 
+# The headings the settings panel groups the fields under, in order.
+_SPEED = Text("Speed", "Tốc độ")
+_BEHAVIOUR = Text("Behaviour", "Cách hoạt động")
+_SHORTCUTS = Text("Shortcuts", "Phím tắt")
+
 
 class AudioSpeedSettings(PersistedModel):
     """Settings for the audio-speed feature."""
@@ -26,6 +31,7 @@ class AudioSpeedSettings(PersistedModel):
         ge=0.25,
         le=4.0,
         title=Text("Rate", "Tốc độ (mặt trước)"),
+        section=_SPEED,
         description=Text(
             "Playback speed for audio on the FRONT (question) side, as a multiplier "
             "(1.0 = normal).\n"
@@ -42,6 +48,7 @@ class AudioSpeedSettings(PersistedModel):
         ge=0.25,
         le=4.0,
         title=Text("Answer rate", "Tốc độ (mặt sau)"),
+        section=_SPEED,
         description=Text(
             "Playback speed for audio on the BACK (answer) side.\n"
             "• Separate from the front so a one-word prompt and a full example sentence can "
@@ -59,7 +66,10 @@ class AudioSpeedSettings(PersistedModel):
         0.1,
         ge=0.05,
         le=1.0,
+        # Its own minimum is a twentieth, which the tenths grid of a float cannot reach.
+        step=0.05,
         title=Text("Step", "Bước"),
+        section=_SPEED,
         description=Text(
             "How much each 'speed up' / 'slow down' press changes the rate.",
             "Mỗi lần nhấn 'tăng tốc' / 'giảm tốc' đổi tốc độ bao nhiêu.",
@@ -70,6 +80,7 @@ class AudioSpeedSettings(PersistedModel):
         ge=0.25,
         le=4.0,
         title=Text("Min rate", "Tốc độ tối thiểu"),
+        section=_SPEED,
         description=Text(
             "Slowest speed the shortcuts will go to.",
             "Tốc độ chậm nhất mà phím tắt có thể đưa tới.",
@@ -80,6 +91,7 @@ class AudioSpeedSettings(PersistedModel):
         ge=0.25,
         le=4.0,
         title=Text("Max rate", "Tốc độ tối đa"),
+        section=_SPEED,
         description=Text(
             "Fastest speed the shortcuts will go to.",
             "Tốc độ nhanh nhất mà phím tắt có thể đưa tới.",
@@ -95,6 +107,7 @@ class AudioSpeedSettings(PersistedModel):
     remember_rate: bool = Field(
         True,
         title=Text("Remember rate", "Nhớ tốc độ"),
+        section=_BEHAVIOUR,
         description=Text(
             "Keep the chosen speed across sessions and sync it with your collection.\n"
             "Off = every Anki launch starts at 1.0×.",
@@ -105,6 +118,7 @@ class AudioSpeedSettings(PersistedModel):
     show_tooltip: bool = Field(
         True,
         title=Text("Show tooltip", "Hiện thông báo"),
+        section=_BEHAVIOUR,
         description=Text(
             "Flash the new speed in Anki's tooltip each time a shortcut changes it.",
             "Hiện nhanh tốc độ mới trong tooltip của Anki mỗi khi phím tắt đổi nó.",
@@ -113,6 +127,7 @@ class AudioSpeedSettings(PersistedModel):
     speed_up_shortcut: str = Field(
         "]",
         title=Text("Speed up shortcut", "Phím tăng tốc"),
+        section=_SHORTCUTS,
         description=Text(
             "Keyboard shortcut to speed BOTH sides up (Qt key sequence, e.g. ']' or "
             "'Ctrl+Up').\n"
@@ -124,6 +139,7 @@ class AudioSpeedSettings(PersistedModel):
     slow_down_shortcut: str = Field(
         "[",
         title=Text("Slow down shortcut", "Phím giảm tốc"),
+        section=_SHORTCUTS,
         description=Text(
             "Keyboard shortcut to slow BOTH sides down.",
             "Phím tắt để giảm tốc CẢ HAI mặt.",
@@ -132,6 +148,7 @@ class AudioSpeedSettings(PersistedModel):
     reset_shortcut: str = Field(
         "Ctrl+]",
         title=Text("Reset shortcut", "Phím đặt lại"),
+        section=_SHORTCUTS,
         description=Text(
             "Keyboard shortcut to return both sides to 1.0×.",
             "Phím tắt để đưa cả hai mặt về 1.0×.",
@@ -140,6 +157,7 @@ class AudioSpeedSettings(PersistedModel):
     question_up_shortcut: str = Field(
         "Alt+]",
         title=Text("Question up shortcut", "Phím tăng tốc mặt trước"),
+        section=_SHORTCUTS,
         description=Text(
             "Speed up the FRONT side only.\n"
             "Change it if your keyboard layout does not deliver this combination — the plain "
@@ -152,6 +170,7 @@ class AudioSpeedSettings(PersistedModel):
     question_down_shortcut: str = Field(
         "Alt+[",
         title=Text("Question down shortcut", "Phím giảm tốc mặt trước"),
+        section=_SHORTCUTS,
         description=Text(
             "Slow down the FRONT side only.",
             "Chỉ giảm tốc mặt TRƯỚC.",
@@ -160,6 +179,7 @@ class AudioSpeedSettings(PersistedModel):
     answer_up_shortcut: str = Field(
         "Shift+]",
         title=Text("Answer up shortcut", "Phím tăng tốc mặt sau"),
+        section=_SHORTCUTS,
         description=Text(
             "Speed up the BACK side only.",
             "Chỉ tăng tốc mặt SAU.",
@@ -168,6 +188,7 @@ class AudioSpeedSettings(PersistedModel):
     answer_down_shortcut: str = Field(
         "Shift+[",
         title=Text("Answer down shortcut", "Phím giảm tốc mặt sau"),
+        section=_SHORTCUTS,
         description=Text(
             "Slow down the BACK side only.",
             "Chỉ giảm tốc mặt SAU.",

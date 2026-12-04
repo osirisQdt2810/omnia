@@ -196,15 +196,20 @@ Bật **Chấm thẻ nói theo độ bao phủ** để điểm số cụm từ k
 
 ## Cài đặt
 
+Các cài đặt được xếp theo nhóm **Ghi âm**, **Đáp án mẫu**, **Kiểm tra** và **Chấm điểm**. Cài đặt nào
+chỉ có tác dụng khi một công tắc đang bật (**Vị trí**, **Khớp nghĩa**, **Good từ**, **Hard từ**) sẽ
+mờ đi cho tới khi bạn bật công tắc đó; giá trị của nó vẫn được giữ.
+
 | Cài đặt | Tác dụng |
 |---|---|
 | **Phím ghi âm** | Phím bắt đầu và dừng một lần ghi âm (mặc định Ctrl+Shift+R). Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
 | **Hiện đáp án sau khi chép lời** | Bật: thẻ được trả lời (hoặc mở mặt sau) ngay khi lời bạn đã vào. Tắt: lời bạn chờ tới khi bạn nhấn Enter hoặc Show Answer. |
 | **Hiện nút 🎤** / **Vị trí** | Nút micro, và chỗ của nó: **Thanh dưới cùng, sau nút Edit** (mặc định) hoặc một góc của vùng thẻ. Tắt: chỉ phím tắt ghi âm. |
-| **Ngôn ngữ** | Ngôn ngữ bạn dùng để trả lời. Engine và cỡ model của nó được chọn trong *AI → Cài đặt* (xem *Thiết lập, một lần*). |
+| **Ngôn ngữ** | Ngôn ngữ bạn dùng để trả lời, chọn trong danh sách. **Tự nhận ra** để model tự đoán ngôn ngữ, chậm hơn và dễ đoán sai với câu trả lời ngắn. Engine và cỡ model của nó được chọn trong *AI → Cài đặt* (xem *Thiết lập, một lần*). |
 | **Field đáp án mẫu** / **Field cụm từ khóa** | Nơi đọc đáp án mẫu (mặc định `Back, Say`) và các cụm từ khóa (mặc định `KeyPhrases`). |
 | **Khớp cụm từ** | Phải nói được bao nhiêu phần của một cụm từ khóa thì được ✓ (mặc định 60%). |
 | **Kiểm tra cả nghĩa (model trên máy)** / **Nhờ AI nhận xét** | Hai tầng kiểm tra tùy chọn. |
+| **Khớp nghĩa** | Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác (mặc định 0.6). |
 | **Chấm thẻ nói theo độ bao phủ** / **Good từ** / **Hard từ** | Để điểm số cụm từ khóa chấm thẻ luyện nói (mặc định 0.8 và 0.5). |
 
 ## Khi có gì đó không đúng

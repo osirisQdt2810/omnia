@@ -81,7 +81,9 @@ def _bundles() -> dict[str, str]:
             read_assets(sn_html.__file__, "web", names=sn_html._PAGE_JS_PARTS)
         ),
         "settings.js": with_i18n(
-            read_asset(settings_html.__file__, "web", "settings.js")
+            read_assets(
+                settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
+            )
         ),
         # Its helpers are copies of the Smart Notes page's; a helper left uncopied is exactly
         # the undefined name this check exists to catch.

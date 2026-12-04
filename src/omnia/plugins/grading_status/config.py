@@ -41,6 +41,7 @@ class GradingStatusSettings(PersistedModel):
         title=Text("Position", "Vị trí"),
         choices=POSITIONS,
         choice_labels=BAR_PLACEMENTS.labels,
+        requires="show_label",
         description=Text(
             "Where the label sits.\n"
             "• Bottom bar, after Edit (default): in Anki's bottom bar, right after the Edit "
@@ -62,6 +63,7 @@ class GradingStatusSettings(PersistedModel):
     compact: bool = Field(
         False,
         title=Text("Icon only", "Chỉ biểu tượng"),
+        requires="show_label",
         description=Text(
             "Hide the label's text and keep only its ⚖ icon.\n"
             "• Hover over the icon, or click it, to see which features grade the card.\n"
