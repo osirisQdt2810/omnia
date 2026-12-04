@@ -30,7 +30,7 @@ from omnia.plugins.phrase_check import (
     as_payload,
 )
 from omnia.plugins.phrase_check.config import PhraseCheckSettings
-from omnia.plugins.phrase_check.correction import (
+from omnia.plugins.phrase_check.domain.correction import (
     DEFAULT_FIXES_SHOWN,
     MAX_FIXES_SHOWN,
     MODES,
@@ -207,7 +207,7 @@ class TestTheServiceSeam:
         ), "a disabled plugin kept serving the clippers"
 
     def test_disabling_drops_the_context_so_nothing_can_check_after_it(self):
-        from omnia.plugins.phrase_check.service import PhraseCheckError
+        from omnia.plugins.phrase_check.services.phrase_checker import PhraseCheckError
 
         plugin = PhraseCheckPlugin()
         plugin.on_enable(object())
@@ -258,7 +258,7 @@ class TestHowManyFixesAPanelLists:
         assert as_payload(_correction(), shown=-4)["shown"] == 1
 
     def test_it_defaults_rather_than_requiring_a_caller_to_know(self):
-        from omnia.plugins.phrase_check.correction import DEFAULT_FIXES_SHOWN
+        from omnia.plugins.phrase_check.domain.correction import DEFAULT_FIXES_SHOWN
 
         assert as_payload(_correction())["shown"] == DEFAULT_FIXES_SHOWN
 
@@ -659,7 +659,7 @@ class TestTheTargetLanguageSetting:
         assert "Write every 'why' in Vietnamese" in prompts[0]
 
     def test_an_empty_target_means_english(self):
-        from omnia.plugins.phrase_check.prompt import language_name
+        from omnia.plugins.phrase_check.domain.prompt import language_name
 
         assert language_name(
             PhraseCheckSettings(target_language="").target_language
@@ -692,7 +692,7 @@ class TestTheTargetLanguageSetting:
 def test_both_language_settings_are_dropdowns_of_the_prompt_languages():
     from omnia.core.config.schema import schema_from_model
     from omnia.plugins.phrase_check.config import PhraseCheckSettings
-    from omnia.plugins.phrase_check.prompt import LANGUAGE_CHOICES, language_name
+    from omnia.plugins.phrase_check.domain.prompt import LANGUAGE_CHOICES, language_name
 
     fields = {f.key: f for f in schema_from_model(PhraseCheckSettings)}
     for key in ("target_language", "language"):

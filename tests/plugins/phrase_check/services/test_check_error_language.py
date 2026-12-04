@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from omnia.core import i18n
 from omnia.core.i18n import Text, message_of
-from omnia.plugins.phrase_check.service import PhraseCheckError, _provider_failure
+from omnia.plugins.phrase_check.services.phrase_checker import (
+    PhraseCheckError,
+    _provider_failure,
+)
 
 
 class TestErrorsCarryTheirVietnamese:

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.phrase_check.correction import (
+from omnia.plugins.phrase_check.domain.correction import (
     SPOKEN,
     TRANSLATION,
     WRITTEN,

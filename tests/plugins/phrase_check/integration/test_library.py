@@ -13,8 +13,9 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.phrase_check import card, library
-from omnia.plugins.phrase_check.correction import WRITTEN, parse
+from omnia.plugins.phrase_check.domain import card
+from omnia.plugins.phrase_check.domain.correction import WRITTEN, parse
+from omnia.plugins.phrase_check.integration import library
 
 
 class _Models:
@@ -357,7 +358,7 @@ class TestSavingTheSamePhraseTwice:
         deduplicating on the phrase alone would refuse the second and hand back the first, which
         is the wrong card.
         """
-        from omnia.plugins.phrase_check.correction import SPOKEN
+        from omnia.plugins.phrase_check.domain.correction import SPOKEN
 
         col = _Col()
         library.save_correction(col, _correction())
