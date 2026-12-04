@@ -15,11 +15,12 @@ from __future__ import annotations
 
 import ast
 import re
-from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).resolve().parents[2] / "src" / "omnia"
+from tests.conftest import SRC_ROOT
+
+SRC = SRC_ROOT / "omnia"
 
 #: What the floor lacks. Kept here only: a second copy of this list was how the check came to
 #: read one sheet while the rest drifted.

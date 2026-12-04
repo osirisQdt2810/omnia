@@ -13,11 +13,12 @@ import json
 import re
 import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 
-_WEB = Path(__file__).resolve().parents[2] / "src/omnia/gui/smart_notes/web"
+from tests.conftest import SRC_ROOT
+
+_WEB = SRC_ROOT / "omnia/gui/smart_notes/web"
 #: The page's translator (`t()`), which every shipped label goes through; in English here.
 _TRANSLATOR = 'var window = {__OMNIA_LANG: "en"};\n' + (
     _WEB.parents[1] / "web/i18n.js"

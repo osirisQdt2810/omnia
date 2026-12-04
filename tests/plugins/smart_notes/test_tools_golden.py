@@ -14,7 +14,6 @@ bookkeeping, same run order, and the same error message on a provider failure.
 from __future__ import annotations
 
 import pytest
-from conftest import FakeLLMProvider, FakeTTSProvider
 
 from omnia.core.providers import ProviderError
 from omnia.plugins.smart_notes.config import (
@@ -23,6 +22,7 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
 )
 from omnia.plugins.smart_notes.engine import GenerationService
+from tests.conftest import FakeLLMProvider, FakeTTSProvider
 
 
 class _MarkdownLLM(FakeLLMProvider):

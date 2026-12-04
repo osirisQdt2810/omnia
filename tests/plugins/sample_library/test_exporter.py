@@ -11,10 +11,8 @@ from __future__ import annotations
 import dataclasses
 import json
 import shutil
-from pathlib import Path
 
 import pytest
-from library_fakes import FakeCollection, FakeRepo, write_sample
 
 from omnia.plugins.sample_library.catalog import SampleCatalog
 from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
@@ -27,8 +25,14 @@ from omnia.plugins.sample_library.installer import InstallMode
 from omnia.plugins.sample_library.library import SampleLibrary
 from omnia.plugins.sample_library.smart_notes_entry import SMART_NOTES_CONFIG_KEY
 from omnia.plugins.sample_library.tools import UserToolFolder
+from tests.conftest import REPO_ROOT
+from tests.plugins.sample_library.library_fakes import (
+    FakeCollection,
+    FakeRepo,
+    write_sample,
+)
 
-SHIPPED = Path(__file__).resolve().parents[3] / "samples"
+SHIPPED = REPO_ROOT / "samples"
 
 
 def _install(catalog, sample_id, col, tools):

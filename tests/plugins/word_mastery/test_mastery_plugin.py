@@ -6,7 +6,6 @@ import json
 import types
 
 import pytest
-from mastery_fakes import NOW, TODAY, FakeCollection
 
 from omnia.core import anki_compat, services
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
@@ -14,6 +13,7 @@ from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.word_mastery import WordMasteryPlugin, mastery_js
 from omnia.plugins.word_mastery.config import WordMasterySettings
 from omnia.plugins.word_mastery.sweeper import MARK_KEY, STAGE_KEY
+from tests.plugins.word_mastery.mastery_fakes import NOW, TODAY, FakeCollection
 
 _NOTE_TYPES = {
     "Vocab": {

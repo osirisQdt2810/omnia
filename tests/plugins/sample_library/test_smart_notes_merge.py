@@ -8,7 +8,6 @@ user's provider/model/voice on a replaced row, and keys this build does not know
 from __future__ import annotations
 
 import pytest
-from library_fakes import sample_rows
 
 from omnia.plugins.sample_library.smart_notes_entry import (
     SMART_NOTES_CONFIG_KEY,
@@ -18,6 +17,7 @@ from omnia.plugins.sample_library.smart_notes_entry import (
     SmartNotesEntryMerge,
     referenced_user_tools,
 )
+from tests.plugins.sample_library.library_fakes import sample_rows
 
 SAMPLE_ENTRY = {
     "note_type": "Vocab",

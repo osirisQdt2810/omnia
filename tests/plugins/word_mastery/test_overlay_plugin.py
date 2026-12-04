@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import json
 import types
-from pathlib import Path
 
 import pytest
-from mastery_fakes import NOW, FakeCollection
 
 from omnia.core import anki_compat, services
 from omnia.core.reviewer.ease_pipeline import EasePipeline
@@ -16,6 +14,8 @@ from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.word_mastery import WordMasteryPlugin
 from omnia.plugins.word_mastery.answer_overlay import CLEAR_JS, REMOVE_JS
 from omnia.plugins.word_mastery.config import WordMasterySettings
+from tests.conftest import REPO_ROOT
+from tests.plugins.word_mastery.mastery_fakes import NOW, FakeCollection
 
 _ENTRY = {
     "enabled": True,
@@ -552,7 +552,7 @@ class TestTemplatesWithTheirOwnQuiz:
 
     def test_ankivocabulary_is_untouched(self, gui_hooks, col, monkeypatch):
         # The sample's own Memory Stages entry names no answer field: no overlay at all.
-        sample = Path(__file__).resolve().parents[3] / "samples" / "ankivocabulary"
+        sample = REPO_ROOT / "samples" / "ankivocabulary"
         document = SampleDocument.read(sample / DOCUMENT_FILE)
         manifest = document.manifest
         plugin = _enable({"enabled": True, **manifest["word_mastery"]})

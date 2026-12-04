@@ -125,7 +125,7 @@ def _built(settings, provider):
 
 def _requests(settings, provider):
     """Every HTTP call one text and one image generation through ``provider`` make."""
-    from conftest import FakeHttpClient
+    from tests.conftest import FakeHttpClient
 
     def answer(_method, url, _body, _headers):
         if url.endswith("/images/generations"):

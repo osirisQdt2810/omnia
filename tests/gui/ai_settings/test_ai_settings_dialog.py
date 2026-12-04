@@ -6,14 +6,9 @@ so what is checked is exactly what the shell decides: the handler map, the page,
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-# ``aqt_stubs`` lives in tests/gui; a module one folder down does not get that folder on
-# sys.path from pytest, so it is added here rather than relying on collection order.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from aqt_stubs import install_gui_stubs
+from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 

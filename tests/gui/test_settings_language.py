@@ -193,7 +193,7 @@ class _Repo:
 @pytest.fixture
 def dialog():
     """A SettingsDialog with its fields set directly — no Qt, no webview."""
-    from aqt_stubs import install_gui_stubs
+    from tests.gui.aqt_stubs import install_gui_stubs
 
     install_gui_stubs()
     from omnia.gui.settings_dialog import SettingsDialog
@@ -306,7 +306,7 @@ class TestTheControlsShowChoiceLabels:
     """settings.js draws `choiceLabels` and saves `choices` — the shipped functions, in node."""
 
     def _run(self, field: dict, lang: str = "en") -> dict:
-        from test_settings_html import _DOM_STUB, _extract, _run_js
+        from tests.gui.test_settings_html import _DOM_STUB, _extract, _run_js
 
         script = (
             _DOM_STUB
@@ -350,7 +350,7 @@ class TestASwitchMadeElsewhereWaitsForTheOpenPanel:
     """settings.js keeps a language chosen while a config panel is open — shipped source, node."""
 
     def test_it_is_applied_once_the_panel_closes(self):
-        from test_settings_html import _extract, _run_js
+        from tests.gui.test_settings_html import _extract, _run_js
 
         script = (
             """

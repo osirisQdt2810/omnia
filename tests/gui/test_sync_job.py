@@ -12,7 +12,8 @@ from __future__ import annotations
 import os
 
 import pytest
-from aqt_stubs import install_gui_stubs
+
+from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 

@@ -7,10 +7,6 @@ they live in ``core`` (``omnia.core.providers.accounts``) and are tested headles
 
 from __future__ import annotations
 
-import pathlib
-
-from conftest import FakeHttpClient
-
 from omnia.core.config.models import (
     EdgeTTSSettings,
     LLMSettings,
@@ -33,6 +29,7 @@ from omnia.core.providers.accounts import (
     stt_options,
 )
 from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
+from tests.conftest import REPO_ROOT, FakeHttpClient
 
 
 def _llm() -> LLMSettings:
@@ -324,14 +321,13 @@ class TestKeyCards:
         llm.custom["gpu"] = OpenAICompatibleLLMSettings(
             base_url="http://127.0.0.1:1/v1"
         )
-        repo = pathlib.Path(__file__).resolve().parents[2]
         prefix = "https://github.com/osirisQdt2810/omnia/blob/main/"
         links = [c["console"][1] for c in key_cards(llm)]
         ours = [link for link in links if link.startswith(prefix)]
 
         assert len(ours) >= 1, "the self-hosted cards lost their guide link"
         for link in ours:
-            target = repo / link[len(prefix) :].split("#")[0]
+            target = REPO_ROOT / link[len(prefix) :].split("#")[0]
             assert target.is_file(), f"{link} points at nothing in this repository"
 
 

@@ -6,12 +6,7 @@ EN | VI switch rewords them; everything computed for a page is resolved when it 
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from aqt_stubs import install_gui_stubs
+from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 

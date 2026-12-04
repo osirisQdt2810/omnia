@@ -8,7 +8,6 @@ the REAL configured provider (marked ``llm``, auto-skipped without credentials).
 from __future__ import annotations
 
 import pytest
-from conftest import FakeLLMProvider, call_or_xfail, real_llm_provider_or_skip
 
 from omnia.core.providers import ProviderError
 from omnia.plugins.smart_notes.authoring import (
@@ -32,6 +31,7 @@ from omnia.plugins.smart_notes.authoring.author import (
 )
 from omnia.plugins.smart_notes.config import FieldDep
 from omnia.plugins.smart_notes.engine.rules import reconcile_field_deps
+from tests.conftest import FakeLLMProvider, call_or_xfail, real_llm_provider_or_skip
 
 
 class _ScriptedLLM(FakeLLMProvider):

@@ -781,7 +781,7 @@ class TestAnExhaustedChainKeepsItsCause:
 
 def _tool_hub():
     """The same provider hub the service tests use: fake HTTP, a real TTS path."""
-    from test_smart_notes import _hub
+    from tests.plugins.smart_notes.test_smart_notes import _hub
 
     return _hub()
 

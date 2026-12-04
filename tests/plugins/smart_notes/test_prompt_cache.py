@@ -10,13 +10,13 @@ than assert *about* it — at the pure function (:func:`split_prompt`), at the r
 from __future__ import annotations
 
 import pytest
-from conftest import FakeLLMProvider, FakeTTSProvider
 
 from omnia.core.providers.llm.base import PromptParts
 from omnia.plugins.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.smart_notes.engine import GenerationService
 from omnia.plugins.smart_notes.engine.interpolation import interpolate, split_prompt
 from omnia.plugins.smart_notes.engine.rules import prompt_for, prompt_parts_for
+from tests.conftest import FakeLLMProvider, FakeTTSProvider
 
 # Templates chosen for the ways a split can go wrong, not for variety: no ref at all, a ref in
 # the middle, a LEADING ref (empty prefix), a repeated ref, a cloze deletion (never a ref), a

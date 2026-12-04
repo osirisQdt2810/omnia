@@ -12,7 +12,6 @@ from __future__ import annotations
 import contextlib
 
 import pytest
-from conftest import FakeLLMProvider
 
 from omnia.plugins.smart_notes.config import (
     SmartNotesFieldConfig,
@@ -25,6 +24,7 @@ from omnia.plugins.smart_notes.integration.batch import (
     BatchSummary,
     _PreparedNote,
 )
+from tests.conftest import FakeLLMProvider
 
 
 def _text(note, field):

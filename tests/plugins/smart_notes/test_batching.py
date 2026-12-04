@@ -17,7 +17,6 @@ import json
 import threading
 
 import pytest
-from conftest import FakeLLMProvider, FakeTTSProvider
 
 from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.core.providers import ProviderError
@@ -43,6 +42,7 @@ from omnia.plugins.smart_notes.engine.batching import (
     run_wave,
 )
 from omnia.plugins.smart_notes.integration.batch import BatchGenerator
+from tests.conftest import FakeLLMProvider, FakeTTSProvider
 
 
 def _text(note, field):

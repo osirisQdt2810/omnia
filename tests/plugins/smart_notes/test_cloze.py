@@ -12,7 +12,6 @@ from __future__ import annotations
 import logging
 
 import pytest
-from conftest import FakeLLMProvider
 
 from omnia.core.lang.text import strip_markup
 from omnia.plugins.smart_notes.config import (
@@ -35,6 +34,7 @@ from omnia.plugins.smart_notes.engine.tools import (
     cloze_format,
     tools_catalog,
 )
+from tests.conftest import FakeLLMProvider
 
 _CLOZE_OPEN = "{{c"
 

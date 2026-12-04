@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 
 import pytest
-from conftest import FakeHttpClient, FakeLLMProvider, FakeTTSProvider
 
 from omnia.core.config.models import (
     LLMSettings,
@@ -27,6 +26,7 @@ from omnia.core.providers.usage import (
     flush_default_recorder,
     set_default_recorder,
 )
+from tests.conftest import FakeHttpClient, FakeLLMProvider, FakeTTSProvider
 
 
 class _FakeRecorder:

@@ -7,16 +7,11 @@ nothing complains), and an option is useless if the page cannot draw it or send 
 
 from __future__ import annotations
 
-import pathlib
 import re
 
-SRC = (
-    pathlib.Path(__file__).resolve().parents[2]
-    / "src"
-    / "omnia"
-    / "gui"
-    / "smart_notes"
-)
+from tests.conftest import SRC_ROOT
+
+SRC = SRC_ROOT / "omnia" / "gui" / "smart_notes"
 
 
 def _text(*parts: str) -> str:

@@ -11,8 +11,6 @@ from __future__ import annotations
 
 import types
 
-from conftest import FakeLLMProvider
-
 from omnia.plugins.smart_notes.config import (
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
@@ -25,6 +23,7 @@ from omnia.plugins.smart_notes.integration.integrations import (
     INTEGRATIONS,
     integration_for_tags,
 )
+from tests.conftest import FakeLLMProvider
 
 _SOURCE_TAG = "omnia-web-clipper"
 

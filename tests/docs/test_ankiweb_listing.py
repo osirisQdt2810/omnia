@@ -13,11 +13,12 @@ that ships with no mention at all, or a mention of one that is gone, is now a fa
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
 
-LISTING = Path(__file__).resolve().parents[2] / "docs" / "ankiweb.md"
+from tests.conftest import REPO_ROOT
+
+LISTING = REPO_ROOT / "docs" / "ankiweb.md"
 
 
 @pytest.fixture(scope="module")

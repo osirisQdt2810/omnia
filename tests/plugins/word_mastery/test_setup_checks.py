@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 from omnia.core.i18n import LANGUAGE_CODES as LANGUAGES
@@ -20,6 +18,7 @@ from omnia.plugins.word_mastery.setup_checks import (
     SetupWarning,
     TemplateFront,
 )
+from tests.conftest import REPO_ROOT
 
 _FIELDS = ("Phrasal", "Meaning", "Meaning (vi)", "Example", "Family")
 _TYPED = TemplateFront("Meaning → Phrasal", "{{Meaning}}<br>{{type:Phrasal}}")
@@ -122,7 +121,7 @@ class TestRelationCards:
         assert _checks(model=model, roles=roles, spec=OverlaySpec()).run() == []
 
     def test_the_ankivocabulary_sample_is_not_flagged(self):
-        sample = Path(__file__).resolve().parents[3] / "samples" / "ankivocabulary"
+        sample = REPO_ROOT / "samples" / "ankivocabulary"
         document = SampleDocument.read(sample / DOCUMENT_FILE)
         data, roles = document.note_type, document.manifest
         model = NoteTypeModel(
