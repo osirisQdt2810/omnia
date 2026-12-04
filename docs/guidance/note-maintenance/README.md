@@ -36,10 +36,10 @@ network and no API key.
 6. Press **Apply**. A tooltip says how many notes were updated. `Ctrl+Z` (*Edit → Undo*) puts the
    whole batch back.
 
-## Example
+### Example
 
-A vocabulary note type has a **Synonyms** field and an empty **SynonymsNoIPA** field. You add the
-note type and tick **Reformat synonyms** and **Strip IPA**, in that order:
+Say a vocabulary note type has a **Synonyms** field and an empty **SynonymsNoIPA** field. You add
+the note type and tick **Reformat synonyms** and **Strip IPA**, in that order:
 
 | Step | Synonyms | SynonymsNoIPA |
 |---|---|---|
@@ -47,7 +47,7 @@ note type and tick **Reformat synonyms** and **Strip IPA**, in that order:
 | After Reformat synonyms | modest (ˈmɒdɪst), meek (miːk) | |
 | After Strip IPA | modest (ˈmɒdɪst), meek (miːk) | modest, meek |
 
-The preview shows both changes on that note; **Apply** writes them.
+At step 5 the preview shows both changes on that note; **Apply** writes them.
 
 ## Watch out
 

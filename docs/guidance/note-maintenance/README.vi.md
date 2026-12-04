@@ -36,10 +36,10 @@ mạng, không cần API key.
 6. Nhấn **Apply** (Áp dụng). Một thông báo nhỏ cho biết bao nhiêu note đã được cập nhật. `Ctrl+Z`
    (*Edit → Undo*) hoàn tác cả đợt.
 
-## Ví dụ
+### Ví dụ
 
-Một note type từ vựng có field **Synonyms** và một field **SynonymsNoIPA** đang trống. Bạn thêm note
-type đó và đánh dấu **Định dạng lại từ đồng nghĩa** rồi **Bỏ IPA**, theo đúng thứ tự đó:
+Giả sử một note type từ vựng có field **Synonyms** và một field **SynonymsNoIPA** đang trống. Bạn
+thêm note type đó và đánh dấu **Định dạng lại từ đồng nghĩa** rồi **Bỏ IPA**, theo đúng thứ tự đó:
 
 | Bước | Synonyms | SynonymsNoIPA |
 |---|---|---|
@@ -47,7 +47,7 @@ type đó và đánh dấu **Định dạng lại từ đồng nghĩa** rồi **
 | Sau Định dạng lại từ đồng nghĩa | modest (ˈmɒdɪst), meek (miːk) | |
 | Sau Bỏ IPA | modest (ˈmɒdɪst), meek (miːk) | modest, meek |
 
-Phần xem trước hiện cả hai thay đổi trên note đó; **Apply** ghi chúng vào.
+Ở bước 5, phần xem trước hiện cả hai thay đổi trên note đó; **Apply** ghi chúng vào.
 
 ## Lưu ý
 

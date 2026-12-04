@@ -45,9 +45,10 @@ graded.
    the panel open; click it again, press **Esc** or click anywhere on the card to close it. The
    next card closes it too.
 
-## Example
+### Example
 
-On the question side of a typed card with Auto Flip running and Overdue Guard on:
+Say a typed card comes up while Auto Flip is running and Overdue Guard is on. On its question
+side the label reads:
 
 > ⚖ Auto-flip Good · Typing · Overdue
 >

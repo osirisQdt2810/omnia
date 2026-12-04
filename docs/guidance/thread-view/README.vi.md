@@ -70,6 +70,33 @@ Bấm **Lưu**. Nút theo cài đặt mới từ thẻ tiếp theo.
 
 Nếu bảng đang mở khi bạn lật đáp án, bảng vẫn mở và giờ hiện câu trả lời của thẻ này.
 
+### Ví dụ
+
+Một buổi phỏng vấn ba lượt, câu trả lời thứ hai chia làm hai phần, được gắn tag như *Các tag
+hoạt động thế nào* giải thích:
+
+| Note | Tag | Prompt | Answer |
+|---|---|---|---|
+| 1 | `thread::mock-01` `thread-step::1` `thread-part::1` | Why do you want to join us? | Because I like building for customers. |
+| 2 | `thread::mock-01` `thread-step::2` `thread-part::1` | Tell me about a project you led. | Last year I led a migration… |
+| 3 | `thread::mock-01` `thread-step::2` `thread-part::2` | Tell me about a project you led. | In the end we cut costs by a third. |
+| 4 | `thread::mock-01` `thread-step::2` | Tell me about a project you led. | (cả câu trả lời, để nói một lèo) |
+| 5 | `thread::mock-01` `thread-step::3` `thread-part::1` | Do you have questions for us? | What does a first week look like? |
+
+Khi ôn note 3 ở mặt câu hỏi, bảng hiện:
+
+> **Lượt 1** · Người phỏng vấn: Why do you want to join us? · Bạn: Because I like building for
+> customers.
+>
+> **Lượt 2** (tô sáng) · Người phỏng vấn: Tell me about a project you led. · Bạn: Last year I led
+> a migration…
+>
+> **Xem phần còn lại**
+
+Phần 1 của lượt 2 được hiện, vì nó đứng trước phần của thẻ này. Phần 2 (câu trả lời của thẻ này)
+và lượt 3 nằm sau **Xem phần còn lại**. Note 4 không bao giờ được liệt kê, nhưng trên thẻ của nó nút
+hiện đúng cuộc hội thoại này, với toàn bộ câu trả lời của lượt 2 được ẩn tới khi bạn mở.
+
 ## Các tag hoạt động thế nào
 
 Ba tag đặt một note vào một cuộc hội thoại:
@@ -94,32 +121,6 @@ Ba tag đặt một note vào một cuộc hội thoại:
   trống), trừ khi bạn đã chọn field khác cho note type của note đó. Một cuộc hội thoại có thể gồm
   nhiều note type: mỗi note được đọc theo field của chính note type của nó. Các field được hiện dưới
   dạng chữ thuần: định dạng, ảnh và âm thanh được bỏ qua.
-
-## Ví dụ
-
-Một buổi phỏng vấn ba lượt, câu trả lời thứ hai chia làm hai phần:
-
-| Note | Tag | Prompt | Answer |
-|---|---|---|---|
-| 1 | `thread::mock-01` `thread-step::1` `thread-part::1` | Why do you want to join us? | Because I like building for customers. |
-| 2 | `thread::mock-01` `thread-step::2` `thread-part::1` | Tell me about a project you led. | Last year I led a migration… |
-| 3 | `thread::mock-01` `thread-step::2` `thread-part::2` | Tell me about a project you led. | In the end we cut costs by a third. |
-| 4 | `thread::mock-01` `thread-step::2` | Tell me about a project you led. | (cả câu trả lời, để nói một lèo) |
-| 5 | `thread::mock-01` `thread-step::3` `thread-part::1` | Do you have questions for us? | What does a first week look like? |
-
-Khi ôn note 3 ở mặt câu hỏi, bảng hiện:
-
-> **Lượt 1** · Người phỏng vấn: Why do you want to join us? · Bạn: Because I like building for
-> customers.
->
-> **Lượt 2** (tô sáng) · Người phỏng vấn: Tell me about a project you led. · Bạn: Last year I led
-> a migration…
->
-> **Xem phần còn lại**
-
-Phần 1 của lượt 2 được hiện, vì nó đứng trước phần của thẻ này. Phần 2 (câu trả lời của thẻ này)
-và lượt 3 nằm sau **Xem phần còn lại**. Note 4 không bao giờ được liệt kê, nhưng trên thẻ của nó nút
-hiện đúng cuộc hội thoại này, với toàn bộ câu trả lời của lượt 2 được ẩn tới khi bạn mở.
 
 ## Lưu ý
 

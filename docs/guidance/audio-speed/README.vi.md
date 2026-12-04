@@ -40,9 +40,10 @@ cho mặt trước và mặt sau.
   thấy khi thẻ lật sang.
 - `]` và `[` dời cả hai mặt cùng một bước, nên chênh lệch bạn đã đặt giữa hai mặt vẫn được giữ.
 
-## Ví dụ
+### Ví dụ
 
-Mặt trước của thẻ phát một từ, mặt sau phát một câu ví dụ dài, khó nghe kịp.
+Giả sử mặt trước của thẻ phát một từ, còn mặt sau phát một câu ví dụ dài, khó nghe kịp. Làm
+chậm mặt sau, tăng cả hai mặt thêm một bước, rồi đưa chúng về bình thường:
 
 | Bạn nhấn | Mặt trước | Mặt sau | Thông báo |
 |---|---|---|---|

@@ -42,7 +42,9 @@ The units are short:
 | `2mo` | months |
 | `1.3y` | years |
 
-## Example
+### Example
+
+What the label reads in three situations:
 
 - **On time:** a card with a 3-day interval comes up on its due date. Anki shows about *8d* above
   Good, and the label reads *interval: 8d*: nothing changes the grade.

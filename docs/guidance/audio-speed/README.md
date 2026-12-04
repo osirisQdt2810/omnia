@@ -41,9 +41,10 @@ for the front and the back.
   it when the card turns over.
 - `]` and `[` move both sides by the same step, so a difference you set between them is kept.
 
-## Example
+### Example
 
-The front of a card plays one word, the back a long example sentence that is hard to follow.
+Say the front of a card plays one word and the back a long example sentence that is hard to
+follow. Slow the back down, nudge both sides up a step, then put them back to normal:
 
 | You press | Front | Back | Tooltip |
 |---|---|---|---|

@@ -81,12 +81,14 @@ suýt đúng không bị chấm như một câu bỏ trống.
 - **Bàn phím:** khi đang chọn một tay kéo, phím mũi tên dời nó một bước, Page Up / Page Down dời
   mười bước.
 
-## Ví dụ
+### Ví dụ
 
 Thẻ hỏi từ có nghĩa *làm ai đó cực kỳ hứng thú*. Bạn gõ `fasinate`: đúng 89%, nên Typing Accuracy
-chấm **Good**, dù bạn hay Auto Flip nhấn nút nào. Nếu gõ `fasc` thì thẻ bị chấm **Hard**.
+chấm **Good** với các mốc mặc định, dù bạn hay Auto Flip nhấn nút nào. Nếu gõ `fasc` thì thẻ bị chấm
+**Hard**.
 
-Với mốc đạt `0.70`, mốc Easy `0.95` và không có dải Again, cho từ `necessary`:
+Giờ thêm một dải Easy từ `0.95` (xem *Chỉnh các dải*), giữ mốc đạt `0.70` và không có dải Again.
+Với từ `necessary`:
 
 | Bạn gõ | Điểm số | Điểm ôn |
 |---|---|---|
