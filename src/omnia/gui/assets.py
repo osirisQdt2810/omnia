@@ -74,6 +74,18 @@ def script_safe(s: str) -> str:
     )
 
 
+def note_type_list() -> tuple[str, str]:
+    """The shared note type list (``web/note-type-list.*``): its sheet, and its script.
+
+    A page that keeps settings per note type (Memory Stages, Note Maintenance) puts both before
+    its own: the list of the chosen note types, each with its ×, and the box that adds another.
+    """
+    return (
+        read_asset(__file__, "web", "note-type-list.css"),
+        read_asset(__file__, "web", "note-type-list.js"),
+    )
+
+
 def with_tokens(css: str) -> str:
     """``css`` with Omnia's design tokens (``web/tokens.css``) in front of it.
 
