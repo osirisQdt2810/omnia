@@ -32,8 +32,9 @@ from omnia.gui.embedded.page import EmbeddedPage, FrameHost
 
 logger = get_logger()
 
-#: Builds the page a pane shows, from the host it is given.
-PageFactory = Callable[[FrameHost], EmbeddedPage]
+#: Builds the page a pane shows, from the host it is given; None when there is nothing to show
+#: yet (a feature that is switched off), and the next opening asks again.
+PageFactory = Callable[[FrameHost], Optional[EmbeddedPage]]
 
 #: The first thing a framed document runs. Its ``pycmd`` is the settings page's relay, with the
 #: answer copied into the frame's own objects: an object made in another document fails that
@@ -94,13 +95,16 @@ class EmbeddedFrames:
     def open(self, pane_id: str) -> Optional[str]:
         """The document to draw in pane ``pane_id``'s frame, or None.
 
-        None when the pane shows no page, or when its frame already holds it (the pane was left
-        and opened again): drawing it anew would throw away what is on it.
+        None when the pane shows no page, when its frame already holds it (the pane was left
+        and opened again: drawing it anew would throw away what is on it), or when its page
+        declines to be built yet (its feature is off).
         """
         factory = self._factories.get(pane_id)
         if factory is None or pane_id in self._pages:
             return None
         page = factory(self._host(pane_id))
+        if page is None:
+            return None
         self._pages[pane_id] = page
         return with_bridge(page.html(), pane_id)
 
@@ -145,6 +149,16 @@ class EmbeddedFrames:
             "window.omniaEmbed && window.omniaEmbed.mount("
             f"{json.dumps(pane_id)}, {json.dumps(with_bridge(html, pane_id))});"
         )
+
+    def close(self, pane_id: str) -> None:
+        """Let pane ``pane_id``'s page go (its feature was switched off); none to let go is fine."""
+        page = self._pages.pop(pane_id, None)
+        if page is None:
+            return
+        try:
+            page.close()
+        except Exception:  # letting go must not stop the switch that asked for it
+            logger.exception("settings: closing the %s page failed", pane_id)
 
     def close_all(self) -> None:
         """Every frame is gone: let each page go. The next opening builds it anew."""

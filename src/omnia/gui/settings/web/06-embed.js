@@ -65,6 +65,28 @@
     });
   });
 
+  /**
+   * A feature whose pane draws its own page was switched: running, its page is asked for (when
+   * its pane is on screen); stopped, the page Python let go of is taken off its frame.
+   * @param {string} id The plugin id (its pane's id).
+   * @param {boolean} running
+   */
+  function featurePageFollows(id, running) {
+    const frame = frameOf(id);
+    if (!frame) {
+      return;
+    }
+    if (!running) {
+      delete embedWaiting[id];
+      frame.setAttribute("data-loaded", "false");
+      frame.srcdoc = "";
+      return;
+    }
+    if (current === id && !frame.srcdoc) {
+      goTo(id, "");
+    }
+  }
+
   window.omniaEmbed = {
     /**
      * Draw a page anew in its pane's frame: one that redraws itself whole, or shows another of

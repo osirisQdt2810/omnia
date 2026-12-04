@@ -982,6 +982,28 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         )
         copied = window._on_embed({"id": "omnia:sync", "message": copy})
         assert copied == {"ok": True}, copied
+
+        # Cultivation draws nothing in its pane while it is off (the stand-in cannot run it), and
+        # its page builds on real Qt from the registered plugin.
+        from omnia.gui.cultivation.page import CultivationPage
+        from omnia.gui.embedded import FrameHost
+
+        if not smoke.manager.is_active("cultivation"):
+            assert window._on_open_pane({"id": "cultivation"}) == {}, "drawn while off"
+        cards = CultivationPage(
+            smoke.plugin("cultivation"),
+            FrameHost(
+                eval_js=lambda js: None,
+                set_html=lambda html: None,
+                parent_widget=lambda: window,
+            ),
+        )
+        assert "cv-page" in cards.html() and set(cards.ops()) == {
+            "refresh",
+            "poll",
+            "start_over",
+        }
+        cards.close()
     finally:
         window.close()
     print(

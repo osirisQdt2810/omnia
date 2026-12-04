@@ -18,6 +18,7 @@ def feature(
     usage: str = "",
     has_guide: bool = False,
     custom: bool = False,
+    embedded: bool = False,
     status_line: str = "",
     group: str = "Reviewing",
 ) -> FeatureModel:
@@ -33,6 +34,7 @@ def feature(
         usage=usage,
         has_guide=has_guide,
         custom=custom,
+        embedded=embedded,
         status_line=status_line,
         style=feature_style(plugin_id, group),
     )

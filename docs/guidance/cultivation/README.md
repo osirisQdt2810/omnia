@@ -21,10 +21,8 @@ you can watch grow, named on a scale you already know and as a cultivation realm
 
 ## Where
 
-- *Tools → Omnia* → **Cultivation** in the sidebar, under **Progress**: its switch, at the top
-  right of its page.
-- **Open Cultivation…** on that page: the window itself, with the start day, the DSA file location
-  and whether suspended cards count.
+- *Tools → Omnia* → **Cultivation** in the sidebar, under **Progress**: its switch at the top right
+  of its page, and, while it is on, its levels below it, with three tabs and **Refresh**.
 
 | Tab | What it shows |
 |---|---|
@@ -40,8 +38,8 @@ you can watch grow, named on a scale you already know and as a cultivation realm
    holds each note's word and how much each card type proves.
 3. If the vocabulary card warns that some cards have no FSRS memory state, turn FSRS on in *Deck
    options → FSRS* and press *Optimize*.
-4. Study as usual, and open the window to see your level, today's change, your streak and the
-   history chart.
+4. Study as usual, and open Cultivation's page to see your level, today's change, your streak and
+   the history chart.
 
 ### DSA
 
@@ -56,12 +54,12 @@ solution, it asks three questions about it:
 
 - These answers are what make the rating honest. A solution without them still counts, but as a
   weaker signal.
-- When the command finishes it updates the DSA file, and an open Cultivation window picks up the
-  change within a few seconds.
+- When the command finishes it updates the DSA file, and Cultivation's page, if it is open, picks
+  up the change within a few seconds.
 
 ## Example
 
-After your first session the window reads *A1 · Luyện Khí*, *15 words*, *1,485 to go* until
+After your first session the page reads *A1 · Luyện Khí*, *15 words*, *1,485 to go* until
 *A2 · Trúc Cơ* at 1,500 words.
 
 - Each word counts by how likely you are to recall it right now.
@@ -135,9 +133,9 @@ model as Anki's FSRS scheduler. That likelihood is weighted by how strong the ca
 
 | Setting | What it does |
 |---|---|
-| **Counting since** (in the Cultivation window) | The start day. Set it to an earlier day to count older history too. |
-| **DSA feed file** (in the Cultivation window) | Where the DSA file is. It lives in a `.omnia/cultivation` folder in your home folder; if you move it, set this to the new place, and point dsa-journey at the same file. |
-| Suspended cards (in the Cultivation window) | Whether suspended cards count. |
+| **Counting since** (on Cultivation's page) | The start day. Set it to an earlier day to count older history too. |
+| **DSA feed file** (on Cultivation's page) | Where the DSA file is. It lives in a `.omnia/cultivation` folder in your home folder; if you move it, set this to the new place, and point dsa-journey at the same file. |
+| Suspended cards (on Cultivation's page) | Whether suspended cards count. |
 | **initial rating** (in the add-on's settings file) | If you have a LeetCode contest rating, set it here so your DSA rating starts in the right place. |
 | The add-on's settings file | The card weights, the solution-status scores, the time limits for a "fast" solve, the rating drift and the level thresholds are all in the feature's section. The weights and the drift are judgement calls marked [HEURISTIC] there. |
 
@@ -149,5 +147,5 @@ model as Anki's FSRS scheduler. That likelihood is weighted by how strong the ca
 | DSA says **No feed yet** | Run `/commit-progress` in dsa-journey once. Check that **DSA feed file** points where the repository writes. |
 | DSA rating barely moves | Your solutions have no `status`, so each counts at half weight. Answer the three questions at commit time. |
 | Vocabulary moves when you study a non-English deck | Expected: every deck counts, so any study moves it. |
-| The window shows "undefined" right after an update | Restart Anki: it loads the add-on's code only at startup. |
+| The page shows "undefined" right after an update | Restart Anki: it loads the add-on's code only at startup. |
 | Today shows a dash | This is the first day recorded since the start. It fills in tomorrow. |

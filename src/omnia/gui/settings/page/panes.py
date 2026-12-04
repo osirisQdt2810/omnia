@@ -10,6 +10,7 @@ What follows depends on the feature:
 
 * declared settings (``config_schema``): an empty form the page fills from the panel payload
   when the pane opens, saved as it changes, and a callout for a change that was refused;
+* a page of its own, drawn in a frame of the pane (Cultivation, ``gui/embedded``);
 * a window of its own (Smart Notes, Note Maintenance, Memory Stages…): one row with a button
   that opens it;
 * nothing to set: one line saying so.
@@ -79,8 +80,9 @@ class Panes:
         state = (" omnia-off" if not feature.enabled else "") + (
             " omnia-failed" if feature.failed else ""
         )
+        kind = ' data-kind="embedded"' if feature.embedded else ""
         return (
-            f'<section class="omnia-pane{state}" data-pane="{plugin_id}" '
+            f'<section class="omnia-pane{state}" data-pane="{plugin_id}"{kind} '
             f'data-hue="{html.escape(feature.style.hue)}" '
             f'aria-labelledby="omnia-pane-title-{plugin_id}"{"" if shown else " hidden"}>'
             f"{self._head_html(feature, category)}"
@@ -147,9 +149,11 @@ class Panes:
             "</header>"
         )
 
-    @staticmethod
-    def _body_html(feature: FeatureModel) -> str:
+    @classmethod
+    def _body_html(cls, feature: FeatureModel) -> str:
         plugin_id = html.escape(feature.id)
+        if feature.embedded:
+            return cls._frame_html(feature.id, feature.name)
         if feature.custom:
             return (
                 '<div class="omnia-group"><div class="omnia-own-window">'

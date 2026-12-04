@@ -107,6 +107,24 @@ class TestThePanes:
         )
         assert "omnia-config-fields" not in pane
 
+    def test_a_page_of_its_own_is_drawn_in_its_pane(self):
+        pane = _pane(
+            _panes(
+                feature("cultivation", name="Cultivation", custom=True, embedded=True)
+            ),
+            "cultivation",
+        )
+
+        assert pane.startswith(
+            '<section class="omnia-pane omnia-off" data-pane="cultivation" '
+            'data-kind="embedded"'
+        )
+        assert (
+            '<iframe class="omnia-embed-frame" data-embed="cultivation" '
+            'aria-label="Cultivation"></iframe>'
+        ) in pane
+        assert "omnia-configure" not in pane
+
     def test_nothing_to_set_is_said(self):
         pane = _pane(_panes(feature("a")), "a")
 

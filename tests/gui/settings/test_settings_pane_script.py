@@ -87,6 +87,16 @@ make(aiPane, "h1", {});
 const frame = make(aiPane, "iframe", {class: "omnia-embed-frame", "data-embed": "settings:AI"});
 frame.srcdoc = "";
 frame.contentWindow = {ran: [], eval: function (js) { this.ran.push(js); }};
+const featurePane = make(main, "section",
+  {class: "omnia-pane", "data-pane": "cultivation", "data-kind": "embedded"});
+featurePane.hidden = true;
+make(featurePane, "h1", {});
+const featureSwitch = make(featurePane, "input", {role: "switch", "data-id": "cultivation"});
+const featureFrame = make(featurePane, "iframe",
+  {class: "omnia-embed-frame", "data-embed": "cultivation"});
+featureFrame.srcdoc = "";
+featureFrame.contentWindow = {ran: [], eval: function (js) { this.ran.push(js); }};
+const navCultivation = make(side, "button", {class: "omnia-nav", "data-pane": "cultivation"});
 const results = make(main, "section", {id: "omnia-results"});
 results.hidden = true;
 make(results, "h1", {id: "omnia-results-title"});
@@ -95,7 +105,8 @@ make(results, "p", {id: "omnia-results-empty"});
 window.__OMNIA_SEARCH = [];
 const TABS = %(tabs)s;
 // What Python answers, by op; `open-pane` by the pane it is asked for.
-const replies = {"open-pane": {"settings:Grading": {tabs: TABS}, "settings:AI": {embed: "<p>AI</p>"}}};
+const replies = {"open-pane": {"settings:Grading": {tabs: TABS}, "settings:AI": {embed: "<p>AI</p>"}},
+  "toggle": {active: true, status: "active"}};
 pycmd = function (msg, cb) {
   const env = JSON.parse(msg.slice("omnia:".length));
   if (env.op !== "preview") { calls.push(env); }
@@ -314,3 +325,33 @@ class TestTheAiSettingsInAFrame:
 
         assert doc == "<p>again</p>" and loaded == "false"
         assert queued == [] and ran == ["later();"]
+
+
+class TestAFeaturesOwnPage:
+    """Cultivation draws its own page in its pane, while it runs."""
+
+    def test_switching_it_on_on_its_pane_asks_for_its_page(self, run_in_page, page):
+        sent, doc = _run(
+            run_in_page,
+            page,
+            "fire(navCultivation, 'click'); calls.length = 0;"
+            "replies['open-pane']['cultivation'] = {embed: '<p>cards</p>'};"
+            "featureSwitch.checked = true; fire(featureSwitch, 'change');"
+            "out.push(ops()); out.push(featureFrame.srcdoc);",
+        )
+
+        assert sent == ["toggle", "open-pane"]
+        assert doc == "<p>cards</p>"
+
+    def test_switching_it_off_takes_its_page_off(self, run_in_page, page):
+        doc, loaded = _run(
+            run_in_page,
+            page,
+            "replies['open-pane']['cultivation'] = {embed: '<p>cards</p>'};"
+            "fire(navCultivation, 'click');"
+            "replies['toggle'] = {active: false, status: 'off'};"
+            "featureSwitch.checked = false; fire(featureSwitch, 'change');"
+            "out.push(featureFrame.srcdoc); out.push(featureFrame.getAttribute('data-loaded'));",
+        )
+
+        assert doc == "" and loaded == "false"
