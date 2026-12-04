@@ -17,8 +17,10 @@ lần lượt từng lượt, với lượt của thẻ bạn đang ôn được
 
 **Nên dùng cho**
 
-- Bộ thẻ phỏng vấn hoặc hội thoại mà một cuộc hội thoại trải ra nhiều note, như mẫu Interview
-  Speaking.
+- Bộ thẻ phỏng vấn hoặc hội thoại mà một cuộc hội thoại trải ra nhiều note. Note thuộc note type
+  Interview Speaking (trong Sample Library) đã dùng sẵn các field mặc định, Prompt và Answer: chỉ
+  cần thêm cho chúng các tag cuộc hội thoại mô tả bên dưới. Các tag `story::` của chúng không được
+  đọc.
 
 **Tránh dùng cho**
 
@@ -95,8 +97,9 @@ hiện đúng cuộc hội thoại này, với toàn bộ câu trả lời của
 >
 > - **Xem phần còn lại** để lộ câu trả lời của thẻ này ở mặt câu hỏi. Hãy mở sau khi bạn đã thử trả
 >   lời, đừng mở trước.
-> - **Mặc định hiện các lượt sau** chỉ mở các lượt sau thẻ này; ở mặt câu hỏi, câu trả lời của
->   chính thẻ này vẫn luôn bị ẩn.
+> - **Hiện những gì sau thẻ này** hiện các phần sau trong lượt của thẻ này và các lượt sau, nhưng
+>   không bao giờ hiện câu trả lời của chính thẻ này: ở mặt câu hỏi, nó vẫn nằm sau **Xem phần
+>   còn lại**.
 
 > **⚠ Đừng để nó vướng**
 >
@@ -116,7 +119,7 @@ hiện đúng cuộc hội thoại này, với toàn bộ câu trả lời của
 | **Field câu trả lời** | Field chứa phần câu trả lời của bạn (mặc định **Answer**). |
 | **Field câu trả lời dự phòng** | Được đọc khi field câu trả lời trống hoặc không có (mặc định **Back**). |
 | **Vị trí** | Góc của vùng thẻ mà nút nằm: trên bên trái (mặc định), trên bên phải, dưới bên phải hoặc dưới bên trái. |
-| **Mặc định hiện các lượt sau** | Tắt sẵn. Bật: các lượt sau thẻ này hiện ngay mà không cần bấm **Xem phần còn lại**. |
+| **Hiện những gì sau thẻ này** | Tắt sẵn. Bật: các phần sau trong lượt của thẻ này và các lượt sau hiện ngay mà không cần bấm **Xem phần còn lại**; câu trả lời của chính thẻ này vẫn chờ ở mặt câu hỏi. |
 
 Bấm **Lưu**; nút theo cài đặt mới từ thẻ tiếp theo. Một tiền tố hoặc tên field để trống được hiểu là
 giá trị mặc định.

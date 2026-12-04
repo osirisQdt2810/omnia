@@ -113,13 +113,17 @@ class ThreadViewSettings(PersistedModel):
     )
     show_later_turns: bool = Field(
         False,
-        title=Text("Show later turns by default", "Mặc định hiện các lượt sau"),
+        title=Text("Show what comes after this card", "Hiện những gì sau thẻ này"),
         description=Text(
-            "Open the panel with the turns after this card already shown.\n"
+            "Open the panel with what comes after this card already shown: the later "
+            "parts of its turn and the later turns.\n"
             "• Off (default): they wait behind Show the rest.\n"
-            "• On the question side, this card's own answer stays hidden either way.",
-            "Mở bảng với các lượt sau thẻ này đã hiện sẵn.\n"
+            "• Never this card's own answer: on the question side it stays behind Show "
+            "the rest.",
+            "Mở bảng với những gì sau thẻ này đã hiện sẵn: các phần sau trong lượt của "
+            "thẻ và các lượt sau.\n"
             "• Tắt (mặc định): chúng nằm sau nút Xem phần còn lại.\n"
-            "• Ở mặt câu hỏi, câu trả lời của chính thẻ này vẫn luôn bị ẩn.",
+            "• Không bao giờ hiện câu trả lời của chính thẻ này: ở mặt câu hỏi, nó vẫn "
+            "nằm sau nút Xem phần còn lại.",
         ),
     )
