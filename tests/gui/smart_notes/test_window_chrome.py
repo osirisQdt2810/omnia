@@ -54,28 +54,59 @@ def _chunk(catalog: dict, checks: str) -> str:
 _IN_USE = {
     "text": {"provider": "gemini", "model": "gemini-2.5-flash", "own": False},
     "image": {"provider": "openai", "model": "", "own": True},
-    "sound": {"provider": "edge_tts", "model": "en-US-AriaNeural", "own": False},
+    "sound": {
+        "voices": [{"lang": "en", "provider": "edge_tts", "voice": "en-GB-RyanNeural"}],
+        "own": False,
+    },
 }
+
+#: Reads each chip as ``[kind, provider, model, own]``.
+_CHIPS = (
+    "out.push(document.getElementById('sn-models').querySelectorAll("
+    "'.sn-model-chip').map(function (c) { return [c.children[0].textContent,"
+    " c.children[1].textContent, c.children[2].textContent,"
+    " c.getAttribute('data-own')]; }));"
+)
+
+
+def _speech_chip(run_in_page, voices: list) -> list:
+    (chips,) = run_in_page(
+        _STAGE,
+        _chunk(
+            {"in_use": {**_IN_USE, "sound": {"voices": voices, "own": False}}}, _CHIPS
+        ),
+    )
+    return chips[1][1:3]
 
 
 class TestTheModelsHero:
     def test_it_shows_each_kind_of_work_with_its_provider_and_model(self, run_in_page):
-        (chips,) = run_in_page(
-            _STAGE,
-            _chunk(
-                {"in_use": _IN_USE},
-                "out.push(document.getElementById('sn-models').querySelectorAll("
-                "'.sn-model-chip').map(function (c) { return [c.children[0].textContent,"
-                " c.children[1].textContent, c.children[2].textContent,"
-                " c.getAttribute('data-own')]; }));",
-            ),
-        )
+        (chips,) = run_in_page(_STAGE, _chunk({"in_use": _IN_USE}, _CHIPS))
 
         assert chips == [
             ["Text", "gemini", "gemini-2.5-flash", "false"],
-            ["Speech", "edge_tts", "en-US-AriaNeural", "false"],
+            ["Speech", "edge_tts", "en-GB-RyanNeural · en", "false"],
             ["Image", "openai", "its default model", "true"],
         ]
+
+    def test_speech_with_a_voice_per_language_names_the_languages(self, run_in_page):
+        voices = [
+            {"lang": "en", "provider": "edge_tts", "voice": "en-GB-RyanNeural"},
+            {"lang": "vi", "provider": "piper", "voice": "vi_VN-vais1000-medium"},
+        ]
+
+        assert _speech_chip(run_in_page, voices) == ["Auto-detect voices", "en, vi"]
+
+    def test_speech_with_no_auto_detect_voice_says_it_is_not_set(self, run_in_page):
+        assert _speech_chip(run_in_page, []) == [
+            "(not set)",
+            "no Auto-detect voice yet",
+        ]
+
+    def test_a_language_only_voice_names_its_language(self, run_in_page):
+        voices = [{"lang": "ja", "provider": "google_translate", "voice": ""}]
+
+        assert _speech_chip(run_in_page, voices) == ["google_translate", "ja"]
 
     def test_its_link_opens_the_settings_window(self, run_in_page):
         (sent,) = run_in_page(

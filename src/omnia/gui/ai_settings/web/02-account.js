@@ -368,13 +368,23 @@
    * @param {string} model The model or voice picked ("" = the provider's own).
    */
   function draftDefault(kind, provider, model) {
-    const saved = acctDefaults[kind] || {provider: "", model: ""};
-    if (provider === (saved.provider || "") && model === (saved.model || "")) {
+    if (isSaved(kind, provider, model)) {
       delete acctDrafts[kind];
     } else {
       acctDrafts[kind] = {provider: provider, model: model};
     }
     renderDefaultPicker();
+  }
+
+  /**
+   * @param {string} kind
+   * @param {string} provider
+   * @param {string} model
+   * @return {boolean} Whether `provider` and `model` are what is saved for `kind`.
+   */
+  function isSaved(kind, provider, model) {
+    const saved = acctDefaults[kind] || {provider: "", model: ""};
+    return provider === (saved.provider || "") && model === (saved.model || "");
   }
 
   /**
@@ -457,6 +467,13 @@
             t("Not saved — see the Omnia log.", "Chưa lưu — xem log của Omnia.");
         } else {
           delete acctDrafts[kind];
+          // Text and image share one provider, so this save may have saved the other's pick.
+          Object.keys(acctDrafts).forEach(function (other) {
+            const draft = acctDrafts[other];
+            if (isSaved(other, draft.provider, draft.model)) {
+              delete acctDrafts[other];
+            }
+          });
         }
         renderDefaultPicker();
       }

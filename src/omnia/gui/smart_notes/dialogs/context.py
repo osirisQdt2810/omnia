@@ -15,7 +15,7 @@ context). Only loaded inside Anki; pure-logic imports stay lazy so the deps test
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from omnia.gui.ai_settings.context import AiSettingsContext
@@ -102,14 +102,16 @@ class SmartNotesContext(AiSettingsContext):
         """What each kind of Smart Notes work reaches when a field's row names nothing.
 
         Text and image: Smart Notes' own choice under AI settings → Per feature (ADR-034), else
-        Omnia's default; speech: Omnia's default voice (speech has no per-feature choice). Shown
-        at the top of the window, and refreshed with the catalog when the AI settings window it
-        opened closes.
+        Omnia's default. Speech has neither: a voice left on "Auto-detect" is the one
+        ``[tts.auto_voices]`` maps the note's language to (``ProviderHub.resolve_auto_voice``),
+        so those are what it lists. Shown at the top of the window, and refreshed with the
+        catalog when the AI settings window it opened closes.
 
         Returns:
-            ``{"text" | "image" | "sound": {"provider", "model", "own"}}`` — ``own`` when it is
-            Smart Notes' own choice rather than Omnia's default; ``model`` ``""`` for the
-            provider's configured one.
+            ``{"text" | "image": {"provider", "model", "own"}, "sound": {"voices", "own"}}`` —
+            ``own`` when it is Smart Notes' own choice rather than Omnia's default; ``model``
+            ``""`` for the provider's configured one; ``voices`` the Auto-detect map as
+            ``[{"lang", "provider", "voice"}]`` by language, empty when none is set.
         """
         from omnia.core.providers.views.accounts import default_models
 
@@ -119,7 +121,7 @@ class SmartNotesContext(AiSettingsContext):
         )
         preset = repo.ai_preset(SmartNotesPlugin.id)
         in_use: dict[str, dict[str, Any]] = {}
-        for kind in ("text", "image", "sound"):
+        for kind in ("text", "image"):
             choice = preset.choice(kind)
             if choice.provider:
                 in_use[kind] = {
@@ -129,7 +131,27 @@ class SmartNotesContext(AiSettingsContext):
                 }
             else:
                 in_use[kind] = {**defaults[kind], "own": False}
+        in_use["sound"] = {
+            "voices": self.auto_voices(repo.tts_settings().auto_voices),
+            "own": False,
+        }
         return in_use
+
+    @staticmethod
+    def auto_voices(mapping: Mapping[str, str]) -> list[dict[str, str]]:
+        """The Auto-detect voice map as ``[{"lang", "provider", "voice"}]``, by language.
+
+        A mapping with no provider is left out: generation cannot use it either. ``voice`` is
+        ``""`` for a language-only provider (e.g. ``google_translate``).
+        """
+        from omnia.core.providers.hub import split_provider_voice
+
+        voices = []
+        for lang in sorted(mapping):
+            provider, voice = split_provider_voice(mapping[lang])
+            if provider:
+                voices.append({"lang": lang, "provider": provider, "voice": voice})
+        return voices
 
     @staticmethod
     def all_decks() -> list[dict[str, Any]]:
