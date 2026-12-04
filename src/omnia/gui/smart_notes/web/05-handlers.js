@@ -27,6 +27,8 @@
     // Seed the dependency-graph view with the server-laid-out graph (refreshes it if open).
     seedGraph(res.graph);
     setMsg("");
+    // What was loaded is what is saved (12-window's Save bar).
+    markSaved();
   }
 
   /**
@@ -526,6 +528,8 @@
     Object.keys(fresh || {}).forEach(function (key) {
       CATALOG[key] = fresh[key];
     });
+    // The models in use may have changed there too (12-window).
+    renderModels();
     Array.prototype.forEach.call(tbody.querySelectorAll("tr"), function (tr) {
       const provider = tr.querySelector(".sn-provider");
       rebuildProvider(tr, tr.querySelector(".sn-type").value, provider ? provider.value : "");

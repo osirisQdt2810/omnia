@@ -5,24 +5,19 @@
 <style>{css}</style>
 </head>
 <body class="{theme_class}">
-<div class="sn-shell">
+<div class="sn-shell" data-hue="{hue}">
   <header class="sn-header">
-    <div class="sn-title">✨ Smart Notes</div>
+    <span class="sn-head-ico" aria-hidden="true">{icon}</span>
+    <div class="sn-title">Smart Notes</div>
     <div class="sn-subtitle" data-vi="Bậc thầy ngôn ngữ của bạn — chọn một từ gốc và để AI dựng mọi field còn lại.">Your senior language master — pick a base word and let AI build every other field.</div>
   </header>
-  <div class="sn-toolbar">
-    <label class="sn-field">
-      <span class="sn-label" data-vi="Note type">Note type</span>
-      <select id="sn-note-type"></select>
-    </label>
-    <label class="sn-field">
-      <span class="sn-label" title="The always-present INPUT field (a single word OR a phrase). It is never generated." data-vi-title="Field ĐẦU VÀO luôn có (một từ HOẶC một cụm từ). Field này không bao giờ được tạo." data-vi="Field gốc">Base field</span>
-      <select id="sn-base-field"></select>
-    </label>
-    <label class="sn-field">
-      <span class="sn-label" title="Limit this note type's generation to specific decks (none ticked = all decks)." data-vi-title="Chỉ tạo cho note type này trong một số deck (không chọn deck nào = mọi deck)." data-vi="Deck">Decks</span>
-      <button id="sn-decks-btn" class="sn-btn" type="button" data-vi="Mọi deck">All decks</button>
-    </label>
+  <!-- The models these fields use: drawn by 12-window.js from the baked catalog's in_use. -->
+  <section id="sn-models" class="sn-models" hidden></section>
+  <!-- What is filled, read as one sentence around these three controls (12-window.js). -->
+  <div class="sn-toolbar" id="sn-scope">
+    <select id="sn-note-type" aria-label="Note type"></select>
+    <select id="sn-base-field" aria-label="Base field" data-vi-aria-label="Field gốc" title="The always-present INPUT field (a single word OR a phrase). It is never generated." data-vi-title="Field ĐẦU VÀO luôn có (một từ HOẶC một cụm từ). Field này không bao giờ được tạo."></select>
+    <button id="sn-decks-btn" class="sn-btn" type="button" aria-label="Decks" data-vi-aria-label="Deck" title="Limit this note type's generation to specific decks (none ticked = all decks)." data-vi-title="Chỉ tạo cho note type này trong một số deck (không chọn deck nào = mọi deck)." data-vi="Mọi deck">All decks</button>
   </div>
   <div class="sn-viewswitch" role="tablist">
     <button id="sn-view-fields" class="sn-view-btn sn-view-active" type="button" data-view="fields" data-vi="Field">Fields</button>
@@ -111,6 +106,7 @@
       <span id="sn-msg" class="sn-msg"></span>
     </div>
     <div class="sn-footer-right">
+      <span id="sn-dirty" class="sn-dirty" role="status" hidden data-vi="Có thay đổi chưa lưu">Unsaved changes</span>
       <button id="sn-cancel" class="sn-btn" data-vi="Hủy">Cancel</button>
       <button id="sn-save" class="sn-btn sn-btn-primary" data-vi="Lưu">Save</button>
     </div>

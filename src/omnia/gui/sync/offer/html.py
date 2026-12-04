@@ -26,7 +26,7 @@ from typing import Any
 
 from omnia.core.i18n import t
 from omnia.core.sync.pull.tree import DeckRow, DeckTree
-from omnia.gui.assets import read_asset, with_i18n
+from omnia.gui.assets import read_asset, with_i18n, with_tokens
 
 
 def machine_name(inventory: Any) -> str:
@@ -39,7 +39,7 @@ def build_offer_html(inventory: Any, *, dark: bool) -> str:
     tree = DeckTree.from_entries(inventory.decks)
     return read_asset(__file__, "web", "offer.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
-        css=read_asset(__file__, "web", "offer.css"),
+        css=with_tokens(read_asset(__file__, "web", "offer.css")),
         heading=html.escape(
             t("On {machine}", "Trên {machine}", machine=machine_name(inventory))
         ),

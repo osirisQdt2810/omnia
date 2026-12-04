@@ -1548,6 +1548,7 @@
           // A successful save makes the current edges the new graph→prompt sync baseline.
           removedEdges = {};
           snapshotSyncedDeps();
+          markSaved();  // nothing waits to be saved now (12-window's Save bar)
           setMsg(t("Saved.", "Đã lưu."), false);
         } else {
           setMsg((res && res.error && esc(res.error)) || t("Could not save — see logs.", "Không lưu được — xem log."), true);
