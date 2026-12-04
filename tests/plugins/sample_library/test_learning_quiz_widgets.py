@@ -691,7 +691,7 @@ class TestWhatToDo:
         assert box["steps"][1] == _PM_KEY_STEP
         assert box["steps"][-1] == _GRADES_ITSELF
 
-    def test_without_omnia_it_shows_in_full_and_you_grade(self, run_in_page):
+    def test_in_another_app_it_shows_in_full_and_you_grade(self, run_in_page):
         quiz, self_card = run_in_page(
             PRELUDE,
             _NO_OMNIA,
@@ -707,28 +707,46 @@ class TestWhatToDo:
             "Untick each key point you missed, then grade yourself with the buttons."
         )
 
-    def test_without_card_info_the_card_still_grades_itself_and_shows_in_full(
-        self, run_in_page
+    @pytest.mark.parametrize(
+        ("handler", "grade"),
+        [
+            # Memory Stages on, its "Expose to card templates" off: it takes the score
+            (_replying(3), "Omnia grades this card Good from your answer"),
+            # Memory Stages off: nothing takes the score (the fake pycmd replies null)
+            ("", "Grade yourself with the buttons"),
+        ],
+        ids=["card-info-hidden", "memory-stages-off"],
+    )
+    def test_with_pycmd_but_no_card_info_it_shows_in_full_and_names_both_graders(
+        self, run_in_page, handler, grade
     ):
-        # Memory Stages on, its "Expose to card templates" off: no window.omniaMastery, but
-        # pycmd is there, so the card reports its score and turns over all the same.
-        quiz, self_card, calls = run_in_page(
+        # Without window.omniaMastery the template cannot tell these two apart, so the box
+        # says both; the card reports its score and turns over in either.
+        quiz, self_card, calls, back = run_in_page(
             PRELUDE,
+            handler,
             _side(_QUIZ_FRONT, _CHOICE),
             _READ_BOX,
             _side(_SELF_FRONT, _SELF),
             _READ_BOX,
             _side(_QUIZ_FRONT, _CHOICE),
             'fire(optionIs("3"), "click"); runTimers(); out.push(calls);',
+            _side(_QUIZ_BACK, _CHOICE),
+            'out.push(textOf("lq-grade"));',
         )
 
         assert quiz["open"] is True and self_card["open"] is True
-        assert quiz["steps"][-1] == _GRADES_ITSELF
+        assert quiz["steps"][-1] == (
+            "The card turns over and, with Memory Stages on, grades itself; "
+            "otherwise grade yourself with the buttons."
+        )
         assert self_card["steps"][-1] == (
-            "Untick each key point you missed: that is your grade."
+            "Untick each key point you missed: with Memory Stages on, that is your "
+            "grade; otherwise grade yourself with the buttons."
         )
         assert _score(calls[0]) == TemplateScore(1, 1, 0, None)
         assert calls[1:] == ["ans"]
+        assert back == grade
 
     def test_a_self_card_without_key_points_says_to_grade_with_the_buttons(
         self, run_in_page
