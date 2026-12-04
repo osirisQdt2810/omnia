@@ -9,7 +9,7 @@ plumbing rather than about generation.
 from __future__ import annotations
 
 from omnia.core.concurrency.progress import JobTracker
-from omnia.plugins.smart_notes.integration.progress import (
+from omnia.plugins.smart_notes.integration.generation.progress import (
     BackgroundBar,
     ModalDialog,
     ProgressSurface,

@@ -21,7 +21,6 @@ OVER_LIMIT = {
     "omnia.core": 8,
     "omnia.plugins.smart_notes.engine": 13,
     "omnia.plugins.smart_notes.engine.tools": 8,
-    "omnia.plugins.smart_notes.integration": 14,
 }
 
 

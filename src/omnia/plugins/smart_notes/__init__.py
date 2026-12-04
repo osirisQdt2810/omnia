@@ -47,13 +47,13 @@ from omnia.plugins.smart_notes.integration import (
     note_materializer,
     set_button_enabled,
 )
-from omnia.plugins.smart_notes.integration.batch import flush_pending_writes
-from omnia.plugins.smart_notes.integration.notes import GeneratedNoteWriter, NoteLocks
-from omnia.plugins.smart_notes.integration.progress import surface_for
-from omnia.plugins.smart_notes.integration.regen import (
+from omnia.plugins.smart_notes.integration.generation.batch import flush_pending_writes
+from omnia.plugins.smart_notes.integration.generation.progress import surface_for
+from omnia.plugins.smart_notes.integration.generation.regen import (
     REGENERATION_SERVICE,
     RegenerationService,
 )
+from omnia.plugins.smart_notes.integration.notes import GeneratedNoteWriter, NoteLocks
 
 logger = get_logger("smart_notes")
 
@@ -545,7 +545,9 @@ class SmartNotesPlugin(FeaturePlugin):
 
     # --- editor field right-click menu -----------------------------------------------
     def _on_editor_context_menu(self, editor_webview: Any, menu: Any) -> None:
-        from omnia.plugins.smart_notes.integration.field_menu import build_field_menu
+        from omnia.plugins.smart_notes.integration.editing.field_menu import (
+            build_field_menu,
+        )
 
         editor = getattr(editor_webview, "editor", editor_webview)
         build_field_menu(self._ctx, editor, menu, self._generate_field)
@@ -554,7 +556,7 @@ class SmartNotesPlugin(FeaturePlugin):
         """Generate just ``field`` for the editor's note, on demand (even if disabled)."""
         from aqt.utils import tooltip
 
-        from omnia.plugins.smart_notes.integration.field_menu import (
+        from omnia.plugins.smart_notes.integration.editing.field_menu import (
             single_field_config,
         )
 

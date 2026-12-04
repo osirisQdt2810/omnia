@@ -27,12 +27,15 @@ from omnia.core import anki_compat
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine import GenerationService, applies_to_deck
-from omnia.plugins.smart_notes.integration.batch import BatchGenerator, BatchSummary
-from omnia.plugins.smart_notes.integration.integrations import (
+from omnia.plugins.smart_notes.integration.external.integrations import (
     AUTOGEN_TAG,
     integration_for_tags,
 )
-from omnia.plugins.smart_notes.integration.progress import Silent
+from omnia.plugins.smart_notes.integration.generation.batch import (
+    BatchGenerator,
+    BatchSummary,
+)
+from omnia.plugins.smart_notes.integration.generation.progress import Silent
 
 if TYPE_CHECKING:
     from omnia.plugins.smart_notes.config import SmartNotesSettings

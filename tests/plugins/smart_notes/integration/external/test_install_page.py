@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import re
 
-from omnia.plugins.smart_notes.integration.install_page import (
+from omnia.plugins.smart_notes.integration.external.install_page import (
     EXTENSIONS_URL,
     render_install_page,
 )
