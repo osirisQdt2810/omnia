@@ -91,6 +91,7 @@ class TestNativeRuntimesPayload:
             spec.name
             for specs in native_runtimes_by_section().values()
             for spec in specs
+            if spec.name not in html.OWN_ROWS  # drawn by a row of their own
         }
         # Every registered runtime appears exactly once in the payload.
         assert names == registered
