@@ -48,7 +48,7 @@ _TILE_COUNT = Text("{on} of {total} on", "{on}/{total} đang bật")
 
 #: The settings FORM's script: the controls and the rows they sit in, drawn from a feature's
 #: declared fields. Shared by every page that shows such settings, inside that page's IIFE.
-FORM_JS_PARTS = ["03-controls.js", "04-bands.js", "05-form.js"]
+FORM_JS_PARTS = ["03-controls.js", "04-bands.js", "04-map.js", "05-form.js"]
 
 #: The page script's pieces, in load order: one IIFE, opened by the first and closed by the
 #: last (see each file's header).

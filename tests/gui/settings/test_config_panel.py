@@ -30,6 +30,9 @@ from omnia.gui.settings.config_panel import (
 def _field(**kw) -> ConfigField:
     base = {"key": "k", "label": "Label", "kind": "text"}
     base.update(kw)
+    if base["kind"] == "note_type_map":
+        # A map is refused without the schema of its entries.
+        base.setdefault("entry_fields", (ConfigField("f", "F", "note_field"),))
     return ConfigField(**base)
 
 
@@ -290,7 +293,23 @@ class TestAgainstTheRealPlugins:
             if not plugin.has_custom_config_dialog()
             for field in plugin.config_schema()
             if ("deck" in field.key or "note_type" in field.key)
-            and field.kind not in ("deck", "note_type")
+            and field.kind not in ("deck", "note_type", "note_type_map")
+        ]
+
+        assert typed == []
+
+    def test_every_field_of_a_note_type_entry_is_picked_rather_than_typed(
+        self, plugins
+    ):
+        """Inside a note type's entry the fields are known, so none is typed by hand."""
+        typed = [
+            (plugin.id, field.key, entry.key)
+            for plugin in plugins
+            if not plugin.has_custom_config_dialog()
+            for field in plugin.config_schema()
+            for entry in field.entry_fields
+            if entry.key.endswith(("_field", "_fields"))
+            and entry.kind not in ("note_field", "note_fields")
         ]
 
         assert typed == []
@@ -728,3 +747,125 @@ class TestAPicker:
         )
 
         assert payload["fields"][0]["options"] == ["Default", "Words"]
+
+
+class TestAFieldPicker:
+    """One field of the note type it is drawn for, a lost one kept and marked."""
+
+    _FIELD = _field(kind="note_field", blank_label=Text("(none)", "(không có)"))
+
+    def test_it_gets_the_field_picker_control(self):
+        assert control_for(self._FIELD) == "field_picker"
+
+    def test_it_offers_the_blank_then_the_note_types_fields(self):
+        row = field_payload(self._FIELD, "Back", note_fields=("Front", "Back"))
+
+        assert row["options"] == [
+            {"value": "", "label": "(none)", "stale": False},
+            {"value": "Front", "label": "Front", "stale": False},
+            {"value": "Back", "label": "Back", "stale": False},
+        ]
+
+    def test_a_field_the_note_type_no_longer_has_is_kept_and_marked(self):
+        row = field_payload(self._FIELD, "Say", note_fields=("Front", "Back"))
+
+        assert row["value"] == "Say"
+        assert row["options"][-1]["value"] == "Say"
+        assert row["options"][-1]["stale"] is True
+
+    def test_the_blank_speaks_the_current_language(self):
+        i18n.set_language("vi")
+        try:
+            row = field_payload(self._FIELD, "", note_fields=("Front",))
+        finally:
+            i18n.set_language("en")
+
+        assert row["options"][0]["label"] == "(không có)"
+
+
+class TestSeveralFields:
+    """Several fields of the note type, in order, stored comma-joined."""
+
+    _FIELD = _field(kind="note_fields", blank_label=Text("(none)", "(không có)"))
+
+    def test_it_gets_the_fields_picker_control(self):
+        assert control_for(self._FIELD) == "fields_picker"
+
+    def test_the_stored_fields_are_its_chips_in_their_order(self):
+        row = field_payload(self._FIELD, "Say, Back", note_fields=("Back", "Say"))
+
+        assert [chip["value"] for chip in row["chosen"]] == ["Say", "Back"]
+        assert row["options"] == ["Back", "Say"]
+
+    def test_a_field_the_note_type_lacks_is_a_marked_chip(self):
+        row = field_payload(self._FIELD, "Back, Say", note_fields=("Back",))
+
+        assert [chip["stale"] for chip in row["chosen"]] == [False, True]
+
+    def test_none_chosen_says_what_that_means(self):
+        row = field_payload(self._FIELD, "", note_fields=("Back",))
+
+        assert (row["chosen"], row["blankLabel"]) == ([], "(none)")
+
+
+class TestANoteTypeMap:
+    """A setting per note type: the rows, each entry's form built with its own fields."""
+
+    _MAP = _field(
+        key="note_types",
+        kind="note_type_map",
+        entry_fields=(
+            ConfigField("answer", "Answer", "note_fields", default="Back"),
+            ConfigField("lang", "Language", "choice", default="", choices=("", "en")),
+        ),
+    )
+
+    @staticmethod
+    def _choices():
+        from omnia.gui.settings.controls.collection_choices import CollectionChoices
+
+        return CollectionChoices(
+            note_types=("Basic", "Cloze"),
+            fields_by_note_type={"Basic": ("Front", "Back"), "Cloze": ("Text",)},
+        )
+
+    def test_it_gets_the_map_control(self):
+        assert control_for(self._MAP) == "note_type_map"
+
+    def test_the_table_travels_as_its_rows_not_as_a_value(self):
+        row = field_payload(
+            self._MAP, {"Basic": {"answer": "Front"}}, choices=self._choices()
+        )
+
+        assert row["value"] is None
+        assert [entry["name"] for entry in row["noteTypes"]] == ["Basic", "Cloze"]
+
+    def test_each_entry_is_a_form_of_rows_like_the_panels_own(self):
+        row = field_payload(
+            self._MAP, {"Basic": {"answer": "Front"}}, choices=self._choices()
+        )
+        basic = row["noteTypes"][0]["fields"]
+
+        assert [(f["key"], f["control"]) for f in basic] == [
+            ("answer", "fields_picker"),
+            ("lang", "segmented"),
+        ]
+        assert [chip["value"] for chip in basic[0]["chosen"]] == ["Front"]
+        assert basic[0]["options"] == ["Front", "Back"]
+
+    def test_a_new_entrys_pickers_offer_that_note_types_fields(self):
+        row = field_payload(self._MAP, {}, choices=self._choices())
+        cloze = row["noteTypes"][1]["fields"][0]
+
+        assert (cloze["options"], cloze["chosen"]) == (["Text"], [])
+
+    def test_the_payload_is_json(self):
+        json.dumps(
+            panel_payload(
+                plugin_id="p",
+                name="P",
+                fields=[self._MAP],
+                values={"note_types": {"Basic": {}, "Odd": "x"}},
+                choices=self._choices(),
+            )
+        )

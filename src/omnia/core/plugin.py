@@ -26,12 +26,14 @@ if TYPE_CHECKING:
 
 
 # Supported config-field kinds the settings GUI knows how to render. The first seven follow
-# from a field's type; the rest say what a ``str`` MEANS, declared with
+# from a field's type; the rest say what a value MEANS, declared with
 # ``Field(..., renders_as=<kind>)`` (ADR-042) — a key combination is stored as text, but is
 # recorded by pressing it; a deck, a note type or a field is stored by name, but picked from
 # the collection's. ``note_field`` (one field of the note type being configured) and
 # ``field_map`` (``{source field: target field}``) are Note Maintenance's ``OptionKind`` values,
-# spelt the same so its declarations keep working.
+# spelt the same so its declarations keep working. ``note_fields`` is several fields of that
+# note type, in order, stored comma-joined. ``note_type_map`` is a ``{note type: entry}`` table
+# whose entries are drawn from :attr:`ConfigField.entry_fields`, one note type at a time.
 FIELD_KINDS = (
     "bool",
     "int",
@@ -45,6 +47,8 @@ FIELD_KINDS = (
     "note_type",
     "note_field",
     "field_map",
+    "note_fields",
+    "note_type_map",
 )
 
 
@@ -152,6 +156,13 @@ class ConfigField:
         allow_new: For a ``deck`` or ``note_type``: a name the collection does not have yet may
             be typed, because the feature creates it the first time it is used. Without it,
             only an existing one can be picked (a stored name that has gone is still kept).
+        blank_label: For a field picker: what an empty value MEANS, as the picker offers it
+            ("(none)", "Detect from the card"). ``""``: no blank entry is offered (a stored
+            blank is still kept). Inside a ``note_type_map`` entry it also decides what a
+            blank is stored as: dropped from the entry when blank is the field's default too
+            (the key's absence then reads the same), kept as ``""`` when it is not.
+        entry_fields: For a ``note_type_map``: the schema of ONE entry, drawn for each note
+            type in the map with that note type's fields offered to its pickers.
     """
 
     key: str
@@ -168,10 +179,15 @@ class ConfigField:
     section: str = ""
     requires: str = ""
     allow_new: bool = False
+    blank_label: str = ""
+    entry_fields: tuple[ConfigField, ...] = ()
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:
             raise ValueError(f"Unknown config field kind: {self.kind!r}")
+        # A map with no entry schema has nothing to draw for a note type: our own source is wrong.
+        if self.kind == "note_type_map" and not self.entry_fields:
+            raise ValueError(f"A note_type_map needs entry fields: {self.key!r}")
         # The schema deriver already drops one; this says it once for a hand-written field.
         if self.step is not None and not self.step > 0:
             raise ValueError(f"A config field's step must be above zero: {self.step!r}")

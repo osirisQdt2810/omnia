@@ -612,6 +612,66 @@
 .omnia-drop-item:focus-visible .omnia-drop-tick { color: inherit; }
 .omnia-drop-item[aria-selected="true"] .omnia-drop-tick { opacity: 1; }
 
+/* -- field pickers: one field of a note type, or several in order --------------------- */
+/* A field the note type no longer has, kept and marked rather than dropped. */
+.omnia-ctl--field_picker[data-state="stale"] .omnia-drop-value { color: var(--warn); }
+/* Chips and a master–detail list need the row's width: under the label, like a slider. */
+.omnia-field[data-control="fields_picker"] .omnia-field-control,
+.omnia-field[data-control="note_type_map"] .omnia-field-control {
+  grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
+}
+.omnia-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.omnia-fields-chips { display: contents; }
+.omnia-fields-blank { color: var(--fg-faint); }
+.omnia-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 5px 0 10px;
+  font: inherit; color: var(--fg); cursor: pointer; border-radius: 999px;
+  border: 1px solid var(--control-border); background: var(--control-bg);
+  box-shadow: var(--control-shadow);
+}
+.omnia-chip:hover { background: var(--surface-2); }
+.omnia-chip[data-state="stale"] { border-style: dashed; border-color: var(--warn); color: var(--warn); }
+.omnia-chip-x {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; font-size: 9px; color: var(--fg-muted);
+  background: var(--track); border-radius: 50%;
+}
+.omnia-fields-add { width: auto; }
+.omnia-fields-add-btn { width: auto; height: 26px; padding: 0 10px; font-size: var(--t-help); }
+.omnia-fields-add-btn[hidden] { display: none; }
+
+/* -- a setting per note type: the note types beside the open one's own form ------------ */
+.omnia-map { display: flex; gap: 12px; align-items: flex-start; }
+.omnia-map-side { flex: 0 0 190px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.omnia-map-list { display: flex; flex-direction: column; gap: 2px; }
+.omnia-map-item {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: 4px 10px;
+  font: inherit; text-align: left; color: var(--fg); cursor: pointer;
+  background: transparent; border: 0; border-radius: var(--r-ctl);
+}
+.omnia-map-item:hover { background: var(--hover); }
+.omnia-map-item[aria-selected="true"] { font-weight: 600; background: var(--selected); }
+.omnia-map-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.omnia-map-flag { flex: none; color: var(--warn); }
+.omnia-map-empty { padding: 4px 2px; font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-map-empty[hidden], .omnia-map-add[hidden], .omnia-map-entry[hidden] { display: none; }
+.omnia-map-add { width: 100%; }
+.omnia-map-detail { flex: 1; min-width: 0; }
+.omnia-map-entry {
+  padding: 10px 12px 12px; border-radius: var(--r-group);
+  border: 1px solid var(--hairline); background: var(--surface-2);
+}
+.omnia-map-entry-head { display: flex; align-items: center; gap: 10px; }
+.omnia-map-entry-name { flex: 1; min-width: 0; margin: 0; font-size: var(--t-body); font-weight: 650; }
+.omnia-map-remove { height: 26px; padding: 0 10px; font-size: var(--t-help); }
+.omnia-map-entry-note { margin-top: 4px; font-size: var(--t-help); color: var(--warn); }
+/* The entry's rows: a boxed list of their own, inside the open entry. */
+.omnia-map-form { display: flex; flex-direction: column; margin-top: 8px; }
+.omnia-chip:focus-visible, .omnia-map-item:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+
 /* -- slider (a number with both ends) ------------------------------------------------- */
 .omnia-slide-row { display: flex; align-items: center; gap: 14px; }
 .omnia-range {

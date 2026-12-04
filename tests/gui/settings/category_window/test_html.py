@@ -96,6 +96,7 @@ class TestThePage:
         assert settings_html.FORM_JS_PARTS == [
             "03-controls.js",
             "04-bands.js",
+            "04-map.js",
             "05-form.js",
         ]
         assert set(settings_html.FORM_JS_PARTS) <= set(settings_html._PAGE_JS_PARTS)
