@@ -1,6 +1,5 @@
   /**
-   * Settings page — part 4 of 5 of the page IIFE: the bands track, several
-   * cutoffs on one axis drawn as one control.
+   * Settings form — the bands track, several cutoffs on one axis drawn as one control.
    */
 
   /**
