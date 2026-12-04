@@ -41,7 +41,9 @@ def _frames(pushed: list | None = None, **factories) -> EmbeddedFrames:
 
 
 def _message(op: str, data: dict | None = None) -> str:
-    return "omnia:" + json.dumps({"plugin": "ai_settings", "op": op, "data": data or {}})
+    return "omnia:" + json.dumps(
+        {"plugin": "ai_settings", "op": op, "data": data or {}}
+    )
 
 
 class TestTheBridge:

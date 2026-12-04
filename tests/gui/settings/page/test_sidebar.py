@@ -22,9 +22,7 @@ def _sidebar(current: str = "", **features) -> str:
         ("AI", [feature("smart_notes", name="Smart Notes", enabled=True)]),
     ]
     tabs = {"Grading": [section_tab("display_interval")]}
-    return Sidebar(
-        category_models(groups, settings_tabs=tabs), current=current
-    ).html()
+    return Sidebar(category_models(groups, settings_tabs=tabs), current=current).html()
 
 
 class TestTheSidebar:
@@ -32,7 +30,13 @@ class TestTheSidebar:
         html = _sidebar()
         order = re.findall(r'class="omnia-nav"[^>]*data-pane="([^"]*)"', html)
 
-        assert order == ["", "auto_flip", "audio_speed", "typed_accuracy", "smart_notes"]
+        assert order == [
+            "",
+            "auto_flip",
+            "audio_speed",
+            "typed_accuracy",
+            "smart_notes",
+        ]
         assert html.index(">Reviewing<") < html.index(">AI<")
 
     def test_the_overview_is_marked_on_the_overview(self):
@@ -73,12 +77,17 @@ class TestTheSidebar:
 
         assert head.index('data-pane="settings:Grading"') < head.index(">Grading<")
         assert 'aria-label="Grading settings"' in head
-        assert '<span class="omnia-side-tip" aria-hidden="true">Grading settings</span>' in head
+        assert (
+            '<span class="omnia-side-tip" aria-hidden="true">Grading settings</span>'
+            in head
+        )
         assert 'data-pane="settings:AI" aria-label="AI settings"' in html
 
     def test_a_category_without_settings_has_no_gear(self):
         html = _sidebar()
-        head = html[html.rindex('<div class="omnia-side-head">', 0, html.index(">Reviewing<")) :]
+        head = html[
+            html.rindex('<div class="omnia-side-head">', 0, html.index(">Reviewing<")) :
+        ]
 
         assert head.index(">Reviewing<") < head.index("</div>")
         assert "omnia-side-settings" not in head[: head.index(">Reviewing<")]
@@ -91,7 +100,9 @@ class TestTheSidebar:
 
     def test_sync_is_a_button_on_omnias_own_row(self):
         html = _sidebar()
-        brand = html[html.index('<div class="omnia-brand">') : html.index('class="omnia-search"')]
+        brand = html[
+            html.index('<div class="omnia-brand">') : html.index('class="omnia-search"')
+        ]
 
         assert 'data-action="sync" aria-label="Sync"' in brand
         assert brand.index(">Omnia<") < brand.index('data-action="sync"')

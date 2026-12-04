@@ -83,7 +83,9 @@ class TestTheOverview:
 
     def test_a_categorys_settings_open_from_its_heading_not_a_row(self):
         html = _overview(feature("a"), tabs={"Reviewing": [section_tab("x")]})
-        head = html[html.index("omnia-ov-section-head") : html.index('class="omnia-group"')]
+        head = html[
+            html.index("omnia-ov-section-head") : html.index('class="omnia-group"')
+        ]
 
         assert (
             '<button type="button" class="omnia-ov-settings omnia-settings-link" '

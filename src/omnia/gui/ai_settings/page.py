@@ -45,7 +45,9 @@ class AiSettingsPage(EmbeddedPage):
         tab: The subtab to open on (``html.TABS``); anything else opens Text.
     """
 
-    def __init__(self, repo: ConfigRepository, host: FrameHost, *, tab: str = "") -> None:
+    def __init__(
+        self, repo: ConfigRepository, host: FrameHost, *, tab: str = ""
+    ) -> None:
         # eval_js / parent_widget resolve at call time: a window shell builds this before its
         # webview exists, and they are only called long after (see AiSettingsContext).
         self._ctx = AiSettingsContext(

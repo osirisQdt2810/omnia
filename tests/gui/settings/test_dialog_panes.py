@@ -117,7 +117,9 @@ class TestOpeningGradingsSettings:
         assert dialog.titles == ["Omnia — Grading settings"]
         assert profile == {"omnia.settings.pane": "settings:Grading"}
 
-    @pytest.mark.parametrize("pane", ["settings:Reviewing", "settings:", "settings:Nope"])
+    @pytest.mark.parametrize(
+        "pane", ["settings:Reviewing", "settings:", "settings:Nope"]
+    )
     def test_a_category_without_settings_goes_back_to_the_overview(
         self, dialog, profile, pane
     ):

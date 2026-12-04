@@ -91,7 +91,12 @@ class TestThePage:
             " hidden>"
         )
         panes = _panes(html)
-        assert sorted(panes) == ["audio_speed", "auto_flip", "settings:AI", "smart_notes"]
+        assert sorted(panes) == [
+            "audio_speed",
+            "auto_flip",
+            "settings:AI",
+            "smart_notes",
+        ]
         assert all(tag.endswith(" hidden>") for tag in panes.values())
 
     def test_a_view_opens_that_features_pane(self):

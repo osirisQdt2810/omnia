@@ -165,7 +165,9 @@ class SettingsDialog(WebDialog):
             return t(
                 "Omnia — {name}",
                 "Omnia — {name}",
-                name=self._settings_pane(category).title(self._category_title(category)),
+                name=self._settings_pane(category).title(
+                    self._category_title(category)
+                ),
             )
         plugin = self._plugin(self._pane) if self._pane else None
         if plugin is None:
@@ -282,7 +284,9 @@ class SettingsDialog(WebDialog):
             page = self._frames.open(pane_id)
             return {"embed": page} if page is not None else {}
         return {
-            "tabs": [self._tab_payload(plugin) for plugin in self._sections().tabs(category)]
+            "tabs": [
+                self._tab_payload(plugin) for plugin in self._sections().tabs(category)
+            ]
         }
 
     def _tab_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
@@ -298,7 +302,9 @@ class SettingsDialog(WebDialog):
 
     def _on_embed(self, data: dict[str, Any]) -> Any:
         """A message from the page drawn in a settings pane's frame, answered by that page."""
-        return self._frames.answer(str(data.get("id", "")), str(data.get("message", "")))
+        return self._frames.answer(
+            str(data.get("id", "")), str(data.get("message", ""))
+        )
 
     def _on_toggle(self, data: dict[str, Any]) -> dict[str, Any]:
         """Apply a switch toggle; return the resulting active state for the JS to reflect."""

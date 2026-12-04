@@ -973,7 +973,9 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         assert isinstance(account, dict) and "defaults" in account, account
     finally:
         window.close()
-    print(f"     Grading tabs: {tabs}; AI settings page {len(page)} chars, answers its ops")
+    print(
+        f"     Grading tabs: {tabs}; AI settings page {len(page)} chars, answers its ops"
+    )
 
 
 def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:

@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.gui.settings.categories import CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE
-from omnia.gui.settings.categories import feature_style
+from omnia.gui.settings.categories import (
+    CATEGORY_STYLES,
+    DEFAULT_CATEGORY_STYLE,
+    feature_style,
+)
 from omnia.gui.settings.page import (
     AI_SETTINGS,
     CATEGORY_ACTIONS,
@@ -27,6 +30,7 @@ def _tab(plugin_id: str) -> SectionTab:
         description="",
         style=feature_style(plugin_id, "Grading"),
     )
+
 
 _ORDER = ("Reviewing", "Grading", "AI", "Editing", "Samples & study", "Progress")
 
@@ -83,7 +87,8 @@ class TestCategoryModels:
 
     def test_a_category_with_settings_sections_gets_a_pane_of_them(self):
         grading = category_models(
-            [("Grading", [feature("t")])], settings_tabs={"Grading": [_tab("a"), _tab("b")]}
+            [("Grading", [feature("t")])],
+            settings_tabs={"Grading": [_tab("a"), _tab("b")]},
         )[0]
 
         assert grading.actions == ()
