@@ -6,7 +6,7 @@ field to the default provider. A pin on an endpoint removed since, or on the ret
 ``openai_compatible`` slot (ADR-022), is exactly the kind of value this build no longer lists.
 
 The shipped functions, run in node over a DOM just big enough — the pattern of the page-half
-tests in ``test_endpoint_models.py``.
+tests in ``tests/gui/ai_settings/test_endpoint_models.py``.
 """
 
 from __future__ import annotations
