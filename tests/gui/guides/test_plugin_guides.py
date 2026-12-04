@@ -16,6 +16,7 @@ import pytest
 
 from omnia.core.i18n import Text
 from omnia.gui.guides.catalog import EXTERNAL_SCHEMES, GuideCatalog
+from omnia.gui.guides.tabs import GuideTabs
 
 #: The longest a usage line may be, in either language: it is one line in a small popover.
 MAX_USAGE = 120
@@ -141,3 +142,67 @@ class TestShippedGuides:
             if not page.with_name(page.name.replace(".vi.md", ".md")).is_file()
         ]
         assert not orphans
+
+
+#: Per language: the How-to-use section's heading, and the example's ``###`` inside it.
+_USAGE_EXAMPLE = {"en": ("How to use", "Example"), "vi": ("Cách dùng", "Ví dụ")}
+#: Every feature guide (one folder each), in each language it ships in.
+_GUIDE_PAGES = [
+    page
+    for page in _PAGES
+    if page.parent != _ROOT and page.name in ("README.md", "README.vi.md")
+]
+
+
+def _language(page: Path) -> str:
+    return "vi" if page.name.endswith(".vi.md") else "en"
+
+
+def _subheadings(markdown: str) -> list[str]:
+    """The ``### `` headings of ``markdown``, outside code blocks, in order."""
+    return [
+        line[4:].strip()
+        for line in _FENCE.sub("", markdown).splitlines()
+        if line.startswith("### ")
+    ]
+
+
+def _has_example(page: Path) -> bool:
+    _, example = _USAGE_EXAMPLE[_language(page)]
+    return example in _subheadings(page.read_text(encoding="utf-8"))
+
+
+class TestTheExampleSitsInHowToUse:
+    """A guide's example is the last part of its How-to-use tab, never a tab of its own.
+
+    The steps and the example that walks through them read together: one tab, the example
+    closing it (each ``##`` is a tab, :class:`~omnia.gui.guides.tabs.GuideTabs`).
+    """
+
+    def test_the_guides_are_found(self):
+        assert len(_GUIDE_PAGES) >= 20
+
+    @pytest.mark.parametrize("page", _GUIDE_PAGES, ids=_rel)
+    def test_no_guide_has_an_example_tab(self, page: Path):
+        _, example = _USAGE_EXAMPLE[_language(page)]
+        _, sections = GuideTabs.sections(page.read_text(encoding="utf-8"))
+
+        assert example not in [section.title for section in sections], _rel(page)
+
+    @pytest.mark.parametrize("page", _GUIDE_PAGES, ids=_rel)
+    def test_an_example_closes_the_how_to_use_tab(self, page: Path):
+        usage, example = _USAGE_EXAMPLE[_language(page)]
+        _, sections = GuideTabs.sections(page.read_text(encoding="utf-8"))
+        tabs = {section.title: _subheadings(section.markdown) for section in sections}
+        holding = [title for title, subs in tabs.items() if example in subs]
+
+        if not holding:
+            return  # this guide has no example
+        assert holding == [usage], f"{_rel(page)}: the example is under {holding}"
+        assert tabs[usage][-1] == example, f"{_rel(page)}: the example is not last"
+
+    @pytest.mark.parametrize("page", _TRANSLATIONS, ids=_rel)
+    def test_a_translation_has_an_example_where_its_english_page_does(self, page: Path):
+        english = page.with_name(page.name.replace(".vi.md", ".md"))
+
+        assert _has_example(page) == _has_example(english), _rel(page)

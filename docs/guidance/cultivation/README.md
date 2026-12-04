@@ -57,13 +57,14 @@ solution, it asks three questions about it:
 - When the command finishes it updates the DSA file, and Cultivation's page, if it is open, picks
   up the change within a few seconds.
 
-## Example
+### Example
 
-After your first session the page reads *A1 · Luyện Khí*, *15 words*, *1,485 to go* until
-*A2 · Trúc Cơ* at 1,500 words.
+After your first vocabulary session (steps 1 to 4 above) the page reads *A1 · Luyện Khí*,
+*15 words*, *1,485 to go* until *A2 · Trúc Cơ* at 1,500 words.
 
 - Each word counts by how likely you are to recall it right now.
-- A word you typed from memory counts more than one you only recognised (see the weights below).
+- A word you typed from memory counts more than one you only recognised (see the
+  weights in *The levels*).
 
 ## The levels
 

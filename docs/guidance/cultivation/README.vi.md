@@ -57,13 +57,14 @@ commit một lời giải mới, nó hỏi ba câu về lời giải đó:
 - Khi lệnh chạy xong, nó cập nhật file DSA, và trang Cultivation, nếu đang mở, sẽ nhận thay đổi trong
   vài giây.
 
-## Ví dụ
+### Ví dụ
 
-Sau phiên học đầu tiên, trang ghi *A1 · Luyện Khí*, *15 từ*, *còn 1.485* tới *A2 · Trúc Cơ* ở mốc
-1.500 từ.
+Sau phiên học từ vựng đầu tiên (các bước 1 tới 4 ở trên), trang ghi *A1 · Luyện Khí*, *15 từ*,
+*còn 1.485* tới *A2 · Trúc Cơ* ở mốc 1.500 từ.
 
 - Mỗi từ được tính theo khả năng bạn nhớ ra nó ngay lúc này.
-- Một từ bạn gõ ra từ trí nhớ được tính nhiều hơn một từ bạn chỉ nhận ra (xem các trọng số bên dưới).
+- Một từ bạn gõ ra từ trí nhớ được tính nhiều hơn một từ bạn chỉ nhận ra (xem các trọng
+  số ở *Các cấp độ*).
 
 ## Các cấp độ
 

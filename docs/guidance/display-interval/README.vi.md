@@ -42,7 +42,9 @@ trả lời **Good**.
 | `2mo` | tháng |
 | `1.3y` | năm |
 
-## Ví dụ
+### Ví dụ
+
+Nhãn ghi gì trong ba tình huống:
 
 - **Đúng hạn:** một thẻ có interval 3 ngày đến lượt ôn đúng ngày đến hạn. Anki hiện khoảng *8d*
   phía trên nút Good, và nhãn ghi *interval: 8d*: không có gì đổi điểm.

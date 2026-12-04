@@ -53,7 +53,9 @@ lost by the time you open Anki. Smart Notes then writes the rest of the card.
 
 ![Word Lookup: the note for "resilient" that is already in the collection, with its fields](images/lookup.png)
 
-## Example
+### Example
+
+Here is how the three buttons play out while you read:
 
 | You meet… | You do | You get |
 |---|---|---|

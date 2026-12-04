@@ -50,9 +50,9 @@ một bộ chạy được ngay mà không cần giải thích nó được làm
 
 Thay đổi note type là một bước: *Edit → Undo* ngay sau khi cài sẽ hoàn tác nó.
 
-## Ví dụ
+### Ví dụ
 
-Cài **AnkiVocabulary**:
+Cài **AnkiVocabulary**, từ trang Mẫu tới note đầu tiên được tạo:
 
 1. Trong *Tools → Omnia*, nhấn **Mẫu** ở thanh bên.
 2. Chọn **AnkiVocabulary** rồi nhấn **Cài**. Đọc phần tóm tắt rồi xác nhận.

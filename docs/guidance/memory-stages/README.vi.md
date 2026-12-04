@@ -135,20 +135,20 @@ Sau khi lưu:
 - Cho tới khi một note type được thêm vào, không có gì bị khóa hay bị giữ lại. Template của mọi note
   type vẫn nhận giai đoạn riêng của từng thẻ.
 
-## Ví dụ
+### Ví dụ
 
-Một note *Phrasal Verbs* hiện nghĩa *to stop trying to do something*, và bạn phải nhớ ra `give up`. Với
-**Phrasal** là field đáp án:
+Giả sử bạn đã lưu một note type *Phrasal Verbs* với **Phrasal** là field đáp án. Một note của nó
+hiện nghĩa *to stop trying to do something*, và bạn phải nhớ ra `give up`:
 
 | Khi nào | Khả năng bạn nhớ ra | Thẻ hỏi thế nào |
 |---|---|---|
-| Ngày đầu | thẻ mới | **choice**: bốn nút, *give up*, *give in*, *take up*, *find out* (như trong hình trên) |
+| Ngày đầu | thẻ mới | **choice**: bốn nút, *give up*, *give in*, *take up*, *find out* (như trong hình ở đầu *Tác dụng*) |
 | Sau một kỳ nghỉ dài | từ 75% tới dưới 90% | **cued**: một gợi ý, *g___ u_* (hoặc field gợi ý của bạn, như *từ bỏ*) |
 | Khi bạn đã biết rõ | từ 90% trở lên | **produce**: một ô trống; bạn tự gõ ra |
 
 Trong lúc đó thẻ quan hệ của nó (*give in*, *give out*, *give away*: mỗi cái nghĩa là gì?) vẫn bị
 khóa cho tới khi *give up* đã vững. Bức tranh đầy đủ theo từng ngày nằm ở
-[Ví dụ: note type Phrasal Verbs](#ví-dụ-note-type-phrasal-verbs) bên dưới.
+[Ví dụ: note type Phrasal Verbs](#ví-dụ-note-type-phrasal-verbs), trong *Dùng cho mọi note type*.
 
 ## Lưu ý
 

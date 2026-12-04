@@ -50,9 +50,9 @@ setup without explaining how it was made.
 
 The note type change is one step: *Edit → Undo* right after installing takes it back.
 
-## Example
+### Example
 
-Installing **AnkiVocabulary**:
+Installing **AnkiVocabulary**, from the Samples page to its first generated note:
 
 1. In *Tools → Omnia*, press **Samples** in the sidebar.
 2. Select **AnkiVocabulary** and press **Install**. Read the summary and confirm.
