@@ -214,7 +214,7 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that an input device is connected. |
 | *"Nothing was recorded"* | The recording was shorter than about a second. Speak a little longer before pressing the shortcut again. |
 | *"Nothing was heard"* | The recording was silent, or too quiet; move closer to the microphone. |
-| No 🎤 after **Edit** | Anki hides its Edit button, and the 🎤 with it, when the window is very narrow, and **Hide bottom bar during review** in Anki's preferences hides the whole bar until you move the pointer down to it. Widen the window, or pick a corner in **Position**. The shortcut works either way. |
+| No 🎤 after **Edit** | In a very narrow window the 🎤 gives way to Anki's answer buttons, and below about 580 pixels Anki hides Edit itself. **Hide bottom bar during review** in Anki's preferences hides the whole bar until you move the pointer down to it. Widen the window, or pick a corner in **Position**. The shortcut works either way. |
 | The shortcut does nothing | Another key (Anki's or an add-on's) already uses it, and Omnia showed a message naming it when you started reviewing. Pick another key in *Record shortcut*. The 🎤 button works either way. A new shortcut takes effect from the next review session. |
 | The first transcription takes long | The model is downloading (the progress window says so). Later ones take a few seconds; a smaller model is faster. |
 | The card flipped by itself while you were speaking | Auto Flip's timer keeps running while you record. Pause it (Ctrl+J) or give it a longer delay for these cards. |
