@@ -4,9 +4,10 @@ It replaces the landing grid of category tiles and the category views behind the
 showed only "n of m on", so the landing said nothing about how anything was set up, and every
 feature was three clicks away. Here each row has its icon, its name, a status line built from
 its settings (its description in faint text while it is off), its switch, and a chevron; the
-whole row opens the feature's pane. A category's windows (AI settings, the Grading settings,
-Samples) are rows too, without a switch. A running background job draws its bar and Stop in
-its feature's row.
+whole row opens the feature's pane. A category's window (Samples) is a row too, without a
+switch; a category's settings open from a button at the end of its heading, as from the gear at
+its heading in the sidebar. A running background job draws its bar and Stop in its feature's
+row.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -78,13 +79,22 @@ class Overview:
         rows += "".join(
             self._window_html(action, category.name) for action in category.actions
         )
+        settings = category.settings
+        button = (
+            f'<button type="button" class="omnia-ov-settings omnia-settings-link" '
+            f'data-pane="{html.escape(settings.id)}">{icon_svg(ICONS["gear"])}'
+            f"{html.escape(settings.title(category.title))}</button>"
+            if settings is not None
+            else ""
+        )
+        group = f'<div class="omnia-group">{rows}</div>' if rows else ""
         return (
             f'<section class="omnia-ov-section" aria-label="{html.escape(category.title)}">'
             '<div class="omnia-ov-section-head">'
             f'<h2 class="omnia-ov-section-title">{html.escape(category.title)}</h2>'
             f'<span class="omnia-ov-section-note">{html.escape(tr(category.style.blurb))}</span>'
-            "</div>"
-            f'<div class="omnia-group">{rows}</div>'
+            f"{button}</div>"
+            f"{group}"
             "</section>"
         )
 

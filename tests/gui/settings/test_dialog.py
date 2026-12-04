@@ -200,6 +200,7 @@ class TestEachFeaturesModel:
         window._status_line = lambda plugin_id: SettingsDialog._status_line(
             window, plugin_id
         )
+        window._has_guide = lambda plugin: SettingsDialog._has_guide(window, plugin)
 
         model = SettingsDialog._feature(window, _Plugin())
 
@@ -216,6 +217,7 @@ class TestEachFeaturesModel:
             _manager=types.SimpleNamespace(config=_Repo(), is_active=lambda _id: True),
             _guide_catalog=types.SimpleNamespace(has=lambda slug: False),
             _status_line=lambda plugin_id: "",
+            _has_guide=lambda plugin: False,
         )
 
         model = SettingsDialog._feature(window, _Window())

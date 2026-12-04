@@ -1,5 +1,5 @@
   /**
-   * Settings page — part 2 of 7 of the page IIFE: placing a pane's (i) popover
+   * Settings page — part 2 of the page IIFE: placing a pane's (i) popover
    * inside the window.
    */
 

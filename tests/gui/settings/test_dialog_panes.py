@@ -1,0 +1,271 @@
+"""The settings window's settings panes: Grading's tabs, and the AI settings drawn in a frame.
+
+A category's settings are a pane of the settings window (decision items 8 and 10): the settings
+sections of Grading, one tab each, are saved by the dialog itself (``save-sections``, with Undo),
+and the AI settings page is drawn in its pane's frame, its messages answered through ``embed``.
+No Qt: the dialog is built with ``__new__`` over a stand-in manager and a real config repository,
+so what is written is read back from the real files.
+"""
+
+from __future__ import annotations
+
+import types
+
+import pytest
+
+from tests.gui.aqt_stubs import install_gui_stubs
+
+install_gui_stubs()
+
+from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
+from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
+from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
+from omnia.gui.settings.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402
+from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
+from omnia.plugins.display_interval import DisplayIntervalPlugin  # noqa: E402
+from omnia.plugins.grading_status import GradingStatusPlugin  # noqa: E402
+from omnia.plugins.typed_accuracy import TypedAccuracyPlugin  # noqa: E402
+
+
+class _Page(EmbeddedPage):
+    """A page drawn in a frame: it records what it was asked."""
+
+    built = 0
+
+    def __init__(self, host) -> None:
+        _Page.built += 1
+        self.host = host
+        self.asked: list = []
+        self.closed = False
+
+    def html(self) -> str:
+        return "<html><head></head><body>AI</body></html>"
+
+    def ops(self):
+        return {"account_data": lambda data: self.asked.append(data) or {"ok": True}}
+
+    def close(self) -> None:
+        self.closed = True
+
+
+@pytest.fixture
+def repo(config_dir) -> ConfigRepository:
+    return ConfigRepository(ConfigLoader(config_dir))
+
+
+@pytest.fixture
+def profile(monkeypatch) -> dict:
+    import aqt
+
+    state: dict = {}
+    monkeypatch.setattr(
+        aqt, "mw", types.SimpleNamespace(pm=types.SimpleNamespace(profile=state))
+    )
+    return state
+
+
+@pytest.fixture
+def dialog(repo, profile):
+    _Page.built = 0
+    reloaded: list[str] = []
+    window = SettingsDialog.__new__(SettingsDialog)
+    window._manager = types.SimpleNamespace(
+        config=repo,
+        plugins=lambda: [
+            TypedAccuracyPlugin(),
+            GradingStatusPlugin(),
+            DisplayIntervalPlugin(),
+        ],
+        reload=reloaded.append,
+    )
+    window._pane = ""
+    window._undo = SettingsUndo()
+    window._guide_catalog = types.SimpleNamespace(has=lambda _slug: False)
+    window._push_card_state = lambda _plugin_id: None
+    window.titles = []
+    window.setWindowTitle = window.titles.append
+    window.pushed = []
+    window.eval_js = window.pushed.append
+    window._frames = EmbeddedFrames(
+        {"settings:AI": _Page},
+        eval_js=window.eval_js,
+        parent_widget=lambda: window,
+    )
+    window.reloaded = reloaded
+    return window
+
+
+class TestTheOps:
+    def test_the_panes_ops_are_routed_and_the_old_windows_ops_are_gone(self):
+        assert HANDLERS["save-sections"] == "_on_save_sections"
+        assert HANDLERS["undo-sections"] == "_on_undo_sections"
+        assert HANDLERS["embed"] == "_on_embed"
+        assert "ai-settings" not in HANDLERS and "category-settings" not in HANDLERS
+
+
+class TestOpeningGradingsSettings:
+    def test_it_answers_each_tab_titles_the_window_and_is_remembered(
+        self, dialog, profile
+    ):
+        payload = dialog._on_open_pane({"id": "settings:Grading"})
+
+        assert [tab["id"] for tab in payload["tabs"]] == [
+            "display_interval",
+            "grading_status",
+        ]
+        assert payload["tabs"][0]["fields"][0]["key"] == "show_interval"
+        assert dialog.titles == ["Omnia — Grading settings"]
+        assert profile == {"omnia.settings.pane": "settings:Grading"}
+
+    @pytest.mark.parametrize("pane", ["settings:Reviewing", "settings:", "settings:Nope"])
+    def test_a_category_without_settings_goes_back_to_the_overview(
+        self, dialog, profile, pane
+    ):
+        assert dialog._on_open_pane({"id": pane}) == {}
+        assert dialog.titles == ["Omnia — All-in-One Toolkit"]
+        assert profile == {"omnia.settings.pane": ""}
+
+
+class TestSavingATab:
+    def test_each_sent_tab_is_written_and_re_applied(self, dialog, repo):
+        answer = dialog._on_save_sections(
+            {
+                "sections": {
+                    "display_interval": {
+                        "show_interval": True,
+                        "text_color": "#123456",
+                    },
+                    "grading_status": {"compact": True},
+                }
+            }
+        )
+
+        assert answer == {}
+        assert repo.feature_settings("display_interval").show_interval is True
+        assert repo.feature_settings("display_interval").text_color == "#123456"
+        assert repo.feature_settings("grading_status").compact is True
+        assert sorted(dialog.reloaded) == ["display_interval", "grading_status"]
+
+    def test_one_refused_tab_writes_none_of_them(self, dialog, repo):
+        answer = dialog._on_save_sections(
+            {
+                "sections": {
+                    "display_interval": {"show_interval": True},
+                    "grading_status": {"compact": "not a switch"},
+                }
+            }
+        )
+
+        assert list(answer["errors"]) == ["grading_status"]
+        assert answer["errors"]["grading_status"].startswith(
+            "Grading Status: not saved"
+        )
+        assert repo.feature_settings("display_interval").show_interval is False
+        assert dialog.reloaded == []
+
+    def test_a_feature_is_never_written_through_a_tab(self, dialog, repo):
+        before = repo.raw_section("typed_accuracy")
+
+        answer = dialog._on_save_sections(
+            {"sections": {"typed_accuracy": {"threshold": 0.1}}}
+        )
+
+        assert answer == {}
+        assert dialog.reloaded == []
+        assert repo.raw_section("typed_accuracy") == before
+
+    def test_nothing_sent_writes_nothing(self, dialog):
+        assert dialog._on_save_sections({"sections": "nonsense"}) == {}
+        assert dialog.reloaded == []
+
+
+class TestUndoingATabsSave:
+    def test_the_last_save_is_written_back_and_its_tabs_redrawn(self, dialog, repo):
+        dialog._on_save_sections(
+            {"sections": {"display_interval": {"text_color": "#123456"}}}
+        )
+
+        answer = dialog._on_undo_sections({})
+
+        # Never stored before, so it goes back to the default it read as.
+        assert repo.feature_settings("display_interval").text_color == "#c62828"
+        assert [tab["id"] for tab in answer["tabs"]] == ["display_interval"]
+        assert dialog.reloaded == ["display_interval", "display_interval"]
+
+    def test_with_nothing_saved_nothing_is_written(self, dialog):
+        assert dialog._on_undo_sections({}) == {"tabs": []}
+        assert dialog.reloaded == []
+
+    def test_a_refused_save_leaves_nothing_to_undo(self, dialog):
+        dialog._on_save_sections(
+            {"sections": {"display_interval": {"show_interval": "maybe"}}}
+        )
+
+        assert dialog._on_undo_sections({}) == {"tabs": []}
+
+
+class TestTheAiSettingsInAFrame:
+    def test_its_page_is_sent_the_first_time_with_its_bridge_and_kept_after(
+        self, dialog, profile
+    ):
+        first = dialog._on_open_pane({"id": "settings:AI"})
+        again = dialog._on_open_pane({"id": "settings:AI"})
+
+        assert first["embed"].startswith("<html><head><script>")
+        assert "parent.omniaEmbed.send" in first["embed"]
+        assert again == {}
+        assert _Page.built == 1
+        assert dialog.titles == ["Omnia — AI settings", "Omnia — AI settings"]
+        assert profile == {"omnia.settings.pane": "settings:AI"}
+
+    def test_its_messages_are_answered_by_its_own_ops(self, dialog):
+        dialog._on_open_pane({"id": "settings:AI"})
+
+        answer = dialog._on_embed(
+            {
+                "id": "settings:AI",
+                "message": 'omnia:{"plugin": "ai_settings", "op": "account_data", '
+                '"data": {"k": 1}}',
+            }
+        )
+
+        assert answer == {"ok": True}
+
+    def test_what_it_pushes_runs_in_its_frame(self, dialog):
+        dialog._on_open_pane({"id": "settings:AI"})
+        page = dialog._frames._pages["settings:AI"]
+
+        page.host.eval_js("window.__snCreditResult({});")
+
+        assert dialog.pushed == [
+            'window.omniaEmbed && window.omniaEmbed.run("settings:AI", '
+            '"window.__snCreditResult({});");'
+        ]
+
+    def test_a_new_page_or_the_window_closing_lets_it_go(self, dialog, monkeypatch):
+        dialog._on_open_pane({"id": "settings:AI"})
+        page = dialog._frames._pages["settings:AI"]
+        monkeypatch.setattr(
+            settings_dialog.WebDialog, "done", lambda self, result: None, raising=False
+        )
+
+        dialog.done(0)
+
+        assert page.closed
+        assert dialog._on_open_pane({"id": "settings:AI"})["embed"]
+        assert _Page.built == 2
+
+
+class TestTheShippedAiSettingsPage:
+    def test_the_ai_category_builds_the_ai_settings_page(self, dialog, monkeypatch):
+        import omnia.gui.ai_settings.page as ai_page
+
+        built: list = []
+        monkeypatch.setattr(
+            ai_page,
+            "AiSettingsPage",
+            lambda repo, host: built.append((repo, host)) or "the page",
+        )
+
+        assert dialog._embedded_pages()["AI"]("the host") == "the page"
+        assert built == [(dialog._manager.config, "the host")]
