@@ -76,7 +76,7 @@ The settings window has three parts:
 - **Below**, the thresholds, grouped into five sections: *Stages*, *Question format*, *Relation
   cards: unlock & hold-back*, *Grading of interactive cards* and *Templates*. Scroll if the
   window is small.
-- **In the header**, a **Glossary** button and an **EN / VI** switch.
+- **In the header**, a **Glossary** button.
 
 Help is one click away:
 
@@ -88,10 +88,9 @@ Help is one click away:
 - The top line of each page shows the current value, the default, and how the value is stored in
   Omnia's configuration.
 
-**EN / VI** switches Omnia's language between English and Vietnamese: this window, its
-explanations and the rest of Omnia change together. It is the same switch as **EN | VI** at the
-bottom of the sidebar in Omnia's settings, and the choice follows your collection to your other
-computers.
+The window and its explanations are in Omnia's language: switch it with **EN | VI** at the bottom
+of the sidebar in Omnia's settings, which changes the rest of Omnia too and follows your
+collection to your other computers.
 
 Values are shown in everyday units:
 
