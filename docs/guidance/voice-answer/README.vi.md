@@ -149,6 +149,10 @@ Field nào note type không còn nữa vẫn được giữ trong mục của n�
 này*, và được bỏ qua cho tới khi bạn đổi. Note type không có trong bộ sưu tập này được đánh dấu ⚠ và
 giữ nguyên. **Gỡ** bỏ một note type khỏi danh sách.
 
+Một mẫu trong Sample Library có thể điền sẵn phần này cho note type của chính nó khi bạn cài hoặc
+cập nhật mẫu: Interview Speaking có trong danh sách với **Back** và **Say** làm đáp án mẫu và
+**KeyPhrases** làm cụm từ khóa. Những gì bạn đã chọn cho note type đó vẫn được giữ.
+
 Nó hoạt động với mọi ngôn ngữ viết có khoảng trắng giữa các từ (tiếng Anh, tiếng Việt, tiếng Pháp …);
 đặt *Ngôn ngữ mặc định*, hoặc *Ngôn ngữ* riêng của một note type, là ngôn ngữ bạn dùng để trả lời. Với tiếng Nhật, tiếng Trung hay tiếng Thái, vốn viết
 không có khoảng trắng, phần kiểm tra cụm từ khóa không tách được các từ: những gì bạn nói được hiện

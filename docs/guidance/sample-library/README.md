@@ -160,6 +160,16 @@ type it brings starts straight away.
 - The library hands that to the Memory Stages feature when you install or update.
 - Settings you already chose yourself are kept.
 
+## Voice Answer's fields
+
+- A sample can also say which of its fields hold the answer Voice Answer compares your spoken
+  answer with, and which one lists the key phrases. For Interview Speaking: **Back** and **Say**
+  for the answer, **KeyPhrases** for the key phrases.
+- The library hands that to Voice Answer when you install or update the sample; the summary
+  after the install says so.
+- A field you already chose for that note type in Voice Answer's settings is kept, even
+  **(none)**. Change them there at any time.
+
 ## Watch out
 
 > **⚠ Before you install or update**

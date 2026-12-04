@@ -363,18 +363,64 @@ class TestAgainstSmartNotes:
         assert tool_cls is not None
 
 
+class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
+    """ADR-027: the library writes Voice Answer's ``note_types`` as raw JSON, so what it writes
+    for Interview Speaking is pinned by parsing it with Voice Answer's own settings model.
+    """
+
+    def test_the_written_entry_reads_the_samples_answer_and_key_phrases(self, catalog):
+        from omnia.plugins.sample_library.services.ledger import NoteTypeEntryLink
+        from omnia.plugins.voice_answer.config import (
+            NoteTypeFields,
+            VoiceAnswerSettings,
+        )
+        from omnia.plugins.voice_answer.domain.answer import AnswerFields
+        from omnia.plugins.voice_answer.domain.answer_source import (
+            CardView,
+            ModelAnswerResolver,
+        )
+        from tests.plugins.sample_library.library_fakes import FakeRepo
+
+        sample = catalog.get("interview-speaking")
+        name = sample.note_type.name
+        repo = FakeRepo()
+        assert NoteTypeEntryLink(repo, "voice_answer").write(
+            name, sample.manifest.voice_answer
+        )
+
+        settings = VoiceAnswerSettings.parse_obj(repo.sections["voice_answer"])
+        entry = NoteTypeFields.parse_obj(settings.note_types[name])
+        assert (entry.answer_fields, entry.key_phrases_field) == (
+            "Back, Say",
+            "KeyPhrases",
+        )
+        # Every card of the note type is compared with Back and Say, as before cards were
+        # read for their own answer field: the Ask card would otherwise read Answer.
+        fields = {field: "" for field in sample.note_type.fields}
+        fields.update(
+            Answer="short", Back="the model answer", Say="said", KeyPhrases="a||b"
+        )
+        expected = AnswerFields(("Back", "Say"), "KeyPhrases").read(fields)
+        for template in sample.note_type.templates:
+            card = CardView(name, template.front, template.back, fields)
+            assert ModelAnswerResolver(settings).answer(card) == expected, template.name
+
+    def test_installed_copies_are_offered_the_update_that_writes_it(self, catalog):
+        assert catalog.get("interview-speaking").manifest.is_newer_than("1.2.0")
+
+
 class TestTheRolesParseWithWordMasterysOwnModel:
     """ADR-027: the library writes Word Mastery's ``note_types`` as raw JSON, so the result is
     pinned by parsing it with Word Mastery's own settings model."""
 
     def test_written_roles_read_back_as_the_shipped_card_types(self, catalog):
-        from omnia.plugins.sample_library.services.ledger import WordMasteryRolesLink
+        from omnia.plugins.sample_library.services.ledger import NoteTypeEntryLink
         from omnia.plugins.word_mastery.config import WordMasterySettings
         from tests.plugins.sample_library.library_fakes import FakeRepo
 
         sample = catalog.get("ankivocabulary")
         repo = FakeRepo()
-        assert WordMasteryRolesLink(repo).write(
+        assert NoteTypeEntryLink(repo, "word_mastery").write(
             sample.note_type.name, sample.manifest.word_mastery
         )
 
@@ -392,7 +438,7 @@ class TestInterviewSpeakingSetsUpMemoryStages:
     pinned by reading it back with Memory Stages' own model."""
 
     def test_roles_and_overlay_read_back_with_word_masterys_model(self, catalog):
-        from omnia.plugins.sample_library.services.ledger import WordMasteryRolesLink
+        from omnia.plugins.sample_library.services.ledger import NoteTypeEntryLink
         from omnia.plugins.word_mastery.config import WordMasterySettings
         from omnia.plugins.word_mastery.setup_checks import (
             NoteTypeModel,
@@ -404,7 +450,9 @@ class TestInterviewSpeakingSetsUpMemoryStages:
         sample = catalog.get("interview-speaking")
         name = sample.note_type.name
         repo = FakeRepo()
-        assert WordMasteryRolesLink(repo).write(name, sample.manifest.word_mastery)
+        assert NoteTypeEntryLink(repo, "word_mastery").write(
+            name, sample.manifest.word_mastery
+        )
 
         note_types = WordMasterySettings(
             **repo.raw_section("word_mastery")

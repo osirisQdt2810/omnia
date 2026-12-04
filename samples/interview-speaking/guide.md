@@ -54,7 +54,8 @@ graders to turn on for this note type* has the detail.
   Auto-Flip…** sets the delays, or switches Auto Flip off.
 - **Voice Answer: optional.** Record your answer to see which key phrases you said. Switch on its
   coverage grading (*Grade speaking cards from coverage*) to let the key phrases you said grade
-  *say*, Shadow and Run cards; your marks on a cued card still win.
+  *say*, Shadow and Run cards; your marks on a cued card still win. Installing or updating this
+  sample tells it to compare with **Back** and **Say** and to look for the **KeyPhrases**.
 - **Overdue Guard: on.** It lowers only grades nothing measured, so mainly those of *say*, Shadow
   and Run cards and of hands-free cued cards.
 - **Typing Accuracy: no effect.** No card of this note type has a typing box.

@@ -8,7 +8,7 @@
   "id": "interview-speaking",
   "title": "Interview Speaking",
   "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; plus Order, Shadow and Run cards. Add your own questions and answers, or import a deck.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "hidden": false,
   "smart_notes": "",
   "guide": "guide.md",
@@ -67,6 +67,10 @@
       "why": "The Ask card's format follows FSRS stability and current recall."
     }
   ],
+  "voice_answer": {
+    "answer_fields": "Back, Say",
+    "key_phrases_field": "KeyPhrases"
+  },
   "features": {
     "thread_view": {
       "default_on": true,
