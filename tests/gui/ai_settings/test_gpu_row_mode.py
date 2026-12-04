@@ -51,11 +51,12 @@ _REPORT = {
 class _Runtime:
     def __init__(self, allowed=frozenset({"switch"})) -> None:
         self.allowed = allowed
+        self.state = SetupState.RUNNING
         self.cli_asked = 0
 
     def status(self) -> RuntimeStatus:
         return RuntimeStatus(
-            state=SetupState.RUNNING,
+            state=self.state,
             allowed=self.allowed,
             desired="running",
             mode="cpu",
@@ -158,6 +159,20 @@ class TestTheController:
 
         assert setup.runtime.cli_asked == 1
         assert _pushed(setup.evals)["managed"] is True
+
+    def test_an_uninstalled_runtimes_endpoint_keeps_todays_row(
+        self, setup, monkeypatch
+    ):
+        def refused(self):
+            raise ProviderError("connection refused")
+
+        monkeypatch.setattr(ServerControl, "capabilities", refused)
+        setup.runtime.state = SetupState.NOT_INSTALLED
+
+        setup.controller.on_endpoint_capabilities({"provider": setup.managed})
+
+        assert _pushed(setup.evals) == {"provider": setup.managed, "unsupported": True}
+        assert setup.runtime.cli_asked == 0
 
     def test_a_remote_server_that_is_down_is_an_error(self, setup, monkeypatch):
         def refused(self):

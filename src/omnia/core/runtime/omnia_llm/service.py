@@ -294,10 +294,24 @@ class OmniaLlmRuntime:
     def capabilities(self) -> ServerCapabilities:
         """This machine's modes and models, from the installed CLI (no server needed).
 
+        Under the op lock, so an Uninstall cannot remove the venv beneath the command; taken
+        without waiting, so the GPU row says "busy" instead of waiting out a long install.
+
         Raises:
-            ProviderError: The runtime is not installed, or the command failed.
+            ProviderError: The runtime is not installed, another operation is running, or the
+                command failed.
         """
-        return self._cli.capabilities()
+        if not self._op_lock.acquire(blocking=False):
+            raise ProviderError(
+                Text(
+                    "omnia-llm is busy — try again in a moment.",
+                    "omnia-llm đang bận — hãy thử lại sau giây lát.",
+                )
+            )
+        try:
+            return self._cli.capabilities()
+        finally:
+            self._op_lock.release()
 
     # --- the learner's actions ----------------------------------------------------------
     def install(self) -> RuntimeStatus:
@@ -443,6 +457,8 @@ class OmniaLlmRuntime:
                 return
             with self._state_lock:
                 setup = self._reconciled(choice, False)
+                if setup.state() is SetupState.STOPPED:
+                    raise ProviderError(STOPPED_MESSAGE)
                 if not setup.can("wake"):
                     raise ProviderError(
                         Text(
@@ -500,7 +516,9 @@ class OmniaLlmRuntime:
         port = choice.port or self._ports.pick()
         if port != choice.port:
             settings.remember(port=port)
-        token = self._link().token() or self._pending_token
+        # The key adopted last wins: after a reinstall the endpoint still holds the old key
+        # (Uninstall keeps it), while the new home only knows the one just adopted.
+        token = self._pending_token or self._link().token()
         if not token:
             token = self._new_token()
             self._installer.replace_token(token)
