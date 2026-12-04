@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import json
 
-from voice_fakes import FakeBridge, FakeCard, FakeRecorder, FakeSTT
-
 from omnia.core import i18n
 from omnia.plugins.voice_answer.checker import AnswerChecker
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
@@ -17,6 +15,12 @@ from omnia.plugins.voice_answer.controller import (
 from omnia.plugins.voice_answer.coverage import CoverageReport, PhraseResult
 from omnia.plugins.voice_answer.grading import CoverageGrader
 from omnia.plugins.voice_answer.view import VoiceView
+from tests.plugins.voice_answer.voice_fakes import (
+    FakeBridge,
+    FakeCard,
+    FakeRecorder,
+    FakeSTT,
+)
 
 
 def _controller(bridge: FakeBridge) -> VoiceController:

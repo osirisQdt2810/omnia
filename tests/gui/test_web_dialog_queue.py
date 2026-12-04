@@ -2,12 +2,7 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from aqt_stubs import install_gui_stubs
+from tests.gui.aqt_stubs import install_gui_stubs
 
 
 class _FakeWeb:

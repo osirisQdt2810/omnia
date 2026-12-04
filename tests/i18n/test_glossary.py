@@ -22,7 +22,8 @@ import re
 from collections import Counter, defaultdict
 
 import pytest
-from i18n_collect import (
+
+from tests.i18n.i18n_collect import (
     _ROLE_TERMS,
     STANDARD_VI,
     Inventory,

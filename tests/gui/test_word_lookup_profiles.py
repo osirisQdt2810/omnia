@@ -146,14 +146,9 @@ class TestReadingBack:
 
 def _dialog_class() -> type:
     """The dialog class, imported against the shared Qt stubs (there is no Qt to build it)."""
-    import importlib.util
-    from pathlib import Path
+    from tests.gui.aqt_stubs import install_gui_stubs
 
-    stubs = Path(__file__).resolve().parent / "aqt_stubs.py"
-    spec = importlib.util.spec_from_file_location("aqt_stubs", stubs)
-    aqt_stubs = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(aqt_stubs)
-    aqt_stubs.install_gui_stubs()
+    install_gui_stubs()
     from omnia.gui.word_lookup.dialog import WordLookupSettingsDialog
 
     return WordLookupSettingsDialog

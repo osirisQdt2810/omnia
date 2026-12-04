@@ -23,7 +23,6 @@ import struct
 import wave
 
 import pytest
-from conftest import FakeLLMProvider
 
 from omnia.core.audio.wav import SAMPLE_WIDTH, WavClip
 from omnia.core.providers.errors import ProviderError
@@ -54,6 +53,7 @@ from omnia.plugins.smart_notes.engine.tools import (
     tools_catalog,
 )
 from omnia.plugins.smart_notes.engine.tools.pipeline import ToolAttempt
+from tests.conftest import FakeLLMProvider
 
 _RATE = 22050
 _CHANNELS = 1

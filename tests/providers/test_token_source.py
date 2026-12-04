@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-from conftest import FakeHttpClient
 
 from omnia.core.providers import ProviderError
 from omnia.core.providers.token_source import (
@@ -12,6 +11,7 @@ from omnia.core.providers.token_source import (
     resolve_token_source,
     service_account_project,
 )
+from tests.conftest import FakeHttpClient
 
 
 class _FakeSigner:

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import json
 
-from voice_fakes import FakeBridge, FakeCard, FakeRecorder, FakeSTT
-
 from omnia.core.providers.errors import ProviderError
 from omnia.plugins.voice_answer.checker import AnswerChecker
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
@@ -20,6 +18,12 @@ from omnia.plugins.voice_answer.view import (
     LABELS,
     RECORDING,
     TRANSCRIBING,
+)
+from tests.plugins.voice_answer.voice_fakes import (
+    FakeBridge,
+    FakeCard,
+    FakeRecorder,
+    FakeSTT,
 )
 
 

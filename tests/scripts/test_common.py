@@ -21,8 +21,9 @@ from pathlib import Path
 
 import pytest
 
-_REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS_DIR = _REPO_ROOT / "scripts"
+from tests.conftest import REPO_ROOT
+
+SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
@@ -32,8 +33,8 @@ if str(SCRIPTS_DIR) not in sys.path:
 #: ``scripts/common.py`` — so it belongs in this net, not outside it because of where it sits.
 PRINTING_ENTRY_POINT_DIRS = (
     SCRIPTS_DIR,
-    _REPO_ROOT / "tests" / "smoke",
-    _REPO_ROOT / "tests" / "benchmarks",
+    REPO_ROOT / "tests" / "smoke",
+    REPO_ROOT / "tests" / "benchmarks",
 )
 
 from common import enable_utf8_output  # noqa: E402

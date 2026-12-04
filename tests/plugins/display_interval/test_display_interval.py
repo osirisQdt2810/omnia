@@ -10,12 +10,11 @@ from __future__ import annotations
 
 import types
 
-from conftest import FakeCard
-
 from omnia.core import anki_compat
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.plugins.display_interval import DisplayIntervalPlugin
 from omnia.plugins.display_interval.logic import format_interval
+from tests.conftest import FakeCard
 
 
 def _plugin_with_ctx(

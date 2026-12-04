@@ -32,7 +32,7 @@ class _Manager:
 @pytest.fixture
 def dialog():
     """A SettingsDialog with its fields set directly — no Qt, no webview."""
-    from aqt_stubs import install_gui_stubs
+    from tests.gui.aqt_stubs import install_gui_stubs
 
     install_gui_stubs()
     from omnia.gui.settings_dialog import SettingsDialog
@@ -208,7 +208,7 @@ class TestStopping:
 
 class TestTheOpIsReachable:
     def test_the_page_sends_an_op_the_dialog_answers(self):
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         from omnia.gui.settings_dialog import HANDLERS, SettingsDialog

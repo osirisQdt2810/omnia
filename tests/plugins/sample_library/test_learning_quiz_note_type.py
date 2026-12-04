@@ -12,11 +12,15 @@ from __future__ import annotations
 import re
 
 import pytest
-from learning_quiz_page import SAMPLE_DIR, CardTemplate, templates
 
 from omnia.core import i18n
 from omnia.plugins.sample_library.catalog import SampleCatalog
 from omnia.plugins.word_mastery.grading import ScoreGrader, TemplateScore
+from tests.plugins.sample_library.learning_quiz_page import (
+    SAMPLE_DIR,
+    CardTemplate,
+    templates,
+)
 
 FIELDS = [
     "ID",

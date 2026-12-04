@@ -6,7 +6,6 @@ import logging
 import types
 
 import pytest
-from voice_fakes import FakeBridge, FakeCard, FakeRecorder, FakeSTT
 
 from omnia.core import anki_compat
 from omnia.core.ai_presets import AIChoice
@@ -18,6 +17,12 @@ from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.voice_answer.shortcut import ReviewerShortcut, normalise_shortcut
+from tests.plugins.voice_answer.voice_fakes import (
+    FakeBridge,
+    FakeCard,
+    FakeRecorder,
+    FakeSTT,
+)
 
 
 class _Providers:

@@ -13,7 +13,6 @@ import base64
 import os
 
 import pytest
-from conftest import FakeHttpClient
 
 from omnia.core.providers import (
     available_llm_providers,
@@ -25,6 +24,7 @@ from omnia.core.providers.llm.registry import LLM_REGISTRY
 from omnia.core.providers.tts.edge_tts import EdgeTTS
 from omnia.core.providers.tts.piper import PiperTTS
 from omnia.core.providers.tts.registry import TTS_REGISTRY
+from tests.conftest import FakeHttpClient
 
 _MP3_B64 = base64.b64encode(b"MP3").decode()
 

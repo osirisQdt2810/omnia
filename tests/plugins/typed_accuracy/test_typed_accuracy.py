@@ -9,7 +9,6 @@ import types
 from pathlib import Path
 
 import pytest
-from conftest import FakeCard
 
 from omnia.core.plugin import AddonPaths, PluginContext
 from omnia.core.providers import ProviderHub
@@ -36,18 +35,11 @@ from omnia.plugins.typed_accuracy.store import (
     RESULT_GOOD,
     RESULT_MISS,
 )
+from tests.conftest import SRC_ROOT, FakeCard
 
 # The feature's web assets live in its GUI package's ``web/`` folder; StatsInjector reads from
 # that web_dir.
-_WEB_DIR = (
-    # tests/plugins/<plugin>/<file>.py -> the repo root.
-    Path(__file__).resolve().parents[3]
-    / "src"
-    / "omnia"
-    / "gui"
-    / "typed_accuracy"
-    / "web"
-)
+_WEB_DIR = SRC_ROOT / "omnia" / "gui" / "typed_accuracy" / "web"
 
 
 class _DbAdapter:

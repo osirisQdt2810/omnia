@@ -23,6 +23,7 @@ from omnia.plugins.smart_notes.provenance import (
     to_store,
     unstamp,
 )
+from tests.conftest import REPO_ROOT
 
 
 class TestTheMarkOnText:
@@ -308,10 +309,7 @@ class TestEveryPathThatWritesGeneratedTextMarksIt:
     )
 
     def _source(self, path: str) -> str:
-        import pathlib
-
-        root = pathlib.Path(__file__).resolve().parents[3]
-        return (root / path).read_text(encoding="utf-8")
+        return (REPO_ROOT / path).read_text(encoding="utf-8")
 
     @pytest.mark.parametrize("label,path", WRITE_PATHS)
     def test_it_goes_through_to_store(self, label, path):

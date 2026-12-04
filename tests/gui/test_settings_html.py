@@ -524,7 +524,7 @@ class TestCardGuide:
         assert "event.stopPropagation()" in js
 
     def test_the_dialog_answers_the_guide_op(self):
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
@@ -535,7 +535,7 @@ class TestCardGuide:
     def test_the_card_carries_the_plugins_usage_and_whether_its_guide_ships(self):
         from types import SimpleNamespace
 
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         from omnia.core.plugin import FeaturePlugin
@@ -848,7 +848,7 @@ class TestEveryTileIsWiredToSomething:
     @staticmethod
     def _dialog():
         """The dialog CLASS, never an instance — there is no Qt here to build one with."""
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
@@ -888,7 +888,7 @@ class TestACategoryCarriesItsOwnActions:
         return html[start : html.index("</section>", start)]
 
     def test_every_category_action_has_a_handler_on_the_dialog(self):
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
@@ -952,7 +952,7 @@ class TestACategoryCarriesItsOwnActions:
     def test_pressing_it_opens_the_window_with_the_config(self, monkeypatch):
         import types
 
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         import omnia.gui.ai_settings.dialog as ai_dialog
@@ -977,7 +977,7 @@ class TestACategoryCarriesItsOwnActions:
         # A guide opened from its Per feature cards has an EN | VI of its own.
         import types
 
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         import omnia.gui.ai_settings.dialog as ai_dialog
@@ -1031,7 +1031,7 @@ class TestTheGradingCategoryOpensGradingStatusSettings:
         """A dialog over ``repo`` with the real Grading Status, and the page's categories."""
         import types
 
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         from omnia.gui.settings_dialog import SettingsDialog
@@ -1081,7 +1081,7 @@ class TestTheGradingCategoryOpensGradingStatusSettings:
         assert "Trạng thái chấm điểm" in self._section(self._page(), "grading-1")
 
     def test_it_is_wired_in_the_handlers(self):
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
@@ -1197,7 +1197,7 @@ class TestTheConfigPanelIsReachable:
             )
 
     def test_the_save_op_has_a_handler(self):
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
@@ -1210,7 +1210,7 @@ class TestTheConfigPanelIsReachable:
         # a handler nothing sends is dead weight that reads as a feature.
         import re
 
-        from aqt_stubs import install_gui_stubs
+        from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
         from omnia.gui.settings_dialog import HANDLERS

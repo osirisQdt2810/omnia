@@ -15,7 +15,6 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from pathlib import Path
 
 import pytest
 
@@ -25,9 +24,7 @@ from omnia.core.network.http import (
     UrllibHttpClient,
 )
 from omnia.core.network.limiter import ProviderLimiter
-
-_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-_SRC = _REPO_ROOT / "src"
+from tests.conftest import REPO_ROOT, SRC_ROOT
 
 
 class _Resp:
@@ -360,7 +357,7 @@ class TestImportOrderCannotDeadlockTheImportSystem:
         script = "import omnia.core.network.limiter as m; print(m.DEFAULT_CAPACITY)"
         env = dict(os.environ)
         env["PYTHONPATH"] = os.pathsep.join(
-            [str(_SRC), str(_REPO_ROOT / "vendor" / "universal")]
+            [str(SRC_ROOT), str(REPO_ROOT / "vendor" / "universal")]
         )
         out = subprocess.run(
             [sys.executable, "-c", script],

@@ -11,14 +11,14 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 
 import pytest
 
 from omnia.plugins.sample_library.catalog import SampleCatalog
 from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
+from tests.conftest import REPO_ROOT
 
-SHIPPED = Path(__file__).resolve().parents[3] / "samples"
+SHIPPED = REPO_ROOT / "samples"
 
 
 @pytest.fixture(scope="module")
@@ -315,10 +315,9 @@ class TestTheRolesParseWithWordMasterysOwnModel:
     pinned by parsing it with Word Mastery's own settings model."""
 
     def test_written_roles_read_back_as_the_shipped_card_types(self, catalog):
-        from library_fakes import FakeRepo
-
         from omnia.plugins.sample_library.ledger import WordMasteryRolesLink
         from omnia.plugins.word_mastery.config import WordMasterySettings
+        from tests.plugins.sample_library.library_fakes import FakeRepo
 
         sample = catalog.get("ankivocabulary")
         repo = FakeRepo()
@@ -340,8 +339,6 @@ class TestInterviewSpeakingSetsUpMemoryStages:
     pinned by reading it back with Memory Stages' own model."""
 
     def test_roles_and_overlay_read_back_with_word_masterys_model(self, catalog):
-        from library_fakes import FakeRepo
-
         from omnia.plugins.sample_library.ledger import WordMasteryRolesLink
         from omnia.plugins.word_mastery.config import WordMasterySettings
         from omnia.plugins.word_mastery.setup_checks import (
@@ -349,6 +346,7 @@ class TestInterviewSpeakingSetsUpMemoryStages:
             SetupChecks,
             TemplateFront,
         )
+        from tests.plugins.sample_library.library_fakes import FakeRepo
 
         sample = catalog.get("interview-speaking")
         name = sample.note_type.name
@@ -507,9 +505,8 @@ class TestInterviewSpeakingFigure:
                 assert not ("tts" in tag and "Figure" in tag), (template.name, tag)
 
     def test_an_update_adds_the_figure_and_writes_no_note(self, sample):
-        from library_fakes import FakeCollection
-
         from omnia.plugins.sample_library.installer import InstallMode, SampleInstaller
+        from tests.plugins.sample_library.library_fakes import FakeCollection
 
         col = FakeCollection()
         name = sample.note_type.name

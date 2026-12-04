@@ -109,12 +109,7 @@ class TestThePluginPublishesItsProgress:
     """A reader finds the tracker by NAME, so nothing drawing it imports this plugin."""
 
     def _plugin_and_ctx(self):
-        """A plugin and the minimum context its enable/disable path actually reads.
-
-        Built here rather than imported from another test module: `tests` is not a package, so
-        a cross-module import only resolves when the repo root happens to be on sys.path —
-        true under `python -m pytest`, false under the bare `pytest` that CI runs.
-        """
+        """A plugin and the minimum context its enable/disable path actually reads."""
         import logging
         import tempfile
         from pathlib import Path

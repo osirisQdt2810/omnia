@@ -7,9 +7,7 @@ units the learner sees convert back to exactly what is stored, and the EN / VI c
 
 from __future__ import annotations
 
-import importlib.util
 import math
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -56,13 +54,9 @@ def _all_markdown(language: str) -> dict[str, str]:
 
 def _dialog_module() -> Any:
     """Import the dialog module against the shared Qt stubs (there is no Qt to build it)."""
-    # load the shared Qt stubs by path: "tests" is not a package and tests/gui is only on
-    # sys.path when that folder happens to be collected first
-    stubs = Path(__file__).resolve().parents[2] / "gui" / "aqt_stubs.py"
-    spec = importlib.util.spec_from_file_location("aqt_stubs", stubs)
-    aqt_stubs = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(aqt_stubs)
-    aqt_stubs.install_gui_stubs()
+    from tests.gui.aqt_stubs import install_gui_stubs
+
+    install_gui_stubs()
     from omnia.gui.word_mastery import dialog
 
     return dialog

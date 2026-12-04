@@ -11,10 +11,16 @@ from __future__ import annotations
 import json
 
 import pytest
-from learning_quiz_page import PRELUDE, CardTemplate, PageScript, field_text, templates
 
 from omnia.core.reviewer.web_injector import parse_message
 from omnia.plugins.word_mastery.grading import TemplateScore
+from tests.plugins.sample_library.learning_quiz_page import (
+    PRELUDE,
+    CardTemplate,
+    PageScript,
+    field_text,
+    templates,
+)
 
 _CARD_ID = 4242
 _QUIZ_FRONT, _QUIZ_BACK = (CardTemplate(s) for s in templates()["Quiz"])
