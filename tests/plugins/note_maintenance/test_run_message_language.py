@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from omnia.core import i18n
+from omnia.gui.settings.controls.field_choices import FieldChoices
 from omnia.plugins.note_maintenance.apply import ApplyOutcome
-from omnia.plugins.note_maintenance.field_choices import FieldChoices
 from omnia.plugins.note_maintenance.runner import ChangePlan, SkippedNotes, SkipReason
 
 

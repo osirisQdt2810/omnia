@@ -16,7 +16,7 @@ Two things this dialog must never do, both of which it has done before (CONVENTI
   not have, a task a newer Omnia added, an option no renderer knows and an entry that is not a
   table all survive a save;
 * drop a field value the note type no longer has. It is kept and shown as a stale entry
-  (:class:`~omnia.plugins.note_maintenance.field_choices.FieldChoices`) — a renamed field must
+  (:class:`~omnia.gui.settings.controls.field_choices.FieldChoices`) — a renamed field must
   not silently rewrite the user's setting to whatever lands at the top of a dropdown.
 """
 
@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import html
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Optional, cast
+from typing import Any, Optional
 
 from aqt.qt import (  # type: ignore[attr-defined]
     QAbstractItemView,
@@ -46,12 +46,10 @@ from omnia.core import anki_compat
 from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
-from omnia.gui.note_maintenance.field_editors import FieldMapEditor, NoteFieldCombo
 from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.settings.config_form import ConfigFieldEditor
 from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.note_maintenance.base import MaintenanceTask, OptionKind
-from omnia.plugins.note_maintenance.field_choices import FieldChoices
 from omnia.plugins.note_maintenance.note_types import NoteTypeScope
 from omnia.plugins.note_maintenance.registry import build_tasks
 from omnia.plugins.note_maintenance.runner import in_run_order
@@ -71,16 +69,19 @@ _ORDER_STEP = 10
 
 _PLUGIN_ID = "note_maintenance"
 
+#: The kind a field map is drawn as by the shared editor (``OptionKind``'s own value).
+_FIELD_MAP = OptionKind.FIELD_MAP.value
+
 
 class _TaskOptionsEditor(QWidget):
     """The options form for ONE task of ONE note type, built from that task's settings model.
 
     ``enable`` is left out — the task list's tick owns it — and every other option is rendered
-    by what it HOLDS (:class:`~omnia.plugins.note_maintenance.base.OptionKind`): a plain value
-    through the SAME :class:`~omnia.gui.settings.config_form.ConfigFieldEditor` the generic per-feature
-    form uses (so a kind renders identically wherever it appears), a field name as a dropdown
-    of this note type's fields, and a ``{source: target}`` map as two columns of them. What no
-    renderer knows is kept by
+    by what it HOLDS (:class:`~omnia.plugins.note_maintenance.base.OptionKind`), all through the
+    shared :class:`~omnia.gui.settings.config_form.ConfigFieldEditor` (so a kind renders
+    identically wherever it appears): a plain value as its kind's control, a field name as a
+    dropdown of this note type's fields, and a ``{source: target}`` map as two columns of them.
+    What no renderer knows is kept by
     :class:`~omnia.plugins.note_maintenance.settings_merge.TaskOptions` and written back
     unchanged.
     """
@@ -131,21 +132,20 @@ class _TaskOptionsEditor(QWidget):
     def _control_for(
         row: OptionRow, fields: Sequence[str]
     ) -> tuple[QWidget, Callable[[], Any]]:
-        """Return the control for one option, and the callable that reads its value back."""
-        if row.kind is OptionKind.FIELD_MAP:
-            mapping = FieldMapEditor(
-                fields, row.value if isinstance(row.value, dict) else {}
-            )
-            return mapping, mapping.values
-        if row.kind is OptionKind.NOTE_FIELD:
-            combo = NoteFieldCombo(FieldChoices(fields), str(row.value or ""))
-            return combo, combo.value
-        # Only a field map has no descriptor, and it returned above.
-        field = cast(ConfigField, row.field)
-        editor = ConfigFieldEditor(field, row.value)
+        """Return the control for one option, and the callable that reads its value back.
+
+        Every option goes through the shared editor, which draws a field option as a dropdown
+        of THIS note type's fields. A field map is the one option with no scalar descriptor
+        (the schema deriver skips a dict), so it gets one here.
+        """
+        field = row.field
+        if field is None:
+            field = ConfigField(key=row.name, label=row.name, kind=_FIELD_MAP)
+        editor = ConfigFieldEditor(field, row.value, fields=fields)
         # The generic form puts the help behind an (i) button it lays out itself; this one is a
         # multi-column panel, so the help rides on the control as a tooltip instead.
-        editor.widget.setToolTip(tr(field.help))
+        if field.help:
+            editor.widget.setToolTip(tr(field.help))
         return editor.widget, editor.value
 
     def _label_for(self, row: OptionRow) -> QLabel:

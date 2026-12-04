@@ -32,6 +32,8 @@ from aqt.qt import (  # type: ignore[attr-defined]
 
 from omnia.core import anki_compat
 from omnia.core.logging import get_logger
+from omnia.gui.settings.controls.field_choices import UNSET_LABEL, FieldChoices
+from omnia.gui.settings.controls.field_combos import NoteFieldCombo
 from omnia.gui.widgets import hint_label
 from omnia.gui.word_mastery.help_content import SETTING_SCHEME, HelpText
 from omnia.plugins.word_mastery.logic import NoteTypeRoles
@@ -124,10 +126,10 @@ class OverlayEditor(QGroupBox):
             GROUP_FIELD: spec.group_field,
             DISTINCT_FIELD: spec.distinct_field,
         }
-        self._combos: dict[str, QComboBox] = {}
+        self._combos: dict[str, NoteFieldCombo] = {}
         self._initial: dict[str, str] = {**stored, ANSWER_MODE: spec.answer_mode}
         for key, value in stored.items():
-            combo = self._field_combo(value)
+            combo = self._field_combo(key, value)
             combo.currentIndexChanged.connect(lambda _i: self._changed(on_change))
             self._combos[key] = combo
         # Right under the answer field: how that answer is given.
@@ -184,21 +186,24 @@ class OverlayEditor(QGroupBox):
         grid.addWidget(label, row, 0)
         grid.addWidget(control, row, 1)
 
-    def _field_combo(self, stored: str) -> QComboBox:
-        """A picker: "(none)", the note type's fields, then a stored name it no longer has."""
-        combo = QComboBox()
+    def _field_combo(self, key: str, stored: str) -> NoteFieldCombo:
+        """A picker: its blank entry, the note type's fields, then a stored name it lost.
+
+        The shared field picker, so a stale name is kept and marked by the same rule as
+        everywhere else (:class:`FieldChoices`). Its blank entry is worded by :meth:`retranslate`
+        ("(none)", "Automatic" …), so it is built with a placeholder.
+        """
+        combo = NoteFieldCombo(self._choices(UNSET_LABEL), stored)
         # A long field name must not widen the whole page past the window.
         combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         combo.setMinimumContentsLength(_COMBO_CHARS)
-        combo.addItem("", "")
-        for name in self._fields:
-            combo.addItem(name, name)
-        if stored and stored not in self._fields:
-            combo.addItem(stored, stored)
-        combo.setCurrentIndex(max(0, combo.findData(stored)))
         return combo
+
+    def _choices(self, blank_label: str) -> FieldChoices:
+        """This note type's field entries, with ``blank_label`` for the blank one."""
+        return FieldChoices(self._fields, blank_label=blank_label)
 
     @staticmethod
     def _mode_combo(mode: str) -> QComboBox:
@@ -219,11 +224,7 @@ class OverlayEditor(QGroupBox):
             label.setText(setting_link(key, text.settings[key].label))
             label.setToolTip(ui["link_tip"])
         for key, combo in self._combos.items():
-            combo.setItemText(0, ui[_NONE_TEXT[key]])
-            for index in range(1, combo.count()):
-                name = combo.itemData(index)
-                stale = name not in self._fields
-                combo.setItemText(index, name + (ui["stale_suffix"] if stale else ""))
+            combo.relabel(self._choices(ui[_NONE_TEXT[key]]))
         for index in range(self._mode.count()):
             self._mode.setItemText(index, ui[_MODE_TEXT[self._mode.itemData(index)]])
 
