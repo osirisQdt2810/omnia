@@ -161,6 +161,16 @@ luôn.
 - Thư viện chuyển thông tin đó cho tính năng Memory Stages khi bạn cài hoặc cập nhật.
 - Những cài đặt bạn đã tự chọn vẫn được giữ.
 
+## Các field của Voice Answer
+
+- Một mẫu cũng có thể cho biết field nào chứa đáp án mà Voice Answer so với câu trả lời bạn nói, và
+  field nào liệt kê các cụm từ chính. Với Interview Speaking: **Back** và **Say** cho đáp án,
+  **KeyPhrases** cho các cụm từ chính.
+- Thư viện chuyển thông tin đó cho Voice Answer khi bạn cài hoặc cập nhật mẫu; phần tóm tắt sau khi
+  cài có ghi điều này.
+- Field bạn đã tự chọn cho note type đó trong cài đặt của Voice Answer vẫn được giữ, kể cả
+  **(không có)**. Bạn có thể đổi chúng ở đó bất cứ lúc nào.
+
 ## Lưu ý
 
 > **⚠ Trước khi cài hoặc cập nhật**

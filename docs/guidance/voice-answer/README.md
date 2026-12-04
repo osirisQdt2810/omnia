@@ -149,6 +149,10 @@ A field the note type no longer has stays in its entry, marked *not in this note
 skipped until you change it. A note type that is not in this collection is marked ⚠ and kept as it
 is. **Remove** takes a note type off the list.
 
+A sample from the Sample Library can fill this in for its own note type when you install or
+update it: Interview Speaking is listed with **Back** and **Say** as its model answer and
+**KeyPhrases** as its key phrases. What you already chose for that note type is kept.
+
 It works in any language written with spaces between words (English, Vietnamese, French …); set
 *Default language*, or a note type's own *Language*, to the language you answer in. For Japanese, Chinese or Thai, which are written without
 spaces, the key-phrase check cannot tell words apart: what you said is shown, with no score and no
