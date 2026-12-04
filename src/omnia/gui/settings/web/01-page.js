@@ -188,9 +188,11 @@
         active: active,
         status: (res && res.status) || "",
       });
-      // A pane that draws its feature's own page: the page comes with the feature, and goes
-      // with it (06-embed).
-      featurePageFollows(id, active);
+      // A pane that draws what its running feature computes: the page comes with the feature,
+      // and goes with it (06-embed). A page that sets a feature up stays either way.
+      if (res && res.pageFollows) {
+        featurePageFollows(id, active);
+      }
     });
   }
 
