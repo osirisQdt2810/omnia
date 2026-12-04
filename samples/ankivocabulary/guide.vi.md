@@ -16,6 +16,45 @@ những từ khác.
 | **mean2word** | Sản sinh (bài kiểm tra thật) | gõ từ dựa vào nghĩa của nó | Typing, Auto Flip semi-auto |
 | **wordweb** | Liên kết | nhớ ra một từ đồng nghĩa, một từ trái nghĩa và một dạng trong word family | Auto Flip |
 
+## Nên chấm điểm thế nào
+
+Hãy thiết lập các tính năng chấm điểm của Omnia một lần cho note type này. Bản ngắn gọn nằm ở đây;
+*Nên bật tính năng chấm điểm nào cho note type này* có chi tiết theo từng thẻ.
+
+- **Typing Accuracy: bật.** Nó chấm mean2word theo phần từ bạn gõ đúng được bao nhiêu, và mean2word
+  là thẻ thước đo cho cả từ. Không có nó, nút bạn bấm hoặc Good của Auto Flip chấm mean2word, dù bạn
+  gõ gì.
+- **Memory Stages: bật, và đánh dấu AnkiVocabulary trong phần cài đặt của nó.** Nó chọn dạng câu
+  hỏi của từng thẻ, mở wordweb khi mean2word cho thấy từ đã vững, và chấm lượt chọn đáp án và lượt gõ
+  từ của wordweb theo điểm của chúng. Để **khung hỏi đáp** của nó tắt với note type này (*Field đáp
+  án* ở **(không chọn)**): các thẻ đã tự vẽ câu hỏi của mình.
+- **Auto Flip: *Tự động* cho word2mean, *Bán tự động* cho mean2word và wordweb.** Chế độ là một cài
+  đặt chung cho mọi deck: chuyển sang *Bán tự động* khi học mean2word và wordweb, hoặc giữ *Tự động*
+  và đặt khoảng chờ dài hơn cho các deck đó (menu bánh răng của deck → **Omnia: Auto-Flip…**). Giữ
+  khoảng chờ đáp án từ 1 giây trở lên.
+- **Overdue Guard: bật.** Nó chỉ hạ mức chấm của thẻ trễ hạn khi không gì đo câu trả lời: word2mean,
+  và các lượt cued hay bài kiểm tra chưa xong của wordweb.
+- **Voice Answer: không dùng để chấm điểm.** Note của mẫu này không liệt kê cụm từ khóa nào, nên ở
+  đây nó không chấm gì. Với mean2word nó có thể gõ lời bạn nói vào ô, và Typing Accuracy chấm phần
+  đó.
+- **Grading Status: hiện nhãn.** Mặc định nhãn nằm trong thanh dưới cùng của Anki, sau nút Edit. Nó
+  cho biết tính năng nào sẽ chấm thẻ và, ở mặt sau, tính năng nào đã chấm.
+
+### Ai quyết định điểm
+
+Mức chấm bắt đầu là nút bạn bấm, hoặc Good của Auto Flip. Mức chấm có đo sẽ thay nó, kể cả Again và
+Easy: mức chấm của Typing Accuracy ở mean2word, điểm bài kiểm tra ở wordweb. Overdue Guard đứng cuối
+và chỉ hạ mức chấm không do đo đạc. Thứ tự đầy đủ ở *Ai quyết định, theo thứ tự*.
+
+### Những bẫy cần tránh
+
+- **mean2word mà không có Typing Accuracy.** Khi dùng Auto Flip, một từ sai khi đó vẫn được chấm
+  Good, từ trông chắc hơn thực tế, và thẻ wordweb của nó có thể mở trước khi bạn thật sự biết từ.
+- **wordweb ở chế độ *Tự động* với thời gian chờ mặt hỏi ngắn.** Thẻ lật trước khi bạn làm xong bài
+  kiểm tra; bài kiểm tra chưa xong thì không báo điểm, và thẻ chỉ nhận Good bình thường.
+- **Khoảng chờ đáp án bằng 0 ở mean2word.** Auto Flip chấm trước khi Typing Accuracy kịp đo câu trả
+  lời, và thẻ chỉ nhận Good bình thường.
+
 ## Một note được tổ chức thế nào
 
 **Một note là một từ.** Anki tạo ba thẻ từ note đó, mỗi card template một thẻ: word2mean,
@@ -252,9 +291,9 @@ Guard chỉ hạ mức chấm không do đo đạc.
   được ghi lại. Overdue Guard không đụng vào, kể cả khi thẻ trễ hạn.
 - **Display Interval** chỉ hiện interval mà mức chấm sắp tới sẽ cho; nó không bao giờ đổi mức chấm.
 
-**Grading Status** hiện quyết định này ngay trên thẻ, ở một góc: ở mặt câu hỏi, những tính năng sẽ
-tác động; ở mặt đáp án, mức chấm thẻ sắp nhận và ai quyết định, như *→ Good do Typing Accuracy*,
-*→ Hard do Overdue Guard* hoặc *→ nút bạn nhấn được giữ nguyên*.
+**Grading Status** hiện quyết định này ngay trong thanh dưới cùng của Anki, sau nút Edit: ở mặt câu
+hỏi, những tính năng sẽ tác động; ở mặt đáp án, mức chấm thẻ sắp nhận và ai quyết định, như *→ Good
+do Typing Accuracy*, *→ Hard do Overdue Guard* hoặc *→ nút bạn nhấn được giữ nguyên*.
 
 ### word2mean
 

@@ -39,6 +39,46 @@ earlier version that the library did not install shows **Another note type uses 
 instead: press **Install** and choose to update it. Adding a field changes the note type's
 structure, so Anki asks for a one-way (full) sync once, the next time you sync with AnkiWeb.
 
+## Grading tips
+
+Set Omnia's grading features up once for this note type. The short version is here; *Which
+graders to turn on for this note type* has the detail.
+
+- **Memory Stages: on; the deck needs it.** Install sets it up. It chooses each Ask card's format
+  (choice, cued or say) and measures what it can: your pick on a choice, your marks on a cued card,
+  your taps on an Order card. Its answer overlay is the panel under the Ask card: keep it on for
+  **Ask** only, as Install sets it.
+- **Auto Flip: Semi-auto on most days; Auto only for hands-free review.** Semi-auto keeps every
+  measurement and still grades the answer side for you. In Auto mode cued cards become hint, pause,
+  answer and get Good, and Order cards turn over on the timer. Per deck, the deck's gear → **Omnia:
+  Auto-Flip…** sets the delays, or switches Auto Flip off.
+- **Voice Answer: optional.** Record your answer to see which key phrases you said. Switch on its
+  coverage grading (*Grade speaking cards from coverage*) to let the key phrases you said grade
+  *say*, Shadow and Run cards; your marks on a cued card still win.
+- **Overdue Guard: on.** It lowers only grades nothing measured, so mainly those of *say*, Shadow
+  and Run cards and of hands-free cued cards.
+- **Typing Accuracy: no effect.** No card of this note type has a typing box.
+- **Grading Status: label shown.** In Anki's bottom bar, after Edit: which feature will grade the
+  card and, on the back, which one did.
+
+### Who decides the grade
+
+The grade starts as your button, or Auto Flip's Good. Voice Answer's coverage grading (when it is
+on) and then Memory Stages' measurement replace it, Again and Easy included; when both measure the
+same answer, Memory Stages' wins. Overdue Guard comes last and lowers only a grade nothing
+measured. The full order, with an example, is in *Who decides, in order*.
+
+### Traps to avoid
+
+- **Letting Auto Flip grade a speaking card.** On *say*, Shadow and Run cards nothing measures what
+  you said, so Auto Flip's Good is recorded even when you froze. Press **Again** or **Hard** before
+  the ring ends (the first Enter stops the countdown), or let Voice Answer grade these cards from the
+  key phrases you said.
+- **Auto mode on a marking day.** Cued cards are then not measured, and an Order card turns over
+  before you finish tapping. Keep Auto mode for hands-free sessions on answers you already know.
+- **Recording on a choice, cued or Order card.** Voice Answer turns the card over as soon as it has
+  transcribed you (its default), before you pick, mark or tap, so Memory Stages measures nothing.
+
 ## Quick reference
 
 | Card | What you do | Who grades |
