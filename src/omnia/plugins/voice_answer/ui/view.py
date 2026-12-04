@@ -1,24 +1,17 @@
-"""Voice Answer in the reviewer, as the learner sees it (pure).
+"""Voice Answer's card webview scripts, built from ``gui/voice_answer/web`` (pure).
 
-* :class:`VoiceView` — the card webview's scripts, built from ``gui/voice_answer/web``. Every
-  value reaches a script as JSON (``json.dumps``), never by string concatenation, and the scripts
-  write it with ``textContent``: a transcript is whatever the learner said.
-* :class:`RecordButton` — the 🎤 button wherever it is: in a corner of the card
-  (:class:`CardRecordButton`) or in Anki's bottom bar (:class:`BarRecordButton`, ADR-038). The
-  controller says which state the button is in; the button says it where it is.
+:class:`VoiceView` builds them. Every value reaches a script as JSON (``json.dumps``), never by
+string concatenation, and the scripts write it with ``textContent``: a transcript is whatever
+the learner said. The 🎤 button that draws through them is :mod:`.record_button`.
 """
 
 from __future__ import annotations
 
 import json
-from abc import ABC, abstractmethod
-from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 import omnia.gui.voice_answer as _gui
 from omnia.core.i18n import Text, tr
-from omnia.core.reviewer.bottom_bar import BottomBar, ButtonLook
 from omnia.core.reviewer.corner import corner_css
 from omnia.gui.assets import read_asset
 
@@ -42,8 +35,6 @@ RECORDING = "recording"
 TRANSCRIBING = "transcribing"
 ERROR = "error"
 
-#: The button's symbol.
-ICON = "🎤"
 #: Its corner on the card when it is not in the bar: where it always sat before the bar.
 DEFAULT_CORNER = "bottom_left"
 
@@ -103,78 +94,3 @@ class VoiceView:
         return _JS["RENDER"].replace(
             "__PAYLOAD__", json.dumps({**payload, "labels": labels})
         )
-
-
-# ponytail: this module holds both the card scripts and the RecordButton strategy below, inside a
-# flat package of 13 modules -- when voice_answer is layered (domain/services/integration/ui, the
-# restructure series), move ButtonState, RecordButton and its two buttons to a ui/ module of
-# their own.
-@dataclass(frozen=True)
-class ButtonState:
-    """What the 🎤 button says: its phase, a short label and what hovering it explains."""
-
-    phase: str
-    text: str = ""
-    title: str = ""
-
-
-class RecordButton(ABC):
-    """The 🎤 button, wherever it is drawn."""
-
-    @abstractmethod
-    def draw(self, state: Optional[ButtonState] = None) -> str:
-        """Draw the button for a card being shown, in ``state`` (None: as it is).
-
-        Returns the JS the card webview runs for it, ``""`` when it is not drawn there.
-        """
-
-    @abstractmethod
-    def push(self, state: ButtonState) -> None:
-        """Show ``state`` now, between two card shows."""
-
-
-class CardRecordButton(RecordButton):
-    """The button in a corner of the card webview (hidden when ``show`` is off).
-
-    Args:
-        eval_js: Runs JS in the card webview.
-        show: Whether the button is visible; the shortcut works either way.
-        corner: The corner it sits in.
-    """
-
-    def __init__(
-        self, eval_js: Callable[[str], None], *, show: bool, corner: str
-    ) -> None:
-        self._eval = eval_js
-        self._show = show
-        self._corner = corner
-
-    def draw(self, state: Optional[ButtonState] = None) -> str:
-        js = VoiceView.button_js(self._show, self._corner)
-        if state is not None:
-            js += VoiceView.state_js(state.phase, state.text, state.title)
-        return js
-
-    def push(self, state: ButtonState) -> None:
-        self._eval(VoiceView.state_js(state.phase, state.text, state.title))
-
-
-class BarRecordButton(RecordButton):
-    """The button in Anki's bottom bar, after Edit: drawn by the bar, nothing in the card.
-
-    Its label is the phase's words (``Recording…``); the title is the tip hovering it shows,
-    above the bar.
-    """
-
-    def __init__(self, bar: BottomBar, plugin_id: str) -> None:
-        self._bar = bar
-        self._plugin_id = plugin_id
-
-    def draw(self, state: Optional[ButtonState] = None) -> str:
-        if state is not None:
-            self.push(state)
-        return ""
-
-    def push(self, state: ButtonState) -> None:
-        look = ButtonLook(ICON, state.text, state.title, state.phase)
-        self._bar.show(self._plugin_id, look)

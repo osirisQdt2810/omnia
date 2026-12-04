@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional, Protocol
 
-from omnia.plugins.voice_answer.answer import ModelAnswer
+from omnia.plugins.voice_answer.domain.answer import ModelAnswer
 
 #: Low: the same answer should get the same verdict on Tuesday as on Monday.
 TEMPERATURE = 0.2

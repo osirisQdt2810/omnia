@@ -8,8 +8,9 @@ stt`` — local faster-whisper by default, so the voice never leaves the machine
 * **a typing card** (``{{type:…}}``): the transcript goes into the answer box and the card is
   answered as Enter would — Typing Accuracy grades it exactly as if it had been typed;
 * **a speaking card**: the answer side shows what was said next to the model answer, with a
-  check of the key phrases it covered (:mod:`.coverage`, offline), optionally a meaning check
-  (:mod:`.semantic`, local model) and AI feedback (:mod:`.feedback`, the Smart Notes LLM).
+  check of the key phrases it covered (:mod:`.domain.check.coverage`, offline), optionally a
+  meaning check (:mod:`.domain.check.semantic`, local model) and AI feedback
+  (:mod:`.domain.check.feedback`, the Smart Notes LLM).
 
 Grading stays the learner's unless they switch on "grade speaking cards from coverage": then
 the key-phrase score is a MEASURED ease in the shared pipeline (ADR-023), with a describer so
@@ -20,6 +21,13 @@ grades a quiz (any miss is Hard, slow is Hard) — a spoken answer's coverage ne
 The template contract (ADR-026): on the answer side ``window.omniaVoice`` holds the result and
 an ``omnia:voice`` event (cancelable) carries it; a template that draws it itself calls
 ``preventDefault()`` and Omnia's panel is not drawn. Its keys are append-only.
+
+Layered: :mod:`.domain` (pure: the model answer, the transcript, the three check tiers, the
+coverage grade, the record key), :mod:`.services` (the record → transcribe → deliver
+controller), :mod:`.integration` (the reviewer bridge over ``anki_compat``), :mod:`.ui` (the
+card scripts and the 🎤 button), :mod:`.config` (the settings model), ``gui/voice_answer/web``
+(the script and stylesheet). This module is the plugin and nothing else; ``MicRecorder`` is
+bound here because tests replace it on this module.
 """
 
 from __future__ import annotations
@@ -39,20 +47,18 @@ from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR, BarButton
 from omnia.core.reviewer.corner import CORNERS
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.plugins.voice_answer.checker import AnswerChecker
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.voice_answer.controller import VoiceController
-from omnia.plugins.voice_answer.grading import CoverageGrader
-from omnia.plugins.voice_answer.reviewer import ReviewerBridge
-from omnia.plugins.voice_answer.shortcut import ReviewerShortcut
-from omnia.plugins.voice_answer.view import (
-    CSS,
-    DEFAULT_CORNER,
+from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
+from omnia.plugins.voice_answer.domain.grading import CoverageGrader
+from omnia.plugins.voice_answer.domain.shortcut import ReviewerShortcut
+from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
+from omnia.plugins.voice_answer.services.controller import VoiceController
+from omnia.plugins.voice_answer.ui.record_button import (
     BarRecordButton,
     CardRecordButton,
     RecordButton,
-    VoiceView,
 )
+from omnia.plugins.voice_answer.ui.view import CSS, DEFAULT_CORNER, VoiceView
 
 logger = get_logger("voice_answer")
 

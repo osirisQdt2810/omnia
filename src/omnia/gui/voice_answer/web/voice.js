@@ -1,5 +1,5 @@
 // Voice Answer reviewer scripts. Self-contained, CSP-safe snippets, one per ``// ===NAME===``
-// section; ``plugins/voice_answer/view.py`` slices a section out and substitutes its
+// section; ``plugins/voice_answer/ui/view.py`` slices a section out and substitutes its
 // ``__PLACEHOLDER__`` tokens with JSON. All wording is Python's; none is written here.
 //
 // Every string reaches the page through ``textContent``: a transcript is whatever the learner

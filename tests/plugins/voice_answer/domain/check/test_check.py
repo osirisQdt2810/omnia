@@ -5,23 +5,27 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.providers.errors import ProviderError
-from omnia.plugins.voice_answer.answer import ModelAnswer
-from omnia.plugins.voice_answer.checker import AnswerChecker
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.voice_answer.coverage import (
+from omnia.plugins.voice_answer.domain.answer import ModelAnswer
+from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
+from omnia.plugins.voice_answer.domain.check.coverage import (
     CoverageReport,
     KeyPhraseCoverage,
     PhraseResult,
     Stemmer,
     TextNormaliser,
 )
-from omnia.plugins.voice_answer.feedback import Feedback, FeedbackError, LLMFeedback
-from omnia.plugins.voice_answer.grading import CoverageGrader
-from omnia.plugins.voice_answer.semantic import (
+from omnia.plugins.voice_answer.domain.check.feedback import (
+    Feedback,
+    FeedbackError,
+    LLMFeedback,
+)
+from omnia.plugins.voice_answer.domain.check.semantic import (
     SemanticSimilarity,
     cosine,
     transcript_chunks,
 )
+from omnia.plugins.voice_answer.domain.grading import CoverageGrader
 
 _ANSWER = ModelAnswer(
     "Investing in training pays off in the long run because skilled staff stay longer.",

@@ -20,7 +20,7 @@ from omnia.core.labels import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
 from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
 from omnia.core.providers.tts import LANGUAGES
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
-from omnia.plugins.voice_answer.answer import AnswerFields, parse_field_list
+from omnia.plugins.voice_answer.domain.answer import AnswerFields, parse_field_list
 
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
