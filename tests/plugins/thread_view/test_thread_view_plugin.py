@@ -9,7 +9,7 @@ from omnia.core import anki_compat
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.thread_view import ThreadViewPlugin
 from omnia.plugins.thread_view.config import ThreadViewSettings
-from omnia.plugins.thread_view.integration import REMOVE_JS
+from omnia.plugins.thread_view.integration import thread_reviewer
 
 
 def _ctx(web: WebInjector):
@@ -61,10 +61,10 @@ class TestLifecycle:
 
         assert web.collect_js("question") == ""
         assert web._router.dispatch("omnia:thread_view:load:1", None) == (False, None)
-        assert evals == [REMOVE_JS]
+        assert evals == [thread_reviewer._REMOVE_JS]
 
     def test_disable_without_enable_is_harmless(self, monkeypatch):
         evals: list[str] = []
         monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
         ThreadViewPlugin().on_disable(_ctx(WebInjector()))
-        assert evals == [REMOVE_JS]
+        assert evals == [thread_reviewer._REMOVE_JS]

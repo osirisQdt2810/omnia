@@ -16,7 +16,7 @@ import pytest
 
 from omnia.core.reviewer.side import ANSWER, QUESTION
 from omnia.plugins.thread_view.domain import Conversation, ThreadButton, ThreadSpec
-from omnia.plugins.thread_view.integration import LIB_JS
+from omnia.plugins.thread_view.integration import thread_reviewer
 
 _SPEC = ThreadSpec()
 _NOTES = [
@@ -127,7 +127,9 @@ var out = [];
 
 
 def _run(steps: str) -> list[dict]:
-    script = "\n".join([_DOM, LIB_JS, steps, "console.log(JSON.stringify(out));"])
+    script = "\n".join(
+        [_DOM, thread_reviewer._LIB_JS, steps, "console.log(JSON.stringify(out));"]
+    )
     done = subprocess.run(
         ["node", "-e", script],
         capture_output=True,
@@ -144,12 +146,12 @@ def _render(side: str, note_id: int = 2, position: str = "top_left") -> str:
     return f"window.omniaThreadView.render({payload});"
 
 
-def _reply(side: str, current: int = 1) -> str:
-    """The conversation as the handler returns it, for ``_NOTES[current]``'s card."""
-    payload = Conversation.of("a", _NOTES).payload(
-        _NOTES[current], side, show_later=False
+def _reply(side: str, current: int = 1, *, show_later: bool = False) -> str:
+    """The reply ``ThreadReviewer.on_load`` gives for ``_NOTES[current]``'s card."""
+    turns = Conversation.of("a", _NOTES).panel_turns(
+        _NOTES[current], side, show_later=show_later
     )
-    return json.dumps(payload)
+    return json.dumps({"ok": True, "turns": turns})
 
 
 _CLICK_BUTTON = 'fire(q("omnia-tv__button"), "click");'
@@ -286,7 +288,9 @@ class TestTheScriptStaysSafe:
     def test_every_string_goes_in_as_text(self):
         # Field text is the learner's own content: never parsed as markup.
         code = "\n".join(
-            line for line in LIB_JS.splitlines() if not line.strip().startswith("//")
+            line
+            for line in thread_reviewer._LIB_JS.splitlines()
+            if not line.strip().startswith("//")
         )
         assert "innerHTML" not in code
         assert "insertAdjacentHTML" not in code

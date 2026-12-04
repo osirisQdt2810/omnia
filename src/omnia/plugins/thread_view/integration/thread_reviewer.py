@@ -29,19 +29,19 @@ from omnia.plugins.thread_view.domain import (
     ThreadSpec,
 )
 
-CSS = corner_css("#omnia-thread-view", "omnia-tv--") + read_asset(
+_CSS = corner_css("#omnia-thread-view", "omnia-tv--") + read_asset(
     _tv_gui.__file__, "web", "thread.css"
 )
 #: Defines ``window.omniaThreadView`` once per page; injected on both sides before the per-card JS.
-LIB_JS = read_asset(_tv_gui.__file__, "web", "thread.js")
+_LIB_JS = read_asset(_tv_gui.__file__, "web", "thread.js")
 #: The card on screen is not in a thread: no button.
-CLEAR_JS = "window.omniaThreadView && window.omniaThreadView.clear();"
+_CLEAR_JS = "window.omniaThreadView && window.omniaThreadView.clear();"
 #: The feature was switched off: the button, its stylesheet, its listeners and the library go.
-REMOVE_JS = "window.omniaThreadView && window.omniaThreadView.remove();"
+_REMOVE_JS = "window.omniaThreadView && window.omniaThreadView.remove();"
 
 #: Load replies that are not a conversation (shown in the panel in place of one).
-NOTE_GONE = Text("This note no longer exists.", "Note này không còn nữa.")
-NOT_IN_THREAD = Text(
+_NOTE_GONE = Text("This note no longer exists.", "Note này không còn nữa.")
+_NOT_IN_THREAD = Text(
     "This note is no longer in a thread.",
     "Note này không còn thuộc cuộc hội thoại nào.",
 )
@@ -61,7 +61,7 @@ class ThreadReviewer:
     def attach(self, web: WebInjector, plugin_id: str) -> None:
         """Register the assets, the per-card button and the ``load`` handler."""
         web.add_asset(
-            plugin_id, WebAsset(css=CSS, question_js=LIB_JS, answer_js=LIB_JS)
+            plugin_id, WebAsset(css=_CSS, question_js=_LIB_JS, answer_js=_LIB_JS)
         )
         web.add_dynamic(
             plugin_id,
@@ -77,7 +77,7 @@ class ThreadReviewer:
         Static and idempotent: the plugin may be disabled without having been enabled.
         """
         web.remove(plugin_id)
-        anki_compat.reviewer_eval(REMOVE_JS)
+        anki_compat.reviewer_eval(_REMOVE_JS)
 
     def button_js(self, card: Any, side: str) -> Optional[str]:
         """The JS drawing ``card``'s button on ``side``, or clearing it off a non-thread card.
@@ -88,7 +88,7 @@ class ThreadReviewer:
             return None
         note = card.note()
         if self._spec.thread_of(note.tags) is None:
-            return CLEAR_JS
+            return _CLEAR_JS
         button = ThreadButton(note.id, side, self._settings.position)
         return (
             "window.omniaThreadView && window.omniaThreadView.render("
@@ -96,7 +96,10 @@ class ThreadReviewer:
         )
 
     def on_load(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
-        """Pycmd handler: the conversation of the note in ``data``, as the panel draws it."""
+        """Pycmd handler: the conversation of the note in ``data``, as the panel draws it.
+
+        ``{"ok": True, "turns": [...]}``, or ``{"ok": False, "error": <the words to show>}``.
+        """
         request = LoadRequest.parse(data)
         if request is None:
             return self._failed(LABELS["error"])
@@ -111,19 +114,20 @@ class ThreadReviewer:
     def _load(self, request: LoadRequest) -> dict[str, Any]:
         note = anki_compat.get_note_or_none(request.note_id)
         if note is None:
-            return self._failed(NOTE_GONE)
+            return self._failed(_NOTE_GONE)
         current = self._spec.read(note.id, note.tags, dict(note.items()))
         thread = current.thread
         if thread is None:
-            return self._failed(NOT_IN_THREAD)
+            return self._failed(_NOT_IN_THREAD)
         notes = []
         for nid in anki_compat.find_note_ids(self._search(thread)):
             other = note if nid == note.id else anki_compat.get_note_or_none(nid)
             if other is not None:
                 notes.append(self._spec.read(nid, other.tags, dict(other.items())))
-        return Conversation.of(thread, notes).payload(
+        turns = Conversation.of(thread, notes).panel_turns(
             current, request.side, show_later=self._settings.show_later_turns
         )
+        return {"ok": True, "turns": turns}
 
     def _search(self, thread: str) -> str:
         """The Anki search for ``thread``'s notes.
@@ -137,4 +141,5 @@ class ThreadReviewer:
 
     @staticmethod
     def _failed(message: Text) -> dict[str, Any]:
+        """The reply the panel shows in place of a conversation: ``message``, resolved."""
         return {"ok": False, "error": tr(message)}

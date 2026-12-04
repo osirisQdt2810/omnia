@@ -17,13 +17,7 @@ from omnia.core import anki_compat
 from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
 from omnia.plugins.thread_view.config import ThreadViewSettings
-from omnia.plugins.thread_view.integration import (
-    CLEAR_JS,
-    LIB_JS,
-    REMOVE_JS,
-    ThreadReviewer,
-    thread_reviewer,
-)
+from omnia.plugins.thread_view.integration import ThreadReviewer, thread_reviewer
 
 
 class _Note:
@@ -108,10 +102,10 @@ class TestTheButton:
         for side in ("question", "answer"):
             js = web.collect_js(side)
             assert "omnia-style-thread_view" in js
-            assert LIB_JS in js
+            assert thread_reviewer._LIB_JS in js
 
     def test_the_stylesheet_starts_with_the_shared_corner_placement(self):
-        css = thread_reviewer.CSS
+        css = thread_reviewer._CSS
         assert css.startswith(corner_css("#omnia-thread-view", "omnia-tv--"))
         assert css.count("44px") == 2  # thread.css restates no offset
 
@@ -129,7 +123,10 @@ class TestTheButton:
         assert "render(" in web._dynamic_js("question", _card(_thread()[3]))
 
     def test_any_other_card_takes_the_button_away(self, web):
-        assert web._dynamic_js("question", _card(_thread()[6])) == CLEAR_JS
+        assert (
+            web._dynamic_js("question", _card(_thread()[6]))
+            == thread_reviewer._CLEAR_JS
+        )
 
     def test_drawing_reads_no_collection(self, web, col):
         web._dynamic_js("question", _card(_thread()[1]))
@@ -239,9 +236,9 @@ class TestDetach:
             False,
             None,
         )
-        assert evals == [REMOVE_JS]
+        assert evals == [thread_reviewer._REMOVE_JS]
 
     def test_the_library_removes_the_injectors_stylesheet(self):
         # The style id is the web injector's (omnia-style-<plugin id>); thread.js names it.
         assert "omnia-style-thread_view" in _inject_css_js("thread_view", "x")
-        assert '"omnia-style-thread_view"' in LIB_JS
+        assert '"omnia-style-thread_view"' in thread_reviewer._LIB_JS
