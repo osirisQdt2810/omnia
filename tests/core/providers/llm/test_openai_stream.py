@@ -241,7 +241,7 @@ class TestABodyThatIsNotAStream:
 
     def test_a_body_that_is_neither_raises_with_what_arrived(self):
         body = b"<html>upstream down</html>"
-        with pytest.raises(ProviderError, match="Not a chat stream.*upstream down"):
+        with pytest.raises(ProviderError, match=r"Not a chat stream.*upstream down"):
             list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
 
     def test_an_empty_body_raises_rather_than_answering_nothing(self):
