@@ -14,6 +14,10 @@ One toggle drives it, from the shortcut or the 🎤 button:
      template (``window.omniaVoice`` + an ``omnia:voice`` event) and shown in a small panel
      with the key-phrase check, unless the template draws it itself.
 
+An answer may be empty: a hands-free take (:mod:`.hands_free`, which extends this controller)
+that heard nothing in time is delivered like any other, with "No answer" for a transcript. Esc
+cancels any take.
+
 Every timer and background result carries the TAKE it belongs to. Each recording is a new take,
 and so is each new question (even the same card again after Again): a slow transcription never
 lands on the card that replaced it, and the auto-stop or watchdog timer of an earlier take on
@@ -44,6 +48,7 @@ from omnia.plugins.voice_answer.ui.view import (
     DEFAULT_CORNER,
     ERROR,
     IDLE,
+    NO_ANSWER,
     RECORDING,
     TRANSCRIBING,
     VoiceView,
@@ -102,6 +107,11 @@ class VoiceResult:
     report: Optional[CoverageReport] = None
     notes: list[str] = field(default_factory=list)
     pending: set[str] = field(default_factory=set)
+
+    @property
+    def empty(self) -> bool:
+        """Nothing was said: a hands-free take heard no answer in time."""
+        return not self.transcript
 
     def payload(self) -> dict[str, Any]:
         """The ``window.omniaVoice`` object (keys are append-only, ADR-026)."""
@@ -165,7 +175,8 @@ class VoiceController:
     # --- what other parts of the plugin read ---------------------------------------------
     @property
     def phase(self) -> str:
-        """``idle`` / ``recording`` / ``transcribing``."""
+        """``idle`` / ``recording`` / ``transcribing`` (and, hands-free, ``waiting`` /
+        ``listening``)."""
         return self._phase
 
     def result_for(self, card: Any) -> Optional[VoiceResult]:
@@ -224,6 +235,21 @@ class VoiceController:
             )
         else:
             self._start()
+
+    def cancel(self) -> None:
+        """Esc: drop the take in progress, whatever it is; nothing is answered."""
+        if self._phase == IDLE:
+            return
+        self._abandon()
+        self._push(
+            IDLE,
+            "",
+            t(
+                "Cancelled. Press {shortcut} to answer by voice.",
+                "Đã hủy. Nhấn {shortcut} để trả lời bằng giọng nói.",
+                shortcut=self._settings.shortcut,
+            ),
+        )
 
     def on_no_box(self) -> None:
         """The page had no typing box after all: show the typed result on the answer side."""
@@ -345,7 +371,7 @@ class VoiceController:
             self._reset()
             return
         text = self._cleaner.clean(getattr(transcript, "text", ""))
-        if not text:
+        if not text and not self._accepts_empty():
             self._fail(
                 t(
                     "Nothing was heard — try again, a little closer to the microphone.",
@@ -353,24 +379,35 @@ class VoiceController:
                 )
             )
             return
-        confidence = getattr(transcript, "confidence", None)
+        self._deliver(
+            card,
+            text,
+            getattr(transcript, "confidence", None),
+            str(getattr(transcript, "language", "") or ""),
+        )
+
+    def _accepts_empty(self) -> bool:
+        """Whether a take with no words in it is an answer (hands-free) or a failure (here)."""
+        return False
+
+    def _deliver(
+        self, card: Any, text: str, confidence: Optional[float], language: str
+    ) -> None:
+        """Hand the answer (``""``: none) to the typing box, or keep it for the answer side."""
         self._phase = IDLE
         if self._bridge.side() == "question" and self._bridge.has_typing_box(card):
             self._results[int(card.id)] = VoiceResult(
-                int(card.id),
-                text,
-                confidence,
-                typed=True,
-                language=str(getattr(transcript, "language", "") or ""),
+                int(card.id), text, confidence, typed=True, language=language
             )
-            self._push(IDLE, "", t("Heard: {text}", "Đã nghe: {text}", text=text))
+            if text:
+                self._push(IDLE, "", t("Heard: {text}", "Đã nghe: {text}", text=text))
+            else:
+                self._push_no_answer()
             self._bridge.eval(
                 self._view.fill_js(text, self._settings.submit_after_transcribing)
             )
             return
-        self._deliver_display(
-            card, text, confidence, str(getattr(transcript, "language", "") or "")
-        )
+        self._deliver_display(card, text, confidence, language)
 
     # --- the speaking-card path -----------------------------------------------------------
     def _deliver_display(
@@ -388,8 +425,14 @@ class VoiceController:
         )
         self._results[result.card_id] = result
         self._on_change()
-        self._push(IDLE, _short(text), t("Heard: {text}", "Đã nghe: {text}", text=text))
-        self._start_slow_tiers(card, result)
+        if text:
+            self._push(
+                IDLE, _short(text), t("Heard: {text}", "Đã nghe: {text}", text=text)
+            )
+            self._start_slow_tiers(card, result)
+        else:
+            # Nothing to check the meaning of, nor to ask the AI about.
+            self._push_no_answer()
         if self._bridge.side() == "answer":
             self._bridge.eval(self._view.render_js(result.payload()))
         elif self._settings.submit_after_transcribing:
@@ -494,6 +537,18 @@ class VoiceController:
             t(
                 "Answer by voice ({shortcut})",
                 "Trả lời bằng giọng nói ({shortcut})",
+                shortcut=self._settings.shortcut,
+            ),
+        )
+
+    def _push_no_answer(self) -> None:
+        self._push(
+            NO_ANSWER,
+            t("No answer", "Không có câu trả lời"),
+            t(
+                "Nothing was heard, so the answer is empty. Press {shortcut} to answer again.",
+                "Không nghe thấy gì, nên câu trả lời là trống. Nhấn {shortcut} để trả lời "
+                "lại.",
                 shortcut=self._settings.shortcut,
             ),
         )

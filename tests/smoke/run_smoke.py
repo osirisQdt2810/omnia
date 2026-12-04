@@ -110,10 +110,11 @@ _AGAIN, _HARD, _GOOD, _EASY = 1, 2, 3, 4
 #: reach the reviewer by different routes (display_interval writes the bottom bar; overdue_guard
 #: and typed_accuracy grade through the ease pipeline) or do not touch it at all. Listing only
 #: what is genuinely injected is the point — claiming more is what made the old docstring wrong.
+#: Auto Flip's payload is the shared media watcher, told to report to it.
 _REVIEWER_JS_MARKERS: dict[str, dict[str, str]] = {
-    "question": {"auto_flip": 'plugin: "auto_flip"'},
+    "question": {"auto_flip": '})("auto_flip");'},
     "answer": {
-        "auto_flip": 'plugin: "auto_flip"',
+        "auto_flip": '})("auto_flip");',
         "typed_accuracy": 'plugin: "typed_accuracy"',
     },
 }
@@ -462,7 +463,9 @@ def _check_question_side_injection(smoke: OmniaSmoke) -> None:
     """The question side carries auto_flip's media watcher — and nothing typed_accuracy owns."""
     js = smoke.show("question")
     _assert_markers(js, "question")
-    assert "window.__omniaAutoFlipMedia" in js, "auto_flip's watcher guard is missing"
+    assert (
+        "window.__omniaMediaWatch" in js
+    ), "the shared media watcher (auto_flip's) is missing"
     assert (
         'plugin: "typed_accuracy"' not in js
     ), "typed_accuracy's ANSWER-side asset leaked onto the question side"

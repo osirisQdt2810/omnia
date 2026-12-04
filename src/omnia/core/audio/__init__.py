@@ -8,6 +8,8 @@ headless.
 
 from __future__ import annotations
 
+from omnia.core.audio.pcm_format import PcmFormat
+
 # Imported for its side effect too: it registers the ``audio`` native runtime, so the Advanced
 # tab lists the codec whether or not a field is configured to use it.
 from omnia.core.audio.sidecar import SPEC, AudioSidecar
@@ -17,6 +19,7 @@ __all__ = [
     "SAMPLE_WIDTH",
     "SPEC",
     "AudioSidecar",
+    "PcmFormat",
     "WavClip",
     "WavFormatError",
 ]

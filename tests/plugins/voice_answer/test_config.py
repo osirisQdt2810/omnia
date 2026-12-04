@@ -78,12 +78,18 @@ class TestTheForm:
         rows = _rows()
 
         assert {
-            key: row["requires"] for key, row in rows.items() if "requires" in row
+            key: (row["requires"], row.get("requiresValue", ""))
+            for key, row in rows.items()
+            if "requires" in row
         } == {
-            "position": "show_button",
-            "semantic_threshold": "semantic_check",
-            "good_from": "grade_from_coverage",
-            "hard_from": "grade_from_coverage",
+            "start_timeout_seconds": ("mode", "auto"),
+            "end_silence_seconds": ("mode", "auto"),
+            "max_duration_seconds": ("mode", "auto"),
+            "sensitivity": ("mode", "auto"),
+            "position": ("show_button", ""),
+            "semantic_threshold": ("semantic_check", ""),
+            "good_from": ("grade_from_coverage", ""),
+            "hard_from": ("grade_from_coverage", ""),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):
@@ -111,6 +117,7 @@ class TestTheNoteTypeMap:
             ("answer_fields", "note_fields"),
             ("key_phrases_field", "note_field"),
             ("language", "choice"),
+            ("mode", "choice"),
         ]
 
     def test_an_entrys_blanks_say_what_they_mean(self):
@@ -185,3 +192,131 @@ class TestWhatAnOlderBuildReads:
             .answer_fields
             == "Back, Say"
         )
+
+
+class TestHandsFree:
+    """Auto mode's settings: one choice, four settings that only act under it."""
+
+    def test_manual_is_the_default_and_today_s_behaviour(self):
+        settings = VoiceAnswerSettings()
+
+        assert settings.mode == "manual"
+        assert (
+            settings.start_timeout_seconds,
+            settings.end_silence_seconds,
+            settings.max_duration_seconds,
+            settings.sensitivity,
+        ) == (6.0, 1.2, 60.0, "medium")
+
+    def test_the_mode_is_two_cards_that_say_what_they_do(self):
+        row = _rows()["mode"]
+
+        assert row["choices"] == ["manual", "auto"]
+        assert row["choiceLabels"] == ["Manual", "Auto (hands-free)"]
+        assert all(row["choiceHelp"])
+        assert row["section"] == "Recording"
+
+    def test_the_timings_are_numbers_with_a_unit_in_their_ranges(self):
+        rows = _rows()
+
+        assert {
+            key: (
+                rows[key]["control"],
+                rows[key]["unit"],
+                rows[key]["min"],
+                rows[key]["max"],
+            )
+            for key in (
+                "start_timeout_seconds",
+                "end_silence_seconds",
+                "max_duration_seconds",
+            )
+        } == {
+            "start_timeout_seconds": ("number", "s", 2.0, 30.0),
+            "end_silence_seconds": ("slider", "s", 0.5, 3.0),
+            "max_duration_seconds": ("number", "s", 10.0, 90.0),
+        }
+
+    def test_sensitivity_is_three_words(self):
+        row = _rows()["sensitivity"]
+
+        assert row["control"] == "segmented"
+        assert row["choiceLabels"] == ["Low", "Medium", "High"]
+
+    def test_a_take_stays_within_the_manual_recording_cap(self):
+        # The longest wait plus the longest answer: no longer than a manual recording may run.
+        from omnia.plugins.voice_answer.services.controller import MAX_RECORDING_MS
+
+        fields = VoiceAnswerSettings.__fields__
+        longest = (
+            fields["start_timeout_seconds"].field_info.le
+            + fields["max_duration_seconds"].field_info.le
+        )
+
+        assert longest * 1000 <= MAX_RECORDING_MS
+
+    def test_a_note_type_can_follow_the_mode_or_choose_its_own(self):
+        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        mode = {f.key: f for f in entry.entry_fields}["mode"]
+
+        assert mode.choices == ("", "manual", "auto")
+        assert mode.choice_labels[""] == "As set above"
+
+
+class TestHandsFreeAndOlderBuilds:
+    """ADR-010: new keys only; what one build writes, another still reads."""
+
+    def test_the_new_keys_are_new(self):
+        new = {
+            "mode",
+            "start_timeout_seconds",
+            "end_silence_seconds",
+            "max_duration_seconds",
+            "sensitivity",
+        }
+
+        assert new <= set(VoiceAnswerSettings.__fields__)
+        # Every key an earlier build stored is still there, under its old name.
+        assert {
+            "shortcut",
+            "submit_after_transcribing",
+            "show_button",
+            "position",
+            "note_types",
+            "language",
+            "answer_fields",
+            "key_phrases_field",
+            "speech_provider",
+            "local_model",
+        } <= set(VoiceAnswerSettings.__fields__)
+
+    def test_a_section_without_them_reads_as_manual(self):
+        assert VoiceAnswerSettings.parse_obj({"shortcut": "F9"}).mode == "manual"
+
+    def test_a_mode_or_sensitivity_from_a_newer_build_still_loads(self):
+        settings = VoiceAnswerSettings.parse_obj(
+            {"mode": "push_to_talk", "sensitivity": "adaptive"}
+        )
+
+        assert (settings.mode, settings.sensitivity) == ("push_to_talk", "adaptive")
+
+    def test_an_older_build_reads_a_section_written_now(self):
+        written = VoiceAnswerSettings(mode="auto", sensitivity="high").dict()
+
+        assert _OldSettings.parse_obj(written).note_types == {}
+
+    def test_a_note_type_s_mode_parses_with_the_old_entry_model(self):
+        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        written = NoteTypeMap(field).merged(
+            {}, {"entries": {"IV": {"answer_fields": "Say", "mode": "auto"}}}
+        )
+
+        assert written == {"IV": {"answer_fields": "Say", "mode": "auto"}}
+        assert _OldSettings.parse_obj({"note_types": written}).note_types["IV"]
+
+    def test_a_note_type_that_follows_the_mode_stores_nothing_for_it(self):
+        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+
+        written = NoteTypeMap(field).merged({}, {"entries": {"IV": {"mode": ""}}})
+
+        assert written == {"IV": {}}
