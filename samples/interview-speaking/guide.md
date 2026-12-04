@@ -32,6 +32,13 @@ the sample (an imported deck brings one), the library shows **In your collection
 **Mark as installed** to record it without changing anything; Memory Stages is then left as it
 is, so set it up as in *Recommended settings*.
 
+**Updating from an earlier version.** When the library shows **Update available**,
+**Update** brings the note type to this version and keeps your notes as they are; a field the
+sample gained, such as **Figure**, is added at the end of the field list. A note type from an
+earlier version that the library did not install shows **Another note type uses this name**
+instead: press **Install** and choose to update it. Adding a field changes the note type's
+structure, so Anki asks for a one-way (full) sync once, the next time you sync with AnkiWeb.
+
 ## Quick reference
 
 | Card | What you do | Who grades |
@@ -170,6 +177,7 @@ trade-offs, what breaks, how you measure it.
 | **Answer** | what an Ask card asks you to recall: the model answer, or the missing phrase; empty on a pronunciation card |
 | **Back** | the model answer; on an Ask card's back it shows only when it adds to Answer: the reason (a choice question), the whole sentence (a missing phrase) or notes |
 | **KeyPhrases** | the phrases or numbers a good answer contains: hidden on a cued Ask card, shown as chips on the back |
+| **Figure** | optional: an image, such as a diagram, that makes a technical answer easier to follow and remember. Paste it into the field in Anki's editor; it shows on the back of every card, under the answer, never on the front, and a click opens it larger |
 | **Options**, **AnswerKey** | a question's own options and the right one; an Order card's parts, in order |
 | **Section**, **Topic** | the interview round and the topic: they decide which wrong options a choice shows |
 | **ViCue** | the Vietnamese idea on a "say it in English" card |

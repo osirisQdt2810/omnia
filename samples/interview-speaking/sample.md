@@ -8,7 +8,7 @@
   "id": "interview-speaking",
   "title": "Interview Speaking",
   "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; plus Order, Shadow and Run cards. Add your own questions and answers, or import a deck.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "hidden": false,
   "smart_notes": "",
   "guide": "guide.md",
@@ -101,7 +101,8 @@
     "AskCard",
     "OrderCard",
     "ShadowCard",
-    "RunCard"
+    "RunCard",
+    "Figure"
   ],
   "sort_field": "ID"
 }
@@ -172,6 +173,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   {{#ViCue}}<div class="sec" style="color:var(--iv-vi)">{{ViCue}}</div>{{/ViCue}}
 
   {{#Answer}}<div class="label">Say</div><div class="focus answer" id="iv-answer">{{Answer}}</div>{{/Answer}}
+  {{#Figure}}<div class="iv-figure" onclick="this.classList.toggle('zoom')">{{Figure}}</div>{{/Figure}}
   {{#Back}}<div id="iv-notes-box"><div class="label" id="iv-notes-label">Why / notes</div><div class="why" id="iv-notes">{{Back}}</div></div>{{/Back}}
   {{#Answer audio}}<div class="audio-row">{{Answer audio}}<span>model answer · shadow it once</span></div>{{/Answer audio}}
 
@@ -255,6 +257,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="sec"><b>Q</b> · {{Prompt}}</div>
   <div class="label">Correct order</div>
   <ol class="cues" id="iv-cues"></ol>
+  {{#Figure}}<div class="iv-figure" onclick="this.classList.toggle('zoom')">{{Figure}}</div>{{/Figure}}
   {{#Back}}<div class="why">{{Back}}</div>{{/Back}}
   <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>hear the beats in order, then say the answer once</span></div>
   <div class="foot"><span>Again = wrong order · Good = right order · Easy = right, and you told it fluently</span><span class="src">{{Source}} · {{ID}}</span></div>
@@ -301,6 +304,7 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
   <div class="focus answer">{{Back}}</div>
   <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>once more, slightly faster: match the stress</span></div>
   {{#KeyPhrases}}<div class="keys" id="iv-keys"></div>{{/KeyPhrases}}
+  {{#Figure}}<div class="iv-figure" onclick="this.classList.toggle('zoom')">{{Figure}}</div>{{/Figure}}
   <div class="foot"><span>Again = could not repeat · Good = repeated with the right stress · Easy = from sound alone</span><span class="src">{{Source}} · {{ID}}</span></div>
 </div>
 <div id="iv-raw-keys" class="hidden">{{KeyPhrases}}</div>
@@ -352,6 +356,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <ol class="cues" id="iv-cues"></ol>
 
   {{#KeyPhrases}}<div class="label">Numbers you must have said</div><div class="keys" id="iv-keys"></div>{{/KeyPhrases}}
+  {{#Figure}}<div class="iv-figure" onclick="this.classList.toggle('zoom')">{{Figure}}</div>{{/Figure}}
   {{#FollowUps}}<div class="label">Now answer one follow-up aloud</div><ul class="fu" id="iv-fu"></ul>{{/FollowUps}}
 
   <div class="foot"><span>Grade: Again = missed a beat · Hard = all beats, over 2 min · Good = all beats in time · Easy = fluent and under 90 s</span><span class="src">{{ID}}</span></div>
@@ -458,5 +463,13 @@ code#typeans { font-size: 18px; display: block; padding: 10px 12px; border-radiu
 .iv-seq .dot.now { background: var(--iv-warn); box-shadow: 0 0 0 3px var(--iv-warn-bg); }
 .iv-seq .more { margin-left: 6px; color: var(--iv-warn); font-weight: 700; }
 .iv-seq .end { margin-left: 6px; color: var(--iv-ink-3); font-weight: 600; }
+
+/* optional Figure, back only: a diagram up to 640px wide that shrinks with the card. White
+   behind it so a transparent diagram drawn in dark lines stays readable in night mode. A click
+   opens it larger over a dimmed card; another click closes it. */
+.iv-figure { max-width: 640px; margin: 10px auto 12px; text-align: center; cursor: zoom-in; }
+.iv-figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid var(--iv-line); border-radius: 12px; background: #fff; }
+.iv-figure.zoom { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; max-width: none; margin: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .82); cursor: zoom-out; }
+.iv-figure.zoom img { max-width: 96vw; max-height: 94vh; }
 
 ```

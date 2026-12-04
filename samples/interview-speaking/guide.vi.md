@@ -31,6 +31,13 @@ nhập vào sẽ mang theo nó), thư viện hiện **In your collection** (Có 
 **Mark as installed** để chỉ ghi nhận, không đổi gì; khi đó Memory Stages được để nguyên, nên hãy
 thiết lập nó như trong *Cài đặt nên dùng*.
 
+**Cập nhật từ phiên bản trước.** Khi thư viện hiện **Update available** (Có bản cập nhật),
+**Update** đưa note type lên phiên bản này và giữ nguyên các note của bạn; field mà mẫu có thêm,
+như **Figure**, được thêm vào cuối danh sách field. Một note type từ phiên bản trước mà thư viện
+không cài sẽ hiện **Another note type uses this name** (Một note type khác đang dùng tên này):
+bấm **Install** rồi chọn cập nhật nó. Thêm field là đổi cấu trúc của note type, nên lần tới bạn
+đồng bộ với AnkiWeb, Anki sẽ hỏi một lần về đồng bộ một chiều (toàn bộ).
+
 ## Tra nhanh
 
 | Thẻ | Bạn làm gì | Ai chấm điểm |
@@ -166,6 +173,7 @@ bằng **(next)**. Các bước đi sâu dần từng nấc: nó là gì, nó ho
 | **Answer** | thứ thẻ Ask bắt bạn nhớ ra: câu trả lời mẫu, hoặc cụm từ còn thiếu; trống ở thẻ phát âm |
 | **Back** | câu trả lời mẫu; ở mặt sau thẻ Ask nó chỉ hiện khi nói thêm điều gì đó so với Answer: lý do (câu chọn đáp án), cả câu (một cụm còn thiếu) hoặc ghi chú |
 | **KeyPhrases** | các cụm từ hoặc con số mà một câu trả lời tốt có: bị che ở thẻ Ask dạng cued, hiện thành nhãn ở mặt sau |
+| **Figure** | tùy chọn: một ảnh, ví dụ một sơ đồ, giúp câu trả lời kỹ thuật dễ theo dõi và dễ nhớ hơn. Dán ảnh vào field này trong trình soạn của Anki; ảnh hiện ở mặt sau của mọi thẻ, dưới câu trả lời, không bao giờ ở mặt trước, và bấm vào sẽ mở ảnh to hơn |
 | **Options**, **AnswerKey** | các phương án riêng của một câu hỏi và phương án đúng; các phần của thẻ Order, theo đúng thứ tự |
 | **Section**, **Topic** | vòng phỏng vấn và chủ đề: chúng quyết định dạng choice đưa ra những lựa chọn sai nào |
 | **ViCue** | ý tiếng Việt trên thẻ "say it in English" |

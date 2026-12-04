@@ -9,6 +9,7 @@ loader — a tool that fails there installs cleanly and then fails every generat
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -363,6 +364,7 @@ class TestInterviewSpeakingSetsUpMemoryStages:
         assert set(roles.core_templates) == {"Order", "Shadow", "Run"}
         assert spec.active and spec.spoken
         assert spec.pool_fields() == ("Answer", "Section", "Topic")
+        assert "Figure" not in spec.fields()  # never an answer, a cue or a distractor
         assert (spec.cue_field, spec.cue_phrases_field, spec.choices_field) == (
             "Cue",
             "KeyPhrases",
@@ -381,6 +383,173 @@ class TestInterviewSpeakingSetsUpMemoryStages:
             ),
         )
         assert SetupChecks(model, roles, spec).run() == []
+
+
+#: Interview Speaking's fields as 1.1.0 shipped them: notes map by name, so these never move.
+_FIELDS_1_1 = (
+    "ID",
+    "Format",
+    "Section",
+    "Topic",
+    "Stage",
+    "Prompt",
+    "Cue",
+    "Back",
+    "Say",
+    "Options",
+    "AnswerKey",
+    "ViCue",
+    "KeyPhrases",
+    "FollowUps",
+    "StoryID",
+    "Beat",
+    "RunCues",
+    "Source",
+    "Grading",
+    "Prompt audio",
+    "Answer audio",
+    "Answer",
+    "AskCard",
+    "OrderCard",
+    "ShadowCard",
+    "RunCard",
+)
+#: Each template's switch field: the note fills exactly one, which makes that one card.
+_CARD_FIELD = {
+    "Ask": "AskCard",
+    "Order": "OrderCard",
+    "Shadow": "ShadowCard",
+    "Run": "RunCard",
+}
+#: A figure with a caption, so a reader that took the field would show words, not nothing.
+_FIGURE = '<img src="figure.png"> Figure 1: the request path'
+
+
+class TestInterviewSpeakingFigure:
+    """The optional Figure: a diagram on the back of every card, never on the front."""
+
+    @pytest.fixture(scope="class")
+    def sample(self, catalog):
+        return catalog.get("interview-speaking")
+
+    def test_figure_is_added_after_every_existing_field(self, sample):
+        assert sample.note_type.fields == (*_FIELDS_1_1, "Figure")
+        # installed 1.1.0 copies are offered the update that adds it
+        assert sample.manifest.is_newer_than("1.1.0")
+
+    @pytest.mark.parametrize("template", list(_CARD_FIELD))
+    def test_the_figure_shows_on_the_back_only(self, sample, template):
+        spec = sample.note_type.template(template)
+        note = {_CARD_FIELD[template]: "x", "Figure": _FIGURE, "Answer": "A."}
+
+        front, back = _render(spec.front, note), _render(spec.back, note)
+
+        assert "figure.png" not in front and "iv-figure" not in front
+        assert 'class="iv-figure"' in back and _FIGURE in back
+
+    @pytest.mark.parametrize("template", list(_CARD_FIELD))
+    def test_an_empty_figure_renders_nothing(self, sample, template):
+        spec = sample.note_type.template(template)
+        note = {_CARD_FIELD[template]: "x", "Figure": " ", "Answer": "A."}
+
+        assert "iv-figure" not in _render(spec.back, note)
+        assert "Figure" not in spec.gap_refs()
+
+    @pytest.mark.parametrize(
+        ("template", "above", "below"),
+        [
+            ("Ask", 'id="iv-answer"', 'id="iv-notes-box"'),
+            ("Order", 'id="iv-cues"', 'class="why"'),
+            ("Shadow", 'id="iv-keys"', 'class="foot"'),
+            ("Run", 'id="iv-keys"', 'id="iv-fu"'),
+        ],
+    )
+    def test_the_figure_sits_under_the_answer_and_above_the_notes(
+        self, sample, template, above, below
+    ):
+        back = sample.note_type.template(template).back
+
+        assert back.index(above) < back.index("iv-figure") < back.index(below)
+
+    def test_a_click_toggles_the_larger_view(self, sample, run_in_page):
+        handler = re.search(
+            r'class="iv-figure" onclick="([^"]+)"',
+            sample.note_type.template("Ask").back,
+        )[1]
+
+        (states,) = run_in_page(
+            'var el = document.createElement("div"); el.className = "iv-figure";',
+            f"var click = new Function({json.dumps(handler)});",
+            "var seen = []; click.call(el); seen.push(el.className);",
+            "click.call(el); seen.push(el.className); out.push(seen);",
+        )
+
+        assert states == ["iv-figure zoom", "iv-figure"]
+
+    def test_no_reader_takes_the_figure(self, sample):
+        # Voice Answer's coverage, Conversation View's panel and any read-aloud tag read their
+        # own fields; a Figure must change none of them (Memory Stages: see its own test).
+        from omnia.plugins.thread_view.domain import ThreadSpec
+        from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+
+        note = {name: "" for name in sample.note_type.fields}
+        note.update(Prompt="Q?", KeyPhrases="own a product")
+        with_figure = {**note, "Figure": _FIGURE}
+
+        fields = VoiceAnswerSettings().fields_for(sample.note_type.name)
+        assert fields.read(with_figure) == fields.read(note)
+        tags = ("thread::t", "thread-step::1", "thread-part::1")
+        assert ThreadSpec().read(1, tags, with_figure).answer == ""
+        for template in sample.note_type.templates:
+            for tag in re.findall(r"\{\{([^{}]+)\}\}", template.front + template.back):
+                assert not ("tts" in tag and "Figure" in tag), (template.name, tag)
+
+    def test_an_update_adds_the_figure_and_writes_no_note(self, sample):
+        from library_fakes import FakeCollection
+
+        from omnia.plugins.sample_library.installer import InstallMode, SampleInstaller
+
+        col = FakeCollection()
+        name = sample.note_type.name
+        col.models.add_existing(
+            name, list(_FIELDS_1_1), [t.name for t in sample.note_type.templates]
+        )
+        col.models.notes[name] = 40
+        installer = SampleInstaller(sample)
+
+        plan = installer.plan(col, InstallMode.UPDATE)
+        installer.apply(col, plan)
+
+        assert plan.diff.fields_to_add == ("Figure",)
+        assert plan.diff.blank_fields == ()  # an empty Figure leaves no gap to warn of
+        assert "one-way (full) sync" in "\n".join(plan.describe())
+        model = col.models.by_name(name)
+        assert [f["name"] for f in model["flds"]] == [*_FIELDS_1_1, "Figure"]
+        assert col.log == [
+            f"undo_entry:Install sample: {sample.title}",
+            f"update_dict:{name}",
+            "merge_undo:7",
+        ]
+
+
+_SECTION = re.compile(r"\{\{([#^])\s*([^{}]+?)\s*\}\}(.*?)\{\{/\s*\2\s*\}\}", re.S)
+_TAG = re.compile(r"\{\{([^{}#^/][^{}]*)\}\}")
+
+
+def _render(template: str, fields: dict[str, str]) -> str:
+    """Anki's template rendering, as far as these templates use it: sections and fields.
+
+    A section shows when its field is not blank (``^``: when it is); ``{{a:b:Field}}`` reads
+    Field; a field the note does not have reads as empty, as ``{{Tags}}`` does here.
+    """
+
+    def section(match: re.Match[str]) -> str:
+        kind, name, body = match.groups()
+        filled = bool(fields.get(name, "").strip())
+        return _render(body, fields) if filled == (kind == "#") else ""
+
+    shown = _SECTION.sub(section, template)
+    return _TAG.sub(lambda m: fields.get(m[1].split(":")[-1].strip(), ""), shown)
 
 
 def _count_lines(text: str, prefix: str) -> int:
