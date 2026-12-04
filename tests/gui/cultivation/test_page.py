@@ -59,7 +59,7 @@ def setup(tmp_path):
 
 class TestThePage:
     def test_a_card_the_plugin_computes_is_pushed_into_the_page(self, setup):
-        page, plugin, pushed = setup
+        _page, plugin, pushed = setup
 
         plugin.listeners[0]("anki", {"level": 3})
 

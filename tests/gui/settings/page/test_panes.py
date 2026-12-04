@@ -109,12 +109,16 @@ class TestThePanes:
 
     def test_a_page_of_its_own_is_drawn_in_its_pane(self):
         pane = _pane(
-            _panes(feature("cultivation", name="Cultivation", custom=True, embedded=True)),
+            _panes(
+                feature("cultivation", name="Cultivation", custom=True, embedded=True)
+            ),
             "cultivation",
         )
 
-        assert pane.startswith('<section class="omnia-pane omnia-off" data-pane="cultivation" '
-                               'data-kind="embedded"')
+        assert pane.startswith(
+            '<section class="omnia-pane omnia-off" data-pane="cultivation" '
+            'data-kind="embedded"'
+        )
         assert (
             '<iframe class="omnia-embed-frame" data-embed="cultivation" '
             'aria-label="Cultivation"></iframe>'

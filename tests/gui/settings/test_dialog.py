@@ -81,7 +81,9 @@ def dialog(monkeypatch):
     window._pane = ""
     window.titles = []
     window.setWindowTitle = window.titles.append
-    window._frames = EmbeddedFrames({}, eval_js=lambda js: None, parent_widget=lambda: None)
+    window._frames = EmbeddedFrames(
+        {}, eval_js=lambda js: None, parent_widget=lambda: None
+    )
     monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
     return window
 
