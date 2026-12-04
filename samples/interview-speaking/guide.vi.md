@@ -191,6 +191,11 @@ bằng **(next)**. Các bước đi sâu dần từng nấc: nó là gì, nó ho
 
 Trong Browse, `tag:story::<id>` liệt kê mọi thẻ của một câu trả lời.
 
+Hàng trên cùng của mọi thẻ kết thúc bằng một chỗ dành cho **Conversation View**: ở note có thêm
+các tag `thread::` của nó, một nút 💬 hiện ở đó, cuối hàng bên phải, và mở toàn bộ cuộc hội thoại
+ngay bên dưới. Hướng dẫn riêng của nó, trong *Chi tiết →* của Conversation View, giải thích các
+tag.
+
 ## Thẻ Ask: ba dạng theo độ nhớ
 
 Mặt trước thẻ Ask luôn hiện câu hỏi (được đọc to bằng giọng người phỏng vấn) và cue của note nếu có.
@@ -383,9 +388,9 @@ chỉ hạ một mức chấm mà không gì đo được.
   khi thẻ bị trễ. Ở thẻ *say* không gì đo được, nên Good bạn bấm ở một thẻ trễ mười hai ngày có thể bị
   Overdue Guard hạ xuống **Hard**.
 
-**Grading Status** hiện quyết định này ngay trên thẻ, ở một góc: ở mặt câu hỏi, những tính năng nào
-sẽ tác động; ở mặt đáp án, mức chấm thẻ sắp nhận và ai quyết định, ví dụ *→ Again by Memory Stages*,
-*→ Hard by Overdue Guard* hoặc *→ your press stands*.
+**Grading Status** hiện quyết định này ngay trong thanh dưới cùng của Anki, sau nút Edit: ở mặt
+câu hỏi, những tính năng nào sẽ tác động; ở mặt đáp án, mức chấm thẻ sắp nhận và ai quyết định, ví
+dụ *→ Again by Memory Stages*, *→ Hard by Overdue Guard* hoặc *→ your press stands*.
 
 ### Từng loại thẻ
 
