@@ -3,6 +3,12 @@
 Re-exports the integration public surface so the plugin imports from
 ``smart_notes.integration`` rather than its submodules. These modules MAY import ``aqt``/
 ``anki`` (directly or lazily) — they are the impure glue around the pure ``engine``.
+
+* :mod:`.editing` — where a note is edited: the editor's ✨ button, a field's menu;
+* :mod:`.generation` — batches, review time, a field edited in review, regeneration on request;
+* :mod:`.external` — the clippers, their installer, and the notes they push in;
+* :mod:`.store` — the per-note-type rules, kept in the collection;
+* :mod:`.notes` — small per-note helpers shared by the background writers.
 """
 
 from __future__ import annotations
