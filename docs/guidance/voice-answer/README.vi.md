@@ -55,8 +55,8 @@ thành chữ, rồi:
    (**Cài đặt: AI**), và bật **Nhận dạng giọng nói (faster-whisper, chạy trên máy)** trong
    *Runtime cục bộ*.
    - Omnia dựng một môi trường riêng nhỏ cho nó (khoảng 250 MB).
-   - Việc này cần Python 3.10 trở lên được cài trên máy tính của bạn; nếu Omnia không tìm thấy, nó sẽ
-     báo cho bạn.
+   - Nếu máy tính chưa có Python 3.10 trở lên, Omnia tự tải một bản Python riêng trong bước này
+     (25–70 MB, chỉ một lần).
 2. **Bật Voice Answer** trong *Tools → Omnia* → **Ôn tập**.
 3. **Chọn cỡ model** nếu bạn muốn cỡ khác (trong *AI → Cài đặt*, xem bên dưới):
 
