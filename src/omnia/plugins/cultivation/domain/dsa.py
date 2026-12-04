@@ -20,10 +20,14 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import Text
-from omnia.plugins.cultivation.config import DsaTuning
+
+if TYPE_CHECKING:
+    # Annotation only: the settings model imports the domain's ladders, so a load-time import
+    # back from here would close a cycle through the domain package.
+    from omnia.plugins.cultivation.config import DsaTuning
 
 FEED_SCHEMA = 1
 STATUSES = ("self", "hint", "editorial", "copied", "unknown")

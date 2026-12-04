@@ -25,15 +25,25 @@ from typing import Any, Optional
 
 from omnia.core.i18n import message_of
 from omnia.plugins.cultivation.config import CultivationSettings
-from omnia.plugins.cultivation.dsa import DsaFeed, EloEngine, FeedError, RatingBook
-from omnia.plugins.cultivation.reader import CollectionReader
-from omnia.plugins.cultivation.realms import Level
-from omnia.plugins.cultivation.store import ANKI, DSA, CultivationStore, DailyRow
-from omnia.plugins.cultivation.streak import Streak, compute_streak
-from omnia.plugins.cultivation.vocab import (
+from omnia.plugins.cultivation.domain.dsa import (
+    DsaFeed,
+    EloEngine,
+    FeedError,
+    RatingBook,
+)
+from omnia.plugins.cultivation.domain.realms import Level
+from omnia.plugins.cultivation.domain.streak import Streak, compute_streak
+from omnia.plugins.cultivation.domain.vocab import (
     VocabularyPower,
     group_words,
     start_of_day_states,
+)
+from omnia.plugins.cultivation.integration.reader import CollectionReader
+from omnia.plugins.cultivation.services.store import (
+    ANKI,
+    DSA,
+    CultivationStore,
+    DailyRow,
 )
 
 SECONDS_PER_DAY = 86400

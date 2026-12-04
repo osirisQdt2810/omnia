@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import pytest
 
 from omnia.plugins.cultivation.config import DsaTuning
-from omnia.plugins.cultivation.dsa import (
+from omnia.plugins.cultivation.domain.dsa import (
     Attempt,
     DsaFeed,
     EloEngine,

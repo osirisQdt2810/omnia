@@ -13,8 +13,8 @@ from types import SimpleNamespace
 import pytest
 
 from omnia.plugins.cultivation.config import CultivationSettings
-from omnia.plugins.cultivation.service import CultivationService
-from omnia.plugins.cultivation.store import ANKI, CultivationStore
+from omnia.plugins.cultivation.services.cultivation_service import CultivationService
+from omnia.plugins.cultivation.services.store import ANKI, CultivationStore
 
 DAY = 86400
 TODAY = date(2026, 11, 4)
