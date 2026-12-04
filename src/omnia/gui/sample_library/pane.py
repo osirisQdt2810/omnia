@@ -137,11 +137,12 @@ class SamplePanes:
                 id=sample.id,
                 title=sample.title,
                 summary=sample.manifest.summary,
-                status=self.status(sample, names).label,
-                tone=TONES[self.status(sample, names)],
+                status=status.label,
+                tone=TONES[status],
                 has_guide=bool(sample.guides),
             )
             for sample in self.library.samples()
+            for status in (self.status(sample, names),)
         ]
 
     def sample(self, sample_id: str) -> Optional[Sample]:
@@ -388,8 +389,9 @@ class SamplePanes:
         if self._undo is None:
             return None
         feature_id, before = self._undo
-        self._undo = None
         self._repo.update_section(feature_id, before)
+        # Only once written: a write that fails leaves the Undo to try again.
+        self._undo = None
         return feature_id
 
 
