@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.plugins.note_maintenance.diff import DiffRow, NoteDiff
-from omnia.plugins.note_maintenance.runner import FieldChange, NoteChange
+from omnia.plugins.note_maintenance.domain.diff import DiffRow, NoteDiff
+from omnia.plugins.note_maintenance.domain.runner import FieldChange, NoteChange
 
 
 class TestDiffRow:

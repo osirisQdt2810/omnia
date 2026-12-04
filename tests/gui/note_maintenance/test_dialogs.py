@@ -107,12 +107,12 @@ from omnia.gui.note_maintenance.preview_dialog import (  # noqa: E402
 )
 from omnia.gui.note_type_selection import NoteTypeSelection  # noqa: E402
 from omnia.gui.settings.controls.field_choices import FieldChoices  # noqa: E402
-from omnia.plugins.note_maintenance.registry import build_tasks  # noqa: E402
-from omnia.plugins.note_maintenance.runner import in_run_order  # noqa: E402
-from omnia.plugins.note_maintenance.settings_merge import (  # noqa: E402
+from omnia.plugins.note_maintenance.domain.runner import in_run_order  # noqa: E402
+from omnia.plugins.note_maintenance.domain.settings_merge import (  # noqa: E402
     TaskOptions,
     TaskSectionMerge,
 )
+from omnia.plugins.note_maintenance.tasks.registry import build_tasks  # noqa: E402
 
 _PLUGIN_ID = "note_maintenance"
 

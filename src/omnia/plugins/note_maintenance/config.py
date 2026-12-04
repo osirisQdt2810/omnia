@@ -2,12 +2,12 @@
 
 Co-located with the plugin, like every other feature. Task options are stored PER NOTE TYPE
 (``note_types``) because a task option that names a field can only mean something inside one
-note type — see :mod:`~omnia.plugins.note_maintenance.note_types` for the shape and for what
+note type — see :mod:`~omnia.plugins.note_maintenance.domain.note_types` for the shape and for what
 an OLDER Omnia does with it.
 
 Both maps are deliberately kept RAW (``dict[str, Any]``): each task owns its own
-:class:`~omnia.plugins.note_maintenance.base.TaskConfigBase` subclass and validates its own
-section (see :func:`~omnia.plugins.note_maintenance.registry.build_tasks`), so this model does
+:class:`~omnia.plugins.note_maintenance.tasks.base.TaskConfigBase` subclass and validates its own
+section (see :func:`~omnia.plugins.note_maintenance.tasks.registry.build_tasks`), so this model does
 not have to know — or be edited for — every task that exists.
 """
 

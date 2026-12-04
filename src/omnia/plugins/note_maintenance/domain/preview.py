@@ -18,8 +18,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Optional
 
-from omnia.plugins.note_maintenance.diff import DiffRow, NoteDiff
-from omnia.plugins.note_maintenance.runner import ChangePlan, NoteChange
+from omnia.plugins.note_maintenance.domain.diff import DiffRow, NoteDiff
+from omnia.plugins.note_maintenance.domain.runner import ChangePlan, NoteChange
 
 
 class NotePreview:

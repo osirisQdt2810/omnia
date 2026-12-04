@@ -1,4 +1,4 @@
-"""Render a :class:`~omnia.plugins.note_maintenance.runner.NoteChange` as an inline HTML diff.
+"""Render a :class:`~omnia.plugins.note_maintenance.domain.runner.NoteChange` as an inline HTML diff.
 
 A batch edit is destructive, so the user has to SEE what a task would do before confirming.
 This module turns each changed field into one row carrying the old and the new text with the
@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Optional
 
-from omnia.plugins.note_maintenance.runner import FieldChange, NoteChange
+from omnia.plugins.note_maintenance.domain.runner import FieldChange, NoteChange
 
 # Split into words and the whitespace between them, so re-joining restores the text exactly.
 _TOKEN_RE = re.compile(r"\s+|\S+")

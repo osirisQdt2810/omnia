@@ -20,7 +20,7 @@ from typing import Any, Optional
 from omnia.core import anki_compat
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
-from omnia.plugins.note_maintenance.runner import ChangePlan
+from omnia.plugins.note_maintenance.domain.runner import ChangePlan
 
 logger = get_logger("note_maintenance")
 

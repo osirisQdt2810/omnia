@@ -12,18 +12,23 @@ one apply path.
 
 Task settings are **per note type** — a task option that names a field can only mean something
 inside one note type — and several note types can be switched on and maintained in one pass;
-see :mod:`~omnia.plugins.note_maintenance.note_types` for the stored shape and for what an
+see :mod:`~omnia.plugins.note_maintenance.domain.note_types` for the stored shape and for what an
 OLDER Omnia does with it.
 
-The moving parts, split so everything but the last one is unit-testable headless:
+The moving parts, split so everything but the last two is unit-testable headless:
 
-* :mod:`~omnia.plugins.note_maintenance.base` — the task contract (``NoteView`` in, changed
-  fields out);
-* :mod:`~omnia.plugins.note_maintenance.registry` — ``@register_task`` + config → tasks;
-* :mod:`~omnia.plugins.note_maintenance.note_types` — a note's type → the settings it gets;
-* :mod:`~omnia.plugins.note_maintenance.runner` — notes + tasks → a ``ChangePlan`` (never writes);
-* :mod:`~omnia.plugins.note_maintenance.diff` — the plan rendered as an inline HTML diff;
-* :mod:`~omnia.plugins.note_maintenance.apply` — the ONLY writer, inside a ``CollectionOp``.
+* :mod:`.tasks.base` — the task contract (``NoteView`` in, changed fields out);
+* :mod:`.tasks.registry` — ``@register_task`` + config → tasks;
+* :mod:`.domain.note_types` — a note's type → the settings it gets;
+* :mod:`.domain.runner` — notes + tasks → a ``ChangePlan`` (never writes);
+* :mod:`.domain.diff` — the plan rendered as an inline HTML diff;
+* :mod:`.integration.note_reader` — the selected notes read as ``NoteView`` snapshots;
+* :mod:`.integration.apply` — the ONLY writer, inside a ``CollectionOp``.
+
+Layered: :mod:`.tasks` (the task contract, the registry and the bundled tasks), :mod:`.domain`
+(pure: plan, preview, diff, settings merge), :mod:`.integration` (reading and writing the
+collection), :mod:`.config` (the settings model). This module is the plugin and its Browser
+entry point.
 
 A run is always user-initiated and always previewed: nothing happens on enable, on a timer, or
 without the user confirming the diff.
@@ -31,24 +36,23 @@ without the user confirming the diff.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.i18n import Text, t, tr
-from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 
 # Importing the task package runs every task's @register_task decorator (registration side
 # effect only — the pyproject per-file-ignore for __init__.py allows the "unused" import).
 from omnia.plugins.note_maintenance import tasks
-from omnia.plugins.note_maintenance.base import NoteView
 from omnia.plugins.note_maintenance.config import NoteMaintenanceSettings
-from omnia.plugins.note_maintenance.note_types import NoteTypePlanner, NoteTypeScope
-from omnia.plugins.note_maintenance.runner import ChangePlan
-
-logger = get_logger("note_maintenance")
+from omnia.plugins.note_maintenance.domain.note_types import (
+    NoteTypePlanner,
+    NoteTypeScope,
+)
+from omnia.plugins.note_maintenance.domain.runner import ChangePlan
+from omnia.plugins.note_maintenance.integration.note_reader import note_views
 
 _BROWSER_HOOK = "browser_will_show_context_menu"
 # Omnia-branded label + hover tip, so the entry is unmistakably this add-on's (mirrors the
@@ -156,7 +160,7 @@ class NoteMaintenancePlugin(FeaturePlugin):
 
         The selection routinely spans note types, so each note is planned with ITS OWN note
         type's settings and a note type that has none is reported rather than passed over in
-        silence (see :class:`~omnia.plugins.note_maintenance.note_types.NoteTypePlanner`).
+        silence (see :class:`~omnia.plugins.note_maintenance.domain.note_types.NoteTypePlanner`).
 
         The scan (reading every selected note and running the tasks over it) happens OFF the
         Qt main thread — a 5 000-note selection would otherwise freeze the Browser — and only
@@ -182,7 +186,7 @@ class NoteMaintenancePlugin(FeaturePlugin):
             tooltip(self._nothing_configured_message())
             return
         anki_compat.run_in_background(
-            lambda: planner.plan(_note_views(note_ids)),
+            lambda: planner.plan(note_views(note_ids)),
             on_success=lambda plan: self._preview(plan, browser),
             parent=browser,
             label=t(
@@ -246,7 +250,7 @@ class NoteMaintenancePlugin(FeaturePlugin):
         is not enabled), so the caller never parses config itself. Neither the note-type map nor
         a task section this version cannot parse raises here — an unreadable note type is
         skipped and reported, and an unreadable task falls back to that task's defaults inside
-        :func:`~omnia.plugins.note_maintenance.registry.build_tasks` — because the only caller
+        :func:`~omnia.plugins.note_maintenance.tasks.registry.build_tasks` — because the only caller
         is the Qt slot behind a menu entry.
         """
         return NoteTypePlanner(NoteTypeScope(self._settings().note_types))
@@ -255,39 +259,3 @@ class NoteMaintenancePlugin(FeaturePlugin):
         """The plugin's settings, falling back to defaults when it is not enabled."""
         settings = getattr(self._ctx, "settings", None) if self._ctx else None
         return settings if settings is not None else NoteMaintenanceSettings()
-
-
-def _note_views(note_ids: Sequence[int]) -> list[NoteView]:
-    """Read ``note_ids`` out of the collection as the immutable snapshots tasks work on.
-
-    Runs off the main thread inside the scan's background op. A note that cannot be read (it
-    was deleted between the selection and the scan) is SKIPPED — one missing note must not cost
-    the user the whole run.
-
-    Args:
-        note_ids: The selected note ids.
-
-    Returns:
-        One :class:`NoteView` per readable note, keeping the note type's own field order.
-    """
-    views: list[NoteView] = []
-    for note_id in note_ids:
-        note = anki_compat.get_note_or_none(int(note_id))
-        if note is None:
-            logger.warning("note %s is gone; skipping it", note_id)
-            continue
-        views.append(
-            NoteView(
-                note_id=int(note_id),
-                note_type=_note_type_name(note),
-                # items() preserves the NOTE TYPE's field order — the order the preview shows.
-                fields={name: str(value) for name, value in note.items()},
-            )
-        )
-    return views
-
-
-def _note_type_name(note: Any) -> str:
-    """The note's note-type name, or ``""`` when it can't be resolved."""
-    model = note.note_type()
-    return str((model or {}).get("name", ""))
