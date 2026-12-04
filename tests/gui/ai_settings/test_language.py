@@ -72,7 +72,7 @@ class TestAnOpenWindowFollowsTheSwitch:
 class TestPayloadsAreResolved:
     def test_key_cards_speak_vietnamese(self):
         from omnia.core.config.models import LLMSettings
-        from omnia.core.providers.accounts import key_cards
+        from omnia.core.providers.views.accounts import key_cards
 
         i18n.set_language("vi")
         cards = {card["id"]: card for card in key_cards(LLMSettings())}
@@ -85,7 +85,7 @@ class TestPayloadsAreResolved:
         assert type(vertex["note"]) is str
 
     def test_credit_notes_speak_vietnamese(self):
-        from omnia.core.providers.accounts import credit_note
+        from omnia.core.providers.views.accounts import credit_note
 
         i18n.set_language("vi")
 
@@ -93,7 +93,7 @@ class TestPayloadsAreResolved:
         assert "Nhà cung cấp này" in credit_note("someone_else")
 
     def test_the_auto_detect_languages_are_named_in_vietnamese(self):
-        from omnia.core.providers.catalog import catalog_payload
+        from omnia.core.providers.views.catalog import catalog_payload
 
         i18n.set_language("vi")
         catalog = catalog_payload()

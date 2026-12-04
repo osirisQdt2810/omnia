@@ -3,7 +3,7 @@
 The controller half (two ops, run off the collection thread, pushing to
 ``window.__snEndpointServer``) and the page half (the shipped receiver, run in node over a DOM
 just big enough). The HTTP itself is ``ServerControl``'s, tested in
-``tests/providers/test_server_control.py``; here it is replaced.
+``tests/core/providers/endpoints/test_server_control.py``; here it is replaced.
 """
 
 from __future__ import annotations
@@ -16,12 +16,12 @@ import types
 
 import pytest
 
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.server_control import (
+from omnia.core.providers.endpoints.server_control import (
     RemoteControlUnsupportedError,
     ServerControl,
     ServerSettings,
 )
+from omnia.core.providers.errors import ProviderError
 from tests.conftest import SRC_ROOT
 from tests.gui.aqt_stubs import install_gui_stubs
 

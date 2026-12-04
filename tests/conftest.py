@@ -28,8 +28,8 @@ if str(SRC_ROOT) not in sys.path:
 # deployed add-on does at startup — means a test that imports a runtime dep (pydantic, tomli_w,
 # rsa, pyasn1) uses the VENDORED copy, so the suite can't falsely pass on a pip package that
 # wouldn't exist in Anki. Only the test RUNNER (pytest) need be installed in the host
-# interpreter. See also the hermetic guard in tests/providers/test_anki_runtime.py, which
-# proves this with site-packages stripped.
+# interpreter. See also the hermetic guard in tests/core/providers/test_anki_runtime.py,
+# which proves this with site-packages stripped.
 _VENDOR = REPO_ROOT / "vendor" / "universal"
 if _VENDOR.is_dir() and str(_VENDOR) not in sys.path:
     sys.path.append(str(_VENDOR))

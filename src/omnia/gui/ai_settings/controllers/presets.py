@@ -1,6 +1,6 @@
 """The AI settings window's Per feature controller: each AI feature's own provider and model.
 
-Reads the cards (:func:`~omnia.core.providers.accounts.feature_preset_cards`) and stores one
+Reads the cards (:func:`~omnia.core.providers.views.accounts.feature_preset_cards`) and stores one
 choice at a time through :meth:`~omnia.core.config.repository.ConfigRepository.set_ai_choice`
 (ADR-034). Config only, no network, so every op answers synchronously on the main thread. A
 feature's guide opens in a window of its own, deferred off the bridge callback like every
@@ -56,7 +56,7 @@ class FeaturePresetController:
         Each card's ``guide`` becomes whether that guide ships, which is what decides the
         Details button. The provider lists their pickers offer come with the catalog.
         """
-        from omnia.core.providers.accounts import feature_preset_cards
+        from omnia.core.providers.views.accounts import feature_preset_cards
 
         cards = feature_preset_cards(self._ctx.repo)
         for card in cards:
