@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.plugins.note_maintenance.base import NoteView
+from omnia.plugins.note_maintenance.tasks.base import NoteView
 from omnia.plugins.note_maintenance.tasks.replace_text_all_fields import (
     ReplaceTextAllFieldsConfig,
     ReplaceTextAllFieldsTask,

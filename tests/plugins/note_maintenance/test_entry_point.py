@@ -15,9 +15,10 @@ import types
 import pytest
 
 from omnia.core import anki_compat
-from omnia.plugins.note_maintenance import NoteMaintenancePlugin, _note_views
+from omnia.plugins.note_maintenance import NoteMaintenancePlugin
 from omnia.plugins.note_maintenance.config import NoteMaintenanceSettings
-from omnia.plugins.note_maintenance.registry import registered_tasks
+from omnia.plugins.note_maintenance.integration.note_reader import note_views
+from omnia.plugins.note_maintenance.tasks.registry import registered_tasks
 
 _BROWSER_HOOK = "browser_will_show_context_menu"
 
@@ -127,7 +128,7 @@ class TestNoteViews:
             anki_compat, "get_note_or_none", lambda nid, col=None: notes.get(nid)
         )
 
-        views = _note_views([7])
+        views = note_views([7])
 
         assert len(views) == 1
         assert views[0].note_id == 7
@@ -143,7 +144,7 @@ class TestNoteViews:
             anki_compat, "get_note_or_none", lambda nid, col=None: notes.get(nid)
         )
 
-        assert [view.note_id for view in _note_views([7, 8])] == [7]
+        assert [view.note_id for view in note_views([7, 8])] == [7]
 
 
 class TestMaintainNotes:
@@ -280,7 +281,7 @@ class TestMaintainNotes:
         assert tooltips and "kept" not in tooltips[0]
 
     def test_a_plan_with_nothing_to_change_opens_no_dialog(self, gui_hooks, tooltips):
-        from omnia.plugins.note_maintenance.runner import ChangePlan
+        from omnia.plugins.note_maintenance.domain.runner import ChangePlan
 
         # _preview imports the Qt dialog only when there IS something to show, so an empty
         # plan must return before that (it would blow up headless otherwise).
@@ -293,7 +294,7 @@ class TestMaintainNotes:
     ):
         # "Nothing happened" and "nothing happened because this note type is not set up" look
         # identical to the user, and the second one is why the feature seemed broken.
-        from omnia.plugins.note_maintenance.runner import (
+        from omnia.plugins.note_maintenance.domain.runner import (
             ChangePlan,
             SkippedNotes,
             SkipReason,

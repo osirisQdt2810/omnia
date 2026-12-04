@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-from omnia.plugins.note_maintenance.apply import ApplyOutcome, ChangeApplier
-from omnia.plugins.note_maintenance.runner import ChangePlan, FieldChange, NoteChange
+from omnia.plugins.note_maintenance.domain.runner import (
+    ChangePlan,
+    FieldChange,
+    NoteChange,
+)
+from omnia.plugins.note_maintenance.integration.apply import ApplyOutcome, ChangeApplier
 
 
 class _FakeNote(dict):

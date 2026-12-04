@@ -28,7 +28,7 @@ from typing import Any, Optional
 
 from omnia.core.config.schema import schema_from_model
 from omnia.core.plugin import ConfigField
-from omnia.plugins.note_maintenance.base import OptionKind, TaskConfigBase
+from omnia.plugins.note_maintenance.tasks.base import OptionKind, TaskConfigBase
 
 #: Options the task LIST edits, so no per-task form ever renders them: ``enable`` is its tick
 #: and ``order`` is its ▲/▼ position. Both are still PERSISTED — the runner sorts on ``order``,
@@ -43,9 +43,9 @@ class OptionRow:
     Attributes:
         name: The option's config key.
         value: Its current value.
-        kind: How to draw it (see :class:`~omnia.plugins.note_maintenance.base.OptionKind`).
+        kind: How to draw it (see :class:`~omnia.plugins.note_maintenance.tasks.base.OptionKind`).
         field: The scalar descriptor to render with, or None for a
-            :attr:`~omnia.plugins.note_maintenance.base.OptionKind.FIELD_MAP` row (which needs
+            :attr:`~omnia.plugins.note_maintenance.tasks.base.OptionKind.FIELD_MAP` row (which needs
             a bespoke editor).
     """
 

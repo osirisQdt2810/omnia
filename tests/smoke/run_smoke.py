@@ -571,7 +571,7 @@ def _check_note_maintenance_plans_a_change(smoke: OmniaSmoke) -> None:
     The plan is a proposal — nothing is written — so the note keeps the text the later
     word_lookup step searches for.
     """
-    from omnia.plugins.note_maintenance import _note_views
+    from omnia.plugins.note_maintenance.integration.note_reader import note_views
 
     labels = smoke.menu_labels(
         lambda menu: gui_hooks.browser_will_show_context_menu(
@@ -601,7 +601,7 @@ def _check_note_maintenance_plans_a_change(smoke: OmniaSmoke) -> None:
     planner = smoke.plugin("note_maintenance").build_planner()
     assert planner.has_runnable_note_type, "no note type resolved to a runnable task"
 
-    plan = planner.plan(_note_views([smoke.anki.note.id]))
+    plan = planner.plan(note_views([smoke.anki.note.id]))
     assert plan.note_count == 1 and plan.field_count == 1, (
         plan.note_count,
         plan.field_count,

@@ -11,14 +11,17 @@ from typing import Any
 
 import pytest
 
-from omnia.plugins.note_maintenance import registry as task_registry
-from omnia.plugins.note_maintenance.base import (
+from omnia.plugins.note_maintenance.domain.note_types import (
+    NoteTypePlanner,
+    NoteTypeScope,
+)
+from omnia.plugins.note_maintenance.domain.runner import NoteChange, SkipReason
+from omnia.plugins.note_maintenance.tasks import registry as task_registry
+from omnia.plugins.note_maintenance.tasks.base import (
     MaintenanceTask,
     NoteView,
     TaskConfigBase,
 )
-from omnia.plugins.note_maintenance.note_types import NoteTypePlanner, NoteTypeScope
-from omnia.plugins.note_maintenance.runner import NoteChange, SkipReason
 
 _STAMP_ID = "stamp"
 

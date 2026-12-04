@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from omnia.plugins.note_maintenance.base import (
-    MaintenanceTask,
-    NoteView,
-    TaskConfigBase,
-)
-from omnia.plugins.note_maintenance.runner import (
+from omnia.plugins.note_maintenance.domain.runner import (
     ChangePlan,
     FieldChange,
     MaintenanceRunner,
     NoteChange,
+)
+from omnia.plugins.note_maintenance.tasks.base import (
+    MaintenanceTask,
+    NoteView,
+    TaskConfigBase,
 )
 
 
