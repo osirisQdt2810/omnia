@@ -32,11 +32,13 @@ from typing import Any, Optional
 
 from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
+from omnia.core.reviewer.voice_input import ORDER
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.voice_answer.domain.answer import ModelAnswer
 from omnia.plugins.voice_answer.domain.answer_source import ModelAnswerResolver
 from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
 from omnia.plugins.voice_answer.domain.check.coverage import CoverageReport
+from omnia.plugins.voice_answer.domain.spoken_typing import SpokenTyping
 from omnia.plugins.voice_answer.domain.transcript import TranscriptCleaner
 from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
 from omnia.plugins.voice_answer.ui.record_button import (
@@ -137,6 +139,8 @@ class VoiceController:
         checker: The answer-check tiers.
         on_change: Called when what a grader would say about the card changed.
         button: Where the 🎤 button is drawn; by default a card corner, through the bridge.
+        voice_input: The voice input seam (``ctx.voice``): a card whose question declared what
+            answers it is answered by its own page. None: every card is answered here.
     """
 
     def __init__(
@@ -149,6 +153,7 @@ class VoiceController:
         checker: AnswerChecker,
         on_change: Callable[[], None] = lambda: None,
         button: Optional[RecordButton] = None,
+        voice_input: Any = None,
     ) -> None:
         self._settings = settings
         self._answers = ModelAnswerResolver(settings)
@@ -171,6 +176,7 @@ class VoiceController:
         # recorder to write it), which is what tells the stop watchdog to stand down.
         self._busy = False
         self._results: dict[int, VoiceResult] = {}
+        self._voice_input = voice_input
 
     # --- what other parts of the plugin read ---------------------------------------------
     @property
@@ -393,9 +399,22 @@ class VoiceController:
     def _deliver(
         self, card: Any, text: str, confidence: Optional[float], language: str
     ) -> None:
-        """Hand the answer (``""``: none) to the typing box, or keep it for the answer side."""
+        """Hand the answer (``""``: none) to whatever asks the question.
+
+        In order: the page, when it declared what answers its question (a choice, an order, a
+        number: it picks, orders or types, and grades as a tap would); the typing box; else
+        it is kept for the answer side.
+        """
         self._phase = IDLE
-        if self._bridge.side() == "question" and self._bridge.has_typing_box(card):
+        on_question = self._bridge.side() == "question"
+        if on_question and self._voice_input is not None:
+            resolution = self._voice_input.publish(
+                int(card.id), text, language=self._language or language
+            )
+            if resolution is not None:
+                self._answered_by_page(text, resolution)
+                return
+        if on_question and self._bridge.has_typing_box(card):
             self._results[int(card.id)] = VoiceResult(
                 int(card.id), text, confidence, typed=True, language=language
             )
@@ -403,11 +422,40 @@ class VoiceController:
                 self._push(IDLE, "", t("Heard: {text}", "Đã nghe: {text}", text=text))
             else:
                 self._push_no_answer()
+            typed = SpokenTyping(self._language or language).text_for(
+                text, self._bridge.typed_answer(card)
+            )
             self._bridge.eval(
-                self._view.fill_js(text, self._settings.submit_after_transcribing)
+                self._view.fill_js(typed, self._settings.submit_after_transcribing)
             )
             return
         self._deliver_display(card, text, confidence, language)
+
+    def _answered_by_page(self, text: str, resolution: Any) -> None:
+        """The page took the answer: it picks, orders or types it, and grades it itself."""
+        if not resolution.understood:
+            self._not_understood(resolution.kind)
+        elif text:
+            self._push(
+                IDLE, _short(text), t("Heard: {text}", "Đã nghe: {text}", text=text)
+            )
+        else:
+            self._push_no_answer()
+
+    def _not_understood(self, kind: str) -> None:
+        """What was said answers nothing the card offers: say how to answer it."""
+        if kind == ORDER:
+            hint = t(
+                "Say every line's number, in order: for example “three, one, two”.",
+                "Hãy nói số của mọi dòng, theo thứ tự: ví dụ “ba, một, hai”.",
+            )
+        else:
+            hint = t(
+                "Didn't catch which one: say its number, its letter or its words.",
+                "Chưa nghe ra lựa chọn nào: hãy nói số, chữ cái hoặc nội dung của nó.",
+            )
+        self._push(ERROR, t("Say it again", "Nói lại"), hint)
+        self._bridge.tooltip(hint, 4000)
 
     # --- the speaking-card path -----------------------------------------------------------
     def _deliver_display(

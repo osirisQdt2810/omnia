@@ -11,6 +11,8 @@ No ``aqt``/``anki`` import, so every rule here tests headless:
 * :mod:`.shortcut` — whether the record key is free among the reviewer's own keys.
 * :mod:`.listening` — hands-free listening: when an answer starts and ends, from the
   microphone's levels alone.
+* :mod:`.spoken_typing` — a spoken answer as it is typed into a card's box (a number written the
+  way the card writes it).
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from omnia.plugins.voice_answer.domain.shortcut import (
     ReviewerShortcut,
     normalise_shortcut,
 )
+from omnia.plugins.voice_answer.domain.spoken_typing import SpokenTyping
 from omnia.plugins.voice_answer.domain.transcript import TranscriptCleaner
 
 __all__ = [
@@ -42,6 +45,7 @@ __all__ = [
     "ModelAnswer",
     "ModelAnswerResolver",
     "ReviewerShortcut",
+    "SpokenTyping",
     "TranscriptCleaner",
     "field_text",
     "normalise_shortcut",

@@ -134,6 +134,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "downloads the first time you speak.\n"
         "- Mode → Auto (hands-free): it listens by itself once the question's audio ends, "
         "and stops when you pause. Use headphones.\n"
+        "- On a quiz card, say the option's number, letter or words, or the order (“three, "
+        "one, two”): it is picked or tapped as if by hand.\n"
         "- In Manual mode Auto Flip's timer keeps running while you speak: pause it with "
         "Ctrl+J or give it a longer delay. In Auto mode it waits for your answer.",
         "**Đây là gì**\n"
@@ -160,6 +162,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "về lần đầu bạn nói.\n"
         "- Chế độ → Tự động (rảnh tay): tự nghe khi audio của câu hỏi phát xong, và dừng "
         "khi bạn ngừng nói. Hãy dùng tai nghe.\n"
+        "- Ở thẻ kiểm tra, hãy nói số, chữ cái hoặc nội dung của lựa chọn, hoặc thứ tự (“ba, "
+        "một, hai”): nó được chọn hoặc bấm như khi làm bằng tay.\n"
         "- Ở chế độ Thủ công, đồng hồ của Auto Flip vẫn chạy khi bạn nói: tạm dừng nó bằng "
         "Ctrl+J hoặc cho nó khoảng chờ dài hơn. Ở chế độ Tự động nó chờ bạn trả lời.",
     )
@@ -271,6 +275,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             button=self._record_button(ctx, settings),
             listener=TurnListener(LiveMicInput(), post=self._bridge.run_on_main),
             gate=self._gate,
+            voice_input=ctx.voice,
         )
         hands_free = ModelAnswerResolver(settings).hands_free_anywhere()
         # The card's own template audio is watched only where a card can listen hands-free.

@@ -137,6 +137,36 @@ Rê chuột lên nút để xem, phía trên thanh, nó đang làm gì và phím
 - Nếu nó không nhận ra bạn đang nói, đặt **Độ nhạy** là *Cao*, hoặc nói gần micro hơn. Nếu bạn cần
   thêm thời gian trước khi bắt đầu, tăng **Chờ bạn bắt đầu nói**.
 
+### Ôn rảnh tay
+
+Khi cả Voice Answer và Auto Flip đều ở chế độ Tự động, bạn có thể ôn chỉ bằng giọng nói:
+
+1. Trong cài đặt của Voice Answer, đặt **Chế độ** là **Tự động (rảnh tay)**.
+2. Bật **Auto Flip** ở chế độ **Auto**, rồi nhấn **Ctrl+J** trong màn hình ôn để nó chạy.
+3. Tùy chọn: bật **Chấm thẻ nói theo độ bao phủ**, để điều bạn nói chấm thẻ nói.
+
+Khi đó mỗi thẻ đi như sau: câu hỏi (và audio của nó), bạn trả lời thành tiếng, câu trả lời được
+kiểm tra và thẻ lật, Auto Flip chấm thẻ sau khoảng chờ của đáp án, rồi thẻ tiếp theo hiện ra.
+
+| Thẻ hỏi | Hãy nói | Chuyện gì xảy ra |
+|---|---|---|
+| Một lựa chọn: bảng trả lời của Memory Stages, câu chọn của Learning Quiz, câu chọn của Interview Speaking | số ("hai"), chữ cái ("B") hoặc nội dung của lựa chọn | nó được chọn như một cú bấm, và được đo y như vậy |
+| Một giá trị: số của Learning Quiz | giá trị ("không phẩy hai lăm", "một phần tư", "1/4") | nó được gõ vào ô của thẻ và được kiểm tra |
+| Một thứ tự: thẻ sắp xếp của Learning Quiz, thẻ Order của Interview Speaking | các số hoặc chữ cái theo thứ tự ("ba, một, hai", "B, A, C") | các dòng được bấm theo đúng thứ tự đó |
+| Một ô gõ | câu trả lời | nó được gõ vào ô và thẻ được trả lời; một con số được viết theo cách thẻ viết |
+| Một câu trả lời nói | câu trả lời | mặt sau hiện những gì bạn đã nói và các cụm từ khóa bạn đã nói tới |
+
+- Số, chữ cái và "tôi không biết" được hiểu cả bằng tiếng Anh lẫn tiếng Việt ("two", "option B",
+  "I don't know").
+- "Tôi không biết", "bỏ qua" hoặc "không" (số 0) là không biết: thẻ tính là sai.
+- Khi không xếp được điều bạn nói (không có lựa chọn đó, thiếu một dòng), nó cho biết cách trả lời
+  và nghe lại, tối đa hai lần.
+- Không nói gì kịp lúc là *Không có câu trả lời*: sai ở bài kiểm tra, và Again ở thẻ nói khi đang bật
+  chấm theo độ bao phủ.
+- Auto Flip chờ trong lúc bạn trả lời và chỉ chấm mặt đáp án. Thẻ được đo từ điều bạn nói giữ mức
+  chấm đó; Good của Auto Flip chỉ được tính khi không có gì được đo.
+- **Ctrl+J** tạm dừng Auto Flip; **Esc** bỏ câu trả lời đang làm.
+
 ### Dùng dịch vụ đám mây hoặc máy chủ riêng
 
 - Điền địa chỉ và key của dịch vụ vào file cài đặt nhà cung cấp của Omnia (`providers.toml`, mục
@@ -318,5 +348,6 @@ mờ đi cho tới khi bạn bật công tắc đó, và các cài đặt rảnh
 | *“Omnia không nhận được âm thanh nào từ micro”* | Micro không gửi gì cả. Kiểm tra micro đã được cắm, được chọn làm đầu vào của hệ thống, và Anki được phép dùng nó. |
 | *“Không nghe được câu trả lời của bạn”* | Không mở được micro để nghe; thông báo cho biết lý do. Nhấn phím tắt để thử lại, hoặc đặt **Chế độ** về *Thủ công*. |
 | Việc nghe dừng khi bạn nhấn vào thẻ | Nhấn một nút hay một ô trên thẻ là trả lời nó theo cách khác. Nhấn phím tắt để trả lời bằng giọng nói. |
+| *“Chưa nghe ra lựa chọn nào”* hoặc *“Hãy nói số của mọi dòng”* | Điều bạn nói không chỉ ra lựa chọn nào, hoặc thiếu một dòng. Hãy nói số hoặc chữ cái của lựa chọn, hoặc mọi số theo thứ tự; ở chế độ Tự động nó tự nghe lại. |
 | Lời bạn nói được so với nhầm nội dung | Voice Answer đã chọn một field khác với field bạn muốn, hoặc đang theo *Field đáp án mẫu* bạn đặt ở phiên bản trước. Thêm note type đó vào **Field theo từng note type**: để *Field đáp án mẫu* ở *Tự nhận ra từ thẻ* để mỗi thẻ tự cho biết (thẻ đảo khi đó dùng đúng mặt của nó), hoặc tự chọn field (xem *Thẻ luyện nói: kiểm tra những gì*). |
 | Một cụm từ khóa bạn đã nói lại bị đánh ✗ | Bộ nhận dạng có thể đã nghe ra một từ khác (xem *Bạn đã nói:*), hoặc *Khớp cụm từ* quá chặt. Hạ nó xuống một chút, hoặc bật phần kiểm tra nghĩa. |
