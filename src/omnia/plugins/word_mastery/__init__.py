@@ -4,13 +4,13 @@ Shown to learners as "Memory Stages"; the id ``word_mastery`` (config section, p
 ``omnia:word_mastery:``, custom-data keys) is persisted and a template contract (ADR-010/026),
 so it keeps its original name. Works for any note type: nothing here reads a field.
 
-Four things, all driven by the forgetting curve (see :mod:`.domain.logic`) rather than the
+Four things, all driven by the forgetting curve (see :mod:`.domain.memory`) rather than the
 interval:
 
 1. **Template exposure.** Both sides of every reviewed card get ``window.omniaMastery`` —
    prepended through ``card_will_show`` like display_interval's ``window.omniaIntervals``, so it
    exists before the template's own scripts run — and an ``omnia:mastery`` event carrying the
-   same object as its ``detail``. Keys: see :meth:`.domain.logic.MasteryReport.payload`. A
+   same object as its ``detail``. Keys: see :meth:`.domain.memory.MasteryReport.payload`. A
    template reads the global (the event has already fired by the time its listener could
    register) and falls back to its own logic when the global is absent (feature off, a preview,
    the editor).
@@ -58,17 +58,16 @@ from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.plugins.word_mastery.config import WordMasterySettings
+from omnia.plugins.word_mastery.domain.formats import FormatPolicy, SupportedFormats
 from omnia.plugins.word_mastery.domain.grading import ScoreGrader, TemplateScore
-from omnia.plugins.word_mastery.domain.logic import (
+from omnia.plugins.word_mastery.domain.memory import (
     CardState,
-    FormatPolicy,
     MasteryPolicy,
     MasteryReport,
-    NoteTypeRoles,
-    RelationGate,
-    SupportedFormats,
     WordMastery,
 )
+from omnia.plugins.word_mastery.domain.relations import RelationGate
+from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
 from omnia.plugins.word_mastery.domain.sweep import SweepPlanner, UnlockBudget
 from omnia.plugins.word_mastery.integration.answer_overlay import (
     CLEAR_JS,
@@ -645,9 +644,9 @@ class WordMasteryPlugin(FeaturePlugin):
         """Check a typed attempt from the overlay's box and stage its score.
 
         Checked here rather than in the page, so there is one comparison
-        (:meth:`.domain.quiz.AnswerText.matches`); staged in the same round trip as the reply, so the
-        grade is in place whatever flips the card next. The same rules as a template score:
-        only from the reviewer, only for the card it shows and the question drawn on it.
+        (:meth:`.domain.overlay.quiz.AnswerText.matches`); staged in the same round trip as the
+        reply, so the grade is in place whatever flips the card next. The same rules as a template
+        score: only from the reviewer, only for the card it shows and the question drawn on it.
         """
         card = self._reviewer_card(context)
         if card is None or self._overlay is None:

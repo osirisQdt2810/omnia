@@ -428,7 +428,7 @@ class TestOverlayEditorValues:
     def _editor(self, **shown: str) -> Any:
         _dialog_module()
         from omnia.gui.word_mastery import overlay_editor
-        from omnia.plugins.word_mastery.domain.overlay_settings import OverlaySpec
+        from omnia.plugins.word_mastery.domain.overlay.spec import OverlaySpec
 
         spec = OverlaySpec.of(self._STORED)
         editor = overlay_editor.OverlayEditor.__new__(overlay_editor.OverlayEditor)

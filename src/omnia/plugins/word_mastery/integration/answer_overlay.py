@@ -23,20 +23,17 @@ from omnia.core.lang.card_template import type_answer_fields
 from omnia.core.lang.text import strip_markup
 from omnia.core.logging import get_logger
 from omnia.gui.assets import read_asset
+from omnia.plugins.word_mastery.domain.formats import RecallFormat, SupportedFormats
 from omnia.plugins.word_mastery.domain.grading import TemplateScore
-from omnia.plugins.word_mastery.domain.logic import (
-    MasteryReport,
-    NoteTypeRoles,
-    RecallFormat,
-    SupportedFormats,
-)
-from omnia.plugins.word_mastery.domain.overlay import (
+from omnia.plugins.word_mastery.domain.memory import MasteryReport
+from omnia.plugins.word_mastery.domain.overlay.builder import (
     PANEL_TYPE,
     OverlayBuilder,
     OverlayQuestion,
 )
-from omnia.plugins.word_mastery.domain.overlay_settings import OverlaySpec
-from omnia.plugins.word_mastery.domain.quiz import ScopedPool
+from omnia.plugins.word_mastery.domain.overlay.quiz import ScopedPool
+from omnia.plugins.word_mastery.domain.overlay.spec import OverlaySpec
+from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
 
 logger = get_logger()
 
