@@ -23,6 +23,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 
 _logger = get_logger("native_runtime")
@@ -38,6 +39,20 @@ _FIRST_DELAY_SECONDS = 0.1
 _MAX_DELAY_SECONDS = 1.0
 #: How many of the files left behind the log names (the count is always logged).
 _LOGGED_PATHS = 10
+
+#: What a runtime row says when an uninstall had to leave something behind. ``{what}`` is one
+#: of the counts below: :meth:`FolderRemover.remove` hands back files, or folders when no file
+#: is left, so the notice names whichever it got.
+_LEFT_BEHIND = Text(
+    "Uninstalled, but {what} in {folder} could not be deleted: still in use. "
+    "Installing again removes what is left, or delete that folder after closing Anki.",
+    "Đã gỡ, nhưng không xóa được {what} trong {folder} vì vẫn đang được dùng. "
+    "Cài lại sẽ xóa phần còn lại, hoặc hãy xóa thư mục đó sau khi đóng Anki.",
+)
+_ONE_FILE = Text("1 file", "1 tệp")
+_FILES = Text("{count} files", "{count} tệp")
+_ONE_FOLDER = Text("1 folder", "1 thư mục")
+_FOLDERS = Text("{count} folders", "{count} thư mục")
 
 
 class FolderRemover:
@@ -92,6 +107,25 @@ class FolderRemover:
             + (" …" if len(left) > _LOGGED_PATHS else ""),
         )
         return left
+
+    @staticmethod
+    def notice(left: list[Path], folder: Path) -> Text:
+        """The row's notice for what :meth:`remove` left in ``folder``.
+
+        Args:
+            left: The paths :meth:`remove` returned; not empty.
+            folder: The folder that was being deleted, named in the notice.
+
+        Returns:
+            "Uninstalled, but 2 files in … could not be deleted …", counting folders instead
+            when every path left is a folder.
+        """
+        count = len(left)
+        if all(path.is_dir() for path in left):
+            what = _ONE_FOLDER if count == 1 else _FOLDERS.format(count=count)
+        else:
+            what = _ONE_FILE if count == 1 else _FILES.format(count=count)
+        return _LEFT_BEHIND.format(what=what, folder=folder)
 
     @staticmethod
     def _left_in(folder: Path) -> list[Path]:

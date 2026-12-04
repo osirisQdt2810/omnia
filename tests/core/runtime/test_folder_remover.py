@@ -139,3 +139,47 @@ class TestPatienceByPlatform:
         monkeypatch.setattr(folder_remover, "_IS_WINDOWS", windows)
 
         assert FolderRemover()._patience == patience
+
+
+class TestTheNotice:
+    """What the row says about what was left: files or folders, counted in words."""
+
+    @pytest.mark.parametrize(
+        ("names", "expected_en", "expected_vi"),
+        [
+            (["a.dll"], "1 file in", "1 tệp trong"),
+            (["a.dll", "b.exe"], "2 files in", "2 tệp trong"),
+        ],
+    )
+    def test_files_are_counted_as_files(
+        self, tmp_path, names, expected_en, expected_vi
+    ):
+        left = [tmp_path / name for name in names]
+        for path in left:
+            path.write_bytes(b"x")
+
+        notice = FolderRemover.notice(left, tmp_path)
+
+        assert expected_en in notice and str(tmp_path) in notice
+        assert expected_vi in notice.vi
+        assert "file(s)" not in notice
+
+    @pytest.mark.parametrize(
+        ("count", "expected_en", "expected_vi"),
+        [(1, "1 folder in", "1 thư mục trong"), (3, "3 folders in", "3 thư mục")],
+    )
+    def test_only_folders_left_are_counted_as_folders(
+        self, tmp_path, count, expected_en, expected_vi
+    ):
+        left = [tmp_path / f"dir{index}" for index in range(count)]
+        for path in left:
+            path.mkdir()
+
+        notice = FolderRemover.notice(left, tmp_path)
+
+        assert expected_en in notice
+        assert expected_vi in notice.vi
+        assert "file" not in notice and "tệp" not in notice.vi
+
+    def test_the_folder_itself_left_reads_as_one_folder(self, tmp_path):
+        assert "1 folder in" in FolderRemover.notice([tmp_path], tmp_path)
