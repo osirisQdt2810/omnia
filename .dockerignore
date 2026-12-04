@@ -1,0 +1,3 @@
+# Never send private local material into an image build context.
+archive/
+.claude/worktrees/
