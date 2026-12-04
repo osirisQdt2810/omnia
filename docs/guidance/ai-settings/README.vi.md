@@ -101,6 +101,8 @@ cứ thứ gì khác đã được gọi, nên một lần chạy thử cũng hi
 - Runtime cục bộ được cài vào thư mục riêng trong dữ liệu của Omnia, tách khỏi Anki.
 - Lần cài đầu sẽ tải nó về, có thể mất vài phút (VietTTS là lớn nhất); công tắc hiện tiến trình và
   bật lên khi xong.
+- Nếu máy tính chưa có Python phù hợp với runtime, lần cài đầu cũng tải một bản Python riêng của
+  Omnia (25–70 MB, chỉ một lần); mọi runtime sau đó đều dùng bản này.
 - Khi một tính năng cần một runtime bạn chưa cài, thông báo của nó sẽ nhắc tới tab này.
 
 ## Khi có gì đó không ổn
@@ -112,7 +114,7 @@ cứ thứ gì khác đã được gọi, nên một lần chạy thử cũng hi
 | Endpoint vừa thêm không có trong các ô chọn của Smart Notes | Đóng Cài đặt: Smart Notes làm mới các ô chọn khi cửa sổ đóng lại |
 | Giọng tải bằng **↻ Làm mới giọng** không có trong các ô chọn của Smart Notes | Cửa sổ đã đóng trước khi việc làm mới xong. Đóng rồi mở lại Smart Notes; các giọng vẫn được giữ nên lúc đó sẽ hiện ra |
 | "… chưa được cài — hãy bật nó trong … Runtime cục bộ" | Bật runtime đó trong **Runtime cục bộ** |
-| Việc cài kết thúc bằng một lỗi | Bảo đảm máy tính có mạng và đã cài Python 3, rồi bật lại |
+| Việc cài kết thúc bằng một lỗi | Bảo đảm máy tính có mạng, rồi bật lại. Nếu lỗi yêu cầu một phiên bản Python, hãy cài đúng bản đó từ python.org trước |
 | Bảng mức dùng chỉ có các mặc định | Chưa có gì khác được dùng. Các dòng hiện ra sau lần gọi đầu tiên |
 | Một tính năng chỉ lỗi trên một máy tính, nhắc tới một nhà cung cấp hoặc đòi key | Lựa chọn của nó ở **Theo tính năng** đã đi theo khi đồng bộ, nhưng máy đó chưa có key cho nhà cung cấp. Thêm key trong **🔑 Key** của máy đó, hoặc đặt dòng đó về **Mặc định của Omnia** |
 | Một nhà cung cấp ở dòng **Theo tính năng** có chữ "(đã lưu)" | Nhà cung cấp đó chưa được thiết lập trên máy tính này (một endpoint đã bị gỡ, hoặc được thêm trên máy khác). Chọn nhà cung cấp khác, hoặc thêm nó trong **🔑 Key** |

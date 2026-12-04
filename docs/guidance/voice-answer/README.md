@@ -54,8 +54,8 @@ speech into text, then:
 1. **Turn on the speech runtime.** Open *Tools → Omnia*, press the ⚙ button at the left of **AI** in
    the sidebar (**AI settings**), and switch on **Speech recognition (faster-whisper, local)** under *Native runtimes*.
    - Omnia sets up a small private environment for it (about 250 MB).
-   - This needs Python 3.10 or newer installed on your computer; if Omnia cannot find one, it
-     says so.
+   - If your computer has no Python 3.10 or newer, Omnia downloads its own copy of Python during
+     this step (25–70 MB, once).
 2. **Switch on Voice Answer** in *Tools → Omnia* → **Reviewing**.
 3. **Pick a model size** if you want another one (in *AI → Settings*, below):
 

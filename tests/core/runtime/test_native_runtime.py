@@ -83,6 +83,11 @@ class _FakeProcessRunner:
         self.is_listening_calls: list[tuple[str, int]] = []
         self.terminated: list[Any] = []
         self.capture_stdout: bytes = b""
+        self.popen_logs: list[Path | None] = []
+        self.streaming_calls: list[list[str]] = []
+        self.streaming_inputs: list[bytes | None] = []
+        self.streaming_output: bytes = b""
+        self.streaming_code: int = 0
 
     def which(self, exe: str) -> str | None:
         self.which_calls.append(exe)
@@ -123,9 +128,24 @@ class _FakeProcessRunner:
         code = self.run(argv, input=input, timeout=timeout)
         return code, self.capture_stdout
 
-    def popen(self, argv: Sequence[str]) -> _FakeProc:
+    def popen(self, argv: Sequence[str], *, log: Path | None = None) -> _FakeProc:
         self.popen_calls.append(list(argv))
+        self.popen_logs.append(log)
         return self._proc
+
+    def run_streaming(
+        self,
+        argv: Sequence[str],
+        *,
+        input: bytes | None = None,
+        on_line: Any = None,
+    ) -> tuple[int, bytes]:
+        self.streaming_calls.append(list(argv))
+        self.streaming_inputs.append(input)
+        if on_line is not None:
+            for line in self.streaming_output.decode().splitlines():
+                on_line(line)
+        return self.streaming_code, self.streaming_output
 
     def is_listening(self, host: str, port: int, timeout: float = 1.0) -> bool:
         self.is_listening_calls.append((host, port))

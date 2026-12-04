@@ -227,6 +227,14 @@ class TestUnanticipatedTransportFailures:
             with pytest.raises(ProviderError, match="network error"):
                 list(UrllibByteStreamer().stream("https://example.invalid/a.bin"))
 
+    def test_a_part_file_that_cannot_be_removed_keeps_the_real_error(self, tmp_path):
+        """An antivirus holding the ``.part`` must not turn the failure into a raw OSError."""
+        downloader = PinnedDownloader(_FakeStreamer(_BODY[:100]))
+
+        with mock.patch.object(Path, "unlink", side_effect=PermissionError("locked")):
+            with pytest.raises(DownloadFailedError, match="stopped early"):
+                downloader.fetch(_ASSET, tmp_path)
+
     def test_an_unwritable_directory_is_a_download_failure(self, tmp_path, monkeypatch):
         def _denied(*args, **kwargs):
             raise PermissionError(13, "Permission denied")
