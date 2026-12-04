@@ -282,6 +282,19 @@ class TestAgainstTheRealPlugins:
             )
             json.dumps(payload)
 
+    def test_every_deck_or_note_type_is_picked_rather_than_typed(self, plugins):
+        """A name typed by hand that matches nothing fails silently, so they are picked."""
+        typed = [
+            (plugin.id, field.key)
+            for plugin in plugins
+            if not plugin.has_custom_config_dialog()
+            for field in plugin.config_schema()
+            if ("deck" in field.key or "note_type" in field.key)
+            and field.kind not in ("deck", "note_type")
+        ]
+
+        assert typed == []
+
     def test_every_shortcut_is_recorded_rather_than_typed(self, plugins):
         """A key combination typed as text binds whatever Qt makes of the typo (ADR-042)."""
         typed = [
@@ -670,3 +683,48 @@ class TestAShortcut:
         )
 
         assert payload["fields"][0]["display"] == "f9"
+
+
+class TestAPicker:
+    """A deck or a note type: the collection's names, and the stored one kept as it is."""
+
+    @staticmethod
+    def _choices():
+        from omnia.gui.settings.controls.collection_choices import CollectionChoices
+
+        return CollectionChoices(decks=("Default", "Words"), note_types=("Basic",))
+
+    @pytest.mark.parametrize("kind", ["deck", "note_type"])
+    def test_it_gets_the_picker_control(self, kind):
+        assert control_for(_field(kind=kind)) == "picker"
+
+    def test_it_offers_the_collections_names_for_its_kind(self):
+        row = field_payload(_field(kind="deck"), "Words", choices=self._choices())
+
+        assert row["options"] == ["Default", "Words"]
+
+    def test_a_stored_name_the_collection_lacks_is_still_the_value(self):
+        row = field_payload(_field(kind="deck"), "Gone::Away", choices=self._choices())
+
+        assert row["value"] == "Gone::Away"
+        assert "Gone::Away" not in row["options"]
+
+    def test_whether_a_new_name_may_be_typed_travels(self):
+        open_ended = _field(kind="note_type", allow_new=True)
+
+        assert field_payload(open_ended, "")["allowNew"] is True
+        assert field_payload(_field(kind="note_type"), "")["allowNew"] is False
+
+    def test_without_the_collection_it_offers_nothing(self):
+        assert field_payload(_field(kind="deck"), "Default")["options"] == []
+
+    def test_the_panel_passes_the_collection_down(self):
+        payload = panel_payload(
+            plugin_id="p",
+            name="P",
+            fields=[_field(key="deck", kind="deck")],
+            values={},
+            choices=self._choices(),
+        )
+
+        assert payload["fields"][0]["options"] == ["Default", "Words"]

@@ -79,8 +79,8 @@ the corrected phrase on the back.
 | **Explain in (language)** | Only the language of the reasons behind **Why?**. |
 | **Check as** | Whether the panel opens on *written* or *spoken*. You can switch for each phrase. |
 | **Show at most** | How many fixes the panel lists at once (default 5), most important first. The corrected phrase and a saved note keep every fix. |
-| **Save to deck** | Where saved corrections go (default **Omnia::Phrase Check**). Created on the first save. |
-| **Note type** | The note type for saved corrections (default **Omnia Phrase Check**), created on the first save. |
+| **Save to deck** | Where saved corrections go (default **Omnia::Phrase Check**). Pick one of your decks, or type a new name and press Enter; a deck that does not exist yet is created on the first save. |
+| **Note type** | The note type for saved corrections (default **Omnia Phrase Check**). Pick one, or type a new name; it is created on the first save. |
 
 The model is not set here: Phrase Check uses Omnia's default text model, or the one on its card
 under **Settings → Per feature**, for a cheaper or stronger one only here.

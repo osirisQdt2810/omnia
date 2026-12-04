@@ -7,8 +7,9 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * field type -> kind (``bool``/``int``/``float``/``text``; ``str`` named like a credential ->
   ``secret``; ``str`` named like a colour -> ``color`` (rendered as a colour picker);
   ``Literal[...]`` / ``Enum`` -> ``choice`` with its values),
-* ``Field(..., renders_as="shortcut")`` -> that kind, for a value whose type does not say what it
-  means (a key combination is a ``str``; ADR-042),
+* ``Field(..., renders_as="shortcut" | "deck" | "note_type")`` -> that kind, for a value whose
+  type does not say what it means (a key combination, a deck or a note type is a ``str``;
+  ADR-042), and ``Field(..., allow_new=True)`` -> a deck or note type that may not exist yet,
 * ``Field(..., description=)`` -> the field's ``help`` (the GUI tooltip),
 * ``Field(..., title=)`` -> the label; both stay the ``Text`` pairs they were declared as,
 * ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,
@@ -75,6 +76,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     step = field_info.extra.get("step")
     section = field_info.extra.get("section")
     requires = field_info.extra.get("requires")
+    allow_new = field_info.extra.get("allow_new")
     return ConfigField(
         key=name,
         # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
@@ -99,6 +101,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         step=float(step) if _is_positive_number(step) else None,
         section=section if isinstance(section, str) else "",
         requires=requires if isinstance(requires, str) else "",
+        allow_new=allow_new is True,
     )
 
 
