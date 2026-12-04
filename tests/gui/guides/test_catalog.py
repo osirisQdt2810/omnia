@@ -258,5 +258,6 @@ class TestDefaultRoot:
 
     def test_a_deployed_guidance_folder_wins(self, deployed_addon):
         (deployed_addon / "guidance").mkdir()
+        (deployed_addon.parents[1] / "docs" / "guidance").mkdir(parents=True)
 
         assert GuideCatalog.default_root() == deployed_addon / "guidance"
