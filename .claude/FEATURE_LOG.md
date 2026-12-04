@@ -41,8 +41,8 @@ placement (`corner_css(selector, modifier)`: fixed, 44px below Anki's flag/star 
 clear of Auto Flip's ring at bottom right, stacking upwards at the bottom), prepended by Grading
 Status' and Conversation View's sheets; `core/reviewer/side.py` holds `QUESTION`/`ANSWER`/`SIDES`/
 `normalize_side`, now also used by Grading Status and Audio Speed.
-**Why:** Interview decks split one conversation over many notes; reviewing one card, the learner
-could not see what came before or after it.
+**Why:** Decks that split one conversation (an interview, a dialogue) over many notes show only
+one turn at a time: reviewing a card gives no view of what came before or after it.
 **Files:** layered per CONVENTIONS "Package structure": `src/omnia/plugins/thread_view/__init__.py`
 (the plugin only), `config.py`, `domain/{thread_spec,conversation,thread_button,load_request}.py`
 (pure), `integration/thread_reviewer.py` (web-injector glue);
@@ -358,7 +358,7 @@ describer for Grading Status. **Priority 105:** after typed_accuracy (100), whic
 on the same card (typing cards are skipped here), before word_mastery (110) so a template's own
 quiz score outranks a word count (ADR-026's "later measured wins"), and before overdue_guard
 (200), which yields to any measured grade (ADR-023).
-**Why:** the learner practises interview speaking and vocabulary and wants to answer aloud:
+**Why:** the learner practises speaking and vocabulary and wants to answer aloud:
 transcribed into the typing box where there is one, and on speaking cards to see what they said
 and whether it covered the answer's key points — offline and free by default.
 **Files:** `src/omnia/core/providers/stt/*`, `src/omnia/core/runtime/speech/{__init__,sidecar}.py`,
@@ -422,8 +422,8 @@ plus Windows discovery globs (`%LOCALAPPDATA%\Programs\Python\Python3*`, `%Progr
 `SubprocessRunner` strips `PYTHONPATH`/`PYTHONHOME` from every child and gives `popen` a stdin
 pipe; `OpenAICompatibleTTS._extra_payload` hook (empty by default; extras can only ADD keys) and
 `_post_speech(base_url=, http=)` so a managed call never rewrites shared instance state.
-**Why:** The learner chose Kokoro over Edge's neural voices for an English interview-speaking
-deck and wanted it inside Smart Notes, including a random voice per note.
+**Why:** The learner chose Kokoro over Edge's neural voices for English speaking practice
+and wanted it inside Smart Notes, including a random voice per note.
 **Files:** `src/omnia/core/providers/tts/{kokoro,kokoro_server,managed_server}.py` (new),
 `src/omnia/core/providers/tts/{__init__,openai_compatible,viettts,piper,voice_models}.py`,
 `src/omnia/core/audio/sidecar_cli.py`,

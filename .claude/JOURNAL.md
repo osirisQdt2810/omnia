@@ -37,8 +37,8 @@ Format for each entry:
 - Learner data (outside the repo, scripts in the session scratchpad): usage patterns enriched + verified;
   examples reordered so Example 1 uses the pattern; wordweb card type with random overlapping
   synonym/antonym rotation and multi-answer quizzes; synonym/antonym lists audited and repaired (1,359
-  notes); shared `_ow-<word>.mp3` audio (12,485 words); interview speaking deck (36,287 notes, 9 sections,
-  Edge audio attaching in batches); Windows profile re-synced.
+  notes); shared `_ow-<word>.mp3` audio (12,485 words); speaking practice audio attached in batches;
+  Windows profile re-synced.
 - Later the same day, merged #148–#166:
   - Memory Stages naming and its answer overlay (#148, #153);
   - the Samples & study category (#149);
@@ -55,9 +55,7 @@ Format for each entry:
   - Grading Status as a Grading-category setting (#164, ADR-035);
   - samples as one `sample.md` (#165, ADR-036);
   - the AI window renamed **Settings** (#166).
-- The learner's private speaking deck now uses the Interview Speaking note type (one note type, four
-  card templates, Memory Stages picking the format). It was migrated on a backed-up collection and
-  verified (0 render failures). Stale remote branches were deleted (only `main` and `badges` remain).
+- Stale remote branches were deleted (only `main` and `badges` remain).
 
 ### In progress
 - AnkiWeb still holds the pre-migration collection. The learner must sync the Mac and choose
