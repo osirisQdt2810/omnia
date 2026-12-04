@@ -209,6 +209,7 @@ def dialog():
             self._frames = EmbeddedFrames(
                 {}, eval_js=self.evaluated.append, parent_widget=lambda: self
             )
+            self._pane_scripts = {"settings:AI": "window.aiSettings.showTab('keys');"}
 
         def _render(self, view: str = "") -> str:
             self.rendered.append(view)
@@ -254,6 +255,7 @@ class TestSetLanguage:
 
         assert window._jobs_shown == {}
         assert window._sync_shown == (None, "")
+        assert window._pane_scripts == {}  # it was for a page that is gone
 
     def test_a_failed_write_still_switches(self, dialog):
         window = dialog(_Repo(fail=True))
