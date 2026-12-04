@@ -9,7 +9,9 @@ no key to set up.
 ## What it does
 
 Press the record shortcut (or the 🎤 button after **Edit**, in Anki's bottom bar), speak, and
-press it again. Omnia turns your speech into text, then:
+press it again. Or switch on **Auto (hands-free)** and press nothing: it listens when a question
+appears and stops when you pause, like a voice chat (see *Answer hands-free*). Omnia turns your
+speech into text, then:
 
 - **On a card with a typing box**, it types your words into the box and answers the card, just
   as if you had typed them and pressed Enter. If Typing Accuracy is on, it grades the card from
@@ -93,6 +95,46 @@ press it again. Omnia turns your speech into text, then:
   yourself.
 - For speaking cards, add a `KeyPhrases` field to the note and list the points to cover,
   separated by `||`.
+
+### Answer hands-free (Auto mode)
+
+Set **Mode** to **Auto (hands-free)**, under *Recording* in Voice Answer's settings. Each card is
+then answered like a voice chat, without pressing anything:
+
+| What happens | The 🎤 button says |
+|---|---|
+| A question appears. If it plays audio, Voice Answer waits until it has finished, so the microphone does not hear the card. | **Waiting…** |
+| The microphone opens. Say your answer when you are ready. | **Listening…**, with a dashed red outline |
+| You started speaking. Pauses to think are fine. | **Recording…**, red |
+| You stopped for longer than *End after a pause of* (1.2 s by default). | **Transcribing…**, then the result, as after a press |
+| You said nothing within *Wait for you to speak* (6 s by default). | **No answer** |
+
+Hover the button to see, above the bar, what it is doing and which key stops it.
+
+- **No answer** is an empty answer, and the review goes on: a speaking card opens its back with
+  *No answer* under **You said:**; a card with a typing box is answered with the box empty. Nothing
+  is sent to the speech recognition.
+- **To stop early**, press the shortcut or the 🎤: what you said so far is transcribed.
+- **To throw the answer away**, press **Esc**. Press the shortcut to answer by voice again.
+- **Answering the card another way** stops listening on that card: pressing a button or a box on
+  it (a choice in Memory Stages' answer panel, for example) or typing into a box. Showing the answer
+  before you speak stops it too. Press the shortcut to answer by voice after all.
+- **To hear the question again**, press **R**: listening waits while it plays, and starts again when
+  it ends.
+- **Auto Flip** does not turn the question over while you answer hands-free. Once the card is
+  answered, its answer side is timed as usual.
+- **Only some note types:** under **Fields per note type**, give a note type its own **Mode**:
+  *Manual*, *Auto (hands-free)*, or *As set above* (the **Mode** under *Recording*). With **Mode**
+  on *Manual*, only the note types you set to *Auto* listen.
+
+**Tips**
+
+- Use headphones: through speakers, the microphone can hear the card's audio, or another app.
+- A quiet room works best. In a noisy one, set **Sensitivity** to *Low*.
+- If it cuts you off while you are still thinking, raise **End after a pause of** (up to 3 s). If it
+  waits too long after you finish, lower it.
+- If it does not notice you speaking, set **Sensitivity** to *High*, or move closer to the
+  microphone. If you need longer before you start, raise **Wait for you to speak**.
 
 ### Using a cloud or self-hosted service instead
 
@@ -189,6 +231,10 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 - Cards with a typing box are always left to Typing Accuracy.
 - With **Grading Status** on, its label says when Voice Answer will grade a card, and why.
 
+An empty answer (**No answer**, in Auto mode) is graded **Again** while *Grade speaking cards from
+coverage* is on, whether or not the note lists key phrases: nothing was said. With it off, you grade
+the card yourself, as with any other answer.
+
 ## Card templates
 
 - On the back of a speaking card, the result is also handed to the card's own template, so a
@@ -224,21 +270,27 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 >   computer you review on. Switching it off there removes the models too.
 > - A cloud or self-hosted service sends your recording to that service; the local engine sends
 >   nothing.
-> - Auto Flip's timer keeps running while you record: pause it (Ctrl+J) or give these cards a
->   longer delay.
+> - In Manual mode, Auto Flip's timer keeps running while you record: pause it (Ctrl+J) or give
+>   these cards a longer delay. In Auto mode it waits for your answer.
 
 ## Settings
 
 The settings are grouped under **Recording**, **Note types**, **Checking** and **Grading**. A
 setting that only matters while a switch is on (**Position**, **Meaning match**, **Good from**,
-**Hard from**) is greyed until you turn that switch on; its value is kept.
+**Hard from**) is greyed until you turn that switch on, and the hands-free settings are greyed until
+**Mode** is *Auto (hands-free)*; their values are kept.
 
 | Setting | What it does |
 |---|---|
 | **Record shortcut** | The key that starts and stops a recording (default Ctrl+Shift+R). To change it, press **Change…**, then press the keys; **Esc** cancels and **Backspace** clears. A new shortcut takes effect from the next review session. |
+| **Mode** | *Manual* (the default): press to start and again to stop. *Auto (hands-free)*: listens when a question appears and stops when you pause (see *Answer hands-free*). |
+| **Wait for you to speak** | Auto only: how long it listens for you to start before the answer is *No answer* (default 6 s, from 2 to 30 s). |
+| **End after a pause of** | Auto only: how long a pause has to be to end your answer (default 1.2 s, from 0.5 to 3 s). A shorter pause is hesitation, and your answer goes on. |
+| **Longest answer** | Auto only: your answer is stopped and transcribed this long after you started speaking, pause or not (default 60 s, up to 90 s). |
+| **Sensitivity** | Auto only: how loud you must speak for your answer to start. *Low* for a noisy room, *Medium* (the default), *High* for a quiet voice in a quiet room. |
 | **Show the answer after transcribing** | On: the card is answered (or its back opened) as soon as your words are in. Off: they wait until you press Enter or Show Answer. |
 | **Show the 🎤 button** / **Position** | The microphone button, and where it sits: **Bottom bar, after Edit** (the default) or a corner of the card area. Off: only the shortcut records. |
-| **Fields per note type** | Each listed note type's model answer fields, key phrases field and language (see *Give a note type its own fields*). A note type not in the list is worked out from its cards. |
+| **Fields per note type** | Each listed note type's model answer fields, key phrases field, language and mode (see *Give a note type its own fields* and *Answer hands-free*). A note type not in the list is worked out from its cards. |
 | **Default language** | The language you answer in, on every note type that does not set its own, picked from the list. **Detect automatically** lets the model work it out, which is slower and guesses short answers wrong. The engine and its model size are chosen in *AI → Settings* (see *Set it up*). |
 | **Phrase match** | How much of a key phrase must be said for a ✓ (default 60%). |
 | **Also check meaning (local model)** / **Ask the AI for feedback** | The two optional check tiers. |
@@ -256,6 +308,13 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | No 🎤 after **Edit** | In a very narrow window the 🎤 gives way to Anki's answer buttons, and below about 580 pixels Anki hides Edit itself. **Hide bottom bar during review** in Anki's preferences hides the whole bar until you move the pointer down to it. Widen the window, or pick a corner in **Position**. The shortcut works either way. |
 | The shortcut does nothing | Another key (Anki's or an add-on's) already uses it, and Omnia showed a message naming it when you started reviewing. Pick another key in *Record shortcut*. The 🎤 button works either way. A new shortcut takes effect from the next review session. |
 | The first transcription takes long | The model is downloading (the progress window says so). Later ones take a few seconds; a smaller model is faster. |
-| The card flipped by itself while you were speaking | Auto Flip's timer keeps running while you record. Pause it (Ctrl+J) or give it a longer delay for these cards. |
+| The card flipped by itself while you were speaking | In Manual mode, Auto Flip's timer keeps running while you record. Pause it (Ctrl+J), give it a longer delay for these cards, or switch **Mode** to *Auto (hands-free)*, where it waits for your answer. |
+| Auto mode cuts you off while you are still thinking | Raise **End after a pause of** (up to 3 s). |
+| *No answer* although you spoke | It did not hear you start. Set **Sensitivity** to *High*, speak a little louder or closer to the microphone, or raise **Wait for you to speak**. |
+| Auto mode records the card's own audio, or starts by itself | The microphone hears the speakers or the room. Use headphones; in a noisy room set **Sensitivity** to *Low*. |
+| Auto mode keeps listening after you have finished | Background noise sounds like speech to it. Set **Sensitivity** to *Low* or move somewhere quieter; press the shortcut to stop now. It stops at **Longest answer** anyway. |
+| *"No sound reached Omnia from the microphone"* | The microphone sent nothing. Check that it is connected, chosen as the system's input, and that Anki may use it. |
+| *"Could not listen for your answer"* | The microphone could not be opened for listening; the message says why. Press the shortcut to try again, or set **Mode** back to *Manual*. |
+| Listening stopped when you clicked on the card | Pressing a button or a box on the card answers it another way. Press the shortcut to answer by voice. |
 | What you said is compared with the wrong text | Voice Answer picked another field than you meant, or follows the *Model answer fields* you set in an earlier version. Add the note type under **Fields per note type**: leave *Model answer fields* on *Detect from the card* to let each card say (a reversed card then uses its own side), or choose the fields (see *Speaking cards: what is checked*). |
 | A key phrase you said is marked ✗ | The recogniser may have heard a different word (look at *You said:*), or *Phrase match* is too strict. Lower it a little, or turn on the meaning check. |

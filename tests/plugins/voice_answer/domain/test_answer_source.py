@@ -198,3 +198,35 @@ class TestLanguage:
 
     def test_the_default_may_be_detect(self):
         assert _resolver(language="").language_for("Basic") == ""
+
+
+class TestHandsFree:
+    def test_the_mode_applies_to_every_note_type_without_its_own(self):
+        assert _resolver(mode="auto").hands_free("Basic")
+        assert not _resolver().hands_free("Basic")
+
+    def test_a_note_types_own_mode_wins_either_way(self):
+        resolver = _resolver(
+            mode="auto",
+            note_types={"Quiz": {"mode": "manual"}, "Talk": {"mode": "auto"}},
+        )
+        manual = _resolver(note_types={"Talk": {"mode": "auto"}})
+
+        assert not resolver.hands_free("Quiz")
+        assert manual.hands_free("Talk") and not manual.hands_free("Basic")
+
+    def test_a_blank_or_unknown_entry_follows_the_mode(self):
+        resolver = _resolver(
+            mode="auto", note_types={"A": {"mode": ""}, "B": {"mode": "robot"}}
+        )
+
+        assert resolver.hands_free("A") and resolver.hands_free("B")
+
+    def test_an_unknown_mode_is_manual(self):
+        assert not _resolver(mode="push_to_talk").hands_free("Basic")
+
+    def test_whether_any_card_can_listen(self):
+        assert _resolver(mode="auto").hands_free_anywhere()
+        assert _resolver(note_types={"T": {"mode": "auto"}}).hands_free_anywhere()
+        assert not _resolver(note_types={"T": "odd"}).hands_free_anywhere()
+        assert not _resolver().hands_free_anywhere()

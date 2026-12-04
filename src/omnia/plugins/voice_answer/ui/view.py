@@ -28,12 +28,20 @@ LABELS = {
     # the meaning check (whose first run downloads its model) does not look finished.
     "pending_meaning": Text("Checking the meaning…", "Đang kiểm tra nghĩa…"),
     "pending_feedback": Text("Asking the AI for feedback…", "Đang nhờ AI nhận xét…"),
+    # Where the transcript goes when a hands-free listen heard nothing in time.
+    "no_answer": Text("No answer", "Không có câu trả lời"),
 }
 
 IDLE = "idle"
 RECORDING = "recording"
 TRANSCRIBING = "transcribing"
 ERROR = "error"
+#: Hands-free (Auto mode): the card's own audio is still playing; the microphone is not open.
+WAITING = "waiting"
+#: Hands-free: the microphone is open and nothing has been said yet.
+LISTENING = "listening"
+#: Hands-free: nothing was said in time; the answer was empty (a look, not a phase).
+NO_ANSWER = "no_answer"
 
 #: Its corner on the card when it is not in the bar: where it always sat before the bar.
 DEFAULT_CORNER = "bottom_left"
@@ -81,6 +89,11 @@ class VoiceView:
             .replace("__TEXT__", json.dumps(text))
             .replace("__SUBMIT__", json.dumps(bool(submit)))
         )
+
+    @staticmethod
+    def watch_js() -> str:
+        """Install (once) what tells Python of Esc and of a click or a key in the card."""
+        return _JS["WATCH"]
 
     @staticmethod
     def remove_js() -> str:

@@ -50,6 +50,11 @@ if TYPE_CHECKING:
 
 #: The answer fields Voice Answer always read before it could tell them from the card.
 LEGACY_ANSWER_FIELDS = ("Back", "Say")
+#: How a recording starts and stops (``mode``, globally and per note type): a press each way,
+#: or hands-free.
+MANUAL = "manual"
+AUTO = "auto"
+MODES = (MANUAL, AUTO)
 _NOT_A_LETTER = re.compile(r"[^0-9a-z]+")
 _PICTURE = re.compile(r"<img\b", re.IGNORECASE)
 
@@ -100,6 +105,7 @@ class ModelAnswerResolver:
             else None
         )
         self._language = str(settings.language or "").strip()
+        self._mode = str(settings.mode)
 
     def answer(self, card: CardView) -> ModelAnswer:
         """What a spoken answer to ``card`` is compared with (see the module docstring)."""
@@ -139,6 +145,25 @@ class ModelAnswerResolver:
         if isinstance(chosen, str) and chosen.strip():
             return chosen.strip()
         return self._language
+
+    def hands_free(self, note_type: str) -> bool:
+        """Whether ``note_type``'s cards listen hands-free: its entry's mode, else the global.
+
+        A mode this build does not know (a newer build's, or a typo) is no choice at all: a
+        blank or unknown entry follows the global mode, and an unknown global mode is Manual.
+        """
+        entry = self._entry(note_type)
+        chosen = entry.get("mode") if entry is not None else None
+        if chosen in MODES:
+            return bool(chosen == AUTO)
+        return self._mode == AUTO
+
+    def hands_free_anywhere(self) -> bool:
+        """Whether any card can be answered hands-free (the mode, or one note type's)."""
+        return self._mode == AUTO or any(
+            isinstance(entry, Mapping) and entry.get("mode") == AUTO
+            for entry in self._entries.values()
+        )
 
     # --- the steps ----------------------------------------------------------------------
     def _named_answer_fields(self, card: CardView) -> Optional[tuple[str, ...]]:

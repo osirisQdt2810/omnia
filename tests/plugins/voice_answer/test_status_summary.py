@@ -19,3 +19,10 @@ class TestTheLine:
         line = VoiceAnswerPlugin().status_summary({"shortcut": ""})
 
         assert tr(line) == "No record shortcut"
+
+    def test_hands_free_says_so(self):
+        line = VoiceAnswerPlugin().status_summary(
+            {"shortcut": "F9", "mode": "auto", "grade_from_coverage": True}
+        )
+
+        assert tr(line) == "Record with F9 · hands-free · grades from what you said"

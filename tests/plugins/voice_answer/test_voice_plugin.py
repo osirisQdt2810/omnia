@@ -23,6 +23,7 @@ from omnia.plugins.voice_answer.domain.shortcut import (
 from tests.plugins.voice_answer.voice_fakes import (
     FakeBridge,
     FakeCard,
+    FakeListener,
     FakeRecorder,
     FakeSTT,
 )
@@ -59,9 +60,19 @@ def env(monkeypatch, gui_hooks):
         anki_compat, "show_tooltip", lambda text, period_ms=None: tooltips.append(text)
     )
     monkeypatch.setattr(anki_compat, "shortcut_already_taken", lambda seq: [])
+    monkeypatch.setattr(anki_compat, "audio_still_playing", lambda: False)
+    listener = FakeListener()
+    # Hands-free turns are driven through the fake: what the detector would have heard.
+    monkeypatch.setattr(
+        "omnia.plugins.voice_answer.TurnListener", lambda *_a, **_k: listener
+    )
 
     space = types.SimpleNamespace(
-        reviewer=reviewer, evals=evals, tooltips=tooltips, hooks=gui_hooks
+        reviewer=reviewer,
+        evals=evals,
+        tooltips=tooltips,
+        hooks=gui_hooks,
+        listener=listener,
     )
 
     def enable(bridge=None, **settings):
@@ -435,4 +446,200 @@ class TestSettings:
             "answer_fields",
             "key_phrases_field",
             "language",
+            "mode",
         ]
+
+
+class TestHandsFreeWiring:
+    """Auto mode: the card's audio is watched, Esc and a takeover reach the controller."""
+
+    _AUDIO_HOOKS = (
+        "reviewer_will_play_question_sounds",
+        "av_player_will_play",
+        "av_player_did_end_playing",
+    )
+
+    def test_manual_mode_watches_no_audio(self, env):
+        env.enable()
+        web = env.ctx.web
+
+        assert web._assets["voice_answer"].question_js == ""
+        assert ("voice_answer", "media_busy") not in web._router._handlers
+        assert [getattr(env.hooks, h).count() for h in self._AUDIO_HOOKS] == [0, 0, 0]
+
+    def test_auto_mode_watches_the_cards_own_audio(self, env):
+        env.enable(mode="auto")
+        web = env.ctx.web
+
+        assert "__omniaMediaWatch" in web._assets["voice_answer"].question_js
+        assert '"voice_answer"' in web._assets["voice_answer"].question_js
+        assert {("voice_answer", "media_busy"), ("voice_answer", "media_idle")} <= set(
+            web._router._handlers
+        )
+        assert [getattr(env.hooks, h).count() for h in self._AUDIO_HOOKS] == [1, 1, 1]
+
+    def test_one_note_type_in_auto_mode_is_enough(self, env):
+        env.enable(note_types={"Interview": {"mode": "auto"}})
+
+        assert env.hooks.av_player_did_end_playing.count() == 1
+
+    def test_disable_leaves_no_hook_behind(self, env):
+        plugin = env.enable(mode="auto")
+
+        plugin.on_disable(env.ctx)
+
+        for hook in (
+            *self._AUDIO_HOOKS,
+            "reviewer_did_show_question",
+            "reviewer_did_show_answer",
+            "reviewer_will_end",
+            "state_shortcuts_will_change",
+        ):
+            assert getattr(env.hooks, hook).count() == 0, hook
+        assert not env.ctx.web._router._handlers
+
+    def test_the_bar_button_shows_every_state_of_a_turn(self, env):
+        from omnia.plugins.voice_answer.domain.listening.turn_detector import (
+            SPEECH_STARTED,
+            TURN_ENDED,
+        )
+        from omnia.plugins.voice_answer.services.hands_free import SETTLE_MS
+
+        env.enable(mode="auto")
+        env.bridge.defer = True
+        states = []
+
+        def look():
+            (spec,) = env.ctx.bar.specs()
+            states.append((spec["state"], spec["label"]))
+
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        look()
+        env.bridge.fire_timers(SETTLE_MS)
+        look()
+        env.listener.emit(SPEECH_STARTED, 400)
+        look()
+        env.listener.emit(TURN_ENDED, 2000)
+        look()
+        env.bridge.run_deferred()
+        look()
+
+        assert states == [
+            ("waiting", "Waiting…"),
+            ("listening", "Listening…"),
+            ("recording", "Recording…"),
+            ("transcribing", "Transcribing…"),
+            ("idle", "It will pay off"),
+        ]
+
+    def test_no_answer_is_shown_on_the_bar_button(self, env):
+        from omnia.plugins.voice_answer.domain.listening.turn_detector import NO_SPEECH
+        from omnia.plugins.voice_answer.services.hands_free import SETTLE_MS
+
+        env.enable(mode="auto")
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        env.bridge.fire_timers(SETTLE_MS)
+
+        env.listener.emit(NO_SPEECH, 6000)
+
+        (spec,) = env.ctx.bar.specs()
+        assert (spec["state"], spec["label"]) == ("no_answer", "No answer")
+        assert spec["name"].startswith("Nothing was heard, so the answer is empty.")
+
+    def test_each_state_says_what_to_do_in_a_tip_above_the_bar(self, env):
+        from omnia.plugins.voice_answer.services.hands_free import SETTLE_MS
+
+        env.enable(mode="auto")
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        waiting = env.ctx.bar.specs()[0]["name"]
+        env.bridge.fire_timers(SETTLE_MS)
+        listening = env.ctx.bar.specs()[0]["name"]
+
+        assert "Ctrl+Shift+R: listen now. Esc: cancel." in waiting
+        assert "Ctrl+Shift+R: stop now. Esc: cancel." in listening
+
+    def test_esc_from_the_reviewer_cancels(self, env):
+        plugin = env.enable(mode="auto")
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+
+        handled, result = env.ctx.web._router.dispatch(
+            "omnia:voice_answer:cancel", env.reviewer
+        )
+
+        assert handled and result == {"ok": True}
+        assert plugin._controller.phase == "idle"
+
+    def test_esc_from_another_webview_is_refused(self, env):
+        plugin = env.enable(mode="auto")
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+
+        _handled, result = env.ctx.web._router.dispatch(
+            "omnia:voice_answer:cancel", object()
+        )
+
+        assert result == {"ok": False} and plugin._controller.phase == "waiting"
+
+    def test_a_press_in_the_card_takes_over(self, env):
+        plugin = env.enable(mode="auto")
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+
+        env.ctx.web._router.dispatch("omnia:voice_answer:interact", env.reviewer)
+
+        assert plugin._controller.phase == "idle"
+
+    def test_the_templates_audio_reaches_the_gate(self, env):
+        plugin = env.enable(mode="auto")
+        message = 'omnia:{"plugin": "voice_answer", "op": "media_busy", "data": {}}'
+
+        env.ctx.web._router.dispatch(message, env.reviewer)
+
+        assert plugin._gate.quiet is False
+
+    def test_showing_the_answer_before_speaking_stands_down(self, env):
+        from omnia.plugins.voice_answer.services.hands_free import SETTLE_MS
+
+        plugin = env.enable(mode="auto")
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        env.bridge.fire_timers(SETTLE_MS)
+
+        env.hooks.reviewer_did_show_answer.fire(env.bridge.card)
+
+        assert plugin._controller.phase == "idle"
+
+
+class TestGradingAnEmptyAnswer:
+    def _say_nothing(self, env):
+        from omnia.plugins.voice_answer.domain.listening.turn_detector import NO_SPEECH
+        from omnia.plugins.voice_answer.services.hands_free import SETTLE_MS
+
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        env.bridge.fire_timers(SETTLE_MS)
+        env.listener.emit(NO_SPEECH, 6000)
+
+    def test_with_coverage_grading_it_is_again(self, env):
+        env.enable(mode="auto", grade_from_coverage=True)
+        self._say_nothing(env)
+
+        (status,) = env.ctx.ease.describe_all(env.bridge.card)
+        assert status.state == "measured: Again"
+        assert status.reason == "Nothing was said; this replaces the button you press."
+        assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).final == 1
+
+    def test_it_is_again_even_on_a_note_without_key_phrases(self, env):
+        card = FakeCard(fields={"Back": "Training pays off in the long run."})
+        env.enable(mode="auto", grade_from_coverage=True, bridge=FakeBridge(card=card))
+        self._say_nothing(env)
+
+        assert env.ctx.ease.decide(card, 3, ease_max=4).final == 1
+
+    def test_without_coverage_grading_the_learner_grades(self, env):
+        env.enable(mode="auto")
+        self._say_nothing(env)
+
+        assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()
+
+    def test_a_typing_card_is_left_to_typing_accuracy(self, env):
+        env.enable(mode="auto", grade_from_coverage=True, bridge=FakeBridge(box=True))
+        self._say_nothing(env)
+
+        assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()

@@ -22,8 +22,11 @@ from omnia.plugins.voice_answer.ui.view import (
     ERROR,
     IDLE,
     LABELS,
+    LISTENING,
+    NO_ANSWER,
     RECORDING,
     TRANSCRIBING,
+    WAITING,
     VoiceView,
 )
 
@@ -34,8 +37,11 @@ __all__ = [
     "ICON",
     "IDLE",
     "LABELS",
+    "LISTENING",
+    "NO_ANSWER",
     "RECORDING",
     "TRANSCRIBING",
+    "WAITING",
     "BarRecordButton",
     "ButtonState",
     "CardRecordButton",

@@ -24,8 +24,9 @@ class ButtonLook:
         label: Text after the icon, cut with an ellipsis when long; ``""`` for the icon alone.
         tip: What hovering it says, in a tip opened above the bar; ``""`` for none. A button
             with a panel opens its panel instead.
-        state: One lower-case word the bar styles the button by (``"recording"``,
-            ``"transcribing"``, ``"error"``); ``""`` or any other word for the plain look.
+        state: One lower-case word the bar styles the button by (``"listening"``,
+            ``"recording"``, ``"transcribing"``, ``"error"``); ``""`` or any other word for the
+            plain look.
     """
 
     icon: str

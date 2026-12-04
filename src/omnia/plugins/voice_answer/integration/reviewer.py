@@ -9,9 +9,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, services
+from omnia.core.logging import get_logger
 from omnia.plugins.voice_answer.domain.answer import field_text
 from omnia.plugins.voice_answer.domain.answer_source import CardView
+
+logger = get_logger("voice_answer")
+
+#: What Auto Flip publishes while it is on (ADR-019: asked by name, never imported).
+_AUTO_FLIP_SERVICE = "auto_flip.runtime"
 
 
 class ReviewerBridge:
@@ -56,6 +62,25 @@ class ReviewerBridge:
     def single_shot(self, milliseconds: int, callback: Callable[[], None]) -> None:
         """Run ``callback`` once on the main thread after ``milliseconds``."""
         anki_compat.single_shot(milliseconds, callback)
+
+    def run_on_main(self, callback: Callable[[], None]) -> None:
+        """Run ``callback`` on the main thread (posted from another thread)."""
+        anki_compat.run_on_main(callback)
+
+    def hold_auto_flip(self, card_id: int) -> None:
+        """Keep Auto Flip from turning ``card_id``'s question over: it is being answered aloud.
+
+        Through the capability Auto Flip publishes while it is on, as Memory Stages' answer
+        overlay holds it; the hold lasts until the card is answered. Nothing when it is off.
+        """
+        hold = getattr(services.lookup(_AUTO_FLIP_SERVICE), "hold_question", None)
+        if not callable(hold):
+            return
+        try:
+            hold(card_id)
+        # Another plugin's failure must not cost the answer; its timer then simply runs.
+        except Exception:
+            logger.exception("voice_answer: could not hold Auto Flip's question timer")
 
     def has_typing_box(self, card: Any) -> bool:
         """Whether ``card``'s front template asks for a typed answer (``{{type:…}}``)."""

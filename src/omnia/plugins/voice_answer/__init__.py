@@ -12,9 +12,15 @@ stt`` — local faster-whisper by default, so the voice never leaves the machine
   meaning check (:mod:`.domain.check.semantic`, local model) and AI feedback
   (:mod:`.domain.check.feedback`, the Smart Notes LLM).
 
+In **Auto mode** (hands-free) nothing is pressed: on the note types it applies to, the
+question's own audio is waited for (the signals Auto Flip waits on, and the shared HTML5 media
+watcher), the microphone is opened, and the turn ends after a pause; nothing said in time is an
+empty answer. Auto Flip's question timer is held meanwhile, through the capability it publishes
+(ADR-019).
+
 Grading stays the learner's unless they switch on "grade speaking cards from coverage": then
 the key-phrase score is a MEASURED ease in the shared pipeline (ADR-023), with a describer so
-Grading Status can say why (ADR-028). It does not route through Word Mastery's template-score
+Grading Status can say why (ADR-028). An empty answer is graded Again there. It does not route through Word Mastery's template-score
 message: that seam belongs to another plugin, is only listened to while that plugin is on, and
 grades a quiz (any miss is Hard, slow is Hard) — a spoken answer's coverage needs its own marks.
 
@@ -23,11 +29,13 @@ an ``omnia:voice`` event (cancelable) carries it; a template that draws it itsel
 ``preventDefault()`` and Omnia's panel is not drawn. Its keys are append-only.
 
 Layered: :mod:`.domain` (pure: the model answer, the transcript, the three check tiers, the
-coverage grade, the record key), :mod:`.services` (the record → transcribe → deliver
-controller), :mod:`.integration` (the reviewer bridge over ``anki_compat``), :mod:`.ui` (the
-card scripts and the 🎤 button), :mod:`.config` (the settings model), ``gui/voice_answer/web``
-(the script and stylesheet). This module is the plugin and nothing else; ``MicRecorder`` is
-bound here because tests replace it on this module.
+coverage grade, the record key, the hands-free voice activity detector), :mod:`.services` (the
+record → transcribe → deliver controller, its hands-free turns, the turn listener),
+:mod:`.integration` (the reviewer bridge over ``anki_compat``, the question-audio gate),
+:mod:`.ui` (the card scripts and the 🎤 button), :mod:`.config` (the settings model),
+``gui/voice_answer/web`` (the script and stylesheet). This module is the plugin and nothing
+else; ``MicRecorder`` and ``LiveMicInput`` are bound here because tests replace them on this
+module.
 """
 
 from __future__ import annotations
@@ -37,6 +45,7 @@ from typing import Any, Optional, cast
 
 from omnia.core import anki_compat, i18n
 from omnia.core.ai_presets import AIChoice, AINeed
+from omnia.core.audio.live_input import LiveMicInput
 from omnia.core.audio.recorder import MicRecorder
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
@@ -46,13 +55,17 @@ from omnia.core.registry import register
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR, BarButton
 from omnia.core.reviewer.corner import CORNERS
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
+from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.voice_answer.domain.answer_source import AUTO, ModelAnswerResolver
 from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
-from omnia.plugins.voice_answer.domain.grading import CoverageGrader
+from omnia.plugins.voice_answer.domain.grading import EASE_AGAIN, CoverageGrader
 from omnia.plugins.voice_answer.domain.shortcut import ReviewerShortcut
+from omnia.plugins.voice_answer.integration.audio_gate import QuestionAudioGate
 from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
-from omnia.plugins.voice_answer.services.controller import VoiceController
+from omnia.plugins.voice_answer.services.hands_free import HandsFreeController
+from omnia.plugins.voice_answer.services.turn_listener import TurnListener
 from omnia.plugins.voice_answer.ui.record_button import (
     BarRecordButton,
     CardRecordButton,
@@ -81,6 +94,7 @@ _BAR_ORDER = 10
 _SUMMARY_RECORD = Text("Record with {keys}", "Ghi âm bằng {keys}")
 _SUMMARY_NO_RECORD = Text("No record shortcut", "Chưa có phím ghi âm")
 _SUMMARY_GRADES = Text("grades from what you said", "chấm theo những gì bạn nói")
+_SUMMARY_HANDS_FREE = Text("hands-free", "rảnh tay")
 
 
 @register("voice_answer")
@@ -118,8 +132,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "**Tips**\n"
         "- Enable the speech runtime once in AI → Settings → Native runtimes; the model "
         "downloads the first time you speak.\n"
-        "- Auto Flip's timer keeps running while you speak: pause it with Ctrl+J or "
-        "give it a longer delay.",
+        "- Mode → Auto (hands-free): it listens by itself once the question's audio ends, "
+        "and stops when you pause. Use headphones.\n"
+        "- In Manual mode Auto Flip's timer keeps running while you speak: pause it with "
+        "Ctrl+J or give it a longer delay. In Auto mode it waits for your answer.",
         "**Đây là gì**\n"
         "- Trả lời thẻ bằng giọng nói. Nhấn Ctrl+Shift+R (hoặc nút 🎤 sau nút Edit, ở thanh "
         "dưới cùng của Anki), nói, rồi nhấn lại.\n"
@@ -142,8 +158,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "**Mẹo**\n"
         "- Bật speech runtime một lần trong AI → Cài đặt → Runtime cục bộ; model được tải "
         "về lần đầu bạn nói.\n"
-        "- Đồng hồ của Auto Flip vẫn chạy khi bạn nói: tạm dừng nó bằng Ctrl+J hoặc cho nó "
-        "khoảng chờ dài hơn.",
+        "- Chế độ → Tự động (rảnh tay): tự nghe khi audio của câu hỏi phát xong, và dừng "
+        "khi bạn ngừng nói. Hãy dùng tai nghe.\n"
+        "- Ở chế độ Thủ công, đồng hồ của Auto Flip vẫn chạy khi bạn nói: tạm dừng nó bằng "
+        "Ctrl+J hoặc cho nó khoảng chờ dài hơn. Ở chế độ Tự động nó chờ bạn trả lời.",
     )
     usage = Text(
         "Turn on speech recognition in AI → Settings → Native runtimes, then press "
@@ -174,11 +192,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
     )
 
     def __init__(self) -> None:
-        self._controller: Optional[VoiceController] = None
+        self._controller: Optional[HandsFreeController] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
         self._grader = CoverageGrader()
         self._warned_shortcut = False
+        self._gate = QuestionAudioGate()
+        self._hooks: list[tuple[str, Callable[..., Any]]] = []
 
     @classmethod
     def legacy_ai_choices(
@@ -222,6 +242,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 else _SUMMARY_NO_RECORD
             )
         ]
+        if settings.mode == AUTO:
+            parts.append(_SUMMARY_HANDS_FREE)
         if settings.grade_from_coverage:
             parts.append(_SUMMARY_GRADES)
         return i18n.join(" · ", parts)
@@ -232,7 +254,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._grader = CoverageGrader(settings.good_from, settings.hard_from)
         self._warned_shortcut = False
         grading = settings.grade_from_coverage
-        self._controller = VoiceController(
+        self._gate = QuestionAudioGate()
+        self._controller = HandsFreeController(
             settings,
             bridge=self._bridge,
             recorder=MicRecorder(),
@@ -246,8 +269,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ),
             on_change=ctx.ease.announce_status_change if grading else lambda: None,
             button=self._record_button(ctx, settings),
+            listener=TurnListener(LiveMicInput(), post=self._bridge.run_on_main),
+            gate=self._gate,
         )
-        ctx.web.add_asset(self.id, WebAsset(css=CSS))
+        hands_free = ModelAnswerResolver(settings).hands_free_anywhere()
+        # The card's own template audio is watched only where a card can listen hands-free.
+        question_js = MediaWatch.script(self.id) if hands_free else ""
+        ctx.web.add_asset(self.id, WebAsset(css=CSS, question_js=question_js))
         ctx.web.add_dynamic(
             self.id,
             on_question=self._controller.question_js,
@@ -255,12 +283,29 @@ class VoiceAnswerPlugin(FeaturePlugin):
         )
         ctx.web.add_handler(self.id, "toggle", self._on_toggle)
         ctx.web.add_handler(self.id, "no_box", self._on_no_box)
+        ctx.web.add_handler(self.id, "cancel", self._on_cancel)
+        ctx.web.add_handler(self.id, "interact", self._on_interact)
         if grading:
             ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
             ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
-        anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
-        anki_compat.subscribe_hook("reviewer_will_end", self._on_review_end)
-        anki_compat.subscribe_hook("state_shortcuts_will_change", self._on_shortcuts)
+        self._hooks = [
+            ("reviewer_did_show_question", self._on_question),
+            ("reviewer_did_show_answer", self._on_answer),
+            ("reviewer_will_end", self._on_review_end),
+            ("state_shortcuts_will_change", self._on_shortcuts),
+        ]
+        if hands_free:
+            ctx.web.add_handler(self.id, MEDIA_BUSY, self._gate.media_busy)
+            ctx.web.add_handler(self.id, MEDIA_IDLE, self._gate.media_idle)
+            # Before ``reviewer_did_show_question``: the gate knows the question's sounds by
+            # the time the controller asks whether they have ended.
+            self._hooks += [
+                ("reviewer_will_play_question_sounds", self._gate.question_sounds),
+                ("av_player_will_play", self._gate.clip_started),
+                ("av_player_did_end_playing", self._gate.clip_ended),
+            ]
+        for hook, callback in self._hooks:
+            anki_compat.subscribe_hook(hook, callback)
 
     def _record_button(
         self, ctx: PluginContext, settings: VoiceAnswerSettings
@@ -283,9 +328,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.bar.remove_button(self.id)
         ctx.ease.remove_transformer(self.id)
         ctx.ease.remove_describer(self.id)
-        anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
-        anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
-        anki_compat.unsubscribe_hook("state_shortcuts_will_change", self._on_shortcuts)
+        for hook, callback in self._hooks:
+            anki_compat.unsubscribe_hook(hook, callback)
+        self._hooks = []
         if self._controller is not None:
             self._controller.on_review_end()
         self._controller = None
@@ -297,6 +342,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def _on_question(self, card: Any) -> None:
         if self._controller is not None:
             self._controller.on_question(card)
+
+    def _on_answer(self, _card: Any) -> None:
+        if self._controller is not None:
+            self._controller.on_answer_shown()
 
     def _on_review_end(self) -> None:
         if self._controller is not None:
@@ -360,6 +409,20 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._controller.on_no_box()
         return {"ok": True}
 
+    def _on_cancel(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
+        """Esc in the card: drop the take in progress (nothing when none is)."""
+        if self._controller is None or not self._from_reviewer(context):
+            return {"ok": False}
+        self._controller.cancel()
+        return {"ok": True}
+
+    def _on_interact(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
+        """A press or a key in the card: a hands-free take gives way to it."""
+        if self._controller is None or not self._from_reviewer(context):
+            return {"ok": False}
+        self._controller.take_over()
+        return {"ok": True}
+
     @staticmethod
     def _from_reviewer(context: Any) -> bool:
         reviewer = getattr(anki_compat.main_window(), "reviewer", None)
@@ -377,9 +440,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
         result = controller.take_result(card) if apply else controller.result_for(card)
         # A typing card is Typing Accuracy's to grade, even when the answer was spoken on its
         # answer side (a re-record there is shown, not typed into the already-compared box).
-        if result is None or result.typed or result.report is None:
+        if result is None or result.typed or self._bridge.has_typing_box(card):
             return None
-        if self._bridge.has_typing_box(card):
+        if result.empty:
+            # Nothing was said: whatever the note lists, the card was not answered.
+            return MeasuredEase(EASE_AGAIN)
+        if result.report is None:
             return None
         score = result.report.grade_score
         return None if score is None else MeasuredEase(self._grader.ease_for(score))
@@ -390,6 +456,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if controller is None or self._bridge.has_typing_box(card):
             return None
         result = controller.result_for(card)
+        if result is not None and not result.typed and result.empty:
+            return self._grader.empty_status(self.id, self.name)
         if result is not None and not result.typed:
             # Only key-phrase coverage grades: a report without it (no key phrases, or a
             # language the check cannot split into words) grades nothing.

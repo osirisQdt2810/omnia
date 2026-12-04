@@ -33,3 +33,39 @@ class TestTheCardAsTheResolverReadsIt:
         monkeypatch.setattr(anki_compat, "card_note_type_name", gone)
 
         assert ReviewerBridge().card_view(FakeCard()).note_type == ""
+
+
+class TestHoldingAutoFlip:
+    """Through the capability Auto Flip publishes while it is on (ADR-019), never an import."""
+
+    def test_the_question_is_held_when_auto_flip_is_on(self):
+        from omnia.core import services
+
+        held: list[int] = []
+        services.provide(
+            "auto_flip.runtime",
+            type("R", (), {"hold_question": lambda _s, cid: held.append(cid)})(),
+        )
+        try:
+            ReviewerBridge().hold_auto_flip(7)
+        finally:
+            services.revoke("auto_flip.runtime")
+
+        assert held == [7]
+
+    def test_nothing_happens_when_auto_flip_is_off(self):
+        ReviewerBridge().hold_auto_flip(7)  # no service: no error
+
+    def test_its_failure_does_not_cost_the_answer(self):
+        from omnia.core import services
+
+        def broken(_self, _cid):
+            raise RuntimeError("timer gone")
+
+        services.provide(
+            "auto_flip.runtime", type("R", (), {"hold_question": broken})()
+        )
+        try:
+            ReviewerBridge().hold_auto_flip(7)
+        finally:
+            services.revoke("auto_flip.runtime")
