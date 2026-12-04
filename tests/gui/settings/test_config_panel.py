@@ -851,3 +851,79 @@ class TestANoteTypeMap:
                 choices=self._choices(),
             )
         )
+
+
+class TestTheUiHints:
+    """``unit``, ``format``, ``choice_help`` and ``off_label`` travel to the page as words."""
+
+    def test_a_number_carries_its_unit_and_format(self):
+        payload = field_payload(
+            _field(kind="float", default=3.0, minimum=0, maximum=120, unit="s"), 3.0
+        )
+
+        assert (payload["control"], payload["unit"], payload["format"]) == (
+            "number",
+            "s",
+            "",
+        )
+
+    def test_a_slider_carries_its_format(self):
+        payload = field_payload(
+            _field(kind="float", minimum=0.0, maximum=1.0, format="percent"), 0.7
+        )
+
+        assert (payload["control"], payload["format"]) == ("slider", "percent")
+
+    def test_each_choice_carries_its_line_index_for_index(self):
+        field = _field(
+            kind="choice",
+            default="a",
+            choices=("a", "b"),
+            choice_help={"b": Text("Does B", "Làm B")},
+        )
+
+        payload = field_payload(field, "c")
+
+        # The stored value it does not know is kept as a choice, with no line of its own.
+        assert payload["choices"] == ["a", "b", "c"]
+        assert payload["choiceHelp"] == ["", "Does B", ""]
+
+    def test_a_choice_without_lines_carries_none(self):
+        payload = field_payload(_field(kind="choice", choices=("a", "b")), "a")
+
+        assert "choiceHelp" not in payload
+
+    def test_a_number_whose_0_means_never_says_so_and_what_on_brings_back(self):
+        field = _field(
+            kind="int", default=7, minimum=0, maximum=3650, off_label="Never"
+        )
+
+        payload = field_payload(field, 0)
+
+        assert (payload["offLabel"], payload["onValue"], payload["value"]) == (
+            "Never",
+            7,
+            0,
+        )
+
+    def test_with_a_default_of_0_on_brings_back_one_step(self):
+        field = _field(
+            kind="int", default=0, minimum=0, maximum=3650, off_label="Never"
+        )
+
+        assert field_payload(field, 0)["onValue"] == 1
+
+    def test_the_words_are_in_the_page_language(self):
+        i18n.set_language("vi")
+        field = _field(
+            kind="int",
+            default=7,
+            minimum=0,
+            maximum=3650,
+            unit=Text("days", "ngày"),
+            off_label=Text("Never", "Không bao giờ"),
+        )
+
+        payload = field_payload(field, 7)
+
+        assert (payload["unit"], payload["offLabel"]) == ("ngày", "Không bao giờ")

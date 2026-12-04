@@ -23,7 +23,7 @@ mpv): the mpv call reports False, the HTML path still works, and nothing raises 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core import anki_compat
@@ -65,6 +65,8 @@ _ACTION_BACK_UP = Text(
 _ACTION_BACK_DOWN = Text(
     "Omnia · Audio: slow down (back side)", "Omnia · Âm thanh: giảm tốc (mặt sau)"
 )
+# Its line on the settings overview (``status_summary``).
+_SUMMARY = Text("Front {front}×, back {back}×", "Mặt trước {front}×, mặt sau {back}×")
 
 
 def build_speed_js() -> str:
@@ -156,6 +158,18 @@ class AudioSpeedPlugin(FeaturePlugin):
         # rendered can be made to sound different right now, so this decides what mpv and the
         # live page are told. Starts on the question side because that is what a card opens on.
         self._side = QUESTION
+
+    def status_summary(
+        self,
+        values: Mapping[str, Any],
+        *,
+        describe_shortcut: Callable[[str], str] = str,
+    ) -> str:
+        """``"Front 1.25×, back 1×"``: both sides' speeds, on the settings overview."""
+        settings = AudioSpeedSettings.parse_obj(values)
+        return _SUMMARY.format(
+            front=f"{settings.rate:g}", back=f"{settings.answer_rate:g}"
+        )
 
     # -- lifecycle ------------------------------------------------------------------------
 

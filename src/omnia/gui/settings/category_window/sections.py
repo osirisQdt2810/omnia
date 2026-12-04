@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import tr
+from omnia.gui.settings.categories import feature_style
 from omnia.gui.settings.config_panel import ShortcutDescriber, panel_payload
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -60,7 +61,8 @@ class CategorySettings:
         has_guide: bool = False,
         describe_shortcut: ShortcutDescriber = str,
     ) -> dict[str, Any]:
-        """One tab as the window's page draws it: the plugin's panel payload, plus its words.
+        """One tab as the window's page draws it: the plugin's panel payload, its words, and
+        its icon and hue.
 
         The fields are the plugin's declared ones, through the same payload builder the
         settings page uses, so a section reads exactly as its panel did.
@@ -74,4 +76,7 @@ class CategorySettings:
         )
         payload["description"] = tr(plugin.description)
         payload["guide"] = has_guide
+        style = feature_style(plugin.id, plugin.group)
+        payload["icon"] = style.icon
+        payload["hue"] = style.hue
         return payload

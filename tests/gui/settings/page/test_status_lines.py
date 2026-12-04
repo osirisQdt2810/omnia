@@ -1,115 +1,55 @@
-"""Tests for each feature's status line on the overview."""
+"""Tests for the overview's status lines: each plugin's own, asked safely.
+
+What each line SAYS is its plugin's (``tests/plugins/<plugin>/test_status_summary.py``); this is
+the page's side of it — the shortcut writer handed on, and a line that cannot be written left
+out rather than taking the page down.
+"""
 
 from __future__ import annotations
 
 import pytest
 
-from omnia.core import i18n
 from omnia.core.i18n import tr
+from omnia.core.plugin import FeaturePlugin
 from omnia.gui.settings.page import StatusLines
+from omnia.plugins.auto_flip import AutoFlipPlugin
+from omnia.plugins.voice_answer import VoiceAnswerPlugin
 
 
-def _line(plugin_id: str, values: dict, **kw) -> str:
-    return tr(StatusLines(**kw).of(plugin_id, values))
+class _Silent(FeaturePlugin):
+    id = "silent"
 
 
-class TestEachLine:
-    def test_auto_flip_says_its_timing_and_waiting(self):
-        assert _line("auto_flip", {}) == "Question 3 s, answer 3 s · waits for audio"
-        assert (
-            _line(
-                "auto_flip",
-                {
-                    "delay_question_seconds": 2.5,
-                    "delay_answer_seconds": 8.0,
-                    "wait_for_audio": False,
-                },
-            )
-            == "Question 2.5 s, answer 8 s"
-        )
+class _Broken(FeaturePlugin):
+    id = "broken"
 
-    def test_auto_flip_in_semi_auto_says_who_flips(self):
-        line = _line("auto_flip", {"mode": "semi_auto", "wait_for_audio": False})
+    def status_summary(self, values, *, describe_shortcut=str) -> str:
+        raise AttributeError("no such setting")
 
-        assert line == "You flip; answer 3 s"
 
-    def test_audio_speed_says_both_rates(self):
-        assert _line("audio_speed", {"rate": 1.25}) == "Front 1.25×, back 1×"
+class TestTheLines:
+    def test_a_plugins_own_line_is_shown(self):
+        line = StatusLines().of(AutoFlipPlugin(), {"delay_question_seconds": 5.0})
 
-    def test_voice_answer_says_its_keys_as_this_platform_writes_them(self):
-        line = _line(
-            "voice_answer",
-            {"shortcut": "Ctrl+Shift+R", "grade_from_coverage": True},
-            describe_shortcut=lambda keys: "⇧⌘R",
-        )
+        assert tr(line) == "Question 5 s, answer 3 s · waits for audio"
 
-        assert line == "Record with ⇧⌘R · grades from what you said"
-        assert _line("voice_answer", {"shortcut": ""}) == "No record shortcut"
+    def test_the_pages_shortcut_writer_is_handed_on(self):
+        lines = StatusLines(describe_shortcut=lambda keys: "⇧⌘R")
 
-    def test_typing_accuracy_says_its_marks(self):
-        assert _line("typed_accuracy", {}) == "Pass mark 70%"
-        assert (
-            _line(
-                "typed_accuracy",
-                {"threshold": 0.8, "again_threshold": 0.4, "high_threshold": 0.95},
-            )
-            == "Again below 40% · Pass mark 80% · Easy from 95%"
-        )
+        line = lines.of(VoiceAnswerPlugin(), {"shortcut": "Ctrl+Shift+R"})
 
-    def test_a_band_switched_off_is_not_said(self):
-        line = _line(
-            "typed_accuracy",
-            {
-                "again_threshold": 0.4,
-                "again_ease": "no",
-                "high_threshold": 0.95,
-                "high_ease": "no",
-            },
-        )
-
-        assert line == "Pass mark 70%"
-
-    def test_overdue_guard_says_when_it_caps_and_when_it_escalates(self):
-        assert (
-            _line("overdue_guard", {})
-            == "Caps to Hard from 0.8× the interval late · Again when Hard would wait over 7 days"
-        )
-        assert (
-            _line("overdue_guard", {"force_again_after_days": 0})
-            == "Caps to Hard from 0.8× the interval late"
-        )
-
-    def test_phrase_check_says_its_languages_and_deck(self):
-        line = _line(
-            "phrase_check",
-            {
-                "target_language": "English",
-                "language": "Vietnamese",
-                "save_deck": "Fixes",
-            },
-        )
-
-        assert line == "Corrects into English, explains in Vietnamese · saves to Fixes"
+        assert tr(line) == "Record with ⇧⌘R"
 
 
 class TestWhenThereIsNoLine:
-    def test_a_feature_without_one_shows_its_description(self):
-        assert StatusLines().of("smart_notes", {}) == ""
+    def test_a_plugin_without_one_shows_its_description(self):
+        assert StatusLines().of(_Silent(), {}) == ""
 
     @pytest.mark.parametrize(
-        "values",
-        [{"delay_answer_seconds": "soon"}, {"delay_answer_seconds": None}],
+        "values", [{"delay_answer_seconds": "soon"}, {"delay_answer_seconds": None}]
     )
     def test_a_value_another_build_wrote_wrong_leaves_it_out(self, values):
-        assert StatusLines().of("auto_flip", values) == ""
+        assert StatusLines().of(AutoFlipPlugin(), values) == ""
 
-
-class TestTheLanguage:
-    def test_every_line_reads_vietnamese_in_vietnamese(self):
-        i18n.set_language("vi")
-
-        assert (
-            _line("auto_flip", {})
-            == "Câu hỏi 3 giây, đáp án 3 giây · chờ audio phát xong"
-        )
-        assert _line("typed_accuracy", {}) == "Ngưỡng đạt 70%"
+    def test_a_line_that_cannot_be_written_leaves_it_out(self):
+        assert StatusLines().of(_Broken(), {}) == ""

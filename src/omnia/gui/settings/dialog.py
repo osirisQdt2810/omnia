@@ -29,8 +29,9 @@ from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
     describe_shortcut,
 )
-from omnia.gui.settings.html import build_settings_html
+from omnia.gui.settings.html import SAVE_BEFORE_CLOSE, build_settings_html
 from omnia.gui.settings.page import FeatureModel, StatusLines, status_text
+from omnia.gui.settings.previews import Previews
 from omnia.gui.settings.undo import SettingsUndo
 from omnia.gui.web_dialog import WebDialog
 
@@ -63,6 +64,8 @@ HANDLERS = {
     "stop-job": "_on_stop_job",
     "guide": "_on_guide",
     "set-language": "_on_set_language",
+    "preview": "_on_preview",
+    "close": "_on_close",
 }
 
 
@@ -113,6 +116,7 @@ class SettingsDialog(WebDialog):
             width=width,
             height=height,
             minimum=self.MINIMUM,
+            save_before_close=SAVE_BEFORE_CLOSE,
         )
 
     def _window_title(self) -> str:
@@ -169,8 +173,11 @@ class SettingsDialog(WebDialog):
 
     def _status_line(self, plugin_id: str) -> str:
         """``plugin_id``'s line on the overview, from what is stored now."""
+        plugin = self._plugin(plugin_id)
+        if plugin is None:
+            return ""
         return self._status_lines.of(
-            plugin_id, stored_values(self._manager.config, plugin_id)
+            plugin, stored_values(self._manager.config, plugin_id)
         )
 
     # --- pycmd handlers -------------------------------------------------------------
@@ -249,6 +256,21 @@ class SettingsDialog(WebDialog):
             # Read once per panel, on the main thread (it is cheap), for the pickers.
             choices=CollectionChoices.read(),
         )
+
+    def _on_preview(self, data: dict[str, Any]) -> dict[str, Any]:
+        """What a feature's rules say about the values on its pane, for its live preview."""
+        plugin = self._plugin(str(data.get("id", "")))
+        return Previews.answer(plugin, data) if plugin is not None else {}
+
+    def _on_close(self, _data: dict[str, Any]) -> None:
+        """The page has saved what it held: close, deferred off this bridge callback.
+
+        Tearing the webview down from inside its own ``pycmd`` callback would leave the page
+        waiting for an answer from a view that is gone.
+        """
+        from aqt.qt import QTimer
+
+        QTimer.singleShot(0, self.close_now)
 
     def _on_capture_shortcut(self, data: dict[str, Any]) -> None:
         """Record a new key combination for one shortcut field of the open panel.

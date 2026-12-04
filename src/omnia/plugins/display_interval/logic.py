@@ -28,3 +28,12 @@ def format_interval(seconds: int) -> str:
     if seconds < _YEAR:
         return f"{round(seconds / _MONTH)}mo"
     return f"{seconds / _YEAR:.1f}y"
+
+
+def interval_label(seconds: int) -> str:
+    """The grading bar's label for an interval: ``"interval: 12d"``.
+
+    One place for the words, so the settings page's preview says exactly what the reviewer
+    does.
+    """
+    return f"interval: {format_interval(seconds)}"

@@ -35,6 +35,11 @@ class AutoFlipDeckOverride(PersistedModel):
     delay_answer_seconds: float = Field(3.0, ge=0)
 
 
+_SECONDS = Text("s", "giây")
+_TIMING = Text("Timing", "Thời gian")
+_WAITING = Text("While waiting", "Trong khi chờ")
+
+
 class AutoFlipSettings(PersistedModel):
     """Settings for the auto-flip feature."""
 
@@ -52,31 +57,37 @@ class AutoFlipSettings(PersistedModel):
             AUTO: Text("Auto", "Tự động"),
             SEMI_AUTO: Text("Semi-auto", "Bán tự động"),
         },
+        choice_help={
+            AUTO: Text(
+                "Flips the question, then grades the answer",
+                "Tự lật câu hỏi, rồi chấm đáp án",
+            ),
+            SEMI_AUTO: Text(
+                "You flip with Enter or Space; the answer is graded on its timer",
+                "Bạn tự lật bằng Enter hoặc Space; đáp án được chấm khi hết giờ",
+            ),
+        },
         description=Text(
-            "Which sides Omnia advances for you.\n"
-            "• Auto: the question flips to the answer, then the answer is graded Good.\n"
-            "• Semi-auto: you flip the question yourself (Enter or Space); the answer is then\n"
-            "  graded Good after the answer delay. The question delay is not used.",
-            "Những mặt Omnia tự chuyển giúp bạn.\n"
-            "• Tự động: câu hỏi tự lật sang đáp án, rồi đáp án được chấm Good.\n"
-            "• Bán tự động: bạn tự lật câu hỏi (Enter hoặc Space); sau khoảng chờ của đáp án,\n"
-            "  thẻ được chấm Good. Khoảng chờ ở câu hỏi không được dùng.",
+            "Which sides Omnia turns over and grades for you.\n"
+            "In Semi-auto the question delay is not used.",
+            "Những mặt Omnia tự lật và chấm giúp bạn.\n"
+            "Ở chế độ Bán tự động, khoảng chờ ở câu hỏi không được dùng.",
         ),
     )
     delay_question_seconds: float = Field(
         3.0,
         ge=0,
         le=120,
-        title=Text("Delay question seconds", "Chờ ở câu hỏi (giây)"),
+        title=Text("Question shown for", "Câu hỏi hiện trong"),
+        unit=_SECONDS,
+        section=_TIMING,
         description=Text(
-            "How long the question side stays up before Omnia auto-flips it to the answer.\n"
-            "• In seconds (0 = flip as soon as the question renders).\n"
-            "• Per-deck overrides take precedence (deck gear menu → Auto-Flip…).\n"
+            "Then the card flips to the answer; 0 flips at once.\n"
+            "• A deck's own delays win (the deck's gear menu → Omnia: Auto-Flip…).\n"
             "• Not used in Semi-auto mode, where you flip the question yourself.",
-            "Mặt câu hỏi hiện bao lâu trước khi Omnia tự lật sang đáp án.\n"
-            "• Tính bằng giây (0 = lật ngay khi câu hỏi hiện ra).\n"
-            "• Thiết lập riêng của từng deck được ưu tiên (menu bánh răng của deck → "
-            "Auto-Flip…).\n"
+            "Rồi thẻ lật sang đáp án; 0 là lật ngay.\n"
+            "• Khoảng chờ riêng của một deck được ưu tiên (menu bánh răng của deck → "
+            "Omnia: Auto-Flip…).\n"
             "• Không dùng ở chế độ Bán tự động, khi bạn tự lật câu hỏi.",
         ),
     )
@@ -84,29 +95,29 @@ class AutoFlipSettings(PersistedModel):
         3.0,
         ge=0,
         le=120,
-        title=Text("Delay answer seconds", "Chờ ở đáp án (giây)"),
+        title=Text("Answer shown for", "Đáp án hiện trong"),
+        unit=_SECONDS,
+        section=_TIMING,
         description=Text(
-            "How long the answer side stays up before Omnia auto-grades Good and advances.\n"
-            "• In seconds (0 = grade as soon as the answer renders).\n"
-            "• Press Enter first to cancel the pending auto-grade and take over manually.",
-            "Mặt đáp án hiện bao lâu trước khi Omnia tự chấm Good và sang thẻ tiếp.\n"
-            "• Tính bằng giây (0 = chấm ngay khi đáp án hiện ra).\n"
-            "• Nhấn Enter trước để hủy lượt tự chấm đang chờ và tự làm tiếp.",
+            "Then the card is graded Good; 0 grades at once.\n"
+            "• Press Enter first to cancel the pending grade and grade it yourself.",
+            "Rồi thẻ được chấm Good; 0 là chấm ngay.\n"
+            "• Nhấn Enter trước để hủy lượt chấm đang chờ và tự chấm.",
         ),
     )
     wait_for_audio: bool = Field(
         True,
-        title=Text("Wait for audio", "Chờ âm thanh"),
+        title=Text("Wait for the card's audio", "Chờ audio của thẻ"),
+        section=_WAITING,
         description=Text(
-            "Wait for the card's audio to finish before starting the countdown.\n"
-            "• On: the countdown begins only once all of the side's sounds have played —\n"
-            "  both Anki [sound:…] tags and audio the template plays itself via JS/HTML5\n"
-            "  (e.g. a hidden <audio> player fed by play buttons or an autoplay script).\n"
+            "The countdown starts once the side's sound has finished.\n"
+            "• Counts both Anki [sound:…] tags and audio the template plays itself via\n"
+            "  JS/HTML5 (e.g. a hidden <audio> player fed by play buttons or an autoplay\n"
+            "  script).\n"
             "• Off: the countdown starts as soon as the side is shown.\n"
             "• Keeps a card from flipping before you have heard it.",
-            "Chờ âm thanh của thẻ phát xong rồi mới bắt đầu đếm ngược.\n"
-            "• Bật: chỉ bắt đầu đếm khi mọi âm thanh của mặt đó đã phát xong —\n"
-            "  cả thẻ [sound:…] của Anki lẫn âm thanh template tự phát bằng JS/HTML5\n"
+            "Đếm ngược chỉ bắt đầu khi âm thanh của mặt đó đã phát xong.\n"
+            "• Tính cả thẻ [sound:…] của Anki lẫn âm thanh template tự phát bằng JS/HTML5\n"
             "  (ví dụ một trình phát <audio> ẩn chạy bằng nút bấm hoặc script tự phát).\n"
             "• Tắt: đếm ngược bắt đầu ngay khi mặt đó hiện ra.\n"
             "• Giúp thẻ không bị lật trước khi bạn kịp nghe.",
@@ -114,14 +125,13 @@ class AutoFlipSettings(PersistedModel):
     )
     show_timer: bool = Field(
         True,
-        title=Text("Show timer", "Hiện đồng hồ"),
+        title=Text("Show the countdown ring", "Hiện vòng đếm ngược"),
+        section=_WAITING,
         description=Text(
-            "Show the shrinking countdown ring in the corner while a flip/grade is pending.\n"
-            "• On: a visual ring counts down to the auto action.\n"
-            "• Off: the timer still runs, just without the on-screen ring.",
-            "Hiện vòng đếm ngược thu nhỏ dần ở góc khi đang chờ lật/chấm.\n"
-            "• Bật: một vòng tròn đếm ngược tới thao tác tự động.\n"
-            "• Tắt: đồng hồ vẫn chạy, chỉ không hiện vòng trên màn hình.",
+            "A ring in the corner counts down to the next step.\n"
+            "• Off: the timer still runs, just without the ring.",
+            "Một vòng tròn ở góc đếm ngược tới bước tiếp theo.\n"
+            "• Tắt: đồng hồ vẫn chạy, chỉ không hiện vòng.",
         ),
     )
     # deck id (as a string) -> override; empty means "use the global delays everywhere".

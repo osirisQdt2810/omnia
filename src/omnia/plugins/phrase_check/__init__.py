@@ -34,7 +34,7 @@ from typing import Any, Optional
 # ``services`` to it, which would replace a plain ``services`` name bound here.
 from omnia.core import services as core_services
 from omnia.core.ai_presets import AIChoice, AINeed
-from omnia.core.i18n import Text
+from omnia.core.i18n import Text, join
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField, FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -70,6 +70,13 @@ CHECK_SERVICE = "phrase_check.check"
 #: spends nothing and writes to the collection — and a clipper that can do one is not thereby
 #: entitled to do the other.
 SAVE_SERVICE = "phrase_check.save"
+
+# Its line on the settings overview (``status_summary``).
+_SUMMARY_CORRECTS = Text(
+    "Corrects into {target}, explains in {explain}",
+    "Sửa sang {target}, giải thích bằng {explain}",
+)
+_SUMMARY_SAVES_TO = Text("saves to {deck}", "lưu vào {deck}")
 
 
 @register("phrase_check")
@@ -168,6 +175,23 @@ class PhraseCheckPlugin(FeaturePlugin):
         would be two controls for one decision, free to disagree.
         """
         return [field for field in super().config_schema(repo) if field.key != "model"]
+
+    def status_summary(
+        self,
+        values: Mapping[str, Any],
+        *,
+        describe_shortcut: Callable[[str], str] = str,
+    ) -> str:
+        """Its two languages and the deck it saves to, on the settings overview."""
+        settings = PhraseCheckSettings.parse_obj(values)
+        parts = [
+            _SUMMARY_CORRECTS.format(
+                target=settings.target_language, explain=settings.language
+            )
+        ]
+        if settings.save_deck:
+            parts.append(_SUMMARY_SAVES_TO.format(deck=settings.save_deck))
+        return join(" · ", parts)
 
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx

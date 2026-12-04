@@ -27,6 +27,12 @@ class _Fields(FeaturePlugin):
     def config_schema(self, repo=None) -> list[ConfigField]:
         return [ConfigField("delay", "Delay", "float", 3.0)]
 
+    def status_summary(self, values, *, describe_shortcut=str) -> str:
+        return f"Delay {values.get('delay', 3.0):g} s"
+
+    def settings_preview(self, values, example) -> dict:
+        return {"delay": values["delay"], "example": dict(example)}
+
 
 class _Window(FeaturePlugin):
     id = "smart_notes"
@@ -181,11 +187,15 @@ class TestEachFeaturesModel:
             usage = "Type the answer."
             guide = "typed-accuracy"
 
+            def status_summary(self, values, *, describe_shortcut=str) -> str:
+                return "Pass mark 70%"
+
         shipped = {"typed-accuracy"}
         window = types.SimpleNamespace(
             _manager=types.SimpleNamespace(config=_Repo(), is_active=lambda _id: True),
             _guide_catalog=types.SimpleNamespace(has=lambda slug: slug in shipped),
             _status_lines=StatusLines(),
+            _plugin=lambda _plugin_id: _Plugin(),
         )
         window._status_line = lambda plugin_id: SettingsDialog._status_line(
             window, plugin_id
@@ -219,14 +229,48 @@ class TestAStateIsPushedWithItsLine:
         from omnia.gui.settings.page import StatusLines
 
         dialog._status_lines = StatusLines()
-        saved = types.SimpleNamespace(dict=lambda: {"delay_question_seconds": 5.0})
+        saved = types.SimpleNamespace(dict=lambda: {"delay": 5.0})
         dialog._manager.config.feature_settings = lambda _id: saved
         pushed: list = []
         dialog.eval_js = pushed.append
 
         dialog._push_card_state("auto_flip")
 
-        assert '"line": "Question 5 s, answer 3 s \\u00b7 waits for audio"' in pushed[0]
+        assert '"line": "Delay 5 s"' in pushed[0]
+
+
+class TestThePreviewOp:
+    def test_it_answers_with_the_features_own_preview(self, dialog):
+        assert HANDLERS["preview"] == "_on_preview"
+
+        answer = dialog._on_preview(
+            {"id": "auto_flip", "values": {"delay": 4.0}, "example": {"late": 9}}
+        )
+
+        assert answer == {"delay": 4.0, "example": {"late": 9}}
+
+    def test_values_it_cannot_read_draw_from_the_values_alone(self, dialog):
+        # Half-made values on the page: the plugin refuses them, the page draws without.
+        assert dialog._on_preview({"id": "auto_flip", "values": {}}) == {}
+
+    def test_an_unknown_feature_has_none(self, dialog):
+        assert dialog._on_preview({"id": "gone", "values": {}}) == {}
+
+
+class TestClosingSavesFirst:
+    def test_the_window_asks_its_page_to_save_before_it_closes(self):
+        from omnia.gui.settings.html import SAVE_BEFORE_CLOSE
+
+        assert "omniaBeforeClose" in SAVE_BEFORE_CLOSE
+
+    def test_the_page_saying_it_saved_closes_the_window(self, dialog):
+        closed: list = []
+        dialog.close_now = lambda: closed.append(True)
+
+        assert HANDLERS["close"] == "_on_close"
+        dialog._on_close({})
+
+        assert closed == [True]
 
 
 class _Written(_Repo):

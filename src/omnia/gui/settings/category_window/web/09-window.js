@@ -1,13 +1,15 @@
   /**
    * A category's settings window — part 2 of 2 of its own script: each tab's form, kept saved as
-   * it changes (the settings form's 05-apply), with Undo; Close and the guides. This fragment
-   * CLOSES the IIFE.
+   * it changes (the settings form's 05-apply), with Undo, and its section's live preview above it
+   * (05-preview); Close and the guides. This fragment CLOSES the IIFE.
    */
 
   const note = document.getElementById("omnia-window-note");
-  // Each tab's form, and what keeps it saved: a tab is sent on its own, as it changes.
+  // Each tab's form, what keeps it saved (a tab is sent on its own, as it changes), and its
+  // preview.
   const tabForms = {};
   const tabSavers = {};
+  const tabPreviews = {};
 
   /**
    * Draw one tab's settings and keep them saved as they change.
@@ -18,10 +20,15 @@
     if (!container) {
       return;
     }
+    // Drawn again in place, after an Undo.
     if (tabSavers[tab.id]) {
-      tabSavers[tab.id].stop();  // drawn again in place, after an Undo
+      tabSavers[tab.id].stop();
+    }
+    if (tabPreviews[tab.id]) {
+      tabPreviews[tab.id].stop();
     }
     tabForms[tab.id] = buildForm(container, tab.fields || []);
+    tabPreviews[tab.id] = attachPreview(tab.id, container, tabForms[tab.id]);
     const names = namesOf(tab.fields || []);
     tabSavers[tab.id] = autoApply(tabForms[tab.id], {
       save: function (values, done) {
@@ -66,20 +73,10 @@
     });
   }
 
+  // What is still waiting to be saved goes first (05-apply), as when the window is closed any
+  // other way.
   document.querySelector(".omnia-window-close").addEventListener("click", function () {
-    // What is still waiting to be saved goes first.
-    let left = Object.keys(tabSavers).length;
-    const close = function () {
-      left -= 1;
-      if (left <= 0) {
-        send("close", {}, null);
-      }
-    };
-    if (!left) {
-      send("close", {}, null);
-      return;
-    }
-    Object.keys(tabSavers).forEach(function (id) { tabSavers[id].flush(close); });
+    window.omniaBeforeClose();
   });
   document.querySelectorAll(".omnia-guide").forEach(function (btn) {
     btn.addEventListener("click", function () {

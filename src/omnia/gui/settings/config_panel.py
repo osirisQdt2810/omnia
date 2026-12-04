@@ -15,7 +15,12 @@ judgement rather than a lookup:
 * a ``choice`` of more is a dropdown, because a segmented control of eight model ids is a wall;
 * a number with BOTH bounds is a slider with a live readout — the bounds are the useful part of
   such a setting and a spin box hides them;
-* a number with an open end is a plain field, because a slider needs somewhere to end;
+* a number with an open end is a stepper, because a slider needs somewhere to end;
+* a number says what it counts and how it reads, inside its control (``unit``, ``format``:
+  "3.0 s", "70%", "0.8×"), and one whose 0 means "never" is a switch with the number beside it
+  (``off_label``);
+* a choice whose options each carry a sentence (``choice_help``) is drawn as cards, each
+  option with what picking it does;
 * several cutoffs a model declares as one :class:`~omnia.core.plugin.Bands` track are one
   control: handles on a single track, with each band between them a toggle;
 * a key combination is recorded by pressing it, never typed: the page shows it the way this
@@ -216,10 +221,17 @@ def field_payload(
     if control in ("segmented", "dropdown"):
         payload["choices"] = _choices_with(field, current)
         payload["choiceLabels"] = _choice_labels(field, payload["choices"])
+        if field.choice_help:
+            payload["choiceHelp"] = _choice_help(field, payload["choices"])
     if control in ("slider", "number", "bands"):
         payload["min"] = field.minimum
         payload["max"] = field.maximum
         payload["step"] = _step(field)
+        payload["unit"] = tr(field.unit)
+        payload["format"] = field.format
+    if control == "number" and field.off_label:
+        payload["offLabel"] = tr(field.off_label)
+        payload["onValue"] = _on_value(field)
     if control == "shortcut":
         payload["display"] = (
             describe_shortcut(payload["value"]) if payload["value"] else ""
@@ -344,6 +356,25 @@ def _choice_labels(field: ConfigField, choices: list[str]) -> list[str]:
     """
     labels = field.choice_labels or {}
     return [tr(labels[choice]) if choice in labels else choice for choice in choices]
+
+
+def _choice_help(field: ConfigField, choices: list[str]) -> list[str]:
+    """The line each of ``choices`` carries as a card, index for index; ``""`` for none."""
+    help_of = field.choice_help or {}
+    return [tr(help_of[choice]) if choice in help_of else "" for choice in choices]
+
+
+def _on_value(field: ConfigField) -> Any:
+    """What a number whose 0 means "never" becomes when its switch is turned on from 0.
+
+    Its default when that is not 0 (the value a learner who never touched it had), else the
+    smallest step above 0 the field allows.
+    """
+    default = _as_json(field.default, field)
+    if default:
+        return default
+    low = float(field.minimum or 0)
+    return _as_json(max(low, _step(field)), field)
 
 
 def _as_json(value: Any, field: ConfigField) -> Any:
