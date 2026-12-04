@@ -18,12 +18,34 @@ and marshalling that onto the Qt main thread is the caller's job.
 
 from __future__ import annotations
 
-from omnia.core.sync.pull.clash import (
-    KEEP,
-    OVERRIDE,
-    Clashes,
-    NoteTypeClash,
-    find_clashes,
+from omnia.core.sync.identity.machine import (
+    MachineIdentity,
+    MachineSettings,
+    access_code,
+    machine_id,
+)
+from omnia.core.sync.identity.pairing import (
+    DEFAULT_PORT,
+    GROUP,
+    ID_DIGITS,
+    PASSCODE_DIGITS,
+    PairingAddress,
+    PairingError,
+    format_machine_id,
+    format_passcode,
+    new_token,
+    parse_machine_id,
+    parse_passcode,
+)
+from omnia.core.sync.identity.reachability import (
+    KIND_LAN,
+    KIND_MESH,
+    KIND_OTHER,
+    KIND_ULA,
+    KIND_VIRTUAL,
+    Address,
+    local_addresses,
+    rank_addresses,
 )
 from omnia.core.sync.protocol.client import (
     PACK_TIMEOUT_SECONDS,
@@ -39,29 +61,26 @@ from omnia.core.sync.protocol.inventory import (
     InventoryError,
     NoteTypeEntry,
 )
-from omnia.core.sync.identity.machine import (
-    MachineIdentity,
-    MachineSettings,
-    access_code,
-    machine_id,
-)
 from omnia.core.sync.protocol.package import (
     PackageError,
     PackageOffer,
     PackageRequest,
 )
-from omnia.core.sync.identity.pairing import (
-    DEFAULT_PORT,
-    GROUP,
-    ID_DIGITS,
-    PASSCODE_DIGITS,
-    PairingAddress,
-    PairingError,
-    format_machine_id,
-    format_passcode,
-    new_token,
-    parse_machine_id,
-    parse_passcode,
+from omnia.core.sync.protocol.service import (
+    HELLO_PATH,
+    INVENTORY_PATH,
+    LOCKOUT_SECONDS,
+    MAX_ATTEMPTS,
+    PACKAGE_PATH,
+    TOKEN_HEADER,
+    Session,
+)
+from omnia.core.sync.pull.clash import (
+    KEEP,
+    OVERRIDE,
+    Clashes,
+    NoteTypeClash,
+    find_clashes,
 )
 from omnia.core.sync.pull.progress import (
     DONE,
@@ -74,30 +93,11 @@ from omnia.core.sync.pull.progress import (
     format_bytes,
     format_duration,
 )
-from omnia.core.sync.identity.reachability import (
-    KIND_LAN,
-    KIND_MESH,
-    KIND_OTHER,
-    KIND_ULA,
-    KIND_VIRTUAL,
-    Address,
-    local_addresses,
-    rank_addresses,
-)
 from omnia.core.sync.pull.selection import (
     DROPPED,
     IDLE,
     NEEDED,
     OfferSelection,
-)
-from omnia.core.sync.protocol.service import (
-    HELLO_PATH,
-    INVENTORY_PATH,
-    LOCKOUT_SECONDS,
-    MAX_ATTEMPTS,
-    PACKAGE_PATH,
-    TOKEN_HEADER,
-    Session,
 )
 from omnia.core.sync.pull.tree import (
     PARTIAL,
