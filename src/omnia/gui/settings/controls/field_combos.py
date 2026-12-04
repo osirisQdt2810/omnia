@@ -8,7 +8,7 @@ offer them.
 
 Thin glue by design: which entries a dropdown has — and what happens to a stored value the
 note type no longer has — is decided by the pure
-:class:`~omnia.plugins.note_maintenance.field_choices.FieldChoices`, so that rule is testable
+:class:`~omnia.gui.settings.controls.field_choices.FieldChoices`, so that rule is testable
 headless and cannot drift between the single-field control and the map's two columns.
 """
 
@@ -28,7 +28,7 @@ from aqt.qt import (  # type: ignore[attr-defined]
 )
 
 from omnia.core.i18n import Text, t
-from omnia.plugins.note_maintenance.field_choices import FieldChoices
+from omnia.gui.settings.controls.field_choices import FieldChoices
 
 #: What an empty target means in a ``{source: target}`` map — the option's own blank.
 _IN_PLACE_LABEL = Text("(rewrite the source field)", "(ghi đè field nguồn)")
