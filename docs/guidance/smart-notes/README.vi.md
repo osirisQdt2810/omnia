@@ -38,8 +38,10 @@ Nên biết:
 Cửa sổ hiện mỗi lần một note type:
 
 - trên cùng là **model mà các field này dùng** cho chữ, giọng nói và hình ảnh: lựa chọn riêng của
-  Smart Notes ở **Cài đặt → Theo tính năng**, hoặc mặc định của Omnia. **Đổi trong Cài đặt** mở cửa
-  sổ đó;
+  Smart Notes ở **Cài đặt → Theo tính năng**, hoặc mặc định của Omnia. Với giọng nói đó là
+  **Giọng tự nhận diện** của bạn (**Cài đặt → Âm thanh**), vì giọng để ở **Tự nhận diện** sẽ đọc
+  bằng giọng gán cho ngôn ngữ của note; *(chưa đặt)* nghĩa là chưa gán giọng nào. **Đổi trong Cài
+  đặt** mở cửa sổ đó;
 - tiếp theo là một câu cho biết điền gì: *Điền các note [note type] từ field [field gốc] của chúng,
   trong [deck]*, mỗi chỗ trong ngoặc là một ô để chọn;
 - tiếp theo là bảng **Field** (hoặc chế độ xem **Phụ thuộc**);

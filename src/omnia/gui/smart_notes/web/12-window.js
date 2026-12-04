@@ -14,8 +14,40 @@
   let savedSnapshot = null;
 
   /**
+   * The provider and the model (or voice) a chip names.
+   *
+   * Speech has no default of its own: a voice left on "Auto-detect" is the one Settings → Sound
+   * → Auto-detect voices maps the note's language to, so the chip names that map.
+   *
+   * @param {string} kind "text", "image" or "sound".
+   * @param {!Object} used Its entry in `CATALOG.in_use`.
+   * @return {!Array<string>} `[name, id]`.
+   */
+  function chipText(kind, used) {
+    if (kind !== "sound") {
+      return [
+        used.provider || t("(not set)", "(chưa đặt)"),
+        used.model || t("its default model", "model mặc định của nó"),
+      ];
+    }
+    const voices = used.voices || [];
+    if (!voices.length) {
+      return [t("(not set)", "(chưa đặt)"), t("no Auto-detect voice yet", "chưa có giọng tự nhận diện")];
+    }
+    if (voices.length === 1) {
+      const only = voices[0];
+      return [only.provider, only.voice ? only.voice + " · " + only.lang : only.lang];
+    }
+    return [
+      t("Auto-detect voices", "Giọng tự nhận diện"),
+      voices.map(function (v) { return v.lang; }).join(", "),
+    ];
+  }
+
+  /**
    * Draw the models the fields use when a row names none: Smart Notes' own choice under AI
-   * settings → Per feature, else Omnia's default (`CATALOG.in_use`, from the dialog).
+   * settings → Per feature, else Omnia's default, and the Auto-detect voices for speech
+   * (`CATALOG.in_use`, from the dialog).
    */
   function renderModels() {
     const inUse = CATALOG.in_use;
@@ -47,6 +79,7 @@
       ["image", t("Image", "Hình ảnh")],
     ].forEach(function (pair) {
       const used = inUse[pair[0]] || {};
+      const text = chipText(pair[0], used);
       const chip = document.createElement("div");
       chip.className = "sn-model-chip";
       chip.setAttribute("data-own", String(!!used.own));
@@ -56,10 +89,10 @@
       kind.textContent = pair[1];
       const name = document.createElement("span");
       name.className = "sn-model-name";
-      name.textContent = used.provider || t("(not set)", "(chưa đặt)");
+      name.textContent = text[0];
       const id = document.createElement("span");
       id.className = "sn-model-id";
-      id.textContent = used.model || t("its default model", "model mặc định của nó");
+      id.textContent = text[1];
       chip.appendChild(kind);
       chip.appendChild(name);
       chip.appendChild(id);
@@ -70,8 +103,8 @@
     const note = document.createElement("div");
     note.className = "sn-models-note";
     note.textContent = t(
-      "A field set to “(inherit)” uses these; a field can name its own provider and model in its row.",
-      "Field để “(kế thừa)” dùng các model này; một field có thể chọn nhà cung cấp và model riêng ở dòng của nó."
+      "A field set to “(inherit)” uses these, and a voice left on “Auto-detect” the one set for its note's language; a field can name its own provider and model in its row.",
+      "Field để “(kế thừa)” dùng các model này, còn giọng để ở “Tự nhận diện” dùng giọng gán cho ngôn ngữ của note; một field có thể chọn nhà cung cấp và model riêng ở dòng của nó."
     );
     modelsEl.appendChild(note);
     modelsEl.hidden = false;

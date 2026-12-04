@@ -36,7 +36,30 @@ class TestTheModelsInUse:
             "own": False,
         }
         assert set(in_use) == {"text", "image", "sound"}
-        assert in_use["image"]["own"] is False and in_use["sound"]["own"] is False
+        assert in_use["image"]["own"] is False
+
+    def test_speech_is_the_auto_detect_voices_not_the_default_voice(
+        self, context, config_repo
+    ):
+        # An inherited voice is the one the note's language maps to; [tts].provider is not read.
+        config_repo.set_auto_voice("vi", "piper:vi_VN-vais1000-medium")
+        config_repo.set_auto_voice("en", "edge_tts:en-GB-RyanNeural")
+        config_repo.set_auto_voice("ja", "google_translate:")
+
+        assert context.models_in_use()["sound"] == {
+            "voices": [
+                {"lang": "en", "provider": "edge_tts", "voice": "en-GB-RyanNeural"},
+                {"lang": "ja", "provider": "google_translate", "voice": ""},
+                {"lang": "vi", "provider": "piper", "voice": "vi_VN-vais1000-medium"},
+            ],
+            "own": False,
+        }
+
+    def test_with_no_auto_detect_voice_speech_names_none(self, context):
+        assert context.models_in_use()["sound"] == {"voices": [], "own": False}
+
+    def test_a_mapping_with_no_provider_is_left_out(self):
+        assert SmartNotesContext.auto_voices({"en": ":voice", "vi": ""}) == []
 
     def test_its_own_choice_under_per_feature_wins_and_says_so(
         self, context, config_repo

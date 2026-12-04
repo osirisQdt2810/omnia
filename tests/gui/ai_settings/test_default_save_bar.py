@@ -52,6 +52,10 @@ function pick(index, value) {
   sel.value = value;
   fire(sel, "change");
 }
+function tab(name) {
+  fire(document.querySelectorAll(".sn-subtab")
+    .filter(function (b) { return b.dataset.subtab === name; })[0], "click");
+}
 function sent(op) {
   return calls.map(function (m) { return JSON.parse(m.slice("omnia:".length)); })
     .filter(function (e) { return e.op === op; });
@@ -70,7 +74,7 @@ _DEFAULTS = {
 def script() -> str:
     catalog = {
         "llm_providers": ["gemini", "openai"],
-        "image_providers": ["gemini"],
+        "image_providers": ["gemini", "openai"],
         "tts_providers": ["edge_tts"],
         "text_models": {"gemini": ["gemini-2.5-flash"], "openai": ["gpt-4o-mini"]},
         "image_models": {},
@@ -146,6 +150,23 @@ class TestTheDefaultModelsSaveBar:
             script,
             "pick(0, 'openai'); pick(0, 'gemini'); pick(1, 'gemini-2.5-flash');"
             "out.push(!!bar());",
+        )
+
+        assert shown is False
+
+    def test_a_save_that_also_saved_the_other_kinds_pick_leaves_it_nothing_to_save(
+        self, run_in_page, script
+    ):
+        # Text and image share one LLM provider: saving it for one saves it for both.
+        (shown,) = _run(
+            run_in_page,
+            script,
+            "tab('image'); pick(0, 'openai'); tab('text'); pick(0, 'openai');"
+            f"reply = {{defaults: Object.assign({json.dumps(_DEFAULTS)},"
+            " {text: {provider: 'openai', model: ''},"
+            " image: {provider: 'openai', model: ''}})};"
+            "fire(bar().querySelector('.sn-savebar-save'), 'click');"
+            "tab('image'); out.push(!!bar());",
         )
 
         assert shown is False

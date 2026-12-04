@@ -38,8 +38,10 @@ Good to know:
 The window shows one note type at a time:
 
 - at the top, the **models these fields use** for text, speech and images: Smart Notes' own
-  choice under **Settings → Per feature**, or Omnia's default. **Change in Settings** opens that
-  window;
+  choice under **Settings → Per feature**, or Omnia's default. For speech it is your
+  **Auto-detect voices** (**Settings → Sound**), since a voice left on **Auto-detect** speaks
+  with the one set for the note's language; *(not set)* means none is set yet. **Change in
+  Settings** opens that window;
 - then one sentence saying what is filled: *Fill [note type] notes from their [base field]
   field, in [decks]*, where each bracket is a control;
 - then the **Fields** table (or the **Dependencies** view);
