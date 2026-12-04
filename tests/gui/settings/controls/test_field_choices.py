@@ -7,6 +7,7 @@ landed at index 0 — the silent data loss this plugin has already shipped three
 
 from __future__ import annotations
 
+from omnia.core.i18n import tr
 from omnia.gui.settings.controls.field_choices import (
     STALE_SUFFIX,
     UNSET_LABEL,
@@ -73,3 +74,25 @@ class TestFieldChoices:
             _values(FieldChoices(_FIELDS, blank_label="(in place)"), "").count("") == 1
         )
         assert entries[0].label == "(in place)"
+
+
+class TestSeveralChosenFields:
+    def test_each_stored_name_stays_in_its_order(self):
+        chosen = FieldChoices(["Front", "Back", "Say"]).chosen(["Say", "Front"])
+
+        assert [choice.value for choice in chosen] == ["Say", "Front"]
+        assert not any(choice.is_stale for choice in chosen)
+
+    def test_a_name_the_note_type_no_longer_has_is_kept_and_marked(self):
+        [kept, stale] = FieldChoices(["Front", "Back"]).chosen(["Back", "Say"])
+
+        assert (kept.value, kept.is_stale) == ("Back", False)
+        assert stale.value == "Say"
+        assert stale.is_stale
+        assert stale.label == "Say" + tr(STALE_SUFFIX)
+
+    def test_nothing_chosen_is_nothing(self):
+        assert FieldChoices(["Front"]).chosen([]) == ()
+
+    def test_the_note_types_fields_are_readable(self):
+        assert FieldChoices(["Front", "Back"]).fields == ("Front", "Back")

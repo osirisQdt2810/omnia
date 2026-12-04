@@ -21,7 +21,10 @@ judgement rather than a lookup:
 * a key combination is recorded by pressing it, never typed: the page shows it the way this
   platform writes it and asks the Qt side to record a new one (ADR-042);
 * a deck or a note type is picked from the collection's own names, which the host reads and
-  hands in (:class:`~omnia.gui.settings.controls.collection_choices.CollectionChoices`).
+  hands in (:class:`~omnia.gui.settings.controls.collection_choices.CollectionChoices`);
+* a setting kept per note type is a master–detail list of note types, each with its own form
+  (:class:`~omnia.gui.settings.controls.note_type_map.NoteTypeMap`), where a field is picked
+  from that note type's fields, one (``field_picker``) or several in order (``fields_picker``).
 
 No Qt and no ``aqt`` import: the rules above are decided without a QApplication and are checked
 without one. The page only draws what it is told — in the current language: every label, help
@@ -37,11 +40,13 @@ only the drawing differs, because the hosts do.
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import tr
 from omnia.core.logging import get_logger
+from omnia.gui.settings.controls.field_choices import FieldChoice, FieldChoices
+from omnia.gui.settings.controls.note_type_map import NoteTypeMap
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.config import ConfigRepository
@@ -78,6 +83,9 @@ CONTROLS = (
     "color",
     "shortcut",
     "picker",
+    "field_picker",
+    "fields_picker",
+    "note_type_map",
 )
 
 logger = get_logger()
@@ -116,8 +124,15 @@ def control_for(field: ConfigField) -> str:
         return "shortcut"
     if kind in ("deck", "note_type"):
         return "picker"
-    # A field option (``note_field``/``field_map``) needs the note type it belongs to, which only
-    # a per-note-type host has; the Qt form draws it there. No generic form declares one yet.
+    # A field is picked from ONE note type's fields, so these are drawn inside a note-type map's
+    # entry, which says whose fields they are.
+    if kind == "note_field":
+        return "field_picker"
+    if kind == "note_fields":
+        return "fields_picker"
+    if kind == "note_type_map":
+        return "note_type_map"
+    # ``field_map`` is drawn by the Qt form only (Note Maintenance's per-task panel).
     return "text"
 
 
@@ -165,6 +180,7 @@ def field_payload(
     *,
     describe_shortcut: ShortcutDescriber = str,
     choices: Optional[CollectionChoices] = None,
+    note_fields: Sequence[str] = (),
 ) -> dict[str, Any]:
     """One field, as the page needs it.
 
@@ -179,6 +195,12 @@ def field_payload(
     A deck or note type picker carries ``options``, the collection's names from ``choices``
     (none without it), and ``allowNew``. A stored name that is not among them is still the
     value: the page keeps it and says so, rather than swapping in the first name it can offer.
+
+    A field picker offers ``note_fields``, the fields of the note type it is drawn for, through
+    :class:`~omnia.gui.settings.controls.field_choices.FieldChoices`: ``options`` (one field)
+    or ``chosen`` plus ``options`` (several, in order). A field the note type no longer has is
+    kept and marked. A note-type map carries its rows (:class:`NoteTypeMap`), each entry's form
+    built here with that note type's fields.
     """
     control = control_for(field)
     current = getattr(value, "value", value)
@@ -205,7 +227,41 @@ def field_payload(
     if control == "picker":
         payload["options"] = list(choices.names_for(field.kind)) if choices else []
         payload["allowNew"] = field.allow_new
+    if control == "field_picker":
+        picker = FieldChoices(note_fields, blank_label=tr(field.blank_label))
+        payload["options"] = _field_choices(picker.entries(payload["value"]))
+    if control == "fields_picker":
+        picker = FieldChoices(note_fields)
+        payload["chosen"] = _field_choices(
+            picker.chosen(FieldChoices.split(payload["value"]))
+        )
+        payload["options"] = list(picker.fields)
+        payload["blankLabel"] = tr(field.blank_label)
+    if control == "note_type_map":
+        # The table travels as its rows; the page reads back an edit, never the whole table.
+        payload["value"] = None
+
+        def entry_form(
+            values: Mapping[str, Any], fields_of_note_type: Sequence[str]
+        ) -> list[dict[str, Any]]:
+            return _field_payloads(
+                list(field.entry_fields),
+                dict(values),
+                describe_shortcut,
+                choices,
+                fields_of_note_type,
+            )
+
+        payload.update(NoteTypeMap(field).payload(current, choices, entry_form))
     return payload
+
+
+def _field_choices(entries: Sequence[FieldChoice]) -> list[dict[str, Any]]:
+    """Field picker entries as the page reads them: the stored value, its words, stale or not."""
+    return [
+        {"value": entry.value, "label": entry.label, "stale": entry.is_stale}
+        for entry in entries
+    ]
 
 
 def bands_payload(
@@ -439,6 +495,7 @@ def _field_payloads(
     values: dict[str, Any],
     describe_shortcut: ShortcutDescriber = str,
     choices: Optional[CollectionChoices] = None,
+    note_fields: Sequence[str] = (),
 ) -> list[dict[str, Any]]:
     """Every field as the page needs it, with each declared track folded into one control.
 
@@ -475,6 +532,7 @@ def _field_payloads(
                 values.get(solo.key, solo.default),
                 describe_shortcut=describe_shortcut,
                 choices=choices,
+                note_fields=note_fields,
             )
         else:
             payload = bands_payload(field, group, values)

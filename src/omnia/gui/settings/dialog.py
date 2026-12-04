@@ -24,6 +24,7 @@ from omnia.gui.settings.categories import category_order, category_style
 from omnia.gui.settings.category_window.sections import CategorySettings
 from omnia.gui.settings.config_panel import panel_payload, stored_values
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
+from omnia.gui.settings.controls.note_type_map import NoteTypeMap
 from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
     describe_shortcut,
@@ -253,6 +254,13 @@ class SettingsDialog(WebDialog):
         values = data.get("values")
         if not isinstance(values, dict):
             return {"error": t("Nothing to save.", "Không có gì để lưu.")}
+        # A per-note-type map arrives as an EDIT of the stored table (the entries the page
+        # drew, and the ones removed). Merged onto what is stored, so an entry or a key this
+        # build does not draw survives, and checked as the table that will be written.
+        repo = self._manager.config
+        values = NoteTypeMap.merge_posted(
+            plugin.config_schema(repo), repo.raw_section(plugin.id), values
+        )
         # BEFORE the write, not after: `update_section` does not validate, and a rejected
         # value persisted here deactivates the plugin AND makes this panel unopenable — so the
         # one place that can still report the problem is this one, while it is still on screen.
