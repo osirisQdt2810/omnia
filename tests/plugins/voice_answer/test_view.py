@@ -4,7 +4,17 @@ from __future__ import annotations
 
 import json
 
-from omnia.plugins.voice_answer.view import CSS, LABELS, VoiceView
+from omnia.core.reviewer.bottom_bar import BarButton, BottomBar, ButtonLook
+from omnia.core.reviewer.corner import corner_css
+from omnia.core.reviewer.web_injector import WebInjector
+from omnia.plugins.voice_answer.view import (
+    CSS,
+    LABELS,
+    BarRecordButton,
+    ButtonState,
+    CardRecordButton,
+    VoiceView,
+)
 
 
 class TestVoiceView:
@@ -29,7 +39,14 @@ class TestVoiceView:
         assert "innerHTML" not in render
 
     def test_the_button_can_be_hidden(self):
-        assert VoiceView.button_js(False).rstrip().endswith("})(false);")
+        assert VoiceView.button_js(False).rstrip().endswith('})(false, "bottom_left");')
+
+    def test_the_button_goes_in_the_corner_it_is_given(self):
+        assert (
+            VoiceView.button_js(True, "top_right")
+            .rstrip()
+            .endswith('})(true, "top_right");')
+        )
 
     def test_the_render_publishes_the_template_contract(self):
         js = VoiceView.render_js({})
@@ -37,8 +54,38 @@ class TestVoiceView:
         assert 'new CustomEvent("omnia:voice"' in js
         assert "cancelable: true" in js
 
-    def test_css_keeps_clear_of_auto_flips_corner(self):
-        assert "#omnia-voice-btn" in CSS and "left: 12px" in CSS
+    def test_a_corner_is_placed_by_the_shared_corner_rules(self):
+        assert CSS.startswith(corner_css("#omnia-voice-btn", "omnia-voice-at--"))
+        # voice.css restates no offset of its own.
+        assert "left: 12px" not in CSS and "bottom: 12px" not in CSS
 
     def test_every_pending_tier_has_a_label(self):
         assert {"pending_meaning", "pending_feedback"} <= set(LABELS)
+
+
+class TestRecordButton:
+    def test_in_a_corner_it_is_the_card_webviews_button(self):
+        evals: list[str] = []
+        button = CardRecordButton(evals.append, show=True, corner="top_left")
+        drawn = button.draw(ButtonState("idle", "", "Answer by voice"))
+        assert drawn.startswith(VoiceView.button_js(True, "top_left"))
+        assert '"phase": "idle"' in drawn
+        assert button.draw() == VoiceView.button_js(True, "top_left")
+
+        button.push(ButtonState("recording", "Recording…"))
+        assert evals == [VoiceView.state_js("recording", "Recording…", "")]
+
+    def test_in_the_bar_it_is_the_bars_button_and_nothing_in_the_card(self):
+        bar = BottomBar(WebInjector())
+        bar.add_button("voice_answer", BarButton(order=10, click_op="toggle"))
+        button = BarRecordButton(bar, "voice_answer")
+
+        assert button.draw() == ""
+        assert bar.specs() == []  # no state yet: nothing drawn
+        assert button.draw(ButtonState("idle", "", "Answer by voice")) == ""
+        button.push(ButtonState("transcribing", "Transcribing…", ""))
+
+        [spec] = bar.specs()
+        assert spec == BarButton(order=10, click_op="toggle").spec(
+            "voice_answer", ButtonLook("🎤", "Transcribing…", "", "transcribing")
+        )

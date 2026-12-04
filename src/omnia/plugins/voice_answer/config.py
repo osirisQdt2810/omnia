@@ -18,6 +18,7 @@ from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
 from omnia.core.labels import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
 from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
+from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
 from omnia.plugins.voice_answer.answer import AnswerFields, parse_field_list
 
 #: "" first: the default, meaning "this computer's own [stt] setting".
@@ -91,8 +92,28 @@ class VoiceAnswerSettings(PersistedModel):
         True,
         title=Text("Show the 🎤 button", "Hiện nút 🎤"),
         description=Text(
-            "A microphone button in the corner of the card. The shortcut works either way.",
-            "Một nút micro ở góc thẻ. Dù bật hay tắt, phím tắt vẫn dùng được.",
+            "A microphone button, where Position puts it. The shortcut works either way.",
+            "Một nút micro, ở chỗ mà Vị trí chọn. Dù bật hay tắt, phím tắt vẫn dùng được.",
+        ),
+    )
+    # A plain ``str`` with ``choices`` (ADR-010): a place added by a newer build must not make
+    # this one refuse the section; an unknown value reads as the bottom bar (ADR-024).
+    position: str = Field(
+        BOTTOM_BAR,
+        title=Text("Position", "Vị trí"),
+        choices=BAR_PLACEMENTS.values,
+        choice_labels=BAR_PLACEMENTS.labels,
+        description=Text(
+            "Where the 🎤 button sits.\n"
+            "• Bottom bar, after Edit (default): in Anki's bottom bar, right after the Edit "
+            "button; hovering it shows the shortcut above the bar.\n"
+            "• Or a corner of the card area: top right, top left, bottom right or bottom "
+            "left.",
+            "Nút 🎤 nằm ở đâu.\n"
+            "• Thanh dưới cùng, sau nút Edit (mặc định): trong thanh dưới cùng của Anki, ngay "
+            "sau nút Edit; rê chuột lên nút để xem phím tắt phía trên thanh.\n"
+            "• Hoặc một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải hoặc "
+            "dưới bên trái.",
         ),
     )
     answer_fields: str = Field(

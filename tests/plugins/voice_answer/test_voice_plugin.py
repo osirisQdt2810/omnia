@@ -12,6 +12,7 @@ from omnia.core import anki_compat
 from omnia.core.ai_presets import AIChoice
 from omnia.core.config.schema import schema_from_model
 from omnia.core.registry import FEATURE_REGISTRY
+from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.voice_answer import VoiceAnswerPlugin
@@ -60,12 +61,14 @@ def env(monkeypatch, gui_hooks):
         plugin.id = "voice_answer"
         plugin._bridge = bridge or FakeBridge()
         stt = FakeSTT()
+        web = WebInjector()
         ctx = types.SimpleNamespace(
             plugin_id="voice_answer",
             settings=VoiceAnswerSettings(**settings),
             log=logging.getLogger("omnia.test"),
             ease=EasePipeline(),
-            web=WebInjector(),
+            web=web,
+            bar=BottomBar(web),
             providers=_Providers(stt),
         )
         plugin.on_enable(ctx)
@@ -113,7 +116,74 @@ class TestLifecycle:
         assert "omnia-voice-btn" in env.evals[-1]  # the button is taken off the page
 
 
+class TestPlacement:
+    """The 🎤 button sits in Anki's bottom bar by default; the corners stay (ADR-038)."""
+
+    def test_by_default_it_is_the_first_button_after_edit(self, env):
+        plugin = env.enable()
+        assert plugin._controller.question_js(FakeCard()) == ""  # nothing in the card
+        [spec] = env.ctx.bar.specs()
+        assert (spec["plugin"], spec["order"], spec["click"]) == (
+            "voice_answer",
+            10,
+            "omnia:voice_answer:toggle",
+        )
+        assert (spec["icon"], spec["label"], spec["state"]) == ("🎤", "", "idle")
+        assert spec["name"] == "Answer by voice (Ctrl+Shift+R)"
+
+    def test_recording_and_transcribing_show_on_the_bar_button(self, env):
+        plugin = env.enable()
+        plugin._controller.toggle()
+        assert env.ctx.bar.specs()[0]["label"] == "Recording…"
+        assert env.ctx.bar.specs()[0]["state"] == "recording"
+
+    def test_a_stored_corner_still_draws_the_card_button_there(self, env):
+        plugin = env.enable(position="top_left")
+        js = plugin._controller.question_js(FakeCard())
+        assert "omnia-voice-btn" in js and '(true, "top_left")' in js
+        assert env.ctx.bar.specs() == []
+
+    def test_an_unknown_place_reads_as_the_bar(self, env):
+        env.enable(position="middle")
+        env.plugin._controller.question_js(FakeCard())
+        assert [s["plugin"] for s in env.ctx.bar.specs()] == ["voice_answer"]
+
+    def test_a_hidden_button_is_not_put_in_the_bar(self, env):
+        plugin = env.enable(show_button=False)
+        assert "(false, " in plugin._controller.question_js(FakeCard())
+        assert env.ctx.bar.specs() == []
+
+    def test_a_config_from_before_the_bar_loads_into_it(self):
+        settings = VoiceAnswerSettings.parse_obj(
+            {"shortcut": "F9", "show_button": True}
+        )
+        assert settings.position == "bottom_bar"
+
+    def test_disable_takes_the_bar_button_away(self, env):
+        plugin = env.enable()
+        controller = plugin._controller
+        controller.question_js(FakeCard())
+        plugin.on_disable(env.ctx)
+        assert env.ctx.bar.specs() == []
+        controller.toggle()  # a late callback of the old controller draws nothing
+        assert env.ctx.bar.specs() == []
+
+
 class TestPycmd:
+    def test_the_bar_button_toggles_from_the_reviewers_bottom_bar(self, env):
+        plugin = env.enable()
+        from_bar = types.SimpleNamespace(reviewer=env.reviewer)  # ReviewerBottomBar
+        handled, result = env.ctx.web._router.dispatch(
+            "omnia:voice_answer:toggle", from_bar
+        )
+        assert handled and result == {"ok": True, "phase": "recording"}
+        assert plugin._controller.phase == "recording"
+        other_bar = types.SimpleNamespace(reviewer=object())
+        _handled, refused = env.ctx.web._router.dispatch(
+            "omnia:voice_answer:toggle", other_bar
+        )
+        assert refused["ok"] is False
+
     def test_the_button_toggles_from_the_reviewer(self, env):
         plugin = env.enable()
         handled, result = env.ctx.web._router.dispatch(

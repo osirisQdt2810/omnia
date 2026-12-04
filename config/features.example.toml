@@ -201,7 +201,8 @@ language = "en"                      # two-letter code; empty = detect. ja/zh/th
 speech_provider = ""                 # "" | faster_whisper (local) | openai | openai_compatible
 local_model = ""                     # "" | tiny … large-v3; ".en" = English-only
 submit_after_transcribing = true     # typing card: fill + answer; speaking card: flip
-show_button = true                   # the 🎤 button in the corner
+show_button = true                   # the 🎤 button (false: the shortcut only)
+position = "bottom_bar"              # bottom_bar (Anki's bottom bar, after Edit), or a corner: top_right, top_left, bottom_right, bottom_left
 answer_fields = "Back, Say"          # speaking cards: the model answer
 key_phrases_field = "KeyPhrases"     # phrases separated by || or one per line
 phrase_threshold = 0.6               # share of a phrase's words that must be said

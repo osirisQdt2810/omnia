@@ -4,9 +4,13 @@
 //
 // Every string reaches the page through ``textContent``: a transcript is whatever the learner
 // said, and a model answer is note content.
+//
+// BUTTON draws the 🎤 button in a corner of the card (``core/reviewer/corner.py`` places it by its
+// omnia-voice-at-<corner> class). In Anki's bottom bar the button is the bar's own, and BUTTON
+// and STATE are never sent.
 
 // ===BUTTON===
-(function (show) {
+(function (show, corner) {
   var ID = "omnia-voice-btn";
   var btn = document.getElementById(ID);
   if (!btn) {
@@ -28,8 +32,10 @@
     });
     document.body.appendChild(btn);
   }
+  btn.className = btn.className.replace(/\bomnia-voice-at--[a-z_]+\b/g, "").trim();
+  btn.classList.add("omnia-voice-at--" + corner);
   btn.classList.toggle("omnia-voice--hidden", !show);
-})(__SHOW__);
+})(__SHOW__, __CORNER__);
 
 // ===STATE===
 (function (state) {

@@ -1,6 +1,7 @@
 """Voice Answer: say the answer instead of typing it.
 
-A shortcut (default Ctrl+Shift+R) or the 🎤 button records with Anki's own recorder; the
+A shortcut (default Ctrl+Shift+R) or the 🎤 button (in Anki's bottom bar after Edit by default,
+through ``ctx.bar``; or a corner of the card) records with Anki's own recorder; the
 recording is transcribed off the main thread by a speech-to-text provider (``core/providers/
 stt`` — local faster-whisper by default, so the voice never leaves the machine); then:
 
@@ -34,6 +35,8 @@ from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField, FeaturePlugin, PluginContext
 from omnia.core.providers.stt import LOCAL_STT_PROVIDER
 from omnia.core.registry import register
+from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR, BarButton
+from omnia.core.reviewer.corner import CORNERS
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.plugins.voice_answer.checker import AnswerChecker
@@ -42,7 +45,14 @@ from omnia.plugins.voice_answer.controller import VoiceController
 from omnia.plugins.voice_answer.grading import CoverageGrader
 from omnia.plugins.voice_answer.reviewer import ReviewerBridge
 from omnia.plugins.voice_answer.shortcut import ReviewerShortcut
-from omnia.plugins.voice_answer.view import CSS, VoiceView
+from omnia.plugins.voice_answer.view import (
+    CSS,
+    DEFAULT_CORNER,
+    BarRecordButton,
+    CardRecordButton,
+    RecordButton,
+    VoiceView,
+)
 
 logger = get_logger("voice_answer")
 
@@ -53,6 +63,8 @@ _PRIORITY = 105
 #: Its settings from before presets: kept on the model for older builds and read as the first
 #: speech-to-text choice (:meth:`VoiceAnswerPlugin.legacy_ai_choices`), never offered on the form.
 _LEGACY_SPEECH_FIELDS = ("speech_provider", "local_model")
+#: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
+_BAR_ORDER = 10
 
 
 @register("voice_answer")
@@ -69,8 +81,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
     group = "Reviewing"
     tooltip = Text(
         "**What it is**\n"
-        "- Answer a card out loud. Press Ctrl+Shift+R (or the 🎤 button), speak, press "
-        "again.\n"
+        "- Answer a card out loud. Press Ctrl+Shift+R (or the 🎤 button after Edit, in "
+        "Anki's bottom bar), speak, press again.\n"
         "- Speech is recognised on your own computer by default, offline and free.\n"
         "\n"
         "**What it does on your cards**\n"
@@ -93,8 +105,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "- Auto Flip's timer keeps running while you speak: pause it with Ctrl+J or "
         "give it a longer delay.",
         "**Đây là gì**\n"
-        "- Trả lời thẻ bằng giọng nói. Nhấn Ctrl+Shift+R (hoặc nút 🎤), nói, rồi nhấn "
-        "lại.\n"
+        "- Trả lời thẻ bằng giọng nói. Nhấn Ctrl+Shift+R (hoặc nút 🎤 sau nút Edit, ở thanh "
+        "dưới cùng của Anki), nói, rồi nhấn lại.\n"
         "- Mặc định giọng nói được nhận dạng ngay trên máy tính của bạn, không cần mạng và "
         "miễn phí.\n"
         "\n"
@@ -197,6 +209,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 llm=lambda: ctx.providers.llm(),
             ),
             on_change=ctx.ease.announce_status_change if grading else lambda: None,
+            button=self._record_button(ctx, settings),
         )
         ctx.web.add_asset(self.id, WebAsset(css=CSS))
         ctx.web.add_dynamic(
@@ -213,8 +226,25 @@ class VoiceAnswerPlugin(FeaturePlugin):
         anki_compat.subscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.subscribe_hook("state_shortcuts_will_change", self._on_shortcuts)
 
+    def _record_button(
+        self, ctx: PluginContext, settings: VoiceAnswerSettings
+    ) -> RecordButton:
+        """The 🎤 button where ``position`` puts it: declared in the bar, or in a card corner.
+
+        Hidden (``show_button`` off), it stays the card's hidden button wherever it was set.
+        """
+        position = BAR_PLACEMENTS.normalize(settings.position)
+        if position == BOTTOM_BAR and settings.show_button:
+            ctx.bar.add_button(self.id, BarButton(order=_BAR_ORDER, click_op="toggle"))
+            return BarRecordButton(ctx.bar, self.id)
+        corner = position if position in CORNERS else DEFAULT_CORNER
+        return CardRecordButton(
+            self._bridge.eval, show=settings.show_button, corner=corner
+        )
+
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.web.remove(self.id)
+        ctx.bar.remove_button(self.id)
         ctx.ease.remove_transformer(self.id)
         ctx.ease.remove_describer(self.id)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
@@ -281,7 +311,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     # --- pycmd ------------------------------------------------------------------------
     def _on_toggle(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
-        """The 🎤 button. Only from the reviewer itself (not a preview of the same card)."""
+        """The 🎤 button. Only from the reviewer on screen or its bottom bar (not a preview)."""
         if self._controller is None or not self._from_reviewer(context):
             # Not shown: the button ignores the reply.
             return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
@@ -296,7 +326,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     @staticmethod
     def _from_reviewer(context: Any) -> bool:
-        return context is getattr(anki_compat.main_window(), "reviewer", None)
+        reviewer = getattr(anki_compat.main_window(), "reviewer", None)
+        return context is reviewer or anki_compat.is_reviewer_bottom_bar(context)
 
     # --- ease pipeline (only while "grade speaking cards from coverage" is on) ---------
     def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
