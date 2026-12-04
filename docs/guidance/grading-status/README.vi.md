@@ -42,9 +42,10 @@ những tính năng nào của Omnia sẽ đổi điểm của thẻ đang hiệ
    nhấn lần nữa, nhấn **Esc** hoặc bấm vào bất kỳ chỗ nào trên thẻ để đóng. Thẻ kế tiếp cũng đóng
    nó.
 
-## Ví dụ
+### Ví dụ
 
-Ở mặt câu hỏi của một thẻ gõ, khi Auto Flip đang chạy và Overdue Guard đang bật:
+Giả sử một thẻ gõ hiện ra khi Auto Flip đang chạy và Overdue Guard đang bật. Ở mặt câu hỏi,
+nhãn ghi:
 
 > ⚖ Tự lật Good · Gõ · Quá hạn
 >

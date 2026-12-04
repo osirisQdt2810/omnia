@@ -50,9 +50,10 @@ Before the first check you need:
 - Answers are remembered on this computer: checking the same phrase again answers at once and does
   not call the model again.
 
-## Example
+### Example
 
-You select *I ain't got none* and press the wand.
+Say you select *I ain't got none* and press the wand. The panel depends on how the phrase is
+judged:
 
 | Checked as | The panel shows |
 |---|---|

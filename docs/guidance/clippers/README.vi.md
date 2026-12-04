@@ -52,7 +52,9 @@ Anki thì cả từ lẫn câu vẫn còn. Sau đó Smart Notes viết phần c�
 
 ![Word Lookup: note của "resilient" đã có trong bộ sưu tập, với các field của nó](images/lookup.png)
 
-## Ví dụ
+### Ví dụ
+
+Ba nút đó được dùng thế nào trong lúc bạn đọc:
 
 | Bạn gặp… | Bạn làm | Bạn nhận được |
 |---|---|---|

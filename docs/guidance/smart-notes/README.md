@@ -105,9 +105,10 @@ The table, its decks and its options are saved together: when something waits to
 - When you send a word from a clipper, a tooltip says that generation started. The summary at the
   end stays up longer when something failed or was blocked.
 
-## Example
+### Example
 
-You type `resilient` and press ✨. A few seconds later the note has:
+With a few more fields than the table in step 3, you add a note with only `resilient` and press
+✨. A few seconds later the note has:
 
 | Field | Filled with |
 |---|---|

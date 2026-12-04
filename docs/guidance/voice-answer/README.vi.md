@@ -177,12 +177,12 @@ kiểm tra và thẻ lật, Auto Flip chấm thẻ sau khoảng chờ của đá
     tên model của dịch vụ ở đó (ví dụ `whisper-1`).
 - Với những lựa chọn này, bản ghi âm của bạn được gửi tới dịch vụ đó.
 
-## Ví dụ
+### Ví dụ
 
-Thẻ hỏi *Describe your morning routine.* Các cụm từ khóa của nó là
-`wake up || have breakfast || take the bus || listen to a podcast`. Bạn nói "I wake up around seven,
-eat breakfast quickly and then I take the bus to work". Mặt sau hiện **3/4 cụm từ khóa (75%)**, với
-*listen to a podcast* được đánh dấu là bỏ sót.
+Một thẻ luyện nói hỏi *Describe your morning routine.* Field `KeyPhrases` của nó chứa
+`wake up || have breakfast || take the bus || listen to a podcast`. Bạn nhấn **Ctrl+Shift+R** rồi
+nói "I wake up around seven, eat breakfast quickly and then I take the bus to work". Mặt sau hiện
+**3/4 cụm từ khóa (75%)**, với *listen to a podcast* được đánh dấu là bỏ sót.
 
 ## Thẻ luyện nói: kiểm tra những gì
 

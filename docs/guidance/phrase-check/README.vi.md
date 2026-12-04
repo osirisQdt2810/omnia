@@ -48,9 +48,10 @@ Trước lần kiểm tra đầu tiên, bạn cần:
 - Kết quả được ghi nhớ trên máy tính này: kiểm tra lại cùng cụm từ sẽ có câu trả lời ngay mà không
   gọi model thêm lần nữa.
 
-## Ví dụ
+### Ví dụ
 
-Bạn bôi đen *I ain't got none* rồi nhấn cây đũa thần.
+Giả sử bạn bôi đen *I ain't got none* rồi nhấn cây đũa thần. Khung hiện gì tùy vào cách cụm
+từ được xét:
 
 | Xét theo | Khung hiện |
 |---|---|
