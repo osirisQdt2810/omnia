@@ -3557,3 +3557,55 @@ keeps working (ADR-010).
   one-note-type problem this fixes.
 - **The library as a window owned by no plugin**: rejected for now; its features need a
   `PluginContext` (the web injector, a reload), which only the plugin manager builds.
+
+---
+
+## ADR-043: A per-note-type setting resolves entry → stored global → the card → the old default
+
+**Date**: 2026-12-04
+**Status**: Accepted (written after #190; Voice Answer is the first user)
+
+### Context
+Voice Answer compares what the learner said with a card's model answer. Its settings named the
+answer and key-phrase fields once, globally (`answer_fields = "Back, Say"`, `key_phrases_field`),
+which fits one note type and silently compares with nothing on any other (Basic, reversed cards,
+Cloze, custom types). The feature must work on every note type: each note type chooses which field
+is the answer and which holds the key phrases, and a note type nobody configured must still do the
+right thing. Learners who saved the old global form must keep what they saved.
+
+### Decision
+- **Order of resolution** (`plugins/voice_answer/domain/answer_source.py`, `ModelAnswerResolver`):
+  1. the note type's own entry in `[voice_answer] note_types`;
+  2. the older global value, only if the learner stored it;
+  3. what the card itself shows: Cloze answers for a cloze card, else the first field only the
+     back shows that has text and no picture;
+  4. the older default (`Back, Say`).
+- **Blank versus absent**: a blank answer in an entry means "detect from the card" and skips the
+  stored global. A field a note type does not have never stops the search; the next rule answers.
+  "(none)" is the one explicit blank (key phrases).
+- **No automatic write**: nothing is written until the learner saves the form; the global keys left
+  the form but are still read when stored (ADR-010).
+- The entries are edited with the shared per-note-type map control (`NoteTypeMap`, S4a) and its
+  field pickers; a sample may preset its note type's entry.
+
+### Rationale
+The entry is the learner's explicit choice and wins. The stored global keeps the old behaviour for
+anyone who relied on it, but only where it can apply. Reading the card is the best default for a
+note type nobody configured: it is what the learner sees as the answer. Skipping picture fields
+matters because a sample's back may show a figure before the answer.
+
+### Consequences
+- (+) Voice Answer works on any note type with no setup; a reversed card compares with its own back.
+- (+) No stored key is lost or rewritten; older builds read their own defaults.
+- (−) Detection follows the back template's field order, so a template that shows a text field
+  before the answer needs an entry.
+- (−) A note type whose stored global names no field of its own falls through to detection, which
+  can surprise a learner who expected the global to apply everywhere.
+
+### Alternatives considered
+- **Reading Memory Stages' `answer_field`**: rejected; one plugin would read another's settings
+  (ADR-019).
+- **Writing a per-note-type entry for every note type on upgrade**: rejected; it writes synced
+  config nobody asked for.
+- **A blank entry falling back to the stored global**: rejected; "Detect from the card" would then
+  be untrue for anyone who once saved the old form.
