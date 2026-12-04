@@ -334,7 +334,14 @@ class TestAgainstTheRealPlugins:
             payload = panel_payload(
                 plugin_id=plugin.id, name=plugin.name, fields=fields, values={}
             )
-            sent = {row["key"]: row.get("requires", "") for row in payload["fields"]}
+            sent = {
+                row["key"]: "=".join(
+                    filter(
+                        None, (row.get("requires", ""), row.get("requiresValue", ""))
+                    )
+                )
+                for row in payload["fields"]
+            }
             unresolved += [
                 (plugin.id, field.key, field.requires)
                 for field in fields
@@ -647,6 +654,58 @@ class TestRequires:
         rows = self._rows(self._SWITCH, _field(key="where", requires="show"))
 
         assert "requires" not in rows["show"]
+
+
+class TestRequiresAChoice:
+    """``Field(requires="mode=auto")``: greyed unless that value of a choice is picked."""
+
+    _MODE = ConfigField(
+        key="mode",
+        label=Text("Mode", "Chế độ"),
+        kind="choice",
+        default="manual",
+        choices=("manual", "auto"),
+        choice_labels={"auto": Text("Hands-free", "Rảnh tay")},
+    )
+
+    def _rows(self, *fields: ConfigField) -> dict[str, dict]:
+        payload = panel_payload(plugin_id="p", name="P", fields=list(fields), values={})
+        return {row["key"]: row for row in payload["fields"]}
+
+    def test_it_names_the_choice_the_value_and_their_words(self):
+        rows = self._rows(self._MODE, _field(key="wait", requires="mode=auto"))
+
+        assert rows["wait"]["requires"] == "mode"
+        assert rows["wait"]["requiresValue"] == "auto"
+        assert rows["wait"]["requiresLabel"] == "Mode"
+        assert rows["wait"]["requiresChoice"] == "Hands-free"
+
+    def test_the_words_follow_the_language(self):
+        i18n.set_language("vi")
+
+        rows = self._rows(self._MODE, _field(key="wait", requires="mode=auto"))
+
+        assert (rows["wait"]["requiresLabel"], rows["wait"]["requiresChoice"]) == (
+            "Chế độ",
+            "Rảnh tay",
+        )
+
+    def test_a_value_the_choice_does_not_offer_is_ignored(self):
+        rows = self._rows(self._MODE, _field(key="wait", requires="mode=robot"))
+
+        assert "requires" not in rows["wait"]
+
+    def test_a_value_on_a_switch_is_ignored(self):
+        switch = ConfigField(key="show", label="Show", kind="bool", default=True)
+
+        rows = self._rows(switch, _field(key="wait", requires="show=auto"))
+
+        assert "requires" not in rows["wait"]
+
+    def test_a_choice_without_a_value_is_ignored(self):
+        rows = self._rows(self._MODE, _field(key="wait", requires="mode"))
+
+        assert "requires" not in rows["wait"]
 
 
 class TestAShortcut:
