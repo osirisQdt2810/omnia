@@ -1,9 +1,10 @@
-"""The Learning Quiz sample as Anki and Omnia read it: its fields, its cards, its score reports.
+"""The Learning Quiz sample as Anki and Omnia read it: its fields, its cards, its score reports,
+and the guides that explain them.
 
 The note type's field names and order are a contract with every importer that fills it, the
 two markers decide which single card a note makes, and the way each template reports a score
 decides what Grading Status announces (it recognises only the compact message in a template's
-source).
+source). The guides quote the cards' own words, so those are pinned to the templates.
 """
 
 from __future__ import annotations
@@ -13,8 +14,9 @@ import re
 import pytest
 from learning_quiz_page import SAMPLE_DIR, CardTemplate, templates
 
+from omnia.core import i18n
 from omnia.plugins.sample_library.catalog import SampleCatalog
-from omnia.plugins.word_mastery.grading import TemplateScore
+from omnia.plugins.word_mastery.grading import ScoreGrader, TemplateScore
 
 FIELDS = [
     "ID",
@@ -169,3 +171,72 @@ class TestTheTemplateSource:
         assert ".card.nightMode" in css and ".card.night_mode" in css
         for token in (".k,", ".s1,", ".mi,", ".c1,", ".nf,"):
             assert token in css
+
+
+class TestTheGuides:
+    @pytest.fixture(scope="class")
+    def guides(self) -> dict[str, str]:
+        return {
+            language: " ".join(
+                (SAMPLE_DIR / name).read_text(encoding="utf-8").split()
+            )  # one line: a quoted phrase may wrap
+            for language, name in (("en", "guide.md"), ("vi", "guide.vi.md"))
+        }
+
+    def test_both_guides_have_the_same_headings(self):
+        def levels(name: str) -> list[str]:
+            lines = (SAMPLE_DIR / name).read_text(encoding="utf-8").splitlines()
+            return [line.split(" ")[0] for line in lines if line.startswith("#")]
+
+        assert levels("guide.md") == levels("guide.vi.md")
+
+    def test_every_format_the_cards_name_is_explained(self, guides):
+        core = _SCRIPT.findall(templates()["Quiz"][0])[0]
+        formats = dict(re.findall(r'\b([A-Z]{2}): "([^"]+)"', core))
+
+        assert len(formats) == 13
+        for code, name in formats.items():
+            assert f"| {code} | {name} |" in guides["en"], code
+            assert f"| {code} | {name} (" in guides["vi"], code
+
+    @pytest.mark.parametrize(
+        "words",
+        [
+            "I don't know",
+            "Check",
+            "Reset",
+            "You picked ",
+            " · the answer is ",
+            "You typed ",
+            "grade yourself",
+            "This card needs Options and an AnswerKey",
+        ],
+    )
+    def test_the_guides_quote_the_cards_own_words(self, guides, words):
+        quiz = "".join(templates()["Quiz"])
+
+        assert words in quiz
+        assert words in guides["en"]
+        assert words in guides["vi"]
+
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_the_guides_quote_grading_status_as_it_reads(self, guides, language):
+        i18n.set_language(language)
+        status = ScoreGrader().status(
+            "word_mastery", "Memory Stages", None, reports_scores=True
+        )
+
+        assert status is not None
+        assert f"**{status.label}**" in guides[language]
+        assert f'"{status.state}"' in guides[language]
+
+    def test_the_guides_recommend_auto_flip_off_and_the_deck_preset(self, guides):
+        for guide in guides.values():
+            for words in (
+                "Omnia: Auto-Flip…",
+                "| New card gather order | Deck |",
+                "| New card sort order | Order gathered |",
+                "| Insertion order | Sequential |",
+                "desired retention 0.90",
+            ):
+                assert words in guide, words
