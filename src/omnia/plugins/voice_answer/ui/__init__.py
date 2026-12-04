@@ -1,0 +1,41 @@
+"""Voice Answer in the reviewer, as the learner sees it (pure).
+
+* :mod:`.view` — :class:`VoiceView`, the card webview's scripts built from
+  ``gui/voice_answer/web``, with the panel's headings (:data:`LABELS`) and the button's phases.
+* The 🎤 button, wherever it is drawn: :class:`RecordButton`, in a corner of the card
+  (:class:`CardRecordButton`) or in Anki's bottom bar (:class:`BarRecordButton`).
+"""
+
+from __future__ import annotations
+
+from omnia.plugins.voice_answer.ui.view import (
+    CSS,
+    DEFAULT_CORNER,
+    ERROR,
+    ICON,
+    IDLE,
+    LABELS,
+    RECORDING,
+    TRANSCRIBING,
+    BarRecordButton,
+    ButtonState,
+    CardRecordButton,
+    RecordButton,
+    VoiceView,
+)
+
+__all__ = [
+    "CSS",
+    "DEFAULT_CORNER",
+    "ERROR",
+    "ICON",
+    "IDLE",
+    "LABELS",
+    "RECORDING",
+    "TRANSCRIBING",
+    "BarRecordButton",
+    "ButtonState",
+    "CardRecordButton",
+    "RecordButton",
+    "VoiceView",
+]
