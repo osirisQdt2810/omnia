@@ -164,6 +164,10 @@ _qt.QColorDialog = _FakeColorDialog
 _qt.QSpinBox = _FakeSpin
 _qt.QDoubleSpinBox = _FakeDoubleSpin
 
+# config_form binds these names, and builds ``_ColorButton`` on QPushButton, when it is first
+# imported. A test module collected earlier may have imported it against the generic stubs
+# (the Note Maintenance panel does), so it is imported afresh here against the fakes above.
+sys.modules.pop("omnia.gui.config_form", None)
 from omnia.gui.config_form import ConfigFieldEditor, _ColorButton  # noqa: E402
 
 
