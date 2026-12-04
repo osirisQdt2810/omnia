@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.config.loader import CollectionConfigLoader, TomlConfigLoader
 from omnia.core.config.repository import ConfigRepository
+from omnia.core.config.storage.loader import CollectionConfigLoader, TomlConfigLoader
 from omnia.core.sync import (
     DEFAULT_PORT,
     PASSCODE_DIGITS,

@@ -29,7 +29,7 @@ from omnia.core.config.models import (
     custom_provider_name,
     label_in_use,
 )
-from omnia.core.config.secrets import SecretsStore
+from omnia.core.config.storage.secrets import SecretsStore
 from omnia.core.logging import get_logger
 
 _logger = get_logger("config")

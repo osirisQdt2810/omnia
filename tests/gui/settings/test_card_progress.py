@@ -13,7 +13,7 @@ import json
 import pytest
 
 from omnia.core import services
-from omnia.core.progress import JobTracker, progress_service
+from omnia.core.concurrency.progress import JobTracker, progress_service
 
 
 class _Plugin:

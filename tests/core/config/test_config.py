@@ -16,8 +16,8 @@ from pydantic import ValidationError
 
 import omnia.plugins  # noqa: F401 — registers plugins so feature_settings resolves config_model
 from omnia.core.config import ConfigLoader, ConfigRepository
-from omnia.core.config.loader import deep_merge
 from omnia.core.config.models import OmniaConfig
+from omnia.core.config.storage.loader import deep_merge
 from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
 
 
@@ -415,7 +415,7 @@ class TestSecretsOutOfConfig:
     """Credentials are stored as references; the TOML never holds the raw secret."""
 
     def _repo(self, config_dir, tmp_path):
-        from omnia.core.config.secrets import SecretsStore
+        from omnia.core.config.storage.secrets import SecretsStore
 
         tmp_cfg = config_dir
         store = SecretsStore(tmp_path / "secrets")
@@ -454,7 +454,7 @@ class TestSecretsOutOfConfig:
         assert repo.config.llm.gemini.api_key == "AIza-XYZ"
 
     def test_secret_resolves_on_a_fresh_repo(self, config_dir, tmp_path):
-        from omnia.core.config.secrets import SecretsStore
+        from omnia.core.config.storage.secrets import SecretsStore
 
         repo, tmp_cfg = self._repo(config_dir, tmp_path)
         repo.set_provider_fields(
@@ -616,7 +616,7 @@ class TestTomlConfigLoaderTemplateDir:
     """
 
     def test_seeds_live_files_from_separate_template_dir(self, tmp_path):
-        from omnia.core.config.loader import TomlConfigLoader
+        from omnia.core.config.storage.loader import TomlConfigLoader
 
         template_dir = tmp_path / "templates"
         live_dir = tmp_path / "live"
@@ -646,7 +646,7 @@ class TestTomlConfigLoaderTemplateDir:
 
     def test_template_dir_defaults_to_config_dir(self, tmp_path):
         # Single-dir back-compat: with no template_dir, templates + live files share one dir.
-        from omnia.core.config.loader import TomlConfigLoader
+        from omnia.core.config.storage.loader import TomlConfigLoader
 
         (tmp_path / "omnia.example.toml").write_text(
             'log_level = "INFO"\n', encoding="utf-8"

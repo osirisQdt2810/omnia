@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from omnia import envs
-from omnia.core.config.loader import BaseConfigLoader, build_config_loader
+from omnia.core.config.storage.loader import BaseConfigLoader, build_config_loader
 from omnia.core.providers.tts.voice_cache import (
     CollectionVoiceCache,
     JsonVoiceCache,

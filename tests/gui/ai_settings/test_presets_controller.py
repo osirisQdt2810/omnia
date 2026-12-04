@@ -20,8 +20,8 @@ from omnia.gui.ai_settings.controllers.presets import (  # noqa: E402
 
 @pytest.fixture
 def controller(config_dir):
-    from omnia.core.config.loader import ConfigLoader
     from omnia.core.config.repository import ConfigRepository
+    from omnia.core.config.storage.loader import ConfigLoader
 
     ctx = types.SimpleNamespace(
         repo=ConfigRepository(ConfigLoader(config_dir)),
@@ -153,8 +153,8 @@ class TestSavingAChoice:
 class TestOpeningAGuide:
     def test_it_opens_the_class_with_the_windows_redraw(self, config_dir, monkeypatch):
         import omnia.gui.guides.dialog as guide_dialog
-        from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
 
         opened: list = []
 

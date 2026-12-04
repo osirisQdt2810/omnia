@@ -985,7 +985,7 @@ class TestStopEscapesTheWaitForTheReviewer:
         return SmartNotesSettings(**base)
 
     def _waiting(self, monkeypatch, count=4):
-        from omnia.core.progress import JobTracker
+        from omnia.core.concurrency.progress import JobTracker
         from omnia.plugins.smart_notes.integration.progress import BackgroundBar
 
         notes = {
