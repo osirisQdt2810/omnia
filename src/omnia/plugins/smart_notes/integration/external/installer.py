@@ -1,6 +1,7 @@
 """One-click installer for the companion clippers, driven from the Integrations tab.
 
-Two install kinds (see :class:`~omnia.plugins.smart_notes.integration.external.integrations.Integration`):
+Two install kinds (see
+:class:`~omnia.plugins.smart_notes.integration.external.integrations.Integration`):
 
 * ``"desktop"`` — clone the repo → create a build venv from a real host Python (NOT Anki's frozen
   interpreter) → ``pip install`` its deps + PyInstaller → run ``build.py --no-install`` (which builds
@@ -531,8 +532,9 @@ class ClipperInstaller:
 
         It cannot even open ``chrome://extensions`` for them: Chrome drops a ``chrome://`` URL
         given on the command line and opens the new-tab page instead (see
-        :mod:`~omnia.plugins.smart_notes.integration.external.install_page`). So what gets opened, in
-        the right profile, is a local page carrying the folder, the address, and the steps.
+        :mod:`~omnia.plugins.smart_notes.integration.external.install_page`). So what gets
+        opened, in the right profile, is a local page carrying the folder, the address, and the
+        steps.
         """
         src = self._clone_or_update(integration, progress)
         self._copy_to_clipboard(str(src))

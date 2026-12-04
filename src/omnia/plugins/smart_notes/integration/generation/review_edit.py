@@ -3,8 +3,8 @@
 Fixing a typo in ``Example 1`` during review left ``Example 1 (vi)``, its audio and its cloze
 describing the sentence as it was. This module notices the edit and remakes what depends on it,
 through the SAME regeneration path the clippers use
-(:meth:`~omnia.plugins.smart_notes.integration.generation.regen.RegenerationService.refresh`) — no second
-generation path, no patching of the Reviewer.
+(:meth:`~omnia.plugins.smart_notes.integration.generation.regen.RegenerationService.refresh`) —
+no second generation path, no patching of the Reviewer.
 
 The flow, and why each step sits where it does:
 
