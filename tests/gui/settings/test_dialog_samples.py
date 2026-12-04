@@ -1,0 +1,187 @@
+"""The settings window's sample panes: each sample's state, buttons, features and guide (item 11).
+
+No Qt: the dialog is built with ``__new__`` over a stand-in manager, the shipped samples and an
+in-memory config, and the root conftest's ``QTimer`` runs a deferred flow inline.
+"""
+
+from __future__ import annotations
+
+import types
+
+import pytest
+
+from tests.gui.aqt_stubs import install_gui_stubs
+
+install_gui_stubs()
+
+from omnia.gui.guides.catalog import GuideCatalog  # noqa: E402
+from omnia.gui.sample_library import actions as sample_actions  # noqa: E402
+from omnia.gui.sample_library.pane import SamplePanes  # noqa: E402
+from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
+from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
+from omnia.plugins.sample_library.domain.catalog import SampleCatalog  # noqa: E402
+from tests.conftest import REPO_ROOT  # noqa: E402
+from tests.plugins.sample_library.library_fakes import FakeRepo  # noqa: E402
+
+_INTERVIEW = "Interview Speaking"
+
+
+class _Reader:
+    @staticmethod
+    def note_types() -> list[str]:
+        return [_INTERVIEW, "Basic"]
+
+    @staticmethod
+    def same_name(_sample, _names):
+        return None
+
+
+@pytest.fixture
+def profile(monkeypatch) -> dict:
+    import aqt
+
+    state: dict = {}
+    monkeypatch.setattr(
+        aqt, "mw", types.SimpleNamespace(pm=types.SimpleNamespace(profile=state))
+    )
+    return state
+
+
+@pytest.fixture
+def dialog(tmp_path, profile, monkeypatch):
+    repo = FakeRepo()
+    guides = GuideCatalog(REPO_ROOT / "docs" / "guidance")
+    reloaded: list[str] = []
+    window = SettingsDialog.__new__(SettingsDialog)
+    window._manager = types.SimpleNamespace(
+        config=repo, plugins=lambda: [], reload=reloaded.append
+    )
+    window._pane = ""
+    window._guide_catalog = guides
+    window._samples = SamplePanes(
+        repo,
+        guides,
+        catalog=SampleCatalog(REPO_ROOT / "samples"),
+        tools_dir=tmp_path / "tools",
+        reader=_Reader(),
+    )
+    window._settings_category = lambda _pane: None
+    window.titles = []
+    window.setWindowTitle = window.titles.append
+    window.pushed = []
+    window.eval_js = window.pushed.append
+    window.repo = repo
+    window.reloaded = reloaded
+    monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
+    return window
+
+
+class TestOpeningASample:
+    def test_its_pane_is_answered_titled_and_remembered(self, dialog, profile):
+        answer = dialog._on_open_pane({"id": "sample:interview-speaking"})
+
+        assert answer["sample"]["id"] == "interview-speaking"
+        # A note type of its name that is not the sample: Install asks what to do.
+        assert answer["sample"]["status"]["label"] == "Another note type uses this name"
+        assert [a["op"] for a in answer["sample"]["actions"]] == ["install", "update"]
+        assert answer["sample"]["features"][0]["id"] == "thread_view"
+        assert dialog.titles == ["Omnia — Interview Speaking"]
+        assert profile["omnia.settings.pane"] == "sample:interview-speaking"
+
+    def test_an_unknown_sample_goes_back_to_the_overview(self, dialog, profile):
+        assert dialog._on_open_pane({"id": "sample:nope"}) == {}
+        assert profile["omnia.settings.pane"] == ""
+
+
+class TestItsGuides:
+    def test_its_guide_is_its_study_guide_as_tabs(self, dialog):
+        guide = dialog._on_guide({"id": "sample:learning-quiz"})
+
+        assert guide["name"] == "Learning Quiz"
+        assert [tab["title"] for tab in guide["tabs"]] == [
+            "What it's for",
+            "How it works",
+            "How to study",
+            "Grading",
+            "Reference",
+        ]
+
+    def test_a_features_details_is_that_features_guide(self, dialog):
+        guide = dialog._on_guide({"id": "thread_view"})
+
+        assert guide["id"] == "thread_view" and guide["name"] == "Conversation View"
+        assert guide["tabs"]
+
+    def test_a_web_link_in_a_study_guide_opens_the_browser(self, dialog, monkeypatch):
+        opened: list[str] = []
+        monkeypatch.setattr(
+            settings_dialog.anki_compat, "open_external_url", opened.append
+        )
+
+        answer = dialog._on_guide_link(
+            {"path": "learning-quiz/guide.md", "href": "https://example.com/x"}
+        )
+
+        assert answer == {} and opened == ["https://example.com/x"]
+
+
+class TestItsFeatures:
+    def test_a_save_is_kept_restarts_the_features_and_can_be_undone(self, dialog):
+        dialog._on_open_pane({"id": "sample:interview-speaking"})
+
+        answer = dialog._on_save_sample_feature(
+            {"feature": "thread_view", "values": {"thread_prefix": "talk::"}}
+        )
+
+        assert answer == {}
+        assert dialog.repo.sections["thread_view"]["thread_prefix"] == "talk::"
+        assert dialog.reloaded == ["sample_library"]
+
+        undone = dialog._on_undo_sample_feature({})
+
+        assert undone["sample"]["id"] == "interview-speaking"
+        assert dialog.repo.sections["thread_view"]["thread_prefix"] == "thread::"
+        assert "error" in dialog._on_undo_sample_feature({})
+
+    def test_a_feature_no_sample_brings_is_not_saved(self, dialog):
+        answer = dialog._on_save_sample_feature(
+            {"feature": "auto_flip", "values": {"enabled": False}}
+        )
+
+        assert "error" in answer and dialog.repo.writes == []
+
+
+class TestItsButtons:
+    def test_a_button_runs_its_flow_and_the_pane_is_drawn_again(
+        self, dialog, monkeypatch
+    ):
+        ran: list = []
+
+        class _Actions:
+            def __init__(self, panes, parent, *, on_done, on_features_changed):
+                self.on_done = on_done
+
+            def run(self, op, sample):
+                ran.append((op, sample.id))
+                self.on_done(sample.id)
+
+        monkeypatch.setattr(sample_actions, "SampleActions", _Actions)
+
+        assert (
+            dialog._on_sample_action({"id": "learning-quiz", "op": "install"}) is None
+        )
+
+        assert ran == [("install", "learning-quiz")]
+        assert dialog.pushed and dialog.pushed[0].startswith(
+            "window.omniaSettings.showSample("
+        )
+        assert '"id": "learning-quiz"' in dialog.pushed[0]
+
+    def test_an_unknown_sample_runs_nothing(self, dialog, monkeypatch):
+        monkeypatch.setattr(sample_actions, "SampleActions", None)
+
+        assert dialog._on_sample_action({"id": "nope", "op": "install"}) is None
+
+    def test_the_ops_are_routed(self):
+        assert HANDLERS["sample-action"] == "_on_sample_action"
+        assert "sample-library" not in HANDLERS

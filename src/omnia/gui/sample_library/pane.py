@@ -1,0 +1,397 @@
+"""The samples as Omnia's settings window shows them: one pane each (decision item 11, ADR-040).
+
+Each sample is an item of the Samples category in the sidebar, and its pane says where it stands
+in this collection, offers the buttons that status calls for (Install, Update, Install tools,
+Mark as installed), lists the note type features it brings — each a form saved as it changes,
+with Undo — and reads its study guide in place, one tab per section (decision items 14 and 15).
+
+:class:`SamplePanes` decides all of that from the catalog, the install record and the collection;
+the settings window only routes the page's ops to it. The install flows themselves ask questions
+in Qt dialogs (:mod:`~omnia.gui.sample_library.actions`).
+
+No ``aqt`` import: the collection is read through :class:`CollectionReader`, which tests replace.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from copy import deepcopy
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Optional
+
+from omnia.core import anki_compat
+from omnia.core.i18n import DEFAULT_LANGUAGE, Text, t, tr
+from omnia.core.logging import get_logger
+from omnia.gui.guides.catalog import GuideCatalog, GuideDocument
+from omnia.gui.guides.tabs import GuideTabs
+from omnia.gui.sample_library.feature_settings import FeatureSettings
+from omnia.gui.settings.config_panel import ShortcutDescriber
+from omnia.gui.settings.page.entries import SAMPLE_PANE_PREFIX, SampleModel
+from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
+from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
+from omnia.plugins.sample_library.features import FeatureDeclarations, SampleFeature
+from omnia.plugins.sample_library.features.declarations import FeatureConfig
+from omnia.plugins.sample_library.services.ledger import SampleStatus
+from omnia.plugins.sample_library.services.library import SampleLibrary
+from omnia.plugins.sample_library.services.tools import UserToolFolder
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from omnia.gui.settings.controls.collection_choices import CollectionChoices
+
+logger = get_logger("sample_library")
+
+#: The hue each status is drawn in (a name from ``gui/web/tokens.css``).
+TONES: dict[SampleStatus, str] = {
+    SampleStatus.INSTALLED: "green",
+    SampleStatus.OUTDATED: "amber",
+    SampleStatus.TOOLS_MISSING: "rose",
+    SampleStatus.NOT_INSTALLED: "indigo",
+    SampleStatus.IN_COLLECTION: "teal",
+    SampleStatus.NAME_TAKEN: "violet",
+    SampleStatus.COMING_SOON: "slate",
+}
+
+#: The ops of a sample's buttons (``sample-action``), in the order they are drawn.
+ACTIONS = ("tools", "mark", "install", "update")
+
+#: Said where a sample's features would be, when it brings none.
+NONE_DECLARED = Text(
+    "This sample brings no note type features.",
+    "Mẫu này không kèm tính năng nào cho note type.",
+)
+
+
+class CollectionReader:
+    """The collection's note types, as a sample's pane reads them; nothing read is fatal.
+
+    What the pane shows around an install is decoration: a collection that cannot be read reads
+    as having no note types, and the guide and the buttons still open.
+    """
+
+    @staticmethod
+    def note_types() -> list[str]:
+        """The collection's note type names (none when it cannot be read)."""
+        try:
+            return anki_compat.note_type_names()
+        except Exception:
+            logger.exception("sample_library: could not read the note types")
+            return []
+
+    @staticmethod
+    def same_name(sample: Sample, names: list[str]) -> Optional[NoteTypeNames]:
+        """The fields and card types of the note type called like ``sample``, if any."""
+        if sample.note_type is None or sample.note_type.name not in names:
+            return None
+        name = sample.note_type.name
+        try:
+            return NoteTypeNames(
+                fields=tuple(anki_compat.note_type_field_names(name)),
+                templates=tuple(anki_compat.note_type_template_names(name)),
+            )
+        # Unreadable reads as "not the sample".
+        except Exception:
+            logger.exception("sample_library: could not read the note type %r", name)
+            return None
+
+
+class SamplePanes:
+    """Every sample's pane: its item, its state and buttons, its features, its guide.
+
+    Args:
+        repo: The config repository (the install record and the features' sections).
+        guides: Omnia's guides, where a feature's guide is looked up.
+        catalog: The samples; defaults to the shipped ``samples/`` folder.
+        tools_dir: The user tools folder; defaults to ``user_files/tools``.
+        reader: How the collection is read; :class:`CollectionReader` by default.
+    """
+
+    def __init__(
+        self,
+        repo: FeatureConfig,
+        guides: GuideCatalog,
+        *,
+        catalog: Optional[SampleCatalog] = None,
+        tools_dir: Optional[Path] = None,
+        reader: Optional[CollectionReader] = None,
+    ) -> None:
+        if tools_dir is None:
+            from omnia import addon_user_files_dir
+
+            tools_dir = addon_user_files_dir() / "tools"
+        self._repo = repo
+        self._guides = guides
+        self._catalog = catalog or SampleCatalog(SampleCatalog.default_root())
+        self._reader = reader or CollectionReader()
+        self.library = SampleLibrary.build(
+            repo, self._catalog, UserToolFolder(tools_dir)
+        )
+        #: What the last feature save replaced: ``(feature id, {key: value before})``.
+        self._undo: Optional[tuple[str, dict[str, Any]]] = None
+
+    # --- what the page lists -------------------------------------------------------------
+    def models(self) -> list[SampleModel]:
+        """Every sample the library offers, as the sidebar and the overview list it."""
+        names = self._reader.note_types()
+        return [
+            SampleModel(
+                id=sample.id,
+                title=sample.title,
+                summary=sample.manifest.summary,
+                status=self.status(sample, names).label,
+                tone=TONES[self.status(sample, names)],
+                has_guide=bool(sample.guides),
+            )
+            for sample in self.library.samples()
+        ]
+
+    def sample(self, sample_id: str) -> Optional[Sample]:
+        """The listed sample ``sample_id``, or None."""
+        return next((s for s in self.library.samples() if s.id == sample_id), None)
+
+    def sample_of_pane(self, pane_id: str) -> Optional[Sample]:
+        """The sample whose pane ``pane_id`` is (``sample:<id>``), or None."""
+        if not pane_id.startswith(SAMPLE_PANE_PREFIX):
+            return None
+        return self.sample(pane_id[len(SAMPLE_PANE_PREFIX) :])
+
+    def status(self, sample: Sample, names: Optional[list[str]] = None) -> SampleStatus:
+        """Where ``sample`` stands, looking inside a same-name note type to recognise it."""
+        names = self._reader.note_types() if names is None else names
+        return self.library.status(sample, names, self._reader.same_name(sample, names))
+
+    def update_target(self, sample: Sample) -> str:
+        """The note type Update rewrites: the one installed, else the sample's own name."""
+        installed = self.library.installed_as(sample)
+        if installed:
+            return installed
+        return sample.note_type.name if sample.note_type else sample.title
+
+    # --- what its pane draws -------------------------------------------------------------
+    def payload(
+        self,
+        sample: Sample,
+        *,
+        choices: Optional[CollectionChoices] = None,
+        describe_shortcut: ShortcutDescriber = str,
+    ) -> dict[str, Any]:
+        """Everything the sample's pane draws below its header, as it stands now.
+
+        Returns:
+            ``{"id", "title", "version", "status": {"label", "explanation", "tone"},
+            "actions": [{"op", "label", "tip", "enabled", "primary"}], "features": [...],
+            "featuresNote"}``: each feature's form (:meth:`FeatureSettings.payload`, with
+            ``guide`` when its guide ships), and the line said in their place when there are
+            none or they cannot be read.
+        """
+        names = self._reader.note_types()
+        status = self.status(sample, names)
+        features, note = self._features(sample, names, choices, describe_shortcut)
+        return {
+            "id": sample.id,
+            "title": sample.title,
+            "version": t(
+                "version {version}",
+                "phiên bản {version}",
+                version=sample.manifest.version,
+            ),
+            "status": {
+                "label": tr(status.label),
+                "explanation": tr(status.explanation),
+                "tone": TONES[status],
+            },
+            "actions": self._actions(sample, status),
+            "features": features,
+            "featuresNote": note,
+        }
+
+    def _actions(self, sample: Sample, status: SampleStatus) -> list[dict[str, Any]]:
+        """The buttons ``status`` calls for, in :data:`ACTIONS` order, the one it points at first.
+
+        Install tools only where it is the answer (a computer that got the sample by sync, so
+        Install is off: it would rewrite a synced note type for nothing); Mark as installed
+        only where the collection already holds the sample.
+        """
+        synced_here = status is SampleStatus.TOOLS_MISSING
+        updatable = status in (
+            SampleStatus.INSTALLED,
+            SampleStatus.OUTDATED,
+            SampleStatus.IN_COLLECTION,
+        )
+        if synced_here:
+            update_tip = t(
+                "Already in your collection — press Install tools for this computer.",
+                "Đã có trong bộ sưu tập của bạn — bấm Cài công cụ cho máy tính này.",
+            )
+        elif updatable:
+            update_tip = t(
+                "Bring “{name}” up to this version's card templates, styling and Smart "
+                "Notes rules. Fields and notes are kept.",
+                "Đưa card template, giao diện và quy tắc Smart Notes của “{name}” lên "
+                "phiên bản này. Field và note được giữ nguyên.",
+                name=self.update_target(sample),
+            )
+        else:
+            update_tip = t("Install the sample first.", "Hãy cài mẫu trước.")
+        primary = {
+            SampleStatus.TOOLS_MISSING: "tools",
+            SampleStatus.NOT_INSTALLED: "install",
+            SampleStatus.NAME_TAKEN: "install",
+            SampleStatus.OUTDATED: "update",
+        }.get(status, "")
+        buttons = {
+            # "Tools" opens a sentence below: the sample's tools, not Anki's Tools menu.
+            "tools": (
+                t("Install tools", "Cài công cụ"),
+                t(  # i18n: keep
+                    "Copy this sample's tools to this computer. Tools are files and do not "
+                    "sync; your collection already has the note type, so nothing in it "
+                    "changes.",
+                    "Chép công cụ của mẫu này vào máy tính này. Công cụ là file và không "
+                    "đồng bộ; bộ sưu tập của bạn đã có note type, nên không có gì trong đó "
+                    "thay đổi.",
+                ),
+                synced_here,
+                synced_here,
+            ),
+            "mark": (
+                t("Mark as installed", "Đánh dấu đã cài"),
+                t(
+                    "Your note type already is this sample: record it as installed, so the "
+                    "library tells you about future updates. Nothing in your collection "
+                    "changes.",
+                    "Note type của bạn chính là mẫu này: ghi nhận là đã cài, để thư viện báo "
+                    "cho bạn các bản cập nhật sau này. Không có gì trong bộ sưu tập thay đổi.",
+                ),
+                status is SampleStatus.IN_COLLECTION,
+                True,
+            ),
+            "install": (
+                t("Install", "Cài"),
+                "",
+                True,
+                status is not SampleStatus.COMING_SOON and not synced_here,
+            ),
+            "update": (t("Update", "Cập nhật"), update_tip, True, updatable),
+        }
+        return [
+            {
+                "op": op,
+                "label": label,
+                "tip": tip,
+                "enabled": enabled,
+                "primary": op == primary,
+            }
+            for op in ACTIONS
+            for label, tip, shown, enabled in (buttons[op],)
+            if shown
+        ]
+
+    def _features(
+        self,
+        sample: Sample,
+        names: list[str],
+        choices: Optional[CollectionChoices],
+        describe_shortcut: ShortcutDescriber,
+    ) -> tuple[list[dict[str, Any]], str]:
+        """Each feature ``sample`` brings as its form, and the line said when there is none."""
+        offered = FeatureDeclarations.offered(sample)
+        if not offered:
+            return [], tr(NONE_DECLARED)
+        # Decoration like the list: a section that cannot be read must not stop the pane.
+        try:
+            declarations = FeatureDeclarations(self._catalog, self._repo, names)
+            forms = [
+                {
+                    **FeatureSettings(feature, declarations, self._repo).payload(
+                        choices=choices, describe_shortcut=describe_shortcut
+                    ),
+                    "guide": bool(feature.guide) and self._guides.has(feature.guide),
+                }
+                for feature, _decl in offered
+            ]
+        except Exception:
+            logger.exception("sample_library: could not read the sample features")
+            return [], t(
+                "The note type features could not be read — see the Omnia log.",
+                "Không đọc được tính năng của note type — xem log của Omnia.",
+            )
+        return forms, ""
+
+    # --- its guide -----------------------------------------------------------------------
+    def guide(self, sample: Sample, language: str) -> dict[str, Any]:
+        """The sample's study guide as tabs, one per section, in ``language`` (else English).
+
+        Nothing is added to it: what the guide's Grading section says is the one place the
+        recommended setup is written.
+
+        Returns:
+            ``{"id", "name", "path", "title", "fallback", "tabs"}`` (``GuideTabs.payload``), or
+            ``{}`` for a sample with no guide.
+        """
+        if not sample.guides:
+            return {}
+        english = sample.manifest.guide_files.get(DEFAULT_LANGUAGE, "guide.md")
+        document = GuideDocument(
+            path=f"{sample.id}/{english}",
+            directory=sample.directory,
+            texts=sample.guides,
+        )
+        # Its pictures are looked up beside it, never outside the samples.
+        tabs = GuideTabs(GuideCatalog(sample.directory.parent), document)
+        return {
+            "id": SAMPLE_PANE_PREFIX + sample.id,
+            "name": sample.title,
+            **tabs.payload(language),
+        }
+
+    # --- its features' forms -------------------------------------------------------------
+    def feature(self, feature_id: str) -> Optional[type[SampleFeature]]:
+        """The feature ``feature_id`` if a listed sample brings it (the only ones a form saves)."""
+        return next(
+            (
+                feature
+                for sample in self.library.samples()
+                for feature, _decl in FeatureDeclarations.offered(sample)
+                if feature.id == feature_id
+            ),
+            None,
+        )
+
+    def save_feature(
+        self, feature: type[SampleFeature], values: Mapping[str, Any]
+    ) -> str:
+        """Write what the feature's form posted; return why nothing was, or ``""``.
+
+        What the save replaces is remembered for Undo (:meth:`undo_feature`): each key it
+        changed, as stored before — or, for a key not stored yet, its default, which reads the
+        same (a write merges and cannot delete).
+        """
+        declarations = FeatureDeclarations(
+            self._catalog, self._repo, self._reader.note_types()
+        )
+        before = self._repo.raw_section(feature.id)
+        error = FeatureSettings(feature, declarations, self._repo).save_posted(values)
+        if error:
+            return error
+        after = self._repo.raw_section(feature.id)
+        defaults = feature.config_model().dict()
+        changed = {
+            key: deepcopy(before[key]) if key in before else defaults.get(key)
+            for key, value in after.items()
+            if before.get(key, _MISSING) != value
+        }
+        self._undo = (feature.id, changed) if changed else None
+        return ""
+
+    def undo_feature(self) -> Optional[str]:
+        """Write back what the last feature save replaced; the feature's id, or None if none."""
+        if self._undo is None:
+            return None
+        feature_id, before = self._undo
+        self._undo = None
+        self._repo.update_section(feature_id, before)
+        return feature_id
+
+
+#: A key a section did not hold (distinct from one stored as ``None``).
+_MISSING = object()

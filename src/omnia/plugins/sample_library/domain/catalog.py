@@ -30,7 +30,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.plugins.sample_library.domain.document import (
     DOCUMENT_FILE,
@@ -84,7 +83,11 @@ def parse_version(text: str) -> tuple[int, ...]:
 
 @dataclass(frozen=True)
 class RecommendedSetting:
-    """One line of a sample's recommended setup (shown in the library, never applied)."""
+    """One line of a sample's recommended setup (never applied).
+
+    Kept as the manifest's record of it; what the learner reads is the guide's Grading section,
+    the one place the setup is written for them.
+    """
 
     card: str
     feature: str
@@ -415,26 +418,6 @@ class SampleManifest:
             voice_answer=VoiceAnswerFields.from_dict(data.get("voice_answer")),
         )
 
-    def recommended_markdown(self) -> str:
-        """The recommended setup as a Markdown table ("" when there is none)."""
-        if not self.recommended:
-            return ""
-        rows = [
-            t(
-                "| Card | Feature | Setting | Why |",
-                "| Thẻ | Tính năng | Cài đặt | Vì sao |",
-            ),
-            "|---|---|---|---|",
-            *(
-                "| "
-                + " | ".join(_cell(v) for v in (r.card, r.feature, r.setting, r.why))
-                + " |"
-                for r in self.recommended
-            ),
-        ]
-        heading = t("## Recommended setup", "## Thiết lập khuyên dùng")
-        return heading + "\n\n" + "\n".join(rows) + "\n"
-
     def is_newer_than(self, version: str) -> bool:
         """Whether this manifest's version is newer than ``version`` (an unparsable one: yes)."""
         try:
@@ -604,11 +587,6 @@ class SampleCatalog:
 
 
 # --- helpers -----------------------------------------------------------------------------
-def _cell(text: str) -> str:
-    """``text`` safe inside one Markdown table cell (a pipe or newline would split it)."""
-    return text.replace("|", "\\|").replace("\n", " ")
-
-
 def _read_json(path: Path) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))

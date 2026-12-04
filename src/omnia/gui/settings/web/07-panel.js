@@ -11,9 +11,9 @@
   /**
    * Go to a view: the overview ("") or pane `id`, whose content Python sends (`open-pane`, which
    * also titles the window and remembers the pane for next time): a feature's form, a settings
-   * pane's tabs (06-sections), or the page a settings pane draws in its frame (06-embed) — only
-   * the first time, as the frame keeps it. Leaving a pane saves what was still waiting to be
-   * saved.
+   * pane's tabs (06-sections), a sample's state and features (06-samples), or the page a pane
+   * draws in its frame (06-embed) — only the first time, as the frame keeps it. Leaving a pane
+   * saves what was still waiting to be saved.
    * @param {string} id
    * @param {string} key A setting to point at once the pane is drawn, or "".
    * @param {string=} tab The tab of a settings pane that setting is on.
@@ -22,13 +22,17 @@
     // Any way into a pane — its sidebar item, a search hit — puts its settings back on screen,
     // the pane it is already on included: a guide left open would hide what was asked for.
     leaveGuides();
-    if (id && ((config && config.id === id) || (sections && sections.id === id))) {
+    const open = [config, sections, sample].some(function (each) {
+      return !!each && each.id === id;
+    });
+    if (id && open) {
       show(id);
       flash(key, tab);
       return;
     }
     leaveForm();
     leaveSections();
+    leaveSample();
     show(id);
     send("open-pane", {id: current}, function (payload) {
       if (!current || current !== id) {
@@ -38,6 +42,8 @@
         openForm(id, payload);
       } else if (payload && payload.tabs) {
         openSections(id, payload.tabs);
+      } else if (payload && payload.sample) {
+        openSample(id, payload.sample);
       } else if (payload && payload.embed) {
         mountEmbed(id, payload.embed);
       }

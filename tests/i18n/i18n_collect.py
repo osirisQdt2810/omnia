@@ -1278,10 +1278,11 @@ class HtmlScanner(HTMLParser):
 
 #: Plugins whose generic form is drawn nowhere. Word Lookup is always on (no card, so no
 #: Configure…) and no category action opens it: its options live in Smart Notes' per-clipper
-#: "Lookup…" dialog. Every other form is checked, an always-on plugin's included — Grading
-#: Status' opens from the Grading category's button — so a new one is checked until it is
-#: listed here on purpose.
-_FORM_DRAWN_NOWHERE = frozenset({"word_lookup"})
+#: "Lookup…" dialog. The Sample Library is always on and never listed: its section is its
+#: install record, and each sample's pane draws the sample's features, not this form. Every
+#: other form is checked, an always-on plugin's included — Grading Status' opens from the
+#: Grading category's button — so a new one is checked until it is listed here on purpose.
+_FORM_DRAWN_NOWHERE = frozenset({"word_lookup", "sample_library"})
 
 
 class RegistryScanner:
@@ -1405,15 +1406,6 @@ class RegistryScanner:
             self._value(style.blurb, categories, at, f"category {name} blurb")
         page = rel(Path(settings_entries.__file__))
         page_lines = (SRC / page).read_text(encoding="utf-8").splitlines()
-        actions = []
-        for group in settings_entries.CATEGORY_ACTIONS.values():
-            actions += list(group)
-        for action in actions:
-            at = _line_of(page_lines, f'"{action.op}"', 1)
-            self._value(
-                action.label, page, at, f"action {action.op} label", always=True
-            )
-            self._value(action.blurb, page, at, f"action {action.op} blurb")
         # A settings pane's look: its title is a `t()` pair in the code; its blurb is here.
         for name, look in (
             ("AI_SETTINGS", settings_entries.AI_SETTINGS),

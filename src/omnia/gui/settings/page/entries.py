@@ -1,4 +1,4 @@
-"""What the settings page lists: features, the categories they sit in, and Omnia's own windows.
+"""What the settings page lists: features, samples, the categories they sit in, and Omnia's panes.
 
 The view-models the sidebar, the overview and the panes are drawn from, resolved from the
 plugins and the manager's state by the dialog, so the page builder itself stays pure. Words are
@@ -7,7 +7,9 @@ plugins and the manager's state by the dialog, so the page builder itself stays 
 A category's settings (``SettingsPane``) are a pane of their own, opened from a small button on
 the category's heading rather than an item among its features (the sidebar lists features and
 samples only): the settings sections of Grading, one tab each (ADR-041), and the AI settings, a
-page of their own drawn in the pane (ADR-030).
+page of their own drawn in the pane (ADR-030). Each sample (ADR-040) is an item of the Samples
+category with a pane of its own (``SampleModel``): its status and install buttons, its note type
+features and its guide.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -59,26 +61,6 @@ class FeatureModel:
     def failed(self) -> bool:
         """Switched on, but it could not start."""
         return self.enabled and not self.active
-
-
-@dataclass(frozen=True)
-class WindowAction:
-    """An entry that opens one of Omnia's own windows rather than a feature's pane.
-
-    Attributes:
-        op: The ``pycmd`` op it sends (answered by ``SettingsDialog.HANDLERS``). Never renamed
-            lightly: the page and the router are checked against each other by a test.
-        label: Its name in the sidebar and the overview (a ``Text`` pair).
-        blurb: One line under its name on the overview (a ``Text`` pair).
-        icon: SVG path data, a TRUSTED constant like a category's.
-        hue: A name from the hue table in ``gui/web/tokens.css``.
-    """
-
-    op: str
-    label: str
-    blurb: str
-    icon: str
-    hue: str
 
 
 _SLIDERS = "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1.5 14h5 M9.5 8h5 M17.5 16h5"
@@ -177,21 +159,48 @@ class SettingsPane:
         return t("{category} settings", "Cài đặt: {category}", category=category_title)
 
 
-#: The library of note types Omnia designs (ADR-040). It is not a feature — nothing to switch on —
-#: so it is an entry of its own in the Samples category, which shows it even with no feature in it.
-SAMPLES = WindowAction(
-    op="sample-library",
-    label=Text("Samples", "Mẫu"),
-    blurb=Text(
-        "Ready-made note types, their study guides and their features.",
-        "Note type dựng sẵn, hướng dẫn học và tính năng của chúng.",
-    ),
+#: What a sample's pane id starts with: ``sample:ankivocabulary``. A plugin id has no colon.
+SAMPLE_PANE_PREFIX = "sample:"
+
+#: The category the samples are listed in: the Sample Library's group. Shown whenever a sample
+#: ships, though it has no feature (the library is not one, ADR-040).
+SAMPLES_CATEGORY = "Samples & study"
+
+#: How a sample's pane looks: an open book, in the Samples category's hue.
+SAMPLE_LOOK = PaneLook(
+    blurb="",
     icon=(
         "M2.5 5h6.5a3 3 0 0 1 3 3v12a2.2 2.2 0 0 0-2.2-2H2.5z "
         "M21.5 5H15a3 3 0 0 0-3 3v12a2.2 2.2 0 0 1 2.2-2h7.3z"
     ),
     hue="cyan",
 )
+
+
+@dataclass(frozen=True)
+class SampleModel:
+    """One sample as the page lists it: an item of the Samples category, with a pane of its own.
+
+    Attributes:
+        id: The sample's id (its folder name).
+        title: Its title, the same in every language (a name).
+        summary: Its one-paragraph summary, under its title in its pane.
+        status: Where it stands in this collection, in a few words (a ``Text`` pair).
+        tone: The hue its status is drawn in (a name from ``gui/web/tokens.css``).
+        has_guide: Whether it has a study guide, so its pane offers a Guide button.
+    """
+
+    id: str
+    title: str
+    summary: str
+    status: str
+    tone: str
+    has_guide: bool = False
+
+    @property
+    def pane_id(self) -> str:
+        """Its pane's id on the page (``sample:ankivocabulary``)."""
+        return SAMPLE_PANE_PREFIX + self.id
 
 
 @dataclass(frozen=True)
@@ -236,30 +245,23 @@ SYNC = OmniaPane(
 #: The panes of the whole add-on: buttons on Omnia's row of the sidebar.
 OMNIA_PANES: tuple[OmniaPane, ...] = (SYNC,)
 
-#: Windows that belong to ONE category, listed after its features: where the features that use
-#: them are. Keyed by the group NAME a plugin declares. A category listed here is shown even
-#: with no feature in it, so its window stays reachable.
-CATEGORY_ACTIONS: dict[str, tuple[WindowAction, ...]] = {
-    "Samples & study": (SAMPLES,),
-}
-
 
 @dataclass(frozen=True)
 class CategoryModel:
-    """One category: its features in display order, then its windows.
+    """One category: its features in display order, then its samples.
 
     Attributes:
         name: The group name — the identity a plugin declares, never translated.
         style: How the category is painted (its title and blurb in both languages).
         features: The category's features, already in display order.
-        actions: Its windows, drawn after the features.
+        samples: Its samples, drawn after the features (the Samples category's).
         settings: Its settings pane, opened from its heading, if it has one.
     """
 
     name: str
     style: CategoryStyle
     features: list[FeatureModel]
-    actions: tuple[WindowAction, ...] = ()
+    samples: tuple[SampleModel, ...] = ()
     settings: SettingsPane | None = None
 
     @property
@@ -280,34 +282,35 @@ def category_models(
     *,
     order: Collection[str] = (),
     settings_tabs: Mapping[str, Sequence[SectionTab]] | None = None,
+    samples: Sequence[SampleModel] = (),
 ) -> list[CategoryModel]:
-    """Resolve grouped features into ordered categories, each with its windows and settings.
+    """Resolve grouped features into ordered categories, each with its samples and settings.
 
     Args:
         groups: ``[(group_name, [FeatureModel])]`` in display order (what
             :func:`omnia.core.manager.group_plugins` produces; it drops a group with no feature).
-        order: Every category's display order; a category with windows or settings but no
+        order: Every category's display order; a category with samples or settings but no
             feature is put back at its place in it.
         settings_tabs: Each category's settings sections, in tab order (ADR-041); such a
             category gets a settings pane of them.
+        samples: The samples, in the order they are listed: the Samples category's items.
 
     Returns:
-        One :class:`CategoryModel` per category that has a feature, a window or settings.
+        One :class:`CategoryModel` per category that has a feature, a sample or settings.
     """
     tabs = settings_tabs or {}
+    listed = {SAMPLES_CATEGORY: tuple(samples)} if samples else {}
     features = dict(groups)
     names = list(features)
     for name in order:
-        if name not in features and (
-            CATEGORY_ACTIONS.get(name) or _settings_of(name, tabs)
-        ):
+        if name not in features and (listed.get(name) or _settings_of(name, tabs)):
             names.insert(_place(name, names, order), name)
     return [
         CategoryModel(
             name=name,
             style=category_style(name),
             features=features.get(name, []),
-            actions=CATEGORY_ACTIONS.get(name, ()),
+            samples=listed.get(name, ()),
             settings=_settings_of(name, tabs),
         )
         for name in names
