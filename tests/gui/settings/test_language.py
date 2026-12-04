@@ -199,7 +199,6 @@ def dialog():
             self._pane = ""
             self._jobs_shown = {"x": (1, "", False)}
             self._sync_shown = (5, "tip")
-            self._shown_language = i18n.language()
             self.children = [_Child(), object()]
             self.rendered: list[str] = []
             self.titles: list[str] = []
@@ -271,7 +270,8 @@ class TestSetLanguage:
         assert i18n.language() == "en"
         assert repo.sections == {} and window.rendered == []
 
-    def test_a_mirror_pressed_in_a_modal_window_redraws_the_page_after_it(self, dialog):
+    def test_a_window_opened_from_the_page_cannot_switch_the_language(self, dialog):
+        # One EN | VI, the page's own (decision item 12): nothing redraws after a window.
         window = dialog(_Repo())
 
         class _Plugin:
@@ -280,24 +280,14 @@ class TestSetLanguage:
             def custom_config_dialog(self, _repo, _parent):
                 class _Modal:
                     def exec(self) -> bool:
-                        i18n.set_language("vi")  # its EN / VI was pressed
                         return False
 
                 return _Modal()
 
         window._open_custom_dialog(_Plugin())
 
-        assert window.evaluated == ['window.omniaSettings.rerender("vi");']
-
-    def test_another_window_switching_asks_the_page_to_redraw(self, dialog):
-        window = dialog(_Repo())
-        i18n.set_language("vi")
-
-        window._language_changed_elsewhere()
-
-        assert window.evaluated == [
-            "window.omniaSettings.rerender(" + json.dumps("vi") + ");"
-        ]
+        assert window.evaluated == []
+        assert not hasattr(window, "_language_changed_elsewhere")
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")

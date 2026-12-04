@@ -1,0 +1,153 @@
+"""A guide as tabs, one per ``##`` section, in the language of Omnia's one switch (item 14)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from omnia.core.i18n import LANGUAGE_CODES
+from omnia.gui.guides.catalog import GuideCatalog
+from omnia.gui.guides.tabs import GuideTabs
+
+_EN = """# Auto Flip
+
+Reviews for you.
+
+![The pane](images/pane.png)
+
+## What it does
+
+- Flips.
+
+## How to use
+
+1. Start.
+
+### A detail
+
+Inside its tab.
+
+## When something looks wrong
+
+| You see | Check |
+|---|---|
+| x | y |
+"""
+
+_VI = """# Auto Flip
+
+Ôn giúp bạn.
+
+## Tác dụng
+
+- Lật thẻ.
+
+## Cách dùng
+
+1. Bắt đầu.
+
+### Một chi tiết
+
+Trong tab của nó.
+
+## Khi có gì đó không đúng
+
+Kiểm tra.
+"""
+
+
+@pytest.fixture
+def catalog(tmp_path: Path) -> GuideCatalog:
+    folder = tmp_path / "auto-flip"
+    (folder / "images").mkdir(parents=True)
+    (folder / "images" / "pane.png").write_bytes(b"\x89PNG")
+    (folder / "README.md").write_text(_EN, encoding="utf-8")
+    (folder / "README.vi.md").write_text(_VI, encoding="utf-8")
+    (tmp_path / "plain").mkdir()
+    (tmp_path / "plain" / "README.md").write_text("# Plain\n\nJust words.\n")
+    return GuideCatalog(tmp_path)
+
+
+def _payload(catalog: GuideCatalog, slug: str, language: str) -> dict:
+    return GuideTabs(catalog, catalog.for_plugin(slug)).payload(language)
+
+
+class TestOneTabPerSection:
+    @pytest.mark.parametrize(
+        "language,titles",
+        [
+            ("en", ["What it does", "How to use", "When something looks wrong"]),
+            ("vi", ["Tác dụng", "Cách dùng", "Khi có gì đó không đúng"]),
+        ],
+    )
+    def test_n_sections_are_n_tabs_in_order_in_the_language(
+        self, catalog, language, titles
+    ):
+        guide = _payload(catalog, "auto-flip", language)
+
+        assert [tab["title"] for tab in guide["tabs"]] == titles
+        assert guide["title"] == "Auto Flip"
+        assert not guide["fallback"]
+
+    def test_a_guide_with_no_section_is_one_tab(self, catalog):
+        guide = _payload(catalog, "plain", "en")
+
+        assert [tab["title"] for tab in guide["tabs"]] == ["Plain"]
+        assert guide["tabs"][0]["html"] == "<p>Just words.</p>"
+
+    def test_the_lead_opens_the_first_tab_and_the_title_is_not_drawn(self, catalog):
+        first = _payload(catalog, "auto-flip", "en")["tabs"][0]["html"]
+
+        assert first.startswith(
+            '<p>Reviews for you.</p><p><img src="data:image/png;base64,'
+        )
+        assert first.endswith("<ul><li>Flips.</li></ul>")
+        assert "<h1>" not in first and "<h2>" not in first
+
+    def test_a_sub_heading_stays_inside_its_tab(self, catalog):
+        tabs = _payload(catalog, "auto-flip", "en")["tabs"]
+
+        assert "<h3>A detail</h3><p>Inside its tab.</p>" in tabs[1]["html"]
+        assert "A detail" not in tabs[2]["html"]
+
+    def test_a_page_without_the_language_is_shown_in_english_and_says_so(self, catalog):
+        guide = _payload(catalog, "plain", "vi")
+
+        assert guide["fallback"] is True
+        assert guide["tabs"][0]["html"] == "<p>Just words.</p>"
+
+    def test_a_heading_inside_code_is_not_a_section(self):
+        _title, sections = GuideTabs.sections(
+            "# T\n\n## A\n\n```\n## code\n```\n\n## B\n"
+        )
+
+        assert [section.title for section in sections] == ["A", "B"]
+        assert "## code" in sections[0].markdown
+
+
+class TestEveryShippedGuide:
+    """Every plugin guide reads as tabs in both languages: one per ``##`` of its page."""
+
+    @pytest.fixture(scope="class")
+    def shipped(self) -> GuideCatalog:
+        return GuideCatalog(GuideCatalog.default_root())
+
+    def test_each_reads_as_its_sections(self, shipped):
+        import omnia.plugins  # noqa: F401  (runs every @register)
+        from omnia.core.registry import get_registered
+
+        slugs = sorted({cls.guide for cls in get_registered().values() if cls.guide})
+        assert slugs
+        for slug in slugs:
+            document = shipped.for_plugin(slug)
+            for language in LANGUAGE_CODES:
+                text = document.text_in(language)
+                expected = [
+                    line[3:].strip()
+                    for line in text.splitlines()
+                    if line.startswith("## ")
+                ]
+                tabs = GuideTabs(shipped, document).payload(language)["tabs"]
+                assert len(tabs) == max(len(expected), 1), (slug, language)
+                assert all(tab["html"] for tab in tabs), (slug, language)

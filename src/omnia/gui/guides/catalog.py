@@ -43,6 +43,15 @@ _LANGUAGE_CODES = LANGUAGE_CODES
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 #: Link schemes handed to the browser. Every other scheme is refused.
 EXTERNAL_SCHEMES = ("http", "https", "mailto")
+#: The image files a page may show, by suffix, with their media type.
+IMAGE_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+}
 
 
 @dataclass(frozen=True)
@@ -158,18 +167,32 @@ class GuideCatalog:
         if parts.scheme or parts.netloc:
             return GuideLink()
         path = unquote(parts.path)
-        if not path or path.startswith("/"):
-            return GuideLink()
         if path.endswith("/"):
             path += self.INDEX
-        # ponytail: a "#fragment" is dropped and the page opens at its top -- Qt's Markdown
-        # import names no heading anchors; scroll to the heading by its text if guides need it.
-        target = posixpath.normpath(
-            posixpath.join(posixpath.dirname(current.path), path)
-        )
-        if target == ".." or target.startswith("../"):
+        # ponytail: a "#fragment" is dropped and the page opens at its top -- the guide pane
+        # names no heading anchors; scroll to the heading by its text if guides need it.
+        target = _relative(current, path)
+        if target is None:
             return GuideLink()
         return GuideLink(document=self.document(target))
+
+    def image(self, current: GuideDocument, source: str) -> Optional[Path]:
+        """The image file ``source`` names on the page ``current``, or None.
+
+        Under the same rule as a link: a path relative to the page that stays inside the root.
+        A web address, an absolute path or a path that climbs out of the root is refused, and so
+        is a file that is not an image (``IMAGE_TYPES``) or does not exist.
+        """
+        parts = urlsplit(source.strip())
+        target = (
+            None
+            if parts.scheme or parts.netloc
+            else _relative(current, unquote(parts.path))
+        )
+        file = self._inside(target) if target is not None else None
+        if file is None or file.suffix.lower() not in IMAGE_TYPES or not file.is_file():
+            return None
+        return file
 
     def _index_path(self, slug: str) -> Optional[Path]:
         if not _SLUG_RE.match(slug or ""):
@@ -185,6 +208,16 @@ class GuideCatalog:
         root = self._root.resolve()
         path = (root / rel).resolve()
         return path if root in path.parents else None
+
+
+def _relative(current: GuideDocument, path: str) -> Optional[str]:
+    """``path``, relative to the page ``current``, as a path from the root; None outside it."""
+    if not path or path.startswith("/"):
+        return None
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(current.path), path))
+    if target == ".." or target.startswith("../"):
+        return None
+    return target
 
 
 def _english_name(name: str) -> str:

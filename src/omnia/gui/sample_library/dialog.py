@@ -112,7 +112,7 @@ class SampleLibraryDialog(QDialog):
             repo, self._catalog, UserToolFolder(tools_dir)
         )
         #: The features' guides, opened from their Details buttons.
-        self._guides = GuideWindows(repo, on_language=self.relanguage)
+        self._guides = GuideWindows()
         self.setMinimumSize(980, 680)
         self._build()
         self._retranslate()
@@ -192,7 +192,7 @@ class SampleLibraryDialog(QDialog):
         column.addWidget(self._summary)
 
         self._tabs = QTabWidget(pane)
-        self._guide = GuideView(self._tabs, on_language=self._on_language)
+        self._guide = GuideView(self._tabs)
         self._tabs.addTab(self._guide, "")
         self._tabs.addTab(QWidget(), "")
         column.addWidget(self._tabs, 1)
@@ -395,17 +395,6 @@ class SampleLibraryDialog(QDialog):
         self._features_changed()
         tooltip(t("Saved", "Đã lưu"), parent=self)
         self._show_features(self._current())
-
-    def _on_language(self, language: str) -> None:
-        """Switch Omnia to ``language`` (this switch mirrors the settings header's)."""
-        try:
-            self._library.choose_guide_language(language)
-        # The choice is a convenience: a config write that fails must not stop the reading.
-        except Exception:
-            logger.exception(
-                "sample_library: could not remember the interface language"
-            )
-        self.relanguage()
 
     def relanguage(self) -> None:
         """Redraw the dialog and the guide in Omnia's current language."""

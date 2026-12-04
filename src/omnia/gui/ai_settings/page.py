@@ -41,7 +41,7 @@ class AiSettingsPage(EmbeddedPage):
     Args:
         repo: The provider/secrets config repository.
         host: Where the page is drawn: its pushes, the widget its native dialogs sit on, and
-            what to do when a guide it opened switched Omnia's language.
+            where a feature's guide is read.
         tab: The subtab to open on (``html.TABS``); anything else opens Text.
     """
 
@@ -58,10 +58,8 @@ class AiSettingsPage(EmbeddedPage):
             voice_cache=active_voice_cache(),
         )
         self._account = AccountController(self._ctx)
-        # A guide opened from a Per feature card may switch Omnia's language: redraw then.
-        self._presets = FeaturePresetController(
-            self._ctx, on_language=host.language_changed
-        )
+        # A Per feature card's Details: the feature's guide, in the settings window.
+        self._presets = FeaturePresetController(self._ctx, show_guide=host.show_guide)
         self._native = NativeRuntimeController(self._ctx)
         self._tab = tab
 

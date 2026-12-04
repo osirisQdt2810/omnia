@@ -74,7 +74,7 @@ Cửa sổ cài đặt có ba phần:
   nằm ngay cạnh.
 - **Bên dưới**, các ngưỡng, chia thành năm mục: *Giai đoạn*, *Dạng câu hỏi*, *Thẻ quan hệ: mở khóa
   và tạm giữ*, *Chấm điểm thẻ tương tác* và *Card template*. Cuộn xuống nếu cửa sổ nhỏ.
-- **Ở phần đầu cửa sổ**, một nút **Thuật ngữ** và một công tắc **EN / VI**.
+- **Ở phần đầu cửa sổ**, một nút **Thuật ngữ**.
 
 Trợ giúp chỉ cách một cú nhấn:
 
@@ -87,9 +87,9 @@ Trợ giúp chỉ cách một cú nhấn:
 - Dòng đầu của mỗi trang cho biết giá trị hiện tại, giá trị mặc định, và giá trị được lưu thế nào
   trong cấu hình của Omnia.
 
-**EN / VI** đổi ngôn ngữ của Omnia giữa tiếng Anh và tiếng Việt: cửa sổ này, phần giải thích của nó
-và phần còn lại của Omnia đổi cùng lúc. Đây cũng chính là công tắc **EN | VI** ở cuối thanh bên
-trong cài đặt của Omnia, và lựa chọn này đi theo bộ sưu tập sang các máy tính khác của bạn.
+Cửa sổ này và phần giải thích của nó hiện theo ngôn ngữ của Omnia: đổi bằng công tắc **EN | VI** ở
+cuối thanh bên trong cài đặt của Omnia; công tắc này đổi cả phần còn lại của Omnia và đi theo bộ sưu
+tập sang các máy tính khác của bạn.
 
 Giá trị được hiện bằng đơn vị quen thuộc:
 
