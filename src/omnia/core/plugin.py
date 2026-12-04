@@ -154,9 +154,11 @@ class ConfigField:
             value the setting needs — 0.95 on a 0.3..0.95 scale, say. ``None``: the kind's.
         section: The heading of the group this field is drawn in (a ``Text`` pair). Fields
             that follow one another with the same section form one group; ``""`` is none.
-        requires: The key of a ``bool`` field in the same form that this one only acts under.
-            While that switch is off, this field is drawn greyed with the reason; its value is
-            kept and saved as it is. ``""``: it always acts.
+        requires: The key of a ``bool`` field in the same form that this one only acts under,
+            or ``"<key>=<value>"`` for a ``choice`` field and the one value it acts under
+            (``"mode=auto"``). While that switch is off (or another value is chosen), this
+            field is drawn greyed with the reason; its value is kept and saved as it is.
+            ``""``: it always acts.
         allow_new: For a ``deck`` or ``note_type``: a name the collection does not have yet may
             be typed, because the feature creates it the first time it is used. Without it,
             only an existing one can be picked (a stored name that has gone is still kept).
