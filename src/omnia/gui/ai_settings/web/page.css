@@ -272,6 +272,9 @@ select:disabled { opacity: 0.7; }
 .sn-native-status { color: var(--fg-muted); font-size: 12px; transition: color 0.2s ease; }
 .sn-native-status.sn-native-ok { color: var(--ok); font-weight: 600; }
 .sn-native-status.sn-err { color: var(--danger); }
+/* What an uninstall could not delete; empty (and so hidden) otherwise. */
+.sn-native-notice { color: var(--danger); }
+.sn-native-notice:empty { display: none; }
 /* The install switch, drawn as the settings page's switch: built from the checkbox
    (appearance:none) — the accent when on, a sliding thumb. */
 .sn-native-toggle {

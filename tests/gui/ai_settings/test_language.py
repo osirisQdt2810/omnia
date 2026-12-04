@@ -140,13 +140,24 @@ class TestErrorsReachThePageInVietnamese:
         )
 
     def test_an_install_failure_is_worded_in_vietnamese(self):
-        from omnia.gui.ai_settings.html import _native_error
+        from omnia.gui.ai_settings.html import _INSTALL, _native_error
 
         i18n.set_language("vi")
 
         assert (
-            _native_error(ProviderError(Text("No Python.", "Không có Python.")))
+            _native_error(
+                ProviderError(Text("No Python.", "Không có Python.")), _INSTALL
+            )
             == "Không cài được: Không có Python."
+        )
+
+    def test_an_uninstall_failure_is_worded_in_vietnamese(self):
+        from omnia.gui.ai_settings.html import _UNINSTALL, _native_error
+
+        i18n.set_language("vi")
+
+        assert (
+            _native_error(OSError("denied"), _UNINSTALL) == "Không gỡ được — xem log."
         )
 
 
