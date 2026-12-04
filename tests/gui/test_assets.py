@@ -143,3 +143,49 @@ class TestEveryWindowIsDrawnOnTheTokens:
         ):
             css = page.split("<style>", 1)[1]
             assert css.index("--canvas:") < css.index("</style>")
+
+
+def _rules(css: str) -> dict[str, str]:
+    """Each selector of ``css`` -> the declarations of the rule(s) it heads."""
+    rules: dict[str, str] = {}
+    for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        for selector in selectors.split(","):
+            key = " ".join(selector.split())
+            rules[key] = rules.get(key, "") + body
+    return rules
+
+
+class TestTheDataTable:
+    """``.omnia-table``: the one style every Omnia table of records is drawn with.
+
+    The AI usage table's headers read left over right-aligned figures, and Cultivation's own
+    header rule outranked the class that right-aligned its figure headers; in a full-width
+    table each heading then sat far from its values, the more so the wider the window.
+    """
+
+    def test_a_figure_column_reads_right_in_tabular_digits(self):
+        rule = _rules(_tokens())[".omnia-table .omnia-num"]
+
+        assert re.search(r"text-align:\s*right", rule)
+        assert re.search(r"font-variant-numeric:\s*tabular-nums", rule)
+
+    def test_the_figure_rule_outranks_the_header_rule(self):
+        # Two classes (0,2,0) beat a class and a type (0,1,1): a figure header reads right.
+        # `.omnia-num` alone would lose to `.omnia-table th`, which is how Cultivation's did.
+        rules = _rules(_tokens())
+
+        assert re.search(r"text-align:\s*left", rules[".omnia-table th"])
+        assert ".omnia-num" not in rules
+
+    @pytest.mark.parametrize("column", [".omnia-num", ".omnia-fit"])
+    def test_a_figure_or_fit_column_is_as_wide_as_its_content(self, column):
+        # The spare width goes to the text columns, so a heading stays over its values at any
+        # window width.
+        rule = _rules(_tokens())[f".omnia-table {column}"]
+
+        assert re.search(r"width:\s*1%", rule)
+        assert re.search(r"white-space:\s*nowrap", rule)
+
+    @pytest.mark.parametrize("package,rel", _WINDOW_SHEETS)
+    def test_no_window_restyles_it(self, package, rel):
+        assert ".omnia-table" not in _sheet(package, rel)
