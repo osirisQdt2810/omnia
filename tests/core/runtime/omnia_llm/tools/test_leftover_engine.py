@@ -106,3 +106,38 @@ class TestClearing:
         engine = LeftoverEngine(home, _Runner(pids=b"1"), posix=False)
 
         assert engine.clear() is False
+
+
+class TestReleased:
+    """An uninstall waits for the engine to let its port go before deleting its files."""
+
+    def test_a_free_port_is_released_at_once(self, tmp_path):
+        runner = _Runner(listening=[False])
+
+        assert _engine(_home(tmp_path), runner, []).released(within=10) is True
+
+    def test_it_waits_for_an_engine_that_is_still_ending(self, tmp_path):
+        """Windows: the engine ends through its job object a moment after the stop."""
+        runner = _Runner(listening=[True, True, False])
+
+        assert _engine(_home(tmp_path), runner, []).released(within=10) is True
+        assert runner.listening == []  # it looked until the port was free
+
+    def test_it_gives_up_at_its_bound(self, tmp_path):
+        runner = _Runner(listening=[True] * 100)
+
+        assert _engine(_home(tmp_path), runner, []).released(within=3) is False
+
+    def test_with_no_engine_port_there_is_nothing_to_wait_for(self, tmp_path):
+        runner = _Runner(listening=[True])
+
+        assert _engine(tmp_path, runner, []).released(within=10) is True
+        assert runner.listening == [True]  # never asked
+
+    def test_it_never_stops_anything_itself(self, tmp_path):
+        killed: list[tuple[int, int]] = []
+        runner = _Runner(listening=[True] * 100, pids=b"4242")
+
+        _engine(_home(tmp_path), runner, killed).released(within=3)
+
+        assert killed == [] and runner.captures == []

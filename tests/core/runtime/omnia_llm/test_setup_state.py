@@ -161,6 +161,23 @@ class TestFailures:
 
         assert str(setup.notice) == ""
 
+    def test_an_uninstall_that_left_files_says_so_under_not_installed(self):
+        setup = _at("uninstalling")
+
+        setup.apply("uninstalled", reason=Text("2 file(s) still in use", "2 tệp"))
+
+        assert setup.state() is S.NOT_INSTALLED
+        assert str(setup.notice) == "2 file(s) still in use"
+        setup.apply("install")
+        assert str(setup.notice) == ""
+
+    def test_a_clean_uninstall_has_no_notice(self):
+        setup = _at("uninstalling")
+
+        setup.apply("uninstalled")
+
+        assert str(setup.notice) == ""
+
 
 class TestButtons:
     @pytest.mark.parametrize(

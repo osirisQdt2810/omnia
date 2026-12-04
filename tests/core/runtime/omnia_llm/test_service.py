@@ -55,6 +55,8 @@ class _Manager:
         self.installed = False
         self.fail_start = False
         self.calls: list[tuple] = []
+        #: What uninstall could not delete (Windows: files an ending process still held).
+        self.left_behind: list = []
         self._tmp = tmp_path
 
     def is_installed(self, spec) -> bool:
@@ -71,10 +73,14 @@ class _Manager:
         self.calls.append(("stop",))
         self.ports.up.clear()
 
-    def uninstall(self, spec) -> None:
+    def uninstall(self, spec) -> list:
         self.calls.append(("uninstall",))
         self.ports.up.clear()
         self.installed = False
+        return list(self.left_behind)
+
+    def venv_dir(self, spec):
+        return self._tmp / "omnia_llm"
 
     def log(self, spec):
         return RuntimeLog(self._tmp / "logs" / "gateway.log")
@@ -134,15 +140,21 @@ class _Installer:
 
 
 class _Leftover:
-    def __init__(self) -> None:
+    def __init__(self, calls: list[tuple]) -> None:
         self.here = False
         self.clearable = False
+        self.releases = True
+        self._calls = calls
 
     def present(self) -> bool:
         return self.here
 
     def clear(self) -> bool:
         return self.clearable
+
+    def released(self, within: float) -> bool:
+        self._calls.append(("released", within))
+        return self.releases
 
 
 class _World:
@@ -155,7 +167,7 @@ class _World:
         self.manager = _Manager(self.ports, tmp_path)
         self.http = _Http(self.ports)
         self.installer = _Installer(self.manager, self.http)
-        self.leftover = _Leftover()
+        self.leftover = _Leftover(self.manager.calls)
         self._tokens = iter(f"token-{n:02d}-" + "x" * 30 for n in range(100))
 
     def runtime(self) -> OmniaLlmRuntime:
@@ -556,6 +568,46 @@ class TestUninstall:
         assert ("uninstall",) in world.manager.calls
         assert world.desired() == ""
         assert OmniaLlmEndpointLink(world.repo).find() == "custom:omnia-llm (local)"
+
+    def test_it_waits_for_the_engine_between_the_stop_and_the_delete(
+        self, world, running
+    ):
+        """Windows: the engine ends a moment after the stop, holding its files until then."""
+        world.manager.calls.clear()
+
+        status = running.uninstall()
+
+        assert [c[0] for c in world.manager.calls] == ["stop", "released", "uninstall"]
+        assert status.notice == ""
+
+    def test_an_engine_that_never_lets_go_does_not_block_the_uninstall(
+        self, world, running
+    ):
+        world.leftover.releases = False
+
+        assert running.uninstall().state is S.NOT_INSTALLED
+
+    def test_files_left_behind_are_named_under_the_row(self, world, running):
+        """Not a silent "not installed" with 28 MB of llama.cpp still on disk."""
+        world.manager.left_behind = [
+            world.tmp / "omnia_llm" / "home" / "llama-server.exe"
+        ]
+
+        status = running.uninstall()
+
+        assert status.state is S.NOT_INSTALLED
+        assert "1 file(s)" in status.notice
+        assert str(world.tmp / "omnia_llm") in status.notice
+        assert status.payload()["notice"] == str(status.notice)
+
+    def test_the_next_install_clears_that_notice(self, world, running):
+        world.manager.left_behind = [world.tmp / "omnia_llm" / "x.dll"]
+        running.uninstall()
+        world.manager.left_behind = []
+
+        status = running.install()
+
+        assert status.state is S.RUNNING and status.notice == ""
 
     def test_the_kept_endpoint_answers_not_installed(self, world, running):
         running.uninstall()

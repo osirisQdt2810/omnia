@@ -8,6 +8,7 @@ POSIX (``bin/python``) and Windows (``Scripts/python.exe``) branches are covered
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import time
 from collections.abc import Sequence
@@ -839,6 +840,78 @@ class TestUninstall:
 
         assert runner.terminated == []  # nothing was running
         assert not manager.venv_dir(spec).exists()
+
+    def test_returns_what_the_remover_could_not_delete(self, tmp_path: Path) -> None:
+        """Windows: files an ending process still held are reported, not swallowed."""
+        held = tmp_path / "viettts" / "home" / "bin" / "engine.exe"
+
+        class _Remover:
+            def __init__(self) -> None:
+                self.removed: list[Path] = []
+
+            def remove(self, folder: Path) -> list[Path]:
+                self.removed.append(folder)
+                return [held]
+
+        remover = _Remover()
+        manager = NativeRuntimeManager(
+            tmp_path, _FakeProcessRunner(), remover=remover  # type: ignore[arg-type]
+        )
+        spec = _server_spec()
+
+        assert manager.uninstall(spec) == [held]
+        assert remover.removed == [manager.venv_dir(spec)]
+
+    def test_a_clean_removal_returns_nothing(self, tmp_path: Path) -> None:
+        manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
+        spec = _cli_spec()
+        _mark_installed(manager, spec)
+
+        assert manager.uninstall(spec) == []
+
+
+class _StubbornProc:
+    """A process that ignores terminate(); ``exits_on_kill`` says whether a kill ends it."""
+
+    pid = 4242
+
+    def __init__(self, *, exits_on_kill: bool = True) -> None:
+        self.exits_on_kill = exits_on_kill
+        self.killed = False
+        self.waits: list[float | None] = []
+
+    def poll(self) -> int | None:
+        return None
+
+    def terminate(self) -> None:
+        pass
+
+    def kill(self) -> None:
+        self.killed = True
+
+    def wait(self, timeout: float | None = None) -> int:
+        self.waits.append(timeout)
+        if self.killed and self.exits_on_kill:
+            return 1
+        raise subprocess.TimeoutExpired("server", timeout or 0)
+
+
+class TestSubprocessRunnerTerminate:
+    def test_a_kill_is_waited_for(self) -> None:
+        """Until it is reaped a killed process keeps its files locked on Windows, and an
+        uninstall deletes them next."""
+        proc = _StubbornProc()
+
+        native_runtime.SubprocessRunner.terminate(proc)
+
+        assert proc.killed and proc.waits == [5, 5]
+
+    def test_a_process_a_kill_cannot_end_is_logged_not_raised(self) -> None:
+        proc = _StubbornProc(exits_on_kill=False)
+
+        native_runtime.SubprocessRunner.terminate(proc)  # no TimeoutExpired escapes
+
+        assert proc.killed and len(proc.waits) == 2
 
 
 class TestInstallLock:
