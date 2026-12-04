@@ -7,8 +7,8 @@ nhận dạng **ngay trên máy tính của bạn**: không gì được gửi �
 
 ## Tác dụng
 
-Nhấn phím ghi âm (hoặc nút 🎤 ở góc dưới bên trái của thẻ), nói, rồi nhấn lần nữa. Omnia chuyển giọng
-nói của bạn thành chữ, rồi:
+Nhấn phím ghi âm (hoặc nút 🎤 sau nút **Edit**, ở thanh dưới cùng của Anki), nói, rồi nhấn lần nữa.
+Omnia chuyển giọng nói của bạn thành chữ, rồi:
 
 - **Với thẻ có ô gõ**, nó gõ lời bạn vào ô và trả lời thẻ, y như bạn đã gõ rồi nhấn Enter. Nếu
   Typing Accuracy đang bật, thẻ được chấm điểm từ câu trả lời đó đúng như với câu gõ tay.
@@ -40,7 +40,9 @@ nói của bạn thành chữ, rồi:
 
 - *Tools → Omnia* → ô **Ôn tập** → **Voice Answer** → bật công tắc → *Thiết lập…*.
 - Runtime nhận dạng giọng nói: *Tools → Omnia* → **AI** → **Cài đặt** → *Runtime cục bộ*.
-- Trong màn hình ôn: **Ctrl+Shift+R**, hoặc nút 🎤 ở góc dưới bên trái của thẻ.
+- Trong màn hình ôn: **Ctrl+Shift+R**, hoặc nút 🎤 trong thanh dưới cùng của Anki, ngay sau nút
+  **Edit**. Rê chuột lên nút để xem phím tắt, trong một gợi ý phía trên thanh. **Vị trí** có thể
+  dời nút sang một góc của vùng thẻ.
 
 ## Cách dùng
 
@@ -182,7 +184,7 @@ Bật **Chấm thẻ nói theo độ bao phủ** để điểm số cụm từ k
 > sau, nên **Hard** được ghi lại, dù bạn bấm nút nào. Overdue Guard không đụng tới, kể cả khi
 > thẻ trễ hạn.
 >
-> **Grading Status** hiện quyết định này ngay trên thẻ, ở một góc.
+> **Grading Status** hiện quyết định này ngay trong thanh dưới cùng của Anki, sau nút Edit.
 
 > **⚠ Trước khi nói**
 >
@@ -198,6 +200,7 @@ Bật **Chấm thẻ nói theo độ bao phủ** để điểm số cụm từ k
 |---|---|
 | **Phím ghi âm** | Phím bắt đầu và dừng một lần ghi âm (mặc định Ctrl+Shift+R). Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
 | **Hiện đáp án sau khi chép lời** | Bật: thẻ được trả lời (hoặc mở mặt sau) ngay khi lời bạn đã vào. Tắt: lời bạn chờ tới khi bạn nhấn Enter hoặc Show Answer. |
+| **Hiện nút 🎤** / **Vị trí** | Nút micro, và chỗ của nó: **Thanh dưới cùng, sau nút Edit** (mặc định) hoặc một góc của vùng thẻ. Tắt: chỉ phím tắt ghi âm. |
 | **Ngôn ngữ** | Ngôn ngữ bạn dùng để trả lời. Engine và cỡ model của nó được chọn trong *AI → Cài đặt* (xem *Thiết lập, một lần*). |
 | **Field đáp án mẫu** / **Field cụm từ khóa** | Nơi đọc đáp án mẫu (mặc định `Back, Say`) và các cụm từ khóa (mặc định `KeyPhrases`). |
 | **Khớp cụm từ** | Phải nói được bao nhiêu phần của một cụm từ khóa thì được ✓ (mặc định 60%). |
@@ -212,6 +215,7 @@ Bật **Chấm thẻ nói theo độ bao phủ** để điểm số cụm từ k
 | *“Không mở được micro”* | Kiểm tra quyền dùng micro của Anki trong hệ thống, và có thiết bị thu âm đang được kết nối. |
 | *“Chưa ghi được gì”* | Bản ghi âm ngắn hơn khoảng một giây. Nói lâu hơn một chút rồi mới nhấn lại phím tắt. |
 | *“Không nghe thấy gì”* | Bản ghi âm im lặng hoặc quá nhỏ; hãy nói gần micro hơn. |
+| Không thấy 🎤 sau nút **Edit** | Anki ẩn nút Edit, và nút 🎤 cùng với nó, khi cửa sổ rất hẹp; còn tùy chọn **Hide bottom bar during review** của Anki ẩn cả thanh cho tới khi bạn đưa chuột xuống đó. Hãy kéo rộng cửa sổ, hoặc chọn một góc ở **Vị trí**. Phím tắt vẫn dùng được trong mọi trường hợp. |
 | Phím tắt không có tác dụng | Một phím khác (của Anki hoặc của một add-on) đang dùng nó, và Omnia đã hiện một thông báo nêu tên khi bạn bắt đầu ôn. Chọn phím khác ở *Phím ghi âm*. Nút 🎤 vẫn dùng được trong mọi trường hợp. Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
 | Lần chép lời đầu tiên rất lâu | Model đang được tải về (cửa sổ tiến trình cho biết). Những lần sau chỉ mất vài giây; model nhỏ hơn thì nhanh hơn. |
 | Thẻ tự lật trong lúc bạn đang nói | Đồng hồ của Auto Flip vẫn chạy khi bạn ghi âm. Tạm dừng nó (Ctrl+J) hoặc đặt khoảng chờ dài hơn cho những thẻ này. |

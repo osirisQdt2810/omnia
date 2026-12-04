@@ -1,7 +1,8 @@
 # Grading Status
 
-Grading Status puts a small label in a corner of the reviewer that says which Omnia features will
-change the grade of the card on screen, and what the card is about to be graded.
+Grading Status puts a small label in Anki's bottom bar, right after the **Edit** button, that says
+which Omnia features will change the grade of the card on screen, and what the card is about to be
+graded.
 
 ![The question side: the label lists Auto Flip's Good, Typing and Overdue, and the last card's outcome](images/question-label.png)
 
@@ -14,8 +15,8 @@ change the grade of the card on screen, and what the card is about to be graded.
   like a mystery; the label says who did it.
 - **Shows the coming grade.** On the answer side, the label gives the grade the card is about to
   get and who decided it.
-- **Explains itself.** Hover over the label, or click it, for every active feature's state and a
-  one-line reason.
+- **Explains itself.** Hover over the label for every active feature's state and a one-line
+  reason, in a panel that opens above the bar; click the label to keep the panel open.
 
 **Use it on**
 
@@ -31,7 +32,8 @@ change the grade of the card on screen, and what the card is about to be graded.
 - *Tools → Omnia* → the **Grading** category → the **Grading status** button at the top right,
   beside the category name. Grading Status is not a feature you switch on: the label is always
   available, and this button opens its settings.
-- In the reviewer: a corner of the card area (top right unless you move it).
+- In the reviewer: Anki's bottom bar, right after **Edit** (after Voice Answer's 🎤 when that is
+  on). **Position** moves it to a corner of the card area instead.
 
 ## How to use
 
@@ -39,8 +41,9 @@ change the grade of the card on screen, and what the card is about to be graded.
 2. Review as usual. On the **question side**, the label lists the features that will act on this
    card.
 3. Show the answer. The label now reads the coming grade, for example *→ Good by Typing Accuracy*.
-4. **Hover** over the label to see the details panel, or **click** it to keep the panel open.
-   Click the label again to close it.
+4. **Hover** over the label: the details panel opens above the bar. **Click** the label to keep
+   the panel open; click it again, press **Esc** or click anywhere on the card to close it. The
+   next card closes it too.
 
 ## Example
 
@@ -120,21 +123,25 @@ Also in the panel:
 > **Hard** is recorded, whichever button you press. Overdue Guard leaves it alone, even on a
 > late card.
 >
-> **Grading Status** shows this decision live, in a corner of the card.
+> **Grading Status** shows this decision live, in Anki's bottom bar after Edit.
 
 > **⚠ Hide it, or keep it out of the way**
 >
 > - To keep it out of the way but still at hand, switch on **Icon only**.
 > - To remove it completely, switch off **Show the label** (the **Grading status** button).
-> - The label floats over the card without moving it. It never covers Anki's answer buttons, and
->   the top corners leave room for Anki's flag and mark star.
+> - In the bottom bar the label never covers the card and never moves Anki's answer buttons: a
+>   long label is cut short, and the panel says it in full.
+> - In a corner it floats over the card without moving it. It never covers Anki's answer buttons,
+>   and the top corners leave room for Anki's flag and mark star.
+> - With Anki's **Hide bottom bar during review** preference on, the label shows with the bar
+>   when you move the pointer down to it. To keep it always in view, pick a corner.
 
 ## Settings
 
 | Setting | What it does |
 |---|---|
 | **Show the label** | On by default; switch it off to remove the label. If you had switched Grading Status off in an earlier version of Omnia, the label starts hidden; switch this on to bring it back. |
-| **Position** | The corner of the card area the label sits in: top right (the default), top left, bottom right or bottom left. Bottom right leaves room for Auto Flip's countdown ring. |
+| **Position** | Where the label sits: **Bottom bar, after Edit** (the default), or a corner of the card area: top right, top left, bottom right or bottom left. Bottom right leaves room for Auto Flip's countdown ring. A corner chosen in an earlier version of Omnia is kept. |
 | **Icon only** | Show just the ⚖ icon; hover or click it for everything else. |
 
 Press **Save**; the label follows the new settings from the next card.
@@ -148,4 +155,6 @@ Press **Save**; the label follows the new settings from the next card.
 | Typing is listed as "will not apply" | The card's front has no typing box, so there is nothing to measure. |
 | Memory Stages is not listed for a quiz card | It is listed as soon as the template reports a score. Before that, it is listed as *waiting for a quiz answer* only when the template sends its score the way the [Memory Stages guide](../memory-stages/README.md) describes. |
 | Auto Flip says "paused (Ctrl+J)" | Auto Flip starts paused every session; press Ctrl+J in the reviewer to start it. |
-| The label covers part of your card | Move it to another corner, or switch on **Icon only**. |
+| The label covers part of your card | Set **Position** to **Bottom bar, after Edit** or another corner, or switch on **Icon only**. |
+| The label is still in a corner after an update | Your settings keep the corner an earlier version stored. Set **Position** to **Bottom bar, after Edit**. |
+| No label after **Edit** | Anki hides its Edit button, and the label with it, when the window is very narrow. Widen the window, or pick a corner. |
