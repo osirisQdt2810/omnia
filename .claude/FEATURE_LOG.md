@@ -39,15 +39,18 @@ question/answer/fallback fields (`Prompt`/`Answer`/`Back`, read as plain text th
 now reads it from there (no behaviour change).
 **Why:** Interview decks split one conversation over many notes; reviewing one card, the learner
 could not see what came before or after it.
-**Files:** `src/omnia/plugins/thread_view/{__init__,logic,config}.py`,
+**Files:** layered per CONVENTIONS "Package structure": `src/omnia/plugins/thread_view/__init__.py`
+(the plugin only), `config.py`, `domain/{thread_spec,conversation,thread_button,load_request}.py`
+(pure), `integration/thread_reviewer.py` (web-injector glue);
 `src/omnia/gui/thread_view/web/{thread.js,thread.css}`, `src/omnia/core/reviewer/corner.py`,
 `src/omnia/plugins/grading_status/{logic,config}.py`, `src/omnia/plugins/__init__.py`,
 `config/features.example.toml`, `docs/guidance/thread-view/README{,.vi}.md`,
-`docs/guidance/README.md`, `tests/plugins/thread_view/test_thread_{logic,plugin,script}.py`,
-`tests/core/test_corner.py`.
-**How to verify:** `pytest tests/plugins/thread_view tests/core/test_corner.py
-tests/plugins/grading_status -q` (the script tests run `thread.js` in node over a small DOM and
-skip without node). In Anki: tag three notes `thread::demo` with `thread-step::1..3` and
+`docs/guidance/README.md`, `docs/ankiweb.md`; tests mirror the tree under
+`tests/plugins/thread_view/{domain,integration}/`, plus `tests/gui/thread_view/test_thread_js.py`
+and `tests/core/test_corner.py`.
+**How to verify:** `pytest tests/plugins/thread_view tests/gui/thread_view tests/core/test_corner.py
+tests/plugins/grading_status -q` (`test_thread_js` runs `thread.js` in node over a small DOM and
+skips without node). In Anki: tag three notes `thread::demo` with `thread-step::1..3` and
 `thread-part::1`, review one, click 💬.
 **Notes / rollback:** The conversation is read on click, synchronously in the pycmd handler (one
 `find_notes` by the thread tag, then `get_note` for each hit): cheap for a thread of tens of notes,

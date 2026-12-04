@@ -2,7 +2,7 @@
 
 The pattern of ``tests/gui/test_voice_picker_random.py``: just enough of a document for the
 library to run, a recording ``pycmd``, and snapshots of what a learner would see. The reply it
-draws is built by the real :class:`~omnia.plugins.thread_view.logic.Conversation`, so the script
+draws is built by the real :class:`~omnia.plugins.thread_view.domain.Conversation`, so the script
 and the payload are tested together.
 """
 
@@ -14,14 +14,14 @@ import subprocess
 
 import pytest
 
-from omnia.plugins.thread_view import LIB_JS
-from omnia.plugins.thread_view.logic import (
+from omnia.plugins.thread_view.domain import (
     ANSWER,
     QUESTION,
     Conversation,
+    ThreadButton,
     ThreadSpec,
-    button_payload,
 )
+from omnia.plugins.thread_view.integration import LIB_JS
 
 _SPEC = ThreadSpec()
 _NOTES = [
@@ -145,7 +145,7 @@ def _run(steps: str) -> list[dict]:
 
 
 def _render(side: str, note_id: int = 2, position: str = "top_left") -> str:
-    payload = json.dumps(button_payload(note_id, side, position))
+    payload = json.dumps(ThreadButton(note_id, side, position).payload())
     return f"window.omniaThreadView.render({payload});"
 
 

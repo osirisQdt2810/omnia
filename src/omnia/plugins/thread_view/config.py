@@ -11,7 +11,7 @@ from pydantic import Field
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
 from omnia.core.reviewer.corner import CORNER_LABELS, CORNERS
-from omnia.plugins.thread_view.logic import (
+from omnia.plugins.thread_view.domain import (
     DEFAULT_ANSWER_FIELD,
     DEFAULT_FALLBACK_FIELD,
     DEFAULT_PART_PREFIX,
@@ -26,7 +26,7 @@ class ThreadViewSettings(PersistedModel):
     """Settings for the reviewer's conversation button and panel.
 
     The prefixes and field names are plain strings: a blank one reads as its default
-    (``logic.ThreadSpec.from_settings``), never as "match everything".
+    (``domain.ThreadSpec.from_settings``), never as "match everything".
     """
 
     thread_prefix: str = Field(

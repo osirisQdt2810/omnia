@@ -1,19 +1,13 @@
-"""Tests for Conversation View's glue: the button per card and the ``load`` pycmd handler.
+"""Tests for ``integration/thread_reviewer``: the button per card and the ``load`` handler.
 
 Against the real web injector (its router included) and a fake collection on ``aqt.mw``.
 """
 
 from __future__ import annotations
 
-try:  # stdlib on Python 3.11+; the vendored tomli covers 3.10 (same fallback as loader.py)
-    import tomllib  # noqa: TID251 - guarded below for Python 3.10
-except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
-    import tomli as tomllib  # type: ignore[no-redef]
-
 import json
 import logging
 import types
-from pathlib import Path
 
 import aqt
 import pytest
@@ -21,13 +15,13 @@ from anki.errors import NotFoundError
 
 from omnia.core import anki_compat
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
-from omnia.plugins.thread_view import (
+from omnia.plugins.thread_view.config import ThreadViewSettings
+from omnia.plugins.thread_view.integration import (
     CLEAR_JS,
     LIB_JS,
     REMOVE_JS,
-    ThreadViewPlugin,
+    ThreadReviewer,
 )
-from omnia.plugins.thread_view.config import ThreadViewSettings
 
 
 class _Note:
@@ -85,19 +79,10 @@ def col(monkeypatch) -> _Col:
     return collection
 
 
-def _ctx(settings: ThreadViewSettings, web: WebInjector):
-    return types.SimpleNamespace(
-        plugin_id="thread_view",
-        settings=settings,
-        log=logging.getLogger("omnia.test"),
-        web=web,
-    )
-
-
 @pytest.fixture
 def web() -> WebInjector:
     injector = WebInjector()
-    ThreadViewPlugin().on_enable(_ctx(ThreadViewSettings(), injector))
+    ThreadReviewer(ThreadViewSettings()).attach(injector, "thread_view")
     return injector
 
 
@@ -114,30 +99,6 @@ def _load(web: WebInjector, message: str):
 def _drawn(js: str) -> dict:
     start = js.index("render(") + len("render(")
     return json.loads(js[start : js.rindex(");")])
-
-
-class TestRegistration:
-    def test_is_a_reviewing_card_on_by_default_with_a_guide(self):
-        from omnia.core.registry import get_registered
-
-        cls = get_registered()["thread_view"]
-        assert cls is ThreadViewPlugin
-        assert (cls.group, cls.guide, cls.name) == (
-            "Reviewing",
-            "thread-view",
-            "Conversation View",
-        )
-        assert cls.enabled_by_default is True
-        assert cls.always_on is False
-
-    def test_the_example_config_mirrors_the_model_defaults(self):
-        example = Path(__file__).resolve().parents[3] / "config/features.example.toml"
-        section = tomllib.loads(example.read_text(encoding="utf-8"))["thread_view"]
-        assert section == ThreadViewSettings().dict()
-
-    def test_the_settings_form_is_derived_from_the_model(self):
-        keys = [field.key for field in ThreadViewPlugin().config_schema()]
-        assert keys == list(ThreadViewSettings.__fields__)
 
 
 class TestTheButton:
@@ -170,7 +131,7 @@ class TestTheButton:
     def test_the_corner_comes_from_the_settings(self):
         injector = WebInjector()
         settings = ThreadViewSettings(position="bottom_right")
-        ThreadViewPlugin().on_enable(_ctx(settings, injector))
+        ThreadReviewer(settings).attach(injector, "thread_view")
         js = injector._dynamic_js("question", _card(_thread()[0]))
         assert _drawn(js)["position"] == "bottom_right"
 
@@ -197,7 +158,7 @@ class TestLoad:
     def test_show_later_turns_comes_from_the_settings(self, col):
         injector = WebInjector()
         settings = ThreadViewSettings(show_later_turns=True)
-        ThreadViewPlugin().on_enable(_ctx(settings, injector))
+        ThreadReviewer(settings).attach(injector, "thread_view")
         reply = _load(injector, "omnia:thread_view:load:2:answer")
         assert reply["turns"][2]["hidden"] is False
 
@@ -217,7 +178,7 @@ class TestLoad:
             question_field="Front",
             answer_field="Reply",
         )
-        ThreadViewPlugin().on_enable(_ctx(settings, injector))
+        ThreadReviewer(settings).attach(injector, "thread_view")
         reply = _load(injector, "omnia:thread_view:load:1:answer")
         assert collection.searches == ['"tag:conv::a"']
         assert [t["questions"] for t in reply["turns"]] == [["Q"], ["Q2"]]
@@ -248,16 +209,14 @@ class TestLoad:
         assert "thread_view" in caplog.text
 
 
-class TestTeardown:
-    def test_disable_removes_everything_it_added(self, monkeypatch):
+class TestDetach:
+    def test_removes_everything_attach_added(self, monkeypatch):
         evals: list[str] = []
         monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
         injector = WebInjector()
-        ctx = _ctx(ThreadViewSettings(), injector)
-        plugin = ThreadViewPlugin()
-        plugin.on_enable(ctx)
+        ThreadReviewer(ThreadViewSettings()).attach(injector, "thread_view")
 
-        plugin.on_disable(ctx)
+        ThreadReviewer.detach(injector, "thread_view")
 
         assert injector.collect_js("question") == ""
         assert injector._dynamic_js("question", _card(_thread()[0])) == ""
