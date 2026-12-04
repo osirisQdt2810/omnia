@@ -25,8 +25,7 @@ from omnia.plugins.voice_answer.domain.check.feedback import LLMFeedback, TextGe
 from omnia.plugins.voice_answer.domain.check.semantic import SemanticSimilarity
 
 if TYPE_CHECKING:
-    # Only the annotation: the settings model imports the domain (its field list), so a
-    # load-time import here would close a cycle through the domain package's re-exports.
+    # Only the annotation: the domain does not load the plugin's settings model.
     from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 
 

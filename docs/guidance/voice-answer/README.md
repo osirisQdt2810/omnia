@@ -23,8 +23,9 @@ press it again. Omnia turns your speech into text, then:
 **Use it on**
 
 - Cards with a typing box, as another way to type: Typing Accuracy then grades your words.
-- Speaking cards whose note lists key phrases, answered in a language written with spaces between
-  words. With *Grade speaking cards from coverage* on, the key-phrase score grades them.
+- Speaking cards of any note type, answered in a language written with spaces between words. A
+  note that lists key phrases is checked phrase by phrase, and with *Grade speaking cards from
+  coverage* on, that score grades the card.
 
 **Avoid it on** (for grading)
 
@@ -60,7 +61,7 @@ press it again. Omnia turns your speech into text, then:
    | `small.en` (each computer's default) | a good balance for English |
    | `tiny`, `base` | faster, less accurate |
    | `medium`, `large-v3` | more accurate, slower |
-   | a model without `.en` | another language: also set *Language* |
+   | a model without `.en` | another language: also set *Default language* |
 
    Models ending in `.en` understand English only and are better at it for their size.
    - **This computer's size:** *Settings → Speech recognition*.
@@ -111,28 +112,45 @@ seven, eat breakfast quickly and then I take the bus to work". The back shows **
 
 ## Speaking cards: what is checked
 
-Voice Answer reads two things from the note:
+Voice Answer works on every note type. It reads two things from the card's note:
 
-- the **model answer**, from the fields named in *Model answer fields* (default `Back, Say`;
-  fields a note does not have are skipped);
-- the **key phrases**, from *Key phrases field* (default `KeyPhrases`), separated by `||` or
-  written one per line.
+- the **model answer**, what your words are compared with;
+- the **key phrases**, the points a good answer covers, separated by `||` or written one per line.
 
-A note type that names its fields differently gets its own fields under **Note types**, in the
-same group:
+**The model answer** comes from the first of these that names a field the note has:
 
-1. Type in *Add a note type…* and pick the note type.
-2. Under *Model answer fields*, remove a field with its ✕ and add one with *Add a field*; the
-   order is the order their text is joined in.
-3. Pick its *Key phrases field*, or *(none)* to compare with the model answer's words only.
-4. Press **Save**.
+1. The note type's own fields, set under **Fields per note type** (below).
+2. The *Model answer fields* you set in an earlier version of Omnia, on a note type without its own
+   fields. That setting is no longer shown, and is still used where you set it.
+3. What the card shows:
+   - on a cloze card, the text this card hides: the `c1` deletions on the first card, the `c2` ones
+     on the second;
+   - on any other card, the first field its back shows that its front does not and that holds
+     text, not a picture: **Back** on a Basic card, **Front** on the reversed card of *Basic (and
+     reversed card)*.
+4. Otherwise `Back` and `Say`.
 
-Every note type not in that list uses the two settings above. A field the note type no longer has
-stays in its entry, marked *not in this note type*, until you change it; a note type that is not in
-this collection is marked ⚠ and kept as it is. **Remove** takes a note type off the list.
+**The key phrases** come from the note type's own *Key phrases field* (*(none)* means none), else
+the one you set in an earlier version, else a field named `KeyPhrases` (*Key Phrases* and
+*key_phrases* count too), else there are none.
+
+### Give a note type its own fields
+
+1. In Voice Answer's settings, under **Note types**, type in *Add a note type…* and pick the note
+   type.
+2. **Model answer fields**: *Detect from the card* works it out as above. To choose instead, press
+   *Add a field* and pick one or more; remove one with its ✕. Their text is joined in this order.
+3. **Key phrases field**: pick the field, or *(none)* to compare with the model answer's words only.
+4. **Language**: the language this note type's cards are answered in. *Default language* uses the
+   one under the list.
+5. Press **Save**.
+
+A field the note type no longer has stays in its entry, marked *not in this note type*, and is
+skipped until you change it. A note type that is not in this collection is marked ⚠ and kept as it
+is. **Remove** takes a note type off the list.
 
 It works in any language written with spaces between words (English, Vietnamese, French …); set
-*Language* to the language you answer in. For Japanese, Chinese or Thai, which are written without
+*Default language*, or a note type's own *Language*, to the language you answer in. For Japanese, Chinese or Thai, which are written without
 spaces, the key-phrase check cannot tell words apart: what you said is shown, with no score and no
 grade.
 
@@ -205,7 +223,7 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 
 ## Settings
 
-The settings are grouped under **Recording**, **Model answer**, **Checking** and **Grading**. A
+The settings are grouped under **Recording**, **Note types**, **Checking** and **Grading**. A
 setting that only matters while a switch is on (**Position**, **Meaning match**, **Good from**,
 **Hard from**) is greyed until you turn that switch on; its value is kept.
 
@@ -214,9 +232,8 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | **Record shortcut** | The key that starts and stops a recording (default Ctrl+Shift+R). To change it, press **Change…**, then press the keys; **Esc** cancels and **Backspace** clears. A new shortcut takes effect from the next review session. |
 | **Show the answer after transcribing** | On: the card is answered (or its back opened) as soon as your words are in. Off: they wait until you press Enter or Show Answer. |
 | **Show the 🎤 button** / **Position** | The microphone button, and where it sits: **Bottom bar, after Edit** (the default) or a corner of the card area. Off: only the shortcut records. |
-| **Language** | The language you answer in, picked from the list. **Detect automatically** lets the model work it out, which is slower and guesses short answers wrong. The engine and its model size are chosen in *AI → Settings* (see *Set it up*). |
-| **Model answer fields** / **Key phrases field** | Where the model answer (default `Back, Say`) and the key phrases (default `KeyPhrases`) are read from. |
-| **Note types** | Note types with fields of their own: pick each one's model answer fields and key phrases field from its own fields (see *Speaking cards: what is checked*). |
+| **Fields per note type** | Each listed note type's model answer fields, key phrases field and language (see *Give a note type its own fields*). A note type not in the list is worked out from its cards. |
+| **Default language** | The language you answer in, on every note type that does not set its own, picked from the list. **Detect automatically** lets the model work it out, which is slower and guesses short answers wrong. The engine and its model size are chosen in *AI → Settings* (see *Set it up*). |
 | **Phrase match** | How much of a key phrase must be said for a ✓ (default 60%). |
 | **Also check meaning (local model)** / **Ask the AI for feedback** | The two optional check tiers. |
 | **Meaning match** | How close in meaning a missed phrase must be to count as said another way (default 0.6). |
@@ -234,4 +251,5 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | The shortcut does nothing | Another key (Anki's or an add-on's) already uses it, and Omnia showed a message naming it when you started reviewing. Pick another key in *Record shortcut*. The 🎤 button works either way. A new shortcut takes effect from the next review session. |
 | The first transcription takes long | The model is downloading (the progress window says so). Later ones take a few seconds; a smaller model is faster. |
 | The card flipped by itself while you were speaking | Auto Flip's timer keeps running while you record. Pause it (Ctrl+J) or give it a longer delay for these cards. |
+| What you said is compared with the wrong text | Voice Answer picked another field than you meant, or follows the *Model answer fields* you set in an earlier version. Add the note type under **Fields per note type**: leave *Model answer fields* on *Detect from the card* to let each card say (a reversed card then uses its own side), or choose the fields (see *Speaking cards: what is checked*). |
 | A key phrase you said is marked ✗ | The recogniser may have heard a different word (look at *You said:*), or *Phrase match* is too strict. Lower it a little, or turn on the meaning check. |

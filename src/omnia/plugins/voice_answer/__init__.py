@@ -66,9 +66,15 @@ logger = get_logger("voice_answer")
 #: not graded here), and before word_mastery (110): a template's own quiz knows more than a
 #: word count. Before overdue_guard (200), which yields to any measured grade.
 _PRIORITY = 105
-#: Its settings from before presets: kept on the model for older builds and read as the first
-#: speech-to-text choice (:meth:`VoiceAnswerPlugin.legacy_ai_choices`), never offered on the form.
-_LEGACY_SPEECH_FIELDS = ("speech_provider", "local_model")
+#: Settings kept on the model but never offered on the form: the speech settings from before
+#: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`)
+#: and the answer fields every note type shared before each had its own (read when stored).
+_LEGACY_FIELDS = (
+    "speech_provider",
+    "local_model",
+    "answer_fields",
+    "key_phrases_field",
+)
 #: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
 _BAR_ORDER = 10
 
@@ -189,11 +195,11 @@ class VoiceAnswerPlugin(FeaturePlugin):
         return {"stt": AIChoice(resolved, model)}
 
     def config_schema(self, repo: Any = None) -> list[ConfigField]:
-        """The declared fields, without the two speech settings chosen under Per feature now."""
+        """The declared fields, without the older ones the form no longer offers."""
         return [
             field
             for field in super().config_schema(repo)
-            if field.key not in _LEGACY_SPEECH_FIELDS
+            if field.key not in _LEGACY_FIELDS
         ]
 
     def on_enable(self, ctx: PluginContext) -> None:
@@ -366,7 +372,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
             if result.report is None or result.report.grade_score is None:
                 return None
             return self._grader.status(self.id, self.name, result.report)
-        fields = self._settings.fields_for(self._bridge.note_type(card))
-        if not fields.read(self._bridge.note_fields(card)).key_phrases:
+        if not controller.model_answer(card).key_phrases:
             return None
         return self._grader.status(self.id, self.name, None)

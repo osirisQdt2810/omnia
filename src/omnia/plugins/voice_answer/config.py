@@ -6,14 +6,18 @@ a recording are chosen under AI settings → Per feature (ADR-034); ``speech_pro
 ``local_model`` stay here only for older builds, and are read as that choice's first value.
 Choice-like fields are ``str`` with ``choices`` rather than ``Literal``, so a value saved by a
 newer build still loads (ADR-010).
+
+Which fields a card's answer is read from is set per note type (``note_types``) and otherwise
+worked out from the card (``domain.answer_source``). The global ``answer_fields`` and
+``key_phrases_field`` left the form; a section that stores them is still read, for the note
+types that have no entry of their own.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any, Optional
+from typing import Any
 
-from pydantic import Field, ValidationError
+from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
@@ -21,7 +25,6 @@ from omnia.core.labels import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
 from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
 from omnia.core.providers.tts import LANGUAGES
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
-from omnia.plugins.voice_answer.domain.answer import AnswerFields, parse_field_list
 
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
@@ -35,10 +38,13 @@ _LANGUAGE_LABELS = {
     "": Text("Detect automatically", "Tự nhận ra"),
     **{language["code"]: language["label"] for language in LANGUAGES},
 }
+#: A note type's own language: blank is the default language, set below the note types.
+_DEFAULT_LANGUAGE = Text("Default language", "Ngôn ngữ mặc định")
+_ENTRY_LANGUAGE_LABELS = {**_LANGUAGE_LABELS, "": _DEFAULT_LANGUAGE}
 
 # The headings the settings panel groups the fields under, in order.
 _RECORDING = Text("Recording", "Ghi âm")
-_MODEL_ANSWER = Text("Model answer", "Đáp án mẫu")
+_NOTE_TYPES = Text("Note types", "Note type")
 _CHECKING = Text("Checking", "Kiểm tra")
 _GRADING = Text("Grading", "Chấm điểm")
 
@@ -48,21 +54,27 @@ _NO_FIELD = Text("(none)", "(không có)")
 
 
 class NoteTypeFields(PersistedModel):
-    """One note type's entry in :attr:`VoiceAnswerSettings.note_types`: where its answer is.
+    """One note type's entry in :attr:`VoiceAnswerSettings.note_types`.
 
-    Its defaults are what an entry has always read as when it leaves a key out. The values are
-    ``str`` (the answer fields comma-joined), so an older build, whose entry model is this one
-    with plain ``str`` fields, reads every entry written now (ADR-010).
+    Where its model answer and key phrases are, and the language it is answered in. A blank
+    answer or language means "work it out": from the card, and the default language. The
+    values are ``str`` (the answer fields comma-joined), so an older build, whose entry model
+    has plain ``str`` fields, reads every entry written now; a blank answer is left out of the
+    stored entry, so an older build reads its own default there (ADR-010).
     """
 
     answer_fields: str = Field(
-        "Back, Say",
+        "",
         title=Text("Model answer fields", "Field đáp án mẫu"),
         renders_as="note_fields",
-        blank_label=_NO_FIELD,
+        blank_label=Text("Detect from the card", "Tự nhận ra từ thẻ"),
         description=Text(
-            "The fields holding the model answer, in order; their text is joined.",
-            "Các field chứa đáp án mẫu, theo thứ tự; nội dung của chúng được nối lại.",
+            "The fields holding the model answer, in order; their text is joined.\n"
+            "• Detect from the card: on a cloze card, the hidden text; otherwise the first "
+            "field the back of the card shows that its front does not.",
+            "Các field chứa đáp án mẫu, theo thứ tự; nội dung của chúng được nối lại.\n"
+            "• Tự nhận ra từ thẻ: ở thẻ cloze là phần chữ bị che; ở thẻ khác là field đầu "
+            "tiên mà mặt sau hiện còn mặt trước thì không.",
         ),
     )
     key_phrases_field: str = Field(
@@ -77,20 +89,16 @@ class NoteTypeFields(PersistedModel):
             "mỗi dòng một cụm. (không có): chỉ so với các từ trong đáp án mẫu.",
         ),
     )
-
-    @classmethod
-    def entry(cls, value: Any) -> Optional[NoteTypeFields]:
-        """``value`` read as an entry, or None when it is not one (then the note type has none).
-
-        Lenient on purpose: one entry another build wrote in a shape this one cannot read must
-        not take the whole section down with it (which would switch Voice Answer off).
-        """
-        if not isinstance(value, Mapping):
-            return None
-        try:
-            return cls.parse_obj(value)
-        except ValidationError:
-            return None
+    language: str = Field(
+        "",
+        title=Text("Language", "Ngôn ngữ"),
+        choices=ANSWER_LANGUAGES,
+        choice_labels=_ENTRY_LANGUAGE_LABELS,
+        description=Text(
+            "The language cards of this note type are answered in.",
+            "Ngôn ngữ dùng để trả lời các thẻ của note type này.",
+        ),
+    )
 
 
 class VoiceAnswerSettings(PersistedModel):
@@ -109,23 +117,6 @@ class VoiceAnswerSettings(PersistedModel):
             "ôn).\n"
             "• Muốn đổi, nhấn Đổi…, rồi nhấn tổ hợp phím, ví dụ Ctrl+Shift+R hoặc F9.\n"
             "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
-        ),
-    )
-    # A plain ``str`` with ``choices`` (ADR-010): a code this list does not offer — one a newer
-    # build added, or typed by hand before the dropdown — is kept and shown as itself.
-    language: str = Field(
-        "en",
-        title=Text("Language", "Ngôn ngữ"),
-        choices=ANSWER_LANGUAGES,
-        choice_labels=_LANGUAGE_LABELS,
-        section=_RECORDING,
-        description=Text(
-            "The language you answer in.\n"
-            "• Detect automatically: the model works it out (slower, and short answers are "
-            "guessed wrong).",
-            "Ngôn ngữ bạn dùng để trả lời.\n"
-            "• Tự nhận ra: model tự đoán ngôn ngữ (chậm hơn, và câu trả lời ngắn dễ bị đoán "
-            "sai).",
         ),
     )
     # The two settings below are kept for older builds and read as Voice Answer's first
@@ -190,42 +181,44 @@ class VoiceAnswerSettings(PersistedModel):
             "dưới bên trái.",
         ),
     )
-    answer_fields: str = Field(
-        "Back, Say",
-        title=Text("Model answer fields", "Field đáp án mẫu"),
-        section=_MODEL_ANSWER,
-        description=Text(
-            "On cards without a typing box: the fields holding the model answer, comma "
-            "separated. Fields a note does not have are skipped.",
-            "Ở thẻ không có ô gõ: các field chứa đáp án mẫu, cách nhau bằng dấu phẩy. Field "
-            "nào note không có thì được bỏ qua.",
-        ),
-    )
-    key_phrases_field: str = Field(
-        "KeyPhrases",
-        title=Text("Key phrases field", "Field cụm từ khóa"),
-        section=_MODEL_ANSWER,
-        description=Text(
-            "The field listing the phrases a good answer uses, separated by || or one per "
-            "line. Empty: compare with the model answer's words only.",
-            "Field liệt kê các cụm từ mà một câu trả lời tốt sẽ dùng, cách nhau bằng || hoặc "
-            "mỗi dòng một cụm. Để trống: chỉ so với các từ trong đáp án mẫu.",
-        ),
-    )
+    # The answer fields and key phrases field every note type shared before note types had
+    # their own. Off the form; read only when the section stores them, for a note type with no
+    # entry and one of these fields (ModelAnswerResolver), and never rewritten.
+    answer_fields: str = "Back, Say"
+    key_phrases_field: str = "KeyPhrases"
     # The entries stay raw tables (``Any``, not the entry model): one entry another build wrote
-    # in a shape this one cannot read is skipped where it is used, never a reason to refuse the
-    # section (ADR-010). Each is read through ``NoteTypeFields.entry``.
+    # in a shape this one cannot read is no entry where it is used, never a reason to refuse
+    # the section (ADR-010).
     note_types: dict[str, Any] = Field(
         default_factory=dict,
-        title=Text("Note types", "Note type"),
-        section=_MODEL_ANSWER,
+        title=Text("Fields per note type", "Field theo từng note type"),
+        section=_NOTE_TYPES,
         renders_as="note_type_map",
         entry_model=NoteTypeFields,
         description=Text(
-            "A note type that names its fields differently gets its own fields here. Every "
-            "note type not in this list uses the two settings above.",
-            "Note type nào đặt tên field khác thì chọn field riêng cho nó ở đây. Mọi note "
-            "type không có trong danh sách này dùng hai cài đặt ở trên.",
+            "Which field each note type's answer is read from, and its key phrases. A note "
+            "type not in this list is worked out from its cards: on a cloze card, the hidden "
+            "text; otherwise the first field the back shows that the front does not.",
+            "Đáp án của mỗi note type được đọc từ field nào, và cụm từ khóa của nó. Note type "
+            "không có trong danh sách này được tự nhận ra từ thẻ: ở thẻ cloze là phần chữ bị "
+            "che; ở thẻ khác là field đầu tiên mà mặt sau hiện còn mặt trước thì không.",
+        ),
+    )
+    # A plain ``str`` with ``choices`` (ADR-010): a code this list does not offer — one a newer
+    # build added, or typed by hand before the dropdown — is kept and shown as itself.
+    language: str = Field(
+        "en",
+        title=_DEFAULT_LANGUAGE,
+        choices=ANSWER_LANGUAGES,
+        choice_labels=_LANGUAGE_LABELS,
+        section=_NOTE_TYPES,
+        description=Text(
+            "The language you answer in, on every note type that does not set its own.\n"
+            "• Detect automatically: the model works it out (slower, and short answers are "
+            "guessed wrong).",
+            "Ngôn ngữ bạn dùng để trả lời, ở mọi note type không đặt ngôn ngữ riêng.\n"
+            "• Tự nhận ra: model tự đoán ngôn ngữ (chậm hơn, và câu trả lời ngắn dễ bị đoán "
+            "sai).",
         ),
     )
 
@@ -327,16 +320,3 @@ class VoiceAnswerSettings(PersistedModel):
             "Độ bao phủ từ mức này trở lên (và dưới Good) được chấm Hard; thấp hơn là Again.",
         ),
     )
-
-    def fields_for(self, note_type: str) -> AnswerFields:
-        """The answer/key-phrase field names to read on a note of ``note_type``."""
-        override = NoteTypeFields.entry(self.note_types.get(note_type))
-        source = override if override is not None else self
-        return AnswerFields(
-            answer=parse_field_list(
-                getattr(source, "answer_fields", self.answer_fields)
-            ),
-            key_phrases=str(
-                getattr(source, "key_phrases_field", self.key_phrases_field)
-            ).strip(),
-        )

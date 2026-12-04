@@ -413,16 +413,13 @@ class TestTheOlderSpeechSettings:
 
 
 class TestSettings:
-    def test_a_note_type_override_wins_and_the_default_applies_elsewhere(self):
-        settings = VoiceAnswerSettings(
-            note_types={
-                "IV": {"answer_fields": "Answer, Model", "key_phrases_field": ""}
-            }
+    def test_the_older_answer_fields_stay_readable_and_are_never_rewritten(self):
+        settings = VoiceAnswerSettings.parse_obj(
+            {"answer_fields": "Answer", "key_phrases_field": "Points"}
         )
-        assert settings.fields_for("IV").answer == ("Answer", "Model")
-        assert settings.fields_for("IV").key_phrases == ""
-        assert settings.fields_for("Other").answer == ("Back", "Say")
-        assert settings.fields_for("Other").key_phrases == "KeyPhrases"
+
+        assert settings.dict()["answer_fields"] == "Answer"
+        assert settings.dict()["key_phrases_field"] == "Points"
 
     def test_an_unknown_key_from_a_newer_build_survives(self):
         settings = VoiceAnswerSettings.parse_obj({"future_key": 1})
@@ -437,4 +434,5 @@ class TestSettings:
         assert [f.key for f in fields["note_types"].entry_fields] == [
             "answer_fields",
             "key_phrases_field",
+            "language",
         ]

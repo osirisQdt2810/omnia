@@ -22,8 +22,9 @@ Omnia chuyển giọng nói của bạn thành chữ, rồi:
 **Nên dùng cho**
 
 - Thẻ có ô gõ, như một cách gõ khác: khi đó Typing Accuracy chấm lời bạn nói.
-- Thẻ luyện nói có note liệt kê cụm từ khóa, trả lời bằng một ngôn ngữ viết có khoảng trắng giữa các
-  từ. Khi bật *Chấm thẻ nói theo độ bao phủ*, điểm số cụm từ khóa sẽ chấm các thẻ đó.
+- Thẻ luyện nói của mọi note type, trả lời bằng một ngôn ngữ viết có khoảng trắng giữa các từ. Note
+  nào liệt kê cụm từ khóa thì được kiểm tra từng cụm, và khi bật *Chấm thẻ nói theo độ bao phủ*, điểm
+  số đó chấm thẻ.
 
 **Tránh dùng cho** (khi chấm điểm)
 
@@ -61,7 +62,7 @@ Omnia chuyển giọng nói của bạn thành chữ, rồi:
    | `small.en` (mặc định của mỗi máy tính) | cân bằng tốt cho tiếng Anh |
    | `tiny`, `base` | nhanh hơn, kém chính xác hơn |
    | `medium`, `large-v3` | chính xác hơn, chậm hơn |
-   | model không có `.en` | ngôn ngữ khác: đặt thêm *Ngôn ngữ* |
+   | model không có `.en` | ngôn ngữ khác: đặt thêm *Ngôn ngữ mặc định* |
 
    Model có đuôi `.en` chỉ hiểu tiếng Anh và giỏi tiếng Anh hơn so với cỡ của nó.
    - **Cỡ của máy tính này:** *Cài đặt → Nhận dạng giọng nói*.
@@ -111,28 +112,45 @@ eat breakfast quickly and then I take the bus to work". Mặt sau hiện **3/4 c
 
 ## Thẻ luyện nói: kiểm tra những gì
 
-Voice Answer đọc hai thứ từ note:
+Voice Answer dùng được với mọi note type. Nó đọc hai thứ từ note của thẻ:
 
-- **đáp án mẫu**, từ các field ghi trong *Field đáp án mẫu* (mặc định `Back, Say`; field nào note
-  không có thì bỏ qua);
-- **các cụm từ khóa**, từ *Field cụm từ khóa* (mặc định `KeyPhrases`), ngăn cách bằng `||` hoặc mỗi
-  cụm một dòng.
+- **đáp án mẫu**, thứ mà lời bạn nói được đem ra so;
+- **các cụm từ khóa**, những ý mà một câu trả lời tốt sẽ nói tới, ngăn cách bằng `||` hoặc mỗi cụm
+  một dòng.
 
-Note type nào đặt tên field khác thì có field riêng trong mục **Note type**, cùng nhóm:
+**Đáp án mẫu** lấy từ mục đầu tiên dưới đây chỉ ra được một field mà note có:
 
-1. Gõ vào *Thêm note type…* rồi chọn note type đó.
-2. Ở *Field đáp án mẫu*, bỏ một field bằng dấu ✕ của nó và thêm field bằng *Thêm field*; thứ tự các
-   field là thứ tự nội dung của chúng được nối lại.
-3. Chọn *Field cụm từ khóa* của nó, hoặc *(không có)* để chỉ so với các từ trong đáp án mẫu.
-4. Nhấn **Lưu**.
+1. Các field riêng của note type, đặt trong **Field theo từng note type** (bên dưới).
+2. *Field đáp án mẫu* bạn đã đặt ở một phiên bản Omnia trước, với note type chưa có field riêng. Cài
+   đặt đó không còn hiện ra nữa, nhưng vẫn được dùng ở chỗ bạn đã đặt.
+3. Những gì thẻ hiện ra:
+   - ở thẻ cloze, phần chữ mà thẻ này che: các chỗ `c1` ở thẻ thứ nhất, các chỗ `c2` ở thẻ thứ hai;
+   - ở các thẻ khác, field đầu tiên mà mặt sau hiện còn mặt trước thì không, có chữ và không phải
+     ảnh: **Back** ở thẻ Basic, **Front** ở thẻ đảo của *Basic (and reversed card)*.
+4. Nếu không thì là `Back` và `Say`.
 
-Mọi note type không có trong danh sách đó dùng hai cài đặt ở trên. Field nào note type không còn
-nữa vẫn được giữ trong mục của nó, kèm dòng *không có trong note type này*, cho tới khi bạn đổi; note
-type không có trong bộ sưu tập này được đánh dấu ⚠ và giữ nguyên. **Gỡ** bỏ một note type khỏi danh
-sách.
+**Các cụm từ khóa** lấy từ *Field cụm từ khóa* riêng của note type (*(không có)* nghĩa là không có),
+nếu không thì từ field bạn đã đặt ở phiên bản trước, nếu không thì từ field tên `KeyPhrases` (*Key
+Phrases* và *key_phrases* cũng được tính), nếu không nữa thì không có cụm nào.
+
+### Cho một note type field riêng
+
+1. Trong cài đặt của Voice Answer, ở mục **Note type**, gõ vào *Thêm note type…* rồi chọn note type
+   đó.
+2. **Field đáp án mẫu**: *Tự nhận ra từ thẻ* sẽ tìm như trên. Muốn tự chọn, nhấn *Thêm field* rồi
+   chọn một hoặc vài field; bỏ một field bằng dấu ✕ của nó. Nội dung của chúng được nối lại theo thứ
+   tự này.
+3. **Field cụm từ khóa**: chọn field, hoặc *(không có)* để chỉ so với các từ trong đáp án mẫu.
+4. **Ngôn ngữ**: ngôn ngữ dùng để trả lời các thẻ của note type này. *Ngôn ngữ mặc định* dùng ngôn ngữ
+   đặt bên dưới danh sách.
+5. Nhấn **Lưu**.
+
+Field nào note type không còn nữa vẫn được giữ trong mục của nó, kèm dòng *không có trong note type
+này*, và được bỏ qua cho tới khi bạn đổi. Note type không có trong bộ sưu tập này được đánh dấu ⚠ và
+giữ nguyên. **Gỡ** bỏ một note type khỏi danh sách.
 
 Nó hoạt động với mọi ngôn ngữ viết có khoảng trắng giữa các từ (tiếng Anh, tiếng Việt, tiếng Pháp …);
-đặt *Ngôn ngữ* là ngôn ngữ bạn dùng để trả lời. Với tiếng Nhật, tiếng Trung hay tiếng Thái, vốn viết
+đặt *Ngôn ngữ mặc định*, hoặc *Ngôn ngữ* riêng của một note type, là ngôn ngữ bạn dùng để trả lời. Với tiếng Nhật, tiếng Trung hay tiếng Thái, vốn viết
 không có khoảng trắng, phần kiểm tra cụm từ khóa không tách được các từ: những gì bạn nói được hiện
 ra, nhưng không có điểm số và không chấm điểm.
 
@@ -206,7 +224,7 @@ Bật **Chấm thẻ nói theo độ bao phủ** để điểm số cụm từ k
 
 ## Cài đặt
 
-Các cài đặt được xếp theo nhóm **Ghi âm**, **Đáp án mẫu**, **Kiểm tra** và **Chấm điểm**. Cài đặt nào
+Các cài đặt được xếp theo nhóm **Ghi âm**, **Note type**, **Kiểm tra** và **Chấm điểm**. Cài đặt nào
 chỉ có tác dụng khi một công tắc đang bật (**Vị trí**, **Khớp nghĩa**, **Good từ**, **Hard từ**) sẽ
 mờ đi cho tới khi bạn bật công tắc đó; giá trị của nó vẫn được giữ.
 
@@ -215,9 +233,8 @@ mờ đi cho tới khi bạn bật công tắc đó; giá trị của nó vẫn 
 | **Phím ghi âm** | Phím bắt đầu và dừng một lần ghi âm (mặc định Ctrl+Shift+R). Muốn đổi, nhấn **Đổi…**, rồi nhấn tổ hợp phím; **Esc** để hủy, **Backspace** để bỏ gán. Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
 | **Hiện đáp án sau khi chép lời** | Bật: thẻ được trả lời (hoặc mở mặt sau) ngay khi lời bạn đã vào. Tắt: lời bạn chờ tới khi bạn nhấn Enter hoặc Show Answer. |
 | **Hiện nút 🎤** / **Vị trí** | Nút micro, và chỗ của nó: **Thanh dưới cùng, sau nút Edit** (mặc định) hoặc một góc của vùng thẻ. Tắt: chỉ phím tắt ghi âm. |
-| **Ngôn ngữ** | Ngôn ngữ bạn dùng để trả lời, chọn trong danh sách. **Tự nhận ra** để model tự đoán ngôn ngữ, chậm hơn và dễ đoán sai với câu trả lời ngắn. Engine và cỡ model của nó được chọn trong *AI → Cài đặt* (xem *Thiết lập, một lần*). |
-| **Field đáp án mẫu** / **Field cụm từ khóa** | Nơi đọc đáp án mẫu (mặc định `Back, Say`) và các cụm từ khóa (mặc định `KeyPhrases`). |
-| **Note type** | Các note type có field riêng: chọn field đáp án mẫu và field cụm từ khóa của từng note type trong chính các field của nó (xem *Thẻ luyện nói: kiểm tra những gì*). |
+| **Field theo từng note type** | Field đáp án mẫu, field cụm từ khóa và ngôn ngữ của từng note type trong danh sách (xem *Cho một note type field riêng*). Note type không có trong danh sách được tự nhận ra từ thẻ. |
+| **Ngôn ngữ mặc định** | Ngôn ngữ bạn dùng để trả lời, ở mọi note type không đặt ngôn ngữ riêng, chọn trong danh sách. **Tự nhận ra** để model tự đoán ngôn ngữ, chậm hơn và dễ đoán sai với câu trả lời ngắn. Engine và cỡ model của nó được chọn trong *AI → Cài đặt* (xem *Thiết lập, một lần*). |
 | **Khớp cụm từ** | Phải nói được bao nhiêu phần của một cụm từ khóa thì được ✓ (mặc định 60%). |
 | **Kiểm tra cả nghĩa (model trên máy)** / **Nhờ AI nhận xét** | Hai tầng kiểm tra tùy chọn. |
 | **Khớp nghĩa** | Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác (mặc định 0.6). |
@@ -235,4 +252,5 @@ mờ đi cho tới khi bạn bật công tắc đó; giá trị của nó vẫn 
 | Phím tắt không có tác dụng | Một phím khác (của Anki hoặc của một add-on) đang dùng nó, và Omnia đã hiện một thông báo nêu tên khi bạn bắt đầu ôn. Chọn phím khác ở *Phím ghi âm*. Nút 🎤 vẫn dùng được trong mọi trường hợp. Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
 | Lần chép lời đầu tiên rất lâu | Model đang được tải về (cửa sổ tiến trình cho biết). Những lần sau chỉ mất vài giây; model nhỏ hơn thì nhanh hơn. |
 | Thẻ tự lật trong lúc bạn đang nói | Đồng hồ của Auto Flip vẫn chạy khi bạn ghi âm. Tạm dừng nó (Ctrl+J) hoặc đặt khoảng chờ dài hơn cho những thẻ này. |
+| Lời bạn nói được so với nhầm nội dung | Voice Answer đã chọn một field khác với field bạn muốn, hoặc đang theo *Field đáp án mẫu* bạn đặt ở phiên bản trước. Thêm note type đó vào **Field theo từng note type**: để *Field đáp án mẫu* ở *Tự nhận ra từ thẻ* để mỗi thẻ tự cho biết (thẻ đảo khi đó dùng đúng mặt của nó), hoặc tự chọn field (xem *Thẻ luyện nói: kiểm tra những gì*). |
 | Một cụm từ khóa bạn đã nói lại bị đánh ✗ | Bộ nhận dạng có thể đã nghe ra một từ khác (xem *Bạn đã nói:*), hoặc *Khớp cụm từ* quá chặt. Hạ nó xuống một chút, hoặc bật phần kiểm tra nghĩa. |
