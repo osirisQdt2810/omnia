@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from omnia.plugins.phrase_check.card import (
+from omnia.plugins.phrase_check.domain.card import (
     FIELD_CORRECTED,
     FIELD_FIXES,
     FIELD_PHRASE,
@@ -25,7 +25,7 @@ from omnia.plugins.phrase_check.card import (
     front_template,
     note_fields,
 )
-from omnia.plugins.phrase_check.correction import WRITTEN, parse
+from omnia.plugins.phrase_check.domain.correction import WRITTEN, parse
 
 
 class _Fix:

@@ -24,13 +24,17 @@ from typing import Any, Optional
 from omnia.core.ai_presets import AIChoice
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
-from omnia.plugins.phrase_check import prompt as prompt_module
-from omnia.plugins.phrase_check.cache import CacheKey, CorrectionCache, Remembered
-from omnia.plugins.phrase_check.correction import (
+from omnia.plugins.phrase_check.domain import prompt as prompt_module
+from omnia.plugins.phrase_check.domain.correction import (
     WRITTEN,
     Correction,
     CorrectionError,
     parse,
+)
+from omnia.plugins.phrase_check.services.cache import (
+    CacheKey,
+    CorrectionCache,
+    Remembered,
 )
 
 logger = get_logger("phrase_check")
