@@ -6,7 +6,7 @@ import re
 
 from omnia.core import i18n
 from omnia.gui.settings.page import Overview, category_models
-from tests.gui.settings.page.fixtures import feature, section_tab
+from tests.gui.settings.page.fixtures import feature, sample, section_tab
 
 
 def _row(html: str, plugin_id: str) -> str:
@@ -100,6 +100,27 @@ class TestTheOverview:
     def test_omnias_own_windows_are_not_rows(self):
         # Sync belongs to the whole add-on: a button on Omnia's row, not a category's list.
         assert 'data-action="sync"' not in _overview(feature("a"))
+
+    def test_a_sample_is_a_row_with_its_status_and_no_switch(self):
+        categories = category_models(
+            [("Reviewing", [feature("a")])],
+            order=("Reviewing", "Samples & study"),
+            samples=[
+                sample(
+                    "vocab", title="AnkiVocabulary", status="Installed", tone="green"
+                )
+            ],
+        )
+        html = Overview(categories).html()
+        row = html[html.index('data-sample="vocab"') :].split(
+            '<span class="omnia-chev"'
+        )[0]
+
+        assert 'data-pane="sample:vocab"' in row and ">AnkiVocabulary<" in row
+        assert 'class="omnia-tone-dot" data-hue="green"' in row and ">Installed<" in row
+        assert 'role="switch"' not in row
+        # A sample is not a feature: it is not counted among them.
+        assert '<span class="omnia-ov-total"> / 1</span>' in html
 
     def test_with_no_feature_it_says_so(self):
         html = _overview()

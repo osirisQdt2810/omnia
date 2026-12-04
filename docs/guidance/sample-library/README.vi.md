@@ -3,7 +3,7 @@
 Thiết kế một note type tốt mất nhiều ngày. Sample Library cài một note type làm sẵn chỉ bằng một cú
 nhấn, kèm một hướng dẫn học giải thích từng thẻ dùng để làm gì.
 
-![Sample Library với hướng dẫn học của AnkiVocabulary](images/ankivocabulary.png)
+![Trang của Interview Speaking trong cài đặt của Omnia: trạng thái, các nút và tính năng của note type](images/sample-pane.png)
 
 ## Tác dụng
 
@@ -30,7 +30,9 @@ một bộ chạy được ngay mà không cần giải thích nó được làm
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Mẫu** ở thanh bên, trong mục **Mẫu & cách học**.
+- *Tools → Omnia*: mỗi mẫu là một mục ở thanh bên, trong mục **Mẫu & cách học** (**AnkiVocabulary**,
+  **Interview Speaking**, **Learning Quiz**). Chọn một mẫu để mở trang của nó.
+- Trang tổng quan cũng liệt kê chúng, mỗi mẫu kèm trạng thái.
 - Thư viện luôn có sẵn: nó không có công tắc và không phải một trong các tính năng bạn bật. Nó không
   thêm gì vào menu của Anki.
 - Không gì trong bộ sưu tập của bạn thay đổi cho tới khi bạn nhấn **Cài**, **Cập nhật** hoặc **Đánh
@@ -38,7 +40,7 @@ một bộ chạy được ngay mà không cần giải thích nó được làm
 
 ## Cách dùng
 
-1. Chọn mẫu rồi nhấn **Cài**.
+1. Chọn mẫu ở thanh bên rồi nhấn **Cài** trong trang của nó.
 2. Nếu bạn đã có một note type trùng tên, hãy chọn:
    - **Cập nhật template & CSS (giữ field; thêm field còn thiếu)**: note type của bạn nhận thiết kế
      thẻ và phần định dạng của mẫu, cùng những field nó còn thiếu. Các note, các field và mọi loại
@@ -54,20 +56,21 @@ Thay đổi note type là một bước: *Edit → Undo* ngay sau khi cài sẽ 
 
 Cài **AnkiVocabulary**, từ trang Mẫu tới note đầu tiên được tạo:
 
-1. Trong *Tools → Omnia*, nhấn **Mẫu** ở thanh bên.
-2. Chọn **AnkiVocabulary** rồi nhấn **Cài**. Đọc phần tóm tắt rồi xác nhận.
+1. Trong *Tools → Omnia*, chọn **AnkiVocabulary** ở thanh bên, trong mục **Mẫu & cách học**.
+2. Nhấn **Cài**. Đọc phần tóm tắt rồi xác nhận.
 3. Khởi động lại Anki, để Smart Notes nhận các công cụ phụ trợ của mẫu.
 4. Bật **Smart Notes** và **Memory Stages**, và thiết lập một nhà cung cấp trong
    [Cài đặt: AI](../ai-settings/README.md).
 5. Thêm một note chỉ điền field **Word**, ví dụ `thrive`, rồi nhấn ✨.
 
-## Cửa sổ thư viện
+## Trang của một mẫu
 
 | Phần | Chứa gì |
 |---|---|
-| **Bên trái** | các mẫu, mỗi mẫu kèm trạng thái (bên dưới) |
-| **Hiện mẫu ẩn** | liệt kê cả những mẫu còn đang được chuẩn bị |
-| **Bên phải** | phần tóm tắt của mẫu, các nút **Cài** và **Cập nhật**, rồi hai thẻ: **Hướng dẫn học** (hướng dẫn, tiếp theo là một bảng cài đặt được khuyên dùng) và **Tính năng của note type** (bên dưới) |
+| **Trên cùng** | tên và phần tóm tắt của mẫu, cùng nút **Hướng dẫn** mở hướng dẫn học của nó (bên dưới) |
+| **Trạng thái** | mẫu đang ở đâu (bên dưới), phiên bản của nó, và nên làm gì khi điều đó chưa rõ |
+| **Các nút** | **Cài** và **Cập nhật**; **Cài công cụ** hoặc **Đánh dấu đã cài** khi trạng thái cần tới. Trỏ vào một nút để đọc nó làm gì. |
+| **Tính năng của note type** | các tính năng mẫu mang theo cho note type của nó (bên dưới) |
 
 | Trạng thái | Nghĩa là | Nên làm gì |
 |---|---|---|
@@ -76,8 +79,12 @@ Cài **AnkiVocabulary**, từ trang Mẫu tới note đầu tiên được tạo
 | **Có bản cập nhật** | Một phiên bản mới hơn đã đi kèm Omnia. | **Cập nhật** |
 | **Máy tính này thiếu công cụ của mẫu** | Note type đã tới máy tính này qua đồng bộ AnkiWeb, nhưng công cụ phụ trợ của nó thì chưa (chúng không bao giờ được đồng bộ). | **Cài công cụ** |
 | **Có trong bộ sưu tập của bạn** | Bạn đã có một note type trùng tên với mẫu, có đủ mọi field và loại thẻ của mẫu (ví dụ chính note type mà mẫu được làm ra từ đó). | **Cập nhật** để đưa card template, phần định dạng và quy tắc Smart Notes của nó lên phiên bản này, hoặc **Đánh dấu đã cài** để chỉ ghi nhận mà không thay đổi gì (xem bên dưới). |
-| **Một note type khác đang dùng tên này** | Bạn có một note type trùng tên, nhưng field hoặc loại thẻ của nó khác với mẫu (ví dụ một note type bạn tự dựng). Rê chuột lên trạng thái để xem chi tiết. | **Cài**, rồi chọn giữa cập nhật nó và cài một bản sao. |
+| **Một note type khác đang dùng tên này** | Bạn có một note type trùng tên, nhưng field hoặc loại thẻ của nó khác với mẫu (ví dụ một note type bạn tự dựng). Trang của mẫu giải thích ngay dưới trạng thái. | **Cài**, rồi chọn giữa cập nhật nó và cài một bản sao. |
 | **Sắp có** | Đang được chuẩn bị; bạn đọc được hướng dẫn của nó, nhưng chưa có gì để cài. | chưa có gì |
+
+**Hướng dẫn** hiện hướng dẫn học ngay trong trang, mỗi phần một tab: *Mẫu này để làm gì*, *Cách mẫu
+hoạt động*, *Cách học*, *Chấm điểm* (cách thiết lập các tính năng chấm điểm của Omnia cho note type
+này) và *Tra cứu*. **← Cài đặt** phía trên các tab, hoặc nhấn **Hướng dẫn** lần nữa, để quay lại.
 
 Hướng dẫn học hiện theo ngôn ngữ của Omnia: đổi bằng công tắc **EN | VI** ở cuối thanh bên trong cài
 đặt của Omnia; công tắc này đổi cả phần còn lại của Omnia và đi theo bộ sưu tập sang các máy tính khác
@@ -85,7 +92,7 @@ của bạn. Mẫu không có hướng dẫn tiếng Việt sẽ hiện bản ti
 
 ## Mẫu đã có sẵn trong bộ sưu tập của bạn
 
-Nếu thư viện hiện **Có trong bộ sưu tập của bạn**, note type đã có ở đó; chỉ là thư viện không phải
+Nếu trang của mẫu hiện **Có trong bộ sưu tập của bạn**, note type đã có ở đó; chỉ là thư viện không phải
 nơi đã cài nó, nên chưa thể báo cho bạn về các bản cập nhật. Bạn có thể:
 
 - nhấn **Cập nhật** để làm mới card template, phần định dạng và quy tắc Smart Notes của nó (giống như
@@ -96,7 +103,7 @@ nơi đã cài nó, nên chưa thể báo cho bạn về các bản cập nhật
 
 ## Cập nhật một mẫu đã cài
 
-Khi một mẫu hiện **Có bản cập nhật**, chọn nó và nhấn **Cập nhật**. Card template, phần định dạng và
+Khi một mẫu hiện **Có bản cập nhật**, mở trang của nó và nhấn **Cập nhật**. Card template, phần định dạng và
 các quy tắc Smart Notes của mẫu được đưa lên phiên bản mới. Đọc phần tóm tắt trước khi xác nhận (nút
 xác nhận mặc định là **Không**):
 
@@ -124,7 +131,7 @@ chỗ với các công cụ bạn tạo ở thẻ *Tools* của Smart Notes.
 
 1. Chỉ cài một mẫu **một lần**, trên một máy tính. Đồng bộ AnkiWeb sẽ tự mang note type, các note của
    bạn và phần thiết lập Smart Notes sang các máy tính khác.
-2. Trên máy tính khác, mở thư viện: mẫu hiện **Máy tính này thiếu công cụ của mẫu**.
+2. Trên máy tính khác, mở trang của mẫu: nó hiện **Máy tính này thiếu công cụ của mẫu**.
 3. Nhấn **Cài công cụ**. Việc này chỉ chép công cụ và không thay đổi gì trong bộ sưu tập.
 4. Khởi động lại Anki.
 
@@ -137,17 +144,20 @@ là tính năng đầu tiên: nó hiện toàn bộ cuộc hội thoại phỏng
 tính năng như vậy không có công tắc trong danh sách tính năng của Omnia; nó bật hay tắt theo từng
 note type, ngay tại đây.
 
-1. Chọn mẫu rồi mở thẻ **Tính năng của note type**. Mẫu không có tính năng nào sẽ ghi rõ như vậy.
-2. Mỗi tính năng có phần mô tả và **Chi tiết →**, mở hướng dẫn của nó.
+1. Chọn mẫu ở thanh bên: các tính năng của nó nằm trong mục **Tính năng của note type** ở trang của
+   mẫu. Mẫu không có tính năng nào sẽ ghi rõ như vậy.
+2. Mỗi tính năng có phần mô tả và **Chi tiết**, hiện hướng dẫn của nó ngay trong trang.
 3. Danh sách bên trái chứa các note type mà tính năng có thể chạy. Note type của chính mẫu có trong
    danh sách khi mẫu đã được cài, và tính năng bật ở đó trừ khi bạn tắt.
-4. Muốn dùng tính năng cho một note type khác, tìm nó ở ô phía trên danh sách rồi bấm **Thêm**.
+4. Muốn dùng tính năng cho một note type khác, gõ tên nó vào ô **Thêm note type…** dưới danh sách
+   rồi chọn nó.
 5. Chọn một note type để xem cài đặt của nó ở bên phải: tính năng có bật ở đó không, và tính năng
    đọc những field nào, chọn từ chính các field của note type đó.
-6. Bên dưới danh sách là các cài đặt giống nhau cho mọi note type.
-7. Bấm **Lưu**. Thay đổi áp dụng từ thẻ tiếp theo.
+6. Bên dưới, trong mục **Cho mọi note type**, là các cài đặt giống nhau cho mọi note type.
+7. Thay đổi được lưu ngay khi bạn chỉnh, và áp dụng từ thẻ tiếp theo. Thông báo ở cuối cửa sổ có
+   nút **Hoàn tác**.
 
-**×** cạnh một note type sẽ bỏ cài đặt của nó; note type của chính mẫu khi đó trở về mặc định. Cài
+**Gỡ** trong phần cài đặt của một note type sẽ bỏ cài đặt của nó; note type của chính mẫu khi đó trở về mặc định. Cài
 hoặc cập nhật một mẫu cũng áp dụng ngay: tính năng đang bật cho note type mà mẫu mang tới sẽ chạy
 luôn.
 
@@ -188,8 +198,8 @@ luôn.
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Danh sách trống | Các mẫu không đi kèm bản Omnia của bạn. Cài lại Omnia. |
+| Không có mẫu nào trong **Mẫu & cách học** | Các mẫu không đi kèm bản Omnia của bạn. Cài lại Omnia. |
 | Bản riêng của bạn của một mẫu hiện "Một note type khác đang dùng tên này" | Có ít nhất một field hoặc loại thẻ bị thiếu hoặc đặt tên khác, kể cả chỉ khác chữ hoa (*Word Web* không phải *wordweb*). So các tên trong *Tools → Manage Note Types* với hướng dẫn của mẫu, hoặc nhấn **Cài** và chọn cập nhật (field của bạn được giữ, field còn thiếu được thêm) hoặc bản sao. |
-| Các field của mẫu vẫn trống sau khi thêm note | Kiểm tra Smart Notes đang bật và đã thiết lập một nhà cung cấp (*Tools → Omnia → Smart Notes*). Nếu thư viện hiện **Máy tính này thiếu công cụ của mẫu**, nhấn **Cài công cụ**, rồi khởi động lại Anki. |
+| Các field của mẫu vẫn trống sau khi thêm note | Kiểm tra Smart Notes đang bật và đã thiết lập một nhà cung cấp (*Tools → Omnia → Smart Notes*). Nếu trang của mẫu hiện **Máy tính này thiếu công cụ của mẫu**, nhấn **Cài công cụ**, rồi khởi động lại Anki. |
 | Bạn lỡ chọn Cập nhật | Dùng *Edit → Undo* ngay. Công cụ và vai trò thẻ không nằm trong bước hoàn tác; các phiên bản công cụ trước của bạn nằm trong các file `.bak`. |
 | Bạn muốn bắt đầu lại từ đầu | Cài thành bản sao, thử nó trên một profile phụ, hoặc xóa note type bản sao sau đó trong *Tools → Manage Note Types*. |

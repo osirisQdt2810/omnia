@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.gui.settings.categories import feature_style
-from omnia.gui.settings.page import FeatureModel, SectionTab
+from omnia.gui.settings.page import FeatureModel, SampleModel, SectionTab
 
 
 def feature(
@@ -49,5 +49,24 @@ def section_tab(
         name=name,
         description="Tab desc",
         style=feature_style(plugin_id, "Grading"),
+        has_guide=has_guide,
+    )
+
+
+def sample(
+    sample_id: str,
+    *,
+    title: str = "Sample",
+    status: str = "Not installed",
+    tone: str = "indigo",
+    has_guide: bool = True,
+) -> SampleModel:
+    """A sample as the Samples category lists it."""
+    return SampleModel(
+        id=sample_id,
+        title=title,
+        summary="Summary.",
+        status=status,
+        tone=tone,
         has_guide=has_guide,
     )

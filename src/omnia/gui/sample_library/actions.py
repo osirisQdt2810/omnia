@@ -1,0 +1,353 @@
+"""A sample pane's buttons: Install, Update, Install tools, Mark as installed (Qt glue).
+
+Every decision — what an install would change, which tools need the learner's say, what to
+record afterwards — is made by :class:`~omnia.plugins.sample_library.services.library.
+SampleLibrary` and its collaborators, which test headless; this module asks the questions in
+Qt's own dialogs, runs the collection half in a ``CollectionOp`` (one undo step), and shows the
+answers. When a flow ends, however it ends, ``on_done`` is called with the sample's id so the
+pane is drawn again from what is stored now.
+
+Only loaded inside Anki.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Collection
+from typing import Any
+
+from aqt.qt import QMessageBox, QWidget
+
+from omnia.core import anki_compat
+from omnia.core.i18n import Text, message_of, t, tr
+from omnia.core.logging import get_logger
+from omnia.gui.sample_library.pane import SamplePanes
+from omnia.plugins.sample_library.domain.catalog import Sample
+from omnia.plugins.sample_library.services.installer import (
+    InstallError,
+    InstallMode,
+    InstallPlan,
+    SampleInstaller,
+)
+from omnia.plugins.sample_library.services.tools import ToolAction, ToolChange
+
+logger = get_logger("sample_library")
+
+
+class SampleActions:
+    """Runs one of a sample pane's buttons, asking what has to be asked on the way.
+
+    Args:
+        panes: The samples (their library, status and update target).
+        parent: The window the questions open over.
+        on_done: Called with the sample's id when a flow ends: the pane is drawn again.
+        on_features_changed: Called after anything that changes where a sample feature runs:
+            a sample installed or recorded (a feature may now be on for the note type it
+            brought). The library restarts its features then.
+    """
+
+    def __init__(
+        self,
+        panes: SamplePanes,
+        parent: QWidget,
+        *,
+        on_done: Callable[[str], None],
+        on_features_changed: Callable[[], None],
+    ) -> None:
+        self._panes = panes
+        self._library = panes.library
+        self._parent = parent
+        self._on_done = on_done
+        self._on_features_changed = on_features_changed
+
+    def run(self, op: str, sample: Sample) -> None:
+        """Run the button ``op`` (``install``, ``update``, ``tools`` or ``mark``) for ``sample``."""
+        if op == "install":
+            self._install(sample, update=False)
+        elif op == "update":
+            self._install(sample, update=True)
+        elif op == "tools":
+            self._install_tools(sample)
+        elif op == "mark":
+            self._mark_installed(sample)
+
+    # --- the flows -----------------------------------------------------------------------
+    def _install(self, sample: Sample, *, update: bool) -> None:
+        from aqt.utils import askUser, showWarning
+
+        col = anki_compat.main_window().col
+        if col is None:
+            return
+        installer = self._library.installer(sample)
+        try:
+            if update:
+                plan = installer.plan(
+                    col,
+                    InstallMode.UPDATE,
+                    target_name=self._library.installed_as(sample) or "",
+                )
+            else:
+                mode = self._choose_mode(installer, col, sample)
+                if mode is None:
+                    return
+                plan = installer.plan(col, mode)
+        except InstallError as exc:
+            showWarning(message_of(exc), parent=self._parent)
+            return
+
+        actions = self._library.tool_plan(sample)
+        replace = self._choose_conflicts(self._library.conflicts(actions))
+        if replace is None:
+            return
+        text = "\n".join([*plan.describe(), *_tool_lines(actions, replace)])
+        if not askUser(
+            t("{plan}\n\nGo ahead?", "{plan}\n\nTiếp tục?", plan=text),
+            parent=self._parent,
+            title=sample.title,
+            defaultno=not plan.confirm_by_default,
+        ):
+            return
+        self._run(installer, sample, plan, actions, replace)
+
+    def _mark_installed(self, sample: Sample) -> None:
+        """Record a sample the collection already holds as installed; change nothing in it."""
+        from aqt.utils import showWarning
+
+        try:
+            self._library.mark_installed(sample)
+        # Broad at the UI boundary, as in _finish: what a failed config write raises depends
+        # on the storage backend.
+        except Exception as exc:
+            logger.exception("sample_library: marking %r installed failed", sample.id)
+            showWarning(
+                t(
+                    "The sample could not be recorded:\n\n{error}",
+                    "Không ghi nhận được mẫu:\n\n{error}",
+                    error=exc,
+                ),
+                parent=self._parent,
+            )
+            return
+        self._features_changed()
+        self._on_done(sample.id)
+
+    def _install_tools(self, sample: Sample) -> None:
+        """Copy the tools only: for a computer whose collection got the sample by sync."""
+        from aqt.utils import showInfo, showWarning
+
+        actions = self._library.tool_plan(sample)
+        replace = self._choose_conflicts(self._library.conflicts(actions))
+        if replace is None:
+            return
+        try:
+            report = self._library.install_tools(sample, actions, replace=replace)
+        # Broad at the UI boundary: the record write can fail in backend-specific ways (see
+        # _finish), and a silent failure would leave the badge saying the tools are missing.
+        except Exception as exc:
+            logger.exception(
+                "sample_library: installing the tools of %r failed", sample.id
+            )
+            showWarning(
+                t(
+                    "The tools could not be installed:\n\n{error}",
+                    "Không cài được công cụ:\n\n{error}",
+                    error=exc,
+                ),
+                parent=self._parent,
+            )
+            return
+        showInfo("\n".join(report.lines()), parent=self._parent, title=sample.title)
+        self._on_done(sample.id)
+
+    # --- the questions -------------------------------------------------------------------
+    def _choose_mode(
+        self, installer: SampleInstaller, col: Any, sample: Sample
+    ) -> InstallMode | None:
+        """Create when the name is free; otherwise ask: update, copy, or cancel."""
+        modes = installer.modes(col)
+        if modes == (InstallMode.CREATE,):
+            return InstallMode.CREATE
+        name = sample.note_type.name if sample.note_type else sample.title
+        box = QMessageBox(self._parent)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(sample.title)
+        box.setText(
+            t(
+                "This collection already has a note type called “{name}”.",
+                "Bộ sưu tập này đã có một note type tên “{name}”.",
+                name=name,
+            )
+        )
+        box.setInformativeText(
+            t(
+                "Nothing is deleted either way. Updating rewrites its card templates and "
+                "styling and adds any fields it is missing; a copy leaves it exactly as it is.",
+                "Cách nào cũng không xóa gì. Cập nhật sẽ viết lại card template và giao diện "
+                "của nó, thêm các field còn thiếu; bản sao thì để nguyên nó như cũ.",
+            )
+        )
+        update = box.addButton(
+            t(
+                "Update templates && CSS (keep fields; add missing fields)",
+                "Cập nhật template && CSS (giữ field; thêm field còn thiếu)",
+            ),
+            QMessageBox.ButtonRole.AcceptRole,
+        )
+        copy = box.addButton(
+            t(
+                "Install as a copy ({name})",
+                "Cài thành bản sao ({name})",
+                name=name + SampleInstaller.COPY_SUFFIX,
+            ),
+            QMessageBox.ButtonRole.AcceptRole,
+        )
+        box.addButton(QMessageBox.StandardButton.Cancel).setText(t("Cancel", "Hủy"))
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is update:
+            return InstallMode.UPDATE
+        if clicked is copy:
+            return InstallMode.COPY
+        return None
+
+    def _choose_conflicts(self, conflicts: list[str]) -> set[str] | None:
+        """Ask about tools the user changed: the set to replace, or None to cancel."""
+        if not conflicts:
+            return set()
+        box = QMessageBox(self._parent)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle(
+            t(
+                "Your tools differ from the sample's",
+                "Công cụ của bạn khác với của mẫu",
+            )
+        )
+        box.setText(
+            t(
+                "These tools in your tools folder are not the sample's version — you "
+                "changed them, or wrote your own with the same name:\n\n{list}",
+                "Những công cụ này trong thư mục công cụ của bạn không phải bản của mẫu — "
+                "bạn đã sửa chúng, hoặc tự viết công cụ cùng tên:\n\n{list}",
+                list="• " + "\n• ".join(conflicts),
+            )
+        )
+        box.setInformativeText(
+            t(
+                "Replace them with the sample's (yours are kept beside them as .bak "
+                "files), or keep yours?",
+                "Thay bằng bản của mẫu (bản của bạn được giữ bên cạnh dưới dạng file "
+                ".bak), hay giữ bản của bạn?",
+            )
+        )
+        replace = box.addButton(
+            t("Replace (keep a backup)", "Thay (giữ bản sao lưu)"),
+            QMessageBox.ButtonRole.AcceptRole,
+        )
+        keep = box.addButton(
+            t("Keep mine", "Giữ bản của tôi"), QMessageBox.ButtonRole.AcceptRole
+        )
+        box.addButton(QMessageBox.StandardButton.Cancel).setText(t("Cancel", "Hủy"))
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is replace:
+            return set(conflicts)
+        if clicked is keep:
+            return set()
+        return None
+
+    # --- the collection half, then the rest ----------------------------------------------
+    def _run(
+        self,
+        installer: SampleInstaller,
+        sample: Sample,
+        plan: InstallPlan,
+        actions: list[ToolAction],
+        replace: Collection[str],
+    ) -> None:
+        """Apply the plan in a ``CollectionOp`` (one undo step), then finish on success."""
+        from aqt.operations import CollectionOp
+
+        op = CollectionOp(
+            parent=self._parent, op=lambda col: installer.apply(col, plan)
+        )
+        op = op.success(lambda _changes: self._finish(sample, plan, actions, replace))
+        op = op.failure(lambda exc: self._failed(sample, exc))
+        op.run_in_background()
+
+    def _finish(
+        self,
+        sample: Sample,
+        plan: InstallPlan,
+        actions: list[ToolAction],
+        replace: Collection[str],
+    ) -> None:
+        from aqt.utils import showInfo, showWarning
+
+        try:
+            report = self._library.finish(sample, plan, actions, replace=replace)
+        # Broad at the UI boundary on purpose: the note type is already in, and what a failed
+        # config write raises depends on the storage backend (an Anki backend error, OSError,
+        # a ValidationError on reload). Narrowing would report a half-finished install as done.
+        except Exception as exc:
+            logger.exception("sample_library: finishing %r failed", sample.id)
+            showWarning(
+                t(
+                    "The note type “{name}” is installed, but finishing the install "
+                    "failed:\n\n{error}",
+                    "Note type “{name}” đã được cài, nhưng bước hoàn tất bị lỗi:\n\n{error}",
+                    name=plan.target_name,
+                    error=exc,
+                ),
+                parent=self._parent,
+            )
+            self._on_done(sample.id)
+            return
+        self._features_changed()
+        showInfo("\n".join(report.lines()), parent=self._parent, title=sample.title)
+        self._on_done(sample.id)
+
+    def _failed(self, sample: Sample, exc: Exception) -> None:
+        from aqt.utils import showWarning
+
+        logger.warning("sample_library: install failed: %s", exc)
+        showWarning(
+            t(
+                "The sample was not installed:\n\n{error}",
+                "Mẫu chưa được cài:\n\n{error}",
+                error=exc,
+            ),
+            parent=self._parent,
+        )
+        self._on_done(sample.id)
+
+    def _features_changed(self) -> None:
+        """Let the library restart its sample features; a failure there is only logged."""
+        # Broad at the UI boundary: the restart runs plugin code, and the install itself is
+        # done and recorded whatever it raises.
+        try:
+            self._on_features_changed()
+        except Exception:
+            logger.exception("sample_library: restarting the sample features failed")
+
+
+def _tool_lines(actions: list[ToolAction], replace: Collection[str]) -> list[str]:
+    """The tools part of the confirmation, one line per kind of change."""
+    groups: dict[Text, list[str]] = {}
+    for action in actions:
+        if action.change is ToolChange.NEW:
+            groups.setdefault(_ADD_TOOLS, []).append(action.slug)
+        elif action.change is ToolChange.UPDATE:
+            groups.setdefault(_UPDATE_TOOLS, []).append(action.slug)
+        elif action.change is ToolChange.CONFLICT and action.slug in replace:
+            groups.setdefault(_REPLACE_TOOLS, []).append(action.slug)
+        elif action.change is ToolChange.CONFLICT:
+            groups.setdefault(_KEEP_TOOLS, []).append(action.slug)
+    return [tr(line.format(names=", ".join(slugs))) for line, slugs in groups.items()]
+
+
+#: The tools lines of the confirmation, one per kind of change.
+_ADD_TOOLS = Text("Add the tools: {names}.", "Thêm công cụ: {names}.")
+_UPDATE_TOOLS = Text("Update the tools: {names}.", "Cập nhật công cụ: {names}.")
+_REPLACE_TOOLS = Text(
+    "Replace (with a backup): {names}.", "Thay (có bản sao lưu): {names}."
+)
+_KEEP_TOOLS = Text("Keep your own: {names}.", "Giữ bản của bạn: {names}.")

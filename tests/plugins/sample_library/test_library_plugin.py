@@ -1,7 +1,7 @@
 """The plugin shell: always there, never a card, and the host of the sample features.
 
-The Sample Library is not a feature one switches on (ADR-040): it has its own button in Omnia's
-settings, adds nothing to Anki's menus, and hosts the sample features, which start with it on
+The Sample Library is not a feature one switches on (ADR-040): each of its samples is an item
+of Omnia's settings with a pane of its own (decision item 11), it adds nothing to Anki's menus, and hosts the sample features, which start with it on
 the note types they are on for.
 """
 
@@ -28,12 +28,9 @@ def window(monkeypatch):
     return window
 
 
-def _ctx(repo: FakeRepo, web: WebInjector, reloads: list[str] | None = None):
+def _ctx(repo: FakeRepo, web: WebInjector):
     return types.SimpleNamespace(
-        plugin_id="sample_library",
-        config=repo,
-        web=web,
-        reload_self=lambda: (reloads if reloads is not None else []).append("reload"),
+        plugin_id="sample_library", config=repo, web=web, reload_self=lambda: None
     )
 
 
@@ -50,13 +47,14 @@ class TestRegistration:
     def test_registered_under_its_config_namespace(self):
         assert get_registered()["sample_library"] is SampleLibraryPlugin
 
-    def test_always_on_and_opened_through_its_own_dialog(self):
+    def test_always_on_with_no_window_of_its_own(self):
         plugin = SampleLibraryPlugin()
 
         # No card and no switch: a stored [plugins.sample_library] enabled is read by nothing.
         assert plugin.always_on
         assert not plugin.settings_section
-        assert plugin.has_custom_config_dialog()
+        # Its samples are panes of Omnia's settings window (gui/sample_library/pane.py).
+        assert not plugin.has_custom_config_dialog()
         assert [f.key for f in plugin.config_schema()] == ["guide_language"]
 
     def test_owns_the_sections_of_the_features_it_hosts(self):
@@ -95,29 +93,6 @@ class TestHostingTheSampleFeatures:
         assert web.collect_js("question") == ""
         assert web._router.dispatch("omnia:thread_view:load:1", None) == (False, None)
 
-    def test_the_dialog_restarts_the_features_through_the_reload(
-        self, window, interview_installed, monkeypatch
-    ):
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.gui.sample_library import dialog
-
-        opened = {}
-        monkeypatch.setattr(
-            dialog,
-            "SampleLibraryDialog",
-            lambda repo, parent, **kw: opened.update(kw) or "dialog",
-        )
-        reloads: list[str] = []
-        plugin = SampleLibraryPlugin()
-        plugin.on_enable(_ctx(FakeRepo(), WebInjector(), reloads))
-
-        assert plugin.custom_config_dialog(FakeRepo(), None) == "dialog"
-        opened["on_features_changed"]()
-
-        assert reloads == ["reload"]
-
 
 class TestNoMenuEntry:
     def test_enabling_and_disabling_touch_no_menu(self, window, interview_installed):
@@ -131,14 +106,3 @@ class TestNoMenuEntry:
         plugin.on_disable(_ctx(FakeRepo(), WebInjector()))
 
         assert window.findChildren(QAction) == []
-
-
-class TestTheDialogModule:
-    def test_imports_against_the_qt_stubs(self):
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.gui.sample_library import dialog
-
-        assert dialog.SampleLibraryDialog.__name__ == "SampleLibraryDialog"
-        assert set(dialog._BADGE_RGB) == set(dialog.SampleStatus)

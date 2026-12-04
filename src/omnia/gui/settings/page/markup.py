@@ -15,7 +15,7 @@ from itertools import groupby
 
 from omnia.core.i18n import t
 
-#: The page's own glyphs (24x24, stroked), beside the features' and windows' icons.
+#: The page's own glyphs (24x24, stroked), beside the features' and panes' icons.
 ICONS = {
     "logo": (
         "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z "
@@ -28,9 +28,6 @@ ICONS = {
     "alert": (
         "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z "
         "M12 9v4 M12 17h.01"
-    ),
-    "window": (
-        "M14 4h6v6 M10 14 20 4 M18 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5.5"
     ),
     # A category's settings: the one glyph every reader takes for "settings".
     "gear": (

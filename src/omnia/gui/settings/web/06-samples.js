@@ -1,0 +1,203 @@
+  /**
+   * Settings page — a sample's pane (decision item 11, ADR-040): where the sample stands in this
+   * collection, the buttons that status calls for, and the note type features it brings, each a
+   * form kept saved as it changes (`save-sample-feature`) with Undo (`undo-sample-feature`). Its
+   * study guide is read in place from its header's Guide (06-guide), and a feature's guide from
+   * the feature's Details. A button's questions are Qt dialogs: Python runs them on a later turn
+   * (`sample-action`) and draws the pane again when they end (`showSample`).
+   */
+
+  // The sample pane open now: its id, its pane, and each feature's form and saver.
+  let sample = null;
+
+  /**
+   * Draw sample pane `id` from what Python sent, and keep its features' forms saved.
+   * @param {string} id The pane's id (`sample:<id>`).
+   * @param {!Object} payload What Python sent: id, title, version, status, actions, features,
+   *     featuresNote.
+   */
+  function openSample(id, payload) {
+    const pane = paneOf(id);
+    const body = pane ? pane.querySelector(".omnia-sample") : null;
+    if (!body) {
+      return;
+    }
+    stopSample();
+    sample = {id: id, pane: pane, forms: []};
+    body.textContent = "";
+    body.appendChild(sampleCard(payload));
+    body.appendChild(el("h2", "omnia-sample-heading",
+      t("Note type features", "Tính năng của note type")));
+    if (payload.featuresNote) {
+      body.appendChild(el("p", "omnia-sample-note", payload.featuresNote));
+    }
+    (payload.features || []).forEach(function (feature) {
+      body.appendChild(featureBlock(pane, feature));
+    });
+    refuse(pane, "");
+    restateSample(payload);
+  }
+
+  /**
+   * Where the sample stands, its version, what that means, and its buttons.
+   * @param {!Object} payload
+   * @return {!Element}
+   */
+  function sampleCard(payload) {
+    const card = el("div", "omnia-group omnia-sample-card");
+    const head = el("div", "omnia-sample-state");
+    const badge = el("span", "omnia-sample-badge", payload.status.label);
+    badge.setAttribute("data-hue", payload.status.tone);
+    head.appendChild(badge);
+    head.appendChild(el("span", "omnia-sample-version", payload.version));
+    card.appendChild(head);
+    if (payload.status.explanation) {
+      card.appendChild(el("p", "omnia-sample-explain", payload.status.explanation));
+    }
+    const row = el("div", "omnia-sample-actions");
+    // What the button under the pointer or the focus does, said under the row.
+    const tip = el("p", "omnia-sample-tip");
+    tip.hidden = true;
+    (payload.actions || []).forEach(function (action) {
+      const button = el("button", "omnia-btn" + (action.primary ? " omnia-btn-primary" : ""),
+        action.label);
+      button.type = "button";
+      button.disabled = !action.enabled;
+      button.setAttribute("data-op", action.op);
+      button.addEventListener("click", function () {
+        send("sample-action", {id: payload.id, op: action.op}, null);
+      });
+      const say = function (on) {
+        tip.textContent = on ? action.tip : "";
+        tip.hidden = !on || !action.tip;
+      };
+      ["mouseenter", "focus"].forEach(function (type) {
+        button.addEventListener(type, function () { say(true); });
+      });
+      ["mouseleave", "blur"].forEach(function (type) {
+        button.addEventListener(type, function () { say(false); });
+      });
+      row.appendChild(button);
+    });
+    card.appendChild(row);
+    card.appendChild(tip);
+    return card;
+  }
+
+  /**
+   * One feature the sample brings: its name and line, its guide, and its form.
+   * @param {!Element} pane
+   * @param {!Object} feature Its payload: id, name, description, guide, fields.
+   * @return {!Element}
+   */
+  function featureBlock(pane, feature) {
+    const block = el("section", "omnia-sample-feature");
+    block.setAttribute("data-feature", feature.id);
+    const head = el("div", "omnia-sample-feature-head");
+    const titles = el("div", "omnia-sample-feature-titles");
+    titles.appendChild(el("h3", "omnia-sample-feature-name", feature.name));
+    titles.appendChild(el("p", "omnia-sample-feature-desc", feature.description));
+    head.appendChild(titles);
+    if (feature.guide) {
+      const details = el("button", "omnia-btn omnia-sample-details", t("Details", "Chi tiết"));
+      details.type = "button";
+      details.addEventListener("click", function () { openGuide(pane, feature.id); });
+      head.appendChild(details);
+    }
+    block.appendChild(head);
+    const container = el("div", "omnia-config-fields");
+    container.setAttribute("data-fields", feature.id);
+    block.appendChild(container);
+    const fields = feature.fields || [];
+    const form = buildForm(container, fields);
+    const names = namesOf(fields);
+    const open = sample;
+    const apply = autoApply(form, {
+      save: function (values, done) {
+        send("save-sample-feature", {feature: feature.id, values: values}, function (res) {
+          done((res && res.error) || "");
+        });
+      },
+      saved: function (before, after) {
+        refuse(pane, "");
+        toast(savedText(before, after, names), undoSampleFeature);
+      },
+      refused: function (reason) {
+        refuse(pane, reason);
+      },
+    });
+    open.forms.push(apply);
+    return block;
+  }
+
+  /** Take the last feature save back; the pane is drawn again from what Python answers. */
+  function undoSampleFeature() {
+    send("undo-sample-feature", {}, function (res) {
+      if (!res) {
+        return;
+      }
+      if (res.error) {
+        toast(res.error);
+        return;
+      }
+      if (res.sample) {
+        showSample(res.sample);
+      }
+      toast(t("Undone", "Đã hoàn tác"));
+    });
+  }
+
+  /**
+   * Python's word on a sample after one of its buttons ran: its pane drawn again if it is the
+   * one open, and its status re-stated on its overview row.
+   * @param {!Object} payload As `openSample` takes it.
+   */
+  function showSample(payload) {
+    const id = "sample:" + payload.id;  // i18n: keep (a pane id)
+    if (sample && sample.id === id) {
+      openSample(id, payload);
+    } else {
+      restateSample(payload);
+    }
+  }
+
+  /**
+   * Re-state a sample's status on its overview row.
+   * @param {!Object} payload
+   */
+  function restateSample(payload) {
+    withAttr(".omnia-frow", "data-sample", payload.id).forEach(function (row) {
+      const text = row.querySelector(".omnia-frow-status-text");
+      if (text) {
+        text.textContent = payload.status.label;
+      }
+      const dot = row.querySelector(".omnia-tone-dot");
+      if (dot) {
+        dot.setAttribute("data-hue", payload.status.tone);
+      }
+    });
+  }
+
+  /** Stop keeping the open sample's forms saved (they are being taken off the page). */
+  function stopSample() {
+    if (!sample) {
+      return;
+    }
+    sample.forms.forEach(function (apply) { apply.stop(); });
+    sample = null;
+  }
+
+  /** Save what the open sample's forms still hold, then take its pane's content off. */
+  function leaveSample() {
+    if (!sample) {
+      return;
+    }
+    const open = sample;
+    open.forms.forEach(function (apply) { apply.flush(); });
+    stopSample();
+    const body = open.pane.querySelector(".omnia-sample");
+    if (body) {
+      body.textContent = "";
+    }
+    dropForms();
+  }
