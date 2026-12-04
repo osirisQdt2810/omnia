@@ -17,8 +17,9 @@ turn, with the turn of the card you are reviewing highlighted.
 
 **Use it on**
 
-- Interview or dialogue decks where one conversation is spread over many notes, such as the
-  Interview Speaking sample.
+- Interview or dialogue decks where one conversation is spread over many notes. Notes of the
+  Interview Speaking note type (from the Sample Library) already use the default fields, Prompt
+  and Answer: add the thread tags described below to them. Their `story::` tags are not read.
 
 **Avoid it on**
 
@@ -96,8 +97,9 @@ the same conversation with all of turn 2's answer hidden until you show it.
 >
 > - **Show the rest** reveals this card's answer on the question side. Open it after you have
 >   tried to answer, not before.
-> - **Show later turns by default** only opens the turns after this card; this card's own answer
->   stays hidden on the question side either way.
+> - **Show what comes after this card** shows the later parts of this card's turn and the later
+>   turns, but never this card's own answer: on the question side it stays behind **Show the
+>   rest**.
 
 > **⚠ Keep it out of the way**
 >
@@ -117,7 +119,7 @@ the same conversation with all of turn 2's answer hidden until you show it.
 | **Answer field** | The field holding your part of the answer (default **Answer**). |
 | **Fallback answer field** | Read when the answer field is empty or missing (default **Back**). |
 | **Position** | The corner of the card area the button sits in: top left (the default), top right, bottom right or bottom left. |
-| **Show later turns by default** | Off by default. On: the turns after this card are shown without pressing **Show the rest**. |
+| **Show what comes after this card** | Off by default. On: the later parts of this card's turn and the later turns are shown without pressing **Show the rest**; this card's own answer still waits on the question side. |
 
 Press **Save**; the button follows the new settings from the next card. A blank prefix or field
 name reads as its default.
