@@ -21,6 +21,27 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — Native runtimes bootstrap a pinned standalone Python (ADR-051)
+
+**What:** When no host interpreter fits a runtime's bounds, the Install click downloads a pinned
+`python-build-standalone` "install_only" archive (CPython 3.12.16, release 20261201; macOS
+arm64/x86_64, Windows x86_64, Linux x86_64/aarch64), checked by size and SHA-256 through
+`PinnedDownloader`, unpacks it safely into `user_files/native_envs/_python/3.12.16/`, and builds
+the venv from it. `NativeRuntimeManager.bootstrap_python(spec, feedback)` is the one entry point.
+**Why:** A Windows PC with no Python (and a Mac with only the system 3.9) could not install any
+native runtime; the Omnia Assistant's local model runtime needs this to install semi-automatically.
+**Files:** `src/omnia/core/runtime/standalone_python.py` (new), `src/omnia/core/runtime/native_runtime.py`,
+`tests/core/runtime/test_standalone_python.py` (new).
+**How to verify:** `pytest tests/core/runtime -q`. By hand: on a machine without Python, AI settings
+→ Native runtimes → install any runtime; the progress line shows "Downloading Python 3.12.16".
+**Notes / rollback:** Only `default_manager()` gets the fallback; a manager built in a test never
+reaches the network. A host interpreter always wins. Unpacking refuses absolute paths, `..`,
+devices/FIFOs and links leaving the folder, then applies tarfile's `data` filter where present.
+Uninstalling a runtime keeps `_python` (shared by every runtime). Bumping the pin means replacing
+the release, version and the five size/digest rows together (source: the release's SHA256SUMS).
+
+---
+
 ## 2026-12-05 — Cultivation drops the DSA track
 
 **What:** Cultivation measures one thing now, your English vocabulary level (CEFR, named as

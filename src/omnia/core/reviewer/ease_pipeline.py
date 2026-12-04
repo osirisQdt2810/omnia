@@ -218,6 +218,29 @@ class _Describer:
     fn: GraderDescriber = field(compare=False)
 
 
+@dataclass(frozen=True)
+class GraderSlot:
+    """One grading feature's place in the pipeline, card-independent (ADR-023/028/033).
+
+    What :meth:`EasePipeline.grader_order` reports, so something outside the reviewer (the
+    Assistant's facts sheet) can say which graders run and in what order without holding a
+    card or a callable.
+
+    Attributes:
+        plugin_id: The registering feature.
+        priority: Where it runs; lower runs earlier.
+        transforms: True when it rewrites the grade (a transformer); False for a feature that
+            only describes what it does (Auto Flip presses a button instead).
+        yields_to_measured: True for a rule of thumb skipped once an earlier grader measured
+            this answer (:class:`MeasuredEase`).
+    """
+
+    plugin_id: str
+    priority: int
+    transforms: bool
+    yields_to_measured: bool
+
+
 class EasePipeline:
     """Owns the single ``Reviewer._answerCard`` wrap and the ordered transformer set."""
 
@@ -258,6 +281,25 @@ class EasePipeline:
     def has_transformers(self) -> bool:
         """Return True if any transformer is currently registered."""
         return bool(self._entries)
+
+    def grader_order(self) -> tuple[GraderSlot, ...]:
+        """Every registered grader in the order the grade is decided; read-only.
+
+        A feature with a transformer is listed at its transformer's priority; one with only a
+        describer, at the describer's. Ties break on the plugin id, as the fold itself does.
+        Only features currently registered appear, so a switched-off grader is absent.
+        """
+        slots = {
+            plugin_id: GraderSlot(plugin_id, describer.priority, False, False)
+            for plugin_id, describer in self._describers.items()
+        }
+        for plugin_id, entry in self._entries.items():
+            slots[plugin_id] = GraderSlot(
+                plugin_id, entry.priority, True, entry.yields_to_measured
+            )
+        return tuple(
+            sorted(slots.values(), key=lambda slot: (slot.priority, slot.plugin_id))
+        )
 
     # --- description (what each grader will do to the card on screen) ---------------
     def add_describer(
