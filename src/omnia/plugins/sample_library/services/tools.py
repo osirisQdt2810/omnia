@@ -29,7 +29,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from omnia.plugins.sample_library.smart_notes_entry import TOOL_SLUG_RE
+from omnia.plugins.sample_library.domain.smart_notes_entry import TOOL_SLUG_RE
 
 
 def fingerprint(text: str) -> str:

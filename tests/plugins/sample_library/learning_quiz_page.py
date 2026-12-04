@@ -22,7 +22,7 @@ from collections.abc import Mapping
 from html.parser import HTMLParser
 from typing import Any
 
-from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
+from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
 from tests.conftest import REPO_ROOT
 
 SAMPLE_DIR = REPO_ROOT / "samples" / "learning-quiz"

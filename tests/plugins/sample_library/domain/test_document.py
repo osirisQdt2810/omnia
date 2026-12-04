@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.sample_library.document import (
+from omnia.plugins.sample_library.domain.document import (
     DOCUMENT_FILE,
     FencedBlock,
     SampleDocument,

@@ -26,7 +26,6 @@ OVER_LIMIT = {
     "omnia.gui.sync": 9,
     "omnia.plugins.cultivation": 9,
     "omnia.plugins.note_maintenance": 9,
-    "omnia.plugins.sample_library": 10,
     "omnia.plugins.smart_notes.engine": 13,
     "omnia.plugins.smart_notes.engine.tools": 8,
     "omnia.plugins.smart_notes.integration": 14,
