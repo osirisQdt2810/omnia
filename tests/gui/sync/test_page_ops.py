@@ -1,4 +1,4 @@
-"""Tests for the Sync dialog's ops, driven on a real :class:`SyncDialog` without Qt.
+"""Tests for the Sync page's ops, driven on a real :class:`SyncPage` without Qt.
 
 Constructed with ``__new__`` and handed exactly what the ops touch. That is deliberate rather
 than lazy: these methods contain the decisions — which preference to write back when a socket
@@ -15,7 +15,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 from omnia.core.sync import MachineSettings  # noqa: E402
-from omnia.gui.sync.dialog import SyncDialog  # noqa: E402
+from omnia.gui.sync.page import SyncPage  # noqa: E402
 from omnia.gui.sync.html import PanelState  # noqa: E402
 from omnia.gui.sync.sharing import session  # noqa: E402
 
@@ -33,9 +33,9 @@ class _Repo:
 
 @pytest.fixture
 def dialog(monkeypatch):
-    """A SyncDialog with its Qt half replaced, sharing already on."""
+    """A SyncPage with its drawing replaced, sharing already on."""
     repo = _Repo(sync={"key": "123456789", "sharing": True, "port": 8767})
-    panel = SyncDialog.__new__(SyncDialog)
+    panel = SyncPage.__new__(SyncPage)
     panel._repo = repo
     panel._settings = MachineSettings(repo)
     panel._inventory = lambda: None
@@ -51,7 +51,7 @@ def dialog(monkeypatch):
         connected=True,
     )
     shown: list[PanelState] = []
-    monkeypatch.setattr(SyncDialog, "_show", lambda self, state: shown.append(state))
+    monkeypatch.setattr(SyncPage, "_show", lambda self, state: shown.append(state))
     panel.shown = shown
     yield panel
     session.stop()
@@ -240,3 +240,118 @@ class TestCheckingTheOtherMachine:
         stored = dialog._repo.sections["sync"]
         assert stored["peer_id"] == "168 191 591 45"
         assert stored["peer_code"] == "123 456 789"
+
+
+class _Host:
+    """Where the page is drawn: what it redraws and pushes, kept for the test to read."""
+
+    def __init__(self) -> None:
+        self.drawn: list[str] = []
+        self.pushed: list[str] = []
+
+    def set_html(self, html: str) -> None:
+        self.drawn.append(html)
+
+    def eval_js(self, js: str) -> None:
+        self.pushed.append(js)
+
+    def parent_widget(self):
+        return "the window"
+
+
+class _Inventory:
+    machine = "the-mac"
+    decks = ()
+    note_types = ()
+
+    class config:  # noqa: N801 - the shape OfferPage reads
+        features = ()
+
+
+@pytest.fixture
+def pane(monkeypatch):
+    """A SyncPage drawn into a stand-in host, sharing on, not yet connected."""
+    from omnia.gui.sync.offer.page import OfferPage
+
+    repo = _Repo(sync={"key": "123456789", "sharing": True, "port": 8767})
+    page = SyncPage.__new__(SyncPage)
+    page._repo = repo
+    page._host = _Host()
+    page._settings = MachineSettings(repo)
+    page._inventory = lambda: None
+    page._offer = None
+    page._client = "the client"
+    page._state = PanelState(sharing=True, machine_id="1", access_code="2")
+    monkeypatch.setattr(SyncPage, "_render", lambda self: "<p>pairing</p>")
+    monkeypatch.setattr(OfferPage, "html", lambda self: "<p>picker</p>")
+    yield page
+    session.stop()
+
+
+class TestThePickerInThePane:
+    """Once the other computer answers, the pane shows what it has, with the way back."""
+
+    def test_it_is_drawn_in_place_of_this_page_and_its_ops_are_answered(self, pane):
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
+
+        assert pane._host.drawn == ["<p>picker</p>"]
+        assert pane.html() == "<p>picker</p>"
+        assert {"pick_deck", "check", "pull", "back", "sharing"} <= set(pane.ops())
+        assert pane._state.connected and "the-mac" in pane._state.status
+
+    def test_back_puts_this_page_back_saying_whom_it_is_connected_to(self, pane):
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
+
+        pane.ops()["back"]({})
+
+        assert pane._host.drawn[-1] == "<p>pairing</p>"
+        assert pane._offer is None and "back" not in pane.ops()
+        assert pane._state.connected
+
+    def test_this_page_is_not_drawn_over_the_picker(self, pane):
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
+
+        pane._show(PanelState(sharing=False))
+
+        assert pane._host.drawn == ["<p>picker</p>"]
+        assert pane._state.sharing is False
+
+    def test_without_a_picker_a_change_redraws_this_page(self, pane):
+        pane._show(PanelState(sharing=False))
+
+        assert pane._host.drawn == ["<p>pairing</p>"]
+
+    def test_closing_the_pane_stops_the_picker_watching_a_pull(self, pane):
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
+        stopped: list = []
+        pane._offer._stop_watching = lambda: stopped.append(True)
+
+        pane.close()
+
+        assert stopped == [True]
+
+    def test_a_pulls_progress_is_pushed_into_the_pane(self, pane):
+        from omnia.core.sync.pull.progress import DONE
+
+        pane._show_offer("168 191 591 45", "123 456 789", _Inventory())
+        offer = pane._offer
+
+        class _Job:
+            result = "3 new notes"
+
+            def snapshot(self):
+                class _Progress:
+                    phase = DONE
+                    percent = 100
+
+                    def summary(self):
+                        return "done"
+
+                return _Progress()
+
+        offer._job = _Job()
+        offer._tick()
+
+        (push,) = pane._host.pushed
+        assert push.startswith("window.omniaSync && window.omniaSync.showProgress(")
+        assert '"summary": "3 new notes"' in push and '"finished": true' in push

@@ -5,6 +5,12 @@
     pycmd("omnia:" + JSON.stringify({plugin: "sync_offer", op: op, data: data}), cb);
   }
 
+  // Back to the pairing page (the Sync pane's other page); a pull carries on without it.
+  const back = document.getElementById("offer-back");
+  if (back) {
+    back.addEventListener("click", function () { send("back", {}); });
+  }
+
   const SEP = "::";
   const rows = Array.prototype.slice.call(document.querySelectorAll(".offer-row"));
   const byName = new Map();

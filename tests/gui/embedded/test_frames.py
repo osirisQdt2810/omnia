@@ -158,3 +158,44 @@ class TestClosing:
 
         assert other.closed
         assert frames._pages == {}
+
+
+class _Changing(_Page):
+    """A page that shows another of its documents, with that document's ops (Sync's picker)."""
+
+    picker = False
+
+    def ops(self):
+        return {"pick": lambda data: "picked"} if self.picker else {"echo": lambda d: d}
+
+
+class TestRedrawing:
+    def test_a_page_redraws_itself_whole_with_its_bridge(self):
+        pushed: list = []
+        frames = _frames(pushed)
+        frames.open("settings:AI")
+
+        frames._pages["settings:AI"].host.set_html("<head></head><p>again</p>")
+
+        (script,) = pushed
+        assert script.startswith('window.omniaEmbed && window.omniaEmbed.mount("settings:AI", ')
+        assert "parent.omniaEmbed.send" in script and "<p>again</p>" in script
+
+    def test_a_redraw_for_a_page_that_is_gone_is_dropped(self):
+        pushed: list = []
+        frames = _frames(pushed)
+        frames.open("settings:AI")
+        host = frames._pages["settings:AI"].host
+        frames.close_all()
+
+        host.set_html("<p>late</p>")
+
+        assert pushed == []
+
+    def test_its_ops_are_asked_for_each_message(self):
+        frames = _frames(**{"omnia:sync": _Changing})
+        frames.open("omnia:sync")
+
+        assert frames.answer("omnia:sync", _message("pick")) is None
+        frames._pages["omnia:sync"].picker = True
+        assert frames.answer("omnia:sync", _message("pick")) == "picked"

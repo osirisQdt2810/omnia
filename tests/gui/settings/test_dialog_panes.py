@@ -271,3 +271,36 @@ class TestTheShippedAiSettingsPage:
 
         assert dialog._embedded_pages()["AI"]("the host") == "the page"
         assert built == [(dialog._manager.config, "the host")]
+
+
+class TestTheSyncPane:
+    """Sync is a pane of the whole add-on (decision items 8, 10): its page in a frame."""
+
+    def test_it_is_drawn_once_titled_and_remembered(self, dialog, profile):
+        dialog._frames = EmbeddedFrames(
+            {"omnia:sync": _Page}, eval_js=dialog.eval_js, parent_widget=lambda: dialog
+        )
+
+        first = dialog._on_open_pane({"id": "omnia:sync"})
+        again = dialog._on_open_pane({"id": "omnia:sync"})
+
+        assert "parent.omniaEmbed.send" in first["embed"] and again == {}
+        assert dialog.titles == ["Omnia — Sync", "Omnia — Sync"]
+        assert profile == {"omnia.settings.pane": "omnia:sync"}
+
+    def test_its_page_is_the_sync_page(self, dialog, monkeypatch):
+        import omnia.gui.sync.page as sync_page
+
+        monkeypatch.setattr(
+            sync_page, "SyncPage", lambda repo, host: ("the page", repo, host)
+        )
+
+        assert dialog._omnia_pages()["omnia:sync"]("host") == (
+            "the page",
+            dialog._manager.config,
+            "host",
+        )
+
+    def test_the_old_window_op_is_gone(self):
+        assert "sync" not in HANDLERS
+        assert not hasattr(SettingsDialog, "_on_sync")

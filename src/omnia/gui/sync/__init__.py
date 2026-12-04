@@ -1,10 +1,11 @@
-"""The Sync panel: an Omnia-level dialog, not a plugin's.
+"""The Sync pane: an Omnia-level page, not a plugin's.
 
-It belongs to no feature plugin — the settings grid reaches it through an action tile rather
-than a category — so it lives here beside the settings page rather than under ``plugins/``.
+It belongs to no feature plugin — the settings window opens it from the Sync button on Omnia's
+own row of its sidebar, and draws it in a pane (``gui/embedded``) — so it lives here beside the
+settings page rather than under ``plugins/``.
 
-The panel itself is :mod:`.dialog` and :mod:`.html` (with ``web/sync.*``). The rest is split by
-side of the pull:
+The pairing page itself is :mod:`.page` and :mod:`.html` (with ``web/sync.*``). The rest is
+split by side of the pull:
 
 * :mod:`.offer` — the picker: what the other machine has, and what to take from it;
 * :mod:`.sharing` — the source machine's side: the sharing session, the inventory it serves and

@@ -3,6 +3,8 @@
    Deliberately plain: this page is a form someone uses once per machine, and animation here
    would be decoration on a thing that has to be read carefully. */
 .sync-page { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+/* Drawn in the Sync pane of the settings window (gui/embedded): the pane's margins frame it. */
+.omnia-embedded .sync-page { padding: 0 0 18px; }
 .sync-card {
   background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
   padding: 14px 16px;

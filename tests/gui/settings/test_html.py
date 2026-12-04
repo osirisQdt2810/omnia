@@ -94,6 +94,7 @@ class TestThePage:
         assert sorted(panes) == [
             "audio_speed",
             "auto_flip",
+            "omnia:sync",
             "settings:AI",
             "smart_notes",
         ]
@@ -165,7 +166,7 @@ class TestThePage:
     def test_with_no_feature_omnias_own_windows_are_still_there(self):
         html = build_settings_html([], dark=False)
 
-        assert 'data-action="sync"' in html
+        assert 'data-pane="omnia:sync"' in html
         assert "No feature plugins are installed." in html
 
 
@@ -456,7 +457,7 @@ class TestTheDialogAnswersThePage:
         )
         offered = set(re.findall(r'data-action="([a-z-]+)"', html))
 
-        assert {"sync", "sample-library"} <= offered
+        assert {"sample-library"} <= offered and "sync" not in offered
         assert offered <= set(handlers), sorted(offered - set(handlers))
 
     def test_the_handler_map_names_methods_that_exist(self):
