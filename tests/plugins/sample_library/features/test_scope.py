@@ -100,6 +100,16 @@ class TestTheEntry:
         assert (rows[_SAMPLE].enabled, rows[_SAMPLE].count) == (True, 1)
         assert "does not parse" in caplog.text
 
+    def test_an_enabled_that_is_not_a_switch_decides_nothing(self):
+        stored = {"note_types": {"Basic": {"enabled": "yes"}}}
+        assert _on(_resolver(stored)) == {_SAMPLE: True, "Basic": False}
+
+    def test_old_flat_keys_that_do_not_parse_read_as_defaults(self, caplog):
+        resolver = _resolver({"count": "many", "field_a": "Flat"})
+        assert resolver.fallback().count == 1
+        assert resolver.scope().applies_to(_SAMPLE)
+        assert "do not parse" in caplog.text
+
     def test_a_key_a_newer_omnia_stored_rides_along(self):
         stored = {"note_types": {_SAMPLE: {"future": [1]}}}
         assert _resolver(stored).rows()[_SAMPLE].dict()["future"] == [1]

@@ -47,6 +47,11 @@ class ConversationViewFeature(SampleFeature):
         "Mở toàn bộ cuộc hội thoại phỏng vấn mà thẻ thuộc về, từng lượt một, từ một "
         "nút trên thẻ.",
     )
+    usage = Text(
+        "Review a card tagged thread::… of a note type it is on for, and click its 💬 button.",
+        "Ôn một thẻ có tag thread::… thuộc note type đang bật tính năng, rồi bấm nút 💬 "
+        "của thẻ.",
+    )
     guide = "thread-view"
     config_model = ThreadViewSettings
     note_type_model = ThreadViewNoteType

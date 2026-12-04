@@ -123,8 +123,10 @@ class FeatureScopeResolver:
     # --- internals -------------------------------------------------------------------------
     def _entry(self, name: str, stored: Optional[Mapping[str, Any]]) -> PersistedModel:
         if stored is not None:
+            # ``enabled`` is the resolved one: a stored value that is not a bool decides nothing.
+            own = {k: v for k, v in stored.items() if k != ENABLED_KEY}
             try:
-                return self._parse_entry({**self._defaults(name, stored), **stored})
+                return self._parse_entry({**self._defaults(name, stored), **own})
             # A stored entry this build cannot read is read as no entry, and kept as it is:
             # it is the learner's, or a newer Omnia's.
             except ValidationError:
@@ -168,9 +170,22 @@ class FeatureScopeResolver:
         }
 
     def _legacy_keys(self) -> dict[str, Any]:
-        """The section's flat keys an entry also has (``enabled`` aside), where stored."""
+        """The section's flat keys an entry also has (``enabled`` aside), where stored.
+
+        When the entry model cannot read them, none is used (logged): an old global value gone
+        bad must cost the defaults, not the feature.
+        """
         names = set(self._feature.note_type_model.__fields__) - {ENABLED_KEY}
-        return {key: value for key, value in self._stored.items() if key in names}
+        keys = {key: value for key, value in self._stored.items() if key in names}
+        try:
+            self._parse_entry(keys)
+        except ValidationError:
+            logger.warning(
+                "sample_library: %s's old flat field keys do not parse; read as defaults",
+                self._feature.id,
+            )
+            return {}
+        return keys
 
     def _flat(self) -> dict[str, Any]:
         """The section for the feature-wide model; a ``note_types`` that is not a map aside."""

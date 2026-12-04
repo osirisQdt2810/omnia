@@ -962,6 +962,73 @@ def _check_grading_settings_window(smoke: OmniaSmoke) -> None:
     print(f"     tabs: {tabs}")
 
 
+def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
+    """Conversation View, a sample feature (ADR-040): on the sample's note type and nowhere else.
+
+    The Interview Speaking note type goes into the throwaway collection through the library's own
+    installer, a thread note is added, and the library (always on, the features' host) restarts.
+    That note's card gets the 💬 button; the Basic card, tagged as the same thread, does not —
+    until Basic is switched on for it, through the library's own settings model.
+    """
+    from omnia.core import anki_compat
+    from omnia.gui.sample_library.feature_settings import FeatureSettings
+    from omnia.plugins.sample_library.domain.catalog import SampleCatalog
+    from omnia.plugins.sample_library.features import (
+        ConversationViewFeature,
+        FeatureDeclarations,
+    )
+    from omnia.plugins.sample_library.services.installer import (
+        InstallMode,
+        SampleInstaller,
+    )
+
+    anki = smoke.anki
+    col = anki.col
+    catalog = SampleCatalog(_REPO / "samples")
+    installer = SampleInstaller(catalog.get("interview-speaking"))
+    installer.apply(col, installer.plan(col, InstallMode.CREATE))
+    note = col.new_note(col.models.by_name("Interview Speaking"))
+    note["Prompt"], note["Answer"] = "Why us?", "Because."
+    note.tags = ["thread::mock", "thread-step::1", "thread-part::1"]
+    col.add_note(note, anki.deck_id)
+    # Read afresh: an earlier step may have changed Basic's fields since the stand-in kept it.
+    basic = col.get_note(anki.note.id)
+    basic.tags = ["thread::mock", "thread-step::2", "thread-part::1"]
+    col.update_note(basic)
+    basic_card = col.get_card(anki.card.id)
+
+    def drawn(card: Any) -> str:
+        anki.card_web.clear()
+        anki.reviewer.state = "question"
+        gui_hooks.reviewer_did_show_question(card)
+        return anki.card_web.joined()
+
+    smoke.manager.reload("sample_library")
+    assert smoke.manager.is_active("sample_library")
+    assert "omniaThreadView.render(" in drawn(
+        note.cards()[0]
+    ), "no button on the sample"
+    assert "omniaThreadView.render(" not in drawn(basic_card), "a button on Basic"
+
+    settings = FeatureSettings(
+        ConversationViewFeature,
+        FeatureDeclarations(catalog, smoke.repo, anki_compat.note_type_names(col)),
+        smoke.repo,
+    )
+    rows = {**settings.rows(), "Basic": settings.new_row(["Front", "Back"])}
+    rows["Basic"].update(question_field="Front", answer_field="Back")
+    assert settings.save(settings.values(), rows, []) == ""
+    smoke.manager.reload("sample_library")
+    assert "omniaThreadView.render(" in drawn(basic_card), "Basic was switched on"
+    handled, reply = smoke.bridge(
+        "thread_view", "load", {"args": [str(note.id), "answer"]}
+    )
+    assert handled and reply["ok"], reply
+    questions = [turn["questions"] for turn in reply["turns"]]
+    assert questions == [["Why us?"], ["front"]], questions
+    print(f"     turns read across note types: {questions}")
+
+
 def _check_every_plugin_disables(smoke: OmniaSmoke) -> None:
     """Untick everything: a disabled feature must leave NO trace behind.
 
@@ -1024,6 +1091,10 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
     ("settings · Grading's settings window", _check_grading_settings_window),
+    (
+        "sample_library · Conversation View on its note types only",
+        _check_sample_feature_on_its_note_type,
+    ),
     ("disable EVERY plugin (no trace left)", _check_every_plugin_disables),
 )
 

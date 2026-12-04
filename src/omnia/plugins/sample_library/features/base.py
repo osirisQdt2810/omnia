@@ -30,6 +30,8 @@ class SampleFeature(ABC):
             never changes (CONVENTIONS, "Package structure").
         name: Shown as is in every language (a protected term, like a plugin name).
         description: One sentence, a ``Text`` pair.
+        usage: How to start using it, one plain sentence (a ``Text`` pair), shown at the top
+            of its guide window.
         guide: The folder of its guide under ``docs/guidance``; ``""`` for none.
         config_model: The feature-wide settings: the flat keys of ``[<id>]``, which hold its
             ``note_types`` map too.
@@ -43,6 +45,7 @@ class SampleFeature(ABC):
     id: ClassVar[str] = ""
     name: ClassVar[str] = ""
     description: ClassVar[str] = ""
+    usage: ClassVar[str] = ""
     guide: ClassVar[str] = ""
     config_model: ClassVar[type[PersistedModel]]
     note_type_model: ClassVar[type[PersistedModel]]

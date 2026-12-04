@@ -8,6 +8,9 @@ which test headless; this module asks the questions and shows the answers.
 Native widgets rather than a webview, like the other per-plugin dialogs: they follow Anki's
 light/dark palette with no theme code, and the guide is rendered by ``QTextBrowser``'s own
 Markdown support (Qt 5.14+) — no renderer of our own, and nothing in it can run script.
+
+Beside the guide, the Note type features tab (``features_panel``) turns the sample's features on
+and off per note type (ADR-040).
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from aqt.qt import (
     QPushButton,
     QSplitter,
     Qt,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -36,9 +40,13 @@ from omnia.core import anki_compat
 from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.guides.view import GuideView
+from omnia.gui.guides.windows import GuideWindows
+from omnia.gui.sample_library.feature_settings import FeatureSettings
+from omnia.gui.sample_library.features_panel import SampleFeaturesPanel
 from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
 from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
+from omnia.plugins.sample_library.features import FeatureDeclarations, SampleFeature
 from omnia.plugins.sample_library.services.installer import (
     InstallError,
     InstallMode,
@@ -98,11 +106,13 @@ class SampleLibraryDialog(QDialog):
             from omnia import addon_user_files_dir
 
             tools_dir = addon_user_files_dir() / "tools"
+        self._repo = repo
+        self._catalog = catalog or SampleCatalog(SampleCatalog.default_root())
         self._library = SampleLibrary.build(
-            repo,
-            catalog or SampleCatalog(SampleCatalog.default_root()),
-            UserToolFolder(tools_dir),
+            repo, self._catalog, UserToolFolder(tools_dir)
         )
+        #: The features' guides, opened from their Details buttons.
+        self._guides = GuideWindows(repo, on_language=self.relanguage)
         self.setMinimumSize(980, 680)
         self._build()
         self._retranslate()
@@ -181,8 +191,11 @@ class SampleLibraryDialog(QDialog):
         self._summary.setWordWrap(True)
         column.addWidget(self._summary)
 
-        self._guide = GuideView(pane, on_language=self._on_language)
-        column.addWidget(self._guide, 1)
+        self._tabs = QTabWidget(pane)
+        self._guide = GuideView(self._tabs, on_language=self._on_language)
+        self._tabs.addTab(self._guide, "")
+        self._tabs.addTab(QWidget(), "")
+        column.addWidget(self._tabs, 1)
         return pane
 
     def _retranslate(self) -> None:
@@ -207,6 +220,8 @@ class SampleLibraryDialog(QDialog):
                 "cài được.",
             )
         )
+        self._tabs.setTabText(0, t("Study guide", "Hướng dẫn học"))
+        self._tabs.setTabText(1, t("Note type features", "Tính năng của note type"))
         self._install.setText(t("Install", "Cài"))
         self._update.setText(t("Update", "Cập nhật"))
         self._tools_button.setText(t("Install tools", "Cài công cụ"))
@@ -272,6 +287,7 @@ class SampleLibraryDialog(QDialog):
             self._tools_button.setVisible(False)
             self._mark.setVisible(False)
             self._guide.clear()
+            self._show_features(None)
             return
         status = self._status(sample, self._note_type_names())
         self._title.setText(sample.title)
@@ -322,6 +338,7 @@ class SampleLibraryDialog(QDialog):
             tip = t("Install the sample first.", "Hãy cài mẫu trước.")
         self._update.setToolTip(tip)
         self._show_guide(sample)
+        self._show_features(sample)
 
     def _show_guide(self, sample: Sample) -> None:
         """The guide in the chosen language, or in English when the sample lacks that one."""
@@ -332,6 +349,52 @@ class SampleLibraryDialog(QDialog):
             base_dir=sample.directory,
             suffix=("\n\n" + recommended) if recommended else "",
         )
+
+    def _show_features(self, sample: Optional[Sample]) -> None:
+        """Redraw the Note type features tab for ``sample`` from what is stored now."""
+        current = self._tabs.currentIndex()
+        label = self._tabs.tabText(1)
+        self._tabs.removeTab(1)
+        self._tabs.insertTab(1, self._features_panel(sample), label)
+        self._tabs.setCurrentIndex(current)
+
+    def _features_panel(self, sample: Optional[Sample]) -> QWidget:
+        names = self._note_type_names()
+        offered = FeatureDeclarations.offered(sample) if sample is not None else []
+        # Decoration like the list: a section that cannot be read must not stop the guide.
+        try:
+            declarations = FeatureDeclarations(self._catalog, self._repo, names)
+            settings = [
+                FeatureSettings(feature, declarations, self._repo)
+                for feature, _decl in offered
+            ]
+        except Exception:
+            logger.exception("sample_library: could not read the sample features")
+            return hint_label(
+                self,
+                t(
+                    "The note type features could not be read — see the Omnia log.",
+                    "Không đọc được tính năng của note type — xem log của Omnia.",
+                ),
+            )
+        return SampleFeaturesPanel(
+            settings,
+            note_types=names,
+            fields_of=_note_type_fields,
+            on_guide=self._open_feature_guide,
+            on_saved=self._features_saved,
+        )
+
+    def _open_feature_guide(self, feature: type[SampleFeature]) -> None:
+        self._guides.show(feature, self)
+
+    def _features_saved(self) -> None:
+        """A feature's settings were written: restart the features, and redraw the tab."""
+        from aqt.utils import tooltip
+
+        self._features_changed()
+        tooltip(t("Saved", "Đã lưu"), parent=self)
+        self._show_features(self._current())
 
     def _on_language(self, language: str) -> None:
         """Switch Omnia to ``language`` (this switch mirrors the settings header's)."""
@@ -663,6 +726,16 @@ class SampleLibraryDialog(QDialog):
             parent=self,
         )
         self._refresh()
+
+
+def _note_type_fields(name: str) -> list[str]:
+    """``name``'s field names, or none when the collection cannot be read."""
+    try:
+        return anki_compat.note_type_field_names(name)
+    # Decoration: a picker that offers nothing still keeps the stored name (marked).
+    except Exception:
+        logger.exception("sample_library: could not read the fields of %r", name)
+        return []
 
 
 def _badge_css(status: SampleStatus) -> str:

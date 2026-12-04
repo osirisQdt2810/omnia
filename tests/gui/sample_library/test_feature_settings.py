@@ -1,0 +1,179 @@
+"""What the Note type features tab shows and what its Save writes (ADR-040, ADR-010)."""
+
+from __future__ import annotations
+
+import pytest
+
+from omnia.gui.sample_library.feature_settings import FeatureSettings
+from omnia.plugins.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.sample_library.features import (
+    ConversationViewFeature,
+    FeatureDeclarations,
+)
+from tests.conftest import REPO_ROOT
+from tests.plugins.sample_library.library_fakes import FakeRepo
+
+_INTERVIEW = "Interview Speaking"
+
+
+@pytest.fixture(scope="module")
+def catalog() -> SampleCatalog:
+    return SampleCatalog(REPO_ROOT / "samples")
+
+
+def _settings(catalog, repo: FakeRepo, names=(_INTERVIEW, "Basic")) -> FeatureSettings:
+    declarations = FeatureDeclarations(catalog, repo, list(names))
+    return FeatureSettings(ConversationViewFeature, declarations, repo)
+
+
+class TestWhatTheTabShows:
+    def test_the_shared_settings_without_the_old_flat_fields(self, catalog):
+        keys = [f.key for f in _settings(catalog, FakeRepo()).form_fields]
+        assert keys == [
+            "thread_prefix",
+            "step_prefix",
+            "part_prefix",
+            "position",
+            "show_later_turns",
+        ]
+
+    def test_one_entry_is_its_switch_and_its_three_fields(self, catalog):
+        fields = _settings(catalog, FakeRepo()).entry_fields
+        assert [(f.key, f.kind) for f in fields] == [
+            ("enabled", "bool"),
+            ("question_field", "note_field"),
+            ("answer_field", "note_field"),
+            ("fallback_field", "note_field"),
+        ]
+
+    def test_the_installed_sample_note_type_is_listed_on(self, catalog):
+        rows = _settings(catalog, FakeRepo()).rows()
+        assert rows == {
+            _INTERVIEW: {
+                "enabled": True,
+                "question_field": "Prompt",
+                "answer_field": "Answer",
+                "fallback_field": "Back",
+            }
+        }
+
+    def test_its_old_switch_stored_off_shows_it_off(self, catalog):
+        repo = FakeRepo(enabled={"thread_view": False})
+        assert _settings(catalog, repo).rows()[_INTERVIEW]["enabled"] is False
+
+    def test_a_note_type_added_starts_on_with_the_fields_it_has(self, catalog):
+        repo = FakeRepo({"thread_view": {"question_field": "Front"}})
+        row = _settings(catalog, repo).new_row(["Front", "Back"])
+        assert row == {
+            "enabled": True,
+            "question_field": "Front",
+            "answer_field": "",
+            "fallback_field": "Back",
+        }
+
+    def test_settings_that_do_not_parse_still_open(self, catalog):
+        repo = FakeRepo({"thread_view": {"show_later_turns": {"no": 1}}})
+        assert _settings(catalog, repo).values()["thread_prefix"] == "thread::"
+
+
+class TestWhatSaveWrites:
+    def test_nothing_changed_writes_nothing(self, catalog):
+        repo = FakeRepo()
+        settings = _settings(catalog, repo)
+
+        assert settings.save(settings.values(), settings.rows(), []) == ""
+        assert repo.writes == []
+
+    def test_a_changed_shared_setting_writes_only_itself(self, catalog):
+        repo = FakeRepo()
+        settings = _settings(catalog, repo)
+        form = {**settings.values(), "position": "bottom_left"}
+
+        settings.save(form, settings.rows(), [])
+
+        assert repo.writes == [("thread_view", {"position": "bottom_left"})]
+
+    def test_an_edited_row_writes_its_change_and_its_switch(self, catalog):
+        repo = FakeRepo()
+        settings = _settings(catalog, repo)
+        rows = settings.rows()
+        rows[_INTERVIEW]["answer_field"] = "Say"
+
+        settings.save(settings.values(), rows, [])
+
+        assert repo.sections["thread_view"]["note_types"] == {
+            _INTERVIEW: {"enabled": True, "answer_field": "Say"}
+        }
+
+    def test_switching_the_samples_note_type_off_is_stored(self, catalog):
+        repo = FakeRepo()
+        settings = _settings(catalog, repo)
+        rows = settings.rows()
+        rows[_INTERVIEW]["enabled"] = False
+
+        settings.save(settings.values(), rows, [])
+
+        assert repo.sections["thread_view"]["note_types"] == {
+            _INTERVIEW: {"enabled": False}
+        }
+
+    def test_an_added_note_type_writes_its_whole_entry(self, catalog):
+        repo = FakeRepo()
+        settings = _settings(catalog, repo)
+        rows = {**settings.rows(), "Basic": settings.new_row(["Front", "Back"])}
+        rows["Basic"]["question_field"] = "Front"
+
+        settings.save(settings.values(), rows, [])
+
+        assert repo.sections["thread_view"]["note_types"]["Basic"] == {
+            "enabled": True,
+            "question_field": "Front",
+            "answer_field": "",
+            "fallback_field": "Back",
+        }
+
+    def test_what_this_build_does_not_draw_survives(self, catalog):
+        stored = {
+            "future": 1,
+            "note_types": {
+                "Gone": {"enabled": True},
+                "Basic": {"enabled": True, "later": [1]},
+                "Odd": "not a table",
+            },
+        }
+        repo = FakeRepo({"thread_view": stored})
+        settings = _settings(catalog, repo)
+        rows = settings.rows()
+        rows["Basic"]["question_field"] = "Front"
+
+        settings.save(settings.values(), rows, [])
+
+        table = repo.sections["thread_view"]["note_types"]
+        assert table["Gone"] == {"enabled": True}
+        assert table["Odd"] == "not a table"
+        assert table["Basic"] == {
+            "enabled": True,
+            "later": [1],
+            "question_field": "Front",
+        }
+        assert repo.sections["thread_view"]["future"] == 1
+
+    def test_a_removed_note_type_loses_its_entry(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})
+        settings = _settings(catalog, repo)
+        rows = settings.rows()
+        del rows["Basic"]
+
+        settings.save(settings.values(), rows, ["Basic"])
+
+        assert repo.sections["thread_view"]["note_types"] == {}
+
+    def test_a_value_the_model_refuses_writes_nothing(self, catalog):
+        repo = FakeRepo()
+        settings = _settings(catalog, repo)
+        form = {**settings.values(), "show_later_turns": {"not": "a switch"}}
+
+        error = settings.save(form, settings.rows(), [])
+
+        assert "show_later_turns" in error
+        assert repo.writes == []
