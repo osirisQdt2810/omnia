@@ -20,6 +20,11 @@ This module downloads; it never runs anything. Opening the file is the caller's 
 asks the user to approve it — UAC on Windows, the installer and the system-extension and VPN
 prompts on macOS), so nothing is installed without the user saying so.
 
+A copy already in the folder is re-hashed before it is reused. ``PinnedDownloader`` keeps a file
+at the pinned SIZE without hashing it again, which is right for data it wrote itself; this file is
+handed to the OS to run, from a temporary folder other software can write to, so it is checked
+against the digest every time and replaced when it does not match.
+
 The pin is what Tailscale publishes for the version the index names, fetched over HTTPS from the
 same origin as the file, rather than a digest kept in this checkout: an installer pinned here
 would go stale with every Tailscale release, and the point of the check is that what is opened
@@ -32,6 +37,7 @@ no network.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 import tempfile
@@ -171,7 +177,33 @@ class TailscaleInstaller:
             DownloadCancelledError: When ``feedback`` reported Cancel.
         """
         asset = self.resolve()
+        self._discard_unverified(asset)
         return self._fetcher().fetch(asset, self._directory, feedback)
+
+    def _discard_unverified(self, asset: RemoteAsset) -> None:
+        """Delete a copy already in the folder unless its bytes match the published digest.
+
+        Raises:
+            InstallerError: When a copy that does not match cannot be deleted — the downloader
+                would otherwise keep it (it matches by size) and it would be opened.
+        """
+        path = self._directory / asset.filename
+        try:
+            if not path.is_file():
+                return
+            digest = hashlib.sha256()
+            with path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1 << 20), b""):
+                    digest.update(chunk)
+            if digest.hexdigest() != asset.sha256:
+                path.unlink()
+        except OSError as exc:
+            raise InstallerError(
+                Text(
+                    "Could not replace an old copy of {file}: {reason}",
+                    "Không thay được bản cũ của {file}: {reason}",
+                ).format(file=asset.filename, reason=text_of(exc) or type(exc).__name__)
+            ) from exc
 
     def _filename(self, index: dict[str, Any]) -> str:
         """The installer the index names for this platform, checked to be a bare file name."""

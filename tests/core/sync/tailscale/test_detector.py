@@ -74,6 +74,7 @@ class TestInstalledNotConnected:
         assert status.state == NOT_CONNECTED
         assert status.app == "/Applications/Tailscale.app"
         assert status.platform == MACOS
+        assert status.installed
 
     def test_windows_finds_the_tray_app_under_program_files(self):
         tray = _WIN_DIR + "\\tailscale-ipn.exe"
@@ -104,6 +105,7 @@ class TestInstalledNotConnected:
         assert status.state == NOT_CONNECTED
         assert status.app == ""
         assert status.platform == LINUX
+        assert status.installed
 
     def test_a_tailscale_on_path_does_not_count_on_macos(self):
         # Only Linux looks at PATH: an app launched from Finder does not get a shell's PATH, and
@@ -124,13 +126,17 @@ class TestConnected:
         assert status.state == CONNECTED
         assert status.connected
         assert status.mesh_address == _MESH
+        assert status.installed and status.through_tailscale
 
     def test_connected_wins_over_files_it_could_not_find(self):
-        # A mesh address is proof; a missing file only means it lives somewhere not looked at.
+        # A missing file may only mean it lives somewhere not looked at — the ID still moves to
+        # the mesh address, but nothing may be SAID about Tailscale on that evidence alone.
         status = _detector("win32", addresses=(_LAN, _MESH)).detect()
 
         assert status.state == CONNECTED
         assert status.mesh_address == _MESH
+        assert not status.installed
+        assert not status.through_tailscale
 
     def test_it_hands_on_every_address_it_found_for_the_id(self):
         status = _detector("linux", addresses=(_MESH, _LAN)).detect()

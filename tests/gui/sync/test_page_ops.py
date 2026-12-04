@@ -41,6 +41,7 @@ def dialog(monkeypatch):
     panel._settings = MachineSettings(repo)
     panel._inventory = lambda: None
     panel._offer = None
+    panel._drawn_row = ""
     panel._tailscale = TailscaleHelper(panel._tailscale_changed)
     # Seeded with a SUCCESSFUL peer result. Every op below touches only this machine's half, and
     # an assertion against an empty `status` is vacuous — it passes whether the op preserves the
@@ -283,6 +284,7 @@ def pane(monkeypatch):
     page._inventory = lambda: None
     page._offer = None
     page._client = "the client"
+    page._drawn_row = ""
     page._tailscale = TailscaleHelper(page._tailscale_changed)
     page._state = PanelState(sharing=True, machine_id="1", access_code="2")
     monkeypatch.setattr(SyncPage, "_render", lambda self: "<p>pairing</p>")
@@ -366,11 +368,13 @@ class TestTheTailscaleRow:
     _MESH = "100.101.102.103"
     _LAN = "192.168.1.40"
 
-    def _detected(self, *addresses: str):
+    def _detected(self, *addresses: str, installed: bool = True):
         from omnia.core.sync.tailscale import CONNECTED, NOT_CONNECTED, TailscaleStatus
 
         state = CONNECTED if self._MESH in addresses else NOT_CONNECTED
-        return TailscaleStatus(state=state, platform="darwin", addresses=addresses)
+        return TailscaleStatus(
+            state=state, platform="darwin", installed=installed, addresses=addresses
+        )
 
     def test_its_ops_are_answered_by_the_page(self, dialog):
         assert {"mesh-check", "mesh-install", "mesh-open"} <= set(dialog.ops())
@@ -454,3 +458,72 @@ class TestTheTailscaleRow:
         monkeypatch.undo()  # the real _render, which the fixture's _show replacement left alone
 
         assert 'id="sync-mesh"' in dialog._render()
+
+    def test_a_mesh_address_without_tailscale_is_not_called_tailscale(self, dialog):
+        # The mesh range is shared address space: a phone tether can hand one out. The ID still
+        # moves to it (it ranks first), but the sentence claims nothing about Tailscale.
+        from omnia.core.sync import format_machine_id
+
+        dialog._state = PanelState(
+            sharing=True, machine_id=format_machine_id(self._LAN, 8767)
+        )
+
+        dialog._tailscale_changed(self._detected(self._MESH, installed=False))
+
+        assert "Tailscale" not in dialog.shown[-1].local_status
+        assert "network changed" in dialog.shown[-1].local_status
+
+
+class TestAReopenedPaneKeepsWhatWasTyped:
+    """A detection that changes nothing must not reload the document.
+
+    The pane detects again every time it is reopened, and a redraw reloads the frame: an ID and a
+    code typed into the other computer's boxes but not checked yet would be thrown away.
+    """
+
+    def _status(self):
+        from omnia.core.sync.tailscale import NOT_INSTALLED, TailscaleStatus
+
+        return TailscaleStatus(state=NOT_INSTALLED, platform="win32")
+
+    def test_an_unchanged_detection_does_not_redraw(self, pane):
+        status = self._status()
+        pane._tailscale._detected(status)  # the first answer replaces "Checking…"
+        drawn = len(pane._host.drawn)
+
+        pane._tailscale._detected(status)  # the pane was reopened: same answer
+
+        assert len(pane._host.drawn) == drawn
+
+    def test_the_first_answer_is_drawn(self, pane):
+        pane._tailscale._detected(self._status())
+
+        assert len(pane._host.drawn) == 1
+
+    def test_a_changed_row_is_drawn(self, pane):
+        from omnia.core.sync.tailscale import CONNECTED, TailscaleStatus
+
+        pane._tailscale._detected(self._status())
+
+        pane._tailscale._detected(
+            TailscaleStatus(state=CONNECTED, platform="win32", installed=True)
+        )
+
+        assert len(pane._host.drawn) == 2
+
+    def test_a_rebuilt_id_is_drawn_even_when_the_row_is_unchanged(self, pane):
+        from omnia.core.sync import format_machine_id
+        from omnia.core.sync.tailscale import NOT_INSTALLED, TailscaleStatus
+
+        lan = TailscaleStatus(
+            state=NOT_INSTALLED, platform="win32", addresses=("192.168.1.40",)
+        )
+        pane._tailscale._detected(lan)
+        moved = TailscaleStatus(
+            state=NOT_INSTALLED, platform="win32", addresses=("192.168.7.9",)
+        )
+
+        pane._tailscale._detected(moved)
+
+        assert len(pane._host.drawn) == 2
+        assert pane._state.machine_id == format_machine_id("192.168.7.9", 8767)

@@ -70,7 +70,7 @@
 }
 .sync-btn-small { height: 26px; padding: 0 10px; font-size: var(--t-help); }
 .sync-input-short { flex: 0 1 170px; min-width: 0; }
-/* The mesh-network row , at the foot of this computer's card: set apart by a
+/* The mesh-network row, at the foot of this computer's card: set apart by a
    hairline, because it is about how this computer is reached rather than about the ID above it. */
 .sync-mesh {
   border-top: 1px solid var(--hairline); padding-top: 10px;

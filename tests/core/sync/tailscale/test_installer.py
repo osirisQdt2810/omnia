@@ -203,6 +203,30 @@ class TestTheDownload:
 
         assert len(streamer.fetched) == 1
 
+    def test_a_tampered_copy_of_the_right_size_is_replaced_not_opened(self, tmp_path):
+        # The downloader keeps a file at the pinned SIZE without re-hashing; an installer is
+        # handed to the OS to run, so a same-size stranger in the folder must not survive.
+        (tmp_path / _EXE).write_bytes(b"y" * len(_BODY))
+        streamer = _Streamer()
+
+        path = _installer("win32", tmp_path, streamer=streamer).download()
+
+        assert path.read_bytes() == _BODY
+        assert len(streamer.fetched) == 1
+
+    def test_a_tampered_copy_that_cannot_be_deleted_stops_it(
+        self, tmp_path, monkeypatch
+    ):
+        (tmp_path / _EXE).write_bytes(b"y" * len(_BODY))
+
+        def unlink(self, missing_ok=False):
+            raise PermissionError("in use")
+
+        monkeypatch.setattr(Path, "unlink", unlink)
+
+        with pytest.raises(InstallerError, match="Could not replace an old copy"):
+            _installer("win32", tmp_path).download()
+
     def test_altered_bytes_are_deleted_never_returned(self, tmp_path):
         altered = _Streamer(b"x" * len(_BODY))
 

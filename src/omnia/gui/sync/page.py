@@ -71,7 +71,7 @@ _PORT_TAKEN = Text(
 
 def _new_id(fresh: str, status: TailscaleStatus) -> Text:
     """Why the ID on screen just changed, and that the old one should not be handed out."""
-    if status.connected and status.id_on_mesh(fresh):
+    if status.through_tailscale and status.id_on_mesh(fresh):
         return Text(
             "Connected through Tailscale: this computer has a new ID that works from any "
             "network. Give the other computer this one.",
@@ -102,6 +102,9 @@ class SyncPage(EmbeddedPage):
         self._offer: Optional[OfferPage] = None
         self._client: Any = None
         self._state = self._initial_state()
+        # The Tailscale row as last redrawn for it, so a detection that changes nothing redraws
+        # nothing (see `_tailscale_changed`).
+        self._drawn_row = ""
         self._tailscale = TailscaleHelper(
             self._tailscale_changed, parent=host.parent_widget
         )
@@ -307,6 +310,11 @@ class SyncPage(EmbeddedPage):
         Built from the addresses the detection already found, so the Qt thread probes nothing.
         Only a NON-empty ID replaces the one on screen: a probe that found no route at all is a
         moment without a network, and the switch's own path already says what to do about that.
+
+        Nothing changed, nothing redrawn. A redraw reloads the whole document, and the pane
+        detects again every time it is reopened: redrawing then would throw away an ID and a
+        code typed into the other computer's boxes but not checked yet — exactly what the frames
+        keep a reopened pane for (``EmbeddedFrames.open``).
         """
         state = self._state
         if detected is not None and state.sharing:
@@ -317,6 +325,10 @@ class SyncPage(EmbeddedPage):
                 state = replace(
                     state, machine_id=fresh, local_status=_new_id(fresh, detected)
                 )
+        row = self._tailscale.row.html()
+        if state is self._state and row == self._drawn_row:
+            return
+        self._drawn_row = row
         self._show(state)
 
     def _show_offer(self, peer_id: str, peer_code: str, inventory: Any) -> None:
