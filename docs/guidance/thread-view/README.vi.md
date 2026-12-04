@@ -4,6 +4,9 @@ Conversation View đặt một nút 💬 nhỏ trên các thẻ thuộc một *c
 mở toàn bộ cuộc hội thoại tới lúc này: từng câu hỏi của người phỏng vấn, rồi câu trả lời của bạn,
 lần lượt từng lượt, với lượt của thẻ bạn đang ôn được tô sáng.
 
+Tính năng này đi kèm mẫu **Interview Speaking**: nó bật cho note type của mẫu ngay khi mẫu được cài,
+và bạn có thể bật nó cho bất kỳ note type nào khác trong Sample Library.
+
 ## Tác dụng
 
 - **Cho thấy cuộc hội thoại quanh một thẻ.** Một bộ thẻ phỏng vấn thường hỏi một câu mỗi thẻ và
@@ -22,21 +25,40 @@ lần lượt từng lượt, với lượt của thẻ bạn đang ôn được
   cần thêm cho chúng các tag cuộc hội thoại mô tả bên dưới. Các tag `story::` của chúng không được
   đọc. Từ phiên bản 1.1.0, thẻ của nó dành sẵn chỗ cho nút ở cuối hàng trên cùng, bên phải; hãy
   cập nhật mẫu trong Sample Library để có chỗ này.
+- Một note type của riêng bạn chứa kiểu hội thoại như vậy: bật Conversation View cho nó (xem *Bật
+  cho một note type* bên dưới).
 
 **Tránh dùng cho**
 
-- Không có: trên mọi thẻ khác không có nút nào. Tính năng bật sẵn.
+- Không có: nút chỉ hiện trên các note type đang bật tính năng, và ở đó chỉ trên thẻ có note mang
+  tag cuộc hội thoại.
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Ôn tập** → **Conversation View**. Tính năng bật sẵn; *Thiết lập…* chứa
-  phần cài đặt của nó.
+- *Tools → Omnia* → **Mẫu** ở đầu cửa sổ → chọn **Interview Speaking** → thẻ **Tính năng của note
+  type** → **Conversation View**. Phần cài đặt của nó nằm ở đó; **Chi tiết →** mở hướng dẫn này.
+- Nó không có công tắc riêng trong danh sách tính năng: nó bật hay tắt theo từng note type.
 - Trong màn hình ôn: một nút 💬 **trong thẻ**, ở chỗ mà card template của thẻ dành cho nó, ngang
   hàng với dòng đó (ở thẻ Interview Speaking: cuối hàng nhãn trên cùng, bên phải). Ở thẻ có
   template không dành chỗ, nút nằm ở góc trên bên trái. **Vị trí** có thể đặt nút ở một góc trên
   mọi thẻ.
 - Muốn dành chỗ trong một card template của riêng bạn, thêm dòng này vào chỗ nút nên nằm:
   `<span class="omnia-slot" data-omnia="thread_view"></span>`.
+
+## Bật cho một note type
+
+Trong thẻ **Tính năng của note type**, Conversation View liệt kê các note type mà nó có thể chạy:
+
+- Note type **Interview Speaking** có trong danh sách khi mẫu đó đã được cài, với **Hiện nút** được
+  đánh dấu. Bỏ đánh dấu để ẩn nút ở đó.
+- Muốn dùng cho một note type khác, tìm note type đó ở ô phía trên danh sách rồi bấm **Thêm**. Nó
+  được thêm vào với **Hiện nút** đã đánh dấu.
+- Chọn một note type trong danh sách để xem cài đặt của nó ở bên phải: **Hiện nút**, và field nào
+  của note type đó chứa câu hỏi và câu trả lời (chọn từ chính các field của nó).
+- **×** cạnh một note type sẽ bỏ cài đặt của nó. Note type Interview Speaking khi đó trở về mặc
+  định: bật.
+
+Bấm **Lưu**. Nút theo cài đặt mới từ thẻ tiếp theo.
 
 ## Cách dùng
 
@@ -69,7 +91,9 @@ Ba tag đặt một note vào một cuộc hội thoại:
 - Note không có tag lượt cũng không được liệt kê; thẻ của nó hiện nút, và ở mặt câu hỏi mọi câu
   trả lời đều bị ẩn.
 - Câu hỏi được đọc từ field **Prompt** và câu trả lời từ **Answer** (hoặc **Back** khi Answer
-  trống). Các field được hiện dưới dạng chữ thuần: định dạng, ảnh và âm thanh được bỏ qua.
+  trống), trừ khi bạn đã chọn field khác cho note type của note đó. Một cuộc hội thoại có thể gồm
+  nhiều note type: mỗi note được đọc theo field của chính note type của nó. Các field được hiện dưới
+  dạng chữ thuần: định dạng, ảnh và âm thanh được bỏ qua.
 
 ## Ví dụ
 
@@ -119,14 +143,25 @@ hiện đúng cuộc hội thoại này, với toàn bộ câu trả lời của
 
 ## Cài đặt
 
+Cho từng note type trong danh sách:
+
+| Cài đặt | Tác dụng |
+|---|---|
+| **Hiện nút** | Hiện nút 💬 trên các thẻ thuộc một cuộc hội thoại của note type này. |
+| **Field câu hỏi** | Field chứa câu hỏi của người phỏng vấn (mặc định **Prompt**). |
+| **Field câu trả lời** | Field chứa phần câu trả lời của bạn (mặc định **Answer**). |
+| **Field câu trả lời dự phòng** | Được đọc khi field câu trả lời trống hoặc không có (mặc định **Back**). |
+
+Một field mà note type không còn (đã đổi tên hoặc đã xóa) vẫn được chọn và được đánh dấu; hãy chọn
+một field của nó thay thế.
+
+Cho mọi note type, bên dưới danh sách:
+
 | Cài đặt | Tác dụng |
 |---|---|
 | **Tiền tố tag cuộc hội thoại** | Phần đầu của tag cho biết tên cuộc hội thoại (mặc định `thread::`). |
 | **Tiền tố tag lượt** | Phần đầu của tag cho biết số lượt (mặc định `thread-step::`). |
 | **Tiền tố tag phần** | Phần đầu của tag cho biết số phần (mặc định `thread-part::`). |
-| **Field câu hỏi** | Field chứa câu hỏi của người phỏng vấn (mặc định **Prompt**). |
-| **Field câu trả lời** | Field chứa phần câu trả lời của bạn (mặc định **Answer**). |
-| **Field câu trả lời dự phòng** | Được đọc khi field câu trả lời trống hoặc không có (mặc định **Back**). |
 | **Vị trí** | Nơi nút nằm: **Trong thẻ (nếu không có thì trên bên trái)** (mặc định): ở chỗ mà card template của thẻ dành cho nó, và ở góc trên bên trái trên các thẻ khác. Hoặc luôn ở một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải hoặc dưới bên trái. Góc đã chọn ở một phiên bản Omnia cũ được giữ nguyên. |
 | **Hiện những gì sau thẻ này** | Tắt sẵn. Bật: các phần sau trong lượt của thẻ này và các lượt sau hiện ngay mà không cần bấm **Xem phần còn lại**; câu trả lời của chính thẻ này vẫn chờ ở mặt câu hỏi. |
 
@@ -137,10 +172,12 @@ giá trị mặc định.
 
 | Bạn thấy | Cần làm |
 |---|---|
-| Không có nút 💬 | Kiểm tra **Conversation View** đang bật và note của thẻ có một tag bắt đầu bằng tiền tố cuộc hội thoại (mặc định `thread::`), rồi chuyển sang thẻ tiếp theo: nút được vẽ khi một thẻ hiện ra. |
+| Không có nút 💬 | Kiểm tra Conversation View đang bật cho note type của thẻ (**Mẫu** → **Interview Speaking** → **Tính năng của note type**) và note của thẻ có một tag bắt đầu bằng tiền tố cuộc hội thoại (mặc định `thread::`), rồi chuyển sang thẻ tiếp theo: nút được vẽ khi một thẻ hiện ra. |
+| Nút biến mất khỏi một note type của riêng bạn sau khi cập nhật Omnia | Conversation View giờ chạy theo từng note type. Thêm note type của bạn trong **Tính năng của note type** rồi bấm **Lưu**. |
+| Nút biến mất khỏi thẻ Interview Speaking | Conversation View đã bị tắt ở một phiên bản Omnia trước, và lựa chọn đó được giữ. Đánh dấu **Hiện nút** cho note type Interview Speaking rồi bấm **Lưu**. |
 | Bảng ghi *Chưa có gì để hiện* | Chưa note nào của cuộc hội thoại có cả tag lượt lẫn tag phần. Thêm `thread-step::<số>` và `thread-part::<số>` cho các note chứa câu trả lời. |
 | Một note không có trong bảng | Note đó không có tag phần, không có tag lượt, hoặc có lượt hay phần không phải số nguyên (`thread-step::intro`). Note không có tag phần được bỏ qua có chủ ý. |
-| Câu hỏi hoặc câu trả lời trống | Note type dùng tên field khác. Đặt **Field câu hỏi**, **Field câu trả lời** và **Field câu trả lời dự phòng** trong *Thiết lập…*. |
+| Câu hỏi hoặc câu trả lời trống | Note type dùng tên field khác. Chọn nó trong **Tính năng của note type** rồi chọn **Field câu hỏi**, **Field câu trả lời** và **Field câu trả lời dự phòng** của nó. |
 | Hai lượt hiện sai thứ tự | Kiểm tra tag lượt của chúng: mỗi lượt cần một số riêng. |
 | Note của một cuộc hội thoại khác xuất hiện | Chúng mang cùng tag cuộc hội thoại. Đặt cho mỗi cuộc hội thoại một tên riêng sau `thread::`. |
 | Nút che mất một phần thẻ | Đặt **Vị trí** là **Trong thẻ (nếu không có thì trên bên trái)**, hoặc dời nó sang góc khác. |

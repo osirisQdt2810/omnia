@@ -3471,3 +3471,89 @@ keeps one renderer for declared fields, so a tab and a panel cannot drift apart.
   sits among features that are.
 - **One button per setting on the category header**: rejected; it does not scale, and the header is
   for the category's few shared windows.
+
+---
+
+## ADR-040: A feature made for one sample's note type is a sample feature, hosted by the Sample Library
+
+**Date**: 2026-12-04
+**Status**: Accepted (numbered in the settings plan's order, so it follows ADR-041 in this file)
+
+### Context
+A plugin is a feature that applies to every note type and is switched on. Conversation View was a
+plugin, but it only ever served the Interview Speaking sample's interview threads: its defaults
+named that note type's fields, and its button was drawn on any card with a `thread::` tag whatever
+the note type. The Sample Library was a plugin too, with a card and a switch, although it is not a
+feature one chooses: it is the library of note types Omnia designs. A feature that belongs to a
+sample's note type needed a home that is neither a plugin card nor a global switch, and a way to
+be used on another note type with that note type's own fields.
+
+### Decision
+- **Sample features** live in `plugins/sample_library/features/`: `SampleFeature` (`attach(ctx,
+  scope)` / `detach(ctx)`, a feature-wide `config_model`, a per-note-type `note_type_model`, an
+  optional `legacy_plugin_id`), a plugin-local registry (`@register_sample_feature`, the precedent
+  of Note Maintenance's tasks) whose ids never collide with plugin ids, since both name a config
+  section, a card slot and a `pycmd` namespace.
+- **A sample's manifest declares them**: `"features": {"<id>": {"default_on": true, "note_type":
+  {...entry defaults...}}}`. The catalog checks the shape; an id this build does not have is
+  logged and not offered (the sample is still offered); a field name the sample's note type lacks
+  is dropped and logged. `MANIFEST_VERSION` stays 1 and no sample version is bumped: nothing a
+  learner installs changes, the declaration is read on every start.
+- **Where a feature runs is decided per note type** by `FeatureScopeResolver` (pure): a stored
+  entry's `enabled`; else, on a note type a sample declaring the feature is installed as (the
+  install record's, else the sample's own name in the collection), the declaration's `default_on`
+  unless the old `[plugins.<legacy id>] enabled` is stored `false`; else off. An entry's values
+  layer the model defaults, the section's stored flat keys of the same names (the old global
+  values), the declaration's `note_type`, then the stored entry. The reviewer (through
+  `SampleFeatureHost`) and the library's tab read the same resolver.
+- **The Sample Library is not a plugin to the learner**: it is `always_on` (no card, no switch; a
+  stored `[plugins.sample_library] enabled` is kept and read by nothing), opened by a **Samples**
+  button on the settings page (op `sample-library`), and the HOST of every sample feature: its
+  enable starts them, its disable stops them, one failing feature leaves the others running. It
+  restarts them (`ctx.reload_self`) after the library saves a feature's settings or installs a
+  sample. It stays registered because the manager is the one place a `PluginContext` is built.
+- **The library edits them** on a sample's **Note type features** tab: the note types the feature
+  can run on (`NoteTypeMapEditor`, the native twin of the page's per-note-type map), each with its
+  entry, and the settings shared by every note type. Save writes only what changed: an untouched
+  row writes nothing (it keeps following the declaration and the old switch), an edited row writes
+  its changes and `enabled`; the table is merged onto the stored one (`NoteTypeMap`).
+- **Conversation View is the first** and keeps `thread_view` as its section, slot id and `pycmd`
+  namespace. `[thread_view]` gains `note_types` (`{enabled, question_field, answer_field,
+  fallback_field}`, values `Any`); the flat `question_field`/`answer_field`/`fallback_field` stay,
+  read as the fields of a note type without an entry. Each note of a thread is read with its own
+  note type's entry.
+- **Config ownership**: `FeaturePlugin.config_sections()` names the sections a plugin owns (its own
+  by default); the library adds its features', so Sync keeps offering `[thread_view]`.
+  `ConfigRepository.stored_enabled` is public, for the switch of a plugin that is gone.
+
+### Rationale
+A feature made for one note type belongs with that note type, and the library already knows which
+samples are installed and as which note types. Hosting the features in the library reuses the
+seams (each feature draws through the web injector under its own id) and the plugin-local registry
+pattern, and the per-note-type entry reuses the map control Voice Answer's settings introduced. The
+old switch and the old flat keys are read, never rewritten, so a device still on the plugin build
+keeps working (ADR-010).
+
+### Consequences
+- (+) Conversation View no longer draws on note types it was never meant for, can be turned on for
+  any note type with that note type's own fields, and reads a thread that spans note types note by
+  note.
+- (+) No stored key is renamed or rewritten; an older Omnia keeps its global plugin and keeps the
+  `note_types` map it does not read (PersistedModel).
+- (−) A learner who tagged `thread::` on a note type of their own loses the button until they add
+  that note type in the library; the guide says so.
+- (−) A learner who had switched Conversation View off finds it off on Interview Speaking until
+  they tick it there (deliberate: the old choice is kept).
+- (−) Where a feature runs is resolved when the library starts; a note type renamed in Anki keeps
+  its entry under the old name, shown as not in the collection, until it is added again.
+- (−) The library is still a registered (always-on) plugin internally, so its class keeps the
+  card-only attributes (tooltip, usage) that the registry-wide tests require.
+
+### Alternatives considered
+- **Keep Conversation View a plugin and filter by note type**: rejected; a plugin is for every note
+  type, and its per-note-type settings would have no place on a card.
+- **A core-hosted sample feature manager**: rejected; core would learn what a sample is.
+- **Old switch on = on for every note type** (a legacy mode): rejected; it brings back the
+  one-note-type problem this fixes.
+- **The library as a window owned by no plugin**: rejected for now; its features need a
+  `PluginContext` (the web injector, a reload), which only the plugin manager builds.
