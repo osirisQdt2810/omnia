@@ -26,9 +26,15 @@ function Node(tag) {
   var self = this;
   this.classList = {
     contains: function (c) { return self.className.split(/\s+/).indexOf(c) >= 0; },
-    add: function (c) { if (!this.contains(c)) { self.className = (self.className + " " + c).trim(); } },
-    remove: function (c) {
-      self.className = self.className.split(/\s+/).filter(function (x) { return x && x !== c; }).join(" ");
+    // Several classes at once, as the DOM's classList takes them.
+    add: function () {
+      for (var i = 0; i < arguments.length; i++) {
+        if (!this.contains(arguments[i])) { self.className = (self.className + " " + arguments[i]).trim(); }
+      }
+    },
+    remove: function () {
+      var gone = Array.prototype.slice.call(arguments);
+      self.className = self.className.split(/\s+/).filter(function (x) { return x && gone.indexOf(x) < 0; }).join(" ");
     },
     toggle: function (c, force) {
       var on = force === undefined ? !this.contains(c) : !!force;

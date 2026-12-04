@@ -431,7 +431,8 @@
    * one is recorded; ✕ leaves the setting unbound ("").
    * @param {!Object} field The field payload: `value` as stored, `display` as this platform
    *     writes it (⇧⌘R on macOS).
-   * @return {{node: !Element, read: function(): *, set: function(!Object, !Array<string>)}}
+   * @return {{node: !Element, read: function(): *, set: function(!Object),
+   *     warn: function(!Array<string>)}}
    */
   function shortcutControl(field) {
     const wrap = el("div", "omnia-keys");
@@ -444,16 +445,13 @@
     clear.setAttribute("aria-label", t("Clear", "Bỏ gán"));
     const warn = el("div", "omnia-keys-warn");
     let value = String(field.value || "");
+    // The menu actions the recorder found holding these keys; the panel adds its own fields.
+    let menuHolders = [];
 
-    // `takenBy`: who else holds these keys. Warned about, never refused — the learner may be
-    // about to move the other one.
-    const paint = function (display, takenBy) {
-      const isSet = value !== "";
-      keys.textContent = isSet ? (display || value) : t("Not set", "Chưa đặt");
-      keys.setAttribute("data-state", isSet ? "set" : "empty");
-      record.textContent = isSet ? t("Change\u2026", "Đổi\u2026") : t("Record\u2026", "Ghi phím\u2026");
-      clear.hidden = !isSet;
-      const holders = takenBy || [];
+    // Who else holds these keys. Warned about, never refused — the learner may be about to
+    // move the other one.
+    const warnAbout = function (alsoHere) {
+      const holders = menuHolders.concat(alsoHere || []);
       warn.textContent = holders.length ? t(
         "Also used by {holders}.", "Cũng đang được dùng cho {holders}.",
         {holders: holders.join(", ")}
@@ -462,25 +460,38 @@
       wrap.setAttribute("data-state", holders.length ? "taken" : "");
     };
 
+    const paint = function (display) {
+      const isSet = value !== "";
+      keys.textContent = isSet ? (display || value) : t("Not set", "Chưa đặt");
+      keys.setAttribute("data-state", isSet ? "set" : "empty");
+      record.textContent = isSet ? t("Change\u2026", "Đổi\u2026") : t("Record\u2026", "Ghi phím\u2026");
+      clear.hidden = !isSet;
+    };
+
     record.addEventListener("click", function () {
       send("capture-shortcut", {key: field.key, value: value, label: field.label}, null);
     });
     clear.addEventListener("click", function () {
       value = "";
-      paint("", []);
+      menuHolders = [];
+      paint("");
+      recheckShortcuts();
     });
     row.appendChild(keys);
     row.appendChild(record);
     row.appendChild(clear);
     wrap.appendChild(row);
     wrap.appendChild(warn);
-    paint(field.display, []);
+    paint(field.display);
+    warnAbout([]);
     return {
       node: wrap,
       read: function () { return value; },
-      set: function (captured, alsoHere) {
+      set: function (captured) {
         value = String(captured.value || "");
-        paint(captured.display, (captured.takenBy || []).concat(alsoHere || []));
+        menuHolders = captured.takenBy || [];
+        paint(captured.display);
       },
+      warn: warnAbout,
     };
   }
