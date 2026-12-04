@@ -70,3 +70,6 @@ references/
 
 # pytest-cov data file (coverage.xml is the artifact CI publishes)
 .coverage
+
+# Private, local-only material (study decks, drafts, figures, scripts). Never committed or published.
+archive/
