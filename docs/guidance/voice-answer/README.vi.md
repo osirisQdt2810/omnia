@@ -40,7 +40,7 @@ Omnia chuyển giọng nói của bạn thành chữ, rồi:
 ## Ở đâu
 
 - *Tools → Omnia* → **Voice Answer** ở thanh bên, trong mục **Ôn tập**. Công tắc ở góc trên bên phải trang của nó, các cài đặt nằm bên dưới.
-- Runtime nhận dạng giọng nói: *Tools → Omnia* → **Cài đặt** trong mục **AI** → *Runtime cục bộ*.
+- Runtime nhận dạng giọng nói: *Tools → Omnia* → ⚙ **Cài đặt: AI** → *Runtime cục bộ*.
 - Trong màn hình ôn: **Ctrl+Shift+R**, hoặc nút 🎤 trong thanh dưới cùng của Anki, ngay sau nút
   **Edit**. Rê chuột lên nút để xem phím tắt, trong một gợi ý phía trên thanh. **Vị trí** có thể
   dời nút sang một góc của vùng thẻ.
@@ -49,8 +49,9 @@ Omnia chuyển giọng nói của bạn thành chữ, rồi:
 
 ### Thiết lập, một lần
 
-1. **Bật runtime nhận dạng giọng nói.** Mở *Tools → Omnia*, nhấn **Cài đặt** trong mục **AI** ở thanh bên, và bật
-   **Nhận dạng giọng nói (faster-whisper, chạy trên máy)** trong *Runtime cục bộ*.
+1. **Bật runtime nhận dạng giọng nói.** Mở *Tools → Omnia*, nhấn nút ⚙ bên trái mục **AI** ở thanh bên
+   (**Cài đặt: AI**), và bật **Nhận dạng giọng nói (faster-whisper, chạy trên máy)** trong
+   *Runtime cục bộ*.
    - Omnia dựng một môi trường riêng nhỏ cho nó (khoảng 250 MB).
    - Việc này cần Python 3.10 trở lên được cài trên máy tính của bạn; nếu Omnia không tìm thấy, nó sẽ
      báo cho bạn.

@@ -24,8 +24,8 @@ from the Omnia clippers, on any web page or desktop app.
 
 Before the first check you need:
 
-- a text model: *Tools → Omnia* → **Settings** under **AI** in the sidebar (see
-  [Settings](../ai-settings/README.md)). Phrase Check uses Omnia's default text model, unless
+- a text model: *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**) (see
+  [AI settings](../ai-settings/README.md)). Phrase Check uses Omnia's default text model, unless
   you give it its own on its card under **Per feature**;
 - a clipper: *Tools → Omnia* → **Smart Notes** → **Open Smart Notes…** → **⚙ Options** →
   **Integrations**;

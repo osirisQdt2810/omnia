@@ -27,9 +27,9 @@ những tính năng nào của Omnia sẽ đổi điểm của thẻ đang hiệ
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Cài đặt** ở thanh bên, trong mục **Chấm điểm** → tab **Grading
-  Status**. Grading Status không phải một tính năng để bật: nhãn lúc nào cũng có sẵn, và
-  tab này chứa phần cài đặt của nó.
+- *Tools → Omnia* → nút ⚙ bên trái mục **Chấm điểm** ở thanh bên (**Cài đặt: Chấm điểm**) →
+  tab **Grading Status**. Grading Status không phải một tính năng để bật: nhãn lúc nào cũng có
+  sẵn, và tab này chứa phần cài đặt của nó.
 - Trong màn hình ôn: thanh dưới cùng của Anki, ngay sau nút **Edit** (sau nút 🎤 của Voice Answer
   khi tính năng đó bật). **Vị trí** có thể dời nhãn sang một góc của vùng thẻ.
 
@@ -126,7 +126,7 @@ Ngoài ra trong bảng:
 > **⚠ Ẩn nhãn, hoặc cho nó khỏi vướng**
 >
 > - Muốn nhãn không vướng mà vẫn ở ngay đó khi cần, bật **Chỉ biểu tượng**.
-> - Muốn bỏ hẳn, tắt **Hiện nhãn** (Chấm điểm → Cài đặt → Grading Status).
+> - Muốn bỏ hẳn, tắt **Hiện nhãn** (⚙ Cài đặt: Chấm điểm → Grading Status).
 > - Trong thanh dưới cùng, nhãn không bao giờ che thẻ, và không bao giờ xê dịch hay che các nút trả
 >   lời của Anki: nhãn dài được cắt ngắn (bảng chi tiết ghi đầy đủ); khi cửa sổ hẹp chỉ còn ⚖, và
 >   khi rất hẹp thì nhãn được bỏ đi.
@@ -151,7 +151,7 @@ một thẻ ví dụ, với nhãn nằm ở chỗ **Vị trí** đặt nó, đú
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không thấy nhãn | Kiểm tra **Hiện nhãn** đang bật (Chấm điểm → Cài đặt → Grading Status) và có ít nhất một tính năng chấm điểm (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) đang bật, rồi mở thẻ tiếp theo: nhãn được vẽ khi một thẻ hiện ra. |
+| Không thấy nhãn | Kiểm tra **Hiện nhãn** đang bật (⚙ Cài đặt: Chấm điểm → Grading Status) và có ít nhất một tính năng chấm điểm (Typing Accuracy, Memory Stages, Overdue Guard, Auto Flip) đang bật, rồi mở thẻ tiếp theo: nhãn được vẽ khi một thẻ hiện ra. |
 | Một tính năng bạn đã bật không được liệt kê | Nó chỉ được liệt kê khi đang bật; tính năng đang bật nhưng không tác động lên thẻ này có trong bảng chi tiết, mờ đi, kèm lý do. |
 | Gõ được liệt kê là "không áp dụng" | Mặt trước của thẻ không có ô gõ, nên không có gì để đo. |
 | Memory Stages không được liệt kê cho một thẻ câu đố | Nó được liệt kê ngay khi template báo điểm. Trước đó, nó chỉ được liệt kê là *đang chờ trả lời bài kiểm tra* khi template gửi điểm theo cách mà [hướng dẫn Memory Stages](../memory-stages/README.md) mô tả. |

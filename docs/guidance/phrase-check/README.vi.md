@@ -23,8 +23,8 @@ clipper của Omnia, trên mọi trang web hay ứng dụng trên máy tính.
 
 Trước lần kiểm tra đầu tiên, bạn cần:
 
-- một model văn bản: *Tools → Omnia* → **Cài đặt** trong mục **AI** ở thanh bên (xem
-  [Cài đặt](../ai-settings/README.md)). Phrase Check dùng model văn bản mặc định của Omnia, trừ
+- một model văn bản: *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**) (xem
+  [Cài đặt: AI](../ai-settings/README.md)). Phrase Check dùng model văn bản mặc định của Omnia, trừ
   khi bạn cho nó model riêng trên thẻ của nó ở **Theo tính năng**;
 - một clipper: *Tools → Omnia* → **Smart Notes** → **Mở Smart Notes…** → **⚙ Tùy chọn** →
   **Tích hợp**;
