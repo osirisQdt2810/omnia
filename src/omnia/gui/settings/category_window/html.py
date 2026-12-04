@@ -17,7 +17,13 @@ from typing import Any
 
 from omnia.core import i18n
 from omnia.core.i18n import t
-from omnia.gui.assets import read_asset, read_assets, script_safe, with_i18n
+from omnia.gui.assets import (
+    read_asset,
+    read_assets,
+    script_safe,
+    with_i18n,
+    with_tokens,
+)
 from omnia.gui.settings import html as settings_html
 
 #: The window's own script, around the settings form (see each file's header).
@@ -63,7 +69,9 @@ def build_category_settings_html(
         lang=i18n.language(),
         accent=_accent_attr(accent),
         title=html.escape(window_heading(category)),
-        css=settings_css + "\n" + read_asset(__file__, "web", "window.css"),
+        css=with_tokens(
+            settings_css + "\n" + read_asset(__file__, "web", "window.css")
+        ),
         tabs="\n".join(
             _tab_html(tab, first=index == 0) for index, tab in enumerate(tabs)
         ),
