@@ -455,8 +455,10 @@ def run_in_page():
 
     def run(*chunks: str) -> list:
         script = "\n".join([dom, *chunks, "console.log(JSON.stringify(out));"])
+        # on stdin, not `-e`: the script outgrows Windows' 32k command line (WinError 206)
         done = subprocess.run(
-            [node, "-e", script],
+            [node, "-"],
+            input=script,
             capture_output=True,
             text=True,
             encoding="utf-8",
