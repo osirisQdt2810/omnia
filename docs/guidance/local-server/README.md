@@ -21,6 +21,16 @@ flowchart LR
 4. After a stretch with no requests (30 minutes by default) the server stops the model and gives
    its GPU or memory back.
 
+## The easy way: omnia-llm on this computer
+
+Omnia can install a ready-made server, omnia-llm, on the computer that runs Anki, start it, give
+it a key and add its endpoint for you: **AI settings → Native runtimes → omnia-llm (local) →
+Install**. It runs a small model on the processor (or the GPU, if you choose it), needs no cloud
+account, and stops when Anki closes. See [AI settings](../ai-settings/README.md) for its buttons
+and for switching between CPU and GPU.
+
+The rest of this page is about a server you run yourself, on this computer or another one.
+
 ## Connect Omnia to a server
 
 You need two things from whoever runs the server: its **address**, ending in `/v1`, and a
@@ -57,6 +67,11 @@ Below the model boxes, the **GPU** row talks to the server itself:
 These need a server that supports them; omnia-llm does. With any other server the row says it
 does not support remote GPU control, and everything else on the card works as before.
 
+An omnia-llm of version 0.3 or later also says what its machine can run: a **Mode** line shows
+CPU and GPU (GPU greyed out, with the reason, where it cannot run) and the models recommended for
+each. For a server on another machine this is for reading only; switching the mode is done on
+the machine that runs it.
+
 ## Coming from the single Self-hosted card
 
 Earlier versions had one built-in card for this, **Self-hosted / OpenAI-compatible**. It is
@@ -82,6 +97,7 @@ the guide for the machine it will run on:
 
 | Machine | Guide | What you get |
 |---|---|---|
+| This computer, installed from Omnia | [AI settings](../ai-settings/README.md) | A small text model, on the CPU or the GPU |
 | Mac with Apple Silicon | [Mac](https://github.com/osirisQdt2810/omnia-llm/blob/main/docs/guidance/apple.md) | A small text model |
 | Linux with an NVIDIA GPU | [NVIDIA](https://github.com/osirisQdt2810/omnia-llm/blob/main/docs/guidance/nvidia.md) | A text model and an image model sharing one 24 GB GPU |
 | Linux with an AMD GPU | [AMD](https://github.com/osirisQdt2810/omnia-llm/blob/main/docs/guidance/rocm.md) | Preview, not yet tried on AMD hardware |
