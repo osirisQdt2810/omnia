@@ -27,6 +27,9 @@ class FrameHost:
     Attributes:
         eval_js: Runs a script inside the page's own document: a push the page cannot receive
             through a ``pycmd`` callback (a result computed off the Qt main thread).
+        set_html: Draws the page anew with the document given: a page that redraws itself
+            whole when its state changes (Sync), or shows another of its documents (Sync's
+            picker).
         parent_widget: The window to parent a native dialog on (a file picker, a confirmation).
         show_guide: Puts a feature's guide on screen, inside the window (decision item 15),
             given its plugin id; None where the page is a window of its own, which then opens
@@ -34,6 +37,7 @@ class FrameHost:
     """
 
     eval_js: Callable[[str], None]
+    set_html: Callable[[str], None]
     parent_widget: Callable[[], Any]
     show_guide: Optional[Callable[[str], None]] = None
 
@@ -52,7 +56,11 @@ class EmbeddedPage(ABC):
 
     @abstractmethod
     def ops(self) -> Mapping[str, PageOp]:
-        """The ops the page sends, by name, each answered as its own window answered it."""
+        """The ops the page sends, by name, each answered as its own window answered it.
+
+        Asked for every message, so a page that shows another of its documents (Sync's picker)
+        answers that document's ops while it is on screen.
+        """
 
     def close(self) -> None:  # noqa: B027 (a hook; most pages hold nothing)
         """Let go of what the page holds: a listener, a timer. Nothing by default."""

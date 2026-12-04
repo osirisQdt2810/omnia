@@ -17,7 +17,7 @@ from omnia.core.i18n import Text
 from omnia.gui.settings.categories import CATEGORY_STYLES
 from omnia.gui.embedded import EmbeddedFrames
 from omnia.gui.settings.html import build_settings_html
-from omnia.gui.settings.page import OMNIA_ACTIONS
+from omnia.gui.settings.page import SYNC
 from tests.gui.settings.page.fixtures import feature
 
 
@@ -56,7 +56,7 @@ class TestTheSwitch:
 
         switch = html.index('class="omnia-lang"')
         assert html.index('class="omnia-side-foot"') < switch
-        assert html.index('data-action="sync"') < switch < html.index("</aside>")
+        assert html.index('data-pane="omnia:sync"') < switch < html.index("</aside>")
 
     def test_the_language_the_page_is_in_is_pressed(self):
         english = _page()
@@ -117,7 +117,8 @@ class TestTheVietnamesePage:
     def test_the_sidebar_and_its_windows_are_vietnamese(self, html):
         body = _body(html)
 
-        assert f">{OMNIA_ACTIONS[0].label.vi}<" in body
+        assert f'aria-label="{SYNC.label.vi}"' in body
+        assert f">{SYNC.label.vi}</h1>" in body  # its pane
         assert ">Tổng quan<" in body
         assert 'placeholder="Tìm trong cài đặt"' in body
         assert "Cài đặt" in body

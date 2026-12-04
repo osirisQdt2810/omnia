@@ -28,7 +28,7 @@ from typing import Any, Optional
 
 from omnia.core.logging import get_logger
 from omnia.core.reviewer.web_injector import parse_message
-from omnia.gui.embedded.page import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.embedded.page import EmbeddedPage, FrameHost
 
 logger = get_logger()
 
@@ -86,7 +86,6 @@ class EmbeddedFrames:
         self._parent_widget = parent_widget
         self._show_guide = show_guide
         self._pages: dict[str, EmbeddedPage] = {}
-        self._ops: dict[str, Mapping[str, PageOp]] = {}
 
     def has(self, pane_id: str) -> bool:
         """Whether pane ``pane_id`` shows a page of its own."""
@@ -103,7 +102,6 @@ class EmbeddedFrames:
             return None
         page = factory(self._host(pane_id))
         self._pages[pane_id] = page
-        self._ops[pane_id] = dict(page.ops())
         return with_bridge(page.html(), pane_id)
 
     def answer(self, pane_id: str, message: str) -> Any:
@@ -117,11 +115,11 @@ class EmbeddedFrames:
         Routed on the op alone, not the envelope's ``plugin``: the pane the message came from
         already names its page, which is all a window's own routing ever told apart.
         """
-        ops = self._ops.get(pane_id)
-        parsed = parse_message(message) if ops is not None else None
-        if ops is None or parsed is None:
+        page = self._pages.get(pane_id)
+        parsed = parse_message(message) if page is not None else None
+        if page is None or parsed is None:
             return None
-        handler = ops.get(parsed.op)
+        handler = page.ops().get(parsed.op)
         if handler is None:
             return None
         try:
@@ -139,9 +137,18 @@ class EmbeddedFrames:
             f"{json.dumps(pane_id)}, {json.dumps(js)});"
         )
 
+    def redraw(self, pane_id: str, html: str) -> None:
+        """Draw pane ``pane_id``'s page anew with the document ``html`` (with its bridge)."""
+        if pane_id not in self._pages:
+            return
+        self._eval_js(
+            "window.omniaEmbed && window.omniaEmbed.mount("
+            f"{json.dumps(pane_id)}, {json.dumps(with_bridge(html, pane_id))});"
+        )
+
     def close_all(self) -> None:
         """Every frame is gone: let each page go. The next opening builds it anew."""
-        pages, self._pages, self._ops = self._pages, {}, {}
+        pages, self._pages = self._pages, {}
         for pane_id, page in pages.items():
             try:
                 page.close()
@@ -151,6 +158,7 @@ class EmbeddedFrames:
     def _host(self, pane_id: str) -> FrameHost:
         return FrameHost(
             eval_js=lambda js: self.run(pane_id, js),
+            set_html=lambda html: self.redraw(pane_id, html),
             parent_widget=self._parent_widget,
             show_guide=self._show_guide,
         )

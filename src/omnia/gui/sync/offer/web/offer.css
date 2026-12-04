@@ -6,6 +6,10 @@
    lifts on hover. */
 .offer-page { display: flex; flex-direction: column; height: 100vh; padding: 18px 20px; gap: 12px; }
 .offer-head h1 { margin: 0; font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em; }
+/* Back to the pairing page, which says whom it is connected to. */
+.offer-back { margin: 0 0 10px; height: 28px; padding: 0 10px; font-size: var(--t-help); }
+/* Drawn in the Sync pane of the settings window (gui/embedded): the pane's margins frame it. */
+.omnia-embedded .offer-page { padding: 0 0 14px; }
 .offer-note { margin: 4px 0 0; color: var(--fg-muted); line-height: 1.5; }
 
 /* The tree gets the room: it is what the window is for. */

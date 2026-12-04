@@ -30,7 +30,11 @@ class AiSettingsDialog(WebDialog):
         # parent_widget resolve at call time, once the webview exists.
         self._page = AiSettingsPage(
             repo,
-            FrameHost(eval_js=lambda js: self.eval_js(js), parent_widget=lambda: self),
+            FrameHost(
+                eval_js=lambda js: self.eval_js(js),
+                set_html=lambda html: self.set_html(html),
+                parent_widget=lambda: self,
+            ),
             tab=tab,
         )
         super().__init__(

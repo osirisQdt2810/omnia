@@ -138,10 +138,11 @@
   font-size: 10px; font-weight: 700; line-height: 14px; text-align: center;
 }
 .omnia-nav-state[data-state="failed"]::after { content: "!"; }
-/* An item that opens a window of its own, not a pane. */
+/* An item that opens a window of its own, not a pane (Samples, until it is one). */
 .omnia-nav-opens { flex: none; display: inline-flex; color: var(--fg-faint); }
 .omnia-nav-opens svg { width: 12px; height: 12px; }
-/* A background job behind a window (Sync): the item is the bar, driven by --progress alone. */
+/* A background job (Sync's pull): the button is the bar, driven by --progress alone. Set on
+   whatever carries `data-job` (the Sync button on Omnia's row). */
 .omnia-action-fill {
   position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
 }
@@ -149,11 +150,11 @@
   content: ""; position: absolute; inset: 0; width: var(--progress, 0%);
   background: rgba(var(--accent-rgb), .18); transition: width .35s ease;
 }
-.omnia-nav[data-progress="none"] .omnia-action-fill::before,
-.omnia-nav:not([data-progress]) .omnia-action-fill::before { width: 0; }
+[data-job][data-progress="none"] > .omnia-action-fill::before,
+[data-job]:not([data-progress]) > .omnia-action-fill::before { width: 0; }
 /* No total yet — packing, or a stalled link. It sweeps rather than sitting at zero, which reads
    as stuck. */
-.omnia-nav[data-progress="unknown"] .omnia-action-fill::before {
+[data-job][data-progress="unknown"] > .omnia-action-fill::before {
   width: 40%; animation: omnia-action-sweep 1.5s ease-in-out infinite;
 }
 @keyframes omnia-action-sweep {

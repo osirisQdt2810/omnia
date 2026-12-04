@@ -67,6 +67,11 @@
 
   window.omniaEmbed = {
     /**
+     * Draw a page anew in its pane's frame: one that redraws itself whole, or shows another of
+     * its documents.
+     */
+    mount: mountEmbed,
+    /**
      * A framed page's message, sent on to Python with the pane it came from.
      * @param {string} id The pane's id.
      * @param {string} message The page's own `omnia:{...}` envelope, untouched.
