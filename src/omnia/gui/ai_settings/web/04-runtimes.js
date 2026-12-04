@@ -6,13 +6,21 @@
 
   // --- Native runtimes (ADR-005) -------------------------------------------------------
   // Optional local engines (TTS/...) installed into an isolated venv. Each row is a checkbox
-  // (checked = installed) + a status line. Ticking installs OFF-THREAD (the result is pushed
-  // back through window.__snNativeRuntime*); unticking uninstalls (fast, synchronous callback).
+  // (checked = installed) + a status line. Ticking installs and unticking uninstalls, both
+  // OFF-THREAD: the outcome is pushed back through window.__snNativeRuntime* (an uninstall can
+  // take seconds on Windows, waiting for the runtime's processes to let go of its files).
 
-  // Names with an install in flight. Re-opening the Native runtimes subtab re-renders rows from
-  // the server payload (installed=false during an install); without this an in-flight row would
-  // render enabled+unchecked and a second click would fire a concurrent install.
-  const nativeInFlight = new Set();
+  // Name → "install" | "uninstall" for each operation in flight. Re-opening the Native runtimes
+  // subtab re-renders rows from the server payload (which shows neither); without this an
+  // in-flight row would render enabled and a second click would fire a concurrent operation.
+  const nativeInFlight = new Map();
+  // Name → what the last uninstall could not delete, shown under the row until its next toggle.
+  const nativeNotices = new Map();
+
+  const NATIVE_BUSY = {
+    install: function () { return t("Installing…", "Đang cài…"); },
+    uninstall: function () { return t("Uninstalling…", "Đang gỡ cài đặt…"); },
+  };
 
   /** Fetch the registered native runtimes and (re)render the panel. */
   function loadNativeRuntimes() {
@@ -55,15 +63,16 @@
     row.className = "sn-native-row";
     row.dataset.name = rt.name;
 
-    // An install in flight for this runtime wins over the (stale) server ``installed`` flag:
-    // render it checked + disabled + "Installing…" so a re-render can't fire a second install.
-    const inFlight = nativeInFlight.has(rt.name);
+    // An operation in flight for this runtime wins over the (stale) server ``installed`` flag:
+    // render it disabled, switched the way it is going, with its busy line, so a re-render
+    // can't fire a second operation.
+    const inFlight = nativeInFlight.get(rt.name);
 
     const check = document.createElement("input");
     check.type = "checkbox";
     check.className = "sn-native-toggle";
-    check.checked = inFlight || !!rt.installed;
-    check.disabled = inFlight;
+    check.checked = inFlight ? inFlight === "install" : !!rt.installed;
+    check.disabled = !!inFlight;
     check.title = rt.installed
       ? t("Remove this runtime", "Gỡ runtime này")
       : t("Install this runtime", "Cài runtime này");
@@ -79,7 +88,7 @@
     const status = document.createElement("div");
     status.className = "sn-native-status";
     if (inFlight) {
-      setNativeStatus(status, '<span class="sn-spin"></span>' + esc(t("Installing…", "Đang cài…")), false, true);
+      setNativeBusy(status, inFlight);
     } else {
       setNativeStatus(
         status,
@@ -87,26 +96,22 @@
         rt.installed
       );
     }
+    const notice = document.createElement("div");
+    notice.className = "sn-native-size sn-native-notice";
+    notice.textContent = nativeNotices.get(rt.name) || "";
     main.appendChild(label);
     main.appendChild(size);
     main.appendChild(status);
+    main.appendChild(notice);
 
     check.addEventListener("change", function () {
-      if (check.checked) {
-        check.disabled = true;
-        nativeInFlight.add(rt.name);
-        setNativeStatus(status, '<span class="sn-spin"></span>' + esc(t("Installing…", "Đang cài…")), false, true);
-        send("set_native_runtime", {name: rt.name, enabled: true}, null);
-      } else {
-        setNativeStatus(status, t("Removing…", "Đang gỡ…"), false);
-        send("set_native_runtime", {name: rt.name, enabled: false}, function (r) {
-          setNativeStatus(status, t("Not installed", "Chưa cài"), false);
-          if (r && r.error) {
-            setNativeStatus(status, t("Error: {error}", "Lỗi: {error}", {error: r.error}), false, false, true);
-            check.checked = true;  // uninstall failed → it's still installed
-          }
-        });
-      }
+      const op = check.checked ? "install" : "uninstall";
+      check.disabled = true;
+      nativeInFlight.set(rt.name, op);
+      nativeNotices.delete(rt.name);
+      notice.textContent = "";
+      setNativeBusy(status, op);
+      send("set_native_runtime", {name: rt.name, enabled: op === "install"}, null);
     });
 
     // Content on the left, the toggle on the right (the row is space-between).
@@ -133,6 +138,18 @@
     }
   }
 
+  /**
+   * Show an operation in flight on a runtime's status line: a spinner and its busy text.
+   * @param {!HTMLElement} el The status node.
+   * @param {string} op "install" or "uninstall".
+   */
+  function setNativeBusy(el, op) {
+    setNativeStatus(el, NATIVE_BUSY[op](), false);
+    const spin = document.createElement("span");
+    spin.className = "sn-spin";
+    el.insertBefore(spin, el.firstChild);
+  }
+
   /** Find a native-runtime row's status node by runtime name. */
   function nativeStatusFor(name) {
     const row = nativeListEl.querySelector('.sn-native-row[data-name="' + name + '"]');
@@ -154,12 +171,19 @@
   };
 
   /**
-   * Receive the final install outcome (off-thread): installed ✓ or an error; sync the checkbox.
+   * Receive the final install/uninstall outcome (off-thread) and sync the row to it.
    * @param {string} name The runtime name.
-   * @param {?Object} res {installed} on success, {installed:false, error} on failure.
+   * @param {?Object} res {installed, error?, notice?}: `installed` is what is on disk now, an
+   *     `error` says the operation failed, a `notice` names what an uninstall left behind.
    */
   window.__snNativeRuntimeDone = function (name, res) {
+    res = res || {};
     nativeInFlight.delete(name);
+    if (res.notice) {
+      nativeNotices.set(name, res.notice);
+    } else {
+      nativeNotices.delete(name);
+    }
     const row = nativeListEl.querySelector('.sn-native-row[data-name="' + name + '"]');
     if (!row) {
       return;
@@ -167,17 +191,13 @@
     const check = row.querySelector(".sn-native-toggle");
     const status = row.querySelector(".sn-native-status");
     check.disabled = false;
-    if (res && res.installed) {
-      check.checked = true;
+    check.checked = !!res.installed;
+    if (res.error) {
+      setNativeStatus(status, t("Error: {error}", "Lỗi: {error}", {error: res.error}), false, false, true);
+    } else if (res.installed) {
       setNativeStatus(status, t("Installed ✓", "Đã cài ✓"), true);
     } else {
-      check.checked = false;
-      setNativeStatus(
-        status,
-        t("Error: {error}", "Lỗi: {error}", {error: (res && res.error) || t("install failed", "không cài được")}),
-        false,
-        false,
-        true
-      );
+      setNativeStatus(status, t("Not installed", "Chưa cài"), false);
     }
+    row.querySelector(".sn-native-notice").textContent = res.notice || "";
   };

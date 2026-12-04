@@ -596,7 +596,7 @@ class TestUninstall:
         status = running.uninstall()
 
         assert status.state is S.NOT_INSTALLED
-        assert "1 file(s)" in status.notice
+        assert "1 file in" in status.notice
         assert str(world.tmp / "omnia_llm") in status.notice
         assert status.payload()["notice"] == str(status.notice)
 

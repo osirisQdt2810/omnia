@@ -102,6 +102,8 @@ cứ thứ gì khác đã được gọi, nên một lần chạy thử cũng hi
 - Runtime cục bộ được cài vào thư mục riêng trong dữ liệu của Omnia, tách khỏi Anki.
 - Lần cài đầu sẽ tải nó về, có thể mất vài phút (VietTTS là lớn nhất); công tắc hiện tiến trình và
   bật lên khi xong.
+- Khi tắt, dòng đó hiện **Đang gỡ…** cho tới khi gỡ xong; trên Windows việc này có thể mất vài giây
+  trong lúc engine của nó dừng. Nếu có gì không xóa được, dòng đó sẽ nói là gì và ở đâu.
 - Nếu máy tính chưa có Python phù hợp với runtime, lần cài đầu cũng tải một bản Python riêng của
   Omnia (25–70 MB, chỉ một lần); mọi runtime sau đó đều dùng bản này.
 - Khi một tính năng cần một runtime bạn chưa cài, thông báo của nó sẽ nhắc tới tab này.
@@ -161,7 +163,7 @@ Trên thẻ của một omnia-llm chạy ở máy khác, dòng **Chế độ** c
 | "… chưa được cài — hãy bật nó trong … Runtime cục bộ" | Bật runtime đó trong **Runtime cục bộ** |
 | "omnia-llm đang dừng — hãy bấm Khởi động lại …" | Bạn đã nhấn **Dừng**. Nhấn **Khởi động lại** ở dòng của nó trong **Runtime cục bộ** |
 | "omnia-llm chưa được cài — hãy cài …" | Nó đã bị gỡ. **Cài** lại, hoặc chọn nhà cung cấp khác |
-| "Đã gỡ, nhưng … tệp trong … vẫn đang được dùng" | Lúc xóa vẫn có chương trình đang mở chúng (trên Windows thường là engine, ngay sau khi nó dừng). Đóng Anki rồi xóa thư mục được nêu trong thông báo, hoặc bấm **Cài**, lần cài này bắt đầu từ một thư mục sạch |
+| "Đã gỡ, nhưng không xóa được … trong … vì vẫn đang được dùng" | Lúc xóa vẫn có chương trình đang mở chúng (trên Windows thường là engine của runtime, ngay sau khi nó dừng). Đóng Anki rồi xóa thư mục được nêu trong thông báo, hoặc cài lại runtime đó (**Cài** ở dòng omnia-llm, công tắc ở các dòng khác), lần cài này bắt đầu từ một thư mục sạch |
 | Dòng omnia-llm báo **Lỗi** | **Xem log** để biết lý do. Trên Windows, phần mềm diệt virus có thể đã chặn engine: cho phép nó, rồi nhấn **Khởi động lại**. Nếu lỗi ở chế độ GPU, chọn một model CPU trên thẻ của nó trong **🔑 Key** |
 | Việc cài omnia-llm dừng lại với một lỗi | Dòng này cho biết bước nào và lý do. Bảo đảm máy tính có mạng và còn trống khoảng 2 GB, rồi nhấn **Cài** lại |
 | Một chương trình khác ngừng chạy sau khi nhấn **Key mới** | Đưa key mới cho chương trình đó |

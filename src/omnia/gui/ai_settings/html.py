@@ -33,6 +33,8 @@ from omnia.gui.settings.page.entries import AI_SETTINGS
 from omnia.gui.settings.page.markup import icon_svg
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from omnia.core.runtime.native_runtime import NativeRuntimeManager
 
 #: The subtabs, in display order. ``tab`` is one of these; anything else opens the first.
@@ -59,6 +61,16 @@ _SECTION_TITLES = {"audio": Text("Audio", "Âm thanh")}
 #: install also serves, registers an endpoint and has Restart/Stop (ADR-049), none of which a
 #: switch can say. Its row is ``04-omnia-llm.js``; the generic list leaves it out.
 OWN_ROWS = frozenset({"omnia_llm"})
+
+#: A runtime switch's failure messages, ``(with the error, generic)``, per direction.
+_INSTALL = (
+    Text("Install failed: {error}", "Không cài được: {error}"),
+    Text("Install failed — see logs.", "Không cài được — xem log."),
+)
+_UNINSTALL = (
+    Text("Uninstall failed: {error}", "Không gỡ được: {error}"),
+    Text("Uninstall failed — see logs.", "Không gỡ được — xem log."),
+)
 
 
 def build_ai_settings_html(
@@ -155,65 +167,91 @@ def set_native_runtime(
     enabled: bool,
     *,
     run_async: Callable[
-        [Callable[[], None], Callable[[], None], Callable[[Exception], None]], None
+        [
+            Callable[[], Any],
+            Callable[[Any], None],
+            Callable[[Exception], None],
+            Text,
+        ],
+        None,
     ],
     push_progress: Callable[[str, str], None],
-    push_done: Callable[[str, bool, str], None],
-) -> dict[str, Any] | None:
+    push_done: Callable[[str, bool, str, str], None],
+) -> None:
     """Route an install (enabled) / uninstall (disabled) toggle for one native runtime.
 
     Pure decision logic for ``set_native_runtime``, with its Anki-touching collaborators
-    injected so it unit-tests headless (a fake manager + a synchronous ``run_async``):
+    injected so it unit-tests headless (a fake manager + a synchronous ``run_async``). Both
+    directions run off the Qt main thread and report through ``push_done``; the row updates
+    through the pushes, never a return value:
 
-    * Unknown ``name`` → push a done-error and return None.
-    * ``enabled`` → schedule ``manager.ensure_installed`` through ``run_async`` (it is slow —
-      venv + pip), forwarding progress lines via ``push_progress`` and the final outcome
-      (success or failure) via ``push_done``; return None (the row updates through the pushes).
-    * not ``enabled`` → call ``manager.uninstall`` synchronously and return the refreshed row
-      payload (``{name, installed}``) for the immediate JS callback.
+    * Unknown ``name`` → push a done-error.
+    * ``enabled`` → ``manager.ensure_installed`` (slow: venv + pip), forwarding progress lines
+      via ``push_progress``.
+    * not ``enabled`` → ``manager.uninstall``. Stopping the sidecar and deleting its venv can
+      take seconds on Windows (it waits for processes to end and for their files to unlock),
+      and what it could not delete becomes the row's notice.
 
     Args:
         manager: The native-runtime manager (its install/uninstall are the side effects).
         name: The runtime name from the page.
         enabled: True to install, False to uninstall.
-        run_async: Runs ``op`` off-thread, then ``on_success`` / ``on_failure`` (the install
-            seam). The dialog backs this with ``anki_compat.run_in_background``.
+        run_async: ``(op, on_success, on_failure, label)`` runs ``op`` off-thread, then
+            ``on_success(result)`` / ``on_failure(exc)`` on the main thread. The dialog backs
+            this with ``anki_compat.run_in_background``.
         push_progress: ``(name, message)`` → a progress line for the row.
-        push_done: ``(name, installed, error)`` → the final install outcome for the row.
-
-    Returns:
-        The synchronous uninstall payload, or None when the action is asynchronous/unknown.
+        push_done: ``(name, installed, error, notice)`` → the final outcome for the row.
     """
+    from omnia.core.runtime.folder_remover import FolderRemover
     from omnia.core.runtime.native_runtime import native_runtime
 
     spec = native_runtime(name)
     if spec is None or name in OWN_ROWS:
-        push_done(name, False, t("Unknown runtime.", "Không có runtime này."))
-        return None
+        push_done(name, False, t("Unknown runtime.", "Không có runtime này."), "")
+        return
 
     if not enabled:
-        manager.uninstall(spec)
-        return {"name": name, "installed": False}
+
+        def uninstalled(left: list[Path]) -> None:
+            notice = FolderRemover.notice(left, manager.venv_dir(spec)) if left else ""
+            push_done(name, False, "", tr(notice))
+
+        run_async(
+            lambda: manager.uninstall(spec),
+            uninstalled,
+            # Whatever failed, the row shows what is on disk now.
+            lambda exc: push_done(
+                name, manager.is_installed(spec), _native_error(exc, _UNINSTALL), ""
+            ),
+            Text("Omnia: removing native runtime…", "Omnia: đang gỡ runtime cục bộ…"),
+        )
+        return
 
     def op() -> None:
         manager.ensure_installed(spec, on_progress=lambda msg: push_progress(name, msg))
 
     run_async(
         op,
-        lambda: push_done(name, True, ""),
-        lambda exc: push_done(name, False, _native_error(exc)),
+        lambda _none: push_done(name, True, "", ""),
+        lambda exc: push_done(name, False, _native_error(exc, _INSTALL), ""),
+        Text("Omnia: installing native runtime…", "Omnia: đang cài runtime cục bộ…"),
     )
-    return None
 
 
-def _native_error(exc: Exception) -> str:
-    """A short user-facing message for a native-runtime install failure.
+def _native_error(exc: Exception, failed: tuple[Text, Text]) -> str:
+    """A short user-facing message for a native-runtime install or uninstall failure.
 
     A :class:`ProviderError` already carries an actionable message (e.g. "no host Python …"),
     so it is shown verbatim, in Omnia's language; anything else is generic.
+
+    Args:
+        exc: What the operation raised.
+        failed: The operation's ``(with the error, generic)`` messages, :data:`_INSTALL` or
+            :data:`_UNINSTALL`.
     """
     from omnia.core.providers.errors import ProviderError
 
+    with_error, generic = failed
     if isinstance(exc, ProviderError):
-        return t("Install failed: {error}", "Không cài được: {error}", error=exc)
-    return t("Install failed — see logs.", "Không cài được — xem log.")
+        return tr(with_error.format(error=exc))
+    return tr(generic)
