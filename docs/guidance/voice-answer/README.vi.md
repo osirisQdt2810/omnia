@@ -215,7 +215,7 @@ Bật **Chấm thẻ nói theo độ bao phủ** để điểm số cụm từ k
 | *“Không mở được micro”* | Kiểm tra quyền dùng micro của Anki trong hệ thống, và có thiết bị thu âm đang được kết nối. |
 | *“Chưa ghi được gì”* | Bản ghi âm ngắn hơn khoảng một giây. Nói lâu hơn một chút rồi mới nhấn lại phím tắt. |
 | *“Không nghe thấy gì”* | Bản ghi âm im lặng hoặc quá nhỏ; hãy nói gần micro hơn. |
-| Không thấy 🎤 sau nút **Edit** | Anki ẩn nút Edit, và nút 🎤 cùng với nó, khi cửa sổ rất hẹp; còn tùy chọn **Hide bottom bar during review** của Anki ẩn cả thanh cho tới khi bạn đưa chuột xuống đó. Hãy kéo rộng cửa sổ, hoặc chọn một góc ở **Vị trí**. Phím tắt vẫn dùng được trong mọi trường hợp. |
+| Không thấy 🎤 sau nút **Edit** | Khi cửa sổ rất hẹp, nút 🎤 nhường chỗ cho các nút trả lời của Anki, và dưới khoảng 580 pixel thì Anki ẩn luôn nút Edit. Tùy chọn **Hide bottom bar during review** của Anki ẩn cả thanh cho tới khi bạn đưa chuột xuống đó. Hãy kéo rộng cửa sổ, hoặc chọn một góc ở **Vị trí**. Phím tắt vẫn dùng được trong mọi trường hợp. |
 | Phím tắt không có tác dụng | Một phím khác (của Anki hoặc của một add-on) đang dùng nó, và Omnia đã hiện một thông báo nêu tên khi bạn bắt đầu ôn. Chọn phím khác ở *Phím ghi âm*. Nút 🎤 vẫn dùng được trong mọi trường hợp. Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
 | Lần chép lời đầu tiên rất lâu | Model đang được tải về (cửa sổ tiến trình cho biết). Những lần sau chỉ mất vài giây; model nhỏ hơn thì nhanh hơn. |
 | Thẻ tự lật trong lúc bạn đang nói | Đồng hồ của Auto Flip vẫn chạy khi bạn ghi âm. Tạm dừng nó (Ctrl+J) hoặc đặt khoảng chờ dài hơn cho những thẻ này. |

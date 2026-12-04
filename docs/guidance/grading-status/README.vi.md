@@ -127,8 +127,9 @@ Ngoài ra trong bảng:
 >
 > - Muốn nhãn không vướng mà vẫn ở ngay đó khi cần, bật **Chỉ biểu tượng**.
 > - Muốn bỏ hẳn, tắt **Hiện nhãn** (nút **Trạng thái chấm điểm**).
-> - Trong thanh dưới cùng, nhãn không bao giờ che thẻ và không bao giờ xê dịch các nút trả lời của
->   Anki: nhãn dài được cắt ngắn, và bảng chi tiết ghi đầy đủ.
+> - Trong thanh dưới cùng, nhãn không bao giờ che thẻ, và không bao giờ xê dịch hay che các nút trả
+>   lời của Anki: nhãn dài được cắt ngắn (bảng chi tiết ghi đầy đủ); khi cửa sổ hẹp chỉ còn ⚖, và
+>   khi rất hẹp thì nhãn được bỏ đi.
 > - Ở một góc, nhãn nổi trên thẻ mà không đẩy thẻ đi. Nó không bao giờ che các nút trả lời của
 >   Anki, và các góc trên chừa chỗ cho cờ và ngôi sao đánh dấu của Anki.
 > - Khi bật tùy chọn **Hide bottom bar during review** của Anki, nhãn hiện cùng thanh khi bạn đưa
@@ -155,4 +156,4 @@ Nhấn **Lưu**; nhãn theo cài đặt mới từ thẻ kế tiếp.
 | Auto Flip ghi "tạm dừng (Ctrl+J)" | Auto Flip bắt đầu ở trạng thái tạm dừng mỗi phiên; nhấn Ctrl+J trong màn hình ôn để chạy nó. |
 | Nhãn che mất một phần thẻ | Đặt **Vị trí** là **Thanh dưới cùng, sau nút Edit** hoặc một góc khác, hoặc bật **Chỉ biểu tượng**. |
 | Sau khi cập nhật, nhãn vẫn ở một góc | Cài đặt của bạn giữ góc mà phiên bản cũ đã lưu. Đặt **Vị trí** là **Thanh dưới cùng, sau nút Edit**. |
-| Không có nhãn sau nút **Edit** | Anki ẩn nút Edit, và nhãn cùng với nó, khi cửa sổ rất hẹp. Hãy kéo rộng cửa sổ, hoặc chọn một góc. |
+| Không có nhãn sau nút **Edit**, hoặc chỉ có ⚖ | Cửa sổ quá hẹp: nhãn nhường chỗ cho các nút trả lời của Anki, trước hết chỉ còn ⚖, rồi bỏ hẳn, và dưới khoảng 580 pixel thì Anki ẩn luôn nút Edit. Hãy kéo rộng cửa sổ, hoặc chọn một góc. |

@@ -129,8 +129,9 @@ Also in the panel:
 >
 > - To keep it out of the way but still at hand, switch on **Icon only**.
 > - To remove it completely, switch off **Show the label** (the **Grading status** button).
-> - In the bottom bar the label never covers the card and never moves Anki's answer buttons: a
->   long label is cut short, and the panel says it in full.
+> - In the bottom bar the label never covers the card, and never moves or covers Anki's answer
+>   buttons: a long label is cut short (the panel says it in full); in a narrow window only the
+>   ⚖ shows, and in a very narrow one it is left out.
 > - In a corner it floats over the card without moving it. It never covers Anki's answer buttons,
 >   and the top corners leave room for Anki's flag and mark star.
 > - With Anki's **Hide bottom bar during review** preference on, the label shows with the bar
@@ -157,4 +158,4 @@ Press **Save**; the label follows the new settings from the next card.
 | Auto Flip says "paused (Ctrl+J)" | Auto Flip starts paused every session; press Ctrl+J in the reviewer to start it. |
 | The label covers part of your card | Set **Position** to **Bottom bar, after Edit** or another corner, or switch on **Icon only**. |
 | The label is still in a corner after an update | Your settings keep the corner an earlier version stored. Set **Position** to **Bottom bar, after Edit**. |
-| No label after **Edit** | Anki hides its Edit button, and the label with it, when the window is very narrow. Widen the window, or pick a corner. |
+| No label after **Edit**, or only ⚖ | The window is too narrow for it: the label gives way to Anki's answer buttons, first to ⚖ alone, then altogether, and below about 580 pixels Anki hides Edit itself. Widen the window, or pick a corner. |
