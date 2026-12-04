@@ -38,10 +38,10 @@ from typing import Any
 #: (``smart_notes.integration.store.SmartNotesStore.KEY``).
 SMART_NOTES_CONFIG_KEY = "omnia:smart_notes"
 #: The namespace a user tool's registry name lives in
-#: (``smart_notes.engine.tools.user_tools.USER_TOOL_PREFIX``).
+#: (``smart_notes.engine.tools.user.naming.USER_TOOL_PREFIX``).
 USER_TOOL_PREFIX = "user:"
-#: A legal tool slug (``user_tools._SLUG_RE``) — also what keeps ``<slug>.py`` from escaping
-#: the tools folder.
+#: A legal tool slug (``smart_notes.engine.tools.user.naming.SLUG_RE``) — also what keeps
+#: ``<slug>.py`` from escaping the tools folder.
 TOOL_SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
 
 #: What an update keeps from the user's existing row: which provider, model and voice runs it.

@@ -76,7 +76,7 @@ from omnia.plugins.smart_notes.engine.tools import (  # noqa: E402
     UserToolStore,
     get_tool,
 )
-from omnia.plugins.smart_notes.engine.tools.media_sample import (  # noqa: E402
+from omnia.plugins.smart_notes.engine.tools.user.media_sample import (  # noqa: E402
     media_family,
 )
 

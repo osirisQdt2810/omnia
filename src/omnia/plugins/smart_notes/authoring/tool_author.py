@@ -8,7 +8,7 @@ think about should not pay a model to do it.
 
 The system prompt is deliberately narrow. It fixes the file's shape (one ``Tool`` subclass, one
 ``@register_tool("user:<slug>")``), the outcome vocabulary, and the imports a tool may use —
-the same allowlist :class:`~omnia.plugins.smart_notes.engine.tools.user_tools.ImportGuard`
+the same allowlist :class:`~omnia.plugins.smart_notes.engine.tools.user.guard.ImportGuard`
 enforces at load time, so a compliant generation is not rejected a second later and a
 non-compliant one is caught before it can ever be saved.
 
@@ -27,11 +27,9 @@ from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.plugins.smart_notes.engine.tools import GENERATION_KINDS
 from omnia.plugins.smart_notes.engine.tools.base import INPUT_KINDS
-from omnia.plugins.smart_notes.engine.tools.user_tools import (
-    SAMPLE_FIELD,
-    ImportGuard,
-    user_tool_name,
-)
+from omnia.plugins.smart_notes.engine.tools.user.guard import ImportGuard
+from omnia.plugins.smart_notes.engine.tools.user.naming import user_tool_name
+from omnia.plugins.smart_notes.engine.tools.user.tester import SAMPLE_FIELD
 
 if TYPE_CHECKING:
     from omnia.core.providers.llm.base import LLMProvider

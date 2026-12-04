@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from omnia.plugins.smart_notes.engine.tools import INPUT_KIND_EXTENSIONS
-from omnia.plugins.smart_notes.engine.tools.media_sample import (
+from omnia.plugins.smart_notes.engine.tools.user.media_sample import (
     MediaSampleStage,
     image_data_uri,
     media_family,
