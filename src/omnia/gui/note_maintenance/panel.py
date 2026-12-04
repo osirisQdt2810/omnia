@@ -46,9 +46,9 @@ from omnia.core import anki_compat
 from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
-from omnia.gui.settings.config_form import ConfigFieldEditor
 from omnia.gui.note_maintenance.field_editors import FieldMapEditor, NoteFieldCombo
 from omnia.gui.note_type_picker import NoteTypePicker
+from omnia.gui.settings.config_form import ConfigFieldEditor
 from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.note_maintenance.base import MaintenanceTask, OptionKind
 from omnia.plugins.note_maintenance.field_choices import FieldChoices

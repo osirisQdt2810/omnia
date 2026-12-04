@@ -18,10 +18,10 @@ from omnia.core import i18n
 from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
-from omnia.gui.settings.config_panel import panel_payload
 from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.windows import GuideWindows
 from omnia.gui.settings.categories import category_order, category_style
+from omnia.gui.settings.config_panel import panel_payload
 from omnia.gui.settings.html import (
     PluginCardModel,
     build_settings_html,
