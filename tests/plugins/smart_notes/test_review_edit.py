@@ -638,6 +638,7 @@ def _plugin_context():
     """The minimum PluginContext SmartNotesPlugin's enable/disable path reads."""
     from omnia.core.plugin import AddonPaths, PluginContext
     from omnia.core.providers import ProviderHub
+    from omnia.core.reviewer.bottom_bar import BottomBar
     from omnia.core.reviewer.ease_pipeline import EasePipeline
     from omnia.core.reviewer.web_injector import WebInjector
 
@@ -648,6 +649,7 @@ def _plugin_context():
         log=logging.getLogger("omnia.test"),
         ease=EasePipeline(),
         web=WebInjector(),
+        bar=BottomBar(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(tmp, tmp, tmp),
         config=None,

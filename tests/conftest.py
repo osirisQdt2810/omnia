@@ -436,6 +436,38 @@ def fake_card():
     return FakeCard
 
 
+@pytest.fixture
+def run_in_page():
+    """``run(*chunks)``: JavaScript run in node after ``tests/fake_dom.js``; returns its ``out``.
+
+    For the reviewer seams' page scripts (bottom bar, popover, card slot): the chunks are the
+    real statements the seam sends, plus a test's own checks pushed onto ``out``. Skips without
+    node, as the other script tests do.
+    """
+    import json
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("needs node")
+    dom = (Path(__file__).resolve().parent / "fake_dom.js").read_text(encoding="utf-8")
+
+    def run(*chunks: str) -> list:
+        script = "\n".join([dom, *chunks, "console.log(JSON.stringify(out));"])
+        done = subprocess.run(
+            [node, "-e", script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+        )
+        assert done.returncode == 0, done.stderr
+        return json.loads(done.stdout)
+
+    return run
+
+
 # --- LLM provider test support ------------------------------------------------------
 # The provider "contract" tests (tests/providers/test_llm_contract.py) run the SAME
 # functional assertions against two providers: a FakeLLMProvider (always, free) and the

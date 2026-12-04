@@ -16,6 +16,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
 
 from omnia.core.plugin import AddonPaths, PluginContext
 from omnia.core.providers import ProviderHub
+from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.note_maintenance import NoteMaintenancePlugin
@@ -51,6 +52,7 @@ def _context(settings: NoteMaintenanceSettings) -> PluginContext:
         log=logging.getLogger("omnia.test"),
         ease=EasePipeline(),
         web=WebInjector(),
+        bar=BottomBar(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(user_files, user_files, user_files),
         config=None,  # this plugin reads config only through ctx.settings

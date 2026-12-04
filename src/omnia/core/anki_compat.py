@@ -596,6 +596,18 @@ def reviewer_bottom_eval(js: str) -> None:
         web.eval(js)
 
 
+def is_reviewer_bottom_bar(context: Any) -> bool:
+    """Whether a ``pycmd`` came from the live reviewer's bottom bar.
+
+    Anki bridges that webview with ``ReviewerBottomBar(reviewer)`` as its context (the card
+    webview's context is the ``Reviewer`` itself), so a message from it is recognised by the
+    reviewer it carries: the one on screen, not a previewer or a reviewer from an earlier
+    session.
+    """
+    reviewer = getattr(main_window(), "reviewer", None)
+    return reviewer is not None and getattr(context, "reviewer", None) is reviewer
+
+
 def main_web_eval(js: str) -> None:
     """Evaluate ``js`` in Anki's main webview (the deck list / overview / stats screen).
 
