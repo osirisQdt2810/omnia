@@ -881,11 +881,11 @@ class TestDefaultManagerIsOneObject:
         gate = threading.Barrier(4)
         real_init = NativeRuntimeManager.__init__
 
-        def _slow_init(self, envs_dir, runner=None):
+        def _slow_init(self, envs_dir, runner=None, **kwargs):
             # Widen the window the racing threads have to interleave in; without the lock this
             # makes the double-build reliable rather than a one-in-a-thousand flake.
             time.sleep(0.01)
-            real_init(self, envs_dir, runner)
+            real_init(self, envs_dir, runner, **kwargs)
             built.append(self)
 
         monkeypatch.setattr(NativeRuntimeManager, "__init__", _slow_init)
