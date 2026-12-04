@@ -235,6 +235,13 @@ commands; those belong in the code, its tests and `.claude/`. Never a real host,
 of a private server, user name or token: placeholders only (this repository is public).
 
 ## Coding Conventions
+**Code organisation is OOP and hierarchical (MANDATORY, the maintainer has asked for it many
+times).** Classes that own their data and behaviour, not loose functions; nested packages by
+responsibility, never a flat folder of 10+ sibling modules; a feature plugin is layered
+(`domain/` pure logic, `services/`, `integration/` Anki glue, `ui/`); one primary class per module;
+tests mirror the source tree; split a package BEFORE adding its 8th module. Details and the move
+rules (what must never be renamed): CONVENTIONS.md → "Package structure".
+
 Standards live in **`.claude/CONVENTIONS.md`** — read it in full before non-trivial work.
 Part 1 = universal Python (PEP 8, Google style, type hints, Black/Ruff/isort/mypy).
 Part 2 = project-specific (FeaturePlugin/@register, config namespacing, vendoring &
