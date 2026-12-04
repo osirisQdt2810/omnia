@@ -1,4 +1,4 @@
-"""The guide window's EN | VI shows Omnia's language and never flips it by a re-click (ADR-032)."""
+"""A natively drawn guide follows Omnia's one language and has no switch of its own (item 12)."""
 
 from __future__ import annotations
 
@@ -46,32 +46,28 @@ class _Browser:
         return SimpleNamespace(setUndoRedoEnabled=lambda _on: None)
 
 
-def _view(picked: list):
+def _view():
     install_gui_stubs()
     from omnia.gui.guides.view import GuideView
 
     view = GuideView.__new__(GuideView)
-    view._buttons = {"en": _Button(), "vi": _Button()}
     view._browser = _Browser()
     view._fallback_note = _Label()
-    view._on_language = picked.append
     # Image fitting is covered in test_images.py.
     view._fit_images = lambda: None
     return view
 
 
-class TestTheSwitchShowsOmniasLanguage:
-    def test_an_english_only_page_in_vietnamese_keeps_vi_selected_and_says_so(self):
+class TestTheViewFollowsOmniasLanguage:
+    def test_an_english_only_page_in_vietnamese_says_so(self):
         from omnia.core import i18n
 
         i18n.set_language("vi")
-        view = _view([])
+        view = _view()
 
         shown = view.show_texts({"en": "# Page"}, "vi")
 
         assert shown == "en"
-        assert view._buttons["vi"].checked and not view._buttons["en"].checked
-        assert view._buttons["en"].enabled and view._buttons["vi"].enabled
         assert view._fallback_note.visible
         assert view._browser.markdown == "# Page"
 
@@ -79,21 +75,18 @@ class TestTheSwitchShowsOmniasLanguage:
         from omnia.core import i18n
 
         i18n.set_language("vi")
-        view = _view([])
+        view = _view()
 
         view.show_texts({"en": "# Page", "vi": "# Trang"}, "vi")
 
         assert view._browser.markdown == "# Trang"
         assert not view._fallback_note.visible
 
-    def test_re_pressing_the_language_in_use_changes_nothing(self):
-        from omnia.core import i18n
+    def test_it_has_no_language_switch_of_its_own(self):
+        import inspect
 
-        i18n.set_language("vi")
-        picked: list = []
-        view = _view(picked)
+        install_gui_stubs()
+        from omnia.gui.guides.view import GuideView
 
-        view._pick("vi")
-        view._pick("en")
-
-        assert picked == ["en"]
+        assert "on_language" not in inspect.signature(GuideView.__init__).parameters
+        assert not hasattr(GuideView, "_pick")

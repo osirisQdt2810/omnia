@@ -16,12 +16,12 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from aqt.theme import theme_manager
 
-from omnia.core import i18n
+from omnia.core import anki_compat, i18n
 from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
 from omnia.gui.guides.catalog import GuideCatalog
-from omnia.gui.guides.windows import GuideWindows
+from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.settings.categories import (
     category_order,
     category_style,
@@ -79,6 +79,7 @@ HANDLERS = {
     "sync": "_on_sync",
     "stop-job": "_on_stop_job",
     "guide": "_on_guide",
+    "guide-link": "_on_guide_link",
     "set-language": "_on_set_language",
     "preview": "_on_preview",
     "close": "_on_close",
@@ -112,14 +113,6 @@ class SettingsDialog(WebDialog):
         # Before `super().__init__`: that renders the page, and every pane asks whether its
         # guide ships.
         self._guide_catalog = GuideCatalog(GuideCatalog.default_root())
-        #: The open guide windows, one per plugin, so a second Guide press raises it.
-        self._guides = GuideWindows(
-            manager.config,
-            catalog=self._guide_catalog,
-            on_language=self._language_changed_elsewhere,
-        )
-        #: The language the page on screen was built in (see :meth:`_open_custom_dialog`).
-        self._shown_language = i18n.language()
         self._status_lines = StatusLines(describe_shortcut)
         #: What the last save replaced, for the toast's Undo.
         self._undo = SettingsUndo()
@@ -131,7 +124,7 @@ class SettingsDialog(WebDialog):
             },
             eval_js=lambda js: self.eval_js(js),
             parent_widget=lambda: self,
-            language_changed=lambda: self._language_changed_elsewhere(),
+            show_guide=self._show_guide,
         )
         width, height = self.SIZE
         super().__init__(
@@ -176,7 +169,6 @@ class SettingsDialog(WebDialog):
 
     def _render(self, view: str = "") -> str:
         """The page in the current language, opened on pane ``view`` (or the overview)."""
-        self._shown_language = i18n.language()
         grouped = grouped_plugins(self._manager, order=category_order())
         groups = [
             (name, [self._feature(plugin) for plugin in plugins])
@@ -741,19 +733,53 @@ class SettingsDialog(WebDialog):
 
         open_sync_dialog(self._manager.config, self)
 
-    def _on_guide(self, data: dict[str, Any]) -> None:
-        """Open a plugin's guide (its pane's Guide button).
+    def _on_guide(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A plugin's guide, read inside its pane as tabs (decision items 14 and 15).
 
-        Deferred like every other window opened from this page: it returns to the bridge
-        first, and the window opens on a clean event-loop turn.
+        Asked by its pane's Guide button, and by a settings tab's. No window opens: the page
+        draws the tabs in place of the pane's settings, with the way back.
+
+        Returns:
+            ``{"id", "name", "path", "title", "fallback", "tabs"}`` (``GuideTabs.payload``),
+            or ``{}`` when the plugin names no guide that ships.
         """
         plugin = self._plugin(str(data.get("id", "")))
-        if plugin is None:
-            return
-        from aqt.qt import QTimer
+        document = (
+            self._guide_catalog.for_plugin(plugin.guide)
+            if plugin is not None and plugin.guide
+            else None
+        )
+        if plugin is None or document is None:
+            return {}
+        return {
+            "id": plugin.id,
+            "name": plugin.name or plugin.id,
+            **GuideTabs(self._guide_catalog, document).payload(i18n.language()),
+        }
 
-        # A child of this window, so it closes with it.
-        QTimer.singleShot(0, lambda p=plugin: self._guides.show(p, self))
+    def _on_guide_link(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Follow a link on the guide page at ``path``: another page in place, or the browser.
+
+        The catalog decides where it goes (``GuideCatalog.follow``): a web link opens in the
+        browser, deferred off this bridge callback, and answers ``{}``; a link to another guide
+        page answers that page, drawn in the same place; anything else goes nowhere.
+        """
+        current = self._guide_catalog.document(str(data.get("path", "")))
+        if current is None:
+            return {}
+        link = self._guide_catalog.follow(current, str(data.get("href", "")))
+        if link.external:
+            from aqt.qt import QTimer
+
+            QTimer.singleShot(0, lambda: anki_compat.open_external_url(link.external))
+            return {}
+        if link.document is None:
+            return {}
+        return GuideTabs(self._guide_catalog, link.document).payload(i18n.language())
+
+    def _show_guide(self, plugin_id: str) -> None:
+        """Put feature ``plugin_id``'s pane on screen, reading its guide (a framed page's link)."""
+        self.eval_js(f"window.omniaSettings.showGuide({json.dumps(plugin_id)});")
 
     def _open_custom_dialog(self, plugin: FeaturePlugin) -> None:
         """Open a plugin's own dialog (it owns its persistence), then re-apply it."""
@@ -761,9 +787,6 @@ class SettingsDialog(WebDialog):
         if dialog is not None and dialog.exec():
             self._manager.reload(plugin.id)
             self._push_card_state(plugin.id)
-        # Its own EN | VI is a mirror of Omnia's language, pressed while this page sat behind.
-        if i18n.language() != self._shown_language:
-            self._language_changed_elsewhere()
 
     # --- the interface language ---------------------------------------------------------
     def _on_set_language(self, data: dict[str, Any]) -> None:
@@ -804,14 +827,6 @@ class SettingsDialog(WebDialog):
             relanguage = getattr(child, "relanguage", None)
             if callable(relanguage):
                 relanguage()
-
-    def _language_changed_elsewhere(self) -> None:
-        """Another window's EN | VI switched the language: redraw on the view on screen.
-
-        Asked of the page rather than done here, because only the page knows which view it is
-        showing — and whether the open pane has unsaved edits (then it waits).
-        """
-        self.eval_js(f"window.omniaSettings.rerender({json.dumps(i18n.language())});")
 
     def _push_card_state(self, plugin_id: str) -> None:
         """Re-state one feature in the open page after its settings changed.

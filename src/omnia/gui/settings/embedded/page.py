@@ -14,7 +14,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 #: One op of a page: ``(data) -> result`` sent back to the page's ``pycmd`` callback.
 PageOp = Callable[[dict[str, Any]], Any]
@@ -28,13 +28,14 @@ class FrameHost:
         eval_js: Runs a script inside the page's own document: a push the page cannot receive
             through a ``pycmd`` callback (a result computed off the Qt main thread).
         parent_widget: The window to parent a native dialog on (a file picker, a confirmation).
-        language_changed: Says Omnia's language was switched from inside the page (a guide it
-            opened), so the window is drawn again in it.
+        show_guide: Puts a feature's guide on screen, inside the window (decision item 15),
+            given its plugin id; None where the page is a window of its own, which then opens
+            the guide as it always did.
     """
 
     eval_js: Callable[[str], None]
     parent_widget: Callable[[], Any]
-    language_changed: Callable[[], None] = lambda: None
+    show_guide: Optional[Callable[[str], None]] = None
 
 
 class EmbeddedPage(ABC):

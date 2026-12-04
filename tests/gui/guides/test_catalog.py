@@ -261,3 +261,38 @@ class TestDefaultRoot:
         (deployed_addon.parents[1] / "docs" / "guidance").mkdir(parents=True)
 
         assert GuideCatalog.default_root() == deployed_addon / "guidance"
+
+
+class TestAPagesImages:
+    """An image is read under a link's rule: relative to its page, inside the root, an image."""
+
+    @pytest.fixture
+    def page(self, root: Path, catalog: GuideCatalog) -> GuideDocument:
+        (root / "smart-notes" / "images").mkdir()
+        (root / "smart-notes" / "images" / "pane.png").write_bytes(b"\x89PNG")
+        (root / "smart-notes" / "notes.txt").write_text("not an image")
+        (root / "pane.png").write_bytes(b"\x89PNG")
+        return catalog.for_plugin("smart-notes")
+
+    def test_an_image_beside_the_page_is_found(self, catalog, root, page):
+        assert catalog.image(page, "images/pane.png") == (
+            root / "smart-notes" / "images" / "pane.png"
+        ).resolve()
+
+    def test_a_shared_image_one_folder_up_is_still_inside(self, catalog, page):
+        assert catalog.image(page, "../pane.png") is not None
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "images/missing.png",
+            "notes.txt",
+            "../../secret.md",
+            "/etc/passwd",
+            "https://example.com/x.png",
+            "file:///tmp/x.png",
+            "",
+        ],
+    )
+    def test_anything_else_is_refused(self, catalog, page, source):
+        assert catalog.image(page, source) is None
