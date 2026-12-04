@@ -62,6 +62,23 @@ class TestTheShippedLibrary:
                 assert gone not in text.lower(), (name, gone)
         assert "## Install" in speaking.guide
 
+    def test_every_interview_top_row_ends_with_conversation_views_slot(self, catalog):
+        # ADR-038: the 💬 button sits at the right end of the chips row, on both sides.
+        from omnia.core.reviewer.card_slot import CardSlot
+
+        slot = CardSlot("thread_view").html
+        sample = catalog.get("interview-speaking")
+        for template in sample.note_type.templates:
+            for side in (template.front, template.back):
+                rows = re.findall(r'<div class="iv-top">(.*?)</div>', side, re.S)
+                assert rows, template.name
+                for row in rows:
+                    assert row.rstrip().endswith(slot), (template.name, row)
+        assert ".iv-top .omnia-slot { margin-left: auto; }" in sample.note_type.css
+        assert sample.manifest.is_newer_than(
+            "1.0.0"
+        )  # installed copies offer the update
+
     def test_interview_speaking_has_no_template_quizzing_the_ask_card(self, catalog):
         # The Ask card is asked by the overlay; a template reporting its own score there would
         # turn the panel off (two quizzes). Order reports its taps, and is meant to.

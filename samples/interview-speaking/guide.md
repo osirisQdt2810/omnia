@@ -195,6 +195,11 @@ trade-offs, what breaks, how you measure it.
 
 In Browse, `tag:story::<id>` lists every card of one answer.
 
+The top row of every card ends with a place kept for **Conversation View**: on a note that also
+carries its `thread::` tags, a 💬 button shows there, at the right end of the row, and opens the
+whole conversation below it. Its own guide, under Conversation View's *Details →*, explains the
+tags.
+
 ## The Ask card: three formats by memory strength
 
 The front of an Ask card always shows the question (read aloud in the interviewer's voice) and,
@@ -391,9 +396,10 @@ grade that nothing measured.
   Overdue Guard does nothing, even if the card is late. On a *say* card nothing measures, so the
   Good you press on a card twelve days late may be lowered to **Hard** by Overdue Guard.
 
-**Grading Status** shows this decision live, in a corner of the card: on the question side,
-which features will act; on the answer side, the grade the card is about to get and who decided
-it, such as *→ Again by Memory Stages*, *→ Hard by Overdue Guard* or *→ your press stands*.
+**Grading Status** shows this decision live, in Anki's bottom bar after Edit: on the question
+side, which features will act; on the answer side, the grade the card is about to get and who
+decided it, such as *→ Again by Memory Stages*, *→ Hard by Overdue Guard* or *→ your press
+stands*.
 
 ### Each card
 

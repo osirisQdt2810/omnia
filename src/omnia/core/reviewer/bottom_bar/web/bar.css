@@ -1,0 +1,69 @@
+/* Omnia's buttons in Anki's bottom bar, after Edit (core/reviewer/bottom_bar).
+ *
+ * They are plain <button>s in Anki's own page, so they take Anki's button look in light and dark
+ * mode; only their size, spacing and state colours are set here, from Anki's own variables.
+ *
+ * The row is absolutely positioned with no offsets, so it sits exactly where it would have been
+ * after Edit while taking no width from the bar's table: the answer buttons in #middle never
+ * move when a label grows, shrinks or appears. bar.js fits it into the room left before Anki's
+ * first middle button (an inline max-width): a long label is cut with an ellipsis, with little
+ * room only the icons stay (omnia-bar--cramped), and with less still the last buttons are left
+ * out (omnia-bar__btn--left-out) rather than painted under Show Answer or Again. It also gives
+ * each button Edit's height, so the row sits level with Edit.
+ */
+#omnia-bar {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#omnia-bar .omnia-bar__btn {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 18em;
+  /* Anki's buttons have a 9px margin all round: the same height as Edit, its 9px right margin
+   * before the first one, 6px between ours. */
+  margin: 9px 6px 9px 0;
+}
+/* An emoji's own line box is taller than text's; bar.js sets the button to Edit's height. */
+#omnia-bar .omnia-bar__icon {
+  flex: none;
+  line-height: 1;
+}
+#omnia-bar .omnia-bar__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Icons only: a narrower button, so both icons fit where their labels did not. */
+#omnia-bar.omnia-bar--cramped .omnia-bar__btn {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+#omnia-bar .omnia-bar__label:empty,
+#omnia-bar.omnia-bar--cramped .omnia-bar__label,
+#omnia-bar .omnia-bar__btn--left-out {
+  display: none;
+}
+#omnia-bar .omnia-bar__btn--recording {
+  border-color: var(--accent-danger, #dc2626);
+}
+#omnia-bar .omnia-bar__btn--recording .omnia-bar__icon {
+  animation: omnia-bar-pulse 1s ease-in-out infinite;
+}
+#omnia-bar .omnia-bar__btn--transcribing {
+  border-color: var(--border-focus, #3b82f6);
+}
+#omnia-bar .omnia-bar__btn--error {
+  border-color: var(--flag-2, #fb923c);
+}
+@keyframes omnia-bar-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}

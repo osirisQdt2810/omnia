@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from omnia.core.ai_presets import AIChoice, AINeed
     from omnia.core.config import ConfigRepository
     from omnia.core.providers import ProviderHub
+    from omnia.core.reviewer.bottom_bar import BottomBar
     from omnia.core.reviewer.ease_pipeline import EasePipeline
     from omnia.core.reviewer.web_injector import WebInjector
 
@@ -152,7 +153,7 @@ class AddonPaths:
 class PluginContext:
     """Everything a plugin needs, injected on enable. No globals; no reaching into ``mw``.
 
-    A plugin uses the shared seams here (``ease``, ``web``, ``providers``) instead of
+    A plugin uses the shared seams here (``ease``, ``web``, ``bar``, ``providers``) instead of
     patching Anki directly, and reads its typed ``settings`` model. Frozen so a plugin
     can't swap a seam reference; per-feature runtime state lives on the plugin instance
     (``self``), not here. ``settings`` is a snapshot taken at enable time — the manager
@@ -164,6 +165,8 @@ class PluginContext:
     log: logging.Logger
     ease: EasePipeline
     web: WebInjector
+    # Buttons in Anki's bottom bar, after Edit, and their popovers (ADR-038).
+    bar: BottomBar
     providers: ProviderHub
     paths: AddonPaths
     # The config facade + a "reload me" callback, so a plugin can persist user choices made in

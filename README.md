@@ -81,7 +81,7 @@ works on any note type, with no template editing.
 
 *Reviewing and Grading categories.* **Auto Flip** turns cards over and answers them on a timer,
 **Typing Accuracy** grades a typed answer by how much of it was right, and **Grading Status**
-shows in the card's corner which feature decides the grade, and why.
+shows in Anki's bottom bar, after Edit, which feature decides the grade, and why.
 
 ![A typed answer with one missing letter, graded Good by Typing Accuracy; the label explains why](docs/guidance/grading-status/images/typed-answer.png)
 

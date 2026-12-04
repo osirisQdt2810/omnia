@@ -33,17 +33,17 @@ force_again_after_days = 7     # if the Hard interval would exceed this, force A
 
 [grading_status]
 # show_label = true            # false hides the label; unset: hidden only if Grading Status was switched off
-position = "top_right"        # corner of the card area: top_right, top_left, bottom_right, bottom_left
+position = "bottom_bar"       # bottom_bar (Anki's bottom bar, after Edit), or a corner: top_right, top_left, bottom_right, bottom_left
 compact = false                # true: show only the ⚖ icon; hover or click it for the details
 
 [thread_view]
-thread_prefix = "thread::"     # tag naming the thread a note belongs to: thread::amazon-01
+thread_prefix = "thread::"     # tag naming the thread a note belongs to: thread::mock-01
 step_prefix = "thread-step::"  # tag giving the turn (interviewer's question number), 3 or 03
 part_prefix = "thread-part::"  # tag giving the part of the answer; only notes with one are listed
 question_field = "Prompt"      # the interviewer's question
 answer_field = "Answer"        # your part of the answer...
 fallback_field = "Back"        # ...or this field when it is empty or missing
-position = "top_left"          # corner of the card area: top_left, top_right, bottom_right, bottom_left
+position = "card_slot"         # card_slot (where the card template keeps a place; else top right), or a corner: top_right, top_left, bottom_right, bottom_left
 show_later_turns = false       # true: what comes after this card (later parts and turns) starts shown, not behind "Show the rest"
 
 [audio_speed]
@@ -201,7 +201,8 @@ language = "en"                      # two-letter code; empty = detect. ja/zh/th
 speech_provider = ""                 # "" | faster_whisper (local) | openai | openai_compatible
 local_model = ""                     # "" | tiny … large-v3; ".en" = English-only
 submit_after_transcribing = true     # typing card: fill + answer; speaking card: flip
-show_button = true                   # the 🎤 button in the corner
+show_button = true                   # the 🎤 button (false: the shortcut only)
+position = "bottom_bar"              # bottom_bar (Anki's bottom bar, after Edit), or a corner: top_right, top_left, bottom_right, bottom_left
 answer_fields = "Back, Say"          # speaking cards: the model answer
 key_phrases_field = "KeyPhrases"     # phrases separated by || or one per line
 phrase_threshold = 0.6               # share of a phrase's words that must be said

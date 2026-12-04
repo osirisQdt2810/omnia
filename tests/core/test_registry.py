@@ -31,6 +31,15 @@ class TestRegistry:
         with pytest.raises(ValueError):
             registry.register("")
 
+    def test_register_refuses_a_core_seams_namespace(self):
+        # The bottom bar routes its own pycmd messages under this name (ADR-038).
+        from omnia.core.reviewer.bottom_bar import NAMESPACE
+
+        assert NAMESPACE in registry.RESERVED_IDS
+        with pytest.raises(ValueError, match="Reserved"):
+            registry.register(NAMESPACE)
+        assert NAMESPACE not in registry.FEATURE_REGISTRY
+
     def test_register_rejects_duplicate_id(self):
         @registry.register("dup")
         class A(FeaturePlugin):

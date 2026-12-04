@@ -1,7 +1,8 @@
 """Conversation View in the reviewer: the button per card and the ``load`` handler.
 
-Drawn through the web injector: the CSS and the script library (``gui/thread_view/web``) as
-static assets on both sides, the button as per-card JS — only a tag check of the note on screen.
+Drawn through the web injector: the CSS and the script library (``gui/thread_view/web``, after
+the card-slot library of ``core/reviewer/card_slot``) as static assets on both sides, the button
+as per-card JS — only a tag check of the note on screen.
 The conversation is read on click, through the pycmd router
 (``omnia:thread_view:load:<note id>:<side>``): one search by the thread tag, then only those
 notes, never while the card is being drawn.
@@ -16,6 +17,7 @@ import omnia.gui.thread_view as _tv_gui
 from omnia.core import anki_compat
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
+from omnia.core.reviewer.card_slot import SLOT_JS
 from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.side import ANSWER, QUESTION
 from omnia.core.reviewer.web_injector import WebAsset, WebInjector
@@ -32,8 +34,9 @@ from omnia.plugins.thread_view.domain import (
 _CSS = corner_css("#omnia-thread-view", "omnia-tv--") + read_asset(
     _tv_gui.__file__, "web", "thread.css"
 )
-#: Defines ``window.omniaThreadView`` once per page; injected on both sides before the per-card JS.
-_LIB_JS = read_asset(_tv_gui.__file__, "web", "thread.js")
+#: Defines ``window.omniaSlot`` and ``window.omniaThreadView`` once per page; injected on both
+#: sides before the per-card JS.
+_LIB_JS = SLOT_JS + "\n" + read_asset(_tv_gui.__file__, "web", "thread.js")
 #: The card on screen is not in a thread: no button.
 _CLEAR_JS = "window.omniaThreadView && window.omniaThreadView.clear();"
 #: The feature was switched off: the button, its stylesheet, its listeners and the library go.

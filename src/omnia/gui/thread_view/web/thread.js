@@ -5,9 +5,12 @@
 // and every word come from plugins/thread_view/domain; none is written here. Every string
 // reaches the page through textContent, never innerHTML: the conversation is note content.
 //
-// The element is position:fixed and appended to <body>, outside Anki's #qa, so the card never
-// moves; Anki's answer buttons live in a separate webview and cannot be covered. The panel is
-// filled on click (omnia:thread_view:load:<note id>:<side>), never while the card is drawn.
+// Where the button goes (payload.slot / payload.corner): into the slot the card template keeps
+// for it (<span class="omnia-slot" data-omnia="thread_view">), through window.omniaSlot
+// (core/reviewer/card_slot), where its panel opens below it; else position:fixed in a corner, on
+// <body> outside Anki's #qa, so the card never moves. Anki's answer buttons live in a separate
+// webview and cannot be covered. The panel is filled on click
+// (omnia:thread_view:load:<note id>:<side>), never while the card is drawn.
 (function () {
   if (window.omniaThreadView) {
     return;
@@ -229,13 +232,35 @@
     }
   }
 
+  // The root's place class: omnia-tv--slot, or omnia-tv--<corner>. An open panel stays open.
+  function mark(root, where) {
+    root.className = "omnia-tv--" + where + (isOpen(root) ? " " + OPEN : "");
+  }
+
+  // In the card's slot when the setting asks for it and the card has one, else in the corner.
+  function put(root, payload) {
+    if (payload.slot && window.omniaSlot) {
+      window.omniaSlot.place(PLUGIN, root, function (slotted) {
+        mark(root, slotted ? "slot" : payload.corner);
+      });
+      return;
+    }
+    if (window.omniaSlot) {
+      window.omniaSlot.release(PLUGIN);
+    }
+    if (root.parentNode !== document.body) {
+      document.body.appendChild(root);
+    }
+    mark(root, payload.corner);
+  }
+
   // Draw the button for the card on screen. An open panel follows the same note to its other
   // side (reloaded, so the answer side shows what the question side hid) and closes on a new note.
   function render(payload) {
     var previous = current;
     current = payload;
     var root = rootNode() || build();
-    root.className = "omnia-tv--" + payload.position + (isOpen(root) ? " " + OPEN : "");
+    put(root, payload);
     relabel(root, payload.labels);
     if (!isOpen(root)) {
       return;
@@ -250,6 +275,9 @@
   // This card's note is in no thread: no button.
   function clear() {
     current = null;
+    if (window.omniaSlot) {
+      window.omniaSlot.release(PLUGIN);
+    }
     var root = rootNode();
     if (root && root.parentNode) {
       root.parentNode.removeChild(root);

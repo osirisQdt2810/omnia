@@ -13,6 +13,7 @@ from conftest import FakeCard
 
 from omnia.core.plugin import AddonPaths, PluginContext
 from omnia.core.providers import ProviderHub
+from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.web_injector import WebInjector, build_message
 from omnia.plugins.typed_accuracy import TypedAccuracyPlugin
@@ -486,6 +487,7 @@ def _context(settings, user_files: Path | None = None):
         log=logging.getLogger("omnia.test"),
         ease=EasePipeline(),
         web=WebInjector(),
+        bar=BottomBar(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(uf, _WEB_DIR, uf),
         config=None,  # not exercised by these seam tests

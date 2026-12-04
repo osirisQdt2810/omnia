@@ -13,7 +13,7 @@ _SPEC = ThreadSpec()
 
 def _note(nid: int, *tags: str, prompt: str = "Q", answer: str = "", back: str = ""):
     fields = {"Prompt": prompt, "Answer": answer or f"A{nid}", "Back": back}
-    return _SPEC.read(nid, ("thread::amazon", *tags), fields)
+    return _SPEC.read(nid, ("thread::mock", *tags), fields)
 
 
 def _thread() -> list[ThreadNote]:
@@ -28,7 +28,7 @@ def _thread() -> list[ThreadNote]:
 
 
 def _turns(current: ThreadNote, side: str, *, show_later: bool = False) -> list:
-    return Conversation.of("amazon", _thread()).panel_turns(
+    return Conversation.of("mock", _thread()).panel_turns(
         current, side, show_later=show_later
     )
 
@@ -45,17 +45,17 @@ class TestConversation:
             _note(2, "thread-step::2", "thread-part::10"),
             _note(3, "thread-step::02", "thread-part::9"),
         ]
-        conversation = Conversation.of("amazon", notes)
+        conversation = Conversation.of("mock", notes)
         assert [t.step for t in conversation.turns] == [2, 10]
         assert [p.number for p in conversation.turns[0].parts] == [9, 10]
 
     def test_a_shared_question_is_shown_once(self):
-        turn = Conversation.of("amazon", _thread()).turns[1]
+        turn = Conversation.of("mock", _thread()).turns[1]
         assert turn.questions == ("A project?",)
         assert [p.text for p in turn.parts] == ["A3", "A2"]
 
     def test_notes_without_a_part_tag_are_never_listed(self):
-        turns = Conversation.of("amazon", _thread()).turns
+        turns = Conversation.of("mock", _thread()).turns
         texts = [p.text for t in turns for p in t.parts]
         assert "whole answer" not in texts
         assert 4 not in [p.note_id for t in turns for p in t.parts]
@@ -65,16 +65,16 @@ class TestConversation:
             _note(1, "thread-part::1"),
             _note(2, "thread-step::1", "thread-part::1"),
         ]
-        turns = Conversation.of("amazon", notes).turns
+        turns = Conversation.of("mock", notes).turns
         assert [p.note_id for t in turns for p in t.parts] == [2]
 
     def test_another_threads_notes_are_left_out(self):
         other = _SPEC.read(
             9,
-            ["thread::amazon::x", "thread-step::1", "thread-part::1"],
+            ["thread::mock::x", "thread-step::1", "thread-part::1"],
             {"Answer": "o"},
         )
-        turns = Conversation.of("amazon", [*_thread(), other]).turns
+        turns = Conversation.of("mock", [*_thread(), other]).turns
         assert 9 not in [p.note_id for t in turns for p in t.parts]
 
     def test_a_wildcard_lookalike_found_by_the_search_is_left_out(self):
@@ -95,10 +95,10 @@ class TestConversation:
     def test_a_note_with_two_thread_tags_is_listed_in_both(self):
         both = _SPEC.read(
             1,
-            ["thread::amazon", "thread::google", "thread-step::1", "thread-part::1"],
+            ["thread::mock", "thread::drill", "thread-step::1", "thread-part::1"],
             {"Answer": "shared"},
         )
-        for thread in ("amazon", "google"):
+        for thread in ("mock", "drill"):
             assert Conversation.of(thread, [both]).turns[0].parts[0].text == "shared"
 
     def test_differing_questions_of_one_turn_are_all_kept(self):
@@ -107,7 +107,7 @@ class TestConversation:
             _note(2, "thread-step::1", "thread-part::2", prompt="Q two"),
             _note(3, "thread-step::1", "thread-part::3", prompt=""),
         ]
-        assert Conversation.of("amazon", notes).turns[0].questions == ("Q one", "Q two")
+        assert Conversation.of("mock", notes).turns[0].questions == ("Q one", "Q two")
 
 
 class TestSpoilers:
@@ -149,7 +149,7 @@ class TestSpoilers:
         assert [t["current"] for t in turns] == [True, False, False]
 
     def test_a_card_without_a_step_hides_every_answer_until_shown(self):
-        loose = _SPEC.read(8, ["thread::amazon"], {"Answer": "x"})
+        loose = _SPEC.read(8, ["thread::mock"], {"Answer": "x"})
         question = _turns(loose, QUESTION)
         assert [t["current"] for t in question] == [False, False, False]
         assert _hidden(question) == [
