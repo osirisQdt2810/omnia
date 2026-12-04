@@ -12,7 +12,6 @@ import json
 import logging
 
 import pytest
-from library_fakes import write_sample
 
 from omnia.plugins.sample_library.catalog import (
     ManifestError,
@@ -22,6 +21,7 @@ from omnia.plugins.sample_library.catalog import (
 )
 from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
+from tests.plugins.sample_library.library_fakes import write_sample
 
 
 class TestCatalogListing:

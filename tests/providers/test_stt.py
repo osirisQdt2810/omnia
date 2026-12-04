@@ -9,7 +9,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import FakeHttpClient
 
 from omnia.core.network.http import MultipartFile, UrllibHttpClient, encode_multipart
 from omnia.core.providers import ProviderHub
@@ -32,6 +31,7 @@ from omnia.core.runtime.speech.sidecar import (
     local_model_names,
     local_model_size_mb,
 )
+from tests.conftest import FakeHttpClient
 
 # Typed out by hand: a registered name is a persisted config value ([stt.<name>]), so a rename
 # is a migration and must show up as a failing diff here, not pass a derived check.

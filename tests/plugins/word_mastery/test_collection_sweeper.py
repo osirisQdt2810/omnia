@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 
 import pytest
-from mastery_fakes import NOW, TODAY, FakeCollection
 
 from omnia.core import anki_compat
 from omnia.plugins.word_mastery.logic import (
@@ -24,6 +23,7 @@ from omnia.plugins.word_mastery.sweeper import (
     CollectionSweeper,
     SweepRunner,
 )
+from tests.plugins.word_mastery.mastery_fakes import NOW, TODAY, FakeCollection
 
 _ROLES = {"Vocab": NoteTypeRoles.of(relation=["Synonym"], truth=["Typed"])}
 

@@ -7,9 +7,6 @@ pending ones included, and the bare strings of one area::
     python tests/i18n/i18n_collect.py                 # coverage table
     python tests/i18n/i18n_collect.py smart_notes     # + that area's findings (area or glob)
 
-Named ``i18n_collect`` rather than ``collect``: pytest puts every non-package test folder on
-``sys.path``, so a generic name would shadow (or be shadowed by) any other ``collect`` module.
-
 Four scanners, one result shape:
 
 * :class:`PythonScanner` (``ast``) — ``Text(...)``/``t(...)`` pairs, the ways a pair goes wrong
@@ -1466,7 +1463,7 @@ def _main(argv: Iterable[str]) -> int:
 
 if __name__ == "__main__":  # pragma: no cover - a developer tool
     sys.path.insert(0, str(SRC.parent))
-    sys.path.insert(0, str(REPO / "tests"))
-    import conftest  # noqa: F401  (installs the aqt/anki stubs before omnia is imported)
+    sys.path.insert(0, str(REPO))
+    import tests.conftest  # noqa: F401  (installs the aqt/anki stubs before omnia is imported)
 
     raise SystemExit(_main(sys.argv[1:]))

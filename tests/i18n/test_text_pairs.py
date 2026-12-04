@@ -19,6 +19,7 @@ import pytest
 
 from omnia.core import i18n
 from omnia.core.i18n import Text, UiLanguage, message_of, t, tr
+from tests.conftest import REPO_ROOT
 
 
 class _Repo:
@@ -192,11 +193,10 @@ class TestUiLanguage:
     def test_a_fresh_install_seeded_from_the_template_still_falls_back(self, tmp_path):
         # A stored "en" in the shipped template would win over the legacy keys and Anki's
         # language for every file-backed install — the template leaves the key unset.
-        from pathlib import Path
 
         from omnia.core.config.loader import TomlConfigLoader
 
-        templates = Path(__file__).resolve().parents[2] / "config"
+        templates = REPO_ROOT / "config"
         loader = TomlConfigLoader(tmp_path, template_dir=templates)
 
         class _Seeded:

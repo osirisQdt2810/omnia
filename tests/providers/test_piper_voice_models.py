@@ -26,6 +26,7 @@ from omnia.core.providers.tts.voice_models import (
     _catalog_entry,
     bundled_models_dir,
 )
+from tests.conftest import REPO_ROOT
 
 _VOICE = "te_ST-fake-medium"
 
@@ -626,7 +627,7 @@ class TestShippedCatalog:
                     "-p",
                     f"HEAD:models/piper/{model.weights.filename}",
                 ],
-                cwd=Path(__file__).resolve().parents[2],
+                cwd=REPO_ROOT,
                 capture_output=True,
                 text=True,
                 check=False,

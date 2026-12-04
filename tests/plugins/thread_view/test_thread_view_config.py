@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from tests.conftest import REPO_ROOT
+
 try:  # stdlib on Python 3.11+; the vendored tomli covers 3.10 (same fallback as loader.py)
     import tomllib  # noqa: TID251 - guarded below for Python 3.10
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
     import tomli as tomllib  # type: ignore[no-redef]
 
-from pathlib import Path
 
 from omnia.plugins.thread_view.config import ThreadViewSettings
 
@@ -42,6 +43,6 @@ class TestThreadViewSettings:
         assert settings.dict()["future"] == 1
 
     def test_the_example_config_mirrors_the_model_defaults(self):
-        example = Path(__file__).resolve().parents[3] / "config/features.example.toml"
+        example = REPO_ROOT / "config/features.example.toml"
         section = tomllib.loads(example.read_text(encoding="utf-8"))["thread_view"]
         assert section == ThreadViewSettings().dict()

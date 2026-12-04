@@ -16,10 +16,12 @@ from typing import Optional
 import pytest
 
 # --- make `import omnia` resolve to src/omnia ---------------------------------------
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-_SRC = _REPO_ROOT / "src"
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
+#: The checkout's root and its ``src/`` folder. A test reaches the repo through these, never
+#: through ``Path(__file__).parents[N]``: that depth changes whenever a test file moves.
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_ROOT = REPO_ROOT / "src"
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
 
 # Mirror Anki's runtime: the add-on's third-party deps come ONLY from the repo-root
 # vendor/universal (Anki's bundled Python has no pip packages). Appending it — exactly as the
@@ -28,7 +30,7 @@ if str(_SRC) not in sys.path:
 # wouldn't exist in Anki. Only the test RUNNER (pytest) need be installed in the host
 # interpreter. See also the hermetic guard in tests/providers/test_anki_runtime.py, which
 # proves this with site-packages stripped.
-_VENDOR = _REPO_ROOT / "vendor" / "universal"
+_VENDOR = REPO_ROOT / "vendor" / "universal"
 if _VENDOR.is_dir() and str(_VENDOR) not in sys.path:
     sys.path.append(str(_VENDOR))
 
@@ -352,7 +354,7 @@ def _seed_config_dir(dest: Path) -> Path:
     """
     import shutil
 
-    src = _REPO_ROOT / "config"
+    src = REPO_ROOT / "config"
     for template in src.glob("*.example.toml"):
         shutil.copy(template, dest / template.name)
     return dest
@@ -534,7 +536,7 @@ def _real_config_dir() -> Path:
     # Anki updates); that's where the running add-on writes providers.toml + .secrets, so the
     # real-provider integration tests read their credentials from there. (This dir is gitignored,
     # so building a repo over it never pollutes the tracked tree with seeded live *.toml.)
-    return _REPO_ROOT / "user_files" / "config"
+    return REPO_ROOT / "user_files" / "config"
 
 
 def llm_sub_has_credentials(provider: str, sub) -> bool:
@@ -854,9 +856,8 @@ def config_dir(tmp_path):
     One copy of the path now, and it refuses to be wrong quietly.
     """
     import shutil
-    from pathlib import Path
 
-    src = Path(__file__).resolve().parents[1] / "config"
+    src = REPO_ROOT / "config"
     templates = sorted(src.glob("*.example.toml"))
     assert templates, f"no config templates under {src}"
     # Its own subdirectory, as in the add-on (`config/` beside the package), so `tmp_path`

@@ -9,7 +9,8 @@ Everything Qt (``_show``, ``_render``) is replaced, because none of it decides a
 from __future__ import annotations
 
 import pytest
-from aqt_stubs import install_gui_stubs
+
+from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 

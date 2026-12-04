@@ -19,7 +19,6 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from conftest import FakeHttpClient
 
 from omnia.core.network.http import RetryPolicy, UrllibHttpClient
 from omnia.core.providers import create_tts_provider
@@ -38,6 +37,7 @@ from omnia.core.providers.tts.kokoro import (
 from omnia.core.providers.tts.registry import TTS_REGISTRY
 from omnia.core.providers.tts.voice_models import DownloadFeedback
 from omnia.core.runtime.native_runtime import NATIVE_RUNTIMES
+from tests.conftest import FakeHttpClient
 
 _REQUIRED_VOICES = {
     "af_heart",

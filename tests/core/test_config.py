@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.conftest import REPO_ROOT
+
 try:  # stdlib on Python 3.11+; the vendored tomli covers 3.10 (same fallback as loader.py)
     import tomllib  # noqa: TID251 - guarded below for Python 3.10
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
@@ -702,10 +704,9 @@ class TestTheExampleDescribesWhatShips:
     """
 
     def _example(self) -> str:
-        from pathlib import Path
-
-        root = Path(__file__).resolve().parents[2]
-        return (root / "config" / "providers.example.toml").read_text(encoding="utf-8")
+        return (REPO_ROOT / "config" / "providers.example.toml").read_text(
+            encoding="utf-8"
+        )
 
     def test_the_provider_really_does_require_a_key(self):
         """The fact the example now documents. If this ever stops being true, the example is

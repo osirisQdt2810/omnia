@@ -16,13 +16,13 @@ from __future__ import annotations
 import json
 import re
 import statistics
-from pathlib import Path
 
 import pytest
 
-_ROOT = Path(__file__).resolve().parents[3]
-_DATA = _ROOT / "tests" / "benchmarks" / "data"
-_CONFIG = _ROOT / "src" / "omnia" / "plugins" / "smart_notes" / "config.py"
+from tests.conftest import REPO_ROOT, SRC_ROOT
+
+_DATA = REPO_ROOT / "tests" / "benchmarks" / "data"
+_CONFIG = SRC_ROOT / "omnia" / "plugins" / "smart_notes" / "config.py"
 
 # ``#   8x10     1162.5 s  (1110–1215)     9.0%    794.5      0   89.50%      138.5``
 _ROW = re.compile(
@@ -126,7 +126,7 @@ def test_the_prose_figures_match_the_table(table):
     """
     calls = {arm: match.group("calls") for arm, match in table.items()}
     config_text = _CONFIG.read_text(encoding="utf-8")
-    envs_text = (_ROOT / "src" / "omnia" / "envs.py").read_text(encoding="utf-8")
+    envs_text = (SRC_ROOT / "omnia" / "envs.py").read_text(encoding="utf-8")
     assert (
         f"K = 10 sent {calls['8x10']} provider calls and K = 20 sent {calls['8x20']}"
         in config_text
@@ -139,9 +139,9 @@ def test_the_prose_figures_match_the_table(table):
 
 def test_the_tooltip_quotes_both_runs_not_a_fractional_mean(hundred_notes):
     """The pane is user-facing, so it names the two runs rather than their .5 mean."""
-    page = (
-        _ROOT / "src" / "omnia" / "gui" / "smart_notes" / "web" / "page.html"
-    ).read_text(encoding="utf-8")
+    page = (SRC_ROOT / "omnia" / "gui" / "smart_notes" / "web" / "page.html").read_text(
+        encoding="utf-8"
+    )
     runs = sorted(_logical_calls(r["counts"]) for r in hundred_notes["8x10"])
     solo = {_logical_calls(r["counts"]) for r in hundred_notes["8x1"]}
     assert (

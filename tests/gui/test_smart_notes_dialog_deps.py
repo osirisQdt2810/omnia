@@ -22,11 +22,9 @@ import pytest
 # Importing any ``dialogs.controllers.*`` submodule first runs the ``dialogs`` package
 # __init__, which loads studio.py + prompt.py (and web_dialog.py) — so the Qt symbols all of
 # those import at module top have to be in place before the import below runs.
-from aqt_stubs import install_gui_stubs
+from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
-
-from conftest import FakeLLMProvider as _FakeLLMProvider  # noqa: E402
 
 from omnia.gui.smart_notes.dialogs.controllers.ai_settings_link import (  # noqa: E402
     AiSettingsLinkController,
@@ -47,6 +45,7 @@ from omnia.plugins.smart_notes.config import (  # noqa: E402
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
+from tests.conftest import FakeLLMProvider as _FakeLLMProvider  # noqa: E402
 
 
 def _fake_ctx(**overrides: Any) -> types.SimpleNamespace:
@@ -304,9 +303,8 @@ class TestRewriteEdgesThreadRouting:
     is a native Qt segfault)."""
 
     def test_push_is_in_the_success_callback_not_the_worker(self, monkeypatch):
-        from conftest import FakeLLMProvider
-
         from omnia.core import anki_compat
+        from tests.conftest import FakeLLMProvider
 
         monkeypatch.setattr(
             anki_compat,
@@ -359,9 +357,8 @@ class TestRewriteEdgesThreadRouting:
 
 class TestImprovePinnedThreadRouting:
     def test_push_is_in_the_success_callback_not_the_worker(self, monkeypatch):
-        from conftest import FakeLLMProvider
-
         from omnia.core import anki_compat
+        from tests.conftest import FakeLLMProvider
 
         monkeypatch.setattr(
             anki_compat, "note_type_field_names", lambda nt: ["Word", "Definition"]
@@ -610,9 +607,8 @@ class TestClassifyDepsThreadRouting:
     every other test and crash users — this catches it."""
 
     def test_push_is_in_the_success_callback_not_the_worker(self, monkeypatch):
-        from conftest import FakeLLMProvider
-
         from omnia.core import anki_compat
+        from tests.conftest import FakeLLMProvider
 
         captured: dict = {}
 

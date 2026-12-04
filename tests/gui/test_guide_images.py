@@ -6,16 +6,13 @@ cursor and the image reader) are small fakes with the same method names.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Optional
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from aqt_stubs import install_gui_stubs
+from tests.gui.aqt_stubs import install_gui_stubs
 
 SCROLL_BAR = 15
 FRAME = 1

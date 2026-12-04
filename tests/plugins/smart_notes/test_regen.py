@@ -15,7 +15,6 @@ Two things are pinned here that ordinary unit tests would let slide:
 from __future__ import annotations
 
 import pytest
-from conftest import FakeLLMProvider, FakeTTSProvider
 
 from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.core.providers import ProviderError
@@ -37,6 +36,7 @@ from omnia.plugins.smart_notes.provenance import (
     to_store,
     unstamp,
 )
+from tests.conftest import FakeLLMProvider, FakeTTSProvider
 
 
 class _FakeNote:

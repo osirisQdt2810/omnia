@@ -9,9 +9,10 @@ completeness test cannot see this: the pair exists, it is just flattened too ear
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[2] / "src" / "omnia"
+from tests.conftest import SRC_ROOT
+
+SRC = SRC_ROOT / "omnia"
 EARLY = {"tr", "t", "message_of"}
 
 

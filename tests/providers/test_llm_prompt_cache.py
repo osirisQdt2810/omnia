@@ -15,13 +15,13 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
-from conftest import FakeHttpClient, FakeLLMProvider
 
 from omnia.core.config.models import OpenAICompatibleLLMSettings
 from omnia.core.providers.llm.base import LLMProvider, PromptParts
 from omnia.core.providers.llm.gemini import GeminiProvider
 from omnia.core.providers.llm.gemini_vertex import GeminiVertexProvider
 from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
+from tests.conftest import FakeHttpClient, FakeLLMProvider
 
 _GEMINI_TEXT = {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
 _OPENAI_TEXT = {"choices": [{"message": {"content": "ok"}}]}

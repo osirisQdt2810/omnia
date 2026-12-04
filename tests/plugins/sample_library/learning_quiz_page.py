@@ -20,12 +20,12 @@ import json
 import re
 from collections.abc import Mapping
 from html.parser import HTMLParser
-from pathlib import Path
 from typing import Any
 
 from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
+from tests.conftest import REPO_ROOT
 
-SAMPLE_DIR = Path(__file__).resolve().parents[3] / "samples" / "learning-quiz"
+SAMPLE_DIR = REPO_ROOT / "samples" / "learning-quiz"
 
 _TAG = re.compile(r"\{\{(.*?)\}\}", re.S)
 _EMPTY_HTML = re.compile(r"<br\s*/?>|<div>|</div>|&nbsp;|\s", re.I)

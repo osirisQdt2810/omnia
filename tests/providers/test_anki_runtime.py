@@ -13,21 +13,19 @@ from __future__ import annotations
 import subprocess
 import sys
 import textwrap
-from pathlib import Path
 
 import pytest
-from conftest import _can_reach
 
-_REPO = Path(__file__).resolve().parents[2]
-_SRC = _REPO / "src"
-_VENDOR = _REPO / "vendor" / "universal"
+from tests.conftest import REPO_ROOT, SRC_ROOT, _can_reach
+
+_VENDOR = REPO_ROOT / "vendor" / "universal"
 
 # Prologue every child runs: become an Anki-like interpreter — drop site-packages / the dev
 # venv, keep stdlib, and add only the add-on source + its vendored (pure-Python) deps.
 _HERMETIC_PRELUDE = f"""
 import sys
 sys.path = [p for p in sys.path if 'site-packages' not in p and '.venv' not in p]
-sys.path.insert(0, {str(_SRC)!r})
+sys.path.insert(0, {str(SRC_ROOT)!r})
 sys.path.append({str(_VENDOR)!r})
 """
 
