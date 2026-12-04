@@ -34,7 +34,7 @@ import socket
 import subprocess
 import threading
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional, Protocol, runtime_checkable
@@ -43,6 +43,7 @@ from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.network.pinned_download import DownloadFeedback, PinnedDownloader
 from omnia.core.providers.errors import ProviderError
+from omnia.core.runtime.runtime_log import RuntimeLog
 from omnia.core.runtime.standalone_python import StandalonePython
 
 _logger = get_logger("native_runtime")
@@ -137,6 +138,22 @@ _WINDOWS_PYTHON_SEARCH_GLOBS: tuple[tuple[str, str], ...] = (
 _STRIPPED_CHILD_ENV = ("PYTHONPATH", "PYTHONHOME")
 
 
+def _feed_stdin(stdin: Any, data: bytes | None) -> None:
+    """Write ``data`` to a child's stdin and close it (a closed pipe is the child's EOF)."""
+    if stdin is None:
+        return
+    try:
+        if data:
+            stdin.write(data)
+    except OSError:  # the child exited without reading; its exit code says why
+        _logger.debug("child closed stdin before reading it", exc_info=True)
+    finally:
+        try:
+            stdin.close()
+        except OSError:
+            _logger.debug("closing a child's stdin failed", exc_info=True)
+
+
 def _within(version: tuple[int, int], spec: NativeRuntimeSpec) -> bool:
     """Whether ``version`` satisfies ``spec``'s ``min_python`` floor and ``max_python`` ceiling."""
     if version < spec.min_python:
@@ -168,11 +185,13 @@ class NativeRuntimeSpec:
         size_hint: Human-readable download size the user is about to fetch (e.g. ``"~50 MB"``,
             ``"~2 GB"``), shown next to the enable toggle.
         server_argv: argv template for ``mode="server"``. Supports the placeholder tokens
-            ``{python}`` (the venv python), ``{bin}`` (the venv scripts dir), ``{host}`` and
-            ``{port}``, substituted per-launch.
-        cli_argv: argv template for ``mode="cli"``. Supports ``{python}`` (the venv python)
-            and ``{bin}`` (the venv scripts dir); caller-supplied ``extra_argv`` is appended
-            after it (see ``run_in_venv`` / ``run_capture_in_venv``).
+            ``{python}`` (the venv python), ``{bin}`` (the venv scripts dir), ``{home}`` (the
+            runtime's data folder inside the venv), ``{host}`` and ``{port}``, plus whatever
+            the caller passes to ``ensure_running(extra=...)`` (e.g. ``{mode}``), substituted
+            per-launch.
+        cli_argv: argv template for ``mode="cli"``. Supports ``{python}``, ``{bin}`` and
+            ``{home}``; caller-supplied ``extra_argv`` is appended after it (see
+            ``run_in_venv`` / ``run_capture_in_venv``).
         host: Bind/connect host for ``mode="server"``.
         port: Fixed port, or ``0`` to let the manager/caller pick a free one.
         min_python: Minimum host-Python ``(major, minor)`` the runtime's packages require.
@@ -183,6 +202,8 @@ class NativeRuntimeSpec:
             no ceiling. For a runtime whose package caps the interpreter (kokoro declares
             ``<3.13``): without it the bootstrap would pick the best-ranked 3.13 and pip would
             reject the package with no hint that a 3.12 sitting next to it would have worked.
+        log_name: File name of the server's log under ``<venv>/logs`` (e.g. ``"gateway.log"``),
+            or ``""`` to discard its output as before. See :class:`RuntimeLog`.
     """
 
     name: str
@@ -197,6 +218,7 @@ class NativeRuntimeSpec:
     port: int = 0
     min_python: tuple[int, int] = (3, 9)
     max_python: Optional[tuple[int, int]] = None
+    log_name: str = ""
 
     def __post_init__(self) -> None:
         if (
@@ -238,6 +260,13 @@ class NativeRuntimeSpec:
         if self.mode == "cli" and not self.cli_argv:
             raise ValueError(
                 f"NativeRuntimeSpec {self.name!r}: mode='cli' requires cli_argv"
+            )
+        if self.log_name and (
+            Path(self.log_name).name != self.log_name or self.log_name in (".", "..")
+        ):
+            raise ValueError(
+                f"NativeRuntimeSpec {self.name!r}: log_name must be a bare file name, "
+                f"got {self.log_name!r}"
             )
 
 
@@ -334,11 +363,26 @@ class ProcessRunner(Protocol):
         """
         ...
 
-    def popen(self, argv: Sequence[str]) -> Any:
+    def popen(self, argv: Sequence[str], *, log: Path | None = None) -> Any:
         """Spawn ``argv`` as a long-lived process.
 
-        Returns a handle exposing ``.poll()``/``.terminate()``/``.wait()``/``.kill()``
-        (e.g. :class:`subprocess.Popen`); used for the persistent server.
+        ``log`` (if given) receives the child's stdout and stderr, appended; otherwise both are
+        discarded. Returns a handle exposing ``.poll()``/``.terminate()``/``.wait()``/
+        ``.kill()`` (e.g. :class:`subprocess.Popen`); used for the persistent server.
+        """
+        ...
+
+    def run_streaming(
+        self,
+        argv: Sequence[str],
+        *,
+        input: bytes | None = None,
+        on_line: Callable[[str], None] | None = None,
+    ) -> tuple[int, bytes]:
+        """Run ``argv`` to completion, handing each output line to ``on_line`` as it arrives.
+
+        stderr is folded into stdout (captured, never inherited). ``input`` (if given) is
+        written to the child's stdin, which is then closed. Returns ``(exit_code, output)``.
         """
         ...
 
@@ -419,18 +463,74 @@ class SubprocessRunner:
         )
         return completed.returncode, completed.stdout or b""
 
-    def popen(self, argv: Sequence[str]) -> subprocess.Popen[bytes]:
+    def popen(
+        self, argv: Sequence[str], *, log: Path | None = None
+    ) -> subprocess.Popen[bytes]:
         # stdin is a pipe nobody writes to: it closes when this process dies, however it dies,
         # which is how a server that watches its stdin (kokoro's) knows to exit instead of being
         # orphaned by an Anki crash. A server that never reads stdin is unaffected.
-        return subprocess.Popen(
+        if log is None:
+            return subprocess.Popen(
+                list(argv),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=_NO_WINDOW,
+                env=_child_env(),
+            )
+        # The child gets its own copy of the descriptor; ours closes as soon as it is spawned.
+        with log.open("ab") as sink:
+            return subprocess.Popen(
+                list(argv),
+                stdin=subprocess.PIPE,
+                stdout=sink,
+                stderr=subprocess.STDOUT,
+                creationflags=_NO_WINDOW,
+                env=_child_env(),
+            )
+
+    def run_streaming(
+        self,
+        argv: Sequence[str],
+        *,
+        input: bytes | None = None,
+        on_line: Callable[[str], None] | None = None,
+    ) -> tuple[int, bytes]:
+        # Unbuffered, or a Python child's progress lines sit in its pipe buffer and all arrive
+        # at the end — the opposite of what streaming them is for.
+        env = _child_env()
+        env["PYTHONUNBUFFERED"] = "1"
+        proc = subprocess.Popen(
             list(argv),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             creationflags=_NO_WINDOW,
-            env=_child_env(),
+            env=env,
         )
+        # stdin is written from its own thread: a child that prints before it reads would
+        # otherwise fill the stdout pipe while we block on a stdin write nobody is draining.
+        feeder = threading.Thread(
+            target=_feed_stdin, args=(proc.stdin, input), daemon=True
+        )
+        feeder.start()
+        output = bytearray()
+        try:
+            assert proc.stdout is not None  # stdout=PIPE above
+            for raw in iter(proc.stdout.readline, b""):
+                output.extend(raw)
+                if on_line is not None:
+                    on_line(raw.decode("utf-8", "replace").rstrip("\r\n"))
+            code = proc.wait()
+        finally:
+            # A callback that raised (or an interrupt) must not leave the child running.
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            if proc.stdout is not None:
+                proc.stdout.close()
+            feeder.join(timeout=5)
+        return code, bytes(output)
 
     def is_listening(self, host: str, port: int, timeout: float = 1.0) -> bool:
         try:
@@ -740,6 +840,28 @@ class NativeRuntimeManager:
         exe = f"{name}.exe" if _IS_WINDOWS else name
         return self.venv_bin_dir(spec) / exe
 
+    def home_dir(self, spec: NativeRuntimeSpec) -> Path:
+        """The runtime's own data folder, ``<venv>/home`` — the ``{home}`` placeholder.
+
+        Inside the venv on purpose (ADR-029): what a runtime fetches for itself (engine builds,
+        models) goes when the runtime is uninstalled.
+        """
+        return self.venv_dir(spec) / "home"
+
+    def log(self, spec: NativeRuntimeSpec) -> RuntimeLog | None:
+        """The server log of ``spec`` (``<venv>/logs/<log_name>``), or None without a log_name."""
+        if not spec.log_name:
+            return None
+        return RuntimeLog(self.venv_dir(spec) / "logs" / spec.log_name)
+
+    def _placeholders(self, spec: NativeRuntimeSpec) -> dict[str, str]:
+        """The placeholder tokens every argv template of ``spec`` may use."""
+        return {
+            "{python}": str(self.venv_python(spec)),
+            "{bin}": str(self.venv_bin_dir(spec)),
+            "{home}": str(self.home_dir(spec)),
+        }
+
     def _marker_path(self, spec: NativeRuntimeSpec) -> Path:
         return self.venv_dir(spec) / _INSTALL_MARKER
 
@@ -858,12 +980,8 @@ class NativeRuntimeManager:
         Holds the per-spec install lock so it can't delete the venv while an install is running.
         """
         with self._install_lock(spec):
-            with self._servers_lock:
-                server = self._servers.pop(spec.name, None)
-            # Terminate OUTSIDE the servers lock so the (bounded) wait doesn't block a concurrent
-            # caller; still under the install lock so an install can't race the venv deletion.
-            if server is not None:
-                self._terminate(server.proc)
+            # Still under the install lock, so an install can't race the venv deletion.
+            self.stop(spec)
             shutil.rmtree(self.venv_dir(spec), ignore_errors=True)
 
     def require_installed(self, spec: NativeRuntimeSpec) -> None:
@@ -893,14 +1011,25 @@ class NativeRuntimeManager:
             )
 
     # -- server (mode='server') -----------------------------------------------------------
-    def ensure_running(self, spec: NativeRuntimeSpec) -> tuple[str, int]:
+    def ensure_running(
+        self,
+        spec: NativeRuntimeSpec,
+        *,
+        extra: Mapping[str, str] | None = None,
+    ) -> tuple[str, int]:
         """Ensure ``spec``'s sidecar server is listening; start it if needed.
 
         Reuses an already-listening server. Otherwise requires the venv to be installed
         (raising if not — installs are an explicit user toggle, never auto-run here), picks a
         port (``spec.port`` or a free one), launches ``server_argv`` (with ``{python}`` /
-        ``{bin}`` / ``{host}`` / ``{port}`` substituted), polls until it listens, and tracks
-        it for cleanup.
+        ``{bin}`` / ``{home}`` / ``{host}`` / ``{port}`` substituted), polls until it listens,
+        and tracks it for cleanup. With a ``log_name`` the server's output goes to its
+        :meth:`log`, the previous run kept beside it.
+
+        Args:
+            spec: The server runtime.
+            extra: More placeholders for this launch, keyed WITHOUT braces —
+                ``{"mode": "cpu"}`` fills ``{mode}``. They never override the built-in ones.
 
         Returns:
             The ``(host, port)`` the server listens on.
@@ -929,17 +1058,19 @@ class NativeRuntimeManager:
                 server = existing
             else:
                 self.require_installed(spec)
-                argv = self._substitute(
-                    spec.server_argv,
-                    {
-                        "{python}": str(self.venv_python(spec)),
-                        "{bin}": str(self.venv_bin_dir(spec)),
-                        "{host}": host,
-                        "{port}": str(port),
-                    },
-                )
+                replacements = {
+                    f"{{{key}}}": value for key, value in (extra or {}).items()
+                }
+                replacements.update(self._placeholders(spec))
+                replacements.update({"{host}": host, "{port}": str(port)})
+                argv = self._substitute(spec.server_argv, replacements)
+                log = self.log(spec)
                 try:
-                    proc = self._runner.popen(argv)
+                    if log is None:
+                        proc = self._runner.popen(argv)
+                    else:
+                        log.rotate()
+                        proc = self._runner.popen(argv, log=log.path)
                 except OSError as exc:
                     raise ProviderError(
                         Text(
@@ -985,9 +1116,9 @@ class NativeRuntimeManager:
     ) -> list[str]:
         """Build the full one-shot argv: substituted ``cli_argv`` + the per-call ``extra_argv``.
 
-        Substitutes ``{python}`` (the venv python) and ``{bin}`` (the venv scripts dir) in
-        ``cli_argv``, then appends ``extra_argv``. Requires ``mode="cli"`` and an installed
-        runtime (the run paths never auto-install — ADR-005 opt-in model).
+        Substitutes ``{python}`` (the venv python), ``{bin}`` (the venv scripts dir) and
+        ``{home}`` in ``cli_argv``, then appends ``extra_argv``. Requires ``mode="cli"`` and an
+        installed runtime (the run paths never auto-install — ADR-005 opt-in model).
 
         Raises:
             ProviderError: If ``spec.mode`` is not ``"cli"``, or the runtime is not installed.
@@ -997,13 +1128,7 @@ class NativeRuntimeManager:
                 f"{spec.name}: run_in_venv requires mode='cli', got {spec.mode!r}."
             )
         self.require_installed(spec)
-        argv = self._substitute(
-            spec.cli_argv,
-            {
-                "{python}": str(self.venv_python(spec)),
-                "{bin}": str(self.venv_bin_dir(spec)),
-            },
-        )
+        argv = self._substitute(spec.cli_argv, self._placeholders(spec))
         return [*argv, *extra_argv]
 
     def run_in_venv(
@@ -1040,6 +1165,61 @@ class NativeRuntimeManager:
         """
         return self._runner.run_capture(self._cli_argv(spec, extra_argv), input=input)
 
+    # -- admin commands + stop ------------------------------------------------------------
+    def run_tool(
+        self,
+        spec: NativeRuntimeSpec,
+        argv: Sequence[str],
+        *,
+        stdin: bytes | None = None,
+        on_line: Callable[[str], None] | None = None,
+    ) -> tuple[int, bytes]:
+        """Run one admin command of an installed runtime, whatever its mode.
+
+        For what a server runtime needs done besides serving — omnia-llm's ``init``,
+        ``engines fetch``, ``token adopt`` — which ``cli_argv`` (one fixed command) cannot
+        express. ``argv`` is the whole command and may use ``{python}``, ``{bin}`` and
+        ``{home}``. A secret goes through ``stdin``, never ``argv``: an argument is visible to
+        every process on the machine and lands in crash reports; stdin is not. Nothing here
+        logs the argv, the stdin or the output.
+
+        Args:
+            spec: The installed runtime.
+            argv: The command template.
+            stdin: Bytes written to the command's stdin, which is then closed.
+            on_line: Called with each output line as it arrives (stdout and stderr merged),
+                for a progress display; runs on the calling thread.
+
+        Returns:
+            ``(exit_code, output)``; a non-zero code is the caller's to interpret.
+
+        Raises:
+            ProviderError: The runtime is not installed, or the command could not start.
+        """
+        self.require_installed(spec)
+        command = self._substitute(argv, self._placeholders(spec))
+        try:
+            return self._runner.run_streaming(command, input=stdin, on_line=on_line)
+        except OSError as exc:
+            raise ProviderError(
+                Text(
+                    "{name}: could not run {tool}: {error}",
+                    "{name}: không chạy được {tool}: {error}",
+                ).format(name=spec.name, tool=Path(command[0]).name, error=exc)
+            ) from exc
+
+    def stop(self, spec: NativeRuntimeSpec) -> None:
+        """Stop ``spec``'s server if this manager started it; the venv stays installed.
+
+        A no-op when nothing is tracked — including a server another Anki started, which this
+        manager never owned. The next :meth:`ensure_running` starts a fresh one.
+        """
+        with self._servers_lock:
+            server = self._servers.pop(spec.name, None)
+        # Terminate OUTSIDE the lock: the (bounded) wait must not block a concurrent caller.
+        if server is not None:
+            self._terminate(server.proc)
+
     # -- cleanup --------------------------------------------------------------------------
     def shutdown_all(self) -> None:
         """Terminate every sidecar server this manager started (safe from ``atexit``)."""
@@ -1066,7 +1246,7 @@ class NativeRuntimeManager:
 
     @staticmethod
     def _substitute(argv: Sequence[str], replacements: dict[str, str]) -> list[str]:
-        """Substitute placeholder tokens (``{python}``, ``{bin}``, …) in an argv template.
+        """Substitute placeholder tokens (``{python}``, ``{bin}``, ``{home}``, …) in an argv.
 
         Replacement is by substring so a placeholder embedded in a larger argument is handled
         too — e.g. ``"{bin}/viettts"`` expands to ``"<venv>/bin/viettts"``, while a standalone
