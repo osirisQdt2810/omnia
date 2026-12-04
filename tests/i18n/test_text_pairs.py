@@ -1,7 +1,4 @@
 """``core/i18n``: the Text pair, the resolvers, the language state and the ``[ui] language`` setting.
-
-Named ``test_text_pairs`` rather than ``test_text``: ``tests/core/test_text.py`` exists, and
-test folders are not packages here, so two files of one name cannot both be collected.
 """
 
 from __future__ import annotations
