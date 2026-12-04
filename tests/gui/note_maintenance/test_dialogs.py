@@ -18,6 +18,11 @@ from typing import Any
 
 import pytest
 
+from tests.gui.aqt_stubs import install_gui_stubs
+
+# Every Qt name the panel and its shared controls import, whichever test file runs first: the
+# panel's list below grew one name at a time and still missed QSizePolicy when run on its own.
+install_gui_stubs()
 _qt = sys.modules["aqt.qt"]
 for _name in (
     "QAbstractItemView",
@@ -101,7 +106,7 @@ from omnia.gui.note_maintenance.preview_dialog import (  # noqa: E402
     _PreviewTree,
 )
 from omnia.gui.note_type_selection import NoteTypeSelection  # noqa: E402
-from omnia.plugins.note_maintenance.field_choices import FieldChoices  # noqa: E402
+from omnia.gui.settings.controls.field_choices import FieldChoices  # noqa: E402
 from omnia.plugins.note_maintenance.registry import build_tasks  # noqa: E402
 from omnia.plugins.note_maintenance.runner import in_run_order  # noqa: E402
 from omnia.plugins.note_maintenance.settings_merge import (  # noqa: E402

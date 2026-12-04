@@ -112,6 +112,8 @@ def control_for(field: ConfigField) -> str:
         return "shortcut"
     if kind in ("deck", "note_type"):
         return "picker"
+    # A field option (``note_field``/``field_map``) needs the note type it belongs to, which only
+    # a per-note-type host has; the Qt form draws it there. No generic form declares one yet.
     return "text"
 
 
