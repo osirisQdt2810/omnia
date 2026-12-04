@@ -206,6 +206,53 @@ class TestOpenAIStreamParsing:
         list(provider.stream_text(_PARTS))
         assert provider.last_usage == {"in": 9, "out": 3, "total": 12}
 
+    def test_an_early_stop_leaves_no_earlier_calls_usage_behind(self):
+        provider = _openai(FakeHttpClient(data=_sse(_delta("a"), _delta("b"), _USAGE)))
+        provider.last_usage = {"in": 999, "out": 999, "total": 1998}
+        stream = provider.stream_text(_PARTS)
+        next(stream)
+        stream.close()  # type: ignore[attr-defined]
+        assert provider.last_usage is None
+
+
+class TestABodyThatIsNotAStream:
+    """An endpoint that ignores ``stream: true``, or reports an error as plain JSON with a 200."""
+
+    def test_a_buffered_completion_is_yielded_as_one_piece_with_its_usage(self):
+        body = json.dumps(
+            {
+                "choices": [{"message": {"content": "the answer"}}],
+                "usage": _USAGE["usage"],
+            },
+            indent=2,  # several lines, none of them ``data:``
+        ).encode()
+        chunks = list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
+        assert [c.text for c in chunks] == ["the answer", ""]
+        assert chunks[-1].usage == {"in": 9, "out": 3, "total": 12}
+
+    def test_a_plain_json_error_is_raised(self):
+        body = b'{"error": {"message": "no such model", "code": 404}}'
+        with pytest.raises(ProviderError, match="no such model"):
+            list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
+
+    def test_an_unknown_json_shape_is_raised(self):
+        with pytest.raises(ProviderError, match="Unexpected chat response shape"):
+            list(_openai(FakeHttpClient(data=b'{"id": "x"}')).stream_text(_PARTS))
+
+    def test_a_body_that_is_neither_raises_with_what_arrived(self):
+        body = b"<html>upstream down</html>"
+        with pytest.raises(ProviderError, match="Not a chat stream.*upstream down"):
+            list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
+
+    def test_an_empty_body_raises_rather_than_answering_nothing(self):
+        with pytest.raises(ProviderError, match="Not a chat stream"):
+            list(_openai(FakeHttpClient(data=b"")).stream_text(_PARTS))
+
+    def test_keep_alives_before_real_data_are_still_a_stream(self):
+        body = b": PROCESSING\n\n" + _sse(_delta("ok"))
+        chunks = list(_openai(FakeHttpClient(data=body)).stream_text(_PARTS))
+        assert [c.text for c in chunks] == ["ok"]
+
 
 class _ClosableLines:
     """A line iterator that records whether it was closed (the connection, in real life)."""

@@ -84,14 +84,25 @@ class TestRecordingStream:
         assert call["in_tokens"] == 0  # the usage chunk never arrived
         assert inner.closed is True
 
-    def test_a_failed_stream_records_nothing_and_raises(self):
+    def test_a_stream_failing_before_any_text_records_nothing_and_raises(self):
+        rec = _Recorder()
+        stream = RecordingLLMProvider(
+            _StreamingLLM(fail_after=0), rec, model="m"
+        ).stream_text(_PARTS)
+        with pytest.raises(ProviderError):
+            list(stream)
+        assert rec.calls == []
+
+    def test_a_stream_failing_after_text_records_the_text_that_was_paid_for(self):
         rec = _Recorder()
         stream = RecordingLLMProvider(
             _StreamingLLM(fail_after=1), rec, model="m"
         ).stream_text(_PARTS)
         with pytest.raises(ProviderError):
             list(stream)
-        assert rec.calls == []
+        [call] = rec.calls
+        assert call["out_chars"] == len("Auto ")
+        assert call["in_tokens"] == 0  # the usage chunk never arrived
 
     def test_a_stream_never_started_records_nothing(self):
         rec = _Recorder()
