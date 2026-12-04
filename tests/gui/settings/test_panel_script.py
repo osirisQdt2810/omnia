@@ -298,6 +298,25 @@ class TestTheShortcutControl:
         assert state["state"] == "taken"
         assert state["warning"] == ("Also used by Some menu item, Speed up shortcut.")
 
+    def test_a_clash_that_is_gone_stops_being_reported(
+        self, run_in_page, speed_payload
+    ):
+        held, freed = run_in_page(
+            _PAGE,
+            _script(),
+            _keys(speed_payload),
+            _SHORTCUTS,
+            _open(speed_payload),
+            "window.omniaSettings.setShortcut('reset_shortcut',"
+            " {value: ']', display: ']', takenBy: []});"
+            "out.push(shown('speed_up_shortcut').warning);"
+            "fire(control('reset_shortcut').querySelector('.omnia-keys-clear'), 'click');"
+            "out.push(shown('speed_up_shortcut').warning);",
+        )
+
+        assert held == "Also used by Reset shortcut."
+        assert freed == ""
+
     def test_clear_leaves_it_unbound(self, run_in_page, speed_payload):
         state, values = run_in_page(
             _PAGE,

@@ -120,10 +120,13 @@ class ConfigFieldEditor:
     """One :class:`ConfigField` rendered as a Qt control, plus how to read its value back.
 
     Owns BOTH directions of the ``kind`` mapping so they cannot drift apart: what
-    :meth:`_build` draws for a kind is what :meth:`value` reads it back as. Shared by the
-    generic :class:`PluginConfigDialog` and by bespoke dialogs that render declared fields of
-    their own (``gui/note_maintenance/panel.py``), which is why it is a standalone class and
-    not a method on the dialog.
+    :meth:`_build` draws for a kind is what :meth:`value` reads it back as. Used by bespoke Qt
+    dialogs that render declared fields of their own (``gui/note_maintenance/panel.py``),
+    which is why it is a standalone class and not a method on a dialog.
+
+    The kinds only the settings PAGE draws today — ``shortcut``, ``deck``, ``note_type`` — come
+    out here as a plain text box, read back as typed: no Qt dialog declares one yet, and the
+    first that does gives the kind its control here.
 
     Attributes:
         field: The descriptor this editor renders.
@@ -198,7 +201,7 @@ class ConfigFieldEditor:
             return w
         if field.kind == "color":
             return _ColorButton(str(value or ""))
-        # text / secret
+        # text / secret, and the page-only kinds above (shortcut, deck, note_type)
         w = QLineEdit(str(value or ""))
         if field.kind == "secret":
             w.setEchoMode(QLineEdit.EchoMode.Password)
