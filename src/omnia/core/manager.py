@@ -15,13 +15,14 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import Optional
 
+from omnia.core.ai_presets import AIConsumer
 from omnia.core.config import ConfigRepository
 from omnia.core.logging import get_logger
 from omnia.core.plugin import AddonPaths, FeaturePlugin, PluginContext
 from omnia.core.providers import ProviderHub
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.bottom_bar import BottomBar
-from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderSlot
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 
@@ -168,6 +169,26 @@ class PluginManager:
     def config(self) -> ConfigRepository:
         """The config repository (used by the settings GUI)."""
         return self._config
+
+    def provider_view(self, consumer_id: str) -> ProviderHub:
+        """The one provider hub as ``consumer_id`` sees it (ADR-048).
+
+        ``consumer_id`` is a registered plugin or one of Omnia's own AI consumers
+        (``OMNIA_AI_CONSUMERS``): an unpinned call follows that id's Per feature choice, and
+        the view shares the hub's built providers, settings and usage recorder — the same view
+        a plugin's context holds, so nothing is built twice.
+
+        Raises:
+            KeyError: ``consumer_id`` is neither; a view scoped to an unknown id would quietly
+                follow Omnia's default and hide the typo.
+        """
+        if consumer_id not in get_registered() and AIConsumer.find(consumer_id) is None:
+            raise KeyError(f"Unknown AI consumer: {consumer_id!r}")
+        return self._providers.for_plugin(consumer_id)
+
+    def grader_order(self) -> tuple[GraderSlot, ...]:
+        """The graders registered right now, in the order the grade is decided (read-only)."""
+        return self._ease.grader_order()
 
     def teardown(self) -> None:
         """Disable all active plugins and uninstall the seams (on profile close)."""
