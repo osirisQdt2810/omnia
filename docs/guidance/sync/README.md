@@ -54,6 +54,7 @@ computers, until both say *Connected*:
 | *To copy between computers on different networks, install Tailscale.* | Press **Install Tailscale**. Omnia downloads Tailscale's official installer, checks that it is complete and unaltered, and opens it. Then approve it: Windows asks whether the installer may make changes (choose **Yes**); macOS asks you to approve the installer, then to allow Tailscale's system extension and VPN configuration. On Linux the button is **Open install page**: Tailscale is installed from a terminal there, so its official steps open in your browser. |
 | *Tailscale is installed, but this computer is not connected through it.* | Press **Open Tailscale** and sign in: on Windows from the Tailscale icon next to the clock, on macOS from the Tailscale icon in the menu bar, on Linux as Tailscale's install page describes. Use the **same account** on both computers. |
 | *Connected through Tailscale — your ID works from any network.* | Nothing: this computer is ready. |
+| *This computer may already be reachable from other networks, but Tailscale was not found on it…* | Something else (a phone's hotspot, a mobile or campus network) gave this computer the kind of address Tailscale uses. Try Sync as it is; if the other computer cannot connect, press **Install Tailscale**. |
 
 Then press **Check again**: the line does not change by itself while Sync is open (it is checked
 again every time you open Sync).

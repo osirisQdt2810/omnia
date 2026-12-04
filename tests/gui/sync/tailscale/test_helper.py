@@ -157,6 +157,15 @@ class TestInstall:
         assert helper.row.failed and "checksum mismatch" in helper.row.note
         assert not helper.row.busy
 
+    def test_a_failure_is_kept_as_a_pair_so_a_language_switch_rewords_it(self, world):
+        asset = RemoteAsset("tailscale-setup-1.0.exe", "u", 10, "0" * 64)
+        installer = _Installer(fail=DownloadFailedError(asset, "checksum mismatch"))
+        helper, _changes = _helper(installer=installer)
+
+        helper.ops()["mesh-install"]({})
+
+        assert "Không tải được" in helper.row.note.vi
+
     def test_an_installer_that_cannot_be_found_says_why(self, world):
         installer = _Installer(
             fail=InstallerError("Could not find Tailscale's installer")

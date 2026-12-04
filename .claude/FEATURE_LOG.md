@@ -50,7 +50,14 @@ digest Tailscale publishes beside each file (fetched over HTTPS from the same or
 this repo — a checked-in pin would go stale every Tailscale release; a file that does not match it is
 deleted, never opened. The installer is opened, never run silently: UAC / the macOS installer and its
 system-extension + VPN prompts are the user's. DOM hooks are named `mesh-*` so the pairing page itself
-still never names the transport (`test_the_page_never_mentions_the_transport`). Rollback: revert the PR.
+still never names the transport (`test_the_page_never_mentions_the_transport`). "Connected through
+Tailscale" is only said when a mesh-range address AND Tailscale on disk agree (`through_tailscale`):
+the range is shared address space a phone tether can hand out, so an address alone gets a neutral
+"may already be reachable" line that keeps the install step. A copy of the installer already in the
+temp folder is re-hashed before reuse (the downloader's own reuse is by size). A detection that
+changes neither the row nor the ID does not redraw the pane, so a reopened pane keeps a typed but
+unchecked peer ID and code. `AnkiProgressFeedback` moved to `core/network/progress_feedback.py`
+(shared with piper/kokoro). Rollback: revert the PR.
 
 ---
 

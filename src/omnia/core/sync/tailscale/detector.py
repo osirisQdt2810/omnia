@@ -14,6 +14,13 @@ Three states, each with its own next step:
   not from the files, so a Tailscale installed somewhere this module does not look still reads
   as connected once it is.
 
+The two directions of being wrong are not equal. Ranking a mesh-range address first is a silent
+preference inside the ID, harmless when wrong. Telling the user "connected through Tailscale" is a
+CLAIM: the mesh range is shared address space that Tailscale uses but does not own, and a phone
+tether, a built-in mobile modem or a campus network can hand a computer an address from it with
+no Tailscale anywhere. So the status also carries whether Tailscale was found on disk, and only
+the two together (:attr:`TailscaleStatus.through_tailscale`) are said out loud.
+
 Install detection looks at files, never at a process: no ``tailscale status`` subprocess, no
 registry. A path check answers in microseconds on every platform and cannot hang on a daemon that
 is not answering, which matters because the pane asks every time it opens. The paths are the ones
@@ -79,6 +86,9 @@ class TailscaleStatus:
             depends on it (Linux has no installer to download and no app to open).
         app: The app to open so the user can sign in, or "" when there is none to open (Linux,
             or not installed).
+        installed: Whether Tailscale was found where its installers put it. Independent of
+            ``state`` on purpose: a CONNECTED state with nothing installed is a mesh-range address
+            from something else, or a Tailscale kept somewhere unusual.
         mesh_address: This computer's mesh address when connected, else "".
         addresses: Every address the probe found, best first. Handed on so the ID can be rebuilt
             from the SAME answer rather than probing the network a second time on the Qt thread.
@@ -87,6 +97,7 @@ class TailscaleStatus:
     state: str
     platform: str
     app: str = ""
+    installed: bool = False
     mesh_address: str = ""
     addresses: tuple[str, ...] = field(default=())
 
@@ -94,6 +105,15 @@ class TailscaleStatus:
     def connected(self) -> bool:
         """Whether this computer has a mesh address right now."""
         return self.state == CONNECTED
+
+    @property
+    def through_tailscale(self) -> bool:
+        """Whether it is safe to SAY this computer is connected through Tailscale.
+
+        A mesh address alone is not proof: see the module docstring. Tailscale found on disk as
+        well is.
+        """
+        return self.connected and self.installed
 
     @staticmethod
     def id_on_mesh(machine_id: str) -> bool:
@@ -153,9 +173,10 @@ class TailscaleDetector:
             "",
         )
         app = self._app()
+        installed = bool(app) or self._installed_without_app()
         if mesh:
             state = CONNECTED
-        elif app or self._installed_without_app():
+        elif installed:
             state = NOT_CONNECTED
         else:
             state = NOT_INSTALLED
@@ -163,6 +184,7 @@ class TailscaleDetector:
             state=state,
             platform=self._platform,
             app=app,
+            installed=installed,
             mesh_address=mesh,
             addresses=tuple(found),
         )

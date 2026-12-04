@@ -25,7 +25,7 @@ from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.core.i18n import Text, message_of, t
+from omnia.core.i18n import Text, t, text_of
 from omnia.core.logging import get_logger
 from omnia.core.network.progress_feedback import AnkiProgressFeedback
 from omnia.core.providers.errors import ProviderError
@@ -180,11 +180,13 @@ class TailscaleHelper:
     def _download_failed(self, exc: Exception) -> None:
         # InstallerError and the downloader's errors already say what happened and what to do;
         # anything else is a bug HERE, and the user still gets words rather than a traceback.
+        # Kept as a pair (text_of, Text): the note is resolved when drawn, so a language switch
+        # after the failure rewords it like every other note.
         if isinstance(exc, (InstallerError, ProviderError)):
-            message = message_of(exc)
+            message = text_of(exc)
         else:
             logger.error("sync: downloading Tailscale failed", exc_info=exc)
-            message = t(
+            message = Text(
                 "Something went wrong on this computer — see the Omnia log.",
                 "Đã có lỗi trên máy tính này — xem log của Omnia.",
             )

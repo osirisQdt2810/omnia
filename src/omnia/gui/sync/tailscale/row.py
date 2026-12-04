@@ -9,7 +9,11 @@ action:
   there is no installer file to download), with what installing will ask of the user;
 * **installed, not connected** — *Open Tailscale* where there is an app to open, and the sign-in
   hint: the same account on both computers;
-* **connected** — one green line, no button.
+* **connected** — one green line, no button;
+* **reachable, Tailscale not found** — this computer has a mesh-range address but Tailscale is not
+  on disk. That range is shared address space (a phone tether, a mobile modem or a campus network
+  can hand one out), so the row does NOT claim Tailscale: it says the computer may already be
+  reachable, and keeps the install step and *Check again* in reach in case it is not.
 
 Every state but *connected* says that none of this is needed on the same network, so nobody
 installs a VPN to copy a deck across their own desk. *Check again* is there for when the user
@@ -65,6 +69,19 @@ class TailscaleRow:
                     t("Checking Tailscale…", "Đang kiểm tra Tailscale…"), "sync-note"
                 )
             )
+        elif status.state == CONNECTED and not status.through_tailscale:
+            state = "reachable"
+            body = self._not_installed(
+                status,
+                lead=t(
+                    "This computer may already be reachable from other networks, but "
+                    "Tailscale was not found on it. If the other computer cannot connect, "
+                    "install Tailscale.",
+                    "Máy tính này có thể đã kết nối được từ mạng khác, nhưng không tìm thấy "
+                    "Tailscale trên máy. Nếu máy tính kia không kết nối được, hãy cài "
+                    "Tailscale.",
+                ),
+            )
         elif status.state == CONNECTED:
             state = CONNECTED
             body = _line(
@@ -89,7 +106,8 @@ class TailscaleRow:
             f"{body}{note}</div>"
         )
 
-    def _not_installed(self, status: TailscaleStatus) -> str:
+    def _not_installed(self, status: TailscaleStatus, lead: str = "") -> str:
+        """The install step, after ``lead`` (by default: why one would install it)."""
         if status.platform == LINUX:
             button = _button(
                 "install", t("Open install page", "Mở trang cài đặt"), disabled=False
@@ -116,14 +134,12 @@ class TailscaleRow:
                 "đó đăng nhập cùng một tài khoản trên cả hai máy.",
                 approval=_approval(status.platform),
             )
+        lead = lead or t(
+            "To copy between computers on different networks, install Tailscale.",
+            "Để chép giữa hai máy tính ở hai mạng khác nhau, hãy cài Tailscale.",
+        )
         return (
-            _line(
-                t(
-                    "To copy between computers on different networks, install Tailscale.",
-                    "Để chép giữa hai máy tính ở hai mạng khác nhau, hãy cài Tailscale.",
-                ),
-                "sync-note",
-            )
+            _line(lead, "sync-note")
             + _buttons(button)
             + _hint(how)
             + _hint(_not_needed())

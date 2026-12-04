@@ -22,7 +22,8 @@ from omnia.gui.sync.tailscale import TailscaleRow
 
 
 def _status(state: str, platform: str = "darwin", app: str = "") -> TailscaleStatus:
-    return TailscaleStatus(state=state, platform=platform, app=app)
+    installed = state != NOT_INSTALLED
+    return TailscaleStatus(state=state, platform=platform, app=app, installed=installed)
 
 
 class TestCheckingAndFailing:
@@ -107,6 +108,20 @@ class TestConnected:
         assert "your ID works from any network" in page
         assert "data-mesh" not in page
         assert "Not needed" not in page
+
+
+class TestReachableWithoutTailscale:
+    """A mesh-range address with no Tailscale on disk: possible, and not proof of Tailscale."""
+
+    def test_it_claims_nothing_and_keeps_a_next_step(self):
+        status = TailscaleStatus(state=CONNECTED, platform="win32", installed=False)
+
+        page = TailscaleRow(status=status).html()
+
+        assert 'data-state="reachable"' in page
+        assert "Connected through Tailscale" not in page
+        assert "Tailscale was not found" in page
+        assert 'data-mesh="install"' in page and 'data-mesh="check"' in page
 
 
 class TestNotes:
