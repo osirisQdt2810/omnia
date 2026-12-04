@@ -8,15 +8,15 @@ deleting a field, a template or a note on the way.
 
 The moving parts, everything but the dialog unit-testable headless:
 
-* :mod:`.catalog` — reading and validating ``samples/<id>/``;
-* :mod:`.document` — ``sample.md``, one sample as one readable document;
-* :mod:`.note_type` — a note type's shape (fields, templates, CSS, sort field);
-* :mod:`.installer` — the collection half: plan, then apply as ONE undo step;
-* :mod:`.smart_notes_entry` — merging the Smart Notes rules into ``omnia:smart_notes``;
-* :mod:`.tools` — copying user tools without clobbering an edited one;
-* :mod:`.ledger` — the install record, and the roles handed to Word Mastery, via config;
-* :mod:`.library` — the facade the dialog drives;
-* :mod:`.exporter` — the developer aid that refreshes a sample from a real collection.
+* :mod:`.domain.catalog` — reading and validating ``samples/<id>/``;
+* :mod:`.domain.document` — ``sample.md``, one sample as one readable document;
+* :mod:`.domain.note_type` — a note type's shape (fields, templates, CSS, sort field);
+* :mod:`.services.installer` — the collection half: plan, then apply as ONE undo step;
+* :mod:`.domain.smart_notes_entry` — merging the Smart Notes rules into ``omnia:smart_notes``;
+* :mod:`.services.tools` — copying user tools without clobbering an edited one;
+* :mod:`.services.ledger` — the install record, and the roles handed to Word Mastery, via config;
+* :mod:`.services.library` — the facade the dialog drives;
+* :mod:`.services.exporter` — the developer aid that refreshes a sample from a real collection.
 
 It reads nothing and writes nothing on its own, and adds nothing to Anki's menus: the library
 opens from its card in Omnia's settings (Configure). That is why it is on by default.

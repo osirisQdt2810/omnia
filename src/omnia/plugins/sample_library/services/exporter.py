@@ -2,7 +2,7 @@
 
 Used to REFRESH a shipped sample after its note type was improved in a real collection: the
 note type's shape, templates and CSS and the user tools its Smart Notes rules call are written
-into ``samples/<id>/sample.md`` (see :mod:`.document`), and the rules themselves into
+into ``samples/<id>/sample.md`` (see :mod:`..domain.document`), and the rules themselves into
 ``smart_notes.json``, exactly as an install would read them back. Everything in the document's
 manifest but ``smart_notes`` — title, summary, version, roles, recommendations — is a human's
 and is left alone; bump ``version`` by hand so installed copies show "Update available".
@@ -28,19 +28,22 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.plugins.sample_library.catalog import MANIFEST_VERSION
-from omnia.plugins.sample_library.document import (
+from omnia.plugins.sample_library.domain.catalog import MANIFEST_VERSION
+from omnia.plugins.sample_library.domain.document import (
     DOCUMENT_FILE,
     SampleDocument,
     SampleDocumentError,
 )
-from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
-from omnia.plugins.sample_library.smart_notes_entry import (
+from omnia.plugins.sample_library.domain.note_type import (
+    NoteTypeSpec,
+    NoteTypeSpecError,
+)
+from omnia.plugins.sample_library.domain.smart_notes_entry import (
     SMART_NOTES_CONFIG_KEY,
     portable_entry,
     referenced_user_tools,
 )
-from omnia.plugins.sample_library.tools import UserToolFolder
+from omnia.plugins.sample_library.services.tools import UserToolFolder
 
 SMART_NOTES_FILE = "smart_notes.json"
 

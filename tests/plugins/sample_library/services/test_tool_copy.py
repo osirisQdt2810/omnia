@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.sample_library.tools import (
+from omnia.plugins.sample_library.services.tools import (
     ToolChange,
     UserToolFolder,
     fingerprint,

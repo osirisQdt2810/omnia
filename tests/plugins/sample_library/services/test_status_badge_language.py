@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from omnia.core import i18n
 from omnia.core.i18n import Text, tr
-from omnia.plugins.sample_library.ledger import SampleStatus
+from omnia.plugins.sample_library.services.ledger import SampleStatus
 
 
 class TestStatusBadges:

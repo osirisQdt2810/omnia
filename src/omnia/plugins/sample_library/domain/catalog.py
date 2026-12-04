@@ -32,13 +32,16 @@ from typing import Any, Optional
 
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
-from omnia.plugins.sample_library.document import (
+from omnia.plugins.sample_library.domain.document import (
     DOCUMENT_FILE,
     SampleDocument,
     SampleDocumentError,
 )
-from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
-from omnia.plugins.sample_library.smart_notes_entry import (
+from omnia.plugins.sample_library.domain.note_type import (
+    NoteTypeSpec,
+    NoteTypeSpecError,
+)
+from omnia.plugins.sample_library.domain.smart_notes_entry import (
     TOOL_SLUG_RE,
     referenced_user_tools,
 )
@@ -111,8 +114,8 @@ class WordMasteryRoles:
     The shape is that plugin's ``note_types`` entry (``core_templates`` /
     ``truth_templates`` / ``relation_templates``, plus the optional overlay keys
     :data:`OVERLAY_TEXT_KEYS`, ``overlay`` and ``overlay_templates``); see
-    :class:`~omnia.plugins.sample_library.ledger.WordMasteryRolesLink` for how it gets there
-    without importing that plugin.
+    :class:`~omnia.plugins.sample_library.services.ledger.WordMasteryRolesLink` for how it gets
+    there without importing that plugin.
 
     Attributes:
         overlay: The overlay keys the manifest sets, as stored (strings, a bool, a

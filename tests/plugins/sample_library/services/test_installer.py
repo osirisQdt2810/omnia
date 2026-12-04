@@ -9,15 +9,15 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.sample_library.catalog import SampleCatalog
-from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
-from omnia.plugins.sample_library.installer import (
+from omnia.plugins.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
+from omnia.plugins.sample_library.domain.smart_notes_entry import SMART_NOTES_CONFIG_KEY
+from omnia.plugins.sample_library.services.installer import (
     InstallError,
     InstallMode,
     NoteTypeDiff,
     SampleInstaller,
 )
-from omnia.plugins.sample_library.smart_notes_entry import SMART_NOTES_CONFIG_KEY
 from tests.plugins.sample_library.library_fakes import FakeCollection, write_sample
 
 

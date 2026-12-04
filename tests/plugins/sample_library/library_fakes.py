@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
+from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
 
 
 class FakeModels:
