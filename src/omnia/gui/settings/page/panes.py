@@ -67,7 +67,9 @@ class Panes:
                         shown=category.settings.id == shown,
                     )
                 )
-        panes.extend(self._omnia_html(pane, shown=pane.id == shown) for pane in OMNIA_PANES)
+        panes.extend(
+            self._omnia_html(pane, shown=pane.id == shown) for pane in OMNIA_PANES
+        )
         return "\n".join(panes)
 
     def _pane_html(

@@ -39,9 +39,7 @@ class OfferPage:
         host: Where the page is drawn: a pull's progress is pushed into it.
     """
 
-    def __init__(
-        self, inventory: Any, client: Any, repo: Any, host: FrameHost
-    ) -> None:
+    def __init__(self, inventory: Any, client: Any, repo: Any, host: FrameHost) -> None:
         self._inventory = inventory
         self._client = client
         self._repo = repo

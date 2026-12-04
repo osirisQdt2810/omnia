@@ -81,6 +81,7 @@ class WindowAction:
 
 _SLIDERS = "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1.5 14h5 M9.5 8h5 M17.5 16h5"
 
+
 @dataclass(frozen=True)
 class PaneLook:
     """How a pane that is not a feature presents itself: its blurb, icon and hue.
@@ -189,6 +190,7 @@ SAMPLES = WindowAction(
     ),
     hue="cyan",
 )
+
 
 @dataclass(frozen=True)
 class OmniaPane:

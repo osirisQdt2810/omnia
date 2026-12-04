@@ -20,6 +20,7 @@ from omnia.core import anki_compat, i18n
 from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
+from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
 from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.settings.categories import (
@@ -35,7 +36,6 @@ from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
     describe_shortcut,
 )
-from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
 from omnia.gui.settings.html import SAVE_BEFORE_CLOSE, build_settings_html
 from omnia.gui.settings.page import (
     EMBEDDED_SETTINGS,
@@ -281,9 +281,7 @@ class SettingsDialog(WebDialog):
         pane_id = str(data.get("id", ""))
         omnia = _omnia_pane(pane_id)
         category = self._settings_category(pane_id) if omnia is None else None
-        plugin = (
-            self._plugin(pane_id) if omnia is None and category is None else None
-        )
+        plugin = self._plugin(pane_id) if omnia is None and category is None else None
         known = omnia is not None or category is not None or plugin is not None
         self._pane = pane_id if known else ""
         _remember_pane(self._pane)
