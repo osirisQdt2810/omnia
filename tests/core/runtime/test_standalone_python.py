@@ -401,6 +401,18 @@ class TestManagerFallback:
         assert manager.is_installed(_server_spec())
         assert any("Downloading Python" in line for line in progress)
 
+    def test_a_cancel_during_the_python_download_stops_the_install(self, tmp_path):
+        standalone = _standalone(tmp_path)
+        manager = NativeRuntimeManager(
+            tmp_path / "envs", _FakeProcessRunner(), standalone=standalone
+        )
+
+        with pytest.raises(DownloadCancelledError):
+            manager.ensure_installed(_server_spec(), cancelled=lambda: True)
+
+        assert standalone.installed() is None
+        assert not manager.is_installed(_server_spec())
+
     def test_only_too_old_host_python_falls_back_to_the_standalone_one(self, tmp_path):
         standalone = _standalone(tmp_path)
         interpreter = str(standalone.interpreter())
