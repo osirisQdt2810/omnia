@@ -21,6 +21,42 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Conversation View (`thread_view`): an interview thread one click away
+
+**What:** A new Reviewing plugin, on by default (`enabled_by_default`). A card whose note carries
+a `thread::<id>` tag gets a 💬 button in a corner of the card area; a click opens a panel listing
+the thread's turns in order: the interviewer's question once ("Interviewer:"), then the answer
+parts ("You:"), the current turn highlighted and scrolled to. Notes join a turn with
+`thread-step::<n>` and hold a part with `thread-part::<n>` (numeric, padded or not, matched
+without case, longest prefix wins); only notes with both are listed, while a practice variant
+(no part tag) still gets the button. Spoilers follow the card's place: earlier turns and earlier
+parts of this turn are shown; this card's part (the whole turn for a variant, every answer for a
+card without a step) is hidden on the question side and shown on the answer side; later parts
+and turns wait behind "Show the rest" unless `show_later_turns`. Settings: the three prefixes,
+question/answer/fallback fields (`Prompt`/`Answer`/`Back`, read as plain text through
+`core/lang/text.strip_markup`), corner (`top_left`, since Grading Status starts top right) and
+`show_later_turns`. The corner vocabulary moved to `core/reviewer/corner.py` and Grading Status
+now reads it from there (no behaviour change).
+**Why:** Interview decks split one conversation over many notes; reviewing one card, the learner
+could not see what came before or after it.
+**Files:** `src/omnia/plugins/thread_view/{__init__,logic,config}.py`,
+`src/omnia/gui/thread_view/web/{thread.js,thread.css}`, `src/omnia/core/reviewer/corner.py`,
+`src/omnia/plugins/grading_status/{logic,config}.py`, `src/omnia/plugins/__init__.py`,
+`config/features.example.toml`, `docs/guidance/thread-view/README{,.vi}.md`,
+`docs/guidance/README.md`, `tests/plugins/thread_view/test_thread_{logic,plugin,script}.py`,
+`tests/core/test_corner.py`.
+**How to verify:** `pytest tests/plugins/thread_view tests/core/test_corner.py
+tests/plugins/grading_status -q` (the script tests run `thread.js` in node over a small DOM and
+skip without node). In Anki: tag three notes `thread::demo` with `thread-step::1..3` and
+`thread-part::1`, review one, click 💬.
+**Notes / rollback:** The conversation is read on click, synchronously in the pycmd handler (one
+`find_notes` by the thread tag, then `get_note` for each hit): cheap for a thread of tens of notes,
+and off the card's draw path. The tag search is a superset (child tags, `_`/`*` wildcards) trimmed
+by an exact, case-insensitive match in `ThreadNote.in_thread`. Rollback: revert the branch; a
+stored `[thread_view]` section is then simply unread.
+
+---
+
 ## 2026-12-03 — Sample Library: each sample is one readable `sample.md`
 
 **What:** A sample is now `samples/<id>/sample.md` plus its data files. The document holds, in a
