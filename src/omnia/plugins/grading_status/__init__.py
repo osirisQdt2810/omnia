@@ -34,6 +34,7 @@ from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import get_registered, register
+from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.ease_pipeline import (
     EaseDecision,
     EasePipeline,
@@ -59,7 +60,9 @@ def _section(name: str) -> str:
     raise KeyError(f"pill.js section not found: {name}")
 
 
-_CSS = read_asset(_gs_gui.__file__, "web", "pill.css")
+_CSS = corner_css("#omnia-grading-status", "omnia-gs--") + read_asset(
+    _gs_gui.__file__, "web", "pill.css"
+)
 _RENDER_JS = _section("RENDER")
 _CLEAR_JS = _section("CLEAR")
 _REMOVE_JS = _section("REMOVE")

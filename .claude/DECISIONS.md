@@ -3128,3 +3128,39 @@ per sample that gathers its scripts, with large data kept apart.
   where the request was to gather them.
 - **Lenient parsing that skips prose**: loses text silently on the next export.
 - **Keeping a reader for the old layout**: dead code once both samples are converted.
+
+---
+
+## ADR-037: Corner widgets in the reviewer share one placement (core/reviewer/corner.py)
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+### Context
+Grading Status' label and Conversation View's 💬 button both float in a corner of the reviewer's card
+webview. Each restated the same placement in its own stylesheet: 44px down at the top (below Anki's flag
+and mark star), 72px from the right at bottom right (clear of Auto Flip's ring), and upward stacking at
+the bottom. A change to Anki's chrome or to another corner occupant would have to be made in every copy,
+and plugins may not import each other (ADR-019).
+
+### Decision
+- `core/reviewer/corner.py` owns the corner widgets' shared rules: `CORNERS`, `CORNER_LABELS`,
+  `normalize_corner(value, default)` and `corner_css(selector, modifier)`. The last generates
+  `position: fixed; display: flex` plus one rule per corner class `<modifier><corner>` (offsets,
+  flex-direction, align-items).
+- A corner widget puts `corner_css(...)` at the start of its own sheet, which keeps only its look and no
+  offsets. Its script sets the class `<modifier><normalized corner>`.
+- The docstring lists what else lives in each corner (Anki's flag and star at the top, Auto Flip's ring
+  at bottom right, Voice Answer's microphone at bottom left).
+- The reviewer's two sides get the same treatment in `core/reviewer/side.py` (`QUESTION`, `ANSWER`,
+  `SIDES`, `normalize_side`; an unknown side reads as the question side, which hides more).
+
+### Consequences
+- (+) One place to move every corner widget; a third widget gets the same corners, words and offsets.
+- (+) Stored corner values and the reading of an unknown one (ADR-024) are shared.
+- (−) Two widgets set to the same corner still overlap; the guides tell learners to keep them apart.
+
+### Alternatives considered
+- **A shared stylesheet injected once**: rejected, because the web injector injects per plugin, and a
+  sheet owned by nobody would outlive the widget that needed it.
+- **Keep the offsets in each sheet**: rejected, because that copy is exactly what drifted.
