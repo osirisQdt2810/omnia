@@ -22,6 +22,7 @@ opened). A request or the profile opening wakes it into ``STARTING``.
     RUNNING --crashed--> FAILED(run)           FAILED(start|run) --restart | wake--> STARTING
     FAILED(install) --install--> INSTALLING
     IDLE | RUNNING | STOPPED | FAILED --uninstall--> UNINSTALLING --uninstalled--> NOT_INSTALLED
+                        (+ a notice naming the files a process still held, if any)
     IDLE | FAILED(start|run) --found_running--> RUNNING   (another Anki started it)
     IDLE | FAILED(start|run) --stop--> STOPPED
 
@@ -117,6 +118,9 @@ _FAILED_TRANSITIONS: dict[str, dict[str, SetupState]] = {
 }
 _FAILED_TRANSITIONS["run"] = _FAILED_TRANSITIONS["start"]
 
+#: Which events leave their ``reason`` as the row's notice (cleared by the next event).
+_NOTICING = frozenset({"switch_refused", "uninstalled"})
+
 #: Which events record a failure, and of which phase.
 _FAILING = {"install_failed": "install", "start_failed": "start", "crashed": "run"}
 
@@ -164,7 +168,8 @@ class OmniaLlmSetup:
 
     @property
     def notice(self) -> Text:
-        """A refused mode or model change, shown under a still-RUNNING row (else empty)."""
+        """A refused mode or model change, shown under a still-RUNNING row, or the files an
+        uninstall had to leave behind, under NOT_INSTALLED (else empty)."""
         return self._notice
 
     def allowed(self) -> frozenset[str]:
@@ -184,7 +189,7 @@ class OmniaLlmSetup:
         Args:
             event: What happened (see the module table).
             **detail: ``step`` and ``reason`` for a failing event, ``reason`` for
-                ``switch_refused``.
+                ``switch_refused`` and ``uninstalled``.
 
         Raises:
             InvalidTransition: The current state does not take ``event``.
@@ -198,7 +203,7 @@ class OmniaLlmSetup:
             if isinstance(reason, Text)
             else Text(str(reason or ""))  # i18n: keep
         )
-        self._notice = reason_text if event == "switch_refused" else NO_TEXT
+        self._notice = reason_text if event in _NOTICING else NO_TEXT
         if event == "switch":
             self._before_switch = (self._state, self._failure)
         if event == "switch_refused":

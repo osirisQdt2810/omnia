@@ -5,13 +5,19 @@ stops normally — Stop, Restart, Anki quitting (stdin closes) — it stops them
 killed outright (SIGKILL, a crash), the engine keeps running, holding the model's memory and its
 engine port, and the next gateway refuses to start a model there: "port E is in use (a leftover
 engine?)". The learner would see every request fail, from a process nothing on screen accounts
-for. On Windows the gateway's job object ends the engines with it, so there is nothing to find.
+for. On Windows the gateway's job object ends the engines with it, but a moment AFTER the gateway
+(the job closes as the gateway goes, and its engines end asynchronously), so for a short while
+after a crash or a stop the engine port can still be held; nothing here can stop that listener,
+and a start that finds it gives the engine a fresh port.
 
 :class:`LeftoverEngine` runs before each start. It reads the engine port from the home's
 ``config.toml``; when something listens there, it looks up the listener and stops it — but only
 when its command line runs a binary from THIS home (``<home>/bin/llama.cpp/…``), so a process
 that is not ours is never touched. When it cannot clear the port (no ``lsof``, another
 program's listener), the caller re-runs ``init``, which gives the engine a fresh free port.
+
+:meth:`LeftoverEngine.released` waits for that port to be let go, which is how an uninstall knows
+the engine has ended and no longer holds its files.
 """
 
 from __future__ import annotations
@@ -70,6 +76,16 @@ class LeftoverEngine:
         port = self.engine_port()
         return port > 0 and self._runner.is_listening(_HOST, port)
 
+    def released(self, within: float) -> bool:
+        """Whether the engine port is free within ``within`` seconds (True with no engine port).
+
+        A stop returns once the process the manager started is gone; on Windows that is the
+        venv launcher, and the gateway and its engine end a moment later through their job
+        objects, still holding the engine's binary and its DLLs until they do.
+        """
+        port = self.engine_port()
+        return port <= 0 or self._freed(port, within)
+
     def clear(self) -> bool:
         """Stop a leftover engine that is provably this home's; True once the port is free.
 
@@ -91,7 +107,7 @@ class LeftoverEngine:
                     continue
                 except PermissionError:
                     return False
-            if self._freed(port):
+            if self._freed(port, _GRACE_SECONDS):
                 return True
         return False
 
@@ -116,8 +132,8 @@ class LeftoverEngine:
             return False
         return str(self._home / "bin") in out.decode("utf-8", "replace")
 
-    def _freed(self, port: int) -> bool:
-        deadline = self._clock() + _GRACE_SECONDS
+    def _freed(self, port: int, within: float) -> bool:
+        deadline = self._clock() + within
         while self._runner.is_listening(_HOST, port):
             if self._clock() >= deadline:
                 return False

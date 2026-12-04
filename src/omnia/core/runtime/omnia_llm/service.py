@@ -96,6 +96,14 @@ _CRASHED = Text(
     "omnia-llm stopped unexpectedly. Show log says why; Restart starts it again.",
     "omnia-llm đã dừng bất ngờ. Xem log để biết lý do; bấm Khởi động lại để chạy lại.",
 )
+_LEFT_BEHIND = Text(
+    "Uninstalled, but {count} file(s) in {folder} were still in use and stay there. "
+    "Install removes them, or delete that folder after closing Anki.",
+    "Đã gỡ, nhưng {count} tệp trong {folder} vẫn đang được dùng nên còn lại đó. "
+    "Cài lại sẽ xóa chúng, hoặc hãy xóa thư mục đó sau khi đóng Anki.",
+)
+#: How long an uninstall waits for the engine to let its port go before deleting its files.
+_ENGINE_EXIT_SECONDS = 10.0
 _NOT_ANSWERING = Text(
     "omnia-llm started but does not answer with its key. Show log says why.",
     "omnia-llm đã khởi động nhưng không trả lời với key của nó. Xem log để biết lý do.",
@@ -428,13 +436,28 @@ class OmniaLlmRuntime:
 
     def uninstall(self) -> RuntimeStatus:
         """Stop the gateway and remove the venv and home; the endpoint stays, answering
-        "not installed"."""
+        "not installed".
+
+        The engine is waited for in between (:meth:`LeftoverEngine.released`): on Windows it
+        outlives the stop for a moment, holding its binary and DLLs. Files that still could not
+        be deleted are reported under the row, not passed off as a clean removal.
+        """
         self._apply("uninstall")
         with self._op_lock:
-            self._manager.uninstall(SPEC)
+            self._manager.stop(SPEC)
+            if not self._leftover.released(within=_ENGINE_EXIT_SECONDS):
+                _logger.warning(
+                    "omnia_llm: the engine port is still held; deleting anyway"
+                )
+            left = self._manager.uninstall(SPEC)
             self._settings().set_desired("")
             self._pending_token = ""
-            self._apply("uninstalled")
+            notice = NO_TEXT
+            if left:
+                notice = _LEFT_BEHIND.format(
+                    count=len(left), folder=self._manager.venv_dir(SPEC)
+                )
+            self._apply("uninstalled", reason=notice)
         return self.status()
 
     # --- requests and the profile -------------------------------------------------------

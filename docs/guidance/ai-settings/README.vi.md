@@ -161,6 +161,7 @@ Trên thẻ của một omnia-llm chạy ở máy khác, dòng **Chế độ** c
 | "… chưa được cài — hãy bật nó trong … Runtime cục bộ" | Bật runtime đó trong **Runtime cục bộ** |
 | "omnia-llm đang dừng — hãy bấm Khởi động lại …" | Bạn đã nhấn **Dừng**. Nhấn **Khởi động lại** ở dòng của nó trong **Runtime cục bộ** |
 | "omnia-llm chưa được cài — hãy cài …" | Nó đã bị gỡ. **Cài** lại, hoặc chọn nhà cung cấp khác |
+| "Đã gỡ, nhưng … tệp trong … vẫn đang được dùng" | Lúc xóa vẫn có chương trình đang mở chúng (trên Windows thường là engine, ngay sau khi nó dừng). Đóng Anki rồi xóa thư mục được nêu trong thông báo, hoặc bấm **Cài**, lần cài này bắt đầu từ một thư mục sạch |
 | Dòng omnia-llm báo **Lỗi** | **Xem log** để biết lý do. Trên Windows, phần mềm diệt virus có thể đã chặn engine: cho phép nó, rồi nhấn **Khởi động lại**. Nếu lỗi ở chế độ GPU, chọn một model CPU trên thẻ của nó trong **🔑 Key** |
 | Việc cài omnia-llm dừng lại với một lỗi | Dòng này cho biết bước nào và lý do. Bảo đảm máy tính có mạng và còn trống khoảng 2 GB, rồi nhấn **Cài** lại |
 | Một chương trình khác ngừng chạy sau khi nhấn **Key mới** | Đưa key mới cho chương trình đó |

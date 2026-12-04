@@ -21,10 +21,11 @@ from omnia.core.runtime.native_runtime import (
 )
 
 #: The omnia-llm release this build drives. Its CLI contract (``init``, ``engines fetch``,
-#: ``models fetch``, ``token adopt --stdin``, ``serve --mode --exit-with-stdin``) is 0.3.0's.
-VERSION = "0.3.0"
+#: ``models fetch``, ``token adopt --stdin``, ``serve --mode --exit-with-stdin``) is 0.3.0's; 0.3.1 keeps it, and on Windows ends a model's
+#: processes at once when the gateway, started without a console, stops.
+VERSION = "0.3.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-llm/archive/v{VERSION}.zip"
-_SHA256 = "6bdeb415fe755f522d298024ee5bf52f4273712270f479297dc54e3980253601"
+_SHA256 = "9a134920c994de896b42577e5094e3e98e4f7ba5c393b901d3c6a8a41e5fb7e6"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 PACKAGE = f"omnia-llm @ {_ARCHIVE}#sha256={_SHA256}"
 
