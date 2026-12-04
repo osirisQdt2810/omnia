@@ -7,7 +7,7 @@ a delete names the fields it would leave pointing at nothing. The page assertion
 thing only the built HTML can prove — that the tab, its hooks and its "these do not sync"
 statement are actually rendered.
 
-Same harness as ``test_smart_notes_dialog_deps``: a tiny fake context and a synchronous stand-in
+Same harness as ``test_dialog_deps``: a tiny fake context and a synchronous stand-in
 for ``run_in_background``, so no Qt stack and no real dialog. Every tool file is written under
 ``tmp_path``.
 """
