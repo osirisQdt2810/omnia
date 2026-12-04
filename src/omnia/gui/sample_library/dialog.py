@@ -38,6 +38,7 @@ from omnia.core.logging import get_logger
 from omnia.gui.guides.view import GuideView
 from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
+from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
 from omnia.plugins.sample_library.services.installer import (
     InstallError,
     InstallMode,
@@ -46,8 +47,11 @@ from omnia.plugins.sample_library.services.installer import (
 )
 from omnia.plugins.sample_library.services.ledger import ConfigSections, SampleStatus
 from omnia.plugins.sample_library.services.library import SampleLibrary
-from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
-from omnia.plugins.sample_library.services.tools import ToolAction, ToolChange, UserToolFolder
+from omnia.plugins.sample_library.services.tools import (
+    ToolAction,
+    ToolChange,
+    UserToolFolder,
+)
 
 logger = get_logger("sample_library")
 

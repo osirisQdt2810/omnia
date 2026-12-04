@@ -20,7 +20,10 @@ from omnia.plugins.sample_library.domain.catalog import (
     parse_version,
 )
 from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
-from omnia.plugins.sample_library.domain.note_type import NoteTypeSpec, NoteTypeSpecError
+from omnia.plugins.sample_library.domain.note_type import (
+    NoteTypeSpec,
+    NoteTypeSpecError,
+)
 from tests.conftest import REPO_ROOT
 from tests.plugins.sample_library.library_fakes import write_sample
 

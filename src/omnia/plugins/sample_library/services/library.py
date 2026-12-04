@@ -21,6 +21,7 @@ from typing import Optional
 from omnia.core import i18n
 from omnia.core.i18n import UiLanguage
 from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
+from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
 from omnia.plugins.sample_library.services.installer import (
     InstallMode,
     InstallPlan,
@@ -33,7 +34,6 @@ from omnia.plugins.sample_library.services.ledger import (
     SampleStatus,
     WordMasteryRolesLink,
 )
-from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
 from omnia.plugins.sample_library.services.tools import (
     ToolAction,
     ToolChange,

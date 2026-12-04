@@ -16,6 +16,7 @@ import pytest
 
 from omnia.plugins.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
+from omnia.plugins.sample_library.domain.smart_notes_entry import SMART_NOTES_CONFIG_KEY
 from omnia.plugins.sample_library.services.exporter import (
     SMART_NOTES_FILE,
     ExportError,
@@ -23,7 +24,6 @@ from omnia.plugins.sample_library.services.exporter import (
 )
 from omnia.plugins.sample_library.services.installer import InstallMode
 from omnia.plugins.sample_library.services.library import SampleLibrary
-from omnia.plugins.sample_library.domain.smart_notes_entry import SMART_NOTES_CONFIG_KEY
 from omnia.plugins.sample_library.services.tools import UserToolFolder
 from tests.conftest import REPO_ROOT
 from tests.plugins.sample_library.library_fakes import (

@@ -34,7 +34,10 @@ from omnia.plugins.sample_library.domain.document import (
     SampleDocument,
     SampleDocumentError,
 )
-from omnia.plugins.sample_library.domain.note_type import NoteTypeSpec, NoteTypeSpecError
+from omnia.plugins.sample_library.domain.note_type import (
+    NoteTypeSpec,
+    NoteTypeSpecError,
+)
 from omnia.plugins.sample_library.domain.smart_notes_entry import (
     SMART_NOTES_CONFIG_KEY,
     portable_entry,

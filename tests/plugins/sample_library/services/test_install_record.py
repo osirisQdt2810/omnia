@@ -10,6 +10,7 @@ import pytest
 
 from omnia.core import i18n
 from omnia.plugins.sample_library.domain.catalog import SampleCatalog, WordMasteryRoles
+from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
 from omnia.plugins.sample_library.services.installer import InstallMode
 from omnia.plugins.sample_library.services.ledger import (
     InstalledRecord,
@@ -18,8 +19,11 @@ from omnia.plugins.sample_library.services.ledger import (
     WordMasteryRolesLink,
 )
 from omnia.plugins.sample_library.services.library import SampleLibrary
-from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
-from omnia.plugins.sample_library.services.tools import ToolChange, UserToolFolder, fingerprint
+from omnia.plugins.sample_library.services.tools import (
+    ToolChange,
+    UserToolFolder,
+    fingerprint,
+)
 from tests.plugins.sample_library.library_fakes import (
     FakeCollection,
     FakeRepo,
