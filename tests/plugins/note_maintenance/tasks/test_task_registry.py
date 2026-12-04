@@ -20,6 +20,7 @@ from omnia.core.plugin import AddonPaths, PluginContext
 from omnia.core.providers import ProviderHub
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.note_maintenance import NoteMaintenancePlugin
 from omnia.plugins.note_maintenance.config import NoteMaintenanceSettings
@@ -55,6 +56,7 @@ def _context(settings: NoteMaintenanceSettings) -> PluginContext:
         ease=EasePipeline(),
         web=WebInjector(),
         bar=BottomBar(WebInjector()),
+        voice=VoiceInput(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(user_files, user_files, user_files),
         config=None,  # this plugin reads config only through ctx.settings
