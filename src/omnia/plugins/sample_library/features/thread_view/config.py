@@ -190,6 +190,8 @@ class ThreadViewSettings(PersistedModel):
     # switch the feature off everywhere. The resolver reads such an entry as none and keeps it.
     note_types: dict[str, Any] = Field(
         default_factory=dict,
+        renders_as="note_type_map",
+        entry_model=ThreadViewNoteType,
         title=Text("Note types", "Note type"),
         description=Text(
             "Per note type: whether the button shows, and which fields it reads.",

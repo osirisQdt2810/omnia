@@ -1307,9 +1307,10 @@ class RegistryScanner:
 
         for feature in SAMPLE_FEATURE_REGISTRY.values():
             where, line = _source_of(feature)
-            self._value(
-                feature.description, where, line, f"{feature.__name__}.description"
-            )
+            for attr in ("description", "usage"):
+                self._value(
+                    getattr(feature, attr), where, line, f"{feature.__name__}.{attr}"
+                )
             for model in (feature.config_model, feature.note_type_model):
                 model_file, at = _source_of(model)
                 lines = (SRC / model_file).read_text(encoding="utf-8").splitlines()
