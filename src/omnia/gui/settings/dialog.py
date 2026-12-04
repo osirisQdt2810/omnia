@@ -88,6 +88,12 @@ HANDLERS = {
 }
 
 
+#: The features whose pane draws their page only while they run: it shows what the running
+#: feature computes, so switched off there is nothing to draw. Switching one off lets its page
+#: go; switching it on asks for it again. Every other feature's page sets it up, on or off, and
+#: stays.
+_PAGES_WHILE_RUNNING = frozenset({"cultivation"})
+
 #: Where the pane the window was last on is kept: Anki's per-profile state, beside the window
 #: sizes Anki itself remembers there. Local to this computer and never synced — where a window
 #: was left is not a setting.
@@ -382,12 +388,14 @@ class SettingsDialog(WebDialog):
                 "active": False,
                 "status": t("unknown feature", "không có tính năng này"),
             }
-        if not active:
-            # A page its pane drew is let go with its feature (the page empties its frame).
+        follows = plugin_id in _PAGES_WHILE_RUNNING
+        if follows and not active:
+            # Its page is let go with its feature (the page empties its frame).
             self._frames.close(plugin_id)
         return {
             "active": active,
             "status": status_text(enabled=enabled, active=active),
+            "pageFollows": follows,
         }
 
     def _on_configure(self, data: dict[str, Any]) -> Optional[dict[str, Any]]:

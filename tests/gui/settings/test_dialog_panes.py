@@ -323,6 +323,12 @@ class _Cultivation:
         return []
 
 
+class _SmartNotes(_Cultivation):
+    id = "smart_notes"
+    name = "Smart Notes"
+    group = "AI"
+
+
 class TestAFeatureDrawnInItsPane:
     """Cultivation's page is drawn in its own pane while it runs (decision item 8)."""
 
@@ -365,8 +371,25 @@ class TestAFeatureDrawnInItsPane:
 
         answer = window._on_toggle({"id": "cultivation", "enabled": False})
 
-        assert answer["active"] is False
+        assert answer["active"] is False and answer["pageFollows"] is True
         assert page.closed and "cultivation" not in window._frames._pages
+
+    def test_a_page_that_sets_its_feature_up_stays_when_it_is_switched_off(
+        self, window, profile
+    ):
+        window._manager.plugins = lambda: [_Cultivation(), _SmartNotes()]
+        window._frames = EmbeddedFrames(
+            {"smart_notes": lambda host: _Page(host)},
+            eval_js=window.eval_js,
+            parent_widget=lambda: window,
+        )
+        window._on_open_pane({"id": "smart_notes"})
+        page = window._frames._pages["smart_notes"]
+
+        answer = window._on_toggle({"id": "smart_notes", "enabled": False})
+
+        assert answer["pageFollows"] is False
+        assert not page.closed and "smart_notes" in window._frames._pages
 
     def test_its_model_says_so_and_its_pane_has_no_open_button(self, window):
         window._status_line = lambda _id: ""
