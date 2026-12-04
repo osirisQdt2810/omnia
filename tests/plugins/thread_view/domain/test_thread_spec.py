@@ -111,7 +111,7 @@ class TestFromSettings:
     def test_the_defaults(self):
         settings = ThreadViewSettings()
         assert ThreadSpec.from_settings(settings) == ThreadSpec()
-        assert (settings.position, settings.show_later_turns) == ("top_left", False)
+        assert (settings.position, settings.show_later_turns) == ("card_slot", False)
 
 
 class TestThreadTag:

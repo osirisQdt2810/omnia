@@ -12,11 +12,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.i18n import Text, tr
-from omnia.core.reviewer.corner import normalize_corner
+from omnia.core.reviewer.card_slot import CARD_SLOT, CardSlot
 from omnia.core.reviewer.side import normalize_side
 
-#: The button's corner unless the learner moves it: Grading Status' label starts top right.
-DEFAULT_POSITION = "top_left"
+#: The button's place unless the learner moves it: the slot its card template keeps for it, and
+#: the top right corner on a card without one (ADR-038).
+DEFAULT_POSITION = CARD_SLOT
 
 #: The words the button and the panel show, resolved into Omnia's language when a card is drawn.
 LABELS = {
@@ -39,7 +40,7 @@ LABELS = {
 
 @dataclass(frozen=True)
 class ThreadButton:
-    """The button drawn on ``note_id``'s card, on ``side``, in the corner ``position``."""
+    """The button drawn on ``note_id``'s card, on ``side``, at ``position`` (slot or corner)."""
 
     note_id: int
     side: str
@@ -48,13 +49,14 @@ class ThreadButton:
     def payload(self) -> dict[str, Any]:
         """What the reviewer script needs to draw the button, as JSON-ready values.
 
-        An unknown side reads as the question side (it hides more) and an unknown corner as the
-        default one (ADR-024). The labels ride along, so the panel can say "Loading…" before
-        the conversation arrives.
+        ``slot`` says whether to look for the card's slot, ``corner`` where the button goes
+        otherwise (:meth:`CardSlot.placement`). An unknown side reads as the question side (it
+        hides more) and an unknown place as the slot (ADR-024). The labels ride along, so the
+        panel can say "Loading…" before the conversation arrives.
         """
         return {
             "note_id": int(self.note_id),
             "side": normalize_side(self.side),
-            "position": normalize_corner(self.position, DEFAULT_POSITION),
+            **CardSlot.placement(self.position),
             "labels": {key: tr(label) for key, label in LABELS.items()},
         }
