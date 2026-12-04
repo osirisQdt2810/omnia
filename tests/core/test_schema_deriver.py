@@ -10,6 +10,7 @@ from __future__ import annotations
 import enum
 from typing import Literal, Optional
 
+import pytest
 from pydantic import BaseModel, Field
 
 from omnia.core.config.schema import schema_from_model
@@ -151,6 +152,13 @@ class TestSchemaAgainstPluginModels:
         assert fields["threshold"].minimum == 0.0
         assert fields["threshold"].maximum == 1.0
 
+    def test_a_note_maintenance_field_option_is_a_field_picker(self):
+        from omnia.plugins.note_maintenance.tasks.reformat_synonyms import (
+            ReformatSynonymsConfig,
+        )
+
+        assert _by_key(ReformatSynonymsConfig)["field"].kind == "note_field"
+
     def test_typed_accuracy_declares_one_bands_track_on_its_pass_mark(self):
         from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
 
@@ -263,15 +271,19 @@ class TestPresentationExtras:
 
 class _Kinds(enum.Enum):
     KEYS = "shortcut"
-    OWN = "note_field"
+    FIELD = "note_field"
 
 
 class _Rendered(BaseModel):
     keys: str = Field("Ctrl+R", renders_as="shortcut")
     keys_by_enum: str = Field("F9", renders_as=_Kinds.KEYS)
-    own_panel: str = Field("Back", renders_as=_Kinds.OWN)
+    a_field: str = Field("Back", renders_as=_Kinds.FIELD)
     plain_word: str = Field("x", renders_as="scalar")
     picked: str = Field("a", choices=("a", "b"), renders_as="shortcut")
+
+
+class _Misdeclared(BaseModel):
+    keys: str = Field("F9", renders_as="keyboard")
 
 
 class TestRendersAs:
@@ -283,12 +295,16 @@ class TestRendersAs:
     def test_an_enum_whose_value_is_a_kind_does_too(self):
         assert _by_key(_Rendered)["keys_by_enum"].kind == "shortcut"
 
-    def test_a_value_that_is_no_kind_keeps_the_inferred_one(self):
-        # Note Maintenance's own OptionKind values are read and drawn by its own panel.
-        fields = _by_key(_Rendered)
+    def test_note_maintenances_option_kinds_are_kinds_too(self):
+        assert _by_key(_Rendered)["a_field"].kind == "note_field"
 
-        assert fields["own_panel"].kind == "text"
-        assert fields["plain_word"].kind == "text"
+    def test_scalar_keeps_the_inferred_kind(self):
+        assert _by_key(_Rendered)["plain_word"].kind == "text"
+
+    def test_a_value_that_names_no_kind_is_refused(self):
+        # Our own source is wrong; drawn as a text box, the typo would hide.
+        with pytest.raises(ValueError, match="keyboard"):
+            schema_from_model(_Misdeclared)
 
     def test_the_declared_kind_drops_the_offered_choices(self):
         field = _by_key(_Rendered)["picked"]

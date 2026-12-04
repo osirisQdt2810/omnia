@@ -472,6 +472,21 @@ class TestOverlayEditorValues:
         assert spec.spoken and spec.group_field == "Section"
         assert spec.answer_field == "Back" and spec.cue_field == "Cue"
 
+    def test_a_picker_keeps_a_field_the_note_type_lost_by_the_shared_rule(self):
+        # The answer-overlay pickers are the settings page's shared field picker: a stale name
+        # is kept and marked exactly as Note Maintenance's are.
+        _dialog_module()
+        from omnia.gui.word_mastery import overlay_editor
+
+        editor = overlay_editor.OverlayEditor.__new__(overlay_editor.OverlayEditor)
+        editor._fields = ["Front", "Back"]
+
+        entries = editor._choices("(none)").entries("Gone")
+
+        assert [entry.value for entry in entries] == ["", "Front", "Back", "Gone"]
+        assert entries[0].label == "(none)"
+        assert entries[-1].is_stale and "not in this note type" in entries[-1].label
+
     def test_every_picker_has_its_none_text_and_help_page(self):
         _dialog_module()
         from omnia.gui.word_mastery import overlay_editor

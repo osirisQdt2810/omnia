@@ -1,15 +1,17 @@
-"""Field-aware controls for the Note Maintenance panel: pick a field, don't type one.
+"""Field-aware Qt controls: pick a note type's field, don't type one.
 
-The shared :class:`~omnia.gui.settings.config_form.ConfigFieldEditor` renders an option by its KIND
-(number, text, switch) and cannot know about note types — so an option holding a field name
-came out as a text box, where a typo failed silently at run time and nothing told the user
-which fields exist. These two controls take the selected note type's real field names and
-offer them.
+An option holding a field name used to be a text box, where a typo failed silently at run time
+and nothing told the user which fields exist. These two controls take a note type's real field
+names and offer them: :class:`NoteFieldCombo` for one field, :class:`FieldMapEditor` for a
+``{source field: target field}`` map. The shared
+:class:`~omnia.gui.settings.config_form.ConfigFieldEditor` draws them for a ``note_field`` /
+``field_map`` option (Note Maintenance's task options), and Memory Stages' answer-overlay
+pickers are :class:`NoteFieldCombo` too.
 
 Thin glue by design: which entries a dropdown has — and what happens to a stored value the
 note type no longer has — is decided by the pure
 :class:`~omnia.gui.settings.controls.field_choices.FieldChoices`, so that rule is testable
-headless and cannot drift between the single-field control and the map's two columns.
+headless and cannot drift between the pickers that use it.
 """
 
 from __future__ import annotations
@@ -52,8 +54,9 @@ class NoteFieldCombo(QComboBox):
             parent: Parent widget.
         """
         super().__init__(parent)
+        self._stored = str(value or "")
         current = 0
-        for index, choice in enumerate(choices.entries(str(value or ""))):
+        for index, choice in enumerate(choices.entries(self._stored)):
             # The VALUE rides on the item as data: the label of a stale entry is decorated, and
             # reading the label back would write the decoration into the user's config.
             self.addItem(choice.label, choice.value)
@@ -64,6 +67,15 @@ class NoteFieldCombo(QComboBox):
     def value(self) -> str:
         """Return the selected field name (``""`` for the blank entry)."""
         return str(self.currentData() or "")
+
+    def relabel(self, choices: FieldChoices) -> None:
+        """Re-read every entry's words from ``choices`` (another language), keeping the pick.
+
+        ``choices`` must offer the same entries this combo was built with — the same fields and
+        a blank entry exactly when the first one had one — only worded anew.
+        """
+        for index, choice in enumerate(choices.entries(self._stored)):
+            self.setItemText(index, choice.label)
 
 
 class FieldMapEditor(QWidget):

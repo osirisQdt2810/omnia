@@ -18,6 +18,11 @@ from typing import Any
 
 import pytest
 
+from tests.gui.aqt_stubs import install_gui_stubs
+
+# Every Qt name the panel and its shared controls import, whichever test file runs first: the
+# panel's list below grew one name at a time and still missed QSizePolicy when run on its own.
+install_gui_stubs()
 _qt = sys.modules["aqt.qt"]
 for _name in (
     "QAbstractItemView",
