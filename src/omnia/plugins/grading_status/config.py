@@ -10,6 +10,7 @@ from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
+from omnia.core.reviewer.corner import CORNER_LABELS
 from omnia.plugins.grading_status.logic import DEFAULT_POSITION, POSITIONS
 
 
@@ -39,12 +40,7 @@ class GradingStatusSettings(PersistedModel):
         DEFAULT_POSITION,
         title=Text("Position", "Vị trí"),
         choices=POSITIONS,
-        choice_labels={
-            "top_right": Text("Top right", "Trên bên phải"),
-            "top_left": Text("Top left", "Trên bên trái"),
-            "bottom_right": Text("Bottom right", "Dưới bên phải"),
-            "bottom_left": Text("Bottom left", "Dưới bên trái"),
-        },
+        choice_labels=CORNER_LABELS,
         description=Text(
             "Which corner of the card area the label sits in.\n"
             "• Top right (default), top left, bottom right or bottom left.\n"
