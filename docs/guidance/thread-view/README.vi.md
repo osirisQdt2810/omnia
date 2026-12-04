@@ -20,7 +20,8 @@ lần lượt từng lượt, với lượt của thẻ bạn đang ôn được
 - Bộ thẻ phỏng vấn hoặc hội thoại mà một cuộc hội thoại trải ra nhiều note. Note thuộc note type
   Interview Speaking (trong Sample Library) đã dùng sẵn các field mặc định, Prompt và Answer: chỉ
   cần thêm cho chúng các tag cuộc hội thoại mô tả bên dưới. Các tag `story::` của chúng không được
-  đọc.
+  đọc. Từ phiên bản 1.1.0, thẻ của nó dành sẵn chỗ cho nút ở cuối hàng trên cùng, bên phải; hãy
+  cập nhật mẫu trong Sample Library để có chỗ này.
 
 **Tránh dùng cho**
 
@@ -30,7 +31,12 @@ lần lượt từng lượt, với lượt của thẻ bạn đang ôn được
 
 - *Tools → Omnia* → ô **Ôn tập** → **Conversation View**. Tính năng bật sẵn; *Thiết lập…* chứa
   phần cài đặt của nó.
-- Trong màn hình ôn: một nút 💬 ở một góc của vùng thẻ (trên bên trái, trừ khi bạn dời nó).
+- Trong màn hình ôn: một nút 💬 **trong thẻ**, ở chỗ mà card template của thẻ dành cho nó, ngang
+  hàng với dòng đó (ở thẻ Interview Speaking: cuối hàng nhãn trên cùng, bên phải). Ở thẻ có
+  template không dành chỗ, nút nằm ở góc trên bên phải. **Vị trí** có thể đặt nút ở một góc trên
+  mọi thẻ.
+- Muốn dành chỗ trong một card template của riêng bạn, thêm dòng này vào chỗ nút nên nằm:
+  `<span class="omnia-slot" data-omnia="thread_view"></span>`.
 
 ## Cách dùng
 
@@ -103,10 +109,12 @@ hiện đúng cuộc hội thoại này, với toàn bộ câu trả lời của
 
 > **⚠ Đừng để nó vướng**
 >
-> - Nút nổi trên thẻ mà không đẩy thẻ đi. Nó không bao giờ che các nút trả lời của Anki, và hai góc
->   trên chừa chỗ cho cờ và ngôi sao đánh dấu của Anki.
-> - Nhãn của Grading Status mặc định ở góc trên bên phải, nên nút này mặc định ở góc trên bên trái.
->   Nếu bạn dời một trong hai, hãy để chúng ở hai góc khác nhau.
+> - Trong thẻ, nút là một phần của dòng trên thẻ, và bảng của nó mở ra bên dưới, nổi trên phần còn
+>   lại của thẻ.
+> - Ở một góc, nút nổi trên thẻ mà không đẩy thẻ đi. Nó không bao giờ che các nút trả lời của Anki,
+>   và hai góc trên chừa chỗ cho cờ và ngôi sao đánh dấu của Anki.
+> - Ở thẻ không dành chỗ cho nó, nút nằm ở góc trên bên phải. Nếu bạn cũng dời Grading Status hoặc
+>   Voice Answer sang một góc, hãy để chúng ở các góc khác nhau.
 
 ## Cài đặt
 
@@ -118,7 +126,7 @@ hiện đúng cuộc hội thoại này, với toàn bộ câu trả lời của
 | **Field câu hỏi** | Field chứa câu hỏi của người phỏng vấn (mặc định **Prompt**). |
 | **Field câu trả lời** | Field chứa phần câu trả lời của bạn (mặc định **Answer**). |
 | **Field câu trả lời dự phòng** | Được đọc khi field câu trả lời trống hoặc không có (mặc định **Back**). |
-| **Vị trí** | Góc của vùng thẻ mà nút nằm: trên bên trái (mặc định), trên bên phải, dưới bên phải hoặc dưới bên trái. |
+| **Vị trí** | Nơi nút nằm: **Trong thẻ (nếu không có thì trên bên phải)** (mặc định): ở chỗ mà card template của thẻ dành cho nó, và ở góc trên bên phải trên các thẻ khác. Hoặc luôn ở một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải hoặc dưới bên trái. Góc đã chọn ở một phiên bản Omnia cũ được giữ nguyên. |
 | **Hiện những gì sau thẻ này** | Tắt sẵn. Bật: các phần sau trong lượt của thẻ này và các lượt sau hiện ngay mà không cần bấm **Xem phần còn lại**; câu trả lời của chính thẻ này vẫn chờ ở mặt câu hỏi. |
 
 Bấm **Lưu**; nút theo cài đặt mới từ thẻ tiếp theo. Một tiền tố hoặc tên field để trống được hiểu là
@@ -134,5 +142,6 @@ giá trị mặc định.
 | Câu hỏi hoặc câu trả lời trống | Note type dùng tên field khác. Đặt **Field câu hỏi**, **Field câu trả lời** và **Field câu trả lời dự phòng** trong *Thiết lập…*. |
 | Hai lượt hiện sai thứ tự | Kiểm tra tag lượt của chúng: mỗi lượt cần một số riêng. |
 | Note của một cuộc hội thoại khác xuất hiện | Chúng mang cùng tag cuộc hội thoại. Đặt cho mỗi cuộc hội thoại một tên riêng sau `thread::`. |
-| Nút che mất một phần thẻ | Dời nó sang góc khác bằng **Vị trí**. |
+| Nút che mất một phần thẻ | Đặt **Vị trí** là **Trong thẻ (nếu không có thì trên bên phải)**, hoặc dời nó sang góc khác. |
+| Nút nằm ở góc trên bên phải của một thẻ Interview Speaking | Note type vẫn dùng template của phiên bản 1.0.0. Hãy cập nhật mẫu trong Sample Library. Nếu nút vẫn ở góc, kiểm tra **Vị trí** đang là **Trong thẻ (nếu không có thì trên bên phải)**: góc đã chọn ở một phiên bản Omnia cũ được giữ nguyên. |
 | Bảng ghi *Note này không còn nữa* | Note đã bị xóa khi thẻ của nó đang hiện. Chuyển sang thẻ tiếp theo. |

@@ -20,6 +20,8 @@ turn, with the turn of the card you are reviewing highlighted.
 - Interview or dialogue decks where one conversation is spread over many notes. Notes of the
   Interview Speaking note type (from the Sample Library) already use the default fields, Prompt
   and Answer: add the thread tags described below to them. Their `story::` tags are not read.
+  From version 1.1.0 its cards keep a place for the button at the right end of their top row;
+  update the sample in the Sample Library to get it.
 
 **Avoid it on**
 
@@ -29,7 +31,12 @@ turn, with the turn of the card you are reviewing highlighted.
 
 - *Tools → Omnia* → the **Reviewing** tile → **Conversation View**. It is on by default;
   *Configure…* holds its settings.
-- In the reviewer: a 💬 button in a corner of the card area (top left unless you move it).
+- In the reviewer: a 💬 button **in the card**, where the card's template keeps a place for it,
+  level with that row (on Interview Speaking cards, the right end of the top row of chips). On a
+  card whose template keeps no place, it sits in the top right corner. **Position** can put it in
+  a corner on every card instead.
+- To keep a place on a card template of your own, add this where the button should sit:
+  `<span class="omnia-slot" data-omnia="thread_view"></span>`.
 
 ## How to use
 
@@ -103,10 +110,12 @@ the same conversation with all of turn 2's answer hidden until you show it.
 
 > **⚠ Keep it out of the way**
 >
-> - The button floats over the card without moving it. It never covers Anki's answer buttons, and
->   the top corners leave room for Anki's flag and mark star.
-> - Grading Status' label starts in the top right corner, so this button starts top left. If you
->   move one of them, keep them in different corners.
+> - In the card, the button is part of the card's row, and its panel opens below it, over the
+>   rest of the card.
+> - In a corner, it floats over the card without moving it. It never covers Anki's answer buttons,
+>   and the top corners leave room for Anki's flag and mark star.
+> - On a card without a place for it, the button sits top right. If you move Grading Status or
+>   Voice Answer to a corner too, keep them in different corners.
 
 ## Settings
 
@@ -118,7 +127,7 @@ the same conversation with all of turn 2's answer hidden until you show it.
 | **Question field** | The field holding the interviewer's question (default **Prompt**). |
 | **Answer field** | The field holding your part of the answer (default **Answer**). |
 | **Fallback answer field** | Read when the answer field is empty or missing (default **Back**). |
-| **Position** | The corner of the card area the button sits in: top left (the default), top right, bottom right or bottom left. |
+| **Position** | Where the button sits: **In the card (else top right)** (the default): where the card's template keeps a place for it, and the top right corner on other cards. Or always a corner of the card area: top right, top left, bottom right or bottom left. A corner chosen in an earlier version of Omnia is kept. |
 | **Show what comes after this card** | Off by default. On: the later parts of this card's turn and the later turns are shown without pressing **Show the rest**; this card's own answer still waits on the question side. |
 
 Press **Save**; the button follows the new settings from the next card. A blank prefix or field
@@ -134,5 +143,6 @@ name reads as its default.
 | The question or answer is empty | The note type uses other field names. Set **Question field**, **Answer field** and **Fallback answer field** in *Configure…*. |
 | Two turns appear in the wrong order | Check their turn tags: each turn needs its own number. |
 | Notes of another conversation appear | They carry the same thread tag. Give each conversation its own name after `thread::`. |
-| The button covers part of your card | Move it to another corner with **Position**. |
+| The button covers part of your card | Set **Position** to **In the card (else top right)**, or move it to another corner. |
+| The button is in the top right corner of an Interview Speaking card | The note type still has the templates of version 1.0.0. Update the sample in the Sample Library. If it is still in a corner, check that **Position** is **In the card (else top right)**: a corner chosen in an earlier version of Omnia is kept. |
 | The panel says *This note no longer exists* | The note was deleted while its card was on screen. Show the next card. |
