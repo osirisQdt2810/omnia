@@ -9,6 +9,7 @@ import pytest
 
 from omnia.core import anki_compat, services
 from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.word_mastery import WordMasteryPlugin
@@ -44,11 +45,13 @@ class _Config:
 
 
 def _ctx(entry: dict) -> types.SimpleNamespace:
+    web = WebInjector()
     return types.SimpleNamespace(
         settings=WordMasterySettings.parse_obj({"note_types": {"Vocab": entry}}),
         log=__import__("logging").getLogger("test"),
         ease=EasePipeline(),
-        web=WebInjector(),
+        web=web,
+        voice=VoiceInput(web),
         config=_Config(),
     )
 
@@ -162,6 +165,19 @@ class TestQuestionSide:
             "give out",
             "give up",
         ]
+
+    def test_a_choice_drawn_declares_its_options_to_the_voice(self, plugin, col):
+        card = _new_card(col)
+        payload = _drawn(_question_js(plugin, card))
+
+        expected = plugin._ctx.voice.expected(card.id)
+        assert (expected.kind, list(expected.options)) == ("choice", payload["options"])
+
+    def test_a_box_drawn_declares_words(self, plugin, col):
+        card = _known_card(col, days=1)
+        _question_js(plugin, card)
+
+        assert plugin._ctx.voice.expected(card.id).kind == "text"
 
     def test_a_card_due_for_cued_shows_the_cue_field_as_plain_text(self, plugin, col):
         # S = 30 days, 60 days later: R about 0.83, between cued (0.75) and produce (0.90).

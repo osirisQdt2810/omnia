@@ -605,6 +605,11 @@ class WordMasteryPlugin(FeaturePlugin):
         js = self._overlay.question_js(card)
         if self._overlay.scores(card):
             self._hold_auto_flip(int(card.id))
+        question = self._overlay.question
+        expectation = question.voice_expectation if question is not None else None
+        if expectation is not None and self._ctx is not None:
+            # Said aloud, it is answered by the panel exactly as a tap or a typed word.
+            self._ctx.voice.expect(int(card.id), expectation)
         return js
 
     @staticmethod

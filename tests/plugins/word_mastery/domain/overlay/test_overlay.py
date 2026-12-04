@@ -7,6 +7,7 @@ import re
 
 import pytest
 
+from omnia.core.reviewer.voice_input import Expectation
 from omnia.plugins.word_mastery.config import TemplateRole
 from omnia.plugins.word_mastery.domain.formats import RecallFormat, SupportedFormats
 from omnia.plugins.word_mastery.domain.overlay.builder import (
@@ -314,6 +315,29 @@ class TestSpokenAnswers:
         pool = ["We kept it simple", "We asked for more time", "I wrote a short memo"]
         question = _build(CHOICE, _SPOKEN, _SPOKEN_FIELDS, pool=pool)
         assert question.kind is CHOICE and question.reports_score
+
+
+class TestAnsweredAloud:
+    """What the panel declares to the voice input seam: what a spoken answer fills."""
+
+    def test_a_choice_is_picked_from_its_options_as_shown(self):
+        question = _build(CHOICE)
+
+        assert question.voice_expectation == Expectation("choice", question.options)
+
+    def test_a_typing_box_takes_the_words(self):
+        question = _build(PRODUCE, OverlaySpec(answer_field="Phrasal"))
+
+        assert question.voice_expectation == Expectation("text")
+
+    def test_a_cue_or_a_prompt_to_say_it_takes_nothing(self):
+        pool = ["We kept it simple", "We asked for more time", "I wrote a short memo"]
+
+        assert _build(CUED).voice_expectation is None
+        assert (
+            _build(PRODUCE, _SPOKEN, _SPOKEN_FIELDS, pool=pool).voice_expectation
+            is None
+        )
 
 
 class TestCued:
