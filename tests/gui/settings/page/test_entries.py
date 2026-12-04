@@ -1,4 +1,4 @@
-"""Tests for what the settings page lists: features, categories, their settings and windows."""
+"""Tests for what the settings page lists: features, samples, categories and their settings."""
 
 from __future__ import annotations
 
@@ -11,11 +11,12 @@ from omnia.gui.settings.categories import (
 )
 from omnia.gui.settings.page import (
     AI_SETTINGS,
-    CATEGORY_ACTIONS,
     EMBEDDED_SETTINGS,
     OMNIA_PANES,
-    SAMPLES,
+    SAMPLE_LOOK,
+    SAMPLES_CATEGORY,
     SECTIONS,
+    SampleModel,
     SectionTab,
     category_models,
     status_text,
@@ -33,6 +34,12 @@ def _tab(plugin_id: str) -> SectionTab:
 
 
 _ORDER = ("Reviewing", "Grading", "AI", "Editing", "Samples & study", "Progress")
+
+
+def _sample(sample_id: str = "vocab") -> SampleModel:
+    return SampleModel(
+        id=sample_id, title=sample_id.title(), summary="", status="", tone="green"
+    )
 
 
 def _handlers():
@@ -80,7 +87,7 @@ class TestCategoryModels:
     def test_the_ai_category_has_its_settings_as_a_page_of_their_own(self):
         ai = category_models([("AI", [feature("smart_notes")])])[0]
 
-        assert ai.actions == ()
+        assert ai.samples == ()
         assert ai.settings is not None and ai.settings.embedded
         assert ai.settings.look is AI_SETTINGS
         assert ai.settings.id == "settings:AI"
@@ -91,7 +98,7 @@ class TestCategoryModels:
             settings_tabs={"Grading": [_tab("a"), _tab("b")]},
         )[0]
 
-        assert grading.actions == ()
+        assert grading.samples == ()
         assert grading.settings is not None and not grading.settings.embedded
         assert grading.settings.look is SECTIONS
         assert [tab.id for tab in grading.settings.tabs] == ["a", "b"]
@@ -110,14 +117,15 @@ class TestCategoryModels:
 
         assert ":" in grading.settings.id
 
-    def test_a_category_with_a_window_but_no_feature_still_shows_in_its_place(self):
-        # The Sample Library stops being a feature (maintainer decision): its category keeps
-        # the Samples window, and must not vanish or move to the end with nothing left in it.
-        # The AI settings window likewise stays reachable whatever AI features there are.
+    def test_a_category_with_samples_but_no_feature_still_shows_in_its_place(self):
+        # The Sample Library is not a feature (ADR-040): its category lists the samples, and
+        # must not vanish or move to the end with no feature in it. The AI settings likewise
+        # stay reachable whatever AI features there are.
         models = category_models(
             [("Reviewing", [feature("a")]), ("Progress", [feature("c")])],
             order=_ORDER,
             settings_tabs={"Grading": [_tab("a")]},
+            samples=[_sample("vocab"), _sample("quiz")],
         )
 
         assert [m.name for m in models] == [
@@ -127,32 +135,35 @@ class TestCategoryModels:
             "Samples & study",
             "Progress",
         ]
-        assert models[3].features == [] and models[3].actions == (SAMPLES,)
+        assert models[3].features == []
+        assert [s.id for s in models[3].samples] == ["vocab", "quiz"]
         assert models[1].settings is not None and models[2].settings is not None
 
     def test_a_category_with_neither_is_left_out(self):
         models = category_models([("Reviewing", [feature("a")])], order=_ORDER)
 
         assert "Editing" not in [m.name for m in models]
+        assert SAMPLES_CATEGORY not in [m.name for m in models]  # no sample ships
+
+    def test_a_sample_pane_id_is_never_a_plugin_id(self):
+        assert _sample("vocab").pane_id == "sample:vocab"
 
 
-class TestEveryWindowIsWiredToSomething:
+class TestEveryPaneIsWiredToSomething:
     """An advertised control that does nothing is worse than one that is not there."""
 
     @pytest.mark.parametrize(
-        "action",
-        [a for group in CATEGORY_ACTIONS.values() for a in group],
-        ids=lambda action: action.op,
+        "op", ["sample-action", "save-sample-feature", "undo-sample-feature"]
     )
-    def test_its_op_has_a_handler_on_the_dialog(self, action):
+    def test_a_sample_panes_ops_have_handlers_on_the_dialog(self, op):
         handlers, dialog = _handlers()
 
-        assert action.op in handlers, f"{action.label} sends {action.op!r}, unanswered"
-        assert callable(getattr(dialog, handlers[action.op], None))
+        assert op in handlers, f"a sample's pane sends {op!r}, unanswered"
+        assert callable(getattr(dialog, handlers[op], None))
 
     def test_every_keyed_category_is_one_the_page_styles(self):
-        """Keyed by group NAME: a typo would drop the window from the page, silently."""
-        assert set(CATEGORY_ACTIONS) <= set(CATEGORY_STYLES)
+        """Keyed by group NAME: a typo would drop the samples from the page, silently."""
+        assert SAMPLES_CATEGORY in CATEGORY_STYLES
         assert set(EMBEDDED_SETTINGS) <= set(CATEGORY_STYLES)
 
     def test_every_omnia_pane_is_one_the_dialog_builds(self):
@@ -176,12 +187,15 @@ class TestEveryWindowIsWiredToSomething:
         from omnia.gui import assets
 
         tokens = assets.read_asset(assets.__file__, "web", "tokens.css")
-        for thing in (SAMPLES, AI_SETTINGS, SECTIONS, *(p.look for p in OMNIA_PANES)):
+        for thing in (
+            SAMPLE_LOOK,
+            AI_SETTINGS,
+            SECTIONS,
+            *(p.look for p in OMNIA_PANES),
+        ):
             assert f'[data-hue="{thing.hue}"]' in tokens, thing
 
     def test_every_label_reads_vietnamese_in_vietnamese(self):
-        for action in (SAMPLES,):
-            assert action.label.vi and action.blurb.vi, action.op
         for pane in OMNIA_PANES:
             assert pane.label.vi and pane.look.blurb.vi, pane.id
         for look in (AI_SETTINGS, SECTIONS):

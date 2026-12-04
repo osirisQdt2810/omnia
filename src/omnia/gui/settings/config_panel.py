@@ -186,6 +186,7 @@ def field_payload(
     describe_shortcut: ShortcutDescriber = str,
     choices: Optional[CollectionChoices] = None,
     note_fields: Sequence[str] = (),
+    fresh: Optional[Callable[[Sequence[str]], Mapping[str, Any]]] = None,
 ) -> dict[str, Any]:
     """One field, as the page needs it.
 
@@ -205,7 +206,8 @@ def field_payload(
     :class:`~omnia.gui.settings.controls.field_choices.FieldChoices`: ``options`` (one field)
     or ``chosen`` plus ``options`` (several, in order). A field the note type no longer has is
     kept and marked. A note-type map carries its rows (:class:`NoteTypeMap`), each entry's form
-    built here with that note type's fields.
+    built here with that note type's fields; ``fresh`` is the entry a note type added to it
+    starts with (``NoteTypeMap.payload``).
     """
     control = control_for(field)
     current = getattr(value, "value", value)
@@ -264,7 +266,9 @@ def field_payload(
                 fields_of_note_type,
             )
 
-        payload.update(NoteTypeMap(field).payload(current, choices, entry_form))
+        payload.update(
+            NoteTypeMap(field).payload(current, choices, entry_form, fresh=fresh)
+        )
     return payload
 
 

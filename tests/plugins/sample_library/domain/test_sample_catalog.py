@@ -309,22 +309,6 @@ class TestVersions:
         )  # an unreadable record offers the update
 
 
-class TestRecommendedMarkdown:
-    def test_a_pipe_in_a_cell_does_not_split_the_row(self, tmp_path):
-        write_sample(tmp_path)
-        text = SampleCatalog(tmp_path).get("vocab").manifest.recommended_markdown()
-
-        assert "## Recommended setup" in text
-        assert "| Recognise | Auto Flip | On | a\\|b |" in text
-
-    def test_no_recommendations_render_nothing(self, tmp_path):
-        write_sample(tmp_path, manifest={"recommended": []})
-
-        assert (
-            SampleCatalog(tmp_path).get("vocab").manifest.recommended_markdown() == ""
-        )
-
-
 class TestNoteTypeSpec:
     def _data(self, **overrides):
         data = {

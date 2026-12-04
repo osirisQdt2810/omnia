@@ -6,7 +6,7 @@ import re
 
 from omnia.core import i18n
 from omnia.gui.settings.page import Sidebar, category_models
-from tests.gui.settings.page.fixtures import feature, section_tab
+from tests.gui.settings.page.fixtures import feature, sample, section_tab
 
 
 def _sidebar(current: str = "", **features) -> str:
@@ -26,6 +26,21 @@ def _sidebar(current: str = "", **features) -> str:
 
 
 class TestTheSidebar:
+    def test_each_sample_is_an_item_under_its_category(self):
+        categories = category_models(
+            [("Reviewing", [feature("auto_flip", name="Auto Flip")])],
+            order=("Reviewing", "Samples & study"),
+            samples=[sample("vocab", title="AnkiVocabulary"), sample("quiz")],
+        )
+        html = Sidebar(categories, current="sample:vocab").html()
+        order = re.findall(r'class="omnia-nav"[^>]*data-pane="([^"]*)"', html)
+
+        assert order == ["", "auto_flip", "sample:vocab", "sample:quiz"]
+        assert html.index(">Samples &amp; study<") < html.index("sample:vocab")
+        item = html[html.index('data-pane="sample:vocab"') :].split("</button>", 1)[0]
+        assert 'aria-current="page"' in item and ">AnkiVocabulary<" in item
+        assert "omnia-nav-state" not in item  # no switch, so no dot
+
     def test_overview_comes_first_then_every_feature_grouped(self):
         html = _sidebar()
         order = re.findall(r'class="omnia-nav"[^>]*data-pane="([^"]*)"', html)

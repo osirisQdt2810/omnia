@@ -1131,7 +1131,11 @@ def open_external_url(url: str) -> None:
 
 
 def open_local_path(path: Any) -> None:
-    """Reveal a local file or folder in the OS file manager.
+    """Open a local file or folder with the OS's default handler.
+
+    A folder opens in the file manager. A file opens with its default handler, which LAUNCHES
+    it when it is an installer (``ShellExecute`` on a Windows ``.exe``, Installer.app on a macOS
+    ``.pkg``) or an app bundle — the Sync pane's Tailscale row relies on exactly that.
 
     Qt's ``QDesktopServices`` handles the platform difference (Finder, Explorer, the desktop's
     default handler), so no caller has to branch on ``sys.platform`` — which is exactly the

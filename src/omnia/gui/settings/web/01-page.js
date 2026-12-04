@@ -5,11 +5,11 @@
  * 05-preview are the settings FORM, kept apart so another page could draw one; the rest is this
  * page's own.
  *
- * The page is a sidebar beside one view at a time: the overview, a pane — a feature's, or a
- * category's settings — or search results. Every view is already in the document; this part
- * switches between them, keeps every switch, dot and count of one feature saying the same thing,
- * and wires the windows, the jobs, the guides and the EN | VI switch to the Omnia WebDialog
- * bridge. Words this script writes itself go through `t()` (web/i18n.js).
+ * The page is a sidebar beside one view at a time: the overview, a pane — a feature's, a
+ * sample's, or a category's settings — or search results. Every view is already in the
+ * document; this part switches between them, keeps every switch, dot and count of one feature
+ * saying the same thing, and wires the windows, the jobs, the guides and the EN | VI switch to
+ * the Omnia WebDialog bridge. Words this script writes itself go through `t()` (web/i18n.js).
  */
 
 (function () {
@@ -209,22 +209,12 @@
   });
 
   /**
-   * Open what a sidebar item or an overview row stands for: a pane (`data-pane`),
-   * or one of Omnia's windows (`data-action`, with its category in `data-for`). A window is
-   * opened by Python and answers nothing.
+   * Open the pane a sidebar item or an overview row stands for (`data-pane`).
    * @param {?Element} item
    */
   function activate(item) {
-    if (!item) {
-      return;
-    }
-    if (item.hasAttribute("data-pane")) {
+    if (item && item.hasAttribute("data-pane")) {
       goTo(item.getAttribute("data-pane"), "");
-      return;
-    }
-    const action = item.getAttribute("data-action");
-    if (action) {
-      send(action, {category: item.getAttribute("data-for") || ""}, null);
     }
   }
 
@@ -392,4 +382,6 @@
     setShortcut: setShortcut,
     // A feature's state, re-stated by Python after a toggle or a save.
     setCardState: setFeatureState,
+    // A sample, drawn again by Python once one of its buttons has run (06-samples).
+    showSample: showSample,
   };

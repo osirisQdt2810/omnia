@@ -1,0 +1,311 @@
+"""Each sample's pane: its item, its state and buttons, its features, its guide (item 11)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Optional
+
+import pytest
+
+from omnia.gui.guides.catalog import GuideCatalog
+from omnia.gui.sample_library.pane import TONES, SamplePanes
+from omnia.gui.settings.controls.collection_choices import CollectionChoices
+from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
+from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
+from omnia.plugins.sample_library.services.ledger import SampleStatus
+from tests.conftest import REPO_ROOT
+from tests.plugins.sample_library.library_fakes import FakeRepo
+
+_INTERVIEW = "Interview Speaking"
+_HEADING = re.compile(r"^## (.+)$", re.MULTILINE)
+
+
+class _Reader:
+    """The collection, as a test says it is."""
+
+    def __init__(
+        self, names: tuple[str, ...] = (), same: Optional[NoteTypeNames] = None
+    ) -> None:
+        self.names = list(names)
+        self.same = same
+
+    def note_types(self) -> list[str]:
+        return list(self.names)
+
+    def same_name(self, _sample: Sample, _names: list[str]) -> Optional[NoteTypeNames]:
+        return self.same
+
+
+@pytest.fixture(scope="module")
+def catalog() -> SampleCatalog:
+    return SampleCatalog(REPO_ROOT / "samples")
+
+
+def _panes(
+    catalog: SampleCatalog,
+    tmp_path: Path,
+    repo: Optional[FakeRepo] = None,
+    reader: Optional[_Reader] = None,
+) -> SamplePanes:
+    return SamplePanes(
+        repo or FakeRepo(),
+        GuideCatalog(REPO_ROOT / "docs" / "guidance"),
+        catalog=catalog,
+        tools_dir=tmp_path / "tools",
+        reader=reader or _Reader(),
+    )
+
+
+#: The collection the features' forms list: the sample's note type, and Basic.
+_CHOICES = CollectionChoices(
+    note_types=(_INTERVIEW, "Basic"),
+    fields_by_note_type={_INTERVIEW: ("Prompt", "Answer"), "Basic": ("Front", "Back")},
+)
+
+
+def _ops(payload: dict) -> list[tuple[str, bool, bool]]:
+    return [(a["op"], a["enabled"], a["primary"]) for a in payload["actions"]]
+
+
+def _installed(sample: Sample) -> FakeRepo:
+    return FakeRepo(
+        {
+            "sample_library": {
+                "installed": {
+                    sample.id: {
+                        "version": sample.manifest.version,
+                        "note_type": sample.note_type.name,
+                        "tools": {},
+                    }
+                }
+            }
+        }
+    )
+
+
+class TestTheList:
+    def test_every_listed_sample_is_an_item_with_its_status(self, catalog, tmp_path):
+        models = _panes(catalog, tmp_path).models()
+
+        assert [m.id for m in models] == [s.id for s in catalog.samples()]
+        assert all(m.status == SampleStatus.NOT_INSTALLED.label for m in models)
+        assert all(m.tone == "indigo" and m.has_guide for m in models)
+        assert all(m.pane_id == "sample:" + m.id for m in models)
+
+    def test_every_status_has_a_tone_from_the_token_table(self):
+        from omnia.gui import assets
+
+        tokens = assets.read_asset(assets.__file__, "web", "tokens.css")
+        assert set(TONES) == set(SampleStatus)
+        for tone in TONES.values():
+            assert f'[data-hue="{tone}"]' in tokens, tone
+
+    def test_a_pane_id_names_its_sample(self, catalog, tmp_path):
+        panes = _panes(catalog, tmp_path)
+
+        assert panes.sample_of_pane("sample:interview-speaking").title == _INTERVIEW
+        assert panes.sample_of_pane("interview-speaking") is None
+        assert panes.sample_of_pane("sample:nope") is None
+
+
+class TestTheButtons:
+    def test_not_installed_offers_install_and_update_waits(self, catalog, tmp_path):
+        panes = _panes(catalog, tmp_path)
+        payload = panes.payload(catalog.get("interview-speaking"))
+
+        assert payload["status"]["tone"] == "indigo"
+        assert _ops(payload) == [("install", True, True), ("update", False, False)]
+        assert payload["actions"][1]["tip"] == "Install the sample first."
+
+    def test_already_in_the_collection_offers_mark_as_installed(
+        self, catalog, tmp_path
+    ):
+        sample = catalog.get("interview-speaking")
+        same = NoteTypeNames(
+            fields=tuple(sample.note_type.fields),
+            templates=tuple(t.name for t in sample.note_type.templates),
+        )
+        panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW,), same))
+        payload = panes.payload(sample)
+
+        assert payload["status"]["label"] == "In your collection"
+        assert payload["status"]["explanation"]
+        assert _ops(payload) == [
+            ("mark", True, False),
+            ("install", True, False),
+            ("update", True, False),
+        ]
+        assert "“Interview Speaking”" in payload["actions"][2]["tip"]
+
+    def test_tools_missing_here_offers_only_the_tools(self, catalog, tmp_path):
+        sample = next(s for s in catalog.samples() if s.tools)
+        panes = _panes(
+            catalog,
+            tmp_path,
+            repo=_installed(sample),
+            reader=_Reader((sample.note_type.name,)),
+        )
+        payload = panes.payload(sample)
+
+        assert _ops(payload) == [
+            ("tools", True, True),
+            ("install", False, False),
+            ("update", False, False),
+        ]
+        assert "Install tools" in payload["actions"][2]["tip"]
+
+    def test_installed_offers_update(self, catalog, tmp_path):
+        sample = next(s for s in catalog.samples() if not s.tools)
+        panes = _panes(
+            catalog,
+            tmp_path,
+            repo=_installed(sample),
+            reader=_Reader((sample.note_type.name,)),
+        )
+        payload = panes.payload(sample)
+
+        assert payload["status"]["tone"] == "green"
+        assert _ops(payload) == [("install", True, False), ("update", True, False)]
+        assert payload["version"] == f"version {sample.manifest.version}"
+
+
+class TestItsFeatures:
+    def test_a_sample_with_none_says_so(self, catalog, tmp_path):
+        payload = _panes(catalog, tmp_path).payload(catalog.get("ankivocabulary"))
+
+        assert payload["features"] == []
+        assert payload["featuresNote"] == "This sample brings no note type features."
+
+    def test_each_feature_is_a_form_of_its_note_types_then_its_shared_settings(
+        self, catalog, tmp_path
+    ):
+        panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW, "Basic")))
+        (feature,) = panes.payload(catalog.get("interview-speaking"), choices=_CHOICES)[
+            "features"
+        ]
+
+        assert (feature["id"], feature["name"], feature["guide"]) == (
+            "thread_view",
+            "Conversation View",
+            True,
+        )
+        rows, *shared = feature["fields"]
+        assert (rows["key"], rows["control"]) == ("note_types", "note_type_map")
+        assert [n["name"] for n in rows["noteTypes"]] == [_INTERVIEW, "Basic"]
+        assert [s["section"] for s in shared] == ["For every note type"] * len(shared)
+
+    def test_a_note_type_added_to_the_list_starts_on(self, catalog, tmp_path):
+        panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW, "Basic")))
+        (feature,) = panes.payload(catalog.get("interview-speaking"), choices=_CHOICES)[
+            "features"
+        ]
+        basic = next(
+            n for n in feature["fields"][0]["noteTypes"] if n["name"] == "Basic"
+        )
+
+        assert basic["stored"] is False
+        assert {f["key"]: f["value"] for f in basic["fields"]}["enabled"] is True
+
+    def test_only_a_feature_a_listed_sample_brings_is_found(self, catalog, tmp_path):
+        panes = _panes(catalog, tmp_path)
+
+        assert panes.feature("thread_view").id == "thread_view"
+        assert panes.feature("auto_flip") is None
+
+
+class TestSavingAFeature:
+    def test_a_save_writes_and_undo_puts_back_what_it_replaced(self, catalog, tmp_path):
+        repo = FakeRepo({"thread_view": {"thread_prefix": "mine::"}})
+        panes = _panes(catalog, tmp_path, repo=repo, reader=_Reader((_INTERVIEW,)))
+        feature = panes.feature("thread_view")
+
+        error = panes.save_feature(
+            feature, {"thread_prefix": "talk::", "position": "bottom_left"}
+        )
+
+        assert error == ""
+        assert repo.sections["thread_view"]["thread_prefix"] == "talk::"
+        assert panes.undo_feature() == "thread_view"
+        # The stored value comes back; a key that was not stored gets its default.
+        assert repo.sections["thread_view"]["thread_prefix"] == "mine::"
+        assert (
+            repo.sections["thread_view"]["position"] == feature.config_model().position
+        )
+        assert panes.undo_feature() is None
+
+    def test_a_note_type_edit_arrives_as_the_maps_edit(self, catalog, tmp_path):
+        repo = FakeRepo()
+        panes = _panes(catalog, tmp_path, repo=repo, reader=_Reader((_INTERVIEW,)))
+        entry = {
+            "enabled": False,
+            "question_field": "Prompt",
+            "answer_field": "Answer",
+            "fallback_field": "Back",
+        }
+
+        panes.save_feature(
+            panes.feature("thread_view"),
+            {"note_types": {"entries": {_INTERVIEW: entry}, "removed": []}},
+        )
+
+        assert repo.sections["thread_view"]["note_types"] == {
+            _INTERVIEW: {"enabled": False}
+        }
+
+    def test_a_refused_save_writes_nothing_and_leaves_nothing_to_undo(
+        self, catalog, tmp_path
+    ):
+        repo = FakeRepo()
+        panes = _panes(catalog, tmp_path, repo=repo)
+
+        error = panes.save_feature(
+            panes.feature("thread_view"), {"show_later_turns": {"no": 1}}
+        )
+
+        assert "show_later_turns" in error
+        assert repo.writes == [] and panes.undo_feature() is None
+
+
+class TestItsGuide:
+    """A sample's study guide is its own tabs, one per section: nothing is added to it."""
+
+    @pytest.mark.parametrize(
+        "sample_id", ["ankivocabulary", "interview-speaking", "learning-quiz"]
+    )
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_one_tab_per_section_of_its_guide_and_nothing_else(
+        self, catalog, tmp_path, sample_id, language
+    ):
+        sample = catalog.get(sample_id)
+        guide = _panes(catalog, tmp_path).guide(sample, language)
+        headings = _HEADING.findall(sample.guide_in(language))
+
+        assert [tab["title"] for tab in guide["tabs"]] == headings
+        assert len(headings) == 5
+        assert (guide["id"], guide["name"]) == ("sample:" + sample_id, sample.title)
+
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_the_recommended_setup_is_not_appended(self, catalog, tmp_path, language):
+        # The guide's Grading section is the one place the setup is written for the learner;
+        # the manifest's table is not added after it, as a tab or inside one.
+        sample = catalog.get("ankivocabulary")
+        assert sample.manifest.recommended, "the manifest still carries its record"
+        guide = _panes(catalog, tmp_path).guide(sample, language)
+        text = " ".join(tab["html"] for tab in guide["tabs"])
+
+        assert "Recommended setup" not in text and "Thiết lập khuyên dùng" not in text
+        assert "| Card | Feature |" not in text
+
+    def test_a_sample_without_a_guide_has_none(self, catalog, tmp_path):
+        sample = catalog.get("ankivocabulary")
+        bare = Sample(
+            manifest=sample.manifest,
+            directory=sample.directory,
+            note_type=sample.note_type,
+            smart_notes_entry=None,
+            tools={},
+            guides={},
+        )
+
+        assert _panes(catalog, tmp_path).guide(bare, "en") == {}
