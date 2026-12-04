@@ -117,13 +117,23 @@ class ThreadReviewer:
         if thread is None:
             return self._failed(NOT_IN_THREAD)
         notes = []
-        for nid in anki_compat.find_note_ids(self._spec.search(thread)):
+        for nid in anki_compat.find_note_ids(self._search(thread)):
             other = note if nid == note.id else anki_compat.get_note_or_none(nid)
             if other is not None:
                 notes.append(self._spec.read(nid, other.tags, dict(other.items())))
         return Conversation.of(thread, notes).payload(
             current, request.side, show_later=self._settings.show_later_turns
         )
+
+    def _search(self, thread: str) -> str:
+        """The Anki search for ``thread``'s notes.
+
+        A SUPERSET, trimmed by ``ThreadNote.in_thread``: ``tag:`` also matches child tags
+        (``thread::a::b``), and ``_``/``*`` in an id are wildcards there. Only what would end the
+        quoted term early is escaped; Anki refuses an escape it does not recognise.
+        """
+        tag = anki_compat.escape_search_term(self._spec.thread_tag(thread))
+        return f'"tag:{tag}"'
 
     @staticmethod
     def _failed(message: Text) -> dict[str, Any]:

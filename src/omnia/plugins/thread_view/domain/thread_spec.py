@@ -124,16 +124,9 @@ class ThreadSpec:
             answer=answer,
         )
 
-    def search(self, thread: str) -> str:
-        """The Anki search for the notes tagged with ``thread``.
-
-        A SUPERSET, trimmed by :meth:`ThreadNote.in_thread`: ``tag:`` also matches child tags
-        (``thread::a::b``), and ``_``/``*`` in an id are wildcards there. Only the two characters
-        that would end the quoted term early are escaped; escaping more is how a search breaks,
-        since Anki refuses an escape it does not recognise.
-        """
-        tag = (self.thread_prefix + thread).replace("\\", "\\\\").replace('"', '\\"')
-        return f'"tag:{tag}"'
+    def thread_tag(self, thread: str) -> str:
+        """The tag that puts a note in ``thread`` (``thread::amazon-01``)."""
+        return self.thread_prefix + thread
 
     def _values(self, tags: Iterable[str], prefix: str) -> tuple[str, ...]:
         """The values of the tags whose most specific prefix is ``prefix``, in tag order."""
