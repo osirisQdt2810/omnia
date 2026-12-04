@@ -28,7 +28,7 @@ Object.defineProperty(Node.prototype, "innerHTML", {
   set: function (v) { this.children = []; this._text = String(v); },
   get: function () { return this._text; },
 });
-Node.prototype.focus = function () { focused = this; };
+Node.prototype.focus = function () { focused = this; document.activeElement = this; };
 let focused = null;
 Node.prototype.closest = function (selector) {
   for (let node = this; node && node.classList; node = node.parentNode) {
@@ -180,6 +180,38 @@ class TestTheGuideInItsPane:
 
         assert shown_pane is True
         assert sent == ["open-pane", "guide"]
+
+    def test_its_own_sidebar_item_puts_its_settings_back(self, run_in_page):
+        # The pane's form is open, so going to it again takes goTo's early return.
+        mode, shown = _run(
+            run_in_page,
+            "replies['open-pane'] = {id: 'auto_flip', name: 'Auto Flip', fields: []};"
+            "fire(navA, 'click'); fire(guideButton, 'click'); fire(navA, 'click');"
+            "out.push(pane.getAttribute('data-mode')); out.push(!!view());",
+        )
+
+        assert (mode, shown) == (None, False)
+
+    def test_going_back_gives_the_focus_to_the_guide_button(self, run_in_page):
+        (focus,) = _run(
+            run_in_page,
+            "fire(navA, 'click'); fire(guideButton, 'click');"
+            "fire(view().querySelector('.omnia-guide-back'), 'click');"
+            "out.push(focused === guideButton);",
+        )
+
+        assert focus is True
+
+    def test_each_tab_names_its_panel_and_each_panel_its_tab(self, run_in_page):
+        (pairs,) = _run(
+            run_in_page,
+            "fire(navA, 'click'); fire(guideButton, 'click');"
+            "out.push(Array.prototype.map.call(view().querySelectorAll('.omnia-guide-tab'),"
+            " function (b) { const p = document.getElementById(b.getAttribute('aria-controls'));"
+            " return !!p && p.getAttribute('aria-labelledby') === b.id; }));",
+        )
+
+        assert pairs == [True, True]
 
     def test_leaving_the_pane_closes_its_guide(self, run_in_page):
         (gone,) = _run(

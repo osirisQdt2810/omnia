@@ -19,6 +19,9 @@
    * @param {string=} tab The tab of a settings pane that setting is on.
    */
   function goTo(id, key, tab) {
+    // Any way into a pane — its sidebar item, a search hit — puts its settings back on screen,
+    // the pane it is already on included: a guide left open would hide what was asked for.
+    leaveGuides();
     if (id && ((config && config.id === id) || (sections && sections.id === id))) {
       show(id);
       flash(key, tab);
@@ -26,7 +29,6 @@
     }
     leaveForm();
     leaveSections();
-    leaveGuides();
     show(id);
     send("open-pane", {id: current}, function (payload) {
       if (!current || current !== id) {
