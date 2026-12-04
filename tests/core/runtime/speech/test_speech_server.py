@@ -15,6 +15,7 @@ import subprocess
 import sys
 import threading
 import time
+import types
 import urllib.error
 import urllib.request
 from http.server import HTTPServer
@@ -323,6 +324,100 @@ class TestRequests:
         assert mean_confidence([0.0, 0.0]) == 1.0
         assert mean_confidence([-0.6931471805599453]) == 0.5
         assert mean_confidence([]) is None
+
+
+def _fake_av(accepts_metadata_errors: bool) -> types.ModuleType:
+    """A stand-in ``av`` whose ``open`` records each call, as PyAV 18 or PyAV 19 behaves."""
+    av = types.ModuleType("av")
+    calls: list[tuple[tuple, dict]] = []
+
+    def open(*args, **kwargs):
+        calls.append((args, dict(kwargs)))
+        if "metadata_errors" in kwargs and not accepts_metadata_errors:
+            raise TypeError(
+                "open() got an unexpected keyword argument 'metadata_errors'"
+            )
+        return "container"
+
+    av.open = open
+    av.calls = calls
+    return av
+
+
+def _fake_faster_whisper(av: types.ModuleType) -> types.ModuleType:
+    """A stand-in ``faster_whisper`` that decodes the way 1.1/1.2 do: through ``av.open``."""
+    module = types.ModuleType("faster_whisper")
+
+    class WhisperModel:
+        def __init__(self, root, device, compute_type):
+            pass
+
+        def transcribe(self, audio, **_kwargs):
+            av.open(audio, mode="r", metadata_errors="ignore")
+            segment = types.SimpleNamespace(text=" hello ", avg_logprob=0.0)
+            return [segment], types.SimpleNamespace(language="en")
+
+    module.WhisperModel = WhisperModel
+    return module
+
+
+class _VerifiedStore:
+    """A store whose every model is already on disk."""
+
+    def ensure(self, name, pinned):
+        return Path("/models") / name
+
+
+class TestPyAVCompat:
+    """PyAV 19 dropped ``av.open(metadata_errors=)``, which faster-whisper still passes."""
+
+    def _transcribe_with(self, monkeypatch, av):
+        monkeypatch.setitem(sys.modules, "av", av)
+        monkeypatch.setitem(sys.modules, "faster_whisper", _fake_faster_whisper(av))
+        return speech_server.Transcriber(_VerifiedStore()).transcribe(
+            {"model": "tiny"}, b"RIFF"
+        )
+
+    def test_decode_works_on_a_pyav_that_rejects_the_keyword(self, monkeypatch):
+        av = _fake_av(accepts_metadata_errors=False)
+        assert self._transcribe_with(monkeypatch, av)["text"] == "hello"
+        # The refused call, then the same call without the keyword.
+        assert [kwargs for _args, kwargs in av.calls] == [
+            {"mode": "r", "metadata_errors": "ignore"},
+            {"mode": "r"},
+        ]
+
+    def test_the_keyword_passes_through_on_a_pyav_that_accepts_it(self, monkeypatch):
+        av = _fake_av(accepts_metadata_errors=True)
+        assert self._transcribe_with(monkeypatch, av)["text"] == "hello"
+        assert [kwargs for _args, kwargs in av.calls] == [
+            {"mode": "r", "metadata_errors": "ignore"}
+        ]
+
+    def test_the_wrapper_is_installed_once(self, monkeypatch):
+        av = _fake_av(accepts_metadata_errors=False)
+        speech_server.patch_av_open(av)
+        wrapper = av.open
+        speech_server.patch_av_open(av)
+        assert av.open is wrapper
+        # Loading a model patches again; one decode still costs exactly two raw calls, not
+        # two per layer of wrapping.
+        self._transcribe_with(monkeypatch, av)
+        assert av.open is wrapper
+        av.calls.clear()
+        av.open("audio", mode="r", metadata_errors="ignore")
+        assert len(av.calls) == 2
+
+    def test_another_type_error_is_not_swallowed(self):
+        av = types.ModuleType("av")
+
+        def open(*_args, **_kwargs):
+            raise TypeError("expected str, bytes or os.PathLike object")
+
+        av.open = open
+        speech_server.patch_av_open(av)
+        with pytest.raises(TypeError, match="PathLike"):
+            av.open(None, mode="r", metadata_errors="ignore")
 
 
 class TestWatchdogs:
