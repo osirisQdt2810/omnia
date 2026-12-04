@@ -72,7 +72,9 @@ class TestWhatThisMachineSays:
 
     def test_the_page_never_mentions_the_transport(self):
         # The user's model is two machines and an ID. Naming a VPN, a port or an IP here would
-        # make the panel a thing to configure rather than a thing to use.
+        # make the panel a thing to configure rather than a thing to use. The one exception is
+        # the Tailscale row (gui/sync/tailscale), passed in separately: it names the tool by
+        # design, as one button per missing step, and never an address or a port.
         page = _page(
             PanelState(
                 sharing=True, machine_id="168 191 591 45", access_code="123 456 789"
