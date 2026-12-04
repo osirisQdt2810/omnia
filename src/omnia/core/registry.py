@@ -17,9 +17,10 @@ if TYPE_CHECKING:
 FEATURE_REGISTRY: dict[str, type[FeaturePlugin]] = {}
 
 #: Ids no plugin may take: the ``pycmd`` router namespaces of core seams (the bottom bar's,
-#: ``core/reviewer/bottom_bar.NAMESPACE``). A plugin under one would share the seam's handlers,
+#: ``core/reviewer/bottom_bar.NAMESPACE``, and voice input's,
+#: ``core/reviewer/voice_input.NAMESPACE``). A plugin under one would share the seam's handlers,
 #: and its ``ctx.web.remove(id)`` on disable would remove the seam's along with its own.
-RESERVED_IDS = frozenset({"bottom_bar"})
+RESERVED_IDS = frozenset({"bottom_bar", "voice_input"})
 
 
 def register(plugin_id: str) -> Callable[[type[FeaturePlugin]], type[FeaturePlugin]]:

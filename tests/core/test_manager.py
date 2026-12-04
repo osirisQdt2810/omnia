@@ -135,10 +135,32 @@ class TestPluginManager:
         try:
             assert seen["bar_user"] is mgr._bar
             assert mgr._bar._web is mgr._web  # its messages ride the one pycmd router
-            assert gui_hooks.reviewer_did_show_question.count() == 2  # web + bar
+            # web + bar + voice input
+            assert gui_hooks.reviewer_did_show_question.count() == 3
         finally:
             mgr.teardown()
         assert gui_hooks.reviewer_did_show_question.count() == 0
+
+    def test_every_plugin_shares_the_one_voice_input(self, make_manager):
+        seen = {}
+
+        @registry.register("voice_user")
+        class VoiceUser(FeaturePlugin):
+            def on_enable(self, ctx):
+                seen[self.id] = ctx.voice
+
+            def on_disable(self, ctx):
+                pass
+
+        mgr, repo = make_manager()
+        repo.set_enabled("voice_user", True)
+        mgr.setup()
+        try:
+            assert seen["voice_user"] is mgr._voice
+            assert ("voice_input", "expect") in mgr._web._router._handlers
+        finally:
+            mgr.teardown()
+        assert not mgr._web._router._handlers
 
     def test_enable_failure_is_isolated(self, make_manager):
         @registry.register("bad")

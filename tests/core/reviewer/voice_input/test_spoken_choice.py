@@ -1,0 +1,77 @@
+"""Which option was picked, said aloud in English or Vietnamese."""
+
+from __future__ import annotations
+
+import pytest
+
+from omnia.core.reviewer.voice_input.spoken_choice import DONT_KNOW, SpokenChoice
+from omnia.core.reviewer.voice_input.spoken_position import SpokenPosition
+
+OPTIONS = [
+    "Training pays off in the long run",
+    "It costs too much",
+    "Nobody cares about it",
+    "Staff leave anyway",
+]
+
+
+class TestAPosition:
+    @pytest.mark.parametrize(
+        "said",
+        ["two", "2", "Number 2.", "B", "option b", "bee", "the second one", "second"],
+    )
+    def test_in_english(self, said):
+        assert SpokenChoice("en").pick(said, OPTIONS) == 1
+
+    @pytest.mark.parametrize(
+        "said", ["hai", "câu hai", "đáp án B", "số 2", "thứ hai", "bê"]
+    )
+    def test_in_vietnamese(self, said):
+        assert SpokenChoice("vi").pick(said, OPTIONS) == 1
+
+    def test_past_the_last_option_is_not_understood(self):
+        assert SpokenChoice("en").pick("five", OPTIONS) is None
+
+    def test_two_positions_are_not_one(self):
+        assert SpokenChoice("en").pick("two or three", OPTIONS) is None
+
+
+class TestTheOptionsOwnWords:
+    def test_said_as_written(self):
+        assert SpokenChoice("en").pick("It costs too much.", OPTIONS) == 1
+
+    def test_said_near_enough(self):
+        assert SpokenChoice("en").pick("staff will leave anyway", OPTIONS) == 3
+
+    def test_too_far_from_every_option_is_not_understood(self):
+        assert SpokenChoice("en").pick("banana", OPTIONS) is None
+
+    def test_an_option_that_is_a_number_wins_over_its_position(self):
+        # "four" is the option written 4, not the fourth option.
+        assert SpokenChoice("en").pick("four", ["2", "4", "8", "16"]) == 1
+
+    def test_the_same_number_in_another_form_is_that_option(self):
+        assert SpokenChoice("en").pick("one quarter", ["1/2", "1/4", "1/8"]) == 1
+
+
+class TestIDontKnow:
+    @pytest.mark.parametrize(
+        "said", ["I don't know", "zero", "0", "skip", "không biết"]
+    )
+    def test_said_instead_of_an_answer(self, said):
+        assert SpokenChoice("en").pick(said, OPTIONS) == DONT_KNOW
+
+    def test_nothing_said_is_not_understood(self):
+        assert SpokenChoice("en").pick("", OPTIONS) is None
+
+
+class TestAPositionWord:
+    def test_letters_and_ordinals(self):
+        positions = SpokenPosition("en")
+
+        assert positions.of_word("c", 4) == 3
+        assert positions.of_word("third", 4) == 3
+        assert positions.of_word("e", 4) is None
+
+    def test_without_letters_a_letter_is_nothing(self):
+        assert SpokenPosition("en").of_word("b", 4, letters=False) is None
