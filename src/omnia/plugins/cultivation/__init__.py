@@ -69,7 +69,7 @@ class CultivationPlugin(FeaturePlugin):
         "break it slowly decays.\n"
         "\n"
         "**Tips**\n"
-        "- Open the window with Configure on this card.\n",
+        "- Open the window from its page in Omnia's settings.\n",
         "**Đây là gì**\n"
         "- Một cấp độ mỗi ngày cho hai mạch học, mỗi cấp mang tên một cảnh giới tu tiên.\n"
         "\n"
@@ -82,13 +82,13 @@ class CultivationPlugin(FeaturePlugin):
         "- Sau một tuần ôn đều, cấp tiếng Anh lên một cảnh giới; nghỉ lâu thì nó tụt dần.\n"
         "\n"
         "**Mẹo**\n"
-        "- Mở cửa sổ bằng nút Thiết lập… trên thẻ này.\n",
+        "- Mở cửa sổ từ trang của nó trong cài đặt Omnia.\n",
     )
     usage = Text(
-        "Turn it on, then press Configure… on this card to see your English and DSA "
+        "Turn it on, then press Open Cultivation… on its page to see your English and DSA "
         "levels.",
-        "Bật tính năng, rồi nhấn Thiết lập… trên thẻ này để xem cấp độ tiếng Anh và "
-        "DSA của bạn.",
+        "Bật tính năng, rồi nhấn Mở Cultivation… trên trang của nó để xem cấp độ tiếng Anh "
+        "và DSA của bạn.",
     )
     guide = "cultivation"
     group = "Progress"

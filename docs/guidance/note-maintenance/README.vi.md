@@ -3,7 +3,7 @@
 Note Maintenance dọn dẹp phần chữ có sẵn trong note của bạn, có xem trước. Không dùng AI, không cần
 mạng, không cần API key.
 
-![Thẻ Note Maintenance trong cài đặt của Omnia, với bảng (i) đang mở](images/settings-card.png)
+![Trang của Note Maintenance trong cài đặt của Omnia: công tắc, và nút mở cửa sổ của nó](images/settings-pane.png)
 
 ## Tác dụng
 
@@ -15,14 +15,15 @@ mạng, không cần API key.
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Chỉnh sửa** → **Note Maintenance** → bật công tắc → *Thiết lập…* mở cửa sổ
+- *Tools → Omnia* → **Note Maintenance** ở thanh bên, trong mục **Chỉnh sửa**. Bật công tắc ở góc trên
+  bên phải trang của nó; **Mở Note Maintenance…** mở cửa sổ
   **Note Maintenance — cài đặt**, nơi bạn chọn note type và tác vụ.
 - Bạn chạy nó từ cửa sổ **Browse** của Anki: chọn các note, chuột phải → **🧹 Omnia · Dọn dẹp
   note…**.
 
 ## Cách dùng
 
-1. Trong *Thiết lập…*, gõ tên một note type vào ô tìm kiếm bên trái (*Tìm note type…*) rồi nhấn
+1. Trong cửa sổ cài đặt, gõ tên một note type vào ô tìm kiếm bên trái (*Tìm note type…*) rồi nhấn
    **Thêm**. Thêm mọi note type bạn muốn dọn dẹp.
 2. Chọn một note type trong danh sách. Ở bên phải, đánh dấu các tác vụ cần chạy cho note type đó.
    - Chọn một tác vụ để xem tùy chọn của nó; các ô field liệt kê field của note type đó.
@@ -76,8 +77,8 @@ Mỗi note type giữ danh sách tác vụ và tùy chọn riêng. Các tác v�
 | Bạn thấy | Nên làm gì |
 |---|---|
 | *Omnia: hãy chọn các note cần dọn dẹp trước.* | Chưa chọn note nào trong Browse. |
-| *Omnia: chưa note type nào bật tác vụ dọn dẹp* | Thêm một note type trong *Thiết lập…*, đánh dấu ít nhất một tác vụ, rồi nhấn **Save**. |
-| *Omnia: không có gì để dọn dẹp.* kèm một danh sách note type | Note type của các note đang chọn chưa có trong danh sách của bạn. Thêm chúng trong *Thiết lập…*. |
+| *Omnia: chưa note type nào bật tác vụ dọn dẹp* | Thêm một note type trong cửa sổ cài đặt, đánh dấu ít nhất một tác vụ, rồi nhấn **Save**. |
+| *Omnia: không có gì để dọn dẹp.* kèm một danh sách note type | Note type của các note đang chọn chưa có trong danh sách của bạn. Thêm chúng trong cửa sổ cài đặt. |
 | *Omnia: các note đang chọn không cần dọn dẹp.* | Các tác vụ đã đánh dấu không tìm thấy gì để đổi. |
 | Không có **🧹 Omnia · Dọn dẹp note…** trong menu chuột phải | Note Maintenance đang tắt, hoặc bạn chuột phải vào thanh bên thay vì danh sách note. |
 | *… note đã thay đổi từ lúc xem trước — để nguyên* | Bạn đã sửa những note đó khi cửa sổ xem trước đang mở. Chạy lại lần nữa. |

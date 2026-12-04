@@ -65,9 +65,14 @@ see §8.1.
 
 ### 2.1 Opening it
 
-**Tools → Omnia**. The window opens on a grid of **category tiles**, each showing how many of
-its features are on. Click one to see that category's feature **cards**; **Back**, or Escape,
-returns to the grid.
+**Tools → Omnia**. The window has a **sidebar** on the left listing every feature, grouped by
+category, and opens on the **Overview**: every feature as a row with a line saying how it is set
+up, and its switch. Pick a feature (in the sidebar, or its row) to open its **page**; Escape goes
+back to the Overview. The window reopens on the page you were last on.
+
+**Search settings** at the top of the sidebar (Ctrl+F, ⌘F on macOS) finds a feature or a setting by
+its name and opens it, with the setting's row highlighted. The **EN | VI** switch is at the foot of
+the sidebar.
 
 | Category | Features |
 |---|---|
@@ -78,20 +83,20 @@ returns to the grid.
 | Progress | Cultivation |
 | General | Word Lookup |
 
-The **Sample Library** is not in the grid: it is the library of note types Omnia designs, with no
-switch, and opens from **Samples** at the top of the window, beside **Sync**. A feature made for
+The **Sample Library** is not a feature: it is the library of note types Omnia designs, with no
+switch, and opens from **Samples** in the sidebar, under **Samples & study**. A feature made for
 one sample's note type (Conversation View, for Interview Speaking) is a *note type feature*: it is
-turned on per note type in the library's **Note type features** tab rather than in the grid.
+turned on per note type in the library's **Note type features** tab rather than in the sidebar.
 
 > There is no **Integrations** category here. That word belongs to a tab *inside* Smart Notes
-> (§5) — the clipper cards and their settings — and the grid deliberately does not reuse it.
+> (§5) — the clipper cards and their settings — and the sidebar deliberately does not reuse it.
 
-The **AI** category also has a **Settings** button at the top right of its page, beside the
-category name. It opens the window where every AI feature's providers, keys, usage and local
-engines are set (§3). It belongs to no feature, so it works with all of them switched off.
+The **AI** category also lists **Settings**, after its features. It opens the window where every
+AI feature's providers, keys, usage and local engines are set (§3). It belongs to no feature, so
+it works with all of them switched off.
 
-The **Grading** category has a **Settings** button in the same place. It opens the Grading
-settings window, with one tab per setting that is not a feature of its own:
+The **Grading** category lists **Settings** in the same way. It opens the Grading settings window,
+with one tab per setting that is not a feature of its own:
 
 - **Grading Status**: the reviewer label that says which features will grade a card, and why —
   show or hide it, its corner, icon only.
@@ -99,24 +104,25 @@ settings window, with one tab per setting that is not a feature of its own:
   and whether card templates get the number.
 
 They explain or show what the grading features do rather than being one of them, so they have no
-card and no switch of their own. **Save** keeps every tab you changed at once.
+page and no switch of their own. **Save** keeps every tab you changed at once.
 
 A setting that only matters while a switch is on is greyed until you turn that switch on; its
 value is kept.
 
 ### 2.2 How features work
 
-Each card has two controls: a **toggle switch** and a **Configure…** button.
+Each feature has a **switch**: on its Overview row, and at the top right of its page, with its
+state written beside it.
 
-- Every feature is **off until you flip its toggle**. Flipping takes effect immediately — no
+- Every feature is **off until you flip its switch**. Flipping takes effect immediately — no
   restart. So does flipping it back, which is the fastest way to isolate a feature that is
-  misbehaving.
-- **Configure…** opens that feature's options. What you get depends on the feature:
+  misbehaving. A feature that is off can still be set up; its page says it is off.
+- A feature's **page** holds its options. What you get depends on the feature:
 
-| Feature | Configure… opens |
+| Feature | Its page holds |
 |---|---|
-| Auto Flip, Typing Accuracy, Overdue Guard, Cultivation | A generic options form — changes apply on **OK**, Cancel discards them |
-| Smart Notes, Note Maintenance | A purpose-built panel of their own |
+| Auto Flip, Typing Accuracy, Overdue Guard, Audio Speed, Voice Answer, Phrase Check | Its options, grouped — **Save** keeps them, **Cancel** puts back what is saved |
+| Smart Notes, Note Maintenance, Memory Stages, Cultivation | A button that opens a window of their own (**Open Smart Notes…**, …) |
 | Word Lookup | A small form with the loopback **port** and the clipper **token**. What each clipper searches and shows is set per clipper instead, from its own **Lookup…** button in Smart Notes → Integrations (§5) |
 
 Smart Notes' panel is the largest, and has its own **⚙ Options** modal inside it (§4.8) — which
@@ -147,7 +153,7 @@ Keys, like every other provider setting, are in the **Settings** window:
 Tools → Omnia → AI → Settings → 🔑 Keys
 ```
 
-The **Settings** button is at the top right of the **AI** category's page. Smart Notes has a
+**Settings** is in the sidebar, under **AI**. Smart Notes has a
 shortcut to the same window: **⚙ Options → Settings ↗**. See
 [Settings](guidance/ai-settings/README.md).
 
@@ -273,7 +279,7 @@ grades Good, as in `auto` mode. Press Enter during that countdown to stop it and
 Shows the interval each answer button would give you, on the answer side.
 
 **Turn on:** *Grading* → **Settings** → the *Display Interval* tab → **Show the interval**, then
-**Save**. It is a setting rather than a feature with a card (if you had it switched on in an
+**Save**. It is a setting rather than a feature with a page (if you had it switched on in an
 earlier version, it is still on).
 
 **Options:** `text_color`, and `expose_to_templates` if you want to place the value yourself in
@@ -413,7 +419,7 @@ desktop panel with a note switcher rarely want the same fields back. Each profil
 | `hidden_fields` | Never show these |
 | `max_results`, `max_fields` | Result limits. A note type with more fields than fit keeps a quarter of the budget for empty ones, so a field worth generating stays visible |
 
-This feature's own **Configure…** holds only what belongs to the service rather than to a
+This feature's own page holds only what belongs to the service rather than to a
 clipper:
 
 | Option | Meaning |

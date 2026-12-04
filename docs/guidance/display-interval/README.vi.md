@@ -16,8 +16,8 @@ trả lời **Good**.
 
 ## Ở đâu
 
-- *Tools → Omnia* → mục **Chấm điểm** → **Cài đặt** (góc trên bên phải, cạnh tên mục) → tab
-  **Display Interval**. Đây là một cài đặt, không phải tính năng có công tắc riêng: bật **Hiện
+- *Tools → Omnia* → **Cài đặt** ở thanh bên, trong mục **Chấm điểm** → tab **Display
+  Interval**. Đây là một cài đặt, không phải tính năng có công tắc riêng: bật **Hiện
   interval** ở đó.
 - Nếu trước đây bạn đã bật Display Interval trong một phiên bản Omnia cũ, nhãn vẫn đang bật.
 - Trong màn hình ôn, ở mặt đáp án, góc dưới bên phải thanh Again / Hard / Good / Easy. Nhãn được ẩn

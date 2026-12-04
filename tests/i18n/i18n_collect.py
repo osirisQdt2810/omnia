@@ -24,7 +24,7 @@ Four scanners, one result shape:
   ``title``/``placeholder``/``aria-label``/``alt`` needs its ``data-vi…`` twin.
 * :class:`RegistryScanner` (imports the registry) — each plugin's ``description``/``usage``/
   ``tooltip``; for a plugin drawn by the generic form, each field's label, help, section, choice
-  labels and bands; the settings categories' titles and blurbs; the header and category actions.
+  labels and bands; the settings categories' titles and blurbs; the windows the sidebar opens.
 
 "Bare" means a literal that reads as words to a person (:func:`is_human`): placeholders, tags,
 identifiers (``omnia-card``, ``set-language``), URLs and strings made only of protected terms
@@ -1384,7 +1384,7 @@ class RegistryScanner:
 
     def _settings_tables(self) -> None:
         import omnia.gui.settings.categories as settings_categories
-        import omnia.gui.settings.html as settings_html
+        import omnia.gui.settings.page.entries as settings_entries
 
         categories = rel(Path(settings_categories.__file__))
         lines = (SRC / categories).read_text(encoding="utf-8").splitlines()
@@ -1403,16 +1403,18 @@ class RegistryScanner:
                     always=True,
                 )
             self._value(style.blurb, categories, at, f"category {name} blurb")
-        page = rel(Path(settings_html.__file__))
+        page = rel(Path(settings_entries.__file__))
         page_lines = (SRC / page).read_text(encoding="utf-8").splitlines()
-        actions = list(settings_html.HEADER_ACTIONS)
-        for group in settings_html.CATEGORY_ACTIONS.values():
+        actions = list(settings_entries.OMNIA_ACTIONS)
+        for group in settings_entries.CATEGORY_ACTIONS.values():
             actions += list(group)
-        actions.append(settings_html.CATEGORY_SETTINGS_ACTION)
-        for op, label, style in actions:
-            at = _line_of(page_lines, f'"{op}"', 1)
-            self._value(label, page, at, f"action {op} label", always=True)
-            self._value(style.blurb, page, at, f"action {op} blurb")
+        actions.append(settings_entries.CATEGORY_SETTINGS)
+        for action in actions:
+            at = _line_of(page_lines, f'"{action.op}"', 1)
+            self._value(
+                action.label, page, at, f"action {action.op} label", always=True
+            )
+            self._value(action.blurb, page, at, f"action {action.op} blurb")
 
     def _value(
         self, value: Any, where: str, line: int, what: str, *, always: bool = False

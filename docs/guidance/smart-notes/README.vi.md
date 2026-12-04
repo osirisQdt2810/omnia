@@ -27,8 +27,8 @@ Nên biết:
 
 | Để… | Vào |
 |---|---|
-| Thiết lập | *Tools → Omnia* → **Smart Notes** → *Thiết lập…* (cửa sổ "Smart Notes ✨") |
-| Chọn nhà cung cấp, nhập key, xem mức dùng, thử một prompt | [Cài đặt](../ai-settings/README.md): *Tools → Omnia* → **AI** → **Cài đặt**, hoặc từ cửa sổ đó → **⚙ Tùy chọn** → **Cài đặt ↗** |
+| Thiết lập | *Tools → Omnia* → **Smart Notes** ở thanh bên → **Mở Smart Notes…** (cửa sổ "Smart Notes ✨") |
+| Chọn nhà cung cấp, nhập key, xem mức dùng, thử một prompt | [Cài đặt](../ai-settings/README.md): *Tools → Omnia* → **Cài đặt** trong mục **AI** ở thanh bên, hoặc từ cửa sổ đó → **⚙ Tùy chọn** → **Cài đặt ↗** |
 | Đổi cách tạo nội dung | Cửa sổ đó → **⚙ Tùy chọn** → **Chung** |
 | Điền một note | Trong trình soạn thảo Add hoặc Browse: nút **✨**, hoặc `Ctrl+Shift+G` |
 | Điền một field | Chuột phải trong field → **✨ Omnia · Tạo field này** |
@@ -58,7 +58,8 @@ Nhấn **Lưu** để giữ các thay đổi.
      nhiên ngay trên máy tính của bạn (xem [Giọng Kokoro](../kokoro/README.md)).
    - *Model riêng:* để Smart Notes dùng model văn bản hoặc hình ảnh khác với phần còn lại của Omnia,
      đặt nó trên thẻ của Smart Notes ở **Cài đặt → Theo tính năng**.
-2. **Một note type.** Trong *Tools → Omnia* → **AI**, bật **Smart Notes** rồi nhấn *Thiết lập…*.
+2. **Một note type.** Trong *Tools → Omnia*, mở **Smart Notes** ở thanh bên, bật nó rồi nhấn
+   **Mở Smart Notes…**.
    Chọn note type và field gốc của nó, ví dụ `Word`. **Deck** giới hạn việc tạo trong một số deck;
    khi không chọn deck nào, mọi deck đều được tính.
 3. **Mỗi field một dòng.** Trong bảng Field, với mỗi field bạn muốn được điền, đặt một **Kiểu** (chữ,
@@ -238,7 +239,7 @@ Muốn nghe nhiều người đọc khác nhau trên các thẻ:
 |---|---|
 | Tạo trước khi ôn | Khi một thẻ hiện ra, các field thông minh còn trống của nó được điền ở chế độ nền |
 | Làm mới sau khi sửa lúc ôn | Khi bạn sửa một field trong lúc ôn, các field được tạo từ nó sẽ được tạo lại sau khi bạn trả lời (xem ở trên) |
-| Tạo ở chế độ nền | Một đợt chạy hàng loạt không hiện cửa sổ tiến trình của Anki, nên bạn vẫn học tiếp được. Tiến trình hiện trên ô Smart Notes trong cài đặt của Omnia, nơi bạn cũng có thể dừng nó |
+| Tạo ở chế độ nền | Một đợt chạy hàng loạt không hiện cửa sổ tiến trình của Anki, nên bạn vẫn học tiếp được. Tiến trình hiện ở dòng của Smart Notes trong trang tổng quan của cài đặt Omnia, nơi bạn cũng có thể dừng nó |
 | Tạo lại khi chạy hàng loạt | Một đợt chạy hàng loạt tạo lại cả những field đã có nội dung |
 | Khi ghi đè, thay thế | Công sức của ai được phép bị thay khi tạo lại (xem ở trên) |
 | Tạo lại từ clipper | Web Clipper và Desktop Clipper được phép tạo lại các field của một note |

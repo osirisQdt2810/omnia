@@ -197,24 +197,6 @@ class TestThePanelPayload:
 
         assert payload["id"] == "phrase_check"
 
-    def test_the_category_and_accent_travel_for_back_and_for_colour(self):
-        payload = panel_payload(
-            plugin_id="p",
-            name="P",
-            fields=[],
-            values={},
-            category="ai-2",
-            accent=("#111111", "#222222"),
-        )
-
-        assert payload["category"] == "ai-2"
-        assert payload["accent"] == ["#111111", "#222222"]
-
-    def test_no_accent_is_an_empty_list_rather_than_a_none_to_unpack(self):
-        payload = panel_payload(plugin_id="p", name="P", fields=[], values={})
-
-        assert payload["accent"] == []
-
     def test_a_plugin_with_no_options_still_produces_a_panel(self):
         payload = panel_payload(plugin_id="p", name="P", fields=[], values={})
 

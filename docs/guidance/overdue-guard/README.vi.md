@@ -26,7 +26,7 @@ gần như đã quên nó. Overdue Guard hạ điểm của những thẻ như v
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Chấm điểm** → **Overdue Guard** → bật công tắc → *Thiết lập…*.
+- *Tools → Omnia* → **Overdue Guard** ở thanh bên, trong mục **Chấm điểm**. Công tắc ở góc trên bên phải trang của nó, các cài đặt nằm bên dưới.
 - Tính năng này không có nút riêng: nó tác động trong màn hình ôn khi bạn trả lời một thẻ quá hạn.
 - Khi **Grading Status** đang bật, nhãn trong màn hình ôn báo trước cho bạn, ví dụ *→ Hard do
   Overdue Guard*.

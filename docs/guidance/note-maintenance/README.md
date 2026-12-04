@@ -3,7 +3,7 @@
 Note Maintenance cleans up text your notes already contain, with a preview first. It uses no AI, no
 network and no API key.
 
-![The Note Maintenance card in Omnia's settings, with its (i) popover open](images/settings-card.png)
+![Note Maintenance's page in Omnia's settings: its switch, and the button that opens its window](images/settings-pane.png)
 
 ## What it does
 
@@ -15,14 +15,15 @@ network and no API key.
 
 ## Where
 
-- *Tools → Omnia* → the **Editing** tile → **Note Maintenance** → switch it on → *Configure…* opens
-  the **Note Maintenance — settings** window, where you choose note types and tasks.
+- *Tools → Omnia* → **Note Maintenance** in the sidebar, under **Editing**. Switch it on at the top
+  right of its page; **Open Note Maintenance…** opens the **Note Maintenance — settings** window,
+  where you choose note types and tasks.
 - You run it from Anki's **Browse** window: select notes, right-click → **🧹 Omnia · Maintain
   Notes…**.
 
 ## How to use
 
-1. In *Configure…*, type a note type's name in the search box on the left (*Search note types…*)
+1. In the settings window, type a note type's name in the search box on the left (*Search note types…*)
    and press **Add**. Add every note type you want to maintain.
 2. Select a note type in the list. On the right, tick the tasks to run for it.
    - Select a task to see its options; the field boxes list that note type's fields.
@@ -76,8 +77,8 @@ Every note type keeps its own task list and options. The tasks:
 | You see | What to do |
 |---|---|
 | *Omnia: select the notes to maintain first.* | No note is selected in Browse. |
-| *Omnia: no note type has a maintenance task switched on* | Add a note type in *Configure…*, tick at least one task, and press **Save**. |
-| *Omnia: nothing to maintain.* followed by a list of note types | The selected notes' note types are not in your list. Add them in *Configure…*. |
+| *Omnia: no note type has a maintenance task switched on* | Add a note type in the settings window, tick at least one task, and press **Save**. |
+| *Omnia: nothing to maintain.* followed by a list of note types | The selected notes' note types are not in your list. Add them in the settings window. |
 | *Omnia: the selected notes need no maintenance.* | The ticked tasks found nothing to change. |
 | No **🧹 Omnia · Maintain Notes…** in the right-click menu | Note Maintenance is off, or you right-clicked the sidebar instead of the note list. |
 | *… note(s) changed since the preview — left alone* | You edited those notes while the preview was open. Run it again. |
