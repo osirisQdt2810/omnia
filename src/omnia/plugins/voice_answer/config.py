@@ -25,7 +25,10 @@ from omnia.plugins.voice_answer.answer import AnswerFields, parse_field_list
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
 
-#: The languages an answer can be in, by code; "" first: let the model detect it.
+#: The languages an answer can be in, by code; "" first: let the model detect it. Borrowed
+#: from the TTS voice list (codes and names Omnia already translates): the speech-to-text
+#: engines take the same two-letter codes. A code that list drops is still kept and shown,
+#: because ``language`` stays a plain ``str``.
 ANSWER_LANGUAGES = ("", *(language["code"] for language in LANGUAGES))
 _LANGUAGE_LABELS = {
     "": Text("Detect automatically", "Tự nhận ra"),

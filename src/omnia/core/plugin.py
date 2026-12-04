@@ -152,6 +152,9 @@ class ConfigField:
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:
             raise ValueError(f"Unknown config field kind: {self.kind!r}")
+        # The schema deriver already drops one; this says it once for a hand-written field.
+        if self.step is not None and not self.step > 0:
+            raise ValueError(f"A config field's step must be above zero: {self.step!r}")
 
 
 @dataclass

@@ -21,6 +21,40 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Settings controls declared by the schema: sections, dependent fields, recorded shortcuts
+
+**What:** A plugin's settings model now says more than its field types. `ConfigField` gained
+`step` (a slider grid the kind cannot give), `section` (a `Text` heading; consecutive fields
+share one group) and `requires` (the switch a field only acts under: greyed with the reason while
+it is off, its value kept and saved), all as `Field(...)` extras (#177). `Field(renders_as=<kind>)`
+says what a `str` holds; the first such kind is `shortcut`: drawn as the keys spelt the way this
+platform writes them (⇧⌘R on macOS), recorded by a native `ShortcutCaptureDialog` through the
+`capture-shortcut` op and stored as Qt's portable text, as before (ADR-042). The page script is
+split into ordered pieces (`gui/settings/web/0N-*.js`), and every control root carries
+`omnia-ctl omnia-ctl--<control>` for the coming redesign. Voice Answer's language is a dropdown of
+language names; Voice Answer, Audio Speed and Grading Status declare sections and dependencies;
+Audio Speed's step and Voice Answer's meaning match move in twentieths.
+**Why:** One flat column of identical rows hid which settings mattered and when; shortcuts and a
+language code had to be typed in Qt's or ISO's spelling, and a typo bound nothing without a word;
+two sliders could not reach values their own settings allow.
+**Files:** `core/plugin.py` (`ConfigField`, `FIELD_KINDS`), `core/config/schema.py`;
+`gui/settings/config_panel.py`, `gui/settings/dialog.py` (`capture-shortcut`),
+`gui/settings/controls/shortcut_capture.py`, `gui/settings/web/{01-page,03-controls,05-panel}.js`,
+`settings.css`; `plugins/{voice_answer,audio_speed,grading_status}/config.py`; tests under
+`tests/gui/settings/` (incl. `test_panel_script.py`, the shipped script in node) and
+`tests/plugins/*/test_config.py`; `tests/smoke/run_smoke.py` (the real recorder under Anki's Qt).
+**How to verify:** `pytest tests/gui/settings tests/core/test_schema_deriver.py
+tests/plugins/voice_answer/test_config.py -q`; `QT_QPA_PLATFORM=offscreen <Anki's python>
+tests/smoke/run_smoke.py` step "settings · a shortcut is recorded by pressing it". In Anki:
+Tools → Omnia → Reviewing → Audio Speed → Configure…, press Change… beside a shortcut, press the
+keys, Save; the Tools menu shows the new key.
+**Notes / rollback:** Stored values and types are unchanged, so rolling back is a code revert.
+`renders_as` values that are not kinds (Note Maintenance's `OptionKind`) leave the inferred kind;
+the field pickers add `note_field`/`field_map` as kinds. Recording opens a native modal over the
+page; only main-window `QAction` clashes are detectable there.
+
+---
+
 ## 2026-12-04 — Learning Quiz sample: a note type whose cards grade themselves
 
 **What:** A third bundled sample, `samples/learning-quiz/`: the note type **Learning Quiz** for
