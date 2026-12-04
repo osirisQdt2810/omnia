@@ -3,7 +3,7 @@
 Display Interval puts a small **interval: X** label on the answer side: how long until you see
 the card again if you answer **Good**.
 
-![The Display Interval card in Omnia's settings, with its (i) popover open](images/settings-card.png)
+![The Display Interval tab of the Grading settings window](images/settings-tab.png)
 
 ## What it does
 
@@ -16,13 +16,16 @@ the card again if you answer **Good**.
 
 ## Where
 
-- *Tools → Omnia* → the **Reviewing** tile → **Display Interval** → switch it on → *Configure…*.
+- *Tools → Omnia* → the **Grading** category → **Settings** (top right, beside the category name)
+  → the **Display Interval** tab. It is a setting, not a feature with a switch of its own: turn on
+  **Show the interval** there.
+- If you had Display Interval switched on in an earlier version of Omnia, the label is still on.
 - In the reviewer, on the answer side, at the bottom right of the Again / Hard / Good / Easy bar.
   It is hidden while the question is shown.
 
 ## How to use
 
-1. Switch it on.
+1. Turn on **Show the interval** (see *Where*) and press **Save**.
 2. Review as usual and show the answer.
 3. Read the label at the bottom right of the answer buttons, for example *interval: 4d*.
 
@@ -61,6 +64,7 @@ The units are short:
 
 | Setting | What it does |
 |---|---|
+| **Show the interval** | Shows the label. Off unless you had Display Interval switched on in an earlier version of Omnia. The two settings below are greyed while it is off; their values are kept. |
 | **Text color** | The label's colour (default a muted red). |
 | **Expose to card templates** | Also gives the predicted interval to the card template, for templates written to use it (for example to play the definition while a card is still new to you, the example once it is well known). Only while a feature that changes grades (Overdue Guard, Typing Accuracy) is on. Templates that do not use it are not affected. |
 
@@ -68,7 +72,7 @@ The units are short:
 
 | You see | What to do |
 |---|---|
-| No label | It only shows on the answer side. Check that Display Interval is on, then show the next card. |
+| No label | It only shows on the answer side. Check that **Show the interval** is on (Grading → Settings → Display Interval), then show the next card. |
 | The label disagrees with the time above Good | Expected when an Omnia feature will change the grade. With **Grading Status** on, its label says which feature and why. |
 | The label changes a moment after the answer appears | Typing Accuracy or Voice Answer finished scoring your answer, and the label now shows the interval of that grade. |
 | Hard to read on your theme | Pick another **Text color**. |

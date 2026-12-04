@@ -129,7 +129,7 @@ class OverlayEditor(QGroupBox):
         self._combos: dict[str, NoteFieldCombo] = {}
         self._initial: dict[str, str] = {**stored, ANSWER_MODE: spec.answer_mode}
         for key, value in stored.items():
-            combo = self._field_combo(key, value)
+            combo = self._field_combo(value)
             combo.currentIndexChanged.connect(lambda _i: self._changed(on_change))
             self._combos[key] = combo
         # Right under the answer field: how that answer is given.
@@ -186,7 +186,7 @@ class OverlayEditor(QGroupBox):
         grid.addWidget(label, row, 0)
         grid.addWidget(control, row, 1)
 
-    def _field_combo(self, key: str, stored: str) -> NoteFieldCombo:
+    def _field_combo(self, stored: str) -> NoteFieldCombo:
         """A picker: its blank entry, the note type's fields, then a stored name it lost.
 
         The shared field picker, so a stale name is kept and marked by the same rule as

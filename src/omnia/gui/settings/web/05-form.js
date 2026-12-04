@@ -1,7 +1,8 @@
   /**
-   * Settings page — part 5 of 5 of the page IIFE: the number, text and colour
-   * controls, the `CONTROLS` registry, the field rows, and opening, leaving and saving a
-   * panel. This fragment CLOSES the IIFE.
+   * Settings form — the number, text and colour controls, the `CONTROLS` registry, the field
+   * rows, and `buildForm`, which draws a feature's fields into a container and hands back a
+   * reader per setting. Shared like 03-controls: the page that includes it owns where a form
+   * goes and what saving it means.
    */
 
   /**
@@ -86,9 +87,10 @@
    * Build one field row.
    * @param {!Object} field The field payload.
    * @param {number} index Its position, for the entrance stagger.
+   * @param {?Object=} form The form it belongs to, handed to its control.
    * @return {{node: !Element, read: function(): *, setAvailable: function(boolean)}}
    */
-  function fieldRow(field, index) {
+  function fieldRow(field, index, form) {
     const row = el("div", "omnia-field");
     row.style.setProperty("--i", String(index));
     row.setAttribute("data-control", field.control);
@@ -96,7 +98,7 @@
     row.appendChild(el("span", "omnia-field-wash"));
     const head = el("div", "omnia-field-head");
     head.appendChild(el("div", "omnia-field-label", field.label));
-    const control = (CONTROLS[field.control] || textControl)(field);
+    const control = (CONTROLS[field.control] || textControl)(field, form);
     // Every control's root names its control, so one can be restyled without knowing how it
     // is built.
     control.node.classList.add("omnia-ctl", "omnia-ctl--" + field.control);
@@ -164,16 +166,17 @@
   }
 
   /**
-   * Put a row on the panel, inside its section. Fields that follow one another with the same
-   * `section` share one group under one heading; a field with none sits on the panel itself.
+   * Put a row in its form, inside its section. Fields that follow one another with the same
+   * `section` share one group under one heading; a field with none sits in the form itself.
+   * @param {!Element} container The form's element.
    * @param {!Element} row The built row.
    * @param {string} name Its section heading, or "".
    * @param {?Element} open The group the previous row went into, if any.
    * @return {?Element} The group this row went into.
    */
-  function placeRow(row, name, open) {
+  function placeRow(container, row, name, open) {
     if (!name) {
-      configFields.appendChild(row);
+      container.appendChild(row);
       return null;
     }
     let group = open;
@@ -181,7 +184,7 @@
       group = el("section", "omnia-section");
       group.setAttribute("data-section", name);
       group.appendChild(el("h3", "omnia-section-head", name));
-      configFields.appendChild(group);
+      container.appendChild(group);
     }
     group.appendChild(row);
     return group;
@@ -245,24 +248,29 @@
     return block;
   }
 
+  // The forms on the page now. A page that replaces its form drops the old one first
+  // (`dropForms`), so a shortcut recorded for a closed panel lands nowhere.
+  let forms = [];
+
   /**
-   * Show one plugin's settings.
-   * @param {!Object} payload What Python sent: id, name, category, accent, fields.
-   * @param {?Element} button The Configure button that opened it.
+   * Draw `fields` into `container`, replacing what was there.
+   * @param {!Element} container Where the rows go.
+   * @param {!Array<!Object>} fields The field payloads, in order.
+   * @return {{readers: !Object<string, function(): *>, shortcuts: !Object}} One reader per
+   *     setting (a control that owns several settings registers each), and the shortcut
+   *     controls by key.
    */
-  function openConfig(payload, button) {
-    configButton = button || null;
-    const readers = {};
+  function buildForm(container, fields) {
+    const form = {readers: {}, shortcuts: {}};
     const rows = {};
-    const shortcuts = {};
     let group = null;
-    configFields.textContent = "";
-    (payload.fields || []).forEach(function (field, index) {
-      const built = fieldRow(field, index);
-      readers[field.key] = built.read;
+    container.textContent = "";
+    fields.forEach(function (field, index) {
+      const built = fieldRow(field, index, form);
+      form.readers[field.key] = built.read;
       rows[field.key] = built;
       if (field.control === "shortcut" && built.set) {
-        shortcuts[field.key] = {
+        form.shortcuts[field.key] = {
           label: field.label, read: built.read, set: built.set, warn: built.warn,
         };
       }
@@ -270,63 +278,57 @@
       // band toggle. Registering the extra readers here keeps saving a plain "read every key"
       // loop rather than something that knows which controls are special.
       Object.keys(built.extra || {}).forEach(function (key) {
-        readers[key] = built.extra[key];
+        form.readers[key] = built.extra[key];
       });
-      group = placeRow(built.node, field.section || "", group);
+      group = placeRow(container, built.node, field.section || "", group);
     });
-    linkRequires(payload.fields || [], rows);
-    if (!(payload.fields || []).length) {
-      configFields.appendChild(el(
-        "div", "omnia-config-empty", t("This feature has no options.", "Tính năng này không có tùy chọn nào.")
-      ));
-    }
-    config = {
-      id: payload.id, category: payload.category || "", readers: readers, shortcuts: shortcuts,
-    };
+    linkRequires(fields, rows);
+    forms.push(form);
+    return form;
+  }
 
-    configName.textContent = payload.name || "";
-    configNote.textContent = "";
-    // The category's own gradient, so the panel is visibly the same colour as the tile that
-    // opened it rather than a generic form that could belong to anything.
-    const accent = payload.accent || [];
-    if (accent.length === 2) {
-      configView.style.setProperty("--cat-from", accent[0]);
-      configView.style.setProperty("--cat-to", accent[1]);
-    }
-
-    document.querySelectorAll(".omnia-category").forEach(function (view) { view.hidden = true; });
-    landing.hidden = true;
-    configView.hidden = false;
-    replay(configView);
-    document.body.dataset.view = "config";
-    lockLanguage(true);
-    window.scrollTo(0, 0);
-    configName.focus();
+  /** Forget every form drawn so far (the page is about to draw another in its place). */
+  function dropForms() {
+    forms = [];
   }
 
   /**
-   * Put a recorded shortcut into the open panel's control for `key`: Python answers
-   * `capture-shortcut` here once its recorder closes. Another shortcut on this panel with the
-   * same keys is named as well — bound twice, Qt fires neither.
+   * Read every setting of `form`.
+   * @param {!Object} form What `buildForm` returned.
+   * @return {!Object<string, *>}
+   */
+  function formValues(form) {
+    const values = {};
+    Object.keys(form.readers).forEach(function (key) {
+      values[key] = form.readers[key]();
+    });
+    return values;
+  }
+
+  /**
+   * Put a recorded shortcut into the control for `key`: Python answers `capture-shortcut` here
+   * once its recorder closes. Another shortcut in the same form with the same keys is named as
+   * well — bound twice, Qt fires neither.
    * @param {string} key The field's key.
    * @param {{value: string, display: string, takenBy: !Array<string>}} captured
    */
   function setShortcut(key, captured) {
-    const shortcuts = config ? config.shortcuts : {};
-    if (!shortcuts[key]) {
-      return;
-    }
-    shortcuts[key].set(captured);
-    recheckShortcuts();
+    forms.forEach(function (form) {
+      if (form.shortcuts[key]) {
+        form.shortcuts[key].set(captured);
+        recheckShortcuts(form);
+      }
+    });
   }
 
   /**
-   * Name, under each shortcut of the open panel, the other shortcuts here that hold the same
-   * keys. Run after any of them changes — recorded or cleared — so a clash that is gone stops
-   * being reported on the field it was reported on.
+   * Name, under each shortcut of `form`, the other shortcuts in it that hold the same keys. Run
+   * after any of them changes — recorded or cleared — so a clash that is gone stops being
+   * reported on the field it was reported on.
+   * @param {!Object} form What `buildForm` returned.
    */
-  function recheckShortcuts() {
-    const shortcuts = config ? config.shortcuts : {};
+  function recheckShortcuts(form) {
+    const shortcuts = form.shortcuts;
     Object.keys(shortcuts).forEach(function (key) {
       const value = shortcuts[key].read();
       shortcuts[key].warn(Object.keys(shortcuts).filter(function (other) {
@@ -335,57 +337,11 @@
     });
   }
 
-  /** Leave the panel without saving, back to the category it was opened from. */
-  function leaveConfig() {
-    const key = config ? config.category : "";
-    config = null;
-    configView.hidden = true;
-    releaseLanguage();
-    const tile = key ? tileFor(key) : null;
-    if (tile) {
-      showCategory(tile);
-      if (configButton) {
-        configButton.focus();
-        configButton = null;
-      }
-      return;
-    }
-    showLanding();
-  }
-
-  /** Read every control and ask Python to persist it. */
-  function saveConfig() {
-    if (!config) {
-      return;
-    }
-    const values = {};
-    Object.keys(config.readers).forEach(function (key) {
-      values[key] = config.readers[key]();
-    });
-    const id = config.id;
-    configNote.textContent = t("Saving\u2026", "Đang lưu\u2026");
-    send("save-config", {id: id, values: values}, function (res) {
-      // A save that could not be applied is not a save that did not happen: the value is
-      // stored, and what failed is re-applying it to a running plugin. Saying so beats closing
-      // the panel as though all was well.
-      if (res && res.error) {
-        configNote.textContent = res.error;
-        return;
-      }
-      leaveConfig();
-    });
-  }
-
-  configView.querySelector(".omnia-config-back").addEventListener("click", leaveConfig);
-  configView.querySelector(".omnia-config-cancel").addEventListener("click", leaveConfig);
-  configView.querySelector(".omnia-config-save").addEventListener("click", saveConfig);
-
-  // A click anywhere else closes an open dropdown, which is what a popup does.
+  // A click anywhere else closes an open dropdown, which is what a popup does — leaving the focus
+  // on whatever was clicked.
   document.addEventListener("click", function (ev) {
     const drop = openDropdown();
     if (drop && !drop.contains(ev.target)) {
-      closeOpenDropdown();
+      closeOpenDropdown(true);
     }
   }, true);
-
-})();

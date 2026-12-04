@@ -264,6 +264,11 @@ class FeaturePlugin:
     # The old flag is only ever read: a device still running a build with the switch keeps
     # reading and writing it (ADR-010).
     switch_setting: str = ""
+    # For an :attr:`always_on` plugin that is a SETTING rather than a feature (ADR-041): it has
+    # no card, and its settings are a tab of the settings window its :attr:`group`'s "Settings"
+    # button opens, beside the other such plugins of that group. Grading Status and Display
+    # Interval are the first. Such a plugin applies to every note type, like any plugin.
+    settings_section: bool = False
     # Enabled until the user switches it off, for a feature that is passive UI (it acts only
     # when the user opens it), so a new user finds it without first hunting for a switch.
     #

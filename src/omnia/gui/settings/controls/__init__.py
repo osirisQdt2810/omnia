@@ -1,8 +1,13 @@
 """The settings controls that need more than the page can do on its own.
 
 A control the web page draws by itself lives in the page script. This package holds the pieces
-that need the host: recording a shortcut with Qt (``shortcut_capture``), and the collection's
-decks and note types for the pickers (``collection_choices``, pure until it reads).
+that need the host or a Qt dialog:
 
-Nothing is re-exported: the Qt glue imports ``aqt`` at load. Import from each module.
+* ``shortcut_capture`` — recording a shortcut with Qt (Qt glue);
+* ``collection_choices`` — the collection's decks and note types for the pickers (pure until it
+  reads);
+* ``field_choices`` — what a note-field dropdown offers, a lost field kept and marked (pure);
+* ``field_combos`` — the Qt field pickers built on it (Qt glue).
+
+Nothing is re-exported, because the Qt glue imports ``aqt`` at load. Import from each module.
 """

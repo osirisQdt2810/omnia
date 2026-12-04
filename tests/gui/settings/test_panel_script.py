@@ -437,3 +437,73 @@ class TestThePicker:
         )
 
         assert (state["typed"], value) == ("Words", "Words")
+
+
+def _dropdown_and_picker() -> dict:
+    fields = [
+        ConfigField(
+            key="mode",
+            label="Mode",
+            kind="choice",
+            default="a",
+            choices=("a", "b", "c", "d"),
+        ),
+        ConfigField(key="deck", label="Deck", kind="deck", default="", allow_new=True),
+    ]
+    return panel_payload(
+        plugin_id="va", name="Both", fields=fields, values={}, choices=_DECKS
+    )
+
+
+#: Records which element each focus() lands on, after the panel is open.
+_FOCUS = """
+let focused = [];
+Node.prototype.focus = function () { focused.push(this); };
+const dropButton = () => fields.querySelector(".omnia-drop-btn");
+const pickerBox = () => fields.querySelector(".omnia-pick-input");
+"""
+
+
+class TestClosingADropdownLeavesTheFocus:
+    """Only a close the dropdown caused itself hands the focus back to its button."""
+
+    def test_opening_a_picker_keeps_the_focus_in_its_box(self, run_in_page):
+        (stolen,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(_dropdown_and_picker()),
+            _FOCUS,
+            "fire(dropButton(), 'click'); focused = [];"
+            "fire(pickerBox(), 'focus');"
+            "out.push(focused.indexOf(dropButton()) >= 0);",
+        )
+
+        assert stolen is False
+
+    def test_a_click_elsewhere_closes_it_without_taking_the_focus(self, run_in_page):
+        stolen, still_open = run_in_page(
+            _PAGE,
+            _script(),
+            _open(_dropdown_and_picker()),
+            _FOCUS,
+            "fire(dropButton(), 'click'); focused = [];"
+            "fire(save, 'click');"
+            "out.push(focused.indexOf(dropButton()) >= 0);"
+            "out.push(!!fields.querySelector('.omnia-drop.omnia-open'));",
+        )
+
+        assert (stolen, still_open) == (False, False)
+
+    def test_escape_still_hands_it_back(self, run_in_page):
+        (returned,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(_dropdown_and_picker()),
+            _FOCUS,
+            "document.body.dataset.view = 'config';"
+            "fire(dropButton(), 'click'); focused = [];"
+            "fire(document.body, 'keydown', {key: 'Escape'});"
+            "out.push(focused.indexOf(dropButton()) >= 0);",
+        )
+
+        assert returned is True

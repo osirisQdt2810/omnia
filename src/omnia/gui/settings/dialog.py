@@ -21,7 +21,8 @@ from omnia.core.manager import grouped_plugins
 from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.windows import GuideWindows
 from omnia.gui.settings.categories import category_order, category_style
-from omnia.gui.settings.config_panel import panel_payload
+from omnia.gui.settings.category_window.sections import CategorySettings
+from omnia.gui.settings.config_panel import panel_payload, stored_values
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
@@ -41,10 +42,6 @@ if TYPE_CHECKING:
 
 logger = get_logger()
 
-#: The always-on plugin whose settings the Grading category's button opens.
-_GRADING_STATUS = "grading_status"
-
-
 #: Every ``pycmd`` op the page can send, and the method that answers it. Declared rather than
 #: written inline so the page and the router can be checked against each other: the landing grid
 #: renders one button per :data:`~omnia.gui.settings.html.HEADER_ACTIONS` entry (and a category
@@ -59,7 +56,7 @@ HANDLERS = {
     "capture-shortcut": "_on_capture_shortcut",
     "sync": "_on_sync",
     "ai-settings": "_on_ai_settings",
-    "grading-status": "_on_grading_status",
+    "category-settings": "_on_category_settings",
     "stop-job": "_on_stop_job",
     "guide": "_on_guide",
     "set-language": "_on_set_language",
@@ -116,7 +113,14 @@ class SettingsDialog(WebDialog):
             (name, [self._card(plugin) for plugin in plugins])
             for name, plugins in grouped
         ]
-        return build_settings_html(groups, dark=theme_manager.night_mode, view=view)
+        return build_settings_html(
+            groups,
+            dark=theme_manager.night_mode,
+            view=view,
+            settings_categories=CategorySettings.of(
+                self._manager.plugins()
+            ).categories(),
+        )
 
     def _card(self, plugin: FeaturePlugin) -> PluginCardModel:
         return PluginCardModel(
@@ -184,17 +188,6 @@ class SettingsDialog(WebDialog):
 
     def _panel_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
         """What the page needs to draw this plugin's settings."""
-        try:
-            settings = self._manager.config.feature_settings(plugin.id)
-            values = settings.dict() if settings is not None else {}
-        except Exception:
-            # An unparseable section — written by an older build, hand-edited, or carried in by
-            # sync — makes `feature_settings` raise for the WHOLE section. Refusing to open
-            # here is what turns that into a dead button with no message and no way back. The
-            # stored values are shown raw instead, so the offending field can be corrected in
-            # the panel that will then refuse to save it wrong again.
-            logger.exception("settings: %s has an unreadable section", plugin.id)
-            values = self._manager.config.raw_section(plugin.id)
         style = category_style(plugin.group)
         return panel_payload(
             plugin_id=plugin.id,
@@ -202,7 +195,8 @@ class SettingsDialog(WebDialog):
             # The repo, so a plugin whose options depend on current settings answers the same
             # whether or not the feature is switched on. See FeaturePlugin.config_schema.
             fields=plugin.config_schema(self._manager.config),
-            values=values,
+            # Shown raw when the section will not parse (see stored_values), so this opens.
+            values=stored_values(self._manager.config, plugin.id),
             # The key the page uses for `data-category`, so Back returns to the right view —
             # built by the same function the markup used, never re-derived here.
             category=category_key(plugin.group, self._category_names),
@@ -449,14 +443,26 @@ class SettingsDialog(WebDialog):
         if i18n.language() != self._shown_language:
             self._language_changed_elsewhere()
 
-    def _on_grading_status(self, _data: dict[str, Any]) -> Optional[dict[str, Any]]:
-        """Open Grading Status' settings — the Grading category's own button.
+    def _on_category_settings(self, data: dict[str, Any]) -> None:
+        """Open a category's settings window — its "Settings" button (ADR-041).
 
-        Grading Status is always on, so it has no card and no Configure… button; this is that
-        button. Answered exactly as Configure… is, so the page draws the same panel in place
-        and Back returns to the Grading category.
+        One tab per plugin of that category that is a setting rather than a feature (Grading:
+        Grading Status, Display Interval). Deferred like every window opened from this page.
         """
-        return self._on_configure({"id": _GRADING_STATUS})
+        category = str(data.get("category", ""))
+        if not CategorySettings.of(self._manager.plugins()).tabs(category):
+            return
+        from aqt.qt import QTimer
+
+        QTimer.singleShot(0, lambda: self._open_category_settings(category))
+
+    def _open_category_settings(self, category: str) -> None:
+        from omnia.gui.settings.category_window.dialog import open_category_settings
+
+        open_category_settings(self._manager, category, self)
+        # A guide opened from one of its tabs may have switched the language (its EN | VI).
+        if i18n.language() != self._shown_language:
+            self._language_changed_elsewhere()
 
     def _on_guide(self, data: dict[str, Any]) -> None:
         """Open a plugin's guide (its card's Details button).

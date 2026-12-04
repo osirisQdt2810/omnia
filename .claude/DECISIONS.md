@@ -3410,3 +3410,64 @@ no amount of JavaScript key mapping could promise across platforms and layouts.
   spelling, and a well-formed but unintended sequence passes any validation.
 - **A new stored type for shortcuts (a list of keys, a structured object)**: rejected. An older
   build's `str` field would refuse it and switch the feature off (ADR-010).
+
+---
+
+## ADR-041: Settings that are not features are tabs of their category's settings window
+
+**Date**: 2026-12-04
+**Status**: Accepted (generalises ADR-035; numbered in the settings plan's order, so it follows
+ADR-042 in this file)
+
+### Context
+ADR-035 turned Grading Status into an always-on plugin whose old switch became a setting, opened
+by a one-off "Grading status" button on the Grading category. Display Interval was still a
+Reviewing card with an on/off switch, although it is a way of showing the grade, not a feature to
+choose; it has no business beside Auto Flip or Audio Speed. The rule now is: a plugin is a
+feature that applies to every note type and is switched on; a setting is not. The settings page
+had no place for more than one such setting, and a button per setting would not scale.
+
+### Decision
+- `FeaturePlugin.settings_section = True` marks an `always_on` plugin, with a `config_model` and a
+  `switch_setting`, as a setting of its `group`. Grading Status and Display Interval are the first;
+  Display Interval moves to the Grading group and its old switch becomes `show_interval`.
+- `CategorySettings` (`gui/settings/category_window/sections.py`) derives, from the registry alone,
+  which categories have settings and their tabs (ordered as cards are). The page derives a
+  **Settings** button for each such category (`CATEGORY_SETTINGS_ACTION`, op `category-settings`,
+  the category in `data-for`); the old `grading-status` op is gone (an op is not persisted).
+- The button opens **a separate window**, `CategorySettingsDialog`, modal like the AI "Settings"
+  window (ADR-030): one tab per setting, each drawn by the settings page's own form script
+  (`FORM_JS_PARTS`: the controls, the rows, `buildForm`) on the settings page's sheet, so a tab
+  reads exactly as the panel did. More tabs come by marking more plugins; the window needs no edit.
+- **Save** sends only the tabs that changed (`save-sections`). Every sent section is validated
+  before any is written (`section_rejects`), then each is written and its plugin re-applied; an
+  error names its tab.
+- The migration is ADR-035's: `ConfigRepository.feature_settings` reads the old stored
+  `[plugins.<id>] enabled` as the `switch_setting` until that is saved, and nothing writes the old
+  flag. Display Interval's `show_interval` defaults to off, as the card did: whoever had it on keeps
+  the label, whoever never turned it on does not get it.
+
+### Rationale
+A setting is reached where the features it serves are (the category), without pretending to be
+one of them in the grid. A window with tabs is the shape the AI "Settings" window already taught,
+and it grows by a tab per setting instead of a button per setting. Reusing the page's form script
+keeps one renderer for declared fields, so a tab and a panel cannot drift apart.
+
+### Consequences
+- (+) The Reviewing category loses a card that was not a feature; Grading's header gets one
+  Settings button for every setting it has, present and future.
+- (+) No stored key changes, and nothing is written until the learner saves a tab (ADR-010).
+- (−) Until "Show the interval" is saved once, an older Omnia toggling Display Interval's card on
+  another device changes this device's label too (ADR-035's consequence, now for two settings).
+- (−) A learner who looked for Display Interval under Reviewing has to learn its new place; the
+  guides say where.
+- (−) The window answers no `capture-shortcut`; a section with a shortcut field needs that op
+  first (a test refuses one until then).
+
+### Alternatives considered
+- **An in-page pane on the settings page** (the earlier plan and the UI design): rejected by the
+  maintainer for a separate window like the AI "Settings" one.
+- **Keep Display Interval a card**: rejected; it is not a feature one chooses, and a card for it
+  sits among features that are.
+- **One button per setting on the category header**: rejected; it does not scale, and the header is
+  for the category's few shared windows.

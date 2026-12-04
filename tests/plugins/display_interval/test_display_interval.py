@@ -57,7 +57,8 @@ class TestARedrawForAGradeThatLandsLate:
         monkeypatch.setattr(anki_compat, "unsubscribe_hook", lambda *_a, **_k: None)
         monkeypatch.setattr(anki_compat, "reviewer_bottom_eval", lambda _js: None)
         ctx = types.SimpleNamespace(
-            ease=EasePipeline(), settings=types.SimpleNamespace(text_color="#c62828")
+            ease=EasePipeline(),
+            settings=types.SimpleNamespace(text_color="#c62828", show_interval=True),
         )
         plugin = DisplayIntervalPlugin()
         monkeypatch.setattr(plugin, "_refresh", lambda: redraws.append(1))
@@ -207,16 +208,43 @@ class TestRenderJs:
 
 
 class TestEnableDisable:
-    def _ctx(self):
+    def _ctx(self, *, shown: bool = True):
         return types.SimpleNamespace(
             ease=EasePipeline(),
-            settings=types.SimpleNamespace(text_color="#c62828"),
+            settings=types.SimpleNamespace(text_color="#c62828", show_interval=shown),
         )
 
     def test_enable_subscribes_both_hooks(self, gui_hooks):
         DisplayIntervalPlugin().on_enable(self._ctx())
         assert gui_hooks.reviewer_did_show_question.count() == 1
         assert gui_hooks.reviewer_did_show_answer.count() == 1
+
+    def test_while_the_interval_is_hidden_nothing_is_hooked(
+        self, gui_hooks, monkeypatch
+    ):
+        # It is always on (ADR-041): "off" is its setting, so enabling it must do nothing.
+        redraws: list = []
+        plugin = DisplayIntervalPlugin()
+        monkeypatch.setattr(plugin, "_refresh", lambda: redraws.append(1))
+        ctx = self._ctx(shown=False)
+
+        plugin.on_enable(ctx)
+        ctx.ease.announce_status_change()
+
+        assert gui_hooks.reviewer_did_show_question.count() == 0
+        assert gui_hooks.reviewer_did_show_answer.count() == 0
+        assert gui_hooks.card_will_show.count() == 0
+        assert redraws == []
+
+    def test_disabling_a_hidden_one_is_harmless(self, gui_hooks, monkeypatch):
+        monkeypatch.setattr(anki_compat, "reviewer_bottom_eval", lambda _js: None)
+        plugin = DisplayIntervalPlugin()
+        ctx = self._ctx(shown=False)
+        plugin.on_enable(ctx)
+
+        plugin.on_disable(ctx)
+
+        assert gui_hooks.reviewer_did_show_answer.count() == 0
 
     def test_disable_unsubscribes_and_removes_label(self, gui_hooks, monkeypatch):
         evals: list[str] = []
@@ -438,7 +466,9 @@ class TestTemplateExpose:
         plugin = DisplayIntervalPlugin()
         ctx = _t.SimpleNamespace(
             ease=EasePipeline(),
-            settings=_t.SimpleNamespace(text_color="#c62828", expose_to_templates=True),
+            settings=_t.SimpleNamespace(
+                text_color="#c62828", expose_to_templates=True, show_interval=True
+            ),
         )
         plugin.on_enable(ctx)
         assert gui_hooks.card_will_show.count() == 1
