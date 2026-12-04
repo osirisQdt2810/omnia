@@ -8,11 +8,25 @@
 (function () {
   /**
    * Post an Omnia envelope to Python via the WebDialog bridge.
+   *
+   * Waits for the bridge, as the settings page's own `send` does (01-page.js): Anki defines
+   * `pycmd` only once its QWebChannel connects, AFTER this inline script has run. The tabs
+   * are drawn while it runs, and a tab's preview asks Python for its first picture then. Sent
+   * at once, that send threw, and every tab after the first was left undrawn.
    * @param {string} op The op name.
    * @param {!Object} data The op payload.
    * @param {?function(*)} cb Callback resolved with the handler's return value.
+   * @param {number=} tries How many times this send has already waited.
    */
-  function send(op, data, cb) {
+  function send(op, data, cb, tries) {
+    if (typeof pycmd !== "function") {
+      if ((tries || 0) < 200) {
+        window.setTimeout(function () { send(op, data, cb, (tries || 0) + 1); }, 50);
+      } else {
+        console.warn("settings: the Anki bridge never connected; dropped op " + op);
+      }
+      return;
+    }
     pycmd("omnia:" + JSON.stringify({plugin: "settings", op: op, data: data}), cb);
   }
 

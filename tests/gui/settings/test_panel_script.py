@@ -75,14 +75,17 @@ const vi = make(document.body, "button", {"data-op": "set-language", "data-lang"
 """
 
 
-def _open(payload: dict) -> str:
-    """Answer ``open-pane`` with ``payload`` (and ``save-config`` with nothing), then open it."""
+def _answer(payload: dict) -> str:
+    """The bridge: answer ``open-pane`` with ``payload`` (and ``save-config`` with nothing)."""
     return (
         "pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb("
-        "msg.indexOf('\"open-pane\"') >= 0 ? "
-        + json.dumps(payload)
-        + " : {}); } };\nfire(configure, 'click');\n"
+        "msg.indexOf('\"open-pane\"') >= 0 ? " + json.dumps(payload) + " : {}); } };\n"
     )
+
+
+def _open(payload: dict) -> str:
+    """Answer ``open-pane`` with ``payload``, then open it."""
+    return _answer(payload) + "fire(configure, 'click');\n"
 
 
 #: Each row as the test reads it: key, its group's heading (or ""), and whether it is greyed.
@@ -195,6 +198,32 @@ class TestTheShippedPanel:
 
         assert values["semantic_threshold"] == 0.6
         assert values["good_from"] == 0.8
+
+
+#: A page built on a pane, as a language switch or a reopened window builds it, with Anki's
+#: bridge as it really arrives: Anki injects ``pycmd`` at DocumentReady and defines it once its
+#: QWebChannel connects, so there is none while the page's own script runs.
+_BUILT_ON_THE_PANE_BEFORE_THE_BRIDGE = (
+    'document.body.setAttribute("data-pane", "va");\npycmd = undefined;\n'
+)
+
+
+class TestAPageBuiltOnAPane:
+    def test_its_settings_are_drawn_once_the_bridge_connects(
+        self, run_in_page, voice_payload
+    ):
+        (state,) = run_in_page(
+            _PAGE,
+            _BUILT_ON_THE_PANE_BEFORE_THE_BRIDGE,
+            _script(),
+            _READ,
+            _answer(voice_payload),
+            "tick();",
+            "out.push({rows: rows().length, asked: calls.filter(function (m) {"
+            " return m.indexOf('\"open-pane\"') >= 0; }).length});",
+        )
+
+        assert state == {"rows": len(voice_payload["fields"]), "asked": 1}
 
 
 @pytest.fixture
