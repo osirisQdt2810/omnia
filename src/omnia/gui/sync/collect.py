@@ -17,13 +17,13 @@ from typing import Any, TypeVar
 from omnia.core import anki_compat
 from omnia.core.config.models import PROVIDER_SECTIONS
 from omnia.core.logging import get_logger
-from omnia.core.sync.inventory import (
+from omnia.core.sync.protocol.inventory import (
     ConfigSummary,
     DeckEntry,
     Inventory,
     NoteTypeEntry,
 )
-from omnia.core.sync.service import MAIN_THREAD_TIMEOUT_SECONDS
+from omnia.core.sync.protocol.service import MAIN_THREAD_TIMEOUT_SECONDS
 
 logger = get_logger("sync")
 
@@ -36,7 +36,7 @@ _NEVER_OFFERED = PROVIDER_SECTIONS | {"sync", "plugins", "log_level"}
 
 
 def inventory_reader(repo: Any) -> Callable[[], Inventory]:
-    """The collection-reading callable a :class:`~omnia.core.sync.service.Session` serves.
+    """The collection-reading callable a :class:`~omnia.core.sync.protocol.service.Session` serves.
 
     Written once because two callers need the same one: the dialog, when sharing is switched on,
     and the profile hook, which restores a session without ever building a dialog.

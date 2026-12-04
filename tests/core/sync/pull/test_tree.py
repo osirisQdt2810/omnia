@@ -10,8 +10,8 @@ from those names. Two rules carry the feature and both are here rather than in t
 
 from __future__ import annotations
 
-from omnia.core.sync.inventory import DeckEntry
-from omnia.core.sync.tree import (
+from omnia.core.sync.protocol.inventory import DeckEntry
+from omnia.core.sync.pull.tree import (
     PARTIAL,
     PICKED,
     UNPICKED,

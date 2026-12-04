@@ -4,7 +4,8 @@ The user's model is two steps and the page is built to show exactly those:
 
 * **This machine** — a switch, the ID to read out, and the access code beneath it. Two numbers,
   the way remote-desktop tools do it, and for the same reason: without a rendezvous server the ID
-  has to BE the address, which uses up every digit it has (:mod:`omnia.core.sync.pairing`).
+  has to BE the address, which uses up every digit it has
+  (:mod:`omnia.core.sync.identity.pairing`).
 * **The other machine** — a box for its ID, a box for its code, and a button that says whether
   it worked. What that machine HOLDS opens in its own window.
 

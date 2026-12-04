@@ -22,7 +22,7 @@ from omnia.core.sync import (
     SyncError,
     new_token,
 )
-from omnia.core.sync.package import PackageOffer, PackageRequest
+from omnia.core.sync.protocol.package import PackageOffer, PackageRequest
 
 PAYLOAD = (
     b"anki-package-bytes " * 40_000

@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from omnia.core.sync.tree import DeckSelection, DeckTree
+from omnia.core.sync.pull.tree import DeckSelection, DeckTree
 
 #: What a note-type chip shows. ``NEEDED`` is its own state and deliberately not "picked": it was
 #: not chosen, it arrived because a deck needs it, and drawing the two the same would hide the
