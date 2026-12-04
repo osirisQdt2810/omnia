@@ -246,3 +246,33 @@ class TestEachTabsPreview:
 
         assert last["id"] == "display_interval"
         assert last["values"]["show_interval"] is True
+
+
+#: The tabs, their previews, and what the previews asked Python, as the window reads them.
+_DRAWN = (
+    "out.push({forms: IDS.map(function (id) { return document.querySelector("
+    "'[data-fields=\"' + id + '\"]').querySelectorAll('.omnia-field').length; }),"
+    " previews: panels.map(function (p) { return !!p.querySelector('.omnia-hero'); }),"
+    " asked: asked.length});"
+)
+
+
+class TestBeforeTheBridgeConnects:
+    def test_every_tab_is_drawn_and_its_preview_asks_once_it_connects(
+        self, run_in_page, script
+    ):
+        # Anki injects ``pycmd`` at DocumentReady and defines it once its QWebChannel connects:
+        # the tabs are drawn, and their previews ask Python, before there is one.
+        (bridged,) = _run(run_in_page, script, _DRAWN)
+        early, late = run_in_page(
+            _PAGE % {"ids": json.dumps(_IDS)},
+            "const bridge = pycmd; pycmd = undefined;",
+            script,
+            "out.push(asked.length); pycmd = bridge; tick();",
+            _DRAWN,
+        )
+
+        assert early == 0
+        assert late == bridged
+        assert bridged["forms"] == [3, 3]
+        assert bridged["asked"] > 0
