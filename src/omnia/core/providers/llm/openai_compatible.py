@@ -129,9 +129,11 @@ class _ChatStreamDecoder:
                 continue
             if not isinstance(chunk, dict):
                 continue
-            if "error" in chunk:
+            # Truthiness, not presence: some gateways put ``"error": null`` on every chunk.
+            error = chunk.get("error")
+            if error:
                 raise ProviderError(  # i18n: keep (the service's own reply, for the log)
-                    f"Stream error: {str(chunk['error'])[:500]}"
+                    f"Stream error: {str(error)[:500]}"
                 )
             self.usage = _usage_from_openai(chunk) or self.usage
             piece = self._delta_text(chunk)
@@ -339,6 +341,8 @@ class OpenAICompatibleProvider(LLMProvider):
             close = getattr(lines, "close", None)
             if callable(close):
                 close()
+        # Set for external readers, as the buffered call does; never read back here.
+        self.last_usage = decoder.usage
         if decoder.usage is not None:
             yield StreamChunk(usage=decoder.usage)
 

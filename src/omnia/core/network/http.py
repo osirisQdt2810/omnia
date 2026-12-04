@@ -493,6 +493,12 @@ class ThrottledHttpClient(HttpClient):
     the wrong thing (one rule can be several calls). Non-nesting, because an HTTP request never
     contains another HTTP request, so a permit can never be waited on by the holder of one.
 
+    One exception to non-nesting: a STREAM (:meth:`post_json_lines`) holds its permit while
+    the caller's own code runs between lines. A caller must therefore never make another
+    provider call while it reads a stream — under a capacity of one (a narrowed run) that
+    call would wait for the permit its own stream holds, forever. Read the stream to the end
+    (or close it) first, then call again.
+
     The permit is held ACROSS :class:`RetryPolicy`'s backoff, deliberately. That is natural
     backpressure, and it is what keeps the two mechanisms from being confused for each other:
     the limiter is what prevents a SYSTEMATIC 429, retry is what absorbs an occasional one.
