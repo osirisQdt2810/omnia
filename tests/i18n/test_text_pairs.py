@@ -1,5 +1,4 @@
-"""``core/i18n``: the Text pair, the resolvers, the language state and the ``[ui] language`` setting.
-"""
+"""``core/i18n``: the Text pair, the resolvers, the language state and the ``[ui] language`` setting."""
 
 from __future__ import annotations
 
