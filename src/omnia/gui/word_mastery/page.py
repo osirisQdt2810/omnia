@@ -25,7 +25,13 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core import i18n
-from omnia.gui.assets import read_asset, script_safe, with_i18n, with_tokens
+from omnia.gui.assets import (
+    note_type_list,
+    read_asset,
+    script_safe,
+    with_i18n,
+    with_tokens,
+)
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.settings.categories import feature_style
 from omnia.gui.word_mastery.form import MemoryStagesForm
@@ -115,11 +121,17 @@ class MemoryStagesPage(EmbeddedPage):
 
 
 def build_memory_stages_html(payload: Mapping[str, Any], *, dark: bool) -> str:
-    """The page's document: its shell, sheet and script, with ``payload`` baked in."""
+    """The page's document: its shell, sheet and script, with ``payload`` baked in.
+
+    The shared note type list (``gui/web/note-type-list.*``) comes before the page's own.
+    """
+    list_css, list_js = note_type_list()
     return read_asset(__file__, "web", "settings-page.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         hue=feature_style("word_mastery", "Reviewing").hue,
-        css=with_tokens(read_asset(__file__, "web", "settings-page.css")),
+        css=with_tokens(
+            list_css + "\n" + read_asset(__file__, "web", "settings-page.css")
+        ),
         payload=script_safe(json.dumps(payload)),
-        js=with_i18n(read_asset(__file__, "web", "settings-page.js")),
+        js=with_i18n(list_js + "\n" + read_asset(__file__, "web", "settings-page.js")),
     )

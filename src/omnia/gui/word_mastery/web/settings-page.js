@@ -19,8 +19,6 @@
   const P = window.__MS;
   const ui = P.ui;
   const root = document.getElementById("ms-page");
-  const collection = P.noteTypes.collection;
-  const missing = new Set(P.noteTypes.missing);
   const roleDefault = {};
   P.roles.forEach(function (role) { roleDefault[role.key] = role.overlay; });
 
@@ -77,31 +75,6 @@
 
   const types = el("section", "ms-types");
   const listCard = el("div", "ms-card ms-list-card");
-  listCard.appendChild(el("h2", "ms-card-title", ui.note_types));
-  const list = el("div", "ms-list");
-  list.setAttribute("role", "listbox");
-  list.setAttribute("aria-label", ui.note_types);
-  listCard.appendChild(list);
-  const empty = el("p", "ms-empty", ui.note_types_empty);
-  listCard.appendChild(empty);
-  const adder = el("div", "ms-add");
-  const addInput = el("input", "ms-add-input");
-  addInput.type = "text";
-  addInput.placeholder = ui.note_types_search;
-  addInput.setAttribute("aria-label", ui.note_types_search);
-  addInput.setAttribute("list", "ms-addable");
-  const addable = el("datalist");
-  addable.id = "ms-addable";
-  const addButton = el("button", "ms-btn", ui.note_types_add);
-  addButton.type = "button";
-  adder.appendChild(addInput);
-  adder.appendChild(addable);
-  adder.appendChild(addButton);
-  listCard.appendChild(adder);
-  listCard.appendChild(el("p", "ms-hint", ui.note_types_hint));
-  // What a note type marked "not in this collection" is, said once under the list.
-  const missingHint = el("p", "ms-hint", ui.note_types_missing_tip);
-  listCard.appendChild(missingHint);
   types.appendChild(listCard);
 
   const editorCard = el("div", "ms-card ms-editor-card");
@@ -140,107 +113,29 @@
   root.appendChild(bar);
 
   // --- the note types --------------------------------------------------------------------
-  let chosen = P.noteTypes.chosen.slice();
-  const initialChosen = JSON.stringify(ordered());
-  let selected = chosen.length ? ordered()[0] : null;
   // Each note type opened so far: its editor (built once, kept while the page lives).
   const editors = {};
-
-  /** @return {!Array<string>} The chosen note types: the collection's in its order, then the rest. */
-  function ordered() {
-    const present = collection.filter(function (name) { return chosen.indexOf(name) >= 0; });
-    return present.concat(chosen.filter(function (name) { return collection.indexOf(name) < 0; }));
-  }
-
-  /** @return {!Array<string>} The collection's note types not chosen yet. */
-  function offered() {
-    return collection.filter(function (name) { return chosen.indexOf(name) < 0; });
-  }
-
-  function drawList() {
-    list.textContent = "";
-    ordered().forEach(function (name) {
-      const item = el("div", "ms-item");
-      item.setAttribute("aria-selected", String(name === selected));
-      const pick = el("button", "ms-item-name",
-        missing.has(name) ? name + ui.missing_suffix : name);
-      pick.type = "button";
-      pick.setAttribute("role", "option");
-      if (missing.has(name)) {
-        item.setAttribute("data-state", "missing");
-      }
-      pick.addEventListener("click", function () { select(name); });
-      const drop = el("button", "ms-item-remove", "×");  // i18n: keep (a symbol)
-      drop.type = "button";
-      drop.setAttribute("aria-label", ui.note_types_remove);
-      drop.addEventListener("click", function () { removeType(name); });
-      item.appendChild(pick);
-      item.appendChild(drop);
-      list.appendChild(item);
-    });
-    empty.hidden = chosen.length > 0;
-    missingHint.hidden = !chosen.some(function (name) { return missing.has(name); });
-    addable.textContent = "";
-    offered().forEach(function (name) {
-      const option = el("option");
-      option.value = name;
-      addable.appendChild(option);
-    });
-  }
-
-  /**
-   * The note type `text` names among those offered: an exact name (any case), else the one
-   * name that contains it.
-   * @param {string} text
-   * @return {?string}
-   */
-  function resolve(text) {
-    const needle = text.trim().toLowerCase();
-    if (!needle) { return null; }
-    const matches = offered().filter(function (name) {
-      return name.toLowerCase().indexOf(needle) >= 0;
-    });
-    const exact = matches.filter(function (name) { return name.toLowerCase() === needle; });
-    if (exact.length) { return exact[0]; }
-    return matches.length === 1 ? matches[0] : null;
-  }
-
-  function addType() {
-    const name = resolve(addInput.value);
-    if (!name) { return; }
-    chosen.push(name);
-    addInput.value = "";
-    select(name);
-    changed();
-  }
-
-  function removeType(name) {
-    const at = ordered().indexOf(name);
-    chosen = chosen.filter(function (each) { return each !== name; });
-    if (selected === name) {
-      const next = ordered();
-      select(next.length ? next[Math.min(at, next.length - 1)] : null);
-    } else {
-      drawList();
-    }
-    changed();
-  }
-
-  addButton.addEventListener("click", addType);
-  addInput.addEventListener("keydown", function (ev) {
-    if (ev.key === "Enter") {
-      ev.preventDefault();
-      addType();
-    }
+  const noteTypes = noteTypeList({
+    collection: P.noteTypes.collection,
+    chosen: P.noteTypes.chosen,
+    missing: P.noteTypes.missing,
+    texts: {
+      title: ui.note_types, search: ui.note_types_search, add: ui.note_types_add,
+      empty: ui.note_types_empty, remove: ui.note_types_remove,
+      missingSuffix: ui.missing_suffix, missingTip: ui.note_types_missing_tip,
+      hint: ui.note_types_hint,
+    },
+    onSelect: showEditor,
+    onChange: function () { changed(); },
   });
+  listCard.appendChild(noteTypes.node);
+  const initialChosen = JSON.stringify(noteTypes.ordered());
 
   /**
    * Show `name`'s editor (asking Python for it the first time), or say none is selected.
    * @param {?string} name
    */
-  function select(name) {
-    selected = name;
-    drawList();
+  function showEditor(name) {
     editorArea.textContent = "";
     if (!name) {
       editorArea.appendChild(el("p", "ms-empty", ui.no_note_type));
@@ -253,7 +148,7 @@
     send("note_type", {name: name}, function (data) {
       if (!data || !data.templates || editors[name]) { return; }
       editors[name] = buildEditor(data);
-      if (selected === name) {
+      if (noteTypes.selected() === name) {
         editorArea.textContent = "";
         editorArea.appendChild(editors[name].node);
       }
@@ -585,14 +480,14 @@
   // --- saving ----------------------------------------------------------------------------
   /** @return {!Object} What the learner did, as Save sends it. */
   function edit() {
-    const noteTypes = {};
-    Object.keys(editors).forEach(function (name) { noteTypes[name] = editors[name].state; });
-    return {chosen: ordered(), thresholds: readThresholds(), noteTypes: noteTypes};
+    const opened = {};
+    Object.keys(editors).forEach(function (name) { opened[name] = editors[name].state; });
+    return {chosen: noteTypes.ordered(), thresholds: readThresholds(), noteTypes: opened};
   }
 
   /** @return {boolean} Whether anything differs from what the page opened on. */
   function isDirty() {
-    if (JSON.stringify(ordered()) !== initialChosen) { return true; }
+    if (JSON.stringify(noteTypes.ordered()) !== initialChosen) { return true; }
     if (JSON.stringify(readThresholds()) !== initialThresholds) { return true; }
     return Object.keys(editors).some(function (name) {
       return JSON.stringify(editors[name].state) !== editors[name].initial;
@@ -670,7 +565,7 @@
     }
   });
 
-  drawList();
-  select(selected);
+  const first = noteTypes.ordered();
+  noteTypes.select(first.length ? first[0] : null);
   changed();
 })();

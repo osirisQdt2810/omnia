@@ -12,7 +12,7 @@ import types
 
 import pytest
 
-from omnia.gui.assets import read_asset, with_i18n
+from omnia.gui.assets import note_type_list, read_asset, with_i18n
 from omnia.gui.word_mastery import page as page_module
 from omnia.gui.word_mastery.form import MemoryStagesForm
 from omnia.plugins.word_mastery.domain.setup_checks import SetupWarning
@@ -107,7 +107,11 @@ def _run(run_in_page, payloads: dict, *steps: str) -> list:
         "page": json.dumps(payloads["page"]),
         "vocab": json.dumps(payloads["vocab"]),
     }
-    script = with_i18n(read_asset(page_module.__file__, "web", "settings-page.js"))
+    script = with_i18n(
+        note_type_list()[1]
+        + "\n"
+        + read_asset(page_module.__file__, "web", "settings-page.js")
+    )
     return run_in_page(harness, script, *steps)
 
 
@@ -118,7 +122,7 @@ class TestWhatItDraws:
         names, asked, roles, disabled = _run(
             run_in_page,
             payloads,
-            "out.push(qa('.ms-item-name').map(function (n) { return n.textContent; }));"
+            "out.push(qa('.ntl-item-name').map(function (n) { return n.textContent; }));"
             "out.push(sent.map(function (e) { return [e.op, e.data]; }));"
             "out.push(roleSelects().map(function (s) { return s.value; }));"
             "out.push([button('Save').disabled, button('Revert').disabled]);",
@@ -201,9 +205,9 @@ class TestTheList:
         names, asked = _run(
             run_in_page,
             payloads,
-            "const box = q('.ms-add-input'); box.value = 'verb';"
+            "const box = q('.ntl-add-input'); box.value = 'verb';"
             "fire(box, 'keydown', {key: 'Enter'});"
-            "out.push(qa('.ms-item-name').map(function (n) { return n.textContent; }));"
+            "out.push(qa('.ntl-item-name').map(function (n) { return n.textContent; }));"
             "out.push(last('note_type').data);",
         )
 
@@ -216,8 +220,8 @@ class TestTheList:
         names, edit = _run(
             run_in_page,
             payloads,
-            "fire(q('.ms-item-remove'), 'click');"
-            "out.push(qa('.ms-item-name').length);"
+            "fire(q('.ntl-item-remove'), 'click');"
+            "out.push(qa('.ntl-item-name').length);"
             "fire(button('Save'), 'click'); out.push(last('save').data.edit.chosen);",
         )
 
