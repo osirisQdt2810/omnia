@@ -3,7 +3,7 @@
 Making good cards takes longer than studying them. With Smart Notes you type the word, and Omnia
 writes the rest of the note: text, images and audio.
 
-![The Smart Notes window: one row per field, each with its prompt, provider and voice](images/window.png)
+![The Smart Notes window: the models its fields use, one sentence saying what is filled, then one row per field with its prompt, provider and voice](images/window.png)
 
 ## What it does
 
@@ -37,12 +37,17 @@ Good to know:
 
 The window shows one note type at a time:
 
-- at the top, its **Note type**, **Base field** and **Decks**;
+- at the top, the **models these fields use** for text, speech and images: Smart Notes' own
+  choice under **Settings → Per feature**, or Omnia's default. **Change in Settings** opens that
+  window;
+- then one sentence saying what is filled: *Fill [note type] notes from their [base field]
+  field, in [decks]*, where each bracket is a control;
 - then the **Fields** table (or the **Dependencies** view);
 - along the bottom, **+ Create field**, **✨ Auto-prompt**, **✦ Improve all prompts**,
   **⚙ Options**, **⤓ Export** and **⤒ Import**.
 
-Press **Save** to keep your changes.
+The table, its decks and its options are saved together: when something waits to be saved,
+*Unsaved changes* shows beside **Save**. Press **Save** (`Ctrl+S`, `⌘S` on macOS) to keep it.
 
 ## How to use
 
@@ -59,8 +64,9 @@ Press **Save** to keep your changes.
    - *A model of its own:* to give Smart Notes a different text or image model from the rest of
      Omnia, set it on Smart Notes' card under **Settings → Per feature**.
 2. **A note type.** In *Tools → Omnia*, open **Smart Notes** in the sidebar, switch it on and
-   press **Open Smart Notes…**. Pick the note type and its base field, for example `Word`. **Decks** limits
-   generation to some decks; with none ticked, every deck counts.
+   press **Open Smart Notes…**. In the sentence at the top, pick the note type and its base field,
+   for example `Word`. The decks button (*All decks*) limits generation to some decks; with none
+   ticked, every deck counts.
 3. **A row per field.** In the Fields table, give each field you want filled a **Type** (text,
    image or sound) and a prompt, and tick **Generate**. Not sure what to write?
    **✨ Auto-prompt** drafts the prompts for you. For example:

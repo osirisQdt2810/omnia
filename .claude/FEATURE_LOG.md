@@ -21,6 +21,37 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Omnia's other windows on the shared design tokens, with Save bars where values go together
+
+**What:** Smart Notes, the AI **Settings** window, Sync (its panel and its picker) and Cultivation
+are drawn on `gui/web/tokens.css` (`with_tokens`), like the settings page (UI_DESIGN UI-6): each
+page's own palette is gone, controls are flat with one accent, labels are no longer uppercase, tabs
+are underlined tab bars, nothing lifts on hover. Smart Notes and Settings open with the window's
+icon tile in its sidebar hue; Cultivation's status cards wear its hue. **Smart Notes** leads with
+the models its fields use (`SmartNotesContext.models_in_use()`, baked into its catalog as
+`in_use`: Smart Notes' own Per feature choice, else Omnia's default), reads its scope as one
+sentence ("Fill [note type] notes from their [field] field, in [decks]"), and its footer is a
+Save bar that says *Unsaved changes* while something waits (`web/12-window.js`), with Ctrl/⌘+S.
+In **Settings**, Omnia's default provider and model are picked as a draft and saved together from
+a Save bar (Revert / Save, Ctrl/⌘+S) instead of each being written as it was picked.
+**Why:** Four windows still had their own palettes and gradients, so the add-on read as several
+products; and a default provider was written the moment it was picked, before its model, so the
+pair passed through a half-made state.
+**Files:** `gui/smart_notes/{html.py,dialogs/context.py,web/page.css,web/page.html,web/05-handlers.js,web/06-graph.js,web/12-window.js}`,
+`gui/ai_settings/{html.py,web/page.css,web/page.html,web/02-account.js}`,
+`gui/sync/{html.py,web/sync.css}`, `gui/sync/offer/{html.py,web/offer.css}`,
+`gui/cultivation/{html.py,web/*}`; guides (Smart Notes, Settings) EN + VI and four retaken
+pictures; `docs/guide.md` §2.2; tests `tests/gui/test_assets.py`,
+`tests/gui/ai_settings/test_default_save_bar.py`, `tests/gui/smart_notes/test_window_chrome.py`,
+`tests/gui/smart_notes/test_models_in_use.py`.
+**How to verify:** `pytest tests/gui -q`. In Anki: open Smart Notes (models at the top, the
+sentence, *Unsaved changes* after an edit), Settings → Text (pick a provider: the Save bar).
+**Notes / rollback:** No stored key changed; `set_default_model` is called as before, once per
+saved pair. Smart Notes' Save is unchanged (always enabled); the bar only says whether something
+waits.
+
+---
+
 ## 2026-12-04 — Settings: a live preview per feature, status lines on the plugins, UI hints
 
 **What:** A feature's settings now open with a **live preview** of what they do, drawn the way the
