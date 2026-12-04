@@ -282,6 +282,18 @@ class TestAgainstTheRealPlugins:
             )
             json.dumps(payload)
 
+    def test_every_shortcut_is_recorded_rather_than_typed(self, plugins):
+        """A key combination typed as text binds whatever Qt makes of the typo (ADR-042)."""
+        typed = [
+            (plugin.id, field.key)
+            for plugin in plugins
+            if not plugin.has_custom_config_dialog()
+            for field in plugin.config_schema()
+            if "shortcut" in field.key and field.kind != "shortcut"
+        ]
+
+        assert typed == []
+
     def test_every_number_in_a_generic_form_declares_both_ends(self, plugins):
         """A number is a slider or a number box with its range shown, never an open guess.
 
@@ -616,3 +628,40 @@ class TestRequires:
         rows = self._rows(self._SWITCH, _field(key="where", requires="show"))
 
         assert "requires" not in rows["show"]
+
+
+class TestAShortcut:
+    """A key combination: shown as this platform writes it, saved as it is stored."""
+
+    _FIELD = ConfigField(
+        key="record", label="Record", kind="shortcut", default="Ctrl+Shift+R"
+    )
+
+    def test_it_gets_the_shortcut_control(self):
+        assert control_for(self._FIELD) == "shortcut"
+
+    def test_the_stored_value_travels_untouched_beside_its_display(self):
+        row = field_payload(
+            self._FIELD, "Ctrl+]", describe_shortcut=lambda value: f"<{value}>"
+        )
+
+        assert (row["value"], row["display"]) == ("Ctrl+]", "<Ctrl+]>")
+
+    def test_without_a_describer_it_reads_as_stored(self):
+        assert field_payload(self._FIELD, "Alt+[")["display"] == "Alt+["
+
+    def test_an_unbound_one_has_nothing_to_describe(self):
+        row = field_payload(self._FIELD, "", describe_shortcut=lambda value: "never")
+
+        assert (row["value"], row["display"]) == ("", "")
+
+    def test_the_panel_passes_its_describer_down(self):
+        payload = panel_payload(
+            plugin_id="p",
+            name="P",
+            fields=[self._FIELD],
+            values={"record": "F9"},
+            describe_shortcut=str.lower,
+        )
+
+        assert payload["fields"][0]["display"] == "f9"

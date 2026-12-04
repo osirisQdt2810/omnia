@@ -7,6 +7,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * field type -> kind (``bool``/``int``/``float``/``text``; ``str`` named like a credential ->
   ``secret``; ``str`` named like a colour -> ``color`` (rendered as a colour picker);
   ``Literal[...]`` / ``Enum`` -> ``choice`` with its values),
+* ``Field(..., renders_as="shortcut")`` -> that kind, for a value whose type does not say what it
+  means (a key combination is a ``str``; ADR-042),
 * ``Field(..., description=)`` -> the field's ``help`` (the GUI tooltip),
 * ``Field(..., title=)`` -> the label; both stay the ``Text`` pairs they were declared as,
 * ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,
@@ -30,7 +32,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 from pydantic.fields import SHAPE_SINGLETON
 
-from omnia.core.plugin import Bands, ConfigField
+from omnia.core.plugin import FIELD_KINDS, Bands, ConfigField
 
 if TYPE_CHECKING:
     from pydantic.fields import ModelField
@@ -65,6 +67,9 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
 
     field_info = model_field.field_info
     kind, choices = _kind_and_choices(name, model_field)
+    rendered = _rendered_kind(field_info.extra.get("renders_as"))
+    if rendered is not None:
+        kind, choices = rendered, ()
     bands = field_info.extra.get("bands")
     labels = field_info.extra.get("choice_labels")
     step = field_info.extra.get("step")
@@ -95,6 +100,17 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         section=section if isinstance(section, str) else "",
         requires=requires if isinstance(requires, str) else "",
     )
+
+
+def _rendered_kind(declared: object) -> str | None:
+    """The kind a ``Field(renders_as=…)`` names, or ``None`` to keep the one the type gives.
+
+    It takes a kind's name or an ``Enum`` whose value is one. Anything else leaves the inferred
+    kind — Note Maintenance's own ``OptionKind`` values, which its own panel reads and draws,
+    are the ones that reach here today.
+    """
+    value = getattr(declared, "value", declared)
+    return value if isinstance(value, str) and value in FIELD_KINDS else None
 
 
 def _is_positive_number(value: object) -> bool:

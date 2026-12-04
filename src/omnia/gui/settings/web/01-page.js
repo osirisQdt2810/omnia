@@ -370,6 +370,8 @@
     setCardProgress: setCardProgress,
     // Another window (a guide's EN | VI) switched the language: redraw on the same view.
     rerender: setLanguage,
+    // A shortcut recorded by the Qt side for the open config panel.
+    setShortcut: setShortcut,
     setCardState: function (state) {
       // Matched by attribute rather than a built selector: a plugin id is not our string.
       const cards = document.querySelectorAll(".omnia-card");

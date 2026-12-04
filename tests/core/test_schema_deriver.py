@@ -259,3 +259,41 @@ class TestPresentationExtras:
         section = _by_key(_Model)["x"].section
 
         assert isinstance(section, Text) and section.vi == "Ghi âm"
+
+
+class _Kinds(enum.Enum):
+    KEYS = "shortcut"
+    OWN = "note_field"
+
+
+class _Rendered(BaseModel):
+    keys: str = Field("Ctrl+R", renders_as="shortcut")
+    keys_by_enum: str = Field("F9", renders_as=_Kinds.KEYS)
+    own_panel: str = Field("Back", renders_as=_Kinds.OWN)
+    plain_word: str = Field("x", renders_as="scalar")
+    picked: str = Field("a", choices=("a", "b"), renders_as="shortcut")
+
+
+class TestRendersAs:
+    """``Field(renders_as=<kind>)``: what a ``str`` means when its type cannot say (ADR-042)."""
+
+    def test_a_kind_name_sets_the_kind(self):
+        assert _by_key(_Rendered)["keys"].kind == "shortcut"
+
+    def test_an_enum_whose_value_is_a_kind_does_too(self):
+        assert _by_key(_Rendered)["keys_by_enum"].kind == "shortcut"
+
+    def test_a_value_that_is_no_kind_keeps_the_inferred_one(self):
+        # Note Maintenance's own OptionKind values are read and drawn by its own panel.
+        fields = _by_key(_Rendered)
+
+        assert fields["own_panel"].kind == "text"
+        assert fields["plain_word"].kind == "text"
+
+    def test_the_declared_kind_drops_the_offered_choices(self):
+        field = _by_key(_Rendered)["picked"]
+
+        assert (field.kind, field.choices) == ("shortcut", ())
+
+    def test_the_stored_type_does_not_change(self):
+        assert _Rendered(keys="Shift+]").keys == "Shift+]"

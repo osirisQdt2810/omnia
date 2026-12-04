@@ -72,7 +72,7 @@ The settings are grouped under **Speed**, **Behaviour** and **Shortcuts**.
 | **Min rate** / **Max rate** | The slowest and fastest the shortcuts go (default `0.5` and `3.0`). |
 | **Remember rate** | On: the speeds are kept between sessions and sync with your collection. Off: every Anki launch starts at `1×`. |
 | **Show tooltip** | Show the new speed each time a shortcut changes it. |
-| The seven shortcut fields | Any key or key combination, such as `]` or `Ctrl+Up`. Change one if your keyboard layout cannot type it. |
+| The seven shortcuts | Any key or key combination, such as `]` or `Ctrl+Up`. To change one, press **Change…** beside it, then press the keys; **Esc** cancels and **Backspace** clears. **✕** leaves the action without a shortcut. If another menu action already uses the keys, you are told which, and can still keep them. Change one if your keyboard layout cannot type it. |
 
 ## When something looks wrong
 
