@@ -53,13 +53,14 @@ class VoiceAnswerSettings(PersistedModel):
         "Ctrl+Shift+R",
         title=Text("Record shortcut", "Phím ghi âm"),
         section=_RECORDING,
+        renders_as="shortcut",
         description=Text(
             "Press once to start recording, again to stop and transcribe (reviewer only).\n"
-            "• Any Qt key sequence, e.g. Ctrl+Shift+R or F9.\n"
+            "• To change it, press Change…, then the keys, e.g. Ctrl+Shift+R or F9.\n"
             "• One that Anki or another add-on already uses is not bound; you are told why.",
             "Nhấn một lần để bắt đầu ghi âm, nhấn lại để dừng và chép lời (chỉ trong màn hình "
             "ôn).\n"
-            "• Chuỗi phím Qt bất kỳ, ví dụ Ctrl+Shift+R hoặc F9.\n"
+            "• Muốn đổi, nhấn Đổi…, rồi nhấn tổ hợp phím, ví dụ Ctrl+Shift+R hoặc F9.\n"
             "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
         ),
     )

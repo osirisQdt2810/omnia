@@ -564,6 +564,23 @@ body {
 }
 .omnia-field[data-control="number"] .omnia-input { max-width: 190px; }
 
+/* -- shortcut: the keys as recorded, and the buttons that record or clear them ---------- */
+.omnia-keys-row { display: flex; align-items: center; gap: 8px; }
+.omnia-keys-value {
+  min-width: 0; padding: 6px 12px; border-radius: 9px; font: inherit; font-size: 13.5px;
+  font-weight: 650; border: 1px solid var(--card-border); background: var(--card-top);
+}
+.omnia-keys-value[data-state="empty"] { color: var(--muted); font-weight: 500; }
+.omnia-keys-record { padding: 6px 14px; }
+.omnia-keys-clear {
+  padding: 4px 8px; font: inherit; font-size: 12px; color: var(--muted);
+  background: none; border: 0; border-radius: 8px; cursor: pointer;
+}
+.omnia-keys-clear:hover { color: var(--fg); }
+.omnia-keys-clear:focus-visible { outline: 2px solid var(--cat-from); outline-offset: 2px; }
+.omnia-keys-clear[hidden], .omnia-keys-warn[hidden] { display: none; }
+.omnia-keys-warn { margin-top: 8px; font-size: 12px; font-weight: 650; color: var(--tone-warning); }
+
 /* -- segmented control (a choice of two or three) ------------------------------------- */
 .omnia-seg {
   display: inline-flex; padding: 3px; gap: 3px; border-radius: 12px;

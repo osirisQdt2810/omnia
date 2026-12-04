@@ -25,8 +25,11 @@ if TYPE_CHECKING:
     from omnia.core.reviewer.web_injector import WebInjector
 
 
-# Supported config-field kinds the settings GUI knows how to render.
-FIELD_KINDS = ("bool", "int", "float", "text", "secret", "choice", "color")
+# Supported config-field kinds the settings GUI knows how to render. The first seven follow
+# from a field's type; the rest say what a ``str`` MEANS, declared with
+# ``Field(..., renders_as=<kind>)`` (ADR-042) — a key combination is stored as text, but is
+# recorded by pressing it.
+FIELD_KINDS = ("bool", "int", "float", "text", "secret", "choice", "color", "shortcut")
 
 
 @dataclass(frozen=True)

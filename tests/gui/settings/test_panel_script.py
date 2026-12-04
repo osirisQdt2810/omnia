@@ -1,4 +1,4 @@
-"""The config panel's sections and dependent fields, run in the shipped page script.
+"""The config panel's sections, dependent fields and shortcuts, run in the shipped page script.
 
 The page script is run whole, as the page builder assembles it, on the shared fake DOM
 (``tests/fake_dom.js``): a Configure press opens Voice Answer's real panel payload, and what
@@ -15,6 +15,7 @@ import pytest
 from omnia.gui.assets import read_assets, with_i18n
 from omnia.gui.settings import html as settings_html
 from omnia.gui.settings.config_panel import panel_payload
+from omnia.plugins.audio_speed import AudioSpeedPlugin
 from omnia.plugins.voice_answer import VoiceAnswerPlugin
 
 #: What the page script needs of the document and the window to load and open a panel, beyond
@@ -162,3 +163,143 @@ class TestTheShippedPanel:
 
         assert values["semantic_threshold"] == 0.6
         assert values["good_from"] == 0.8
+
+
+@pytest.fixture
+def speed_payload() -> dict:
+    plugin = AudioSpeedPlugin()
+    return panel_payload(
+        plugin_id="va",
+        name="Audio Speed",
+        fields=plugin.config_schema(),
+        values={"reset_shortcut": "Ctrl+]"},
+        describe_shortcut=lambda value: f"<{value}>",
+    )
+
+
+#: Each shortcut control as the test reads it, by key, and the values a Save would send.
+_SHORTCUTS = """
+function control(key) {
+  return fields.querySelectorAll(".omnia-ctl--shortcut")[KEYS.indexOf(key)];
+}
+function shown(key) {
+  const node = control(key);
+  const warn = node.querySelector(".omnia-keys-warn");
+  return {
+    keys: node.querySelector(".omnia-keys-value").textContent,
+    button: node.querySelector(".omnia-keys-record").textContent,
+    warning: warn.hidden ? "" : warn.textContent,
+    state: node.getAttribute("data-state"),
+  };
+}
+function saved() {
+  fire(save, "click");
+  return JSON.parse(calls[calls.length - 1].slice("omnia:".length)).data.values;
+}
+"""
+
+
+def _keys(payload: dict) -> str:
+    keys = [row["key"] for row in payload["fields"] if row["control"] == "shortcut"]
+    return f"const KEYS = {json.dumps(keys)};\n"
+
+
+class TestTheShortcutControl:
+    def test_it_shows_the_keys_as_this_platform_writes_them(
+        self, run_in_page, speed_payload
+    ):
+        (state,) = run_in_page(
+            _PAGE,
+            _script(),
+            _keys(speed_payload),
+            _SHORTCUTS,
+            _open(speed_payload),
+            "out.push(shown('reset_shortcut'));",
+        )
+
+        assert state["keys"] == "<Ctrl+]>"
+        assert state["button"] == "Change\u2026"
+
+    def test_record_asks_python_for_the_keys_of_that_field(
+        self, run_in_page, speed_payload
+    ):
+        (sent,) = run_in_page(
+            _PAGE,
+            _script(),
+            _keys(speed_payload),
+            _SHORTCUTS,
+            _open(speed_payload),
+            "fire(control('reset_shortcut').querySelector('.omnia-keys-record'), 'click');"
+            "out.push(calls[calls.length - 1]);",
+        )
+        envelope = json.loads(sent[len("omnia:") :])
+
+        assert envelope["op"] == "capture-shortcut"
+        assert envelope["data"] == {
+            "key": "reset_shortcut",
+            "value": "Ctrl+]",
+            "label": "Reset shortcut",
+        }
+
+    def test_untouched_shortcuts_are_saved_exactly_as_stored(
+        self, run_in_page, speed_payload
+    ):
+        (values,) = run_in_page(
+            _PAGE,
+            _script(),
+            _keys(speed_payload),
+            _SHORTCUTS,
+            _open(speed_payload),
+            "out.push(saved());",
+        )
+        stored = {
+            row["key"]: row["value"]
+            for row in speed_payload["fields"]
+            if row["control"] == "shortcut"
+        }
+
+        assert {key: values[key] for key in stored} == stored
+
+    def test_a_recorded_shortcut_is_shown_and_saved(self, run_in_page, speed_payload):
+        state, values = run_in_page(
+            _PAGE,
+            _script(),
+            _keys(speed_payload),
+            _SHORTCUTS,
+            _open(speed_payload),
+            "window.omniaSettings.setShortcut('reset_shortcut',"
+            " {value: 'F9', display: 'F9!', takenBy: []});"
+            "out.push(shown('reset_shortcut')); out.push(saved());",
+        )
+
+        assert (state["keys"], state["warning"]) == ("F9!", "")
+        assert values["reset_shortcut"] == "F9"
+
+    def test_keys_another_field_here_holds_are_named(self, run_in_page, speed_payload):
+        (state,) = run_in_page(
+            _PAGE,
+            _script(),
+            _keys(speed_payload),
+            _SHORTCUTS,
+            _open(speed_payload),
+            "window.omniaSettings.setShortcut('reset_shortcut',"
+            " {value: ']', display: ']', takenBy: ['Some menu item']});"
+            "out.push(shown('reset_shortcut'));",
+        )
+
+        assert state["state"] == "taken"
+        assert state["warning"] == ("Also used by Some menu item, Speed up shortcut.")
+
+    def test_clear_leaves_it_unbound(self, run_in_page, speed_payload):
+        state, values = run_in_page(
+            _PAGE,
+            _script(),
+            _keys(speed_payload),
+            _SHORTCUTS,
+            _open(speed_payload),
+            "fire(control('reset_shortcut').querySelector('.omnia-keys-clear'), 'click');"
+            "out.push(shown('reset_shortcut')); out.push(saved());",
+        )
+
+        assert (state["keys"], state["button"]) == ("Not set", "Record\u2026")
+        assert values["reset_shortcut"] == ""

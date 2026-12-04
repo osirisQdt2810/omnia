@@ -71,7 +71,7 @@ Các cài đặt được xếp theo nhóm **Tốc độ**, **Cách hoạt độ
 | **Tốc độ tối thiểu** / **Tốc độ tối đa** | Chậm nhất và nhanh nhất mà phím tắt có thể đưa tới (mặc định `0.5` và `3.0`). |
 | **Nhớ tốc độ** | Bật: tốc độ được giữ qua các phiên học và đồng bộ cùng bộ sưu tập của bạn. Tắt: mỗi lần mở Anki đều bắt đầu ở `1×`. |
 | **Hiện thông báo** | Hiện tốc độ mới mỗi khi phím tắt đổi nó. |
-| Bảy ô phím tắt | Một phím hoặc tổ hợp phím bất kỳ, như `]` hay `Ctrl+Up`. Hãy đổi nếu bố cục bàn phím của bạn không gõ được phím đó. |
+| Bảy phím tắt | Một phím hoặc tổ hợp phím bất kỳ, như `]` hay `Ctrl+Up`. Muốn đổi, nhấn **Đổi…** bên cạnh, rồi nhấn tổ hợp phím; **Esc** để hủy, **Backspace** để bỏ gán. **✕** để thao tác đó không có phím tắt. Nếu một mục menu khác đã dùng tổ hợp đó, bạn sẽ được báo tên, và vẫn có thể giữ nó. Hãy đổi nếu bố cục bàn phím của bạn không gõ được phím đó. |
 
 ## Khi có gì đó không đúng
 
