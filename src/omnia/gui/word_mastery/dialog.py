@@ -13,7 +13,7 @@ answer overlay (:mod:`.overlay_editor`: which field to recall, its hint and its 
 what the setup check found) under those; the thresholds below, grouped into titled sections (:data:`~.fields.SECTIONS`). Each threshold's
 name is a link that opens its explanation in a non-modal help window — what it is, what it
 changes, a worked example, the terms it uses — whose terms link on to the glossary. The words
-live in :mod:`.help_content` and the per-language modules; this module only draws them.
+live in :mod:`.help` and the per-language modules; this module only draws them.
 
 Save runs the setup check over every ticked note type and lists what looks wrong, with
 "Save anyway" and "Go back".
@@ -65,7 +65,7 @@ from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.note_type_selection import PickerTexts
 from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.gui.word_mastery.fields import SECTIONS, SettingRow, ShownValue, Unit
-from omnia.gui.word_mastery.help_content import (
+from omnia.gui.word_mastery.help import (
     SETTING_SCHEME,
     TERM_SCHEME,
     HelpBook,

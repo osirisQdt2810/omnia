@@ -9,7 +9,7 @@ glossary entry and ``[Hold relations back below](setting:hold_below)`` opens a s
 explanation. A setting's "Terms used" list is read off the term links in its own text, so it
 cannot drift from what the text actually mentions.
 
-The words themselves live in :mod:`.help_en` and :mod:`.help_vi`, one module per language.
+The words themselves live in :mod:`.en` and :mod:`.vi`, one module per language.
 """
 
 from __future__ import annotations
@@ -92,9 +92,9 @@ class HelpBook:
     @classmethod
     def shipped(cls) -> HelpBook:
         """The English and Vietnamese texts shipped with Omnia."""
-        from omnia.gui.word_mastery import help_en, help_vi
+        from omnia.gui.word_mastery.help import en, vi
 
-        return cls({help_en.TEXT.code: help_en.TEXT, help_vi.TEXT.code: help_vi.TEXT})
+        return cls({en.TEXT.code: en.TEXT, vi.TEXT.code: vi.TEXT})
 
     def text(self, language: str) -> HelpText:
         """``language``'s texts; English for a language this book lacks."""

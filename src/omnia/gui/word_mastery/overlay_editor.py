@@ -35,7 +35,7 @@ from omnia.core.logging import get_logger
 from omnia.gui.settings.controls.field_choices import UNSET_LABEL, FieldChoices
 from omnia.gui.settings.controls.field_combos import NoteFieldCombo
 from omnia.gui.widgets import hint_label
-from omnia.gui.word_mastery.help_content import SETTING_SCHEME, HelpText
+from omnia.gui.word_mastery.help import SETTING_SCHEME, HelpText
 from omnia.plugins.word_mastery.domain.overlay.spec import (
     ANSWER_FIELD,
     ANSWER_MODE,

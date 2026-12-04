@@ -1,6 +1,6 @@
-"""Vietnamese texts of the Memory Stages settings dialog (see :mod:`.help_content`).
+"""Vietnamese texts of the Memory Stages settings dialog (see :mod:`.book`).
 
-The same content as :mod:`.help_en`, written for a Vietnamese learner rather than translated
+The same content as :mod:`.en`, written for a Vietnamese learner rather than translated
 word for word. Technical terms (FSRS, stability, retrievability, stage names, card states)
 stay in English, glossed in Vietnamese, because that is what Anki and the cards show. Every
 number matches the English text; change both together.
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from textwrap import dedent
 
-from omnia.gui.word_mastery.help_content import HelpText, SettingHelp, TermHelp
+from omnia.gui.word_mastery.help.book import HelpText, SettingHelp, TermHelp
 
 
 def _md(text: str) -> str:
