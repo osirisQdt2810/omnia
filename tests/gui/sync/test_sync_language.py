@@ -1,7 +1,7 @@
-"""The Sync window and the picker speak Omnia's language.
+"""The Sync page and the picker speak Omnia's language.
 
-The panel keeps its sentences as pairs where they are pairs, so a window redrawn after the
-EN | VI switch rewords them; everything computed for a page is resolved when it is computed.
+The panel keeps its sentences as pairs where they are pairs, so a page drawn after the EN | VI
+switch rewords them; everything computed for a page is resolved when it is computed.
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ install_gui_stubs()
 
 from omnia.core import i18n  # noqa: E402
 from omnia.core.i18n import Text  # noqa: E402
-from omnia.gui.sync.dialog import SyncDialog  # noqa: E402
 from omnia.gui.sync.html import PanelState, build_sync_html  # noqa: E402
+from omnia.gui.sync.page import SyncPage  # noqa: E402
 
 
 class _Inventory:
@@ -21,7 +21,7 @@ class _Inventory:
     decks = ()
     note_types = ()
 
-    class config:  # noqa: N801 - the shape OfferDialog reads
+    class config:  # noqa: N801 - the shape OfferPage reads
         features = ()
 
 
@@ -35,8 +35,11 @@ class TestThePanel:
         assert "Máy tính kia" in page
         assert 'window.__OMNIA_LANG = "vi"' in page
 
-    def test_relanguage_rewords_a_status_already_on_screen(self, monkeypatch):
-        panel = SyncDialog.__new__(SyncDialog)
+    def test_a_page_drawn_after_a_switch_rewords_a_status_already_on_screen(
+        self, monkeypatch
+    ):
+        panel = SyncPage.__new__(SyncPage)
+        panel._offer = None
         panel._state = PanelState(
             sharing=True,
             machine_id="1",
@@ -47,24 +50,15 @@ class TestThePanel:
             ),
             connected=True,
         )
-        drawn: dict = {}
         monkeypatch.setattr(
-            SyncDialog, "_render", lambda self: build_sync_html(self._state, dark=False)
+            SyncPage, "_render", lambda self: build_sync_html(self._state, dark=False)
         )
-        monkeypatch.setattr(
-            panel,
-            "setWindowTitle",
-            lambda title: drawn.update(title=title),
-            raising=False,
-        )
-        monkeypatch.setattr(panel, "set_html", lambda html: drawn.update(html=html))
 
         i18n.set_language("vi")
-        panel.relanguage()
+        page = panel.html()
 
-        assert drawn["title"] == "Omnia — Đồng bộ"
-        assert "Mã đã đổi." in drawn["html"]
-        assert "Đã kết nối với the-mac." in drawn["html"]
+        assert "Mã đã đổi." in page
+        assert "Đã kết nối với the-mac." in page
 
 
 class TestThePicker:

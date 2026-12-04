@@ -13,7 +13,7 @@ from omnia.gui.settings.page import (
     AI_SETTINGS,
     CATEGORY_ACTIONS,
     EMBEDDED_SETTINGS,
-    OMNIA_ACTIONS,
+    OMNIA_PANES,
     SAMPLES,
     SECTIONS,
     SectionTab,
@@ -141,7 +141,7 @@ class TestEveryWindowIsWiredToSomething:
 
     @pytest.mark.parametrize(
         "action",
-        [*OMNIA_ACTIONS, *(a for group in CATEGORY_ACTIONS.values() for a in group)],
+        [a for group in CATEGORY_ACTIONS.values() for a in group],
         ids=lambda action: action.op,
     )
     def test_its_op_has_a_handler_on_the_dialog(self, action):
@@ -155,6 +155,15 @@ class TestEveryWindowIsWiredToSomething:
         assert set(CATEGORY_ACTIONS) <= set(CATEGORY_STYLES)
         assert set(EMBEDDED_SETTINGS) <= set(CATEGORY_STYLES)
 
+    def test_every_omnia_pane_is_one_the_dialog_builds(self):
+        """A pane of the whole add-on whose page nothing builds would open on an empty frame."""
+        _ops, dialog = _handlers()
+
+        assert set(dialog._omnia_pages(dialog.__new__(dialog))) == {
+            pane.id for pane in OMNIA_PANES
+        }
+        assert all(pane.id.startswith("omnia:") for pane in OMNIA_PANES)
+
     def test_every_embedded_settings_page_is_one_the_dialog_builds(self):
         """A pane whose page nothing builds would open on an empty frame."""
         _ops, dialog = _handlers()
@@ -167,11 +176,13 @@ class TestEveryWindowIsWiredToSomething:
         from omnia.gui import assets
 
         tokens = assets.read_asset(assets.__file__, "web", "tokens.css")
-        for thing in (*OMNIA_ACTIONS, SAMPLES, AI_SETTINGS, SECTIONS):
+        for thing in (SAMPLES, AI_SETTINGS, SECTIONS, *(p.look for p in OMNIA_PANES)):
             assert f'[data-hue="{thing.hue}"]' in tokens, thing
 
     def test_every_label_reads_vietnamese_in_vietnamese(self):
-        for action in (*OMNIA_ACTIONS, SAMPLES):
+        for action in (SAMPLES,):
             assert action.label.vi and action.blurb.vi, action.op
+        for pane in OMNIA_PANES:
+            assert pane.label.vi and pane.look.blurb.vi, pane.id
         for look in (AI_SETTINGS, SECTIONS):
             assert look.blurb.vi

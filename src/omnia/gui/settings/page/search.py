@@ -14,7 +14,7 @@ from dataclasses import asdict, dataclass, replace
 
 from omnia.core.i18n import Text, tr
 from omnia.core.plugin import ConfigField
-from omnia.gui.settings.page.entries import CategoryModel, SettingsPane
+from omnia.gui.settings.page.entries import OMNIA_PANES, CategoryModel, SettingsPane
 
 #: Where a setting lives, as a search result says it: "Voice Answer › Recording".
 _IN_SECTION = Text("{feature} › {section}", "{feature} › {section}")
@@ -82,6 +82,10 @@ class SearchIndex:
             )
             if category.settings is not None:
                 entries.extend(cls._settings_pane(category, category.settings, fields))
+        entries.extend(
+            SearchEntry(label=tr(pane.label), where="Omnia", pane=pane.id)  # i18n: keep
+            for pane in OMNIA_PANES
+        )
         return cls(entries)
 
     @classmethod

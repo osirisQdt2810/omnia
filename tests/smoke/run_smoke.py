@@ -943,7 +943,7 @@ def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
 
 
 def _check_settings_panes(smoke: OmniaSmoke) -> None:
-    """A category's settings as panes of the settings window, built on real Qt.
+    """A category's settings, and Sync, as panes of the settings window, built on real Qt.
 
     Grading's settings are tabs of a pane (ADR-041): no card, a tab each, and a save through the
     window's own op writes the tab and re-applies its plugin. The AI settings are a page of their
@@ -974,10 +974,19 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         )
         account = window._on_embed({"id": "settings:AI", "message": message})
         assert isinstance(account, dict) and "defaults" in account, account
+
+        sync = window._on_open_pane({"id": "omnia:sync"})["embed"]
+        assert "sync-page" in sync and "parent.omniaEmbed.send" in sync, sync[:200]
+        copy = "omnia:" + _json.dumps(
+            {"plugin": "sync", "op": "copy", "data": {"text": "168 604 419 56"}}
+        )
+        copied = window._on_embed({"id": "omnia:sync", "message": copy})
+        assert copied == {"ok": True}, copied
     finally:
         window.close()
     print(
-        f"     Grading tabs: {tabs}; AI settings page {len(page)} chars, answers its ops"
+        f"     Grading tabs: {tabs}; AI settings page {len(page)} chars and Sync's"
+        f" {len(sync)} chars, each answering its ops"
     )
 
 
@@ -1145,7 +1154,7 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("Configure dialog for EVERY plugin", _check_every_configure_dialog),
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
-    ("settings · Grading and AI settings panes", _check_settings_panes),
+    ("settings · Grading, AI settings and Sync panes", _check_settings_panes),
     (
         "guides · read in their pane; one EN | VI switch",
         _check_guides_in_panes_and_one_language,

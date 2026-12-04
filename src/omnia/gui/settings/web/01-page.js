@@ -82,7 +82,7 @@
 
   /** Mark the sidebar item of the view on screen (a feature, or a category's settings). */
   function markCurrent() {
-    allOf([".omnia-nav", ".omnia-side-settings"]).forEach(function (item) {
+    allOf([".omnia-nav", ".omnia-side-settings", ".omnia-brand-action"]).forEach(function (item) {
       // None while search results are on screen: no item is where you are then.
       const on = results.hidden && item.getAttribute("data-pane") === current;
       if (on) {
@@ -203,7 +203,7 @@
   });
 
   /**
-   * Open what a sidebar item or an overview row stands for: a feature's pane (`data-pane`),
+   * Open what a sidebar item or an overview row stands for: a pane (`data-pane`),
    * or one of Omnia's windows (`data-action`, with its category in `data-for`). A window is
    * opened by Python and answers nothing.
    * @param {?Element} item
@@ -212,13 +212,13 @@
     if (!item) {
       return;
     }
+    if (item.hasAttribute("data-pane")) {
+      goTo(item.getAttribute("data-pane"), "");
+      return;
+    }
     const action = item.getAttribute("data-action");
     if (action) {
       send(action, {category: item.getAttribute("data-for") || ""}, null);
-      return;
-    }
-    if (item.hasAttribute("data-pane")) {
-      goTo(item.getAttribute("data-pane"), "");
     }
   }
 
@@ -241,17 +241,17 @@
   });
 
   /**
-   * Show how far a background job behind a window (Sync) has got, on every item that opens it.
+   * Show how far a background job (Sync's pull) has got, on every button that shows it.
    *
    * Pushed in by Python rather than polled from here: the job outlives this page, and a page
    * that asked would have to know what to ask about.
    *
-   * @param {string} op Which window, by its data-action.
+   * @param {string} op Which job, by its button's data-job.
    * @param {?number} percent 0-100, or null when the size is not yet known.
    * @param {string} tip What the readout says. Empty clears it.
    */
   function setActionProgress(op, percent, tip) {
-    withAttr("[data-action]", "data-action", op).forEach(function (item) {
+    withAttr("[data-job]", "data-job", op).forEach(function (item) {
       const readout = item.querySelector(".omnia-action-tip");
       if (readout) { readout.textContent = tip || ""; }
       if (percent === null || percent === undefined) {

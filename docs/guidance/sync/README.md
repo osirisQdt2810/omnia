@@ -13,8 +13,8 @@ and your Omnia settings, without AnkiWeb or export files.
 
 ## Where
 
-*Tools → Omnia* → the **Sync** button (↻) beside **Omnia** at the top of the sidebar. The window has two
-halves:
+*Tools → Omnia* → the **Sync** button (↻) beside **Omnia** at the top of the sidebar. Sync opens in
+the window, in two halves:
 
 - **This computer**: the sharing switch, this computer's **ID** (eleven digits) and **Access
   code** (nine digits), each with **Copy**, and **New code**.
@@ -33,13 +33,15 @@ halves:
 1. **On the computer that shares:** open Sync, switch sharing **on**, and read out its ID and
    access code.
 2. **On the computer that pulls:** type both into **The other computer** and press **Check**.
-   It says *Connected to …* and the picker opens.
+   It says *Connected to …*, and the picker takes the place of the two halves: what the other
+   computer has. **← Sync** goes back to them.
 3. **Choose** what to copy: decks, note types, and the settings of any Omnia feature. Before
    anything moves, the picker says where each choice will land, for example that a deck of the
    same name already exists and will receive the cards.
-4. **Copy.** You can close the window and keep studying. The **Sync** button fills up as the
-   copy runs, and hovering it shows how far along it is. It first shows *Packing it up on the
-   other computer…* while the sharing computer prepares everything, then a percentage.
+4. **Copy.** You can leave Sync, or close the window, and keep studying. The **Sync** button
+   fills up as the copy runs, and hovering it shows how far along it is. It first shows *Packing
+   it up on the other computer…* while the sharing computer prepares everything, then a
+   percentage.
 
 When it finishes, a sentence counts what arrived: decks, notes, media and settings. Then:
 

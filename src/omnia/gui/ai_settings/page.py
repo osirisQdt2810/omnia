@@ -4,7 +4,7 @@ What used to be the AI settings window's whole body: it builds the shared
 :class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the three controllers (the third
 being Per feature, ADR-034), draws the page, and names the ops it answers. Everything that
 decides anything lives in the controllers and in ``html.py``. Drawn in the AI category's
-settings pane of the settings window (``gui/settings/embedded``), and by
+settings pane of the settings window (``gui/embedded``), and by
 :class:`~omnia.gui.ai_settings.dialog.AiSettingsDialog` for a caller that still opens it as a
 window. Only loaded inside Anki.
 """
@@ -27,7 +27,7 @@ from omnia.gui.ai_settings.controllers import (
     NativeRuntimeController,
 )
 from omnia.gui.ai_settings.html import build_ai_settings_html
-from omnia.gui.settings.embedded import EmbeddedPage, FrameHost, PageOp
+from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 
 if TYPE_CHECKING:
     from omnia.core.config import ConfigRepository

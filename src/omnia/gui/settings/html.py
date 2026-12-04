@@ -39,6 +39,7 @@ from omnia.gui.assets import (
 )
 from omnia.gui.settings.categories import category_order
 from omnia.gui.settings.page import (
+    OMNIA_PANES,
     FeatureModel,
     Overview,
     Panes,
@@ -110,6 +111,7 @@ def build_settings_html(
     )
     listed = {feature.id for category in categories for feature in category.features}
     listed |= {c.settings.id for c in categories if c.settings is not None}
+    listed |= {pane.id for pane in OMNIA_PANES}
     shown = view if view in listed else ""
     index = SearchIndex.build(categories, fields or {})
     script = (

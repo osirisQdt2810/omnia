@@ -6,7 +6,7 @@ is the thin Qt glue that supplies the view-models, answers the ``pycmd`` ops in
 :data:`HANDLERS`, titles the window after the pane on screen and reopens it on the pane it was
 last on. A category's settings are a pane too: Grading's settings sections, one tab each
 (ADR-041), and the AI settings, a page of their own drawn in the pane's frame and answered
-through ``embed`` (``gui/settings/embedded``). Only loaded inside Anki.
+through ``embed`` (``gui/embedded``). Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from omnia.core import anki_compat, i18n
 from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
+from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
 from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.settings.categories import (
@@ -35,13 +36,15 @@ from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
     describe_shortcut,
 )
-from omnia.gui.settings.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
 from omnia.gui.settings.html import SAVE_BEFORE_CLOSE, build_settings_html
 from omnia.gui.settings.page import (
     EMBEDDED_SETTINGS,
+    OMNIA_PANES,
     SECTIONS,
     SETTINGS_PANE_PREFIX,
+    SYNC,
     FeatureModel,
+    OmniaPane,
     SettingsPane,
     StatusLines,
     status_text,
@@ -76,7 +79,6 @@ HANDLERS = {
     "embed": "_on_embed",
     "capture-shortcut": "_on_capture_shortcut",
     "sample-library": "_on_sample_library",
-    "sync": "_on_sync",
     "stop-job": "_on_stop_job",
     "guide": "_on_guide",
     "guide-link": "_on_guide_link",
@@ -119,8 +121,11 @@ class SettingsDialog(WebDialog):
         #: The pages drawn in settings panes' frames (the AI settings), built when first opened.
         self._frames = EmbeddedFrames(
             {
-                SETTINGS_PANE_PREFIX + category: page
-                for category, page in self._embedded_pages().items()
+                **{
+                    SETTINGS_PANE_PREFIX + category: page
+                    for category, page in self._embedded_pages().items()
+                },
+                **self._omnia_pages(),
             },
             eval_js=lambda js: self.eval_js(js),
             parent_widget=lambda: self,
@@ -146,13 +151,29 @@ class SettingsDialog(WebDialog):
         """
         return {"AI": self._ai_settings_page}
 
+    def _omnia_pages(self) -> dict[str, Any]:
+        """Each pane of the whole add-on, and how to build its page.
+
+        Keyed by the ids in ``page.OMNIA_PANES``, which say how each pane looks (a test keeps
+        the two in step).
+        """
+        return {SYNC.id: self._sync_page}
+
     def _ai_settings_page(self, host: FrameHost) -> EmbeddedPage:
         from omnia.gui.ai_settings.page import AiSettingsPage
 
         return AiSettingsPage(self._manager.config, host)
 
+    def _sync_page(self, host: FrameHost) -> EmbeddedPage:
+        from omnia.gui.sync.page import SyncPage
+
+        return SyncPage(self._manager.config, host)
+
     def _window_title(self) -> str:
         """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
+        omnia = _omnia_pane(self._pane)
+        if omnia is not None:
+            return t("Omnia — {name}", "Omnia — {name}", name=i18n.tr(omnia.label))
         category = self._settings_category(self._pane)
         if category is not None:
             return t(
@@ -258,11 +279,15 @@ class SettingsDialog(WebDialog):
         pane's own button does (``configure``).
         """
         pane_id = str(data.get("id", ""))
-        category = self._settings_category(pane_id)
-        plugin = self._plugin(pane_id) if category is None else None
-        self._pane = pane_id if category is not None or plugin is not None else ""
+        omnia = _omnia_pane(pane_id)
+        category = self._settings_category(pane_id) if omnia is None else None
+        plugin = self._plugin(pane_id) if omnia is None and category is None else None
+        known = omnia is not None or category is not None or plugin is not None
+        self._pane = pane_id if known else ""
         _remember_pane(self._pane)
         self.setWindowTitle(self._window_title())
+        if omnia is not None:
+            return self._embed_payload(omnia.id)
         if category is not None:
             return self._settings_payload(category)
         if plugin is None or plugin.has_custom_config_dialog():
@@ -273,13 +298,17 @@ class SettingsDialog(WebDialog):
         """What ``category``'s settings pane draws: its page (once), or its tabs' forms."""
         pane_id = SETTINGS_PANE_PREFIX + category
         if self._frames.has(pane_id):
-            page = self._frames.open(pane_id)
-            return {"embed": page} if page is not None else {}
+            return self._embed_payload(pane_id)
         return {
             "tabs": [
                 self._tab_payload(plugin) for plugin in self._sections().tabs(category)
             ]
         }
+
+    def _embed_payload(self, pane_id: str) -> dict[str, Any]:
+        """The page pane ``pane_id`` draws in its frame, the first time only (the frame keeps it)."""
+        page = self._frames.open(pane_id)
+        return {"embed": page} if page is not None else {}
 
     def _tab_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
         """One settings tab as the pane draws it, on the values stored now."""
@@ -717,22 +746,6 @@ class SettingsDialog(WebDialog):
 
         QTimer.singleShot(0, lambda: self._open_custom_dialog(plugin))
 
-    def _on_sync(self, _data: dict[str, Any]) -> None:
-        """Open the Sync panel — the one action tile, which belongs to no plugin.
-
-        Deferred for the same reason :meth:`_on_configure` is: opening a webview dialog
-        synchronously from inside this webview's bridge callback leaves the nested
-        ``AnkiWebView`` loaded but never composited, which reads as a blank window.
-        """
-        from aqt.qt import QTimer
-
-        QTimer.singleShot(0, self._open_sync)
-
-    def _open_sync(self) -> None:
-        from omnia.gui.sync.dialog import open_sync_dialog
-
-        open_sync_dialog(self._manager.config, self)
-
     def _on_guide(self, data: dict[str, Any]) -> dict[str, Any]:
         """A plugin's guide, read inside its pane as tabs (decision items 14 and 15).
 
@@ -870,6 +883,11 @@ class SettingsDialog(WebDialog):
         """
         super().showEvent(evt)
         self._watch_jobs()
+
+
+def _omnia_pane(pane_id: str) -> Optional[OmniaPane]:
+    """The pane of the whole add-on ``pane_id`` names (Sync), or None."""
+    return next((pane for pane in OMNIA_PANES if pane.id == pane_id), None)
 
 
 def _remembered_pane() -> str:

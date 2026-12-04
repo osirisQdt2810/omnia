@@ -1405,7 +1405,7 @@ class RegistryScanner:
             self._value(style.blurb, categories, at, f"category {name} blurb")
         page = rel(Path(settings_entries.__file__))
         page_lines = (SRC / page).read_text(encoding="utf-8").splitlines()
-        actions = list(settings_entries.OMNIA_ACTIONS)
+        actions = []
         for group in settings_entries.CATEGORY_ACTIONS.values():
             actions += list(group)
         for action in actions:
@@ -1421,6 +1421,10 @@ class RegistryScanner:
         ):
             at = _line_of(page_lines, f"{name} = PaneLook(", 1)
             self._value(look.blurb, page, at, f"pane {name} blurb")
+        for pane in settings_entries.OMNIA_PANES:
+            at = _line_of(page_lines, f'id="{pane.id}"', 1)
+            self._value(pane.label, page, at, f"pane {pane.id} label", always=True)
+            self._value(pane.look.blurb, page, at, f"pane {pane.id} blurb")
 
     def _value(
         self, value: Any, where: str, line: int, what: str, *, always: bool = False
