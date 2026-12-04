@@ -215,10 +215,13 @@ class TestOpen:
         assert world.opened == ["/Applications/Tailscale.app"]
         assert "same account on both computers" in helper.row.note
 
-    def test_with_no_app_it_opens_nothing(self, world):
-        helper, _changes = _helper(NOT_CONNECTED, platform="linux")
+    def test_with_no_app_it_opens_nothing_and_gives_the_button_back(self, world):
+        helper, changes = _helper(NOT_CONNECTED, platform="linux")
         helper.check()
 
         helper.ops()["mesh-open"]({})
 
         assert world.opened == []
+        assert (
+            changes[-1] is None
+        )  # the page pushes the row back, re-enabling the button

@@ -41,7 +41,7 @@ def dialog(monkeypatch):
     panel._settings = MachineSettings(repo)
     panel._inventory = lambda: None
     panel._offer = None
-    panel._drawn_row = ""
+    panel._row_settled = False
     panel._tailscale = TailscaleHelper(panel._tailscale_changed)
     # Seeded with a SUCCESSFUL peer result. Every op below touches only this machine's half, and
     # an assertion against an empty `status` is vacuous — it passes whether the op preserves the
@@ -284,7 +284,7 @@ def pane(monkeypatch):
     page._inventory = lambda: None
     page._offer = None
     page._client = "the client"
-    page._drawn_row = ""
+    page._row_settled = False
     page._tailscale = TailscaleHelper(page._tailscale_changed)
     page._state = PanelState(sharing=True, machine_id="1", access_code="2")
     monkeypatch.setattr(SyncPage, "_render", lambda self: "<p>pairing</p>")
@@ -474,56 +474,83 @@ class TestTheTailscaleRow:
         assert "network changed" in dialog.shown[-1].local_status
 
 
-class TestAReopenedPaneKeepsWhatWasTyped:
-    """A detection that changes nothing must not reload the document.
+def _pushed_row(push: str) -> str:
+    """The row markup a ``window.omniaSyncMesh(...)`` push carries."""
+    import json
 
-    The pane detects again every time it is reopened, and a redraw reloads the frame: an ID and a
-    code typed into the other computer's boxes but not checked yet would be thrown away.
+    return json.loads(push[push.index("(") + 1 : push.rindex(")")])
+
+
+class TestAReopenedPaneKeepsWhatWasTyped:
+    """After its first answer, the row is pushed into the page in place, never redrawn whole.
+
+    The pane detects again every time it is reopened, and a whole redraw reloads the frame: an ID
+    and a code typed into the other computer's boxes but not checked yet would be thrown away.
     """
 
-    def _status(self):
-        from omnia.core.sync.tailscale import NOT_INSTALLED, TailscaleStatus
+    def _status(self, state: str = "not_installed", *addresses: str):
+        from omnia.core.sync.tailscale import TailscaleStatus
 
-        return TailscaleStatus(state=NOT_INSTALLED, platform="win32")
+        return TailscaleStatus(state=state, platform="win32", addresses=addresses)
 
-    def test_an_unchanged_detection_does_not_redraw(self, pane):
-        status = self._status()
-        pane._tailscale._detected(status)  # the first answer replaces "Checking…"
-        drawn = len(pane._host.drawn)
-
-        pane._tailscale._detected(status)  # the pane was reopened: same answer
-
-        assert len(pane._host.drawn) == drawn
-
-    def test_the_first_answer_is_drawn(self, pane):
+    def test_the_first_answer_is_drawn_whole(self, pane):
+        # It lands while the frame may still be loading, before anybody could type.
         pane._tailscale._detected(self._status())
 
         assert len(pane._host.drawn) == 1
+        assert pane._host.pushed == []
 
-    def test_a_changed_row_is_drawn(self, pane):
-        from omnia.core.sync.tailscale import CONNECTED, TailscaleStatus
-
+    def test_an_unchanged_detection_is_pushed_not_redrawn(self, pane):
         pane._tailscale._detected(self._status())
 
-        pane._tailscale._detected(
-            TailscaleStatus(state=CONNECTED, platform="win32", installed=True)
-        )
+        pane._tailscale._detected(self._status())  # the pane was reopened: same answer
 
-        assert len(pane._host.drawn) == 2
+        assert len(pane._host.drawn) == 1
+        (push,) = pane._host.pushed
+        assert push.startswith("window.omniaSyncMesh && window.omniaSyncMesh(")
+        assert 'id="sync-mesh"' in _pushed_row(push)
 
-    def test_a_rebuilt_id_is_drawn_even_when_the_row_is_unchanged(self, pane):
+    def test_a_changed_row_is_pushed_in_place(self, pane):
+        pane._tailscale._detected(self._status())
+
+        pane._tailscale._detected(self._status("connected"))
+
+        assert len(pane._host.drawn) == 1
+        assert 'data-state="reachable"' in _pushed_row(pane._host.pushed[-1])
+
+    def test_a_rebuilt_id_is_drawn_whole(self, pane):
         from omnia.core.sync import format_machine_id
-        from omnia.core.sync.tailscale import NOT_INSTALLED, TailscaleStatus
 
-        lan = TailscaleStatus(
-            state=NOT_INSTALLED, platform="win32", addresses=("192.168.1.40",)
-        )
-        pane._tailscale._detected(lan)
-        moved = TailscaleStatus(
-            state=NOT_INSTALLED, platform="win32", addresses=("192.168.7.9",)
-        )
+        pane._tailscale._detected(self._status("not_installed", "192.168.1.40"))
 
-        pane._tailscale._detected(moved)
+        pane._tailscale._detected(self._status("not_installed", "192.168.7.9"))
 
         assert len(pane._host.drawn) == 2
         assert pane._state.machine_id == format_machine_id("192.168.7.9", 8767)
+
+    def test_nothing_is_pushed_into_the_picker(self, pane):
+        pane._tailscale._detected(self._status())
+        pane._show_offer("168 604 419 56", "123 456 789", _Inventory())
+
+        pane._tailscale._detected(self._status())
+
+        assert pane._host.pushed == []
+
+    def test_check_again_gets_its_answer_even_when_nothing_changed(
+        self, pane, monkeypatch
+    ):
+        # The pressed button is disabled and reads "Checking…" until the row comes back; an
+        # unchanged answer must still bring it back, or the button is dead for good.
+        from omnia.core import anki_compat
+
+        def run_inline(op, *, on_success, on_failure=None, **_kw):
+            on_success(op())
+
+        monkeypatch.setattr(anki_compat, "run_in_background", run_inline)
+        pane._tailscale._detector.detect = self._status
+        pane._tailscale.check()
+
+        pane.ops()["mesh-check"]({})
+
+        assert len(pane._host.drawn) == 1
+        assert len(pane._host.pushed) == 1

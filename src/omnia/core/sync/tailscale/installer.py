@@ -68,7 +68,8 @@ LINUX_INSTALL_PAGE = "https://tailscale.com/download/linux"
 #: Larger than this is not an installer (today's are about 1 MB and 23 MB).
 _MAX_BYTES = 1_000_000_000
 _HEAD_TIMEOUT = 30
-_FILENAME = re.compile(r"^[A-Za-z0-9._-]+$")
+#: A bare file name that starts with a letter or digit: no separator, and never ``.`` or ``..``.
+_FILENAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
 

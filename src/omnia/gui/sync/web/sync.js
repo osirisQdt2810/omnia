@@ -59,19 +59,29 @@
   }
 
   // The mesh-network row: each button names its op with data-mesh. Disabled once pressed —
-  // Python redraws the page when it has an answer, and a second press of Install would start a
-  // second download of the same installer.
-  Array.prototype.forEach.call(
-    document.querySelectorAll("[data-mesh]"),
-    function (button) {
+  // Python answers by pushing the row back (omniaSyncMesh), and a second press of Install would
+  // start a second download of the same installer.
+  function bindMesh(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-mesh]"), function (button) {
       button.addEventListener("click", function () {
         const op = button.getAttribute("data-mesh");
         button.disabled = true;
         if (op === "check") { button.textContent = t("Checking…", "Đang kiểm tra…"); }
         send("mesh-" + op, {});
       });
-    }
-  );
+    });
+  }
+  bindMesh(document);
+
+  // The row, replaced in place: a whole redraw would reload the page and empty the other
+  // computer's boxes of anything typed but not checked yet.
+  window.omniaSyncMesh = function (markup) {
+    const row = document.getElementById("sync-mesh");
+    if (!row) { return; }
+    row.outerHTML = markup;
+    const fresh = document.getElementById("sync-mesh");
+    if (fresh) { bindMesh(fresh); }
+  };
 
   [peer, peerCode].forEach(function (box) {
     if (!box) { return; }
