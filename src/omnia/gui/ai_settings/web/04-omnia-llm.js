@@ -133,12 +133,7 @@
       ollmTimer = null;
     }
     if (busy) {
-      ollmTimer = setTimeout(function () {
-        ollmTimer = null;
-        if (!runtimesEl.hidden) {
-          loadOmniaLlm();
-        }
-      }, 1000);
+      ollmAskAgain();
     }
   }
 
@@ -295,7 +290,23 @@
       if (res && res.error) {
         ollmNote(res.error, true);
       }
+      ollmAskAgain();
     });
+  }
+
+  /**
+   * Read the row again in a second, whatever it showed: an action runs on a thread of its own,
+   * and its reply may still show the state from before the thread took its first step.
+   */
+  function ollmAskAgain() {
+    if (ollmTimer === null) {
+      ollmTimer = setTimeout(function () {
+        ollmTimer = null;
+        if (!runtimesEl.hidden) {
+          loadOmniaLlm();
+        }
+      }, 1000);
+    }
   }
 
   /**
