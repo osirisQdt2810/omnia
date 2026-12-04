@@ -13,8 +13,8 @@ import stat
 
 import pytest
 
-from omnia.core.config import loader
-from omnia.core.config.loader import read_toml, write_toml
+from omnia.core.config.storage import loader
+from omnia.core.config.storage.loader import read_toml, write_toml
 
 _BEFORE = '[llm]\nprovider = "gemini"\n'
 

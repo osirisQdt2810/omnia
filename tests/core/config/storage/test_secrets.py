@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from omnia.core.config.secrets import SecretsStore
+from omnia.core.config.storage.secrets import SecretsStore
 
 
 class TestSecretsStore:

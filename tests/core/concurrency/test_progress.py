@@ -6,7 +6,7 @@ import threading
 
 from omnia.core import i18n
 from omnia.core.i18n import Text
-from omnia.core.progress import JobProgress, JobTracker, progress_service
+from omnia.core.concurrency.progress import JobProgress, JobTracker, progress_service
 
 
 class TestTheServiceName:

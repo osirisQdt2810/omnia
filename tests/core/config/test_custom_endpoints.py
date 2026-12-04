@@ -159,7 +159,7 @@ class TestAddingAndRemovingOne:
 
     @pytest.fixture
     def repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         return ConfigRepository(ConfigLoader(config_dir))
@@ -288,7 +288,7 @@ class TestACustomEndpointsKeyIsActuallyResolved:
 
     @pytest.fixture
     def repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         return ConfigRepository(ConfigLoader(config_dir))
@@ -350,7 +350,7 @@ class TestChoosingADefaultModelForACustomEndpoint:
 
     @pytest.fixture
     def repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         return ConfigRepository(ConfigLoader(config_dir))
@@ -413,7 +413,7 @@ class TestRemovingTheActiveEndpoint:
 
     @pytest.fixture
     def repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         repo = ConfigRepository(ConfigLoader(config_dir))
@@ -502,7 +502,7 @@ class TestEveryWriterNestsACustomEndpoint:
 
     @pytest.fixture
     def repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         repo = ConfigRepository(ConfigLoader(config_dir))
@@ -576,7 +576,7 @@ class TestOnlyTheLLMDomainHoldsCustomEndpoints:
 
     @pytest.fixture
     def repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         return ConfigRepository(ConfigLoader(config_dir))
@@ -607,7 +607,7 @@ class TestRemovingAnEndpointTakesItsCredentialFileToo:
     """
 
     def _repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         return ConfigRepository(ConfigLoader(config_dir))
@@ -666,7 +666,7 @@ class TestTwoLabelsThatDifferOnlyInCase:
 
     @pytest.fixture
     def repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         repo = ConfigRepository(ConfigLoader(config_dir))
@@ -713,7 +713,7 @@ class TestRemovingSomethingThatIsNotThere:
 
     @pytest.fixture
     def repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         return ConfigRepository(ConfigLoader(config_dir))
@@ -741,7 +741,7 @@ class TestAFieldPinnedToADeletedEndpoint:
     """
 
     def _hub(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
         from omnia.core.providers import ProviderHub
 
@@ -795,7 +795,7 @@ class TestForgettingASecretDoesNotReachIntoAnother:
     """
 
     def _repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         return ConfigRepository(ConfigLoader(config_dir))
@@ -848,7 +848,7 @@ class TestANewEndpointClaimsNoModel:
 
     @pytest.fixture
     def repo(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
 
         return ConfigRepository(ConfigLoader(config_dir))
