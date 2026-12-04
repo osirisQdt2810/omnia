@@ -6,7 +6,7 @@ import re
 
 from omnia.core import i18n
 from omnia.gui.settings.page import Sidebar, category_models
-from tests.gui.settings.page.fixtures import feature
+from tests.gui.settings.page.fixtures import feature, section_tab
 
 
 def _sidebar(current: str = "", **features) -> str:
@@ -18,17 +18,21 @@ def _sidebar(current: str = "", **features) -> str:
                 feature("audio_speed", name="Audio Speed"),
             ],
         ),
+        ("Grading", [feature("typed_accuracy", name="Typing Accuracy")]),
         ("AI", [feature("smart_notes", name="Smart Notes", enabled=True)]),
     ]
-    return Sidebar(category_models(groups), current=current).html()
+    tabs = {"Grading": [section_tab("display_interval")]}
+    return Sidebar(
+        category_models(groups, settings_tabs=tabs), current=current
+    ).html()
 
 
 class TestTheSidebar:
     def test_overview_comes_first_then_every_feature_grouped(self):
         html = _sidebar()
-        order = re.findall(r'data-pane="([^"]*)"', html)
+        order = re.findall(r'class="omnia-nav"[^>]*data-pane="([^"]*)"', html)
 
-        assert order == ["", "auto_flip", "audio_speed", "smart_notes"]
+        assert order == ["", "auto_flip", "audio_speed", "typed_accuracy", "smart_notes"]
         assert html.index(">Reviewing<") < html.index(">AI<")
 
     def test_the_overview_is_marked_on_the_overview(self):
@@ -57,21 +61,41 @@ class TestTheSidebar:
         # Switched on but not running: the alert mark, not the green dot.
         assert 'data-id="smart_notes" data-state="failed"' in html
 
-    def test_a_categorys_window_follows_its_features_and_names_its_category(self):
+    def test_it_lists_features_only_never_a_categorys_settings(self):
+        items = re.findall(r'<button type="button" class="omnia-nav"[^>]*>', _sidebar())
+
+        assert not [item for item in items if "settings:" in item]
+
+    def test_a_categorys_settings_are_a_gear_at_the_far_left_of_its_heading(self):
         html = _sidebar()
+        head = html[html.index('data-pane="settings:Grading"') - 200 :]
+        head = head[head.index('<div class="omnia-side-head">') :]
 
-        assert 'data-action="ai-settings" data-for="AI"' in html
-        assert html.index('data-pane="smart_notes"') < html.index(
-            'data-action="ai-settings"'
-        )
+        assert head.index('data-pane="settings:Grading"') < head.index(">Grading<")
+        assert 'aria-label="Grading settings"' in head
+        assert '<span class="omnia-side-tip" aria-hidden="true">Grading settings</span>' in head
+        assert 'data-pane="settings:AI" aria-label="AI settings"' in html
 
-    def test_omnias_own_windows_close_the_list(self):
+    def test_a_category_without_settings_has_no_gear(self):
         html = _sidebar()
+        head = html[html.rindex('<div class="omnia-side-head">', 0, html.index(">Reviewing<")) :]
 
-        assert 'data-action="sync"' in html
-        assert html.index('data-action="ai-settings"') < html.index(
-            'data-action="sync"'
-        )
+        assert head.index(">Reviewing<") < head.index("</div>")
+        assert "omnia-side-settings" not in head[: head.index(">Reviewing<")]
+
+    def test_an_open_settings_pane_marks_its_gear(self):
+        html = _sidebar(current="settings:Grading")
+
+        assert re.search(r'data-pane="settings:Grading"[^>]*aria-current="page"', html)
+        assert html.count('aria-current="page"') == 1
+
+    def test_sync_is_a_button_on_omnias_own_row(self):
+        html = _sidebar()
+        brand = html[html.index('<div class="omnia-brand">') : html.index('class="omnia-search"')]
+
+        assert 'data-action="sync" aria-label="Sync"' in brand
+        assert brand.index(">Omnia<") < brand.index('data-action="sync"')
+        assert '<span class="omnia-action-tip" role="status"></span>' in brand
 
     def test_a_window_entry_never_claims_a_pane(self):
         # The page opens a pane for `data-pane`; a window wearing it would open nothing.

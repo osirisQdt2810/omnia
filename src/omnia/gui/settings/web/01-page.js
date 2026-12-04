@@ -1,15 +1,15 @@
 /**
- * @fileoverview Settings page behavior — part 1 of 7 of the page IIFE: the shell.
- * This fragment OPENS the IIFE; load order matters (01-page, 02-tips, 03-controls, 04-bands,
- * 05-form, 06-search, 07-panel are concatenated with "\n" by gui/settings/html.py, and the last
- * one closes it). 03-controls, 04-bands and 05-form are the settings FORM, shared with a
- * category's settings window; the rest is this page's own.
+ * @fileoverview Settings page behavior — part 1 of the page IIFE: the shell.
+ * This fragment OPENS the IIFE; load order matters (the pieces gui/settings/html.py lists in
+ * _PAGE_JS_PARTS are concatenated with "\n", and 07-panel, the last, closes it). 03-controls to
+ * 05-preview are the settings FORM, kept apart so another page could draw one; the rest is this
+ * page's own.
  *
- * The page is a sidebar beside one view at a time: the overview, a feature's pane, or search
- * results. Every view is already in the document; this part switches between them, keeps every
- * switch, dot and count of one feature saying the same thing, and wires the windows, the jobs,
- * the guides and the EN | VI switch to the Omnia WebDialog bridge. Words this script writes
- * itself go through `t()` (web/i18n.js).
+ * The page is a sidebar beside one view at a time: the overview, a pane — a feature's, or a
+ * category's settings — or search results. Every view is already in the document; this part
+ * switches between them, keeps every switch, dot and count of one feature saying the same thing,
+ * and wires the windows, the jobs, the guides and the EN | VI switch to the Omnia WebDialog
+ * bridge. Words this script writes itself go through `t()` (web/i18n.js).
  */
 
 (function () {
@@ -69,9 +69,20 @@
   // The view on screen: a feature's id, or "" for the overview.
   let current = "";
 
-  /** Mark the sidebar item of the view on screen. */
+  /**
+   * Every element matching any of `selectors`, in their order.
+   * @param {!Array<string>} selectors
+   * @return {!Array<!Element>}
+   */
+  function allOf(selectors) {
+    return selectors.reduce(function (found, selector) {
+      return found.concat(Array.prototype.slice.call(document.querySelectorAll(selector)));
+    }, []);
+  }
+
+  /** Mark the sidebar item of the view on screen (a feature, or a category's settings). */
   function markCurrent() {
-    document.querySelectorAll(".omnia-nav").forEach(function (item) {
+    allOf([".omnia-nav", ".omnia-side-settings"]).forEach(function (item) {
       // None while search results are on screen: no item is where you are then.
       const on = results.hidden && item.getAttribute("data-pane") === current;
       if (on) {
@@ -97,6 +108,8 @@
     results.hidden = true;
     current = pane ? id : "";
     document.body.dataset.view = pane ? "pane" : "overview";
+    // A pane that draws another page in a frame lays the frame over the rest of the window.
+    document.body.dataset.kind = pane ? pane.getAttribute("data-kind") || "feature" : "";
     markCurrent();
     main.scrollTop = 0;
     // The heading, not the view: it names where you have arrived.
@@ -209,7 +222,9 @@
     }
   }
 
-  document.querySelectorAll(".omnia-nav").forEach(function (item) {
+  // The sidebar's items, and a category's settings buttons (at its heading in the sidebar, at
+  // its heading on the overview).
+  allOf([".omnia-nav", ".omnia-settings-link", ".omnia-brand-action"]).forEach(function (item) {
     item.addEventListener("click", function () {
       activate(item);
     });
@@ -312,14 +327,9 @@
    * @param {string} lang The language code.
    */
   function setLanguage(lang) {
-    const go = function () {
+    flushAll(function () {
       send("set-language", {language: lang, view: current}, null);
-    };
-    if (config) {
-      config.apply.flush(go);
-    } else {
-      go();
-    }
+    });
   }
 
   document.querySelectorAll('[data-op="set-language"]').forEach(function (button) {

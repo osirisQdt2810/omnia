@@ -1,4 +1,4 @@
-"""One pane per feature: its header with the on/off switch, then where its settings are.
+"""The panes of the settings page: one per feature, and one per category that has settings.
 
 The header carries everything that is about the feature rather than one of its settings: its
 icon and category, its name with the (i) popover, its one-line description, a Guide button when
@@ -14,6 +14,11 @@ What follows depends on the feature:
   that opens it;
 * nothing to set: one line saying so.
 
+A category's settings pane (``SettingsPane``) has the same header without a switch, and either
+its settings sections, one tab each, whose forms the page fills when the pane opens (Grading,
+ADR-041), or a frame in which the page that holds them is drawn (the AI settings,
+``gui/settings/embedded``).
+
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
 
@@ -23,27 +28,38 @@ import html
 from collections.abc import Sequence
 
 from omnia.core.i18n import t, tr
-from omnia.gui.settings.page.entries import CategoryModel, FeatureModel
+from omnia.gui.settings.page.entries import CategoryModel, FeatureModel, SettingsPane
 from omnia.gui.settings.page.markup import ICONS, icon_svg, switch_html, tip_html
 
 
-class FeaturePanes:
-    """Every feature's pane, each hidden until it is opened.
+class Panes:
+    """Every pane of the page, each hidden until it is opened.
 
     Args:
-        categories: The categories, in display order; one pane per feature in them.
+        categories: The categories, in display order: a pane per feature in them, and one for
+            each category's settings.
     """
 
     def __init__(self, categories: Sequence[CategoryModel]) -> None:
         self._categories = list(categories)
 
     def html(self, *, shown: str = "") -> str:
-        """The panes, with ``shown`` (a plugin id) visible and the others ``hidden``."""
-        return "\n".join(
-            self._pane_html(feature, category, shown=feature.id == shown)
-            for category in self._categories
-            for feature in category.features
-        )
+        """The panes, with ``shown`` (a pane id) visible and the others ``hidden``."""
+        panes: list[str] = []
+        for category in self._categories:
+            panes.extend(
+                self._pane_html(feature, category, shown=feature.id == shown)
+                for feature in category.features
+            )
+            if category.settings is not None:
+                panes.append(
+                    self._settings_html(
+                        category,
+                        category.settings,
+                        shown=category.settings.id == shown,
+                    )
+                )
+        return "\n".join(panes)
 
     def _pane_html(
         self, feature: FeatureModel, category: CategoryModel, *, shown: bool
@@ -153,4 +169,83 @@ class FeaturePanes:
             '<div class="omnia-callout omnia-callout-error omnia-pane-refused" role="alert" '
             f'hidden>{icon_svg(ICONS["alert"])}<span class="omnia-callout-text"></span></div>'
             f'<div class="omnia-config-fields" data-fields="{plugin_id}"></div>'
+        )
+
+    @classmethod
+    def _settings_html(
+        cls, category: CategoryModel, pane: SettingsPane, *, shown: bool
+    ) -> str:
+        """A category's settings pane: a header with no switch, then its tabs or its page."""
+        pane_id = html.escape(pane.id)
+        title = pane.title(category.title)
+        kind = "embedded" if pane.embedded else "sections"
+        body = (
+            f'<iframe class="omnia-embed-frame" data-embed="{pane_id}" '
+            f'aria-label="{html.escape(title)}"></iframe>'
+            if pane.embedded
+            else cls._sections_html(pane)
+        )
+        return (
+            f'<section class="omnia-pane omnia-settings-pane" data-pane="{pane_id}" '
+            f'data-kind="{kind}" data-hue="{html.escape(pane.look.hue)}" '
+            f'aria-labelledby="omnia-pane-title-{pane_id}"{"" if shown else " hidden"}>'
+            '<header class="omnia-pane-head">'
+            f'<span class="omnia-pane-ico" aria-hidden="true">{icon_svg(pane.look.icon)}</span>'
+            '<div class="omnia-pane-titles">'
+            f'<div class="omnia-crumb">{html.escape(category.title)}</div>'
+            '<div class="omnia-pane-title-row">'
+            f'<h1 class="omnia-pane-title" id="omnia-pane-title-{pane_id}" tabindex="-1">'
+            f"{html.escape(title)}</h1>"
+            "</div></div>"
+            '<div class="omnia-pane-actions"></div>'
+            f'<p class="omnia-pane-desc">{html.escape(tr(pane.look.blurb))}</p>'
+            "</header>"
+            f'<div class="omnia-pane-body">{body}</div>'
+            "</section>"
+        )
+
+    @staticmethod
+    def _sections_html(pane: SettingsPane) -> str:
+        """A tab per settings section, each with its line, its guide and an empty form.
+
+        The forms are filled from the tabs' payloads when the pane opens (``open-pane``) and
+        saved as they change (``save-sections``); a change Python refuses is said above the
+        tabs, and its tab is put on screen.
+        """
+        tabs = []
+        panels = []
+        for index, tab in enumerate(pane.tabs):
+            first = index == 0
+            tab_id = html.escape(tab.id)
+            hue = html.escape(tab.style.hue)
+            tabs.append(
+                f'<button type="button" class="omnia-tab" role="tab" '
+                f'id="omnia-tab-{tab_id}" data-tab="{tab_id}" data-hue="{hue}" '
+                f'aria-controls="omnia-panel-{tab_id}" '
+                f'aria-selected="{str(first).lower()}" tabindex="{0 if first else -1}">'
+                f'<span class="omnia-tab-ico" aria-hidden="true">{icon_svg(tab.style.icon)}</span>'
+                f"{html.escape(tab.name)}</button>"
+            )
+            guide = (
+                f'<button type="button" class="omnia-guide" data-id="{tab_id}">'
+                f'{icon_svg(ICONS["guide"])}{html.escape(t("Guide", "Hướng dẫn"))}</button>'
+                if tab.has_guide
+                else ""
+            )
+            panels.append(
+                f'<section class="omnia-tab-panel" role="tabpanel" id="omnia-panel-{tab_id}" '
+                f'aria-labelledby="omnia-tab-{tab_id}" data-tab="{tab_id}" data-hue="{hue}"'
+                f'{"" if first else " hidden"}>'
+                '<div class="omnia-tab-intro">'
+                f'<span class="omnia-tab-intro-ico" aria-hidden="true">{icon_svg(tab.style.icon)}</span>'
+                f'<p class="omnia-tab-desc">{html.escape(tr(tab.description))}</p>'
+                f"{guide}</div>"
+                f'<div class="omnia-config-fields" data-fields="{tab_id}"></div>'
+                "</section>"
+            )
+        return (
+            '<div class="omnia-callout omnia-callout-error omnia-pane-refused" role="alert" '
+            f'hidden>{icon_svg(ICONS["alert"])}<span class="omnia-callout-text"></span></div>'
+            f'<nav class="omnia-tabs" role="tablist">{"".join(tabs)}</nav>'
+            f'{"".join(panels)}'
         )

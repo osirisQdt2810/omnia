@@ -1,4 +1,4 @@
-"""Which categories have a settings window, and what each tab holds (ADR-041)."""
+"""Which categories have settings sections, and what each tab holds (ADR-041)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import pytest
 import omnia.plugins  # noqa: F401  (runs every @register)
 from omnia.core.plugin import FeaturePlugin
 from omnia.core.registry import get_registered
-from omnia.gui.settings.category_window.sections import CategorySettings
+from omnia.gui.settings.category_settings.sections import CategorySettings
 from omnia.plugins.display_interval import DisplayIntervalPlugin
 from omnia.plugins.grading_status import GradingStatusPlugin
 
@@ -38,10 +38,22 @@ class TestWhichPluginsAreTabs:
         assert settings.categories() == {"Grading", "Editing"}
         assert [p.id for p in settings.tabs("Grading")] == ["early", "late"]
 
+    def test_the_page_gets_each_categorys_tabs_in_order_with_their_guides(self):
+        settings = CategorySettings.of(
+            [_plugin("late", "Grading", 50, True), _plugin("early", "Grading", 10, True)]
+        )
+
+        tabs = settings.section_tabs(has_guide=lambda plugin: plugin.id == "late")
+
+        assert [(tab.id, tab.name, tab.has_guide) for tab in tabs["Grading"]] == [
+            ("early", "Early", False),
+            ("late", "Late", True),
+        ]
+
     def test_a_category_without_sections_has_no_tabs(self):
         assert CategorySettings.of([]).tabs("Grading") == ()
 
-    def test_the_shipped_grading_window_holds_grading_status_and_display_interval(
+    def test_the_shipped_grading_settings_hold_grading_status_and_display_interval(
         self, registered
     ):
         settings = CategorySettings.of(registered)
@@ -69,19 +81,6 @@ class TestEveryShippedSection:
         ]
 
         assert wrong == []
-
-    def test_declares_no_shortcut_the_window_cannot_record(self, registered):
-        # The window answers no `capture-shortcut`: a shortcut field there would be a button
-        # that does nothing. Give the window that op the day a section needs one.
-        recorded = [
-            (plugin.id, field.key)
-            for plugin in registered
-            if plugin.settings_section
-            for field in plugin.config_schema()
-            if field.kind == "shortcut"
-        ]
-
-        assert recorded == []
 
 
 class TestATabsPayload:

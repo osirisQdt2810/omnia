@@ -15,6 +15,7 @@ import pytest
 from omnia.core import i18n
 from omnia.core.i18n import Text
 from omnia.gui.settings.categories import CATEGORY_STYLES
+from omnia.gui.settings.embedded import EmbeddedFrames
 from omnia.gui.settings.html import build_settings_html
 from omnia.gui.settings.page import OMNIA_ACTIONS
 from tests.gui.settings.page.fixtures import feature
@@ -84,7 +85,8 @@ class TestTheSwitch:
         js = _page().split("<script>", 1)[1]
         switch = js[js.index("function setLanguage(") :]
 
-        assert "config.apply.flush(go)" in switch[: switch.index("\n  }\n")]
+        # Every form on the page: a feature's, or each tab of a settings pane.
+        assert "flushAll(function () {" in switch[: switch.index("\n  }\n")]
 
 
 class TestTheVietnamesePage:
@@ -202,6 +204,9 @@ def dialog():
             self.rendered: list[str] = []
             self.titles: list[str] = []
             self.evaluated: list[str] = []
+            self._frames = EmbeddedFrames(
+                {}, eval_js=self.evaluated.append, parent_widget=lambda: self
+            )
 
         def _render(self, view: str = "") -> str:
             self.rendered.append(view)

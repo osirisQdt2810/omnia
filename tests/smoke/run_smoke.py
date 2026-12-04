@@ -939,17 +939,22 @@ def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
     SettingsDialog(smoke.manager, None)
 
 
-def _check_grading_settings_window(smoke: OmniaSmoke) -> None:
-    """Grading's settings window, built on real Qt: one tab per setting, Save keeps them.
+def _check_settings_panes(smoke: OmniaSmoke) -> None:
+    """A category's settings as panes of the settings window, built on real Qt.
 
-    Display Interval and Grading Status are settings, not features (ADR-041): no card, a tab
-    each. A save through the window's own op writes the tab and re-applies its plugin.
+    Grading's settings are tabs of a pane (ADR-041): no card, a tab each, and a save through the
+    window's own op writes the tab and re-applies its plugin. The AI settings are a page of their
+    own drawn in a pane's frame: its document comes with its bridge, once, and a message it sends
+    is answered by its own controllers.
     """
-    from omnia.gui.settings.category_window.dialog import CategorySettingsDialog
+    import json as _json
 
-    window = CategorySettingsDialog(smoke.manager, "Grading", None)
+    from omnia.gui.settings.dialog import SettingsDialog
+
+    window = SettingsDialog(smoke.manager, None)
     try:
-        tabs = [plugin.id for plugin in window._tabs()]
+        payload = window._on_open_pane({"id": "settings:Grading"})
+        tabs = [tab["id"] for tab in payload["tabs"]]
         assert tabs == ["display_interval", "grading_status"], tabs
         answer = window._on_save_sections(
             {"sections": {"display_interval": {"show_interval": True}}}
@@ -957,9 +962,18 @@ def _check_grading_settings_window(smoke: OmniaSmoke) -> None:
         assert answer == {}, answer
         assert smoke.repo.feature_settings("display_interval").show_interval is True
         assert smoke.manager.is_active("display_interval")
+
+        page = window._on_open_pane({"id": "settings:AI"})["embed"]
+        assert "parent.omniaEmbed.send" in page and "window.__SN_CATALOG" in page
+        assert window._on_open_pane({"id": "settings:AI"}) == {}, "built twice"
+        message = "omnia:" + _json.dumps(
+            {"plugin": "ai_settings", "op": "account_data", "data": {}}
+        )
+        account = window._on_embed({"id": "settings:AI", "message": message})
+        assert isinstance(account, dict) and "defaults" in account, account
     finally:
         window.close()
-    print(f"     tabs: {tabs}")
+    print(f"     Grading tabs: {tabs}; AI settings page {len(page)} chars, answers its ops")
 
 
 def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
@@ -1090,7 +1104,7 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("Configure dialog for EVERY plugin", _check_every_configure_dialog),
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
-    ("settings · Grading's settings window", _check_grading_settings_window),
+    ("settings · Grading and AI settings panes", _check_settings_panes),
     (
         "sample_library · Conversation View on its note types only",
         _check_sample_feature_on_its_note_type,

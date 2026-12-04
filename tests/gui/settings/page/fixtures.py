@@ -1,9 +1,9 @@
-"""A feature view-model for the page tests, with defaults that say nothing in particular."""
+"""View-models for the page tests, with defaults that say nothing in particular."""
 
 from __future__ import annotations
 
 from omnia.gui.settings.categories import feature_style
-from omnia.gui.settings.page import FeatureModel
+from omnia.gui.settings.page import FeatureModel, SectionTab
 
 
 def feature(
@@ -35,4 +35,17 @@ def feature(
         custom=custom,
         status_line=status_line,
         style=feature_style(plugin_id, group),
+    )
+
+
+def section_tab(
+    plugin_id: str, *, name: str = "Tab", has_guide: bool = False
+) -> SectionTab:
+    """A settings tab (a plugin that is a setting) of the Grading category."""
+    return SectionTab(
+        id=plugin_id,
+        name=name,
+        description="Tab desc",
+        style=feature_style(plugin_id, "Grading"),
+        has_guide=has_guide,
     )
