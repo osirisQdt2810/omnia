@@ -1,24 +1,32 @@
-"""Tests for the feature panes: the header with the master switch, and where settings are."""
+"""Tests for the panes: a feature's (header, master switch, where its settings are), and a
+category's settings (its tabs, or the page it holds in a frame)."""
 
 from __future__ import annotations
 
 import re
 
 from omnia.core import i18n
-from omnia.gui.settings.page import FeaturePanes, category_models
-from tests.gui.settings.page.fixtures import feature
+from omnia.gui.settings.page import Panes, category_models
+from tests.gui.settings.page.fixtures import feature, section_tab
 
 
 def _panes(*features, shown: str = "") -> str:
-    return FeaturePanes(category_models([("Reviewing", list(features))])).html(
+    return Panes(category_models([("Reviewing", list(features))])).html(shown=shown)
+
+
+def _settings_panes(*tabs, shown: str = "") -> str:
+    groups = [("Grading", [feature("t")]), ("AI", [feature("s")])]
+    return Panes(category_models(groups, settings_tabs={"Grading": list(tabs)})).html(
         shown=shown
     )
 
 
 def _pane(html: str, plugin_id: str) -> str:
+    """One pane's markup: up to the next pane (a settings pane holds sections of its own)."""
     start = html.index(f'data-pane="{plugin_id}"')
     start = html.rindex("<section", 0, start)
-    return html[start : html.index("</section>", start)]
+    end = html.find('<section class="omnia-pane', start + 1)
+    return html[start : end if end >= 0 else len(html)]
 
 
 class TestThePanes:
@@ -130,3 +138,66 @@ class TestThePanes:
         assert "<b>x</b>" not in html
         assert "&lt;b&gt;x&lt;/b&gt; is off." in html
         assert "a &amp; b" in html
+
+
+class TestTheSettingsPanes:
+    """A category's settings are a pane of their own, with no switch (decision items 8, 10)."""
+
+    def test_each_category_with_settings_has_one_hidden_but_the_one_shown(self):
+        html = _settings_panes(section_tab("a"), shown="settings:AI")
+
+        assert _pane(html, "settings:Grading").split(">", 1)[0].endswith(" hidden")
+        assert not _pane(html, "settings:AI").split(">", 1)[0].endswith(" hidden")
+
+    def test_the_header_names_it_after_its_category_with_no_switch(self):
+        pane = _pane(_settings_panes(section_tab("a")), "settings:Grading")
+
+        assert '<div class="omnia-crumb">Grading</div>' in pane
+        assert ">Grading settings</h1>" in pane
+        assert 'data-hue="slate"' in pane
+        assert 'role="switch"' not in pane and "omnia-master" not in pane
+
+    def test_settings_sections_are_tabs_each_with_an_empty_form(self):
+        pane = _pane(
+            _settings_panes(
+                section_tab("a", name="Alpha"), section_tab("b", name="Beta")
+            ),
+            "settings:Grading",
+        )
+
+        assert 'data-kind="sections"' in pane
+        assert re.findall(r'role="tab" id="omnia-tab-(\w+)"', pane) == ["a", "b"]
+        assert 'aria-controls="omnia-panel-a" aria-selected="true"' in pane
+        assert 'aria-controls="omnia-panel-b" aria-selected="false"' in pane
+        assert '<div class="omnia-config-fields" data-fields="a"></div>' in pane
+        # The first tab is on screen; the others wait.
+        assert not re.search(r'id="omnia-panel-a"[^>]* hidden>', pane)
+        assert re.search(r'id="omnia-panel-b"[^>]* hidden>', pane)
+        assert 'class="omnia-callout omnia-callout-error omnia-pane-refused"' in pane
+
+    def test_a_tab_offers_its_guide_only_when_it_ships(self):
+        pane = _pane(
+            _settings_panes(section_tab("a", has_guide=True), section_tab("b")),
+            "settings:Grading",
+        )
+
+        assert pane.count('class="omnia-guide"') == 1
+        assert 'class="omnia-guide" data-id="a">' in pane
+
+    def test_the_ai_settings_are_a_page_drawn_in_a_frame(self):
+        pane = _pane(_settings_panes(), "settings:AI")
+
+        assert 'data-kind="embedded"' in pane
+        assert ">AI settings</h1>" in pane
+        assert (
+            '<iframe class="omnia-embed-frame" data-embed="settings:AI" '
+            'aria-label="AI settings"></iframe>'
+        ) in pane
+        assert "omnia-tab-panel" not in pane
+
+    def test_no_native_tooltip_and_it_reads_vietnamese(self):
+        i18n.set_language("vi")
+        html = _settings_panes(section_tab("a", has_guide=True))
+
+        assert 'title="' not in html
+        assert ">Cài đặt: Chấm điểm</h1>" in html

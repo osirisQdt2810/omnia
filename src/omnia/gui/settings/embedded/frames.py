@@ -1,0 +1,153 @@
+"""The pages drawn in frames of the settings page: built on demand, their messages relayed.
+
+A pane whose content is another page (``page.EmbeddedPage``) holds an ``<iframe>``; the page's
+document is drawn in it through ``srcdoc``, so its sheet, its script and its ``window.*`` hooks
+stay its own. Two things a frame cannot do for itself are done here:
+
+* **Its messages.** Anki puts its ``pycmd`` bridge into the top document only, so the document
+  drawn in a frame is given one (:func:`with_bridge`) that hands each message, untouched, to the
+  settings page (``window.omniaEmbed.send``), which sends it on as the ``embed`` op with the
+  pane's id. :meth:`EmbeddedFrames.answer` routes it to the page's own op, exactly as the page's
+  window did, and the answer goes back to the page's callback.
+* **Its pushes.** A page's controllers push results it cannot receive through a callback
+  (``eval_js``); here they are run inside its frame (``window.omniaEmbed.run``), where its hooks
+  are.
+
+A page is built the first time its pane opens and kept until the window closes or the settings
+page is drawn anew, so leaving a pane and coming back finds it as it was left.
+
+Pure: nothing here imports ``aqt``/``anki``, so it tests headless.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable, Mapping
+from typing import Any, Optional
+
+from omnia.core.logging import get_logger
+from omnia.core.reviewer.web_injector import parse_message
+from omnia.gui.settings.embedded.page import EmbeddedPage, FrameHost, PageOp
+
+logger = get_logger()
+
+#: Builds the page a pane shows, from the host it is given.
+PageFactory = Callable[[FrameHost], EmbeddedPage]
+
+#: The first thing a framed document runs. Its ``pycmd`` is the settings page's relay, with the
+#: answer copied into the frame's own objects: an object made in another document fails that
+#: document's ``instanceof Array``. The class lets a page drop what its pane's header already
+#: shows (its own title).
+_BRIDGE = (
+    "<script>(function () {{"
+    "var id = {pane};"
+    'document.documentElement.classList.add("omnia-embedded");'
+    "window.pycmd = function (message, cb) {{"
+    "return parent.omniaEmbed.send(id, message, cb ? function (res) {{"
+    "cb(res === null || res === undefined ? res : JSON.parse(JSON.stringify(res)));"
+    "}} : null);"
+    "}};"
+    "}})();</script>"
+)
+
+_HEAD = re.compile(r"<head[^>]*>", re.IGNORECASE)
+
+
+def with_bridge(document: str, pane_id: str) -> str:
+    """``document`` with its bridge to pane ``pane_id`` as the first script it runs."""
+    bridge = _BRIDGE.format(pane=json.dumps(pane_id).replace("</", "<\\/"))
+    head = _HEAD.search(document)
+    if head is None:
+        return bridge + document
+    return document[: head.end()] + bridge + document[head.end() :]
+
+
+class EmbeddedFrames:
+    """The pages drawn in panes of one settings window, by pane id.
+
+    Args:
+        factories: Each embedded pane's page, by pane id.
+        eval_js: Runs a script in the settings page itself.
+        parent_widget: The settings window, to parent a page's native dialogs on.
+        language_changed: Draws the settings window again in Omnia's current language.
+    """
+
+    def __init__(
+        self,
+        factories: Mapping[str, PageFactory],
+        *,
+        eval_js: Callable[[str], None],
+        parent_widget: Callable[[], Any],
+        language_changed: Callable[[], None] = lambda: None,
+    ) -> None:
+        self._factories = dict(factories)
+        self._eval_js = eval_js
+        self._parent_widget = parent_widget
+        self._language_changed = language_changed
+        self._pages: dict[str, EmbeddedPage] = {}
+        self._ops: dict[str, Mapping[str, PageOp]] = {}
+
+    def has(self, pane_id: str) -> bool:
+        """Whether pane ``pane_id`` shows a page of its own."""
+        return pane_id in self._factories
+
+    def open(self, pane_id: str) -> Optional[str]:
+        """The document to draw in pane ``pane_id``'s frame, or None.
+
+        None when the pane shows no page, or when its frame already holds it (the pane was left
+        and opened again): drawing it anew would throw away what is on it.
+        """
+        factory = self._factories.get(pane_id)
+        if factory is None or pane_id in self._pages:
+            return None
+        page = factory(self._host(pane_id))
+        self._pages[pane_id] = page
+        self._ops[pane_id] = dict(page.ops())
+        return with_bridge(page.html(), pane_id)
+
+    def answer(self, pane_id: str, message: str) -> Any:
+        """Answer one message a framed page sent, as its own window answered it.
+
+        A message that is not an Omnia envelope, an op the page does not have, or a page that is
+        not open is answered with None — as a window answers a message it does not route. An op
+        that raises is logged and answered with None, so one failing control cannot break the
+        window.
+        """
+        ops = self._ops.get(pane_id)
+        parsed = parse_message(message) if ops is not None else None
+        if ops is None or parsed is None:
+            return None
+        handler = ops.get(parsed.op)
+        if handler is None:
+            return None
+        try:
+            return handler(parsed.data)
+        except Exception:  # UI boundary: never let a page's op crash the window
+            logger.exception("settings: %s op %r failed", pane_id, parsed.op)
+            return None
+
+    def run(self, pane_id: str, js: str) -> None:
+        """Run ``js`` inside pane ``pane_id``'s frame (queued there until its document loaded)."""
+        if pane_id not in self._pages:
+            return
+        self._eval_js(
+            "window.omniaEmbed && window.omniaEmbed.run("
+            f"{json.dumps(pane_id)}, {json.dumps(js)});"
+        )
+
+    def close_all(self) -> None:
+        """Every frame is gone: let each page go. The next opening builds it anew."""
+        pages, self._pages, self._ops = self._pages, {}, {}
+        for pane_id, page in pages.items():
+            try:
+                page.close()
+            except Exception:  # one page failing to let go must not keep the others
+                logger.exception("settings: closing the %s page failed", pane_id)
+
+    def _host(self, pane_id: str) -> FrameHost:
+        return FrameHost(
+            eval_js=lambda js: self.run(pane_id, js),
+            parent_widget=self._parent_widget,
+            language_changed=self._language_changed,
+        )

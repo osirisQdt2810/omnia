@@ -30,7 +30,8 @@
 .omnia-bands-handle:focus-visible, .omnia-info:focus-visible, .omnia-job-stop:focus-visible,
 .omnia-range:focus-visible, .omnia-switch input:focus-visible + .omnia-slider,
 .omnia-color input[type="color"]:focus-visible, .omnia-search-input:focus-visible,
-.omnia-choice:focus-visible, .omnia-stepper:focus-within, .omnia-stepper-btn:focus-visible {
+.omnia-choice:focus-visible, .omnia-stepper:focus-within, .omnia-stepper-btn:focus-visible,
+.omnia-side-btn:focus-visible, .omnia-ov-settings:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
 /* A view's heading takes the focus when the view opens, so a keyboard or screen-reader user
@@ -49,13 +50,42 @@
   display: flex; flex-direction: column; min-height: 0; height: 100vh; overflow-y: auto;
   padding: 14px 10px 14px; background: var(--side); border-right: 1px solid var(--hairline);
 }
-.omnia-brand { display: flex; align-items: center; gap: 9px; padding: 2px 8px 12px; }
+.omnia-brand { display: flex; align-items: center; gap: 9px; padding: 2px 4px 12px 8px; }
 .omnia-brand-mark {
   display: inline-flex; align-items: center; justify-content: center;
   width: 24px; height: 24px; border-radius: 7px; color: var(--canvas); background: var(--fg);
 }
 .omnia-brand-mark svg { width: 15px; height: 15px; }
-.omnia-brand-name { font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.omnia-brand-name { flex: 1; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+
+/* A small icon button on a heading row: Sync on Omnia's row, a category's settings at the far
+   left of its heading. Its name is said by Omnia's own tooltip (.omnia-side-tip), never a
+   browser title=. */
+.omnia-side-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; width: 24px; height: 24px; padding: 0; color: var(--fg-muted); cursor: pointer;
+  border: 0; border-radius: 6px; background: transparent;
+}
+.omnia-side-btn:hover { color: var(--fg); background: var(--hover); }
+.omnia-side-btn[aria-current="page"] { color: var(--fg); background: var(--selected); }
+.omnia-side-btn > svg { position: relative; width: 15px; height: 15px; }
+.omnia-side-tip {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 6px 10px; border-radius: var(--r-ctl); white-space: nowrap; text-align: left;
+  font-size: var(--t-help); font-weight: 500; letter-spacing: 0;
+  color: var(--fg); background: var(--popover); border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-pop);
+  opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease);
+}
+.omnia-side-btn:hover .omnia-side-tip, .omnia-side-btn:focus-visible .omnia-side-tip { opacity: 1; }
+/* Sync sits at the row's right end: its tooltip opens leftwards, inside the sidebar. */
+.omnia-brand-action .omnia-side-tip { left: auto; right: 0; }
+/* Inside the tooltip, the readout of a pull in progress: a line under the name. */
+.omnia-side-tip .omnia-action-tip {
+  position: static; padding: 0; border: 0; box-shadow: none; background: none; opacity: 1;
+  font-weight: 400; color: var(--fg-muted);
+}
 
 .omnia-search {
   display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 8px; margin: 0 0 6px;
@@ -74,10 +104,14 @@
 .omnia-nav-list { display: flex; flex-direction: column; gap: 1px; }
 .omnia-nav-group { display: flex; flex-direction: column; gap: 1px; }
 .omnia-nav-group[hidden], .omnia-nav[hidden] { display: none; }
+/* A category's heading: its name, and its settings at the far left when it has any. */
+.omnia-side-head { display: flex; align-items: center; gap: 7px; padding: 8px 0 0 6px; }
 .omnia-side-label {
-  padding: 14px 8px 5px; font-size: var(--t-cap); font-weight: 600; letter-spacing: .02em;
+  padding: 6px 2px 5px; font-size: var(--t-cap); font-weight: 600; letter-spacing: .02em;
   color: var(--fg-faint);
 }
+.omnia-side-settings { width: 22px; height: 22px; }
+.omnia-side-settings > svg { width: 14px; height: 14px; }
 .omnia-nav {
   position: relative; display: flex; align-items: center; gap: 9px; width: 100%; height: 29px;
   padding: 0 8px; font: inherit; text-align: left; color: var(--fg); white-space: nowrap;
@@ -184,7 +218,15 @@
 .omnia-ov-section:first-of-type { margin-top: 0; }
 .omnia-ov-section-head { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 8px; }
 .omnia-ov-section-title { margin: 0; font-size: var(--t-body); font-weight: 650; }
-.omnia-ov-section-note { font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-ov-section-note { flex: 1; min-width: 0; font-size: var(--t-help); color: var(--fg-muted); }
+/* A category's settings, at the end of its heading: the same gear as in the sidebar, named. */
+.omnia-ov-settings {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; align-self: center;
+  height: 24px; padding: 0 8px; font: inherit; font-size: var(--t-help); font-weight: 500;
+  color: var(--accent-text); cursor: pointer; border: 0; border-radius: 6px; background: none;
+}
+.omnia-ov-settings:hover { background: var(--hover); }
+.omnia-ov-settings svg { width: 13px; height: 13px; }
 
 /* A group: rows on one surface, a hairline between them. */
 .omnia-group {
@@ -321,6 +363,56 @@
 .omnia-pane.omnia-failed .omnia-pane-off,
 .omnia-pane:not(.omnia-failed) .omnia-pane-failed { display: none; }
 .omnia-turn-on { flex: none; height: 26px; padding: 0 10px; font-size: var(--t-help); }
+
+/* A category's settings sections, one tab each (ADR-041): a plain tab bar whose current tab is
+   underlined, as a settings window draws one. Each tab wears its section's hue (data-hue): the
+   icon tile on its tab and beside its line, and the tint of its preview. */
+.omnia-tabs {
+  display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 18px;
+  border-bottom: 1px solid var(--hairline);
+}
+.omnia-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 12px 9px; margin-bottom: -1px; font: inherit; font-weight: 500;
+  color: var(--fg-muted); cursor: pointer; background: transparent;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+}
+.omnia-tab-ico, .omnia-tab-intro-ico {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; color: #fff;
+  background: var(--hue, var(--fg-muted));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 1px rgba(0, 0, 0, .12);
+}
+.omnia-tab-ico { width: 18px; height: 18px; border-radius: 5px; }
+.omnia-tab-ico svg { width: 12px; height: 12px; }
+.omnia-tab-intro-ico { width: 30px; height: 30px; border-radius: 8px; }
+.omnia-tab-intro-ico svg { width: 17px; height: 17px; }
+.omnia-tab:hover { color: var(--fg); }
+.omnia-tab[aria-selected="true"] { color: var(--fg); font-weight: 600; border-bottom-color: var(--fg); }
+.omnia-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.omnia-tab-panel[hidden] { display: none; }
+.omnia-tab-intro { display: flex; align-items: center; gap: 12px; margin: 0 2px 12px; }
+.omnia-tab-desc { flex: 1; min-width: 0; max-width: 80ch; margin: 0; color: var(--fg-muted); }
+/* At the right edge, however wide the window: the line beside it keeps its own length. */
+.omnia-tab-intro .omnia-guide {
+  margin-left: auto; border-color: transparent; box-shadow: none; background: transparent;
+  color: var(--accent-text); padding: 0 8px;
+}
+.omnia-tab-intro .omnia-guide:hover { background: var(--hover); }
+
+/* A pane that draws another page (the AI settings) in a frame: the frame takes the rest of the
+   window under the pane's header, and the page in it scrolls on its own. */
+body[data-kind="embedded"] .omnia-main { display: flex; flex-direction: column; overflow: hidden; }
+body[data-kind="embedded"] .omnia-content {
+  flex: 1; display: flex; flex-direction: column; width: 100%; min-height: 0; padding-bottom: 0;
+}
+.omnia-pane[data-kind="embedded"]:not([hidden]) {
+  flex: 1; display: flex; flex-direction: column; min-height: 0;
+}
+.omnia-pane[data-kind="embedded"] .omnia-pane-head { margin-bottom: 8px; }
+.omnia-pane[data-kind="embedded"] .omnia-pane-body { flex: 1; display: flex; min-height: 0; }
+.omnia-embed-frame {
+  flex: 1; display: block; width: 100%; min-height: 0; border: 0; background: transparent;
+}
 
 /* A feature whose settings are a window of its own: one row with the button that opens it. */
 .omnia-own-window { display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 10px 14px; }

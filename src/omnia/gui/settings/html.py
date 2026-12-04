@@ -7,10 +7,11 @@ by a pure, unit-testable function. Everything is inlined into one document (no e
 <link>/<script src>) because the host webview applies a strict CSP.
 
 The page is a sidebar beside one view at a time: the overview (every feature, grouped, with its
-status line and switch), one feature's pane, or search results. Every view is rendered up front
-and all but one is ``hidden``; switching between them is client-side, and opening a pane asks
-Python only for the settings its form draws (``open-pane``). The ops the page sends are the ones
-``SettingsDialog.HANDLERS`` answers.
+status line and switch), one pane — a feature's, or a category's settings — or search results.
+Every view is rendered up front and all but one is ``hidden``; switching between them is
+client-side, and opening a pane asks Python only for what it draws (``open-pane``): a feature's
+form, a settings pane's tabs, or the page a settings pane holds in its frame. The ops the page
+sends are the ones ``SettingsDialog.HANDLERS`` answers.
 
 Everything on the page is in Omnia's current language (``core/i18n``): plugin text and the
 tables are ``Text`` pairs resolved with ``tr()``, the page's own words are ``t()`` pairs, and
@@ -24,7 +25,7 @@ from __future__ import annotations
 
 import html
 import json
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import Optional
 
 from omnia.core import i18n
@@ -39,9 +40,10 @@ from omnia.gui.assets import (
 from omnia.gui.settings.categories import category_order
 from omnia.gui.settings.page import (
     FeatureModel,
-    FeaturePanes,
     Overview,
+    Panes,
     SearchIndex,
+    SectionTab,
     Sidebar,
     category_models,
 )
@@ -73,6 +75,8 @@ _PAGE_JS_PARTS = [
     "02-tips.js",
     *FORM_JS_PARTS,
     "06-search.js",
+    "06-sections.js",
+    "06-embed.js",
     "07-panel.js",
 ]
 
@@ -82,7 +86,7 @@ def build_settings_html(
     *,
     dark: bool,
     view: str = "",
-    settings_categories: Collection[str] = (),
+    settings_tabs: Optional[Mapping[str, Sequence[SectionTab]]] = None,
     fields: Optional[Mapping[str, Sequence[ConfigField]]] = None,
 ) -> str:
     """Build the full settings page HTML, in Omnia's current language.
@@ -90,19 +94,21 @@ def build_settings_html(
     Args:
         groups: Features as ``[(group_name, [FeatureModel])]`` in display order.
         dark: Render the dark palette (Anki night mode) when True, else the light palette.
-        view: The feature whose pane to open on (its plugin id), or ``""`` for the overview —
-            so the window reopens where it was, and switching the language keeps the reader
-            there. An id the page does not list opens the overview.
-        settings_categories: The groups whose category has a settings window (ADR-041).
-        fields: Each feature's declared settings by plugin id, for search.
+        view: The pane to open on (a plugin id, or a settings pane's id), or ``""`` for the
+            overview — so the window reopens where it was, and switching the language keeps
+            the reader there. An id the page does not list opens the overview.
+        settings_tabs: Each category's settings sections, in tab order (ADR-041).
+        fields: Each feature's and settings section's declared settings by plugin id, for
+            search.
 
     Returns:
         A complete, self-contained HTML document string.
     """
     categories = category_models(
-        groups, order=category_order(), settings_categories=settings_categories
+        groups, order=category_order(), settings_tabs=settings_tabs
     )
     listed = {feature.id for category in categories for feature in category.features}
+    listed |= {c.settings.id for c in categories if c.settings is not None}
     shown = view if view in listed else ""
     index = SearchIndex.build(categories, fields or {})
     script = (
@@ -121,7 +127,7 @@ def build_settings_html(
         ),
         sidebar=Sidebar(categories, current=shown).html(),
         overview=Overview(categories).html(hidden=bool(shown)),
-        panes=FeaturePanes(categories).html(shown=shown),
+        panes=Panes(categories).html(shown=shown),
         js=with_i18n(script),
     )
 

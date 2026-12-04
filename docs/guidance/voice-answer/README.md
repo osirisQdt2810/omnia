@@ -40,7 +40,7 @@ press it again. Omnia turns your speech into text, then:
 
 - *Tools → Omnia* → **Voice Answer** in the sidebar, under **Reviewing**. Its switch is at the top
   right of its page, and its settings are below it.
-- The speech runtime: *Tools → Omnia* → **Settings** under **AI** → *Native runtimes*.
+- The speech runtime: *Tools → Omnia* → ⚙ **AI settings** → *Native runtimes*.
 - In the reviewer: **Ctrl+Shift+R**, or the 🎤 button in Anki's bottom bar, right after **Edit**.
   Hover it to see the shortcut, in a tip above the bar. **Position** moves the button to a corner
   of the card area instead.
@@ -49,8 +49,8 @@ press it again. Omnia turns your speech into text, then:
 
 ### Set it up, once
 
-1. **Turn on the speech runtime.** Open *Tools → Omnia*, press **Settings** under **AI** in the sidebar,
-   and switch on **Speech recognition (faster-whisper, local)** under *Native runtimes*.
+1. **Turn on the speech runtime.** Open *Tools → Omnia*, press the ⚙ button at the left of **AI** in
+   the sidebar (**AI settings**), and switch on **Speech recognition (faster-whisper, local)** under *Native runtimes*.
    - Omnia sets up a small private environment for it (about 250 MB).
    - This needs Python 3.10 or newer installed on your computer; if Omnia cannot find one, it
      says so.

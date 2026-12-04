@@ -3,7 +3,7 @@
 Display Interval puts a small **interval: X** label on the answer side: how long until you see
 the card again if you answer **Good**.
 
-![The Display Interval tab of the Grading settings window](images/settings-tab.png)
+![The Display Interval tab of the Grading settings, inside Omnia's settings](images/settings-tab.png)
 
 ## What it does
 
@@ -16,9 +16,9 @@ the card again if you answer **Good**.
 
 ## Where
 
-- *Tools → Omnia* → **Settings** in the sidebar, under **Grading** → the **Display Interval**
-  tab. It is a setting, not a feature with a switch of its own: turn on
-  **Show the interval** there.
+- *Tools → Omnia* → the ⚙ button at the left of **Grading** in the sidebar (**Grading
+  settings**) → the **Display Interval** tab. It is a setting, not a feature with a switch of its
+  own: turn on **Show the interval** there.
 - If you had Display Interval switched on in an earlier version of Omnia, the label is still on.
 - In the reviewer, on the answer side, at the bottom right of the Again / Hard / Good / Easy bar.
   It is hidden while the question is shown.
@@ -74,7 +74,7 @@ The units are short:
 
 | You see | What to do |
 |---|---|
-| No label | It only shows on the answer side. Check that **Show the interval** is on (Grading → Settings → Display Interval), then show the next card. |
+| No label | It only shows on the answer side. Check that **Show the interval** is on (⚙ Grading settings → Display Interval), then show the next card. |
 | The label disagrees with the time above Good | Expected when an Omnia feature will change the grade. With **Grading Status** on, its label says which feature and why. |
 | The label changes a moment after the answer appears | Typing Accuracy or Voice Answer finished scoring your answer, and the label now shows the interval of that grade. |
 | Hard to read on your theme | Pick another **Text color**: the preview at the top of the tab says *readable* for each theme it reads well on. |

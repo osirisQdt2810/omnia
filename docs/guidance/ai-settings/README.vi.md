@@ -1,10 +1,10 @@
-# Cài đặt
+# Cài đặt: AI
 
 Mọi tính năng AI trong Omnia (Smart Notes, Phrase Check và các tính năng giọng nói) dùng chung các
-model ngôn ngữ, giọng đọc và bộ nhận dạng giọng nói. **Cài đặt** là cửa sổ duy nhất để bạn thiết
-lập chúng.
+model ngôn ngữ, giọng đọc và bộ nhận dạng giọng nói. **Cài đặt: AI** là nơi duy nhất để bạn thiết
+lập chúng, ngay trong cài đặt của Omnia.
 
-![Cài đặt, tab Key: mỗi nhà cung cấp một thẻ](images/keys.png)
+![Cài đặt: AI, tab Key: mỗi nhà cung cấp một thẻ](images/keys.png)
 
 ## Tác dụng
 
@@ -14,18 +14,18 @@ lập chúng.
   khác vẫn theo mặc định của Omnia.
 - **Engine chạy trên máy (không bắt buộc):** cài các engine chạy ngay trên máy tính của bạn, như giọng
   đọc không cần mạng và nhận dạng giọng nói.
-- **Dùng được độc lập:** cửa sổ dùng được dù đang bật hay tắt tính năng AI nào, nên bạn có thể thiết
+- **Dùng được độc lập:** trang này dùng được dù đang bật hay tắt tính năng AI nào, nên bạn có thể thiết
   lập nhà cung cấp trước khi bật tính năng cần đến nó.
 
 ## Ở đâu
 
 | Để… | Vào |
 |---|---|
-| Mở cửa sổ | *Tools → Omnia* → **Cài đặt** ở thanh bên, trong mục **AI** |
+| Mở trang | *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**) |
 | Mở từ Smart Notes | Cửa sổ Smart Notes → **⚙ Tùy chọn** → **Cài đặt ↗** (mở ngay tab **🔑 Key**) |
 | Cài một engine chạy trên máy từ Smart Notes | **⚙ Tùy chọn → Nâng cao** → **Runtime cục bộ** → **Mở Cài đặt ↗** |
 
-Cửa sổ có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm thanh**, **Nhận dạng giọng nói**,
+Trang có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm thanh**, **Nhận dạng giọng nói**,
 **Theo tính năng**, **🔑 Key** và **Runtime cục bộ**.
 
 ## Thiết lập một nhà cung cấp
@@ -95,7 +95,7 @@ cứ thứ gì khác đã được gọi, nên một lần chạy thử cũng hi
 
 ## Runtime cục bộ
 
-![Cài đặt, tab Runtime cục bộ: bộ mã hóa âm thanh, nhận dạng giọng nói, Kokoro, Piper và VietTTS](images/native-runtimes.png)
+![Cài đặt: AI, tab Runtime cục bộ: bộ mã hóa âm thanh, nhận dạng giọng nói, Kokoro, Piper và VietTTS](images/native-runtimes.png)
 
 - **Bật một runtime để cài, tắt để gỡ.** Không có gì được cài cho tới khi bạn bật nó.
 - Runtime cục bộ được cài vào thư mục riêng trong dữ liệu của Omnia, tách khỏi Anki.

@@ -28,7 +28,7 @@ Good to know:
 | To… | Go to |
 |---|---|
 | Set it up | *Tools → Omnia* → **Smart Notes** in the sidebar → **Open Smart Notes…** (the "Smart Notes ✨" window) |
-| Choose providers, enter keys, see usage, try a prompt | [Settings](../ai-settings/README.md): *Tools → Omnia* → **Settings** under **AI** in the sidebar, or that window → **⚙ Options** → **Settings ↗** |
+| Choose providers, enter keys, see usage, try a prompt | [AI settings](../ai-settings/README.md): *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**), or that window → **⚙ Options** → **Settings ↗** |
 | Change how generation behaves | That window → **⚙ Options** → **General** |
 | Fill one note | In the Add or Browse editor: the **✨** button, or `Ctrl+Shift+G` |
 | Fill one field | Right-click inside the field → **✨ Omnia · Generate this field** |
@@ -55,7 +55,7 @@ The table, its decks and its options are saved together: when something waits to
 
 ### Set it up
 
-1. **A provider.** In [Settings](../ai-settings/README.md), enter keys under **🔑 Keys**, pick a
+1. **A provider.** In [AI settings](../ai-settings/README.md), enter keys under **🔑 Keys**, pick a
    default for each kind on the **Text**, **Image** and **Sound** tabs, and check each with
    **Run test**:
    - *Text and images:* a hosted provider with its API key, or your own server (see

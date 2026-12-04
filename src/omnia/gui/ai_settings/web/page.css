@@ -19,6 +19,10 @@ html, body { min-height: 100%; }
 .sn-head-ico svg { width: 21px; height: 21px; }
 .sn-title { font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
 .sn-subtitle { color: var(--fg-muted); margin-top: 2px; }
+/* Drawn in the AI settings pane of the settings window (gui/settings/embedded): the pane's own
+   header names it, and the pane's margins frame it. */
+.omnia-embedded .sn-header { display: none; }
+.omnia-embedded .sn-shell { padding: 0 0 16px; }
 /* `password` too: the 🔑 Keys cards mask their secrets, and an unstyled password box is drawn
    white in the dark palette. */
 select, input[type="text"], input[type="password"], textarea {

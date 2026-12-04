@@ -83,8 +83,6 @@ def _bundles() -> dict[str, str]:
         ),
         # With every feature's preview inside it, as the page builder assembles it.
         "settings.js": with_i18n(settings_html.page_script()),
-        # A settings window's script: its own two pieces around the same form and previews.
-        "category_window.js": with_i18n(_category_window_script()),
         # Its helpers are copies of the Smart Notes page's; a helper left uncopied is exactly
         # the undefined name this check exists to catch.
         "ai_settings.js": with_i18n(
@@ -105,18 +103,6 @@ def _bundles() -> dict[str, str]:
             )
         ),
     }
-
-
-def _category_window_script() -> str:
-    """The script of a category's settings window, as its page builder assembles it."""
-    import re
-
-    from omnia.gui.settings.category_window.html import build_category_settings_html
-
-    page = build_category_settings_html(category="Grading", tabs=[], dark=False)
-    script = re.findall(r"<script>(.*?)</script>", page, re.S)[-1]
-    # The builder has already run it through `with_i18n`; strip that so it is added once.
-    return script[script.index("window.__OMNIA_TABS") :]
 
 
 def _lint(tmp_path, bundles: dict[str, str]) -> list[dict]:

@@ -14,6 +14,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 import omnia.gui.ai_settings.dialog as dialog_module  # noqa: E402
+import omnia.gui.ai_settings.page as page_module  # noqa: E402
 from omnia.core import i18n  # noqa: E402
 from omnia.core.i18n import Text  # noqa: E402
 from omnia.core.providers.errors import ProviderError  # noqa: E402
@@ -35,8 +36,8 @@ def _dialog(monkeypatch, config_dir):
     from omnia.core.config.storage.loader import ConfigLoader
 
     monkeypatch.setattr(WebDialog, "__init__", lambda self, parent=None, **kw: None)
-    monkeypatch.setattr(dialog_module, "default_manager", lambda: object())
-    monkeypatch.setattr(dialog_module, "active_voice_cache", _VoiceCache)
+    monkeypatch.setattr(page_module, "default_manager", lambda: object())
+    monkeypatch.setattr(page_module, "active_voice_cache", _VoiceCache)
     panel = dialog_module.AiSettingsDialog(
         ConfigRepository(ConfigLoader(config_dir)), tab="keys"
     )

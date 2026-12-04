@@ -1,10 +1,12 @@
 """The settings window's sidebar: every feature one click away, always showing where you are.
 
-Top to bottom: Omnia's mark, the search box, Overview, then each category's features and its
-windows, then Omnia's own windows (Sync), and the EN | VI switch at the foot. A feature's item
-carries a dot that says whether it is on (or an alert glyph when it failed to start); the words
-for the state are on the overview and the feature's own pane, so the dot is never the only
-signal.
+Top to bottom: Omnia's mark with Sync beside it, the search box, Overview, then each category's
+features (and the Samples window), and the EN | VI switch at the foot. The list holds features
+and samples only: a category's settings open from a small button at the far left of its heading
+("Grading settings"), and Sync — which belongs to the whole add-on — from a button on Omnia's own
+row. A feature's item carries a dot that says whether it is on (or an alert glyph when it failed
+to start); the words for the state are on the overview and the feature's own pane, so the dot is
+never the only signal.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -18,9 +20,9 @@ from omnia.core import i18n
 from omnia.core.i18n import Text, t, tr
 from omnia.gui.settings.page.entries import (
     OMNIA_ACTIONS,
-    OMNIA_GROUP,
     CategoryModel,
     FeatureModel,
+    SettingsPane,
     WindowAction,
 )
 from omnia.gui.settings.page.markup import ICONS, icon_svg
@@ -46,19 +48,16 @@ class Sidebar:
     def html(self) -> str:
         """The ``<aside>`` element."""
         groups = "".join(self._group_html(category) for category in self._categories)
-        omnia = self._group(
-            tr(OMNIA_GROUP),
-            "".join(self._window_html(action, "") for action in OMNIA_ACTIONS),
-        )
         return (
             f'<aside class="omnia-side" aria-label="{html.escape(t("Omnia settings", "Cài đặt Omnia"))}">'
             '<div class="omnia-brand">'
             f'<span class="omnia-brand-mark">{icon_svg(ICONS["logo"])}</span>'
             '<span class="omnia-brand-name">Omnia</span>'  # i18n: keep (the add-on's name)
+            f'{"".join(self._omnia_action_html(action) for action in OMNIA_ACTIONS)}'
             "</div>"
             f"{self._search_html()}"
             f'<nav class="omnia-nav-list" aria-label="{html.escape(t("Settings", "Cài đặt"))}">'
-            f"{self._overview_html()}{groups}{omnia}"
+            f"{self._overview_html()}{groups}"
             "</nav>"
             f"{self._foot_html()}"
             "</aside>"
@@ -94,14 +93,51 @@ class Sidebar:
         items += "".join(
             self._window_html(action, category.name) for action in category.actions
         )
-        return self._group(category.title, items)
-
-    @staticmethod
-    def _group(title: str, items: str) -> str:
+        settings = (
+            self._settings_html(category, category.settings)
+            if category.settings is not None
+            else ""
+        )
         return (
             '<div class="omnia-nav-group">'
-            f'<div class="omnia-side-label">{html.escape(title)}</div>'
+            f'<div class="omnia-side-head">{settings}'
+            f'<div class="omnia-side-label">{html.escape(category.title)}</div></div>'
             f"{items}</div>"
+        )
+
+    def _settings_html(self, category: CategoryModel, pane: SettingsPane) -> str:
+        """The category's settings button: a gear before its name, named in its tooltip.
+
+        A pane like a feature's (``data-pane``), marked while it is open. Its name is said by
+        Omnia's own tooltip, never a browser ``title=``.
+        """
+        name = html.escape(pane.title(category.title))
+        return (
+            f'<button type="button" class="omnia-side-btn omnia-side-settings omnia-settings-link" '
+            f'data-pane="{html.escape(pane.id)}" aria-label="{name}"'
+            f"{self._current_attr(pane.id)}>"
+            f"{icon_svg(ICONS['gear'])}"
+            f'<span class="omnia-side-tip" aria-hidden="true">{name}</span>'
+            "</button>"
+        )
+
+    @staticmethod
+    def _omnia_action_html(action: WindowAction) -> str:
+        """A window of the whole add-on (Sync), as a button on Omnia's own row.
+
+        Its fill and readout show a background job's progress (a pull), driven by the page
+        (``setActionProgress``); its tooltip names it, and says how far the job has got.
+        """
+        name = html.escape(tr(action.label))
+        return (
+            f'<button type="button" class="omnia-side-btn omnia-brand-action" '
+            f'data-action="{html.escape(action.op)}" aria-label="{name}">'
+            '<span class="omnia-action-fill" aria-hidden="true"></span>'
+            f"{icon_svg(action.icon)}"
+            '<span class="omnia-side-tip">'
+            f'<span class="omnia-side-tip-name">{name}</span>'
+            '<span class="omnia-action-tip" role="status"></span></span>'
+            "</button>"
         )
 
     def _feature_html(self, feature: FeatureModel) -> str:

@@ -6,7 +6,7 @@ import re
 
 from omnia.core import i18n
 from omnia.gui.settings.page import Overview, category_models
-from tests.gui.settings.page.fixtures import feature
+from tests.gui.settings.page.fixtures import feature, section_tab
 
 
 def _row(html: str, plugin_id: str) -> str:
@@ -17,9 +17,9 @@ def _row(html: str, plugin_id: str) -> str:
     return html[start:end]
 
 
-def _overview(*features, settings=()) -> str:
+def _overview(*features, tabs=None) -> str:
     groups = [("Reviewing", list(features))] if features else []
-    return Overview(category_models(groups, settings_categories=settings)).html()
+    return Overview(category_models(groups, settings_tabs=tabs)).html()
 
 
 class TestTheOverview:
@@ -81,16 +81,24 @@ class TestTheOverview:
         for button in re.findall(r"<button.*?</button>", html, re.S):
             assert "<button" not in button[len("<button") :]
 
-    def test_a_categorys_window_is_a_row_without_a_switch(self):
-        html = _overview(feature("a"), settings=("Reviewing",))
-        start = html.index('data-action="category-settings"')
-        window = html[html.rindex("<div", 0, start) : html.index("</div>", start)]
+    def test_a_categorys_settings_open_from_its_heading_not_a_row(self):
+        html = _overview(feature("a"), tabs={"Reviewing": [section_tab("x")]})
+        head = html[
+            html.index("omnia-ov-section-head") : html.index('class="omnia-group"')
+        ]
 
-        assert 'data-for="Reviewing"' in window
-        assert "omnia-switch" not in window
+        assert (
+            '<button type="button" class="omnia-ov-settings omnia-settings-link" '
+            'data-pane="settings:Reviewing">'
+        ) in head
+        assert "Reviewing settings</button>" in head
+        assert html.count('<div class="omnia-frow') == 1
+
+    def test_a_category_without_settings_has_no_button(self):
+        assert "omnia-ov-settings" not in _overview(feature("a"))
 
     def test_omnias_own_windows_are_not_rows(self):
-        # Sync belongs to the whole add-on: the sidebar's last group, not a category's list.
+        # Sync belongs to the whole add-on: a button on Omnia's row, not a category's list.
         assert 'data-action="sync"' not in _overview(feature("a"))
 
     def test_with_no_feature_it_says_so(self):

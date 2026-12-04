@@ -1,4 +1,4 @@
-"""Which categories have a settings window, and what each of its tabs holds (ADR-041).
+"""Which categories have settings sections, and what each of their tabs holds (ADR-041).
 
 Decided from the registered plugins alone — a plugin says it is a settings section, and its
 ``group`` says whose — so a new section needs no table here. Pure: no ``aqt``/``anki``.
@@ -6,13 +6,14 @@ Decided from the registered plugins alone — a plugin says it is a settings sec
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import tr
 from omnia.gui.settings.categories import feature_style
 from omnia.gui.settings.config_panel import ShortcutDescriber, panel_payload
+from omnia.gui.settings.page.entries import SectionTab
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.config import ConfigRepository
@@ -45,11 +46,33 @@ class CategorySettings:
         )
 
     def categories(self) -> frozenset[str]:
-        """The groups whose category carries a "Settings" button."""
+        """The groups whose category has settings sections."""
         return frozenset(self.sections)
 
+    def section_tabs(
+        self, has_guide: Callable[[FeaturePlugin], bool] = lambda _plugin: False
+    ) -> dict[str, tuple[SectionTab, ...]]:
+        """Every category's tabs as the settings page draws them, in tab order.
+
+        Args:
+            has_guide: Whether a plugin's guide ships, so its tab offers it.
+        """
+        return {
+            group: tuple(
+                SectionTab(
+                    id=plugin.id,
+                    name=plugin.name or plugin.id,
+                    description=plugin.description,
+                    style=feature_style(plugin.id, plugin.group),
+                    has_guide=has_guide(plugin),
+                )
+                for plugin in plugins
+            )
+            for group, plugins in self.sections.items()
+        }
+
     def tabs(self, category: str) -> tuple[FeaturePlugin, ...]:
-        """``category``'s sections in tab order; none for a category without a window."""
+        """``category``'s sections in tab order; none for a category without any."""
         return self.sections.get(category, ())
 
     @staticmethod
@@ -61,7 +84,7 @@ class CategorySettings:
         has_guide: bool = False,
         describe_shortcut: ShortcutDescriber = str,
     ) -> dict[str, Any]:
-        """One tab as the window's page draws it: the plugin's panel payload, its words, and
+        """One tab as the settings pane draws it: the plugin's panel payload, its words, and
         its icon and hue.
 
         The fields are the plugin's declared ones, through the same payload builder the

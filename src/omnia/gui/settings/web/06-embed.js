@@ -1,0 +1,96 @@
+  /**
+   * Settings page — a page drawn in a pane's frame (gui/settings/embedded): the AI settings. The
+   * page keeps its own document, sheet, script and ops; it is drawn in the frame the first time
+   * its pane opens, and stays there while the window is open, so coming back finds it as it was
+   * left. Anki's bridge is in this document only, so the framed page's messages come here
+   * (`omniaEmbed.send`) and go on to Python as `embed` with the pane's id; what Python pushes into
+   * the page is run inside its frame (`omniaEmbed.run`), where its hooks are — held until its
+   * document has loaded.
+   */
+
+  // Scripts pushed for a frame whose document has not loaded yet, by pane id.
+  const embedWaiting = {};
+
+  /**
+   * @param {string} id A pane's id.
+   * @return {?Element} The frame of pane `id`.
+   */
+  function frameOf(id) {
+    return withAttr(".omnia-embed-frame", "data-embed", id)[0] || null;
+  }
+
+  /**
+   * Draw a page in its pane's frame.
+   * @param {string} id The pane's id.
+   * @param {string} page The page's whole document, its bridge to this one first.
+   */
+  function mountEmbed(id, page) {
+    const frame = frameOf(id);
+    if (!frame) {
+      return;
+    }
+    frame.setAttribute("data-loaded", "false");
+    frame.srcdoc = page;
+  }
+
+  /**
+   * Run a script inside a framed page's own document.
+   * @param {!Element} frame
+   * @param {string} js
+   */
+  function runInFrame(frame, js) {
+    const target = frame.contentWindow;
+    if (!target) {
+      return;
+    }
+    try {
+      target.eval(js);
+    } catch (err) {
+      // The page's own hook failed: its window would have said so in its console too.
+      console.error(err);
+    }
+  }
+
+  document.querySelectorAll(".omnia-embed-frame").forEach(function (frame) {
+    frame.addEventListener("load", function () {
+      // A frame loads an empty document before its page is drawn in it.
+      if (!frame.srcdoc) {
+        return;
+      }
+      frame.setAttribute("data-loaded", "true");
+      const id = frame.getAttribute("data-embed");
+      const waiting = embedWaiting[id] || [];
+      delete embedWaiting[id];
+      waiting.forEach(function (js) { runInFrame(frame, js); });
+    });
+  });
+
+  window.omniaEmbed = {
+    /**
+     * A framed page's message, sent on to Python with the pane it came from.
+     * @param {string} id The pane's id.
+     * @param {string} message The page's own `omnia:{...}` envelope, untouched.
+     * @param {?function(*)} cb The page's callback.
+     * @return {boolean} False, as Anki's own `pycmd` returns.
+     */
+    send: function (id, message, cb) {
+      send("embed", {id: id, message: message}, cb);
+      return false;
+    },
+    /**
+     * Run a script Python pushes into a framed page.
+     * @param {string} id The pane's id.
+     * @param {string} js
+     */
+    run: function (id, js) {
+      const frame = frameOf(id);
+      if (!frame) {
+        return;
+      }
+      if (frame.getAttribute("data-loaded") !== "true") {
+        (embedWaiting[id] = embedWaiting[id] || []).push(js);
+        return;
+      }
+      runInFrame(frame, js);
+    },
+  };

@@ -11,7 +11,7 @@ import pytest
 from omnia.core.plugin import Band, Bands, ConfigField
 from omnia.gui.settings.categories import FEATURE_STYLES
 from omnia.gui.settings.html import build_settings_html
-from tests.gui.settings.page.fixtures import feature
+from tests.gui.settings.page.fixtures import feature, section_tab
 
 _CSS_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 
@@ -91,7 +91,12 @@ class TestThePage:
             " hidden>"
         )
         panes = _panes(html)
-        assert sorted(panes) == ["audio_speed", "auto_flip", "smart_notes"]
+        assert sorted(panes) == [
+            "audio_speed",
+            "auto_flip",
+            "settings:AI",
+            "smart_notes",
+        ]
         assert all(tag.endswith(" hidden>") for tag in panes.values())
 
     def test_a_view_opens_that_features_pane(self):
@@ -442,11 +447,11 @@ class TestTheDialogAnswersThePage:
     def test_every_window_the_page_offers_has_a_handler(self):
         handlers, _dialog = self._handlers()
         html = build_settings_html(
-            _groups(), dark=False, settings_categories={"Grading"}
+            _groups(), dark=False, settings_tabs={"Grading": [section_tab("x")]}
         )
         offered = set(re.findall(r'data-action="([a-z-]+)"', html))
 
-        assert {"sync", "ai-settings", "sample-library"} <= offered
+        assert {"sync", "sample-library"} <= offered
         assert offered <= set(handlers), sorted(offered - set(handlers))
 
     def test_the_handler_map_names_methods_that_exist(self):
@@ -480,40 +485,33 @@ class TestTheDialogAnswersThePage:
 
 
 class TestTheGradingCategory:
-    """Settings that are not features are tabs of their category's window (ADR-041)."""
+    """Settings that are not features are tabs of their category's settings pane (ADR-041)."""
 
-    @staticmethod
-    def _dialog(plugins):
-        """A settings dialog over ``plugins``, without Qt."""
-        import types
-
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.gui.settings.dialog import SettingsDialog
-
-        dialog = SettingsDialog.__new__(SettingsDialog)
-        dialog._manager = types.SimpleNamespace(plugins=lambda: plugins)
-        dialog.opened: list[str] = []
-        dialog._open_category_settings = dialog.opened.append
-        return dialog
-
-    def test_its_settings_window_follows_its_features_and_names_it(self):
+    def test_its_settings_are_a_gear_on_its_heading_and_a_pane(self):
         html = build_settings_html(
             [("Grading", [feature("typed_accuracy", group="Grading")])],
             dark=False,
-            settings_categories={"Grading"},
+            settings_tabs={"Grading": [section_tab("display_interval")]},
         )
 
-        assert html.count('data-action="category-settings" data-for="Grading"') == 2
-        assert html.index('data-pane="typed_accuracy"') < html.index(
-            'data-action="category-settings"'
-        )
+        # The sidebar's gear and the overview's button; never an item among its features.
+        assert html.count('data-pane="settings:Grading"') == 3
+        assert 'data-action="category-settings"' not in html
+        assert "settings:Grading" in _panes(html)
 
     def test_a_category_without_settings_sections_has_none(self):
-        assert 'data-action="category-settings"' not in build_settings_html(
-            _groups(), dark=False
+        assert "settings:Grading" not in build_settings_html(_groups(), dark=False)
+
+    def test_the_page_can_open_on_it(self):
+        html = build_settings_html(
+            [("Grading", [feature("typed_accuracy", group="Grading")])],
+            dark=False,
+            view="settings:Grading",
+            settings_tabs={"Grading": [section_tab("display_interval")]},
         )
+
+        assert 'data-view="pane" data-pane="settings:Grading"' in html
+        assert not _panes(html)["settings:Grading"].endswith(" hidden>")
 
     def test_it_lists_only_its_features_never_its_settings(self):
         import omnia.plugins  # noqa: F401  (runs every @register)
@@ -535,83 +533,12 @@ class TestTheGradingCategory:
         assert "grading_status" not in panes and "display_interval" not in panes
         assert real and real <= panes
 
-    def test_pressing_it_opens_that_categorys_window(self):
-        from omnia.plugins.display_interval import DisplayIntervalPlugin
-        from omnia.plugins.grading_status import GradingStatusPlugin
-
-        dialog = self._dialog([GradingStatusPlugin(), DisplayIntervalPlugin()])
-
-        dialog._on_category_settings({"category": "Grading"})
-
-        assert dialog.opened == ["Grading"]
-
-    def test_a_category_with_no_sections_opens_nothing(self):
-        from omnia.plugins.grading_status import GradingStatusPlugin
-
-        dialog = self._dialog([GradingStatusPlugin()])
-
-        dialog._on_category_settings({"category": "Reviewing"})
-
-        assert dialog.opened == []
-
-    def test_the_page_sends_the_category_with_the_op(self):
+    def test_the_page_sends_the_category_with_a_windows_op(self):
         js = _page_js(build_settings_html(_groups(), dark=False))
         start = js.index("function activate(")
         handler = js[start : js.index("\n  }\n", start)]
 
         assert 'getAttribute("data-for")' in handler
-
-
-class TestOmniasWindowsOpenFromTheDialog:
-    def test_ai_settings_opens_with_the_config(self, monkeypatch):
-        import types
-
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        import omnia.gui.ai_settings.dialog as ai_dialog
-        from omnia.gui.settings.dialog import SettingsDialog
-
-        opened: list = []
-        monkeypatch.setattr(
-            ai_dialog,
-            "open_ai_settings",
-            lambda repo, parent=None, **kw: opened.append((repo, parent)),
-        )
-        dialog = SettingsDialog.__new__(SettingsDialog)
-        dialog._manager = types.SimpleNamespace(config="the-repo")
-        dialog._shown_language = "en"
-
-        # The root conftest's QTimer runs its closure inline, standing in for the next turn
-        # of the event loop the real one defers to.
-        assert dialog._on_ai_settings({}) is None
-        assert opened == [("the-repo", dialog)]
-
-    def test_a_language_switched_inside_it_redraws_this_page(self, monkeypatch):
-        # A guide opened from its Per feature cards has an EN | VI of its own.
-        import types
-
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        import omnia.gui.ai_settings.dialog as ai_dialog
-        from omnia.core import i18n
-        from omnia.gui.settings.dialog import SettingsDialog
-
-        monkeypatch.setattr(
-            ai_dialog,
-            "open_ai_settings",
-            lambda repo, parent=None, **kw: i18n.set_language("vi"),
-        )
-        redraws: list = []
-        dialog = SettingsDialog.__new__(SettingsDialog)
-        dialog._manager = types.SimpleNamespace(config="the-repo")
-        dialog._shown_language = "en"
-        dialog._language_changed_elsewhere = lambda: redraws.append(i18n.language())
-
-        dialog._on_ai_settings({})
-
-        assert redraws == ["vi"]
 
 
 class TestTheSamplesEntryOpensTheLibrary:

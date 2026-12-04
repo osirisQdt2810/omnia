@@ -1,5 +1,5 @@
   /**
-   * Settings page — part 7 of 7 of the page IIFE: going to a view, and the open pane's form —
+   * Settings page — the last part of the page IIFE: going to a view, and the open pane's form —
    * drawn from the payload Python sends, kept saved as it changes (05-apply), with Undo, and
    * with the feature's live preview above it (05-preview). This fragment CLOSES the IIFE.
    */
@@ -9,19 +9,23 @@
   let config = null;
 
   /**
-   * Go to a view: the overview ("") or feature `id`'s pane, whose settings Python sends
-   * (`open-pane`, which also titles the window and remembers the pane for next time). Leaving
-   * a pane saves what was still waiting to be saved.
+   * Go to a view: the overview ("") or pane `id`, whose content Python sends (`open-pane`, which
+   * also titles the window and remembers the pane for next time): a feature's form, a settings
+   * pane's tabs (06-sections), or the page a settings pane draws in its frame (06-embed) — only
+   * the first time, as the frame keeps it. Leaving a pane saves what was still waiting to be
+   * saved.
    * @param {string} id
    * @param {string} key A setting to point at once the pane is drawn, or "".
+   * @param {string=} tab The tab of a settings pane that setting is on.
    */
-  function goTo(id, key) {
-    if (id && config && config.id === id) {
+  function goTo(id, key, tab) {
+    if (id && ((config && config.id === id) || (sections && sections.id === id))) {
       show(id);
-      flash(key);
+      flash(key, tab);
       return;
     }
     leaveForm();
+    leaveSections();
     show(id);
     send("open-pane", {id: current}, function (payload) {
       if (!current || current !== id) {
@@ -29,8 +33,12 @@
       }
       if (payload && payload.fields) {
         openForm(id, payload);
+      } else if (payload && payload.tabs) {
+        openSections(id, payload.tabs);
+      } else if (payload && payload.embed) {
+        mountEmbed(id, payload.embed);
       }
-      flash(key);
+      flash(key, tab);
     });
   }
 

@@ -4,16 +4,20 @@ The view-models the sidebar, the overview and the panes are drawn from, resolved
 plugins and the manager's state by the dialog, so the page builder itself stays pure. Words are
 ``Text`` pairs, resolved where they are drawn.
 
+A category's settings (``SettingsPane``) are a pane of their own, opened from a small button on
+the category's heading rather than an item among its features (the sidebar lists features and
+samples only): the settings sections of Grading, one tab each (ADR-041), and the AI settings, a
+page of their own drawn in the pane (ADR-030).
+
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from omnia.core.i18n import Text, t, tr
-from omnia.core.labels import AI_SETTINGS_WINDOW
 from omnia.gui.settings.categories import (
     CategoryStyle,
     FeatureStyle,
@@ -78,7 +82,7 @@ class WindowAction:
 _SLIDERS = "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1.5 14h5 M9.5 8h5 M17.5 16h5"
 
 #: Sync: copy decks and settings from another computer. It belongs to the whole add-on, so it
-#: sits in the sidebar's last group, "Omnia", not in a category.
+#: sits on Omnia's own row at the top of the sidebar, not in a category.
 SYNC = WindowAction(
     op="sync",
     label=Text("Sync", "Đồng bộ"),
@@ -93,11 +97,26 @@ SYNC = WindowAction(
     hue="blue",
 )
 
-#: The AI settings window (ADR-030): providers, keys, usage and local engines shared by every
-#: AI feature, so it must stay reachable with all of them switched off.
-AI_SETTINGS = WindowAction(
-    op="ai-settings",
-    label=AI_SETTINGS_WINDOW,
+
+@dataclass(frozen=True)
+class PaneLook:
+    """How a pane that is not a feature presents itself: its blurb, icon and hue.
+
+    Attributes:
+        blurb: One line under its title (a ``Text`` pair).
+        icon: SVG path data, a TRUSTED constant like a category's.
+        hue: A name from the hue table in ``gui/web/tokens.css``.
+    """
+
+    blurb: str
+    icon: str
+    hue: str
+
+
+#: The AI settings (ADR-030): providers, keys, usage and local engines shared by every AI
+#: feature, so they stay reachable with all of them switched off. A page of their own, drawn in
+#: the AI category's settings pane.
+AI_SETTINGS = PaneLook(
     blurb=Text(
         "Providers, keys, usage and local engines for every AI feature.",
         "Nhà cung cấp, key, mức dùng và engine chạy trên máy cho mọi tính năng AI.",
@@ -105,6 +124,72 @@ AI_SETTINGS = WindowAction(
     icon=_SLIDERS,
     hue="grey",
 )
+
+#: A category's settings sections (ADR-041), one tab each: the Grading settings.
+SECTIONS = PaneLook(
+    blurb=Text(
+        "Settings that apply to every card, each on its own tab.",
+        "Các cài đặt áp dụng cho mọi thẻ, mỗi cài đặt một tab.",
+    ),
+    icon=(
+        "M12 4v16 M8 20h8 M5 7h14 M5 7l-3 7a3 3 0 0 0 6 0z M19 7l-3 7a3 3 0 0 0 6 0z"
+    ),
+    hue="slate",
+)
+
+#: The categories whose settings are a page of their own rather than settings sections.
+EMBEDDED_SETTINGS: dict[str, PaneLook] = {"AI": AI_SETTINGS}
+
+#: What a settings pane's id starts with. A plugin id is snake_case and never holds a colon,
+#: so a settings pane can never be taken for a feature's.
+SETTINGS_PANE_PREFIX = "settings:"
+
+
+@dataclass(frozen=True)
+class SectionTab:
+    """One tab of a category's settings pane: a plugin that is a setting, not a feature.
+
+    Attributes:
+        id: The plugin id; its tab saves under it (``save-sections``).
+        name: Its name on the tab.
+        description: One line at the top of the tab (a ``Text`` pair).
+        style: Its icon and hue.
+        has_guide: Whether its guide ships, so the tab offers it.
+    """
+
+    id: str
+    name: str
+    description: str
+    style: FeatureStyle
+    has_guide: bool = False
+
+
+@dataclass(frozen=True)
+class SettingsPane:
+    """A category's settings, drawn as a pane of their own.
+
+    Attributes:
+        category: The group name it belongs to.
+        look: Its blurb, icon and hue.
+        tabs: Its settings sections, in tab order (Grading); none for an embedded page.
+        embedded: Whether its content is a page of its own, drawn in a frame of the pane (the
+            AI settings, whose tabs are the page's own).
+    """
+
+    category: str
+    look: PaneLook
+    tabs: tuple[SectionTab, ...] = ()
+    embedded: bool = False
+
+    @property
+    def id(self) -> str:
+        """The pane's id on the page (``settings:Grading``)."""
+        return SETTINGS_PANE_PREFIX + self.category
+
+    def title(self, category_title: str) -> str:
+        """Its title, in the current language: "Grading settings"."""
+        return t("{category} settings", "Cài đặt: {category}", category=category_title)
+
 
 #: The library of note types Omnia designs (ADR-040). It is not a feature — nothing to switch on —
 #: so it is an entry of its own in the Samples category, which shows it even with no feature in it.
@@ -122,34 +207,15 @@ SAMPLES = WindowAction(
     hue="cyan",
 )
 
-#: A category's settings window (ADR-041): the settings that are not features, one tab each. Added
-#: to every category that has such sections, derived from the registry rather than listed here.
-CATEGORY_SETTINGS = WindowAction(
-    op="category-settings",
-    label=Text("Settings", "Cài đặt"),
-    blurb=Text(
-        "Settings that apply to every card, each on its own tab.",
-        "Các cài đặt áp dụng cho mọi thẻ, mỗi cài đặt một tab.",
-    ),
-    icon=(
-        "M12 4v16 M8 20h8 M5 7h14 M5 7l-3 7a3 3 0 0 0 6 0z M19 7l-3 7a3 3 0 0 0 6 0z"
-    ),
-    hue="slate",
-)
-
-#: Omnia's own windows, which belong to no category: the sidebar's last group.
+#: Omnia's own windows, which belong to no category: buttons on Omnia's row of the sidebar.
 OMNIA_ACTIONS: tuple[WindowAction, ...] = (SYNC,)
 
 #: Windows that belong to ONE category, listed after its features: where the features that use
 #: them are. Keyed by the group NAME a plugin declares. A category listed here is shown even
 #: with no feature in it, so its window stays reachable.
 CATEGORY_ACTIONS: dict[str, tuple[WindowAction, ...]] = {
-    "AI": (AI_SETTINGS,),
     "Samples & study": (SAMPLES,),
 }
-
-#: The heading of the sidebar's last group.
-OMNIA_GROUP = Text("Omnia", "Omnia")
 
 
 @dataclass(frozen=True)
@@ -161,12 +227,14 @@ class CategoryModel:
         style: How the category is painted (its title and blurb in both languages).
         features: The category's features, already in display order.
         actions: Its windows, drawn after the features.
+        settings: Its settings pane, opened from its heading, if it has one.
     """
 
     name: str
     style: CategoryStyle
     features: list[FeatureModel]
     actions: tuple[WindowAction, ...] = ()
+    settings: SettingsPane | None = None
 
     @property
     def title(self) -> str:
@@ -185,44 +253,50 @@ def category_models(
     groups: list[tuple[str, list[FeatureModel]]],
     *,
     order: Collection[str] = (),
-    settings_categories: Collection[str] = (),
+    settings_tabs: Mapping[str, Sequence[SectionTab]] | None = None,
 ) -> list[CategoryModel]:
-    """Resolve grouped features into ordered categories, each with its windows.
+    """Resolve grouped features into ordered categories, each with its windows and settings.
 
     Args:
         groups: ``[(group_name, [FeatureModel])]`` in display order (what
             :func:`omnia.core.manager.group_plugins` produces; it drops a group with no feature).
-        order: Every category's display order; a category with windows but no feature is put
-            back at its place in it.
-        settings_categories: The groups that have settings sections; each gets
-            :data:`CATEGORY_SETTINGS` after its own windows.
+        order: Every category's display order; a category with windows or settings but no
+            feature is put back at its place in it.
+        settings_tabs: Each category's settings sections, in tab order (ADR-041); such a
+            category gets a settings pane of them.
 
     Returns:
-        One :class:`CategoryModel` per category that has a feature or a window.
+        One :class:`CategoryModel` per category that has a feature, a window or settings.
     """
+    tabs = settings_tabs or {}
     features = dict(groups)
     names = list(features)
     for name in order:
-        if name not in features and _actions_of(name, settings_categories):
+        if name not in features and (
+            CATEGORY_ACTIONS.get(name) or _settings_of(name, tabs)
+        ):
             names.insert(_place(name, names, order), name)
     return [
         CategoryModel(
             name=name,
             style=category_style(name),
             features=features.get(name, []),
-            actions=_actions_of(name, settings_categories),
+            actions=CATEGORY_ACTIONS.get(name, ()),
+            settings=_settings_of(name, tabs),
         )
         for name in names
     ]
 
 
-def _actions_of(
-    name: str, settings_categories: Collection[str]
-) -> tuple[WindowAction, ...]:
-    return (
-        *CATEGORY_ACTIONS.get(name, ()),
-        *((CATEGORY_SETTINGS,) if name in settings_categories else ()),
-    )
+def _settings_of(
+    name: str, tabs: Mapping[str, Sequence[SectionTab]]
+) -> SettingsPane | None:
+    """``name``'s settings pane: a page of its own, or its settings sections, or none."""
+    if name in EMBEDDED_SETTINGS:
+        return SettingsPane(name, EMBEDDED_SETTINGS[name], embedded=True)
+    if tabs.get(name):
+        return SettingsPane(name, SECTIONS, tabs=tuple(tabs[name]))
+    return None
 
 
 def _place(name: str, names: list[str], order: Collection[str]) -> int:

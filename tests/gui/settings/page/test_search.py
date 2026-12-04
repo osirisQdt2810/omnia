@@ -5,15 +5,15 @@ from __future__ import annotations
 from omnia.core.i18n import Text
 from omnia.core.plugin import Band, Bands, ConfigField
 from omnia.gui.settings.page import SearchIndex, category_models
-from tests.gui.settings.page.fixtures import feature
+from tests.gui.settings.page.fixtures import feature, section_tab
 
 
-def _index(fields=None, settings=()) -> list[dict]:
+def _index(fields=None, tabs=None) -> list[dict]:
     groups = [
         ("Reviewing", [feature("voice_answer", name="Voice Answer")]),
         ("AI", [feature("smart_notes", name="Smart Notes", custom=True)]),
     ]
-    categories = category_models(groups, settings_categories=settings)
+    categories = category_models(groups, settings_tabs=tabs)
     return SearchIndex.build(categories, fields or {}).payload()
 
 
@@ -28,21 +28,53 @@ class TestTheIndex:
             "key": "",
             "action": "",
             "target": "",
+            "tab": "",
         } in entries
 
-    def test_every_window_is_found_with_its_op_and_category(self):
-        ai = [e for e in _index() if e["action"] == "ai-settings"]
+    def test_a_categorys_settings_are_found_by_their_name(self):
+        ai = [e for e in _index() if e["pane"] == "settings:AI"]
 
         assert ai == [
             {
-                "label": "Settings",
+                "label": "AI settings",
                 "where": "AI",
-                "pane": "",
+                "pane": "settings:AI",
                 "key": "",
-                "action": "ai-settings",
-                "target": "AI",
+                "action": "",
+                "target": "",
+                "tab": "",
             }
         ]
+
+    def test_a_setting_on_a_settings_tab_opens_that_pane_on_that_tab(self):
+        groups = [("Grading", [feature("typed_accuracy", name="Typing Accuracy")])]
+        fields = {
+            "display_interval": [ConfigField("show_interval", "Show it", "bool", False)]
+        }
+        categories = category_models(
+            groups,
+            settings_tabs={
+                "Grading": [section_tab("display_interval", name="Interval")]
+            },
+        )
+
+        entries = SearchIndex.build(categories, fields).payload()
+
+        assert {
+            "label": "Show it",
+            "where": "Interval",
+            "pane": "settings:Grading",
+            "key": "show_interval",
+            "action": "",
+            "target": "",
+            "tab": "display_interval",
+        } in entries
+        assert {
+            "label": "Grading settings",
+            "pane": "settings:Grading",
+        }.items() <= next(
+            e for e in entries if e["label"] == "Grading settings"
+        ).items()
 
     def test_a_setting_is_found_by_its_label_under_its_feature_and_section(self):
         fields = {
