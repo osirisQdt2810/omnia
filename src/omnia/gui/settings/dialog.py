@@ -189,6 +189,7 @@ class SettingsDialog(WebDialog):
             "smart_notes": self._smart_notes_page,
             "cultivation": self._cultivation_page,
             "word_mastery": self._memory_stages_page,
+            "note_maintenance": self._note_maintenance_page,
         }
 
     def _smart_notes_page(self, host: FrameHost) -> EmbeddedPage:
@@ -204,6 +205,16 @@ class SettingsDialog(WebDialog):
             self._manager.config,
             host,
             on_saved=lambda: self._reapply("word_mastery"),
+        )
+
+    def _note_maintenance_page(self, host: FrameHost) -> EmbeddedPage:
+        """Note Maintenance's settings: set up whether it is on or off, re-applied once saved."""
+        from omnia.gui.note_maintenance.page import NoteMaintenancePage
+
+        return NoteMaintenancePage(
+            self._manager.config,
+            host,
+            on_saved=lambda: self._reapply("note_maintenance"),
         )
 
     def _reapply(self, plugin_id: str) -> None:

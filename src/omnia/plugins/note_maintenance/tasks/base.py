@@ -39,7 +39,7 @@ class OptionKind(enum.Enum):
     ``field: str = Field("Synonyms", renders_as=OptionKind.NOTE_FIELD)``
     """
 
-    #: A plain value (number, text, switch) — rendered by the shared ``ConfigFieldEditor``.
+    #: A plain value (number, text, switch) — drawn by the settings page's own rules.
     SCALAR = "scalar"
     #: ONE field name of the note type being configured — rendered as a dropdown.
     NOTE_FIELD = "note_field"
