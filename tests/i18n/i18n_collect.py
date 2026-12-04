@@ -1378,6 +1378,7 @@ class RegistryScanner:
         actions = list(settings_html.HEADER_ACTIONS)
         for group in settings_html.CATEGORY_ACTIONS.values():
             actions += list(group)
+        actions.append(settings_html.CATEGORY_SETTINGS_ACTION)
         for op, label, style in actions:
             at = _line_of(page_lines, f'"{op}"', 1)
             self._value(label, page, at, f"action {op} label", always=True)

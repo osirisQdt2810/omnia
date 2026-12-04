@@ -46,7 +46,7 @@ not play it twice on the common case.
 from __future__ import annotations
 
 import json
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 import omnia.gui.display_interval as _di_gui
 from omnia.core import anki_compat
@@ -105,7 +105,7 @@ class DisplayIntervalPlugin(FeaturePlugin):
         "Show the predicted next interval on the answer side.",
         "Hiện interval tiếp theo dự kiến ở mặt đáp án.",
     )
-    group = "Reviewing"
+    group = "Grading"
     tooltip = Text(
         "**What it is**\n"
         "- A small “interval: X” label: when you will see the card again if you "
@@ -144,13 +144,19 @@ class DisplayIntervalPlugin(FeaturePlugin):
         "- **Interval** — thời gian tới khi thẻ đến hạn lại: <5m, 3h, 4d, 2mo, 1.3y.",
     )
     usage = Text(
-        "Turn it on and show an answer: the interval label at the bottom right says "
-        "when the card comes back.",
-        "Bật tính năng rồi mở đáp án: nhãn interval ở góc dưới bên phải cho biết khi "
-        "nào thẻ quay lại.",
+        "Turn on Show the interval under Grading → Settings, then show an answer: the "
+        "interval label at the bottom right says when the card comes back.",
+        "Bật Hiện interval trong Chấm điểm → Cài đặt, rồi mở đáp án: nhãn interval ở góc "
+        "dưới bên phải cho biết khi nào thẻ quay lại.",
     )
     guide = "display-interval"
     order = 30
+    # A setting rather than a feature (ADR-041): no card, a tab of Grading's settings window.
+    # Its old card switch became ``show_interval``: until that is saved it reads the stored
+    # ``[plugins.display_interval] enabled`` (absent: off, as the card was), never writing it.
+    always_on = True
+    switch_setting = "show_interval"
+    settings_section = True
     config_model = DisplayIntervalSettings
 
     def __init__(self) -> None:
@@ -162,6 +168,9 @@ class DisplayIntervalPlugin(FeaturePlugin):
         self._published: dict[Any, dict] = {}
 
     def on_enable(self, ctx: PluginContext) -> None:
+        settings = cast(DisplayIntervalSettings, ctx.settings)
+        if not settings.show_interval:
+            return  # hidden: nothing to draw, so nothing is hooked (on_disable is idempotent)
         self._ctx = ctx
         anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.subscribe_hook("reviewer_did_show_answer", self._on_answer)

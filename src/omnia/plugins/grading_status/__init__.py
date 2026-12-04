@@ -24,7 +24,7 @@ which the bar's popover opens; both are drawn from the same report.
 
 Always on, with no card in the settings grid: it explains the pipeline rather than being a
 feature to choose. Its settings — including ``show_label``, which replaced the old on/off switch
-and starts from it — open from the Grading category's "Grading status" button.
+and starts from it — are a tab of the Grading category's settings window (ADR-041).
 """
 
 from __future__ import annotations
@@ -122,8 +122,8 @@ class GradingStatusPlugin(FeaturePlugin):
         "→ Hard by Overdue Guard, and the panel says why.\n"
         "\n"
         "**Tips**\n"
-        "- Move it to a corner of the card, show only the icon, or hide it with the "
-        "Grading status button in the Grading category.\n",
+        "- Move it to a corner of the card, show only the icon, or hide it in Grading "
+        "→ Settings → Grading Status.\n",
         "**Đây là gì**\n"
         "- Một nhãn nhỏ trong thanh dưới cùng của Anki, ngay sau nút Edit, nêu tên các "
         "tính năng có thể đổi điểm của thẻ này.\n"
@@ -142,8 +142,8 @@ class GradingStatusPlugin(FeaturePlugin):
         "→ Hard do Overdue Guard, và bảng chi tiết nói vì sao.\n"
         "\n"
         "**Mẹo**\n"
-        "- Chuyển nhãn sang một góc của thẻ, chỉ hiện biểu tượng, hoặc ẩn nhãn bằng nút "
-        "Trạng thái chấm điểm ở mục Chấm điểm.\n",
+        "- Chuyển nhãn sang một góc của thẻ, chỉ hiện biểu tượng, hoặc ẩn nhãn trong "
+        "Chấm điểm → Cài đặt → Grading Status.\n",
     )
     usage = Text(
         "Keep it on and review: the label after Edit in the bottom bar names the "
@@ -158,6 +158,8 @@ class GradingStatusPlugin(FeaturePlugin):
     # switch an earlier build stored.
     always_on = True
     switch_setting = "show_label"
+    # A tab of Grading's settings window (ADR-041), beside Display Interval.
+    settings_section = True
     config_model = GradingStatusSettings
 
     def __init__(self) -> None:
