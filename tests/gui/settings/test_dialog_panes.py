@@ -18,9 +18,9 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
+from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
-from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402
 from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
 from omnia.plugins.display_interval import DisplayIntervalPlugin  # noqa: E402
 from omnia.plugins.grading_status import GradingStatusPlugin  # noqa: E402

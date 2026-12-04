@@ -268,19 +268,17 @@ class SyncPage(EmbeddedPage):
 
         The way back (``back``) finds this page saying whom it is connected to.
         """
-        self._state = (
-            PanelState(
-                sharing=self._state.sharing,
-                machine_id=self._state.machine_id,
-                access_code=self._state.access_code,
-                local_status=self._state.local_status,
-                peer_id=peer_id,
-                peer_code=peer_code,
-                status=Text(
-                    "Connected to {machine}.", "Đã kết nối với {machine}."
-                ).format(machine=machine_name(inventory)),
-                connected=True,
-            )
+        self._state = PanelState(
+            sharing=self._state.sharing,
+            machine_id=self._state.machine_id,
+            access_code=self._state.access_code,
+            local_status=self._state.local_status,
+            peer_id=peer_id,
+            peer_code=peer_code,
+            status=Text("Connected to {machine}.", "Đã kết nối với {machine}.").format(
+                machine=machine_name(inventory)
+            ),
+            connected=True,
         )
         if self._offer is not None:
             self._offer.close()
@@ -348,5 +346,3 @@ class SyncPage(EmbeddedPage):
             status=self._state.status,
             connected=self._state.connected,
         )
-
-

@@ -12,8 +12,8 @@ install_gui_stubs()
 
 from omnia.core import i18n  # noqa: E402
 from omnia.core.i18n import Text  # noqa: E402
-from omnia.gui.sync.page import SyncPage  # noqa: E402
 from omnia.gui.sync.html import PanelState, build_sync_html  # noqa: E402
+from omnia.gui.sync.page import SyncPage  # noqa: E402
 
 
 class _Inventory:

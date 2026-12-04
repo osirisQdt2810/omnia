@@ -15,8 +15,8 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 from omnia.core.sync import MachineSettings  # noqa: E402
-from omnia.gui.sync.page import SyncPage  # noqa: E402
 from omnia.gui.sync.html import PanelState  # noqa: E402
+from omnia.gui.sync.page import SyncPage  # noqa: E402
 from omnia.gui.sync.sharing import session  # noqa: E402
 
 

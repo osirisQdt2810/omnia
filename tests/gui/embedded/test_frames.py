@@ -178,7 +178,9 @@ class TestRedrawing:
         frames._pages["settings:AI"].host.set_html("<head></head><p>again</p>")
 
         (script,) = pushed
-        assert script.startswith('window.omniaEmbed && window.omniaEmbed.mount("settings:AI", ')
+        assert script.startswith(
+            'window.omniaEmbed && window.omniaEmbed.mount("settings:AI", '
+        )
         assert "parent.omniaEmbed.send" in script and "<p>again</p>" in script
 
     def test_a_redraw_for_a_page_that_is_gone_is_dropped(self):
