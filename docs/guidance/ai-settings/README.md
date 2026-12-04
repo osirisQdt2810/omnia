@@ -13,7 +13,7 @@ them up, inside Omnia's settings.
 - **A model per feature:** give one feature a provider and model of its own; every other feature
   keeps Omnia's default.
 - **Optional local engines:** install the engines that run on your own computer, such as offline
-  voices and speech recognition.
+  voices, speech recognition and **omnia-llm**, a language model that needs no cloud account.
 - **Works on its own:** it works whether or not any AI feature is switched on, so you can set a
   provider up before you turn on the feature that needs it.
 
@@ -90,7 +90,7 @@ default, and Voice Answer keeps recognising speech on your computer.
 | **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, or a cloud or self-hosted service set up in the `[stt]` section of `providers.toml` |
 | **Per feature** | One card per AI feature, with its own provider and model for each kind of work it does |
 | **🔑 Keys** | One card per provider, with its fields, a link to its console, and for OpenRouter a live credit bar. An endpoint you added also has **↻ Load models** and, when its server supports it, a **GPU** row to stop its models or set how long they stay loaded |
-| **Native runtimes** | Optional engines that run on this computer: offline voices such as Piper and VietTTS, and the audio codec that lets cloze audio cut MP3 voices. Switch one on to install it; switch it off to remove it |
+| **Native runtimes** | Optional engines that run on this computer: **omnia-llm (local)**, a language model, at the top; offline voices such as Piper and VietTTS; and the audio codec that lets cloze audio cut MP3 voices. Switch one on to install it; switch it off to remove it (omnia-llm has buttons instead, see below) |
 
 The usage table lists the defaults, every model a Smart Notes field is set to use, and anything
 else that has been called, so a one-off test shows up too.
@@ -106,6 +106,53 @@ else that has been called, so a one-off test shows up too.
 - If the computer has no Python that suits the runtime, the first install also downloads Omnia's
   own copy of Python (25–70 MB, once); every runtime then uses it.
 - When a feature needs a runtime you have not installed, its message names this tab.
+- **omnia-llm (local)** has buttons instead of a switch: see the next section.
+
+## omnia-llm (local): a language model on this computer
+
+**omnia-llm (local)** is the first row on **Native runtimes**. It runs a small language model on
+this computer, so the AI features can work without a cloud account or a key.
+
+1. Press **Install**. Nothing is asked: Omnia installs omnia-llm, picks the model it recommends
+   for this computer's memory, downloads that model (about 1.1 GB) and the engine that runs it,
+   makes a key, and starts it. The row shows each step with its progress. **Cancel** stops the
+   install and removes what it downloaded.
+2. When the row says **Running**, it shows the **Address** and the **API key**, each with
+   **Copy**; the key stays hidden until you press **Show**. **🔑 Keys** now has an endpoint called
+   **omnia-llm (local)**.
+3. To use it, pick **omnia-llm (local)** as **Omnia’s default** on **Text**, or for one feature
+   under **Per feature**. Press **Run test** to try it: the first answer takes a few seconds while
+   the model loads.
+
+Other programs on this computer can use it too: copy the address and the key into them.
+
+| Button | What it does |
+|---|---|
+| **Restart** | Starts it again, or starts it after a Stop |
+| **Stop** | Stops it and keeps it stopped, even after Anki restarts, until you press **Restart**. Meanwhile, a feature that uses it says "omnia-llm is stopped — press Restart" |
+| **New key** | Makes a new key. A program that used the old key needs the new one |
+| **Show log** | The last lines of its log, with the key hidden |
+| **Uninstall** | Removes omnia-llm, its engine and its model from this computer. The endpoint stays in **🔑 Keys** and says "not installed" until you install it again |
+
+- Opening Settings never starts or stops it. Unless you pressed **Stop**, it starts in the
+  background when Anki opens, and stops when Anki closes.
+- It listens on this computer only, and every request needs its key.
+
+### CPU or GPU
+
+omnia-llm starts on the processor (CPU), which works on every computer. To use the GPU, open
+**🔑 Keys** → the **omnia-llm (local)** card → the **Mode** line under **GPU**:
+
+- **CPU** or **GPU**. GPU is greyed out, with the reason, when this computer cannot use it: no GPU,
+  a driver that is missing or too old, an Intel Mac, and so on.
+- Under it are the models recommended for that mode, with their size and whether they are
+  downloaded already. Click one to switch: omnia-llm downloads what is missing, then restarts in
+  that mode. Follow it on **Native runtimes**.
+- If GPU mode does not start, the row on **Native runtimes** says why; pick a CPU model on the same
+  line to go back.
+
+On the card of an omnia-llm running on another machine, the **Mode** line only shows what that
+machine can run.
 
 ## When something looks wrong
 
@@ -116,6 +163,11 @@ else that has been called, so a one-off test shows up too.
 | An endpoint you just added is missing from Smart Notes' pickers | Close Settings: Smart Notes refreshes its pickers when the window closes |
 | Voices fetched with **↻ Refresh voices** are missing from Smart Notes' pickers | The window was closed before the refresh finished. Close and reopen Smart Notes; the voices are kept, so they appear then |
 | "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** |
+| "omnia-llm is stopped — press Restart …" | You pressed **Stop**. Press **Restart** on its row under **Native runtimes** |
+| "omnia-llm is not installed — install it …" | It was uninstalled. **Install** it again, or pick another provider |
+| The omnia-llm row says **Failed** | **Show log** says why. On Windows, an antivirus may have blocked the engine: allow it, then press **Restart**. If it failed in GPU mode, pick a CPU model on its card in **🔑 Keys** |
+| The omnia-llm install stops with an error | The row names the step and the reason. Make sure the computer is online and has about 2 GB free, then press **Install** again |
+| Another program stopped working after **New key** | Give it the new key |
 | An install ends with an error | Make sure the computer is online, then switch it on again. If the error asks for a Python version, install that one from python.org first |
 | The usage table shows only the defaults | Nothing else has been used yet. Rows appear after the first call |
 | A feature fails on one computer only, naming a provider or asking for a key | Its choice under **Per feature** came with the sync, but that computer has no key for the provider. Add the key on that computer's **🔑 Keys**, or set the row back to **Omnia’s default** |

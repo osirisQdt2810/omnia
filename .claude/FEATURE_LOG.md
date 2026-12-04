@@ -21,6 +21,48 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — omnia-llm as Omnia's managed local model runtime (ADR-049)
+
+**What:** AI settings → Native runtimes gets an **omnia-llm (local)** row. **Install** (no question
+asked, off the Qt thread, cancellable) builds the venv (standalone Python when none fits),
+pip-installs omnia-llm **v0.3.0** pinned by URL + SHA-256, runs `capabilities`, `init --mode cpu`
+with the recommended model, lets omnia-llm fetch its pinned llama.cpp build and model into
+`<venv>/home`, hands it a key Omnia generates on stdin (`token adopt --stdin`), serves it at once
+(`serve --mode --exit-with-stdin`, loopback, a port fixed per machine) and registers it as the
+endpoint `custom:omnia-llm (local)` with `runtime = "omnia_llm"` and the key in the secrets store.
+The row then shows the address and key with Copy, Restart/Stop, New key, Show log (key masked)
+and Uninstall, its buttons from the pure `OmniaLlmSetup` state machine. An endpoint card's GPU row
+gains Mode (CPU | GPU) and the recommended models per mode from `/capabilities` (switchable only
+on the managed endpoint). `RuntimeWakingLLMProvider` wakes the gateway before each call to that
+endpoint. The `3rdparty/omnia-llm` submodule moves to the v0.3.0 tag, the release that brought
+Windows support, `capabilities`/`/capabilities` and the managed mode (`init`, `engines fetch`,
+`models fetch`, `token adopt --stdin`, `serve --mode --exit-with-stdin`).
+**Why:** A local model lets the AI features (and the coming Assistant) work without a cloud key, on
+macOS, Windows and Ubuntu, with nothing compiled in the add-on.
+**Files:** `src/omnia/core/runtime/omnia_llm/**` (spec, settings, capabilities, setup_state,
+endpoint_link, service, `tools/` cli/installer/leftover_engine/ports), `src/omnia/core/runtime/wakers.py`,
+`src/omnia/core/providers/endpoints/waking.py`, `hub.py` (wrap), `server_control.py`
+(`capabilities()`), `core/config/models.py` (`CustomEndpointLLMSettings.runtime`), `repository.py`
+(`omnia_llm` → `machine.toml`), `native_runtime.py` (`run_tool` cancel + home, placeholder check,
+`ensure_running(port=)`, cancel-aware Python download), `src/omnia/__init__.py` (profile-open hook),
+`gui/ai_settings/controllers/omnia_llm.py`, `gui/ai_settings/web/04-omnia-llm.js`, guides
+`docs/guidance/ai-settings/README(.vi).md`, `docs/guidance/local-server/README.md`.
+**How to verify:** `pytest tests/core/runtime tests/core/providers/endpoints tests/gui/ai_settings -q`.
+By hand: Native runtimes → omnia-llm (local) → Install → Running; Text → Run test with the
+endpoint; Stop → Run test says "press Restart"; Restart; Uninstall.
+**Notes / rollback:** Lifecycle (ADR-049): only the learner's Stop writes `desired = stopped`;
+`status()` never touches the process; `desired = running` + no gateway → the first request or the
+profile opening starts it; quitting Anki changes nothing. New persisted names (ADR-010):
+`machine.toml [omnia_llm]` (`port`, `mode`, `model`, `desired`), `[llm.custom.<label>].runtime`,
+the runtime name `omnia_llm`, the endpoint label "omnia-llm (local)", the token name `omnia`. A
+leftover engine a killed gateway left (macOS/Linux) is stopped only when its command line is this
+home's binary, else `init` gives the engine a new port. `native_runtime.py` is still ~1350 lines;
+the `process_runner.py` split stays deferred. G7 hands-on: macOS done in the PR; Windows and
+Ubuntu are the main session's. Rollback = revert the PR (the endpoint, if registered, stays an
+ordinary endpoint the learner can remove).
+
+---
+
 ## 2026-12-05 — Native runtimes: admin tools, Stop, {home}/{mode} and a server log
 
 **What:** `NativeRuntimeManager` gains `run_tool(spec, argv, *, stdin, on_line)` (an admin command
