@@ -529,6 +529,11 @@ class TestThePayloadSpeaksOmniasLanguage:
 class TestADeclaredStep:
     """``Field(step=…)``: a grid the kind's own step cannot give."""
 
+    @pytest.mark.parametrize("step", [0, -0.1])
+    def test_a_step_that_moves_nowhere_is_refused_when_written_by_hand(self, step):
+        with pytest.raises(ValueError, match="step"):
+            _field(kind="float", minimum=0.0, maximum=1.0, step=step)
+
     def test_it_replaces_the_kinds_step(self):
         field = _field(kind="float", minimum=0.3, maximum=0.95, step=0.05)
 
