@@ -213,24 +213,13 @@ class TestTheGuides:
 
         assert levels("guide.md") == levels("guide.vi.md")
 
-    @pytest.mark.parametrize(
-        ("name", "first"),
-        [
-            ("guide.md", ["## How to study", "## Grading tips", "## Install"]),
-            (
-                "guide.vi.md",
-                ["## Cách học mỗi ngày", "## Nên chấm điểm thế nào", "## Cài đặt"],
-            ),
-        ],
-    )
-    def test_the_guides_open_with_how_to_study_then_grading_tips(self, name, first):
-        lines = (SAMPLE_DIR / name).read_text(encoding="utf-8").splitlines()
-
-        assert [line for line in lines if line.startswith("## ")][:3] == first
-
-    def test_the_grading_tips_name_every_grader_and_match_the_manifest(self, sample):
+    # The sections every sample guide opens with, in order, are pinned for all three samples in
+    # test_bundled_samples.py.
+    def test_the_grading_section_names_every_grader_and_matches_the_manifest(
+        self, sample
+    ):
         guide = (SAMPLE_DIR / "guide.md").read_text(encoding="utf-8")
-        tips = guide.split("## Grading tips", 1)[1].split("\n## ", 1)[0]
+        tips = guide.split("\n## Grading\n", 1)[1].split("\n## ", 1)[0]
         rows = dict(re.findall(r"^\| \*\*([^*]+)\*\* \| ([^|]+) \|", tips, re.M))
 
         assert set(rows) == {

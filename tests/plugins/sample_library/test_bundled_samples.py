@@ -19,7 +19,7 @@ from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDo
 from tests.conftest import REPO_ROOT
 
 SHIPPED = REPO_ROOT / "samples"
-#: Every Omnia feature that can set or show a card's grade: each guide's Grading tips names all.
+#: Every Omnia feature that can set or show a card's grade: each guide's Grading section names all.
 _GRADERS = (
     "Typing Accuracy",
     "Memory Stages",
@@ -28,6 +28,34 @@ _GRADERS = (
     "Overdue Guard",
     "Grading Status",
 )
+#: The samples that ship a study guide.
+_GUIDED = ["ankivocabulary", "interview-speaking", "learning-quiz"]
+#: A sample guide's top-level sections, in order: one tab each. The first four are for the
+#: learner (what it is for, how it works, how to study, how to set up grading); everything else
+#: is a sub-section of the last one, Reference.
+_SECTIONS = {
+    "en": (
+        "## What it's for",
+        "## How it works",
+        "## How to study",
+        "## Grading",
+        "## Reference",
+    ),
+    "vi": (
+        "## Mẫu này để làm gì",
+        "## Cách mẫu hoạt động",
+        "## Cách học",
+        "## Chấm điểm",
+        "## Tra cứu",
+    ),
+}
+#: Reference sub-sections every sample guide has: terms, troubleshooting, installing/updating.
+_REFERENCE = {
+    "en": ("### Terms", "### When something looks wrong", "### Install and update"),
+    "vi": ("### Thuật ngữ", "### Khi có gì đó trông không đúng", "### Cài và cập nhật"),
+}
+#: A learner tab is read without scrolling much: at most this many non-blank source lines.
+_TAB_LINES = 30
 
 
 @pytest.fixture(scope="module")
@@ -70,7 +98,7 @@ class TestTheShippedLibrary:
             text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
             for gone in ("coming soon", "sắp có", "guide only", "nothing to install"):
                 assert gone not in text.lower(), (name, gone)
-        assert "## Install" in speaking.guide
+        assert "### Install and update" in speaking.guide
 
     def test_every_interview_top_row_ends_with_conversation_views_slot(self, catalog):
         # ADR-038: the 💬 button sits at the right end of the chips row, on both sides.
@@ -187,36 +215,28 @@ class TestTheShippedLibrary:
             by_step = sorted(priorities, key=steps.__getitem__)
             assert by_step == sorted(priorities, key=priorities.__getitem__), name
 
-    def test_both_interview_guides_have_the_same_headings(self):
-        folder = SHIPPED / "interview-speaking"
-
-        def levels(name: str) -> list[str]:
-            lines = (folder / name).read_text(encoding="utf-8").splitlines()
-            return [line.split(" ")[0] for line in lines if line.startswith("#")]
-
-        assert levels("guide.md") == levels("guide.vi.md")
-
     def test_the_guide_covers_every_card_and_points_to_speaking(self, catalog):
         guide = catalog.get("ankivocabulary").guide
 
-        for heading in ("word2mean", "mean2word", "wordweb", "## Speaking"):
-            assert heading in guide
-        assert "**Interview Speaking**" in guide
+        for card in ("word2mean", "mean2word", "wordweb"):
+            assert f"**{card}**" in _section(guide, "## How it works")
+        assert "**Interview Speaking**" in _section(guide, "## What it's for")
 
     def test_the_guide_explains_how_memory_is_measured(self, catalog):
-        guide = catalog.get("ankivocabulary").guide
+        reference = _section(catalog.get("ankivocabulary").guide, "## Reference")
 
-        assert "## How Omnia measures memory" in guide
+        assert "### How Omnia measures memory" in reference
         for fact in ("S = 30 days", "about 0.99", "about 0.74", "decay of about 0.15"):
-            assert fact in guide
+            assert fact in reference
 
     def test_the_guide_explains_how_answers_are_graded(self, catalog):
         guide = catalog.get("ankivocabulary").guide
+        reference = _section(guide, "## Reference")
 
-        assert "## How your answers are graded" in guide
+        assert "### How your answers are graded" in reference
         # the numbers it quotes are the plugins' defaults: keep them in step
         for fact in ("over 60 seconds", "at least **2 days**", "**0.8**", "**7 days**"):
-            assert fact in guide
+            assert fact in reference
         for plugin in (
             "Typing Accuracy",
             "Memory Stages",
@@ -225,9 +245,7 @@ class TestTheShippedLibrary:
         ):
             assert plugin in guide
 
-    @pytest.mark.parametrize(
-        "sample_id", ["ankivocabulary", "interview-speaking", "learning-quiz"]
-    )
+    @pytest.mark.parametrize("sample_id", _GUIDED)
     def test_every_guide_has_a_vietnamese_version_of_the_same_shape(
         self, catalog, sample_id
     ):
@@ -239,24 +257,48 @@ class TestTheShippedLibrary:
         # same structure: the same number of sections and sub-sections, tables and rows
         for prefix in ("# ", "## ", "### ", "| "):
             assert _count_lines(vietnamese, prefix) == _count_lines(english, prefix)
+        # ...and the same headings in the same order
+        assert _heading_levels(vietnamese) == _heading_levels(english)
 
-    @pytest.mark.parametrize(
-        "sample_id", ["ankivocabulary", "interview-speaking", "learning-quiz"]
-    )
-    @pytest.mark.parametrize(
-        ("language", "heading"),
-        [("en", "## Grading tips"), ("vi", "## Nên chấm điểm thế nào")],
-    )
-    def test_every_guide_has_grading_tips_near_the_top(
-        self, catalog, sample_id, language, heading
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_every_guide_has_the_learner_first_sections_in_order(
+        self, catalog, sample_id, language
+    ):
+        # Decision 14: one tab per top-level section, so the set and order are the tabs.
+        guide = catalog.get(sample_id).guide_in(language)
+
+        assert [line for line in guide.splitlines() if line.startswith("## ")] == list(
+            _SECTIONS[language]
+        )
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_the_learner_tabs_are_short_and_the_rest_is_reference(
+        self, catalog, sample_id, language
     ):
         guide = catalog.get(sample_id).guide_in(language)
-        sections = [line for line in guide.splitlines() if line.startswith("## ")]
-        tips = guide.split(heading, 1)[1].split("\n## ", 1)[0]
+        *learner, reference = _SECTIONS[language]
 
-        assert heading in sections[:2]
+        for heading in learner:
+            body = _section(guide, heading)
+            assert "\n### " not in body, heading  # sub-sections belong to Reference
+            lines = [line for line in body.splitlines()[1:] if line.strip()]
+            assert len(lines) <= _TAB_LINES, (heading, len(lines))
+        for heading in _REFERENCE[language]:
+            assert heading in _section(guide, reference), heading
+
+    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_every_guide_sets_up_every_grader_in_its_grading_section(
+        self, catalog, sample_id, language
+    ):
+        grading = _section(
+            catalog.get(sample_id).guide_in(language), _SECTIONS[language][3]
+        )
+
         for grader in _GRADERS:
-            assert f"**{grader}" in tips, grader
+            assert f"**{grader}" in grading, grader
 
     def test_the_vietnamese_guide_keeps_the_card_names_and_the_numbers(self, catalog):
         guide = catalog.get("ankivocabulary").guide_in("vi")
@@ -665,3 +707,18 @@ def _render(template: str, fields: dict[str, str]) -> str:
 
 def _count_lines(text: str, prefix: str) -> int:
     return sum(1 for line in text.splitlines() if line.startswith(prefix))
+
+
+def _heading_levels(text: str) -> list[str]:
+    return [line.split(" ")[0] for line in text.splitlines() if line.startswith("#")]
+
+
+def _section(guide: str, heading: str) -> str:
+    """The top-level section ``heading`` opens, up to the next one (its tab's text)."""
+    lines = guide.splitlines()
+    start = lines.index(heading)
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
+        len(lines),
+    )
+    return "\n".join(lines[start:end])
