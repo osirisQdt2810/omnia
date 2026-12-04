@@ -19,9 +19,10 @@ from collections.abc import Sequence
 from omnia.core import i18n
 from omnia.core.i18n import Text, t, tr
 from omnia.gui.settings.page.entries import (
-    OMNIA_ACTIONS,
+    OMNIA_PANES,
     CategoryModel,
     FeatureModel,
+    OmniaPane,
     SettingsPane,
     WindowAction,
 )
@@ -53,7 +54,7 @@ class Sidebar:
             '<div class="omnia-brand">'
             f'<span class="omnia-brand-mark">{icon_svg(ICONS["logo"])}</span>'
             '<span class="omnia-brand-name">Omnia</span>'  # i18n: keep (the add-on's name)
-            f'{"".join(self._omnia_action_html(action) for action in OMNIA_ACTIONS)}'
+            f'{"".join(self._omnia_pane_html(pane) for pane in OMNIA_PANES)}'
             "</div>"
             f"{self._search_html()}"
             f'<nav class="omnia-nav-list" aria-label="{html.escape(t("Settings", "Cài đặt"))}">'
@@ -121,19 +122,20 @@ class Sidebar:
             "</button>"
         )
 
-    @staticmethod
-    def _omnia_action_html(action: WindowAction) -> str:
-        """A window of the whole add-on (Sync), as a button on Omnia's own row.
+    def _omnia_pane_html(self, pane: OmniaPane) -> str:
+        """A pane of the whole add-on (Sync), as a button on Omnia's own row.
 
-        Its fill and readout show a background job's progress (a pull), driven by the page
-        (``setActionProgress``); its tooltip names it, and says how far the job has got.
+        Its fill and readout show its background job's progress (a pull), driven by the page
+        (``setActionProgress``, by ``data-job``); its tooltip names it, and says how far the job
+        has got. Marked while its pane is open.
         """
-        name = html.escape(tr(action.label))
+        name = html.escape(tr(pane.label))
         return (
             f'<button type="button" class="omnia-side-btn omnia-brand-action" '
-            f'data-action="{html.escape(action.op)}" aria-label="{name}">'
+            f'data-pane="{html.escape(pane.id)}" data-job="{html.escape(pane.job)}" '
+            f'aria-label="{name}"{self._current_attr(pane.id)}>'
             '<span class="omnia-action-fill" aria-hidden="true"></span>'
-            f"{icon_svg(action.icon)}"
+            f"{icon_svg(pane.look.icon)}"
             '<span class="omnia-side-tip">'
             f'<span class="omnia-side-tip-name">{name}</span>'
             '<span class="omnia-action-tip" role="status"></span></span>'

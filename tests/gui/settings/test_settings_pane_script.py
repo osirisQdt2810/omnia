@@ -299,3 +299,18 @@ class TestTheAiSettingsInAFrame:
             "data": {"id": "settings:AI", "message": 'omnia:{"op":"x"}'},
         }
         assert answer == {"ok": 1}
+
+    def test_a_page_redrawn_whole_waits_for_its_new_document(self, run_in_page, page):
+        doc, loaded, queued, ran = _run(
+            run_in_page,
+            page,
+            "fire(aiGear, 'click'); fire(frame, 'load');"
+            "window.omniaEmbed.mount('settings:AI', '<p>again</p>');"
+            "window.omniaEmbed.run('settings:AI', 'later();');"
+            "out.push(frame.srcdoc); out.push(frame.getAttribute('data-loaded'));"
+            "out.push(frame.contentWindow.ran.slice());"
+            "fire(frame, 'load'); out.push(frame.contentWindow.ran.slice());",
+        )
+
+        assert doc == "<p>again</p>" and loaded == "false"
+        assert queued == [] and ran == ["later();"]

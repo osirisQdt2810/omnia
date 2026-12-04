@@ -17,7 +17,8 @@ What follows depends on the feature:
 A category's settings pane (``SettingsPane``) has the same header without a switch, and either
 its settings sections, one tab each, whose forms the page fills when the pane opens (Grading,
 ADR-041), or a frame in which the page that holds them is drawn (the AI settings,
-``gui/settings/embedded``).
+``gui/embedded``). A pane of the whole add-on (Sync) is drawn the same way, with "Omnia" above
+its title.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -28,7 +29,14 @@ import html
 from collections.abc import Sequence
 
 from omnia.core.i18n import t, tr
-from omnia.gui.settings.page.entries import CategoryModel, FeatureModel, SettingsPane
+from omnia.gui.settings.page.entries import (
+    OMNIA_PANES,
+    CategoryModel,
+    FeatureModel,
+    OmniaPane,
+    PaneLook,
+    SettingsPane,
+)
 from omnia.gui.settings.page.markup import ICONS, icon_svg, switch_html, tip_html
 
 
@@ -37,7 +45,7 @@ class Panes:
 
     Args:
         categories: The categories, in display order: a pane per feature in them, and one for
-            each category's settings.
+            each category's settings. The panes of the whole add-on (Sync) come last.
     """
 
     def __init__(self, categories: Sequence[CategoryModel]) -> None:
@@ -59,6 +67,9 @@ class Panes:
                         shown=category.settings.id == shown,
                     )
                 )
+        panes.extend(
+            self._omnia_html(pane, shown=pane.id == shown) for pane in OMNIA_PANES
+        )
         return "\n".join(panes)
 
     def _pane_html(
@@ -178,29 +189,70 @@ class Panes:
         cls, category: CategoryModel, pane: SettingsPane, *, shown: bool
     ) -> str:
         """A category's settings pane: a header with no switch, then its tabs or its page."""
-        pane_id = html.escape(pane.id)
         title = pane.title(category.title)
-        kind = "embedded" if pane.embedded else "sections"
-        body = (
-            f'<iframe class="omnia-embed-frame" data-embed="{pane_id}" '
-            f'aria-label="{html.escape(title)}"></iframe>'
-            if pane.embedded
-            else cls._sections_html(pane)
+        return cls._page_pane_html(
+            pane.id,
+            crumb=category.title,
+            title=title,
+            look=pane.look,
+            body=(
+                cls._frame_html(pane.id, title)
+                if pane.embedded
+                else cls._sections_html(pane)
+            ),
+            kind="embedded" if pane.embedded else "sections",
+            shown=shown,
         )
+
+    @classmethod
+    def _omnia_html(cls, pane: OmniaPane, *, shown: bool) -> str:
+        """A pane of the whole add-on (Sync): its header, then its page in a frame."""
+        title = tr(pane.label)
+        return cls._page_pane_html(
+            pane.id,
+            crumb="Omnia",  # i18n: keep (the add-on's name)
+            title=title,
+            look=pane.look,
+            body=cls._frame_html(pane.id, title),
+            kind="embedded",
+            shown=shown,
+        )
+
+    @staticmethod
+    def _frame_html(pane_id: str, title: str) -> str:
+        """The frame a page of its own is drawn in (``gui/embedded``), named for a reader."""
         return (
-            f'<section class="omnia-pane omnia-settings-pane" data-pane="{pane_id}" '
-            f'data-kind="{kind}" data-hue="{html.escape(pane.look.hue)}" '
-            f'aria-labelledby="omnia-pane-title-{pane_id}"{"" if shown else " hidden"}>'
+            f'<iframe class="omnia-embed-frame" data-embed="{html.escape(pane_id)}" '
+            f'aria-label="{html.escape(title)}"></iframe>'
+        )
+
+    @staticmethod
+    def _page_pane_html(
+        pane_id: str,
+        *,
+        crumb: str,
+        title: str,
+        look: PaneLook,
+        body: str,
+        kind: str,
+        shown: bool,
+    ) -> str:
+        """A pane that is not a feature: a header with no switch, then ``body``."""
+        escaped = html.escape(pane_id)
+        return (
+            f'<section class="omnia-pane omnia-settings-pane" data-pane="{escaped}" '
+            f'data-kind="{kind}" data-hue="{html.escape(look.hue)}" '
+            f'aria-labelledby="omnia-pane-title-{escaped}"{"" if shown else " hidden"}>'
             '<header class="omnia-pane-head">'
-            f'<span class="omnia-pane-ico" aria-hidden="true">{icon_svg(pane.look.icon)}</span>'
+            f'<span class="omnia-pane-ico" aria-hidden="true">{icon_svg(look.icon)}</span>'
             '<div class="omnia-pane-titles">'
-            f'<div class="omnia-crumb">{html.escape(category.title)}</div>'
+            f'<div class="omnia-crumb">{html.escape(crumb)}</div>'
             '<div class="omnia-pane-title-row">'
-            f'<h1 class="omnia-pane-title" id="omnia-pane-title-{pane_id}" tabindex="-1">'
+            f'<h1 class="omnia-pane-title" id="omnia-pane-title-{escaped}" tabindex="-1">'
             f"{html.escape(title)}</h1>"
             "</div></div>"
             '<div class="omnia-pane-actions"></div>'
-            f'<p class="omnia-pane-desc">{html.escape(tr(pane.look.blurb))}</p>'
+            f'<p class="omnia-pane-desc">{html.escape(tr(look.blurb))}</p>'
             "</header>"
             f'<div class="omnia-pane-body">{body}</div>'
             "</section>"

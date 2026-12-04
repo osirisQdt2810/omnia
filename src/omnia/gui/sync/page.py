@@ -1,8 +1,10 @@
-"""The Sync dialog: thin Qt glue over the sync seam.
+"""The Sync page: thin glue over the sync seam, drawn in the Sync pane of the settings window.
 
 Everything that decides anything lives in :mod:`omnia.core.sync` and is pure; this owns the
-window and the four ``pycmd`` ops the page sends. The socket's lifetime belongs to
-:mod:`omnia.gui.sync.sharing.session`, which outlives this window on purpose.
+page and the four ``pycmd`` ops it sends. The socket's lifetime belongs to
+:mod:`omnia.gui.sync.sharing.session`, which outlives this page on purpose. Once the other
+computer answers, the pane shows what it has (:class:`~omnia.gui.sync.offer.page.OfferPage`) in
+place of this page, with the way back.
 
 Two things are deliberate about the shape:
 
@@ -15,7 +17,8 @@ Two things are deliberate about the shape:
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, Optional
 
 from omnia.core import anki_compat
 from omnia.core.i18n import Text, message_of, t
@@ -31,11 +34,12 @@ from omnia.core.sync import (
     parse_machine_id,
     parse_passcode,
 )
+from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.sync.html import PanelState, build_sync_html
 from omnia.gui.sync.offer.html import machine_name
+from omnia.gui.sync.offer.page import OfferPage
 from omnia.gui.sync.sharing import session
 from omnia.gui.sync.sharing.collect import inventory_reader
-from omnia.gui.web_dialog import WebDialog
 
 logger = get_logger("sync")
 
@@ -57,31 +61,45 @@ _PORT_TAKEN = Text(
 )
 
 
-class SyncDialog(WebDialog):
-    """Shows this machine's ID, and asks the other machine what it has."""
+class SyncPage(EmbeddedPage):
+    """Shows this machine's ID, and asks the other machine what it has.
 
-    def __init__(self, repo: Any, parent: Any = None) -> None:
+    Args:
+        repo: The config repository (this machine's settings, the remembered peer).
+        host: Where the page is drawn: it is redrawn whole as its state changes.
+    """
+
+    def __init__(self, repo: Any, host: FrameHost) -> None:
         self._repo = repo
+        self._host = host
         self._settings = MachineSettings(repo)
         self._inventory = inventory_reader(repo)
-        # Held so the picker is not garbage-collected the moment this method returns — it is
-        # shown, not exec'd, so nothing else on the Python side refers to it.
-        self._offer: Any = None
+        # What the other computer has, on screen in place of this page once it answered.
+        self._offer: Optional[OfferPage] = None
         self._client: Any = None
         self._state = self._initial_state()
-        super().__init__(
-            parent,
-            title=_window_title(),
-            html=self._render(),
-            handlers={
-                "sharing": self._on_sharing,
-                "connect": self._on_connect,
-                "copy": self._on_copy,
-                "regenerate": self._on_regenerate,
-            },
-            width=620,
-            height=560,
-        )
+
+    def html(self) -> str:
+        """What the pane shows: the picker once the other computer answered, else this page."""
+        return self._offer.html() if self._offer is not None else self._render()
+
+    def ops(self) -> Mapping[str, PageOp]:
+        """This page's ops, and the picker's while it is on screen (with its way back)."""
+        ops: dict[str, PageOp] = {
+            "sharing": self._on_sharing,
+            "connect": self._on_connect,
+            "copy": self._on_copy,
+            "regenerate": self._on_regenerate,
+        }
+        if self._offer is not None:
+            ops.update(self._offer.ops())
+            ops["back"] = self._on_back
+        return ops
+
+    def close(self) -> None:
+        """The pane is gone: the picker stops watching a pull (the pull itself carries on)."""
+        if self._offer is not None:
+            self._offer.close()
 
     # --- state ------------------------------------------------------------------------
     def _initial_state(self) -> PanelState:
@@ -113,24 +131,24 @@ class SyncDialog(WebDialog):
         return build_sync_html(self._state, dark=theme_manager.night_mode)
 
     def _show(self, state: PanelState) -> None:
-        """Adopt ``state`` and rebuild the page in place.
+        """Adopt ``state`` and rebuild the page in place, unless the picker is on screen.
 
         A whole re-render rather than a patch per op: partial updates would mean every op
         knowing how its answer changes every other part of the page, which is how a panel ends
-        up showing a stale ID beside a fresh status.
+        up showing a stale ID beside a fresh status. The panel's sentences are kept as pairs
+        where they are pairs, so a page drawn after a language switch rewords them too.
         """
         self._state = state
-        self.set_html(self._render())
+        if self._offer is None:
+            self._host.set_html(self._render())
 
-    def relanguage(self) -> None:
-        """Redraw the window in Omnia's current language (the settings page's EN | VI switch).
-
-        The panel's sentences are kept as pairs where they are pairs, so the redraw rewords
-        them too.
-        """
-        # Modal today, so a switch cannot reach it while open; kept for when it becomes non-modal.
-        self.setWindowTitle(_window_title())
-        self.set_html(self._render())
+    def _on_back(self, _data: dict[str, Any]) -> dict[str, Any]:
+        """From the picker back to this page, which says whom it is connected to."""
+        if self._offer is not None:
+            self._offer.close()
+            self._offer = None
+        self._host.set_html(self._render())
+        return {}
 
     # --- ops --------------------------------------------------------------------------
     def _on_sharing(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -246,34 +264,28 @@ class SyncDialog(WebDialog):
 
     # --- callbacks ---------------------------------------------------------------------
     def _show_offer(self, peer_id: str, peer_code: str, inventory: Any) -> None:
-        """Say it connected, then open what the other machine has in its own window."""
-        self._show(
-            PanelState(
-                sharing=self._state.sharing,
-                machine_id=self._state.machine_id,
-                access_code=self._state.access_code,
-                local_status=self._state.local_status,
-                peer_id=peer_id,
-                peer_code=peer_code,
-                status=Text(
-                    "Connected to {machine}.", "Đã kết nối với {machine}."
-                ).format(machine=machine_name(inventory)),
-                connected=True,
-            )
+        """Remember it connected, and show what the other machine has in this page's place.
+
+        The way back (``back``) finds this page saying whom it is connected to.
+        """
+        self._state = PanelState(
+            sharing=self._state.sharing,
+            machine_id=self._state.machine_id,
+            access_code=self._state.access_code,
+            local_status=self._state.local_status,
+            peer_id=peer_id,
+            peer_code=peer_code,
+            status=Text("Connected to {machine}.", "Đã kết nối với {machine}.").format(
+                machine=machine_name(inventory)
+            ),
+            connected=True,
         )
-        # Deferred, like every other webview this add-on opens from inside a callback: a nested
-        # AnkiWebView built synchronously here loads with full content and never composites,
-        # which reads as a blank window. A 0ms timer lets this return first.
-        from aqt.qt import QTimer
-
-        QTimer.singleShot(0, lambda: self._open_offer(inventory, self._client))
-
-    def _open_offer(self, inventory: Any, client: Any) -> None:
-        from omnia.gui.sync.offer.dialog import open_offer_dialog
-
+        if self._offer is not None:
+            self._offer.close()
         # The client goes with it: the picker is where the copying is started from, and a picker
         # that could only list would have to build a second one from numbers it does not hold.
-        self._offer = open_offer_dialog(inventory, client, self._repo, self)
+        self._offer = OfferPage(inventory, self._client, self._repo, self._host)
+        self._host.set_html(self._offer.html())
 
     def _show_failure(self, peer_id: str, peer_code: str, exc: BaseException) -> None:
         # A SyncError already carries the sentence that names its own fix; anything else is a bug
@@ -334,12 +346,3 @@ class SyncDialog(WebDialog):
             status=self._state.status,
             connected=self._state.connected,
         )
-
-
-def _window_title() -> str:
-    return t("Omnia — Sync", "Omnia — Đồng bộ")
-
-
-def open_sync_dialog(repo: Any, parent: Any = None) -> None:
-    """Open the panel. The one entry point the settings page's action tile reaches."""
-    SyncDialog(repo, parent).exec()

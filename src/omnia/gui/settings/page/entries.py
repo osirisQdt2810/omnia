@@ -81,22 +81,6 @@ class WindowAction:
 
 _SLIDERS = "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1.5 14h5 M9.5 8h5 M17.5 16h5"
 
-#: Sync: copy decks and settings from another computer. It belongs to the whole add-on, so it
-#: sits on Omnia's own row at the top of the sidebar, not in a category.
-SYNC = WindowAction(
-    op="sync",
-    label=Text("Sync", "Đồng bộ"),
-    blurb=Text(
-        "Copy decks and settings from your other computer.",
-        "Chép deck và cài đặt từ máy tính kia của bạn.",
-    ),
-    icon=(
-        "M4 12a8 8 0 0 1 13.7-5.7L20 8.5 M20 4v4.5h-4.5 "
-        "M20 12a8 8 0 0 1-13.7 5.7L4 15.5 M4 20v-4.5h4.5"
-    ),
-    hue="blue",
-)
-
 
 @dataclass(frozen=True)
 class PaneLook:
@@ -207,8 +191,48 @@ SAMPLES = WindowAction(
     hue="cyan",
 )
 
-#: Omnia's own windows, which belong to no category: buttons on Omnia's row of the sidebar.
-OMNIA_ACTIONS: tuple[WindowAction, ...] = (SYNC,)
+
+@dataclass(frozen=True)
+class OmniaPane:
+    """A pane of the whole add-on, belonging to no category: a page drawn in a frame.
+
+    Opened from a button on Omnia's own row of the sidebar.
+
+    Attributes:
+        id: The pane's id on the page (``omnia:sync``): never a plugin id, which has no colon.
+        label: Its name: the pane's title, and its button's tooltip (a ``Text`` pair).
+        look: Its blurb, icon and hue.
+        job: The background job whose progress its button shows (``setActionProgress``), or "".
+    """
+
+    id: str
+    label: str
+    look: PaneLook
+    job: str = ""
+
+
+#: Sync: copy decks and settings from another computer. It belongs to the whole add-on, so it
+#: sits on Omnia's own row at the top of the sidebar, not in a category; its button shows a pull
+#: in progress.
+SYNC = OmniaPane(
+    id="omnia:sync",
+    label=Text("Sync", "Đồng bộ"),
+    look=PaneLook(
+        blurb=Text(
+            "Copy decks and settings from your other computer.",
+            "Chép deck và cài đặt từ máy tính kia của bạn.",
+        ),
+        icon=(
+            "M4 12a8 8 0 0 1 13.7-5.7L20 8.5 M20 4v4.5h-4.5 "
+            "M20 12a8 8 0 0 1-13.7 5.7L4 15.5 M4 20v-4.5h4.5"
+        ),
+        hue="blue",
+    ),
+    job="sync",
+)
+
+#: The panes of the whole add-on: buttons on Omnia's row of the sidebar.
+OMNIA_PANES: tuple[OmniaPane, ...] = (SYNC,)
 
 #: Windows that belong to ONE category, listed after its features: where the features that use
 #: them are. Keyed by the group NAME a plugin declares. A category listed here is shown even

@@ -1,5 +1,5 @@
   /**
-   * Settings page — a page drawn in a pane's frame (gui/settings/embedded): the AI settings. The
+   * Settings page — a page drawn in a pane's frame (gui/embedded): the AI settings. The
    * page keeps its own document, sheet, script and ops; it is drawn in the frame the first time
    * its pane opens, and stays there while the window is open, so coming back finds it as it was
    * left. Anki's bridge is in this document only, so the framed page's messages come here
@@ -66,6 +66,11 @@
   });
 
   window.omniaEmbed = {
+    /**
+     * Draw a page anew in its pane's frame: one that redraws itself whole, or shows another of
+     * its documents.
+     */
+    mount: mountEmbed,
     /**
      * A framed page's message, sent on to Python with the pane it came from.
      * @param {string} id The pane's id.

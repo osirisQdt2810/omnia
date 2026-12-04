@@ -104,9 +104,15 @@ class TestTheSidebar:
             html.index('<div class="omnia-brand">') : html.index('class="omnia-search"')
         ]
 
-        assert 'data-action="sync" aria-label="Sync"' in brand
-        assert brand.index(">Omnia<") < brand.index('data-action="sync"')
+        assert 'data-pane="omnia:sync" data-job="sync" aria-label="Sync"' in brand
+        assert brand.index(">Omnia<") < brand.index('data-pane="omnia:sync"')
         assert '<span class="omnia-action-tip" role="status"></span>' in brand
+        assert "data-action" not in brand  # a pane, never a window
+
+    def test_an_open_sync_pane_marks_its_button(self):
+        html = _sidebar(current="omnia:sync")
+
+        assert re.search(r'data-pane="omnia:sync"[^>]*aria-current="page"', html)
 
     def test_a_window_entry_never_claims_a_pane(self):
         # The page opens a pane for `data-pane`; a window wearing it would open nothing.

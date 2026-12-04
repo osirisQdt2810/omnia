@@ -1,11 +1,13 @@
-"""The picker window: what the other machine has, and what to take.
+"""The picker: what the other machine has, and what to take.
 
-Separate from :class:`~omnia.gui.sync.dialog.SyncDialog` because they are separate jobs. Pairing
-is done once per pair of machines and then never looked at again; picking is the thing somebody
-comes back to. Sharing one window would mean the ID and the access code scrolling away exactly
-when the other machine's owner is trying to read them out.
+Shown in the Sync pane in place of the pairing page (:class:`~omnia.gui.sync.page.SyncPage`)
+once the other computer answers, with the way back to it. A page of its own rather than more
+rows under the pairing panel, because they are separate jobs: pairing is done once per pair of
+machines and then never looked at again; picking is the thing somebody comes back to, and
+sharing one page would mean the ID and the access code scrolling away exactly when the other
+machine's owner is trying to read them out.
 
-Thin Qt glue. The tree's behaviour is in the page, the selection rules are in
+Thin glue. The tree's behaviour is in the page, the selection rules are in
 :mod:`omnia.core.sync.pull.tree`, and the markup is in :mod:`omnia.gui.sync.offer.html`.
 """
 
@@ -13,28 +15,35 @@ from __future__ import annotations
 
 import contextlib
 import json
-from typing import Any, Optional
+from collections.abc import Mapping
+from typing import Any
 
 from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
 from omnia.core.sync.protocol.package import PackageError, PackageRequest
 from omnia.core.sync.pull.progress import DONE, FAILED
 from omnia.core.sync.pull.selection import OfferSelection
-from omnia.gui.sync.offer.html import build_offer_html, machine_name
-from omnia.gui.web_dialog import WebDialog
+from omnia.gui.embedded import FrameHost, PageOp
+from omnia.gui.sync.offer.html import build_offer_html
 
 logger = get_logger("sync")
 
 
-class OfferDialog(WebDialog):
-    """Shows one machine's decks, note types and settings, and takes a selection."""
+class OfferPage:
+    """Shows one machine's decks, note types and settings, and takes a selection.
 
-    def __init__(
-        self, inventory: Any, client: Any = None, repo: Any = None, parent: Any = None
-    ) -> None:
+    Args:
+        inventory: What the other machine has.
+        client: The connection to it, which the copying goes through.
+        repo: The config repository (the duplicate policy is remembered there).
+        host: Where the page is drawn: a pull's progress is pushed into it.
+    """
+
+    def __init__(self, inventory: Any, client: Any, repo: Any, host: FrameHost) -> None:
         self._inventory = inventory
         self._client = client
         self._repo = repo
+        self._host = host
         self._timer: Any = None
         self._job: Any = None
         # The selection lives HERE, not in the page. What a click means is a rule with corners
@@ -43,33 +52,27 @@ class OfferDialog(WebDialog):
         # wrong: the script read its own set while still mutating it, and every expandable
         # sibling of a picked deck came out half-selected.
         self._selection = OfferSelection(inventory)
-        super().__init__(
-            parent,
-            title=self._window_title(),
-            html=self._render(),
-            handlers={
-                "pick_deck": self._on_pick_deck,
-                "toggle_note_type": self._on_toggle_note_type,
-                "pick_feature": self._on_pick_feature,
-                "check": self._on_check,
-                "set_policy": self._on_set_policy,
-                "pull": self._on_pull,
-            },
-            width=640,
-            height=620,
-        )
 
-    def _render(self) -> str:
+    def html(self) -> str:
+        """The picker's document, in Omnia's current language."""
         from aqt.theme import theme_manager
 
         return build_offer_html(self._inventory, dark=theme_manager.night_mode)
 
-    def _window_title(self) -> str:
-        return t(
-            "Omnia — Sync from {machine}",
-            "Omnia — Đồng bộ từ {machine}",
-            machine=machine_name(self._inventory),
-        )
+    def ops(self) -> Mapping[str, PageOp]:
+        """The picker's ops (its way back is the pairing page's, ``back``)."""
+        return {
+            "pick_deck": self._on_pick_deck,
+            "toggle_note_type": self._on_toggle_note_type,
+            "pick_feature": self._on_pick_feature,
+            "check": self._on_check,
+            "set_policy": self._on_set_policy,
+            "pull": self._on_pull,
+        }
+
+    def close(self) -> None:
+        """The picker leaves the screen: stop watching the pull (which carries on)."""
+        self._stop_watching()
 
     def _on_pick_deck(self, data: dict[str, Any]) -> dict[str, Any]:
         """Toggle one deck. Answers for the note types too — they follow the decks."""
@@ -154,9 +157,9 @@ class OfferDialog(WebDialog):
     def _on_pull(self, _data: dict[str, Any]) -> dict[str, Any]:
         """Start copying what was picked.
 
-        Returns at once. The pull outlives this window on purpose — the user can close it and
-        carry on studying — so progress is PUSHED in while the window happens to be open, rather
-        than the page asking for it.
+        Returns at once. The pull outlives this page on purpose — the user can leave it and
+        carry on studying — so progress is PUSHED in while the page happens to be on screen,
+        rather than the page asking for it.
         """
         from omnia.gui.sync.pull.job import PullRefusedError, start_pull
 
@@ -167,8 +170,8 @@ class OfferDialog(WebDialog):
         if self._client is None:
             return {
                 "refused": t(
-                    "This window is not connected to the other computer any more.",
-                    "Cửa sổ này không còn kết nối với máy tính kia nữa.",
+                    "This page is not connected to the other computer any more.",
+                    "Trang này không còn kết nối với máy tính kia nữa.",
                 )
             }
 
@@ -195,20 +198,22 @@ class OfferDialog(WebDialog):
     def _watch(self) -> None:
         """Repaint the strip a few times a second while a pull is running.
 
-        A timer rather than a callback from the job: the job outlives this window, and a callback
-        held by a closed dialog is a call into a deleted webview. Polling means a window that is
-        gone simply stops asking.
+        A timer rather than a callback from the job: the job outlives this page, and a callback
+        held by a page that is gone is a call into a deleted webview. Polling means a page that
+        is gone simply stops asking (:meth:`close`).
         """
         from aqt import mw
 
         if self._timer is not None:
             return
-        self._timer = mw.progress.timer(400, self._tick, True, parent=self)
+        self._timer = mw.progress.timer(
+            400, self._tick, True, parent=self._host.parent_widget()
+        )
         self._tick()
 
     def _tick(self) -> None:
-        # The job THIS window started, not whatever is current: a pull can finish between two
-        # ticks, and a window that looked up "the current pull" would find it gone and never
+        # The job THIS page started, not whatever is current: a pull can finish between two
+        # ticks, and a page that looked up "the current pull" would find it gone and never
         # show the outcome it was waiting for.
         job = self._job
         if job is None:
@@ -216,7 +221,7 @@ class OfferDialog(WebDialog):
             return
         progress = job.snapshot()
         finished = progress.phase in (DONE, FAILED)
-        self.eval_js(
+        self._host.eval_js(
             "window.omniaSync && window.omniaSync.showProgress("
             + json.dumps(
                 {
@@ -236,12 +241,3 @@ class OfferDialog(WebDialog):
             # A timer whose Qt parent has already gone raises rather than no-opping.
             with contextlib.suppress(Exception):
                 timer.stop()
-
-
-def open_offer_dialog(
-    inventory: Any, client: Any = None, repo: Any = None, parent: Any = None
-) -> Optional[OfferDialog]:
-    """Open the picker for ``inventory``."""
-    dialog = OfferDialog(inventory, client, repo, parent)
-    dialog.show()
-    return dialog

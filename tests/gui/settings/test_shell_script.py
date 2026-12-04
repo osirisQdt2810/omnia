@@ -44,7 +44,9 @@ const navA = make(features, "button", {class: "omnia-nav", "data-pane": "a"});
 const dotA = make(navA, "span", {class: "omnia-nav-state", "data-id": "a", "data-state": "off"});
 const navB = make(features, "button", {class: "omnia-nav", "data-pane": "b"});
 const windows = make(side, "div", {class: "omnia-nav-group"});
-const navSync = make(windows, "button", {class: "omnia-nav", "data-action": "sync"});
+const navSamples = make(windows, "button", {class: "omnia-nav", "data-action": "sample-library"});
+const syncButton = make(side, "button",
+  {class: "omnia-side-btn omnia-brand-action", "data-pane": "omnia:sync", "data-job": "sync"});
 const main = make(document.body, "main", {id: "omnia-main"});
 const overview = make(main, "section", {id: "omnia-overview"});
 overview.hidden = false;
@@ -74,6 +76,10 @@ function pane(id) {
 const paneA = pane("a");
 const turnOnA = make(paneA, "button", {class: "omnia-turn-on", "data-id": "a"});
 const paneB = pane("b");
+const paneSync = make(main, "section", {class: "omnia-pane", "data-pane": "omnia:sync",
+  "data-kind": "embedded"});
+paneSync.hidden = true;
+make(paneSync, "h1", {});
 const results = make(main, "section", {id: "omnia-results"});
 results.hidden = true;
 make(results, "h1", {id: "omnia-results-title"});
@@ -83,7 +89,8 @@ window.__OMNIA_SEARCH = [
   {label: "Speed", where: "Reviewing", pane: "a", key: "", action: "", target: ""},
   {label: "Record shortcut", where: "B › Recording", pane: "b", key: "shortcut",
    action: "", target: ""},
-  {label: "Sync", where: "Omnia", pane: "", key: "", action: "sync", target: ""},
+  {label: "Samples", where: "Samples", pane: "", key: "", action: "sample-library", target: ""},
+  {label: "Sync", where: "Omnia", pane: "omnia:sync", key: "", action: "", target: ""},
 ];
 pycmd = function (msg, cb) {
   calls.push(JSON.parse(msg.slice("omnia:".length)));
@@ -183,13 +190,36 @@ class TestTheRows:
     def test_a_window_entry_sends_its_op_and_opens_no_pane(self, run_in_page):
         out = _run(
             run_in_page,
-            "fire(navSync, 'click'); out.push({calls: calls, view: overview.hidden});",
+            "fire(navSamples, 'click'); out.push({calls: calls, view: overview.hidden});",
         )
 
         assert out["calls"] == [
-            {"plugin": "settings", "op": "sync", "data": {"category": ""}}
+            {"plugin": "settings", "op": "sample-library", "data": {"category": ""}}
         ]
         assert out["view"] is False
+
+    def test_the_sync_button_opens_its_pane_and_is_marked(self, run_in_page):
+        out = _run(
+            run_in_page,
+            "fire(syncButton, 'click');"
+            "out.push({calls: calls, pane: !paneSync.hidden,"
+            " marked: syncButton.getAttribute('aria-current')});",
+        )
+
+        assert out["calls"] == [
+            {"plugin": "settings", "op": "open-pane", "data": {"id": "omnia:sync"}}
+        ]
+        assert out["pane"] is True and out["marked"] == "page"
+
+    def test_a_pull_draws_its_progress_on_the_sync_button(self, run_in_page):
+        out = _run(
+            run_in_page,
+            "window.omniaSettings.setActionProgress('sync', 30, 'Copying… · 30%');",
+            "out.push({state: syncButton.getAttribute('data-progress'),"
+            " width: syncButton.style['--progress']});",
+        )
+
+        assert out == {"state": "known", "width": "30%"}
 
     def test_a_job_draws_its_count_in_the_row(self, run_in_page):
         out = _run(
@@ -245,12 +275,23 @@ class TestSearch:
     def test_a_window_is_found_and_opened_by_its_op(self, run_in_page):
         out = _run(
             run_in_page,
+            "search.value = 'samples'; fire(search, 'input');",
+            "fire(list.children[0], 'click'); out.push({calls: calls});",
+        )
+
+        assert out["calls"] == [
+            {"plugin": "settings", "op": "sample-library", "data": {"category": ""}}
+        ]
+
+    def test_sync_is_found_and_opens_its_pane(self, run_in_page):
+        out = _run(
+            run_in_page,
             "search.value = 'sync'; fire(search, 'input');",
             "fire(list.children[0], 'click'); out.push({calls: calls});",
         )
 
         assert out["calls"] == [
-            {"plugin": "settings", "op": "sync", "data": {"category": ""}}
+            {"plugin": "settings", "op": "open-pane", "data": {"id": "omnia:sync"}}
         ]
 
     def test_escape_puts_back_the_view_it_covered(self, run_in_page):
