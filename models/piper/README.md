@@ -46,10 +46,10 @@ instead.
 ## Adding a voice
 
 1. `python -m piper.download_voices <voice> --data-dir models/piper`
-2. Add it to `DOWNLOADABLE_VOICES` in `core/providers/tts/voice_models.py` with its size and
+2. Add it to `DOWNLOADABLE_VOICES` in `core/providers/tts/local/voice_models.py` with its size and
    SHA-256 (`shasum -a 256 <voice>.onnx`, which for an LFS-tracked file is also the oid in
    `git cat-file -p HEAD:models/piper/<voice>.onnx`) — without an entry it cannot be fetched.
-3. Add it to `PiperTTS.CURATED_VOICES` in `core/providers/tts/piper.py` so it shows in the voice
+3. Add it to `PiperTTS.CURATED_VOICES` in `core/providers/tts/local/piper.py` so it shows in the voice
    pickers / the Auto-detect map.
 
 ## Runtime requirement

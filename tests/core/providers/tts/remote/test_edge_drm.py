@@ -14,8 +14,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from omnia.core.providers.tts.edge_drm import SecMsGecToken, _KeyedSha256
-from omnia.core.providers.tts.edge_tts import EdgeProtocolSynthesizer
+from omnia.core.providers.tts.remote.edge_drm import SecMsGecToken, _KeyedSha256
+from omnia.core.providers.tts.remote.edge_tts import EdgeProtocolSynthesizer
 
 _CLIENT_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4"
 _CHROMIUM = "143.0.3650.75"

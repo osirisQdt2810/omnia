@@ -466,7 +466,7 @@ class TestTheVoiceModelsShipBesideThePackage:
     Left out, every offline voice would be downloaded again on first use."""
 
     def test_the_voice_lookup_finds_them_where_the_install_puts_them(self, assembled):
-        from omnia.core.providers.tts.voice_models import bundled_models_dir
+        from omnia.core.providers.tts.local.voice_models import bundled_models_dir
 
         models = bundled_models_dir()
 

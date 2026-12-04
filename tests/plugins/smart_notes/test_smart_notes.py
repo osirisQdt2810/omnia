@@ -1886,11 +1886,11 @@ class TestSmartNotesSettingsDefaults:
 # GenerationService contract — the SAME functional assertions, fake + real backends.
 #
 # The provider sweep (``tests/core/providers/llm/test_llm.py`` /
-# ``tests/providers/test_tts.py``) proves each provider works in isolation; these prove the
-# *feature that uses them* works against its providers. The context is a ProviderHub-shaped
-# ``hub`` (exposing ``.llm()`` / ``.tts()``) supplied by a fixture each concrete subclass
-# overrides. Because LLM-gen and TTS-gen parametrize over different provider sets, there are
-# TWO bases:
+# ``tests/core/providers/tts/test_tts.py``) proves each provider works in isolation; these
+# prove the *feature that uses them* works against its providers. The context is a
+# ProviderHub-shaped ``hub`` (exposing ``.llm()`` / ``.tts()``) supplied by a fixture each
+# concrete subclass overrides. Because LLM-gen and TTS-gen parametrize over different provider
+# sets, there are TWO bases:
 #
 # * :class:`_SmartNotesLLMGenContract`  → text + (capability-gated) image rules.
 # * :class:`_SmartNotesTTSGenContract`  → tts rules.

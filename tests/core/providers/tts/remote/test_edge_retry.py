@@ -18,7 +18,7 @@ from omnia.core.network.websocket import (
     WebSocketError,
 )
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.tts.edge_tts import EdgeProtocolSynthesizer
+from omnia.core.providers.tts.remote.edge_tts import EdgeProtocolSynthesizer
 
 
 class _ScriptedSynthesizer(EdgeProtocolSynthesizer):

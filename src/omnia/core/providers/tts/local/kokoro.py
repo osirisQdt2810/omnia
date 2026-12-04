@@ -5,7 +5,7 @@ voices. PyTorch can neither be vendored nor installed into Anki's interpreter, s
 it runs in an add-on-managed sidecar venv: an opt-in toggle in AI settings → Native
 runtimes installs ``kokoro`` + ``misaki[en]`` (+ ``av`` for the MP3 encode) there, and
 ``synthesize`` asks the :class:`NativeRuntimeManager` to start/reuse
-:mod:`omnia.core.providers.tts.kokoro_server` — a localhost server speaking the OpenAI
+:mod:`omnia.core.providers.tts.local.kokoro_server` — a localhost server speaking the OpenAI
 ``/v1/audio/speech`` shape. torch and kokoro are never imported into Anki's process.
 
 The request is therefore the existing :class:`OpenAICompatibleTTS` request, sent through the
@@ -40,15 +40,19 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar, Optional
 
+import omnia.core
 from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts.base import TTSVoice
-from omnia.core.providers.tts.kokoro_server import VOICE_FILES
-from omnia.core.providers.tts.managed_server import ManagedServerTTS
+from omnia.core.providers.tts.local.kokoro_server import VOICE_FILES
+from omnia.core.providers.tts.local.managed_server import ManagedServerTTS
+from omnia.core.providers.tts.local.voice_models import (
+    AnkiProgressFeedback,
+    DownloadFeedback,
+)
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.providers.tts.speed import NORMAL
-from omnia.core.providers.tts.voice_models import AnkiProgressFeedback, DownloadFeedback
 from omnia.core.runtime.native_runtime import (
     NativeRuntimeManager,
     NativeRuntimeSpec,
@@ -78,8 +82,9 @@ _NO_RETRY = RetryPolicy(max_attempts=1)
 
 _SERVER_SCRIPT = Path(__file__).with_name("kokoro_server.py")
 #: The add-on's one MP3 encoder (``omnia.core.audio.sidecar_cli``), handed to the server so it
-#: does not grow a second one.
-_CODEC_SCRIPT = Path(__file__).resolve().parents[2] / "audio" / "sidecar_cli.py"
+#: does not grow a second one. Found from ``omnia.core``'s folder rather than by climbing from
+#: this file, whose depth changes when it moves; ``omnia.core.audio`` itself is not imported.
+_CODEC_SCRIPT = Path(omnia.core.__file__).resolve().parent / "audio" / "sidecar_cli.py"
 #: spaCy's English model, which misaki's G2P loads. Installed here, with the runtime: left
 #: out, misaki would ``pip install`` it itself on the first synthesis (ADR-015).
 _SPACY_MODEL = (

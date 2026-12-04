@@ -323,7 +323,7 @@ class TestOneLimiterForEveryPath:
         failures never reach ``RetryPolicy`` either, so nothing downstream absorbs them.
         """
         from omnia.core.network.limiter import PROVIDER_LIMITER
-        from omnia.core.providers.tts.edge_tts import EdgeProtocolSynthesizer
+        from omnia.core.providers.tts.remote.edge_tts import EdgeProtocolSynthesizer
 
         synth = EdgeProtocolSynthesizer()
         before = PROVIDER_LIMITER.stats.acquired

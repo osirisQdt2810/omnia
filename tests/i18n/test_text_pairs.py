@@ -392,7 +392,7 @@ class TestErrorDetailsStayPairs:
     def test_a_piper_download_reason_keeps_its_english_half_in_vietnamese(self):
         from omnia.core import i18n
         from omnia.core.i18n import Text
-        from omnia.core.providers.tts.voice_models import _reason
+        from omnia.core.providers.tts.local.voice_models import _reason
 
         i18n.set_language("vi")
         reason = _reason(

@@ -23,18 +23,17 @@ import pytest
 from omnia.core.network.http import RetryPolicy, UrllibHttpClient
 from omnia.core.providers import create_tts_provider
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.tts import TTS_PROVIDERS
-from omnia.core.providers.tts import kokoro_server as server
-from omnia.core.providers.tts import voices_for
-from omnia.core.providers.tts.kokoro import (
+from omnia.core.providers.tts import TTS_PROVIDERS, voices_for
+from omnia.core.providers.tts.local import kokoro_server as server
+from omnia.core.providers.tts.local.kokoro import (
     _CODEC_SCRIPT,
     _SERVER_SCRIPT,
     SPEC,
     KokoroTTS,
     kokoro_lang_code,
 )
+from omnia.core.providers.tts.local.voice_models import DownloadFeedback
 from omnia.core.providers.tts.registry import TTS_REGISTRY
-from omnia.core.providers.tts.voice_models import DownloadFeedback
 from omnia.core.providers.views.catalog import voice_options_for_language
 from omnia.core.runtime.native_runtime import NATIVE_RUNTIMES
 from tests.conftest import FakeHttpClient
@@ -407,7 +406,7 @@ class TestKokoroRuntimeSpec:
         [("darwin", "~1.5 GB"), ("win32", "~1.5 GB"), ("linux", "~6 GB")],
     )
     def test_the_size_hint_follows_the_platform(self, platform, hint):
-        from omnia.core.providers.tts.kokoro import _size_hint
+        from omnia.core.providers.tts.local.kokoro import _size_hint
 
         assert _size_hint(platform).startswith(hint)
 
