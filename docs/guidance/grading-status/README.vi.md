@@ -143,6 +143,7 @@ Ngoài ra trong bảng:
 | **Vị trí** | Nơi nhãn nằm: **Thanh dưới cùng, sau nút Edit** (mặc định), hoặc một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải hoặc dưới bên trái. Dưới bên phải chừa chỗ cho vòng đếm ngược của Auto Flip. Góc đã chọn ở một phiên bản Omnia cũ được giữ nguyên. |
 | **Chỉ biểu tượng** | Chỉ hiện biểu tượng ⚖; rê chuột hoặc nhấn vào để xem phần còn lại. |
 
+**Vị trí** và **Chỉ biểu tượng** mờ đi khi **Hiện nhãn** đang tắt; giá trị của chúng vẫn được giữ.
 Nhấn **Lưu**; nhãn theo cài đặt mới từ thẻ kế tiếp.
 
 ## Khi có gì đó không đúng

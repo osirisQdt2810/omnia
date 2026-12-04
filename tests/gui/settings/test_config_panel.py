@@ -282,6 +282,41 @@ class TestAgainstTheRealPlugins:
             )
             json.dumps(payload)
 
+    def test_every_number_in_a_generic_form_declares_both_ends(self, plugins):
+        """A number is a slider or a number box with its range shown, never an open guess.
+
+        Wider than the slider rule below: an open end is what turns a slider into a plain box,
+        so the bounds are where the range is declared at all (``Field(ge=…, le=…)``).
+        """
+        open_ended = [
+            (plugin.id, field.key)
+            for plugin in plugins
+            if not plugin.has_custom_config_dialog()
+            for field in plugin.config_schema()
+            if field.kind in ("int", "float")
+            and (field.minimum is None or field.maximum is None)
+        ]
+
+        assert open_ended == []
+
+    def test_every_declared_dependency_names_a_switch_on_its_panel(self, plugins):
+        # A `requires` that does not resolve is dropped without a word (the field just never
+        # greys), so a typo in a shipped model would go unnoticed without this.
+        unresolved = []
+        for plugin in plugins:
+            fields = plugin.config_schema()
+            payload = panel_payload(
+                plugin_id=plugin.id, name=plugin.name, fields=fields, values={}
+            )
+            sent = {row["key"]: row.get("requires", "") for row in payload["fields"]}
+            unresolved += [
+                (plugin.id, field.key, field.requires)
+                for field in fields
+                if field.requires and sent.get(field.key) != field.requires
+            ]
+
+        assert unresolved == []
+
     def test_every_numeric_field_a_slider_draws_has_both_ends(self, plugins):
         # The slider reads its track from min and max; one of them missing would put the thumb
         # at NaN, which renders as the far left and reads as "this setting is zero".
@@ -477,3 +512,107 @@ class TestThePayloadSpeaksOmniasLanguage:
         assert mode["choices"][-1] == "turbo"
         assert mode["choiceLabels"][-1] == "turbo"
         assert len(mode["choiceLabels"]) == len(mode["choices"])
+
+
+class TestADeclaredStep:
+    """``Field(step=…)``: a grid the kind's own step cannot give."""
+
+    def test_it_replaces_the_kinds_step(self):
+        field = _field(kind="float", minimum=0.3, maximum=0.95, step=0.05)
+
+        assert field_payload(field, 0.6)["step"] == 0.05
+
+    def test_without_one_the_kinds_step_applies(self):
+        field = _field(kind="float", minimum=0.3, maximum=0.95)
+
+        assert field_payload(field, 0.6)["step"] == 0.1
+
+    def test_it_decides_whether_the_range_can_be_dragged(self):
+        # 0..10 is 100 tenths, a slider; in thousandths it is 10,000 stops nobody could aim at.
+        coarse = _field(kind="float", minimum=0.0, maximum=10.0)
+        fine = _field(kind="float", minimum=0.0, maximum=10.0, step=0.001)
+
+        assert (control_for(coarse), control_for(fine)) == ("slider", "number")
+
+
+class TestSections:
+    def test_the_heading_travels_in_the_current_language(self):
+        field = _field(kind="bool", section=Text("Recording", "Ghi âm"))
+        i18n.set_language("vi")
+
+        assert field_payload(field, True)["section"] == "Ghi âm"
+
+    def test_a_field_without_one_sends_an_empty_heading(self):
+        assert field_payload(_field(), "x")["section"] == ""
+
+    def test_a_track_takes_its_leads_section(self):
+        lead = _field(
+            key="low",
+            kind="float",
+            minimum=0.0,
+            maximum=1.0,
+            section="Grades",
+            bands=Bands(
+                title="Track",
+                cutoffs=("low",),
+                bands=(
+                    Band(key="a", label="A", on="x"),
+                    Band(key="b", label="B", on="y"),
+                ),
+            ),
+        )
+        toggles = [
+            _field(key=key, kind="choice", choices=(on, "no"))
+            for key, on in (("a", "x"), ("b", "y"))
+        ]
+
+        (track,) = panel_payload(
+            plugin_id="p", name="P", fields=[lead, *toggles], values={}
+        )["fields"]
+
+        assert (track["control"], track["section"]) == ("bands", "Grades")
+
+
+class TestRequires:
+    """``Field(requires=…)``: greyed while a switch on the same panel is off."""
+
+    _SWITCH = ConfigField(
+        key="show", label=Text("Show it", "Hiện nó"), kind="bool", default=True
+    )
+
+    def _rows(self, *fields: ConfigField) -> dict[str, dict]:
+        payload = panel_payload(plugin_id="p", name="P", fields=list(fields), values={})
+        return {row["key"]: row for row in payload["fields"]}
+
+    def test_a_field_names_the_switch_and_its_label(self):
+        rows = self._rows(self._SWITCH, _field(key="where", requires="show"))
+
+        assert rows["where"]["requires"] == "show"
+        assert rows["where"]["requiresLabel"] == "Show it"
+
+    def test_the_label_follows_the_language(self):
+        i18n.set_language("vi")
+
+        rows = self._rows(self._SWITCH, _field(key="where", requires="show"))
+
+        assert rows["where"]["requiresLabel"] == "Hiện nó"
+
+    def test_a_switch_that_is_not_on_the_panel_is_ignored(self):
+        rows = self._rows(_field(key="where", requires="show"))
+
+        assert "requires" not in rows["where"]
+
+    def test_only_a_switch_can_be_depended_on(self):
+        rows = self._rows(_field(key="name"), _field(key="where", requires="name"))
+
+        assert "requires" not in rows["where"]
+
+    def test_a_field_cannot_depend_on_itself(self):
+        rows = self._rows(_field(key="show", kind="bool", requires="show"))
+
+        assert "requires" not in rows["show"]
+
+    def test_the_switch_itself_carries_no_dependency(self):
+        rows = self._rows(self._SWITCH, _field(key="where", requires="show"))
+
+        assert "requires" not in rows["show"]

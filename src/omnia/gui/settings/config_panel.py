@@ -123,10 +123,13 @@ _FRACTION_STEP = 0.05
 def _step(field: ConfigField) -> float:
     """How far one nudge of a slider moves.
 
-    An int steps by one, because half a card is not a thing. A float is a rate or a delay, where
-    tenths are what people set — unless it is bounded to 0..1, which makes it a fraction and
-    tenths too blunt to place a threshold with.
+    A step the field declares wins: it is there because the kind's own grid cannot reach a
+    value the setting needs. Otherwise an int steps by one, because half a card is not a thing.
+    A float is a rate or a delay, where tenths are what people set — unless it is bounded to
+    0..1, which makes it a fraction and tenths too blunt to place a threshold with.
     """
+    if field.step is not None:
+        return field.step
     if field.kind == "int":
         return 1
     if field.minimum == 0.0 and field.maximum == 1.0:
@@ -151,6 +154,7 @@ def field_payload(field: ConfigField, value: Any) -> dict[str, Any]:
         "control": control,
         "help": tr(field.help),
         "value": _as_json(current, field),
+        "section": tr(field.section),
     }
     if control in ("segmented", "dropdown"):
         payload["choices"] = _choices_with(field, current)
@@ -398,7 +402,28 @@ def _field_payloads(
             # `bands` and would say "bands" for a payload with no track in it, which the page
             # cannot draw. A track whose members do not resolve is simply not a track.
             solo = dataclasses.replace(field, bands=None) if field.bands else field
-            payloads.append(field_payload(solo, values.get(solo.key, solo.default)))
-            continue
-        payloads.append(bands_payload(field, group, values))
+            payload = field_payload(solo, values.get(solo.key, solo.default))
+        else:
+            payload = bands_payload(field, group, values)
+        switch = _required_switch(field, by_key, owned)
+        if switch is not None:
+            payload["requires"] = switch.key
+            payload["requiresLabel"] = tr(switch.label)
+        payloads.append(payload)
     return payloads
+
+
+def _required_switch(
+    field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
+) -> Optional[ConfigField]:
+    """The switch ``field`` only acts under, or ``None`` when it names none the page draws.
+
+    The page greys ``field`` while that switch is off, so the switch has to be a ``bool`` row
+    of the SAME form: a key spelt wrong, a field the plugin hides, one a track owns, or the field
+    itself would leave the page looking for a control that is not there. Not resolving costs the
+    greying, never the field.
+    """
+    switch = by_key.get(field.requires) if field.requires else None
+    if switch is None or switch.kind != "bool" or switch.key == field.key:
+        return None
+    return None if switch.key in owned else switch

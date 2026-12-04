@@ -145,6 +145,7 @@ Also in the panel:
 | **Position** | Where the label sits: **Bottom bar, after Edit** (the default), or a corner of the card area: top right, top left, bottom right or bottom left. Bottom right leaves room for Auto Flip's countdown ring. A corner chosen in an earlier version of Omnia is kept. |
 | **Icon only** | Show just the ⚖ icon; hover or click it for everything else. |
 
+**Position** and **Icon only** are greyed while **Show the label** is off; their values are kept.
 Press **Save**; the label follows the new settings from the next card.
 
 ## When something looks wrong

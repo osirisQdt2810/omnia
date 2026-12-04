@@ -10,6 +10,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., description=)`` -> the field's ``help`` (the GUI tooltip),
 * ``Field(..., title=)`` -> the label; both stay the ``Text`` pairs they were declared as,
 * ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,
+* ``Field(..., step=, section=Text(...), requires="<bool key>")`` -> how far a numeric control
+  moves, the heading the field is grouped under, and the switch it depends on,
 * ``ge``/``le`` -> ``minimum``/``maximum``,
 * the field's default -> ``default``.
 
@@ -65,6 +67,9 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     kind, choices = _kind_and_choices(name, model_field)
     bands = field_info.extra.get("bands")
     labels = field_info.extra.get("choice_labels")
+    step = field_info.extra.get("step")
+    section = field_info.extra.get("section")
+    requires = field_info.extra.get("requires")
     return ConfigField(
         key=name,
         # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
@@ -83,7 +88,18 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         # Parked in ``extra`` like ``bands``: the stored values stay what they are, and only
         # the words a control shows for them are declared here.
         choice_labels=dict(labels) if isinstance(labels, Mapping) else None,
+        # Presentation only, parked in ``extra`` like the two above, and dropped when it is not
+        # the declared shape: a wrong one costs the finer step, the heading or the greying,
+        # never the field.
+        step=float(step) if _is_positive_number(step) else None,
+        section=section if isinstance(section, str) else "",
+        requires=requires if isinstance(requires, str) else "",
     )
+
+
+def _is_positive_number(value: object) -> bool:
+    """A step a control can move by: a number above zero, and not a ``bool``."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
 
 
 def _is_complex(model_field: ModelField) -> bool:

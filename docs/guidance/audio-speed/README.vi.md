@@ -62,10 +62,12 @@ Mặt trước của thẻ phát một từ, mặt sau phát một câu ví dụ
 
 ## Cài đặt
 
+Các cài đặt được xếp theo nhóm **Tốc độ**, **Cách hoạt động** và **Phím tắt**.
+
 | Cài đặt | Tác dụng |
 |---|---|
 | **Tốc độ (mặt trước)** / **Tốc độ (mặt sau)** | Tốc độ hiện tại của mặt trước và mặt sau. Các phím tắt ghi giá trị vào đây. |
-| **Bước** | Mỗi lần nhấn đổi tốc độ bao nhiêu (mặc định `0.1`). |
+| **Bước** | Mỗi lần nhấn đổi tốc độ bao nhiêu, từ `0.05` tới `1` (mặc định `0.1`). |
 | **Tốc độ tối thiểu** / **Tốc độ tối đa** | Chậm nhất và nhanh nhất mà phím tắt có thể đưa tới (mặc định `0.5` và `3.0`). |
 | **Nhớ tốc độ** | Bật: tốc độ được giữ qua các phiên học và đồng bộ cùng bộ sưu tập của bạn. Tắt: mỗi lần mở Anki đều bắt đầu ở `1×`. |
 | **Hiện thông báo** | Hiện tốc độ mới mỗi khi phím tắt đổi nó. |
