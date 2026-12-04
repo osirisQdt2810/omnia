@@ -8,12 +8,8 @@ import re
 import pytest
 
 from omnia.plugins.word_mastery.config import TemplateRole
-from omnia.plugins.word_mastery.domain.logic import (
-    NoteTypeRoles,
-    RecallFormat,
-    SupportedFormats,
-)
-from omnia.plugins.word_mastery.domain.overlay import (
+from omnia.plugins.word_mastery.domain.formats import RecallFormat, SupportedFormats
+from omnia.plugins.word_mastery.domain.overlay.builder import (
     FLIP_DELAY_MS,
     LABELS,
     PANEL_CHOICE,
@@ -23,13 +19,14 @@ from omnia.plugins.word_mastery.domain.overlay import (
     PANEL_TYPE,
     OverlayBuilder,
 )
-from omnia.plugins.word_mastery.domain.overlay_settings import (
+from omnia.plugins.word_mastery.domain.overlay.quiz import ScopedPool
+from omnia.plugins.word_mastery.domain.overlay.spec import (
     OVERLAY_DEFAULT_ROLES,
     OVERLAY_KEYS,
     OverlaySpec,
     role_key,
 )
-from omnia.plugins.word_mastery.domain.quiz import ScopedPool
+from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
 from omnia.plugins.word_mastery.integration.answer_overlay import (
     CLEAR_JS,
     OVERLAY_CSS,

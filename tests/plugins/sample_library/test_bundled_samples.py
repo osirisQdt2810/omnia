@@ -140,7 +140,7 @@ class TestTheShippedLibrary:
     )
     def test_the_interview_guide_quotes_the_panel_as_drawn(self, name, language):
         # The words the panel shows come from the overlay's own labels, in each language.
-        from omnia.plugins.word_mastery.domain.overlay import LABELS
+        from omnia.plugins.word_mastery.domain.overlay.builder import LABELS
 
         guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
         for key in ("say", "show_parts", "done", "said_it", "show_answer"):
@@ -149,7 +149,7 @@ class TestTheShippedLibrary:
 
     @pytest.mark.parametrize("name", ["guide.md", "guide.vi.md"])
     def test_the_interview_guides_cued_example_is_what_the_panel_shows(self, name):
-        from omnia.plugins.word_mastery.domain.quiz import AnswerText, PhraseCue
+        from omnia.plugins.word_mastery.domain.overlay.quiz import AnswerText, PhraseCue
 
         answer = (
             "I enjoy my current team, but I want to own a product end to end, and this "

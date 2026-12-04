@@ -1,6 +1,6 @@
 """Pure text logic of the answer overlay: what the answer is, its hint, its options.
 
-No ``aqt``/``anki`` imports. The overlay (:mod:`.overlay`) asks any note type a question built
+No ``aqt``/``anki`` imports. The overlay (:mod:`.builder`) asks any note type a question built
 from three of its fields, so everything here works on the PLAIN text of a field
 (:func:`omnia.core.lang.strip_markup` has already run) and never on markup.
 

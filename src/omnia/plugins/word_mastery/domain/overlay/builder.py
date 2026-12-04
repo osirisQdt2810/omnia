@@ -2,7 +2,7 @@
 
 Pure (no ``aqt``/``anki`` imports, no web assets): what to ask is decided here; the reviewer
 glue (:mod:`.answer_overlay`) reads the note's fields and hands the result to the web injector.
-The settings it reads are :class:`~.overlay_settings.OverlaySpec`.
+The settings it reads are :class:`~.spec.OverlaySpec`.
 
 A note type opts in by naming its **answer field** (what the learner must recall); a **cue
 field** (a hint) and a **choices field** (wrong options) are optional. On the question side of
@@ -32,9 +32,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from omnia.core.i18n import Text, tr
-from omnia.plugins.word_mastery.domain.logic import RecallFormat, SupportedFormats
-from omnia.plugins.word_mastery.domain.overlay_settings import OverlaySpec
-from omnia.plugins.word_mastery.domain.quiz import (
+from omnia.plugins.word_mastery.domain.formats import RecallFormat, SupportedFormats
+from omnia.plugins.word_mastery.domain.overlay.quiz import (
     DISTRACTOR_COUNT,
     AnswerText,
     ChoiceList,
@@ -44,6 +43,7 @@ from omnia.plugins.word_mastery.domain.quiz import (
     is_sentence,
     seeded_order,
 )
+from omnia.plugins.word_mastery.domain.overlay.spec import OverlaySpec
 
 #: How long the result stays on screen before the card flips (milliseconds).
 FLIP_DELAY_MS = 1000
