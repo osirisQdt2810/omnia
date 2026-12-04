@@ -4,7 +4,7 @@ Each field maps to a widget by ``kind`` (bool→checkbox, int→spinbox, float�
 text/secret→line edit, choice→combo, color→colour picker).
 
 This used to back a generic per-plugin settings DIALOG. It no longer does: a plugin's declared
-options are rendered by the settings page itself (:mod:`omnia.gui.config_panel` decides the
+options are rendered by the settings page itself (:mod:`omnia.gui.settings.config_panel` decides the
 controls, ``web/settings.js`` draws them), so pressing Configure no longer opens a second window
 made of spin boxes next to a page made of gradients.
 

@@ -66,7 +66,7 @@ def _bundles() -> dict[str, str]:
     """
     import omnia.gui
     import omnia.gui.ai_settings.html as ai_html
-    import omnia.gui.settings_html as settings_html
+    import omnia.gui.settings.html as settings_html
     import omnia.gui.smart_notes.html as sn_html
     import omnia.gui.typed_accuracy.stats_injector as ta_stats
     from omnia.gui.assets import read_asset, read_assets, with_i18n

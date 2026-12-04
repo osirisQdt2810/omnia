@@ -470,8 +470,8 @@
   // ceremony: a field's value is whatever the user last typed into it, and a label is authored
   // by a plugin — neither has any business being parsed as markup.
   //
-  // WHICH control a field gets is decided in Python (gui/config_panel.py), where it can be
-  // tested without a browser. This half draws what it is told and reads the answers back.
+  // WHICH control a field gets is decided in Python (gui/settings/config_panel.py), where it
+  // can be tested without a browser. This half draws what it is told and reads the answers back.
   // ======================================================================================
 
   const configView = document.getElementById("omnia-config");

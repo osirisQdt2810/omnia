@@ -193,7 +193,7 @@ class FeaturePlugin:
     # Which settings-UI section this feature belongs to (e.g. "Reviewing", "Grading", "AI").
     group: str = "General"
     # The settings card's (i) popover; none when empty (``description`` is already on the card).
-    # A plain string in a tiny markdown subset (``gui.settings_html.render_tip``): a line that is
+    # A plain string in a tiny markdown subset (``gui.settings.html.render_tip``): a line that is
     # only ``**Heading**``, ``- `` bullets, and paragraphs. Every plugin uses the same sections —
     # **What it is**, **What it does…**, **Example**, then optionally **Tips** and **Terms** —
     # which a test pins, so the popovers read alike.

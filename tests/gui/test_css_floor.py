@@ -110,7 +110,7 @@ def test_the_scan_reads_what_it_claims_to():
     pages = _sources("html")
 
     assert "gui/smart_notes/web/page.css" in sheets, "the sheet that slipped through"
-    assert "gui/web/settings.css" in sheets
+    assert "gui/settings/web/settings.css" in sheets
     assert any("<style" in (SRC / rel).read_text(encoding="utf-8") for rel in pages)
     assert len(_sources("py")) > 50, "the Python scan found almost nothing to read"
 

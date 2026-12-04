@@ -228,7 +228,7 @@ def _install_menu() -> None:
 def _open_settings() -> None:
     from aqt import mw
 
-    from omnia.gui.settings_dialog import SettingsDialog
+    from omnia.gui.settings.dialog import SettingsDialog
 
     assert _manager is not None
     SettingsDialog(_manager, mw).exec()

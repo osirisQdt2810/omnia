@@ -56,13 +56,13 @@ class TestThePendingFiles:
             pairs=[Pair("gui/x.py", 1, "Save", "Lưu")],
             findings=[
                 Finding("plugins/smart_notes/a.py", 2, "bare"),
-                Finding("gui/settings_html.py", 3, "bare"),
+                Finding("gui/settings/html.py", 3, "bare"),
             ],
         )
 
         left = pending.without(inventory)
 
-        assert [f.file for f in left.findings] == ["gui/settings_html.py"]
+        assert [f.file for f in left.findings] == ["gui/settings/html.py"]
         assert len(left.pairs) == 1
 
 

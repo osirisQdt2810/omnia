@@ -186,7 +186,7 @@ def group_plugins(
 
     The caller supplies the section order rather than this module owning a list of it: which
     sections exist and how they read is the settings page's business, and ``core`` must not
-    import ``gui`` to find out. See :func:`omnia.gui.settings_categories.category_order`.
+    import ``gui`` to find out. See :func:`omnia.gui.settings.categories.category_order`.
 
     :attr:`FeaturePlugin.always_on` plugins are left out: they are not choices, so a card for one
     would be a switch whose only effect is to break something that depends on it. Filtered HERE

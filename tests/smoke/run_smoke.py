@@ -847,7 +847,7 @@ def _check_every_configure_dialog(smoke: OmniaSmoke) -> None:
     covered the day it is registered — a hard-coded tuple of three is exactly how "constructs
     every dialog" quietly stopped being true.
     """
-    from omnia.gui.config_panel import CONTROLS, panel_payload
+    from omnia.gui.settings.config_panel import CONTROLS, panel_payload
 
     built: dict[str, str] = {}
     for plugin in smoke.manager.plugins():
@@ -885,7 +885,7 @@ def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
     """The two dialogs reached from Anki's own menus rather than from Configure."""
     from omnia.core.providers import ProviderHub
     from omnia.gui.auto_flip.deck_options import AutoFlipDeckDialog
-    from omnia.gui.settings_dialog import SettingsDialog
+    from omnia.gui.settings.dialog import SettingsDialog
     from omnia.gui.smart_notes.dialogs import CustomPromptDialog
 
     AutoFlipDeckDialog(
