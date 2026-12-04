@@ -58,6 +58,21 @@
     });
   }
 
+  // The mesh-network row: each button names its op with data-mesh. Disabled once pressed —
+  // Python redraws the page when it has an answer, and a second press of Install would start a
+  // second download of the same installer.
+  Array.prototype.forEach.call(
+    document.querySelectorAll("[data-mesh]"),
+    function (button) {
+      button.addEventListener("click", function () {
+        const op = button.getAttribute("data-mesh");
+        button.disabled = true;
+        if (op === "check") { button.textContent = t("Checking…", "Đang kiểm tra…"); }
+        send("mesh-" + op, {});
+      });
+    }
+  );
+
   [peer, peerCode].forEach(function (box) {
     if (!box) { return; }
     box.addEventListener("keydown", function (ev) {
