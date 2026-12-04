@@ -26,6 +26,7 @@
     }
     leaveForm();
     leaveSections();
+    leaveGuides();
     show(id);
     send("open-pane", {id: current}, function (payload) {
       if (!current || current !== id) {

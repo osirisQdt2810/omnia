@@ -1,4 +1,4 @@
-"""The guide window's EN / VI is a mirror of Omnia's one language (``core/i18n``).
+"""The guide window follows Omnia's one language (``core/i18n``) and has no switch of its own.
 
 Built through ``__new__`` with the fields Qt would set: there is no Qt here to build widgets
 with, and what is under test — which language is shown, what is written, who is told — never
@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from omnia.core import i18n
-from omnia.core.i18n import Text, UiLanguage
+from omnia.core.i18n import Text
 
 
 class _Repo:
@@ -84,10 +84,8 @@ def window(monkeypatch):
         dialog._document = GuideDocument(
             "x/README.md", Path("."), {"en": "# Guide", "vi": "# Hướng dẫn"}
         )
-        dialog._language = UiLanguage(repo)
         dialog._title = "Typing Accuracy"
         dialog._usage = Text("Type the answer.", "Gõ câu trả lời.")
-        dialog._on_language_changed = lambda: told.append(i18n.language())
         dialog._view = _View()
         dialog._usage_label = _Label()
         dialog._buttons = _ButtonBox()
@@ -111,24 +109,7 @@ class TestTheGuideWindowMirrorsOmniasLanguage:
         # Qt would label it in Anki's language; Omnia relabels its own Close.
         assert dialog._buttons.close.text == "Đóng"
 
-    def test_pressing_vi_switches_omnia_writes_ui_language_and_tells_the_opener(
-        self, window
-    ):
-        repo, told = _Repo(), []
-        dialog = window(repo, told)
+    def test_it_has_no_language_switch_of_its_own(self, window):
+        dialog = window(_Repo(), [])
 
-        dialog._on_language("vi")
-
-        assert i18n.language() == "vi"
-        assert repo.sections == {"ui": {"language": "vi"}}
-        assert told == ["vi"]
-        assert dialog._view.shown[-1] == "# Hướng dẫn"
-        assert dialog._view.relanguaged == 1
-
-    def test_a_failed_write_still_shows_the_language_pressed(self, window):
-        dialog = window(_Repo(fail=True), [])
-
-        dialog._on_language("vi")
-
-        assert i18n.language() == "vi"
-        assert dialog._view.shown[-1] == "# Hướng dẫn"
+        assert not hasattr(dialog, "_on_language")

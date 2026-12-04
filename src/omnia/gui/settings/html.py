@@ -77,6 +77,7 @@ _PAGE_JS_PARTS = [
     "06-search.js",
     "06-sections.js",
     "06-embed.js",
+    "06-guide.js",
     "07-panel.js",
 ]
 

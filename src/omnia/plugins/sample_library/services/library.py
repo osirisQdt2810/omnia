@@ -19,7 +19,6 @@ from dataclasses import dataclass
 from typing import Optional
 
 from omnia.core import i18n
-from omnia.core.i18n import UiLanguage
 from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
 from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
 from omnia.plugins.sample_library.services.installer import (
@@ -130,14 +129,12 @@ class SampleLibrary:
         roles: NoteTypeEntryLink,
         voice: NoteTypeEntryLink,
         tools: UserToolFolder,
-        language: UiLanguage,
     ) -> None:
         self._catalog = catalog
         self._ledger = ledger
         self._roles = roles
         self._voice = voice
         self._tools = tools
-        self._language = language
 
     @classmethod
     def build(
@@ -150,7 +147,6 @@ class SampleLibrary:
             NoteTypeEntryLink(repo, WORD_MASTERY_SECTION),
             NoteTypeEntryLink(repo, VOICE_ANSWER_SECTION),
             tools,
-            UiLanguage(repo),
         )
 
     def samples(self, *, include_hidden: bool = False) -> list[Sample]:
@@ -176,12 +172,9 @@ class SampleLibrary:
 
     @property
     def guide_language(self) -> str:
-        """The language the guides are read in: Omnia's interface language."""
+        """The language the guides are read in: Omnia's interface language (its one EN | VI
+        switch is the settings window's)."""
         return i18n.language()
-
-    def choose_guide_language(self, language: str) -> None:
-        """Switch Omnia to ``language`` (the library's EN / VI mirrors the settings header's)."""
-        self._language.choose(language)
 
     def missing_tools(self, sample: Sample) -> list[str]:
         """The sample's tools with no file on this computer (tools never sync)."""

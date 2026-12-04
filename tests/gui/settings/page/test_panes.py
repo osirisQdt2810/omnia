@@ -78,7 +78,7 @@ class TestThePanes:
         with_guide = _pane(_panes(feature("a", has_guide=True)), "a")
         without = _pane(_panes(feature("a")), "a")
 
-        assert 'class="omnia-guide" data-id="a">' in with_guide
+        assert 'class="omnia-guide" data-id="a" aria-pressed="false">' in with_guide
         assert ">Guide</button>" in with_guide
         assert "omnia-guide" not in without
 
