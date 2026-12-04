@@ -1,11 +1,15 @@
 """Where a small reviewer widget floats: one of the card area's four corners.
 
-Grading Status' label and Conversation View's button both sit in a corner of the reviewer's
-card webview, ``position: fixed`` and appended to ``<body>`` outside Anki's ``#qa``, so the card
-never moves and Anki's answer buttons (a separate webview) are never covered. They offer the
-same four corners, store them as the same values, show them with the same words and place their
-element with the same rules, so all of that lives here rather than in either plugin
-(``plugins/*`` may not import each other, ADR-019).
+Grading Status' label, Voice Answer's microphone and Conversation View's button may each sit in
+a corner of the reviewer's card webview, ``position: fixed`` and appended to ``<body>`` outside
+Anki's ``#qa``, so the card never moves and Anki's answer buttons (a separate webview) are never
+covered. They offer the same four corners, store them as the same values, show them with the
+same words and place their element with the same rules, so all of that lives here rather than
+in any one plugin (``plugins/*`` may not import each other, ADR-019).
+
+A corner is no widget's usual place any more: each has a home of its own (Anki's bottom bar,
+or a slot its card template keeps for it, ADR-038) and keeps the corners for a learner who
+prefers them. :class:`Placements` is that choice: the home first, then the corners.
 
 :func:`corner_css` is the placement: a widget's stylesheet prepends it and keeps only its own
 look. The corners, and what else lives in them:
@@ -14,8 +18,9 @@ look. The corners, and what else lives in them:
   (``#_mark``, top left), which sit in the first ~40px of the card area;
 * bottom right — 72px from the right edge, clear of Auto Flip's countdown ring (48px wide, 16px
   from the corner);
-* bottom left — Voice Answer's microphone button also sits there (12px from both edges), so a
-  widget put there overlaps it while Voice Answer is on.
+* bottom left — free unless a learner moves a widget there.
+
+Two widgets moved to the same corner overlap: the guides say to keep them apart.
 
 A bottom corner stacks its children upwards, so a panel opens above its button.
 
@@ -24,6 +29,7 @@ Pure: only :mod:`omnia.core.i18n`.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.i18n import Text
@@ -47,6 +53,40 @@ def normalize_corner(value: Any, default: str) -> str:
     by hand) must still put the widget somewhere (ADR-024).
     """
     return value if value in CORNERS else default
+
+
+@dataclass(frozen=True)
+class Placements:
+    """Where a reviewer widget may be put: a home of its own first, then the four corners.
+
+    A widget whose usual place is not a corner (the bottom bar after Edit, a slot its card
+    template keeps for it) still offers the corners for a learner who prefers them. The home is
+    the default, and what a value this build does not know reads as (ADR-024).
+
+    Attributes:
+        home: The stored value of the widget's own place, e.g. ``"bottom_bar"``.
+        home_label: What that value reads as in a settings form.
+    """
+
+    home: str
+    home_label: Text
+
+    @property
+    def values(self) -> tuple[str, ...]:
+        """Every stored value, the home first: the ``choices`` of a ``position`` field."""
+        return (self.home, *CORNERS)
+
+    @property
+    def labels(self) -> dict[str, Text]:
+        """What each stored value reads as: the ``choice_labels`` of a ``position`` field."""
+        return {self.home: self.home_label, **CORNER_LABELS}
+
+    def normalize(self, value: Any) -> str:
+        """``value`` when it names one of :attr:`values`, else the home.
+
+        Translated, never rejected: the setting is synced (ADR-010, ADR-024).
+        """
+        return value if value in self.values else self.home
 
 
 #: How each corner places a widget: its offsets from the card area's edges, and the direction its

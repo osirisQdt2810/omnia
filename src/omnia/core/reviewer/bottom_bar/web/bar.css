@@ -1,0 +1,56 @@
+/* Omnia's buttons in Anki's bottom bar, after Edit (core/reviewer/bottom_bar).
+ *
+ * They are plain <button>s in Anki's own page, so they take Anki's button look in light and dark
+ * mode; only their size, spacing and state colours are set here, from Anki's own variables.
+ *
+ * The row is absolutely positioned with no offsets, so it sits exactly where it would have been
+ * after Edit while taking no width from the bar's table: the answer buttons in #middle never
+ * move when a label grows, shrinks or appears. Its width is capped below the space between Edit
+ * and four answer buttons; a long label is cut with an ellipsis rather than reaching them.
+ */
+#omnia-bar {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  max-width: max(48px, calc(50vw - 280px));
+  white-space: nowrap;
+}
+#omnia-bar .omnia-bar__btn {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 18em;
+  /* Anki's buttons have a 9px margin all round: the same height as Edit, its 9px right margin
+   * before the first one, 6px between ours. */
+  margin: 9px 6px 9px 0;
+}
+#omnia-bar .omnia-bar__icon {
+  flex: none;
+}
+#omnia-bar .omnia-bar__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#omnia-bar .omnia-bar__label:empty {
+  display: none;
+}
+#omnia-bar .omnia-bar__btn--recording {
+  border-color: var(--accent-danger, #dc2626);
+}
+#omnia-bar .omnia-bar__btn--recording .omnia-bar__icon {
+  animation: omnia-bar-pulse 1s ease-in-out infinite;
+}
+#omnia-bar .omnia-bar__btn--transcribing {
+  border-color: var(--border-focus, #3b82f6);
+}
+#omnia-bar .omnia-bar__btn--error {
+  border-color: var(--flag-2, #fb923c);
+}
+@keyframes omnia-bar-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
