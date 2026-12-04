@@ -35,19 +35,24 @@ card without a step) is hidden on the question side and shown on the answer side
 and turns wait behind "Show the rest" unless `show_later_turns`. Settings: the three prefixes,
 question/answer/fallback fields (`Prompt`/`Answer`/`Back`, read as plain text through
 `core/lang/text.strip_markup`), corner (`top_left`, since Grading Status starts top right) and
-`show_later_turns`. The corner vocabulary moved to `core/reviewer/corner.py` and Grading Status
-now reads it from there (no behaviour change).
+`show_later_turns` (titled "Show what comes after this card"). Two small reviewer seams came out
+of it (no behaviour change): `core/reviewer/corner.py` owns the corner vocabulary AND the
+placement (`corner_css(selector, modifier)`: fixed, 44px below Anki's flag/star at the top, 72px
+clear of Auto Flip's ring at bottom right, stacking upwards at the bottom), prepended by Grading
+Status' and Conversation View's sheets; `core/reviewer/side.py` holds `QUESTION`/`ANSWER`/`SIDES`/
+`normalize_side`, now also used by Grading Status and Audio Speed.
 **Why:** Interview decks split one conversation over many notes; reviewing one card, the learner
 could not see what came before or after it.
 **Files:** layered per CONVENTIONS "Package structure": `src/omnia/plugins/thread_view/__init__.py`
 (the plugin only), `config.py`, `domain/{thread_spec,conversation,thread_button,load_request}.py`
 (pure), `integration/thread_reviewer.py` (web-injector glue);
-`src/omnia/gui/thread_view/web/{thread.js,thread.css}`, `src/omnia/core/reviewer/corner.py`,
-`src/omnia/plugins/grading_status/{logic,config}.py`, `src/omnia/plugins/__init__.py`,
+`src/omnia/gui/thread_view/web/{thread.js,thread.css}`, `src/omnia/core/reviewer/{corner,side}.py`,
+`src/omnia/plugins/grading_status/{__init__,logic,config}.py`, `src/omnia/gui/grading_status/web/pill.css`,
+`src/omnia/plugins/audio_speed/logic.py`, `src/omnia/plugins/__init__.py`,
 `config/features.example.toml`, `docs/guidance/thread-view/README{,.vi}.md`,
 `docs/guidance/README.md`, `docs/ankiweb.md`; tests mirror the tree under
 `tests/plugins/thread_view/{domain,integration}/`, plus `tests/gui/thread_view/test_thread_js.py`
-and `tests/core/test_corner.py`.
+and `tests/core/test_{corner,side}.py`.
 **How to verify:** `pytest tests/plugins/thread_view tests/gui/thread_view tests/core/test_corner.py
 tests/plugins/grading_status -q` (`test_thread_js` runs `thread.js` in node over a small DOM and
 skips without node). In Anki: tag three notes `thread::demo` with `thread-step::1..3` and
