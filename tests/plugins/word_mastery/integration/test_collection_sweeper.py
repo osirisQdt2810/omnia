@@ -7,15 +7,15 @@ import logging
 import pytest
 
 from omnia.core import anki_compat
-from omnia.plugins.word_mastery.logic import (
+from omnia.plugins.word_mastery.domain.logic import (
     CardState,
     MasteryPolicy,
     MasteryStage,
     NoteTypeRoles,
     RelationGate,
 )
-from omnia.plugins.word_mastery.sweep import SweepPlanner, UnlockBudget
-from omnia.plugins.word_mastery.sweeper import (
+from omnia.plugins.word_mastery.domain.sweep import SweepPlanner, UnlockBudget
+from omnia.plugins.word_mastery.integration.sweeper import (
     MARK_KEY,
     STAGE_KEY,
     UNDO_LABEL,

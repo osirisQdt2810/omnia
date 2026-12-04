@@ -32,9 +32,9 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from omnia.core.i18n import Text, tr
-from omnia.plugins.word_mastery.logic import RecallFormat, SupportedFormats
-from omnia.plugins.word_mastery.overlay_settings import OverlaySpec
-from omnia.plugins.word_mastery.quiz import (
+from omnia.plugins.word_mastery.domain.logic import RecallFormat, SupportedFormats
+from omnia.plugins.word_mastery.domain.overlay_settings import OverlaySpec
+from omnia.plugins.word_mastery.domain.quiz import (
     DISTRACTOR_COUNT,
     AnswerText,
     ChoiceList,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.word_mastery.grading import ScoreGrader, TemplateScore
+from omnia.plugins.word_mastery.domain.grading import ScoreGrader, TemplateScore
 
 
 class TestTemplateScore:
