@@ -29,7 +29,6 @@ from typing import Any, Optional
 from omnia.plugins.cultivation.domain.memory import CardMemory
 
 ANKI = "anki"
-DSA = "dsa"
 
 #: Bumped whenever a table's shape changes. The state is disposable (see the module docstring),
 #: so an older file is dropped and recreated rather than migrated: version 1 kept realm/trial

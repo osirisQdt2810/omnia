@@ -173,88 +173,16 @@
       "</div>";
   }
 
-  function renderDsa(card) {
-    const el = $("cv-dsa");
-    el.className = "cv-card cv-dsa";
-    if (card.missing) {
-      el.innerHTML = '<div class="cv-card-top"><div class="cv-domain">🧗 DSA · dsa-journey</div>' + // i18n: keep (names)
-        '<div class="cv-realm">' + esc(t("No feed yet", "Chưa có feed")) + "</div></div>" +
-        '<div class="cv-card-body"><div class="cv-line">' +
-        (card.error
-          ? esc(t("The feed could not be read: {error}", "Không đọc được feed: {error}", {error: card.error})) + "<br>"
-          : "") +
-        t(
-          'Run <b>/commit-progress</b> in dsa-journey (its last step writes the feed), or <span class="cv-mono">python3 scripts/cultivation_feed.py</span> there.<br>Expected at <span class="cv-mono">{path}</span>',
-          'Chạy <b>/commit-progress</b> trong dsa-journey (bước cuối của nó ghi feed), hoặc <span class="cv-mono">python3 scripts/cultivation_feed.py</span> ở đó.<br>Vị trí cần có: <span class="cv-mono">{path}</span>',
-          {path: esc(card.feed_path)}) +
-        "</div></div>";
-      $("cv-dsa-detail").innerHTML = el.innerHTML;
-      return;
-    }
-    const openDebts = (card.debts || []).length;
-    el.innerHTML = header(card, t("🧗 DSA · Elo rating", "🧗 DSA · điểm Elo"), t("rating", "điểm")) +
-      '<div class="cv-card-body">' +
-      '<div class="cv-stats">' +
-      stat(t("Today", "Hôm nay"), signed(card.gain, 1), esc(card.last_attempt
-        ? t("last attempt {day}", "lần làm gần nhất {day}", {day: card.last_attempt})
-        : t("no attempt yet", "chưa làm bài nào"))) +
-      stat(t("Peak", "Cao nhất"), num(card.rating_peak),
-        esc(t("neglect never takes more than half", "lơ là bao lâu cũng không mất quá một nửa"))) +
-      streakStat(card) +
-      stat(t("Lifetime", "Tích lũy"), num(card.lifetime),
-        esc(t("rating gained, never decreases", "số điểm đã đạt, không bao giờ giảm"))) +
-      stat(t("Attempts", "Lượt làm"), num(card.attempts),
-        esc(t("{count} without @status", "{count} không có @status", {count: num(card.unknown)}))) +
-      stat(t("Debts", "Nợ"), num(openDebts), esc(openDebts
-        ? t("copied, not yet re-solved", "đã chép, chưa giải lại")
-        : t("none open", "không còn nợ"))) +
-      "</div>" +
-      chart(card.history, "var(--hue)", card.next_threshold) +
-      '<div class="cv-line">' +
-      esc(t("Feed from {when}.", "Feed lúc {when}.", {when: card.generated_at || "?"})) +
-      "</div></div>";
-    renderDsaDetail(card);
-  }
-
-  function days(count) {
-    return esc(t("{count} d", "{count} ngày", {count: count}));
-  }
-
-  function th(text, cls) {
-    return "<th" + (cls ? ' class="' + cls + '"' : "") + ">" + esc(text) + "</th>";
+  function th(text) {
+    return "<th>" + esc(text) + "</th>";
   }
 
   function textLine(text) {
     return '<div class="cv-line">' + esc(text) + "</div>";
   }
 
-  function renderDsaDetail(card) {
-    const debts = (card.debts || []).map((d) => '<tr><td class="omnia-fit">' + esc(d.lc_id) + "</td><td>" + esc(d.title || "") +
-      '</td><td class="omnia-fit">' + esc(d.opened) + '</td><td class="omnia-num">' +
-      (d.warn ? '<span class="cv-pill cv-pill-bad">' + days(d.days) + "</span>" : days(d.days)) +
-      "</td></tr>").join("");
-    const recent = (card.recent || []).map((a) => '<tr><td class="omnia-fit">' + esc(a.day) + "</td><td>" + esc(a.lc_id) + ". " +
-      esc(a.title || "") + '</td><td class="omnia-fit">' + esc(a.status) + '</td><td class="omnia-num">' + (a.rating == null ? "—" : esc(a.rating)) +
-      '</td><td class="omnia-num">' + signed(a.delta, 1) + '</td><td class="cv-muted">' + esc(a.note) + "</td></tr>").join("");
-    $("cv-dsa-detail").innerHTML =
-      '<div class="cv-box"><h2>' + esc(t("Debts (tâm ma)", "Nợ (tâm ma)")) + "</h2>" + (debts
-        ? '<table class="omnia-table"><tr>' + th("LC", "omnia-fit") + // i18n: keep (LeetCode's problem number)
-          th(t("Title", "Tên bài")) + th(t("Opened", "Mở từ"), "omnia-fit") +
-          th(t("Open for", "Đã mở"), "omnia-num") + "</tr>" + debts + "</table>" +
-          textLine(t(
-            "A debt closes when you solve the problem again yourself (self or hint) at least a week later.",
-            "Một khoản nợ được xóa khi bạn tự giải lại bài đó (self hoặc hint) sau ít nhất một tuần."))
-        : textLine(t("No open debts.", "Không còn khoản nợ nào."))) + "</div>" +
-      '<div class="cv-box"><h2>' + esc(t("Latest attempts", "Lượt làm gần đây")) + "</h2>" + (recent
-        ? '<table class="omnia-table"><tr>' + th(t("Day", "Ngày"), "omnia-fit") + th(t("Problem", "Bài")) +
-          th(t("Status", "Trạng thái"), "omnia-fit") + th(t("Problem rating", "Điểm của bài"), "omnia-num") +
-          th(t("Your change", "Thay đổi của bạn"), "omnia-num") + th(t("Note", "Ghi chú")) + "</tr>" +
-          recent + "</table>"
-        : textLine(t("No attempts since the start day yet.", "Chưa có lượt làm nào từ ngày bắt đầu."))) + "</div>";
-  }
-
   // ---------------------------------------------------------------------------------------
-  // "How it counts" tab: the start day, Start over, and what moves each score. Nothing to set up.
+  // "How it counts" tab: the start day, Start over, and what moves the score. Nothing to set up.
   // ---------------------------------------------------------------------------------------
   function row(what, effect) {
     return "<tr><td>" + esc(what) + "</td><td>" + esc(effect) + "</td></tr>";
@@ -269,11 +197,11 @@
     $("cv-setup").innerHTML =
       '<div class="cv-box"><h2>' + esc(t("Counting since {day}", "Tính từ {day}", {day: card.start})) + "</h2>" +
       textLine(t(
-        "Only reviews and solutions from this day on count. Starting over forgets the recorded days and counts from today; your cards and solutions are not touched.",
-        "Chỉ các lượt ôn và lời giải từ ngày này trở đi được tính. Bắt đầu lại sẽ quên các ngày đã ghi và tính từ hôm nay; thẻ và lời giải của bạn không bị động tới.")) +
+        "Only reviews from this day on count. Starting over forgets the recorded days and counts from today; your cards are not touched.",
+        "Chỉ các lượt ôn từ ngày này trở đi được tính. Bắt đầu lại sẽ quên các ngày đã ghi và tính từ hôm nay; thẻ của bạn không bị động tới.")) +
       '<div class="cv-setup-foot"><button class="cv-btn cv-btn-quiet" id="cv-start-over">' +
       esc(startOverLabel()) + "</button></div></div>" +
-      '<div class="cv-setup-grid"><div class="cv-box"><h2>' +
+      '<div class="cv-box"><h2>' +
       esc(t("📘 Vocabulary — what raises it", "📘 Từ vựng — điều gì làm nó tăng")) + "</h2>" +
       effectTable([
         row(t("Learn a new card", "Học một thẻ mới"), t("+ up to 1 word, right away", "+ tối đa 1 từ, ngay lập tức")),
@@ -285,21 +213,7 @@
       textLine(t(
         "Every deck counts. A card where you type the word counts fully (1.0), recalling the word 0.9, recalling the meaning 0.8, picking among options 0.6.",
         "Deck nào cũng được tính. Thẻ bạn gõ từ được tính đủ (1.0), nhớ ra từ 0.9, nhớ ra nghĩa 0.8, chọn trong các phương án 0.6.")) +
-      "</div>" +
-      '<div class="cv-box"><h2>' + esc(t("🧗 DSA — what raises it", "🧗 DSA — điều gì làm nó tăng")) + "</h2>" +
-      effectTable([
-        row(t("Solve a hard problem alone, fast", "Tự giải nhanh một bài khó"), t("big rise", "tăng mạnh")),
-        row(t("Solve an easy one alone", "Tự giải một bài dễ"), t("small rise", "tăng nhẹ")),
-        row(t("Need a hint / the editorial", "Cần gợi ý / lời giải mẫu"),
-          t("smaller, or a small drop on easy ones", "tăng ít hơn, hoặc giảm nhẹ với bài dễ")),
-        row(t("Copy a solution", "Chép lời giải"),
-          t("drop, and a debt until you redo it", "giảm, và thành nợ cho tới khi bạn làm lại")),
-        row(t("No problem for over a week", "Không làm bài nào hơn một tuần"), t("slow drift down", "giảm dần")),
-      ]) +
-      textLine(t(
-        "Like a LeetCode rating: you start at 1500 and each solution is a game against the problem's own rating.",
-        "Giống điểm LeetCode: bạn bắt đầu ở 1500 và mỗi lời giải là một ván đấu với điểm của chính bài đó.")) +
-      "</div></div>";
+      "</div>";
     $("cv-start-over").addEventListener("click", startOver);
   }
 
@@ -327,20 +241,16 @@
   // ---------------------------------------------------------------------------------------
   window.cultivation = {
     update: function (domain, card) {
-      if (domain === "anki") { renderAnki(card); } else { renderDsa(card); }
+      if (domain === "anki") renderAnki(card);
       if (card.start) renderAbout(card);
     },
   };
 
   // Anki injects `pycmd` after the page's own scripts have run, so the first request waits for
-  // the bridge instead of throwing a ReferenceError and leaving both cards on "Reading…".
+  // the bridge instead of throwing a ReferenceError and leaving the card on "Reading…".
   function whenBridgeReady(start) {
     if (typeof pycmd === "function") { start(); return; }
     setTimeout(() => whenBridgeReady(start), 50);
   }
-  whenBridgeReady(() => {
-    send("refresh");
-    // dsa-journey rewrites the feed after every /commit-progress; Python only answers when it changed.
-    setInterval(() => send("poll"), 4000);
-  });
+  whenBridgeReady(() => send("refresh"));
 })();

@@ -148,8 +148,8 @@ body.omnia-dark {
 [data-hue="grey"]    { --hue: #6b7280; --hue-rgb: 107, 114, 128; }
 [data-hue="blue"]    { --hue: #2563eb; --hue-rgb: 37, 99, 235; }
 
-/* A data table: rows of records under a header (the AI usage table, Cultivation's debts and
-   attempts). Every page draws one with this, never a table style of its own.
+/* A data table: rows of records under a header (the AI usage table, Cultivation's "How it
+   counts" table). Every page draws one with this, never a table style of its own.
    * A column reads one way, header included: text left, figures right. A number column wears
      .omnia-num on its <th> AND its <td>s, so a heading sits over its figures, and the figures are
      tabular so their digits line up.

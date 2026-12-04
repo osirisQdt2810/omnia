@@ -1,8 +1,7 @@
-"""The Cultivation page's markup: a shell the script fills from the status cards.
+"""The Cultivation page's markup: a shell the script fills from the status card.
 
 The page draws itself from JSON (``window.cultivation.update(domain, card)``) rather than being
-re-rendered from Python, because both domains refresh independently — the Anki card arrives from
-a background read, the DSA card whenever dsa-journey rewrites its feed — and a whole-page reload
+re-rendered from Python, because the card arrives from a background read, and a whole-page reload
 would throw away whatever tab and scroll position the user is on.
 
 Pure string building, no ``aqt`` — so the page unit-tests headless.

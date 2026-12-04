@@ -1,19 +1,13 @@
-"""The level ladders: realm names on CEFR / Elo thresholds. No Anki anywhere."""
+"""The level ladder: realm names on CEFR thresholds. No Anki anywhere."""
 
 from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.cultivation.config import AnkiTuning, DsaTuning
-from omnia.plugins.cultivation.domain.realms import (
-    DSA_LABELS,
-    ENGLISH_LABELS,
-    Ladder,
-    realm_name,
-)
+from omnia.plugins.cultivation.config import AnkiTuning
+from omnia.plugins.cultivation.domain.realms import ENGLISH_LABELS, Ladder, realm_name
 
 ENGLISH = AnkiTuning().ladder()
-DSA = DsaTuning().ladder()
 
 
 class TestEnglish:
@@ -45,29 +39,12 @@ class TestEnglish:
         assert ENGLISH.held_by(2600) == 3
         assert ENGLISH.held_by(2400) == 2
 
-
-class TestDsa:
-    @pytest.mark.parametrize(
-        "rating,label",
-        [
-            (800, "Newbie"),
-            (1200, "Pupil"),
-            (1500, "Specialist"),
-            (1640, "Expert"),
-            (1950, "Candidate Master"),
-            (2200, "Master"),
-            (3100, "Legendary Grandmaster"),
-        ],
-    )
-    def test_codeforces_tiers(self, rating, label):
-        assert DSA.locate(rating).label == label
-
     def test_a_score_below_the_first_threshold_is_still_level_one(self):
-        level = DSA.locate(-50)
+        level = ENGLISH.locate(-50)
         assert level.level == 1 and level.progress == 0.0
 
     def test_the_top_level_has_nothing_above(self):
-        level = DSA.locate(3500)
+        level = ENGLISH.locate(20000)
         assert level.next_threshold is None and level.progress == 1.0
 
 
@@ -75,7 +52,7 @@ def test_a_ladder_must_increase():
     with pytest.raises(ValueError):
         Ladder.build([0, 1, 1, 2, 3, 4, 5, 6, 7], ENGLISH_LABELS)
     with pytest.raises(ValueError):
-        Ladder.build([0, 1, 2], DSA_LABELS)
+        Ladder.build([0, 1, 2], ENGLISH_LABELS)
 
 
 def test_names():

@@ -1,15 +1,14 @@
-"""The level ladders: realm names on top of standard rating scales.
+"""The level ladder: realm names on top of a standard scale.
 
-A level is a pure function of today's score — it rises and falls with it, the way a LeetCode or
-Codeforces rating does. Each domain names its levels twice: the cultivation realm (Luyện Khí …
-Chân Tiên) and the scale people already know.
+A level is a pure function of today's score — it rises and falls with it, the way a rating does.
+Each level is named twice: the cultivation realm (Luyện Khí … Chân Tiên) and the scale people
+already know.
 
 * **English** — vocabulary size (word-equivalents). The first six realms are the CEFR levels at
   the X_Lex vocabulary-size bands of Milton (2009) / Milton & Alexiou: A1 < 1,500, A2 1,500,
   B1 2,500, B2 3,250, C1 3,750, C2 4,500. Above C2 the spec's coverage milestones continue the
   ladder: 8,000 (≈98% text coverage, Nation 2006), 14,000 (VST ceiling), 17,000 (educated native
   speakers, Goulden et al. 1990). Vocabulary is one component of CEFR, not the whole of it.
-* **DSA** — Elo rating on the LeetCode scale, cut at the Codeforces tier boundaries.
 
 Pure: no ``aqt``/``anki``.
 """
@@ -57,19 +56,6 @@ ENGLISH_LABELS: tuple[str, ...] = (
     "C2+",
     "C2+",
     "C2+",
-)
-#: Elo thresholds per realm (Codeforces tiers; L1 has no floor).
-DSA_THRESHOLDS: tuple[float, ...] = (0, 1200, 1400, 1600, 1900, 2100, 2400, 2600, 3000)
-DSA_LABELS: tuple[str, ...] = (
-    "Newbie",
-    "Pupil",
-    "Specialist",
-    "Expert",
-    "Candidate Master",
-    "Master",
-    "Grandmaster",
-    "International Grandmaster",
-    "Legendary Grandmaster",
 )
 
 

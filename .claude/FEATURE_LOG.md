@@ -21,6 +21,31 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — Cultivation drops the DSA track
+
+**What:** Cultivation measures one thing now, your English vocabulary level (CEFR, named as
+cultivation realms). The DSA track is gone: the dsa-journey feed reader and Elo replay
+(`domain/dsa.py`), `DsaTuning`, the `dsa_feed_path` setting, the Codeforces-tier ladder, the DSA
+card, tab and "what raises it" box on the page, the page's 4-second feed `poll` op, and the DSA
+parts of the guide (EN/VI), the AnkiWeb text and `config/features.example.toml`.
+**Why:** The maintainer decided DSA practice has nothing to do with what the add-on is for.
+**Files:** `plugins/cultivation/` (`__init__.py`, `config.py`, `domain/`, `services/`),
+`gui/cultivation/` (`page.py`, `html.py`, `web/*`), `docs/guidance/cultivation/README*.md`,
+`docs/ankiweb.md`, `docs/guidance/README.md`, `config/features.example.toml`,
+`tests/plugins/cultivation/test_config.py` (new), `tests/smoke/run_smoke.py`; removed
+`domain/dsa.py`, `tests/plugins/cultivation/domain/test_dsa.py` and
+`tests/gui/cultivation/test_tables.py` (it covered only the two DSA tables).
+**How to verify:** `pytest tests/plugins/cultivation tests/gui/cultivation -q`;
+`test_config.py` pins that an old `[cultivation]` section with `dsa_feed_path` and
+`[cultivation.dsa]` still loads and that both keys survive a save.
+**Notes / rollback:** Stored data is left untouched on purpose (ADR-010): the synced
+`[cultivation]` keys pass through as extras, the `dsa` rows in `user_files/cultivation/state.db`
+stay (nothing reads them; "Start over" still clears every recorded day, as it always did), and the feed file
+dsa-journey writes outside Anki is never touched. Rollback = revert the PR; the old keys are
+still there for it to read.
+
+---
+
 ## 2026-12-04 — Voice answers every card type: a voice input seam, and hands-free review
 
 **What:** A new core seam, `ctx.voice` (`core/reviewer/voice_input/`), joins a voice to whatever
