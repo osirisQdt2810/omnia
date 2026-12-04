@@ -48,7 +48,7 @@ from omnia.plugins.smart_notes.engine.tools.base import (
     ToolRequest,
 )
 from omnia.plugins.smart_notes.engine.tools.registry import resolve_tool
-from omnia.plugins.smart_notes.engine.voice_pick import RandomVoiceResolver
+from omnia.plugins.smart_notes.engine.voice.voice_pick import RandomVoiceResolver
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

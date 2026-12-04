@@ -2,11 +2,35 @@
 
 Re-exports the engine's public surface so callers import from ``smart_notes.engine`` rather
 than its submodules. No Anki imports — the whole engine unit-tests headless.
+
+* :mod:`.generators`, :mod:`.rules`, :mod:`.interpolation`, :mod:`.markdown` — a field's rule,
+  its prompt and its generator; with this package and :mod:`.tools`, the import surface user
+  tools rely on (ADR-039), so these modules never move;
+* :mod:`.dependencies` — how fields depend on each other: the graph, its consistency, the order,
+  what an edit made stale;
+* :mod:`.execution` — running the rules: the service, one note's run, batching across notes;
+* :mod:`.voice` — the language of a text and the voice it is read in;
+* :mod:`.tools` — the per-field tool chain, the builtin tools and the user's own.
 """
 
 from __future__ import annotations
 
-from omnia.plugins.smart_notes.engine.batching import (
+from omnia.plugins.smart_notes.engine.dependencies.consistency import (
+    ConsistencyResult,
+    NodeEdgeSet,
+    validate_prompt_syntax,
+)
+from omnia.plugins.smart_notes.engine.dependencies.graph import (
+    FieldGraph,
+    FieldNode,
+    GraphEdge,
+)
+from omnia.plugins.smart_notes.engine.dependencies.ordering import (
+    SmartNotesCycleError,
+    order_rule_levels,
+    order_rules,
+)
+from omnia.plugins.smart_notes.engine.execution.batching import (
     SOLO_PLANNER,
     FieldBatchRunner,
     FieldWork,
@@ -15,10 +39,11 @@ from omnia.plugins.smart_notes.engine.batching import (
     WaveTask,
     run_wave,
 )
-from omnia.plugins.smart_notes.engine.consistency import (
-    ConsistencyResult,
-    NodeEdgeSet,
-    validate_prompt_syntax,
+from omnia.plugins.smart_notes.engine.execution.note_run import NoteRun
+from omnia.plugins.smart_notes.engine.execution.service import (
+    BlockedField,
+    FailedField,
+    GenerationService,
 )
 from omnia.plugins.smart_notes.engine.generators import (
     GenerationResult,
@@ -29,23 +54,12 @@ from omnia.plugins.smart_notes.engine.generators import (
     TextGenerator,
     TTSGenerator,
 )
-from omnia.plugins.smart_notes.engine.graph import (
-    FieldGraph,
-    FieldNode,
-    GraphEdge,
-)
 from omnia.plugins.smart_notes.engine.interpolation import (
     extract_field_refs,
     interpolate,
     validate_brace_syntax,
 )
 from omnia.plugins.smart_notes.engine.markdown import convert_markdown_to_html
-from omnia.plugins.smart_notes.engine.note_run import NoteRun
-from omnia.plugins.smart_notes.engine.ordering import (
-    SmartNotesCycleError,
-    order_rule_levels,
-    order_rules,
-)
 from omnia.plugins.smart_notes.engine.rules import (
     applies_to_deck,
     blocking_prerequisites,
@@ -55,11 +69,6 @@ from omnia.plugins.smart_notes.engine.rules import (
     in_deck_scope,
     reconcile_field_deps,
     should_skip_rule,
-)
-from omnia.plugins.smart_notes.engine.service import (
-    BlockedField,
-    FailedField,
-    GenerationService,
 )
 from omnia.plugins.smart_notes.engine.tools import (
     Empty,

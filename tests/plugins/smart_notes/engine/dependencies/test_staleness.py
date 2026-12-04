@@ -16,7 +16,10 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
 )
 from omnia.plugins.smart_notes.engine import compile_note_type_rules
-from omnia.plugins.smart_notes.engine.staleness import FieldEdit, _is_user_edit
+from omnia.plugins.smart_notes.engine.dependencies.staleness import (
+    FieldEdit,
+    _is_user_edit,
+)
 from omnia.plugins.smart_notes.provenance import stamp, to_store
 
 
