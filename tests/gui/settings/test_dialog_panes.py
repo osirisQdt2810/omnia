@@ -381,7 +381,9 @@ class TestAFeatureDrawnInItsPane:
 class TestAPagesLinkToAnotherPane:
     """Smart Notes' link to a subtab of the AI settings opens their pane in this window."""
 
-    def test_the_pane_opens_and_its_page_runs_the_script_once_drawn(self, dialog, profile):
+    def test_the_pane_opens_and_its_page_runs_the_script_once_drawn(
+        self, dialog, profile
+    ):
         dialog._open_pane_with("settings:AI", "window.aiSettings.showTab('keys');")
 
         assert dialog.pushed == ['window.omniaSettings.openPane("settings:AI");']
