@@ -14,6 +14,7 @@ import types
 import pytest
 
 from omnia.core import anki_compat
+from omnia.core.reviewer.bottom_bar import BottomBar, ButtonLook
 from omnia.core.reviewer.ease_pipeline import (
     EaseDecision,
     EasePipeline,
@@ -50,27 +51,58 @@ _NOT_TYPED = GraderStatus(
 
 
 class TestPosition:
-    def test_every_corner_is_kept(self):
-        for corner in POSITIONS:
-            assert normalize_position(corner) == corner
+    def test_every_place_is_kept(self):
+        for position in POSITIONS:
+            assert normalize_position(position) == position
 
-    def test_an_unknown_corner_is_drawn_in_the_default(self):
-        assert normalize_position("middle") == DEFAULT_POSITION == "top_right"
-        assert normalize_position(None) == "top_right"
+    def test_an_unknown_place_is_drawn_in_the_bottom_bar(self):
+        assert normalize_position("middle") == DEFAULT_POSITION == "bottom_bar"
+        assert normalize_position(None) == "bottom_bar"
 
-    def test_the_settings_default_to_top_right_and_offer_the_corners(self):
+    def test_the_settings_default_to_the_bar_and_offer_the_corners(self):
         settings = GradingStatusSettings()
-        assert (settings.position, settings.compact) == ("top_right", False)
+        assert (settings.position, settings.compact) == ("bottom_bar", False)
         field = GradingStatusSettings.__fields__["position"]
-        assert field.field_info.extra["choices"] == POSITIONS
+        assert (
+            field.field_info.extra["choices"]
+            == POSITIONS
+            == (
+                "bottom_bar",
+                "top_right",
+                "top_left",
+                "bottom_right",
+                "bottom_left",
+            )
+        )
+        assert set(field.field_info.extra["choice_labels"]) == set(POSITIONS)
 
-    def test_a_corner_from_a_newer_build_still_loads(self):
+    def test_a_place_from_a_newer_build_still_loads(self):
         # ADR-010/024: a synced value this build does not know is translated, not refused.
         settings = GradingStatusSettings.parse_obj({"position": "centre"})
         report = GradingReport(QUESTION, ())
         assert report.payload(position=settings.position, compact=False)[
             "position"
+        ] == ("bottom_bar")
+
+    def test_a_corner_an_earlier_build_stored_is_kept(self):
+        settings = GradingStatusSettings.parse_obj({"position": "top_right"})
+        assert settings.position == "top_right"
+        report = GradingReport(QUESTION, ())
+        assert report.payload(position=settings.position, compact=False)[
+            "position"
         ] == ("top_right")
+
+
+class TestBarLook:
+    def test_the_bar_button_shows_the_icon_and_the_headline(self):
+        report = GradingReport(QUESTION, (_FLIP, _OVERDUE))
+        assert report.bar_look(compact=False) == ButtonLook(
+            "⚖", "Auto-flip Good · Overdue"
+        )
+
+    def test_icon_only_leaves_the_label_out(self):
+        report = GradingReport(QUESTION, (_FLIP,))
+        assert report.bar_look(compact=True) == ButtonLook("⚖")
 
 
 class TestQuestionSide:
@@ -184,11 +216,14 @@ class TestPayloadAndScript:
         assert "omnia-grading-status" in js
         assert "innerHTML" not in js  # every string goes in as text
 
-    def test_the_stylesheet_starts_with_the_shared_corner_placement(self):
+    def test_the_stylesheet_starts_with_the_shared_popover_and_corner_rules(self):
+        from omnia.core.reviewer.bottom_bar import POPOVER_CSS
         from omnia.core.reviewer.corner import corner_css
         from omnia.plugins.grading_status import _CSS
 
-        assert _CSS.startswith(corner_css("#omnia-grading-status", "omnia-gs--"))
+        assert _CSS.startswith(
+            POPOVER_CSS + corner_css("#omnia-grading-status", "omnia-gs--")
+        )
         assert _CSS.count("44px") == 2  # pill.css restates no offset
 
     def test_remove_takes_the_label_and_its_style(self):
@@ -201,13 +236,14 @@ class TestPayloadAndScript:
 
 
 # --- the glue, against the real seams and the real grading plugins -----------------------
-def _ctx(plugin_id: str, settings, ease: EasePipeline, web: WebInjector):
+def _ctx(plugin_id: str, settings, ease: EasePipeline, web: WebInjector, bar=None):
     return types.SimpleNamespace(
         plugin_id=plugin_id,
         settings=settings,
         log=logging.getLogger("omnia.test"),
         ease=ease,
         web=web,
+        bar=bar or BottomBar(web),
     )
 
 
@@ -235,15 +271,17 @@ def seams(overdue):
     from omnia.plugins.overdue_guard.config import OverdueGuardSettings
 
     ease, web = EasePipeline(), WebInjector()
+    bar = BottomBar(web)
     guard = OverdueGuardPlugin()
-    guard_ctx = _ctx("overdue_guard", OverdueGuardSettings(), ease, web)
+    guard_ctx = _ctx("overdue_guard", OverdueGuardSettings(), ease, web, bar)
     guard.on_enable(guard_ctx)
     status = GradingStatusPlugin()
-    status_ctx = _ctx("grading_status", GradingStatusSettings(), ease, web)
+    status_ctx = _ctx("grading_status", GradingStatusSettings(), ease, web, bar)
     status.on_enable(status_ctx)
     return types.SimpleNamespace(
         ease=ease,
         web=web,
+        bar=bar,
         guard=guard,
         guard_ctx=guard_ctx,
         status=status,
@@ -312,7 +350,7 @@ class TestGradingStatusPlugin:
         payload = _drawn(seams.web, "question", _card())
         assert payload["headline"] == "Overdue"
         assert payload["graders"][0]["state"] == "overdue → Hard"
-        assert payload["position"] == "top_right"
+        assert payload["position"] == "bottom_bar"
 
     def test_answer_side_says_the_grade_and_who_decided_it(self, seams):
         payload = _drawn(seams.web, "answer", _card())
@@ -424,6 +462,112 @@ class TestGradingStatusPlugin:
         assert seams.web._dynamic_js("question", _card()) == ""
         seams.ease.announce_status_change()  # the listener is gone
         assert evals == [_REMOVE_JS]
+
+
+class TestInTheBottomBar:
+    """The default place (ADR-038): the label is the bar's button, the card holds its panel."""
+
+    def test_the_label_is_a_panel_button_after_voice_answers(self, seams):
+        _drawn(seams.web, "question", _card())
+        [spec] = seams.bar.specs()
+        assert (spec["plugin"], spec["order"], spec["panel"]) == (
+            "grading_status",
+            20,
+            True,
+        )
+        assert (spec["icon"], spec["label"]) == ("⚖", "Overdue")
+
+    def test_the_answer_side_puts_the_verdict_on_the_button(self, seams):
+        _drawn(seams.web, "answer", _card())
+        assert seams.bar.specs()[0]["label"] == "→ Hard by Overdue Guard"
+
+    def test_icon_only_keeps_just_the_scale(self, overdue):
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_describer("auto_flip", lambda card: _FLIP)
+        ctx = _ctx("grading_status", GradingStatusSettings(compact=True), ease, web)
+        GradingStatusPlugin().on_enable(ctx)
+        _drawn(web, "question", _card())
+        assert ctx.bar.specs()[0]["label"] == ""
+
+    def test_with_nothing_to_say_the_button_is_taken_off(self, seams):
+        _drawn(seams.web, "question", _card())
+        seams.guard.on_disable(seams.guard_ctx)
+        assert seams.web._dynamic_js("question", _card()) == _CLEAR_JS
+        assert seams.bar.specs() == []
+
+    def test_an_announcement_relabels_the_button(self, seams, monkeypatch):
+        monkeypatch.setattr(anki_compat, "reviewer_eval", lambda js: None)
+        monkeypatch.setattr(anki_compat, "reviewer_side", lambda: "answer")
+        monkeypatch.setattr(anki_compat, "current_card", lambda: _card())
+        _drawn(seams.web, "question", _card())
+
+        seams.ease.announce_status_change()
+
+        assert seams.bar.specs()[0]["label"] == "→ Hard by Overdue Guard"
+
+    def test_a_corner_puts_nothing_in_the_bar(self, overdue):
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_describer("auto_flip", lambda card: _FLIP)
+        ctx = _ctx(
+            "grading_status", GradingStatusSettings(position="top_left"), ease, web
+        )
+        GradingStatusPlugin().on_enable(ctx)
+        assert _drawn(web, "question", _card())["position"] == "top_left"
+        assert ctx.bar.specs() == []
+
+    def test_disable_takes_the_button_away(self, seams, monkeypatch):
+        monkeypatch.setattr(anki_compat, "reviewer_eval", lambda js: None)
+        _drawn(seams.web, "question", _card())
+        seams.status.on_disable(seams.status_ctx)
+        assert seams.bar.specs() == []
+        seams.bar.show("grading_status", ButtonLook("⚖"))  # a late redraw draws nothing
+        assert seams.bar.specs() == []
+
+
+#: The card webview, and what of Grading Status' element a learner could see.
+_SNAP = """
+function snap() {
+  var root = document.getElementById("omnia-grading-status");
+  out.push({cls: root.className, panel: root.getAttribute("data-omnia-panel"),
+    open: root.hasAttribute("data-omnia-open"),
+    names: root.querySelectorAll(".omnia-gs__name").map(function (n) { return n.textContent; })});
+}
+"""
+
+
+class TestTheScriptInTheBar:
+    def _render(self, position: str) -> str:
+        report = GradingReport(QUESTION, (_FLIP, _OVERDUE))
+        return render_js(report.payload(position=position, compact=False))
+
+    def test_in_the_bar_the_element_is_only_a_panel_saying_the_headline(
+        self, run_in_page
+    ):
+        (state,) = run_in_page(_SNAP, self._render("bottom_bar"), "snap();")
+        assert state["cls"] == "omnia-gs--bar"
+        assert state["panel"] == "grading_status"
+        assert "Auto-flip Good · Overdue" in state["names"]
+
+    def test_a_redraw_keeps_a_panel_the_bar_opened(self, run_in_page):
+        (state,) = run_in_page(
+            _SNAP,
+            self._render("bottom_bar"),
+            'document.getElementById("omnia-grading-status")'
+            '.setAttribute("data-omnia-open", "");',
+            self._render("bottom_bar"),
+            "snap();",
+        )
+        assert state["open"] is True
+
+    def test_a_corner_is_not_a_panel(self, run_in_page):
+        (state,) = run_in_page(
+            _SNAP, self._render("bottom_bar"), self._render("top_left"), "snap();"
+        )
+        assert (state["cls"], state["panel"], state["open"]) == (
+            "omnia-gs--top_left",
+            None,
+            False,
+        )
 
 
 class TestAQuestionSidePress:

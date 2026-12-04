@@ -2,12 +2,14 @@
 
 Typing Accuracy, Word Mastery's quiz score, Overdue Guard and Auto Flip can all decide the grade
 a card gets, and with several of them on a learner cannot tell why a card was graded Hard. This
-plugin draws a compact label in a corner of the card area:
+plugin draws a compact label in Anki's bottom bar, right after Edit (or, by its ``position``
+setting, in a corner of the card area):
 
 * question side — the active graders for this card ("⚖ Typing · Overdue · Auto-flip Good"),
   and the previous card's outcome when a grader decided it ("Last card: Hard by Overdue Guard");
 * answer side — the grade the card is about to get and from whom ("→ Hard by Overdue Guard");
-* hover or click — a panel listing each active grader with its state and one-line reason.
+* hover or click — a panel listing each active grader with its state and one-line reason. From
+  the bar it opens above the bar, in the card webview (the bar's own webview is too short).
 
 It knows nothing about those plugins. Each one describes itself to the shared ease pipeline
 (``ctx.ease.add_describer``), the pipeline traces every fold, and a grader whose description
@@ -15,8 +17,10 @@ changes after the card is drawn (a typed answer measured, a quiz score reported,
 ``ctx.ease.announce_status_change()``, which this plugin listens to. A disabled grader has no
 describer, so it simply is not listed.
 
-Drawn through the web injector: the CSS as a static asset, the label as per-card JS. The label
-is ``position:fixed`` outside Anki's ``#qa``, so the card's layout never moves.
+Drawn through the web injector: the CSS as a static asset, the label and its panel as per-card
+JS, ``position:fixed`` outside Anki's ``#qa`` so the card's layout never moves. In the bottom bar
+(``ctx.bar``, ADR-038) the label is the bar's button and the card webview holds only the panel,
+which the bar's popover opens; both are drawn from the same report.
 
 Always on, with no card in the settings grid: it explains the pipeline rather than being a
 feature to choose. Its settings — including ``show_label``, which replaced the old on/off switch
@@ -34,6 +38,12 @@ from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import get_registered, register
+from omnia.core.reviewer.bottom_bar import (
+    BOTTOM_BAR,
+    POPOVER_CSS,
+    BarButton,
+    ButtonLook,
+)
 from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.ease_pipeline import (
     EaseDecision,
@@ -43,11 +53,18 @@ from omnia.core.reviewer.ease_pipeline import (
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.gui.assets import read_asset
 from omnia.plugins.grading_status.config import GradingStatusSettings
-from omnia.plugins.grading_status.logic import ANSWER, QUESTION, GradingReport
+from omnia.plugins.grading_status.logic import (
+    ANSWER,
+    QUESTION,
+    GradingReport,
+    normalize_position,
+)
 
 # What a learner presses when nothing presses for them: the preview is phrased for Good, as
 # display_interval's label is.
 _EASE_GOOD = 3
+# Its place in the bottom bar: after Voice Answer's 🎤 (10), so the row reads Edit 🎤 ⚖ (ADR-038).
+_BAR_ORDER = 20
 
 
 def _section(name: str) -> str:
@@ -60,8 +77,10 @@ def _section(name: str) -> str:
     raise KeyError(f"pill.js section not found: {name}")
 
 
-_CSS = corner_css("#omnia-grading-status", "omnia-gs--") + read_asset(
-    _gs_gui.__file__, "web", "pill.css"
+_CSS = (
+    POPOVER_CSS
+    + corner_css("#omnia-grading-status", "omnia-gs--")
+    + read_asset(_gs_gui.__file__, "web", "pill.css")
 )
 _RENDER_JS = _section("RENDER")
 _CLEAR_JS = _section("CLEAR")
@@ -79,22 +98,23 @@ class GradingStatusPlugin(FeaturePlugin):
 
     name = "Grading Status"
     description = Text(
-        "Show, in a corner of the reviewer, which features will change the card's grade "
+        "Show, in the reviewer's bottom bar, which features will change the card's grade "
         "and why.",
-        "Hiện ở một góc màn hình ôn những tính năng nào sẽ đổi điểm của thẻ, và vì sao.",
+        "Hiện ở thanh dưới cùng của màn hình ôn những tính năng nào sẽ đổi điểm của thẻ, và "
+        "vì sao.",
     )
     group = "Grading"
     tooltip = Text(
         "**What it is**\n"
-        "- A small label in a corner of the card area that names the features "
-        "able to change this card's grade.\n"
+        "- A small label in Anki's bottom bar, right after Edit, that names the "
+        "features able to change this card's grade.\n"
         "\n"
         "**What it does on your cards**\n"
         "- Question side: the active graders, e.g. ⚖ Typing · Overdue · Auto-flip Good.\n"
         "- Answer side: the grade the card is about to get and who decides it, "
         "e.g. → Hard by Overdue Guard.\n"
-        "- Hover or click it for each feature's state and reason, and the previous "
-        "card's outcome.\n"
+        "- Hover it for each feature's state and reason, and the previous card's "
+        "outcome; click it to keep them open.\n"
         "- Features that are switched off are not listed; with none on, no label.\n"
         "\n"
         "**Example**\n"
@@ -102,18 +122,18 @@ class GradingStatusPlugin(FeaturePlugin):
         "→ Hard by Overdue Guard, and the panel says why.\n"
         "\n"
         "**Tips**\n"
-        "- Pick the corner, show only the icon, or hide the label with the Grading "
-        "status button in the Grading category.\n",
+        "- Move it to a corner of the card, show only the icon, or hide it with the "
+        "Grading status button in the Grading category.\n",
         "**Đây là gì**\n"
-        "- Một nhãn nhỏ ở góc vùng thẻ, nêu tên các tính năng có thể đổi điểm của thẻ "
-        "này.\n"
+        "- Một nhãn nhỏ trong thanh dưới cùng của Anki, ngay sau nút Edit, nêu tên các "
+        "tính năng có thể đổi điểm của thẻ này.\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
         "- Mặt câu hỏi: các bộ chấm đang hoạt động, ví dụ ⚖ Gõ · Quá hạn · Tự lật Good.\n"
         "- Mặt đáp án: điểm thẻ sắp nhận và ai quyết định, ví dụ → Hard do Overdue "
         "Guard.\n"
-        "- Rê chuột hoặc bấm vào nhãn để xem trạng thái và lý do của từng tính năng, "
-        "cùng kết quả của thẻ trước.\n"
+        "- Rê chuột lên nhãn để xem trạng thái và lý do của từng tính năng, cùng kết quả "
+        "của thẻ trước; bấm vào để giữ chúng mở.\n"
         "- Tính năng đang tắt không được liệt kê; không bật tính năng nào thì không có "
         "nhãn.\n"
         "\n"
@@ -122,14 +142,14 @@ class GradingStatusPlugin(FeaturePlugin):
         "→ Hard do Overdue Guard, và bảng chi tiết nói vì sao.\n"
         "\n"
         "**Mẹo**\n"
-        "- Chọn góc, chỉ hiện biểu tượng, hoặc ẩn nhãn bằng nút Trạng thái chấm điểm "
-        "ở mục Chấm điểm.\n",
+        "- Chuyển nhãn sang một góc của thẻ, chỉ hiện biểu tượng, hoặc ẩn nhãn bằng nút "
+        "Trạng thái chấm điểm ở mục Chấm điểm.\n",
     )
     usage = Text(
-        "Keep it on and review: the label in a corner names the features that will "
-        "change the grade; hover it for why.",
-        "Cứ để bật rồi ôn: nhãn ở một góc nêu những tính năng sẽ đổi điểm; rê chuột "
-        "lên nhãn để xem vì sao.",
+        "Keep it on and review: the label after Edit in the bottom bar names the "
+        "features that will change the grade; hover it for why.",
+        "Cứ để bật rồi ôn: nhãn sau nút Edit ở thanh dưới cùng nêu những tính năng sẽ "
+        "đổi điểm; rê chuột lên nhãn để xem vì sao.",
     )
     guide = "grading-status"
     order = 50
@@ -143,6 +163,7 @@ class GradingStatusPlugin(FeaturePlugin):
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
         self._settings = GradingStatusSettings()
+        self._in_bar = False
         self._names: dict[str, str] = {}
         # The statuses drawn on the last ANSWER side, by card id: the reason behind the
         # "Last card" line, which is drawn after that card is gone.
@@ -154,6 +175,9 @@ class GradingStatusPlugin(FeaturePlugin):
         if not self._settings.show_label:
             return  # hidden: nothing to draw, so nothing is hooked (on_disable is idempotent)
         self._names = {pid: cls.name for pid, cls in get_registered().items()}
+        self._in_bar = normalize_position(self._settings.position) == BOTTOM_BAR
+        if self._in_bar:
+            ctx.bar.add_button(self.id, BarButton(order=_BAR_ORDER, panel=True))
         ctx.web.add_asset(self.id, WebAsset(css=_CSS))
         ctx.web.add_dynamic(
             self.id,
@@ -165,13 +189,18 @@ class GradingStatusPlugin(FeaturePlugin):
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.web.remove(self.id)
         ctx.ease.remove_status_listener(self.id)
+        ctx.bar.remove_button(self.id)
         anki_compat.reviewer_eval(_REMOVE_JS)
         self._ctx = None
+        self._in_bar = False
         self._answered = (None, {})
 
     # --- drawing ----------------------------------------------------------------------
     def _render(self, card: Any, side: str) -> Optional[str]:
         """The JS drawing the label for ``card`` on ``side`` (or clearing it).
+
+        In the bottom bar, the label is shown on the bar's button here and the JS draws only
+        the panel: both come from one report.
 
         None when there is no card, or when building the report failed: that is logged, and
         the card shows without a label rather than the reviewer losing its other scripts.
@@ -181,7 +210,9 @@ class GradingStatusPlugin(FeaturePlugin):
         try:
             report = self._report(self._ctx.ease, card, side)
             if report.is_empty():
+                self._show_in_bar(None)
                 return _CLEAR_JS
+            self._show_in_bar(report.bar_look(compact=self._settings.compact))
             return render_js(
                 report.payload(
                     position=self._settings.position, compact=self._settings.compact
@@ -192,6 +223,11 @@ class GradingStatusPlugin(FeaturePlugin):
         except Exception:
             get_logger().exception("grading_status: could not build the label")
             return None
+
+    def _show_in_bar(self, look: Optional[ButtonLook]) -> None:
+        """Put ``look`` on the bar's button (None: no button on this card); bar only."""
+        if self._in_bar and self._ctx is not None:
+            self._ctx.bar.show(self.id, look)
 
     def _refresh(self) -> None:
         """Redraw for the card on screen: a grader's description changed (listener)."""
