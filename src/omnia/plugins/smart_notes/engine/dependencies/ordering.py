@@ -91,9 +91,9 @@ def order_rule_levels(
     a blank — no exception, no blocked count, no failed count, no way for the user to find out.
 
     Note this is NOT the display layering
-    (:meth:`~omnia.plugins.smart_notes.engine.graph.FieldGraph._layered_columns`), which is
-    cycle-tolerant, includes the base field and non-generatable rows, and does not drop the
-    cyclic soft edges — it answers "how should this be drawn", not "what may run together".
+    (:meth:`~omnia.plugins.smart_notes.engine.dependencies.graph.FieldGraph._layered_columns`),
+    which is cycle-tolerant, includes the base field and non-generatable rows, and does not drop
+    the cyclic soft edges — it answers "how should this be drawn", not "what may run together".
 
     Args:
         rules: The rules selected for one note.

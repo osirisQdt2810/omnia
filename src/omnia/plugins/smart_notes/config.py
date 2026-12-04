@@ -549,7 +549,7 @@ class SmartNotesSettings(PersistedModel):
     max_concurrent_generations: int = 8
     # How many NOTES one provider request may cover for the same field. Every note of a note
     # type shares that field's prompt template, so K of them can be asked in one call — see
-    # ADR-017 and :mod:`~omnia.plugins.smart_notes.engine.batching`.
+    # ADR-017 and :mod:`~omnia.plugins.smart_notes.engine.execution.batching`.
     #
     # 1 means OFF for this collection. The DEFAULT is 10, matching
     # ``envs.OMNIA_SMART_NOTES_BATCHING``.

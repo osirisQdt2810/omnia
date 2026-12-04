@@ -2,11 +2,11 @@
 
 Smart Notes' generation machinery is built for callers that live inside it: the batch runner,
 the editor button, the review-time evaluator. Each of them already holds a
-:class:`~omnia.plugins.smart_notes.engine.service.GenerationService`, already knows which of
-``(results, blocked, failed)`` it cares about, and already runs on a thread where touching the
-collection is legal. A *stranger* — a clipper reaching Omnia over loopback HTTP — has none of
-that, and must not acquire it by importing Smart Notes (see :mod:`omnia.core.services` for why
-an import is exactly the wrong handle to hold on a feature that can be switched off).
+:class:`~omnia.plugins.smart_notes.engine.execution.service.GenerationService`, already knows
+which of ``(results, blocked, failed)`` it cares about, and already runs on a thread where
+touching the collection is legal. A *stranger* — a clipper reaching Omnia over loopback HTTP — has
+none of that, and must not acquire it by importing Smart Notes (see :mod:`omnia.core.services` for
+why an import is exactly the wrong handle to hold on a feature that can be switched off).
 
 So this module is the translation layer, and the whole of it:
 
@@ -17,8 +17,8 @@ So this module is the translation layer, and the whole of it:
   and a test pins them.
 * **one field's problem is that field's problem.** "Generate all" runs to the end and reports
   what failed; nothing aborts the rest. The engine already isolates a failing tool chain
-  (:class:`~omnia.plugins.smart_notes.engine.note_run.FailedField`); this adds the same promise
-  for the gates *around* it, and for the fields the engine drops without a word.
+  (:class:`~omnia.plugins.smart_notes.engine.execution.note_run.FailedField`); this adds the same
+  promise for the gates *around* it, and for the fields the engine drops without a word.
 * **the collection is main-thread-only.** Every read and every write is marshalled onto the Qt
   main thread and awaited (:meth:`RegenerationService._on_main`), because
   :meth:`RegenerationService.regenerate` is called from an HTTP worker. Provider calls stay on

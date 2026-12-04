@@ -2,16 +2,16 @@
 
 Re-exports the tool seam (contract, registry, pipeline) so callers import from
 ``smart_notes.engine.tools`` rather than its submodules, and imports every builtin tool module
-so its ``@register_tool`` runs at package import — the registry is empty until they do (the
-same trick as ``core/providers/tts/__init__.py`` and ``plugins/__init__.py``).
+(:mod:`.builtin`) so its ``@register_tool`` runs at package import — the registry is empty until
+they do (the same trick as ``core/providers/tts/__init__.py`` and ``plugins/__init__.py``).
+
+A user-tool surface (ADR-039): tools import this package, :mod:`.base`, :mod:`.registry` and
+:mod:`.pipeline` by path, so those stay where they are and keep what they export, the builtin
+modules' names (``ai``, ``cloze``, ``cloze_audio``) included.
 """
 
 from __future__ import annotations
 
-# Import every builtin tool module for its registration side effect (must come first: the
-# registry is populated by these imports).
-from omnia.plugins.smart_notes.engine.tools import ai, cloze, cloze_audio
-from omnia.plugins.smart_notes.engine.tools.ai import AiTool
 from omnia.plugins.smart_notes.engine.tools.base import (
     INPUT_KIND_EXTENSIONS,
     INPUT_KINDS,
@@ -26,14 +26,19 @@ from omnia.plugins.smart_notes.engine.tools.base import (
     ToolRequest,
     resolve_media_dir,
 )
-from omnia.plugins.smart_notes.engine.tools.cloze import (
+
+# Import every builtin tool module for its registration side effect (the registry is populated
+# by these imports, in this order).
+from omnia.plugins.smart_notes.engine.tools.builtin import ai, cloze, cloze_audio
+from omnia.plugins.smart_notes.engine.tools.builtin.ai import AiTool
+from omnia.plugins.smart_notes.engine.tools.builtin.cloze import (
     FORMATS,
     ClozeParams,
     ClozeRewriter,
     ClozeTool,
     cloze_format,
 )
-from omnia.plugins.smart_notes.engine.tools.cloze_audio import (
+from omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio import (
     ClozeAudioParams,
     ClozeAudioTool,
     ClozeMaskPlanner,

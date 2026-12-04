@@ -1578,7 +1578,7 @@ class TestADetectionFailureStaysEnglishUnderneath:
     def test_the_reason_keeps_both_halves(self):
         from omnia.core import i18n
         from omnia.core.i18n import Text
-        from omnia.plugins.smart_notes.engine.language import LanguageDetector
+        from omnia.plugins.smart_notes.engine.voice.language import LanguageDetector
 
         class _NoLLM:
             def llm(self):

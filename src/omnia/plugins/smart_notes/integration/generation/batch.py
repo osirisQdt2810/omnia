@@ -3,7 +3,7 @@
 Ports the reference add-on's ``process_cards_with_progress``: generate smart fields for many
 notes off the Qt main thread behind a cancellable progress dialog ("Generating (n/total)").
 Per-note semantics — the dependency order, the block gate, the skip predicate, the chaining —
-belong to :class:`~omnia.plugins.smart_notes.engine.note_run.NoteRun`; this module drives
+belong to :class:`~omnia.plugins.smart_notes.engine.execution.note_run.NoteRun`; this module drives
 several of those at once so the provider is not left idle between one note's round trips.
 
 The shape of a run is **cohort → round → wave**:
@@ -13,7 +13,7 @@ The shape of a run is **cohort → round → wave**:
 * a **round** advances every unfinished run in the cohort by exactly one dependency level;
 * the **wave** is that round's field work from every note, dispatched together — and, when
   K-note batching is on, planned so that several notes' copies of the SAME field travel as one
-  provider call (:mod:`~omnia.plugins.smart_notes.engine.batching`).
+  provider call (:mod:`~omnia.plugins.smart_notes.engine.execution.batching`).
 
 Everything except the wave runs on this one background (driver) thread: the gates, the commit,
 and therefore every ``materialize`` — which is what keeps media writes single-threaded and
@@ -43,7 +43,7 @@ from omnia.plugins.smart_notes.engine import (
     applies_to_deck,
     dedupe_preserving_order,
 )
-from omnia.plugins.smart_notes.engine.batching import SOLO_PLANNER, run_wave
+from omnia.plugins.smart_notes.engine.execution.batching import SOLO_PLANNER, run_wave
 from omnia.plugins.smart_notes.gen_status import (
     GenerationStatus,
     NoteMarks,
@@ -64,8 +64,11 @@ if TYPE_CHECKING:
         SmartNotesNoteTypeConfig,
         SmartNotesSettings,
     )
-    from omnia.plugins.smart_notes.engine.batching import FieldWork, WavePlanner
-    from omnia.plugins.smart_notes.engine.note_run import NoteRun
+    from omnia.plugins.smart_notes.engine.execution.batching import (
+        FieldWork,
+        WavePlanner,
+    )
+    from omnia.plugins.smart_notes.engine.execution.note_run import NoteRun
 
 logger = get_logger("smart_notes")
 

@@ -18,9 +18,9 @@ from omnia.core import i18n
 from omnia.core.i18n import Text, tr
 from omnia.gui.smart_notes.html import build_smart_notes_html
 from omnia.plugins.smart_notes.engine.tools import ToolContext, risky_operations
-from omnia.plugins.smart_notes.engine.tools.cloze import FORMATS
+from omnia.plugins.smart_notes.engine.tools.builtin.cloze import FORMATS
 from omnia.plugins.smart_notes.engine.tools.registry import tools_catalog
-from omnia.plugins.smart_notes.engine.voice_pick import random_voice_catalog
+from omnia.plugins.smart_notes.engine.voice.voice_pick import random_voice_catalog
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ class TestTheToolsCatalog:
         assert type(props["word_field"]["title"]) is str  # resolved, not a Text
 
     def test_the_schema_pydantic_caches_is_left_alone(self, vietnamese):
-        from omnia.plugins.smart_notes.engine.tools.cloze import ClozeParams
+        from omnia.plugins.smart_notes.engine.tools.builtin.cloze import ClozeParams
 
         _catalog()
 

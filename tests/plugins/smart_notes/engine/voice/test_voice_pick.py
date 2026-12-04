@@ -24,9 +24,9 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
 )
 from omnia.plugins.smart_notes.engine import GenerationService, compile_field_rule
-from omnia.plugins.smart_notes.engine.language import LanguageGuess
 from omnia.plugins.smart_notes.engine.tools import GenerationPipeline, ToolContext
-from omnia.plugins.smart_notes.engine.voice_pick import (
+from omnia.plugins.smart_notes.engine.voice.language import LanguageGuess
+from omnia.plugins.smart_notes.engine.voice.voice_pick import (
     RandomVoice,
     RandomVoiceResolver,
     random_voice_catalog,

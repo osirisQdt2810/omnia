@@ -7,11 +7,12 @@ single ``"ai"`` tool — the provider-backed path — so behaviour is unchanged)
 :meth:`GenerationService.generate_note` compiles a
 :class:`~omnia.plugins.smart_notes.config.SmartNotesNoteTypeConfig` into rules
 (:func:`~omnia.plugins.smart_notes.engine.rules.compile_note_type_rules`) and walks them one
-dependency LEVEL at a time (:func:`~omnia.plugins.smart_notes.engine.ordering.order_rule_levels`),
-chaining each text result into the field map so a downstream rule sees the freshly generated
-value. The note-level state and policy live in
-:class:`~omnia.plugins.smart_notes.engine.note_run.NoteRun`; this class owns only "build the
-rules, make the work units, hand them to a dispatch".
+dependency LEVEL at a time
+(:func:`~omnia.plugins.smart_notes.engine.dependencies.ordering.order_rule_levels`), chaining each
+text result into the field map so a downstream rule sees the freshly generated value. The
+note-level state and policy live in
+:class:`~omnia.plugins.smart_notes.engine.execution.note_run.NoteRun`; this class owns only "build
+the rules, make the work units, hand them to a dispatch".
 
 That last split is the whole point of the two seams here. The engine says WHICH fields may run
 together; the injected :class:`~omnia.core.concurrency.dispatch.Dispatch` says how
@@ -31,18 +32,18 @@ from typing import TYPE_CHECKING, Optional
 
 from omnia.core.concurrency.dispatch import SEQUENTIAL_DISPATCH, Dispatch
 from omnia.core.logging import get_logger
-from omnia.plugins.smart_notes.engine.batching import (
+from omnia.plugins.smart_notes.engine.execution.batching import (
     SOLO_PLANNER,
     FieldBatchRunner,
     FieldWork,
     WavePlanner,
 )
-from omnia.plugins.smart_notes.engine.generators import LanguageDetector
-from omnia.plugins.smart_notes.engine.note_run import (
+from omnia.plugins.smart_notes.engine.execution.note_run import (
     BlockedField,
     FailedField,
     NoteRun,
 )
+from omnia.plugins.smart_notes.engine.generators import LanguageDetector
 from omnia.plugins.smart_notes.engine.rules import compile_note_type_rules
 from omnia.plugins.smart_notes.engine.tools import (
     GenerationPipeline,
@@ -162,10 +163,10 @@ class GenerationService:
     def works_for(self, run: NoteRun) -> list[FieldWork]:
         """Advance ``run`` to its next level and return that level's work, one item per field.
 
-        A :class:`~omnia.plugins.smart_notes.engine.batching.FieldWork` carries the rule, the
-        level's FROZEN field snapshot, and a ``solo`` thunk over that one field's tool chain.
-        Nothing a unit touches is written by a sibling unit, which is what makes it safe to hand
-        the whole list to a pool. The caller must pass the outcomes back to ``run.commit`` in
+        A :class:`~omnia.plugins.smart_notes.engine.execution.batching.FieldWork` carries the
+        rule, the level's FROZEN field snapshot, and a ``solo`` thunk over that one field's tool
+        chain. Nothing a unit touches is written by a sibling unit, which is what makes it safe to
+        hand the whole list to a pool. The caller must pass the outcomes back to ``run.commit`` in
         the same order.
 
         Descriptors rather than bare thunks because a caller that batches several notes into one
@@ -218,13 +219,13 @@ class GenerationService:
         The note type's generatable fields are compiled into rules
         (:func:`~omnia.plugins.smart_notes.engine.rules.compile_note_type_rules`) and grouped
         into dependency LEVELS
-        (:func:`~omnia.plugins.smart_notes.engine.ordering.order_rule_levels`) so a field that
-        references another generated field runs after it, and each text result is written back
-        into a working copy of ``fields`` so the dependent field interpolates the freshly
-        generated value. The base field is never generated. Whatever ``dispatch`` does with a
-        level, the returned lists come back in
-        :func:`~omnia.plugins.smart_notes.engine.ordering.order_rules`' order — the same order
-        the one-rule-at-a-time engine produced.
+        (:func:`~omnia.plugins.smart_notes.engine.dependencies.ordering.order_rule_levels`) so a
+        field that references another generated field runs after it, and each text result is
+        written back into a working copy of ``fields`` so the dependent field interpolates the
+        freshly generated value. The base field is never generated. Whatever ``dispatch`` does
+        with a level, the returned lists come back in
+        :func:`~omnia.plugins.smart_notes.engine.dependencies.ordering.order_rules`' order — the
+        same order the one-rule-at-a-time engine produced.
 
         Before each rule runs, its HARD prerequisites (derived prompt refs/source field, minus
         any the field marked ``"soft"`` in ``depends_on``, plus explicit hard deps) are checked

@@ -17,8 +17,8 @@ The flow, and why each step sits where it does:
    refresh ever starts while they are still typing. The check waits :data:`_SETTLE_MS` first:
    Edit Field During Review saves on BLUR, and that save can land just after the answer.
 3. **Regenerate the stale closure in the background**
-   (:meth:`~omnia.plugins.smart_notes.engine.staleness.FieldEdit.stale_fields`), one run per
-   note at a time; edits arriving meanwhile are merged into ONE follow-up run. When the
+   (:meth:`~omnia.plugins.smart_notes.engine.dependencies.staleness.FieldEdit.stale_fields`), one
+   run per note at a time; edits arriving meanwhile are merged into ONE follow-up run. When the
    refreshed note is the one on screen (a sibling card is up by then), the reviewer is redrawn
    so it stops drawing — and editing from — its cached copy of the old fields.
 
@@ -36,7 +36,7 @@ from omnia.core import anki_compat
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine import compile_note_type_rules, in_deck_scope
-from omnia.plugins.smart_notes.engine.staleness import FieldEdit
+from omnia.plugins.smart_notes.engine.dependencies.staleness import FieldEdit
 from omnia.plugins.smart_notes.integration.generation.regen import (
     STATUS_ERROR,
     STATUS_GENERATED,

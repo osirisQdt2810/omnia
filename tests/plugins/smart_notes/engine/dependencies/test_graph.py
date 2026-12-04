@@ -165,7 +165,7 @@ class TestToolParamsAreDependencyEdges:
 
     def test_a_tool_edge_orders_generation(self):
         # The payoff: Sentence is itself generated, and Cloze reads it, so Cloze must run after.
-        from omnia.plugins.smart_notes.engine.ordering import order_rules
+        from omnia.plugins.smart_notes.engine.dependencies.ordering import order_rules
         from omnia.plugins.smart_notes.engine.rules import compile_note_type_rules
 
         order = [

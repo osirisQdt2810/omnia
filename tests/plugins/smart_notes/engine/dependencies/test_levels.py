@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.plugins.smart_notes.config import FieldDep, SmartNotesFieldRule
-from omnia.plugins.smart_notes.engine.ordering import (
+from omnia.plugins.smart_notes.engine.dependencies.ordering import (
     SmartNotesCycleError,
     _build_adjacency,
     order_rule_levels,

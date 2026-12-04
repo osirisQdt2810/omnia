@@ -19,8 +19,6 @@ MAX_OWN_MODULES = 7
 #: ``{package: own modules}`` of the packages over the limit. Only ever shrinks.
 OVER_LIMIT = {
     "omnia.core": 8,
-    "omnia.plugins.smart_notes.engine": 13,
-    "omnia.plugins.smart_notes.engine.tools": 8,
 }
 
 

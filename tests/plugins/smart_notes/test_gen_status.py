@@ -14,7 +14,7 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesSettings,
 )
 from omnia.plugins.smart_notes.engine import BlockedField, FailedField
-from omnia.plugins.smart_notes.engine.staleness import FieldEdit
+from omnia.plugins.smart_notes.engine.dependencies.staleness import FieldEdit
 from omnia.plugins.smart_notes.gen_status import (
     BLOCKED_TAG,
     FAILED_TAG,

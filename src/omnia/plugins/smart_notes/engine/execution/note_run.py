@@ -33,7 +33,10 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Optional, Union
 
 from omnia.core.i18n import text_of
-from omnia.plugins.smart_notes.engine.ordering import order_rule_levels, order_rules
+from omnia.plugins.smart_notes.engine.dependencies.ordering import (
+    order_rule_levels,
+    order_rules,
+)
 from omnia.plugins.smart_notes.engine.rules import (
     blocking_prerequisites,
     should_skip_rule,
