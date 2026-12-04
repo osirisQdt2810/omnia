@@ -1,0 +1,171 @@
+"""The Learning Quiz sample as Anki and Omnia read it: its fields, its cards, its score reports.
+
+The note type's field names and order are a contract with every importer that fills it, the
+two markers decide which single card a note makes, and the way each template reports a score
+decides what Grading Status announces (it recognises only the compact message in a template's
+source).
+"""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+from learning_quiz_page import SAMPLE_DIR, CardTemplate, templates
+
+from omnia.plugins.sample_library.catalog import SampleCatalog
+from omnia.plugins.word_mastery.grading import TemplateScore
+
+FIELDS = [
+    "ID",
+    "Track",
+    "Module",
+    "Seq",
+    "Format",
+    "Grading",
+    "Prompt",
+    "Code",
+    "Steps",
+    "Options",
+    "AnswerKey",
+    "OptionWhy",
+    "Answer",
+    "Accept",
+    "KeyPoints",
+    "Explanation",
+    "FigureFront",
+    "FigureBack",
+    "Prereq",
+    "Source",
+    "Verified",
+    "QuizCard",
+    "SelfCard",
+]
+_SCRIPT = re.compile(r"<script>(.*?)</script>", re.S)
+
+
+@pytest.fixture(scope="module")
+def sample():
+    return SampleCatalog(SAMPLE_DIR.parent).get("learning-quiz")
+
+
+def _note(**markers: str) -> dict[str, str]:
+    """A note with every field filled except the two markers, which ``markers`` set."""
+    note = {name: "x" for name in FIELDS if not name.endswith("Card")}
+    return {**note, **markers}
+
+
+class TestTheNoteType:
+    def test_it_is_listed_and_installable(self, sample):
+        assert sample is not None
+        assert sample.installable
+        assert not sample.manifest.hidden
+        assert sample.note_type.name == "Learning Quiz"
+
+    def test_the_fields_are_the_contract_in_order(self, sample):
+        assert list(sample.note_type.fields) == FIELDS
+
+    def test_the_id_comes_first_and_sorts(self, sample):
+        # Anki refuses a note whose first field is empty and checks duplicates on it.
+        assert sample.note_type.sort_field == "ID"
+        assert sample.note_type.sort_index == 0
+
+    def test_two_card_templates_quiz_then_self(self, sample):
+        assert [t.name for t in sample.note_type.templates] == ["Quiz", "Self"]
+
+    def test_memory_stages_needs_no_setup(self, sample):
+        # The score reaches Memory Stages through the template-score op, which works for any
+        # note type; configuring roles would also draw its answer overlay under the card.
+        assert sample.manifest.word_mastery.is_empty
+
+    def test_the_recommended_setup_switches_auto_flip_off_and_gathers_by_deck(
+        self, sample
+    ):
+        rows = {r.feature: r.setting for r in sample.manifest.recommended}
+
+        assert set(rows) == {
+            "Memory Stages",
+            "Auto Flip",
+            "Overdue Guard",
+            "Grading Status",
+            "Deck options",
+        }
+        assert rows["Auto Flip"].startswith("Off for these decks")
+        assert "gathered by Deck" in rows["Deck options"]
+        assert "Order gathered" in rows["Deck options"]
+
+
+class TestOneCardPerNote:
+    """Anki makes a card when its front renders a field with content; each front is wrapped
+    in its marker's section, so the marker the importer fills decides the one card."""
+
+    @pytest.mark.parametrize(
+        ("marker", "card"), [("QuizCard", "Quiz"), ("SelfCard", "Self")]
+    )
+    def test_a_marker_makes_exactly_its_card(self, marker, card):
+        note = _note(**{marker: "y"})
+
+        made = [
+            name
+            for name, (front, _) in templates().items()
+            if CardTemplate(front).makes_card(note)
+        ]
+
+        assert made == [card]
+
+    def test_a_note_without_a_marker_makes_no_card(self):
+        assert not any(
+            CardTemplate(front).makes_card(_note()) for front, _ in templates().values()
+        )
+
+    def test_the_renderer_follows_anki_on_negated_sections(self):
+        # Pins the helper the tests above rely on: a negated section's field counts.
+        assert CardTemplate("{{^A}}{{B}}{{/A}}").makes_card({"A": "", "B": "x"})
+        assert not CardTemplate("{{#A}}{{B}}{{/A}}").makes_card({"A": "", "B": "x"})
+
+
+class TestTheScoreReports:
+    def test_the_quiz_reports_the_compact_message_with_the_card_id(self):
+        front, _ = templates()["Quiz"]
+
+        assert TemplateScore.reported_by(front)
+        assert '"omnia:word_mastery:score:"' in front
+        assert '":" + m.card_id' in front
+
+    def test_the_self_card_uses_only_the_json_form(self):
+        # Grading Status announces "waiting for a quiz answer" on a template whose SOURCE holds
+        # the compact message; a Self card may never report, so it must not hold it.
+        front, back = templates()["Self"]
+
+        assert not TemplateScore.reported_by(front + back)
+        assert "omnia:word_mastery" not in front + back
+        assert (
+            '"omnia:" + JSON.stringify({plugin: "word_mastery", op: "score", data: data})'
+            in back
+        )
+
+
+class TestTheTemplateSource:
+    def test_no_script_holds_a_field_reference(self):
+        # Anki fills in {{...}} anywhere in a template, comments and scripts included.
+        for name, sides in templates().items():
+            for side in sides:
+                for script in _SCRIPT.findall(side):
+                    assert "{{" not in script, name
+
+    def test_every_side_opens_with_the_same_helpers(self):
+        # A side can be shown alone (a preview, another app), so each carries the helpers;
+        # the copies must not drift apart.
+        cores = {
+            _SCRIPT.findall(side)[0] for sides in templates().values() for side in sides
+        }
+
+        assert len(cores) == 1
+        assert "window.LQ = (function () {" in cores.pop()
+
+    def test_the_styling_covers_night_mode_and_highlighted_code(self, sample):
+        css = sample.note_type.css
+
+        assert ".card.nightMode" in css and ".card.night_mode" in css
+        for token in (".k,", ".s1,", ".mi,", ".c1,", ".nf,"):
+            assert token in css
