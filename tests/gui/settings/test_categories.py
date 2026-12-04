@@ -5,7 +5,7 @@ from __future__ import annotations
 import omnia.plugins  # noqa: F401  (runs every @register so the registry is populated)
 from omnia.core.plugin import FeaturePlugin
 from omnia.core.registry import FEATURE_REGISTRY
-from omnia.gui.settings_categories import (
+from omnia.gui.settings.categories import (
     CATEGORY_STYLES,
     DEFAULT_CATEGORY_STYLE,
     category_order,

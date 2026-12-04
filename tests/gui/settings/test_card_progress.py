@@ -35,7 +35,7 @@ def dialog():
     from tests.gui.aqt_stubs import install_gui_stubs
 
     install_gui_stubs()
-    from omnia.gui.settings_dialog import SettingsDialog
+    from omnia.gui.settings.dialog import SettingsDialog
 
     class _Dialog(SettingsDialog):
         def __init__(self) -> None:  # deliberately NOT SettingsDialog's
@@ -211,7 +211,7 @@ class TestTheOpIsReachable:
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
-        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
 
         assert "stop-job" in HANDLERS
         assert callable(getattr(SettingsDialog, HANDLERS["stop-job"], None))

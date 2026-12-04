@@ -53,7 +53,7 @@ def _dialog(manager):
     from tests.gui.aqt_stubs import install_gui_stubs
 
     install_gui_stubs()
-    from omnia.gui.settings_dialog import SettingsDialog
+    from omnia.gui.settings.dialog import SettingsDialog
 
     class _Dialog(SettingsDialog):
         def __init__(self) -> None:  # deliberately NOT SettingsDialog's

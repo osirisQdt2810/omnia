@@ -1,6 +1,6 @@
 """Field-aware controls for the Note Maintenance panel: pick a field, don't type one.
 
-The shared :class:`~omnia.gui.config_form.ConfigFieldEditor` renders an option by its KIND
+The shared :class:`~omnia.gui.settings.config_form.ConfigFieldEditor` renders an option by its KIND
 (number, text, switch) and cannot know about note types — so an option holding a field name
 came out as a text box, where a typo failed silently at run time and nothing told the user
 which fields exist. These two controls take the selected note type's real field names and

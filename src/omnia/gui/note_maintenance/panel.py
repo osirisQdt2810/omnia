@@ -46,7 +46,7 @@ from omnia.core import anki_compat
 from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
-from omnia.gui.config_form import ConfigFieldEditor
+from omnia.gui.settings.config_form import ConfigFieldEditor
 from omnia.gui.note_maintenance.field_editors import FieldMapEditor, NoteFieldCombo
 from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.widgets import hint_label, localize_buttons
@@ -77,7 +77,7 @@ class _TaskOptionsEditor(QWidget):
 
     ``enable`` is left out — the task list's tick owns it — and every other option is rendered
     by what it HOLDS (:class:`~omnia.plugins.note_maintenance.base.OptionKind`): a plain value
-    through the SAME :class:`~omnia.gui.config_form.ConfigFieldEditor` the generic per-feature
+    through the SAME :class:`~omnia.gui.settings.config_form.ConfigFieldEditor` the generic per-feature
     form uses (so a kind renders identically wherever it appears), a field name as a dropdown
     of this note type's fields, and a ``{source: target}`` map as two columns of them. What no
     renderer knows is kept by

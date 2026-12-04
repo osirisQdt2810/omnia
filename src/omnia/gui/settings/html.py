@@ -1,6 +1,6 @@
 """Pure HTML/CSS/JS builder for the Omnia settings page.
 
-The settings dialog (``settings_dialog.py``) is thin Qt/webview glue; all of the page's
+The settings dialog (``dialog.py``) is thin Qt/webview glue; all of the page's
 markup lives in asset files under the sibling ``web/`` folder (``web/settings.html`` /
 ``web/settings.css`` / ``web/settings.js``) and is assembled here by a pure, unit-testable
 function. Everything is inlined into one document (no external <link>/<script src>) because
@@ -35,7 +35,7 @@ from omnia.core import i18n
 from omnia.core.i18n import Text, t, tr
 from omnia.core.labels import AI_SETTINGS_WINDOW
 from omnia.gui.assets import read_asset, with_i18n
-from omnia.gui.settings_categories import CategoryStyle, category_style
+from omnia.gui.settings.categories import CategoryStyle, category_style
 
 _NON_SLUG = re.compile(r"[^a-z0-9]+")
 #: A popover heading: a line that is bold and nothing else, e.g. ``**What it is**``.
