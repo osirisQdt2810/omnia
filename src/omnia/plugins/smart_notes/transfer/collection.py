@@ -26,7 +26,7 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
-from omnia.plugins.smart_notes.engine.tools.user_tools import USER_TOOL_PREFIX
+from omnia.plugins.smart_notes.engine.tools.user.naming import USER_TOOL_PREFIX
 from omnia.plugins.smart_notes.integration.store import SmartNotesStore
 from omnia.plugins.smart_notes.transfer.bundle import (
     BundleSource,
@@ -117,7 +117,7 @@ def build_bundle(
     Args:
         col: The open Anki collection.
         note_type_name: The note type to export.
-        tool_store: A :class:`~omnia.plugins.smart_notes.engine.tools.user_tools.UserToolStore`
+        tool_store: A :class:`~omnia.plugins.smart_notes.engine.tools.user.store.UserToolStore`
             to read ``user:`` tool sources from. ``None`` exports without them, which the
             import then reports as missing.
         profile: The Anki profile name, recorded for the import preview.
@@ -597,7 +597,7 @@ def _install_tool(tool_loader: Any, tool_name: str, source_text: str) -> Optiona
     (``UserToolsController.on_save``): the store owns the file, the loader owns the registry,
     and only the second makes the tool resolvable.
     """
-    from omnia.plugins.smart_notes.engine.tools.user_tools import UserToolSource
+    from omnia.plugins.smart_notes.engine.tools.user.source import UserToolSource
 
     slug = tool_name[len(USER_TOOL_PREFIX) :]
     try:
