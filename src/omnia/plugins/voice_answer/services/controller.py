@@ -30,6 +30,7 @@ from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.voice_answer.domain.answer import ModelAnswer
+from omnia.plugins.voice_answer.domain.answer_source import ModelAnswerResolver
 from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
 from omnia.plugins.voice_answer.domain.check.coverage import CoverageReport
 from omnia.plugins.voice_answer.domain.transcript import TranscriptCleaner
@@ -83,7 +84,8 @@ class VoiceResult:
         transcript: The cleaned transcript.
         confidence: The provider's confidence, when it reports one.
         typed: True once delivered into the typing box (Typing Accuracy owns the grade).
-        language: The answer's language (the setting, else what the provider detected).
+        language: The answer's language (its note type's, else the default one, else what
+            the provider detected).
         answer: What the transcript is compared with (empty for a typed answer).
         report: The check's verdict so far (Tier 1, then extended), or None.
         notes: Lines for the panel about a tier that could not run (resolved in
@@ -139,6 +141,7 @@ class VoiceController:
         button: Optional[RecordButton] = None,
     ) -> None:
         self._settings = settings
+        self._answers = ModelAnswerResolver(settings)
         self._bridge = bridge
         self._recorder = recorder
         self._transcriber = transcriber
@@ -152,6 +155,8 @@ class VoiceController:
         self._phase = IDLE
         self._take = 0
         self._card_id: Optional[int] = None
+        # The language the take is answered in, from the card's note type when it started.
+        self._language = ""
         # True while the provider works on the recording (as opposed to waiting for the
         # recorder to write it), which is what tells the stop watchdog to stand down.
         self._busy = False
@@ -166,6 +171,15 @@ class VoiceController:
     def result_for(self, card: Any) -> Optional[VoiceResult]:
         """The latest spoken answer recorded for ``card`` since its question was shown."""
         return self._results.get(getattr(card, "id", None))  # type: ignore[arg-type]
+
+    def model_answer(self, card: Any) -> ModelAnswer:
+        """What a spoken answer to ``card`` is compared with (empty when it cannot be read)."""
+        try:
+            return self._answers.answer(self._bridge.card_view(card))
+        # Boundary: a note that cannot be read still shows what was said.
+        except Exception:
+            logger.exception("voice_answer: could not read the note's answer fields")
+            return ModelAnswer()
 
     def take_result(self, card: Any) -> Optional[VoiceResult]:
         """Remove and return ``card``'s result (the real answer consumes it)."""
@@ -242,6 +256,7 @@ class VoiceController:
         self._take += 1
         self._phase = RECORDING
         self._card_id = int(card.id)
+        self._language = self._language_of(card)
         take = self._take
         shortcut = self._settings.shortcut
         self._push(
@@ -301,7 +316,7 @@ class VoiceController:
                 what=pending,
             )
         self._busy = True
-        language = self._settings.language.strip()
+        language = self._language
         self._bridge.run_in_background(
             lambda: provider.transcribe(data, mime="audio/wav", language=language),
             lambda transcript: self._on_transcribed(take, transcript),
@@ -361,8 +376,8 @@ class VoiceController:
     def _deliver_display(
         self, card: Any, text: str, confidence: Optional[float], language: str = ""
     ) -> None:
-        answer = self._model_answer(card)
-        language = self._settings.language.strip() or language
+        answer = self.model_answer(card)
+        language = self._language_of(card) or language
         result = VoiceResult(
             int(card.id),
             text,
@@ -380,14 +395,9 @@ class VoiceController:
         elif self._settings.submit_after_transcribing:
             self._bridge.show_answer()
 
-    def _model_answer(self, card: Any) -> ModelAnswer:
-        try:
-            fields = self._settings.fields_for(self._bridge.note_type(card))
-            return fields.read(self._bridge.note_fields(card))
-        # Boundary: a note that cannot be read still shows what was said.
-        except Exception:
-            logger.exception("voice_answer: could not read the note's answer fields")
-            return ModelAnswer()
+    def _language_of(self, card: Any) -> str:
+        """The language answers on ``card`` are given in (``""``: let the provider detect)."""
+        return self._answers.language_for(self._bridge.note_type(card))
 
     def _start_slow_tiers(self, card: Any, result: VoiceResult) -> None:
         report = result.report

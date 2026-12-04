@@ -218,6 +218,21 @@ class TestLanguage:
         assert result.language == "vi"
         assert result.report.phrase_coverage == 1.0
 
+    def test_a_note_types_own_language_reaches_the_provider(self):
+        bridge = FakeBridge(
+            card=FakeCard(fields={"Back": "x", "KeyPhrases": "tiết kiệm"})
+        )
+        controller, _b, _r, stt, _ = _build(
+            bridge=bridge,
+            stt=FakeSTT(text="Tôi muốn tiết kiệm."),
+            settings=VoiceAnswerSettings(
+                language="en", note_types={"Interview": {"language": "vi"}}
+            ),
+        )
+        _speak(controller)
+        assert stt.calls[0][1]["language"] == "vi"
+        assert controller.result_for(bridge.card).language == "vi"
+
     def test_without_a_setting_the_detected_language_is_used(self):
         controller, bridge, *_ = _build(
             stt=FakeSTT(text="投資は報われる", language="ja"),
@@ -238,6 +253,34 @@ class TestLanguage:
         assert controller.result_for(bridge.card).notes == [
             "The meaning check reads English only, so it was skipped."
         ]
+
+
+class TestWhichAnswer:
+    def test_the_card_says_which_field_is_its_answer(self):
+        card = FakeCard(
+            fields={"Front": "der Hund", "Back": "the dog"},
+            front="{{Back}}",
+            back="{{FrontSide}}<hr id=answer>{{Front}}",
+            ord=1,
+        )
+        controller, bridge, *_ = _build(
+            bridge=FakeBridge(card=card), stt=FakeSTT(text="der Hund")
+        )
+        _speak(controller)
+
+        assert controller.result_for(bridge.card).answer.text == "der Hund"
+
+    def test_a_note_that_cannot_be_read_still_shows_what_was_said(self):
+        class _Broken(FakeBridge):
+            def card_view(self, card):
+                raise KeyError("note type gone")
+
+        controller, bridge, *_ = _build(bridge=_Broken())
+        _speak(controller)
+
+        result = controller.result_for(bridge.card)
+        assert result.transcript
+        assert result.answer.is_empty()
 
 
 class TestSlowTiers:

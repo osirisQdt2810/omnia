@@ -3,6 +3,8 @@
 No ``aqt``/``anki`` import, so every rule here tests headless:
 
 * :mod:`.answer` — the model answer and its key phrases, read out of a note's fields.
+* :mod:`.answer_source` — which fields those are, on any note type: its own setting, else what
+  the card shows.
 * :mod:`.transcript` — what a speech model heard, cleaned into what a learner would type.
 * :mod:`.check` — the three tiers of the check: key phrases, meaning, AI feedback.
 * :mod:`.grading` — the measured grade a speaking card earns from its key-phrase coverage.
@@ -19,6 +21,10 @@ from omnia.plugins.voice_answer.domain.answer import (
     parse_field_list,
     split_phrases,
 )
+from omnia.plugins.voice_answer.domain.answer_source import (
+    CardView,
+    ModelAnswerResolver,
+)
 from omnia.plugins.voice_answer.domain.grading import CoverageGrader
 from omnia.plugins.voice_answer.domain.shortcut import (
     ReviewerShortcut,
@@ -29,8 +35,10 @@ from omnia.plugins.voice_answer.domain.transcript import TranscriptCleaner
 __all__ = [
     "PHRASE_SEPARATOR",
     "AnswerFields",
+    "CardView",
     "CoverageGrader",
     "ModelAnswer",
+    "ModelAnswerResolver",
     "ReviewerShortcut",
     "TranscriptCleaner",
     "field_text",

@@ -129,7 +129,7 @@ class TestTheShippedPanel:
             "out.push(fields.querySelectorAll('h3').map(function (h) "
             "{ return h.textContent; }));",
         )[0]
-        assert headings == ["Recording", "Model answer", "Checking", "Grading"]
+        assert headings == ["Recording", "Note types", "Checking", "Grading"]
 
     def test_a_field_whose_switch_is_off_is_greyed_with_the_reason(
         self, run_in_page, voice_payload
@@ -601,6 +601,7 @@ class TestThePerNoteTypeMap:
                 "Interview": {
                     "answer_fields": "Back, Say",
                     "key_phrases_field": "KeyPhrases",
+                    "language": "",
                 }
             },
             "removed": [],
@@ -635,6 +636,7 @@ class TestThePerNoteTypeMap:
         assert drawn["sent"]["entries"]["Cloze"] == {
             "answer_fields": "",
             "key_phrases_field": "",
+            "language": "",
         }
 
     def test_a_removed_note_type_is_sent_as_removed(self, run_in_page, map_payload):
