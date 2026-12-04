@@ -181,3 +181,47 @@ class TestASectionThatIsAlreadyUnreadable:
 
         assert answer == {}
         assert repo.feature_settings("overdue_guard").min_days == 7
+
+
+class TestASavedNoteTypeMap:
+    """Voice Answer's per-note-type map arrives as an edit, merged onto what is stored."""
+
+    _STORED = {
+        "Kept": {"answer_fields": "Back", "future_key": 1},
+        "Gone": {"answer_fields": "Front"},
+        "Odd": "a newer build's shape",
+    }
+
+    def _save(self, repo, posted):
+        repo.update_section("voice_answer", {"note_types": self._STORED})
+        dialog = _dialog(_Manager(repo, _plugin("voice_answer")))
+        return dialog._on_save_config(
+            {"id": "voice_answer", "values": {"note_types": posted}}
+        )
+
+    def test_the_edit_lands_and_nothing_it_did_not_draw_is_lost(self, repo):
+        answer = self._save(
+            repo,
+            {
+                "entries": {
+                    "Kept": {"answer_fields": "Say"},
+                    "New": {"answer_fields": "Text", "key_phrases_field": ""},
+                },
+                "removed": ["Gone"],
+            },
+        )
+
+        assert answer == {}
+        assert repo.raw_section("voice_answer")["note_types"] == {
+            "Kept": {"answer_fields": "Say", "future_key": 1},
+            "Odd": "a newer build's shape",
+            "New": {"answer_fields": "Text", "key_phrases_field": ""},
+        }
+
+    def test_the_section_still_reads_with_the_entry_it_cannot_parse(self, repo):
+        self._save(repo, {"entries": {}, "removed": []})
+
+        settings = repo.feature_settings("voice_answer")
+
+        assert settings.fields_for("Kept").answer == ("Back",)
+        assert settings.fields_for("Odd").answer == ("Back", "Say")

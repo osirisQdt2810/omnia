@@ -428,9 +428,13 @@ class TestSettings:
         settings = VoiceAnswerSettings.parse_obj({"future_key": 1})
         assert settings.dict()["future_key"] == 1
 
-    def test_generic_form_defaults_and_skips_the_per_note_type_map(self):
+    def test_generic_form_defaults_and_draws_the_per_note_type_map(self):
         fields = {f.key: f for f in schema_from_model(VoiceAnswerSettings)}
         assert fields["grade_from_coverage"].default is False
         assert fields["semantic_check"].default is False
         assert fields["llm_feedback"].default is False
-        assert "note_types" not in fields
+        assert fields["note_types"].kind == "note_type_map"
+        assert [f.key for f in fields["note_types"].entry_fields] == [
+            "answer_fields",
+            "key_phrases_field",
+        ]

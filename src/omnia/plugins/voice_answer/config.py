@@ -10,9 +10,10 @@ newer build still loads (ADR-010).
 
 from __future__ import annotations
 
-from typing import Optional
+from collections.abc import Mapping
+from typing import Any, Optional
 
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
@@ -42,11 +43,54 @@ _CHECKING = Text("Checking", "Kiểm tra")
 _GRADING = Text("Grading", "Chấm điểm")
 
 
-class NoteTypeFields(PersistedModel):
-    """Per-note-type field names, for a note type whose fields are named differently."""
+#: What an empty field choice means inside a note type's entry: no field at all.
+_NO_FIELD = Text("(none)", "(không có)")
 
-    answer_fields: str = "Back, Say"
-    key_phrases_field: str = "KeyPhrases"
+
+class NoteTypeFields(PersistedModel):
+    """One note type's entry in :attr:`VoiceAnswerSettings.note_types`: where its answer is.
+
+    Its defaults are what an entry has always read as when it leaves a key out. The values are
+    ``str`` (the answer fields comma-joined), so an older build, whose entry model is this one
+    with plain ``str`` fields, reads every entry written now (ADR-010).
+    """
+
+    answer_fields: str = Field(
+        "Back, Say",
+        title=Text("Model answer fields", "Field đáp án mẫu"),
+        renders_as="note_fields",
+        blank_label=_NO_FIELD,
+        description=Text(
+            "The fields holding the model answer, in order; their text is joined.",
+            "Các field chứa đáp án mẫu, theo thứ tự; nội dung của chúng được nối lại.",
+        ),
+    )
+    key_phrases_field: str = Field(
+        "KeyPhrases",
+        title=Text("Key phrases field", "Field cụm từ khóa"),
+        renders_as="note_field",
+        blank_label=_NO_FIELD,
+        description=Text(
+            "The field listing the phrases a good answer uses, separated by || or one per "
+            "line. (none): compare with the model answer's words only.",
+            "Field liệt kê các cụm từ mà một câu trả lời tốt sẽ dùng, cách nhau bằng || hoặc "
+            "mỗi dòng một cụm. (không có): chỉ so với các từ trong đáp án mẫu.",
+        ),
+    )
+
+    @classmethod
+    def entry(cls, value: Any) -> Optional[NoteTypeFields]:
+        """``value`` read as an entry, or None when it is not one (then the note type has none).
+
+        Lenient on purpose: one entry another build wrote in a shape this one cannot read must
+        not take the whole section down with it (which would switch Voice Answer off).
+        """
+        if not isinstance(value, Mapping):
+            return None
+        try:
+            return cls.parse_obj(value)
+        except ValidationError:
+            return None
 
 
 class VoiceAnswerSettings(PersistedModel):
@@ -168,6 +212,23 @@ class VoiceAnswerSettings(PersistedModel):
             "mỗi dòng một cụm. Để trống: chỉ so với các từ trong đáp án mẫu.",
         ),
     )
+    # The entries stay raw tables (``Any``, not the entry model): one entry another build wrote
+    # in a shape this one cannot read is skipped where it is used, never a reason to refuse the
+    # section (ADR-010). Each is read through ``NoteTypeFields.entry``.
+    note_types: dict[str, Any] = Field(
+        default_factory=dict,
+        title=Text("Note types", "Note type"),
+        section=_MODEL_ANSWER,
+        renders_as="note_type_map",
+        entry_model=NoteTypeFields,
+        description=Text(
+            "A note type that names its fields differently gets its own fields here. Every "
+            "note type not in this list uses the two settings above.",
+            "Note type nào đặt tên field khác thì chọn field riêng cho nó ở đây. Mọi note "
+            "type không có trong danh sách này dùng hai cài đặt ở trên.",
+        ),
+    )
+
     phrase_threshold: float = Field(
         0.6,
         ge=0.3,
@@ -266,14 +327,10 @@ class VoiceAnswerSettings(PersistedModel):
             "Độ bao phủ từ mức này trở lên (và dưới Good) được chấm Hard; thấp hơn là Again.",
         ),
     )
-    # Per-note-type field names, for note types that name the fields differently. Edited in
-    # the config (a dict is not drawn by the generic form); the two fields above apply to every
-    # note type not listed here.
-    note_types: dict[str, NoteTypeFields] = Field(default_factory=dict)
 
     def fields_for(self, note_type: str) -> AnswerFields:
         """The answer/key-phrase field names to read on a note of ``note_type``."""
-        override: Optional[NoteTypeFields] = self.note_types.get(note_type)
+        override = NoteTypeFields.entry(self.note_types.get(note_type))
         source = override if override is not None else self
         return AnswerFields(
             answer=parse_field_list(
