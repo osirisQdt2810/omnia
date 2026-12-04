@@ -38,6 +38,46 @@ không cài sẽ hiện **Another note type uses this name** (Một note type kh
 bấm **Install** rồi chọn cập nhật nó. Thêm field là đổi cấu trúc của note type, nên lần tới bạn
 đồng bộ với AnkiWeb, Anki sẽ hỏi một lần về đồng bộ một chiều (toàn bộ).
 
+## Nên chấm điểm thế nào
+
+Hãy thiết lập các tính năng chấm điểm của Omnia một lần cho note type này. Bản ngắn gọn nằm ở đây;
+*Nên bật tính năng chấm điểm nào cho note type này* có chi tiết.
+
+- **Memory Stages: bật; deck cần nó.** Install thiết lập nó sẵn. Nó chọn dạng của từng thẻ Ask
+  (choice, cued hoặc say) và đo những gì đo được: lựa chọn của bạn ở câu chọn đáp án, đánh dấu của
+  bạn ở thẻ cued, các cú bấm của bạn ở thẻ Order. Khung hỏi đáp (answer overlay) của nó là khung bên
+  dưới thẻ Ask: chỉ bật nó cho **Ask**, như Install đã đặt.
+- **Auto Flip: Semi-auto cho hầu hết các ngày; Auto chỉ cho buổi ôn rảnh tay.** Semi-auto giữ mọi
+  phép đo mà vẫn chấm mặt đáp án giúp bạn. Ở chế độ Auto, thẻ cued thành gợi ý, dừng, đáp án và nhận
+  Good, còn thẻ Order lật theo đồng hồ. Theo từng deck, menu bánh răng của deck → **Omnia:
+  Auto-Flip…** đặt thời gian chờ, hoặc tắt Auto Flip.
+- **Voice Answer: không bắt buộc.** Ghi âm câu trả lời để xem bạn đã nói những cụm từ chính nào. Bật
+  phần chấm theo độ bao phủ của nó (*Chấm thẻ nói theo độ bao phủ*) để các cụm từ chính bạn đã nói
+  chấm thẻ *say*, Shadow và Run; đánh dấu của bạn ở thẻ cued vẫn thắng.
+- **Overdue Guard: bật.** Nó chỉ hạ những mức chấm không gì đo được, nên chủ yếu là mức chấm của thẻ
+  *say*, Shadow và Run, và của thẻ cued rảnh tay.
+- **Typing Accuracy: không tác dụng.** Không thẻ nào của note type này có ô gõ.
+- **Grading Status: hiện nhãn.** Trong thanh dưới cùng của Anki, sau nút Edit: tính năng nào sẽ chấm
+  thẻ và, ở mặt sau, tính năng nào đã chấm.
+
+### Ai quyết định điểm
+
+Mức chấm bắt đầu là nút bạn bấm, hoặc Good của Auto Flip. Phần chấm theo độ bao phủ của Voice Answer
+(khi bật) rồi phép đo của Memory Stages sẽ thay nó, kể cả Again và Easy; khi cả hai cùng đo một câu
+trả lời, phép đo của Memory Stages thắng. Overdue Guard đứng cuối và chỉ hạ mức chấm không gì đo
+được. Thứ tự đầy đủ, kèm ví dụ, ở *Ai quyết định, theo thứ tự*.
+
+### Những bẫy cần tránh
+
+- **Để Auto Flip chấm thẻ nói.** Ở thẻ *say*, Shadow và Run không gì đo điều bạn nói, nên Good của
+  Auto Flip được ghi lại kể cả khi bạn bị khựng. Hãy bấm **Again** hoặc **Hard** trước khi vòng đếm
+  hết (Enter đầu tiên dừng đếm ngược), hoặc để Voice Answer chấm những thẻ này theo các cụm từ chính
+  bạn đã nói.
+- **Chế độ Auto vào ngày cần đánh dấu.** Khi đó thẻ cued không được đo, và thẻ Order lật trước khi bạn
+  bấm xong. Hãy giữ chế độ Auto cho buổi ôn rảnh tay với những câu trả lời bạn đã thuộc.
+- **Ghi âm ở câu chọn đáp án, thẻ cued hay thẻ Order.** Voice Answer lật thẻ ngay khi chép xong lời
+  bạn (mặc định của nó), trước khi bạn chọn, đánh dấu hay bấm, nên Memory Stages không đo được gì.
+
 ## Tra nhanh
 
 | Thẻ | Bạn làm gì | Ai chấm điểm |
