@@ -105,15 +105,25 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     )
 
 
+#: The ``renders_as`` value that names no kind on purpose: "a plain value", the type decides.
+_SCALAR = "scalar"
+
+
 def _rendered_kind(declared: object) -> str | None:
     """The kind a ``Field(renders_as=…)`` names, or ``None`` to keep the one the type gives.
 
-    It takes a kind's name or an ``Enum`` whose value is one. Anything else leaves the inferred
-    kind — Note Maintenance's own ``OptionKind`` values, which its own panel reads and draws,
-    are the ones that reach here today.
+    It takes a kind's name or an ``Enum`` whose value is one (Note Maintenance's ``OptionKind``).
+    ``"scalar"`` keeps the inferred kind. Anything else raises: it is this add-on's own source
+    that is wrong, and a field silently drawn as a text box is how a typo would hide.
     """
+    if declared is None:
+        return None
     value = getattr(declared, "value", declared)
-    return value if isinstance(value, str) and value in FIELD_KINDS else None
+    if value == _SCALAR:
+        return None
+    if isinstance(value, str) and value in FIELD_KINDS:
+        return value
+    raise ValueError(f"renders_as names no config field kind: {declared!r}")
 
 
 def _is_positive_number(value: object) -> bool:

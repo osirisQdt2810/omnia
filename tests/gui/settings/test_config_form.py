@@ -25,6 +25,8 @@ from omnia.core.plugin import ConfigField
 from omnia.plugins.display_interval.config import DisplayIntervalSettings
 
 _MODULE = "omnia.gui.settings.config_form"
+#: Imported by config_form when it first draws a field picker, so bound to the fakes as well.
+_COMBOS = "omnia.gui.settings.controls.field_combos"
 
 
 # --- fakes of the Qt widgets config_form builds -------------------------------------
@@ -33,7 +35,7 @@ _MODULE = "omnia.gui.settings.config_form"
 class _FakeComboBox:
     """Mimics QComboBox: the first item added is current until setCurrentIndex; items carry data."""
 
-    def __init__(self) -> None:
+    def __init__(self, parent=None) -> None:
         self._entries: list[tuple[str, object]] = []
         self._index = -1
 
@@ -54,6 +56,9 @@ class _FakeComboBox:
 
     def currentData(self):
         return self._entries[self._index][1] if self._index >= 0 else None
+
+    def setItemText(self, index, text) -> None:
+        self._entries[index] = (text, self._entries[index][1])
 
 
 class _FakeSpin:
@@ -143,6 +148,7 @@ _PLACEHOLDERS = (
     "QFont",
     "QFormLayout",
     "QHBoxLayout",
+    "QHeaderView",
     "QIcon",
     "QLabel",
     "QLineEdit",
@@ -150,6 +156,7 @@ _PLACEHOLDERS = (
     "QPixmap",
     "QPoint",
     "QSize",
+    "QTableWidget",
     "Qt",
     "QToolButton",
     "QToolTip",
@@ -176,9 +183,11 @@ def config_form() -> Iterator[types.ModuleType]:
     imported, and a test module collected earlier may already have imported it against the
     generic stubs (the Note Maintenance panel's does). So the fakes go into ``aqt.qt`` and the
     module is imported anew; afterwards both leave again, and the next importer gets the
-    module it would have had without these tests.
+    module it would have had without these tests. The field pickers' module, which
+    config_form imports when it first draws one, is treated the same way.
     """
     import omnia.gui.settings as package
+    import omnia.gui.settings.controls as controls
 
     qt = sys.modules["aqt.qt"]
     with pytest.MonkeyPatch.context() as patch:
@@ -192,7 +201,9 @@ def config_form() -> Iterator[types.ModuleType]:
         # module in ``sys.modules`` and the package attribute an import binds beside it.
         patch.setitem(sys.modules, _MODULE, None)
         patch.setattr(package, "config_form", None, raising=False)
-        del sys.modules[_MODULE]
+        patch.setitem(sys.modules, _COMBOS, None)
+        patch.setattr(controls, "field_combos", None, raising=False)
+        del sys.modules[_MODULE], sys.modules[_COMBOS]
         yield importlib.import_module(_MODULE)
 
 
@@ -324,3 +335,34 @@ class TestColorWidget:
     def _color_field() -> ConfigField:
         fields = schema_from_model(DisplayIntervalSettings)
         return next(field for field in fields if field.key == "text_color")
+
+
+class TestFieldPickers:
+    """A field option is a dropdown of the note type's fields, and keeps a field it lost."""
+
+    _FIELD = ConfigField(key="field", label="Field", kind="note_field", default="")
+
+    def test_it_offers_the_note_types_fields(self, config_form):
+        editor = config_form.ConfigFieldEditor(
+            self._FIELD, "Back", fields=["Front", "Back"]
+        )
+
+        assert editor.widget._items == ["Front", "Back"]
+        assert editor.value() == "Back"
+
+    def test_a_stored_field_the_note_type_lost_is_kept_and_marked(self, config_form):
+        editor = config_form.ConfigFieldEditor(self._FIELD, "Gone", fields=["Front"])
+
+        assert editor.widget._items == ["Front", "Gone — not in this note type"]
+        assert editor.value() == "Gone"
+
+    def test_relabelling_rewords_the_entries_and_keeps_the_pick(self, config_form):
+        from omnia.gui.settings.controls.field_choices import FieldChoices
+
+        editor = config_form.ConfigFieldEditor(self._FIELD, "Gone", fields=["Front"])
+        i18n.set_language("vi")
+
+        editor.widget.relabel(FieldChoices(["Front"]))
+
+        assert editor.widget._items == ["Front", "Gone — không có trong note type này"]
+        assert editor.value() == "Gone"

@@ -28,8 +28,10 @@ if TYPE_CHECKING:
 # Supported config-field kinds the settings GUI knows how to render. The first seven follow
 # from a field's type; the rest say what a ``str`` MEANS, declared with
 # ``Field(..., renders_as=<kind>)`` (ADR-042) — a key combination is stored as text, but is
-# recorded by pressing it; a deck or a note type is stored by name, but picked from the
-# collection's.
+# recorded by pressing it; a deck, a note type or a field is stored by name, but picked from
+# the collection's. ``note_field`` (one field of the note type being configured) and
+# ``field_map`` (``{source field: target field}``) are Note Maintenance's ``OptionKind`` values,
+# spelt the same so its declarations keep working.
 FIELD_KINDS = (
     "bool",
     "int",
@@ -41,6 +43,8 @@ FIELD_KINDS = (
     "shortcut",
     "deck",
     "note_type",
+    "note_field",
+    "field_map",
 )
 
 

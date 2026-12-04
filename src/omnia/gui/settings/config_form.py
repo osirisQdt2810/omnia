@@ -1,7 +1,8 @@
 """Qt controls for a declared :class:`~omnia.core.plugin.ConfigField`.
 
 Each field maps to a widget by ``kind`` (bool→checkbox, int→spinbox, float→double spinbox,
-text/secret→line edit, choice→combo, color→colour picker).
+text/secret→line edit, choice→combo, color→colour picker, and given the note type's fields,
+note_field→a dropdown of them, field_map→two columns of them).
 
 This used to back a generic per-plugin settings DIALOG. It no longer does: a plugin's declared
 options are rendered by the settings page itself (:mod:`omnia.gui.settings.config_panel` decides the
@@ -17,6 +18,7 @@ the one source of truth for what a plugin has — only the drawing differs, beca
 from __future__ import annotations
 
 import html as _html
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 from aqt.qt import (
@@ -133,15 +135,20 @@ class ConfigFieldEditor:
         widget: The control — the caller places it in its own layout.
     """
 
-    def __init__(self, field: ConfigField, value: Any) -> None:
+    def __init__(
+        self, field: ConfigField, value: Any, *, fields: Sequence[str] = ()
+    ) -> None:
         """Build the control for ``field``, showing ``value``.
 
         Args:
             field: The field descriptor (label, kind, bounds, choices).
             value: The current value to preselect.
+            fields: The field names of the note type this option belongs to, for a
+                ``note_field`` or ``field_map`` option. Empty for a note type the collection
+                does not have: every stored name is then offered as stale, and kept.
         """
         self.field = field
-        self.widget = self._build(field, value)
+        self.widget = self._build(field, value, fields)
 
     def value(self) -> Any:
         """Return the control's current value, typed as the field's ``kind`` implies."""
@@ -156,10 +163,25 @@ class ConfigFieldEditor:
             return self.widget.currentText() if data is None else data
         if kind == "color":
             return self.widget.hex()
+        if kind == "note_field":
+            return self.widget.value()
+        if kind == "field_map":
+            return self.widget.values()
         return self.widget.text()
 
     @staticmethod
-    def _build(field: ConfigField, value: Any) -> QWidget:
+    def _build(field: ConfigField, value: Any, fields: Sequence[str]) -> QWidget:
+        if field.kind in ("note_field", "field_map"):
+            # Imported here: only a dialog that has a note type's fields draws these.
+            from omnia.gui.settings.controls.field_choices import FieldChoices
+            from omnia.gui.settings.controls.field_combos import (
+                FieldMapEditor,
+                NoteFieldCombo,
+            )
+
+            if field.kind == "note_field":
+                return NoteFieldCombo(FieldChoices(fields), str(value or ""))
+            return FieldMapEditor(fields, value if isinstance(value, dict) else {})
         if field.kind == "bool":
             w = QCheckBox()
             w.setChecked(bool(value))
