@@ -356,6 +356,19 @@ class TestPageAssets:
 
         assert 360 <= width <= 420
 
+    def test_the_view_follows_the_window(self):
+        # A fixed-width view stayed a block on the left of a maximised window, its switches and
+        # controls far from the window's edge. It fills the width up to a maximum, centred, and
+        # the help keeps a readable line inside it.
+        css = _page_css(self._page())
+        content = _css_block(css, ".omnia-content")
+        width = int(re.search(r"max-width:\s*(\d+)px", content).group(1))
+
+        assert 1200 <= width <= 1320
+        assert "margin: 0 auto" in content
+        assert "clamp(" in content  # the padding grows with the window
+        assert re.search(r"\.omnia-field-help,[^{]*\{\s*max-width:\s*80ch", css)
+
     def test_the_page_is_drawn_on_omnias_tokens(self):
         css = _page_css(self._page())
 
