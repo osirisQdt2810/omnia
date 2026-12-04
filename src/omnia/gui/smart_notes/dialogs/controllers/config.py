@@ -41,12 +41,12 @@ from omnia.plugins.smart_notes.gen_status import (
     note_types_needing_status_field,
     smart_field_names,
 )
-from omnia.plugins.smart_notes.integration.installer import (
+from omnia.plugins.smart_notes.integration.external.installer import (
     ClipperInstaller,
     InstallError,
     SubprocessCommandRunner,
 )
-from omnia.plugins.smart_notes.integration.integrations import (
+from omnia.plugins.smart_notes.integration.external.integrations import (
     INTEGRATIONS,
     Integration,
     integration_for_key,

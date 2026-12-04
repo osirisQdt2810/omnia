@@ -3,8 +3,8 @@
 Fixing a typo in ``Example 1`` during review left ``Example 1 (vi)``, its audio and its cloze
 describing the sentence as it was. This module notices the edit and remakes what depends on it,
 through the SAME regeneration path the clippers use
-(:meth:`~omnia.plugins.smart_notes.integration.regen.RegenerationService.refresh`) — no second
-generation path, no patching of the Reviewer.
+(:meth:`~omnia.plugins.smart_notes.integration.generation.regen.RegenerationService.refresh`) —
+no second generation path, no patching of the Reviewer.
 
 The flow, and why each step sits where it does:
 
@@ -37,16 +37,19 @@ from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.plugins.smart_notes.engine import compile_note_type_rules, in_deck_scope
 from omnia.plugins.smart_notes.engine.staleness import FieldEdit
+from omnia.plugins.smart_notes.integration.generation.regen import (
+    STATUS_ERROR,
+    STATUS_GENERATED,
+)
 from omnia.plugins.smart_notes.integration.notes import (
     NoteLocks,
     note_fields,
     note_type_name,
 )
-from omnia.plugins.smart_notes.integration.regen import STATUS_ERROR, STATUS_GENERATED
 
 if TYPE_CHECKING:
     from omnia.plugins.smart_notes.config import SmartNotesSettings
-    from omnia.plugins.smart_notes.integration.regen import (
+    from omnia.plugins.smart_notes.integration.generation.regen import (
         FieldOutcome,
         RegenerationService,
     )

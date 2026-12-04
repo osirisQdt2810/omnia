@@ -1,6 +1,7 @@
 """One-click installer for the companion clippers, driven from the Integrations tab.
 
-Two install kinds (see :class:`~omnia.plugins.smart_notes.integration.integrations.Integration`):
+Two install kinds (see
+:class:`~omnia.plugins.smart_notes.integration.external.integrations.Integration`):
 
 * ``"desktop"`` — clone the repo → create a build venv from a real host Python (NOT Anki's frozen
   interpreter) → ``pip install`` its deps + PyInstaller → run ``build.py --no-install`` (which builds
@@ -43,7 +44,7 @@ from urllib.parse import quote
 from uuid import uuid4
 
 if TYPE_CHECKING:
-    from omnia.plugins.smart_notes.integration.browser import ChromeProfile
+    from omnia.plugins.smart_notes.integration.external.browser import ChromeProfile
 
 from omnia.core.i18n import Text, t
 from omnia.core.logging import get_logger
@@ -531,8 +532,9 @@ class ClipperInstaller:
 
         It cannot even open ``chrome://extensions`` for them: Chrome drops a ``chrome://`` URL
         given on the command line and opens the new-tab page instead (see
-        :mod:`~omnia.plugins.smart_notes.integration.install_page`). So what gets opened, in
-        the right profile, is a local page carrying the folder, the address, and the steps.
+        :mod:`~omnia.plugins.smart_notes.integration.external.install_page`). So what gets
+        opened, in the right profile, is a local page carrying the folder, the address, and the
+        steps.
         """
         src = self._clone_or_update(integration, progress)
         self._copy_to_clipboard(str(src))
@@ -573,7 +575,7 @@ class ClipperInstaller:
         Beside the clone rather than inside it: the folder is about to be handed to "Load
         unpacked", and an extension directory should contain the extension and nothing else.
         """
-        from omnia.plugins.smart_notes.integration.install_page import (
+        from omnia.plugins.smart_notes.integration.external.install_page import (
             render_install_page,
         )
 
@@ -608,7 +610,9 @@ class ClipperInstaller:
 
     def _chrome_profiles(self) -> list[ChromeProfile]:
         """Every Chrome profile, preferred first — the profiles a lookup must search."""
-        from omnia.plugins.smart_notes.integration.browser import chrome_profiles
+        from omnia.plugins.smart_notes.integration.external.browser import (
+            chrome_profiles,
+        )
 
         try:
             return chrome_profiles(self._platform)
@@ -649,7 +653,9 @@ class ClipperInstaller:
         ``url`` is None when the page could not be written; Chrome is still raised on the right
         profile, since the progress message carries the steps either way.
         """
-        from omnia.plugins.smart_notes.integration.browser import chrome_executable
+        from omnia.plugins.smart_notes.integration.external.browser import (
+            chrome_executable,
+        )
 
         if executable is None and profile is not None:
             executable = chrome_executable(self._platform)
@@ -729,7 +735,7 @@ class ClipperInstaller:
         is opened on the profile that actually has it, and failing that the message names the
         page and the folder that finish the job.
         """
-        from omnia.plugins.smart_notes.integration.browser import (
+        from omnia.plugins.smart_notes.integration.external.browser import (
             chrome_executable,
             locate_extension,
         )

@@ -1781,7 +1781,7 @@ class TestEditorGenerateRecordsTheStatus:
 
         from omnia.core import anki_compat
         from omnia.plugins.smart_notes import SmartNotesPlugin
-        from omnia.plugins.smart_notes.integration.field_menu import (
+        from omnia.plugins.smart_notes.integration.editing.field_menu import (
             single_field_config,
         )
 
@@ -1841,24 +1841,24 @@ class TestEditorGenerateRecordsTheStatus:
 
 class TestBatchSummary:
     def test_message_reports_each_count(self):
-        from omnia.plugins.smart_notes.integration.batch import BatchSummary
+        from omnia.plugins.smart_notes.integration.generation.batch import BatchSummary
 
         summary = BatchSummary(processed=3, failed=1, skipped=2)
         assert summary.message() == "Processed 3 note(s), 1 failed, 2 skipped."
 
     def test_message_omits_zero_counts(self):
-        from omnia.plugins.smart_notes.integration.batch import BatchSummary
+        from omnia.plugins.smart_notes.integration.generation.batch import BatchSummary
 
         assert BatchSummary(processed=2).message() == "Processed 2 note(s)."
 
     def test_cancelled_message_is_prefixed(self):
-        from omnia.plugins.smart_notes.integration.batch import BatchSummary
+        from omnia.plugins.smart_notes.integration.generation.batch import BatchSummary
 
         summary = BatchSummary(processed=1, cancelled=True)
         assert summary.message().startswith("Cancelled — ")
 
     def test_blocked_count_is_surfaced(self):
-        from omnia.plugins.smart_notes.integration.batch import BatchSummary
+        from omnia.plugins.smart_notes.integration.generation.batch import BatchSummary
 
         summary = BatchSummary(processed=2, blocked=3)
         assert summary.message() == (
@@ -1866,7 +1866,7 @@ class TestBatchSummary:
         )
 
     def test_field_failures_count_is_surfaced(self):
-        from omnia.plugins.smart_notes.integration.batch import BatchSummary
+        from omnia.plugins.smart_notes.integration.generation.batch import BatchSummary
 
         summary = BatchSummary(processed=2, field_failures=1)
         assert summary.message() == "Processed 2 note(s), 1 field error(s)."

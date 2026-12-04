@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from omnia.plugins.smart_notes.integration.installer import (
+from omnia.plugins.smart_notes.integration.external.installer import (
     ClipperInstaller,
     InstallError,
 )
-from omnia.plugins.smart_notes.integration.integrations import (
+from omnia.plugins.smart_notes.integration.external.integrations import (
     Integration,
     integration_for_key,
 )
@@ -224,7 +224,7 @@ class TestWebInstall:
         differs between this machine and CI. Every test in this class therefore sees one fixed
         profile — the same seam Reload's tests use.
         """
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         fixed = browser.ChromeProfile(directory="Profile 1", name="phuc")
         monkeypatch.setattr(browser, "preferred_profile", lambda *a, **k: fixed)
@@ -293,7 +293,7 @@ class TestWebInstall:
         """Chrome numbers profile dirs in creation order and shows an unrelated display name,
         so on a machine with eight profiles 'just open Chrome' lands in the wrong one.
         """
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         monkeypatch.setattr(
             browser,
@@ -313,7 +313,7 @@ class TestWebInstall:
     def test_it_falls_back_to_plain_chrome_when_the_profile_is_unknown(
         self, tmp_path, monkeypatch
     ):
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         # Both readers say "nothing": the install's profile now derives from the same list
         # Reload searches, so an unknown profile is an EMPTY list, not just a None.
@@ -333,7 +333,7 @@ class TestWebInstall:
         including ``--app=`` and ``chrome://settings/``. Asking anyway lands the user on a
         blank tab with no idea what the install wanted from them.
         """
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         monkeypatch.setattr(
             browser,
@@ -354,7 +354,7 @@ class TestWebInstall:
         self, tmp_path, monkeypatch
     ):
         """What Chrome will not navigate to, the page has to say in words the user can paste."""
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         monkeypatch.setattr(
             browser,
@@ -381,7 +381,7 @@ class TestWebInstall:
         self, tmp_path, monkeypatch
     ):
         """The install's real output is the clone; a page write is a courtesy on top of it."""
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         monkeypatch.setattr(
             browser,
@@ -550,7 +550,7 @@ class TestLaunchWeb:
         one directory that has the extension; None means every profile reports it, so the
         first in order wins, and ``extension_id=None`` means none does.
         """
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         if profile is ...:
             profile = browser.ChromeProfile(directory="Profile 1", name="phuc")
@@ -641,7 +641,7 @@ class TestLaunchWeb:
 
     def test_chrome_is_resolved_once_per_click(self, tmp_path, monkeypatch):
         """One filesystem sweep, not two. Reload is meant to feel instant."""
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         sweeps = {"n": 0}
 
@@ -689,7 +689,7 @@ class TestLaunchWeb:
         used to look only in "Default" and report a running extension as absent. It must now
         find it AND open Chrome on the profile that has it — the id is only valid there.
         """
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         default = browser.ChromeProfile(directory="Default", name="moreh.com.vn")
         third = browser.ChromeProfile(directory="Profile 3", name="phuc")
@@ -716,7 +716,7 @@ class TestLaunchWeb:
         self, tmp_path, monkeypatch
     ):
         """Widening the search must not change the case that already worked."""
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         default = browser.ChromeProfile(directory="Default", name="moreh.com.vn")
         third = browser.ChromeProfile(directory="Profile 3", name="phuc")
@@ -744,7 +744,7 @@ class TestLaunchWeb:
         state is Chrome's own extensions page and the cloned folder — so those are named,
         along with which profiles were searched.
         """
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         default = browser.ChromeProfile(directory="Default", name="moreh.com.vn")
         third = browser.ChromeProfile(directory="Profile 3", name="phuc")
@@ -773,7 +773,7 @@ class TestLaunchWeb:
         self, tmp_path, monkeypatch
     ):
         """Three profiles all named "phuc" is the reporting machine, not a hypothetical."""
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         profiles = [
             browser.ChromeProfile(directory="Default", name="phuc"),
@@ -812,7 +812,7 @@ class TestLaunchWeb:
         self, tmp_path, monkeypatch
     ):
         """Matching on OUR clone, not just the name, so another build of it is not reloaded."""
-        from omnia.plugins.smart_notes.integration import browser
+        from omnia.plugins.smart_notes.integration.external import browser
 
         seen: dict = {}
         self._patch_browser(monkeypatch)
@@ -833,7 +833,9 @@ class TestLaunchWeb:
 
 class TestLaunchDispatch:
     def test_an_integration_with_no_install_kind_cannot_be_launched(self, tmp_path):
-        from omnia.plugins.smart_notes.integration.integrations import Integration
+        from omnia.plugins.smart_notes.integration.external.integrations import (
+            Integration,
+        )
 
         installer = _installer(tmp_path, _FakeRunner())
         plain = Integration(key="x", source_tag="x", name="X", description="")
@@ -872,7 +874,7 @@ class TestUpgradingWhileTheAppIsRunning:
         """rmtree fails the way Windows fails it; the install must still finish."""
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration import installer as module
+        from omnia.plugins.smart_notes.integration.external import installer as module
 
         installed = tmp_path / "apps" / "Omnia Desktop Clipper"
         real_rmtree = shutil_module.rmtree
@@ -902,7 +904,7 @@ class TestUpgradingWhileTheAppIsRunning:
         """
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration import installer as module
+        from omnia.plugins.smart_notes.integration.external import installer as module
 
         installed = tmp_path / "apps" / "Omnia Desktop Clipper"
         real_rmtree = shutil_module.rmtree
@@ -939,7 +941,7 @@ class TestUpgradingWhileTheAppIsRunning:
         """Sweeping is best-effort: one still in use waits for the install after this."""
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration import installer as module
+        from omnia.plugins.smart_notes.integration.external import installer as module
 
         runner = _FakeRunner()
         installer = _installer(tmp_path, runner, platform="win32")
@@ -993,7 +995,7 @@ class TestTheRunningAppIsNeverPartiallyDeleted:
         """Install once, then again with the app reporting `running`, recording rmtree calls."""
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration import installer as module
+        from omnia.plugins.smart_notes.integration.external import installer as module
 
         runner = _FakeRunner()
         obj = _installer(tmp_path, runner, platform="win32")
@@ -1061,7 +1063,7 @@ class TestTwoUpgradesInOneAnkiSession:
     """
 
     def test_the_second_upgrade_of_a_session_also_succeeds(self, tmp_path, monkeypatch):
-        from omnia.plugins.smart_notes.integration import installer as module
+        from omnia.plugins.smart_notes.integration.external import installer as module
 
         runner = _FakeRunner()
         obj = _installer(tmp_path, runner, platform="win32")
@@ -1091,7 +1093,7 @@ class TestTwoUpgradesInOneAnkiSession:
         """
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration import installer as module
+        from omnia.plugins.smart_notes.integration.external import installer as module
 
         runner = _FakeRunner()
         obj = _installer(tmp_path, runner, platform="win32")
@@ -1123,7 +1125,9 @@ class TestTwoUpgradesInOneAnkiSession:
 
     def test_each_retirement_gets_its_own_name(self, tmp_path):
         """Two names drawn in one process must differ, whatever the pid is."""
-        from omnia.plugins.smart_notes.integration.installer import ClipperInstaller
+        from omnia.plugins.smart_notes.integration.external.installer import (
+            ClipperInstaller,
+        )
 
         dest = tmp_path / "Omnia Desktop Clipper"
         first = ClipperInstaller._retired_path(dest)
@@ -1137,7 +1141,7 @@ class TestTwoUpgradesInOneAnkiSession:
         self, tmp_path, monkeypatch
     ):
         """Sweeping after the copy would delete the directory the live app just moved into."""
-        from omnia.plugins.smart_notes.integration import installer as module
+        from omnia.plugins.smart_notes.integration.external import installer as module
 
         runner = _FakeRunner()
         obj = _installer(tmp_path, runner, platform="win32")

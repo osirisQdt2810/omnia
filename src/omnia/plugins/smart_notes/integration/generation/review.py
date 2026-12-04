@@ -25,7 +25,7 @@ from omnia.plugins.smart_notes.engine import (
     applies_to_deck,
 )
 from omnia.plugins.smart_notes.gen_status import GenerationStatus, StatusRecorder
-from omnia.plugins.smart_notes.integration.batch import (
+from omnia.plugins.smart_notes.integration.generation.batch import (
     note_materializer,
 )
 from omnia.plugins.smart_notes.integration.notes import (

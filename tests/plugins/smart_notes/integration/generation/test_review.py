@@ -15,8 +15,8 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesSettings,
 )
 from omnia.plugins.smart_notes.engine import GenerationResult, GenerationService
+from omnia.plugins.smart_notes.integration.generation.review import ReviewTimeEvaluator
 from omnia.plugins.smart_notes.integration.notes import NoteLocks
-from omnia.plugins.smart_notes.integration.review import ReviewTimeEvaluator
 from omnia.plugins.smart_notes.provenance import unstamp
 from tests.conftest import FakeLLMProvider
 
@@ -114,7 +114,7 @@ class _FakeCompat:
 
 
 def _patch(monkeypatch, fake):
-    import omnia.plugins.smart_notes.integration.review as rev
+    import omnia.plugins.smart_notes.integration.generation.review as rev
 
     for name in (
         "get_note",

@@ -211,7 +211,7 @@ class CustomPromptDialog(QDialog):
         if self._result is None:
             self.reject()
             return
-        from omnia.plugins.smart_notes.integration.batch import materialize
+        from omnia.plugins.smart_notes.integration.generation.batch import materialize
         from omnia.plugins.smart_notes.provenance import to_store
 
         # nid 0 is fine: media filenames are namespaced by field, and a one-off has no note id.

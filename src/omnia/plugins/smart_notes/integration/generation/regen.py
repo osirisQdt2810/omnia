@@ -25,8 +25,9 @@ So this module is the translation layer, and the whole of it:
   the calling thread — they are the slow part, and the main thread must never wait for them.
 
 The one place this deliberately DIFFERS from an existing entry point is the per-field
-``enabled`` checkbox. :func:`~omnia.plugins.smart_notes.integration.field_menu.single_field_config`
-forces ``enabled=True``, because the editor's right-click menu means "generate this, now,
+``enabled`` checkbox.
+:func:`~omnia.plugins.smart_notes.integration.editing.field_menu.single_field_config` forces
+``enabled=True``, because the editor's right-click menu means "generate this, now,
 whatever the batch settings say" and the user is looking straight at the field. A clipper is not
 that: it renders a button per field from a config it cannot see, so an unticked Generate box
 must come back as :data:`STATUS_RULE_OFF` with an instruction, never as a generation the user
@@ -58,7 +59,7 @@ from omnia.plugins.smart_notes.gen_status import (
     judges_whole_note,
     smart_field_names,
 )
-from omnia.plugins.smart_notes.integration.batch import note_materializer
+from omnia.plugins.smart_notes.integration.generation.batch import note_materializer
 from omnia.plugins.smart_notes.integration.notes import (
     GeneratedNoteWriter,
     note_fields,
@@ -294,8 +295,8 @@ class RegenerationService:
         """Remake ``fields`` because a field they depend on was edited while reviewing.
 
         Called by the review-edit refresher
-        (:class:`~omnia.plugins.smart_notes.integration.review_edit.ReviewEditRefresher`) with
-        the stale closure of the user's edit, never with the edited fields themselves. Runs the
+        (:class:`~omnia.plugins.smart_notes.integration.generation.review_edit.ReviewEditRefresher`)
+        with the stale closure of the user's edit, never with the edited fields themselves. Runs the
         SAME path as :meth:`regenerate` — always overwrites, honours ``overwrite_scope`` and the
         per-field Generate box — with two differences:
 

@@ -107,8 +107,12 @@ from omnia.core.providers.usage import (  # noqa: E402
     RecordingLLMProvider,
     RecordingTTSProvider,
 )
-from omnia.plugins.smart_notes.integration import batch as batch_module  # noqa: E402
-from omnia.plugins.smart_notes.integration.progress import Silent  # noqa: E402
+from omnia.plugins.smart_notes.integration.generation import (  # noqa: E402
+    batch as batch_module,
+)
+from omnia.plugins.smart_notes.integration.generation.progress import (  # noqa: E402
+    Silent,
+)
 
 #: Field types skipped in every arm. Image is a constant per note, so dropping it cannot change
 #: the comparison — only the absolute seconds, which are stated as such.

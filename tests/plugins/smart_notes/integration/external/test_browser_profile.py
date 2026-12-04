@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from omnia.plugins.smart_notes.integration import browser
-from omnia.plugins.smart_notes.integration.browser import (
+from omnia.plugins.smart_notes.integration.external import browser
+from omnia.plugins.smart_notes.integration.external.browser import (
     ChromeProfile,
     chrome_user_data_dir,
     find_extension_id,
