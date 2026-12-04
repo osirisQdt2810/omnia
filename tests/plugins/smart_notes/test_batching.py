@@ -41,7 +41,7 @@ from omnia.plugins.smart_notes.engine.batching import (
     parse_batch_items,
     run_wave,
 )
-from omnia.plugins.smart_notes.integration.batch import BatchGenerator
+from omnia.plugins.smart_notes.integration.generation.batch import BatchGenerator
 from tests.conftest import FakeLLMProvider, FakeTTSProvider
 
 
@@ -258,7 +258,7 @@ class _FakeCompat:
 
 
 def _patch_compat(monkeypatch, fake):
-    import omnia.plugins.smart_notes.integration.batch as batch
+    import omnia.plugins.smart_notes.integration.generation.batch as batch
 
     for name in (
         "get_note",

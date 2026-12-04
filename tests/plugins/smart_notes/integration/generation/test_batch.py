@@ -19,7 +19,7 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesSettings,
 )
 from omnia.plugins.smart_notes.engine import GenerationService
-from omnia.plugins.smart_notes.integration.batch import (
+from omnia.plugins.smart_notes.integration.generation.batch import (
     BatchGenerator,
     BatchSummary,
     _PreparedNote,
@@ -222,7 +222,7 @@ def _no_write_backs_leak_between_tests():
     notes a second time. That is a test artefact, not a product one, but it fails loudly and
     confusingly, so it is cut here.
     """
-    from omnia.plugins.smart_notes.integration.batch import _PENDING_WRITES
+    from omnia.plugins.smart_notes.integration.generation.batch import _PENDING_WRITES
 
     _PENDING_WRITES.clear()
     yield
@@ -230,7 +230,7 @@ def _no_write_backs_leak_between_tests():
 
 
 def _patch_compat(monkeypatch, fake: _FakeCompat) -> None:
-    import omnia.plugins.smart_notes.integration.batch as batch
+    import omnia.plugins.smart_notes.integration.generation.batch as batch
 
     for name in (
         "get_note",
@@ -264,7 +264,7 @@ def _bare_generator() -> BatchGenerator:
 def _outcome_of(nid, *, blocked=0, field_failures=0, failed=False, **kw):
     """A ``_NoteOutcome`` whose verdict is built from counts (fields named B0…, F0…)."""
     from omnia.plugins.smart_notes.gen_status import GenerationStatus
-    from omnia.plugins.smart_notes.integration.batch import _NoteOutcome
+    from omnia.plugins.smart_notes.integration.generation.batch import _NoteOutcome
 
     status = GenerationStatus(
         failed_fields=tuple(f"F{i}" for i in range(field_failures)),
@@ -465,7 +465,9 @@ class TestWritingBackDoesNotHogTheMainThread:
         return SmartNotesSettings(**base)
 
     def _many(self, monkeypatch, count: int, slice_size: int):
-        from omnia.plugins.smart_notes.integration import batch as batch_module
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
 
         monkeypatch.setattr(batch_module, "_WRITE_SLICE", slice_size)
         notes = {
@@ -488,7 +490,7 @@ class TestWritingBackDoesNotHogTheMainThread:
         Counting calls could not tell those apart — a recursive hand-off calls just as often.
         What distinguishes them is that the work is still WAITING when `run` returns.
         """
-        from omnia.plugins.smart_notes.integration.progress import Silent
+        from omnia.plugins.smart_notes.integration.generation.progress import Silent
 
         fake, nids = self._many(monkeypatch, 60, 10)
         settings = self._settings()
@@ -539,12 +541,12 @@ class TestWritingBackDoesNotHogTheMainThread:
         listening re-run 1500 times, and the user's undo history becomes 1500 steps deep. The
         same content written as a batch is one of each per slice.
         """
-        from omnia.plugins.smart_notes.integration.progress import Silent
+        from omnia.plugins.smart_notes.integration.generation.progress import Silent
 
         _fake, nids = self._many(monkeypatch, 40, 10)
         settings = self._settings()
         batches: list[int] = []
-        import omnia.plugins.smart_notes.integration.batch as batch_module
+        import omnia.plugins.smart_notes.integration.generation.batch as batch_module
 
         monkeypatch.setattr(
             batch_module.anki_compat,
@@ -562,11 +564,11 @@ class TestWritingBackDoesNotHogTheMainThread:
     def test_a_batch_that_cannot_be_written_is_counted_as_failed(self, monkeypatch):
         # Not as processed. Reporting a save that did not happen is how a user goes looking for
         # cards that are not there.
-        from omnia.plugins.smart_notes.integration.progress import Silent
+        from omnia.plugins.smart_notes.integration.generation.progress import Silent
 
         _fake, nids = self._many(monkeypatch, 20, 10)
         settings = self._settings()
-        import omnia.plugins.smart_notes.integration.batch as batch_module
+        import omnia.plugins.smart_notes.integration.generation.batch as batch_module
 
         def refuse(notes, col=None):
             raise RuntimeError("collection is locked")
@@ -585,7 +587,9 @@ class TestWritingBackDoesNotHogTheMainThread:
     def test_the_progress_surface_is_finished_exactly_once(self, monkeypatch):
         # It is a refcount on Anki's GLOBAL progress manager: finishing twice, or never,
         # breaks every add-on's dialogs for the rest of the session.
-        from omnia.plugins.smart_notes.integration.progress import ProgressSurface
+        from omnia.plugins.smart_notes.integration.generation.progress import (
+            ProgressSurface,
+        )
 
         class Counter(ProgressSurface):
             finishes = 0
@@ -752,7 +756,7 @@ class TestWritingWaitsForTheReviewer:
         return SmartNotesSettings(**base)
 
     def _surface(self):
-        from omnia.plugins.smart_notes.integration.progress import Silent
+        from omnia.plugins.smart_notes.integration.generation.progress import Silent
 
         return Silent()
 
@@ -824,7 +828,9 @@ class TestWritingWaitsForTheReviewer:
         Someone can open the reviewer while a batch is already writing, and the slices still to
         come must notice — otherwise the first card they see is redrawn under them.
         """
-        from omnia.plugins.smart_notes.integration import batch as batch_module
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
 
         monkeypatch.setattr(batch_module, "_WRITE_SLICE", 2)
         fake, nids = self._running(monkeypatch, count=6, reviewing=False)
@@ -868,7 +874,7 @@ class TestAFailedWriteRollsBackOnlyWhatItCounted:
                 _FakeNote(outcome.nid, "Basic", {}), counted_as_processed
             )
         )
-        import omnia.plugins.smart_notes.integration.batch as batch_module
+        import omnia.plugins.smart_notes.integration.generation.batch as batch_module
 
         calls: list = []
 
@@ -944,7 +950,9 @@ class TestAModalRunNeverWaitsForTheReviewer:
         return fake, list(notes), summaries
 
     def test_the_modal_run_writes_straight_through(self, monkeypatch):
-        from omnia.plugins.smart_notes.integration.progress import ModalDialog
+        from omnia.plugins.smart_notes.integration.generation.progress import (
+            ModalDialog,
+        )
 
         fake, nids, summaries = self._run(monkeypatch, ModalDialog())
 
@@ -952,7 +960,9 @@ class TestAModalRunNeverWaitsForTheReviewer:
         assert len(summaries) == 1, "the run never reported, so the dialog never closed"
 
     def test_the_dialog_is_closed_rather_than_left_over_the_reviewer(self, monkeypatch):
-        from omnia.plugins.smart_notes.integration.progress import ModalDialog
+        from omnia.plugins.smart_notes.integration.generation.progress import (
+            ModalDialog,
+        )
 
         fake, _nids, _summaries = self._run(monkeypatch, ModalDialog())
 
@@ -962,7 +972,7 @@ class TestAModalRunNeverWaitsForTheReviewer:
 
     def test_a_non_modal_run_still_waits(self, monkeypatch):
         # The courtesy is not being dropped — it is being confined to where it can be honoured.
-        from omnia.plugins.smart_notes.integration.progress import Silent
+        from omnia.plugins.smart_notes.integration.generation.progress import Silent
 
         fake, _nids, _summaries = self._run(monkeypatch, Silent())
 
@@ -986,7 +996,9 @@ class TestStopEscapesTheWaitForTheReviewer:
 
     def _waiting(self, monkeypatch, count=4):
         from omnia.core.concurrency.progress import JobTracker
-        from omnia.plugins.smart_notes.integration.progress import BackgroundBar
+        from omnia.plugins.smart_notes.integration.generation.progress import (
+            BackgroundBar,
+        )
 
         notes = {
             nid: _FakeNote(nid, "Basic", {"Word": f"w{nid}", "Def": ""})
@@ -1043,7 +1055,9 @@ class TestQuittingWhileAWriteIsWaiting:
 
     def _waiting(self, monkeypatch, count=6):
         """A batch whose write-back is held off by an open reviewer."""
-        from omnia.plugins.smart_notes.integration import batch as batch_module
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
 
         monkeypatch.setattr(batch_module, "_WRITE_SLICE", 2)
         notes = {
@@ -1057,7 +1071,7 @@ class TestQuittingWhileAWriteIsWaiting:
         summaries: list = []
         # Non-blocking, because a modal run does not defer at all — its dialog is the reason
         # the reviewer cannot be left, so waiting for that would never end.
-        from omnia.plugins.smart_notes.integration.progress import Silent
+        from omnia.plugins.smart_notes.integration.generation.progress import Silent
 
         BatchGenerator(_generator(settings), settings).run(
             list(notes), summaries.append, surface=Silent()
@@ -1066,7 +1080,9 @@ class TestQuittingWhileAWriteIsWaiting:
         return fake, list(notes), summaries
 
     def test_closing_writes_everything_that_was_waiting(self, monkeypatch):
-        from omnia.plugins.smart_notes.integration.batch import flush_pending_writes
+        from omnia.plugins.smart_notes.integration.generation.batch import (
+            flush_pending_writes,
+        )
 
         fake, nids, _ = self._waiting(monkeypatch)
 
@@ -1076,7 +1092,9 @@ class TestQuittingWhileAWriteIsWaiting:
 
     def test_it_writes_even_though_the_reviewer_is_still_open(self, monkeypatch):
         # By the time this runs the user is quitting, so there is no review left to protect.
-        from omnia.plugins.smart_notes.integration.batch import flush_pending_writes
+        from omnia.plugins.smart_notes.integration.generation.batch import (
+            flush_pending_writes,
+        )
 
         fake, nids, _ = self._waiting(monkeypatch)
         assert fake.in_review is True
@@ -1086,7 +1104,9 @@ class TestQuittingWhileAWriteIsWaiting:
         assert fake.updated == nids
 
     def test_the_run_still_reports_back_exactly_once(self, monkeypatch):
-        from omnia.plugins.smart_notes.integration.batch import flush_pending_writes
+        from omnia.plugins.smart_notes.integration.generation.batch import (
+            flush_pending_writes,
+        )
 
         _fake, _nids, summaries = self._waiting(monkeypatch)
 
@@ -1098,7 +1118,9 @@ class TestQuittingWhileAWriteIsWaiting:
     def test_a_timer_that_fires_after_the_flush_does_nothing(self, monkeypatch):
         # The held callback is still on Anki's queue when the profile closes; running the
         # write twice would duplicate every note in the batch.
-        from omnia.plugins.smart_notes.integration.batch import flush_pending_writes
+        from omnia.plugins.smart_notes.integration.generation.batch import (
+            flush_pending_writes,
+        )
 
         fake, nids, summaries = self._waiting(monkeypatch)
         flush_pending_writes()
@@ -1111,7 +1133,7 @@ class TestQuittingWhileAWriteIsWaiting:
 
     def test_a_finished_batch_leaves_nothing_registered(self, monkeypatch):
         # Otherwise every completed batch of the session is re-run at close.
-        from omnia.plugins.smart_notes.integration.batch import (
+        from omnia.plugins.smart_notes.integration.generation.batch import (
             _PENDING_WRITES,
             flush_pending_writes,
         )
@@ -1328,7 +1350,9 @@ class TestRegeneratingAFieldDoesNotLeaveTheOldFile:
         from omnia.core import anki_compat
         from omnia.plugins.smart_notes.config import SmartNotesFieldRule
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
-        from omnia.plugins.smart_notes.integration import batch as batch_module
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
 
         trashed: list = []
         note = _FakeNote(1, "Basic", {"Word": "cat", "Def": "[sound:omnia-1-Def.mp3]"})
@@ -1375,7 +1399,7 @@ class TestRegeneratingAFieldDoesNotLeaveTheOldFile:
         Trashing at preparation time would delete the audio a note is still pointing at, the
         moment the write behind it does not land.
         """
-        import omnia.plugins.smart_notes.integration.batch as batch_module
+        import omnia.plugins.smart_notes.integration.generation.batch as batch_module
 
         def refuse(notes, col=None):
             raise RuntimeError("collection is locked")
@@ -1394,7 +1418,7 @@ class TestRegeneratingAFieldDoesNotLeaveTheOldFile:
 
     def test_a_trash_that_fails_does_not_fail_the_batch(self, monkeypatch):
         # Disk space is not worth losing a written batch over.
-        import omnia.plugins.smart_notes.integration.batch as batch_module
+        import omnia.plugins.smart_notes.integration.generation.batch as batch_module
 
         notes = {
             1: _FakeNote(1, "Basic", {"Word": "cat", "Def": "[sound:omnia-1-Def.mp3]"})
@@ -1425,8 +1449,12 @@ class TestTheProgressThrottle:
     """
 
     def _reporter(self, total: int):
-        from omnia.plugins.smart_notes.integration.batch import _ProgressReporter
-        from omnia.plugins.smart_notes.integration.progress import ProgressSurface
+        from omnia.plugins.smart_notes.integration.generation.batch import (
+            _ProgressReporter,
+        )
+        from omnia.plugins.smart_notes.integration.generation.progress import (
+            ProgressSurface,
+        )
 
         class Recorder(ProgressSurface):
             def __init__(self):
@@ -1439,7 +1467,9 @@ class TestTheProgressThrottle:
         return _ProgressReporter(total, surface), surface
 
     def test_it_coalesces_the_middle_of_a_run(self, monkeypatch):
-        from omnia.plugins.smart_notes.integration import batch as batch_module
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
 
         monkeypatch.setattr(batch_module.time, "monotonic", lambda: 3.5)
         monkeypatch.setattr(batch_module, "_PROGRESS_INTERVAL_SECONDS", 3600.0)
@@ -1454,7 +1484,9 @@ class TestTheProgressThrottle:
     def test_the_last_unit_publishes_however_recently_the_last_one_did(
         self, monkeypatch
     ):
-        from omnia.plugins.smart_notes.integration import batch as batch_module
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
 
         monkeypatch.setattr(batch_module.time, "monotonic", lambda: 3.5)
         monkeypatch.setattr(batch_module, "_PROGRESS_INTERVAL_SECONDS", 3600.0)
@@ -1476,7 +1508,9 @@ class TestTheProgressThrottle:
         worked; on a fresh CI runner it was a few seconds, the first publish was throttled away,
         and a batch showed nothing until its final note. This is that machine.
         """
-        from omnia.plugins.smart_notes.integration import batch as batch_module
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
 
         monkeypatch.setattr(batch_module.time, "monotonic", lambda: 3.5)
         monkeypatch.setattr(batch_module, "_PROGRESS_INTERVAL_SECONDS", 3600.0)
@@ -1508,7 +1542,9 @@ class TestTheBatchReportsToWhicheverSurfaceItWasGiven:
         return SmartNotesSettings(**base)
 
     def _recorder(self):
-        from omnia.plugins.smart_notes.integration.progress import ProgressSurface
+        from omnia.plugins.smart_notes.integration.generation.progress import (
+            ProgressSurface,
+        )
 
         class Recorder(ProgressSurface):
             def __init__(self):
@@ -1588,8 +1624,12 @@ class TestTheBatchReportsToWhicheverSurfaceItWasGiven:
     def test_the_default_is_still_the_modal_dialog(self, monkeypatch):
         # Every caller that wants otherwise says so. A default of "background" would silently
         # change what an existing entry point does.
-        from omnia.plugins.smart_notes.integration import batch as batch_module
-        from omnia.plugins.smart_notes.integration.progress import ModalDialog
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
+        from omnia.plugins.smart_notes.integration.generation.progress import (
+            ModalDialog,
+        )
 
         seen: list = []
         monkeypatch.setattr(
@@ -1840,7 +1880,7 @@ class TestToolChainCounters:
 
     def _generate_one(self, results, failed):
         """Run one note through the real cohort runner against a canned per-field outcome."""
-        from omnia.plugins.smart_notes.integration.batch import _NotePlan
+        from omnia.plugins.smart_notes.integration.generation.batch import _NotePlan
 
         gen = BatchGenerator(
             _CannedService(results, failed=failed), SmartNotesSettings()
@@ -2015,7 +2055,9 @@ class TestNoteMaterializer:
     def test_the_same_field_is_written_once_and_answers_the_same(self, monkeypatch):
         from omnia.core import anki_compat
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
-        from omnia.plugins.smart_notes.integration.batch import note_materializer
+        from omnia.plugins.smart_notes.integration.generation.batch import (
+            note_materializer,
+        )
 
         writes: list[str] = []
         monkeypatch.setattr(
@@ -2037,7 +2079,9 @@ class TestNoteMaterializer:
         # Memoising per NOTE rather than per field would collapse two fields into one clip.
         from omnia.core import anki_compat
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
-        from omnia.plugins.smart_notes.integration.batch import note_materializer
+        from omnia.plugins.smart_notes.integration.generation.batch import (
+            note_materializer,
+        )
 
         writes: list[str] = []
         monkeypatch.setattr(
@@ -2061,7 +2105,9 @@ class TestNoteMaterializer:
         at the write passes every other test in the suite while restoring the bug in its worse
         form — a second media write under a renamed file. Only identity catches that.
         """
-        from omnia.plugins.smart_notes.integration import batch as batch_module
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
 
         service = _CannedService()
         settings = SmartNotesSettings(note_types=[])
@@ -2087,7 +2133,9 @@ class TestNoteMaterializer:
         """
         from omnia.core import anki_compat
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
-        from omnia.plugins.smart_notes.integration import batch as batch_module
+        from omnia.plugins.smart_notes.integration.generation import (
+            batch as batch_module,
+        )
 
         writes: list[str] = []
         monkeypatch.setattr(
@@ -2127,7 +2175,9 @@ class TestNoteMaterializer:
         this change set out to remove, one layer down.
         """
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
-        from omnia.plugins.smart_notes.integration.batch import _unmaterialized
+        from omnia.plugins.smart_notes.integration.generation.batch import (
+            _unmaterialized,
+        )
 
         assert (
             _unmaterialized(self._rule(), GenerationResult("text", text="hello"))
@@ -2140,7 +2190,9 @@ class TestNoteMaterializer:
         import pytest as _pytest
 
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
-        from omnia.plugins.smart_notes.integration.batch import _unmaterialized
+        from omnia.plugins.smart_notes.integration.generation.batch import (
+            _unmaterialized,
+        )
 
         with _pytest.raises(RuntimeError, match="no materializer"):
             _unmaterialized(self._rule(), GenerationResult("tts", data=b"x", ext="mp3"))
@@ -2336,7 +2388,7 @@ class TestGenerationStatusOnTheEdges:
         assert "x" in note["Def"]
 
     def test_a_failed_write_counts_only_the_notes_with_content(self, monkeypatch):
-        import omnia.plugins.smart_notes.integration.batch as batch_module
+        import omnia.plugins.smart_notes.integration.generation.batch as batch_module
 
         def refuse(notes, col=None):
             raise RuntimeError("collection is locked")

@@ -25,8 +25,8 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesSettings,
 )
 from omnia.plugins.smart_notes.engine import GenerationService
-from omnia.plugins.smart_notes.integration import regen
-from omnia.plugins.smart_notes.integration.regen import (
+from omnia.plugins.smart_notes.integration.generation import regen
+from omnia.plugins.smart_notes.integration.generation.regen import (
     REGENERATION_SERVICE,
     RegenerationService,
 )
@@ -1072,7 +1072,7 @@ class TestTheClipperHonoursTheOverwriteScope:
         `blocked` before the skip derivation ever runs, so it cannot reach this branch.
         """
         from omnia.plugins.smart_notes.engine.rules import compile_field_rule
-        from omnia.plugins.smart_notes.integration.regen import _skip_message
+        from omnia.plugins.smart_notes.integration.generation.regen import _skip_message
 
         rule = compile_field_rule(
             SmartNotesFieldConfig(
@@ -1088,7 +1088,7 @@ class TestTheClipperHonoursTheOverwriteScope:
     def test_an_unprotected_field_gets_no_scope_excuse(self):
         # `always` is the default; the new branch must be silent under it.
         from omnia.plugins.smart_notes.engine.rules import compile_field_rule
-        from omnia.plugins.smart_notes.integration.regen import _skip_message
+        from omnia.plugins.smart_notes.integration.generation.regen import _skip_message
 
         rule = compile_field_rule(
             SmartNotesFieldConfig(

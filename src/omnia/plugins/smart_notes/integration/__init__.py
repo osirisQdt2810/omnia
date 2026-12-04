@@ -13,29 +13,31 @@ Re-exports the integration public surface so the plugin imports from
 
 from __future__ import annotations
 
-from omnia.plugins.smart_notes.integration.batch import (
-    BatchGenerator,
-    BatchSummary,
-    materialize,
-    note_materializer,
-)
-from omnia.plugins.smart_notes.integration.editor import (
+from omnia.plugins.smart_notes.integration.editing.editor import (
     add_generate_button,
     set_button_enabled,
 )
-from omnia.plugins.smart_notes.integration.field_menu import (
+from omnia.plugins.smart_notes.integration.editing.field_menu import (
     build_field_menu,
     single_field_config,
 )
-from omnia.plugins.smart_notes.integration.gateway import IntegrationGateway
-from omnia.plugins.smart_notes.integration.integrations import (
+from omnia.plugins.smart_notes.integration.external.gateway import IntegrationGateway
+from omnia.plugins.smart_notes.integration.external.integrations import (
     AUTOGEN_TAG,
     INTEGRATIONS,
     Integration,
     integration_for_tags,
 )
-from omnia.plugins.smart_notes.integration.review import ReviewTimeEvaluator
-from omnia.plugins.smart_notes.integration.review_edit import ReviewEditRefresher
+from omnia.plugins.smart_notes.integration.generation.batch import (
+    BatchGenerator,
+    BatchSummary,
+    materialize,
+    note_materializer,
+)
+from omnia.plugins.smart_notes.integration.generation.review import ReviewTimeEvaluator
+from omnia.plugins.smart_notes.integration.generation.review_edit import (
+    ReviewEditRefresher,
+)
 from omnia.plugins.smart_notes.integration.store import SmartNotesStore
 
 __all__ = [

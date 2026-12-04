@@ -104,7 +104,7 @@ SCOPES = (ALWAYS, OURS_ONLY, NOT_OURS)
 # of. Every scope here needs the mark to exist; that is what makes them worth having.
 
 
-#: The prefix :func:`~omnia.plugins.smart_notes.integration.batch.materialize` gives every media
+#: The prefix :func:`~omnia.plugins.smart_notes.integration.generation.batch.materialize` gives every media
 #: file it writes. A real collection holds media from several sources — AwesomeTTS and HyperTTS
 #: write ``googletts-…``, pasted images land as ``paste-…`` — and none of them are ours.
 OUR_MEDIA_PREFIX = "omnia-"
