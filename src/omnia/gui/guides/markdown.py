@@ -33,6 +33,8 @@ _TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
 _CODE = re.compile(r"(`+)(.+?)\1")
 _LINK = re.compile(r'(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 _STRONG = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__")
+#: Code, a link or an image held out of a run while its emphasis is drawn (``inline``).
+_HELD = re.compile("\x00(\\d+)\x00")
 _EM = re.compile(r"\*(?=\S)(.+?)(?<=\S)\*|(?<!\w)_(?=\S)(.+?)(?<=\S)_(?!\w)")
 
 #: Resolves an image's source, as written in the guide, to what the page may show (a
@@ -209,31 +211,46 @@ class GuideMarkdown:
 
     # --- inline --------------------------------------------------------------------------
     def inline(self, text: str) -> str:
-        """One line's words as HTML: code, then links and images, then bold and italic."""
+        """One line's words as HTML: code, links and images, then bold and italic over the run.
+
+        Code, links and images are held out of the run by placeholders while its emphasis is
+        drawn, so emphasis may span them: a bold link (``**[Core](term:core_card)**``) is bold,
+        and an italic line with code in it is italic, rather than showing their marks.
+        """
+        held: list[str] = []
+
+        def hold(markup: str) -> str:
+            held.append(markup)
+            return f"\x00{len(held) - 1}\x00"
+
         parts: list[str] = []
         at = 0
         for match in _CODE.finditer(text):
-            parts.append(self._links(text[at : match.start()]))
-            parts.append(f"<code>{html.escape(match.group(2).strip())}</code>")
+            parts.append(self._links(text[at : match.start()], hold))
+            parts.append(hold(f"<code>{html.escape(match.group(2).strip())}</code>"))
             at = match.end()
-        parts.append(self._links(text[at:]))
-        return "".join(parts)
+        parts.append(self._links(text[at:], hold))
+        return _HELD.sub(lambda m: held[int(m.group(1))], _emphasis("".join(parts)))
 
-    def _links(self, text: str) -> str:
+    def _links(self, text: str, hold: Callable[[str], str]) -> str:
+        """``text`` escaped, each link and image drawn and held by ``hold``."""
         parts: list[str] = []
         at = 0
         for match in _LINK.finditer(text):
-            parts.append(_emphasis(html.escape(text[at : match.start()])))
+            parts.append(html.escape(text[at : match.start()]))
             words, target = match.group(2), match.group(3)
             if match.group(1):
-                parts.append(self._img(words, target))
+                parts.append(hold(self._img(words, target)))
             else:
                 parts.append(
-                    f'<a href="#" class="omnia-guide-link" data-href="{html.escape(target)}">'
-                    f"{_emphasis(html.escape(words))}</a>"
+                    hold(
+                        '<a href="#" class="omnia-guide-link" '
+                        f'data-href="{html.escape(target)}">'
+                        f"{_emphasis(html.escape(words))}</a>"
+                    )
                 )
             at = match.end()
-        parts.append(_emphasis(html.escape(text[at:])))
+        parts.append(html.escape(text[at:]))
         return "".join(parts)
 
     def _img(self, words: str, source: str) -> str:
