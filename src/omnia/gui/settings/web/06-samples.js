@@ -23,6 +23,8 @@
       return;
     }
     stopSample();
+    // The previous draw's forms are gone with its markup: a recorded shortcut lands nowhere.
+    dropForms();
     sample = {id: id, pane: pane, forms: []};
     body.textContent = "";
     body.appendChild(sampleCard(payload));

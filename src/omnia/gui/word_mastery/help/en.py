@@ -1,4 +1,4 @@
-"""English texts of the Memory Stages settings dialog (see :mod:`.help_content` for the format).
+"""English texts of the Memory Stages settings dialog (see :mod:`.book` for the format).
 
 Every R value quoted below was computed with the FSRS-6 forgetting curve the plugin uses
 (:class:`omnia.plugins.word_mastery.domain.memory.Recall`): decay 0.15 unless the text says
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from textwrap import dedent
 
-from omnia.gui.word_mastery.help_content import HelpText, SettingHelp, TermHelp
+from omnia.gui.word_mastery.help.book import HelpText, SettingHelp, TermHelp
 
 
 def _md(text: str) -> str:

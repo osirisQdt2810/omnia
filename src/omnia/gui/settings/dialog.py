@@ -188,12 +188,32 @@ class SettingsDialog(WebDialog):
         return {
             "smart_notes": self._smart_notes_page,
             "cultivation": self._cultivation_page,
+            "word_mastery": self._memory_stages_page,
         }
 
     def _smart_notes_page(self, host: FrameHost) -> EmbeddedPage:
         from omnia.gui.smart_notes.dialogs.page import SmartNotesPage
 
         return SmartNotesPage(self._manager.config, host)
+
+    def _memory_stages_page(self, host: FrameHost) -> EmbeddedPage:
+        """Memory Stages' settings: set up whether it is on or off, re-applied once saved."""
+        from omnia.gui.word_mastery.page import MemoryStagesPage
+
+        return MemoryStagesPage(
+            self._manager.config,
+            host,
+            on_saved=lambda: self._reapply("word_mastery"),
+        )
+
+    def _reapply(self, plugin_id: str) -> None:
+        """A page saved ``plugin_id``'s settings: apply them, and re-state it in the page."""
+        try:
+            self._manager.reload(plugin_id)
+        # Broad at the UI boundary: the reload runs plugin code; what was saved stays saved.
+        except Exception:
+            logger.exception("settings: re-applying %s failed", plugin_id)
+        self._push_card_state(plugin_id)
 
     def _cultivation_page(self, host: FrameHost) -> Optional[EmbeddedPage]:
         """Cultivation's cards, once it is running: switched off, it has nothing to compute."""

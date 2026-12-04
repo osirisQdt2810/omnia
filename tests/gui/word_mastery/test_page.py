@@ -1,0 +1,145 @@
+"""Memory Stages' page in its pane: its document, and the ops it answers (page.MemoryStagesPage).
+
+No Qt: the page is built over a stand-in host and form; what the form decides is tested in
+``test_form``.
+"""
+
+from __future__ import annotations
+
+import json
+import types
+
+import pytest
+
+from tests.gui.aqt_stubs import install_gui_stubs
+
+install_gui_stubs()
+
+from omnia.gui.embedded import FrameHost  # noqa: E402
+from omnia.gui.word_mastery import page as page_module  # noqa: E402
+from omnia.gui.word_mastery.page import (  # noqa: E402
+    MemoryStagesPage,
+    build_memory_stages_html,
+)
+
+
+class _Form:
+    """A form that answers what a test says, and records what it was asked."""
+
+    def __init__(self, saved: dict) -> None:
+        self.saved = saved
+        self.asked: list = []
+
+    def payload(self, language: str) -> dict:
+        return {"language": language, "ui": {"heading": "Memory Stages </script>"}}
+
+    def note_type(self, name: str, language: str) -> dict:
+        self.asked.append(("note_type", name, language))
+        return {"name": name}
+
+    def checks(self, name, state, language):
+        self.asked.append(("checks", name, state, language))
+        return ["a warning"]
+
+    def help(self, kind, target, language, shown=None):
+        self.asked.append(("help", kind, target, shown))
+        return {"html": "<p>x</p>"}
+
+    def save(self, edit, language, *, force=False):
+        self.asked.append(("save", edit, force))
+        return self.saved
+
+
+@pytest.fixture
+def built(monkeypatch):
+    """The page, its host's redraws, its save callbacks, and the forms it read."""
+    forms: list[_Form] = []
+    answers = {"save": {"saved": True}}
+
+    def read(_self):
+        forms.append(_Form(answers["save"]))
+        return forms[-1]
+
+    monkeypatch.setattr(MemoryStagesPage, "_read", read)
+    drawn: list[str] = []
+    saved: list[bool] = []
+    page = MemoryStagesPage(
+        types.SimpleNamespace(),
+        FrameHost(
+            eval_js=lambda js: None,
+            set_html=drawn.append,
+            parent_widget=lambda: None,
+        ),
+        on_saved=lambda: saved.append(True),
+    )
+    return types.SimpleNamespace(
+        page=page, forms=forms, drawn=drawn, saved=saved, answers=answers
+    )
+
+
+class TestItsOps:
+    def test_it_answers_its_ops(self, built):
+        assert set(built.page.ops()) == {
+            "note_type",
+            "checks",
+            "help",
+            "save",
+            "revert",
+        }
+
+    def test_a_note_types_editor_and_its_check_are_the_forms(self, built):
+        ops = built.page.ops()
+
+        assert ops["note_type"]({"name": "Vocab"}) == {"name": "Vocab"}
+        assert ops["checks"]({"name": "Vocab", "state": {"roles": {}}}) == ["a warning"]
+        assert ops["help"]({"kind": "term", "target": "stability", "shown": 3}) == {
+            "html": "<p>x</p>"
+        }
+        assert built.forms[0].asked[1][2] == {"roles": {}}
+
+    def test_a_save_reads_the_settings_again_re_applies_and_draws_anew(self, built):
+        answer = built.page.ops()["save"]({"edit": {"chosen": []}, "force": True})
+
+        assert answer == {"saved": True}
+        assert built.forms[0].asked == [("save", {"chosen": []}, True)]
+        assert len(built.forms) == 2 and built.saved == [True]
+        assert len(built.drawn) == 1 and "window.__MS" in built.drawn[0]
+
+    def test_a_save_that_asks_first_changes_nothing(self, built):
+        built.answers["save"] = {"confirm": {"lines": ["x"]}}
+        built.forms[0].saved = built.answers["save"]
+
+        answer = built.page.ops()["save"]({"edit": {}})
+
+        assert "confirm" in answer
+        assert built.drawn == [] and built.saved == [] and len(built.forms) == 1
+
+    def test_revert_draws_it_anew_from_what_is_stored(self, built):
+        assert built.page.ops()["revert"]({}) == {}
+
+        assert len(built.forms) == 2 and len(built.drawn) == 1
+
+
+class TestItsDocument:
+    def test_the_payload_is_baked_in_and_cannot_end_the_script(self):
+        html = build_memory_stages_html(
+            {"ui": {"heading": "Memory Stages </script>"}}, dark=True
+        )
+        baked = html.split("window.__MS = ", 1)[1].split(";\n", 1)[0]
+
+        assert "omnia-dark" in html and "</script>" not in baked
+        assert json.loads(baked.replace("<\\/", "</"))["ui"]["heading"].endswith(
+            "</script>"
+        )
+
+    def test_it_is_drawn_on_the_tokens_in_its_hue(self):
+        html = build_memory_stages_html({}, dark=False)
+
+        assert "--accent" in html and 'data-hue="' in html
+        assert "function t(" in html  # the page speaks Omnia's language
+
+    def test_the_window_shell_hosts_the_same_page(self):
+        from omnia.gui.word_mastery import dialog
+
+        assert dialog.WordMasteryDialog.__name__ == "WordMasteryDialog"
+        assert page_module.MemoryStagesPage is dialog.MemoryStagesPage
