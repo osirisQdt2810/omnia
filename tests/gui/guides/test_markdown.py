@@ -82,7 +82,9 @@ class TestInline:
     def test_an_image_is_drawn_from_what_its_source_resolves_to(self):
         html = _html(
             "![A pane](images/x.png)",
-            image=lambda src: "data:image/png;base64,AAA" if src == "images/x.png" else None,
+            image=lambda src: (
+                "data:image/png;base64,AAA" if src == "images/x.png" else None
+            ),
         )
 
         assert html == '<p><img src="data:image/png;base64,AAA" alt="A pane"></p>'

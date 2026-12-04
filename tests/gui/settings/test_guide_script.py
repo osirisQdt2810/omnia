@@ -101,7 +101,9 @@ class TestTheGuideInItsPane:
         )
 
         # One op, answered to the page: nothing asks for a window.
-        assert sent == [{"plugin": "settings", "op": "guide", "data": {"id": "auto_flip"}}]
+        assert sent == [
+            {"plugin": "settings", "op": "guide", "data": {"id": "auto_flip"}}
+        ]
         assert titles == ["What it does", "Where"]
         assert on_screen == [True, False]
         assert (mode, pressed) == ("guide", "true")
@@ -146,7 +148,9 @@ class TestTheGuideInItsPane:
 
         assert gone is True and still_on_pane is True
 
-    def test_a_link_asks_python_and_draws_the_page_it_answers_in_place(self, run_in_page):
+    def test_a_link_asks_python_and_draws_the_page_it_answers_in_place(
+        self, run_in_page
+    ):
         envelope, titles, note = _run(
             run_in_page,
             "fire(navA, 'click'); fire(guideButton, 'click');"
@@ -165,7 +169,9 @@ class TestTheGuideInItsPane:
         assert titles == ["Keys"]
         assert note is True  # shown in English for want of a translation, and said
 
-    def test_a_framed_pages_guide_link_opens_the_feature_and_its_guide(self, run_in_page):
+    def test_a_framed_pages_guide_link_opens_the_feature_and_its_guide(
+        self, run_in_page
+    ):
         shown_pane, sent = _run(
             run_in_page,
             "window.omniaSettings.showGuide('auto_flip');"

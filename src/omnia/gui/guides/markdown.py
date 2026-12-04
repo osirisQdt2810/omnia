@@ -255,7 +255,9 @@ def _emphasis(escaped: str) -> str:
     escaped = _STRONG.sub(
         lambda match: f"<strong>{match.group(1) or match.group(2)}</strong>", escaped
     )
-    return _EM.sub(lambda match: f"<em>{match.group(1) or match.group(2)}</em>", escaped)
+    return _EM.sub(
+        lambda match: f"<em>{match.group(1) or match.group(2)}</em>", escaped
+    )
 
 
 def _cells(row: str) -> list[str]:

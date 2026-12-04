@@ -275,9 +275,10 @@ class TestAPagesImages:
         return catalog.for_plugin("smart-notes")
 
     def test_an_image_beside_the_page_is_found(self, catalog, root, page):
-        assert catalog.image(page, "images/pane.png") == (
-            root / "smart-notes" / "images" / "pane.png"
-        ).resolve()
+        assert (
+            catalog.image(page, "images/pane.png")
+            == (root / "smart-notes" / "images" / "pane.png").resolve()
+        )
 
     def test_a_shared_image_one_folder_up_is_still_inside(self, catalog, page):
         assert catalog.image(page, "../pane.png") is not None
