@@ -30,9 +30,9 @@ from omnia.core.providers import (
 )
 from omnia.core.providers.endpoints.token_source import StaticTokenSource
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
-from omnia.core.providers.tts.edge_tts import EdgeTTS
-from omnia.core.providers.tts.google_cloud import GoogleCloudTTS
-from omnia.core.providers.tts.google_translate import split_text
+from omnia.core.providers.tts.remote.edge_tts import EdgeTTS
+from omnia.core.providers.tts.remote.google_cloud import GoogleCloudTTS
+from omnia.core.providers.tts.remote.google_translate import split_text
 from tests.conftest import (
     FakeHttpClient,
     FakeTTSProvider,
@@ -317,7 +317,7 @@ class TestVietTTSManagedServer:
     """
 
     def test_synthesize_ensures_running_and_targets_returned_host_port(self):
-        from omnia.core.providers.tts.viettts import SPEC, VietTTS
+        from omnia.core.providers.tts.local.viettts import SPEC, VietTTS
 
         manager = _FakeNativeManager(host_port=("127.0.0.1", 54321))
         http = FakeHttpClient(responder=lambda method, url, body, headers: b"RIFFwav")
@@ -332,7 +332,7 @@ class TestVietTTSManagedServer:
         assert url.startswith("http://127.0.0.1:54321/v1/audio/speech")
 
     def test_not_installed_propagates_provider_error(self):
-        from omnia.core.providers.tts.viettts import VietTTS
+        from omnia.core.providers.tts.local.viettts import VietTTS
 
         manager = _FakeNativeManager(installed=False)
         provider = VietTTS(manager=manager)
@@ -352,7 +352,7 @@ class TestSidecarPiperRunner:
         return str(model)
 
     def test_returns_wav_bytes_from_managed_cli(self, tmp_path):
-        from omnia.core.providers.tts.piper import SidecarPiperRunner
+        from omnia.core.providers.tts.local.piper import SidecarPiperRunner
 
         model_path = self._model_file(tmp_path)
         manager = _FakeNativeManager(wav=b"RIFF....WAVE-bytes")
@@ -367,7 +367,7 @@ class TestSidecarPiperRunner:
         assert stdin == b"hello"  # text fed on stdin
 
     def test_not_installed_propagates_provider_error(self, tmp_path):
-        from omnia.core.providers.tts.piper import SidecarPiperRunner
+        from omnia.core.providers.tts.local.piper import SidecarPiperRunner
 
         manager = _FakeNativeManager(installed=False)
         runner = SidecarPiperRunner(manager=manager)

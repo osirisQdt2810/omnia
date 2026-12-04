@@ -3,8 +3,8 @@
 Piper is a CPU-friendly neural TTS that runs fully offline from an ONNX voice model. The model
 is plain data (a ``<voice>.onnx`` + ``<voice>.onnx.json`` pair) but the weights are tens of MB,
 so they are NOT packaged: they are fetched once, on first synthesis, into ``user_files`` by the
-:class:`~omnia.core.providers.tts.voice_models.PiperVoiceStore` (which prefers an existing copy
-— a previous download, or a developer's Git-LFS checkout under ``models/piper/``). A sound
+:class:`~omnia.core.providers.tts.local.voice_models.PiperVoiceStore` (which prefers an existing
+copy — a previous download, or a developer's Git-LFS checkout under ``models/piper/``). A sound
 field's "voice" is either a voice NAME (resolved through that store) or an absolute ``.onnx``
 path (used verbatim — the user's own model). The RUNTIME is the ``piper-tts`` package, which
 wraps **native** ``onnxruntime`` — a compiled, platform-specific wheel that cannot be vendored
@@ -34,7 +34,7 @@ from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
 from omnia.core.providers.tts.registry import register_tts
 from omnia.core.providers.tts.speed import NORMAL
-from omnia.core.providers.tts.voice_models import (
+from omnia.core.providers.tts.local.voice_models import (
     AnkiProgressFeedback,
     PiperVoiceStore,
     default_voice_store,
