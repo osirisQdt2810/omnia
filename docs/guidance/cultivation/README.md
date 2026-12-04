@@ -7,28 +7,24 @@ you can watch grow, named on a scale you already know and as a cultivation realm
 
 ## What it does
 
-- **Two levels that move every day:** your **English** level from your Anki vocabulary, and your
-  **DSA** level from your `dsa-journey` repository. Each is a number that rises with real practice
-  and falls when you stop.
-- **Named twice:** English as a CEFR level (A1 to C2), DSA as a rating tier like LeetCode's, and
-  both as a cultivation realm (Luyện Khí, Trúc Cơ, Kim Đan, …).
-- **Reads only.**
-  - **Vocabulary** reads your whole collection. Cultivation never changes a card, a note or a deck.
-  - **DSA** reads a small file that `dsa-journey` writes every time you run its `/commit-progress`
-    command.
+- **A level that moves every day:** your **English** level from your Anki vocabulary. It is a
+  number that rises with real practice and falls when you stop.
+- **Named twice:** as a CEFR level (A1 to C2), and as a cultivation realm (Luyện Khí, Trúc Cơ,
+  Kim Đan, …).
+- **Reads only.** It reads your whole collection. Cultivation never changes a card, a note or a
+  deck.
 - **Counts from your start day.** Only what happens from your start day on counts. On the first
-  day both levels start from scratch, and **Start over** sets the start day to today again.
+  day the level starts from scratch, and **Start over** sets the start day to today again.
 
 ## Where
 
 - *Tools → Omnia* → **Cultivation** in the sidebar, under **Progress**: its switch at the top right
-  of its page, and, while it is on, its levels below it, with three tabs and **Refresh**.
+  of its page, and, while it is on, your level below it, with two tabs and **Refresh**.
 
 | Tab | What it shows |
 |---|---|
-| **Overview** | both levels, today's change, streak, lifetime and the history chart |
-| **DSA** | open debts and your latest solutions, each with the problem's rating and how much it moved yours |
-| **How it counts** | the start day with **Start over**, and what raises or lowers each score |
+| **Overview** | your level, today's change, streak, lifetime and the history chart |
+| **How it counts** | the start day with **Start over**, and what raises or lowers the score |
 
 ## How to use
 
@@ -41,22 +37,6 @@ you can watch grow, named on a scale you already know and as a cultivation realm
 4. Study as usual, and open Cultivation's page to see your level, today's change, your streak and
    the history chart.
 
-### DSA
-
-Nothing to do in Anki. In `dsa-journey`, run `/commit-progress` as usual. When it commits a new
-solution, it asks three questions about it:
-
-| Question | Answers |
-|---|---|
-| status | `self` (alone), `hint`, `editorial` (read it, then wrote it yourself), `copied` |
-| time | minutes until accepted, or until you gave up |
-| wa | wrong submissions before it was accepted |
-
-- These answers are what make the rating honest. A solution without them still counts, but as a
-  weaker signal.
-- When the command finishes it updates the DSA file, and Cultivation's page, if it is open, picks
-  up the change within a few seconds.
-
 ### Example
 
 After your first vocabulary session (steps 1 to 4 above) the page reads *A1 · Luyện Khí*,
@@ -68,17 +48,17 @@ After your first vocabulary session (steps 1 to 4 above) the page reads *A1 · L
 
 ## The levels
 
-| Realm | English (words) | CEFR | DSA (rating) | Tier |
-|---|---|---|---|---|
-| Luyện Khí | below 1,500 | A1 | below 1,200 | Newbie |
-| Trúc Cơ | 1,500 | A2 | 1,200 | Pupil |
-| Kim Đan | 2,500 | B1 | 1,400 | Specialist |
-| Nguyên Anh | 3,250 | B2 | 1,600 | Expert |
-| Hóa Thần | 3,750 | C1 | 1,900 | Candidate Master |
-| Luyện Hư | 4,500 | C2 | 2,100 | Master |
-| Hợp Thể | 8,000 | C2+ | 2,400 | Grandmaster |
-| Đại Thừa | 14,000 | C2+ | 2,600 | International Grandmaster |
-| Chân Tiên | 17,000 | C2+ | 3,000 | Legendary Grandmaster |
+| Realm | English (words) | CEFR |
+|---|---|---|
+| Luyện Khí | below 1,500 | A1 |
+| Trúc Cơ | 1,500 | A2 |
+| Kim Đan | 2,500 | B1 |
+| Nguyên Anh | 3,250 | B2 |
+| Hóa Thần | 3,750 | C1 |
+| Luyện Hư | 4,500 | C2 |
+| Hợp Thể | 8,000 | C2+ |
+| Đại Thừa | 14,000 | C2+ |
+| Chân Tiên | 17,000 | C2+ |
 
 There is no exam and no waiting period. The level is whatever your number reaches today, so it can
 go down as well as up.
@@ -106,19 +86,6 @@ model as Anki's FSRS scheduler. That likelihood is weighted by how strong the ca
   the day, so overnight forgetting does not count against it. **Lifetime** adds up every gain and
   never goes down.
 
-### DSA: a rating, like on LeetCode
-
-- Each solution is a game against the problem. The problem's difficulty comes from published
-  LeetCode contest ratings; problems without one count as 1200 (Easy), 1600 (Medium) or 2000
-  (Hard).
-- Solving a hard problem alone raises your rating a lot, and needing help on an easy one lowers it
-  a little.
-- You start at 1500, LeetCode's own starting rating.
-- After a week with no attempts the rating slowly drifts down, but it never loses more than half of
-  what you ever gained.
-- Copying a solution opens a **debt**. It closes when you solve the same problem again yourself, at
-  least a week later.
-
 ## Watch out
 
 > **⚠ What the number means**
@@ -135,18 +102,14 @@ model as Anki's FSRS scheduler. That likelihood is weighted by how strong the ca
 | Setting | What it does |
 |---|---|
 | **Counting since** (on Cultivation's page) | The start day. Set it to an earlier day to count older history too. |
-| **DSA feed file** (on Cultivation's page) | Where the DSA file is. It lives in a `.omnia/cultivation` folder in your home folder; if you move it, set this to the new place, and point dsa-journey at the same file. |
 | Suspended cards (on Cultivation's page) | Whether suspended cards count. |
-| **initial rating** (in the add-on's settings file) | If you have a LeetCode contest rating, set it here so your DSA rating starts in the right place. |
-| The add-on's settings file | The card weights, the solution-status scores, the time limits for a "fast" solve, the rating drift and the level thresholds are all in the feature's section. The weights and the drift are judgement calls marked [HEURISTIC] there. |
+| The add-on's settings file | The card weights, the retention band and the level thresholds are all in the feature's section. The weights are judgement calls marked [HEURISTIC] there. |
 
 ## When something looks wrong
 
 | You see | What to do |
 |---|---|
 | English is 0 right after switching on | Expected: nothing is counted before your first review on the start day. Review some cards. |
-| DSA says **No feed yet** | Run `/commit-progress` in dsa-journey once. Check that **DSA feed file** points where the repository writes. |
-| DSA rating barely moves | Your solutions have no `status`, so each counts at half weight. Answer the three questions at commit time. |
 | Vocabulary moves when you study a non-English deck | Expected: every deck counts, so any study moves it. |
 | The page shows "undefined" right after an update | Restart Anki: it loads the add-on's code only at startup. |
 | Today shows a dash | This is the first day recorded since the start. It fills in tomorrow. |

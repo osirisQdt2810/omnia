@@ -1,13 +1,9 @@
 """The daily run — where the pure pieces meet the store.
 
-:class:`CultivationService` computes one status card per domain, counting only what happened
-from the plugin's start day on:
-
-* **English**: read the collection → words reviewed since the start → vocabulary score (FSRS
-  recall × card-type weight, best card per word) → today's gain against the start-of-day card
-  snapshot, health, streak → level (CEFR + realm) → today's ``daily`` row.
-* **DSA**: load the feed → Elo replay of the attempts since the start, with neglect decay →
-  rating, today's change, streak, debts → level (tier + realm) → today's ``daily`` row.
+:class:`CultivationService` computes the English status card, counting only what happened from
+the plugin's start day on: read the collection → words reviewed since the start → vocabulary
+score (FSRS recall × card-type weight, best card per word) → today's gain against the start-of-day
+card snapshot, health, streak → level (CEFR + realm) → today's ``daily`` row.
 
 The level is whatever today's score holds, so it rises and falls with the score. A refresh is
 idempotent within a day (it rewrites today's row), so running it on every window open, review
@@ -20,17 +16,9 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from datetime import date
-from itertools import pairwise
 from typing import Any, Optional
 
-from omnia.core.i18n import message_of
 from omnia.plugins.cultivation.config import CultivationSettings
-from omnia.plugins.cultivation.domain.dsa import (
-    DsaFeed,
-    EloEngine,
-    FeedError,
-    RatingBook,
-)
 from omnia.plugins.cultivation.domain.realms import Level
 from omnia.plugins.cultivation.domain.streak import Streak, compute_streak
 from omnia.plugins.cultivation.domain.vocab import (
@@ -39,18 +27,13 @@ from omnia.plugins.cultivation.domain.vocab import (
     start_of_day_states,
 )
 from omnia.plugins.cultivation.integration.reader import CollectionReader
-from omnia.plugins.cultivation.services.store import (
-    ANKI,
-    DSA,
-    CultivationStore,
-    DailyRow,
-)
+from omnia.plugins.cultivation.services.store import ANKI, CultivationStore, DailyRow
 
 SECONDS_PER_DAY = 86400
 
 
 class CultivationService:
-    """Computes both domains' status cards.
+    """Computes the English status card.
 
     Args:
         settings: The plugin's settings snapshot.
@@ -124,77 +107,6 @@ class CultivationService:
         if retention > self.settings.anki.retention_high:
             return "high"
         return "ok"
-
-    # -- DSA ---------------------------------------------------------------------------------
-
-    def refresh_dsa(self, today: date) -> dict[str, Any]:
-        """Load the feed, replay it from the start day, record today."""
-        path = self.settings.feed_path()
-        try:
-            feed = DsaFeed.load(path)
-        except (FeedError, OSError) as exc:
-            return {
-                "domain": DSA,
-                "missing": True,
-                "error": message_of(exc),
-                "feed_path": str(path),
-            }
-        if feed is None:
-            return {"domain": DSA, "missing": True, "error": "", "feed_path": str(path)}
-        tuning = self.settings.dsa
-        replay = EloEngine(tuning, RatingBook(feed, tuning)).replay(
-            feed.attempts, today, start=self.start
-        )
-        # The rating before the first recorded day is the initial rating, so day one's change
-        # and the lifetime both start from it.
-        thetas = [tuning.initial_rating] + [t for _d, t in replay.history]
-        gain = thetas[-1] - thetas[-2] if len(thetas) >= 2 else None
-        lifetime = sum(max(0.0, b - a) for a, b in pairwise(thetas))
-
-        level = tuning.ladder().locate(replay.theta)
-        streak = compute_streak(replay.active_days, today)
-        self.store.save_daily(
-            DSA, DailyRow(today, replay.theta, gain, lifetime, level.level, {})
-        )
-        card = self._card(DSA, level, replay.theta, gain, lifetime, streak, today)
-        warn_days = tuning.debt_warn_days
-        card.update(
-            feed_path=str(path),
-            generated_at=feed.generated_at,
-            attempts=len(replay.scored),
-            unknown=sum(1 for s in replay.scored if s.attempt.status == "unknown"),
-            rating_peak=replay.theta_peak,
-            last_attempt=(
-                replay.last_attempt.isoformat() if replay.last_attempt else None
-            ),
-            history=[
-                {"day": d.isoformat(), "value": round(t, 1)} for d, t in replay.history
-            ],
-            debts=[
-                {
-                    "lc_id": d.lc_id,
-                    "title": d.title,
-                    "opened": d.opened.isoformat(),
-                    "days": (today - d.opened).days,
-                    "warn": (today - d.opened).days > warn_days,
-                }
-                for d in replay.debts
-                if d.closed is None
-            ],
-            recent=[
-                {
-                    "lc_id": s.attempt.lc_id,
-                    "title": s.attempt.title,
-                    "day": s.attempt.day.isoformat(),
-                    "status": s.attempt.status,
-                    "rating": round(s.rating) if s.rating is not None else None,
-                    "delta": round(s.theta_after - s.theta_before, 1),
-                    "note": s.note,
-                }
-                for s in reversed(replay.scored[-15:])
-            ],
-        )
-        return card
 
     # -- shared ------------------------------------------------------------------------------
 

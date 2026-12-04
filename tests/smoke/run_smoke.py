@@ -1008,7 +1008,6 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         )
         assert "cv-page" in cards.html() and set(cards.ops()) == {
             "refresh",
-            "poll",
             "start_over",
         }
         cards.close()

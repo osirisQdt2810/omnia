@@ -1,20 +1,13 @@
-"""Cultivation's pure logic: ladders, card memory, words, Elo and streaks (no ``aqt``/``anki``).
+"""Cultivation's pure logic: ladders, card memory, words and streaks (no ``aqt``/``anki``).
 
-* :mod:`.realms` — the level ladders (CEFR and Codeforces tiers, named as cultivation realms);
+* :mod:`.realms` — the level ladder (CEFR bands, named as cultivation realms);
 * :mod:`.memory` — one card's FSRS memory, read from its custom data;
 * :mod:`.vocab` — words, modalities and the vocabulary power summed over them;
-* :mod:`.dsa` — the dsa-journey feed and the Elo replay of its attempts;
 * :mod:`.streak` — a streak of active days, with a freeze window.
 """
 
 from __future__ import annotations
 
-from omnia.plugins.cultivation.domain.dsa import (
-    DsaFeed,
-    EloEngine,
-    FeedError,
-    RatingBook,
-)
 from omnia.plugins.cultivation.domain.memory import (
     CardMemory,
     parse_card_data,
@@ -31,12 +24,8 @@ from omnia.plugins.cultivation.domain.vocab import (
 
 __all__ = [
     "CardMemory",
-    "DsaFeed",
-    "EloEngine",
-    "FeedError",
     "Ladder",
     "Level",
-    "RatingBook",
     "Streak",
     "VocabCard",
     "VocabularyPower",

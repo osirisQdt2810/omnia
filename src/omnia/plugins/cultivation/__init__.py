@@ -1,21 +1,18 @@
-"""Cultivation feature: a daily level for your English vocabulary and your DSA practice.
+"""Cultivation feature: a daily level for your English vocabulary.
 
-Each domain gets a score that rises with real ability and falls with neglect, and a level that
-simply follows the score — named twice, as a cultivation realm (Luyện Khí … Chân Tiên) and on the
-scale people already know: CEFR (A1 … C2) for English, the Codeforces tiers for DSA. Only what
-happens from the start day on counts; "Start over" moves the start day to today.
+A score that rises with real ability and falls with neglect, and a level that simply follows the
+score — named twice, as a cultivation realm (Luyện Khí … Chân Tiên) and on the scale people
+already know, CEFR (A1 … C2). Only what happens from the start day on counts; "Start over" moves
+the start day to today.
 
-* **English** — computed from the open collection, strictly read-only: FSRS recall probability
-  per card, weighted by how strong the card's evidence is (typed recall > recall > recognition),
-  best card per word, summed. Unit: word-equivalents, which is what the CEFR bands are in.
-* **DSA** — an Elo rating replayed from dsa-journey's attempts. The repo's ``/commit-progress``
-  command runs ``scripts/cultivation_feed.py`` as its last step, which writes the feed this plugin
-  reads; the window notices the file change by itself.
+The score is computed from the open collection, strictly read-only: FSRS recall probability per
+card, weighted by how strong the card's evidence is (typed recall > recall > recognition), best
+card per word, summed. Unit: word-equivalents, which is what the CEFR bands are in.
 
 Layout:
 
-* pure logic — :mod:`.domain.realms` (ladders), :mod:`.domain.memory`, :mod:`.domain.vocab`,
-  :mod:`.domain.dsa`, :mod:`.domain.streak` (unit-tested headless);
+* pure logic — :mod:`.domain.realms` (the ladder), :mod:`.domain.memory`, :mod:`.domain.vocab`,
+  :mod:`.domain.streak` (unit-tested headless);
 * :mod:`.services.store` — the plugin's own SQLite file in ``user_files/cultivation/``;
 * :mod:`.integration.reader` + :mod:`.services.cultivation_service` — the daily run
   (collection passed in);
@@ -49,21 +46,20 @@ _REVIEW_STATES = ("review", "overview")
 
 @register("cultivation")
 class CultivationPlugin(FeaturePlugin):
-    """Cultivation (opened from Omnia's settings): realms, power and trials for vocabulary and DSA."""
+    """Cultivation (opened from Omnia's settings): realms and power for your vocabulary."""
 
     name = "Cultivation"
     description = Text(
-        "Your English (CEFR) and DSA (Elo) level, cultivation-novel style.",
-        "Trình độ tiếng Anh (CEFR) và DSA (Elo) của bạn, theo kiểu truyện tu tiên.",
+        "Your English (CEFR) level, cultivation-novel style.",
+        "Trình độ tiếng Anh (CEFR) của bạn, theo kiểu truyện tu tiên.",
     )
     tooltip = Text(
         "**What it is**\n"
-        "- A daily level for two learning streams, each named as a cultivation realm.\n"
+        "- A daily level for your English vocabulary, named as a cultivation realm.\n"
         "\n"
         "**What it does on your cards**\n"
-        "- English: reads your Anki collection (read-only) and shows a CEFR level.\n"
-        "- DSA: reads the dsa-journey feed and shows an Elo rating.\n"
-        "- Both rise with real practice and fall with neglect; it never changes a card.\n"
+        "- Reads your Anki collection (read-only) and shows a CEFR level.\n"
+        "- It rises with real practice and falls with neglect; it never changes a card.\n"
         "\n"
         "**Example**\n"
         "- After a week of steady reviews the English level climbs a realm; after a long "
@@ -72,12 +68,11 @@ class CultivationPlugin(FeaturePlugin):
         "**Tips**\n"
         "- Open the window from its page in Omnia's settings.\n",
         "**Đây là gì**\n"
-        "- Một cấp độ mỗi ngày cho hai mạch học, mỗi cấp mang tên một cảnh giới tu tiên.\n"
+        "- Một cấp độ mỗi ngày cho vốn từ tiếng Anh của bạn, mang tên một cảnh giới tu tiên.\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
-        "- Tiếng Anh: đọc bộ sưu tập Anki của bạn (chỉ đọc) và hiện cấp CEFR.\n"
-        "- DSA: đọc feed của dsa-journey và hiện điểm Elo.\n"
-        "- Cả hai tăng khi bạn luyện thật và giảm khi bỏ bê; không bao giờ đổi thẻ nào.\n"
+        "- Đọc bộ sưu tập Anki của bạn (chỉ đọc) và hiện cấp CEFR.\n"
+        "- Nó tăng khi bạn luyện thật và giảm khi bỏ bê; không bao giờ đổi thẻ nào.\n"
         "\n"
         "**Ví dụ**\n"
         "- Sau một tuần ôn đều, cấp tiếng Anh lên một cảnh giới; nghỉ lâu thì nó tụt dần.\n"
@@ -86,10 +81,9 @@ class CultivationPlugin(FeaturePlugin):
         "- Mở cửa sổ từ trang của nó trong cài đặt Omnia.\n",
     )
     usage = Text(
-        "Turn it on, then press Open Cultivation… on its page to see your English and DSA "
-        "levels.",
+        "Turn it on, then press Open Cultivation… on its page to see your English level.",
         "Bật tính năng, rồi nhấn Mở Cultivation… trên trang của nó để xem cấp độ tiếng Anh "
-        "và DSA của bạn.",
+        "của bạn.",
     )
     guide = "cultivation"
     group = "Progress"
@@ -205,12 +199,6 @@ class CultivationPlugin(FeaturePlugin):
         anki_compat.run_in_background(
             work, on_success=lambda card: self._emit("anki", card), on_failure=failed
         )
-
-    def refresh_dsa(self) -> dict[str, Any]:
-        """Recompute the DSA card (a small file and a replay — fast enough for the main thread)."""
-        card = self.service().refresh_dsa(date.today())
-        self._emit("dsa", card)
-        return card
 
     def _on_state_change(self, new_state: str, old_state: str) -> None:
         if old_state in _REVIEW_STATES and new_state != old_state:

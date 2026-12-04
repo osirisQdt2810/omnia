@@ -1,7 +1,7 @@
-/* Cultivation. Two status cards are the point of the window, so they get the room and the
+/* Cultivation. The status card is the point of the window, so it gets the room and the
    colour — the feature's own hue (data-hue on the page, from gui/web/tokens.css), the one place
-   it wears one; everything else (the DSA detail, the setup) is quieter and one tab away. Drawn
-   on Omnia's design tokens (prepended by gui/assets.with_tokens). */
+   it wears one; everything else (the setup) is quieter and one tab away. Drawn on Omnia's
+   design tokens (prepended by gui/assets.with_tokens). */
 .cv-page { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; min-height: 100vh; }
 /* Drawn in Cultivation's pane of the settings window (gui/embedded): the pane's header names it
    and its margins frame it, so only the tabs and Refresh stay above the cards. */
@@ -86,18 +86,13 @@
 
 .cv-box { background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group); padding: 12px 14px; }
 .cv-box h2 { margin: 0 0 8px; font-size: var(--t-body); font-weight: 650; }
-.cv-box + .cv-box, .cv-box + .cv-setup-grid { margin-top: 12px; }
-.cv-setup-grid > .cv-box { margin-top: 0; }
+.cv-box + .cv-box { margin-top: 12px; }
 .cv-link { color: var(--accent-text); cursor: pointer; text-decoration: underline; }
 .cv-muted { color: var(--fg-muted); }
-.cv-mono { font-family: var(--mono); font-size: 12px; word-break: break-all; }
 
-.cv-setup-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-/* Grid and flex children default to min-width:auto, so one long field name widened the whole
-   column past the window; let them shrink and give wide tables their own scroll instead. */
-.cv-setup-grid > *, .cv-box { min-width: 0; }
-.cv-box { overflow-x: auto; }
-@media (max-width: 760px) { .cv-setup-grid { grid-template-columns: 1fr; } }
+/* Flex children default to min-width:auto, so one long field name widened the box past the
+   window; let it shrink and give wide tables their own scroll instead. */
+.cv-box { min-width: 0; overflow-x: auto; }
 .cv-deck-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
 .cv-deck-list label { display: flex; gap: 6px; align-items: center; }
 select, input[type=text] {
