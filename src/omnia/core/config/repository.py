@@ -23,7 +23,6 @@ from pydantic import BaseModel
 
 from omnia.core.ai_presets import AI_PRESETS_SECTION, AIChoice, AIPreset, AIPresetBook
 from omnia.core.config.legacy_endpoint import LegacyEndpointMigration
-from omnia.core.config.storage.loader import BaseConfigLoader
 from omnia.core.config.models import (
     LEGACY_ENDPOINT_PROVIDER,
     PROVIDER_SECTIONS,
@@ -33,6 +32,7 @@ from omnia.core.config.models import (
     TTSSettings,
     label_in_use,
 )
+from omnia.core.config.storage.loader import BaseConfigLoader
 from omnia.core.config.storage.secrets import SecretsStore
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger

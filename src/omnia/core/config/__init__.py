@@ -24,13 +24,6 @@ each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
 
 from __future__ import annotations
 
-from omnia.core.config.storage.loader import (
-    BaseConfigLoader,
-    CollectionConfigLoader,
-    ConfigLoader,
-    TomlConfigLoader,
-    build_config_loader,
-)
 from omnia.core.config.models import (
     LLMSettings,
     OmniaConfig,
@@ -38,6 +31,13 @@ from omnia.core.config.models import (
 )
 from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.schema import schema_from_model
+from omnia.core.config.storage.loader import (
+    BaseConfigLoader,
+    CollectionConfigLoader,
+    ConfigLoader,
+    TomlConfigLoader,
+    build_config_loader,
+)
 from omnia.core.config.storage.secrets import SecretsStore
 
 __all__ = [

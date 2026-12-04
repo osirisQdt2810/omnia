@@ -962,8 +962,8 @@ class TestAPinOnTheRetiredSlotIsShownAsItsEndpoint:
 
     def _controller(self, config_dir, monkeypatch, blob, *, moved=True):
         from omnia.core import anki_compat
-        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.plugins.smart_notes.integration.store import SmartNotesStore
 
         (config_dir / "providers.toml").write_text(
@@ -1124,8 +1124,8 @@ class TestTheAiSettingsLink:
     """Smart Notes opens the Settings window, then re-offers what it may have changed."""
 
     def _ctx(self, config_dir, evals):
-        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.gui.smart_notes.dialogs.context import SmartNotesContext
 
         class _VoiceCache:
@@ -1194,8 +1194,8 @@ class TestTheHubFollowsSmartNotesOwnChoice:
             return {}
 
     def _repo(self, config_dir):
-        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.update_section(

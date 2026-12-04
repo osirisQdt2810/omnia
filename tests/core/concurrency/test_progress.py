@@ -5,8 +5,8 @@ from __future__ import annotations
 import threading
 
 from omnia.core import i18n
-from omnia.core.i18n import Text
 from omnia.core.concurrency.progress import JobProgress, JobTracker, progress_service
+from omnia.core.i18n import Text
 
 
 class TestTheServiceName:

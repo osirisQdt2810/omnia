@@ -19,14 +19,14 @@ import logging
 
 import pytest
 
+from omnia.core.config.models import LLMSettings, OpenAICompatibleLLMSettings
+from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.storage.loader import (
     CollectionConfigLoader,
     ConfigLoader,
     read_toml,
     write_toml,
 )
-from omnia.core.config.models import LLMSettings, OpenAICompatibleLLMSettings
-from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.storage.secrets import SecretsStore
 from omnia.core.providers import ProviderError, ProviderHub
 
