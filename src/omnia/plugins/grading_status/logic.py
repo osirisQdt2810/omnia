@@ -74,9 +74,12 @@ class GradingReport:
         """The JSON-ready object the reviewer script renders, in the interface language.
 
         Every word is resolved here (``tr``): the reviewer script only places what it is given.
+        ``bar`` says the label is the bottom bar's button, so the script draws only its panel.
         """
+        place = normalize_position(position)
         return {
-            "position": normalize_position(position),
+            "position": place,
+            "bar": place == BOTTOM_BAR,
             "compact": bool(compact),
             "side": self.side,
             "headline": self.headline(),
@@ -101,10 +104,12 @@ class GradingReport:
     def bar_look(self, *, compact: bool) -> ButtonLook:
         """The label as a button in Anki's bottom bar: the icon, and the headline unless compact.
 
-        No tip: hovering the button opens the details panel, which also carries the headline
-        (the bar cuts a long one short).
+        The headline is also its tip, which is the button's accessible name: hovering a panel
+        button opens the details panel (which carries the headline too) rather than a tip, so
+        an icon-only button is still named.
         """
-        return ButtonLook(ICON, "" if compact else self.headline())
+        headline = self.headline()
+        return ButtonLook(ICON, "" if compact else headline, tip=headline)
 
     def is_empty(self) -> bool:
         """Nothing to say: no grader is on and no previous card to report, so no label."""

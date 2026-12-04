@@ -96,13 +96,19 @@ class TestPosition:
 class TestBarLook:
     def test_the_bar_button_shows_the_icon_and_the_headline(self):
         report = GradingReport(QUESTION, (_FLIP, _OVERDUE))
-        assert report.bar_look(compact=False) == ButtonLook(
-            "⚖", "Auto-flip Good · Overdue"
-        )
+        headline = "Auto-flip Good · Overdue"
+        assert report.bar_look(compact=False) == ButtonLook("⚖", headline, headline)
 
-    def test_icon_only_leaves_the_label_out(self):
+    def test_icon_only_leaves_the_label_out_but_keeps_the_name(self):
         report = GradingReport(QUESTION, (_FLIP,))
-        assert report.bar_look(compact=True) == ButtonLook("⚖")
+        look = report.bar_look(compact=True)
+        assert (look.label, look.tip) == ("", "Auto-flip Good")
+
+    def test_the_payload_says_whether_the_label_is_the_bars(self):
+        report = GradingReport(QUESTION, ())
+        assert report.payload(position="bottom_bar", compact=False)["bar"] is True
+        assert report.payload(position="top_left", compact=False)["bar"] is False
+        assert report.payload(position="centre", compact=False)["bar"] is True
 
 
 class TestQuestionSide:
@@ -194,6 +200,7 @@ class TestPayloadAndScript:
         assert json.loads(json.dumps(payload)) == payload
         assert set(payload) == {
             "position",
+            "bar",
             "compact",
             "side",
             "headline",

@@ -7,7 +7,7 @@
 // quote a deck or template name. The element is created once and REUSED across cards, so a
 // panel the learner clicked open stays open; the per-card update only rebuilds its children.
 //
-// With the label in Anki's bottom bar (position "bottom_bar"), the label is the bar's button and
+// With the label in Anki's bottom bar (``payload.bar``), the label is the bar's button and
 // this element is only its panel: marked data-omnia-panel, it stays hidden until the bar's
 // popover opens it above the bar (core/reviewer/bottom_bar/web/popover.js).
 
@@ -27,7 +27,7 @@
     document.body.appendChild(root);
   }
   var open = root.classList.contains("omnia-gs--open");
-  var bar = payload.position === "bottom_bar";
+  var bar = payload.bar;
   root.className =
     (bar ? "omnia-gs--bar" : "omnia-gs--" + payload.position) +
     (payload.compact ? " omnia-gs--compact" : "") +
