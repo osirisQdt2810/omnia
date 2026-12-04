@@ -182,10 +182,12 @@ def _bootstrap() -> None:
         )
     except Exception:
         logger.exception("Could not read Omnia's interface language")
+    # Before the plugins: a provider a plugin builds for omnia-llm's endpoint must find its
+    # waker registered, or it is cached without one.
+    _restore_omnia_llm(repository)
     _manager = PluginManager(repository, paths)
     _manager.setup()
     _restore_sharing(repository)
-    _restore_omnia_llm(repository)
     _install_menu()
 
 
