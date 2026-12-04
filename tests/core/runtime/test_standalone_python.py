@@ -263,6 +263,24 @@ class TestEnsure:
         assert Path(path).is_file()
         assert not (broken / "leftover.txt").exists()
 
+    def test_an_unpack_another_anki_finished_first_is_kept(self, tmp_path):
+        """Two Anki instances may install at once; the one that lands second keeps the first."""
+        root = tmp_path / "native_envs" / "_python"
+        theirs = root / StandalonePython.FULL_VERSION / "bin" / "python3"
+
+        class _RacingStreamer(_Streamer):
+            def stream(self, url):
+                # While our archive is still arriving, the other instance completes its unpack.
+                theirs.parent.mkdir(parents=True, exist_ok=True)
+                theirs.write_bytes(b"#!their-interpreter")
+                yield from super().stream(url)
+
+        python = _standalone(tmp_path, streamer=_RacingStreamer(_GOOD_POSIX))
+
+        assert python.ensure(DownloadFeedback()) == str(theirs)
+        assert theirs.read_bytes() == b"#!their-interpreter"
+        assert _leftovers(root) == [StandalonePython.FULL_VERSION]
+
 
 class TestFailedDownloads:
     def test_a_corrupted_archive_is_refused_and_nothing_is_unpacked(self, tmp_path):
