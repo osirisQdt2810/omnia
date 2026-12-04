@@ -24,7 +24,6 @@ OVER_LIMIT = {
     "omnia.core.providers.tts": 15,
     "omnia.core.sync": 11,
     "omnia.gui.sync": 9,
-    "omnia.plugins.cultivation": 9,
     "omnia.plugins.note_maintenance": 9,
     "omnia.plugins.smart_notes.engine": 13,
     "omnia.plugins.smart_notes.engine.tools": 8,

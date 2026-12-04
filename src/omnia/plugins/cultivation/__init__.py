@@ -14,10 +14,11 @@ happens from the start day on counts; "Start over" moves the start day to today.
 
 Layout:
 
-* pure logic — :mod:`.realms` (ladders), :mod:`.memory`, :mod:`.vocab`, :mod:`.dsa`,
-  :mod:`.streak` (unit-tested headless);
-* :mod:`.store` — the plugin's own SQLite file in ``user_files/cultivation/``;
-* :mod:`.reader` + :mod:`.service` — the daily run (collection passed in);
+* pure logic — :mod:`.domain.realms` (ladders), :mod:`.domain.memory`, :mod:`.domain.vocab`,
+  :mod:`.domain.dsa`, :mod:`.domain.streak` (unit-tested headless);
+* :mod:`.services.store` — the plugin's own SQLite file in ``user_files/cultivation/``;
+* :mod:`.integration.reader` + :mod:`.services.cultivation_service` — the daily run
+  (collection passed in);
 * this module — the only part that touches Anki: the window opened from Omnia's settings, the start day, the
   refresh triggers and the window (:mod:`omnia.gui.cultivation`).
 """
@@ -36,8 +37,8 @@ from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.plugins.cultivation.config import CultivationSettings
-from omnia.plugins.cultivation.service import CultivationService
-from omnia.plugins.cultivation.store import CultivationStore
+from omnia.plugins.cultivation.services.cultivation_service import CultivationService
+from omnia.plugins.cultivation.services.store import CultivationStore
 
 logger = get_logger("cultivation")
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from omnia.plugins.cultivation.streak import compute_streak
+from omnia.plugins.cultivation.domain.streak import compute_streak
 
 D0 = date(2026, 11, 4)
 
