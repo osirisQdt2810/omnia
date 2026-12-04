@@ -91,6 +91,25 @@ class TestThePanel:
         )
         assert [esc["open"], inside["open"], outside["open"]] == [False, True, False]
 
+    def test_a_pin_outlives_no_panel_taken_off_the_page(self, run_in_page):
+        # Card A pins the panel; card B has nothing to say, so the plugin removes its element
+        # before the next card's close; card C draws it again: one click opens it.
+        after_close, without_close = run_in_page(
+            _CARD,
+            Popover.pin_js(_PANEL, 84),
+            "panel.parentNode.removeChild(panel);",
+            Popover.close_js(),
+            "document.body.appendChild(panel);",
+            Popover.pin_js(_PANEL, 84),
+            _snap("after the next card's close"),
+            "panel.parentNode.removeChild(panel); panel.removeAttribute('data-omnia-open');",
+            "document.body.appendChild(panel);",
+            Popover.pin_js(_PANEL, 84),
+            _snap("redrawn without a close in between"),
+        )
+        assert after_close["open"] is True
+        assert without_close["open"] is True
+
     def test_a_panel_that_is_not_on_the_page_is_not_kept(self, run_in_page):
         (state,) = run_in_page(
             _CARD,

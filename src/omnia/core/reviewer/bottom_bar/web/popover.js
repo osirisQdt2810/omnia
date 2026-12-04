@@ -74,16 +74,18 @@
     }
   }
 
+  // Only a panel that is still open is unpinned by a click: one the plugin took off the page
+  // (a card with nothing to say) left its pin behind, and the next click must open it again.
   function pin(plugin, x) {
     untip();
-    if (pinned[plugin]) {
+    if (pinned[plugin] && isOpen(plugin)) {
       shut(plugin);
     } else if (open(plugin, x)) {
       pinned[plugin] = true;
     }
   }
 
-  // One plugin's panel, or (no plugin) every panel and the tip.
+  // One plugin's panel, or (no plugin) every panel, every pin and the tip.
   function close(plugin) {
     if (plugin) {
       shut(plugin);
@@ -92,6 +94,7 @@
     openPanels().forEach(function (panel) {
       shut(panel.getAttribute("data-omnia-panel"));
     });
+    pinned = {};
     untip();
   }
 
