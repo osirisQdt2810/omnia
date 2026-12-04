@@ -74,11 +74,16 @@ class TestThePanes:
         assert ">Guide</button>" in with_guide
         assert "omnia-guide" not in without
 
-    def test_declared_settings_get_a_form_and_save(self):
+    def test_declared_settings_get_a_form_saved_as_it_changes(self):
         pane = _pane(_panes(feature("a", configurable=True)), "a")
 
         assert '<div class="omnia-config-fields" data-fields="a"></div>' in pane
-        assert "omnia-config-save" in pane and "omnia-config-cancel" in pane
+        # No Save or Cancel: a change applies at once; a refused one is said here.
+        assert "omnia-config-save" not in pane and "omnia-config-cancel" not in pane
+        assert (
+            'class="omnia-callout omnia-callout-error omnia-pane-refused" role="alert" hidden'
+            in pane
+        )
 
     def test_a_window_of_its_own_gets_the_button_that_opens_it(self):
         pane = _pane(

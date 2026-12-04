@@ -31,6 +31,7 @@ from omnia.gui.settings.controls.shortcut_capture import (
 )
 from omnia.gui.settings.html import build_settings_html
 from omnia.gui.settings.page import FeatureModel, StatusLines, status_text
+from omnia.gui.settings.undo import SettingsUndo
 from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
@@ -53,6 +54,7 @@ HANDLERS = {
     "toggle": "_on_toggle",
     "configure": "_on_configure",
     "save-config": "_on_save_config",
+    "undo-config": "_on_undo_config",
     "capture-shortcut": "_on_capture_shortcut",
     "sample-library": "_on_sample_library",
     "sync": "_on_sync",
@@ -100,6 +102,8 @@ class SettingsDialog(WebDialog):
         #: The language the page on screen was built in (see :meth:`_open_custom_dialog`).
         self._shown_language = i18n.language()
         self._status_lines = StatusLines(describe_shortcut)
+        #: What the last save replaced, for the toast's Undo.
+        self._undo = SettingsUndo()
         width, height = self.SIZE
         super().__init__(
             parent,
@@ -252,7 +256,8 @@ class SettingsDialog(WebDialog):
         The page cannot record one itself (see ``controls/shortcut_capture``), so it asks for the
         native dialog. Deferred like every window opened from this page; by the time it closes
         this callback has long returned, so the answer goes back through
-        ``window.omniaSettings.setShortcut``. Nothing is saved here: the panel's Save does that.
+        ``window.omniaSettings.setShortcut``. Nothing is saved here: the page saves the change, as
+        it saves any other.
         """
         key = str(data.get("key", ""))
         if not key:
@@ -278,9 +283,13 @@ class SettingsDialog(WebDialog):
     def _on_save_config(self, data: dict[str, Any]) -> dict[str, Any]:
         """Persist one plugin's settings from the page, and re-apply them.
 
+        The page sends this as the learner changes a setting (half a second after the last
+        change), so what the save replaces is remembered first: the toast's Undo
+        (``undo-config``) takes it back.
+
         Returns:
             ``{}`` on success, or ``{"error": ...}`` — a save that could not be re-applied is
-            still a save, and the panel says so rather than closing as though all was well.
+            still a save, and the pane says so rather than carrying on as though all was well.
         """
         plugin = self._plugin(str(data.get("id", "")))
         if plugin is None:
@@ -311,6 +320,44 @@ class SettingsDialog(WebDialog):
                     "Not saved — {reason}.", "Chưa lưu — {reason}.", reason=rejected
                 )
             }
+        self._undo.remember(repo, {plugin.id: values})
+        return self._write(plugin, values)
+
+    def _on_undo_config(self, _data: dict[str, Any]) -> dict[str, Any]:
+        """Take the last save back: write what its keys held before it, and re-apply.
+
+        Returns:
+            ``{"id": …, "payload": …}`` — the feature's settings as stored now, so the page
+            redraws its form — or ``{"error": ...}``.
+        """
+        before = self._undo.take()
+        if not before:
+            return {"error": t("Nothing to undo.", "Không có gì để hoàn tác.")}
+        plugin_id, values = next(iter(before.items()))
+        plugin = self._plugin(plugin_id)
+        if plugin is None:
+            return {
+                "error": t(
+                    "That feature is no longer available.",
+                    "Tính năng này không còn nữa.",
+                )
+            }
+        rejected = self._manager.config.section_rejects(plugin.id, values)
+        if rejected:
+            return {
+                "error": t(
+                    "Not undone — {reason}.",
+                    "Chưa hoàn tác — {reason}.",
+                    reason=rejected,
+                )
+            }
+        problem = self._write(plugin, values)
+        if problem:
+            return problem
+        return {"id": plugin.id, "payload": self._panel_payload(plugin)}
+
+    def _write(self, plugin: FeaturePlugin, values: dict[str, Any]) -> dict[str, Any]:
+        """Write ``values`` into ``plugin``'s section and re-apply it; ``{}`` or the error."""
         try:
             self._manager.config.update_section(plugin.id, values)
         except Exception:

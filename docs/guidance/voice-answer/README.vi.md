@@ -143,7 +143,8 @@ Phrases* và *key_phrases* cũng được tính), nếu không nữa thì không
 3. **Field cụm từ khóa**: chọn field, hoặc *(không có)* để chỉ so với các từ trong đáp án mẫu.
 4. **Ngôn ngữ**: ngôn ngữ dùng để trả lời các thẻ của note type này. *Ngôn ngữ mặc định* dùng ngôn ngữ
    đặt bên dưới danh sách.
-5. Nhấn **Lưu**.
+5. Vậy là xong: mỗi thay đổi được lưu ngay khi bạn chỉnh, và **Hoàn tác** trong thông báo hiện ra
+   sẽ lấy lại thay đổi gần nhất.
 
 Field nào note type không còn nữa vẫn được giữ trong mục của nó, kèm dòng *không có trong note type
 này*, và được bỏ qua cho tới khi bạn đổi. Note type không có trong bộ sưu tập này được đánh dấu ⚠ và

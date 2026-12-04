@@ -43,7 +43,19 @@ Node.prototype.closest = function (selector) {
   }
   return null;
 };
-window.setTimeout = function () {};
+// Timers run when a test says so (tick), so "half a second after the last change" is a step.
+const timers = [];
+window.setTimeout = function (cb) { timers.push(cb); return timers.length; };
+window.clearTimeout = function (id) { if (id) { timers[id - 1] = null; } };
+function tick() {
+  const due = timers.splice(0, timers.length);
+  due.forEach(function (cb) { if (cb) { cb(); } });
+}
+// Ctrl+S: save what changed, now.
+function saveNow() { fire(document.body, "keydown", {key: "s", ctrlKey: true}); }
+function saves() {
+  return calls.filter(function (m) { return m.indexOf('"save-config"') >= 0; });
+}
 document.body.dataset = {};
 const main = make(document.body, "main", {id: "omnia-main"});
 make(main, "section", {id: "omnia-overview"});
@@ -51,14 +63,15 @@ const configure = make(document.body, "button", {class: "omnia-nav", "data-pane"
 const view = make(main, "section", {class: "omnia-pane", "data-pane": "va"});
 make(view, "h1", {});
 const fields = make(view, "div", {class: "omnia-config-fields", "data-fields": "va"});
-make(view, "div", {class: "omnia-config-note"});
-make(view, "button", {class: "omnia-config-cancel"});
-const save = make(view, "button", {class: "omnia-config-save"});
+const refused = make(view, "div", {class: "omnia-pane-refused"});
+make(refused, "span", {class: "omnia-callout-text"});
 const results = make(main, "section", {id: "omnia-results"});
 make(results, "h1", {id: "omnia-results-title"});
 make(results, "div", {id: "omnia-results-list"});
 make(results, "p", {id: "omnia-results-empty"});
 make(document.body, "input", {id: "omnia-search"});
+const vi = make(document.body, "button", {"data-op": "set-language", "data-lang": "vi",
+  "aria-pressed": "false"});
 """
 
 
@@ -165,12 +178,18 @@ class TestTheShippedPanel:
 
         assert (row["greyed"], row["reason"]) == (False, "")
 
-    def test_a_greyed_field_is_still_saved_as_it_was(self, run_in_page, voice_payload):
+    def test_a_change_elsewhere_saves_a_greyed_field_as_it_was(
+        self, run_in_page, voice_payload
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
         (sent,) = run_in_page(
             _PAGE,
             _script(),
+            _READ,
             _open(voice_payload),
-            "fire(save, 'click'); out.push(calls[calls.length - 1]);",
+            f"const box = switchOf({keys.index('submit_after_transcribing')});"
+            "box.checked = !box.checked; fire(box, 'change');"
+            "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
@@ -206,8 +225,14 @@ function shown(key) {
   };
 }
 function saved() {
-  fire(save, "click");
-  return JSON.parse(calls[calls.length - 1].slice("omnia:".length)).data.values;
+  saveNow();
+  return JSON.parse(saves()[saves().length - 1].slice("omnia:".length)).data.values;
+}
+// A change to another setting, so a save goes out and what it sends can be read.
+function touch() {
+  const box = fields.querySelectorAll(".omnia-ctl--switch")[0].querySelector("input");
+  box.checked = !box.checked;
+  fire(box, "change");
 }
 """
 
@@ -254,7 +279,7 @@ class TestTheShortcutControl:
             "label": "Reset shortcut",
         }
 
-    def test_untouched_shortcuts_are_saved_exactly_as_stored(
+    def test_a_change_elsewhere_saves_the_shortcuts_exactly_as_stored(
         self, run_in_page, speed_payload
     ):
         (values,) = run_in_page(
@@ -263,7 +288,7 @@ class TestTheShortcutControl:
             _keys(speed_payload),
             _SHORTCUTS,
             _open(speed_payload),
-            "out.push(saved());",
+            "touch(); out.push(saved());",
         )
         stored = {
             row["key"]: row["value"]
@@ -369,8 +394,9 @@ function seen() {
   };
 }
 function saved() {
-  fire(save, "click");
-  return JSON.parse(calls[calls.length - 1].slice("omnia:".length)).data.values.deck;
+  saveNow();
+  const sent = saves();
+  return sent.length ? JSON.parse(sent[sent.length - 1].slice("omnia:".length)).data.values.deck : null;
 }
 function type(text) { box().value = text; fire(box(), "input"); }
 function enter() { fire(box(), "keydown", {key: "Enter"}); }
@@ -415,7 +441,7 @@ class TestThePicker:
 
         assert (state["typed"], state["state"]) == ("Gone", "missing")
         assert state["note"] == "Not in this collection: kept as it is."
-        assert value == "Gone"
+        assert value is None  # kept as stored: nothing to save
 
     def test_a_new_name_is_kept_where_new_ones_are_allowed(self, run_in_page):
         state, value = run_in_page(
@@ -441,7 +467,7 @@ class TestThePicker:
             "type('Nowhere'); enter(); out.push(seen()); out.push(saved());",
         )
 
-        assert (state["typed"], value) == ("Words", "Words")
+        assert (state["typed"], value) == ("Words", None)
 
 
 def _dropdown_and_picker() -> dict:
@@ -492,7 +518,7 @@ class TestClosingADropdownLeavesTheFocus:
             _open(_dropdown_and_picker()),
             _FOCUS,
             "fire(dropButton(), 'click'); focused = [];"
-            "fire(save, 'click');"
+            "fire(view, 'click');"
             "out.push(focused.indexOf(dropButton()) >= 0);"
             "out.push(!!fields.querySelector('.omnia-drop.omnia-open'));",
         )
@@ -570,8 +596,13 @@ function add(typed) {
   fire(box, "keydown", {key: "Enter"});
 }
 function saved() {
-  fire(save, "click");
-  return JSON.parse(calls[calls.length - 1].slice("omnia:".length)).data.values.note_types;
+  saveNow();
+  return JSON.parse(saves()[saves().length - 1].slice("omnia:".length)).data.values.note_types;
+}
+function touch() {
+  const box = fields.querySelectorAll(".omnia-ctl--switch")[0].querySelector("input");
+  box.checked = !box.checked;
+  fire(box, "change");
 }
 """
 
@@ -596,10 +627,10 @@ class TestThePerNoteTypeMap:
             "Say",
         ]
 
-    def test_a_save_sends_only_what_was_opened_and_nothing_removed(
+    def test_a_save_sends_every_listed_entry_and_nothing_removed(
         self, run_in_page, map_payload
     ):
-        sent = self._run(run_in_page, map_payload, "out.push(saved());")
+        sent = self._run(run_in_page, map_payload, "touch(); out.push(saved());")
 
         assert sent == {
             "entries": {
@@ -607,10 +638,24 @@ class TestThePerNoteTypeMap:
                     "answer_fields": "Back, Say",
                     "key_phrases_field": "KeyPhrases",
                     "language": "",
-                }
+                },
+                "Gone": {
+                    "answer_fields": "Back",
+                    "key_phrases_field": "KeyPhrases",
+                    "language": "",
+                },
             },
             "removed": [],
         }
+
+    def test_looking_at_an_entry_saves_nothing(self, run_in_page, map_payload):
+        sent = self._run(
+            run_in_page,
+            map_payload,
+            'fire(item("Gone"), "click"); tick(); saveNow(); out.push(saves().length);',
+        )
+
+        assert sent == 0
 
     def test_chips_are_removed_and_added_in_order(self, run_in_page, map_payload):
         edit = """
@@ -665,7 +710,7 @@ class TestThePerNoteTypeMap:
         out.push({
           chip: pane().querySelector(".omnia-chip").getAttribute("data-state"),
           note: pane().querySelector(".omnia-map-entry-note").textContent,
-          sent: saved().entries.Gone.answer_fields,
+          sent: (touch(), saved()).entries.Gone.answer_fields,
         });
         """
 
@@ -676,3 +721,119 @@ class TestThePerNoteTypeMap:
             "note": "Not in this collection: kept as it is.",
             "sent": "Back",
         }
+
+
+#: A pane with one switch, and Python's answers as the test sets them.
+_APPLY = """
+const box = () => fields.querySelector("input");
+function flip() { box().checked = !box().checked; fire(box(), "change"); }
+function ops() {
+  return calls.map(function (m) { return JSON.parse(m.slice("omnia:".length)).op; });
+}
+function toastText() {
+  const node = document.getElementById("omnia-toast");
+  return node && !node.hidden ? node.querySelector(".omnia-toast-text").textContent : "";
+}
+let answers = {};
+pycmd = function (msg, cb) {
+  calls.push(msg);
+  const op = JSON.parse(msg.slice("omnia:".length)).op;
+  if (cb) { cb(op in answers ? answers[op] : (op === "open-pane" ? PAYLOAD : {})); }
+};
+"""
+
+
+def _one_switch() -> dict:
+    fields = [ConfigField("wait", "Wait for the audio", "bool", True)]
+    return panel_payload(plugin_id="va", name="Speed", fields=fields, values={})
+
+
+class TestChangesApplyAsTheyAreMade:
+    def _run(self, run_in_page, *steps: str):
+        payload = _one_switch()
+        return run_in_page(
+            _PAGE,
+            _script(),
+            f"const PAYLOAD = {json.dumps(payload)};",
+            _APPLY,
+            "fire(configure, 'click');",
+            *steps,
+        )
+
+    def test_a_change_is_saved_a_moment_later_once(self, run_in_page):
+        before, after = self._run(
+            run_in_page,
+            "flip(); out.push(saves().length); tick(); tick();",
+            "out.push(saves().map(function (m) {"
+            " return JSON.parse(m.slice(6)).data.values; }));",
+        )
+
+        assert before == 0
+        assert after == [{"wait": False}]
+
+    def test_a_change_undone_by_hand_before_the_moment_saves_nothing(self, run_in_page):
+        (count,) = self._run(
+            run_in_page, "flip(); flip(); tick(); out.push(saves().length);"
+        )
+
+        assert count == 0
+
+    def test_the_toast_names_the_setting_and_offers_undo(self, run_in_page):
+        text, undo = self._run(
+            run_in_page,
+            "flip(); saveNow(); out.push(toastText());",
+            "out.push(!document.getElementById('omnia-toast')"
+            ".querySelector('.omnia-toast-undo').hidden);",
+        )
+
+        assert (text, undo) == ("Wait for the audio — saved", True)
+
+    def test_undo_asks_python_and_redraws_what_it_sends_back(self, run_in_page):
+        ops, checked, said = self._run(
+            run_in_page,
+            "flip(); saveNow();",
+            "answers['undo-config'] = {id: 'va', payload: PAYLOAD};",
+            "fire(document.getElementById('omnia-toast').querySelector('.omnia-toast-undo'),"
+            " 'click');",
+            "out.push(ops()); out.push(box().checked); out.push(toastText());",
+        )
+
+        assert ops[-1] == "undo-config"
+        assert checked is True  # the stored value, drawn again
+        assert said == "Undone"
+
+    def test_ctrl_z_undoes_the_last_save_outside_a_text_box(self, run_in_page):
+        (ops,) = self._run(
+            run_in_page,
+            "flip(); saveNow();",
+            "fire(document.body, 'keydown', {key: 'z', ctrlKey: true});"
+            "out.push(ops());",
+        )
+
+        assert ops[-1] == "undo-config"
+
+    def test_a_refused_change_is_said_and_tried_again_on_the_next(self, run_in_page):
+        said, shown, tries = self._run(
+            run_in_page,
+            "answers['save-config'] = {error: 'Not saved — x.'};",
+            "flip(); saveNow();",
+            "out.push(refused.querySelector('.omnia-callout-text').textContent);"
+            "out.push(!refused.hidden);",
+            "flip(); flip(); saveNow(); out.push(saves().length);",
+        )
+
+        assert (said, shown) == ("Not saved — x.", True)
+        assert tries == 2
+
+    def test_leaving_the_pane_saves_what_was_waiting(self, run_in_page):
+        (ops,) = self._run(
+            run_in_page,
+            "flip(); fire(document.body, 'keydown', {key: 'Escape'}); out.push(ops());",
+        )
+
+        assert ops[-2:] == ["save-config", "open-pane"]
+
+    def test_switching_the_language_saves_first(self, run_in_page):
+        (ops,) = self._run(run_in_page, "flip(); fire(vi, 'click'); out.push(ops());")
+
+        assert ops[-2:] == ["save-config", "set-language"]

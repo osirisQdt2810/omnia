@@ -68,6 +68,7 @@ body.omnia-light {
   --kbd-bg: #ffffff; --kbd-border: #c9c9cd; --kbd-shadow: #b9b9bd;
   --popover: #ffffff;
   --shadow-pop: 0 10px 30px rgba(0, 0, 0, .14), 0 2px 6px rgba(0, 0, 0, .06);
+  --toast-bg: #1f1f21; --toast-fg: #f2f2f3; --toast-button: rgba(255, 255, 255, .14);
 
   --accent: #306bec; --accent-rgb: 48, 107, 236; --accent-text: #1d4ed8; --on-accent: #ffffff;
   --selected: #dbe5fc;
@@ -110,6 +111,7 @@ body.omnia-dark {
   --kbd-bg: #4a4a4c; --kbd-border: rgba(255, 255, 255, .14); --kbd-shadow: #1f1f20;
   --popover: #3c3c3e;
   --shadow-pop: 0 12px 34px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3);
+  --toast-bg: #f2f2f3; --toast-fg: #1c1c1e; --toast-button: rgba(0, 0, 0, .08);
 
   --accent: #3b78f0; --accent-rgb: 59, 120, 240; --accent-text: #93b8ff; --on-accent: #ffffff;
   --selected: rgba(59, 120, 240, .28);

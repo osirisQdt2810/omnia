@@ -144,7 +144,8 @@ the one you set in an earlier version, else a field named `KeyPhrases` (*Key Phr
 3. **Key phrases field**: pick the field, or *(none)* to compare with the model answer's words only.
 4. **Language**: the language this note type's cards are answered in. *Default language* uses the
    one under the list.
-5. Press **Save**.
+5. That is all: each change is saved as you make it, and **Undo** in the message that appears
+   takes the last one back.
 
 A field the note type no longer has stays in its entry, marked *not in this note type*, and is
 skipped until you change it. A note type that is not in this collection is marked ⚠ and kept as it

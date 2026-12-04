@@ -80,10 +80,11 @@ class TestTheSwitch:
 
         assert 'window.__OMNIA_LANG = "vi";' in _page()
 
-    def test_the_page_locks_the_switch_while_a_pane_has_unsaved_edits(self):
+    def test_the_page_saves_a_waiting_change_before_it_switches(self):
         js = _page().split("<script>", 1)[1]
+        switch = js[js.index("function setLanguage(") :]
 
-        assert "lockLanguage(dirty())" in js and "lockLanguage(false)" in js
+        assert "config.apply.flush(go)" in switch[: switch.index("\n  }\n")]
 
 
 class TestTheVietnamesePage:
@@ -125,12 +126,10 @@ class TestTheVietnamesePage:
             ("Guide", ">Hướng dẫn<"),
             ("How to use", "Cách dùng"),
             ("Stop", ">Dừng<"),
-            ("Save", ">Lưu<"),
-            ("Cancel", ">Hủy<"),
             ("On", ">Bật<"),
         ]:
             assert vietnamese in body, english
-        assert ">Guide<" not in body and ">Save<" not in body
+        assert ">Guide<" not in body
 
     def test_the_overview_count_keeps_its_number_for_the_script(self, html):
         assert '<span class="omnia-ov-on">2</span>' in html
@@ -338,45 +337,3 @@ console.log(JSON.stringify({{texts: built.node.children.map((b) => b.textContent
         out = self._run({"value": "a", "choices": ["a", "b"]})
 
         assert out["texts"] == ["a", "b"]
-
-
-@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
-class TestASwitchMadeElsewhereWaitsForTheOpenPane:
-    """A language chosen while the open pane has unsaved edits waits for them — shipped source."""
-
-    def test_it_is_applied_once_the_edits_are_saved_or_dropped(self):
-        from tests.gui.settings.test_html import _extract, _run_js
-
-        script = (
-            """
-const sent = [];
-const timers = [];
-const buttons = [{disabled: true}];
-const window = {setTimeout(cb) { timers.push(cb); }};
-const document = {querySelectorAll: () => buttons};
-function send(op, data) { sent.push([op, data]); }
-let pendingLang = "";
-let current = "auto_flip";
-let unsaved = true;
-function dirty() { return unsaved; }
-"""
-            + _extract("setLanguage", "lockLanguage", "releaseLanguage")
-            + """
-setLanguage("vi");                       // another window switched; the pane has edits
-const whileDirty = sent.length;
-unsaved = false;                         // they are saved...
-releaseLanguage();                       // ...and the pane lets go of the switch
-timers.forEach((cb) => cb());
-releaseLanguage();                       // a second release has nothing left to apply
-timers.slice(1).forEach((cb) => cb());
-console.log(JSON.stringify({whileDirty, sent, unlocked: !buttons[0].disabled}));
-"""
-        )
-
-        out = _run_js(script)
-
-        assert out["whileDirty"] == 0
-        assert out["sent"] == [
-            ["set-language", {"language": "vi", "view": "auto_flip"}]
-        ]
-        assert out["unlocked"]
