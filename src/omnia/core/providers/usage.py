@@ -541,8 +541,10 @@ class RecordingLLMProvider(LLMProvider):
         buffered call through this wrapper and never enter the wrapped provider's streaming
         override. The row is written when the stream finishes OR when the reader stops early
         (closing this generator — a learner's Stop), counting the text that actually arrived:
-        the provider was paid for it either way. A stream that fails records nothing, exactly as
-        a failed buffered call records nothing.
+        the provider was paid for it either way. For the same reason a stream that fails AFTER
+        text arrived is recorded too (a mid-stream upstream error is routine on aggregators).
+        Only a stream that fails before producing anything records nothing, exactly as a failed
+        buffered call records nothing.
         """
         stream = self._wrapped.stream_text(
             parts, system=system, temperature=temperature, max_tokens=max_tokens
@@ -562,8 +564,8 @@ class RecordingLLMProvider(LLMProvider):
             close = getattr(stream, "close", None)
             if callable(close):
                 close()
-            if not failed:
-                self.last_usage = usage
+            self.last_usage = usage
+            if not failed or out_chars:
                 self._record(
                     kind="text",
                     model=self._model,

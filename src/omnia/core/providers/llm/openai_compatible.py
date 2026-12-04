@@ -103,9 +103,18 @@ class _ChatStreamDecoder:
 
     A line that is not JSON is skipped rather than fatal: one garbled keep-alive must not throw
     away an answer the learner is watching arrive.
+
+    A body with no ``data:`` line at all is not a stream. Some endpoints ignore ``stream: true``
+    and answer with the ordinary buffered completion, and some gateways report a bad model or
+    key as a plain JSON error with a 200. Skipping those lines would turn both into a silent
+    empty answer, so the body is read as a buffered reply instead: its text is yielded as one
+    piece, its error is raised, and anything else is raised as an unexpected shape.
     """
 
     _DONE = "[DONE]"
+    # How much of a non-SSE body is kept to read as a buffered reply; a chat answer is far
+    # smaller, and a runaway body must not grow memory without bound.
+    _BUFFER_LIMIT = 1 << 20
 
     def __init__(self) -> None:
         self.usage: Optional[dict[str, int]] = None
@@ -114,12 +123,22 @@ class _ChatStreamDecoder:
         """Yield each non-empty text piece, in order; stop at ``[DONE]`` or the end of input.
 
         Raises:
-            ProviderError: When the server reports an error inside the stream.
+            ProviderError: When the server reports an error inside the stream, or the body is
+                neither a stream nor a buffered chat reply.
         """
+        saw_data = False
+        other: list[bytes] = []
+        kept = 0
         for raw in lines:
             line = raw.decode("utf-8", "replace").strip()
             if not line.startswith("data:"):
-                continue  # blank separators, ``:`` keep-alives, ``event:``/``id:`` fields
+                # Blank separators, ``:`` keep-alives, ``event:``/``id:`` fields — or, while no
+                # ``data:`` line has come, possibly a buffered reply (see the class docstring).
+                if not saw_data and kept < self._BUFFER_LIMIT:
+                    other.append(raw)
+                    kept += len(raw)
+                continue
+            saw_data = True
             data = line[len("data:") :].strip()
             if data == self._DONE:
                 return
@@ -139,6 +158,33 @@ class _ChatStreamDecoder:
             piece = self._delta_text(chunk)
             if piece:
                 yield piece
+        if not saw_data:
+            yield from self._buffered(b"\n".join(other))
+
+    def _buffered(self, body: bytes) -> Iterator[str]:
+        """Read a body that carried no ``data:`` line as an ordinary chat reply."""
+        try:
+            resp = json.loads(body) if body.strip() else None
+        except ValueError:
+            resp = None
+        if not isinstance(resp, dict):
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Not a chat stream: {body[:500].decode('utf-8', 'replace')!r}"
+            )
+        error = resp.get("error")
+        if error:
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Stream error: {str(error)[:500]}"
+            )
+        try:
+            content = resp["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ProviderError(  # i18n: keep (the service's own reply, for the log)
+                f"Unexpected chat response shape: {str(resp)[:500]}"
+            ) from exc
+        self.usage = _usage_from_openai(resp)
+        if content:
+            yield str(content)
 
     @staticmethod
     def _delta_text(chunk: dict[str, Any]) -> str:
@@ -341,8 +387,9 @@ class OpenAICompatibleProvider(LLMProvider):
             close = getattr(lines, "close", None)
             if callable(close):
                 close()
-        # Set for external readers, as the buffered call does; never read back here.
-        self.last_usage = decoder.usage
+            # Set for external readers, as the buffered call does, on every exit (an early
+            # stop included, so no earlier call's numbers are left behind); never read here.
+            self.last_usage = decoder.usage
         if decoder.usage is not None:
             yield StreamChunk(usage=decoder.usage)
 
