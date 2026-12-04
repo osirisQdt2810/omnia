@@ -35,10 +35,14 @@ from omnia.plugins.voice_answer.coverage import CoverageReport
 from omnia.plugins.voice_answer.reviewer import ReviewerBridge
 from omnia.plugins.voice_answer.transcript import TranscriptCleaner
 from omnia.plugins.voice_answer.view import (
+    DEFAULT_CORNER,
     ERROR,
     IDLE,
     RECORDING,
     TRANSCRIBING,
+    ButtonState,
+    CardRecordButton,
+    RecordButton,
     VoiceView,
 )
 
@@ -118,6 +122,7 @@ class VoiceController:
             change applies to the next answer).
         checker: The answer-check tiers.
         on_change: Called when what a grader would say about the card changed.
+        button: Where the 🎤 button is drawn; by default a card corner, through the bridge.
     """
 
     def __init__(
@@ -129,6 +134,7 @@ class VoiceController:
         transcriber: Callable[[], Any],
         checker: AnswerChecker,
         on_change: Callable[[], None] = lambda: None,
+        button: Optional[RecordButton] = None,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
@@ -136,6 +142,9 @@ class VoiceController:
         self._transcriber = transcriber
         self._checker = checker
         self._on_change = on_change
+        self._button = button or CardRecordButton(
+            bridge.eval, show=settings.show_button, corner=DEFAULT_CORNER
+        )
         self._view = VoiceView()
         self._cleaner = TranscriptCleaner()
         self._phase = IDLE
@@ -162,13 +171,11 @@ class VoiceController:
 
     def question_js(self, _card: Any) -> str:
         """The button, idle, for a freshly shown question."""
-        return self._view.button_js(self._settings.show_button) + self._idle_js()
+        return self._button.draw(self._idle_state())
 
     def answer_js(self, card: Any) -> str:
         """The button, plus the result panel when this card was answered by voice."""
-        js = self._view.button_js(self._settings.show_button)
-        if self._phase == IDLE:
-            js += self._idle_js()
+        js = self._button.draw(self._idle_state() if self._phase == IDLE else None)
         result = self.result_for(card)
         if result is not None and not result.typed:
             js += self._view.render_js(result.payload())
@@ -466,10 +473,10 @@ class VoiceController:
         self._bridge.tooltip(message, 5000)
 
     def _push(self, phase: str, text: str, title: str = "") -> None:
-        self._bridge.eval(self._view.state_js(phase, text, title))
+        self._button.push(ButtonState(phase, text, title))
 
-    def _idle_js(self) -> str:
-        return self._view.state_js(
+    def _idle_state(self) -> ButtonState:
+        return ButtonState(
             IDLE,
             "",
             t(
