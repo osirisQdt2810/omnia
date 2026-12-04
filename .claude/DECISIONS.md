@@ -3337,3 +3337,76 @@ leaves the rest of the restructure mechanical.
   and changes the fingerprinted text of installed sample tools.
 - **Narrow `ImportGuard.ALLOWED_MODULES` to one facade module**: rejected for now. Tools already
   saved import the current paths, so the facade would need these paths frozen anyway.
+
+---
+
+## ADR-042: Settings controls are declared by the schema; a shortcut is recorded by Qt
+
+**Date**: 2026-12-04
+**Status**: Accepted (numbered in the settings plan's order: ADR-040 and ADR-041 land after it)
+
+### Context
+The settings page draws a feature's options from its Pydantic model: the field's type picks the
+control (a switch for a `bool`, a slider for a bounded number, a dropdown for offered choices).
+A type cannot say what a value MEANS. Eight shortcuts (Audio Speed's seven, Voice Answer's
+record key) are `str`, so they were drawn as text boxes: a learner had to know Qt's spelling, a
+typo bound an empty or odd key sequence without a word, and nothing was checked when it was
+saved. The same gap covers decks, note types and fields, which are also `str`.
+
+Recording a shortcut on the page itself does not work either. Qt matches a shortcut through its
+own key mapping, per platform and per keyboard layout: in Qt's portable text, `Ctrl` is ⌘ on
+macOS and `Meta` is Control, and a shifted punctuation key arrives as the character it produces
+on that layout. A browser key event knows none of that.
+
+### Decision
+- A field says what it holds with `Field(..., renders_as="<kind>")`, read by
+  `core/config/schema.py` like `bands` and `choice_labels`. `renders_as` takes a kind name or an
+  `Enum` whose value is one; a value that is not a kind leaves the inferred kind (Note
+  Maintenance's own `OptionKind` values, which its panel draws itself). The kinds grow as the
+  controls do: `shortcut` now; deck, note type and field pickers next.
+- Stored types never change. Every such kind is a `str` in the model and in the synced section,
+  so an older build reads the value exactly as before (ADR-010).
+- What only the host knows is supplied by the host, never read by `core`: the settings dialog
+  passes `describe_shortcut` (and, for the pickers, the collection's names) into the pure
+  `panel_payload`.
+- A shortcut is recorded by Qt. The page's control shows the keys as this platform writes them
+  (`⇧⌘R` on macOS) and its Record…/Change… button sends `capture-shortcut`; the dialog opens
+  `ShortcutCaptureDialog` (`gui/settings/controls/shortcut_capture.py`) on a 0 ms timer, like
+  every window opened from the page, and answers through `window.omniaSettings.setShortcut`.
+  The dialog's `QKeySequenceEdit` keeps one chord and stores
+  `QKeySequence.toString(PortableText)`, the format shortcuts were always stored in. Esc alone
+  cancels, Backspace or Delete alone clears; `""` is unbound, as both plugins already read it.
+- A clash is warned about, never refused: another main-window action that holds the keys
+  (`anki_compat.shortcut_already_taken`, skipped when the keys are unchanged) and another
+  shortcut on the same panel are named under the control. Voice Answer still refuses a clash
+  with a reviewer key when it binds, as before.
+- Nothing is saved by recording: the panel's Save writes the section, and a shortcut that was
+  not re-recorded goes back exactly as stored.
+- A guard test keeps it true: every generic-form field whose key contains `shortcut` has the
+  `shortcut` kind.
+
+### Rationale
+The model is already the one place a feature declares its options; saying what a value means
+there keeps the page, the Qt form and any later host in step, with no table to keep in sync.
+Recording through `QKeySequenceEdit` stores exactly what Qt will match on this computer, which
+no amount of JavaScript key mapping could promise across platforms and layouts.
+
+### Consequences
+- (+) No shortcut is typed any more; what is stored is what Qt will bind.
+- (+) Stored values and their format are unchanged; older builds read them as before.
+- (+) The pickers that follow (deck, note type, field) reuse the same declaration and the same
+  host-supplied-data rule.
+- (−) Recording opens a small native modal over the webview page: one extra window, styled by
+  Anki's palette rather than the page's.
+- (−) A recorded combination is what Qt saw on THIS computer and layout. On another layout it
+  may mean another key; the learner can re-record it there.
+- (−) Only main-window `QAction` holders are detectable; a key held through the reviewer's own
+  shortcut list is still caught only when Voice Answer binds.
+
+### Alternatives considered
+- **Record keys in the page with JavaScript**: rejected. It would re-implement Qt's key mapping
+  per platform and per layout, and get the macOS modifiers and shifted punctuation wrong.
+- **A typed text box with validation on save**: rejected. It still asks the learner for Qt's
+  spelling, and a well-formed but unintended sequence passes any validation.
+- **A new stored type for shortcuts (a list of keys, a structured object)**: rejected. An older
+  build's `str` field would refuse it and switch the feature off (ADR-010).

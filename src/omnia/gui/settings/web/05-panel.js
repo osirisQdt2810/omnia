@@ -78,6 +78,7 @@
     text: textControl,
     secret: textControl,
     color: colorControl,
+    shortcut: shortcutControl,
   };
 
   /**
@@ -97,7 +98,8 @@
     const control = (CONTROLS[field.control] || textControl)(field);
     // Every control's root names its control, so one can be restyled without knowing how it
     // is built.
-    control.node.classList.add("omnia-ctl", "omnia-ctl--" + field.control);
+    control.node.classList.add("omnia-ctl");
+    control.node.classList.add("omnia-ctl--" + field.control);
     const holder = el("div", "omnia-field-control");
     holder.appendChild(control.node);
     // A switch and a colour chip are small enough to sit on the label's line; everything else
@@ -128,6 +130,8 @@
       node: row,
       read: control.read,
       extra: control.extra || {},
+      // A control whose value can arrive from outside the page (a recorded shortcut).
+      set: control.set || null,
       // Greyed, not hidden, and still read on save: the value is kept as it is, and the row
       // says which switch brings it back.
       setAvailable: function (on) {
@@ -248,12 +252,16 @@
     configButton = button || null;
     const readers = {};
     const rows = {};
+    const shortcuts = {};
     let group = null;
     configFields.textContent = "";
     (payload.fields || []).forEach(function (field, index) {
       const built = fieldRow(field, index);
       readers[field.key] = built.read;
       rows[field.key] = built;
+      if (field.control === "shortcut" && built.set) {
+        shortcuts[field.key] = {label: field.label, read: built.read, set: built.set};
+      }
       // A control may own more than one setting — a bands track writes every cutoff and every
       // band toggle. Registering the extra readers here keeps saving a plain "read every key"
       // loop rather than something that knows which controls are special.
@@ -268,7 +276,9 @@
         "div", "omnia-config-empty", t("This feature has no options.", "Tính năng này không có tùy chọn nào.")
       ));
     }
-    config = {id: payload.id, category: payload.category || "", readers: readers};
+    config = {
+      id: payload.id, category: payload.category || "", readers: readers, shortcuts: shortcuts,
+    };
 
     configName.textContent = payload.name || "";
     configNote.textContent = "";
@@ -288,6 +298,24 @@
     lockLanguage(true);
     window.scrollTo(0, 0);
     configName.focus();
+  }
+
+  /**
+   * Put a recorded shortcut into the open panel's control for `key`: Python answers
+   * `capture-shortcut` here once its recorder closes. Another shortcut on this panel with the
+   * same keys is named as well — bound twice, Qt fires neither.
+   * @param {string} key The field's key.
+   * @param {{value: string, display: string, takenBy: !Array<string>}} captured
+   */
+  function setShortcut(key, captured) {
+    const shortcuts = config ? config.shortcuts : {};
+    if (!shortcuts[key]) {
+      return;
+    }
+    const alsoHere = Object.keys(shortcuts).filter(function (other) {
+      return other !== key && captured.value && shortcuts[other].read() === captured.value;
+    }).map(function (other) { return shortcuts[other].label; });
+    shortcuts[key].set(captured, alsoHere);
   }
 
   /** Leave the panel without saving, back to the category it was opened from. */

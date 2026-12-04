@@ -202,7 +202,7 @@ mờ đi cho tới khi bạn bật công tắc đó; giá trị của nó vẫn 
 
 | Cài đặt | Tác dụng |
 |---|---|
-| **Phím ghi âm** | Phím bắt đầu và dừng một lần ghi âm (mặc định Ctrl+Shift+R). Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
+| **Phím ghi âm** | Phím bắt đầu và dừng một lần ghi âm (mặc định Ctrl+Shift+R). Muốn đổi, nhấn **Đổi…**, rồi nhấn tổ hợp phím; **Esc** để hủy, **Backspace** để bỏ gán. Phím tắt mới có hiệu lực từ phiên ôn tiếp theo. |
 | **Hiện đáp án sau khi chép lời** | Bật: thẻ được trả lời (hoặc mở mặt sau) ngay khi lời bạn đã vào. Tắt: lời bạn chờ tới khi bạn nhấn Enter hoặc Show Answer. |
 | **Hiện nút 🎤** / **Vị trí** | Nút micro, và chỗ của nó: **Thanh dưới cùng, sau nút Edit** (mặc định) hoặc một góc của vùng thẻ. Tắt: chỉ phím tắt ghi âm. |
 | **Ngôn ngữ** | Ngôn ngữ bạn dùng để trả lời, chọn trong danh sách. **Tự nhận ra** để model tự đoán ngôn ngữ, chậm hơn và dễ đoán sai với câu trả lời ngắn. Engine và cỡ model của nó được chọn trong *AI → Cài đặt* (xem *Thiết lập, một lần*). |

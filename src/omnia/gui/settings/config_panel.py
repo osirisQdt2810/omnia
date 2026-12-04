@@ -17,7 +17,9 @@ judgement rather than a lookup:
   such a setting and a spin box hides them;
 * a number with an open end is a plain field, because a slider needs somewhere to end;
 * several cutoffs a model declares as one :class:`~omnia.core.plugin.Bands` track are one
-  control: handles on a single track, with each band between them a toggle.
+  control: handles on a single track, with each band between them a toggle;
+* a key combination is recorded by pressing it, never typed: the page shows it the way this
+  platform writes it and asks the Qt side to record a new one (ADR-042).
 
 No Qt and no ``aqt`` import: the rules above are decided without a QApplication and are checked
 without one. The page only draws what it is told — in the current language: every label, help
@@ -33,6 +35,7 @@ only the drawing differs, because the hosts do.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import tr
@@ -68,7 +71,12 @@ CONTROLS = (
     "text",
     "secret",
     "color",
+    "shortcut",
 )
+
+#: How a stored shortcut reads on screen, when the host has no better way (and in tests): as
+#: stored. The settings dialog passes Qt's, which writes ⇧⌘R on macOS.
+ShortcutDescriber = Callable[[str], str]
 
 
 def control_for(field: ConfigField) -> str:
@@ -96,6 +104,8 @@ def control_for(field: ConfigField) -> str:
         return "color"
     if kind == "secret":
         return "secret"
+    if kind == "shortcut":
+        return "shortcut"
     return "text"
 
 
@@ -137,13 +147,18 @@ def _step(field: ConfigField) -> float:
     return 0.1
 
 
-def field_payload(field: ConfigField, value: Any) -> dict[str, Any]:
+def field_payload(
+    field: ConfigField, value: Any, *, describe_shortcut: ShortcutDescriber = str
+) -> dict[str, Any]:
     """One field, as the page needs it.
 
     ``value`` is normalised through ``getattr(value, "value", value)`` because pydantic v1
     without ``use_enum_values`` hands back an Enum MEMBER rather than its string, and a page
     comparing that against its stringy choices would match nothing and silently show the first
     option as selected.
+
+    A shortcut also carries ``display``: the stored value as ``describe_shortcut`` writes it.
+    The value itself is what is saved back, untouched until the learner records a new one.
     """
     control = control_for(field)
     current = getattr(value, "value", value)
@@ -163,6 +178,10 @@ def field_payload(field: ConfigField, value: Any) -> dict[str, Any]:
         payload["min"] = field.minimum
         payload["max"] = field.maximum
         payload["step"] = _step(field)
+    if control == "shortcut":
+        payload["display"] = (
+            describe_shortcut(payload["value"]) if payload["value"] else ""
+        )
     return payload
 
 
@@ -301,6 +320,7 @@ def panel_payload(
     values: dict[str, Any],
     category: str = "",
     accent: Optional[tuple[str, str]] = None,
+    describe_shortcut: ShortcutDescriber = str,
 ) -> dict[str, Any]:
     """Everything the page needs to draw one plugin's settings.
 
@@ -314,6 +334,8 @@ def panel_payload(
         category: The category the plugin belongs to, so Back returns where it came from.
         accent: ``(from, to)`` of the category's gradient, so the panel wears the same colour
             as the tile that opened it.
+        describe_shortcut: How a stored shortcut reads on this platform. Supplied by the
+            host, which has Qt; the default shows it as stored.
 
     Returns:
         A JSON-serializable dict.
@@ -323,7 +345,7 @@ def panel_payload(
         "name": name,
         "category": category,
         "accent": list(accent) if accent else [],
-        "fields": _field_payloads(fields, values),
+        "fields": _field_payloads(fields, values, describe_shortcut),
     }
 
 
@@ -370,7 +392,9 @@ def _bands_members(
 
 
 def _field_payloads(
-    fields: list[ConfigField], values: dict[str, Any]
+    fields: list[ConfigField],
+    values: dict[str, Any],
+    describe_shortcut: ShortcutDescriber = str,
 ) -> list[dict[str, Any]]:
     """Every field as the page needs it, with each declared track folded into one control.
 
@@ -402,7 +426,11 @@ def _field_payloads(
             # `bands` and would say "bands" for a payload with no track in it, which the page
             # cannot draw. A track whose members do not resolve is simply not a track.
             solo = dataclasses.replace(field, bands=None) if field.bands else field
-            payload = field_payload(solo, values.get(solo.key, solo.default))
+            payload = field_payload(
+                solo,
+                values.get(solo.key, solo.default),
+                describe_shortcut=describe_shortcut,
+            )
         else:
             payload = bands_payload(field, group, values)
         switch = _required_switch(field, by_key, owned)
