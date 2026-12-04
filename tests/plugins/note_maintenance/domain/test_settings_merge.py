@@ -10,12 +10,12 @@ from typing import Any
 
 from pydantic import Field
 
-from omnia.plugins.note_maintenance.base import OptionKind, TaskConfigBase
-from omnia.plugins.note_maintenance.settings_merge import (
+from omnia.plugins.note_maintenance.domain.settings_merge import (
     NoteTypeSectionMerge,
     TaskOptions,
     TaskSectionMerge,
 )
+from omnia.plugins.note_maintenance.tasks.base import OptionKind, TaskConfigBase
 
 
 class _DemoConfig(TaskConfigBase):

@@ -12,7 +12,7 @@ option a dropdown of THAT note type's real fields, so a field name is picked, ne
 Two things this dialog must never do, both of which it has done before (CONVENTIONS Part 2):
 
 * rebuild a stored map from what this build knows. It reads the RAW section and merges onto it
-  (:mod:`~omnia.plugins.note_maintenance.settings_merge`), so a note type this collection does
+  (:mod:`~omnia.plugins.note_maintenance.domain.settings_merge`), so a note type this collection does
   not have, a task a newer Omnia added, an option no renderer knows and an entry that is not a
   table all survive a save;
 * drop a field value the note type no longer has. It is kept and shown as a stale entry
@@ -49,16 +49,16 @@ from omnia.core.plugin import ConfigField
 from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.settings.config_form import ConfigFieldEditor
 from omnia.gui.widgets import hint_label, localize_buttons
-from omnia.plugins.note_maintenance.base import MaintenanceTask, OptionKind
-from omnia.plugins.note_maintenance.note_types import NoteTypeScope
-from omnia.plugins.note_maintenance.registry import build_tasks
-from omnia.plugins.note_maintenance.runner import in_run_order
-from omnia.plugins.note_maintenance.settings_merge import (
+from omnia.plugins.note_maintenance.domain.note_types import NoteTypeScope
+from omnia.plugins.note_maintenance.domain.runner import in_run_order
+from omnia.plugins.note_maintenance.domain.settings_merge import (
     NoteTypeSectionMerge,
     OptionRow,
     TaskOptions,
     TaskSectionMerge,
 )
+from omnia.plugins.note_maintenance.tasks.base import MaintenanceTask, OptionKind
+from omnia.plugins.note_maintenance.tasks.registry import build_tasks
 
 logger = get_logger("note_maintenance")
 
@@ -77,12 +77,12 @@ class _TaskOptionsEditor(QWidget):
     """The options form for ONE task of ONE note type, built from that task's settings model.
 
     ``enable`` is left out — the task list's tick owns it — and every other option is rendered
-    by what it HOLDS (:class:`~omnia.plugins.note_maintenance.base.OptionKind`), all through the
+    by what it HOLDS (:class:`~omnia.plugins.note_maintenance.tasks.base.OptionKind`), all through the
     shared :class:`~omnia.gui.settings.config_form.ConfigFieldEditor` (so a kind renders
     identically wherever it appears): a plain value as its kind's control, a field name as a
     dropdown of this note type's fields, and a ``{source: target}`` map as two columns of them.
     What no renderer knows is kept by
-    :class:`~omnia.plugins.note_maintenance.settings_merge.TaskOptions` and written back
+    :class:`~omnia.plugins.note_maintenance.domain.settings_merge.TaskOptions` and written back
     unchanged.
     """
 

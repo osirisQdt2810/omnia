@@ -18,7 +18,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from omnia.core.logging import get_logger
-from omnia.plugins.note_maintenance.base import MaintenanceTask
+from omnia.plugins.note_maintenance.tasks.base import MaintenanceTask
 
 logger = get_logger("note_maintenance")
 
@@ -82,7 +82,7 @@ def build_tasks(configs: Mapping[str, Any]) -> list[MaintenanceTask]:
 
     Returns:
         One task instance per registered task, in registration order. Enabling/ordering is the
-        runner's business (see :class:`~omnia.plugins.note_maintenance.runner.MaintenanceRunner`).
+        runner's business (see :class:`~omnia.plugins.note_maintenance.domain.runner.MaintenanceRunner`).
     """
     return [
         _build_task(task_id, task_cls, configs.get(task_id, {}))
@@ -141,7 +141,7 @@ def _readable_options(
 
     A key the model does not declare is left out: it is the one thing this version genuinely
     cannot read, and it is kept where it matters — the settings panel merges onto the RAW
-    stored section (see :mod:`~omnia.plugins.note_maintenance.settings_merge`), so a save never
+    stored section (see :mod:`~omnia.plugins.note_maintenance.domain.settings_merge`), so a save never
     drops it.
     """
     kept: dict[str, Any] = {}

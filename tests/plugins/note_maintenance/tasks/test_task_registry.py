@@ -22,14 +22,14 @@ from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.note_maintenance import NoteMaintenancePlugin
-from omnia.plugins.note_maintenance import registry as task_registry
-from omnia.plugins.note_maintenance.base import (
+from omnia.plugins.note_maintenance.config import NoteMaintenanceSettings
+from omnia.plugins.note_maintenance.domain.runner import MaintenanceRunner
+from omnia.plugins.note_maintenance.tasks import registry as task_registry
+from omnia.plugins.note_maintenance.tasks.base import (
     MaintenanceTask,
     NoteView,
     TaskConfigBase,
 )
-from omnia.plugins.note_maintenance.config import NoteMaintenanceSettings
-from omnia.plugins.note_maintenance.runner import MaintenanceRunner
 
 _CONFIG_DIR = REPO_ROOT / "config"
 
@@ -397,7 +397,7 @@ class TestNonTableTaskEntryKeepsTheFeatureAlive:
         )
 
     def test_a_non_table_entry_reads_as_no_stored_options(self):
-        from omnia.plugins.note_maintenance.registry import build_tasks
+        from omnia.plugins.note_maintenance.tasks.registry import build_tasks
 
         tasks = build_tasks({"strip_ipa": "a string"})
         assert [t.task_id for t in tasks]  # the registry still yields runnable tasks

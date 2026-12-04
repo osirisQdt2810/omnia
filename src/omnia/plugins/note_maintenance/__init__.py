@@ -12,18 +12,18 @@ one apply path.
 
 Task settings are **per note type** — a task option that names a field can only mean something
 inside one note type — and several note types can be switched on and maintained in one pass;
-see :mod:`~omnia.plugins.note_maintenance.note_types` for the stored shape and for what an
+see :mod:`~omnia.plugins.note_maintenance.domain.note_types` for the stored shape and for what an
 OLDER Omnia does with it.
 
 The moving parts, split so everything but the last one is unit-testable headless:
 
-* :mod:`~omnia.plugins.note_maintenance.base` — the task contract (``NoteView`` in, changed
+* :mod:`~omnia.plugins.note_maintenance.tasks.base` — the task contract (``NoteView`` in, changed
   fields out);
-* :mod:`~omnia.plugins.note_maintenance.registry` — ``@register_task`` + config → tasks;
-* :mod:`~omnia.plugins.note_maintenance.note_types` — a note's type → the settings it gets;
-* :mod:`~omnia.plugins.note_maintenance.runner` — notes + tasks → a ``ChangePlan`` (never writes);
-* :mod:`~omnia.plugins.note_maintenance.diff` — the plan rendered as an inline HTML diff;
-* :mod:`~omnia.plugins.note_maintenance.apply` — the ONLY writer, inside a ``CollectionOp``.
+* :mod:`~omnia.plugins.note_maintenance.tasks.registry` — ``@register_task`` + config → tasks;
+* :mod:`~omnia.plugins.note_maintenance.domain.note_types` — a note's type → the settings it gets;
+* :mod:`~omnia.plugins.note_maintenance.domain.runner` — notes + tasks → a ``ChangePlan`` (never writes);
+* :mod:`~omnia.plugins.note_maintenance.domain.diff` — the plan rendered as an inline HTML diff;
+* :mod:`~omnia.plugins.note_maintenance.integration.apply` — the ONLY writer, inside a ``CollectionOp``.
 
 A run is always user-initiated and always previewed: nothing happens on enable, on a timer, or
 without the user confirming the diff.
@@ -43,10 +43,13 @@ from omnia.core.registry import register
 # Importing the task package runs every task's @register_task decorator (registration side
 # effect only — the pyproject per-file-ignore for __init__.py allows the "unused" import).
 from omnia.plugins.note_maintenance import tasks
-from omnia.plugins.note_maintenance.base import NoteView
 from omnia.plugins.note_maintenance.config import NoteMaintenanceSettings
-from omnia.plugins.note_maintenance.note_types import NoteTypePlanner, NoteTypeScope
-from omnia.plugins.note_maintenance.runner import ChangePlan
+from omnia.plugins.note_maintenance.domain.note_types import (
+    NoteTypePlanner,
+    NoteTypeScope,
+)
+from omnia.plugins.note_maintenance.domain.runner import ChangePlan
+from omnia.plugins.note_maintenance.tasks.base import NoteView
 
 logger = get_logger("note_maintenance")
 
@@ -156,7 +159,7 @@ class NoteMaintenancePlugin(FeaturePlugin):
 
         The selection routinely spans note types, so each note is planned with ITS OWN note
         type's settings and a note type that has none is reported rather than passed over in
-        silence (see :class:`~omnia.plugins.note_maintenance.note_types.NoteTypePlanner`).
+        silence (see :class:`~omnia.plugins.note_maintenance.domain.note_types.NoteTypePlanner`).
 
         The scan (reading every selected note and running the tasks over it) happens OFF the
         Qt main thread — a 5 000-note selection would otherwise freeze the Browser — and only
@@ -246,7 +249,7 @@ class NoteMaintenancePlugin(FeaturePlugin):
         is not enabled), so the caller never parses config itself. Neither the note-type map nor
         a task section this version cannot parse raises here — an unreadable note type is
         skipped and reported, and an unreadable task falls back to that task's defaults inside
-        :func:`~omnia.plugins.note_maintenance.registry.build_tasks` — because the only caller
+        :func:`~omnia.plugins.note_maintenance.tasks.registry.build_tasks` — because the only caller
         is the Qt slot behind a menu entry.
         """
         return NoteTypePlanner(NoteTypeScope(self._settings().note_types))
