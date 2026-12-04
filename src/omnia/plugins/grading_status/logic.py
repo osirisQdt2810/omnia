@@ -14,10 +14,11 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from omnia.core.i18n import Text, t, tr
+from omnia.core.reviewer.corner import CORNERS, normalize_corner
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, EaseDecision, GraderStatus
 
 #: Where the label may sit, in the card area's corners. The first is the default.
-POSITIONS = ("top_right", "top_left", "bottom_right", "bottom_left")
+POSITIONS = CORNERS
 DEFAULT_POSITION = POSITIONS[0]
 
 QUESTION = "question"
@@ -45,7 +46,7 @@ def normalize_position(value: Any) -> str:
     Translated, never rejected: the setting is synced, and a value written by a newer build (or
     by hand) must still put the label somewhere (ADR-024).
     """
-    return value if value in POSITIONS else DEFAULT_POSITION
+    return normalize_corner(value, DEFAULT_POSITION)
 
 
 @dataclass(frozen=True)
