@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.sync.progress import (
+from omnia.core.sync.pull.progress import (
     DONE,
     DOWNLOADING,
     FAILED,

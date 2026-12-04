@@ -6,7 +6,7 @@ the *dialog class* — the profile hooks restore the session at startup and clos
 and they must be able to do that without constructing any Qt.
 
 So nothing here imports ``aqt``. The collection read the session serves is handed in as a
-callable, exactly as :class:`~omnia.core.sync.service.Session` requires.
+callable, exactly as :class:`~omnia.core.sync.protocol.service.Session` requires.
 """
 
 from __future__ import annotations

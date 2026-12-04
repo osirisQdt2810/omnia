@@ -6,7 +6,7 @@ comes back to. Sharing one window would mean the ID and the access code scrollin
 when the other machine's owner is trying to read them out.
 
 Thin Qt glue. The tree's behaviour is in the page, the selection rules are in
-:mod:`omnia.core.sync.tree`, and the markup is in :mod:`omnia.gui.sync.offer_html`.
+:mod:`omnia.core.sync.pull.tree`, and the markup is in :mod:`omnia.gui.sync.offer_html`.
 """
 
 from __future__ import annotations
@@ -17,9 +17,9 @@ from typing import Any, Optional
 
 from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
-from omnia.core.sync.package import PackageError, PackageRequest
-from omnia.core.sync.progress import DONE, FAILED
-from omnia.core.sync.selection import OfferSelection
+from omnia.core.sync.protocol.package import PackageError, PackageRequest
+from omnia.core.sync.pull.progress import DONE, FAILED
+from omnia.core.sync.pull.selection import OfferSelection
 from omnia.gui.sync.offer_html import build_offer_html, machine_name
 from omnia.gui.web_dialog import WebDialog
 
@@ -96,7 +96,7 @@ class OfferDialog(WebDialog):
         Asked and answered on THIS machine: the target is the only one that knows what it already
         has, and a warning computed anywhere else would be a guess.
         """
-        from omnia.core.sync.clash import describe, find_clashes, normalise
+        from omnia.core.sync.pull.clash import describe, find_clashes, normalise
 
         policy = self._policy()
         try:
@@ -120,7 +120,7 @@ class OfferDialog(WebDialog):
 
     def _on_set_policy(self, data: dict[str, Any]) -> dict[str, Any]:
         """Remember what to do with a note that exists on both machines."""
-        from omnia.core.sync.clash import normalise
+        from omnia.core.sync.pull.clash import normalise
 
         policy = normalise(data.get("policy"))
         try:
@@ -130,7 +130,7 @@ class OfferDialog(WebDialog):
         return {"policy": policy}
 
     def _policy(self) -> str:
-        from omnia.core.sync.clash import normalise
+        from omnia.core.sync.pull.clash import normalise
 
         try:
             return normalise(self._repo.raw_section("sync").get("on_duplicate"))

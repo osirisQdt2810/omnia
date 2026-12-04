@@ -70,7 +70,7 @@ def _install_export_stubs() -> None:
 
 _install_export_stubs()
 
-from omnia.core.sync.package import PackageError, PackageRequest  # noqa: E402
+from omnia.core.sync.protocol.package import PackageError, PackageRequest  # noqa: E402
 from omnia.gui.sync import export as export_module  # noqa: E402
 
 

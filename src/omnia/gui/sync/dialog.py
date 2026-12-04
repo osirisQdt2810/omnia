@@ -7,7 +7,7 @@ window and the four ``pycmd`` ops the page sends. The socket's lifetime belongs 
 Two things are deliberate about the shape:
 
 * **The page never learns how the machines reach each other.** It sends ops and renders a state;
-  addresses, ports and keys are folded into the ID by :mod:`omnia.core.sync.pairing`.
+  addresses, ports and keys are folded into the ID by :mod:`omnia.core.sync.identity.pairing`.
 * **Nothing here blocks the Qt thread on the network.** Checking another machine dials a host
   that may be asleep, which costs the full timeout, so it goes through
   :func:`~omnia.core.anki_compat.run_in_background` and the answer is rendered when it lands.

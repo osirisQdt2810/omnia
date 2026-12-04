@@ -17,8 +17,8 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.core.sync.package import PackageOffer, PackageRequest  # noqa: E402
-from omnia.core.sync.progress import DONE, FAILED  # noqa: E402
+from omnia.core.sync.protocol.package import PackageOffer, PackageRequest  # noqa: E402
+from omnia.core.sync.pull.progress import DONE, FAILED  # noqa: E402
 from omnia.gui.sync import job as job_module  # noqa: E402
 
 

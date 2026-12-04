@@ -19,7 +19,7 @@ rather than in a document:
    collection, and the worst a peer can do to this machine is read what its owner published.
    (ADR-021 restates ADR-020's original "both GET" as this, which is what it was protecting.)
 4. **The user only ever handles an ID.** This module never renders anything; the address and the
-   key are folded into the ID by :mod:`omnia.core.sync.pairing`.
+   key are folded into the ID by :mod:`omnia.core.sync.identity.pairing`.
 5. **It says what it is doing.** Every served request is logged with the endpoint and the peer.
 
 The collection is Anki's, and Anki's collection is MAIN-THREAD ONLY, while every request arrives
@@ -47,8 +47,8 @@ from typing import Any, Optional
 from urllib.parse import parse_qs, urlparse
 
 from omnia.core.logging import get_logger
-from omnia.core.sync.inventory import PROTOCOL, Inventory
-from omnia.core.sync.package import PackageError, PackageRequest
+from omnia.core.sync.protocol.inventory import PROTOCOL, Inventory
+from omnia.core.sync.protocol.package import PackageError, PackageRequest
 
 logger = get_logger("sync")
 
@@ -182,7 +182,7 @@ class Session:
         inventory: Returns what this machine offers. Called on a WORKER thread, so a caller that
             reads Anki must marshal onto the main thread inside this callable — the service
             cannot do it, because it deliberately knows nothing about Anki.
-        packager: Packs a :class:`~omnia.core.sync.package.PackageRequest` and returns
+        packager: Packs a :class:`~omnia.core.sync.protocol.package.PackageRequest` and returns
             ``(path, offer)``. Also called on a worker thread, and it is meant to be: Anki's own
             exporter runs on one (``aqt.import_export.exporting`` hands ``col`` to a ``QueryOp``),
             and packing a few hundred megabytes of media on the Qt thread would freeze the source

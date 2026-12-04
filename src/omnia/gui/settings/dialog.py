@@ -404,7 +404,7 @@ class SettingsDialog(WebDialog):
         self._jobs_tick()
 
     def _sync_tick(self) -> None:
-        from omnia.core.sync.progress import DONE, FAILED
+        from omnia.core.sync.pull.progress import DONE, FAILED
         from omnia.gui.sync.job import current
 
         job = current()

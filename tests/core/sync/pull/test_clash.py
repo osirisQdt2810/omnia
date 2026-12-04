@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.sync import DeckEntry, Inventory, NoteTypeEntry
-from omnia.core.sync.clash import (
+from omnia.core.sync.pull.clash import (
     KEEP,
     OVERRIDE,
     Clashes,

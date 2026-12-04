@@ -18,7 +18,7 @@ It carries **no card contents and no media**: an inventory is a menu, and a menu
 megabytes to render is the thing this feature exists to avoid.
 
 Pure data — no ``aqt``, no ``anki`` — so the shape round-trips in tests without a collection.
-Reading a real collection into one lives in :mod:`omnia.core.sync.service`.
+Reading a real collection into one lives in :mod:`omnia.core.sync.protocol.service`.
 """
 
 from __future__ import annotations

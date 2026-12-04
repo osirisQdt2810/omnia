@@ -195,7 +195,7 @@ class TestTheAccessCode:
         # rather than guess, and no lockout helps against that.
         import inspect
 
-        from omnia.core.sync import pairing
+        from omnia.core.sync.identity import pairing
 
         assert "secrets." in inspect.getsource(pairing.new_token)
 
