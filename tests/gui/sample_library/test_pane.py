@@ -309,3 +309,22 @@ class TestItsGuide:
         )
 
         assert _panes(catalog, tmp_path).guide(bare, "en") == {}
+
+
+class TestUndoThatFails:
+    def test_a_write_that_fails_keeps_the_undo(self, catalog, tmp_path):
+        repo = FakeRepo({"thread_view": {"thread_prefix": "mine::"}})
+        panes = _panes(catalog, tmp_path, repo=repo, reader=_Reader((_INTERVIEW,)))
+        panes.save_feature(panes.feature("thread_view"), {"thread_prefix": "talk::"})
+        written = repo.update_section
+
+        def fail(_section, _values):
+            raise OSError("disk full")
+
+        repo.update_section = fail
+        with pytest.raises(OSError):
+            panes.undo_feature()
+        repo.update_section = written
+
+        assert panes.undo_feature() == "thread_view"
+        assert repo.sections["thread_view"]["thread_prefix"] == "mine::"
