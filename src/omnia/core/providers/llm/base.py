@@ -7,6 +7,7 @@ Pure module — no Anki imports. Concrete providers live alongside and are built
 from __future__ import annotations
 
 from abc import abstractmethod
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, ClassVar, Optional
 
@@ -34,6 +35,21 @@ class PromptParts:
     def joined(self) -> str:
         """The exact prompt string an un-split call would have sent."""
         return self.prefix + self.suffix
+
+
+@dataclass(frozen=True)
+class StreamChunk:
+    """One piece of a streamed answer (ADR-050).
+
+    ``text`` is the next slice of the answer — concatenating every chunk's ``text`` gives the
+    whole answer. ``usage`` is the call's token usage (the shape ``generate_text_with_usage``
+    returns), carried by at most ONE chunk, normally the last and usually with no text: a
+    provider reports usage only once the answer is complete, and a recorder that summed
+    per-chunk usage would count the call several times.
+    """
+
+    text: str = ""
+    usage: Optional[dict[str, int]] = None
 
 
 class LLMProvider(ProviderBase):
@@ -184,6 +200,41 @@ class LLMProvider(ProviderBase):
         return self.generate_cached_text(
             parts, system=system, temperature=temperature, max_tokens=max_tokens
         )
+
+    def stream_text(
+        self,
+        parts: PromptParts,
+        *,
+        system: Optional[str] = None,
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> Iterator[StreamChunk]:
+        """Yield the answer to ``parts`` piece by piece as the model writes it (ADR-050).
+
+        A NEW method (ADR-016), so every provider streams without being touched: this default
+        runs one ordinary :meth:`generate_cached_text` call and yields its whole answer as ONE
+        chunk, carrying the call's usage. A provider whose API can stream overrides it.
+
+        Closing the iterator early (a learner's Stop) ends the call: an override must release
+        its connection when that happens. The caller owns the text it has already shown; nothing
+        here re-sends or retries once a chunk has been yielded.
+
+        Args:
+            parts: The prompt, split into its repeated prefix and its per-call suffix.
+            system: Optional system / instruction message.
+            temperature: Sampling temperature; ``None`` uses the provider's configured default.
+            max_tokens: Optional output token cap.
+
+        Yields:
+            Chunks whose ``text`` concatenates to the answer; at most one carries ``usage``.
+
+        Raises:
+            ProviderError: On bad config or an HTTP/network failure, before or mid-stream.
+        """
+        text, usage = self.generate_cached_text(
+            parts, system=system, temperature=temperature, max_tokens=max_tokens
+        )
+        yield StreamChunk(text=text, usage=usage)
 
     def generate_image(self, prompt: str, *, size: str = "1024x1024") -> bytes:
         """Return PNG/JPEG bytes for ``prompt``. Optional; not all providers support it.

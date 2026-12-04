@@ -12,7 +12,7 @@ from omnia.core.config.models import (
     TTSSettings,
 )
 from omnia.core.providers import ProviderHub
-from omnia.core.providers.llm.base import LLMProvider, PromptParts
+from omnia.core.providers.llm.base import LLMProvider, PromptParts, StreamChunk
 from omnia.core.providers.usage import (
     BufferedUsageRecorder,
     CollectionUsageStore,
@@ -74,6 +74,10 @@ class _TracingLLM(FakeLLMProvider):
     ):
         self.entered.append("generate_json")
         return self._text, {"in": 1, "out": 1, "total": 2}
+
+    def stream_text(self, parts, *, system=None, temperature=None, max_tokens=None):
+        self.entered.append("stream_text")
+        yield StreamChunk(text=self._text, usage={"in": 1, "out": 1, "total": 2})
 
     def generate_image(self, prompt, *, size="1024x1024"):
         self.entered.append("generate_image")
@@ -155,6 +159,10 @@ class TestRecordsRealTokens:
                 seen.update(kwargs)
                 return "out", None
 
+            def stream_text(self, parts, **kwargs):
+                seen.update(kwargs)
+                yield StreamChunk(text="out")
+
         wrapper = RecordingLLMProvider(_Capturing(), _FakeRecorder(), model="m")
 
         wrapper.generate_text("prompt")
@@ -164,6 +172,9 @@ class TestRecordsRealTokens:
         assert seen["temperature"] == 0.7
         seen.clear()
         wrapper.generate_json(PromptParts("head", "tail"), schema={})
+        assert seen["temperature"] == 0.7
+        seen.clear()
+        list(wrapper.stream_text(PromptParts("head", "tail")))
         assert seen["temperature"] == 0.7
 
     def test_an_explicit_temperature_is_still_forwarded(self):
@@ -851,6 +862,8 @@ class TestRecordingProviderForwardsEveryPublicMethod:
         ),
         "generate_image": lambda p: p.generate_image("hi"),
         "generate_image_with_usage": lambda p: p.generate_image_with_usage("hi"),
+        # A generator: nothing reaches the provider until it is consumed.
+        "stream_text": lambda p: list(p.stream_text(PromptParts("hi ", "there"))),
     }
 
     # Which method of the WRAPPED provider each call must land in. The plain ``generate_*``
@@ -864,6 +877,7 @@ class TestRecordingProviderForwardsEveryPublicMethod:
         "generate_json": "generate_json",
         "generate_image": "generate_image_with_usage",
         "generate_image_with_usage": "generate_image_with_usage",
+        "stream_text": "stream_text",
     }
 
     @staticmethod
