@@ -10,6 +10,9 @@ session, other tests register and unregister their own fakes.
 
 A new registration appends to its list, so these pins are prefixes. A deliberate removal or
 reorder edits the pin and says why.
+
+Removed so far: ``thread_view`` from the plugins, when Conversation View became a sample feature
+(ADR-040); it is pinned among the sample features instead.
 """
 
 from __future__ import annotations
@@ -33,12 +36,12 @@ PINNED_FEATURES = [
     "phrase_check",
     "sample_library",
     "smart_notes",
-    "thread_view",
     "typed_accuracy",
     "voice_answer",
     "word_lookup",
     "word_mastery",
 ]
+PINNED_SAMPLE_FEATURES = ["thread_view"]
 PINNED_LLM = ["gemini", "gemini_vertex", "openai", "openrouter", "openai_compatible"]
 PINNED_TTS = [
     "edge_tts",
@@ -82,10 +85,12 @@ from omnia.core.providers.stt.registry import STT_REGISTRY
 from omnia.core.providers.tts.registry import TTS_REGISTRY
 from omnia.core.runtime.native_runtime import native_runtimes_by_section
 from omnia.plugins.note_maintenance.registry import TASK_REGISTRY
+from omnia.plugins.sample_library.features.registry import SAMPLE_FEATURE_REGISTRY
 from omnia.plugins.smart_notes.engine.tools.registry import TOOL_REGISTRY
 
 print(json.dumps({
     "features": list(FEATURE_REGISTRY),
+    "sample_features": list(SAMPLE_FEATURE_REGISTRY),
     "llm": list(LLM_REGISTRY),
     "tts": list(TTS_REGISTRY),
     "stt": list(STT_REGISTRY),
@@ -118,6 +123,7 @@ class TestRegistrationOrder:
         "key,pinned",
         [
             ("features", PINNED_FEATURES),
+            ("sample_features", PINNED_SAMPLE_FEATURES),
             ("llm", PINNED_LLM),
             ("tts", PINNED_TTS),
             ("stt", PINNED_STT),

@@ -56,6 +56,8 @@ _SAMPLE_ID_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
 _VERSION_RE = re.compile(r"^\d+(?:\.\d+){0,3}$")
 #: A guide's language: a two-letter ISO 639-1 code (``en``, ``vi``).
 _LANGUAGE_RE = re.compile(r"^[a-z]{2}$")
+#: A sample feature's id: snake_case, as a plugin id is, since it names a config section too.
+_FEATURE_ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 #: The language a guide is shown in when the reader's choice has no version of its own.
 DEFAULT_LANGUAGE = "en"
 
@@ -223,6 +225,57 @@ def _overlay_keys(data: Mapping[str, Any]) -> dict[str, Any]:
 
 
 @dataclass(frozen=True)
+class SampleFeatureDecl:
+    """One sample feature the sample's note type is meant to run with (ADR-040).
+
+    Read from the manifest's ``features`` object, ``{feature id: {default_on, note_type}}``.
+    Only the SHAPE is checked here: whether the id names a feature this build has, and whether
+    the field names name the sample's fields, is the library's to check (an unknown feature is
+    left unoffered, never a reason to refuse the sample). A key a newer Omnia adds inside one
+    declaration is ignored.
+
+    Attributes:
+        feature_id: The sample feature's id.
+        default_on: Whether the feature runs on the sample's installed note type until the
+            learner decides otherwise.
+        note_type: The defaults of the feature's per-note-type entry for the sample's note type
+            (which of its fields to read), as written.
+    """
+
+    feature_id: str
+    default_on: bool = True
+    note_type: Mapping[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def all_from(cls, data: Any) -> tuple[SampleFeatureDecl, ...]:
+        """Parse the manifest's ``features`` object (absent → the sample declares none)."""
+        if data is None:
+            return ()
+        if not isinstance(data, Mapping):
+            raise ManifestError("'features' must map a feature id to an object")
+        declared = []
+        for feature_id, body in data.items():
+            if not isinstance(feature_id, str) or not _FEATURE_ID_RE.match(feature_id):
+                raise ManifestError(
+                    f"'features' key {feature_id!r} is not a feature id"
+                )
+            if not isinstance(body, Mapping):
+                raise ManifestError(f"feature {feature_id!r} must be an object")
+            default_on = body.get("default_on", True)
+            if not isinstance(default_on, bool):
+                raise ManifestError(
+                    f"feature {feature_id!r}: 'default_on' must be true or false"
+                )
+            note_type = body.get("note_type", {})
+            if not isinstance(note_type, Mapping):
+                raise ManifestError(
+                    f"feature {feature_id!r}: 'note_type' must be an object"
+                )
+            declared.append(cls(feature_id, default_on, dict(note_type)))
+        return tuple(declared)
+
+
+@dataclass(frozen=True)
 class SampleManifest:
     """The manifest: what a sample is and which of its files it uses.
 
@@ -247,6 +300,7 @@ class SampleManifest:
     tools: tuple[str, ...] = ()
     word_mastery: WordMasteryRoles = field(default_factory=WordMasteryRoles)
     recommended: tuple[RecommendedSetting, ...] = ()
+    features: tuple[SampleFeatureDecl, ...] = ()
 
     @classmethod
     def from_dict(cls, data: Any, *, folder_name: str) -> SampleManifest:
@@ -295,6 +349,7 @@ class SampleManifest:
             tools=tools,
             word_mastery=WordMasteryRoles.from_dict(data.get("word_mastery")),
             recommended=_recommended(data.get("recommended", [])),
+            features=SampleFeatureDecl.all_from(data.get("features")),
         )
 
     def recommended_markdown(self) -> str:

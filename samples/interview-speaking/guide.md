@@ -245,8 +245,9 @@ In Browse, `tag:story::<id>` lists every card of one answer.
 
 The top row of every card ends with a place kept for **Conversation View**: on a note that also
 carries its `thread::` tags, a 💬 button shows there, at the right end of the row, and opens the
-whole conversation below it. Its own guide, under Conversation View's *Details →*, explains the
-tags.
+whole conversation below it. It comes with this sample and is on for its note type; the **Note
+type features** tab beside this guide turns it off, or on for another note type. Its own guide,
+under Conversation View's *Details →* on that tab, explains the tags.
 
 ## The Ask card: three formats by memory strength
 

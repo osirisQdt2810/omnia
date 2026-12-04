@@ -75,9 +75,13 @@ returns to the grid.
 | Grading | Typing Accuracy, Overdue Guard (and the **Settings** window: Grading Status, Display Interval) |
 | AI | Smart Notes, Phrase Check |
 | Editing | Note Maintenance |
-| Samples & study | Sample Library |
 | Progress | Cultivation |
 | General | Word Lookup |
+
+The **Sample Library** is not in the grid: it is the library of note types Omnia designs, with no
+switch, and opens from **Samples** at the top of the window, beside **Sync**. A feature made for
+one sample's note type (Conversation View, for Interview Speaking) is a *note type feature*: it is
+turned on per note type in the library's **Note type features** tab rather than in the grid.
 
 > There is no **Integrations** category here. That word belongs to a tab *inside* Smart Notes
 > (§5) — the clipper cards and their settings — and the grid deliberately does not reuse it.

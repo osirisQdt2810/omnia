@@ -4,6 +4,9 @@ Conversation View puts a small 💬 button on cards that belong to an interview 
 opens the whole conversation so far: each question of the interviewer, then your answer, turn by
 turn, with the turn of the card you are reviewing highlighted.
 
+It comes with the **Interview Speaking** sample: it is on for that sample's note type as soon as
+the sample is installed, and you can turn it on for any other note type in the Sample Library.
+
 ## What it does
 
 - **Shows the conversation around a card.** An interview deck often asks one question per card
@@ -22,21 +25,41 @@ turn, with the turn of the card you are reviewing highlighted.
   and Answer: add the thread tags described below to them. Their `story::` tags are not read.
   From version 1.1.0 its cards keep a place for the button at the right end of their top row;
   update the sample in the Sample Library to get it.
+- A note type of your own that holds such a conversation: turn Conversation View on for it (see
+  *Turn it on for a note type* below).
 
 **Avoid it on**
 
-- Nothing: on any other card there is no button. It is on by default.
+- Nothing: it only shows on the note types it is on for, and there only on cards whose note has
+  a thread tag.
 
 ## Where
 
-- *Tools → Omnia* → the **Reviewing** tile → **Conversation View**. It is on by default;
-  *Configure…* holds its settings.
+- *Tools → Omnia* → **Samples** at the top of the window → select **Interview Speaking** → the
+  **Note type features** tab → **Conversation View**. Its settings are there; **Details →** opens
+  this guide.
+- It has no switch of its own among the features: it is on or off per note type.
 - In the reviewer: a 💬 button **in the card**, where the card's template keeps a place for it,
   level with that row (on Interview Speaking cards, the right end of the top row of chips). On a
   card whose template keeps no place, it sits in the top left corner. **Position** can put it in
   a corner on every card instead.
 - To keep a place on a card template of your own, add this where the button should sit:
   `<span class="omnia-slot" data-omnia="thread_view"></span>`.
+
+## Turn it on for a note type
+
+On the **Note type features** tab, Conversation View lists the note types it can run on:
+
+- The **Interview Speaking** note type is listed once that sample is installed, with **Show the
+  button** ticked. Untick it to hide the button there.
+- To use it on another note type, search for that note type above the list and press **Add**. It
+  is added with **Show the button** ticked.
+- Select a note type in the list to see its settings on the right: **Show the button**, and which
+  of that note type's fields hold the question and the answer (picked from its own fields).
+- **×** beside a note type forgets its settings. The Interview Speaking note type then goes back
+  to its default: on.
+
+Press **Save**. The button follows from the next card.
 
 ## How to use
 
@@ -70,7 +93,9 @@ Three tags place a note in a conversation:
 - A note without a turn tag is not listed either; its card shows the button with every answer
   hidden on the question side.
 - The question is read from the **Prompt** field and the answer from **Answer** (or **Back** when
-  Answer is empty). Fields are shown as plain text: formatting, images and sounds are left out.
+  Answer is empty), unless you picked other fields for the note's note type. A thread may mix
+  note types: each note is read with its own note type's fields. Fields are shown as plain text:
+  formatting, images and sounds are left out.
 
 ## Example
 
@@ -120,14 +145,25 @@ the same conversation with all of turn 2's answer hidden until you show it.
 
 ## Settings
 
+For each note type in the list:
+
+| Setting | What it does |
+|---|---|
+| **Show the button** | Show the 💬 button on this note type's cards that are in a thread. |
+| **Question field** | The field holding the interviewer's question (default **Prompt**). |
+| **Answer field** | The field holding your part of the answer (default **Answer**). |
+| **Fallback answer field** | Read when the answer field is empty or missing (default **Back**). |
+
+A field the note type no longer has (renamed or deleted) stays selected and is marked; pick one of
+its fields instead.
+
+For every note type, below the list:
+
 | Setting | What it does |
 |---|---|
 | **Thread tag prefix** | The start of the tag naming the conversation (default `thread::`). |
 | **Turn tag prefix** | The start of the tag giving the turn number (default `thread-step::`). |
 | **Part tag prefix** | The start of the tag giving the part number (default `thread-part::`). |
-| **Question field** | The field holding the interviewer's question (default **Prompt**). |
-| **Answer field** | The field holding your part of the answer (default **Answer**). |
-| **Fallback answer field** | Read when the answer field is empty or missing (default **Back**). |
 | **Position** | Where the button sits: **In the card (else top left)** (the default): where the card's template keeps a place for it, and the top left corner on other cards. Or always a corner of the card area: top right, top left, bottom right or bottom left. A corner chosen in an earlier version of Omnia is kept. |
 | **Show what comes after this card** | Off by default. On: the later parts of this card's turn and the later turns are shown without pressing **Show the rest**; this card's own answer still waits on the question side. |
 
@@ -138,10 +174,12 @@ name reads as its default.
 
 | You see | What to do |
 |---|---|
-| No 💬 button | Check that **Conversation View** is on and that the card's note has a tag starting with the thread prefix (`thread::` by default), then show the next card: the button is drawn when a card is shown. |
+| No 💬 button | Check that Conversation View is on for the card's note type (**Samples** → **Interview Speaking** → **Note type features**) and that the card's note has a tag starting with the thread prefix (`thread::` by default), then show the next card: the button is drawn when a card is shown. |
+| The button is gone from a note type of your own after updating Omnia | Conversation View now runs per note type. Add your note type under **Note type features** and press **Save**. |
+| The button is gone from Interview Speaking cards | Conversation View was switched off in an earlier version of Omnia, and that choice is kept. Tick **Show the button** for the Interview Speaking note type and press **Save**. |
 | The panel says *Nothing to show yet* | No note of the thread has both a turn tag and a part tag. Add `thread-step::<number>` and `thread-part::<number>` to the notes that hold the answers. |
 | A note is missing from the panel | It has no part tag, no turn tag, or a turn or part that is not a whole number (`thread-step::intro`). Notes without a part tag are left out on purpose. |
-| The question or answer is empty | The note type uses other field names. Set **Question field**, **Answer field** and **Fallback answer field** in *Configure…*. |
+| The question or answer is empty | The note type uses other field names. Select it under **Note type features** and pick its **Question field**, **Answer field** and **Fallback answer field**. |
 | Two turns appear in the wrong order | Check their turn tags: each turn needs its own number. |
 | Notes of another conversation appear | They carry the same thread tag. Give each conversation its own name after `thread::`. |
 | The button covers part of your card | Set **Position** to **In the card (else top left)**, or move it to another corner. |

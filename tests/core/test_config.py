@@ -21,6 +21,19 @@ from omnia.core.config.models import OmniaConfig
 from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
 
 
+@pytest.fixture
+def default_on(monkeypatch) -> str:
+    """A registered plugin that is on until switched off (no shipped plugin is, today)."""
+    from omnia.core.plugin import FeaturePlugin
+    from omnia.core.registry import FEATURE_REGISTRY
+
+    class _DefaultOn(FeaturePlugin):
+        enabled_by_default = True
+
+    monkeypatch.setitem(FEATURE_REGISTRY, "default_on", _DefaultOn)
+    return "default_on"
+
+
 class TestConfigRepository:
     def test_loads_bundled_defaults(self, config_repo):
         cfg = config_repo.config
@@ -54,29 +67,40 @@ class TestConfigRepository:
         ):
             assert config_repo.is_enabled(pid) is False
 
-    def test_a_plugin_enabled_by_default_is_on_until_switched_off(self, config_dir):
+    def test_a_plugin_enabled_by_default_is_on_until_switched_off(
+        self, config_dir, default_on
+    ):
         # The collection backend never reads omnia.example.toml, so the plugin CLASS is the
         # only place a default-on can live; a stored toggle still wins.
         repo = ConfigRepository(ConfigLoader(config_dir))
-        assert repo.is_enabled("sample_library") is True
+        assert repo.is_enabled(default_on) is True
 
-        repo.set_enabled("sample_library", False)
+        repo.set_enabled(default_on, False)
 
-        assert repo.is_enabled("sample_library") is False
+        assert repo.is_enabled(default_on) is False
         assert (
-            ConfigRepository(ConfigLoader(config_dir)).is_enabled("sample_library")
-            is False
+            ConfigRepository(ConfigLoader(config_dir)).is_enabled(default_on) is False
         )
 
     def test_a_stored_table_without_enabled_still_falls_back_to_the_default(
-        self, config_dir
+        self, config_dir, default_on
     ):
         # A table holding only a key a newer Omnia wrote is not a decision to switch off.
         (config_dir / "omnia.toml").write_text(
-            "[plugins.sample_library]\nnewer_key = 1\n", encoding="utf-8"
+            f"[plugins.{default_on}]\nnewer_key = 1\n", encoding="utf-8"
         )
 
-        assert ConfigRepository(ConfigLoader(config_dir)).is_enabled("sample_library")
+        assert ConfigRepository(ConfigLoader(config_dir)).is_enabled(default_on)
+
+    def test_stored_enabled_is_only_what_is_stored(self, config_dir, default_on):
+        # No default: it is what reads the switch of a plugin that is gone (ADR-040).
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        assert repo.stored_enabled(default_on) is None
+        assert repo.stored_enabled("thread_view") is None
+
+        repo.set_enabled("thread_view", False)
+
+        assert repo.stored_enabled("thread_view") is False
 
     def test_an_unregistered_plugin_without_a_toggle_is_off(self, config_repo):
         assert config_repo.is_enabled("no_such_plugin") is False

@@ -304,6 +304,15 @@ class FeaturePlugin:
     ai_needs: ClassVar[tuple[AINeed, ...]] = ()
 
     @classmethod
+    def config_sections(cls) -> tuple[str, ...]:
+        """The config sections this plugin owns: its own ``[<id>]``, and any it hosts.
+
+        What Sync offers as "this feature's settings" is read from here, so a section a plugin
+        writes under another name (the Sample Library hosts each sample feature's) travels too.
+        """
+        return (cls.id,)
+
+    @classmethod
     def legacy_ai_choices(
         cls, section: Mapping[str, Any], active: Mapping[str, str]
     ) -> dict[str, AIChoice]:
