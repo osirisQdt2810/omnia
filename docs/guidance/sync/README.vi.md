@@ -16,7 +16,8 @@ không cần AnkiWeb hay file export.
 sổ, gồm hai nửa:
 
 - **This computer** (máy này): công tắc chia sẻ, **ID** của máy (mười một số) và **Access code**
-  (chín số), mỗi cái có nút **Copy**, và nút **New code**.
+  (chín số), mỗi cái có nút **Copy**, và nút **New code**. Ở cuối là dòng **Tailscale**, dành cho
+  hai máy khác mạng (xem mục tiếp theo).
 - **The other computer** (máy kia): gõ hai số mà máy kia hiện, rồi bấm **Check**.
 
 ## Trước khi bắt đầu
@@ -36,16 +37,32 @@ Sync đi **thẳng từ máy này sang máy kia**. Không có server ở giữa,
 | Hai máy ở đâu | Có chạy không? | Cần làm gì |
 |---|---|---|
 | **Cùng một mạng** (cùng Wi-Fi hoặc router ở nhà) | Có | Không cần gì thêm: bật chia sẻ, gõ ID và code, kéo về |
-| **Khác mạng** (hai nhà khác nhau, công ty và nhà, một máy dùng 4G) | **Không**, nếu chỉ có vậy | Cài **Tailscale** trên cả hai máy (bên dưới) |
+| **Khác mạng** (hai nhà khác nhau, công ty và nhà, một máy dùng 4G) | **Không**, nếu chỉ có vậy | Cài **Tailscale** trên cả hai máy từ dòng Tailscale trong Sync (bên dưới) |
 | **Wi-Fi công cộng, Wi-Fi khách hoặc Wi-Fi công ty** | Thường là không, dù chung Wi-Fi | Các mạng này thường chặn các máy nói chuyện với nhau: dùng Tailscale |
 
 **Khác mạng: dùng Tailscale**
 
-1. Cài **Tailscale** (miễn phí, tại tailscale.com) trên **cả hai** máy.
-2. Đăng nhập Tailscale bằng **cùng một tài khoản** trên cả hai máy, và để nó luôn kết nối.
-3. Trên máy chia sẻ, mở lại **Sync** (nếu đang bật chia sẻ thì tắt rồi bật lại) để máy đọc địa
-   chỉ mới. Omnia tự chọn địa chỉ Tailscale, bạn không phải chọn gì.
-4. Dùng ID và code **mới đó** ở máy kia. Từ đó hai máy kết nối được với nhau dù ở bất cứ đâu.
+Sync cài đặt Tailscale giúp bạn. Mở **Sync**: ở cuối phần **This computer** (máy này) có một dòng
+Tailscale cho biết máy đang ở bước nào, kèm một nút cho bước tiếp theo. Làm trên **cả hai** máy,
+cho tới khi cả hai đều báo *Connected* (đã kết nối):
+
+| Dòng Tailscale báo | Cần làm gì |
+|---|---|
+| *To copy between computers on different networks, install Tailscale.* (chưa cài) | Bấm **Install Tailscale** (Cài Tailscale). Omnia tải bộ cài chính thức của Tailscale, kiểm tra nó đầy đủ và không bị sửa, rồi mở nó. Sau đó bạn duyệt: Windows hỏi bộ cài có được thay đổi máy không (chọn **Yes**); macOS hỏi bạn duyệt bộ cài, rồi cho phép system extension và cấu hình VPN của Tailscale. Trên Linux nút này là **Open install page** (Mở trang cài đặt): ở đó Tailscale được cài từ terminal, nên các bước chính thức sẽ mở trong trình duyệt. |
+| *Tailscale is installed, but this computer is not connected through it.* (đã cài, chưa kết nối) | Bấm **Open Tailscale** (Mở Tailscale) rồi đăng nhập: trên Windows từ biểu tượng Tailscale cạnh đồng hồ, trên macOS từ biểu tượng Tailscale trên thanh menu, trên Linux theo hướng dẫn ở trang cài đặt của Tailscale. Dùng **cùng một tài khoản** trên cả hai máy. |
+| *Connected through Tailscale — your ID works from any network.* (đã kết nối) | Không cần gì: máy này đã sẵn sàng. |
+
+Sau đó bấm **Check again** (Kiểm tra lại): khi Sync đang mở, dòng này không tự đổi (mỗi lần mở
+Sync nó được kiểm tra lại).
+
+- **Không có gì được cài ngầm.** Trên mỗi máy, bộ cài cần bạn duyệt, và Tailscale cần bạn đăng
+  nhập.
+- **ID đổi một lần.** Khi máy chia sẻ kết nối, Sync cấp cho nó một ID mới dùng được từ mạng bất kỳ
+  và báo ngay dưới ID. Dùng ID **đó** và code của nó ở máy kia.
+- **Từ đó mạng không còn quan trọng.** Khi Tailscale đã kết nối trên cả hai máy, chúng kết nối
+  được với nhau dù cùng mạng hay khác mạng.
+- **Cùng mạng thì không cần.** Dòng Tailscale cũng nói vậy: hai máy dùng chung Wi-Fi hoặc router
+  chép được mà không cần nó.
 
 **Windows: cho Anki qua tường lửa**
 
@@ -95,8 +112,10 @@ thái: được một deck đã chọn cần (bấm để bỏ lại), bị bỏ
 | Bạn thấy | Nguyên nhân thường gặp |
 |---|---|
 | *Nothing is sharing on that machine right now…* | Máy kia chưa bật chia sẻ, hoặc chưa mở profile |
-| *The other machine did not answer in time. It may be asleep…* | Kiểm tra theo thứ tự: hai máy **khác mạng** mà chưa có Tailscale; đã cài Tailscale nhưng ID được chép **trước** khi Tailscale kết nối (mở lại Sync trên máy chia sẻ để lấy ID mới); **tường lửa Windows** chặn Anki; máy kia đang ngủ |
+| *The other machine did not answer in time. It may be asleep…* | Kiểm tra theo thứ tự: hai máy **khác mạng** mà chưa có Tailscale; đã cài Tailscale nhưng ID được chép **trước** khi Tailscale kết nối (trên máy chia sẻ, bấm **Check again** ở dòng Tailscale hoặc mở lại Sync, rồi dùng ID mới); **tường lửa Windows** chặn Anki; máy kia đang ngủ |
 | *Something answered at that ID, but it was not Omnia…* | Gõ nhầm ID, trùng vào một thứ khác |
 | Thông báo bị khoá | Sai code năm lần; đợi một phút rồi gõ cẩn thận |
 | *The copy stopped part way through. Nothing was added to this collection — try again.* | Mất kết nối giữa chừng. Chưa có gì được thêm, nên thử lại là an toàn |
+| *Could not download …* dưới dòng Tailscale | Việc tải bị ngắt hoặc tệp không khớp với bản Tailscale công bố; không giữ lại gì. Thử lại, hoặc cài Tailscale từ trang web của nó |
+| Dòng Tailscale vẫn báo *chưa kết nối* sau khi đăng nhập | Bấm **Check again**. Nếu vẫn vậy, kiểm tra Tailscale đã được bật trong menu của chính nó |
 | Deck lớn mất vài phút mới hiện phần trăm | Máy chia sẻ đóng gói mọi thứ, kể cả media, trước khi gửi; nó cho phép tới 15 phút |
