@@ -17,7 +17,9 @@ With no note in the editor, step 2 has nothing to reload and the chain never sta
 
 from __future__ import annotations
 
-from omnia.plugins.smart_notes import _release_browser_editor
+from omnia.plugins.smart_notes.integration.editing.browser_menu import (
+    release_browser_editor,
+)
 
 
 class _Editor:
@@ -60,14 +62,14 @@ class TestReleasingTheEditor:
         editor = _Editor()
         started: list = []
 
-        _release_browser_editor(_Browser(editor), lambda: started.append(True))
+        release_browser_editor(_Browser(editor), lambda: started.append(True))
 
         assert editor.saved is True
         assert started == [], "the batch started before the editor had saved"
 
     def test_the_editor_lets_go_of_the_note(self):
         editor = _Editor()
-        _release_browser_editor(_Browser(editor), lambda: None)
+        release_browser_editor(_Browser(editor), lambda: None)
 
         editor.flush()
 
@@ -79,7 +81,7 @@ class TestReleasingTheEditor:
     def test_the_batch_runs_after_the_save_lands(self):
         editor = _Editor()
         started: list = []
-        _release_browser_editor(_Browser(editor), lambda: started.append(True))
+        release_browser_editor(_Browser(editor), lambda: started.append(True))
 
         editor.flush()
 
@@ -91,7 +93,7 @@ class TestReleasingTheEditor:
         editor = _Editor(note=None)
         started: list = []
 
-        _release_browser_editor(_Browser(editor), lambda: started.append(True))
+        release_browser_editor(_Browser(editor), lambda: started.append(True))
 
         assert started == [True]
         assert editor.saved is False
@@ -103,14 +105,14 @@ class TestItNeverCostsTheBatch:
     def test_no_browser_still_runs_the_batch(self):
         started: list = []
 
-        _release_browser_editor(None, lambda: started.append(True))
+        release_browser_editor(None, lambda: started.append(True))
 
         assert started == [True]
 
     def test_a_browser_with_no_editor_still_runs_the_batch(self):
         started: list = []
 
-        _release_browser_editor(_Browser(None), lambda: started.append(True))
+        release_browser_editor(_Browser(None), lambda: started.append(True))
 
         assert started == [True]
 
@@ -121,7 +123,7 @@ class TestItNeverCostsTheBatch:
 
         started: list = []
 
-        _release_browser_editor(_Browser(_Refuses()), lambda: started.append(True))
+        release_browser_editor(_Browser(_Refuses()), lambda: started.append(True))
 
         assert started == [True]
 
@@ -132,7 +134,7 @@ class TestItNeverCostsTheBatch:
 
         editor = _Stuck()
         started: list = []
-        _release_browser_editor(_Browser(editor), lambda: started.append(True))
+        release_browser_editor(_Browser(editor), lambda: started.append(True))
 
         editor.flush()
 
