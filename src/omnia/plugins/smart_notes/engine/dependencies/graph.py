@@ -366,8 +366,9 @@ class FieldGraph:
         canvas is precisely how the user SEES and breaks the cycle (e.g. Auto-prompt wrote two
         prompts that reference each other). A back-edge — a prerequisite still on the current DFS
         stack — is skipped for the depth, so layering always terminates and every node gets a
-        column. Generation ordering (:func:`~omnia.plugins.smart_notes.engine.dependencies.ordering.order_rules`)
-        and the save backstop (:func:`~omnia.gui.smart_notes.html.cycle_error_for_config` →
+        column. Generation ordering
+        (:func:`~omnia.plugins.smart_notes.engine.dependencies.ordering.order_rules`) and the save
+        backstop (:func:`~omnia.gui.smart_notes.html.cycle_error_for_config` →
         :meth:`validate_acyclic`) reject cycles separately, so correctness never relies on this.
 
         Returns:
@@ -572,7 +573,8 @@ class FieldGraph:
             target_field: The field whose incoming edges to read.
 
         Returns:
-            A :class:`~omnia.plugins.smart_notes.engine.dependencies.consistency.NodeEdgeSet` for the field.
+            A :class:`~omnia.plugins.smart_notes.engine.dependencies.consistency.NodeEdgeSet` for
+            the field.
         """
         from omnia.plugins.smart_notes.engine.dependencies.consistency import (
             NodeEdgeSet,

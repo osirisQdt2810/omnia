@@ -158,8 +158,9 @@ def reconcile_field_deps(
       ``"hard"`` when the classifier returned no kind for it).
 
     The persisted classifier kind survives
-    :meth:`~omnia.plugins.smart_notes.engine.dependencies.graph.FieldGraph.from_config`'s recompute precisely
-    because it is an EXPLICIT entry (a bare derived ref defaults to hard) — decision B1.
+    :meth:`~omnia.plugins.smart_notes.engine.dependencies.graph.FieldGraph.from_config`'s
+    recompute precisely because it is an EXPLICIT entry (a bare derived ref defaults to hard) —
+    decision B1.
 
     Args:
         prompt: The field's NEW prompt template (its ``{{refs}}`` define the live edge set).

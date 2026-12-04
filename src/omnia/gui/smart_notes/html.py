@@ -475,9 +475,9 @@ def cycle_error_for_config(config: SmartNotesNoteTypeConfig) -> str:
     ``would_create_cycle`` precheck on Apply is complete given a fresh graph, but a cyclic
     prompt+deps could still land in a row via any bug / stale graph. The save path calls this so a
     deadlocking config is never persisted. Pure: builds the effective :class:`FieldGraph` and runs
-    its :meth:`~omnia.plugins.smart_notes.engine.dependencies.graph.FieldGraph.validate_acyclic` guard, which
-    considers only HARD edges — a soft cycle (two fields that optionally reference each other) is
-    generatable and must NOT block saving. Unit-tests headless.
+    its :meth:`~omnia.plugins.smart_notes.engine.dependencies.graph.FieldGraph.validate_acyclic`
+    guard, which considers only HARD edges — a soft cycle (two fields that optionally reference
+    each other) is generatable and must NOT block saving. Unit-tests headless.
 
     Args:
         config: The note type's smart-notes config (with each field's ``depends_on``).
