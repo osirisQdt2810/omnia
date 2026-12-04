@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from omnia.plugins.sample_library.features.thread_view.config import ThreadViewSettings
+from omnia.plugins.sample_library.features.thread_view.config import (
+    ThreadViewNoteType,
+    ThreadViewSettings,
+)
 from omnia.plugins.sample_library.features.thread_view.domain import ThreadSpec
 
 _SPEC = ThreadSpec()
@@ -118,3 +121,24 @@ class TestThreadTag:
     def test_the_prefix_and_the_id(self):
         assert _SPEC.thread_tag("mock-01") == "thread::mock-01"
         assert ThreadSpec(thread_prefix="conv::").thread_tag("a") == "conv::a"
+
+
+class TestWithFields:
+    """A note type's entry names its own fields; the tags stay the feature's (ADR-040)."""
+
+    def test_the_entrys_fields_replace_the_spec_fields_only(self):
+        spec = ThreadSpec(thread_prefix="conv::").with_fields(
+            ThreadViewNoteType(question_field="Front", answer_field="Back")
+        )
+
+        assert spec.thread_prefix == "conv::"
+        assert (spec.question_field, spec.answer_field, spec.fallback_field) == (
+            "Front",
+            "Back",
+            "Back",
+        )
+
+    def test_a_blank_or_missing_name_reads_as_its_default(self):
+        spec = _SPEC.with_fields(ThreadViewNoteType(question_field=" "))
+        assert spec.question_field == "Prompt"
+        assert _SPEC.with_fields(None) == _SPEC
