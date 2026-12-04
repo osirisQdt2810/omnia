@@ -32,7 +32,7 @@ from typing import Any, Optional
 
 from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
-from omnia.core.reviewer.voice_input import ORDER
+from omnia.core.reviewer.voice_input import NUMBER, ORDER, Resolution, VoiceInput
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.voice_answer.domain.answer import ModelAnswer
 from omnia.plugins.voice_answer.domain.answer_source import ModelAnswerResolver
@@ -153,7 +153,7 @@ class VoiceController:
         checker: AnswerChecker,
         on_change: Callable[[], None] = lambda: None,
         button: Optional[RecordButton] = None,
-        voice_input: Any = None,
+        voice_input: Optional[VoiceInput] = None,
     ) -> None:
         self._settings = settings
         self._answers = ModelAnswerResolver(settings)
@@ -431,7 +431,7 @@ class VoiceController:
             return
         self._deliver_display(card, text, confidence, language)
 
-    def _answered_by_page(self, text: str, resolution: Any) -> None:
+    def _answered_by_page(self, text: str, resolution: Resolution) -> None:
         """The page took the answer: it picks, orders or types it, and grades it itself."""
         if not resolution.understood:
             self._not_understood(resolution.kind)
@@ -448,6 +448,11 @@ class VoiceController:
             hint = t(
                 "Say every line's number, in order: for example “three, one, two”.",
                 "Hãy nói số của mọi dòng, theo thứ tự: ví dụ “ba, một, hai”.",
+            )
+        elif kind == NUMBER:
+            hint = t(
+                "Didn't catch a value: say just the value, for example “forty-two”.",
+                "Chưa nghe ra giá trị: hãy chỉ nói giá trị, ví dụ “bốn mươi hai”.",
             )
         else:
             hint = t(

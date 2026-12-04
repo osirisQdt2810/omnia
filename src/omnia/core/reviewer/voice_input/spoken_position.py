@@ -52,6 +52,8 @@ LEAD_IN = frozenset(
         "lựa",
         "tôi",
         "em",
+        "nghĩ",
+        "nghi",
     }
 )
 #: Ordinals, by position (``thứ`` + a digit word is read as an ordinal too).

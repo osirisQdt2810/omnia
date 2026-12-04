@@ -410,11 +410,15 @@ window.LQ.chips();
      as the tap or the key would be. One listener per page, pointed at the card on screen. */
   function aloud(kind, options, apply) {
     if (!live) return;
+    var m = L.mastery(), card = m ? m.card_id : null;
+    var data = {kind: kind, options: options};
+    if (card) data.card_id = card;
     try {
-      pycmd("omnia:" + JSON.stringify({plugin: "voice_input", op: "expect",
-        data: {kind: kind, options: options}}));
+      pycmd("omnia:" + JSON.stringify({plugin: "voice_input", op: "expect", data: data}));
     } catch (e) { return; }
     window.lqVoice = function (d) {
+      // Said to this card only: an answer for another card (a late one) changes nothing here.
+      if (card && d.card_id !== undefined && String(d.card_id) !== String(card)) return;
       if (root.isConnected && !state.done && d.understood) apply(d);
     };
     if (!window.lqVoiceListening) {
@@ -484,8 +488,16 @@ window.LQ.chips();
       check();
     });
     go.addEventListener("click", check);
-    aloud("number", [], function (d) {
-      input.value = d.dont_know ? "" : typeof d.value === "number" ? String(d.value) : d.text;
+    /* The words that answer it besides a number: Accept's other spellings, and True/False
+       for a boolean. Anything else said is not understood, and Voice Answer asks again. */
+    var words = acc.also.concat(typeof acc.value === "boolean" ? ["true", "false"] : []);
+    aloud("number", words, function (d) {
+      var value = d.dont_know ? "" : typeof d.value === "number" ? String(d.value) : d.text;
+      // A sentence that is no value is never checked (it would fail at once): the box stays
+      // armed, for a key or the next spoken answer.
+      var word = words.indexOf(squash(value)) >= 0;
+      if (!d.dont_know && typeof d.value !== "number" && !word && !matches(value, acc)) return;
+      input.value = value;
       check();
     });
     function check() {

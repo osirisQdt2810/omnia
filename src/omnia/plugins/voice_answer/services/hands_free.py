@@ -193,6 +193,9 @@ class HandsFreeController(VoiceController):
             self._reset()
             return
         # A question that waited for its audio already holds Auto Flip; one pressed has not.
+        # A re-listen after an answer that placed nothing comes from ERROR and holds again:
+        # harmless only because Auto Flip's hold is a flag, not a count (a counted hold would
+        # then need as many releases, and its timer would never run).
         held = self._phase == WAITING
         try:
             self._recorder.start()

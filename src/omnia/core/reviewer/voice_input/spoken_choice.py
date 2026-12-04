@@ -11,7 +11,7 @@
    exactly as the card does, so a near match still picks it; two close options pick neither.
 
 "I don't know" (and "0", "skip", "không biết", "bỏ qua") is :data:`DONT_KNOW`: a card that
-offers "0 = I don't know" takes it as that.
+offers "0 = I don't know" takes it as that, unless an option is itself called that.
 """
 
 from __future__ import annotations
@@ -66,11 +66,11 @@ class SpokenChoice:
         said = words_of(text)
         if not said or not options:
             return None
-        if tuple(said) in DONT_KNOW_PHRASES:
-            return DONT_KNOW
         written = self._written(said, options)
         if written is not None:
-            return written
+            return written  # before "I don't know": an option may be called "pass"
+        if tuple(said) in DONT_KNOW_PHRASES:
+            return DONT_KNOW
         position = self._positions.of_phrase(text, len(options))
         if position is not None:
             return DONT_KNOW if position == 0 else position - 1

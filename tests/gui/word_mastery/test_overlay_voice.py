@@ -80,6 +80,18 @@ class TestAChoiceSaidAloud:
         assert "omw-ov__option--wrong" not in " ".join(classes)
         assert [m.split(":")[3:5] for m in sent] == [["0", "1"]]
 
+    def test_an_answer_without_an_index_is_a_miss_not_a_stuck_card(self, run_in_page):
+        classes, sent = run_in_page(
+            _PAGE,
+            OVERLAY_LIB_JS,
+            _render(_CHOICE),
+            "say({card_id: 7, understood: true, dont_know: false, index: null});",
+            _OPTIONS,
+        )
+
+        assert "omw-ov__option--wrong" not in " ".join(classes)
+        assert [m.split(":")[3:5] for m in sent] == [["0", "1"]]
+
     def test_an_answer_for_another_card_or_not_understood_is_ignored(self, run_in_page):
         _classes, sent = run_in_page(
             _PAGE,
