@@ -54,7 +54,7 @@ Ba tag đặt một note vào một cuộc hội thoại:
 
 | Tag | Nghĩa là | Ví dụ |
 |---|---|---|
-| `thread::<tên>` | cuộc hội thoại mà note thuộc về | `thread::amazon-01` |
+| `thread::<tên>` | cuộc hội thoại mà note thuộc về | `thread::mock-01` |
 | `thread-step::<số>` | lượt: số thứ tự câu hỏi của người phỏng vấn | `thread-step::2` hoặc `thread-step::02` |
 | `thread-part::<số>` | note giữ phần nào của câu trả lời | `thread-part::1` |
 
@@ -77,11 +77,11 @@ Một buổi phỏng vấn ba lượt, câu trả lời thứ hai chia làm hai 
 
 | Note | Tag | Prompt | Answer |
 |---|---|---|---|
-| 1 | `thread::amazon-01` `thread-step::1` `thread-part::1` | Why do you want to join us? | Because I like building for customers. |
-| 2 | `thread::amazon-01` `thread-step::2` `thread-part::1` | Tell me about a project you led. | Last year I led a migration… |
-| 3 | `thread::amazon-01` `thread-step::2` `thread-part::2` | Tell me about a project you led. | In the end we cut costs by a third. |
-| 4 | `thread::amazon-01` `thread-step::2` | Tell me about a project you led. | (cả câu trả lời, để nói một lèo) |
-| 5 | `thread::amazon-01` `thread-step::3` `thread-part::1` | Do you have questions for us? | What does a first week look like? |
+| 1 | `thread::mock-01` `thread-step::1` `thread-part::1` | Why do you want to join us? | Because I like building for customers. |
+| 2 | `thread::mock-01` `thread-step::2` `thread-part::1` | Tell me about a project you led. | Last year I led a migration… |
+| 3 | `thread::mock-01` `thread-step::2` `thread-part::2` | Tell me about a project you led. | In the end we cut costs by a third. |
+| 4 | `thread::mock-01` `thread-step::2` | Tell me about a project you led. | (cả câu trả lời, để nói một lèo) |
+| 5 | `thread::mock-01` `thread-step::3` `thread-part::1` | Do you have questions for us? | What does a first week look like? |
 
 Khi ôn note 3 ở mặt câu hỏi, bảng hiện:
 

@@ -56,7 +56,7 @@ Three tags place a note in a conversation:
 
 | Tag | Means | Example |
 |---|---|---|
-| `thread::<name>` | the conversation the note belongs to | `thread::amazon-01` |
+| `thread::<name>` | the conversation the note belongs to | `thread::mock-01` |
 | `thread-step::<number>` | the turn: the interviewer's question number | `thread-step::2` or `thread-step::02` |
 | `thread-part::<number>` | which part of the answer the note holds | `thread-part::1` |
 
@@ -78,11 +78,11 @@ An interview with three turns, the second answer split in two:
 
 | Note | Tags | Prompt | Answer |
 |---|---|---|---|
-| 1 | `thread::amazon-01` `thread-step::1` `thread-part::1` | Why do you want to join us? | Because I like building for customers. |
-| 2 | `thread::amazon-01` `thread-step::2` `thread-part::1` | Tell me about a project you led. | Last year I led a migration… |
-| 3 | `thread::amazon-01` `thread-step::2` `thread-part::2` | Tell me about a project you led. | In the end we cut costs by a third. |
-| 4 | `thread::amazon-01` `thread-step::2` | Tell me about a project you led. | (the whole answer, to say in one go) |
-| 5 | `thread::amazon-01` `thread-step::3` `thread-part::1` | Do you have questions for us? | What does a first week look like? |
+| 1 | `thread::mock-01` `thread-step::1` `thread-part::1` | Why do you want to join us? | Because I like building for customers. |
+| 2 | `thread::mock-01` `thread-step::2` `thread-part::1` | Tell me about a project you led. | Last year I led a migration… |
+| 3 | `thread::mock-01` `thread-step::2` `thread-part::2` | Tell me about a project you led. | In the end we cut costs by a third. |
+| 4 | `thread::mock-01` `thread-step::2` | Tell me about a project you led. | (the whole answer, to say in one go) |
+| 5 | `thread::mock-01` `thread-step::3` `thread-part::1` | Do you have questions for us? | What does a first week look like? |
 
 Reviewing note 3 on the question side, the panel shows:
 

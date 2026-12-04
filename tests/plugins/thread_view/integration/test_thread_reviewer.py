@@ -58,12 +58,12 @@ class _Col:
 
 def _thread() -> list[_Note]:
     return [
-        _Note(1, ["thread::amazon", "thread-step::01", "thread-part::1"], Prompt="Why us?", Answer="Because."),
-        _Note(2, ["thread::amazon", "thread-step::02", "thread-part::1"], Prompt="A project?", Answer="First, …"),
-        _Note(3, ["thread::amazon", "thread-step::02", "thread-part::2"], Prompt="A project?", Answer="", Back="Then …"),
-        _Note(4, ["thread::amazon", "thread-step::02"], Prompt="A project?", Answer="Whole answer"),
-        _Note(5, ["thread::amazon", "thread-step::03", "thread-part::1"], Prompt="Questions?", Answer="Yes."),
-        _Note(6, ["thread::google", "thread-step::01", "thread-part::1"], Prompt="Other", Answer="x"),
+        _Note(1, ["thread::mock", "thread-step::01", "thread-part::1"], Prompt="Why us?", Answer="Because."),
+        _Note(2, ["thread::mock", "thread-step::02", "thread-part::1"], Prompt="A project?", Answer="First, …"),
+        _Note(3, ["thread::mock", "thread-step::02", "thread-part::2"], Prompt="A project?", Answer="", Back="Then …"),
+        _Note(4, ["thread::mock", "thread-step::02"], Prompt="A project?", Answer="Whole answer"),
+        _Note(5, ["thread::mock", "thread-step::03", "thread-part::1"], Prompt="Questions?", Answer="Yes."),
+        _Note(6, ["thread::drill", "thread-step::01", "thread-part::1"], Prompt="Other", Answer="x"),
         _Note(7, ["vocab"], Front="word"),
     ]  # fmt: skip
 
@@ -149,7 +149,7 @@ class TestLoad:
     def test_returns_the_threads_turns_with_one_search(self, web, col):
         reply = _load(web, "omnia:thread_view:load:2:question")
 
-        assert col.searches == ['"tag:thread::amazon"']
+        assert col.searches == ['"tag:thread::mock"']
         assert sorted(set(col.reads)) == [1, 2, 3, 4, 5]
         assert reply["ok"] is True
         assert [t["step"] for t in reply["turns"]] == [1, 2, 3]
