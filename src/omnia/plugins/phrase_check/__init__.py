@@ -18,6 +18,11 @@ which reads as the tool being unreliable rather than as sampling.
 **This plugin serves the clippers and has no reviewer surface of its own.** Everything it does is
 reached from a selection in a browser or on the desktop, through the same loopback service
 ``word_lookup`` already runs — one socket, one place a clipper has to be told about.
+
+Layered: :mod:`.domain` (pure: the correction, the prompt, the saved card, the payload a clipper
+renders), :mod:`.services` (the checker and its cache), :mod:`.integration` (saving a correction
+into the collection), :mod:`.config` (the settings model). This module is the plugin and the two
+services it publishes.
 """
 
 from __future__ import annotations
@@ -39,8 +44,8 @@ from omnia.plugins.phrase_check.domain.correction import (
     MAX_FIXES_SHOWN,
     MODES,
     WRITTEN,
-    Correction,
 )
+from omnia.plugins.phrase_check.domain.payload import as_payload
 from omnia.plugins.phrase_check.domain.prompt import language_name
 from omnia.plugins.phrase_check.integration import library
 from omnia.plugins.phrase_check.services.cache import (
@@ -340,47 +345,3 @@ def _mode(requested: str, settings: PhraseCheckSettings) -> str:
         return requested
     configured = str(getattr(settings, "default_mode", WRITTEN) or WRITTEN)
     return configured if configured in MODES else WRITTEN
-
-
-def as_payload(
-    correction: Correction, *, shown: int = DEFAULT_FIXES_SHOWN
-) -> dict[str, Any]:
-    """A correction as the clippers render it.
-
-    The highlighted runs are computed HERE and sent, rather than sending both sentences and
-    letting each clipper diff them: two implementations of "which words changed" is two answers
-    to a question with one right one, and the web and desktop panels would slowly disagree.
-
-    Every fix travels, and ``shown`` says how many of them a PANEL should list. The list is not
-    truncated here on purpose: the same answer is what a saved card is built from, and a card is
-    for coming back to — cutting the tail off before it is stored would lose the fixes nobody
-    had room for, which are exactly the ones worth a second look.
-
-    Args:
-        correction: What the model said.
-        shown: How many fixes the panel should list, most important first.
-    """
-    return {
-        "original": correction.original,
-        "rewritten": correction.rewritten,
-        "mode": correction.mode,
-        "already_good": correction.already_good,
-        # The phrase was in another language and `rewritten` is its translation.
-        "translated": correction.translated,
-        "changed": correction.changed,
-        # How many of `fixes` a panel should list. A clipper slices; nothing is dropped here.
-        "shown": max(1, int(shown)),
-        "fixes": [
-            {
-                "before": fix.before,
-                "after": fix.after,
-                "why": fix.why,
-                "kind": fix.kind,
-                "is_deletion": fix.is_deletion,
-            }
-            for fix in correction.fixes
-        ],
-        # ``[[text, is_new], …]`` — joined in order it is exactly ``rewritten``, so a panel that
-        # renders the runs cannot show a sentence nobody wrote.
-        "highlight": [[text, is_new] for text, is_new in correction.highlighted()],
-    }

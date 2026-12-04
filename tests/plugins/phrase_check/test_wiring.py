@@ -27,7 +27,6 @@ from omnia.plugins.phrase_check import (
     PhraseCheckPlugin,
     _fixes_shown,
     _mode,
-    as_payload,
 )
 from omnia.plugins.phrase_check.config import PhraseCheckSettings
 from omnia.plugins.phrase_check.domain.correction import (
@@ -38,6 +37,7 @@ from omnia.plugins.phrase_check.domain.correction import (
     WRITTEN,
     parse,
 )
+from omnia.plugins.phrase_check.domain.payload import as_payload
 
 
 def _correction(payload: Optional[dict[str, Any]] = None, original: str = ""):
