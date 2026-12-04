@@ -12,10 +12,6 @@ modules' names (``ai``, ``cloze``, ``cloze_audio``) included.
 
 from __future__ import annotations
 
-# Import every builtin tool module for its registration side effect (must come first: the
-# registry is populated by these imports).
-from omnia.plugins.smart_notes.engine.tools import ai, cloze, cloze_audio
-from omnia.plugins.smart_notes.engine.tools.ai import AiTool
 from omnia.plugins.smart_notes.engine.tools.base import (
     INPUT_KIND_EXTENSIONS,
     INPUT_KINDS,
@@ -30,14 +26,19 @@ from omnia.plugins.smart_notes.engine.tools.base import (
     ToolRequest,
     resolve_media_dir,
 )
-from omnia.plugins.smart_notes.engine.tools.cloze import (
+
+# Import every builtin tool module for its registration side effect (the registry is populated
+# by these imports, in this order).
+from omnia.plugins.smart_notes.engine.tools.builtin import ai, cloze, cloze_audio
+from omnia.plugins.smart_notes.engine.tools.builtin.ai import AiTool
+from omnia.plugins.smart_notes.engine.tools.builtin.cloze import (
     FORMATS,
     ClozeParams,
     ClozeRewriter,
     ClozeTool,
     cloze_format,
 )
-from omnia.plugins.smart_notes.engine.tools.cloze_audio import (
+from omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio import (
     ClozeAudioParams,
     ClozeAudioTool,
     ClozeMaskPlanner,

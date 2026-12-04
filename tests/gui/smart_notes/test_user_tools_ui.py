@@ -631,7 +631,7 @@ class TestTheTestRunIsRepresentative:
         The shared resolver still exists and is still the ONE way the real folder is found — it
         is simply not what the test path uses.
         """
-        import omnia.plugins.smart_notes.engine.service as service
+        import omnia.plugins.smart_notes.engine.execution.service as service
         from omnia.plugins.smart_notes.engine.tools import resolve_media_dir
 
         assert service.resolve_media_dir is resolve_media_dir

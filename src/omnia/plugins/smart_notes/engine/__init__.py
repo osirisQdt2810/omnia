@@ -15,7 +15,22 @@ than its submodules. No Anki imports — the whole engine unit-tests headless.
 
 from __future__ import annotations
 
-from omnia.plugins.smart_notes.engine.batching import (
+from omnia.plugins.smart_notes.engine.dependencies.consistency import (
+    ConsistencyResult,
+    NodeEdgeSet,
+    validate_prompt_syntax,
+)
+from omnia.plugins.smart_notes.engine.dependencies.graph import (
+    FieldGraph,
+    FieldNode,
+    GraphEdge,
+)
+from omnia.plugins.smart_notes.engine.dependencies.ordering import (
+    SmartNotesCycleError,
+    order_rule_levels,
+    order_rules,
+)
+from omnia.plugins.smart_notes.engine.execution.batching import (
     SOLO_PLANNER,
     FieldBatchRunner,
     FieldWork,
@@ -24,10 +39,11 @@ from omnia.plugins.smart_notes.engine.batching import (
     WaveTask,
     run_wave,
 )
-from omnia.plugins.smart_notes.engine.consistency import (
-    ConsistencyResult,
-    NodeEdgeSet,
-    validate_prompt_syntax,
+from omnia.plugins.smart_notes.engine.execution.note_run import NoteRun
+from omnia.plugins.smart_notes.engine.execution.service import (
+    BlockedField,
+    FailedField,
+    GenerationService,
 )
 from omnia.plugins.smart_notes.engine.generators import (
     GenerationResult,
@@ -38,23 +54,12 @@ from omnia.plugins.smart_notes.engine.generators import (
     TextGenerator,
     TTSGenerator,
 )
-from omnia.plugins.smart_notes.engine.graph import (
-    FieldGraph,
-    FieldNode,
-    GraphEdge,
-)
 from omnia.plugins.smart_notes.engine.interpolation import (
     extract_field_refs,
     interpolate,
     validate_brace_syntax,
 )
 from omnia.plugins.smart_notes.engine.markdown import convert_markdown_to_html
-from omnia.plugins.smart_notes.engine.note_run import NoteRun
-from omnia.plugins.smart_notes.engine.ordering import (
-    SmartNotesCycleError,
-    order_rule_levels,
-    order_rules,
-)
 from omnia.plugins.smart_notes.engine.rules import (
     applies_to_deck,
     blocking_prerequisites,
@@ -64,11 +69,6 @@ from omnia.plugins.smart_notes.engine.rules import (
     in_deck_scope,
     reconcile_field_deps,
     should_skip_rule,
-)
-from omnia.plugins.smart_notes.engine.service import (
-    BlockedField,
-    FailedField,
-    GenerationService,
 )
 from omnia.plugins.smart_notes.engine.tools import (
     Empty,

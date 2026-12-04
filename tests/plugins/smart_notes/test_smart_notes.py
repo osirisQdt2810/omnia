@@ -1036,7 +1036,9 @@ class TestGenerateNoteBlocking:
         mattering the moment no tool in the chain opens them.
         """
         from omnia.plugins.smart_notes.config import SmartNotesFieldConfig
-        from omnia.plugins.smart_notes.engine.note_run import blocking_prerequisites
+        from omnia.plugins.smart_notes.engine.execution.note_run import (
+            blocking_prerequisites,
+        )
         from omnia.plugins.smart_notes.engine.rules import compile_field_rule
 
         shared = dict(
@@ -1057,7 +1059,9 @@ class TestGenerateNoteBlocking:
         # The kind override must survive the new filter: a source the chain DOES read, marked
         # soft in the graph, orders without blocking exactly as before.
         from omnia.plugins.smart_notes.config import SmartNotesFieldConfig
-        from omnia.plugins.smart_notes.engine.note_run import blocking_prerequisites
+        from omnia.plugins.smart_notes.engine.execution.note_run import (
+            blocking_prerequisites,
+        )
         from omnia.plugins.smart_notes.engine.rules import compile_field_rule
 
         config = SmartNotesFieldConfig(
@@ -1081,7 +1085,9 @@ class TestGenerateNoteBlocking:
         that is one paid request per note plus content to clean up.
         """
         from omnia.plugins.smart_notes.config import SmartNotesFieldConfig
-        from omnia.plugins.smart_notes.engine.note_run import blocking_prerequisites
+        from omnia.plugins.smart_notes.engine.execution.note_run import (
+            blocking_prerequisites,
+        )
         from omnia.plugins.smart_notes.engine.rules import compile_field_rule
 
         config = SmartNotesFieldConfig(

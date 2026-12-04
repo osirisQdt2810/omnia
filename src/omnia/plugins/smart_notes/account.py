@@ -20,7 +20,7 @@ from omnia.core.providers.views.accounts import (
     central_models,
     llm_default_model,
 )
-from omnia.plugins.smart_notes.engine.voice_pick import RandomVoice
+from omnia.plugins.smart_notes.engine.voice.voice_pick import RandomVoice
 
 if TYPE_CHECKING:
     from omnia.core.config.models import LLMSettings, TTSSettings

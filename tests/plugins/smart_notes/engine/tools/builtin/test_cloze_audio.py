@@ -35,7 +35,6 @@ from omnia.plugins.smart_notes.config import (
 )
 from omnia.plugins.smart_notes.engine import compile_field_rule
 from omnia.plugins.smart_notes.engine.generators import ResolvedVoice
-from omnia.plugins.smart_notes.engine.language import LanguageGuess
 from omnia.plugins.smart_notes.engine.rules import rule_prerequisites
 from omnia.plugins.smart_notes.engine.tools import (
     ClozeAudioTool,
@@ -53,6 +52,7 @@ from omnia.plugins.smart_notes.engine.tools import (
     tools_catalog,
 )
 from omnia.plugins.smart_notes.engine.tools.pipeline import ToolAttempt
+from omnia.plugins.smart_notes.engine.voice.language import LanguageGuess
 from tests.conftest import FakeLLMProvider
 
 _RATE = 22050
@@ -651,7 +651,7 @@ class TestNeverSpeaksTheAnswer:
 
     def test_an_unexpected_bug_still_raises_rather_than_declines(self, monkeypatch):
         # Even a plain programming error must not become "let the next tool speak it".
-        import omnia.plugins.smart_notes.engine.tools.cloze_audio as module
+        import omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio as module
 
         def _boom(*args, **kwargs):
             raise RuntimeError("unexpected")
