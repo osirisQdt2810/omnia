@@ -38,12 +38,16 @@ interval:
 
 The stage a card showed is recorded on the card when it is answered (configured note types
 only), as the anchor of the stage hysteresis; that write joins the answer's own undo step.
+
+Layered: :mod:`.domain` (pure: memory and stages, grading, the relation sweep plan, the setup
+checks, the answer overlay's settings, questions and text), :mod:`.integration` (the collection
+sweeper, the answer overlay at review time, and the template bridge), :mod:`.config` (the
+settings model), ``gui/word_mastery`` (the settings dialog and the overlay's web assets). This
+module is the plugin and its hooks.
 """
 
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass
 from typing import Any, Optional, cast
 
 from omnia.core import anki_compat, services
@@ -60,7 +64,6 @@ from omnia.plugins.word_mastery.domain.logic import (
     FormatPolicy,
     MasteryPolicy,
     MasteryReport,
-    MasteryStage,
     NoteTypeRoles,
     RelationGate,
     SupportedFormats,
@@ -79,6 +82,7 @@ from omnia.plugins.word_mastery.integration.sweeper import (
     CollectionSweeper,
     SweepRunner,
 )
+from omnia.plugins.word_mastery.integration.template_bridge import _Shown, mastery_js
 
 logger = get_logger()
 
@@ -94,25 +98,6 @@ _REVIEW_KINDS = ("reviewQuestion", "reviewAnswer")
 _FIRST_SWEEP_DELAY_MS = 2000
 # Published by other plugins (core.services, ADR-019) — asked for by NAME, never imported.
 _AUTO_FLIP_SERVICE = "auto_flip.runtime"
-
-
-def mastery_js(payload: dict[str, Any]) -> str:
-    """The statement pair that publishes ``window.omniaMastery`` and announces it."""
-    encoded = json.dumps(payload)
-    return (
-        f"window.omniaMastery = {encoded}; "
-        'document.dispatchEvent(new CustomEvent("omnia:mastery", '
-        f"{{detail: {encoded}}}));"
-    )
-
-
-@dataclass(frozen=True)
-class _Shown:
-    """What the card on screen was told, kept until it is answered."""
-
-    card_id: int
-    report: MasteryReport
-    stored_stage: Optional[MasteryStage]
 
 
 @register("word_mastery")
