@@ -22,6 +22,7 @@ from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.windows import GuideWindows
 from omnia.gui.settings.categories import category_order, category_style
 from omnia.gui.settings.config_panel import panel_payload
+from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
     describe_shortcut,
@@ -207,6 +208,8 @@ class SettingsDialog(WebDialog):
             category=category_key(plugin.group, self._category_names),
             accent=(style.accent_from, style.accent_to),
             describe_shortcut=describe_shortcut,
+            # Read once per panel, on the main thread (it is cheap), for the pickers.
+            choices=CollectionChoices.read(),
         )
 
     def _on_capture_shortcut(self, data: dict[str, Any]) -> None:

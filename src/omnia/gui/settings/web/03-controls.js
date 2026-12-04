@@ -1,7 +1,8 @@
   /**
    * Settings page — part 3 of 5 of the page IIFE: the config panel's element
-   * handles and the simple controls (switch, segmented, dropdown, slider, shortcut). Each control
-   * is a function from a field payload to `{node, read}`; 05-panel registers them in `CONTROLS`.
+   * handles and the simple controls (switch, segmented, dropdown, slider, picker, shortcut). Each
+   * control is a function from a field payload to `{node, read}`; 05-panel registers them in
+   * `CONTROLS`.
    */
 
   // ======================================================================================
@@ -47,6 +48,9 @@
     const btn = drop.querySelector(".omnia-drop-btn");
     if (list) { list.hidden = true; }
     if (btn) { btn.setAttribute("aria-expanded", "false"); btn.focus(); }
+    // A picker's box keeps the focus it has: it is where the name is typed.
+    const combo = drop.querySelector('[role="combobox"]');
+    if (combo) { combo.setAttribute("aria-expanded", "false"); }
     return true;
   }
 
@@ -286,6 +290,137 @@
     row.appendChild(input);
     row.appendChild(readout);
     return {node: row, read: function () { return picked; }};
+  }
+
+  /**
+   * A deck or a note type, picked from the collection's own names: type to narrow the list, then
+   * pick one. With `allowNew`, a name the collection does not have may be kept as typed — the
+   * feature creates it the first time it is used. A stored name that is not in the collection is
+   * kept, and the line under the control says so, rather than being swapped for the first name
+   * the list happens to offer.
+   * @param {!Object} field The field payload: `options` (the collection's names), `allowNew`.
+   * @return {{node: !Element, read: function(): *}}
+   */
+  function pickerControl(field) {
+    const root = el("div", "omnia-pick");
+    const drop = el("div", "omnia-drop");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "omnia-input omnia-pick-input";
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-expanded", "false");
+    input.placeholder = field.allowNew
+      ? t("Pick one, or type a new name", "Chọn một mục, hoặc gõ tên mới")
+      : t("Pick one", "Chọn một mục");
+    const list = el("div", "omnia-drop-list");
+    list.setAttribute("role", "listbox");
+    list.hidden = true;
+    const note = el("div", "omnia-pick-note");
+    const options = field.options || [];
+    let value = String(field.value || "");
+    input.value = value;
+
+    // Whether the name is one this collection has, said under the control.
+    const describe = function () {
+      const absent = value !== "" && options.indexOf(value) < 0;
+      let state = "";
+      note.textContent = "";
+      if (absent && field.allowNew) {
+        state = "new";
+        note.textContent = t(
+          "Not in this collection yet: created the first time it is used.",
+          "Chưa có trong bộ sưu tập: được tạo ở lần dùng đầu tiên."
+        );
+      } else if (absent) {
+        state = "missing";
+        note.textContent = t(
+          "Not in this collection: kept as it is.",
+          "Không có trong bộ sưu tập: được giữ nguyên."
+        );
+      }
+      note.hidden = !absent;
+      root.setAttribute("data-state", state);
+    };
+
+    const close = function () {
+      if (drop.classList.contains("omnia-open")) {
+        closeOpenDropdown();
+      }
+      input.setAttribute("aria-expanded", "false");
+    };
+
+    // Typed text becomes the value only where it may: a name the collection has, or with
+    // `allowNew` any name. Otherwise the box goes back to the value it had.
+    const commit = function () {
+      const typed = input.value.trim();
+      if (typed && (field.allowNew || options.indexOf(typed) >= 0)) {
+        value = typed;
+      }
+      input.value = value;
+      describe();
+    };
+
+    const pick = function (name) {
+      value = name;
+      input.value = name;
+      describe();
+      close();
+    };
+
+    const fill = function () {
+      // The whole list while the box shows the current value: narrowing to it hides the rest.
+      const needle = input.value === value ? "" : input.value.trim().toLowerCase();
+      const shown = options.filter(function (name) {
+        return name.toLowerCase().indexOf(needle) >= 0;
+      });
+      list.textContent = "";
+      shown.forEach(function (name) {
+        const item = el("button", "omnia-drop-item");
+        item.type = "button";
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", String(name === value));
+        item.appendChild(el("span", "omnia-drop-tick", "\u2713"));
+        item.appendChild(el("span", null, name));
+        item.addEventListener("click", function () { pick(name); });
+        list.appendChild(item);
+      });
+      if (!shown.length) {
+        list.appendChild(el("div", "omnia-pick-empty", field.allowNew
+          ? t("No match: Enter keeps the name as typed.", "Không có mục khớp: Enter để giữ tên vừa gõ.")
+          : t("No match.", "Không có mục nào khớp.")));
+      }
+    };
+
+    const open = function () {
+      if (!drop.classList.contains("omnia-open")) {
+        closeOpenDropdown();
+        drop.classList.add("omnia-open");
+        const row = drop.closest(".omnia-field");
+        if (row) { row.classList.add("omnia-raised"); }
+        list.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+      }
+      fill();
+    };
+
+    input.addEventListener("focus", open);
+    input.addEventListener("click", open);
+    input.addEventListener("input", open);
+    input.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        commit();
+        close();
+      }
+    });
+    input.addEventListener("blur", commit);
+    drop.appendChild(input);
+    drop.appendChild(list);
+    root.appendChild(drop);
+    root.appendChild(note);
+    describe();
+    return {node: root, read: function () { return value; }};
   }
 
   /**

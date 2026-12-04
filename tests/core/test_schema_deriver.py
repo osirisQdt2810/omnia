@@ -297,3 +297,23 @@ class TestRendersAs:
 
     def test_the_stored_type_does_not_change(self):
         assert _Rendered(keys="Shift+]").keys == "Shift+]"
+
+
+class _Collection(BaseModel):
+    deck: str = Field("Default", renders_as="deck", allow_new=True)
+    note_type: str = Field("Basic", renders_as="note_type")
+    loose: str = Field("x", renders_as="deck", allow_new="yes")
+
+
+class TestCollectionKinds:
+    def test_a_deck_and_a_note_type_are_their_own_kinds(self):
+        fields = _by_key(_Collection)
+
+        assert (fields["deck"].kind, fields["note_type"].kind) == ("deck", "note_type")
+
+    def test_allow_new_is_read_only_when_it_is_true(self):
+        fields = _by_key(_Collection)
+
+        assert fields["deck"].allow_new is True
+        assert fields["note_type"].allow_new is False
+        assert fields["loose"].allow_new is False

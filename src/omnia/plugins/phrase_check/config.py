@@ -134,9 +134,13 @@ class PhraseCheckSettings(PersistedModel):
             "là bức tường không ai đọc hết, và lỗi đáng học thường nằm gần đầu.",
         ),
     )
+    # A deck and a note type are picked from the collection, or named anew: both are created
+    # on the first save. Stored by name, as before (ADR-042).
     save_deck: str = Field(
         default=DEFAULT_DECK,
         title=Text("Save to deck", "Lưu vào deck"),
+        renders_as="deck",
+        allow_new=True,
         description=Text(
             "Where a correction goes when you save it from a clipper. Created if it is not "
             "there, sub-decks and all — ``Parent::Child`` is how Anki spells a deck inside "
@@ -155,6 +159,8 @@ class PhraseCheckSettings(PersistedModel):
     save_note_type: str = Field(
         default=NOTE_TYPE_NAME,
         title=Text("Note type", "Note type"),
+        renders_as="note_type",
+        allow_new=True,
         description=Text(
             "The note type saved corrections use. Created on the first save.\n"
             "\n"
