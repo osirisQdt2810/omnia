@@ -96,16 +96,16 @@ class GuideCatalog:
     def default_root() -> Path:
         """Locate ``guidance/`` beside the add-on (deployed) or ``docs/guidance`` (checkout).
 
-        Deployed, ``guidance`` is a sibling of the package items, two levels above this file's
-        folder (``<addon>/gui/guides/catalog.py``) — reached through the UNRESOLVED path, so the
-        ``gui`` symlink of a dev install is not followed back into ``src/omnia``, where there is
-        no ``guidance`` sibling. In a checkout the pages are the repo's ``docs/guidance``. The
-        same two-layout rule as ``SampleCatalog.default_root``.
+        Deployed, ``guidance`` is a sibling of the package items in the add-on folder; in a
+        checkout the pages are the repo's ``docs/guidance``. Both are found from
+        :func:`omnia.addon_dir`, so this module can move without the lookup changing. The same
+        two-layout rule as ``SampleCatalog.default_root``.
         """
-        here = Path(__file__)
+        from omnia import addon_dir
+
         candidates = (
-            here.parents[2] / "guidance",
-            here.parents[4] / "docs" / "guidance",
+            addon_dir() / "guidance",
+            addon_dir().parents[1] / "docs" / "guidance",
         )
         return next((c for c in candidates if c.is_dir()), candidates[0])
 
