@@ -230,3 +230,38 @@ class TestAFeaturesPage:
 
         assert page.closed
         assert list(frames._pages) == ["settings:AI"]
+
+
+class _Watching(_Page):
+    """A page that is told when its pane is shown again."""
+
+    def __init__(self, host) -> None:
+        super().__init__(host)
+        self.shown_again = 0
+
+    def shown(self) -> None:
+        self.shown_again += 1
+
+
+class TestShownAgain:
+    def test_a_page_is_told_when_its_pane_opens_again(self):
+        frames = _frames(**{"smart_notes": _Watching})
+        frames.open("smart_notes")
+        page = frames._pages["smart_notes"]
+
+        assert frames.open("smart_notes") is None
+        assert page.shown_again == 1
+
+    def test_the_host_carries_the_way_to_another_pane(self):
+        opened: list = []
+        frames = EmbeddedFrames(
+            {"smart_notes": _Page},
+            eval_js=lambda js: None,
+            parent_widget=lambda: None,
+            open_pane=lambda pane, script: opened.append((pane, script)),
+        )
+        frames.open("smart_notes")
+
+        frames._pages["smart_notes"].host.open_pane("settings:AI", "x();")
+
+        assert opened == [("settings:AI", "x();")]

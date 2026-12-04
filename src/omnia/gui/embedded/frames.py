@@ -72,6 +72,7 @@ class EmbeddedFrames:
         eval_js: Runs a script in the settings page itself.
         parent_widget: The settings window, to parent a page's native dialogs on.
         show_guide: Puts a feature's guide on screen in the settings window, by plugin id.
+        open_pane: Puts another pane on screen, with a script for the page it draws.
     """
 
     def __init__(
@@ -81,11 +82,13 @@ class EmbeddedFrames:
         eval_js: Callable[[str], None],
         parent_widget: Callable[[], Any],
         show_guide: Optional[Callable[[str], None]] = None,
+        open_pane: Optional[Callable[[str, str], None]] = None,
     ) -> None:
         self._factories = dict(factories)
         self._eval_js = eval_js
         self._parent_widget = parent_widget
         self._show_guide = show_guide
+        self._open_pane = open_pane
         self._pages: dict[str, EmbeddedPage] = {}
 
     def has(self, pane_id: str) -> bool:
@@ -96,11 +99,14 @@ class EmbeddedFrames:
         """The document to draw in pane ``pane_id``'s frame, or None.
 
         None when the pane shows no page, when its frame already holds it (the pane was left
-        and opened again: drawing it anew would throw away what is on it), or when its page
-        declines to be built yet (its feature is off).
+        and opened again: drawing it anew would throw away what is on it, so the page is only
+        told it is shown again), or when its page declines to be built yet (its feature is off).
         """
         factory = self._factories.get(pane_id)
-        if factory is None or pane_id in self._pages:
+        if factory is None:
+            return None
+        if pane_id in self._pages:
+            self._pages[pane_id].shown()
             return None
         page = factory(self._host(pane_id))
         if page is None:
@@ -175,4 +181,5 @@ class EmbeddedFrames:
             set_html=lambda html: self.redraw(pane_id, html),
             parent_widget=self._parent_widget,
             show_guide=self._show_guide,
+            open_pane=self._open_pane,
         )

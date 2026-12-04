@@ -76,4 +76,8 @@
     });
   }
   showSubtab(window.__AI_TAB || "text");
+
+  // Another page puts a subtab on screen (Smart Notes' links to 🔑 Keys and Native runtimes,
+  // when this page is drawn in its pane of the settings window).
+  window.aiSettings = {showTab: showSubtab};
 })();

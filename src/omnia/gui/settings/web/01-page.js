@@ -384,6 +384,8 @@
     setCardProgress: setCardProgress,
     // A framed page's Details link: a feature's guide, read on its pane (06-guide).
     showGuide: showGuide,
+    // A framed page's link to another pane (Smart Notes' to the AI settings).
+    openPane: function (id) { goTo(id, ""); },
     // A shortcut recorded by the Qt side for the open pane's form.
     setShortcut: setShortcut,
     // A feature's state, re-stated by Python after a toggle or a save.

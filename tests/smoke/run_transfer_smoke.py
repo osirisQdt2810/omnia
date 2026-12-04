@@ -253,7 +253,7 @@ def main() -> int:
     repo = ConfigRepository(ConfigLoader(workdir / "config"))
     dialog = SmartNotesDialog(repo, None)
     # The tools the bundle carries must land in the temp dir, never in the source tree.
-    dialog._transfer._loader = UserToolLoader(UserToolStore(workdir / "tools"))
+    dialog._page._transfer._loader = UserToolLoader(UserToolStore(workdir / "tools"))
     dialog.show()
     pump(3.0)
     page = Page(dialog)
