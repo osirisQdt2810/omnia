@@ -7,12 +7,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.i18n import Text, tr
+from omnia.core.reviewer.side import ANSWER
 from omnia.plugins.thread_view.domain.thread_spec import ThreadNote
-
-#: The reviewer side a card is on, as the web injector names it.
-QUESTION = "question"
-ANSWER = "answer"
-SIDES = (QUESTION, ANSWER)
 
 _TURN = Text("Turn {step}", "Lượt {step}")
 

@@ -11,16 +11,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from omnia.core.i18n import Text, t, tr
+from omnia.core.reviewer.side import ANSWER, QUESTION
 
 #: The speed every reset returns to. Not configurable: "reset" that lands somewhere other than
 #: normal speed is not a reset, it is a second preset.
 NORMAL_RATE = 1.0
 
-#: The two sides a card's audio plays on, and the target that means "move both at once".
-#: The two side names match the reviewer hooks (`on_question` / `on_answer`) so there is one
-#: vocabulary from the hook to the tooltip; the UI calls them front and back.
-QUESTION = "question"
-ANSWER = "answer"
+#: The target that means "move both sides at once". The two sides themselves are the reviewer's
+#: own words (``core/reviewer/side``: QUESTION, ANSWER), so there is one vocabulary from the hook
+#: to the tooltip; the UI calls them front and back.
 BOTH = "both"
 
 

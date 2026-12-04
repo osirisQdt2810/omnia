@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.plugins.thread_view.domain.conversation import QUESTION, SIDES
+from omnia.core.reviewer.side import normalize_side
 
 
 @dataclass(frozen=True)
@@ -28,5 +28,4 @@ class LoadRequest:
             return None
         if not (args[0].isascii() and args[0].isdigit()):
             return None
-        side = args[1] if len(args) > 1 and args[1] in SIDES else QUESTION
-        return cls(int(args[0]), side)
+        return cls(int(args[0]), normalize_side(args[1] if len(args) > 1 else None))

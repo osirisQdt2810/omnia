@@ -5,13 +5,8 @@ from __future__ import annotations
 import json
 
 from omnia.core import i18n
-from omnia.plugins.thread_view.domain import (
-    ANSWER,
-    QUESTION,
-    Conversation,
-    ThreadNote,
-    ThreadSpec,
-)
+from omnia.core.reviewer.side import ANSWER, QUESTION
+from omnia.plugins.thread_view.domain import Conversation, ThreadNote, ThreadSpec
 
 _SPEC = ThreadSpec()
 

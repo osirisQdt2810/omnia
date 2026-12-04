@@ -17,13 +17,12 @@ from omnia.core import anki_compat
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.reviewer.corner import corner_css
+from omnia.core.reviewer.side import ANSWER, QUESTION
 from omnia.core.reviewer.web_injector import WebAsset, WebInjector
 from omnia.gui.assets import read_asset
 from omnia.plugins.thread_view.config import ThreadViewSettings
 from omnia.plugins.thread_view.domain import (
-    ANSWER,
     LABELS,
-    QUESTION,
     Conversation,
     LoadRequest,
     ThreadButton,
