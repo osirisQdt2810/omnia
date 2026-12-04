@@ -2,7 +2,8 @@
 
 The script is taken from the built page, so what runs is what ships: the window's own pieces
 around the settings page's form. The page's markup is stood in for by the elements the script
-looks up (tabs, panels, Save, Close); what is checked is what the tabs, the forms and Save do.
+looks up (tabs, panels, Close); what is checked is what the tabs and the forms do, and how a
+change is saved as it is made.
 """
 
 from __future__ import annotations
@@ -52,8 +53,15 @@ const panels = IDS.map(function (id, i) {
   return panel;
 });
 make(document.body, "div", {id: "omnia-window-note"});
-const save = make(document.body, "button", {class: "omnia-window-save"});
 const close = make(document.body, "button", {class: "omnia-window-close"});
+const timers = [];
+window.setTimeout = function (cb) { timers.push(cb); return timers.length; };
+window.clearTimeout = function (id) { if (id) { timers[id - 1] = null; } };
+function tick() {
+  const due = timers.splice(0, timers.length);
+  due.forEach(function (cb) { if (cb) { cb(); } });
+}
+function saveNow() { fire(document.body, "keydown", {key: "s", ctrlKey: true}); }
 let reply = {};
 pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb(reply); } };
 const note = () => document.getElementById("omnia-window-note").textContent;
@@ -98,22 +106,22 @@ class TestTheWindow:
 
         assert state == {"hidden": [True, False], "selected": ["false", "true"]}
 
-    def test_save_with_nothing_changed_sends_nothing(self, run_in_page, script):
-        said, count = _run(
-            run_in_page,
-            script,
-            "fire(save, 'click'); out.push(note()); out.push(calls.length);",
+    def test_nothing_changed_sends_nothing(self, run_in_page, script):
+        (count,) = _run(
+            run_in_page, script, "tick(); saveNow(); out.push(calls.length);"
         )
 
-        assert (said, count) == ("Nothing has changed.", 0)
+        assert count == 0
 
-    def test_save_sends_only_the_tab_that_changed(self, run_in_page, script):
-        (envelope,) = _run(
+    def test_a_change_sends_only_its_tab_a_moment_later(self, run_in_page, script):
+        before, envelope = _run(
             run_in_page,
             script,
             "const box = switchIn('display_interval'); box.checked = true;"
-            "fire(box, 'change'); fire(save, 'click'); out.push(sent()[0]);",
+            "fire(box, 'change'); out.push(calls.length); tick(); out.push(sent()[0]);",
         )
+
+        assert before == 0
 
         assert envelope["op"] == "save-sections"
         assert list(envelope["data"]["sections"]) == ["display_interval"]
@@ -125,7 +133,7 @@ class TestTheWindow:
             script,
             "reply = {errors: {grading_status: 'Grading Status: not saved — x.'}};"
             "const box = switchIn('grading_status'); box.checked = false;"
-            "fire(box, 'change'); fire(save, 'click');"
+            "fire(box, 'change'); saveNow();"
             "out.push(note()); out.push(panels.map(function (p) { return p.hidden; }));",
         )
 
@@ -133,15 +141,43 @@ class TestTheWindow:
         assert hidden == [True, False]
 
     def test_a_saved_tab_is_not_sent_again(self, run_in_page, script):
-        (second,) = _run(
+        (count,) = _run(
             run_in_page,
             script,
             "const box = switchIn('display_interval'); box.checked = true;"
-            "fire(box, 'change'); fire(save, 'click'); fire(save, 'click');"
-            "out.push(note());",
+            "fire(box, 'change'); saveNow(); saveNow(); tick(); out.push(calls.length);",
         )
 
-        assert second == "Nothing has changed."
+        assert count == 1
+
+    def test_undo_asks_python_and_redraws_the_tabs_it_sends_back(
+        self, run_in_page, script
+    ):
+        ops, checked = _run(
+            run_in_page,
+            script,
+            "const box = switchIn('display_interval'); box.checked = true;"
+            "fire(box, 'change'); saveNow();"
+            "reply = {tabs: [window.__OMNIA_TABS[0]]};"
+            "fire(document.getElementById('omnia-toast').querySelector('.omnia-toast-undo'),"
+            " 'click');"
+            "out.push(sent().map(function (e) { return e.op; }));"
+            "out.push(switchIn('display_interval').checked);",
+        )
+
+        assert ops == ["save-sections", "undo-sections"]
+        assert checked is False  # drawn again as stored
+
+    def test_close_saves_what_was_waiting_first(self, run_in_page, script):
+        (ops,) = _run(
+            run_in_page,
+            script,
+            "const box = switchIn('display_interval'); box.checked = true;"
+            "fire(box, 'change'); fire(close, 'click');"
+            "out.push(sent().map(function (e) { return e.op; }));",
+        )
+
+        assert ops == ["save-sections", "close"]
 
     def test_close_asks_python_to_close(self, run_in_page, script):
         (op,) = _run(

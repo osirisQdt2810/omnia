@@ -1,4 +1,4 @@
-"""The window's ops: Save keeps every changed tab or none, Details and Close.
+"""The window's ops: a save keeps every sent tab or none, Undo takes it back, Details, Close.
 
 The dialog is exercised without Qt (there is none here to build it on): made with ``__new__``
 over a stand-in manager and a real config repository, so what is written is read back from
@@ -17,6 +17,7 @@ install_gui_stubs()
 
 from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
 from omnia.gui.settings.category_window import dialog as window  # noqa: E402
+from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
 from omnia.plugins.display_interval import DisplayIntervalPlugin  # noqa: E402
 from omnia.plugins.grading_status import GradingStatusPlugin  # noqa: E402
 
@@ -35,6 +36,10 @@ def _window(repo: ConfigRepository) -> window.CategorySettingsDialog:
         reload=reloaded.append,
     )
     dialog._category = "Grading"
+    dialog._undo = SettingsUndo()
+    dialog._guides = types.SimpleNamespace(
+        catalog=types.SimpleNamespace(has=lambda _slug: False)
+    )
     dialog.reloaded = reloaded
     return dialog
 
@@ -99,9 +104,38 @@ class TestSave:
         assert dialog.reloaded == []
 
 
+class TestUndo:
+    def test_the_last_save_is_written_back_and_its_tabs_redrawn(self, repo):
+        dialog = _window(repo)
+        dialog._on_save_sections(
+            {"sections": {"display_interval": {"text_color": "#123456"}}}
+        )
+
+        answer = dialog._on_undo_sections({})
+
+        # Never stored before, so it goes back to the default it read as.
+        assert repo.feature_settings("display_interval").text_color == "#c62828"
+        assert [tab["id"] for tab in answer["tabs"]] == ["display_interval"]
+        assert dialog.reloaded == ["display_interval", "display_interval"]
+
+    def test_with_nothing_saved_nothing_is_written(self, repo):
+        dialog = _window(repo)
+
+        assert dialog._on_undo_sections({}) == {"tabs": []}
+        assert dialog.reloaded == []
+
+    def test_a_refused_save_leaves_nothing_to_undo(self, repo):
+        dialog = _window(repo)
+        dialog._on_save_sections(
+            {"sections": {"display_interval": {"show_interval": "maybe"}}}
+        )
+
+        assert dialog._on_undo_sections({}) == {"tabs": []}
+
+
 class TestTheOps:
     def test_every_op_the_page_sends_has_a_handler(self):
-        page_ops = {"save-sections", "guide", "close"}
+        page_ops = {"save-sections", "undo-sections", "guide", "close"}
 
         assert set(window.HANDLERS) == page_ops
         for name in window.HANDLERS.values():

@@ -56,8 +56,10 @@ class Overview:
             '<p class="omnia-ov-sub">'
             + html.escape(
                 t(
-                    "Switch a feature on to use it, and open it to set it up.",
-                    "Bật một tính năng để dùng nó, và mở nó để thiết lập.",
+                    "Switch a feature on to use it, and open it to set it up. Changes apply "
+                    "as you make them.",
+                    "Bật một tính năng để dùng nó, và mở nó để thiết lập. Thay đổi có hiệu "
+                    "lực ngay khi bạn chỉnh.",
                 )
             )
             + "</p></div>"

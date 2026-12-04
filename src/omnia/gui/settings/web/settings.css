@@ -310,6 +310,7 @@
   border-color: rgba(var(--danger-rgb), .32);
 }
 .omnia-callout-error svg { color: var(--danger); }
+.omnia-callout[hidden] { display: none; }
 .omnia-pane:not(.omnia-off) .omnia-pane-off,
 .omnia-pane.omnia-failed .omnia-pane-off,
 .omnia-pane:not(.omnia-failed) .omnia-pane-failed { display: none; }
@@ -343,6 +344,29 @@
 @keyframes omnia-flash {
   0%, 40% { background: rgba(var(--accent-rgb), .16); }
 }
+
+/* ======================================================================================
+   The toast — what a change saved, and the way back (05-apply.js). It sits over the content,
+   inverse to the page so it reads at a glance, and goes after five seconds unless held.
+   ====================================================================================== */
+
+.omnia-toast {
+  position: fixed; left: 50%; bottom: 18px; z-index: 50; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 40px);
+  padding: 8px 8px 8px 14px; border-radius: var(--r-group);
+  font-size: 12.5px; color: var(--toast-fg); background: var(--toast-bg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+  animation: omnia-fade var(--dur) var(--ease);
+}
+/* On the settings page, centred over the content rather than over the sidebar beside it. */
+.omnia-app ~ .omnia-toast { left: calc(50% + 114px); max-width: calc(100vw - 268px); }
+.omnia-toast[hidden], .omnia-toast-undo[hidden] { display: none; }
+.omnia-toast-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.omnia-toast-undo {
+  flex: none; height: 26px; padding: 0 10px; font: inherit; font-weight: 600; color: inherit;
+  cursor: pointer; border: 0; border-radius: 6px; background: var(--toast-button);
+}
+.omnia-toast-undo:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* -- buttons --------------------------------------------------------------------------- */
 /* Guide wears the same button as everything else, made quiet where it sits in a header. */
@@ -764,14 +788,6 @@
   text-transform: uppercase;
 }
 
-/* -- footer: Save / Cancel, kept in view at the bottom of a long panel ---------------- */
-.omnia-config-foot {
-  position: sticky; bottom: 0; z-index: 4;
-  display: flex; align-items: center; gap: 10px;
-  margin-top: 20px; padding: 12px 0 14px; border-top: 1px solid var(--hairline);
-  background: var(--canvas);
-}
-.omnia-config-note { flex: 1; min-width: 0; color: var(--fg-muted); font-size: var(--t-help); }
 .omnia-config-empty { color: var(--fg-muted); padding: 26px 2px; text-align: center; }
 
 /* ── Bands track: several cutoffs on one axis, the bands between them toggleable ────────────
