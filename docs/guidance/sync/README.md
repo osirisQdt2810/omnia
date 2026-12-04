@@ -22,11 +22,46 @@ the window, in two halves:
 
 ## Before you start
 
-- Omnia on both computers. A pull imports into the collection of the computer that pulls, so
-  try it on a spare profile first.
-- The two computers must reach each other directly: the same network, or a mesh VPN between
-  them such as Tailscale. The ID carries the sharing computer's address, which is why it is long.
+- Omnia on both computers. Nothing else needs installing for Sync itself. A pull imports into
+  the collection of the computer that pulls, so try it on a spare profile first.
 - Nothing listens until sharing is switched on.
+- **The network decides whether Sync can work at all.** Read the next section before the first
+  pull.
+
+## The network: the one thing that must be right
+
+Sync goes **straight from one computer to the other**. There is no server in between, so an
+internet connection on both computers is **not enough** by itself. The ID carries the sharing
+computer's address on its network, which is why it is long.
+
+**Pick the case that matches your two computers:**
+
+| Where the two computers are | Does it work? | What to do |
+|---|---|---|
+| On the **same network** (the same home Wi-Fi or router) | Yes | Nothing more: share, type the ID and code, pull |
+| On **different networks** (two homes, an office and a home, one on mobile data) | **No**, not on its own | Install **Tailscale** on both (below) |
+| On a **public, guest or office Wi-Fi** | Often no, even on the same Wi-Fi | These networks usually stop devices from talking to each other: use Tailscale |
+
+**Different networks: use Tailscale**
+
+1. Install **Tailscale** (free, from tailscale.com) on **both** computers.
+2. Sign in to Tailscale with the **same account** on both, and leave it connected.
+3. On the sharing computer, open **Sync** again (switch sharing off and on if it was already
+   on), so it reads its new address. Omnia picks the Tailscale address by itself, so nothing
+   needs choosing.
+4. Use **that** ID and code on the other computer. From then on the two computers reach each
+   other wherever they are.
+
+**Windows: allow Anki through the firewall**
+
+The first time sharing is switched on, Windows may ask whether Anki may accept connections.
+Choose **Allow** (at least for private networks). If the question was dismissed, the other
+computer cannot connect: allow **Anki** in *Windows Security → Firewall & network protection →
+Allow an app through firewall*.
+
+**A quick check before the first pull:** both computers awake, Anki open on the sharing computer
+with its profile loaded, sharing **on**, and (on different networks) Tailscale connected on
+both.
 
 ## Copy from another computer
 
@@ -70,7 +105,7 @@ wanted by nothing (click to bring just the note type).
 | You see | Likely cause |
 |---|---|
 | *Nothing is sharing on that machine right now…* | Sharing is off on the other computer, or its profile is closed |
-| *The other machine did not answer in time. It may be asleep…* | The other computer is asleep, off the network, or out of reach (a firewall, or a different network without a VPN) |
+| *The other machine did not answer in time. It may be asleep…* | Check, in this order: the two computers are on **different networks** without Tailscale; Tailscale is installed but the ID was copied **before** it connected (open Sync again on the sharing computer for a new ID); the **Windows firewall** blocks Anki; the other computer is asleep |
 | *Something answered at that ID, but it was not Omnia…* | A mistyped ID that happens to point at something else |
 | A lockout message | Five wrong codes; wait a minute and type the code carefully |
 | *The copy stopped part way through. Nothing was added to this collection — try again.* | The connection dropped. Nothing was added, so trying again is safe |
