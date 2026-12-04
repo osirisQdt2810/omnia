@@ -29,6 +29,7 @@ from urllib.parse import quote
 
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
+from omnia.core.sync.identity.pairing import PairingAddress
 from omnia.core.sync.protocol.inventory import (
     NEWER_OMNIA,
     OLDER_OMNIA,
@@ -37,7 +38,6 @@ from omnia.core.sync.protocol.inventory import (
     InventoryError,
 )
 from omnia.core.sync.protocol.package import PackageError, PackageOffer, PackageRequest
-from omnia.core.sync.identity.pairing import PairingAddress
 from omnia.core.sync.protocol.service import (
     HELLO_PATH,
     INVENTORY_PATH,
