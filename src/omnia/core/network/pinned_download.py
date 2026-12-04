@@ -264,7 +264,12 @@ class PinnedDownloader:
             # A `finally`, not another except arm: a KeyboardInterrupt or a SystemExit mid
             # transfer must not leave tens of MB of ".part" behind either.
             if not landed:
-                tmp.unlink(missing_ok=True)
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    # An antivirus holding the .part (Windows) must not replace the real
+                    # error with a PermissionError; the next attempt's sweep removes it.
+                    _logger.debug("could not remove %s", tmp, exc_info=True)
         return dest
 
     @staticmethod
