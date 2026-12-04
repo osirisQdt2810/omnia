@@ -163,7 +163,7 @@
         esc(t("reviewed since the start", "đã ôn từ ngày bắt đầu"))) +
       stat(t("Overdue", "Quá hạn"), num(h.overdue), esc(t("review cards", "thẻ ôn tập"))) +
       "</div>" +
-      chart(card.history, "var(--anki-from)", card.next_threshold) +
+      chart(card.history, "var(--hue)", card.next_threshold) +
       '<div class="cv-line">' +
       esc(t(
         "CEFR from vocabulary size only — grammar and skills are not measured.",
@@ -209,7 +209,7 @@
         ? t("copied, not yet re-solved", "đã chép, chưa giải lại")
         : t("none open", "không còn nợ"))) +
       "</div>" +
-      chart(card.history, "var(--dsa-from)", card.next_threshold) +
+      chart(card.history, "var(--hue)", card.next_threshold) +
       '<div class="cv-line">' +
       esc(t("Feed from {when}.", "Feed lúc {when}.", {when: card.generated_at || "?"})) +
       "</div></div>";

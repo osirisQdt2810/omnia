@@ -130,7 +130,10 @@ second after the last one — and the feature takes it up at once. A message at 
 was saved, with **Undo** to take it back (also Ctrl+Z, ⌘Z on macOS, while you are not typing in a
 box). Ctrl+S (⌘S) saves at once. A value the feature cannot accept is not saved: the page says why
 above its settings, and the next change tries again. The windows a feature opens for itself (Smart
-Notes, Note Maintenance, Memory Stages, AI Settings…) keep their own **Save**.
+Notes, Note Maintenance, Memory Stages…) keep their own **Save**, because what is in them changes
+together: Smart Notes says *Unsaved changes* beside its Save while something waits. In the AI
+**Settings** window, Omnia's default provider and model are saved together, from a bar that appears
+under them once one is picked.
 
 Some pages open with a **preview** of what the feature does, drawn as it looks in the reviewer and
 redrawn as you change its settings: Auto Flip's timeline and countdown ring, and Overdue Guard's

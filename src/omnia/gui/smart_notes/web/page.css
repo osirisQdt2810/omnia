@@ -1,68 +1,85 @@
 
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; min-height: 100%; }
-body {
-  font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
-  font-size: 13px;
-}
-body.omnia-light {
-  --bg-top: #f7f8fb; --bg-bottom: #eef1f7; --fg: #1d2230; --muted: #6b7280;
-  --card-top: rgba(255,255,255,0.95); --card-bottom: rgba(246,248,252,0.9);
-  --card-border: rgba(20,30,60,0.12); --accent: #5b6ef5; --accent-2: #8a5cf6;
-  --row: rgba(255,255,255,0.7); --row-alt: rgba(240,243,250,0.7);
-  --input-bg: #ffffff; --input-border: rgba(20,30,60,0.18);
-  --shadow: rgba(20,30,60,0.12); --head: rgba(91,110,245,0.10); --fail: #c0392b;
-  --ok: #1f8a55;
-  --head-bg: #e7eaf6; --overlay: rgba(20,30,60,0.34);
-  /* Tints mixed by hand, like `--head`: CSS colour mixing is below the QtWebEngine floor, and a
-     declaration the engine cannot parse is dropped whole — the chip keeps its border and
-     loses its fill, silently. Each MUST stay its base colour at the stated alpha; a test
-     re-derives them from the base, so changing `--accent` without them fails loudly. */
-  --accent-tint: rgba(91,110,245,0.12); --accent-2-tint: rgba(138,92,246,0.12);
-  --accent-2-wash: rgba(138,92,246,0.10); --ok-tint: rgba(31,138,85,0.12);
-}
-body.omnia-dark {
-  --bg-top: #1b1e27; --bg-bottom: #14161d; --fg: #e7e9f0; --muted: #9aa3b2;
-  --card-top: rgba(46,51,66,0.7); --card-bottom: rgba(32,36,48,0.6);
-  --card-border: rgba(255,255,255,0.10); --accent: #7c8cff; --accent-2: #a685ff;
-  --row: rgba(46,51,66,0.45); --row-alt: rgba(36,40,52,0.45);
-  --input-bg: rgba(20,22,30,0.7); --input-border: rgba(255,255,255,0.16);
-  --shadow: rgba(0,0,0,0.45); --head: rgba(124,140,255,0.16); --fail: #ff6b6b;
-  --ok: #3ecf8e;
-  --head-bg: #2a2f40; --overlay: rgba(0,0,0,0.55);
-  --accent-tint: rgba(124,140,255,0.12); --accent-2-tint: rgba(166,133,255,0.12);
-  --accent-2-wash: rgba(166,133,255,0.10); --ok-tint: rgba(62,207,142,0.12);
-}
-body {
-  color: var(--fg);
-  background: linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
-}
-.sn-shell { display: flex; flex-direction: column; min-height: 100%; padding: 0 16px 12px; }
+/* The Smart Notes window, drawn on Omnia's design tokens (gui/web/tokens.css, prepended by
+   gui/assets.with_tokens): the settings page's canvas, surfaces, type and one accent. The
+   feature's hue (data-hue on the shell, from gui/settings/categories) marks its icon tile and
+   its models hero, and nothing else. */
+html, body { min-height: 100%; }
+.sn-shell { display: flex; flex-direction: column; min-height: 100%; padding: 0 22px 12px; }
+/* The window's header: the feature's icon tile, its name, one line under it. */
 .sn-header {
-  padding: 18px 4px 10px;
-  background: linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px;
+  align-items: center; padding: 20px 2px 14px; background: var(--canvas);
 }
-.sn-title {
-  font-size: 21px; font-weight: 800; letter-spacing: 0.2px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+.sn-head-ico {
+  grid-row: span 2; display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 10px; color: #fff; background: var(--hue);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 2px rgba(0, 0, 0, .15);
 }
-.sn-subtitle { color: var(--muted); margin-top: 3px; }
-.sn-toolbar { display: flex; gap: 16px; padding: 6px 2px 12px; flex-wrap: wrap; }
-.sn-field { display: flex; flex-direction: column; gap: 4px; }
-.sn-label {
-  font-size: 11px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.6px; color: var(--muted);
+.sn-head-ico svg { width: 21px; height: 21px; }
+.sn-title { font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
+.sn-subtitle { color: var(--fg-muted); margin-top: 2px; }
+
+/* The models these fields use, before anything else: the feature's hero (UI_DESIGN §5.10). A
+   stage tinted with its hue, one chip per kind of work. */
+.sn-models {
+  position: relative; z-index: 0; margin: 2px 0 16px; padding: 12px 14px 12px;
+  border-radius: var(--r-hero); border: 1px solid var(--hairline); background: var(--surface);
 }
+.sn-models[hidden] { display: none; }
+.sn-models::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(rgba(var(--hue-rgb), .20) 1px, transparent 1.2px) 0 0 / 14px 14px,
+    linear-gradient(160deg, rgba(var(--hue-rgb), .10), rgba(var(--hue-rgb), .02) 55%);
+}
+.sn-models-cap {
+  display: flex; align-items: center; gap: 7px; margin-bottom: 10px;
+  font-size: var(--t-cap); font-weight: 600; letter-spacing: .02em; color: var(--fg-muted);
+}
+.sn-models-cap::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--hue);
+  box-shadow: 0 0 0 3px rgba(var(--hue-rgb), .22);
+}
+.sn-models-open {
+  margin-left: auto; padding: 0; font: inherit; font-weight: 500; letter-spacing: 0;
+  color: var(--accent-text); background: none; border: 0; cursor: pointer;
+}
+.sn-models-open:hover { text-decoration: underline; }
+.sn-models-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sn-model-chip {
+  display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 9px 12px;
+  border-radius: var(--r-group); background: var(--surface); border: 1px solid var(--hairline-strong);
+}
+.sn-model-kind { font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted); }
+.sn-model-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sn-model-id {
+  font-size: var(--t-help); color: var(--fg-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sn-model-chip[data-own="true"] .sn-model-kind::after {
+  content: " · " attr(data-own-label); font-weight: 500;
+}
+.sn-models-note { margin-top: 9px; font-size: var(--t-help); color: var(--fg-muted); }
+
+/* What the page fills, read as one sentence: "Fill [Vocabulary] notes from their [Word] field,
+   in [All decks]". The three controls sit inside it. */
+.sn-toolbar {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 2px 2px 14px;
+  font-size: 14px;
+}
+.sn-scope-word { color: var(--fg); }
 select, input[type="text"], textarea {
-  font-family: inherit; font-size: 13px; color: var(--fg);
-  background: var(--input-bg); border: 1px solid var(--input-border);
-  border-radius: 8px; padding: 6px 8px; outline: none;
+  font-family: inherit; font-size: var(--t-body); color: var(--fg);
+  background: var(--control-bg); border: 1px solid var(--control-border);
+  border-radius: var(--r-ctl); padding: 6px 8px; outline: none; box-shadow: var(--control-shadow);
 }
-select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 1px;
+}
 select:disabled { opacity: 0.7; }
-#sn-note-type, #sn-base-field { min-width: 200px; }
-#sn-decks-btn { min-width: 200px; text-align: left; }
+#sn-note-type, #sn-base-field { min-width: 150px; font-weight: 600; }
+#sn-decks-btn { min-width: 120px; text-align: left; font-weight: 600; }
 
 /* Decks picker: the toolbar button opens a modal (see .sn-decks-card) with a search box, an
    "All decks" master, and a multi-column grid of deck checkboxes — searchable so a big,
@@ -75,10 +92,10 @@ select:disabled { opacity: 0.7; }
 .sn-decks-row {
   display: flex; align-items: center; gap: 4px; border-radius: 8px; min-width: 0;
 }
-.sn-decks-row:hover { background: var(--head); }
+.sn-decks-row:hover { background: rgba(var(--accent-rgb), .08); }
 .sn-deck-tog {
   flex: none; width: 18px; text-align: center; cursor: pointer;
-  color: var(--muted); font-size: 11px; user-select: none;
+  color: var(--fg-muted); font-size: 11px; user-select: none;
 }
 .sn-deck-tog:hover { color: var(--accent); }
 .sn-deck-label {
@@ -89,7 +106,7 @@ select:disabled { opacity: 0.7; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
 }
 .sn-decks-all { font-weight: 700; padding: 4px 6px; }
-.sn-decks-empty { color: var(--muted); font-size: 12px; padding: 6px 2px; }
+.sn-decks-empty { color: var(--fg-muted); font-size: 12px; padding: 6px 2px; }
 
 /* Clickable column headers (Generate / Overwrite) toggle ALL rows for that column.
    (No glyph — keeps the header row visually balanced; the pointer + hover signal it.) */
@@ -103,7 +120,7 @@ select:disabled { opacity: 0.7; }
    (Vietnamese "XEM TRƯỚC") left the Field header short of the others. */
 .sn-sort {
   position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
-  border: none; background: transparent; cursor: pointer; color: var(--muted);
+  border: none; background: transparent; cursor: pointer; color: var(--fg-muted);
   font-size: 13px; padding: 0 2px; line-height: 1;
 }
 .sn-sort:hover { color: var(--accent); }
@@ -116,16 +133,17 @@ select:disabled { opacity: 0.7; }
 .sn-options-card .sn-tabpane:not([hidden]) {
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
 }
-.sn-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--card-border); }
+.sn-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--hairline); }
 .sn-tab {
-  border: none; background: transparent; cursor: pointer; color: var(--muted);
-  font-size: 13px; font-weight: 700; padding: 8px 12px; line-height: 1;
+  border: none; background: transparent; cursor: pointer; color: var(--fg-muted);
+  font: inherit; font-weight: 500; padding: 8px 12px 9px; line-height: 1.2;
   border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
-.sn-tab:hover { color: var(--accent); }
-.sn-tab.sn-tab-active { color: var(--fg); border-bottom-color: var(--accent); }
-/* "AI settings ↗" sits in the strip but opens a window: the accent says it leads elsewhere. */
-.sn-tab.sn-tab-link { color: var(--accent); }
+.sn-tab:hover { color: var(--fg); }
+.sn-tab.sn-tab-active { color: var(--fg); font-weight: 600; border-bottom-color: var(--fg); }
+.sn-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* "AI settings ↗" sits in the strip but opens a window: the link colour says it leads elsewhere. */
+.sn-tab.sn-tab-link { color: var(--accent-text); }
 .sn-tab.sn-tab-link:hover { text-decoration: underline; }
 .sn-tabpane[hidden] { display: none; }
 .sn-tabpane { padding-top: 6px; }
@@ -135,14 +153,14 @@ select:disabled { opacity: 0.7; }
 .sn-img-result { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sn-img-preview { align-self: flex-start; }
 /* A muted "nothing here yet" line (the Tools tab's empty list). */
-.sn-acct-empty { color: var(--muted); font-style: italic; padding: 8px 2px; }
+.sn-acct-empty { color: var(--fg-muted); font-style: italic; padding: 8px 2px; }
 
 /* The Advanced tab's sections are consistent cards (translucent gradient, rounded). Providers,
    keys, usage and native runtimes moved to the AI settings window, which carries its own copy. */
 .sn-acct-section {
-  border: 1px solid var(--card-border); border-radius: 10px; padding: 12px 14px;
+  border: 1px solid var(--hairline-strong); border-radius: var(--r-group); padding: 12px 14px;
   margin-bottom: 10px;
-  background: linear-gradient(150deg, var(--card-top), var(--card-bottom));
+  background: var(--surface);
 }
 .sn-acct-section:last-child { margin-bottom: 0; }
 
@@ -151,7 +169,7 @@ select:disabled { opacity: 0.7; }
   display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
   padding: 8px 6px; border-radius: 8px; line-height: 1.45;
 }
-.sn-opt-row:hover { background: var(--head); }
+.sn-opt-row:hover { background: rgba(var(--accent-rgb), .08); }
 /* `flex: none` because a flex item may shrink, and a box beside a long label did: 13px next
    to its 17px neighbours. */
 .sn-opt-row .sn-check { margin-top: 2px; flex: none; }
@@ -175,30 +193,24 @@ select:disabled { opacity: 0.7; }
 /* Numeric option input — the shared field rule only covers input[type="text"]. */
 .sn-input-num {
   font-family: inherit; font-size: 13px; color: var(--fg);
-  background: var(--input-bg); border: 1px solid var(--input-border);
+  background: var(--control-bg); border: 1px solid var(--control-border);
   border-radius: 8px; padding: 4px 6px; outline: none; width: 62px; flex: 0 0 auto;
 }
 /* Integrations tab: the muted "Detected N cards from this integration." status line. */
-.sn-integ-status { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+.sn-integ-status { display: block; color: var(--fg-muted); font-size: 11px; margin-top: 3px; }
 .sn-integ-row { margin-bottom: 10px; }
 .sn-integ-actions { display: flex; align-items: center; gap: 8px; margin: 4px 0 0 28px; }
 .sn-integ-actions .sn-integ-status { margin-top: 0; }
 
-/* A section title with the accent gradient (the Advanced cards, the Tools tab). */
+/* A section title (the Advanced cards, the Tools tab). */
 .sn-native { margin-top: 6px; }
-.sn-native-title {
-  font-size: 15px; font-weight: 800; letter-spacing: 0.2px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.sn-native .sn-modal-fields { color: var(--muted); font-size: 12px; margin: 3px 0 12px; }
+.sn-native-title { font-size: var(--t-lead); font-weight: 650; }
+.sn-native .sn-modal-fields { color: var(--fg-muted); font-size: 12px; margin: 3px 0 12px; }
 /* No inner `overflow:auto` flex-scroller: that compositing layer blanks the whole page on
    QtWebEngine/macOS Metal. The page scrolls via the webview's own scrollbar instead; the
    header + footer are sticky to stay in view. */
 .sn-table-wrap {
-  border-radius: 12px;
-  border: 1px solid var(--card-border); box-shadow: 0 1px 3px var(--shadow);
-  background: linear-gradient(150deg, var(--card-top), var(--card-bottom));
+  border-radius: var(--r-group); border: 1px solid var(--group-line); background: var(--surface);
 }
 /* Ten columns must FIT rather than scroll. `overflow-x: auto` here was the obvious fix and the
    wrong one twice over: per CSS Overflow 3 a non-visible value on one axis computes the other
@@ -224,16 +236,15 @@ select:disabled { opacity: 0.7; }
 .sn-col-overwrite { width: 5.5%; }
 .sn-table thead th {
   position: sticky; top: 0; z-index: 2; text-align: center;
-  font-size: 11px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.5px; color: var(--muted);
+  font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted);
   /* Opaque header bg (NOT backdrop-filter: blur — that blanks the whole page on
      QtWebEngine/macOS Metal). */
-  padding: 9px 8px; background: var(--head-bg);
-  border-bottom: 1px solid var(--card-border);
+  padding: 9px 8px; background: var(--surface-2);
+  border-bottom: 1px solid var(--hairline-strong);
 }
-.sn-table tbody tr { border-bottom: 1px solid var(--card-border); }
-.sn-table tbody tr:nth-child(odd) { background: var(--row); }
-.sn-table tbody tr:nth-child(even) { background: var(--row-alt); }
+.sn-table tbody tr { border-bottom: 1px solid var(--hairline); }
+.sn-table tbody tr:last-child { border-bottom: 0; }
+.sn-table tbody tr { background: var(--surface); }
 .sn-table td { padding: 7px 8px; vertical-align: middle; }
 .sn-fieldname { font-weight: 650; }
 
@@ -256,13 +267,13 @@ select:disabled { opacity: 0.7; }
 /* Prompt cell: a clickable summary that opens the popup editor (never edited inline). */
 .sn-prompt-cell { cursor: pointer; min-width: 0; }
 .sn-prompt-summary {
-  border: 1px dashed var(--input-border); border-radius: 8px; padding: 6px 8px;
+  border: 1px dashed var(--control-border); border-radius: 8px; padding: 6px 8px;
   min-height: 30px; line-height: 1.4; color: var(--fg);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
-.sn-prompt-cell:hover .sn-prompt-summary { border-color: var(--accent); background: var(--head); }
-.sn-prompt-summary.sn-prompt-empty { color: var(--muted); font-style: italic; }
+.sn-prompt-cell:hover .sn-prompt-summary { border-color: var(--accent); background: rgba(var(--accent-rgb), .08); }
+.sn-prompt-summary.sn-prompt-empty { color: var(--fg-muted); font-style: italic; }
 
 /* The prompt cell holds its own lock in the top-right corner (the Lock COLUMN is gone: it
    spoke about one neighbouring cell and claimed table width to do it). The body is what
@@ -279,21 +290,19 @@ select:disabled { opacity: 0.7; }
 .sn-prompt-cell:hover .sn-lock, .sn-prompt-cell .sn-lock.sn-locked { opacity: 1; }
 
 .sn-lock {
-  cursor: pointer; border: 1px solid var(--input-border); border-radius: 8px;
-  background: var(--input-bg); font-size: 14px; padding: 5px 8px; line-height: 1;
-  transition: border-color 0.15s ease, transform 0.1s ease;
+  cursor: pointer; border: 1px solid var(--control-border); border-radius: 8px;
+  background: var(--control-bg); font-size: 14px; padding: 5px 8px; line-height: 1;
+  transition: border-color 0.15s ease;
 }
 .sn-lock:hover { border-color: var(--accent); }
-.sn-lock:active { transform: scale(0.94); }
-.sn-lock.sn-locked { border-color: var(--accent); background: var(--head); }
+.sn-lock.sn-locked { border-color: var(--accent); background: rgba(var(--accent-rgb), .08); }
 
 .sn-iconbtn {
-  cursor: pointer; border: 1px solid var(--input-border); border-radius: 8px;
-  background: var(--input-bg); font-size: 13px; padding: 5px 9px; line-height: 1;
-  color: var(--fg); transition: border-color 0.15s ease, transform 0.1s ease;
+  cursor: pointer; border: 1px solid var(--control-border); border-radius: 8px;
+  background: var(--control-bg); font-size: 13px; padding: 5px 9px; line-height: 1;
+  color: var(--fg); transition: border-color 0.15s ease;
 }
 .sn-iconbtn:hover { border-color: var(--accent); }
-.sn-iconbtn:active { transform: scale(0.94); }
 .sn-iconbtn:disabled { opacity: 0.5; cursor: default; }
 
 /* width:100% inside a fixed-layout column: the SELECT follows its column rather than the
@@ -313,48 +322,59 @@ select:disabled { opacity: 0.7; }
 .sn-toggle {
   appearance: none; -webkit-appearance: none; margin: 0; flex: none;
   width: 38px; height: 21px; border-radius: 999px; cursor: pointer; outline: none;
-  border: 1px solid var(--input-border); background: var(--input-bg);
+  border: 1px solid var(--control-border); background: var(--control-bg);
   position: relative; transition: background 0.18s ease, border-color 0.18s ease;
   vertical-align: middle;
 }
 .sn-toggle::before {
   content: ""; position: absolute; top: 2px; left: 2px;
-  width: 15px; height: 15px; border-radius: 50%; background: var(--muted);
+  width: 15px; height: 15px; border-radius: 50%; background: var(--fg-muted);
   transition: transform 0.18s ease, background 0.18s ease;
 }
-.sn-toggle:checked {
-  border-color: transparent;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-}
+.sn-toggle:checked { border-color: transparent; background: var(--accent); }
 .sn-toggle:checked::before { transform: translateX(17px); background: #fff; }
 .sn-toggle:hover { border-color: var(--accent); }
 .sn-toggle:disabled { opacity: 0.5; cursor: default; }
 .sn-center { text-align: center; }
-.sn-empty { padding: 22px; text-align: center; color: var(--muted); }
+.sn-empty { padding: 22px; text-align: center; color: var(--fg-muted); }
+/* The field table and its options change together, so they keep an explicit Save: the footer
+   is the Save bar, and it says when something waits to be saved. */
 .sn-footer {
   display: flex; justify-content: space-between; align-items: center;
   gap: 12px; padding: 12px 0 4px; flex-wrap: wrap;
-  position: sticky; bottom: 0; z-index: 3; background: var(--bg-bottom);
+  position: sticky; bottom: 0; z-index: 3; background: var(--canvas);
 }
 .sn-footer-left, .sn-footer-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sn-dirty {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: var(--t-help); color: var(--fg-muted);
+}
+.sn-dirty[hidden] { display: none; }
+.sn-dirty::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+}
+/* The settings page's button: one quiet face, the accent only for the primary one. */
 .sn-btn {
-  border: 1px solid var(--card-border); border-radius: 9px; cursor: pointer;
-  padding: 7px 14px; font-size: 13px; color: var(--fg); background: var(--card-top);
-  transition: border-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 30px; padding: 0 12px; border-radius: var(--r-ctl); cursor: pointer;
+  font: inherit; font-weight: 500; color: var(--fg);
+  border: 1px solid var(--control-border); background: var(--control-bg);
+  box-shadow: var(--control-shadow);
 }
-.sn-btn:hover { border-color: var(--accent); }
-.sn-btn:active { transform: scale(0.97); }
-.sn-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
-.sn-btn-primary {
-  color: #fff; border-color: transparent;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+.sn-btn:hover { background: var(--surface-2); }
+.sn-btn:active { background: var(--pressed); }
+.sn-btn:disabled { opacity: 0.5; cursor: default; }
+.sn-btn-primary, .sn-btn-primary:hover {
+  color: var(--on-accent); border-color: transparent; background: var(--accent);
 }
-.sn-btn-magic { border-color: var(--accent); }
-.sn-msg { color: var(--muted); font-size: 12px; }
-.sn-msg.sn-err { color: var(--fail); }
+.sn-btn:focus-visible, .sn-iconbtn:focus-visible, .sn-lock:focus-visible, .sn-toggle:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+.sn-msg { color: var(--fg-muted); font-size: 12px; }
+.sn-msg.sn-err { color: var(--danger); }
 .sn-spin {
   display: inline-block; width: 13px; height: 13px; margin-right: 6px;
-  border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%;
+  border: 2px solid var(--fg-muted); border-top-color: transparent; border-radius: 50%;
   vertical-align: -2px; animation: sn-rot 0.7s linear infinite;
 }
 @keyframes sn-rot { to { transform: rotate(360deg); } }
@@ -364,7 +384,7 @@ select:disabled { opacity: 0.7; }
 .sn-modal {
   position: fixed; inset: 0; z-index: 50; display: flex;
   align-items: center; justify-content: center; padding: 24px;
-  background: var(--overlay);
+  background: rgba(0, 0, 0, .4);
 }
 .sn-modal[hidden] { display: none; }
 .sn-modal-card {
@@ -372,16 +392,16 @@ select:disabled { opacity: 0.7; }
   /* Never grow past the viewport: a tall card (the Tools tab, a long preview) must scroll
      INSIDE the dialog, not push the page and lose its margins. */
   max-height: calc(100vh - 36px);
-  background: linear-gradient(150deg, var(--bg-top), var(--bg-bottom));
-  border: 1px solid var(--card-border); border-radius: 14px;
-  box-shadow: 0 14px 40px var(--shadow); padding: 16px;
+  background: var(--popover);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r-hero);
+  box-shadow: var(--shadow-pop); padding: 16px;
 }
 .sn-modal-head { display: flex; align-items: center; justify-content: space-between; }
-.sn-modal-title { font-size: 15px; font-weight: 700; }
+.sn-modal-title { font-size: var(--t-lead); font-weight: 650; }
 .sn-modal-prompt {
   width: 100%; min-height: 150px; resize: vertical; line-height: 1.5; font-size: 13px;
 }
-.sn-modal-fields { color: var(--muted); font-size: 12px; word-break: break-word; }
+.sn-modal-fields { color: var(--fg-muted); font-size: 12px; word-break: break-word; }
 /* Prompt-editor guard rail: warns about {{refs}} to non-existent fields / unbalanced braces
    before Save (Save is blocked while shown). */
 .sn-modal-warn {
@@ -396,30 +416,29 @@ select:disabled { opacity: 0.7; }
   color: var(--fg); white-space: pre-wrap; word-break: break-word;
 }
 .sn-modal-result:not(:empty) {
-  border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px;
-  background: var(--input-bg);
+  border: 1px solid var(--hairline-strong); border-radius: 8px; padding: 8px 10px;
+  background: var(--control-bg);
 }
-.sn-modal-result.sn-err { color: var(--fail); }
+.sn-modal-result.sn-err { color: var(--danger); }
 .sn-modal-foot { display: flex; justify-content: flex-end; gap: 10px; }
 
 /* Preview "inputs" block: the fields (+ sample values) a preview ran against, shown above the
    generated output so the user sees the INPUT, not just the result. */
 .sn-preview-inputs {
-  margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--card-border);
+  margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--hairline-strong);
   white-space: normal;
 }
 .sn-preview-inputs-label {
-  text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px;
-  color: var(--muted); margin-bottom: 4px;
+  font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted); margin-bottom: 4px;
 }
 .sn-preview-input { display: flex; gap: 8px; align-items: baseline; margin: 2px 0; font-size: 12px; }
 .sn-preview-input-field {
-  flex: none; color: var(--accent); font-family: ui-monospace, Menlo, Consolas, monospace;
+  flex: none; color: var(--accent-text); font-family: var(--mono);
 }
 .sn-preview-input-value {
   color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.sn-preview-input-empty { color: var(--muted); font-style: italic; }
+.sn-preview-input-empty { color: var(--fg-muted); font-style: italic; }
 .sn-preview-output { white-space: pre-wrap; word-break: break-word; }
 
 /* Full-screen, borderless image lightbox — sits ABOVE the modals (z 50) so a preview opened
@@ -433,27 +452,28 @@ select:disabled { opacity: 0.7; }
 .sn-lightbox img { max-width: 96vw; max-height: 96vh; display: block; }
 
 /* --- Field dependency graph (Fields ⇄ Dependencies view) ------------------------------- */
-.sn-viewswitch { display: flex; gap: 6px; margin: 4px 0 8px; }
+/* Fields ⇄ Dependencies: a plain tab bar whose current tab is underlined. */
+.sn-viewswitch { display: flex; gap: 2px; margin: 0 0 12px; border-bottom: 1px solid var(--hairline); }
 .sn-view-btn {
-  border: 1px solid var(--card-border); background: transparent; color: var(--muted);
-  border-radius: 999px; padding: 4px 14px; font-size: 12px; cursor: pointer;
+  padding: 8px 12px 9px; margin-bottom: -1px; font: inherit; font-weight: 500;
+  color: var(--fg-muted); cursor: pointer; background: transparent;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0;
 }
-.sn-view-btn.sn-view-active {
-  color: #fff; border-color: transparent;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-}
+.sn-view-btn:hover { color: var(--fg); }
+.sn-view-btn.sn-view-active { color: var(--fg); font-weight: 600; border-bottom-color: var(--fg); }
+.sn-view-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .sn-graph-wrap { position: relative; }
 .sn-graph-wrap[hidden] { display: none; }
-.sn-graph-hint { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
-.sn-edge-hard { color: #e5484d; }
-.sn-edge-soft { color: #30a46c; }
+.sn-graph-hint { color: var(--fg-muted); font-size: 12px; margin-bottom: 6px; }
+.sn-edge-hard { color: var(--danger); }
+.sn-edge-soft { color: var(--ok); }
 /* The graph scroller IS the pan/zoom viewport — overflow:hidden (auto blanks on macOS Metal).
    A subtle dot grid gives depth without an SVG filter. */
 .sn-graph-scroll {
   position: relative; overflow: hidden; height: 62vh;
-  border: 1px solid var(--card-border); border-radius: 12px;
-  background-color: var(--input-bg);
-  background-image: radial-gradient(var(--card-border) 1px, transparent 1px);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r-group);
+  background-color: var(--control-bg);
+  background-image: radial-gradient(var(--hairline-strong) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 .sn-graph-svg { display: block; width: 100%; height: 100%; user-select: none; cursor: grab; }
@@ -463,7 +483,7 @@ select:disabled { opacity: 0.7; }
 .sn-node { cursor: grab; transition: transform 0.18s ease; }
 .sn-dragging .sn-node { transition: none; }
 .sn-node-box {
-  fill: var(--card-top); stroke: var(--card-border); stroke-width: 1.5;
+  fill: var(--surface); stroke: var(--hairline-strong); stroke-width: 1.5;
   transition: stroke 0.15s ease, stroke-width 0.15s ease;
 }
 .sn-node text {
@@ -472,11 +492,11 @@ select:disabled { opacity: 0.7; }
 /* Hovering a node brightens its border to read as "drag from the border to connect". */
 .sn-node:hover .sn-node-box { stroke: var(--accent); stroke-width: 2.5; }
 .sn-node-base .sn-node-box {
-  fill: var(--accent); stroke: var(--accent-2); stroke-width: 2;
+  fill: var(--accent); stroke: var(--accent); stroke-width: 2;
 }
 .sn-node-base text { fill: #fff; }
 .sn-node-ng .sn-node-box { stroke-dasharray: 5,4; opacity: 0.78; }
-.sn-node-moving .sn-node-box, .sn-dragging .sn-node-box { stroke: var(--accent-2); stroke-width: 2.5; }
+.sn-node-moving .sn-node-box, .sn-dragging .sn-node-box { stroke: var(--accent); stroke-width: 2.5; }
 
 /* A locked field: dimmed + dashed box (the persistent lock toggle sits top-right). */
 .sn-node-locked .sn-node-box { opacity: 0.6; stroke-dasharray: 4,3; }
@@ -487,8 +507,8 @@ select:disabled { opacity: 0.7; }
 .sn-lock-on { opacity: 1; }
 .sn-lock-off { opacity: 0.4; }
 .sn-node:hover .sn-lock-btn { opacity: 1; }
-.sn-lock-circle { fill: var(--card-top); stroke: var(--card-border); stroke-width: 1.5; }
-.sn-lock-on .sn-lock-circle { stroke: var(--accent); fill: var(--head); }
+.sn-lock-circle { fill: var(--surface); stroke: var(--hairline-strong); stroke-width: 1.5; }
+.sn-lock-on .sn-lock-circle { stroke: var(--accent); fill: rgba(var(--accent-rgb), .08); }
 .sn-lock-btn:hover .sn-lock-circle { stroke: var(--accent); }
 .sn-lock-glyph { font-size: 10px; pointer-events: none; }
 
@@ -506,7 +526,7 @@ select:disabled { opacity: 0.7; }
 .sn-gen-on { opacity: 1; }
 .sn-gen-off { opacity: 0.4; }
 .sn-node:hover .sn-gen-btn { opacity: 1; }
-.sn-gen-circle { fill: var(--card-top); stroke: var(--card-border); stroke-width: 1.5; }
+.sn-gen-circle { fill: var(--surface); stroke: var(--hairline-strong); stroke-width: 1.5; }
 .sn-gen-on .sn-gen-circle { stroke: #22c55e; fill: rgba(34,197,94,0.18); }
 .sn-gen-btn:hover .sn-gen-circle { stroke: var(--accent); }
 .sn-gen-glyph { font-size: 10px; pointer-events: none; }
@@ -522,42 +542,42 @@ select:disabled { opacity: 0.7; }
      Notes window, not just over the graph. Its position is set in JS on open (top-right of the
      graph by default) and by dragging its header; clamped to the window, remembered across opens. */
   position: fixed; z-index: 50; width: 340px; max-width: calc(100vw - 12px);
-  background: var(--card-top); border: 1px solid var(--card-border); border-radius: 12px;
-  box-shadow: 0 12px 34px var(--shadow); padding: 12px 13px; backdrop-filter: blur(6px);
+  background: var(--surface); border: 1px solid var(--hairline-strong); border-radius: var(--r-group);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .14); padding: 12px 13px; backdrop-filter: blur(6px);
 }
 .sn-gp-panel[hidden] { display: none; }
 .sn-gp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; cursor: move; user-select: none; }
 .sn-gp-head #sn-gp-close { cursor: pointer; }
 .sn-gp-title { font-weight: 700; font-size: 13px; color: var(--fg); }
-.sn-gp-seed-hint { font-size: 11px; color: var(--muted); margin-bottom: 6px; line-height: 1.4; }
+.sn-gp-seed-hint { font-size: 11px; color: var(--fg-muted); margin-bottom: 6px; line-height: 1.4; }
 .sn-gp-seed-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; overflow: auto; margin-bottom: 10px; }
 .sn-gp-seed-base {
   font-size: 11px; font-weight: 600; color: var(--accent);
-  background: var(--head); border: 1px solid var(--card-border); border-radius: 999px; padding: 2px 9px;
+  background: rgba(var(--accent-rgb), .08); border: 1px solid var(--hairline-strong); border-radius: 999px; padding: 2px 9px;
 }
 .sn-gp-seed-item {
   display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--fg);
-  border: 1px solid var(--card-border); border-radius: 999px; padding: 2px 9px 2px 6px; cursor: pointer;
+  border: 1px solid var(--hairline-strong); border-radius: 999px; padding: 2px 9px 2px 6px; cursor: pointer;
 }
 .sn-gp-seed-item:hover { border-color: var(--accent); }
 .sn-gp-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sn-gp-speed {
   display: inline-flex; align-items: center; gap: 6px; flex: none;
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-  color: var(--muted); user-select: none; white-space: nowrap;
+  font-size: var(--t-cap); font-weight: 600;
+  color: var(--fg-muted); user-select: none; white-space: nowrap;
 }
 .sn-gp-speed input[type="range"] { width: 96px; accent-color: var(--accent); cursor: pointer; }
 /* Its own full-width line UNDER the controls — otherwise the Speed slider squeezes it into an
    ugly one-word-per-line column. */
-.sn-gp-status { font-size: 11px; color: var(--muted); line-height: 1.35; margin-top: 8px; }
+.sn-gp-status { font-size: 11px; color: var(--fg-muted); line-height: 1.35; margin-top: 8px; }
 .sn-gp-status b { color: var(--fg); }
 
 /* Node states during the animation. transform-box/origin keep the pop centred on each node box. */
 .sn-gp-pending .sn-node-box { opacity: 0.3; }
 .sn-gp-pending text { opacity: 0.4; }
-.sn-gp-given .sn-node-box { stroke: var(--accent); stroke-width: 2.5; fill: var(--head); }
+.sn-gp-given .sn-node-box { stroke: var(--accent); stroke-width: 2.5; fill: rgba(var(--accent-rgb), .08); }
 .sn-gp-gen .sn-node-box {
-  stroke: #22c55e; stroke-width: 3; fill: var(--card-top);
+  stroke: #22c55e; stroke-width: 3; fill: var(--surface);
   filter: drop-shadow(0 0 7px rgba(34,197,94,0.75));
   transform-box: fill-box; transform-origin: center; animation: sn-gp-pop 0.5s ease;
 }
@@ -592,20 +612,20 @@ select:disabled { opacity: 0.7; }
   position: fixed; z-index: 30; max-width: 360px; overflow-y: auto; overscroll-behavior: contain;
   padding: 0 12px 10px; border-radius: 10px; font-size: 12px; line-height: 1.45;
   color: var(--fg);
-  background: linear-gradient(160deg, rgba(40,44,60,0.94), rgba(24,26,38,0.94));
-  border: 1px solid var(--card-border); box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+  background: var(--popover);
+  border: 1px solid var(--hairline-strong); box-shadow: var(--shadow-pop);
   backdrop-filter: blur(6px); pointer-events: auto; white-space: pre-wrap;
 }
 .sn-node-tip[hidden] { display: none; }
 .sn-node-tip .sn-tip-name {
-  position: sticky; top: 0; z-index: 1; font-weight: 700; color: var(--accent);
+  position: sticky; top: 0; z-index: 1; font-weight: 700; color: var(--fg);
   margin: 0 -12px 6px; padding: 9px 12px 6px;
-  background: linear-gradient(160deg, rgba(40,44,60,0.97), rgba(30,33,46,0.97));
-  border-bottom: 1px solid var(--card-border);
+  background: var(--popover);
+  border-bottom: 1px solid var(--hairline-strong);
 }
 .sn-node-tip::-webkit-scrollbar { width: 9px; }
 .sn-node-tip::-webkit-scrollbar-thumb {
-  background: var(--card-border); border-radius: 6px; border: 2px solid transparent;
+  background: var(--hairline-strong); border-radius: 6px; border: 2px solid transparent;
   background-clip: padding-box;
 }
 
@@ -663,9 +683,9 @@ select:disabled { opacity: 0.7; }
 .sn-diff-card {
   display: flex; flex-direction: column; gap: 8px;
   max-height: calc(100vh - 48px);
-  background: linear-gradient(150deg, var(--card-top), var(--card-bottom));
-  border: 1px solid var(--card-border); border-radius: 12px;
-  box-shadow: 0 14px 40px var(--shadow); padding: 12px 14px;
+  background: var(--popover);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r-group);
+  box-shadow: var(--shadow-pop); padding: 12px 14px;
   transform-origin: top left; animation: sn-diff-in 0.13s ease;
 }
 @keyframes sn-diff-in {
@@ -675,19 +695,16 @@ select:disabled { opacity: 0.7; }
 .sn-diff-head { display: flex; align-items: center; justify-content: space-between; }
 .sn-diff-title { font-size: 15px; font-weight: 700; }
 .sn-diff-notice {
-  font-size: 12px; color: var(--fg); background: var(--head);
-  border: 1px solid var(--card-border); border-radius: 8px; padding: 6px 8px; line-height: 1.4;
+  font-size: 12px; color: var(--fg); background: rgba(var(--accent-rgb), .08);
+  border: 1px solid var(--hairline-strong); border-radius: 8px; padding: 6px 8px; line-height: 1.4;
 }
 .sn-diff-notice[hidden] { display: none; }
 .sn-diff-section { display: flex; flex-direction: column; gap: 3px; }
-.sn-diff-label {
-  text-transform: uppercase; font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
-  color: var(--muted);
-}
+.sn-diff-label { font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted); }
 .sn-diff-old {
-  font-size: 13px; line-height: 1.5; color: var(--muted); white-space: pre-wrap;
+  font-size: 13px; line-height: 1.5; color: var(--fg-muted); white-space: pre-wrap;
   word-break: break-word; max-height: 200px; overflow: auto;
-  background: var(--row-alt); border: 1px solid var(--card-border);
+  background: var(--surface-2); border: 1px solid var(--hairline-strong);
   border-radius: 8px; padding: 8px 10px;
 }
 .sn-diff-chevron {
@@ -699,8 +716,8 @@ select:disabled { opacity: 0.7; }
   line-height: 1.55; font-size: 13.5px;
 }
 .sn-diff-err {
-  font-size: 12px; color: var(--fail); line-height: 1.4;
-  background: var(--row-alt); border: 1px solid var(--fail);
+  font-size: 12px; color: var(--danger); line-height: 1.4;
+  background: var(--surface-2); border: 1px solid var(--danger);
   border-radius: 8px; padding: 6px 8px;
 }
 .sn-diff-err[hidden] { display: none; }
@@ -723,62 +740,62 @@ select:disabled { opacity: 0.7; }
 .sn-chip {
   font-size: 10px; font-weight: 700; letter-spacing: 0.3px;
   padding: 1px 6px; border-radius: 999px; white-space: nowrap;
-  border: 1px solid var(--card-border); background: var(--row-alt); color: var(--fg);
+  border: 1px solid var(--hairline-strong); background: var(--surface-2); color: var(--fg);
 }
-.sn-chip-arrow { font-size: 9px; color: var(--muted); }
+.sn-chip-arrow { font-size: 9px; color: var(--fg-muted); }
 /* A row with no tool. Deliberately plain and dim: it is not a tool, it is the absence of one,
    and it should read as "nothing will happen here" rather than as another option. */
 .sn-chip-none {
-  font-size: 10px; color: var(--muted); font-style: italic;
-  border: 1px dashed var(--input-border); border-radius: 6px; padding: 1px 6px;
+  font-size: 10px; color: var(--fg-muted); font-style: italic;
+  border: 1px dashed var(--control-border); border-radius: 6px; padding: 1px 6px;
 }
 /* `ai` costs tokens — the accent marks the one step in a chain that is not free. */
 .sn-chip-ai {
   border-color: var(--accent); color: var(--accent);
-  background: var(--accent-tint);
+  background: rgba(var(--accent-rgb), .12);
 }
 /* The deterministic builtins: green, because they are the free path. */
 .sn-chip-cloze, .sn-chip-cloze-audio {
   border-color: var(--ok, #30a46c); color: var(--ok, #30a46c);
-  background: var(--ok-tint, rgba(48,164,108,0.12));
+  background: rgba(var(--ok-rgb), .12);
 }
 /* A user-authored tool (`user:<slug>` → `user-<slug>`), distinct from both. */
 .sn-tools-btn [class*="sn-chip-user-"] {
-  border-color: var(--accent-2, #8b7cf6); color: var(--accent-2, #8b7cf6);
-  background: var(--accent-2-tint, rgba(139,124,246,0.12));
+  border-color: var(--accent, #8b7cf6); color: var(--accent, #8b7cf6);
+  background: rgba(var(--accent-rgb), .12);
 }
 .sn-tools-btn.sn-tools-none .sn-chip { opacity: 0.75; }
 .sn-tools-card { max-width: 620px; }
 .sn-tools-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
-.sn-tools-empty { color: var(--muted); font-size: 12px; }
+.sn-tools-empty { color: var(--fg-muted); font-size: 12px; }
 .sn-tools-empty:empty { display: none; }
 /* The Done error: a ticked tool still has a required field param blank. It appears only after
    a Done that was refused, and clears itself as the boxes are filled. */
 .sn-tools-warn {
-  font-size: 12px; color: var(--fail); line-height: 1.4; margin-top: 8px;
-  background: var(--row-alt); border: 1px solid var(--fail);
+  font-size: 12px; color: var(--danger); line-height: 1.4; margin-top: 8px;
+  background: var(--surface-2); border: 1px solid var(--danger);
   border-radius: 8px; padding: 6px 8px;
 }
 .sn-tools-warn[hidden] { display: none; }
 .sn-tool-row {
-  border: 1px solid var(--card-border); border-radius: 10px; padding: 8px 10px;
-  background: var(--row-alt); display: flex; flex-direction: column; gap: 4px;
+  border: 1px solid var(--hairline-strong); border-radius: var(--r-group); padding: 8px 10px;
+  background: var(--surface-2); display: flex; flex-direction: column; gap: 4px;
 }
 .sn-tool-row.sn-tool-unavailable { opacity: 0.55; }
 .sn-tool-head { display: flex; align-items: center; gap: 8px; }
 .sn-tool-label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; }
 .sn-tool-name { font-weight: 700; font-size: 13px; }
 .sn-tool-chip {
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
-  color: var(--accent); border: 1px solid var(--accent); border-radius: 999px;
+  font-size: var(--t-cap); font-weight: 600;
+  color: var(--accent-text); border: 1px solid rgba(var(--accent-rgb), .45); border-radius: 999px;
   padding: 1px 6px; line-height: 1.4;
 }
 .sn-tool-order {
-  font-size: 11px; font-weight: 700; color: var(--muted); min-width: 14px; text-align: right;
+  font-size: 11px; font-weight: 700; color: var(--fg-muted); min-width: 14px; text-align: right;
 }
 .sn-tool-move { font-size: 11px; padding: 3px 6px; }
-.sn-tool-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
-.sn-tool-why { font-size: 12px; color: var(--fail); line-height: 1.4; }
+.sn-tool-desc { font-size: 12px; color: var(--fg-muted); line-height: 1.4; }
+.sn-tool-why { font-size: 12px; color: var(--danger); line-height: 1.4; }
 /* Advice from the tool itself ("MP3 voices need the audio runtime") — informative, not a
    blocker, so it reads as a note rather than as the red "can't use this" line above. */
 .sn-tool-note { font-size: 12px; color: var(--accent); line-height: 1.4; }
@@ -795,7 +812,7 @@ select:disabled { opacity: 0.7; }
   display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0;
 }
 .sn-tool-param-label {
-  color: var(--muted); flex: 1; min-width: 0;
+  color: var(--fg-muted); flex: 1; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 /* The control keeps its share of the row and truncates inside it rather than growing out of it.
@@ -804,16 +821,16 @@ select:disabled { opacity: 0.7; }
   max-width: 55%; min-width: 0; flex: 0 1 auto; text-overflow: ellipsis;
 }
 /* The offending control after a refused Done — the message names the tool, this says which box. */
-.sn-tool-param-missing .sn-tool-param-label { color: var(--fail); font-weight: 700; }
-.sn-tool-param-missing .sn-tool-param-input { border-color: var(--fail); }
+.sn-tool-param-missing .sn-tool-param-label { color: var(--danger); font-weight: 700; }
+.sn-tool-param-missing .sn-tool-param-input { border-color: var(--danger); }
 input.sn-tool-param-input[type="checkbox"] { max-width: none; }
 
 /* --- Options → Tools tab: the user's own, LLM-authored tools ------------------------- */
 /* Everything here is one flow (list → describe → read the code → run it → save), so it is
    laid out as stacked sections inside the tab pane rather than as another modal. */
 .sn-ut-note {
-  font-size: 12px; color: var(--muted); line-height: 1.5; margin: 2px 0 12px;
-  background: var(--row-alt); border: 1px solid var(--card-border);
+  font-size: 12px; color: var(--fg-muted); line-height: 1.5; margin: 2px 0 12px;
+  background: var(--surface-2); border: 1px solid var(--hairline-strong);
   border-radius: 8px; padding: 8px 10px;
 }
 .sn-ut-dir { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; }
@@ -821,8 +838,8 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
    point is that the reader SEES it before approving, not that they are frightened by it. */
 .sn-ut-risks {
   margin-top: 8px; padding: 7px 10px; border-radius: 8px; font-size: 12px; line-height: 1.45;
-  border: 1px solid var(--accent-2); color: var(--fg);
-  background: var(--accent-2-wash);
+  border: 1px solid var(--accent); color: var(--fg);
+  background: rgba(var(--accent-rgb), .08);
 }
 .sn-ut-risks[hidden] { display: none; }
 /* Inline with the sentence: the folder is being named, so the way to open it belongs there. */
@@ -830,20 +847,20 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
 .sn-ut-section { margin: 14px 0; display: flex; flex-direction: column; gap: 8px; }
 .sn-ut-list { display: flex; flex-direction: column; gap: 8px; }
 .sn-ut-card {
-  border: 1px solid var(--card-border); border-radius: 10px; padding: 8px 10px;
-  background: var(--row-alt); display: flex; flex-direction: column; gap: 4px;
+  border: 1px solid var(--hairline-strong); border-radius: var(--r-group); padding: 8px 10px;
+  background: var(--surface-2); display: flex; flex-direction: column; gap: 4px;
 }
-.sn-ut-card-broken { border-color: var(--fail); }
+.sn-ut-card-broken { border-color: var(--danger); }
 .sn-ut-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sn-ut-id {
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 11px; color: var(--muted);
+  font-size: 11px; color: var(--fg-muted);
 }
-.sn-ut-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.sn-ut-desc { font-size: 12px; color: var(--fg-muted); line-height: 1.4; }
 .sn-ut-actions { display: flex; gap: 6px; margin-top: 4px; }
 .sn-ut-btn { font-size: 12px; padding: 3px 8px; }
 .sn-ut-editor {
-  border: 1px solid var(--card-border); border-radius: 10px; padding: 12px;
+  border: 1px solid var(--hairline-strong); border-radius: var(--r-group); padding: 12px;
   display: flex; flex-direction: column; gap: 8px;
 }
 .sn-ut-editor[hidden] { display: none; }
@@ -863,12 +880,12 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
   white-space: pre; overflow-wrap: normal; overflow-x: auto;
 }
 .sn-ut-test {
-  border-top: 1px solid var(--card-border); padding-top: 10px;
+  border-top: 1px solid var(--hairline-strong); padding-top: 10px;
   display: flex; flex-direction: column; gap: 6px;
 }
 .sn-ut-out {
   font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
-  background: var(--row-alt); border: 1px solid var(--card-border);
+  background: var(--surface-2); border: 1px solid var(--hairline-strong);
   border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word;
 }
 .sn-ut-out[hidden] { display: none; }
@@ -897,7 +914,7 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
    Quiet: it is a statement of fact, not a warning. Full-width so it sits UNDER the control
    rather than squeezing it, since a reference plus a file name is longer than either. */
 .sn-ut-input-file {
-  font-size: 11.5px; color: var(--muted); flex: 1 0 100%;
+  font-size: 11.5px; color: var(--fg-muted); flex: 1 0 100%;
   padding-left: 104px; word-break: break-all;
 }
 /* A produced FILE is a name + an icon + a button, so this is a ROW — deliberately not the
@@ -905,7 +922,7 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
 .sn-ut-outmedia { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sn-ut-outmedia[hidden] { display: none; }
 .sn-ut-out-name { font-size: 12px; color: var(--fg); word-break: break-all; }
-.sn-ut-out-note { font-size: 11.5px; color: var(--muted); }
+.sn-ut-out-note { font-size: 11.5px; color: var(--fg-muted); }
 /* The produced-video popup. Modelled on .sn-lightbox (same full-screen scrim, same z-layer)
    because it is the other overlay in this page and the two should behave alike. */
 .sn-ut-video {
@@ -916,13 +933,13 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
 .sn-ut-video[hidden] { display: none; }
 /* Opaque, like .sn-modal-card: the scrim behind it must not read through the text. */
 .sn-ut-video-box {
-  background: linear-gradient(150deg, var(--bg-top), var(--bg-bottom));
-  border: 1px solid var(--card-border); border-radius: 14px;
-  box-shadow: 0 14px 40px var(--shadow);
+  background: var(--popover);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r-hero);
+  box-shadow: var(--shadow-pop);
   padding: 14px 16px; max-width: 520px; display: flex; flex-direction: column; gap: 8px;
 }
 .sn-ut-video-name { font-size: 13px; font-weight: 700; word-break: break-all; }
-.sn-ut-video-note { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.sn-ut-video-note { font-size: 12px; color: var(--fg-muted); line-height: 1.45; }
 
 /* A row whose Generate is OFF produces nothing, so every setting on it -- Tools, Type, Prompt,
    Provider, Model, Voice, Preview, Overwrite -- is a control that cannot take effect. Fading
@@ -942,10 +959,10 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
 .sn-import-body { max-height: 62vh; overflow-y: auto; padding-right: 4px; }
 .sn-import-summary { margin-bottom: 12px; }
 .sn-import-name { font-size: 15px; font-weight: 700; }
-.sn-import-meta { color: var(--sn-muted); font-size: 12px; line-height: 1.6; margin-top: 2px; }
-.sn-import-note { color: var(--sn-muted); font-size: 12px; margin: 6px 0; }
-.sn-import-warn { color: var(--sn-danger, #c0392b); }
-.sn-import-err { color: var(--sn-danger, #c0392b); font-size: 12px; margin-top: 4px; }
+.sn-import-meta { color: var(--fg-muted); font-size: 12px; line-height: 1.6; margin-top: 2px; }
+.sn-import-note { color: var(--fg-muted); font-size: 12px; margin: 6px 0; }
+.sn-import-warn { color: var(--danger); }
+.sn-import-err { color: var(--danger); font-size: 12px; margin-top: 4px; }
 .sn-import-choice {
   display: flex; gap: 8px; align-items: flex-start;
   margin: 10px 0 4px; font-size: 13px; line-height: 1.5; cursor: pointer;
@@ -954,22 +971,22 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
 .sn-import-indent { margin: 0 0 8px 24px; }
 .sn-import-map { width: 100%; border-collapse: collapse; font-size: 12px; }
 .sn-import-map th {
-  text-align: left; font-weight: 600; color: var(--sn-muted);
-  padding: 4px 6px; border-bottom: 1px solid var(--sn-border);
+  text-align: left; font-weight: 600; color: var(--fg-muted);
+  padding: 4px 6px; border-bottom: 1px solid var(--hairline-strong);
 }
 .sn-import-map td { padding: 3px 6px; vertical-align: middle; }
 .sn-import-map td:first-child { width: 48%; word-break: break-word; }
 .sn-import-map select { width: 100%; }
 .sn-import-result {
   margin-top: 12px; padding: 10px 12px; border-radius: 8px;
-  background: var(--sn-soft, rgba(127, 127, 127, 0.1));
+  background: var(--surface-2);
   font-size: 12px; line-height: 1.7;
 }
 
 /* --- What importing would do, shown BEFORE the button that does it ------------------- */
 .sn-import-preview {
   margin-top: 14px; padding: 10px 12px; border-radius: 8px;
-  background: var(--sn-soft, rgba(127, 127, 127, 0.1));
+  background: var(--surface-2);
   font-size: 12px; line-height: 1.6;
 }
 .sn-import-preview-head { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
@@ -981,21 +998,21 @@ input.sn-tool-param-input[type="checkbox"] { max-width: none; }
    review is the safety boundary (the import allowlist has to permit os and subprocess). */
 .sn-import-tools {
   margin-top: 14px; padding: 10px 12px; border-radius: 8px;
-  border: 1px solid var(--sn-danger, #c0392b);
+  border: 1px solid var(--danger);
 }
 .sn-import-tools-head { font-weight: 700; font-size: 13px; }
 .sn-import-tool { margin-top: 10px; }
 .sn-import-tool-row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
 .sn-import-tool-row input { margin-top: 3px; }
 .sn-import-tool-name { font-weight: 600; }
-.sn-import-tool-risks { color: var(--sn-danger, #c0392b); font-size: 12px; margin: 2px 0; }
+.sn-import-tool-risks { color: var(--danger); font-size: 12px; margin: 2px 0; }
 .sn-import-tool-code {
   max-height: 220px; overflow: auto; margin: 6px 0 0 24px; padding: 8px 10px;
-  border-radius: 6px; background: var(--sn-soft, rgba(127, 127, 127, 0.12));
+  border-radius: 6px; background: var(--surface-2);
   font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px;
   white-space: pre; tab-size: 4;
 }
 .sn-import-tool-toggle {
   margin-left: 24px; font-size: 12px; background: none; border: none; padding: 0;
-  color: var(--sn-accent, #6c5ce7); cursor: pointer; text-decoration: underline;
+  color: var(--accent-text); cursor: pointer; text-decoration: underline;
 }

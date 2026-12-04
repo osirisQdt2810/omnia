@@ -3,7 +3,7 @@
 Làm thẻ tốt tốn thời gian hơn học thẻ. Với Smart Notes, bạn gõ từ vựng, và Omnia viết phần còn lại
 của note: chữ, ảnh và âm thanh.
 
-![Cửa sổ Smart Notes: mỗi field một dòng, mỗi dòng có prompt, nhà cung cấp và giọng](images/window.png)
+![Cửa sổ Smart Notes: các model mà field dùng, một câu cho biết điền gì, rồi mỗi field một dòng có prompt, nhà cung cấp và giọng](images/window.png)
 
 ## Tác dụng
 
@@ -37,12 +37,19 @@ Nên biết:
 
 Cửa sổ hiện mỗi lần một note type:
 
-- phía trên là **Note type**, **Field gốc** và **Deck** của nó;
+- trên cùng là **model mà các field này dùng** cho chữ, giọng nói và hình ảnh: lựa chọn riêng của
+  Smart Notes ở **Cài đặt → Theo tính năng**, hoặc mặc định của Omnia. Với giọng nói đó là
+  **Giọng tự nhận diện** của bạn (**Cài đặt → Âm thanh**), vì giọng để ở **Tự nhận diện** sẽ đọc
+  bằng giọng gán cho ngôn ngữ của note; *(chưa đặt)* nghĩa là chưa gán giọng nào. **Đổi trong Cài
+  đặt** mở cửa sổ đó;
+- tiếp theo là một câu cho biết điền gì: *Điền các note [note type] từ field [field gốc] của chúng,
+  trong [deck]*, mỗi chỗ trong ngoặc là một ô để chọn;
 - tiếp theo là bảng **Field** (hoặc chế độ xem **Phụ thuộc**);
 - dọc phía dưới là **+ Tạo field**, **✨ Auto-prompt**, **✦ Improve mọi prompt**, **⚙ Tùy chọn**,
   **⤓ Xuất** và **⤒ Nhập**.
 
-Nhấn **Lưu** để giữ các thay đổi.
+Bảng, các deck và tùy chọn của nó được lưu cùng nhau: khi có gì đó chờ lưu, *Có thay đổi chưa lưu*
+hiện bên cạnh **Lưu**. Nhấn **Lưu** (`Ctrl+S`, `⌘S` trên macOS) để giữ lại.
 
 ## Cách dùng
 
@@ -60,8 +67,8 @@ Nhấn **Lưu** để giữ các thay đổi.
      đặt nó trên thẻ của Smart Notes ở **Cài đặt → Theo tính năng**.
 2. **Một note type.** Trong *Tools → Omnia*, mở **Smart Notes** ở thanh bên, bật nó rồi nhấn
    **Mở Smart Notes…**.
-   Chọn note type và field gốc của nó, ví dụ `Word`. **Deck** giới hạn việc tạo trong một số deck;
-   khi không chọn deck nào, mọi deck đều được tính.
+   Trong câu ở đầu cửa sổ, chọn note type và field gốc của nó, ví dụ `Word`. Nút deck (*Mọi deck*)
+   giới hạn việc tạo trong một số deck; khi không chọn deck nào, mọi deck đều được tính.
 3. **Mỗi field một dòng.** Trong bảng Field, với mỗi field bạn muốn được điền, đặt một **Kiểu** (chữ,
    ảnh hoặc âm thanh) và một prompt, rồi đánh dấu **Tạo**. Không biết viết gì? **✨ Auto-prompt** soạn
    sẵn prompt giúp bạn. Ví dụ:
