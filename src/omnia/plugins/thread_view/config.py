@@ -10,7 +10,7 @@ from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
-from omnia.core.reviewer.corner import CORNER_LABELS, CORNERS
+from omnia.core.reviewer.card_slot import SLOT_PLACEMENTS
 from omnia.plugins.thread_view.domain import (
     DEFAULT_ANSWER_FIELD,
     DEFAULT_FALLBACK_FIELD,
@@ -34,12 +34,12 @@ class ThreadViewSettings(PersistedModel):
         title=Text("Thread tag prefix", "Tiền tố tag cuộc hội thoại"),
         description=Text(
             "The start of the tag naming the thread a note belongs to.\n"
-            "• thread:: (default): a note tagged thread::amazon-01 is in the thread "
-            "amazon-01.\n"
+            "• thread:: (default): a note tagged thread::mock-01 is in the thread "
+            "mock-01.\n"
             "• The button shows only on cards whose note has such a tag.",
             "Phần đầu của tag cho biết note thuộc cuộc hội thoại nào.\n"
-            "• thread:: (mặc định): note có tag thread::amazon-01 thuộc cuộc hội thoại "
-            "amazon-01.\n"
+            "• thread:: (mặc định): note có tag thread::mock-01 thuộc cuộc hội thoại "
+            "mock-01.\n"
             "• Nút chỉ hiện trên thẻ có note mang tag như vậy.",
         ),
     )
@@ -92,23 +92,29 @@ class ThreadViewSettings(PersistedModel):
             "Được đọc khi field câu trả lời trống hoặc không có (mặc định: Back).",
         ),
     )
-    # A plain ``str`` with ``choices`` rather than a ``Literal`` (ADR-010): a corner added by a
-    # newer build must not make this one refuse the section (``normalize_corner``).
+    # A plain ``str`` with ``choices`` rather than a ``Literal`` (ADR-010): a place added by a
+    # newer build must not make this one refuse the section; an unknown value reads as the slot
+    # (``CardSlot.placement``). A corner stored by an earlier build is kept.
     position: str = Field(
         DEFAULT_POSITION,
         title=Text("Position", "Vị trí"),
-        choices=CORNERS,
-        choice_labels=CORNER_LABELS,
+        choices=SLOT_PLACEMENTS.values,
+        choice_labels=SLOT_PLACEMENTS.labels,
         description=Text(
-            "Which corner of the card area the 💬 button sits in.\n"
-            "• Top left (default): Grading Status' label starts top right.\n"
-            "• It floats over the card without moving it, and never covers Anki's "
-            "answer buttons; the top corners sit below Anki's flag and mark star.",
-            "Nút 💬 nằm ở góc nào của vùng thẻ.\n"
-            "• Trên bên trái (mặc định): nhãn của Grading Status mặc định ở trên bên "
-            "phải.\n"
-            "• Nút nổi trên thẻ mà không đẩy thẻ đi, và không bao giờ che các nút trả lời "
-            "của Anki; hai góc trên nằm dưới cờ và ngôi sao đánh dấu của Anki.",
+            "Where the 💬 button sits.\n"
+            "• In the card (default): where the card template keeps a place for it, such as "
+            "the end of the Interview Speaking sample's top row; its panel opens below it. "
+            "On a card whose template has no such place, top left.\n"
+            "• Or always a corner of the card area: top right, top left, bottom right or "
+            "bottom left. It floats over the card without moving it; the top corners sit "
+            "below Anki's flag and mark star.",
+            "Nút 💬 nằm ở đâu.\n"
+            "• Trong thẻ (mặc định): ở chỗ mà card template dành cho nó, ví dụ cuối hàng "
+            "trên cùng của mẫu Interview Speaking; bảng của nó mở ra bên dưới. Ở thẻ có "
+            "template không dành chỗ như vậy: trên bên trái.\n"
+            "• Hoặc luôn ở một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải "
+            "hoặc dưới bên trái. Nút nổi trên thẻ mà không đẩy thẻ đi; hai góc trên nằm dưới "
+            "cờ và ngôi sao đánh dấu của Anki.",
         ),
     )
     show_later_turns: bool = Field(

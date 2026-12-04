@@ -6,6 +6,10 @@
 // Every string reaches the page through ``textContent``, never ``innerHTML``: a reason can
 // quote a deck or template name. The element is created once and REUSED across cards, so a
 // panel the learner clicked open stays open; the per-card update only rebuilds its children.
+//
+// With the label in Anki's bottom bar (``payload.bar``), the label is the bar's button and
+// this element is only its panel: marked data-omnia-panel, it stays hidden until the bar's
+// popover opens it above the bar (core/reviewer/bottom_bar/web/popover.js).
 
 // ===RENDER===
 (function (payload) {
@@ -23,10 +27,17 @@
     document.body.appendChild(root);
   }
   var open = root.classList.contains("omnia-gs--open");
+  var bar = payload.bar;
   root.className =
-    "omnia-gs--" + payload.position +
+    (bar ? "omnia-gs--bar" : "omnia-gs--" + payload.position) +
     (payload.compact ? " omnia-gs--compact" : "") +
     (open ? " omnia-gs--open" : "");
+  if (bar) {
+    root.setAttribute("data-omnia-panel", "grading_status");
+  } else {
+    root.removeAttribute("data-omnia-panel");
+    root.removeAttribute("data-omnia-open");
+  }
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -50,8 +61,8 @@
 
   var panel = el("div", "omnia-gs__panel");
   panel.appendChild(el("div", "omnia-gs__title", payload.title));
-  if (payload.compact) {
-    // The pill shows only the icon, so the panel carries what its text would have said.
+  if (payload.compact || bar) {
+    // The pill shows only the icon, or the bar cuts it short: the panel says it in full.
     panel.appendChild(el("div", "omnia-gs__name", payload.headline));
   }
   payload.graders.forEach(function (grader) {

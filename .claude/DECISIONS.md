@@ -3164,3 +3164,107 @@ and plugins may not import each other (ADR-019).
 - **A shared stylesheet injected once**: rejected, because the web injector injects per plugin, and a
   sheet owned by nobody would outlive the widget that needed it.
 - **Keep the offsets in each sheet**: rejected, because that copy is exactly what drifted.
+
+---
+
+## ADR-038: Reviewer widgets: Anki's bottom bar and card slots
+
+**Date**: 2026-12-04
+**Status**: Accepted
+**Amends**: ADR-037. No widget lives in a corner by default any more, and Voice Answer's
+microphone no longer sits at bottom left. The corners and `corner_css` stay, for a learner who
+picks one and as the card slot's fallback.
+
+### Context
+Three reviewer widgets floated in corners of the card webview (ADR-037): Grading Status' label,
+Voice Answer's 🎤 and Conversation View's 💬. A corner widget covers the card it sits on, and
+three of them compete for four corners. Anki's own bottom bar has room right after its Edit
+button. It is a separate webview (`mw.reviewer.bottom.web`, shared with the deck browser and the
+overview), built once per review session; per card Anki replaces only its `#middle` cell. It is
+only as tall as its buttons, so anything opened from it is clipped. The 💬 belongs to one kind of
+card (interview threads) whose template has a row of chips it can sit in.
+
+One other widget already lives in that webview: Display Interval's `interval: <X>` label. It
+stays outside this seam. It is a non-interactive label (no click, hover or panel), shown on the
+answer side only and fixed to the top right of the bar, away from Edit. It has nothing to order,
+route or open, and it never competes for the room after Edit.
+
+### Decision
+- **`core/reviewer/bottom_bar/`** is a seam, handed to every plugin as `ctx.bar` (`BottomBar`).
+  - A plugin declares a `BarButton(order, click_op | panel)` on enable. It pushes a `ButtonLook`
+    (icon, label, tip, state) whenever the look changes, and removes the button on disable.
+  - The seam keeps one row right after Edit and redraws it after Anki rebuilds the bar (checked
+    on every show).
+  - The row is positioned absolutely at its in-flow spot, so it takes no width from the bar's
+    table and the answer buttons never move.
+  - Taking no width also means nothing in the table keeps the row off the answer buttons, so
+    `bar.js` measures. The row's room is the left edge of the first button in `#middle` (Show
+    Answer, or Again), minus the row's own left edge, minus 8px. It is fitted again after every
+    draw, on resize, and from a `MutationObserver` on `#middle`, which Anki swaps per side. As
+    the room shrinks, labels are cut with an ellipsis (no icon is squashed); then the row shows
+    icons only, with narrower padding; then the last buttons are left out whole. The row is
+    clipped as a backstop. Each button also takes Edit's height.
+  - Nothing is evaluated outside the review screen.
+- **The order is fixed** by each button's key: **10 Voice Answer 🎤, 20 Grading Status ⚖**. The
+  row reads `Edit 🎤 ⚖`, or `Edit ⚖` with Voice Answer off. Equal keys sort by plugin id.
+- **Popovers render in the card webview.** A panel button's panel is the plugin's own element in
+  the card webview, marked `data-omnia-panel="<id>"`. The plugin's sheet starts with
+  `POPOVER_CSS`, which keeps the panel hidden until it is opened. The popover opens it above the
+  bar at the button's left edge, on hover ("peek") or click ("pin"). That edge travels as a
+  fraction of the bar's width (`at`, clamped to 0..1) and is placed at that fraction of the card
+  webview's width: both webviews span the window, but only the card webview zooms (View → Zoom
+  In), so a pixel count would miss. The popover closes on Esc in either webview (in the bar, only
+  after a click pinned something), on a click outside it, and on the next card, and closing
+  everything drops every pin. A button without a panel shows its tip there too, never a native
+  tooltip below the bar. The tip of a panel button is its accessible name.
+- **Routing.** A click on a click button sends the plugin's own `omnia:<plugin>:<op>` through the
+  web injector's router, with Anki's `ReviewerBottomBar` as the context
+  (`anki_compat.is_reviewer_bottom_bar`). Hover, leave, pin and close are the seam's own messages
+  under the router namespace `bottom_bar`, accepted only from the live reviewer's bar. The
+  registry refuses `bottom_bar` as a plugin id (`RESERVED_IDS`), so no plugin can share or
+  remove the seam's handlers.
+- **`core/reviewer/card_slot.py`: the slot contract.** A template keeps a place with
+  `<span class="omnia-slot" data-omnia="<plugin id>"></span>`. The widget's script prepends
+  `SLOT_JS`, which mounts the widget there. A `MutationObserver` on all of `#qa` mounts it again
+  whenever Anki replaces `#qa` (asynchronously, sometimes after Omnia's show-time scripts) or a
+  template rebuilds the row its slot is in. Once nothing is placed, the library removes itself.
+- **The corner fallback.** A slotted widget on a card without a slot goes to the top LEFT
+  corner, through ADR-037's `corner_css`. Top right is where many synced configs keep Grading
+  Status' label (a stored corner wins over the new default), and the two must not overlap.
+- **Settings.** `Placements(home, label)` (`core/reviewer/placement.py`) offers each widget its
+  home first, then the
+  four corners, under each plugin's existing `position` key (a new key for Voice Answer):
+  - Grading Status and Voice Answer: `bottom_bar`, the default (`BAR_PLACEMENTS`).
+  - Conversation View: `card_slot`, the default (`SLOT_PLACEMENTS`).
+
+  An unknown value reads as the home (ADR-024). A stored corner is kept and draws in that corner.
+- The Interview Speaking sample (1.1.0) ends every `.iv-top` row with Conversation View's slot.
+
+### Consequences
+- (+) No widget covers the card by default. The bar buttons take Anki's own button look in light
+  and dark mode, and their order is the same whichever plugins are on.
+- (+) A future bar widget is one `BarButton`, one order key and its looks. A future slotted
+  widget is one `CardSlot` and a template element.
+- (+) The bar and the slot are core seams. Plugins still never import each other (ADR-019).
+- (−) A corner stored by an earlier build (a saved form, or a config seeded from the example) is
+  kept. That learner has to pick the bar or the slot once; the guides say so.
+- (−) In a narrow window the row gives way to Anki's buttons: first the labels are cut, then only
+  the icons show, then buttons are left out. Below about 580px Anki hides the Edit cell itself,
+  and "Hide bottom bar during review" hides the whole bar until it is hovered. The guides say so
+  and point to a corner.
+- (−) Measuring the room costs a layout read per draw, per resize and per swap of `#middle`.
+- (−) The panel and its button live in two webviews, so a hover is a `pycmd` round trip.
+  Pointer movement inside the panel is not hover on the button: hover only peeks, and a click
+  pins.
+
+### Alternatives considered
+- **Draw the panels inside the bottom webview**: rejected, because that webview is only as tall
+  as its buttons and clips them.
+- **Let the bar's row take its width in the table**: rejected, because every label change moved
+  the answer buttons in `#middle`.
+- **A fixed CSS cap on the row's width** (`calc(50vw - 280px)`): rejected after it was measured.
+  It ignored where the row starts (after Edit), and ran up to 49px under Again below 1400px.
+- **Use each plugin's own pycmd namespace for hover and pin**: rejected. The seam would register
+  handlers in namespaces the plugins tear down, and each would need its own removal.
+- **Put the 💬 in the bar too**: rejected. It belongs to the thread card's own content, beside the
+  chips that say what the card is, and a bar button would be on every card.

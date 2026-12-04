@@ -21,6 +21,74 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Reviewer widgets move to Anki's bottom bar and a card slot (ADR-038)
+
+**What:** Two new reviewer seams.
+- `core/reviewer/bottom_bar/` (`ctx.bar`, `BottomBar`): a plugin declares a
+  `BarButton(order, click_op | panel)` and pushes a `ButtonLook`. The seam keeps one row right
+  after Anki's Edit button in the bottom webview, in a fixed order (10 Voice Answer 🎤,
+  20 Grading Status ⚖). The row is absolutely positioned at its in-flow spot, so `#middle`
+  never moves.
+  - `bar.js` fits it into the room before Anki's first middle button (Show Answer, or Again). It
+    measures after every draw, on resize, and from a `MutationObserver` on `#middle`. As the
+    room shrinks, labels are cut, then the row shows icons only, then trailing buttons are left
+    out whole. Each button takes Edit's height.
+  - The seam redraws the row after Anki rebuilds the bar.
+- A button's panel and hover tip open upward in the CARD webview (`popover.js`, `POPOVER_CSS`;
+  panels are marked `data-omnia-panel`) and close on Esc, on a click outside and on the next
+  card.
+  - The button's place travels as a fraction of the bar's width, so a zoomed card webview
+    still puts the popover above the button.
+  - Hover, pin and close travel as `omnia:bottom_bar:*`, accepted only from the live reviewer's
+    `ReviewerBottomBar` context (`anki_compat.is_reviewer_bottom_bar`). The registry reserves
+    that namespace as a plugin id.
+  - A click button sends the plugin's own op. Nothing is evaluated outside the review screen.
+- `core/reviewer/card_slot.py`: a template keeps
+  `<span class="omnia-slot" data-omnia="<id>">`, and `SLOT_JS` mounts the widget there. A
+  `MutationObserver` on all of `#qa` re-mounts it across Anki's asynchronous `#qa` redraws and a
+  template's own rebuild of the row. On a card with no slot, the widget goes to the top LEFT
+  corner, clear of the top right that many stored Grading Status configs keep.
+- `Placements(home, label)` (`core/reviewer/placement.py`) is each widget's setting: its home
+  first, then the four corners.
+
+Migrations:
+- Grading Status: the label is the bar button, and its panel is in the card webview.
+- Voice Answer: a new `position` key and a `RecordButton` strategy (card corner through
+  `corner_css`, or the bar). Ctrl+Shift+R is unchanged.
+  - Structure debt: the strategy sits in `view.py`, in a package already flat at 13 modules.
+    A `# ponytail:` marker there records the move to `ui/` for the voice_answer restructure
+    series.
+- Conversation View: `card_slot` is the default, and the panel opens below the button in the
+  card.
+- The Interview Speaking sample goes to 1.1.0 with the slot at the end of every `.iv-top` row.
+- The guides (EN/VI) of the three plugins and of the sample are updated.
+
+**Why:** The widgets covered the card and competed for its corners. The learner wanted them next
+to Edit in a stable order, with tooltips and panels opening upward, and the 💬 in the card's row
+of chips.
+**Files:** `src/omnia/core/reviewer/bottom_bar/{__init__,bar_button,bar_event,bar_page,popover,
+bottom_bar}.py` + `web/{bar,popover}.{js,css}`, `src/omnia/core/reviewer/card_slot.py` +
+`web/card_slot.js`, `src/omnia/core/reviewer/{corner,placement}.py`, `src/omnia/core/{plugin,
+manager,registry,anki_compat}.py`, `src/omnia/plugins/{grading_status,voice_answer,thread_view}/…`,
+`src/omnia/gui/{grading_status,voice_answer,thread_view}/web/*`, `config/features.example.toml`,
+`samples/interview-speaking/{sample,guide,guide.vi}.md`, `docs/guidance/{grading-status,
+voice-answer,thread-view}/README{,.vi}.md`; tests under `tests/core/reviewer/` (the scripts run in
+node over the shared `tests/fake_dom.js`, fixture `run_in_page`), plus the three plugins' tests.
+**How to verify:** `pytest tests/core/reviewer tests/plugins/grading_status
+tests/plugins/voice_answer tests/plugins/thread_view tests/gui/thread_view
+tests/plugins/sample_library -q`. The bar's layout was also measured in headless Chrome on Anki
+25.09's own bottom-bar CSS, both sides, at 620, 700, 800, 1000 and 1400px: no overlap with the
+answer buttons at any width. In Anki: review any card with Voice Answer on, and the bar reads
+`Edit 🎤 ⚖`. Hover ⚖ and the panel opens above the bar. Update the Interview Speaking sample, tag
+a note `thread::demo` with step and part tags, and the 💬 sits at the right end of its chips.
+**Notes / rollback:** A corner stored by an earlier build is kept (ADR-024), so a learner whose
+config holds `position = "top_right"` (a saved form, or a config seeded from the example) must
+pick the bar or the slot once. The `bottom_bar` router namespace is the seam's, not a plugin id.
+Rollback: revert the branch. Stored `bottom_bar` and `card_slot` values then read as each
+plugin's old default corner (ADR-024).
+
+---
+
 ## 2026-12-04 — Conversation View (`thread_view`): an interview thread one click away
 
 **What:** A new Reviewing plugin, on by default (`enabled_by_default`). A card whose note carries

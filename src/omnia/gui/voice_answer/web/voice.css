@@ -1,12 +1,9 @@
-/* Voice Answer: the microphone button (fixed, bottom-left, outside #qa so the card never
- * moves) and the answer-side panel (inside #qa, so the next card's render removes it). Bottom
- * LEFT because bottom-right is Auto Flip's countdown ring and top-right Anki's flag/mark. */
+/* Voice Answer: the microphone button when it sits in a corner of the card (outside #qa so the
+ * card never moves), and the answer-side panel (inside #qa, so the next card's render removes
+ * it). The corner's offsets are core/reviewer/corner.py's corner_css, prepended to this sheet;
+ * in Anki's bottom bar the button is the bar's own and nothing here applies to it. */
 #omnia-voice-btn {
-  position: fixed;
-  left: 12px;
-  bottom: 12px;
   z-index: 9998;
-  display: flex;
   align-items: center;
   gap: 6px;
   max-width: 60vw;
@@ -19,6 +16,9 @@
   cursor: pointer;
   opacity: 0.75;
 }
+/* corner_css stacks a corner widget's children in a column; the button's icon and text stay
+ * side by side (same specificity as its corner rules, and later). */
+#omnia-voice-btn[class] { flex-direction: row; align-items: center; }
 #omnia-voice-btn:hover { opacity: 1; }
 #omnia-voice-btn .omnia-voice-text {
   overflow: hidden;

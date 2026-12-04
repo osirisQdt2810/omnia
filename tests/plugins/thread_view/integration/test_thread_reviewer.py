@@ -58,12 +58,12 @@ class _Col:
 
 def _thread() -> list[_Note]:
     return [
-        _Note(1, ["thread::amazon", "thread-step::01", "thread-part::1"], Prompt="Why us?", Answer="Because."),
-        _Note(2, ["thread::amazon", "thread-step::02", "thread-part::1"], Prompt="A project?", Answer="First, …"),
-        _Note(3, ["thread::amazon", "thread-step::02", "thread-part::2"], Prompt="A project?", Answer="", Back="Then …"),
-        _Note(4, ["thread::amazon", "thread-step::02"], Prompt="A project?", Answer="Whole answer"),
-        _Note(5, ["thread::amazon", "thread-step::03", "thread-part::1"], Prompt="Questions?", Answer="Yes."),
-        _Note(6, ["thread::google", "thread-step::01", "thread-part::1"], Prompt="Other", Answer="x"),
+        _Note(1, ["thread::mock", "thread-step::01", "thread-part::1"], Prompt="Why us?", Answer="Because."),
+        _Note(2, ["thread::mock", "thread-step::02", "thread-part::1"], Prompt="A project?", Answer="First, …"),
+        _Note(3, ["thread::mock", "thread-step::02", "thread-part::2"], Prompt="A project?", Answer="", Back="Then …"),
+        _Note(4, ["thread::mock", "thread-step::02"], Prompt="A project?", Answer="Whole answer"),
+        _Note(5, ["thread::mock", "thread-step::03", "thread-part::1"], Prompt="Questions?", Answer="Yes."),
+        _Note(6, ["thread::drill", "thread-step::01", "thread-part::1"], Prompt="Other", Answer="x"),
         _Note(7, ["vocab"], Front="word"),
     ]  # fmt: skip
 
@@ -104,6 +104,11 @@ class TestTheButton:
             assert "omnia-style-thread_view" in js
             assert thread_reviewer._LIB_JS in js
 
+    def test_the_script_starts_with_the_card_slot_library(self):
+        from omnia.core.reviewer.card_slot import SLOT_JS
+
+        assert thread_reviewer._LIB_JS.startswith(SLOT_JS)
+
     def test_the_stylesheet_starts_with_the_shared_corner_placement(self):
         css = thread_reviewer._CSS
         assert css.startswith(corner_css("#omnia-thread-view", "omnia-tv--"))
@@ -112,10 +117,10 @@ class TestTheButton:
     def test_a_thread_card_gets_the_button_for_its_note_and_side(self, web):
         note = _thread()[1]
         payload = _drawn(web._dynamic_js("answer", _card(note)))
-        assert (payload["note_id"], payload["side"], payload["position"]) == (
+        assert (payload["note_id"], payload["side"], payload["slot"]) == (
             2,
             "answer",
-            "top_left",
+            True,
         )
         assert payload["labels"]["you"] == "You:"
 
@@ -137,14 +142,14 @@ class TestTheButton:
         settings = ThreadViewSettings(position="bottom_right")
         ThreadReviewer(settings).attach(injector, "thread_view")
         js = injector._dynamic_js("question", _card(_thread()[0]))
-        assert _drawn(js)["position"] == "bottom_right"
+        assert (_drawn(js)["slot"], _drawn(js)["corner"]) == (False, "bottom_right")
 
 
 class TestLoad:
     def test_returns_the_threads_turns_with_one_search(self, web, col):
         reply = _load(web, "omnia:thread_view:load:2:question")
 
-        assert col.searches == ['"tag:thread::amazon"']
+        assert col.searches == ['"tag:thread::mock"']
         assert sorted(set(col.reads)) == [1, 2, 3, 4, 5]
         assert reply["ok"] is True
         assert [t["step"] for t in reply["turns"]] == [1, 2, 3]

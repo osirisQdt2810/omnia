@@ -1,7 +1,7 @@
 # Grading Status
 
-Grading Status đặt một nhãn nhỏ ở một góc màn hình ôn, cho biết những tính năng nào của Omnia sẽ đổi
-điểm của thẻ đang hiện, và thẻ sắp được chấm điểm gì.
+Grading Status đặt một nhãn nhỏ trong thanh dưới cùng của Anki, ngay sau nút **Edit**, cho biết
+những tính năng nào của Omnia sẽ đổi điểm của thẻ đang hiện, và thẻ sắp được chấm điểm gì.
 
 ![Mặt câu hỏi: nhãn liệt kê Good của Auto Flip, Gõ và Quá hạn, cùng kết quả của thẻ trước](images/question-label.png)
 
@@ -13,8 +13,8 @@ Grading Status đặt một nhãn nhỏ ở một góc màn hình ôn, cho biế
   bạn sau một khoảng chờ. Khi bật vài tính năng, một thẻ bị chấm Hard có thể trông như một điều bí
   ẩn; nhãn cho biết ai đã làm.
 - **Hiện điểm sắp chấm.** Ở mặt đáp án, nhãn cho biết điểm thẻ sắp nhận và ai quyết định.
-- **Tự giải thích.** Rê chuột lên nhãn, hoặc nhấn vào, để xem trạng thái và một dòng lý do của mọi
-  tính năng đang hoạt động.
+- **Tự giải thích.** Rê chuột lên nhãn để xem trạng thái và một dòng lý do của mọi tính năng đang
+  hoạt động, trong một bảng mở ra phía trên thanh; nhấn vào nhãn để giữ bảng mở.
 
 **Nên dùng cho**
 
@@ -30,15 +30,17 @@ Grading Status đặt một nhãn nhỏ ở một góc màn hình ôn, cho biế
 - *Tools → Omnia* → mục **Chấm điểm** → nút **Trạng thái chấm điểm** ở góc trên bên phải, cạnh tên
   mục. Grading Status không phải một tính năng để bật: nhãn lúc nào cũng có sẵn, và nút này mở phần
   cài đặt của nó.
-- Trong màn hình ôn: một góc của vùng thẻ (trên bên phải, trừ khi bạn dời nó).
+- Trong màn hình ôn: thanh dưới cùng của Anki, ngay sau nút **Edit** (sau nút 🎤 của Voice Answer
+  khi tính năng đó bật). **Vị trí** có thể dời nhãn sang một góc của vùng thẻ.
 
 ## Cách dùng
 
 1. Bật các tính năng chấm điểm bạn muốn. Nhãn hiện sẵn.
 2. Ôn như thường lệ. Ở **mặt câu hỏi**, nhãn liệt kê những tính năng sẽ tác động lên thẻ này.
 3. Lật đáp án. Nhãn giờ ghi điểm sắp chấm, ví dụ *→ Good do Typing Accuracy*.
-4. **Rê chuột** lên nhãn để xem bảng chi tiết, hoặc **nhấn** vào để giữ bảng mở. Nhấn vào nhãn lần
-   nữa để đóng.
+4. **Rê chuột** lên nhãn: bảng chi tiết mở ra phía trên thanh. **Nhấn** vào nhãn để giữ bảng mở;
+   nhấn lần nữa, nhấn **Esc** hoặc bấm vào bất kỳ chỗ nào trên thẻ để đóng. Thẻ kế tiếp cũng đóng
+   nó.
 
 ## Ví dụ
 
@@ -119,21 +121,26 @@ Ngoài ra trong bảng:
 > sau, nên **Hard** được ghi lại, dù bạn bấm nút nào. Overdue Guard không đụng tới, kể cả khi
 > thẻ trễ hạn.
 >
-> **Grading Status** hiện quyết định này ngay trên thẻ, ở một góc.
+> **Grading Status** hiện quyết định này ngay trong thanh dưới cùng của Anki, sau nút Edit.
 
 > **⚠ Ẩn nhãn, hoặc cho nó khỏi vướng**
 >
 > - Muốn nhãn không vướng mà vẫn ở ngay đó khi cần, bật **Chỉ biểu tượng**.
 > - Muốn bỏ hẳn, tắt **Hiện nhãn** (nút **Trạng thái chấm điểm**).
-> - Nhãn nổi trên thẻ mà không đẩy thẻ đi. Nó không bao giờ che các nút trả lời của Anki, và các góc
->   trên chừa chỗ cho cờ và ngôi sao đánh dấu của Anki.
+> - Trong thanh dưới cùng, nhãn không bao giờ che thẻ, và không bao giờ xê dịch hay che các nút trả
+>   lời của Anki: nhãn dài được cắt ngắn (bảng chi tiết ghi đầy đủ); khi cửa sổ hẹp chỉ còn ⚖, và
+>   khi rất hẹp thì nhãn được bỏ đi.
+> - Ở một góc, nhãn nổi trên thẻ mà không đẩy thẻ đi. Nó không bao giờ che các nút trả lời của
+>   Anki, và các góc trên chừa chỗ cho cờ và ngôi sao đánh dấu của Anki.
+> - Khi bật tùy chọn **Hide bottom bar during review** của Anki, nhãn hiện cùng thanh khi bạn đưa
+>   chuột xuống đó. Muốn nhãn luôn trong tầm mắt, hãy chọn một góc.
 
 ## Cài đặt
 
 | Cài đặt | Tác dụng |
 |---|---|
 | **Hiện nhãn** | Bật sẵn; tắt đi để bỏ nhãn. Nếu trước đây bạn đã tắt Grading Status trong một phiên bản Omnia cũ, nhãn bắt đầu ở trạng thái ẩn; bật mục này để nhãn hiện lại. |
-| **Vị trí** | Góc của vùng thẻ nơi nhãn nằm: trên bên phải (mặc định), trên bên trái, dưới bên phải hoặc dưới bên trái. Dưới bên phải chừa chỗ cho vòng đếm ngược của Auto Flip. |
+| **Vị trí** | Nơi nhãn nằm: **Thanh dưới cùng, sau nút Edit** (mặc định), hoặc một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải hoặc dưới bên trái. Dưới bên phải chừa chỗ cho vòng đếm ngược của Auto Flip. Góc đã chọn ở một phiên bản Omnia cũ được giữ nguyên. |
 | **Chỉ biểu tượng** | Chỉ hiện biểu tượng ⚖; rê chuột hoặc nhấn vào để xem phần còn lại. |
 
 Nhấn **Lưu**; nhãn theo cài đặt mới từ thẻ kế tiếp.
@@ -147,4 +154,6 @@ Nhấn **Lưu**; nhãn theo cài đặt mới từ thẻ kế tiếp.
 | Gõ được liệt kê là "không áp dụng" | Mặt trước của thẻ không có ô gõ, nên không có gì để đo. |
 | Memory Stages không được liệt kê cho một thẻ câu đố | Nó được liệt kê ngay khi template báo điểm. Trước đó, nó chỉ được liệt kê là *đang chờ trả lời bài kiểm tra* khi template gửi điểm theo cách mà [hướng dẫn Memory Stages](../memory-stages/README.md) mô tả. |
 | Auto Flip ghi "tạm dừng (Ctrl+J)" | Auto Flip bắt đầu ở trạng thái tạm dừng mỗi phiên; nhấn Ctrl+J trong màn hình ôn để chạy nó. |
-| Nhãn che mất một phần thẻ | Dời nó sang góc khác, hoặc bật **Chỉ biểu tượng**. |
+| Nhãn che mất một phần thẻ | Đặt **Vị trí** là **Thanh dưới cùng, sau nút Edit** hoặc một góc khác, hoặc bật **Chỉ biểu tượng**. |
+| Sau khi cập nhật, nhãn vẫn ở một góc | Cài đặt của bạn giữ góc mà phiên bản cũ đã lưu. Đặt **Vị trí** là **Thanh dưới cùng, sau nút Edit**. |
+| Không có nhãn sau nút **Edit**, hoặc chỉ có ⚖ | Cửa sổ quá hẹp: nhãn nhường chỗ cho các nút trả lời của Anki, trước hết chỉ còn ⚖, rồi bỏ hẳn, và dưới khoảng 580 pixel thì Anki ẩn luôn nút Edit. Hãy kéo rộng cửa sổ, hoặc chọn một góc. |

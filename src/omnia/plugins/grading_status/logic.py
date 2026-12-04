@@ -14,13 +14,15 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from omnia.core.i18n import Text, t, tr
-from omnia.core.reviewer.corner import CORNERS, normalize_corner
+from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR, ButtonLook
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, EaseDecision, GraderStatus
 from omnia.core.reviewer.side import ANSWER, QUESTION
 
-#: Where the label may sit, in the card area's corners. The first is the default.
-POSITIONS = CORNERS
-DEFAULT_POSITION = POSITIONS[0]
+#: Where the label may sit: Anki's bottom bar after Edit (the default), or a corner of the card.
+POSITIONS = BAR_PLACEMENTS.values
+DEFAULT_POSITION = BOTTOM_BAR
+#: The label's symbol, in the bar and in a corner (``pill.js``) alike.
+ICON = "⚖"
 
 _NOTHING_APPLIES = Text("your press stands", "nút bạn nhấn được giữ nguyên")
 _NO_GRADERS = Text(
@@ -39,12 +41,12 @@ _LAST_CARD = Text("Last card: {grade} by {name}", "Thẻ trước: {grade} do {n
 
 
 def normalize_position(value: Any) -> str:
-    """``value`` when it names a corner, else the default.
+    """``value`` when it names the bottom bar or a corner, else the bottom bar.
 
     Translated, never rejected: the setting is synced, and a value written by a newer build (or
     by hand) must still put the label somewhere (ADR-024).
     """
-    return normalize_corner(value, DEFAULT_POSITION)
+    return BAR_PLACEMENTS.normalize(value)
 
 
 @dataclass(frozen=True)
@@ -72,9 +74,12 @@ class GradingReport:
         """The JSON-ready object the reviewer script renders, in the interface language.
 
         Every word is resolved here (``tr``): the reviewer script only places what it is given.
+        ``bar`` says the label is the bottom bar's button, so the script draws only its panel.
         """
+        place = normalize_position(position)
         return {
-            "position": normalize_position(position),
+            "position": place,
+            "bar": place == BOTTOM_BAR,
             "compact": bool(compact),
             "side": self.side,
             "headline": self.headline(),
@@ -95,6 +100,16 @@ class GradingReport:
             "note": "" if self.statuses else tr(_NO_GRADERS),
             "last": self.last_line(),
         }
+
+    def bar_look(self, *, compact: bool) -> ButtonLook:
+        """The label as a button in Anki's bottom bar: the icon, and the headline unless compact.
+
+        The headline is also its tip, which is the button's accessible name: hovering a panel
+        button opens the details panel (which carries the headline too) rather than a tip, so
+        an icon-only button is still named.
+        """
+        headline = self.headline()
+        return ButtonLook(ICON, "" if compact else headline, tip=headline)
 
     def is_empty(self) -> bool:
         """Nothing to say: no grader is on and no previous card to report, so no label."""

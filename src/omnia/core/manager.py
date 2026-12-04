@@ -20,6 +20,7 @@ from omnia.core.logging import get_logger
 from omnia.core.plugin import AddonPaths, FeaturePlugin, PluginContext
 from omnia.core.providers import ProviderHub
 from omnia.core.registry import get_registered
+from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.web_injector import WebInjector
 
@@ -37,6 +38,7 @@ class PluginManager:
         providers: Optional[ProviderHub] = None,
         ease: Optional[EasePipeline] = None,
         web: Optional[WebInjector] = None,
+        bar: Optional[BottomBar] = None,
     ) -> None:
         self._config = config
         self._paths = paths
@@ -45,6 +47,7 @@ class PluginManager:
         self._providers = providers or ProviderHub(config=config)
         self._ease = ease or EasePipeline()
         self._web = web or WebInjector()
+        self._bar = bar or BottomBar(self._web)
         self._plugins: dict[str, FeaturePlugin] = {}
         self._contexts: dict[str, PluginContext] = {}
         self._active: set[str] = set()
@@ -54,6 +57,7 @@ class PluginManager:
         """Install the seams, instantiate plugins, and enable those marked enabled."""
         self._ease.install()
         self._web.install()
+        self._bar.install()
         for plugin_id, cls in get_registered().items():
             self._plugins[plugin_id] = cls()
         for plugin_id, plugin in self._plugins.items():
@@ -73,6 +77,7 @@ class PluginManager:
                 log=get_logger(plugin_id),
                 ease=self._ease,
                 web=self._web,
+                bar=self._bar,
                 # The plugin's own view of the one hub: its unpinned calls follow its AI preset
                 # (ADR-034), and every view shares the hub's built providers.
                 providers=self._providers.for_plugin(plugin_id),
@@ -165,6 +170,7 @@ class PluginManager:
             self._deactivate(plugin_id)
         self._ease.uninstall()
         self._web.uninstall()
+        self._bar.uninstall()
 
 
 def group_plugins(

@@ -16,6 +16,11 @@ if TYPE_CHECKING:
 # Ordered by registration so the settings UI lists plugins deterministically.
 FEATURE_REGISTRY: dict[str, type[FeaturePlugin]] = {}
 
+#: Ids no plugin may take: the ``pycmd`` router namespaces of core seams (the bottom bar's,
+#: ``core/reviewer/bottom_bar.NAMESPACE``). A plugin under one would share the seam's handlers,
+#: and its ``ctx.web.remove(id)`` on disable would remove the seam's along with its own.
+RESERVED_IDS = frozenset({"bottom_bar"})
+
 
 def register(plugin_id: str) -> Callable[[type[FeaturePlugin]], type[FeaturePlugin]]:
     """Register a :class:`FeaturePlugin` subclass under ``plugin_id``.
@@ -27,10 +32,13 @@ def register(plugin_id: str) -> Callable[[type[FeaturePlugin]], type[FeaturePlug
         A class decorator that records the class and stamps ``cls.id``.
 
     Raises:
-        ValueError: If ``plugin_id`` is empty or already registered.
+        ValueError: If ``plugin_id`` is empty, reserved (:data:`RESERVED_IDS`) or already
+            registered.
     """
     if not plugin_id:
         raise ValueError("plugin_id must be a non-empty string")
+    if plugin_id in RESERVED_IDS:
+        raise ValueError(f"Reserved plugin id (a core seam's): {plugin_id!r}")
 
     def decorator(cls: type[FeaturePlugin]) -> type[FeaturePlugin]:
         if plugin_id in FEATURE_REGISTRY:

@@ -8,7 +8,7 @@
   "id": "interview-speaking",
   "title": "Interview Speaking",
   "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; plus Order, Shadow and Run cards. Add your own questions and answers, or import a deck.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "hidden": false,
   "smart_notes": "",
   "guide": "guide.md",
@@ -117,7 +117,7 @@
   <div class="iv-top">
     <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>{{#Stage}}<span class="chip stage">stage {{Stage}}</span>{{/Stage}}
     {{#Beat}}<span class="chip beat">beat {{Beat}}{{#StoryID}} · {{StoryID}}{{/StoryID}}</span>{{/Beat}}
-    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span>
+    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span><span class="omnia-slot" data-omnia="thread_view"></span>
   </div>
 
   {{#Beat}}<div class="iv-seq hidden" id="iv-seq" data-beat="{{Beat}}"></div>{{/Beat}}
@@ -163,7 +163,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="iv-top">
     <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>
     {{#Beat}}<span class="chip beat">beat {{Beat}}{{#StoryID}} · {{StoryID}}{{/StoryID}}</span>{{/Beat}}
-    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span>
+    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span><span class="omnia-slot" data-omnia="thread_view"></span>
   </div>
 
   {{#Beat}}<div class="iv-seq hidden" id="iv-seq" data-beat="{{Beat}}"></div>{{/Beat}}
@@ -219,7 +219,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 ```html front
 {{#OrderCard}}
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}</div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="focus">{{Prompt}}</div>
   <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>tap the beats in the order you would say them · or say the order aloud</span></div>
   <div class="opts" id="iv-opts"></div>
@@ -251,7 +251,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 ```html back
 {{#OrderCard}}
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}</div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Q</b> · {{Prompt}}</div>
   <div class="label">Correct order</div>
   <ol class="cues" id="iv-cues"></ol>
@@ -272,7 +272,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 ```html front
 {{#ShadowCard}}
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Context</b> · {{Prompt}}</div>
 
   <div class="label">Listen, then repeat with the same rhythm</div>
@@ -295,7 +295,7 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
 ```html back
 {{#ShadowCard}}
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Context</b> · {{Prompt}}</div>
   <div class="label">Text</div>
   <div class="focus answer">{{Back}}</div>
@@ -316,7 +316,7 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
 ```html front
 {{#RunCard}}
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
 
   <div class="focus">{{Prompt}}</div>
   <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>interviewer</span></div>
@@ -345,7 +345,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 ```html back
 {{#RunCard}}
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">done</span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">done</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Q</b> · {{Prompt}}</div>
 
   <div class="label">Did you hit every beat?</div>
@@ -398,6 +398,8 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 .chip.beat { color: var(--iv-warn); background: var(--iv-warn-bg); }
 .chip.verify { color: var(--iv-bad); background: var(--iv-bad-bg); }
 .iv-spacer { flex: 1; }
+/* Omnia keeps Conversation View's button here, at the right end of the top row */
+.iv-top .omnia-slot { margin-left: auto; }
 .focus { background: var(--iv-focus-bg); border: 1px solid var(--iv-line); border-left: 4px solid var(--iv-accent); border-radius: 12px; padding: 14px 16px; font-size: 21px; font-weight: 500; line-height: 1.4; margin: 6px 0 12px; }
 .mobile .focus { font-size: 19px; }
 .focus.answer { border-left-color: var(--iv-ok); }

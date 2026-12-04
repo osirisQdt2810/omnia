@@ -116,6 +116,30 @@ class TestPluginManager:
         finally:
             mgr.teardown()
 
+    def test_every_plugin_shares_the_one_bottom_bar_installed_with_the_seams(
+        self, make_manager, gui_hooks
+    ):
+        seen = {}
+
+        @registry.register("bar_user")
+        class BarUser(FeaturePlugin):
+            def on_enable(self, ctx):
+                seen[self.id] = ctx.bar
+
+            def on_disable(self, ctx):
+                pass
+
+        mgr, repo = make_manager()
+        repo.set_enabled("bar_user", True)
+        mgr.setup()
+        try:
+            assert seen["bar_user"] is mgr._bar
+            assert mgr._bar._web is mgr._web  # its messages ride the one pycmd router
+            assert gui_hooks.reviewer_did_show_question.count() == 2  # web + bar
+        finally:
+            mgr.teardown()
+        assert gui_hooks.reviewer_did_show_question.count() == 0
+
     def test_enable_failure_is_isolated(self, make_manager):
         @registry.register("bad")
         class Bad(FeaturePlugin):

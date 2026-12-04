@@ -1,11 +1,15 @@
 """Where a small reviewer widget floats: one of the card area's four corners.
 
-Grading Status' label and Conversation View's button both sit in a corner of the reviewer's
-card webview, ``position: fixed`` and appended to ``<body>`` outside Anki's ``#qa``, so the card
-never moves and Anki's answer buttons (a separate webview) are never covered. They offer the
-same four corners, store them as the same values, show them with the same words and place their
-element with the same rules, so all of that lives here rather than in either plugin
-(``plugins/*`` may not import each other, ADR-019).
+Grading Status' label, Voice Answer's microphone and Conversation View's button may each sit in
+a corner of the reviewer's card webview, ``position: fixed`` and appended to ``<body>`` outside
+Anki's ``#qa``, so the card never moves and Anki's answer buttons (a separate webview) are never
+covered. They offer the same four corners, store them as the same values, show them with the
+same words and place their element with the same rules, so all of that lives here rather than
+in any one plugin (``plugins/*`` may not import each other, ADR-019).
+
+A corner is no widget's usual place any more: each has a home of its own (Anki's bottom bar,
+or a slot its card template keeps for it, ADR-038) and keeps the corners for a learner who
+prefers them (:mod:`omnia.core.reviewer.placement`).
 
 :func:`corner_css` is the placement: a widget's stylesheet prepends it and keeps only its own
 look. The corners, and what else lives in them:
@@ -14,8 +18,9 @@ look. The corners, and what else lives in them:
   (``#_mark``, top left), which sit in the first ~40px of the card area;
 * bottom right — 72px from the right edge, clear of Auto Flip's countdown ring (48px wide, 16px
   from the corner);
-* bottom left — Voice Answer's microphone button also sits there (12px from both edges), so a
-  widget put there overlaps it while Voice Answer is on.
+* bottom left — free unless a learner moves a widget there.
+
+Two widgets moved to the same corner overlap: the guides say to keep them apart.
 
 A bottom corner stacks its children upwards, so a panel opens above its button.
 

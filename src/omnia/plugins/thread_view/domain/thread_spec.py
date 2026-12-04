@@ -125,7 +125,7 @@ class ThreadSpec:
         )
 
     def thread_tag(self, thread: str) -> str:
-        """The tag that puts a note in ``thread`` (``thread::amazon-01``)."""
+        """The tag that puts a note in ``thread`` (``thread::mock-01``)."""
         return self.thread_prefix + thread
 
     def _values(self, tags: Iterable[str], prefix: str) -> tuple[str, ...]:
