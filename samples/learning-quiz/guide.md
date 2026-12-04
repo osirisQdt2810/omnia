@@ -9,6 +9,164 @@ pressing.
 
 The note type ships with Omnia; the cards are yours. Every example below is invented.
 
+## How to study
+
+Every card has the same rhythm: **think first, answer, then read the back**. The front tells
+you what to do: under the question, a small **What to do** box lists two to four steps for that
+card's format. Once you have answered a card twice, the box folds to one line with its key step;
+click the line to open it again. Without Omnia (on a phone, in a preview) it always shows in
+full.
+
+### Every day
+
+1. **Reviews first, then new cards.** Click the subject's top deck and press **Study Now**. With
+   the deck options in *Recommended settings*, Anki shows the day's due reviews first, then the
+   new cards in their set order.
+2. **Study the parent deck, not the modules one by one.** The module decks are numbered so that
+   A→Z order is learning order (*Subject::01 Basics*, *Subject::02 Functions*…), and new cards
+   come module by module, each in the order its cards were added. A card never comes before the
+   cards it builds on.
+3. **Keep the number small and steady.** Five new cards every day beat thirty on a Sunday: each
+   new card comes back for reviews over the following weeks.
+
+### Starting a new module
+
+- **Read the module deck's description.** Click the module's deck: the screen with **Study Now**
+  shows its description, with the module's goals and the lesson its cards come from.
+- **Ideally, do that lesson first**, about 10 to 20 minutes, before the module's first card. The
+  cards test and fix what the lesson taught; they do not replace it.
+- A module starts with its easiest cards (concept checks, worked examples); the later ones build
+  on them.
+
+### What each card asks of you
+
+| Family | Formats | On the front | On the back |
+|---|---|---|---|
+| Reading code | PM, KC, SB | read the code and answer in your head, then press the number of the option that matches | why each option is right or wrong, then the explanation |
+| Numbers | PT, NE | work it out (paper is fine), type one value, press Enter | your value, the answer, and how close counts |
+| Order | PO | picture the whole procedure, then tap the lines in the order they run | the right order, each line ✓ or with the place you gave it |
+| Ideas and choices | CQ, CC, DL, SC | name the term, the difference, the part or your choice first, then pick it | why each option is right or wrong, the figure, the explanation |
+| Worked examples | WE, FE | read each step and its reason (on a faded example, fill the blank steps yourself first), then answer the question aloud | the model answer and its key points to untick, or the options with their why |
+| Explain why | EW | say two or three points aloud, then turn the card over | the model answer and its key points: untick each one you missed |
+
+A *Concept check* or a *Faded example* can also be a Self card: you answer aloud, turn the card
+over and untick what you missed, as its box says.
+
+### Grade honestly
+
+- **0 = I don't know.** When you do not know, press **0** (or *I don't know*, or Enter in an
+  empty box) instead of guessing. A lucky guess is graded Good and brings the card back too late;
+  an honest "I don't know" brings it back soon, which is what you need.
+- **Answer before you look.** Predict the output, name the part, picture the order *before* you
+  read the options: recognising an answer is easier than recalling it, and the box asks for the
+  recall.
+- **Untick strictly** on a Self card: a key point you only half said is a point you missed.
+
+### When you miss
+
+A quiz turns over about two seconds after a wrong answer. Use them, then the back:
+
+1. Read the **why** under the option you picked: it names the mistake.
+2. Look at the **figure** and read the **explanation**.
+3. Say the right answer once, in your own words, before the next card.
+
+### When a module goes badly
+
+When you miss **more than about one card in three** in a module, stop new cards for the day:
+finish your reviews and leave the module's other new cards for tomorrow (they wait in their
+order). Redo the module's source lesson, named in its deck's description, before you go on.
+Pushing through only adds cards you will keep failing.
+
+### A walkthrough: three cards
+
+The three cards are invented.
+
+**A worked example (WE, a Self card).** The question: *Why is the mean of 2, 4 and 9 equal to
+5?* Below it, three labelled steps: *Add: 2 + 4 + 9 = 15*, *Count: there are 3 numbers*,
+*Divide: 15 / 3 = 5*. The box says: read each step and its reason, answer the question aloud,
+flip, untick what you missed. You say "add them all, then divide by how many there are" and turn
+the card over. The back lists three key points; you said two, so you untick the third. Omnia
+grades the card Hard.
+
+**A predict-the-output card (PM, a Quiz card).** The code sorts the list `[3, 1, 2]` and prints
+its last item. Before you look at the options you say "3": sorted, the list ends with its
+largest item. You press the number shown next to 3: it turns green, the card turns over by
+itself, and Omnia grades it Good. Had you picked 2, the why under it would have said that 2 is
+the last item before sorting.
+
+**A self-explain card (EW, a Self card).** *Why does `len` of a list not get slower as the list
+grows?* You say two points aloud: the list keeps a count of its items, and `len` reads that count
+instead of walking through the list. You turn the card over: the back lists three key points,
+the third being "no scan of the items". You said it in other words, so you leave all three
+ticked: Good.
+
+### Finding this guide again
+
+*Tools → Omnia* → the **Sample Library** tile → *Configure…*, then select **Learning Quiz**: this
+guide is shown beside the list, in English or Vietnamese.
+
+## Grading tips
+
+Most Learning Quiz cards grade themselves: what you pick, type, tap or tick is measured, and the
+measured grade replaces the button you press. Set Omnia's grading features up once for the decks
+that hold these cards:
+
+| Feature | For these decks | Why |
+|---|---|---|
+| **Memory Stages** | on; *Expose to card templates* on (the default); nothing else to set up | it receives each card's score and turns it into the grade |
+| **Auto Flip** | off for these decks | it turns a card over while you think, and grades a Self card Good before you tick |
+| **Overdue Guard** | on | after a break it lowers only a grade nothing measured |
+| **Grading Status** | label shown | it says which feature will grade the card, and which one did |
+| **Typing Accuracy** | no effect: leave it as it is | it grades only cards with Anki's typing box, and these cards have none |
+| **Voice Answer** | do not record on these cards | it has nothing to grade here, and recording turns the card over before you answer |
+
+- **Memory Stages: on, with no setup.** Switch it on in *Tools → Omnia*, under *Reviewing*. A
+  Quiz card sends its score on its own, and a Self card sends your ticks once you touch the
+  checklist. Leave **Learning Quiz** out of its note types (or set its *Answer field* to
+  **(none)**), so its *answer overlay* stays off: a Quiz card already runs its own quiz, and on a
+  Self card the overlay would ask a second question under yours.
+- **Auto Flip: off for these decks.** In the deck list, the deck's gear → **Omnia:
+  Auto-Flip…**, then untick *Auto-flip in this deck*. Do it for every deck that holds these
+  cards: a parent deck's setting does not reach its subdecks. If you would rather not, keep Auto
+  Flip paused while you study them (Ctrl+J; it starts paused every time Anki opens).
+  - In **Auto** mode the question turns over on a timer, possibly while you are still thinking,
+    and an unanswered quiz then gets Auto Flip's Good.
+  - In **Semi-auto** mode you turn the question over yourself, then the answer side is graded
+    Good after its delay. A Quiz card keeps its measured grade, but the card may move on before
+    you have read why you missed; a Self card whose checklist you have not touched yet is graded
+    Good, whatever you recalled.
+- **Overdue Guard: on.** On a late card it lowers an unmeasured Hard, Good or Easy. A quiz answer
+  and a touched checklist are measured, so it acts only on a Self card whose checklist you left
+  alone, or a Quiz card turned over without an answer.
+- **Grading Status: label shown.** By default it sits in Anki's bottom bar, after Edit. On a
+  Quiz card's front it lists **Quiz**; on the back it names the grade and who set it. Hover or
+  click it for the details.
+- **Typing Accuracy: no effect.** No card of this note type uses Anki's typing box: the typed
+  answer is the card's own box. Leaving it on for your other decks changes nothing here.
+- **Voice Answer: do not record on these cards.** It looks for key phrases in a field called
+  KeyPhrases, and this note type keeps its checklist in KeyPoints, so it never grades these
+  cards. A recording on a Quiz card's front turns the card over as soon as it is transcribed
+  (its default), before you have answered.
+
+### Who decides the grade
+
+The grade starts as the button you press. Memory Stages then replaces it with the measured
+grade (a quiz answer or a touched checklist), Again and Easy included; a measured grade is never
+Easy. Overdue Guard comes last and lowers only a grade nothing measured. Typing Accuracy and
+Voice Answer have their places in that order too, but never act on these cards. The full table
+is in *How your answers are graded*.
+
+### Traps to avoid
+
+- **Auto Flip on these decks.** In Semi-auto mode a Self card is graded Good after the answer
+  delay, before you have unticked anything; in Auto mode a quiz is turned over unanswered.
+- **Turning a Quiz card over before you answer** (with Show Answer or Space). Nothing is
+  measured: the button you press grades it, and Overdue Guard may lower it when the card is late.
+- **Guessing instead of 0.** A guess that happens to be right is graded Good, and the card comes
+  back when you no longer know it.
+- **Leaving a Self checklist untouched when you missed a point.** Untouched, the button you press
+  grades the card; untick what you missed, and the ticks grade it.
+
 ## Install
 
 1. *Tools → Omnia* → the **Sample Library** tile → *Configure…*, select **Learning Quiz** and
@@ -17,7 +175,7 @@ The note type ships with Omnia; the cards are yours. Every example below is inve
 2. Switch on **Memory Stages** (*Tools → Omnia*, under *Reviewing*) if it is off. Nothing has to
    be set up in it for this note type; keep its setting *Expose to card templates* on (the
    default).
-3. Switch **Auto Flip** off for the decks that hold these cards (see *Recommended settings*).
+3. Switch **Auto Flip** off for the decks that hold these cards (see *Grading tips*).
 4. Add your cards, or import them. Each note makes one card: put any text (an *x* will do) in
    **QuizCard** or in **SelfCard**, then fill the fields that card uses (see *The fields*).
 
@@ -44,8 +202,9 @@ graded*.
 ### Quiz
 
 The front shows a row of chips (the subject, the module, the card's place in it, and its format),
-the question, the code if there is any, the worked steps on a faded example, a figure when the
-figure is part of the question, then the answer widget. The footer says which keys work.
+the question, the code if there is any, the **What to do** box (see *How to study*), the worked
+steps on a faded example, a figure when the figure is part of the question, then the answer
+widget. The footer says which keys work.
 
 When you answer, the card colours the result, shows why, reports the score to Omnia and turns
 itself over: after about one second when you were right, about two when you were not, so you can
@@ -60,7 +219,8 @@ from your answer or whether you should grade it yourself.
 ### Self
 
 For what cannot be checked by a program: a worked example to study, a "why" to explain, an open
-comparison. The front asks; answer in your head or out loud, then turn the card over.
+comparison. The front asks, with the same **What to do** box; answer in your head or out loud,
+then turn the card over.
 
 The back shows the model answer and its **key points**, all ticked. Untick each point you missed.
 The first time you touch the list, the card starts reporting "ticked out of total" to Omnia, and
@@ -232,21 +392,9 @@ A note tagged `verify` shows a red **verify** chip: check that card before you r
 
 ### Omnia features
 
-| Feature | Setting | Why |
-|---|---|---|
-| **Memory Stages** | on; *Expose to card templates* on | it receives the score and grades the card; the card id it passes keeps a late score off the next card and seeds the shuffle |
-| **Auto Flip** | off for these decks | a quiz needs thinking time, and a Self card needs your judgement |
-| **Overdue Guard** | on | it lowers only grades nothing measured, after a break |
-| **Grading Status** | label shown | it shows "waiting for a quiz answer" and who set the grade |
-| **Typing Accuracy** | no effect | no card of this note type uses Anki's typing box |
-
-- **Auto Flip off.** In the deck list, the deck's gear → **Omnia: Auto-Flip…**, then untick
-  *Auto-flip in this deck*. Do it for every deck that holds these cards: a parent deck's setting
-  does not reach its subdecks. If you would rather not, keep Auto Flip paused while you study
-  them (Ctrl+J; it starts paused every time Anki opens).
-- **Why not Auto Flip?** In Auto mode the question turns over on a timer, possibly while you are
-  still thinking, and an unanswered quiz then gets Auto Flip's Good. In Semi-auto mode a Self card
-  whose checklist you left alone is graded Good after the delay, whatever you recalled.
+Which grading features to switch on or off for these decks, and why, is in *Grading tips* near
+the top of this guide. Keep Memory Stages' *Expose to card templates* on: the card id it passes
+keeps a late score off the next card and seeds the shuffle of the options.
 
 ### Deck options
 
@@ -272,7 +420,9 @@ that builds on another is then never shown before it.
 - **The options are in the same order at every review.** Memory Stages is off, or its *Expose to
   card templates* is off, or you are on another app or in a preview.
 - **The card turned over before I answered.** Auto Flip is on for that deck: switch it off as in
-  *Recommended settings*, or pause it with Ctrl+J.
+  *Grading tips*, or pause it with Ctrl+J.
+- **The What to do box is folded to one line.** You have answered the card at least twice; click
+  the line to open the steps.
 - **The number keys do nothing.** Click once on the card so it has the keyboard, then press the
   number.
 - **The grade is not the button I pressed.** That is the measured grade replacing it; Grading
