@@ -640,6 +640,7 @@ def _plugin_context():
     from omnia.core.providers import ProviderHub
     from omnia.core.reviewer.bottom_bar import BottomBar
     from omnia.core.reviewer.ease_pipeline import EasePipeline
+    from omnia.core.reviewer.voice_input import VoiceInput
     from omnia.core.reviewer.web_injector import WebInjector
 
     tmp = Path(tempfile.mkdtemp())
@@ -650,6 +651,7 @@ def _plugin_context():
         ease=EasePipeline(),
         web=WebInjector(),
         bar=BottomBar(WebInjector()),
+        voice=VoiceInput(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(tmp, tmp, tmp),
         config=None,

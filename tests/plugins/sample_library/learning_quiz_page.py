@@ -46,6 +46,18 @@ function runTimers() {
 }
 var clock = 100000;
 Date.now = function () { return clock; };
+// What a card declares to Omnia's voice input is kept apart from the calls a test checks
+// (scores, flips): "declared" holds each declaration's data; "say" posts a spoken answer.
+var declared = [];
+var ankiPycmd = pycmd;
+pycmd = function (msg, cb) {
+  if (msg.indexOf('"plugin":"voice_input"') >= 0) {
+    declared.push(JSON.parse(msg.slice("omnia:".length)).data);
+    return;
+  }
+  return ankiPycmd(msg, cb);
+};
+function say(detail) { fire(document.body, "omnia-voice", {detail: detail}); }
 var qa = make(document.body, "div", {id: "qa"});
 function byClass(cls) { return document.querySelectorAll("." + cls); }
 function textOf(id) { var n = document.getElementById(id); return n ? n.textContent : null; }

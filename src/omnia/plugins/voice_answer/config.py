@@ -207,6 +207,7 @@ class VoiceAnswerSettings(PersistedModel):
     )
     # At most 30 s of waiting and 90 s of answer: a take stays within the two minutes a manual
     # recording is capped at (and so under the cloud transcription APIs' 25 MB upload limit).
+    # Its clock backstop, for a stream that stalls, adds a 2 s grace (122 s at the most).
     max_duration_seconds: float = Field(
         60.0,
         ge=10.0,

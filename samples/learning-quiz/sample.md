@@ -8,7 +8,7 @@
   "id": "learning-quiz",
   "title": "Learning Quiz",
   "summary": "A quiz note type for learning a technical subject one small step at a time. Each card asks one thing in one of 13 formats (predict the output, code cloze, spot the bug, put in order, worked and faded examples, estimates...) and grades itself: a pick among options, one typed value, lines tapped in order, or a key-point checklist. Memory Stages turns the result into the card's grade. One card per note; the cards are yours.",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "hidden": false,
   "smart_notes": "",
   "guide": "guide.md",
@@ -405,6 +405,29 @@ window.LQ.chips();
       return true;
     });
   }
+  /* Answered aloud: Omnia's Voice Answer reads what was said against what this card declares
+     here (a choice, a value, an order) and posts it as an "omnia-voice" event, applied exactly
+     as the tap or the key would be. One listener per page, pointed at the card on screen. */
+  function aloud(kind, options, apply) {
+    if (!live) return;
+    var m = L.mastery(), card = m ? m.card_id : null;
+    var data = {kind: kind, options: options};
+    if (card) data.card_id = card;
+    try {
+      pycmd("omnia:" + JSON.stringify({plugin: "voice_input", op: "expect", data: data}));
+    } catch (e) { return; }
+    window.lqVoice = function (d) {
+      // Said to this card only: an answer for another card (a late one) changes nothing here.
+      if (card && d.card_id !== undefined && String(d.card_id) !== String(card)) return;
+      if (root.isConnected && !state.done && d.understood) apply(d);
+    };
+    if (!window.lqVoiceListening) {
+      window.lqVoiceListening = true;
+      document.addEventListener("omnia-voice", function (ev) {
+        if (window.lqVoice) window.lqVoice(ev.detail || {});
+      });
+    }
+  }
 
   /* choice: shuffled options, keys 1-n, 0 = I don't know */
   function askChoice() {
@@ -426,6 +449,9 @@ window.LQ.chips();
     controls("0 · I don't know", function () { pick(-1); });
     how.textContent = "Keys 1–" + n + " pick · 0 = I don't know";
     digits(n, function (d) { pick(d ? order[d - 1] : -1); });
+    aloud("choice", order.map(function (idx) { return options[idx]; }), function (d) {
+      pick(d.dont_know ? -1 : order[d.index]);
+    });
     function pick(idx) {
       if (state.done) return;
       var right = idx === answer, explained = idx < 0 ? answer : idx;
@@ -462,6 +488,18 @@ window.LQ.chips();
       check();
     });
     go.addEventListener("click", check);
+    /* The words that answer it besides a number: Accept's other spellings, and True/False
+       for a boolean. Anything else said is not understood, and Voice Answer asks again. */
+    var words = acc.also.concat(typeof acc.value === "boolean" ? ["true", "false"] : []);
+    aloud("number", words, function (d) {
+      var value = d.dont_know ? "" : typeof d.value === "number" ? String(d.value) : d.text;
+      // A sentence that is no value is never checked (it would fail at once): the box stays
+      // armed, for a key or the next spoken answer.
+      var word = words.indexOf(squash(value)) >= 0;
+      if (!d.dont_know && typeof d.value !== "number" && !word && !matches(value, acc)) return;
+      input.value = value;
+      check();
+    });
     function check() {
       if (state.done) return;
       var text = String(input.value || "").trim(), right = text !== "" && matches(text, acc);
@@ -543,6 +581,11 @@ window.LQ.chips();
     digits(n, function (d) {
       if (d) tap(shown[d - 1]);
       else done(true);
+    });
+    aloud("order", shown.map(function (idx) { return lines[idx]; }), function (d) {
+      if (d.dont_know) return done(true);
+      tapped = [];
+      d.sequence.forEach(function (pos) { tap(shown[pos]); });
     });
     function paint() {
       rows.forEach(function (r, idx) {

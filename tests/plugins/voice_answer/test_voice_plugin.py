@@ -13,6 +13,7 @@ from omnia.core.config.schema import schema_from_model
 from omnia.core.registry import FEATURE_REGISTRY
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
+from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
@@ -88,6 +89,7 @@ def env(monkeypatch, gui_hooks):
             ease=EasePipeline(),
             web=web,
             bar=BottomBar(web),
+            voice=VoiceInput(web),
             providers=_Providers(stt),
         )
         plugin.on_enable(ctx)

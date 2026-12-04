@@ -32,6 +32,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from omnia.core.i18n import Text, tr
+from omnia.core.reviewer.voice_input import CHOICE, TEXT, Expectation
 from omnia.plugins.word_mastery.domain.formats import RecallFormat, SupportedFormats
 from omnia.plugins.word_mastery.domain.overlay.quiz import (
     DISTRACTOR_COUNT,
@@ -121,6 +122,20 @@ class OverlayQuestion:
         if self.kind is RecallFormat.CUED:
             return PANEL_SELF_MARK if self.self_mark else PANEL_HINT
         return PANEL_SAY if self.spoken else PANEL_TYPE
+
+    @property
+    def voice_expectation(self) -> Optional[Expectation]:
+        """What answers the panel when it is said aloud (the voice input seam), or None.
+
+        A choice is picked by its number, letter or words, in the order shown; a typing box
+        takes the words, checked as if typed. A cue and a prompt to say the answer have
+        nothing to fill: a spoken answer there is checked as speech.
+        """
+        if self.panel == PANEL_CHOICE:
+            return Expectation(CHOICE, self.options)
+        if self.panel == PANEL_TYPE:
+            return Expectation(TEXT)
+        return None
 
     @property
     def reports_score(self) -> bool:

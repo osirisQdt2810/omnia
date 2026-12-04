@@ -1,0 +1,222 @@
+"""Hands-free review, end to end: Auto Flip in Auto mode with Voice Answer in Auto mode.
+
+Both real plugins, on one ease pipeline, over a faked Anki: the reviewer flips and grades
+through the same calls Anki's would, and every hook fires as Anki fires it. Only the microphone
+(the listener and Anki's recorder) and the speech provider are fakes. The learner never
+presses a key: they speak (or not), and each card is listened to, transcribed, turned over,
+graded and followed by the next.
+"""
+
+from __future__ import annotations
+
+import logging
+import types
+
+import aqt
+import pytest
+
+from omnia.core.reviewer.bottom_bar import BottomBar
+from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.voice_input import VoiceInput
+from omnia.core.reviewer.web_injector import WebInjector
+from omnia.plugins.auto_flip import AutoFlipPlugin
+from omnia.plugins.auto_flip.config import AutoFlipSettings
+from omnia.plugins.voice_answer import VoiceAnswerPlugin
+from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.voice_answer.domain.listening.turn_detector import (
+    NO_SPEECH,
+    SPEECH_STARTED,
+    TURN_ENDED,
+)
+from omnia.plugins.voice_answer.services.hands_free import SETTLE_MS
+from tests.plugins.voice_answer.voice_fakes import (
+    FakeCard,
+    FakeListener,
+    FakeRecorder,
+    FakeSTT,
+)
+
+#: Auto Flip's delays (ms); the answer side is graded after it.
+ANSWER_DELAY_MS = 3000
+
+
+class _Timer:
+    def __init__(self, ms, callback) -> None:
+        self.ms, self.callback, self.stopped = ms, callback, False
+
+    def stop(self) -> None:
+        self.stopped = True
+
+
+class _Review:
+    """Anki's reviewer, as far as both plugins reach it: show, flip, grade, next card."""
+
+    def __init__(self, hooks, ease: EasePipeline, cards: list) -> None:
+        self.hooks = hooks
+        self.ease = ease
+        self.queue = list(cards)
+        self.state = "question"
+        self.card = None
+        self.timers: list[_Timer] = []
+        self.graded: list[tuple[int, int]] = []  # (card id, final ease)
+        self.web = types.SimpleNamespace(eval=lambda _js: None)
+
+    # --- what the plugins call (through anki_compat) ----------------------------------------
+    def _showAnswer(self) -> None:
+        self.state = "answer"
+        self.hooks.reviewer_will_play_answer_sounds.fire(self.card, [])
+        self.hooks.reviewer_did_show_answer.fire(self.card)
+
+    def _answerCard(self, ease: int) -> None:
+        # The ease pipeline wraps Anki's _answerCard: every transformer has its say.
+        self.hooks.reviewer_will_answer_card.fire((True, ease), self, self.card)
+        final = self.ease.decide(self.card, ease, ease_max=4).final
+        self.graded.append((int(self.card.id), final))
+        self.next()
+
+    # --- the test's side ---------------------------------------------------------------------
+    def next(self) -> None:
+        """Show the next card's question, as Anki does (sounds, then shown)."""
+        if not self.queue:
+            self.card = None
+            return
+        self.card, self.state = self.queue.pop(0), "question"
+        self.hooks.reviewer_will_play_question_sounds.fire(self.card, [])
+        self.hooks.reviewer_did_show_question.fire(self.card)
+
+    def timer(self, ms, callback, _repeat=False) -> _Timer:
+        handle = _Timer(ms, callback)
+        self.timers.append(handle)
+        return handle
+
+    def fire(self, ms: int) -> None:
+        """Run every live timer set for ``ms`` (once each)."""
+        due = [t for t in self.timers if t.ms == ms and not t.stopped]
+        for handle in due:
+            handle.stopped = True
+            handle.callback()
+
+    def live(self, ms: int) -> bool:
+        return any(t.ms == ms and not t.stopped for t in self.timers)
+
+
+@pytest.fixture
+def review(monkeypatch, gui_hooks):
+    ease = EasePipeline()
+    cards = [
+        FakeCard(1),
+        FakeCard(2),
+        FakeCard(3),
+    ]
+    rev = _Review(gui_hooks, ease, cards)
+    menu = types.SimpleNamespace(
+        addAction=lambda _a: None, removeAction=lambda _a: None
+    )
+    mw = types.SimpleNamespace(
+        reviewer=rev,
+        form=types.SimpleNamespace(menuTools=menu),
+        progress=types.SimpleNamespace(
+            timer=rev.timer,
+            single_shot=lambda ms, cb: rev.timer(ms, cb),
+        ),
+        taskman=types.SimpleNamespace(run_on_main=lambda cb: cb()),
+    )
+    monkeypatch.setattr(aqt, "mw", mw)
+    aqt.sound.av_player._enqueued = []
+    monkeypatch.setattr("omnia.plugins.voice_answer.MicRecorder", FakeRecorder)
+    listener = FakeListener()
+    monkeypatch.setattr(
+        "omnia.plugins.voice_answer.TurnListener", lambda *_a, **_k: listener
+    )
+    stt = FakeSTT(text="It will pay off.")
+
+    web = WebInjector()
+    auto_flip = AutoFlipPlugin()
+    auto_flip.id = "auto_flip"
+    flip_ctx = types.SimpleNamespace(
+        ease=ease,
+        web=web,
+        settings=AutoFlipSettings(
+            delay_question_seconds=3,
+            delay_answer_seconds=ANSWER_DELAY_MS / 1000,
+            wait_for_audio=False,
+            show_timer=False,
+        ),
+    )
+    voice = VoiceAnswerPlugin()
+    voice.id = "voice_answer"
+    voice_ctx = types.SimpleNamespace(
+        plugin_id="voice_answer",
+        settings=VoiceAnswerSettings(mode="auto", grade_from_coverage=True),
+        log=logging.getLogger("omnia.test"),
+        ease=ease,
+        web=web,
+        bar=BottomBar(web),
+        voice=VoiceInput(web),
+        providers=types.SimpleNamespace(
+            stt=lambda **_k: stt, embedder=lambda: None, llm=lambda: None
+        ),
+    )
+    auto_flip.on_enable(flip_ctx)
+    voice.on_enable(voice_ctx)
+    auto_flip._on_toggle(True)  # Ctrl+J: Auto Flip runs
+    yield types.SimpleNamespace(rev=rev, listener=listener, stt=stt, voice=voice)
+    voice.on_disable(voice_ctx)
+    auto_flip.on_disable(flip_ctx)
+
+
+def _phase(space) -> str:
+    return space.voice._controller.phase
+
+
+class TestHandsFreeReview:
+    def test_cards_are_listened_to_answered_graded_and_followed_without_a_key(
+        self, review
+    ):
+        rev, listener = review.rev, review.listener
+
+        # Card 1: the question is shown and Voice Answer waits for its audio; Auto Flip's
+        # question timer is held, so the card is not turned over while it is being answered.
+        rev.next()
+        assert _phase(review) == "waiting"
+        assert not rev.live(3000)
+
+        rev.fire(SETTLE_MS)
+        assert _phase(review) == "listening"
+
+        listener.emit(SPEECH_STARTED, 400)
+        listener.emit(TURN_ENDED, 2600)
+        # Transcribed, checked ("pay off": 1 of 2 key phrases) and turned over by Voice Answer;
+        # Auto Flip now times the answer side, as it always does.
+        assert rev.state == "answer"
+        assert rev.live(ANSWER_DELAY_MS)
+
+        rev.fire(ANSWER_DELAY_MS)
+        # Graded from what was said (Hard), not Auto Flip's Good; card 2 is up and listened for.
+        assert rev.graded == [(1, 2)]
+        assert rev.card.id == 2 and _phase(review) == "waiting"
+        assert not rev.live(3000)
+
+        # Card 2: nothing said within the start timeout is an empty answer, graded Again.
+        rev.fire(SETTLE_MS)
+        listener.emit(NO_SPEECH, 6000)
+        assert rev.state == "answer"
+        rev.fire(ANSWER_DELAY_MS)
+
+        assert rev.graded == [(1, 2), (2, 1)]
+        assert len(review.stt.calls) == 1  # the silence never reached the provider
+        assert rev.card.id == 3 and _phase(review) == "waiting"
+
+    def test_esc_hands_the_card_back_and_auto_flip_still_waits_for_it(self, review):
+        rev = review.rev
+        rev.next()
+        rev.fire(SETTLE_MS)
+
+        review.voice._controller.cancel()  # Esc
+        # The question stays held: nothing turns it over while the learner answers by hand.
+        assert _phase(review) == "idle" and not rev.live(3000)
+
+        rev._showAnswer()  # the learner flips it
+        rev.fire(ANSWER_DELAY_MS)
+        # Nothing was said, so nothing measured: Auto Flip's own Good stands.
+        assert rev.graded == [(1, 3)]

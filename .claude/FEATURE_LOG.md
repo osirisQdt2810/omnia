@@ -21,6 +21,34 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Voice answers every card type: a voice input seam, and hands-free review
+
+**What:** A new core seam, `ctx.voice` (`core/reviewer/voice_input/`), joins a voice to whatever
+draws a card's question. The owner declares what answers it (a choice with its options, an order
+of lines, a number, words), from Python (`expect`) or from the page (`pycmd` op
+`voice_input:expect`); Voice Answer publishes what was said; the seam reads it against the
+declaration with pure EN/VI readers (spoken numbers, positions, option picks, orders) and posts
+an `omnia-voice` DOM event the page applies exactly as a tap or key. Memory Stages' answer panel
+(choice, typing box), the Learning Quiz template (choice, typed value, order; 1.2.0) and
+Interview Speaking's Order card (1.4.0, beats lettered A, B, C) consume it; a `{{type:}}` box
+gets a spoken number written the way the card writes it. With Voice Answer and Auto Flip both in
+Auto mode, review runs by speaking only.
+**Why:** The maintainer wants hands-free review on every card type, not only speaking cards.
+**Files:** `core/reviewer/voice_input/` (seam + readers), `core/manager.py`, `core/plugin.py`
+(`PluginContext.voice`), `core/registry.py` (reserved `voice_input`),
+`plugins/voice_answer/services/controller.py` + `hands_free.py` (publish, ask again),
+`plugins/voice_answer/domain/spoken_typing.py`, `plugins/word_mastery/domain/overlay/builder.py` +
+`__init__.py` + `gui/word_mastery/web/overlay.js`, `samples/learning-quiz/`,
+`samples/interview-speaking/`, the Voice Answer guide's *Hands-free review* (EN/VI).
+**How to verify:** `pytest tests/core/reviewer/voice_input tests/plugins/voice_answer
+tests/gui/word_mastery tests/plugins/sample_library -q`; the end-to-end combo is
+`tests/plugins/voice_answer/test_hands_free_review.py`.
+**Notes / rollback:** The decision record (ADR draft) is in the PR body. A template that declares
+nothing is unaffected; the event's keys are append-only. Turning Voice Answer off removes every
+publisher; the seam itself is inert without one.
+
+---
+
 ## 2026-12-04 — Voice Answer: hands-free Auto mode (listens on its own, ends after a pause)
 
 **What:** Voice Answer's new **Mode → Auto (hands-free)** answers a card like a voice chat: on a

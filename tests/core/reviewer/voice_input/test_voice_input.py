@@ -1,0 +1,132 @@
+"""The seam: a card's owner declares, a voice publishes, the page gets an event."""
+
+from __future__ import annotations
+
+import json
+import types
+
+import pytest
+
+from omnia.core import anki_compat
+from omnia.core.reviewer.voice_input.expectation import CHOICE, Expectation
+from omnia.core.reviewer.voice_input.voice_input import EVENT, NAMESPACE, VoiceInput
+from omnia.core.reviewer.web_injector import WebInjector
+
+OPTIONS = ["Paris", "Rome", "Madrid"]
+
+
+@pytest.fixture
+def seam(monkeypatch, gui_hooks):
+    reviewer = types.SimpleNamespace(card=types.SimpleNamespace(id=7))
+    evals: list[str] = []
+    monkeypatch.setattr(
+        anki_compat, "main_window", lambda: types.SimpleNamespace(reviewer=reviewer)
+    )
+    monkeypatch.setattr(anki_compat, "current_card", lambda: reviewer.card)
+    monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
+    web = WebInjector()
+    voice = VoiceInput(web)
+    voice.install()
+    space = types.SimpleNamespace(
+        voice=voice, web=web, reviewer=reviewer, evals=evals, hooks=gui_hooks
+    )
+    yield space
+    voice.uninstall()
+
+
+def _declare(seam, payload, context=None):
+    message = "omnia:" + json.dumps(
+        {"plugin": NAMESPACE, "op": "expect", "data": payload}
+    )
+    return seam.web._router.dispatch(message, context or seam.reviewer)[1]
+
+
+def _detail(js: str) -> dict:
+    return json.loads(js.rsplit("})(", 1)[1].rstrip(");"))
+
+
+class TestTheOwnerDeclares:
+    def test_from_python(self, seam):
+        seam.voice.expect(7, Expectation(CHOICE, tuple(OPTIONS)))
+
+        assert seam.voice.expected(7) == Expectation(CHOICE, tuple(OPTIONS))
+
+    def test_from_the_page_of_the_live_reviewer(self, seam):
+        reply = _declare(seam, {"kind": "choice", "options": OPTIONS})
+
+        assert reply == {"ok": True}
+        assert seam.voice.expected(7).options == tuple(OPTIONS)
+
+    def test_another_webview_is_refused(self, seam):
+        reply = _declare(seam, {"kind": "choice", "options": OPTIONS}, context=object())
+
+        assert reply["ok"] is False and seam.voice.expected(7) is None
+
+    def test_a_late_declaration_for_another_card_is_refused(self, seam):
+        reply = _declare(seam, {"kind": "number", "card_id": 6})
+
+        assert reply["ok"] is False and seam.voice.expected(7) is None
+
+    def test_an_unusable_declaration_says_why(self, seam):
+        reply = _declare(seam, {"kind": "essay"})
+
+        assert reply["ok"] is False and "essay" in reply["error"]
+
+
+class TestTheVoicePublishes:
+    def test_the_page_gets_the_words_and_how_they_read(self, seam):
+        seam.voice.expect(7, Expectation(CHOICE, tuple(OPTIONS)))
+
+        resolution = seam.voice.publish(7, "Rome", language="en")
+
+        assert resolution.index == 1
+        (js,) = seam.evals
+        assert f"new CustomEvent({json.dumps(EVENT)}" in js
+        assert _detail(js) == {
+            "card_id": 7,
+            "text": "Rome",
+            "final": True,
+            "kind": "choice",
+            "understood": True,
+            "dont_know": False,
+            "index": 1,
+            "sequence": [],
+            "value": None,
+        }
+
+    def test_a_card_that_declared_nothing_still_gets_the_words(self, seam):
+        resolution = seam.voice.publish(7, "hello")
+
+        assert resolution is None
+        assert _detail(seam.evals[0]) == {"card_id": 7, "text": "hello", "final": True}
+
+    def test_words_are_passed_as_json_never_as_script(self, seam):
+        said = '"); alert(1); ("'
+
+        seam.voice.publish(7, said)
+
+        assert _detail(seam.evals[0])["text"] == said
+
+
+class TestForgetting:
+    def test_a_new_question_forgets_other_cards_but_not_its_own(self, seam):
+        seam.voice.expect(6, Expectation("number"))
+        seam.voice.expect(7, Expectation("number"))
+
+        seam.hooks.reviewer_did_show_question.fire(types.SimpleNamespace(id=7))
+
+        assert seam.voice.expected(6) is None and seam.voice.expected(7) is not None
+
+    def test_the_answer_side_forgets_everything(self, seam):
+        seam.voice.expect(7, Expectation("number"))
+
+        seam.hooks.reviewer_did_show_answer.fire(types.SimpleNamespace(id=7))
+
+        assert seam.voice.expected(7) is None
+
+    def test_uninstall_leaves_nothing(self, seam):
+        seam.voice.uninstall()
+
+        assert not seam.web._router._handlers
+        assert seam.hooks.reviewer_did_show_question.count() == 0
+        seam.voice.install()  # the fixture uninstalls again

@@ -9,6 +9,7 @@ import pytest
 
 from omnia.core import anki_compat, services
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
+from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.word_mastery import WordMasteryPlugin
 from omnia.plugins.word_mastery.config import WordMasterySettings
@@ -45,11 +46,13 @@ class _Config:
 
 
 def _ctx(**settings) -> types.SimpleNamespace:
+    web = WebInjector()
     return types.SimpleNamespace(
         settings=WordMasterySettings.parse_obj({"note_types": _NOTE_TYPES, **settings}),
         log=__import__("logging").getLogger("test"),
         ease=EasePipeline(),
-        web=WebInjector(),
+        web=web,
+        voice=VoiceInput(web),
         config=_Config(),
     )
 

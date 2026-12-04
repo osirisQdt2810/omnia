@@ -22,6 +22,7 @@ from omnia.core.providers import ProviderHub
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 
 logger = get_logger()
@@ -39,6 +40,7 @@ class PluginManager:
         ease: Optional[EasePipeline] = None,
         web: Optional[WebInjector] = None,
         bar: Optional[BottomBar] = None,
+        voice: Optional[VoiceInput] = None,
     ) -> None:
         self._config = config
         self._paths = paths
@@ -48,6 +50,7 @@ class PluginManager:
         self._ease = ease or EasePipeline()
         self._web = web or WebInjector()
         self._bar = bar or BottomBar(self._web)
+        self._voice = voice or VoiceInput(self._web)
         self._plugins: dict[str, FeaturePlugin] = {}
         self._contexts: dict[str, PluginContext] = {}
         self._active: set[str] = set()
@@ -58,6 +61,7 @@ class PluginManager:
         self._ease.install()
         self._web.install()
         self._bar.install()
+        self._voice.install()
         for plugin_id, cls in get_registered().items():
             self._plugins[plugin_id] = cls()
         for plugin_id, plugin in self._plugins.items():
@@ -78,6 +82,7 @@ class PluginManager:
                 ease=self._ease,
                 web=self._web,
                 bar=self._bar,
+                voice=self._voice,
                 # The plugin's own view of the one hub: its unpinned calls follow its AI preset
                 # (ADR-034), and every view shares the hub's built providers.
                 providers=self._providers.for_plugin(plugin_id),
@@ -171,6 +176,7 @@ class PluginManager:
         self._ease.uninstall()
         self._web.uninstall()
         self._bar.uninstall()
+        self._voice.uninstall()
 
 
 def group_plugins(
