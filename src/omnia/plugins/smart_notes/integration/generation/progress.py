@@ -9,8 +9,8 @@ One batch runner, three places its progress can go, and the choice is the whole 
   settings page). Nothing is modal, so the user carries on studying while their cards generate.
 * :class:`Silent` — nothing at all.
 
-Splitting this out of :mod:`~omnia.plugins.smart_notes.integration.batch` is what makes the
-choice a caller's rather than a branch: ``batch.py`` calls four methods and never asks which
+Splitting this out of :mod:`~omnia.plugins.smart_notes.integration.generation.batch` is what makes
+the choice a caller's rather than a branch: ``batch.py`` calls four methods and never asks which
 surface it has. It is also what let the background mode arrive without touching the cohort /
 round / wave logic, which is the part that would be expensive to get wrong.
 

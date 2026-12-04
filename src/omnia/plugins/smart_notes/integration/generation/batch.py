@@ -49,12 +49,12 @@ from omnia.plugins.smart_notes.gen_status import (
     NoteMarks,
     StatusRecorder,
 )
-from omnia.plugins.smart_notes.integration.notes import GeneratedNoteWriter
-from omnia.plugins.smart_notes.integration.progress import (
+from omnia.plugins.smart_notes.integration.generation.progress import (
     ModalDialog,
     ProgressSurface,
     Silent,
 )
+from omnia.plugins.smart_notes.integration.notes import GeneratedNoteWriter
 from omnia.plugins.smart_notes.provenance import ALWAYS
 
 if TYPE_CHECKING:
@@ -576,8 +576,8 @@ class BatchGenerator:
             surface: Where to report progress. Defaults to Anki's modal dialog. The choice
                 decides whether Anki is usable while this runs: that dialog is
                 ``ApplicationModal``, so the reviewer accepts no input until the batch is over.
-                A :class:`~omnia.plugins.smart_notes.integration.progress.BackgroundBar` leaves
-                the screen alone, which is what a user who started two hundred cards and went
+                A :class:`~omnia.plugins.smart_notes.integration.generation.progress.BackgroundBar`
+                leaves the screen alone, which is what a user who started two hundred cards and went
                 back to studying asked for. Background auto-generation passes ``Silent()``
                 rather than a dialog, because a stream of clipped notes would otherwise stack
                 modal windows — a summary tooltip still reports the result.

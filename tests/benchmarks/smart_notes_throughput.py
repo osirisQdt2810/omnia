@@ -84,8 +84,12 @@ from omnia.plugins.smart_notes.config import (  # noqa: E402
     SmartNotesSettings,
 )
 from omnia.plugins.smart_notes.engine import GenerationService  # noqa: E402
-from omnia.plugins.smart_notes.integration import batch as batch_module  # noqa: E402
-from omnia.plugins.smart_notes.integration.batch import BatchGenerator  # noqa: E402
+from omnia.plugins.smart_notes.integration.generation import (  # noqa: E402
+    batch as batch_module,
+)
+from omnia.plugins.smart_notes.integration.generation.batch import (  # noqa: E402
+    BatchGenerator,
+)
 
 # How many notes a batched call may carry in the "+L3" rows. Ten of the seventeen fields are
 # pure-AI text on one provider/model, so this is where the call count moves.

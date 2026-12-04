@@ -17,8 +17,8 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesSettings,
 )
 from omnia.plugins.smart_notes.engine import GenerationService
-from omnia.plugins.smart_notes.integration.gateway import IntegrationGateway
-from omnia.plugins.smart_notes.integration.integrations import (
+from omnia.plugins.smart_notes.integration.external.gateway import IntegrationGateway
+from omnia.plugins.smart_notes.integration.external.integrations import (
     AUTOGEN_TAG,
     INTEGRATIONS,
     integration_for_tags,
@@ -104,7 +104,7 @@ def _install(monkeypatch, notes, *, run_deferred=True):
     """Wire ``aqt.mw`` + a recording ``BatchGenerator``; return ``(col, batch_calls)``."""
     import aqt
 
-    import omnia.plugins.smart_notes.integration.gateway as gw
+    import omnia.plugins.smart_notes.integration.external.gateway as gw
 
     batch_calls: list[list[int]] = []
 
@@ -248,7 +248,7 @@ class TestGatewayGuards:
         # gateway would be stuck (every future flush just re-arms) until Anki restarts.
         note = self._note([_SOURCE_TAG, AUTOGEN_TAG])
         col, _calls = _install(monkeypatch, {1: note})
-        import omnia.plugins.smart_notes.integration.gateway as gw
+        import omnia.plugins.smart_notes.integration.external.gateway as gw
 
         class _BoomBatch:
             def __init__(self, *_a):
@@ -318,7 +318,9 @@ class TestDiscardUnfilledClips:
     """A clip that generated nothing is removed, so an unreviewable card never reaches the deck."""
 
     def _discard(self):
-        from omnia.plugins.smart_notes.integration.gateway import _discard_unfilled
+        from omnia.plugins.smart_notes.integration.external.gateway import (
+            _discard_unfilled,
+        )
 
         return _discard_unfilled
 
@@ -363,7 +365,7 @@ class TestClipFeedbackTooltips:
     """The clip says it started, and a summary that went wrong stays up long enough to read."""
 
     def _tooltips(self, monkeypatch):
-        import omnia.plugins.smart_notes.integration.gateway as gw
+        import omnia.plugins.smart_notes.integration.external.gateway as gw
 
         shown: list[tuple[str, object]] = []
         monkeypatch.setattr(
@@ -409,8 +411,8 @@ class TestClipFeedbackTooltips:
         assert shown == [("Omnia: generating 1 clipped note…", None)]
 
     def test_a_clean_summary_shows_for_five_seconds(self, monkeypatch):
-        from omnia.plugins.smart_notes.integration.batch import BatchSummary
-        from omnia.plugins.smart_notes.integration.gateway import _on_done
+        from omnia.plugins.smart_notes.integration.external.gateway import _on_done
+        from omnia.plugins.smart_notes.integration.generation.batch import BatchSummary
 
         shown = self._tooltips(monkeypatch)
         _on_done(BatchSummary(processed=2))
@@ -418,8 +420,8 @@ class TestClipFeedbackTooltips:
         assert shown == [("Omnia: Processed 2 note(s).", 5_000)]
 
     def test_a_summary_with_problems_shows_for_twelve_seconds(self, monkeypatch):
-        from omnia.plugins.smart_notes.integration.batch import BatchSummary
-        from omnia.plugins.smart_notes.integration.gateway import _on_done
+        from omnia.plugins.smart_notes.integration.external.gateway import _on_done
+        from omnia.plugins.smart_notes.integration.generation.batch import BatchSummary
 
         shown = self._tooltips(monkeypatch)
         for summary in (

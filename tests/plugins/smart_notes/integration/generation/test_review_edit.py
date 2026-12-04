@@ -20,19 +20,19 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
-from omnia.plugins.smart_notes.integration import review_edit
-from omnia.plugins.smart_notes.integration.notes import NoteLocks
-from omnia.plugins.smart_notes.integration.regen import (
+from omnia.plugins.smart_notes.integration.generation import review_edit
+from omnia.plugins.smart_notes.integration.generation.regen import (
     STATUS_ERROR,
     STATUS_GENERATED,
     STATUS_SKIPPED,
     FieldOutcome,
 )
-from omnia.plugins.smart_notes.integration.review_edit import (
+from omnia.plugins.smart_notes.integration.generation.review_edit import (
     _RETRY_MS,
     _SETTLE_MS,
     ReviewEditRefresher,
 )
+from omnia.plugins.smart_notes.integration.notes import NoteLocks
 from omnia.plugins.smart_notes.provenance import to_store
 
 

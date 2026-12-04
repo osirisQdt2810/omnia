@@ -42,7 +42,7 @@ DEFAULT_TOOL_NAME = "ai"
 # "Never set", not "equal to the default": these are the two knobs whose defaults move as the
 # measurements do, and a prune keyed on the current default deletes precisely the value a user
 # deliberately chose the day it becomes the shipped one — see the test named after this
-# constant in tests/plugins/smart_notes/test_store.py.
+# constant in tests/plugins/smart_notes/integration/test_store.py.
 _PRUNE_WHILE_UNSET = ("max_concurrent_generations", "batch_notes_per_call")
 
 # The ceilings this build will honour, applied by SmartNotesSettings.workers() /

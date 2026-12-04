@@ -1239,7 +1239,7 @@ class TestTheOneOffPromptUsesSmartNotesHub:
 
     def test_it_is_handed_the_plugins_providers(self, monkeypatch):
         import omnia.gui.smart_notes.dialogs as dialogs
-        from omnia.plugins.smart_notes.integration import field_menu
+        from omnia.plugins.smart_notes.integration.editing import field_menu
 
         made: list = []
 
