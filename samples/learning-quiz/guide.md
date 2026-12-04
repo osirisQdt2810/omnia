@@ -56,13 +56,16 @@ the button you press. Set Omnia's grading features up once for the decks with th
 | **Overdue Guard** | on | after a break it lowers only a grade nothing measured |
 | **Grading Status** | label shown | it says which feature will grade the card, and which one did |
 | **Typing Accuracy** | no effect: leave it as it is | it grades only Anki's typing box, and these cards have their own |
-| **Voice Answer** | do not record on these cards | it has nothing to grade here, and recording turns the card over before you answer |
+| **Voice Answer** | optional, to answer a Quiz card aloud | what you say is picked, typed or tapped as if by hand, and measured the same way; it grades nothing itself |
 
 - **Auto Flip off:** in the deck list, the deck's gear → **Omnia: Auto-Flip…**, untick *Auto-flip
   in this deck*. Do it for every deck with these cards (a parent deck's setting does not reach
   its subdecks), or keep Auto Flip paused with Ctrl+J while you study them.
 - **Memory Stages:** leave **Learning Quiz** out of its note types (or set its *Answer field* to
   **(none)**), so its answer overlay does not ask a second question under the card's own.
+- **Voice Answer, to answer aloud:** say the option's number, letter or words, a value, or the
+  lines' numbers in order; "zero" or "I don't know" is 0, and each is measured as a tap. A Self
+  card is turned over before you tick: answer it aloud without recording.
 
 **Who decides.** The grade starts as the button you press. Memory Stages replaces it with the
 measured grade, Again and Easy included; a measured grade is never Easy. Overdue Guard comes last
@@ -154,8 +157,8 @@ The card's **Accept** field says how close counts: within an amount (0.25 give o
 Accept, only the **Answer** value counts. Example: a book of 300 pages of about 400 words, in
 thousands of words: 120 within 10%, so 110 and 130 are right and 100 is not.
 
-**Order.** The lines are shuffled, never in the right order. Tap them in order, or press the
-number by each line; *Reset* starts again. Only all lines in place is right: a procedure in the
+**Order.** The lines are shuffled, never in the right order. Tap them in order, press the
+number by each line, or say the numbers in order (Voice Answer); *Reset* starts again. Only all lines in place is right: a procedure in the
 wrong order is wrong. Each misplaced line then shows where you put it and where it belongs
 ("2 → 4").
 

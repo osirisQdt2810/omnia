@@ -85,9 +85,15 @@ def _mastery(reps: int = 3) -> str:
 
 
 def _replying(ease: int) -> str:
-    """A pycmd that records the call and answers as Memory Stages does when it stages a score."""
+    """A pycmd that records the call and answers as Memory Stages does when it stages a score.
+
+    A declaration to the voice input goes where the page harness keeps them (``declared``).
+    """
     return (
-        "pycmd = function (msg, cb) { calls.push(msg); "
+        "pycmd = function (msg, cb) { "
+        'if (msg.indexOf(\'"plugin":"voice_input"\') >= 0) { '
+        "declared.push(JSON.parse(msg.slice(6)).data); return; } "
+        "calls.push(msg); "
         f"if (cb) {{ cb({{ok: true, ease: {ease}}}); }} }};"
     )
 
@@ -809,3 +815,122 @@ class TestWhatToDo:
 
         assert shown == 1
         assert flipped == [None, 0]
+
+
+class TestAnsweredAloud:
+    """Each widget declares what answers it to Omnia's voice input, and applies a spoken
+    answer (the ``omnia-voice`` event) exactly as the tap or the key."""
+
+    def test_a_choice_declares_its_options_in_the_order_shown(self, run_in_page):
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _CHOICE),
+            "out.push({declared: declared, shown: shown()});",
+        )
+
+        assert state["declared"] == [{"kind": "choice", "options": state["shown"]}]
+
+    def test_a_spoken_pick_is_scored_as_a_tap_on_the_option_shown_there(
+        self, run_in_page
+    ):
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _CHOICE),
+            """
+            var order = shown();
+            say({card_id: 4242, understood: true, dont_know: false, index: 1});
+            out.push({order: order, calls: calls.slice(),
+                      picked: shown()[byClass("lq-opt").findIndex(function (b) {
+                        return b.classList.contains("lq-picked"); })]});
+            """,
+        )
+
+        assert state["picked"] == state["order"][1]
+        assert len(state["calls"]) == 1  # one score, as for a tap
+
+    def test_i_dont_know_said_is_zero(self, run_in_page):
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _CHOICE),
+            "say({understood: true, dont_know: true, index: null});"
+            "out.push({calls: calls.slice(), picked: byClass('lq-picked').length});",
+        )
+
+        assert _score(state["calls"][0]).correct == 0 and state["picked"] == 0
+
+    def test_an_answer_not_understood_changes_nothing(self, run_in_page):
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _CHOICE),
+            "say({understood: false, index: null, text: 'banana'});"
+            "out.push(calls.slice());",
+        )
+
+        assert state == []
+
+    def test_a_typed_value_said_as_a_number_is_checked(self, run_in_page):
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _TYPED),
+            "say({understood: true, dont_know: false, value: 0.25, "
+            "text: 'zero point two five'});"
+            "out.push({declared: declared, calls: calls.slice(), "
+            "value: byClass('lq-input')[0].value});",
+        )
+
+        assert state["declared"] == [{"kind": "number", "options": []}]
+        assert state["value"] == "0.25"
+        assert _score(state["calls"][0]).correct == 1
+
+    def test_a_typed_value_that_is_words_is_checked_as_words(self, run_in_page):
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _TYPED),
+            "say({understood: true, dont_know: false, value: null, text: '1/4'});"
+            "out.push(calls.slice());",
+        )
+
+        assert _score(state[0]).correct == 1  # "1/4" is in Accept's "also"
+
+    def test_an_order_said_taps_the_lines_in_that_order(self, run_in_page):
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _ORDER),
+            f"var right_lines = {json.dumps(_LINES)};",
+            """
+            var lines = shown();
+            var right = right_lines.map(function (line) { return lines.indexOf(line); });
+            say({understood: true, dont_know: false, sequence: right});
+            out.push({declared: declared, lines: lines, calls: calls.slice()});
+            """,
+        )
+
+        assert state["declared"] == [{"kind": "order", "options": state["lines"]}]
+        score = _score(state["calls"][0])
+        assert (score.correct, score.total) == (1, 1)
+
+    def test_a_flipped_card_hears_nothing(self, run_in_page):
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _CHOICE),
+            "fire(optionIs('3'), 'click'); calls.length = 0;"
+            "say({understood: true, dont_know: false, index: 1});"
+            "out.push(calls.slice());",
+        )
+
+        assert state == []
+
+    def test_without_omnia_nothing_is_declared(self, run_in_page):
+        (state,) = run_in_page(
+            PRELUDE, _NO_OMNIA, _side(_QUIZ_FRONT, _CHOICE), "out.push(declared);"
+        )
+
+        assert state == []

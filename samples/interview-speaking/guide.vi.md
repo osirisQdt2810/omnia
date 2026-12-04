@@ -62,7 +62,7 @@ Hãy thiết lập các tính năng chấm điểm của Omnia một lần cho n
 |---|---|---|
 | **Memory Stages** | bật (việc cài đã thiết lập sẵn); khung hỏi đáp chỉ bật cho **Ask** | nó chọn dạng của từng thẻ Ask và chấm lựa chọn, đánh dấu và các cú bấm ở thẻ Order của bạn |
 | **Auto Flip** | Semi-auto cho hầu hết các ngày; Auto chỉ cho buổi ôn rảnh tay | Semi-auto giữ mọi phép đo mà vẫn chấm mặt đáp án giúp bạn |
-| **Voice Answer** | không bắt buộc | ghi âm để xem bạn đã nói những cụm từ chính nào; phần chấm theo độ bao phủ của nó có thể chấm các thẻ nói |
+| **Voice Answer** | không bắt buộc | ghi âm để xem bạn đã nói những cụm từ chính nào; phần chấm theo độ bao phủ của nó có thể chấm các thẻ nói; câu chọn đáp án hay thẻ Order có thể trả lời bằng giọng nói |
 | **Overdue Guard** | bật | sau một kỳ nghỉ, nó chỉ hạ những mức chấm không gì đo được |
 | **Typing Accuracy** | không tác dụng | không thẻ nào của note type này có ô gõ |
 | **Grading Status** | hiện nhãn | trong thanh dưới cùng của Anki, sau nút Edit: tính năng nào sẽ chấm thẻ, và tính năng nào đã chấm |
@@ -87,8 +87,9 @@ không gì đo được.
   hoặc **Hard** trước khi vòng đếm hết; Enter đầu tiên dừng đếm ngược.
 - **Chế độ Auto vào ngày cần đánh dấu:** thẻ có cụm từ bị che không được đo, và thẻ Order lật trước
   khi bạn bấm xong.
-- **Ghi âm ở câu chọn đáp án, thẻ có cụm từ bị che hay thẻ Order:** Voice Answer lật thẻ ngay khi
-  chép xong lời bạn, trước khi bạn chọn, đánh dấu hay bấm.
+- **Ghi âm ở thẻ có cụm từ bị che:** Voice Answer lật thẻ ngay khi chép xong lời bạn, trước khi bạn
+  đánh dấu. Ở câu chọn đáp án hay thẻ Order, nói lựa chọn hoặc thứ tự thì không sao: nó được đo như
+  một cú bấm.
 
 ## Tra cứu
 
@@ -335,7 +336,11 @@ thẻ chất vấn. Auto Flip khởi động ở trạng thái tạm dừng mỗ
 **Voice Answer.** Bật nó, và bật nhận dạng giọng nói một lần trong *AI → Cài đặt → Runtime cục bộ*.
 Nhấn **Ctrl+Shift+R** để ghi âm và nhấn lần nữa để dừng: mặt sau hiện những gì bạn nói và những cụm
 từ chính bạn đã nói ✓ hoặc bỏ sót ✗. **Chấm thẻ nói theo độ bao phủ** để điểm đó chấm các thẻ nói.
-Cài mẫu này sẽ cho Voice Answer biết cần so với **Back** và **Say** và tìm các **KeyPhrases**.
+Ở câu chọn đáp án, hãy nói số, chữ cái hoặc nội dung của lựa chọn; ở thẻ Order, nói các chữ cái của
+các ý theo thứ tự ("B, A, C"): cả hai được đo đúng như một cú bấm, và "tôi không biết" được tính là
+sai. Khi **Chế độ** của nó là *Tự động (rảnh tay)* và Auto Flip ở chế độ Auto, bạn có thể ôn chỉ
+bằng giọng nói (hướng dẫn của Voice Answer, phần *Ôn rảnh tay*). Cài mẫu này sẽ cho Voice Answer biết
+cần so với **Back** và **Say** và tìm các **KeyPhrases**.
 
 ### Khi có gì đó trông không đúng
 
@@ -345,8 +350,9 @@ Cài mẫu này sẽ cho Voice Answer biết cần so với **Back** và **Say**
   Semi-auto, hoặc tạm dừng nó bằng Ctrl+J.
 - **Thẻ Order lật trước khi tôi bấm xong.** Ở chế độ Auto, thời gian chờ ở mặt câu hỏi vẫn chạy
   trong lúc bạn bấm.
-- **Thẻ lật trước khi tôi chọn, đánh dấu hay bấm.** Voice Answer đang ghi âm; khi *Hiện đáp án sau
-  khi chép lời* bật (mặc định), nó lật thẻ ngay khi chép xong lời bạn.
+- **Thẻ lật trước khi tôi đánh dấu.** Voice Answer đang ghi âm ở thẻ có cụm từ bị che; khi *Hiện đáp
+  án sau khi chép lời* bật (mặc định), nó lật thẻ ngay khi chép xong lời bạn. Ở câu chọn đáp án hay
+  thẻ Order, nó chọn hoặc bấm điều bạn đã nói.
 - **Mức chấm không phải nút tôi bấm.** Một mức chấm đã đo đã thay nó; Grading Status cho biết ai đặt
   mức chấm.
 - **Thẻ tôi trả lời tốt lại bị Hard.** Thẻ bị trễ và không gì đo nó: Overdue Guard.
