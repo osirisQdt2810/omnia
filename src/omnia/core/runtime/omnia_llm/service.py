@@ -44,6 +44,7 @@ from omnia.core.logging import get_logger
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.network.pinned_download import DownloadCancelledError
 from omnia.core.providers.errors import ProviderError
+from omnia.core.runtime.folder_remover import FolderRemover
 from omnia.core.runtime.native_runtime import (
     NativeRuntimeManager,
     SubprocessRunner,
@@ -95,12 +96,6 @@ NOT_INSTALLED_MESSAGE = Text(
 _CRASHED = Text(
     "omnia-llm stopped unexpectedly. Show log says why; Restart starts it again.",
     "omnia-llm đã dừng bất ngờ. Xem log để biết lý do; bấm Khởi động lại để chạy lại.",
-)
-_LEFT_BEHIND = Text(
-    "Uninstalled, but {count} file(s) in {folder} were still in use and stay there. "
-    "Install removes them, or delete that folder after closing Anki.",
-    "Đã gỡ, nhưng {count} tệp trong {folder} vẫn đang được dùng nên còn lại đó. "
-    "Cài lại sẽ xóa chúng, hoặc hãy xóa thư mục đó sau khi đóng Anki.",
 )
 #: How long an uninstall waits for the engine to let its port go before deleting its files.
 _ENGINE_EXIT_SECONDS = 10.0
@@ -454,9 +449,7 @@ class OmniaLlmRuntime:
             self._pending_token = ""
             notice = NO_TEXT
             if left:
-                notice = _LEFT_BEHIND.format(
-                    count=len(left), folder=self._manager.venv_dir(SPEC)
-                )
+                notice = FolderRemover.notice(left, self._manager.venv_dir(SPEC))
             self._apply("uninstalled", reason=notice)
         return self.status()
 

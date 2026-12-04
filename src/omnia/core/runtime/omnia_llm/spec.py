@@ -21,8 +21,9 @@ from omnia.core.runtime.native_runtime import (
 )
 
 #: The omnia-llm release this build drives. Its CLI contract (``init``, ``engines fetch``,
-#: ``models fetch``, ``token adopt --stdin``, ``serve --mode --exit-with-stdin``) is 0.3.0's; 0.3.1 keeps it, and on Windows ends a model's
-#: processes at once when the gateway, started without a console, stops.
+#: ``models fetch``, ``token adopt --stdin``, ``serve --mode --exit-with-stdin``) is 0.3.0's;
+#: 0.3.1 keeps it, and on Windows ends a model's processes at once when the gateway, started
+#: without a console, stops.
 VERSION = "0.3.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-llm/archive/v{VERSION}.zip"
 _SHA256 = "9a134920c994de896b42577e5094e3e98e4f7ba5c393b901d3c6a8a41e5fb7e6"
