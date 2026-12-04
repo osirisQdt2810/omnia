@@ -15,7 +15,7 @@ On by default: the button appears only on thread notes, so it costs nothing else
 
 from __future__ import annotations
 
-from typing import Optional, cast
+from typing import cast
 
 from omnia.core.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
@@ -82,13 +82,9 @@ class ThreadViewPlugin(FeaturePlugin):
     enabled_by_default = True
     config_model = ThreadViewSettings
 
-    def __init__(self) -> None:
-        self._reviewer: Optional[ThreadReviewer] = None
-
     def on_enable(self, ctx: PluginContext) -> None:
-        self._reviewer = ThreadReviewer(cast(ThreadViewSettings, ctx.settings))
-        self._reviewer.attach(ctx.web, self.id)
+        # The web injector holds the reviewer's handlers; nothing here needs it again.
+        ThreadReviewer(cast(ThreadViewSettings, ctx.settings)).attach(ctx.web, self.id)
 
     def on_disable(self, ctx: PluginContext) -> None:
         ThreadReviewer.detach(ctx.web, self.id)
-        self._reviewer = None
