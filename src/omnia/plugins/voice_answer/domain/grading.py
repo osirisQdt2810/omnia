@@ -22,7 +22,7 @@ from typing import Optional
 
 from omnia.core.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
-from omnia.plugins.voice_answer.coverage import CoverageReport
+from omnia.plugins.voice_answer.domain.check.coverage import CoverageReport
 
 EASE_AGAIN = 1
 EASE_HARD = 2

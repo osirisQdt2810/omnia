@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from omnia.plugins.voice_answer.answer import (
+from omnia.plugins.voice_answer.domain.answer import (
     AnswerFields,
     ModelAnswer,
     field_text,
     parse_field_list,
     split_phrases,
 )
-from omnia.plugins.voice_answer.transcript import TranscriptCleaner
+from omnia.plugins.voice_answer.domain.transcript import TranscriptCleaner
 
 
 class TestTranscriptCleaner:

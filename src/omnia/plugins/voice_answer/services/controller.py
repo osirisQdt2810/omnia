@@ -28,21 +28,23 @@ from typing import Any, Optional
 
 from omnia.core.i18n import Text, message_of, t, tr
 from omnia.core.logging import get_logger
-from omnia.plugins.voice_answer.answer import ModelAnswer
-from omnia.plugins.voice_answer.checker import AnswerChecker
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.voice_answer.coverage import CoverageReport
-from omnia.plugins.voice_answer.reviewer import ReviewerBridge
-from omnia.plugins.voice_answer.transcript import TranscriptCleaner
-from omnia.plugins.voice_answer.view import (
+from omnia.plugins.voice_answer.domain.answer import ModelAnswer
+from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
+from omnia.plugins.voice_answer.domain.check.coverage import CoverageReport
+from omnia.plugins.voice_answer.domain.transcript import TranscriptCleaner
+from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
+from omnia.plugins.voice_answer.ui.record_button import (
+    ButtonState,
+    CardRecordButton,
+    RecordButton,
+)
+from omnia.plugins.voice_answer.ui.view import (
     DEFAULT_CORNER,
     ERROR,
     IDLE,
     RECORDING,
     TRANSCRIBING,
-    ButtonState,
-    CardRecordButton,
-    RecordButton,
     VoiceView,
 )
 

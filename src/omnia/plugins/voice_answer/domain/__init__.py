@@ -1,0 +1,40 @@
+"""Voice Answer's domain: what a spoken answer is compared with, and what it earns (pure).
+
+No ``aqt``/``anki`` import, so every rule here tests headless:
+
+* :mod:`.answer` — the model answer and its key phrases, read out of a note's fields.
+* :mod:`.transcript` — what a speech model heard, cleaned into what a learner would type.
+* :mod:`.check` — the three tiers of the check: key phrases, meaning, AI feedback.
+* :mod:`.grading` — the measured grade a speaking card earns from its key-phrase coverage.
+* :mod:`.shortcut` — whether the record key is free among the reviewer's own keys.
+"""
+
+from __future__ import annotations
+
+from omnia.plugins.voice_answer.domain.answer import (
+    PHRASE_SEPARATOR,
+    AnswerFields,
+    ModelAnswer,
+    field_text,
+    parse_field_list,
+    split_phrases,
+)
+from omnia.plugins.voice_answer.domain.grading import CoverageGrader
+from omnia.plugins.voice_answer.domain.shortcut import (
+    ReviewerShortcut,
+    normalise_shortcut,
+)
+from omnia.plugins.voice_answer.domain.transcript import TranscriptCleaner
+
+__all__ = [
+    "PHRASE_SEPARATOR",
+    "AnswerFields",
+    "CoverageGrader",
+    "ModelAnswer",
+    "ReviewerShortcut",
+    "TranscriptCleaner",
+    "field_text",
+    "normalise_shortcut",
+    "parse_field_list",
+    "split_phrases",
+]

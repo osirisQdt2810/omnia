@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat
-from omnia.plugins.voice_answer.answer import field_text
+from omnia.plugins.voice_answer.domain.answer import field_text
 
 
 class ReviewerBridge:
