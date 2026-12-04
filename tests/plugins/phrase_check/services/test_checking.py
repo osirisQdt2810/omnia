@@ -16,9 +16,9 @@ import json
 import pytest
 
 from omnia.core.ai_presets import AIChoice
-from omnia.plugins.phrase_check.cache import CacheKey, CorrectionCache
-from omnia.plugins.phrase_check.correction import SPOKEN, WRITTEN
-from omnia.plugins.phrase_check.service import (
+from omnia.plugins.phrase_check.domain.correction import SPOKEN, WRITTEN
+from omnia.plugins.phrase_check.services.cache import CacheKey, CorrectionCache
+from omnia.plugins.phrase_check.services.phrase_checker import (
     MAX_CHARACTERS,
     PhraseChecker,
     PhraseCheckError,

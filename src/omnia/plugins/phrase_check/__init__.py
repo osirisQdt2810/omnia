@@ -25,24 +25,33 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import services
+# Aliased: importing this plugin's own ``services`` subpackage sets the package attribute
+# ``services`` to it, which would replace a plain ``services`` name bound here.
+from omnia.core import services as core_services
 from omnia.core.ai_presets import AIChoice, AINeed
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField, FeaturePlugin, PluginContext
 from omnia.core.registry import register
-from omnia.plugins.phrase_check import library
-from omnia.plugins.phrase_check.cache import STORE_FILENAME, CorrectionCache, file_store
 from omnia.plugins.phrase_check.config import PhraseCheckSettings
-from omnia.plugins.phrase_check.correction import (
+from omnia.plugins.phrase_check.domain.correction import (
     DEFAULT_FIXES_SHOWN,
     MAX_FIXES_SHOWN,
     MODES,
     WRITTEN,
     Correction,
 )
-from omnia.plugins.phrase_check.prompt import language_name
-from omnia.plugins.phrase_check.service import PhraseChecker, PhraseCheckError
+from omnia.plugins.phrase_check.domain.prompt import language_name
+from omnia.plugins.phrase_check.integration import library
+from omnia.plugins.phrase_check.services.cache import (
+    STORE_FILENAME,
+    CorrectionCache,
+    file_store,
+)
+from omnia.plugins.phrase_check.services.phrase_checker import (
+    PhraseChecker,
+    PhraseCheckError,
+)
 
 logger = get_logger("phrase_check")
 
@@ -160,13 +169,13 @@ class PhraseCheckPlugin(FeaturePlugin):
         # Published by NAME through the core registry rather than imported (ADR-019): word_lookup
         # serves the clippers and calls this, and two plugins that import each other cannot be
         # switched off independently.
-        services.provide(CHECK_SERVICE, self._check)
-        services.provide(SAVE_SERVICE, self._save)
+        core_services.provide(CHECK_SERVICE, self._check)
+        core_services.provide(SAVE_SERVICE, self._save)
         logger.info("phrase_check: ready")
 
     def on_disable(self, _ctx: PluginContext) -> None:
-        services.revoke(CHECK_SERVICE)
-        services.revoke(SAVE_SERVICE)
+        core_services.revoke(CHECK_SERVICE)
+        core_services.revoke(SAVE_SERVICE)
         self._ctx = None
 
     # --- what a clipper reaches ------------------------------------------------------------
@@ -279,7 +288,7 @@ class PhraseCheckPlugin(FeaturePlugin):
         # A file under user_files/, NOT the config: a check runs on the HTTP worker thread and
         # col.db must not be written from one, the config blob is also rewritten by the settings
         # dialog, and the feature domain SYNCS -- five hundred cached corrections have no
-        # business riding to AnkiWeb. See cache.py.
+        # business riding to AnkiWeb. See services/cache.py.
         read, write = file_store(ctx.paths.user_files_dir / STORE_FILENAME)
         return PhraseChecker(
             ctx.providers,

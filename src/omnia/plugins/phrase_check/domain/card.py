@@ -128,7 +128,7 @@ def note_fields(correction: Any) -> dict[str, str]:
     """A correction as the note type's fields.
 
     Args:
-        correction: A :class:`~omnia.plugins.phrase_check.correction.Correction`.
+        correction: A :class:`~omnia.plugins.phrase_check.domain.correction.Correction`.
 
     Returns:
         ``{field name: HTML}`` for every field in :data:`FIELDS`.

@@ -11,8 +11,8 @@ import json
 
 import pytest
 
-from omnia.plugins.phrase_check.correction import NATURALNESS, SPOKEN, WRITTEN
-from omnia.plugins.phrase_check.prompt import build, language_name
+from omnia.plugins.phrase_check.domain.correction import NATURALNESS, SPOKEN, WRITTEN
+from omnia.plugins.phrase_check.domain.prompt import build, language_name
 
 
 class TestWhatItInsistsOn:
@@ -82,7 +82,7 @@ class TestTheAnswerShape:
         assert set(shape["fixes"][0]) == {"before", "after", "kind", "why"}
 
     def test_it_names_the_kinds_the_parser_understands(self):
-        from omnia.plugins.phrase_check.correction import (
+        from omnia.plugins.phrase_check.domain.correction import (
             GRAMMAR,
             PUNCTUATION,
             SPELLING,
@@ -213,7 +213,7 @@ class TestTheTargetLanguage:
 
 def test_the_shape_lets_the_model_label_a_translation():
     """The rule asks for kind 'translation'; the shape the model copies must allow it."""
-    from omnia.plugins.phrase_check import prompt as prompt_module
+    from omnia.plugins.phrase_check.domain import prompt as prompt_module
 
     shape_kinds = prompt_module._SHAPE["fixes"][0]["kind"]
     assert "translation" in shape_kinds

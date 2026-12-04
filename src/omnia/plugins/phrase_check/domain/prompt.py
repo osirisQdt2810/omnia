@@ -27,7 +27,7 @@ Four things it insists on, each because the obvious prompt gets them wrong:
   Vietnamese paragraph answered with an empty rewrite, which reached the user as an error.
 
 Pure string building: no provider, no HTTP, no ``aqt``. What comes back is parsed by
-:mod:`omnia.plugins.phrase_check.correction`.
+:mod:`omnia.plugins.phrase_check.domain.correction`.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from omnia.plugins.phrase_check.correction import (
+from omnia.plugins.phrase_check.domain.correction import (
     GRAMMAR,
     NATURALNESS,
     PUNCTUATION,
@@ -95,7 +95,7 @@ def build(
 
     Args:
         text: Exactly what the user selected, in any language.
-        mode: :data:`~omnia.plugins.phrase_check.correction.SPOKEN` or ``WRITTEN``.
+        mode: :data:`~omnia.plugins.phrase_check.domain.correction.SPOKEN` or ``WRITTEN``.
         language: What to write the EXPLANATIONS in — the language the reader thinks in.
         target_language: What the phrase is corrected INTO. A phrase written in another
             language is translated into it.

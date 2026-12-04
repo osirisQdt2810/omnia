@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from omnia.plugins.phrase_check.integration.library import (
     DEFAULT_DECK,
-    SaveError,
     Saved,
+    SaveError,
     save_correction,
 )
 

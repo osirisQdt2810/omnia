@@ -17,7 +17,7 @@ from typing import Any, Optional
 from omnia.core import anki_compat
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
-from omnia.plugins.phrase_check import card
+from omnia.plugins.phrase_check.domain import card
 
 logger = get_logger("phrase_check")
 
