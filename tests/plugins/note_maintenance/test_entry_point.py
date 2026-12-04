@@ -15,8 +15,9 @@ import types
 import pytest
 
 from omnia.core import anki_compat
-from omnia.plugins.note_maintenance import NoteMaintenancePlugin, _note_views
+from omnia.plugins.note_maintenance import NoteMaintenancePlugin
 from omnia.plugins.note_maintenance.config import NoteMaintenanceSettings
+from omnia.plugins.note_maintenance.integration.note_reader import note_views
 from omnia.plugins.note_maintenance.tasks.registry import registered_tasks
 
 _BROWSER_HOOK = "browser_will_show_context_menu"
@@ -127,7 +128,7 @@ class TestNoteViews:
             anki_compat, "get_note_or_none", lambda nid, col=None: notes.get(nid)
         )
 
-        views = _note_views([7])
+        views = note_views([7])
 
         assert len(views) == 1
         assert views[0].note_id == 7
@@ -143,7 +144,7 @@ class TestNoteViews:
             anki_compat, "get_note_or_none", lambda nid, col=None: notes.get(nid)
         )
 
-        assert [view.note_id for view in _note_views([7, 8])] == [7]
+        assert [view.note_id for view in note_views([7, 8])] == [7]
 
 
 class TestMaintainNotes:
