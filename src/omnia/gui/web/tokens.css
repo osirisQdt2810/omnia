@@ -147,3 +147,24 @@ body.omnia-dark {
 [data-hue="cyan"]    { --hue: #0891b2; --hue-rgb: 8, 145, 178; }
 [data-hue="grey"]    { --hue: #6b7280; --hue-rgb: 107, 114, 128; }
 [data-hue="blue"]    { --hue: #2563eb; --hue-rgb: 37, 99, 235; }
+
+/* A data table: rows of records under a header (the AI usage table, Cultivation's debts and
+   attempts). Every page draws one with this, never a table style of its own.
+   * A column reads one way, header included: text left, figures right. A number column wears
+     .omnia-num on its <th> AND its <td>s, so a heading sits over its figures, and the figures are
+     tabular so their digits line up.
+   * Number and .omnia-fit columns (a date, a status) are as wide as their content; the spare
+     width goes to the text columns. Without that, the table spread every column over the window
+     and a right-aligned figure drifted away from its heading as the window grew. */
+.omnia-table { width: 100%; border-collapse: collapse; }
+.omnia-table th, .omnia-table td {
+  padding: 6px 8px; text-align: left; vertical-align: baseline;
+  border-bottom: 1px solid var(--hairline);
+}
+.omnia-table th {
+  font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted); white-space: nowrap;
+  border-bottom-color: var(--hairline-strong);
+}
+.omnia-table tr:last-child td { border-bottom: 0; }
+.omnia-table .omnia-num, .omnia-table .omnia-fit { width: 1%; white-space: nowrap; }
+.omnia-table .omnia-num { text-align: right; font-variant-numeric: tabular-nums; }
