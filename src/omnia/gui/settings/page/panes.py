@@ -17,7 +17,7 @@ What follows depends on the feature:
 A category's settings pane (``SettingsPane``) has the same header without a switch, and either
 its settings sections, one tab each, whose forms the page fills when the pane opens (Grading,
 ADR-041), or a frame in which the page that holds them is drawn (the AI settings,
-``gui/settings/embedded``).
+``gui/embedded``).
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """

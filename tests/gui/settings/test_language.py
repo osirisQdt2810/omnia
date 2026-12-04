@@ -15,7 +15,7 @@ import pytest
 from omnia.core import i18n
 from omnia.core.i18n import Text
 from omnia.gui.settings.categories import CATEGORY_STYLES
-from omnia.gui.settings.embedded import EmbeddedFrames
+from omnia.gui.embedded import EmbeddedFrames
 from omnia.gui.settings.html import build_settings_html
 from omnia.gui.settings.page import OMNIA_ACTIONS
 from tests.gui.settings.page.fixtures import feature
