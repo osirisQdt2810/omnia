@@ -3609,3 +3609,56 @@ matters because a sample's back may show a figure before the answer.
   config nobody asked for.
 - **A blank entry falling back to the stored global**: rejected; "Detect from the card" would then
   be untrue for anyone who once saved the old form.
+
+---
+
+## ADR-044: A feature's settings page draws a live preview from the plugin's own pure rules; the schema carries UI hints
+
+**Date**: 2026-12-04
+**Status**: Accepted (written after #200, UI-5 of the settings redesign)
+
+### Context
+The settings redesign (UI_DESIGN §1, §6.3) wants every feature's page to open with a picture of what
+its settings do, drawn the way the feature looks in Anki. Some of those pictures depend on a rule
+only the plugin knows: the grade a late card gets, or the words the reviewer's label says.
+Re-implementing those rules in page JavaScript would drift from the reviewer. The overview's
+one-line status per feature was a gui-side table keyed by plugin id, and it drifted from the settings
+models it read. Several values could not be drawn by meaning from their type alone: a delay's unit, a
+fraction that reads as a percentage, a choice whose options each need a sentence, a number whose 0
+means "never".
+
+### Decision
+1. `FeaturePlugin.settings_preview(values, example) -> dict` is an optional, pure method (default
+   `{}`). The settings pages ask it through one `preview` op, answered by
+   `gui/settings/previews.Previews.answer`, with the unsaved values on screen. A refusal
+   (`TypeError`/`ValueError`) is answered `{}`, and the preview then draws from the values alone.
+   The preview itself is a page script that lives with the feature's GUI
+   (`gui/<feature>/web/preview.{css,js}`), is listed in `Previews.PACKAGES`, and is inlined (CSP).
+   It registers with the shared form piece `05-preview.js`, which attaches it above the feature's
+   form wherever that form is drawn: a pane, or a settings window's tab.
+2. `FeaturePlugin.status_summary(values, *, describe_shortcut) -> str` is an optional, pure method
+   (default `""`) that writes the feature's overview line next to the model it reads. The gui only
+   calls it, and leaves out a line that raises.
+3. `ConfigField` carries four presentation hints read from `Field(...)` extras: `unit`, `format`
+   (`percent` | `multiplier`), `choice_help` and `off_label`. They never change what is stored:
+   `off_label` stores 0 as typing 0 did, and `format` scales only what is shown and typed. A hint of
+   the wrong shape is dropped by the schema deriver; an unknown `format` on a hand-written field is
+   refused.
+
+### Rationale
+A preview that calls the plugin's own pure rule cannot show something the reviewer would not do. A
+status line written by the plugin next to its model cannot drift from it. Presentation hints in the
+schema let one renderer draw every field by meaning.
+
+### Consequences
+- (+) Adding a preview is one listed GUI folder and, only if it needs a rule, one pure method.
+- (+) Core gains two methods with defaults and four append-only attributes; no plugin has to change.
+- (−) The `preview` op runs on every change on the page, so `settings_preview` must stay cheap and
+  pure (no collection, no network).
+- (−) An interval Anki's scheduler would give is not known on a settings page; a preview that shows
+  one estimates it and says "about".
+
+### Alternatives considered
+- Previews computed entirely in JS: rejected; they drift from the rules.
+- One hero per plugin declared in `core`: rejected; core would know about pages.
+- A status-line table in the gui: rejected; it drifts from the models.
