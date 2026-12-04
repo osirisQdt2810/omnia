@@ -23,14 +23,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.sync.pairing import (
+from omnia.core.sync.identity.pairing import (
     DEFAULT_PORT,
     PairingAddress,
     format_machine_id,
     format_passcode,
     new_token,
 )
-from omnia.core.sync.reachability import local_addresses, rank_addresses
+from omnia.core.sync.identity.reachability import local_addresses, rank_addresses
 
 if TYPE_CHECKING:  # typing only — nothing here needs the repository at import time
     from omnia.core.config.repository import ConfigRepository

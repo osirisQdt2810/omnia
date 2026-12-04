@@ -79,7 +79,7 @@ class TestThePicker:
         assert "Máy tính đó không có deck nào." in page
 
     def test_the_clash_sentences_are_in_vietnamese(self):
-        from omnia.core.sync.clash import KEEP, Clashes, describe
+        from omnia.core.sync.pull.clash import KEEP, Clashes, describe
 
         i18n.set_language("vi")
 
@@ -91,7 +91,7 @@ class TestThePicker:
 
 class TestProgressAndOutcome:
     def test_a_pull_in_progress_is_described_in_vietnamese(self):
-        from omnia.core.sync.progress import DOWNLOADING, Progress
+        from omnia.core.sync.pull.progress import DOWNLOADING, Progress
 
         i18n.set_language("vi")
 
@@ -125,7 +125,7 @@ class TestProgressAndOutcome:
 
 class TestWhyAConnectionFailed:
     def test_a_wrong_code_is_said_in_vietnamese(self):
-        from omnia.core.sync.client import _from_status
+        from omnia.core.sync.protocol.client import _from_status
 
         i18n.set_language("vi")
 
@@ -148,8 +148,8 @@ class TestWhyAConnectionFailed:
 
     def test_the_inventorys_own_sentence_survives_the_client(self):
         from omnia.core.i18n import message_of
-        from omnia.core.sync.client import SyncError
-        from omnia.core.sync.inventory import OLDER_OMNIA, InventoryError
+        from omnia.core.sync.protocol.client import SyncError
+        from omnia.core.sync.protocol.inventory import OLDER_OMNIA, InventoryError
 
         wrapped = SyncError(*InventoryError(OLDER_OMNIA).args)
 

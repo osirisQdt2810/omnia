@@ -40,7 +40,7 @@ from typing import Any
 
 from omnia.core.config.models import PROVIDER_SECTIONS
 from omnia.core.logging import get_logger
-from omnia.core.sync.package import PackageError, PackageOffer, PackageRequest
+from omnia.core.sync.protocol.package import PackageError, PackageOffer, PackageRequest
 
 logger = get_logger("sync")
 
@@ -56,7 +56,7 @@ _NEVER_SENT = PROVIDER_SECTIONS | {"sync", "plugins", "log_level"}
 
 
 def packager(repo: Any) -> Any:
-    """The callable a :class:`~omnia.core.sync.service.Session` uses to pack a selection."""
+    """The callable a :class:`~omnia.core.sync.protocol.service.Session` uses to pack a selection."""
 
     def pack(request: PackageRequest) -> tuple[str, PackageOffer]:
         return build_package(request, repo)

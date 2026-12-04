@@ -2,7 +2,7 @@
 
 A pull moves an Anki package: the chosen decks, the notes in them, the note types those notes
 need, and **the media** — a card whose audio and images stayed behind is not the card the user
-picked. Media is also the bulk of it, which is why :mod:`omnia.core.sync.progress` exists.
+picked. Media is also the bulk of it, which is why :mod:`omnia.core.sync.pull.progress` exists.
 
 Everything undecidable is decided here rather than at either end of the wire:
 

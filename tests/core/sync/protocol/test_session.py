@@ -465,7 +465,7 @@ class TestTheCodeCannotBeGuessedAt:
     """
 
     def _lockout(self):
-        from omnia.core.sync.service import _Lockout
+        from omnia.core.sync.protocol.service import _Lockout
 
         self.now = 0.0
         return _Lockout(limit=3, seconds=60.0, clock=lambda: self.now)

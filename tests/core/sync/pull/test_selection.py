@@ -10,7 +10,7 @@ half-selected, and no test could see it.
 from __future__ import annotations
 
 from omnia.core.sync import ConfigSummary, DeckEntry, Inventory, NoteTypeEntry
-from omnia.core.sync.selection import (
+from omnia.core.sync.pull.selection import (
     DROPPED,
     IDLE,
     NEEDED,

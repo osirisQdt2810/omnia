@@ -21,9 +21,9 @@ What follows from that:
   valid address, and the user gets "could not connect" for a machine that is fine. With it they
   get "that ID was mistyped", which is the answer they can act on.
 * **The access code is nine digits**, generated, and safe only because the service refuses to be
-  guessed at — :mod:`omnia.core.sync.service` locks out after a few wrong ones. A billion
-  combinations against five attempts a minute is centuries; without the lockout it would be an
-  afternoon. The two halves are one design and neither works alone.
+  guessed at — :mod:`omnia.core.sync.protocol.service` locks out after a few wrong ones. A
+  billion combinations against five attempts a minute is centuries; without the lockout it would
+  be an afternoon. The two halves are one design and neither works alone.
 * **Regenerating the code is the revoke**, and the only one there is.
 
 Everything here is pure — no sockets, no ``aqt`` — so the format unit-tests headless and both
@@ -41,8 +41,8 @@ from omnia.core.i18n import Text
 
 #: The port a machine offers on unless its owner changed it. An ID for this port says nothing
 #: about it, which is what keeps the common case eleven digits; any other port is spelled out
-#: and the ID is longer. Defined HERE rather than in :mod:`omnia.core.sync.machine` because the
-#: ID's length depends on it and this module may not import that one.
+#: and the ID is longer. Defined HERE rather than in :mod:`omnia.core.sync.identity.machine`
+#: because the ID's length depends on it and this module may not import that one.
 DEFAULT_PORT = 8767
 
 #: Digits in the ordinary ID: ten for the address, one to catch a typo.
@@ -117,7 +117,7 @@ def new_token() -> str:
 
     Minted when a profile first offers to share, and again on every regenerate — which is the
     revoke, and the only one there is. Nine digits is safe only because the service refuses to
-    be guessed at; see the module docstring, and :mod:`omnia.core.sync.service`.
+    be guessed at; see the module docstring, and :mod:`omnia.core.sync.protocol.service`.
     """
     return f"{secrets.randbelow(10**PASSCODE_DIGITS):0{PASSCODE_DIGITS}d}"
 
