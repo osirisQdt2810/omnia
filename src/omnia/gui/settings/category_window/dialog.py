@@ -21,6 +21,8 @@ from omnia.gui.settings.category_window.html import (
 )
 from omnia.gui.settings.category_window.sections import CategorySettings
 from omnia.gui.settings.config_panel import stored_values
+from omnia.gui.settings.html import SAVE_BEFORE_CLOSE
+from omnia.gui.settings.previews import Previews
 from omnia.gui.settings.undo import SettingsUndo
 from omnia.gui.web_dialog import WebDialog
 
@@ -35,6 +37,7 @@ HANDLERS = {
     "save-sections": "_on_save_sections",
     "undo-sections": "_on_undo_sections",
     "guide": "_on_guide",
+    "preview": "_on_preview",
     "close": "_on_close",
 }
 
@@ -59,6 +62,7 @@ class CategorySettingsDialog(WebDialog):
             handlers={op: getattr(self, name) for op, name in HANDLERS.items()},
             width=720,
             height=620,
+            save_before_close=SAVE_BEFORE_CLOSE,
         )
 
     def _tabs(self) -> tuple[FeaturePlugin, ...]:
@@ -76,12 +80,10 @@ class CategorySettingsDialog(WebDialog):
 
     def _render(self) -> str:
         """The page in the current language, each tab on the values stored now."""
-        style = category_style(self._category)
         return build_category_settings_html(
             category=self._shown_name(),
             tabs=[self._tab_payload(plugin) for plugin in self._tabs()],
             dark=theme_manager.night_mode,
-            accent=(style.accent_from, style.accent_to),
         )
 
     def _tab_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
@@ -197,11 +199,21 @@ class CategorySettingsDialog(WebDialog):
 
         QTimer.singleShot(0, lambda: self._guides.show(plugin, self))
 
+    def _on_preview(self, data: dict[str, Any]) -> dict[str, Any]:
+        """What a tab's rules say about the values on it, for its live preview."""
+        plugin = next(
+            (p for p in self._tabs() if p.id == str(data.get("id", ""))), None
+        )
+        return Previews.answer(plugin, data) if plugin is not None else {}
+
     def _on_close(self, _data: dict[str, Any]) -> None:
-        """Close the window; the page has saved what was still waiting before it asks."""
+        """Close the window; the page has saved what was still waiting before it asks.
+
+        Deferred off this bridge callback, like every window opened or closed from the page.
+        """
         from aqt.qt import QTimer
 
-        QTimer.singleShot(0, self.reject)
+        QTimer.singleShot(0, self.close_now)
 
 
 def open_category_settings(

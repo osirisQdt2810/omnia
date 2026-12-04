@@ -146,7 +146,8 @@ Also in the panel:
 | **Icon only** | Show just the ⚖ icon; hover or click it for everything else. |
 
 **Position** and **Icon only** are greyed while **Show the label** is off; their values are kept.
-A change applies as you make it; the label follows it from the next card.
+A change applies as you make it; the label follows it from the next card. The top of the tab shows
+an example card's answer side with the label where **Position** puts it, as it will read.
 
 ## When something looks wrong
 

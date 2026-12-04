@@ -6,35 +6,108 @@
    */
 
   /**
-   * A plain number field, for a number with an open end — a slider needs somewhere to stop.
+   * A stepper, for an exact number or one with an open end — a slider needs somewhere to stop:
+   * the number, its unit inside the box, and − / + beside it. The arrow keys step it, Shift
+   * ten at a time, as do Page Up / Page Down. Its range is said beside it.
+   *
+   * A number whose 0 means "never" (`offLabel`) is a switch with the stepper beside it while
+   * on; off stores 0, exactly as typing 0 did, and says what that means ("Never").
    * @param {!Object} field The field payload.
    * @return {{node: !Element, read: function(): *}}
    */
   function numberControl(field) {
-    const input = document.createElement("input");
-    input.type = "number";
-    input.className = "omnia-input";
-    input.value = String(field.value);
-    input.step = String(field.step);
-    if (field.min !== null && field.min !== undefined) { input.min = String(field.min); }
-    if (field.max !== null && field.max !== undefined) { input.max = String(field.max); }
+    const wrap = el("div", "omnia-number");
+    const look = numberLook(field);
     const isInt = field.kind === "int";
-    return {
-      node: input,
-      read: function () {
-        const n = isInt ? parseInt(input.value, 10) : parseFloat(input.value);
-        if (isNaN(n)) {
-          return field.value;
-        }
-        // CLAMPED, like the slider. `min`/`max` on a number input only drive `:invalid`
-        // styling — `.value` still hands back whatever was typed, and a bound the settings
-        // model enforces (`Field(ge=…, le=…)`) would then reject the saved section. That
-        // leaves the plugin unloadable AND its panel unopenable, with nothing said.
-        const low = field.min === null || field.min === undefined ? n : Number(field.min);
-        const high = field.max === null || field.max === undefined ? n : Number(field.max);
-        return Math.min(high, Math.max(low, n));
-      },
+    const step = Number(field.step) || (isInt ? 1 : 0.1);
+    const low = field.min === null || field.min === undefined ? -Infinity : Number(field.min);
+    const high = field.max === null || field.max === undefined ? Infinity : Number(field.max);
+    const optional = !!field.offLabel;
+
+    const box = el("div", "omnia-stepper");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "omnia-stepper-num";
+    input.setAttribute("inputmode", "decimal");
+    input.setAttribute("aria-label", field.label);
+    box.appendChild(input);
+    if (look.unit) {
+      box.appendChild(el("span", "omnia-unit", look.unit));
+    }
+    const less = el("button", "omnia-stepper-btn", "\u2212");
+    less.type = "button";
+    less.setAttribute("aria-label", t("Decrease", "Giảm"));
+    const more = el("button", "omnia-stepper-btn", "+");
+    more.type = "button";
+    more.setAttribute("aria-label", t("Increase", "Tăng"));
+    box.appendChild(less);
+    box.appendChild(more);
+
+    // CLAMPED, as the slider is: a bound the settings model enforces (`Field(ge=…, le=…)`)
+    // would otherwise reject the saved section — the plugin unloadable AND its panel
+    // unopenable, with nothing said.
+    const clamp = function (value) {
+      const n = isInt ? Math.round(value) : Number(value.toFixed(4));
+      return Math.min(high, Math.max(optional ? Math.max(low, step) : low, n));
     };
+    let value = Number(field.value);
+    if (isNaN(value)) { value = 0; }
+    let on = !optional || value !== 0;
+    if (optional && !on) { value = clamp(Number(field.onValue) || step); }
+    // As many decimals as a step has: 3.0 s on a tenths grid, 7 days on a whole one.
+    const digits = isInt ? 0 : (String(look.shown(step)).split(".")[1] || "").length;
+    const paint = function () { input.value = look.shown(value).toFixed(digits); };
+    const nudge = function (by) {
+      value = clamp(value + by * step);
+      paint();
+    };
+
+    input.addEventListener("input", function () {
+      const typed = parseFloat(input.value);
+      if (!isNaN(typed)) {
+        value = clamp(look.stored(typed));  // the box is tidied once editing ends
+      }
+    });
+    input.addEventListener("blur", paint);
+    input.addEventListener("keydown", function (ev) {
+      const by = {ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10}[ev.key];
+      if (by === undefined) {
+        return;
+      }
+      ev.preventDefault();
+      nudge(ev.shiftKey ? by * 10 : by);
+    });
+    less.addEventListener("click", function () { nudge(-1); });
+    more.addEventListener("click", function () { nudge(1); });
+    paint();
+
+    if (Number.isFinite(low) && Number.isFinite(high)) {
+      const from = optional ? Math.max(low, step) : low;
+      wrap.appendChild(el("span", "omnia-range-hint",
+        look.shown(from) + "\u2013" + look.shown(high)));
+    }
+    if (optional) {
+      const never = el("span", "omnia-number-off", field.offLabel);
+      const toggle = switchControl({value: on});
+      toggle.node.querySelector("input").setAttribute("aria-label", field.label);
+      const show = function () {
+        box.hidden = !on;
+        never.hidden = on;
+        const hint = wrap.querySelector(".omnia-range-hint");
+        if (hint) { hint.hidden = !on; }
+      };
+      toggle.node.addEventListener("change", function () {
+        on = toggle.read();
+        show();
+      });
+      wrap.appendChild(never);
+      wrap.appendChild(box);
+      wrap.appendChild(toggle.node);
+      show();
+    } else {
+      wrap.appendChild(box);
+    }
+    return {node: wrap, read: function () { return on ? value : 0; }};
   }
 
   /**
@@ -97,6 +170,10 @@
     const row = el("div", "omnia-field");
     row.style.setProperty("--i", String(index));
     row.setAttribute("data-control", field.control);
+    // Choice cards need the row's width, as a slider does.
+    if ((field.choiceHelp || []).some(function (line) { return !!line; })) {
+      row.setAttribute("data-variant", "cards");
+    }
     // So a search result can point at its row.
     row.setAttribute("data-key", field.key);
     // The hover wash, on its own clipped layer so the row itself can let a dropdown out.
@@ -109,16 +186,22 @@
     control.node.classList.add("omnia-ctl", "omnia-ctl--" + field.control);
     const holder = el("div", "omnia-field-control");
     holder.appendChild(control.node);
-    // A switch and a colour chip are small enough to sit on the label's line; everything else
-    // needs the width and goes underneath.
+    // A switch and a colour chip are small enough to sit on the label's line; a control that
+    // needs the row's width goes under the label and its line of help; the rest sit to the
+    // right of both.
     if (field.control === "switch" || field.control === "color") {
       head.appendChild(holder);
       row.appendChild(head);
+      appendHelp(row, field.help || "");
+    } else if (isWide(field) || row.hasAttribute("data-variant")) {
+      row.appendChild(head);
+      appendHelp(row, field.help || "");
+      row.appendChild(holder);
     } else {
       row.appendChild(head);
       row.appendChild(holder);
+      appendHelp(row, field.help || "");
     }
-    appendHelp(row, field.help || "");
     // Only set when Python found the switch this field depends on (`linkRequires` drives it).
     let reason = null;
     if (field.requires) {
@@ -149,6 +232,17 @@
         if (reason) { reason.hidden = on; }
       },
     };
+  }
+
+  /**
+   * Whether a field's control is drawn under its label at the row's full width (settings.css
+   * says the same of these controls).
+   * @param {!Object} field The field payload.
+   * @return {boolean}
+   */
+  function isWide(field) {
+    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map"]
+      .indexOf(field.control) >= 0;
   }
 
   /**
@@ -186,6 +280,11 @@
     }
     let group = open;
     if (!group || group.getAttribute("data-section") !== name) {
+      // The run of rows before a section ends here: framed at its foot like any last row.
+      const before = container.lastChild;
+      if (before && before.classList.contains("omnia-field")) {
+        before.classList.add("omnia-field-end");
+      }
       group = el("section", "omnia-section");
       group.setAttribute("data-section", name);
       group.appendChild(el("h3", "omnia-section-head", name));
@@ -196,39 +295,69 @@
   }
 
   /**
-   * Render help text into `parent`: the first paragraph, then the rest behind a toggle.
+   * Render help text into `parent`: one line — its first sentence — then the rest behind a
+   * toggle (UI_DESIGN §4.3).
    *
-   * A plugin's help is written for someone deciding what to set, so the first paragraph says
-   * what the setting does and what follows says why it is worth setting. Printing all of it
-   * under every row turns a form into an essay — which is what the first draft of this panel
-   * looked like.
+   * A row's help says what the setting does, in a line; anything longer is for someone who
+   * wants to know more, and printing all of it under every row turns a form into an essay —
+   * which is what the first draft of this panel looked like.
    *
    * @param {!Element} parent The field row.
    * @param {string} help The authored help text.
    */
   function appendHelp(parent, help) {
-    const paragraphs = String(help).split(/\n\s*\n/).filter(function (p) { return p.trim(); });
-    if (!paragraphs.length) {
+    const parts = splitHelp(help);
+    if (!parts.first) {
       return;
     }
-    parent.appendChild(helpBlock(paragraphs[0]));
-    if (paragraphs.length === 1) {
+    const line = helpBlock(parts.first);
+    parent.appendChild(line);
+    const paragraphs = parts.rest.split(/\n\s*\n/).filter(function (p) { return p.trim(); });
+    if (!paragraphs.length) {
       return;
     }
     const rest = el("div", "omnia-field-more");
     rest.hidden = true;
-    paragraphs.slice(1).forEach(function (text) { rest.appendChild(helpBlock(text)); });
-    const why = t("Why this matters", "Vì sao nên quan tâm");
-    const toggle = el("button", "omnia-field-why", why);
+    paragraphs.forEach(function (text) { rest.appendChild(helpBlock(text.trim())); });
+    const label = t("Show more", "Xem thêm");
+    // At the end of the line it extends, so a row stays one line until it is asked for more.
+    const toggle = el("button", "omnia-field-why", label);
     toggle.type = "button";
     toggle.setAttribute("aria-expanded", "false");
     toggle.addEventListener("click", function () {
       rest.hidden = !rest.hidden;
-      toggle.textContent = rest.hidden ? why : t("Show less", "Thu gọn");
+      toggle.textContent = rest.hidden ? label : t("Show less", "Thu gọn");
       toggle.setAttribute("aria-expanded", String(!rest.hidden));
     });
-    parent.appendChild(toggle);
+    line.appendChild(toggle);
     parent.appendChild(rest);
+  }
+
+  /**
+   * Help text cut after its first sentence: `{first, rest}`.
+   *
+   * A sentence ends at `.`, `!` or `?` followed by a space and then a capital, a digit or an
+   * opening quote or bracket — so "e.g. a hidden player" and "0.6" do not end one. A first
+   * line with no such end is the first sentence whole; a help with no text has none.
+   * @param {string} help
+   * @return {{first: string, rest: string}}
+   */
+  function splitHelp(help) {
+    const text = String(help || "").trim();
+    const lineEnd = text.indexOf("\n");
+    const line = lineEnd < 0 ? text : text.slice(0, lineEnd);
+    let after = lineEnd < 0 ? "" : text.slice(lineEnd + 1);
+    const end = /[.!?](?=\s+(\S))/g;
+    let found = end.exec(line);
+    while (found) {
+      const next = found[1];
+      if (next !== next.toLowerCase() || /[0-9\u201c"(]/.test(next)) {
+        after = line.slice(found.index + 1).trim() + (after ? "\n" + after : "");
+        return {first: line.slice(0, found.index + 1), rest: after};
+      }
+      found = end.exec(line);
+    }
+    return {first: line, rest: after};
   }
 
   /**

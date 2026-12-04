@@ -32,7 +32,8 @@ class TestTheTabs:
     def test_one_tab_per_section_the_first_one_selected(self):
         tabs = re.findall(
             r'<button type="button" class="omnia-tab" role="tab" id="omnia-tab-(\w+)" '
-            r'data-tab="\w+" aria-controls="omnia-panel-\w+" aria-selected="(\w+)"',
+            r'data-tab="\w+" data-hue="\w+" aria-controls="omnia-panel-\w+" '
+            r'aria-selected="(\w+)"',
             _page(),
         )
 
@@ -41,9 +42,9 @@ class TestTheTabs:
     def test_only_the_first_panel_shows_until_another_tab_is_picked(self):
         page = _page()
 
-        assert re.search(r'id="omnia-panel-display_interval"[^>]*data-tab="\w+">', page)
+        assert re.search(r'id="omnia-panel-display_interval"[^>]*data-hue="\w+">', page)
         assert re.search(
-            r'id="omnia-panel-grading_status"[^>]*data-tab="\w+" hidden>', page
+            r'id="omnia-panel-grading_status"[^>]*data-hue="\w+" hidden>', page
         )
 
     def test_a_section_whose_guide_ships_offers_details(self):
@@ -56,11 +57,30 @@ class TestTheTabs:
 
 
 class TestThePage:
-    def test_it_wears_the_category_and_its_colour(self):
-        page = _page(accent=("#10b981", "#22d3ee"))
+    def test_it_wears_the_category_and_each_section_its_own_hue(self):
+        page = _page()
 
         assert '<h1 class="omnia-title">Grading settings</h1>' in page
-        assert 'style="--cat-from: #10b981; --cat-to: #22d3ee"' in page
+        assert re.search(r'id="omnia-tab-display_interval" [^>]*data-hue="coral"', page)
+        assert re.search(r'id="omnia-tab-grading_status" [^>]*data-hue="sky"', page)
+        assert re.search(
+            r'id="omnia-panel-display_interval" [^>]*data-hue="coral"', page
+        )
+        # Each tab and each panel's intro wears its section's icon tile.
+        assert page.count('class="omnia-tab-ico"') == 2
+        assert page.count('class="omnia-tab-intro-ico"') == 2
+
+    def test_the_category_gradient_is_gone(self):
+        page = _page()
+
+        assert "--cat-from" not in page and "--cat-to" not in page
+
+    def test_each_sections_preview_is_on_the_page(self):
+        page = _page()
+
+        assert 'registerPreview("display_interval"' in page
+        assert 'registerPreview("grading_status"' in page
+        assert ".omnia-di {" in page and ".omnia-gs {" in page
 
     def test_the_heading_follows_the_language(self):
         i18n.set_language("vi")
@@ -99,5 +119,6 @@ class TestThePage:
             "04-map.js",
             "05-form.js",
             "05-apply.js",
+            "05-preview.js",
         ]
         assert set(settings_html.FORM_JS_PARTS) <= set(settings_html._PAGE_JS_PARTS)

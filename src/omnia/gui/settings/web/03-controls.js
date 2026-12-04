@@ -80,11 +80,16 @@
   }
 
   /**
-   * A segmented control: every option visible, one click to pick.
+   * A segmented control: every option visible, one click to pick. Drawn as cards — each option
+   * with the sentence saying what picking it does — when the field carries one per option
+   * (`choiceHelp`).
    * @param {!Object} field The field payload.
    * @return {{node: !Element, read: function(): *}}
    */
   function segmentedControl(field) {
+    if ((field.choiceHelp || []).some(function (line) { return !!line; })) {
+      return choiceCards(field);
+    }
     const group = el("div", "omnia-seg");
     group.setAttribute("role", "group");
     let current = String(field.value);
@@ -101,6 +106,60 @@
       });
       buttons.push(btn);
       group.appendChild(btn);
+    });
+    return {node: group, read: function () { return current; }};
+  }
+
+  /**
+   * A choice of two or three, each a card with what picking it does: a radio group (the arrow
+   * keys move the choice, as in any radio group).
+   * @param {!Object} field The field payload: `choices`, `choiceLabels`, `choiceHelp`.
+   * @return {{node: !Element, read: function(): *}}
+   */
+  function choiceCards(field) {
+    const group = el("div", "omnia-choices");
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-label", field.label || "");
+    const choices = field.choices || [];
+    let current = String(field.value);
+    const cards = [];
+    const pick = function (index, focus) {
+      current = choices[index];
+      cards.forEach(function (card, at) {
+        card.setAttribute("aria-checked", String(at === index));
+        card.tabIndex = at === index ? 0 : -1;
+      });
+      if (focus) { cards[index].focus(); }
+    };
+    choices.forEach(function (choice, index) {
+      const card = el("button", "omnia-choice");
+      card.type = "button";
+      card.setAttribute("role", "radio");
+      card.appendChild(el("span", "omnia-choice-dot"));
+      const words = el("span", "omnia-choice-words");
+      words.appendChild(el("span", "omnia-choice-title", labelFor(field, index)));
+      const line = (field.choiceHelp || [])[index];
+      if (line) {
+        words.appendChild(el("span", "omnia-choice-help", line));
+      }
+      card.appendChild(words);
+      card.addEventListener("click", function () { pick(index, false); });
+      card.addEventListener("keydown", function (ev) {
+        const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[ev.key];
+        if (step === undefined) {
+          return;
+        }
+        ev.preventDefault();
+        pick((index + step + choices.length) % choices.length, true);
+      });
+      cards.push(card);
+      group.appendChild(card);
+    });
+    const at = choices.indexOf(current);
+    cards.forEach(function (card, index) {
+      card.setAttribute("aria-checked", String(index === at));
+      // One stop for Tab: the picked card, or the first when none is.
+      card.tabIndex = index === (at < 0 ? 0 : at) ? 0 : -1;
     });
     return {node: group, read: function () { return current; }};
   }
@@ -210,12 +269,15 @@
     // typed. Without it the reachable values are whatever the track's pixel count allows, and
     // a default you nudged off can be unreachable — which is what a range input is, and why the
     // spin box this replaced was not simply worse.
+    // A fraction reads as a percentage and a ratio with its ×, in the box and as typed; the
+    // value kept and saved stays the stored one (0.7, not 70).
+    const look = numberLook(field);
     const readout = document.createElement("input");
     readout.type = "number";
     readout.className = "omnia-slide-value";
-    readout.min = String(field.min);
-    readout.max = String(field.max);
-    readout.step = String(field.step);
+    readout.min = String(look.shown(Number(field.min)));
+    readout.max = String(look.shown(Number(field.max)));
+    readout.step = String(look.shown(Number(field.step)));
     readout.setAttribute("aria-label", field.label);
     const step = Number(field.step) || (isInt ? 1 : 0.1);
 
@@ -247,7 +309,7 @@
       input.style.setProperty("--fill", Math.max(0, Math.min(100, at)) + "%");
       input.value = String(picked);
       if (writeBox) {
-        readout.value = String(picked);
+        readout.value = String(look.shown(picked));
       }
     };
 
@@ -269,11 +331,12 @@
       paint(true);
     });
     readout.addEventListener("input", function () {
-      const typed = isInt ? parseInt(readout.value, 10) : parseFloat(readout.value);
+      const typed = parseFloat(readout.value);
       if (isNaN(typed)) {
         return;  // mid-edit: "", "-", "1." are all on the way to something
       }
-      picked = clamp(typed);
+      const value = look.stored(typed);
+      picked = clamp(isInt ? Math.round(value) : value);
       paint(false);
     });
     // Only once editing ends is the box allowed to tidy what was typed — out-of-range back
@@ -285,7 +348,29 @@
 
     row.appendChild(input);
     row.appendChild(readout);
+    if (look.unit) {
+      row.appendChild(el("span", "omnia-unit", look.unit));
+    }
     return {node: row, read: function () { return picked; }};
+  }
+
+  /**
+   * How a number field reads on screen (`format`, `unit`): the scale it is shown at and the
+   * unit beside it. A fraction reads as a percentage (0.7 → 70 %), a ratio with × (0.8 ×);
+   * anything else as itself with its unit, if it has one.
+   * @param {!Object} field The field payload.
+   * @return {{unit: string, shown: function(number): number, stored: function(number): number}}
+   */
+  function numberLook(field) {
+    const percent = field.format === "percent";
+    const unit = percent ? "%" : field.format === "multiplier" ? "\u00d7" : (field.unit || "");
+    const scale = percent ? 100 : 1;
+    return {
+      unit: unit,
+      // toFixed mops up float dust: 0.07 * 100 is 7.000000000000001.
+      shown: function (value) { return Number((value * scale).toFixed(4)); },
+      stored: function (value) { return value / scale; },
+    };
   }
 
   /**

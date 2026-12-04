@@ -21,6 +21,57 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Settings: a live preview per feature, status lines on the plugins, UI hints
+
+**What:** A feature's settings now open with a **live preview** of what they do, drawn the way the
+feature looks in Anki and redrawn as they change (UI_DESIGN UI-5): Auto Flip's timeline and
+countdown ring, Overdue Guard's grade path for an example card, and on the Grading settings
+window Grading Status' label on a card and Display Interval's label on Anki's answer bar in both
+themes with a contrast check. Each preview is `gui/<feature>/web/preview.{css,js}`, listed in
+`gui/settings/previews.Previews` and drawn above the form by the shared form piece
+`web/05-preview.js` (on a pane and on a window's tab alike). A preview that needs its feature's
+rules asks the new `preview` op, answered by the new optional, pure
+`FeaturePlugin.settings_preview(values, example)` (Overdue Guard: `plugins/overdue_guard/preview.GradePath`
+over the real `OverdueRule`; Grading Status: the real `GradingReport`; Display Interval: the
+reviewer's `interval_label`). The overview's status lines moved onto the plugins
+(`FeaturePlugin.status_summary(values, describe_shortcut=)`); `page/status_lines.StatusLines`
+only asks them safely. `ConfigField` gained UI hints read from `Field(...)` extras: `unit`
+(drawn inside a stepper or beside a slider), `format` (`percent`, `multiplier`), `choice_help`
+(a choice drawn as cards) and `off_label` (a number whose 0 means "never" becomes a switch with
+the number beside it). A number with an open end is a stepper (− / +, arrows, Shift ×10, range).
+A row's help is one sentence, the rest behind **Show more**. The Grading window's tabs wear
+their section's hue (`FEATURE_STYLES` gained `grading_status`: sky, `display_interval`: coral),
+and the category gradient leftovers (`--cat-from/--cat-to`, `CategoryStyle.accent_*`) are gone.
+Closing a settings window by its title bar or Esc now saves a change still waiting first
+(`WebDialog(save_before_close=…)`, `close_now`).
+**Why:** Every pane looked the same; nothing showed what a setting does (a delay was a bare
+number box, a colour a chip with no idea how it reads in the dark). The design makes the preview
+the one bold thing on a pane and the rows quiet. The status lines were a gui-side table keyed by
+plugin id that drifted from the models it read. A change made in the half second before closing
+by the title bar was lost.
+**Files:** `core/plugin.py` (`ConfigField.unit/format/choice_help/off_label`, `NUMBER_FORMATS`,
+`FeaturePlugin.status_summary/settings_preview`), `core/config/schema.py`;
+`gui/settings/{previews,html,dialog,config_panel,categories}.py`,
+`gui/settings/page/status_lines.py`, `gui/settings/category_window/{html,dialog,sections}.py`,
+`gui/settings/web/{03-controls,05-form,05-apply,05-preview,07-panel}.js`, `settings.css`,
+`category_window/web/{09-window.js,window.css,window.html}`, `gui/web_dialog.py`;
+`gui/{auto_flip,grading_status,display_interval,overdue_guard}/web/preview.{css,js}`;
+`plugins/{auto_flip,overdue_guard}/config.py` (labels, units, sections, choice help, off label),
+`plugins/overdue_guard/{preview,logic}.py`, `plugins/display_interval/logic.py`, the six plugins
+with a status line, `plugins/{voice_answer,audio_speed,phrase_check}/config.py` (hints); guides
+EN + VI (Auto Flip, Overdue Guard, Display Interval, Grading Status), `docs/guide.md` §2.2, the
+AnkiVocabulary sample guide; tests under `tests/gui/settings/`, `tests/plugins/*/`,
+`tests/core/test_schema_deriver.py`, `tests/gui/test_web_dialog_close.py`.
+**How to verify:** `pytest tests/gui/settings tests/plugins tests/core/test_schema_deriver.py
+tests/gui/test_web_dialog_close.py -q`. In Anki: Tools → Omnia → Auto Flip (change a delay: the
+timeline follows), Overdue Guard (pick an example card), Grading → Settings (both tabs).
+**Notes / rollback:** No stored key changed (ADR-010): the hints are presentation, `off_label`
+stores 0 as before, and Auto Flip's and Overdue Guard's new labels are titles only. The ADR for
+the preview seam and the UI hints is drafted in the PR body (to append to DECISIONS.md). Not
+done: Typing Accuracy's, Voice Answer's and Audio Speed's previews, and toggle-less `Bands`.
+
+---
+
 ## 2026-12-04 — Settings window: a sidebar, an overview with status lines, and a pane per feature
 
 **What:** Omnia's settings window is a sidebar beside one view at a time (UI_DESIGN §3, phase UI-2).

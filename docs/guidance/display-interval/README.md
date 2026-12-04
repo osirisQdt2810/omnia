@@ -25,7 +25,9 @@ the card again if you answer **Good**.
 
 ## How to use
 
-1. Turn on **Show the interval** (see *Where*). It applies at once.
+1. Turn on **Show the interval** (see *Where*). It applies at once. The top of the tab shows the
+   label on Anki's answer bar, in Anki's light theme and its dark one, in the colour you picked,
+   with how well it reads on each (*readable*, or *hard to read*).
 2. Review as usual and show the answer.
 3. Read the label at the bottom right of the answer buttons, for example *interval: 4d*.
 
@@ -65,7 +67,7 @@ The units are short:
 | Setting | What it does |
 |---|---|
 | **Show the interval** | Shows the label. Off unless you had Display Interval switched on in an earlier version of Omnia. The two settings below are greyed while it is off; their values are kept. |
-| **Text color** | The label's colour (default a muted red). |
+| **Text color** | The label's colour (default a muted red). The preview at the top of the tab says how well it reads on Anki's light and dark answer bars. |
 | **Expose to card templates** | Also gives the predicted interval to the card template, for templates written to use it (for example to play the definition while a card is still new to you, the example once it is well known). Only while a feature that changes grades (Overdue Guard, Typing Accuracy) is on. Templates that do not use it are not affected. |
 
 ## When something looks wrong
@@ -75,4 +77,4 @@ The units are short:
 | No label | It only shows on the answer side. Check that **Show the interval** is on (Grading → Settings → Display Interval), then show the next card. |
 | The label disagrees with the time above Good | Expected when an Omnia feature will change the grade. With **Grading Status** on, its label says which feature and why. |
 | The label changes a moment after the answer appears | Typing Accuracy or Voice Answer finished scoring your answer, and the label now shows the interval of that grade. |
-| Hard to read on your theme | Pick another **Text color**. |
+| Hard to read on your theme | Pick another **Text color**: the preview at the top of the tab says *readable* for each theme it reads well on. |
