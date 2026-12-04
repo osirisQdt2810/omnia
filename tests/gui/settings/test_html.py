@@ -1305,7 +1305,7 @@ function textOf(node) {
 
 
 def _extract(*names: str) -> str:
-    """Pull whole functions out of `settings.js` by name, as source.
+    """Pull whole functions out of the page script by name, as source.
 
     Running the shipped source is the point: a harness that reimplemented the control would
     have passed while the control itself was broken, which is what happened the first time.
@@ -1314,9 +1314,11 @@ def _extract(*names: str) -> str:
 
     import omnia.gui.assets as assets
     import omnia.gui.settings.html as settings_html
-    from omnia.gui.assets import read_asset
+    from omnia.gui.assets import read_asset, read_assets
 
-    source = read_asset(settings_html.__file__, "web", "settings.js")
+    source = read_assets(
+        settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
+    )
     # The page's `t()` comes from web/i18n.js, which every page builder prepends (with_i18n).
     out = [read_asset(assets.__file__, "web", "i18n.js")]
     for name in names:
@@ -2060,9 +2062,11 @@ class TestATrackWhoseTopBandCannotClose:
 class TestTheBandsControlIsWiredIn:
     def _js(self) -> str:
         import omnia.gui.settings.html as settings_html
-        from omnia.gui.assets import read_asset
+        from omnia.gui.assets import read_assets
 
-        return read_asset(settings_html.__file__, "web", "settings.js")
+        return read_assets(
+            settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
+        )
 
     def test_the_control_is_registered_under_its_payload_name(self):
         js = self._js()
