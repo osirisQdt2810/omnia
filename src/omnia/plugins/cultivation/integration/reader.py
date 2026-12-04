@@ -18,9 +18,10 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any, Optional
 
-from omnia.plugins.cultivation.config import PASSIVE_RECALL, CultivationSettings
-from omnia.plugins.cultivation.memory import CardMemory, parse_card_data
-from omnia.plugins.cultivation.vocab import (
+from omnia.plugins.cultivation.config import CultivationSettings
+from omnia.plugins.cultivation.domain.memory import CardMemory, parse_card_data
+from omnia.plugins.cultivation.domain.vocab import (
+    PASSIVE_RECALL,
     VocabCard,
     normalize_word,
     suggest_modality,

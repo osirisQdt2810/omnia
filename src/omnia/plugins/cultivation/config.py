@@ -10,7 +10,7 @@ Layout:
   nested models on purpose.
 
 There is no deck, field or card-type setting on purpose: every deck counts, and the plugin works
-out each note's word field and each card type's weight by itself (see :mod:`.reader`).
+out each note's word field and each card type's weight by itself (see :mod:`.integration.reader`).
 """
 
 from __future__ import annotations
@@ -23,24 +23,18 @@ from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
-from omnia.plugins.cultivation.realms import (
+from omnia.plugins.cultivation.domain.realms import (
     DSA_LABELS,
     DSA_THRESHOLDS,
     ENGLISH_LABELS,
     ENGLISH_THRESHOLDS,
     Ladder,
 )
-
-#: Modalities in increasing strength of evidence (Laufer & Goldstein 2004).
-RECOGNITION = "recognition"
-PASSIVE_RECALL = "passive_recall"
-ACTIVE_RECALL = "active_recall"
-ACTIVE_RECALL_TYPED = "active_recall_typed"
-MODALITIES: tuple[str, ...] = (
-    RECOGNITION,
-    PASSIVE_RECALL,
+from omnia.plugins.cultivation.domain.vocab import (
     ACTIVE_RECALL,
     ACTIVE_RECALL_TYPED,
+    PASSIVE_RECALL,
+    RECOGNITION,
 )
 
 DEFAULT_FEED = Path.home() / ".omnia" / "cultivation" / "dsa_feed.json"
