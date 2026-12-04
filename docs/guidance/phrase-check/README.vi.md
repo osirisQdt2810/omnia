@@ -26,7 +26,7 @@ Trước lần kiểm tra đầu tiên, bạn cần:
 - một model văn bản: *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**) (xem
   [Cài đặt: AI](../ai-settings/README.md)). Phrase Check dùng model văn bản mặc định của Omnia, trừ
   khi bạn cho nó model riêng trên thẻ của nó ở **Theo tính năng**;
-- một clipper: *Tools → Omnia* → **Smart Notes** → **Mở Smart Notes…** → **⚙ Tùy chọn** →
+- một clipper: *Tools → Omnia* → **Smart Notes** → **⚙ Tùy chọn** →
   **Tích hợp**;
 - bật tra từ (word lookup) trong clipper: cây đũa thần nằm cạnh kính lúp của nó.
 

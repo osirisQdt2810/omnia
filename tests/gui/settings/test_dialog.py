@@ -84,6 +84,7 @@ def dialog(monkeypatch):
     window._frames = EmbeddedFrames(
         {}, eval_js=lambda js: None, parent_widget=lambda: None
     )
+    window._pane_scripts = {}
     monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
     return window
 

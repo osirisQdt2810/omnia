@@ -106,7 +106,7 @@ window.__OMNIA_SEARCH = [];
 const TABS = %(tabs)s;
 // What Python answers, by op; `open-pane` by the pane it is asked for.
 const replies = {"open-pane": {"settings:Grading": {tabs: TABS}, "settings:AI": {embed: "<p>AI</p>"}},
-  "toggle": {active: true, status: "active"}};
+  "toggle": {active: true, status: "active", pageFollows: true}};
 pycmd = function (msg, cb) {
   const env = JSON.parse(msg.slice("omnia:".length));
   if (env.op !== "preview") { calls.push(env); }
@@ -349,9 +349,24 @@ class TestAFeaturesOwnPage:
             page,
             "replies['open-pane']['cultivation'] = {embed: '<p>cards</p>'};"
             "fire(navCultivation, 'click');"
-            "replies['toggle'] = {active: false, status: 'off'};"
+            "replies['toggle'] = {active: false, status: 'off', pageFollows: true};"
             "featureSwitch.checked = false; fire(featureSwitch, 'change');"
             "out.push(featureFrame.srcdoc); out.push(featureFrame.getAttribute('data-loaded'));",
         )
 
         assert doc == "" and loaded == "false"
+
+    def test_a_page_that_sets_its_feature_up_stays_when_it_is_switched_off(
+        self, run_in_page, page
+    ):
+        (doc,) = _run(
+            run_in_page,
+            page,
+            "replies['open-pane']['cultivation'] = {embed: '<p>setup</p>'};"
+            "fire(navCultivation, 'click');"
+            "replies['toggle'] = {active: false, status: 'off', pageFollows: false};"
+            "featureSwitch.checked = false; fire(featureSwitch, 'change');"
+            "out.push(featureFrame.srcdoc);",
+        )
+
+        assert doc == "<p>setup</p>"
