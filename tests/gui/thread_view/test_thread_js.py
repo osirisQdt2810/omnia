@@ -328,3 +328,84 @@ class TestTheScriptStaysSafe:
         assert "innerHTML" not in code
         assert "insertAdjacentHTML" not in code
         assert "textContent" in code
+
+
+#: A card webview over ``tests/fake_dom.js``: Anki's #qa, whose content a card template fills,
+#: here with the Interview Speaking sample's top row and the slot at its end.
+_CARD_PAGE = """
+var qa = make(document.body, "div", {id: "qa"});
+function card(withSlot) {
+  qa.children.slice().forEach(function (c) { qa.removeChild(c); });
+  var top = make(qa, "div", {class: "iv-top"});
+  make(top, "span", {class: "chip"}, "Section");
+  if (withSlot) { make(top, "span", {class: "omnia-slot", "data-omnia": "thread_view"}); }
+  mutated(qa);
+}
+function snap(label) {
+  var root = document.getElementById("omnia-thread-view");
+  var host = root && root.parentNode;
+  out.push({label: label, present: !!root,
+    where: !root ? null : host === document.body ? "body"
+      : host.getAttribute("data-omnia") === "thread_view" ? "slot" : "elsewhere",
+    cls: root ? root.className : null, slotLib: !!window.omniaSlot, calls: calls.slice()});
+}
+"""
+
+
+def _placed(side: str, position: str = "card_slot", note_id: int = 2) -> str:
+    payload = json.dumps(ThreadButton(note_id, side, position).payload())
+    return f"window.omniaThreadView.render({payload});"
+
+
+class TestInTheCardsSlot:
+    def _run(self, run_in_page, *steps: str) -> list[dict]:
+        return run_in_page(_CARD_PAGE, thread_reviewer._LIB_JS, *steps)
+
+    def test_a_card_with_a_slot_holds_the_button_in_its_top_row(self, run_in_page):
+        (state,) = self._run(
+            run_in_page, "card(true);", _placed(QUESTION), 'snap("x");'
+        )
+        assert (state["where"], state["cls"]) == ("slot", "omnia-tv--slot")
+
+    def test_a_card_without_one_gets_it_in_the_top_right_corner(self, run_in_page):
+        (state,) = self._run(
+            run_in_page, "card(false);", _placed(QUESTION), 'snap("x");'
+        )
+        assert (state["where"], state["cls"]) == ("body", "omnia-tv--top_right")
+
+    def test_a_chosen_corner_ignores_the_slot(self, run_in_page):
+        (state,) = self._run(
+            run_in_page, "card(true);", _placed(QUESTION, "bottom_left"), 'snap("x");'
+        )
+        assert (state["where"], state["cls"]) == ("body", "omnia-tv--bottom_left")
+
+    def test_it_follows_the_card_to_its_answer_side_with_the_panel_open(
+        self, run_in_page
+    ):
+        # Anki may redraw #qa after the show-time script ran: the button must follow.
+        (state,) = self._run(
+            run_in_page,
+            "card(true);",
+            _placed(QUESTION),
+            'fire(document.getElementById("omnia-thread-view")'
+            '.querySelector(".omnia-tv__button"), "click");',
+            _placed(ANSWER),
+            "card(true);",
+            'snap("answer side");',
+        )
+        assert state["where"] == "slot"
+        assert state["cls"] == "omnia-tv--slot omnia-tv--open"
+        assert state["calls"][-1] == "omnia:thread_view:load:2:answer"
+
+    def test_a_card_out_of_the_thread_takes_it_away_and_lets_the_slot_go(
+        self, run_in_page
+    ):
+        (state,) = self._run(
+            run_in_page,
+            "card(true);",
+            _placed(QUESTION),
+            "card(true);",
+            "window.omniaThreadView.clear();",
+            'snap("cleared");',
+        )
+        assert (state["present"], state["slotLib"]) == (False, False)

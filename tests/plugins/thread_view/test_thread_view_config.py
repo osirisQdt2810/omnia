@@ -15,8 +15,26 @@ from omnia.plugins.thread_view.config import ThreadViewSettings
 class TestThreadViewSettings:
     def test_the_defaults(self):
         settings = ThreadViewSettings()
-        assert (settings.position, settings.show_later_turns) == ("top_left", False)
+        assert (settings.position, settings.show_later_turns) == ("card_slot", False)
         assert (settings.question_field, settings.answer_field) == ("Prompt", "Answer")
+
+    def test_it_offers_the_cards_slot_then_the_corners(self):
+        field = ThreadViewSettings.__fields__["position"]
+        assert field.field_info.extra["choices"] == (
+            "card_slot",
+            "top_right",
+            "top_left",
+            "bottom_right",
+            "bottom_left",
+        )
+        assert set(field.field_info.extra["choice_labels"]) == set(
+            field.field_info.extra["choices"]
+        )
+
+    def test_a_corner_an_earlier_build_stored_is_kept(self):
+        assert ThreadViewSettings.parse_obj({"position": "top_left"}).position == (
+            "top_left"
+        )
 
     def test_a_key_from_a_newer_build_is_kept(self):
         # ADR-010: the section syncs; a key this build does not know must round-trip.

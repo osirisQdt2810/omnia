@@ -43,7 +43,7 @@ part_prefix = "thread-part::"  # tag giving the part of the answer; only notes w
 question_field = "Prompt"      # the interviewer's question
 answer_field = "Answer"        # your part of the answer...
 fallback_field = "Back"        # ...or this field when it is empty or missing
-position = "top_left"          # corner of the card area: top_left, top_right, bottom_right, bottom_left
+position = "card_slot"         # card_slot (where the card template keeps a place; else top right), or a corner: top_right, top_left, bottom_right, bottom_left
 show_later_turns = false       # true: what comes after this card (later parts and turns) starts shown, not behind "Show the rest"
 
 [audio_speed]

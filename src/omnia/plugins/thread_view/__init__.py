@@ -2,7 +2,9 @@
 
 Some decks are made of interview *threads*: one interviewer's questions asked in order, with a
 long answer split over several notes. Reviewing one of them, the learner wants the conversation
-so far. A card whose note is in a thread gets a small 💬 button in a corner of the card area,
+so far. A card whose note is in a thread gets a small 💬 button: in the slot its card template
+keeps for it (``<span class="omnia-slot" data-omnia="thread_view">``), else in a corner of the
+card area,
 and a click opens a panel listing the thread's turns, the current one highlighted, with what the
 card should not give away yet behind "Show the rest".
 
@@ -38,8 +40,9 @@ class ThreadViewPlugin(FeaturePlugin):
     group = "Reviewing"
     tooltip = Text(
         "**What it is**\n"
-        "- A small 💬 button in a corner of the card area, on cards whose note is "
-        "part of an interview thread (tagged thread::…).\n"
+        "- A small 💬 button on cards whose note is part of an interview thread "
+        "(tagged thread::…): in the place the card template keeps for it, else in "
+        "the top right corner.\n"
         "\n"
         "**What it does on your cards**\n"
         "- A click opens the conversation: each turn's question, then your answer, "
@@ -56,8 +59,9 @@ class ThreadViewPlugin(FeaturePlugin):
         "- Press Configure… on this card to change the tag prefixes or the fields it "
         "reads.\n",
         "**Đây là gì**\n"
-        "- Một nút 💬 nhỏ ở góc vùng thẻ, trên các thẻ có note thuộc một cuộc hội thoại "
-        "phỏng vấn (gắn tag thread::…).\n"
+        "- Một nút 💬 nhỏ trên các thẻ có note thuộc một cuộc hội thoại phỏng vấn (gắn "
+        "tag thread::…): ở chỗ mà card template dành cho nó, nếu không thì ở góc trên "
+        "bên phải.\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
         "- Bấm vào để mở cuộc hội thoại: câu hỏi của từng lượt, rồi câu trả lời của "
@@ -74,8 +78,8 @@ class ThreadViewPlugin(FeaturePlugin):
         "- Bấm Thiết lập… trên thẻ này để đổi tiền tố tag hoặc các field được đọc.\n",
     )
     usage = Text(
-        "Review a card tagged thread::… and click the 💬 button in its corner.",
-        "Ôn một thẻ có tag thread::… rồi bấm nút 💬 ở góc thẻ.",
+        "Review a card tagged thread::… and click its 💬 button.",
+        "Ôn một thẻ có tag thread::… rồi bấm nút 💬 của thẻ.",
     )
     guide = "thread-view"
     order = 50
