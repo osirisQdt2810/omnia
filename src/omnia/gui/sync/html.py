@@ -25,7 +25,7 @@ import html
 from dataclasses import dataclass
 
 from omnia.core.i18n import t, tr
-from omnia.gui.assets import read_asset, with_i18n
+from omnia.gui.assets import read_asset, with_i18n, with_tokens
 
 
 @dataclass(frozen=True)
@@ -67,7 +67,7 @@ def build_sync_html(state: PanelState, *, dark: bool) -> str:
     """Build the complete Sync page."""
     return read_asset(__file__, "web", "sync.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
-        css=read_asset(__file__, "web", "sync.css"),
+        css=with_tokens(read_asset(__file__, "web", "sync.css")),
         this_machine=_this_machine_html(state),
         other_machine=_other_machine_html(state),
         js=with_i18n(read_asset(__file__, "web", "sync.js")),

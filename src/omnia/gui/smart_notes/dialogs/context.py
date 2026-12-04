@@ -91,9 +91,45 @@ class SmartNotesContext(AiSettingsContext):
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
         from omnia.gui.smart_notes.html import smart_notes_catalog
 
-        return smart_notes_catalog(
-            CatalogInputs.read(self).catalog(self.cached_fetched_voices())
+        return {
+            **smart_notes_catalog(
+                CatalogInputs.read(self).catalog(self.cached_fetched_voices())
+            ),
+            "in_use": self.models_in_use(),
+        }
+
+    def models_in_use(self) -> dict[str, dict[str, Any]]:
+        """What each kind of Smart Notes work reaches when a field's row names nothing.
+
+        Text and image: Smart Notes' own choice under AI settings → Per feature (ADR-034), else
+        Omnia's default; speech: Omnia's default voice (speech has no per-feature choice). Shown
+        at the top of the window, and refreshed with the catalog when the AI settings window it
+        opened closes.
+
+        Returns:
+            ``{"text" | "image" | "sound": {"provider", "model", "own"}}`` — ``own`` when it is
+            Smart Notes' own choice rather than Omnia's default; ``model`` ``""`` for the
+            provider's configured one.
+        """
+        from omnia.core.providers.views.accounts import default_models
+
+        repo = self.repo
+        defaults = default_models(
+            repo.llm_settings(), repo.tts_settings(), repo.stt_settings()
         )
+        preset = repo.ai_preset(SmartNotesPlugin.id)
+        in_use: dict[str, dict[str, Any]] = {}
+        for kind in ("text", "image", "sound"):
+            choice = preset.choice(kind)
+            if choice.provider:
+                in_use[kind] = {
+                    "provider": choice.provider,
+                    "model": choice.model,
+                    "own": True,
+                }
+            else:
+                in_use[kind] = {**defaults[kind], "own": False}
+        return in_use
 
     @staticmethod
     def all_decks() -> list[dict[str, Any]]:

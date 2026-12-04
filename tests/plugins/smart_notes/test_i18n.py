@@ -81,7 +81,7 @@ class TestWhatElsePythonWritesForThePage:
         html = build_smart_notes_html(dark=False)
 
         assert 'window.__OMNIA_LANG = "vi";' in html
-        assert 'data-vi="Field gốc"' in html
+        assert 'data-vi-aria-label="Field gốc"' in html
 
 
 class TestMessagesKeepEnglishUnderneath:

@@ -68,7 +68,15 @@ from collections.abc import Mapping
 from omnia.core.i18n import message_of, t
 from omnia.core.providers.tts import TTS_PROVIDERS
 from omnia.core.providers.views.catalog import catalog_payload
-from omnia.gui.assets import read_asset, read_assets, script_safe, with_i18n
+from omnia.gui.assets import (
+    read_asset,
+    read_assets,
+    script_safe,
+    with_i18n,
+    with_tokens,
+)
+from omnia.gui.settings.categories import feature_style
+from omnia.gui.settings.page.markup import icon_svg
 from omnia.plugins.smart_notes.config import (
     DEFAULT_TOOL_NAME,
     FieldDep,
@@ -94,6 +102,7 @@ _PAGE_JS_PARTS = [
     "09-tools.js",
     "10-usertools.js",
     "11-transfer.js",
+    "12-window.js",
     "07-init.js",
 ]
 
@@ -669,9 +678,13 @@ def build_smart_notes_html(
     Returns:
         A complete, self-contained HTML document string.
     """
+    # The window wears the icon and hue Smart Notes has in the settings sidebar.
+    style = feature_style("smart_notes", "AI")
     return read_asset(__file__, "web", "page.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
-        css=read_asset(__file__, "web", "page.css"),
+        hue=style.hue,
+        icon=icon_svg(style.icon),
+        css=with_tokens(read_asset(__file__, "web", "page.css")),
         types_json=json.dumps(_FIELD_TYPES),
         init_json=script_safe(json.dumps(init)) if init else "null",
         catalog_json=script_safe(

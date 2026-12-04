@@ -22,7 +22,15 @@ from typing import TYPE_CHECKING, Any
 
 from omnia.core.i18n import Text, t, tr
 from omnia.core.providers.views.catalog import catalog_payload
-from omnia.gui.assets import read_asset, read_assets, script_safe, with_i18n
+from omnia.gui.assets import (
+    read_asset,
+    read_assets,
+    script_safe,
+    with_i18n,
+    with_tokens,
+)
+from omnia.gui.settings.page.entries import AI_SETTINGS
+from omnia.gui.settings.page.markup import icon_svg
 
 if TYPE_CHECKING:
     from omnia.core.runtime.native_runtime import NativeRuntimeManager
@@ -78,7 +86,10 @@ def build_ai_settings_html(
     """
     return read_asset(__file__, "web", "page.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
-        css=read_asset(__file__, "web", "page.css"),
+        # The window wears the icon and hue its sidebar entry does (gui/settings/page).
+        hue=AI_SETTINGS.hue,
+        icon=icon_svg(AI_SETTINGS.icon),
+        css=with_tokens(read_asset(__file__, "web", "page.css")),
         catalog_json=script_safe(
             json.dumps(catalog if catalog is not None else catalog_payload())
         ),

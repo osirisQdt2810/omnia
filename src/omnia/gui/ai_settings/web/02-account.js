@@ -31,6 +31,10 @@
   // The sub-tabs that show a default picker: one per kind of AI work. Omnia's default for
   // each is what every feature without a choice of its own under Per feature reaches.
   const KIND_PANES = ["text", "image", "sound", "stt"];
+  // A kind's default picked but not saved yet, by kind: {provider, model}. A model belongs to
+  // the provider it was picked for, so the two are saved together, from the picker's Save bar,
+  // rather than one at a time as each is picked.
+  const acctDrafts = {};
   let acctSubtab = "text";
   // Whether the credit line has been asked for in this window (06-init.js asks once).
   let creditLoaded = false;
@@ -255,7 +259,8 @@
       return;  // Per feature / Keys / Native runtimes: no default picker
     }
     const kind = acctSubtab;
-    const def = acctDefaults[kind] || {provider: "", model: ""};
+    // What the picker shows: the unsaved pick, else what is saved.
+    const def = acctDrafts[kind] || acctDefaults[kind] || {provider: "", model: ""};
     const isSound = kind === "sound";
     const provOpts = kindProviders(kind).map(function (p) {
       return {value: p, label: p};
@@ -265,6 +270,12 @@
           return {value: v.voice, label: v.label};
         })
       : [];
+    // A provider just picked, with no model yet, keeps the one configured for it: the picker
+    // says so rather than showing a model that would not be the one saved.
+    const keepsItsOwn = !def.model;
+    if (isSound && keepsItsOwn && voiceOpts.length) {
+      voiceOpts.unshift({value: "", label: t("(default)", "(mặc định)")});
+    }
 
     acctDefaultEl.innerHTML = "";
     const title = document.createElement("div");
@@ -284,7 +295,7 @@
     row.className = "sn-acct-default-row";
     const prov = labeledCell(t("Provider", "Nhà cung cấp"));
     fillCellSelect(prov.cell, "sn-acct-default-sel", provOpts, def.provider, function (value) {
-      applyDefaultModel(kind, value, "");
+      draftDefault(kind, value, "");
     });
     const mdl = labeledCell(isSound ? t("Voice", "Giọng") : t("Model", "Model"));
     if (isSound && voiceOpts.length === 0) {
@@ -299,16 +310,19 @@
       mdl.cell.appendChild(note);
     } else if (isSound) {
       fillCellSelect(mdl.cell, "sn-acct-default-sel", voiceOpts, def.model, function (value) {
-        applyDefaultModel(kind, def.provider, value);
+        draftDefault(kind, def.provider, value);
       });
     } else {
-      fillModelCell(mdl.cell, kind, def.provider, def.model, false, function (value) {
-        applyDefaultModel(kind, def.provider, value);
+      fillModelCell(mdl.cell, kind, def.provider, def.model, keepsItsOwn, function (value) {
+        draftDefault(kind, def.provider, value);
       });
     }
     row.appendChild(prov.label);
     row.appendChild(mdl.label);
     acctDefaultEl.appendChild(row);
+    if (acctDrafts[kind]) {
+      acctDefaultEl.appendChild(defaultSaveBar(kind));
+    }
 
     if (isSound) {
       const refresh = document.createElement("button");
@@ -347,6 +361,81 @@
   }
 
   /**
+   * Pick a provider and model for `kind`'s default without saving it: the Save bar under the
+   * picker saves the pair. A pick that puts back what is saved leaves nothing to save.
+   * @param {string} kind text | image | sound | stt
+   * @param {string} provider The provider picked.
+   * @param {string} model The model or voice picked ("" = the provider's own).
+   */
+  function draftDefault(kind, provider, model) {
+    const saved = acctDefaults[kind] || {provider: "", model: ""};
+    if (provider === (saved.provider || "") && model === (saved.model || "")) {
+      delete acctDrafts[kind];
+    } else {
+      acctDrafts[kind] = {provider: provider, model: model};
+    }
+    renderDefaultPicker();
+  }
+
+  /**
+   * The Save bar under a default picker with an unsaved pick: what waits, Revert and Save.
+   * @param {string} kind
+   * @return {!HTMLElement}
+   */
+  function defaultSaveBar(kind) {
+    const bar = document.createElement("div");
+    bar.className = "sn-savebar";
+    bar.setAttribute("role", "status");
+    const text = document.createElement("span");
+    text.className = "sn-savebar-text";
+    text.textContent = t(
+      "Not saved yet: a provider and its model are saved together.",
+      "Chưa lưu: nhà cung cấp và model của nó được lưu cùng nhau."
+    );
+    const revert = document.createElement("button");
+    revert.type = "button";
+    revert.className = "sn-btn sn-savebar-revert";
+    revert.textContent = t("Revert", "Hoàn lại");
+    revert.addEventListener("click", function () {
+      delete acctDrafts[kind];
+      renderDefaultPicker();
+    });
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "sn-btn sn-btn-primary sn-savebar-save";
+    save.textContent = t("Save", "Lưu");
+    save.addEventListener("click", function () {
+      saveDefaultDraft(kind);
+    });
+    bar.appendChild(text);
+    bar.appendChild(revert);
+    bar.appendChild(save);
+    return bar;
+  }
+
+  /**
+   * Save `kind`'s unsaved provider and model, as one change.
+   * @param {string} kind
+   */
+  function saveDefaultDraft(kind) {
+    const draft = acctDrafts[kind];
+    if (!draft) {
+      return;
+    }
+    applyDefaultModel(kind, draft.provider, draft.model);
+  }
+
+  // Ctrl+S (⌘S on macOS) saves the open pane's unsaved default, as the Save bar does.
+  document.addEventListener("keydown", function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key || "").toLowerCase() === "s") {
+      if (acctDrafts[acctSubtab]) {
+        ev.preventDefault();
+        saveDefaultDraft(acctSubtab);
+      }
+    }
+  });
+
+  /**
    * Persist a central default-model change and refresh the picker from the server's response
    * (the server recomputes both text & image since they share one LLM provider).
    * @param {string} kind text | image | sound | stt
@@ -361,9 +450,13 @@
         if (res && res.defaults) {
           acctDefaults = res.defaults;
         }
-        if (res && res.error) {
+        if (!res || res.error) {
+          // Refused: the pick stays on screen, unsaved, with the reason.
           acctMsgEl.className = "sn-msg sn-err";
-          acctMsgEl.textContent = res.error;
+          acctMsgEl.textContent = (res && res.error) ||
+            t("Not saved — see the Omnia log.", "Chưa lưu — xem log của Omnia.");
+        } else {
+          delete acctDrafts[kind];
         }
         renderDefaultPicker();
       }
