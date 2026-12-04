@@ -23,10 +23,13 @@
 
   /**
    * Close whichever dropdown is open.
+   * @param {boolean=} keepFocus Leave the focus where it is. Only a close the dropdown itself
+   *     caused (Escape, a pick, its own button) hands the focus back to its button; one caused
+   *     by opening another control, or by a click elsewhere, must not pull it away from there.
    * @return {boolean} Whether one was actually open — Escape uses this to decide whether it
    *     has already been spent on closing a popup, or should leave the panel.
    */
-  function closeOpenDropdown() {
+  function closeOpenDropdown(keepFocus) {
     const drop = openDropdown();
     if (!drop) {
       return false;
@@ -37,7 +40,10 @@
     const list = drop.querySelector(".omnia-drop-list");
     const btn = drop.querySelector(".omnia-drop-btn");
     if (list) { list.hidden = true; }
-    if (btn) { btn.setAttribute("aria-expanded", "false"); btn.focus(); }
+    if (btn) {
+      btn.setAttribute("aria-expanded", "false");
+      if (!keepFocus) { btn.focus(); }
+    }
     // A picker's box keeps the focus it has: it is where the name is typed.
     const combo = drop.querySelector('[role="combobox"]');
     if (combo) { combo.setAttribute("aria-expanded", "false"); }
@@ -141,7 +147,7 @@
 
     btn.addEventListener("click", function () {
       const isOpen = wrap.classList.contains("omnia-open");
-      closeOpenDropdown();
+      closeOpenDropdown(!isOpen);
       if (isOpen) {
         return;  // it was open and the click closed it
       }
@@ -384,7 +390,7 @@
 
     const open = function () {
       if (!drop.classList.contains("omnia-open")) {
-        closeOpenDropdown();
+        closeOpenDropdown(true);
         drop.classList.add("omnia-open");
         const row = drop.closest(".omnia-field");
         if (row) { row.classList.add("omnia-raised"); }
