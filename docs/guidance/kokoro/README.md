@@ -40,8 +40,8 @@ the Voice cell if you want it, but they are not offered in the pickers.
      a few minutes. Anki itself is not changed.
    - The download is about 1.5 GB on macOS and Windows; on Linux it is several GB, because the Linux
      PyTorch includes the NVIDIA graphics libraries.
-   - You need Python 3.10, 3.11 or 3.12 installed on the computer for this step (see *When it goes
-     wrong* below).
+   - If the computer has no Python 3.10, 3.11 or 3.12, Omnia downloads its own Python 3.12 during
+     this step (25–70 MB, once).
 2. **Pick it for a sound field.** In the Fields table, set a sound row's **Provider** to
    `kokoro` and choose a voice in its **Voice** cell. To make Kokoro the default for new sound
    rows, choose it in **Settings → Sound**.
