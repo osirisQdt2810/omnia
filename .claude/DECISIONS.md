@@ -3662,3 +3662,113 @@ schema let one renderer draw every field by meaning.
 - Previews computed entirely in JS: rejected; they drift from the rules.
 - One hero per plugin declared in `core`: rejected; core would know about pages.
 - A status-line table in the gui: rejected; it drifts from the models.
+
+---
+
+## ADR-045: Hands-free answers: a pure energy VAD endpoints a turn beside Anki's own recorder
+
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+### Context
+Voice Answer recorded between two presses of a key. The maintainer wants the voice chat of current
+LLM apps: the question appears, the learner just speaks, and the answer ends by itself. That needs
+three things the add-on did not have:
+
+- **Live audio.** `MicRecorder` is Anki's own recorder. It hands the recording over only once it
+  has stopped, and on Apple Silicon Anki records through its native macOS helper, which writes a
+  file and reports no levels, so nothing can listen while it runs.
+- **Turn detection** (endpointing) with no compiled dependency. `webrtcvad` and every serious VAD
+  ship native wheels, which cannot be vendored (ADR-004). The local speech runtime's faster-whisper
+  has a VAD of its own, but it runs after the recording, in another process, and only when the
+  local engine is the one chosen.
+- **Knowing when the card has stopped talking**, so the microphone does not record the card. Auto
+  Flip already knows (`wait_for_audio`): Anki's sound hooks, `av_player`'s queue, and an HTML5
+  media watcher that lived in Auto Flip's own GUI folder.
+
+How voice-chat apps detect a turn (OpenAI's Realtime API server VAD is the reference: `threshold`
+0.5, `prefix_padding_ms` 300, `silence_duration_ms` 500): a turn starts when speech rises above a
+threshold, the audio just before that is kept, and a turn ends only after a continuous silence of
+a set length, so a pause shorter than that is hesitation, not the end. Its semantic mode waits
+longer when an utterance trails off. A VAD's classic errors are front-end clipping (losing the
+first syllable), mid-speech clipping (ending on a pause), and hangover overrun (waiting too long).
+
+### Decision
+- **Recording stays Anki's.** A hands-free take records with `MicRecorder` from the moment it
+  listens, so nothing said before speech is detected is lost (no prefix padding is needed) and
+  the audio transcribed is exactly what a pressed recording would give, on every platform.
+- **A second reader measures.** `core/audio/live_input.py` (`LiveMicInput`) opens the default
+  microphone with Qt's `QAudioSource` (16 kHz mono 16-bit when offered, else the device's format;
+  `PcmFormat` says which). Qt delivers chunks on the main thread; they are only queued there.
+- **A pure energy VAD**, in Voice Answer's domain (`domain/listening/`): `FrameLevels` reads one
+  RMS level per 20 ms frame in dBFS with `array` (no `audioop`, removed in 3.13; no numpy);
+  `TurnDetector` measures the room's noise floor over the first 300 ms (its lower quartile, so
+  speech inside it does not lift it), lets it follow the room while listening (fast down, slow up)
+  and freezes it once speech starts. Speech starts at a sensitivity's margin above the floor (low
+  13 dB, medium 9, high 6; never below an absolute minimum) and continues 3 dB lower
+  (hysteresis). A start needs 300 ms of speech (a click or a cough is not one), dropped by a gap
+  over 150 ms. Time is the audio's own, so the same frames always give the same events.
+- **Off the main thread**: `services/turn_listener.py` (`TurnListener`) runs the frames and the
+  detector on a daemon thread of its own (the recorder's-own-thread pattern of Word Lookup and
+  Sync: a turn lasts up to two minutes, too long for a `QueryOp`, whose background-op count
+  pauses the Browser's table) and posts each event back with `taskman.run_on_main`. Each listen
+  is a session with its own queue; a late event carries the take it belongs to.
+- **Defaults**: wait for speech 6 s (2–30), end-of-speech silence 1.2 s (0.5–3), longest answer
+  60 s (10–90) from the start of speech, minimum speech 0.3 s, sensitivity medium. 1.2 s rather
+  than OpenAI's 0.5 s: a learner recalling an answer pauses to think, and a pause is not the end.
+  At most 30 s of waiting plus 90 s of answer keeps a take inside the two minutes a pressed
+  recording is capped at (and the cloud APIs' 25 MB upload limit). Two clocks guard a turn: the
+  detector's, which the settings mean, and the main thread's, which ends a listen the detector
+  never decided (a microphone that sends nothing is said so) and a turn past its maximum.
+- **The card's own audio** (`integration/audio_gate.py`, `QuestionAudioGate`) is read from the
+  signals Auto Flip arms on: `reviewer_will_play_question_sounds`, `av_player_did_end_playing`
+  with `audio_still_playing`, and the HTML5 media watcher, which moves to **core**
+  (`core/reviewer/media_watch.py` + `web/media_watch.js`): one watcher per page reports
+  `media_busy` / `media_idle` to every plugin that asked, each in its own namespace. Auto Flip
+  keeps its ops and its behaviour, including the re-sync that drops a pending idle on a new side.
+  `av_player_will_play` (R pressed) sends a listen that heard nothing yet back to waiting.
+- **The empty answer** is an answer: nothing said within the start timeout (or a take the
+  recogniser found no words in) is delivered like any other with `""` for a transcript, never
+  sent to the provider. The panel says "No answer"; a typing box is submitted empty; with
+  coverage grading on it is a measured Again, key phrases or not; otherwise the learner grades.
+- **Structure**: `HandsFreeController` extends `VoiceController` (template method) instead of
+  growing it: the base keeps record → transcribe → deliver and learns only an empty delivery,
+  Esc's `cancel` and two hooks (`_accepts_empty`, `_stop`/`_reset` overrides).
+- **Interplay**: Auto Flip's question timer is held through its published `hold_question`
+  (ADR-019), as Memory Stages holds it. A press or a key in a control of the card (Memory Stages'
+  choice, a typing box), or the answer shown before speech, stands the take down; Esc cancels it.
+  A typing card listens too, because a spoken answer is already typed into its box.
+- **Settings** (new keys only, ADR-010): `mode` (`manual` | `auto`), `start_timeout_seconds`,
+  `end_silence_seconds`, `max_duration_seconds`, `sensitivity` (`low` | `medium` | `high`), and a
+  per-note-type `mode` in the existing map (blank follows the global one, and is not stored). The
+  four timings are greyed until Auto is chosen: `requires` now also takes `"<choice key>=<value>"`.
+- **The bar** (ADR-038) shows every state: waiting, listening (a dashed outline in core's
+  `bar.css`), recording, transcribing, and "No answer"; each tip says which key stops it.
+
+### Consequences
+- (+) Hands-free reviewing works on Windows, macOS and Ubuntu with no new dependency; Manual mode
+  is untouched, and an older build ignores the new keys.
+- (+) One media watcher serves both plugins; a third waits on it by registering two ops.
+- (+) The detector is tested on synthetic audio frame by frame, and the controller headless.
+- (−) Two readers open the microphone in Auto mode. Every desktop audio stack shares an input
+  between clients, but a device opened exclusively by another app fails the listen, and says so.
+- (−) An energy VAD hears loud noise as speech: speakers, a noisy room, a keyboard. Headphones and
+  the sensitivity are the remedies the guide gives; the maximum bounds the worst case.
+- (−) The trailing silence is transcribed with the answer. The local runtime trims it (its
+  faster-whisper runs with `vad_filter`); a cloud provider receives it.
+- (−) A press on a template's own play button counts as answering another way and stops listening
+  on that card; R (Anki's replay) does not.
+
+### Alternatives considered
+- **Read Anki's recorder's buffer** (`QtAudioInputRecorder._buffer`): rejected; it is private, and
+  the macOS helper on Apple Silicon has none.
+- **Record with Qt only, in Auto mode**: rejected; on Apple Silicon Anki avoids Qt's input for its
+  recordings, and the transcribed audio would differ from Manual's.
+- **A compiled VAD (`webrtcvad`, Silero via onnxruntime)**: rejected; not vendorable (ADR-004).
+- **faster-whisper's VAD for live endpointing**: rejected; it runs after the recording and only
+  with the local engine.
+- **A `QueryOp` for the listener**: rejected; a turn is up to two minutes and the background-op
+  count pauses the Browser's table for as long.
+- **A bool for the mode**: rejected; the maintainer asked for a choice, and a later mode can join it
+  without a new key.
