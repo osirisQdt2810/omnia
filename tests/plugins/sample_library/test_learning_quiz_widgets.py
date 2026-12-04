@@ -614,6 +614,19 @@ out.push(box ? {open: box.open, hint: byClass("lq-todo-hint")[0].textContent,
   steps: byClass("lq-todo-steps")[0].children.map(function (li) { return li.textContent; })}
   : null);
 """
+#: The browser's focus, which the fake page lacks: ``focus()`` moves it, and a press on the
+#: folded line moves it to the line (a <summary> is focusable) unless a listener prevents the
+#: press's default; the click then toggles the box.
+_FOCUS = """
+Node.prototype.focus = function () { document.activeElement = this; };
+function clickTheLine() {
+  var head = byClass("lq-todo-head")[0], hint = byClass("lq-todo-hint")[0], kept = false;
+  fire(hint, "mousedown", {preventDefault: function () { kept = true; }});
+  if (!kept) head.focus();
+  fire(hint, "click");
+  head.parentNode.open = !head.parentNode.open;
+}
+"""
 
 
 def _card(fmt: str, way: str) -> tuple[CardTemplate, dict[str, str]]:
@@ -678,7 +691,7 @@ class TestWhatToDo:
         assert box["steps"][1] == _PM_KEY_STEP
         assert box["steps"][-1] == _GRADES_ITSELF
 
-    def test_without_omnia_it_shows_in_full_and_you_grade(self, run_in_page):
+    def test_in_another_app_it_shows_in_full_and_you_grade(self, run_in_page):
         quiz, self_card = run_in_page(
             PRELUDE,
             _NO_OMNIA,
@@ -693,6 +706,89 @@ class TestWhatToDo:
         assert self_card["steps"][-1] == (
             "Untick each key point you missed, then grade yourself with the buttons."
         )
+
+    @pytest.mark.parametrize(
+        ("handler", "grade"),
+        [
+            # Memory Stages on, its "Expose to card templates" off: it takes the score
+            (_replying(3), "Omnia grades this card Good from your answer"),
+            # Memory Stages off: nothing takes the score (the fake pycmd replies null)
+            ("", "Grade yourself with the buttons"),
+        ],
+        ids=["card-info-hidden", "memory-stages-off"],
+    )
+    def test_with_pycmd_but_no_card_info_it_shows_in_full_and_names_both_graders(
+        self, run_in_page, handler, grade
+    ):
+        # Without window.omniaMastery the template cannot tell these two apart, so the box
+        # says both; the card reports its score and turns over in either.
+        quiz, self_card, calls, back = run_in_page(
+            PRELUDE,
+            handler,
+            _side(_QUIZ_FRONT, _CHOICE),
+            _READ_BOX,
+            _side(_SELF_FRONT, _SELF),
+            _READ_BOX,
+            _side(_QUIZ_FRONT, _CHOICE),
+            'fire(optionIs("3"), "click"); runTimers(); out.push(calls);',
+            _side(_QUIZ_BACK, _CHOICE),
+            'out.push(textOf("lq-grade"));',
+        )
+
+        assert quiz["open"] is True and self_card["open"] is True
+        assert quiz["steps"][-1] == (
+            "The card turns over and, with Memory Stages on, grades itself; "
+            "otherwise grade yourself with the buttons."
+        )
+        assert self_card["steps"][-1] == (
+            "Untick each key point you missed: with Memory Stages on, that is your "
+            "grade; otherwise grade yourself with the buttons."
+        )
+        assert _score(calls[0]) == TemplateScore(1, 1, 0, None)
+        assert calls[1:] == ["ans"]
+        assert back == grade
+
+    def test_a_self_card_without_key_points_says_to_grade_with_the_buttons(
+        self, run_in_page
+    ):
+        fields = {k: v for k, v in _SELF.items() if k != "KeyPoints"}
+        box, checklist = run_in_page(
+            PRELUDE,
+            _mastery(0),
+            _side(_SELF_FRONT, fields),
+            _READ_BOX,
+            _side(_SELF_BACK, fields),
+            'out.push(textOf("lq-check"));',
+        )
+
+        assert box["steps"][-2:] == [
+            "Flip the card and compare with the answer.",
+            "Grade yourself with the buttons.",
+        ]
+        # the back it promises: no checklist to untick
+        assert checklist is None
+
+    def test_opening_the_folded_line_leaves_the_keyboard_in_the_typed_input(
+        self, run_in_page
+    ):
+        (state,) = run_in_page(
+            PRELUDE,
+            _FOCUS,
+            _mastery(9),
+            _side(_QUIZ_FRONT, _TYPED),
+            """
+            var input = byClass("lq-input")[0], box = byClass("lq-todo-box")[0];
+            var before = {open: box.open, focused: document.activeElement === input};
+            clickTheLine();
+            out.push({before: before, open: box.open, focused: document.activeElement === input});
+            """,
+        )
+
+        assert state == {
+            "before": {"open": False, "focused": True},
+            "open": True,
+            "focused": True,
+        }
 
     @pytest.mark.parametrize(
         ("front", "back", "fields"),
