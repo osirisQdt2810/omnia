@@ -274,6 +274,11 @@ class TestButtonPayload:
         assert labels["interviewer"] == "Người phỏng vấn:"
         assert labels["show_rest"] == "Xem phần còn lại"
 
+    def test_the_turn_titles_follow_the_interface_language(self):
+        i18n.set_language("vi")
+        payload = _payload(_thread()[0], ANSWER)
+        assert [t["title"] for t in payload["turns"]] == ["Lượt 1", "Lượt 2", "Lượt 3"]
+
 
 class TestLoadRequest:
     @pytest.mark.parametrize(
