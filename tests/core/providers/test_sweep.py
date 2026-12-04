@@ -21,9 +21,9 @@ from omnia.core.providers import (
     create_tts_provider,
 )
 from omnia.core.providers.llm.registry import LLM_REGISTRY
-from omnia.core.providers.tts.remote.edge_tts import EdgeTTS
 from omnia.core.providers.tts.local.piper import PiperTTS
 from omnia.core.providers.tts.registry import TTS_REGISTRY
+from omnia.core.providers.tts.remote.edge_tts import EdgeTTS
 from tests.conftest import FakeHttpClient
 
 _MP3_B64 = base64.b64encode(b"MP3").decode()
