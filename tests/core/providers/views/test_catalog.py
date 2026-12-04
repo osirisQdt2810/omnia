@@ -6,7 +6,7 @@ Pure data + helpers — no provider is built and no network is touched.
 from __future__ import annotations
 
 from omnia.core.providers import available_llm_providers, available_tts_providers
-from omnia.core.providers.catalog import (
+from omnia.core.providers.views.catalog import (
     LLM_PROVIDERS,
     TTS_PROVIDERS,
     catalog_payload,
@@ -257,12 +257,12 @@ class TestAStaleCacheCannotHideACuratedVoice:
         )
 
     def _merged(self, fetched):
-        from omnia.core.providers.catalog import _merged_voices
+        from omnia.core.providers.views.catalog import _merged_voices
 
         return _merged_voices(fetched)
 
     def _curated(self, provider):
-        from omnia.core.providers.catalog import aggregated_voices
+        from omnia.core.providers.views.catalog import aggregated_voices
 
         return {v.voice for v in aggregated_voices().get(provider, [])}
 
@@ -311,7 +311,7 @@ class TestAStaleCacheCannotHideACuratedVoice:
 
     def test_the_payload_the_page_reads_shows_them_too(self):
         """End to end: `_merged_voices` being right is worth nothing if the payload re-derives."""
-        from omnia.core.providers.catalog import catalog_payload
+        from omnia.core.providers.views.catalog import catalog_payload
 
         curated = self._curated("google_cloud")
         stale = [self._voice("google_cloud", sorted(curated)[0])]
@@ -330,7 +330,7 @@ class TestAConfiguredModelIsOfferedPerField:
     """
 
     def _payload(self, text=None, image=None):
-        from omnia.core.providers.catalog import catalog_payload
+        from omnia.core.providers.views.catalog import catalog_payload
 
         return catalog_payload(None, text, image, ["custom:gpu"])
 

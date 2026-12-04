@@ -1,4 +1,4 @@
-"""Tests for the shared OpenAI-family base URLs (``core/providers/openai_family.py``).
+"""Tests for the shared OpenAI-family base URLs (``core/providers/endpoints/openai_family.py``).
 
 This table used to exist twice, byte for byte, in ``llm/openai_compatible.py`` and
 ``tts/openai_compatible.py``, and only the TTS copy was pinned by a test. That is the shape of
@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.providers.llm.registry import create_llm_provider
-from omnia.core.providers.openai_family import (
+from omnia.core.providers.endpoints.openai_family import (
     OPENAI_FAMILY_BASE_URLS,
     openai_family_base_url,
     with_api_path,
@@ -112,7 +112,7 @@ class TestAServerYouRunYourselfHasNoDefault:
 
     def test_calling_without_one_raises_where_it_can_be_fixed(self):
         from omnia.core.providers.errors import ProviderError
-        from omnia.core.providers.openai_family import require_base_url
+        from omnia.core.providers.endpoints.openai_family import require_base_url
 
         with pytest.raises(ProviderError) as caught:
             require_base_url("")
@@ -123,7 +123,7 @@ class TestAServerYouRunYourselfHasNoDefault:
         ), "the message must say where to fix it"
 
     def test_a_configured_url_passes_through(self):
-        from omnia.core.providers.openai_family import require_base_url
+        from omnia.core.providers.endpoints.openai_family import require_base_url
 
         assert require_base_url("http://x/v1") == "http://x/v1"
 

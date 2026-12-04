@@ -11,7 +11,7 @@ from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm.base import LLMProvider, PromptParts
 from omnia.core.providers.llm.registry import register_llm
-from omnia.core.providers.openai_family import (
+from omnia.core.providers.endpoints.openai_family import (
     openai_family_base_url,
     require_base_url,
 )

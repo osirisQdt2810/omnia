@@ -3,17 +3,17 @@
 No Anki imports. :func:`models_in_use` gathers the distinct (provider, model/voice) pairs a
 collection's Smart Notes config will call, per kind (text / image / sound), substituting the
 central ``[llm]`` / ``[tts]`` defaults where a field leaves its override blank. It starts from
-:func:`omnia.core.providers.accounts.central_models` — the rows every profile lists — and adds
-what only Smart Notes knows: its per-field pins and the candidates of a "Random voice". The
+:func:`omnia.core.providers.views.accounts.central_models` — the rows every profile lists — and
+adds what only Smart Notes knows: its per-field pins and the candidates of a "Random voice". The
 join with recorded usage, the default picker and the Keys cards are provider-level and live in
-:mod:`omnia.core.providers.accounts`.
+:mod:`omnia.core.providers.views.accounts`.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from omnia.core.providers.accounts import (
+from omnia.core.providers.views.accounts import (
     Row,
     canonical_llm_provider,
     central_models,
@@ -56,7 +56,7 @@ def models_in_use(
     Walks every per-note-type field, mapping its ``type`` to a kind (text/image/sound) and
     its (provider, model/voice) — substituting the central default provider/model when a
     field's override is blank. The central default for each kind is always included (via
-    :func:`~omnia.core.providers.accounts.central_models`), so an unconfigured collection
+    :func:`~omnia.core.providers.views.accounts.central_models`), so an unconfigured collection
     still lists something.
 
     Returns:

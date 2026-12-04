@@ -2,7 +2,7 @@
 
 Usage join, central defaults, the 🔑 Keys cards, the credit notes and the OpenRouter credit
 fetch. They describe the PROVIDERS a profile has configured, not any one feature, which is why
-they live in ``core`` (``omnia.core.providers.accounts``) and are tested headless here.
+they live in ``core`` (``omnia.core.providers.views.accounts``) and are tested headless here.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from omnia.core.config.models import (
     TTSSettings,
     VietTTSSettings,
 )
-from omnia.core.providers.accounts import (
+from omnia.core.providers.views.accounts import (
     KEY_CARD_SPECS,
     canonical_llm_provider,
     central_models,

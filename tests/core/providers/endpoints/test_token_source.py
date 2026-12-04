@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.providers import ProviderError
-from omnia.core.providers.token_source import (
+from omnia.core.providers.endpoints.token_source import (
     ServiceAccountSigner,
     StaticTokenSource,
     resolve_token_source,

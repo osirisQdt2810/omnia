@@ -779,7 +779,7 @@ class TestTheRetiredIdResolves:
     def test_an_unmoved_slot_with_no_address_says_where_it_went(self, pinned, base_url):
         """Whitespace is no address either: the move skips such a slot, so it has to meet
         the same message rather than a key error from a provider built on "   "."""
-        from omnia.core.providers import _RETIRED_SLOT
+        from omnia.core.providers.hub import _RETIRED_SLOT
 
         llm = LLMSettings.parse_obj(
             {
@@ -795,7 +795,7 @@ class TestTheRetiredIdResolves:
 
     def test_the_message_names_the_real_way_to_the_keys(self):
         """Keys is a subtab of a window opened from one category: "Keys" alone finds nothing."""
-        from omnia.core.providers import _RETIRED_SLOT
+        from omnia.core.providers.hub import _RETIRED_SLOT
 
         assert "Tools → Omnia → AI → Settings → 🔑 Keys → Add endpoint" in _RETIRED_SLOT
 

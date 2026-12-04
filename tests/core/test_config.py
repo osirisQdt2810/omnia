@@ -671,7 +671,7 @@ class TestShippedModelDefaultsAreOffered:
 
     def test_each_shipped_default_is_in_its_own_providers_picker(self):
         from omnia.core.config.models import GeminiLLMSettings, GeminiVertexLLMSettings
-        from omnia.core.providers import catalog
+        from omnia.core.providers.views import catalog
 
         for provider, settings in (
             ("gemini", GeminiLLMSettings()),
@@ -688,7 +688,7 @@ class TestShippedModelDefaultsAreOffered:
         # of truth, reachable whenever a caller builds a provider from a dict with no model.
         # Assert the BEHAVIOUR — the id in the URL it actually requests — rather than scanning
         # source text, which would trip over a retired id merely mentioned in a comment.
-        from omnia.core.providers import catalog
+        from omnia.core.providers.views import catalog
         from omnia.core.providers.llm import create_llm_provider
 
         called: dict[str, str] = {}
@@ -711,7 +711,7 @@ class TestShippedModelDefaultsAreOffered:
     def test_the_endpoints_keep_separate_lists(self):
         # Regression pin: they were one shared constant, so delisting an id retired on AI Studio
         # silently removed it from Vertex, where it still works and is the shipped default.
-        from omnia.core.providers import catalog
+        from omnia.core.providers.views import catalog
 
         assert "gemini-2.5-flash" in catalog.text_models("gemini_vertex")
         assert "gemini-2.5-flash" not in catalog.text_models("gemini")

@@ -4,7 +4,8 @@ This package is the SINGLE source of TTS voice data: each provider declares its 
 voices on its class (:attr:`TTSProvider.CURATED_VOICES`) and exposes them polymorphically via
 :meth:`TTSProvider.list_voices`. :func:`voices_for` / :func:`refresh_voices` aggregate across
 providers so the settings catalog/GUI never import a concrete provider. Pure module — no Anki
-imports; never imports ``omnia.core.providers.catalog`` (the dependency runs the other way).
+imports; never imports ``omnia.core.providers.views.catalog`` (the dependency runs the other
+way).
 """
 
 from __future__ import annotations
