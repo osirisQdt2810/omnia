@@ -1,4 +1,4 @@
-"""Generic network transports (HTTP + WebSocket) and the provider bound, stdlib-only.
+"""Generic network transports (HTTP, WebSocket, pinned downloads) and the provider bound.
 
 These are the low-level transports the provider layer is allowed to use. They live here
 (rather than under ``core/providers``) because they are not provider-specific: any code
@@ -6,7 +6,8 @@ that needs to talk HTTP or WebSocket can depend on them. Like everything in ``co
 they stay pure-Python so the add-on vendors and runs on any OS / Anki-bundled Python.
 
 Dependency direction: ``core/providers/*`` may import ``core/network``, never the reverse — with
-one deliberate exception, ``http`` raising a :class:`~omnia.core.providers.errors.ProviderError`.
+one deliberate exception, ``http`` and ``pinned_download`` raising a
+:class:`~omnia.core.providers.errors.ProviderError`.
 That exception is why the names below are resolved **lazily** (PEP 562, the same mechanism
 :mod:`omnia.envs` uses) instead of being imported when this package is. Importing them eagerly
 made ``import omnia.core.network.limiter`` — a module with no dependencies at all — run
@@ -32,6 +33,13 @@ _EXPORTS: dict[str, str] = {
     "PROVIDER_LIMITER": "limiter",
     "LimiterStats": "limiter",
     "ProviderLimiter": "limiter",
+    "ByteStreamer": "pinned_download",
+    "DownloadCancelledError": "pinned_download",
+    "DownloadFailedError": "pinned_download",
+    "DownloadFeedback": "pinned_download",
+    "PinnedDownloader": "pinned_download",
+    "RemoteAsset": "pinned_download",
+    "UrllibByteStreamer": "pinned_download",
     "OPCODE_BINARY": "websocket",
     "OPCODE_CLOSE": "websocket",
     "OPCODE_CONTINUATION": "websocket",

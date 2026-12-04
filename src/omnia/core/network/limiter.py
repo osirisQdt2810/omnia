@@ -19,9 +19,10 @@ next reader auditing coverage does not have to trust a list that was true once.
 * ``edge_tts`` speaks a raw WebSocket. It is NOT exempt — it takes a permit explicitly around
   each synthesis chunk (see
   :class:`~omnia.core.providers.tts.remote.edge_tts.EdgeProtocolSynthesizer`).
-* The piper voice-model download reaches for a file with ``urllib`` directly and takes no permit
-  (see :mod:`omnia.core.providers.tts.local.voice_models`). Deliberate and harmless: it is a one-off
-  fetch from a model host, not a request against the provider account this bound protects.
+* Pinned downloads (a piper voice model, for one) reach for a file with ``urllib``
+  directly and take no permit (see :mod:`omnia.core.network.pinned_download`). Deliberate and
+  harmless: each is a one-off fetch from a file host, not a request against the provider account
+  this bound protects.
 * User-authored Python may ``import urllib`` and call anything it likes, and nothing here can
   see it. Work made mostly of user-authored code is bounded by the worker count alone.
 

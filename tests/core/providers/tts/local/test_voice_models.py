@@ -14,10 +14,10 @@ import hashlib
 import http.client
 import subprocess
 from pathlib import Path
-from unittest import mock
 
 import pytest
 
+from omnia.core.network.pinned_download import PinnedDownloader
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts.local.voice_models import (
     DOWNLOADABLE_VOICES,
@@ -251,7 +251,9 @@ class TestVoiceDownload:
         store = _store(tmp_path, _FakeStreamer())
         store.resolve(_VOICE)
 
-        store._streamer = _ExplodingStreamer()  # any further fetch would raise
+        store._downloader = PinnedDownloader(
+            _ExplodingStreamer()
+        )  # a fetch would raise
         assert store.resolve(_VOICE).read_bytes() == _WEIGHTS
 
     def test_no_temp_files_survive_a_successful_download(self, tmp_path):
@@ -263,34 +265,30 @@ class TestVoiceDownload:
 
 
 class TestPartialAndCorruptDownloads:
-    """A partial file must never be mistaken for a complete one."""
+    """A partial file must never be mistaken for a complete one.
 
-    def test_a_short_download_is_rejected_and_nothing_is_left_behind(self, tmp_path):
+    The byte-level cases (short, corrupted, over-long, stale parts) are pinned on the
+    downloader itself in ``tests/core/network/test_pinned_download.py``; here, only that the
+    store turns its refusal into a message naming the voice, and retries afterwards.
+    """
+
+    def test_a_short_download_names_the_voice_and_leaves_nothing(self, tmp_path):
         store = _store(tmp_path, _FakeStreamer(weights=_WEIGHTS[:100]))
 
-        with pytest.raises(ProviderError, match="stopped early"):
+        with pytest.raises(ProviderError, match="stopped early") as excinfo:
             store.resolve(_VOICE)
 
+        assert _VOICE in str(excinfo.value)
         user_dir = tmp_path / "user_files" / "models" / "piper"
         assert not (user_dir / f"{_VOICE}.onnx").exists()
         assert not list(user_dir.glob("*.part"))
-
-    def test_a_corrupted_download_of_the_right_length_is_rejected(self, tmp_path):
-        corrupt = b"X" * len(_WEIGHTS)
-        store = _store(tmp_path, _FakeStreamer(weights=corrupt))
-
-        with pytest.raises(ProviderError, match="corrupted"):
-            store.resolve(_VOICE)
-
-        user_dir = tmp_path / "user_files" / "models" / "piper"
-        assert not (user_dir / f"{_VOICE}.onnx").exists()
 
     def test_a_rejected_download_is_retried_rather_than_reused(self, tmp_path):
         store = _store(tmp_path, _FakeStreamer(weights=_WEIGHTS[:100]))
         with pytest.raises(ProviderError):
             store.resolve(_VOICE)
 
-        store._streamer = _FakeStreamer()
+        store._downloader = PinnedDownloader(_FakeStreamer())
         assert store.resolve(_VOICE).read_bytes() == _WEIGHTS
 
 
@@ -323,20 +321,6 @@ class TestUnanticipatedTransportFailures:
         assert not list(user_dir.glob("*.part"))
         assert not (user_dir / f"{_VOICE}.onnx").exists()
 
-    def test_the_urllib_streamer_converts_an_http_exception(self):
-        """``IncompleteRead`` raised INSIDE the streamer is converted there too, not only at
-        the fetch boundary — the ``ByteStreamer`` protocol promises ProviderError.
-        """
-        from omnia.core.providers.tts.local.voice_models import UrllibByteStreamer
-
-        def _urlopen(url, timeout=None):
-            raise http.client.IncompleteRead(b"", 5000)
-
-        streamer = UrllibByteStreamer()
-        with mock.patch("urllib.request.urlopen", _urlopen):
-            with pytest.raises(ProviderError, match="network error"):
-                list(streamer.stream("https://example.invalid/voice.onnx"))
-
     def test_an_exception_class_nobody_listed_still_names_the_voice(self, tmp_path):
         store = _store(tmp_path, _RawFailureStreamer(RuntimeError("proxy exploded")))
 
@@ -345,82 +329,9 @@ class TestUnanticipatedTransportFailures:
 
         assert not list((tmp_path / "user_files" / "models" / "piper").glob("*.part"))
 
-    def test_an_interrupt_is_not_swallowed_but_still_takes_the_temp_file(
-        self, tmp_path
-    ):
-        """A KeyboardInterrupt must stay a KeyboardInterrupt — and still leave no orphan.
-
-        That is why the cleanup is a ``finally`` rather than one more ``except`` arm.
-        """
-        store = _store(tmp_path, _RawFailureStreamer(KeyboardInterrupt()))
-
-        with pytest.raises(KeyboardInterrupt):
-            store.resolve(_VOICE)
-
-        assert not list((tmp_path / "user_files" / "models" / "piper").glob("*.part"))
-
-
-class TestOversizedDownload:
-    """A body longer than the pinned size is refused while it streams, not after it lands."""
-
-    def test_an_over_long_body_is_rejected_without_writing_past_the_pinned_size(
-        self, tmp_path
-    ):
-        # Ten times the expected bytes: a broken proxy, a changed upstream object, or a
-        # hostile server. The store must not write it all out and only then complain.
-        store = _store(tmp_path, _FakeStreamer(weights=_WEIGHTS * 10))
-
-        with pytest.raises(ProviderError, match="larger than the expected"):
-            store.resolve(_VOICE)
-
-        user_dir = tmp_path / "user_files" / "models" / "piper"
-        assert not (user_dir / f"{_VOICE}.onnx").exists()
-        assert not list(user_dir.glob("*.part"))
-
-    def test_the_transfer_stops_at_the_first_over_long_chunk(self, tmp_path):
-        """Pins the BOUND, not merely the rejection.
-
-        "We rejected it" is no comfort if the disk filled up on the way to finding out, so this
-        asserts the store stopped CONSUMING the body — measured on the streamer, which no
-        write-buffering can hide — instead of draining all ten copies first.
-        """
-
-        class _CountingStreamer(_FakeStreamer):
-            def __init__(self, **kwargs):
-                super().__init__(**kwargs)
-                self.served = 0
-
-            def stream(self, url):
-                for chunk in super().stream(url):
-                    self.served += len(chunk)
-                    yield chunk
-
-        streamer = _CountingStreamer(weights=_WEIGHTS * 10)
-        store = _store(tmp_path, streamer)
-
-        with pytest.raises(ProviderError, match="larger than the expected"):
-            store.resolve(_VOICE)
-
-        # At most the pinned size plus the one chunk whose arrival triggered the refusal.
-        assert streamer.served <= len(_WEIGHTS) + 16
-        assert not list((tmp_path / "user_files" / "models" / "piper").glob("*.part"))
-
 
 class TestCancellation:
     """The Cancel button on the progress dialog actually stops a multi-minute fetch."""
-
-    def test_cancelling_stops_the_download_and_keeps_nothing(self, tmp_path):
-        streamer = _FakeStreamer()
-        store = _store(tmp_path, streamer)
-        # Cancel once the first progress line has been reported — i.e. mid-transfer.
-        feedback = _Recorder(cancel_after=1)
-
-        with pytest.raises(ProviderError, match="cancelled"):
-            store.resolve(_VOICE, feedback=feedback)
-
-        user_dir = tmp_path / "user_files" / "models" / "piper"
-        assert not (user_dir / f"{_VOICE}.onnx").exists()
-        assert not list(user_dir.glob("*.part"))
 
     def test_a_cancelled_download_does_not_blame_the_network(self, tmp_path):
         """The user chose to stop; "check your internet connection" would be a lie."""
@@ -432,43 +343,7 @@ class TestCancellation:
         message = str(excinfo.value)
         assert _VOICE in message
         assert "internet connection" not in message
-
-    def test_a_cancelled_download_is_retried_cleanly_afterwards(self, tmp_path):
-        store = _store(tmp_path, _FakeStreamer())
-        with pytest.raises(ProviderError):
-            store.resolve(_VOICE, feedback=_Recorder(cancel_after=1))
-
-        assert store.resolve(_VOICE).read_bytes() == _WEIGHTS
-
-
-class TestStaleTempFiles:
-    """``user_files`` is preserved across every add-on update, so an orphan there is forever."""
-
-    def test_a_previous_runs_part_file_is_swept_before_downloading(self, tmp_path):
-        user_dir = tmp_path / "user_files" / "models" / "piper"
-        # What a kill -9 at 80% leaves behind: mkstemp's random name, never reused.
-        orphan = _write(user_dir, f".{_VOICE}.onnx.abc123.part", b"X" * 4096)
-        other = _write(user_dir, "unrelated.txt", b"keep me")
-        store = _store(tmp_path, _FakeStreamer())
-
-        store.resolve(_VOICE)
-
-        assert not orphan.exists()
-        assert other.exists()  # the sweep is scoped to this voice's own temp files
-        assert not list(user_dir.glob("*.part"))
-
-    def test_an_unremovable_part_file_does_not_fail_the_download(self, tmp_path):
-        """Windows refuses to unlink a file another process holds open; that must not turn
-        into "Could not download the piper voice" for a download that would have worked.
-        """
-        user_dir = tmp_path / "user_files" / "models" / "piper"
-        _write(user_dir, f".{_VOICE}.onnx.abc123.part", b"X" * 16)
-        store = _store(tmp_path, _FakeStreamer())
-
-        with mock.patch.object(Path, "unlink", side_effect=PermissionError("locked")):
-            resolved = store.resolve(_VOICE)
-
-        assert resolved.read_bytes() == _WEIGHTS
+        assert "cancelled" in message
 
 
 class TestLegibleFailures:
@@ -710,7 +585,7 @@ class TestAnUnwritableDirectoryIsStillLegible:
             raise PermissionError(13, "Permission denied")
 
         monkeypatch.setattr(
-            "omnia.core.providers.tts.local.voice_models.tempfile.mkstemp", _denied
+            "omnia.core.network.pinned_download.tempfile.mkstemp", _denied
         )
 
         with pytest.raises(ProviderError) as excinfo:
