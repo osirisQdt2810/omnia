@@ -395,8 +395,8 @@ faded. With its defaults:
 | 2 days | 2 | 1.0 | Hard: Hard schedules it a few days away |
 | 30 days | 30 | 1.0 | Again: Hard would still wait weeks |
 
-The numbers (*Overdue Ratio*, *Min days*, *Force overdue as again after days*) can be changed in
-Overdue Guard's **Configure…**.
+The numbers (*Late by at least*, *And at least*, *Again when Hard would wait over*) can be changed
+on Overdue Guard's page in Omnia's settings.
 
 ### Typing Accuracy
 
@@ -472,7 +472,7 @@ off here, or it would decide nothing useful. A dash means the feature never acts
 
 **Auto Flip** (*Mode* is one setting for every deck)
 
-- **word2mean: Auto.** Hands-free, about 3 seconds on each side, **Wait for audio** on.
+- **word2mean: Auto.** Hands-free, about 3 seconds on each side, **Wait for the card's audio** on.
 - **mean2word: Semi-auto.** You turn the card over once you have typed; the answer delay then runs
   and Typing Accuracy's grade replaces Auto Flip's Good. Keep the answer delay at 1 second or more:
   at 0, Auto Flip grades before Typing Accuracy has measured the answer, and the card gets a plain
@@ -490,7 +490,7 @@ off here, or it would decide nothing useful. A dash means the feature never acts
   and wordweb's cued rounds or unfinished quizzes.
 - A mean2word typed grade and a wordweb quiz score are never touched, however late the card is.
 - After a break, Auto Flip's Good on a late word2mean card is usually recorded as Again. With FSRS,
-  consider setting **Force overdue as again after days** to `0`.
+  consider switching **Again when Hard would wait over** off (*Never*).
 
 **Voice Answer**
 

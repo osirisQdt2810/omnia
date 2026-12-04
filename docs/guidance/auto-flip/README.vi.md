@@ -3,7 +3,7 @@
 Auto Flip ôn giúp bạn, rảnh tay: nó hiện câu hỏi trong vài giây, lật thẻ, rồi vài giây sau trả lời
 **Good** thay bạn.
 
-![Trang của Auto Flip trong cài đặt của Omnia: công tắc ở trên, các cài đặt bên dưới](images/settings-pane.png)
+![Trang của Auto Flip trong cài đặt của Omnia: công tắc ở trên, dòng thời gian của một thẻ ngay dưới, các cài đặt bên dưới](images/settings-pane.png)
 
 ## Tác dụng
 
@@ -41,8 +41,10 @@ Auto Flip ôn giúp bạn, rảnh tay: nó hiện câu hỏi trong vài giây, l
 
 ## Cách dùng
 
-1. Bật Auto Flip và đặt hai khoảng chờ trên trang của nó (mặc định mỗi khoảng 3 giây). Thay đổi
-   được lưu ngay khi bạn chỉnh; **Hoàn tác** trong thông báo hiện ra sẽ lấy lại thay đổi đó.
+1. Bật Auto Flip và đặt hai khoảng chờ trên trang của nó (**Câu hỏi hiện trong** và **Đáp án hiện
+   trong**, mặc định mỗi khoảng 3 giây). Thay đổi được lưu ngay khi bạn chỉnh; **Hoàn tác** trong
+   thông báo hiện ra sẽ lấy lại thay đổi đó. Dòng thời gian ở đầu trang đổi theo cài đặt của bạn:
+   âm thanh nó chờ, câu hỏi, lúc lật, đáp án, rồi Good, cùng vòng đếm ngược bên cạnh.
 2. Bắt đầu ôn. Mỗi lần mở Anki, Auto Flip bắt đầu ở trạng thái **tạm dừng**: nhấn `Ctrl+J`
    (`Cmd+J` trên macOS) để chạy. Nhấn lần nữa để tạm dừng.
 3. Một vòng tròn ở góc đếm ngược. Khi hết giờ, câu hỏi lật sang đáp án; khi vòng tiếp theo hết
@@ -55,11 +57,12 @@ Auto Flip ôn giúp bạn, rảnh tay: nó hiện câu hỏi trong vài giây, l
    deck này** để Auto Flip không chạy trong deck đó.
 
 Chế độ **Bán tự động** (*Chế độ* trên trang của nó) để câu hỏi cho bạn: bạn tự lật thẻ bằng
-`Enter` hoặc `Space`, sau đó đáp án được chấm Good khi hết khoảng chờ của đáp án.
+`Enter` hoặc `Space`, sau đó đáp án được chấm Good khi hết khoảng chờ của đáp án. Khi đó dòng thời
+gian vẽ câu hỏi bằng nét đứt: nó chờ bạn, không chờ đồng hồ.
 
 ## Ví dụ
 
-Chế độ *Tự động*, 4 giây ở câu hỏi, 2 giây ở đáp án, **Chờ âm thanh** đang bật. Mặt trước phát một
+Chế độ *Tự động*, 4 giây ở câu hỏi, 2 giây ở đáp án, **Chờ audio của thẻ** đang bật. Mặt trước phát một
 từ dài 3 giây, mặt sau phát một câu dài 5 giây:
 
 | Thời điểm | Chuyện gì xảy ra |
@@ -108,10 +111,10 @@ từ dài 3 giây, mặt sau phát một câu dài 5 giây:
 | Cài đặt | Tác dụng |
 |---|---|
 | **Chế độ** | *Tự động*: Omnia lật câu hỏi và trả lời thẻ. *Bán tự động*: bạn tự lật câu hỏi; chỉ đáp án được tính giờ. |
-| **Chờ ở câu hỏi (giây)** | Câu hỏi hiện bao lâu trước khi lật (`0` = lật ngay). Không dùng ở chế độ Bán tự động. |
-| **Chờ ở đáp án (giây)** | Đáp án hiện bao lâu trước khi thẻ được trả lời Good (`0` = ngay lập tức). |
-| **Chờ âm thanh** | Chỉ bắt đầu đếm khi âm thanh của mặt đó đã phát xong, kể cả âm thanh template tự phát. |
-| **Hiện đồng hồ** | Hiện vòng tròn đếm ngược. Tắt: đồng hồ vẫn chạy, chỉ không hiện vòng tròn. |
+| **Câu hỏi hiện trong** | Câu hỏi hiện bao lâu trước khi lật, tính bằng giây (`0` = lật ngay). Không dùng ở chế độ Bán tự động. |
+| **Đáp án hiện trong** | Đáp án hiện bao lâu trước khi thẻ được trả lời Good, tính bằng giây (`0` = ngay lập tức). |
+| **Chờ audio của thẻ** | Chỉ bắt đầu đếm khi âm thanh của mặt đó đã phát xong, kể cả âm thanh template tự phát. |
+| **Hiện vòng đếm ngược** | Hiện vòng tròn đếm ngược. Tắt: đồng hồ vẫn chạy, chỉ không hiện vòng tròn. |
 
 ## Khi có gì đó không đúng
 
@@ -120,7 +123,7 @@ từ dài 3 giây, mặt sau phát một câu dài 5 giây:
 | Không có gì xảy ra | Auto Flip đang tạm dừng: nhấn `Ctrl+J`. Mỗi lần mở Anki nó đều bắt đầu ở trạng thái tạm dừng. |
 | Chạy ở mọi deck trừ một deck | Trong menu bánh răng của deck đó → **Omnia: Auto-Flip…**, mục **Tự lật trong deck này** đang bỏ chọn. |
 | Khoảng chờ không như bạn đặt | Deck đó có khoảng chờ riêng (menu bánh răng của deck → **Omnia: Auto-Flip…**). |
-| Thẻ lật giữa chừng khi âm thanh đang phát | **Chờ âm thanh** đang tắt. |
+| Thẻ lật giữa chừng khi âm thanh đang phát | **Chờ audio của thẻ** đang tắt. |
 | Câu hỏi không bao giờ tự lật | Đang ở chế độ *Bán tự động*, hoặc thẻ đang hỏi bạn một câu trước (câu hỏi của Memory Stages), và Auto Flip chờ bạn trả lời. |
 | Thẻ bị chấm Hard hoặc Again, không phải Good | Overdue Guard hoặc Typing Accuracy đã đổi điểm. Khi **Grading Status** đang bật, nhãn của nó cho biết tính năng nào. |
 | Thẻ tự lật khi bạn đang trả lời bằng giọng nói | Đồng hồ vẫn chạy trong lúc bạn ghi âm. Tạm dừng bằng `Ctrl+J` hoặc đặt khoảng chờ dài hơn cho deck đó. |
