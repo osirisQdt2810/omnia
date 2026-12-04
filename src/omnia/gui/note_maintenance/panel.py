@@ -16,7 +16,7 @@ Two things this dialog must never do, both of which it has done before (CONVENTI
   not have, a task a newer Omnia added, an option no renderer knows and an entry that is not a
   table all survive a save;
 * drop a field value the note type no longer has. It is kept and shown as a stale entry
-  (:class:`~omnia.plugins.note_maintenance.field_choices.FieldChoices`) — a renamed field must
+  (:class:`~omnia.gui.settings.controls.field_choices.FieldChoices`) — a renamed field must
   not silently rewrite the user's setting to whatever lands at the top of a dropdown.
 """
 
@@ -46,12 +46,12 @@ from omnia.core import anki_compat
 from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import ConfigField
-from omnia.gui.note_maintenance.field_editors import FieldMapEditor, NoteFieldCombo
 from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.settings.config_form import ConfigFieldEditor
+from omnia.gui.settings.controls.field_choices import FieldChoices
+from omnia.gui.settings.controls.field_combos import FieldMapEditor, NoteFieldCombo
 from omnia.gui.widgets import hint_label, localize_buttons
 from omnia.plugins.note_maintenance.base import MaintenanceTask, OptionKind
-from omnia.plugins.note_maintenance.field_choices import FieldChoices
 from omnia.plugins.note_maintenance.note_types import NoteTypeScope
 from omnia.plugins.note_maintenance.registry import build_tasks
 from omnia.plugins.note_maintenance.runner import in_run_order
