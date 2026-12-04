@@ -34,15 +34,17 @@ from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
 from omnia.plugins.voice_answer.domain.check.coverage import CoverageReport
 from omnia.plugins.voice_answer.domain.transcript import TranscriptCleaner
 from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
+from omnia.plugins.voice_answer.ui.record_button import (
+    ButtonState,
+    CardRecordButton,
+    RecordButton,
+)
 from omnia.plugins.voice_answer.ui.view import (
     DEFAULT_CORNER,
     ERROR,
     IDLE,
     RECORDING,
     TRANSCRIBING,
-    ButtonState,
-    CardRecordButton,
-    RecordButton,
     VoiceView,
 )
 

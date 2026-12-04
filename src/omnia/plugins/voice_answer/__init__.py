@@ -21,6 +21,13 @@ grades a quiz (any miss is Hard, slow is Hard) — a spoken answer's coverage ne
 The template contract (ADR-026): on the answer side ``window.omniaVoice`` holds the result and
 an ``omnia:voice`` event (cancelable) carries it; a template that draws it itself calls
 ``preventDefault()`` and Omnia's panel is not drawn. Its keys are append-only.
+
+Layered: :mod:`.domain` (pure: the model answer, the transcript, the three check tiers, the
+coverage grade, the record key), :mod:`.services` (the record → transcribe → deliver
+controller), :mod:`.integration` (the reviewer bridge over ``anki_compat``), :mod:`.ui` (the
+card scripts and the 🎤 button), :mod:`.config` (the settings model), ``gui/voice_answer/web``
+(the script and stylesheet). This module is the plugin and nothing else; ``MicRecorder`` is
+bound here because tests replace it on this module.
 """
 
 from __future__ import annotations
@@ -46,14 +53,12 @@ from omnia.plugins.voice_answer.domain.grading import CoverageGrader
 from omnia.plugins.voice_answer.domain.shortcut import ReviewerShortcut
 from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
 from omnia.plugins.voice_answer.services.controller import VoiceController
-from omnia.plugins.voice_answer.ui.view import (
-    CSS,
-    DEFAULT_CORNER,
+from omnia.plugins.voice_answer.ui.record_button import (
     BarRecordButton,
     CardRecordButton,
     RecordButton,
-    VoiceView,
 )
+from omnia.plugins.voice_answer.ui.view import CSS, DEFAULT_CORNER, VoiceView
 
 logger = get_logger("voice_answer")
 
