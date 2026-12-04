@@ -9,6 +9,8 @@ No ``aqt``/``anki`` import, so every rule here tests headless:
 * :mod:`.check` — the three tiers of the check: key phrases, meaning, AI feedback.
 * :mod:`.grading` — the measured grade a speaking card earns from its key-phrase coverage.
 * :mod:`.shortcut` — whether the record key is free among the reviewer's own keys.
+* :mod:`.listening` — hands-free listening: when an answer starts and ends, from the
+  microphone's levels alone.
 """
 
 from __future__ import annotations

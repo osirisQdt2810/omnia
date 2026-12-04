@@ -163,11 +163,44 @@ class TestTheShippedPanel:
             key: row for key, row in zip(keys, drawn, strict=True) if row["greyed"]
         }
 
-        # Meaning check and coverage grading are off by default; the 🎤 button is on.
-        assert set(greyed) == {"semantic_threshold", "good_from", "hard_from"}
+        # Manual mode, the meaning check and coverage grading are the defaults; the 🎤 button
+        # is on.
+        assert set(greyed) == {
+            "start_timeout_seconds",
+            "end_silence_seconds",
+            "max_duration_seconds",
+            "sensitivity",
+            "semantic_threshold",
+            "good_from",
+            "hard_from",
+        }
         assert greyed["semantic_threshold"]["reason"] == (
             "Turn on “Also check meaning (local model)” to use this."
         )
+        assert greyed["sensitivity"]["reason"] == (
+            "Choose “Auto (hands-free)” in “Mode” to use this."
+        )
+
+    def test_choosing_auto_frees_the_hands_free_settings(
+        self, run_in_page, voice_payload
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        hands_free = (
+            "start_timeout_seconds",
+            "end_silence_seconds",
+            "max_duration_seconds",
+            "sensitivity",
+        )
+        pick = (
+            "const cards = fields.querySelectorAll('.omnia-choice');\n"
+            "fire(cards[1], 'click'); out.push(rows());\n"
+            "fire(cards[0], 'click'); out.push(rows());"
+        )
+
+        auto, manual = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), pick)
+
+        assert [auto[keys.index(key)]["greyed"] for key in hands_free] == [False] * 4
+        assert [manual[keys.index(key)]["greyed"] for key in hands_free] == [True] * 4
 
     def test_turning_the_switch_on_frees_the_field(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
@@ -667,11 +700,13 @@ class TestThePerNoteTypeMap:
                     "answer_fields": "Back, Say",
                     "key_phrases_field": "KeyPhrases",
                     "language": "",
+                    "mode": "",
                 },
                 "Gone": {
                     "answer_fields": "Back",
                     "key_phrases_field": "KeyPhrases",
                     "language": "",
+                    "mode": "",
                 },
             },
             "removed": [],
@@ -716,6 +751,7 @@ class TestThePerNoteTypeMap:
             "answer_fields": "",
             "key_phrases_field": "",
             "language": "",
+            "mode": "",
         }
 
     def test_a_removed_note_type_is_sent_as_removed(self, run_in_page, map_payload):

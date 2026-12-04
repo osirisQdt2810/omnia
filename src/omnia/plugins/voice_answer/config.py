@@ -25,6 +25,13 @@ from omnia.core.labels import AI_SETTINGS_WINDOW, LEGACY_FIELD_NOTE
 from omnia.core.providers.stt import LOCAL_STT_MODELS, available_stt_providers
 from omnia.core.providers.tts import LANGUAGES
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
+from omnia.plugins.voice_answer.domain.answer_source import AUTO, MANUAL, MODES
+from omnia.plugins.voice_answer.domain.listening.endpointing import (
+    HIGH,
+    LOW,
+    MEDIUM,
+    SENSITIVITIES,
+)
 
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
@@ -47,6 +54,14 @@ _RECORDING = Text("Recording", "Ghi âm")
 _NOTE_TYPES = Text("Note types", "Note type")
 _CHECKING = Text("Checking", "Kiểm tra")
 _GRADING = Text("Grading", "Chấm điểm")
+
+_MODE_LABELS = {
+    MANUAL: Text("Manual", "Thủ công"),
+    AUTO: Text("Auto (hands-free)", "Tự động (rảnh tay)"),
+}
+#: The hands-free settings act only in Auto mode (``requires`` on that choice).
+_IN_AUTO = f"mode={AUTO}"
+_SECONDS = Text("s", "giây")
 
 
 #: What an empty field choice means inside a note type's entry: no field at all.
@@ -99,6 +114,20 @@ class NoteTypeFields(PersistedModel):
             "Ngôn ngữ dùng để trả lời các thẻ của note type này.",
         ),
     )
+    # A plain ``str`` with ``choices`` (ADR-010); blank (the default) is left out of the stored
+    # entry, and an unknown value reads as blank.
+    mode: str = Field(
+        "",
+        title=Text("Mode", "Chế độ"),
+        choices=("", *MODES),
+        choice_labels={"": Text("As set above", "Như ở trên"), **_MODE_LABELS},
+        description=Text(
+            "Whether this note type's cards listen hands-free. As set above: the Mode under "
+            "Recording.",
+            "Thẻ của note type này có tự nghe (rảnh tay) hay không. Như ở trên: theo Chế độ "
+            "trong phần Ghi âm.",
+        ),
+    )
 
 
 class VoiceAnswerSettings(PersistedModel):
@@ -117,6 +146,100 @@ class VoiceAnswerSettings(PersistedModel):
             "ôn).\n"
             "• Muốn đổi, nhấn Đổi…, rồi nhấn tổ hợp phím, ví dụ Ctrl+Shift+R hoặc F9.\n"
             "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
+        ),
+    )
+    # New keys only (ADR-010): an older build ignores them and records as it always did. A
+    # plain ``str`` with ``choices``; an unknown mode reads as Manual.
+    mode: str = Field(
+        MANUAL,
+        title=Text("Mode", "Chế độ"),
+        choices=MODES,
+        choice_labels=_MODE_LABELS,
+        choice_help={
+            MANUAL: Text(
+                "Press to start, press again to stop",
+                "Nhấn để bắt đầu, nhấn lần nữa để dừng",
+            ),
+            AUTO: Text(
+                "Listens when a question appears and stops when you pause",
+                "Tự nghe khi câu hỏi hiện ra và dừng khi bạn ngừng nói",
+            ),
+        },
+        section=_RECORDING,
+        description=Text(
+            "How a recording starts and stops.\n"
+            "• Auto waits for the card's own audio to end, listens, and ends your answer after "
+            "a pause. Saying nothing in time is an empty answer.\n"
+            "• Use headphones, so the microphone does not hear the card.",
+            "Bản ghi âm bắt đầu và dừng thế nào.\n"
+            "• Tự động chờ audio của thẻ phát xong, lắng nghe, rồi kết thúc câu trả lời khi "
+            "bạn ngừng nói. Không nói gì kịp lúc là một câu trả lời trống.\n"
+            "• Hãy dùng tai nghe để micro không nghe thấy tiếng của thẻ.",
+        ),
+    )
+    start_timeout_seconds: float = Field(
+        6.0,
+        ge=2.0,
+        le=30.0,
+        title=Text("Wait for you to speak", "Chờ bạn bắt đầu nói"),
+        unit=_SECONDS,
+        section=_RECORDING,
+        requires=_IN_AUTO,
+        description=Text(
+            "Say nothing for this long and the answer is empty: “No answer”.",
+            "Không nói gì trong khoảng này thì câu trả lời là trống: “Không có câu trả lời”.",
+        ),
+    )
+    end_silence_seconds: float = Field(
+        1.2,
+        ge=0.5,
+        le=3.0,
+        title=Text("End after a pause of", "Kết thúc sau khi ngừng nói"),
+        unit=_SECONDS,
+        section=_RECORDING,
+        requires=_IN_AUTO,
+        description=Text(
+            "A shorter pause is hesitation and your answer goes on; a pause this long ends "
+            "it. Raise it if you are cut off while you think.",
+            "Ngừng ngắn hơn là đang ngập ngừng và câu trả lời vẫn tiếp tục; ngừng lâu bằng "
+            "khoảng này thì kết thúc. Tăng lên nếu bạn bị ngắt khi đang nghĩ.",
+        ),
+    )
+    # At most 30 s of waiting and 90 s of answer: a take stays within the two minutes a manual
+    # recording is capped at (and so under the cloud transcription APIs' 25 MB upload limit).
+    max_duration_seconds: float = Field(
+        60.0,
+        ge=10.0,
+        le=90.0,
+        title=Text("Longest answer", "Câu trả lời dài nhất"),
+        unit=_SECONDS,
+        section=_RECORDING,
+        requires=_IN_AUTO,
+        description=Text(
+            "From the moment you start speaking; then the answer is transcribed, pause or not.",
+            "Tính từ lúc bạn bắt đầu nói; hết khoảng này câu trả lời được chép lời, dù bạn "
+            "ngừng hay chưa.",
+        ),
+    )
+    # A plain ``str`` with ``choices`` (ADR-010); an unknown value reads as medium.
+    sensitivity: str = Field(
+        MEDIUM,
+        title=Text("Sensitivity", "Độ nhạy"),
+        choices=SENSITIVITIES,
+        choice_labels={
+            LOW: Text("Low", "Thấp"),
+            MEDIUM: Text("Medium", "Vừa"),
+            HIGH: Text("High", "Cao"),
+        },
+        section=_RECORDING,
+        requires=_IN_AUTO,
+        description=Text(
+            "How loud you must speak for your answer to start.\n"
+            "• Low: a noisy room; only a clear voice counts.\n"
+            "• High: a quiet voice in a quiet room.",
+            "Bạn phải nói to tới mức nào thì câu trả lời mới bắt đầu.\n"
+            "• Thấp: phòng ồn; chỉ giọng nói rõ mới được tính.\n"
+            "• Cao: giọng nhỏ trong phòng yên tĩnh.",
         ),
     )
     # The two settings below are kept for older builds and read as Voice Answer's first

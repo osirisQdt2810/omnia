@@ -1,4 +1,5 @@
-"""Fakes for Voice Answer's collaborators: the reviewer bridge, the recorder, a provider."""
+"""Fakes for Voice Answer's collaborators: the reviewer bridge, the recorder, a provider, and
+hands-free's listener, audio gate and live microphone."""
 
 from __future__ import annotations
 
@@ -58,6 +59,8 @@ class FakeBridge:
         self.timers: list[tuple[int, Any]] = []
         self.defer = False
         self.deferred: list[tuple[Any, Any, Any]] = []
+        self.holds: list[int] = []
+        self.note_type_name = "Interview"
 
     # --- the ReviewerBridge surface ---
     def current_card(self):
@@ -86,11 +89,17 @@ class FakeBridge:
     def single_shot(self, milliseconds: int, callback) -> None:
         self.timers.append((milliseconds, callback))
 
+    def run_on_main(self, callback) -> None:
+        callback()
+
+    def hold_auto_flip(self, card_id: int) -> None:
+        self.holds.append(card_id)
+
     def has_typing_box(self, card) -> bool:
         return self.box
 
     def note_type(self, card) -> str:
-        return "Interview"
+        return self.note_type_name
 
     def note_fields(self, card) -> dict[str, str]:
         return dict(card.note().items())
@@ -117,6 +126,12 @@ class FakeBridge:
         for ms, callback in list(self.timers):
             if ms == milliseconds:
                 callback()
+
+    def fire_all_timers(self) -> None:
+        """Every timer set so far, in the order it was set (later ones wait for a next call)."""
+        pending, self.timers = self.timers, []
+        for _ms, callback in pending:
+            callback()
 
 
 def _run(op, on_success, on_failure) -> None:
@@ -179,3 +194,89 @@ class FakeSTT:
         if self.error is not None:
             raise self.error
         return Transcript(self.text, 0.9, language or self.detected)
+
+
+class FakeListener:
+    """The turn listener: ``emit`` plays what the detector would post on the main thread."""
+
+    def __init__(self) -> None:
+        self.starts = 0
+        self.stops = 0
+        self.listening = False
+        self.heard_ms = 0
+        self.fail_start: Optional[Exception] = None
+        self.endpointing: Any = None
+        self._on_event: Any = None
+        self._on_error: Any = None
+
+    def start(self, endpointing, on_event, on_error) -> None:
+        if self.fail_start is not None:
+            raise self.fail_start
+        self.starts += 1
+        self.listening = True
+        self.endpointing = endpointing
+        self._on_event, self._on_error = on_event, on_error
+
+    def stop(self) -> None:
+        if self.listening:
+            self.stops += 1
+        self.listening = False
+
+    def emit(self, kind: str, at_ms: int = 0, reason: str = "") -> None:
+        from omnia.plugins.voice_answer.domain.listening.turn_detector import TurnEvent
+
+        self.heard_ms = max(self.heard_ms, at_ms)
+        self._on_event(TurnEvent(kind, at_ms, reason))
+
+    def fail(self, error: Exception) -> None:
+        self._on_error(error)
+
+
+class FakeGate:
+    """The question-audio gate: a test says when the card's own audio starts and ends."""
+
+    def __init__(self, *, quiet: bool = True) -> None:
+        self.quiet = quiet
+        self._on_quiet: Any = None
+        self._on_busy: Any = None
+
+    def subscribe(self, on_quiet, on_busy) -> None:
+        self._on_quiet, self._on_busy = on_quiet, on_busy
+
+    def audio_starts(self) -> None:
+        self.quiet = False
+        self._on_busy()
+
+    def audio_ends(self) -> None:
+        self.quiet = True
+        self._on_quiet()
+
+
+class FakeLiveInput:
+    """The live microphone: ``send`` delivers a chunk as Qt's ``readyRead`` would."""
+
+    def __init__(self, pcm: Any = None) -> None:
+        from omnia.core.audio.pcm_format import PcmFormat
+
+        self.pcm = pcm or PcmFormat(16000, 1)
+        self.active = False
+        self.starts = 0
+        self.stops = 0
+        self.fail_start: Optional[Exception] = None
+        self._on_chunk: Any = None
+
+    def start(self, on_chunk):
+        if self.fail_start is not None:
+            raise self.fail_start
+        self.starts += 1
+        self.active = True
+        self._on_chunk = on_chunk
+        return self.pcm
+
+    def stop(self) -> None:
+        if self.active:
+            self.stops += 1
+        self.active = False
+
+    def send(self, chunk: bytes) -> None:
+        self._on_chunk(chunk)

@@ -12,7 +12,8 @@ whether the answer was right to teach FSRS anything:
 * below -> Again.
 
 Never Easy: covering the key phrases says the answer was complete, not that it was effortless.
-Tier 3's opinion and Tier 2's whole-answer similarity are never graded.
+Tier 3's opinion and Tier 2's whole-answer similarity are never graded. An EMPTY answer (a
+hands-free take that heard nothing in time) is Again, key phrases or not: nothing was recalled.
 """
 
 from __future__ import annotations
@@ -75,5 +76,19 @@ class CoverageGrader:
                 "{summary}; this replaces the button you press.",
                 "{summary}; điểm này thay cho nút bạn nhấn.",
                 summary=report.summary(),
+            ),
+        )
+
+    @staticmethod
+    def empty_status(plugin_id: str, name: str) -> GraderStatus:
+        """An empty answer (a hands-free take that heard nothing): Again, key phrases or not."""
+        return GraderStatus(
+            plugin_id,
+            name,
+            t("Voice", "Nói"),  # i18n: keep
+            t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[EASE_AGAIN]),
+            t(
+                "Nothing was said; this replaces the button you press.",
+                "Bạn không nói gì; điểm này thay cho nút bạn nhấn.",
             ),
         )
