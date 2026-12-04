@@ -41,6 +41,30 @@ class TestReadingTags:
         note = _SPEC.read(1, ["thread::a::b"], {})
         assert not note.in_thread("a")
 
+    def test_with_two_thread_tags_the_first_opens(self):
+        # Anki keeps a note's tags in alphabetical order, so "first" is alphabetical.
+        note = _SPEC.read(1, ["thread::amazon", "thread::google"], {})
+        assert note.thread == "amazon"
+        assert _SPEC.thread_of(["thread::amazon", "thread::google"]) == "amazon"
+
+    def test_with_two_thread_tags_the_note_is_in_both(self):
+        note = _SPEC.read(1, ["thread::amazon", "thread::google"], {})
+        assert note.in_thread("amazon") and note.in_thread("google")
+
+
+class TestTheSearchSuperset:
+    """Anki's ``tag:`` search reads ``_`` and ``*`` as wildcards; the exact match trims it."""
+
+    def test_an_underscore_matches_only_itself(self):
+        lookalike = _SPEC.read(1, ["thread::axb"], {})
+        assert not lookalike.in_thread("a_b")
+        assert _SPEC.read(2, ["thread::a_b"], {}).in_thread("a_b")
+
+    def test_a_star_matches_only_itself(self):
+        lookalike = _SPEC.read(1, ["thread::abc"], {})
+        assert not lookalike.in_thread("a*")
+        assert _SPEC.read(2, ["thread::a*"], {}).in_thread("a*")
+
 
 class TestReadingFields:
     def test_the_answer_falls_back_when_empty(self):

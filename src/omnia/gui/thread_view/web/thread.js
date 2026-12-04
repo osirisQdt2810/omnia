@@ -19,6 +19,9 @@
   var REVEALED = "omnia-tv--revealed";
   // The payload of the card on screen; a reply for an older card is dropped.
   var current = null;
+  // Counts loads: only the reply to the latest one is drawn. A slower, earlier reply arriving
+  // last would otherwise redraw the panel and fold away a "Show the rest" already opened.
+  var loads = 0;
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -151,10 +154,11 @@
 
   function load(root) {
     var asked = current;
+    var token = ++loads;
     var body = root.querySelector(".omnia-tv__body");
     note(body, asked.labels.loading);
     send("omnia:" + PLUGIN + ":load:" + asked.note_id + ":" + asked.side, function (reply) {
-      if (current === asked && rootNode() === root) {
+      if (token === loads && current === asked && rootNode() === root) {
         draw(body, reply, asked.labels);
       }
     });

@@ -244,6 +244,39 @@ class TestThePanel:
             "omnia:thread_view:load:2:answer",
         ]
 
+    def test_the_answer_side_with_show_later_on_has_nothing_to_toggle(self):
+        (shown,) = _run(
+            _render(ANSWER)
+            + _CLICK_BUTTON
+            + f"calls[0].cb({_reply(ANSWER, show_later=True)});"
+            + 'snap("shown");'
+        )
+        assert "Show the rest" not in shown["seen"]
+        assert shown["seen"][-6:] == [
+            "Then",
+            "Turn 3",
+            "Interviewer:",
+            "Questions?",
+            "You:",
+            "Yes.",
+        ]
+
+    def test_a_stale_reply_never_folds_away_what_the_learner_opened(self):
+        # Opened, closed and opened again before the first reply came back: two loads.
+        (state,) = _run(
+            _render(QUESTION)
+            + _CLICK_BUTTON
+            + 'fire(q("omnia-tv__close"), "click");'
+            + _CLICK_BUTTON
+            + f"calls[1].cb({_reply(QUESTION)});"
+            + 'fire(q("omnia-tv__toggle"), "click");'
+            + f"calls[0].cb({_reply(QUESTION)});"
+            + 'snap("after the stale reply");'
+        )
+        assert len(state["calls"]) == 2
+        assert "Hide the rest" in state["seen"]
+        assert "Questions?" in state["seen"]
+
     def test_the_next_card_closes_it_and_a_late_reply_is_dropped(self):
         (late,) = _run(
             _render(QUESTION)

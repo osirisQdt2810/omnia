@@ -77,6 +77,30 @@ class TestConversation:
         turns = Conversation.of("amazon", [*_thread(), other]).turns
         assert 9 not in [p.note_id for t in turns for p in t.parts]
 
+    def test_a_wildcard_lookalike_found_by_the_search_is_left_out(self):
+        # The tag search for thread::a_b also finds thread::axb; only a_b's notes are listed.
+        notes = [
+            _SPEC.read(
+                1, ["thread::a_b", "thread-step::1", "thread-part::1"], {"Answer": "in"}
+            ),
+            _SPEC.read(
+                2,
+                ["thread::axb", "thread-step::1", "thread-part::2"],
+                {"Answer": "out"},
+            ),
+        ]
+        turns = Conversation.of("a_b", notes).turns
+        assert [p.text for t in turns for p in t.parts] == ["in"]
+
+    def test_a_note_with_two_thread_tags_is_listed_in_both(self):
+        both = _SPEC.read(
+            1,
+            ["thread::amazon", "thread::google", "thread-step::1", "thread-part::1"],
+            {"Answer": "shared"},
+        )
+        for thread in ("amazon", "google"):
+            assert Conversation.of(thread, [both]).turns[0].parts[0].text == "shared"
+
     def test_differing_questions_of_one_turn_are_all_kept(self):
         notes = [
             _note(1, "thread-step::1", "thread-part::1", prompt="Q one"),

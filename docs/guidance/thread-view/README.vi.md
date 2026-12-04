@@ -56,6 +56,8 @@ Ba tag đặt một note vào một cuộc hội thoại:
 - **Chỉ note có tag phần mới được liệt kê.** Một note trong cuộc hội thoại mà không có tag đó, như
   thẻ "nói cả câu trả lời" hay thẻ "chọn câu trả lời tốt hơn" cho cùng lượt, không bao giờ được
   liệt kê, nhưng thẻ của nó vẫn hiện nút và tô sáng lượt của nó.
+- Note có hai tag cuộc hội thoại được liệt kê trong cả hai cuộc hội thoại. Nút 💬 của chính nó mở
+  cuộc hội thoại có tag đứng trước theo thứ tự chữ cái, cũng là thứ tự Anki liệt kê tag của note.
 - Note không có tag lượt cũng không được liệt kê; thẻ của nó hiện nút, và ở mặt câu hỏi mọi câu
   trả lời đều bị ẩn.
 - Câu hỏi được đọc từ field **Prompt** và câu trả lời từ **Answer** (hoặc **Back** khi Answer

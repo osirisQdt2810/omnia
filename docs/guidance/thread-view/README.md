@@ -57,6 +57,8 @@ Three tags place a note in a conversation:
 - **Only notes with a part tag are listed.** A note in the thread without one, such as a
   "say the whole answer" or a "pick the better answer" card for the same turn, is never listed,
   but its card still shows the button and highlights its turn.
+- A note with two thread tags is listed in both conversations. Its own 💬 button opens the one
+  whose tag comes first in alphabetical order, the order Anki lists a note's tags in.
 - A note without a turn tag is not listed either; its card shows the button with every answer
   hidden on the question side.
 - The question is read from the **Prompt** field and the answer from **Answer** (or **Back** when
