@@ -74,6 +74,7 @@ def _bundles() -> dict[str, str]:
     # By path: these packages import their Qt windows on import, which the stubs lack.
     gui = Path(omnia.gui.__file__).parent
     sync_html = str(gui / "sync" / "html.py")
+    offer_html = str(gui / "sync" / "offer" / "html.py")
     cultivation_html = str(gui / "cultivation" / "html.py")
 
     return {
@@ -91,7 +92,7 @@ def _bundles() -> dict[str, str]:
             read_assets(ai_html.__file__, "web", names=ai_html._PAGE_JS_PARTS)
         ),
         "sync.js": with_i18n(read_asset(sync_html, "web", "sync.js")),
-        "offer.js": with_i18n(read_asset(sync_html, "web", "offer.js")),
+        "offer.js": with_i18n(read_asset(offer_html, "web", "offer.js")),
         "cultivation.js": with_i18n(
             read_asset(cultivation_html, "web", "cultivation.js")
         ),

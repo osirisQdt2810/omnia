@@ -58,7 +58,7 @@ def _packager(repo: Any) -> Any:
     The repository goes with it because the settings a peer asks for are read from it — they
     cannot ride inside an ``.apkg``, so they travel in the answer that describes one.
     """
-    from omnia.gui.sync.export import build_package
+    from omnia.gui.sync.sharing.export import build_package
 
     def pack(request: Any) -> Any:
         return build_package(request, repo)

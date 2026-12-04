@@ -2,7 +2,7 @@
 
 Everything that decides anything lives in :mod:`omnia.core.sync` and is pure; this owns the
 window and the four ``pycmd`` ops the page sends. The socket's lifetime belongs to
-:mod:`omnia.gui.sync.session`, which outlives this window on purpose.
+:mod:`omnia.gui.sync.sharing.session`, which outlives this window on purpose.
 
 Two things are deliberate about the shape:
 
@@ -31,10 +31,10 @@ from omnia.core.sync import (
     parse_machine_id,
     parse_passcode,
 )
-from omnia.gui.sync import session
-from omnia.gui.sync.collect import inventory_reader
+from omnia.gui.sync.sharing import session
+from omnia.gui.sync.sharing.collect import inventory_reader
 from omnia.gui.sync.html import PanelState, build_sync_html
-from omnia.gui.sync.offer_html import machine_name
+from omnia.gui.sync.offer.html import machine_name
 from omnia.gui.web_dialog import WebDialog
 
 logger = get_logger("sync")
@@ -269,7 +269,7 @@ class SyncDialog(WebDialog):
         QTimer.singleShot(0, lambda: self._open_offer(inventory, self._client))
 
     def _open_offer(self, inventory: Any, client: Any) -> None:
-        from omnia.gui.sync.offer import open_offer_dialog
+        from omnia.gui.sync.offer.dialog import open_offer_dialog
 
         # The client goes with it: the picker is where the copying is started from, and a picker
         # that could only list would have to build a second one from numbers it does not hold.

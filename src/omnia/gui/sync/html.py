@@ -48,9 +48,9 @@ class PanelState:
         status: A sentence about the other machine — the result of the last check, or "".
         connected: Whether ``status`` is a success rather than a failure. What the other
             machine HOLDS is not in here: it opens in its own window
-            (:mod:`omnia.gui.sync.offer_html`), because pairing is done once per pair of machines
-            and picking is the thing somebody comes back to — sharing one panel would scroll the
-            ID and the access code away exactly when they are being read out.
+            (:mod:`omnia.gui.sync.offer.html`), because pairing is done once per pair of
+            machines and picking is the thing somebody comes back to — sharing one panel would
+            scroll the ID and the access code away exactly when they are being read out.
     """
 
     sharing: bool = False
