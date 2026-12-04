@@ -55,9 +55,11 @@ Tailscale" is only said when a mesh-range address AND Tailscale on disk agree (`
 the range is shared address space a phone tether can hand out, so an address alone gets a neutral
 "may already be reachable" line that keeps the install step. A copy of the installer already in the
 temp folder is re-hashed before reuse (the downloader's own reuse is by size). A detection that
-changes neither the row nor the ID does not redraw the pane, so a reopened pane keeps a typed but
-unchecked peer ID and code. `AnkiProgressFeedback` moved to `core/network/progress_feedback.py`
-(shared with piper/kokoro). Rollback: revert the PR.
+moves the ID, and the row's first answer, redraw the pane; every other row update is pushed in
+place (`window.omniaSyncMesh`, via `FrameHost.eval_js`), so a reopened pane keeps a typed but
+unchecked peer ID and code, and a pressed *Check again* always gets its button back.
+`AnkiProgressFeedback` moved to `core/network/progress_feedback.py` (shared with piper/kokoro).
+Rollback: revert the PR.
 
 ---
 

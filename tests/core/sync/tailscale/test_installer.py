@@ -147,8 +147,9 @@ class TestWhichFile:
         with pytest.raises(InstallerError, match="lists no installer"):
             _installer("win32", tmp_path, http=http).resolve()
 
-    def test_a_file_name_with_a_path_in_it_is_refused(self, tmp_path):
-        http = _Http(index={"MacZips": {"universal-package": "../../evil.pkg"}})
+    @pytest.mark.parametrize("name", ["../../evil.pkg", "..", ".", ".hidden.pkg"])
+    def test_a_file_name_that_is_not_a_bare_name_is_refused(self, tmp_path, name):
+        http = _Http(index={"MacZips": {"universal-package": name}})
 
         with pytest.raises(InstallerError, match="lists no installer"):
             _installer("darwin", tmp_path, http=http).resolve()

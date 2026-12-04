@@ -134,6 +134,7 @@ class TailscaleHelper:
     def _on_open(self, _data: dict[str, Any]) -> None:
         status = self._row.status
         if status is None or not status.app:
+            self._update()  # nothing to open: give the pressed button back
             return
         anki_compat.open_local_path(status.app)
         self._update(

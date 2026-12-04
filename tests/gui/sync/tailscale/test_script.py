@@ -53,3 +53,46 @@ class TestTheRowsButtons:
         (calls,) = run_in_page(_script(), "out.push(calls);")
 
         assert calls == []
+
+
+#: The fake DOM parses no markup, so ``outerHTML`` is given just enough to stand in for the
+#: browser here: the element is replaced by a fresh row holding one enabled *Check again*.
+_OUTER_HTML = """
+Object.defineProperty(Node.prototype, "outerHTML", {
+  set: function (markup) {
+    const fresh = document.createElement("div");
+    fresh.id = "sync-mesh";
+    fresh._markup = markup;
+    make(fresh, "button", {"data-mesh": "check"}, "Check again");
+    this.parentNode.insertBefore(fresh, this);
+    this.parentNode.removeChild(this);
+  },
+});
+"""
+
+
+class TestTheRowPushedInPlace:
+    def test_a_pushed_row_replaces_the_old_one_and_its_buttons_work(self, run_in_page):
+        stale, fresh, sent = run_in_page(
+            _ROW,
+            _OUTER_HTML,
+            _script(),
+            'fire(again, "click");',  # disabled, reading "Checking…"
+            'window.omniaSyncMesh("<div id=\\"sync-mesh\\">…</div>");',
+            "calls.length = 0;",
+            'const button = document.querySelector("[data-mesh]");',
+            'fire(button, "click");',
+            "out.push(document.getElementById('sync-mesh') === row, "
+            "!!button.disabled, calls);",
+        )
+
+        assert stale is False  # the old row is gone
+        assert fresh is True  # the new button was bound: pressing it disabled it
+        assert _sent(sent) == [{"plugin": "sync", "op": "mesh-check", "data": {}}]
+
+    def test_a_push_without_a_row_on_the_page_does_nothing(self, run_in_page):
+        (calls,) = run_in_page(
+            _script(), 'window.omniaSyncMesh("<div></div>");', "out.push(calls);"
+        )
+
+        assert calls == []

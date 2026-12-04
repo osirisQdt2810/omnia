@@ -22,6 +22,7 @@ that finds a different best address rebuilds it.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any, Optional
@@ -102,9 +103,8 @@ class SyncPage(EmbeddedPage):
         self._offer: Optional[OfferPage] = None
         self._client: Any = None
         self._state = self._initial_state()
-        # The Tailscale row as last redrawn for it, so a detection that changes nothing redraws
-        # nothing (see `_tailscale_changed`).
-        self._drawn_row = ""
+        # Whether the Tailscale row has had its first answer drawn (see `_tailscale_changed`).
+        self._row_settled = False
         self._tailscale = TailscaleHelper(
             self._tailscale_changed, parent=host.parent_widget
         )
@@ -305,16 +305,20 @@ class SyncPage(EmbeddedPage):
 
     # --- callbacks ---------------------------------------------------------------------
     def _tailscale_changed(self, detected: Optional[TailscaleStatus]) -> None:
-        """Redraw with the Tailscale row's news; after a detection, rebuild a stale ID.
+        """Show the Tailscale row's news; after a detection, rebuild a stale ID.
 
         Built from the addresses the detection already found, so the Qt thread probes nothing.
         Only a NON-empty ID replaces the one on screen: a probe that found no route at all is a
         moment without a network, and the switch's own path already says what to do about that.
 
-        Nothing changed, nothing redrawn. A redraw reloads the whole document, and the pane
-        detects again every time it is reopened: redrawing then would throw away an ID and a
-        code typed into the other computer's boxes but not checked yet — exactly what the frames
-        keep a reopened pane for (``EmbeddedFrames.open``).
+        Only two things redraw the whole page: the ID moving (the card's numbers change), and
+        the row's FIRST answer, which lands while the frame may still be loading — a push into a
+        document that does not exist yet would leave "Checking…" on screen for good, and nobody
+        has typed anything in those few milliseconds. Everything else is pushed into the row in
+        place (:meth:`_push_row`): a redraw reloads the document, and the pane detects again
+        every time it is reopened, so redrawing then would throw away an ID and a code typed into
+        the other computer's boxes but not checked yet. The push happens even when the row did
+        not change, because it is also what gives a pressed *Check again* its button back.
         """
         state = self._state
         if detected is not None and state.sharing:
@@ -325,11 +329,21 @@ class SyncPage(EmbeddedPage):
                 state = replace(
                     state, machine_id=fresh, local_status=_new_id(fresh, detected)
                 )
-        row = self._tailscale.row.html()
-        if state is self._state and row == self._drawn_row:
+        if state is not self._state or not self._row_settled:
+            self._row_settled = True
+            self._show(state)
             return
-        self._drawn_row = row
-        self._show(state)
+        self._push_row()
+
+    def _push_row(self) -> None:
+        """Replace the Tailscale row in the page as it is, leaving every box on it alone."""
+        if self._offer is not None:
+            return  # the picker is on screen; going back draws the row as it is by then
+        self._host.eval_js(
+            "window.omniaSyncMesh && window.omniaSyncMesh("
+            + json.dumps(self._tailscale.row.html())
+            + ");"
+        )
 
     def _show_offer(self, peer_id: str, peer_code: str, inventory: Any) -> None:
         """Remember it connected, and show what the other machine has in this page's place.
