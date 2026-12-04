@@ -14,8 +14,8 @@ import re
 
 import pytest
 
-from omnia.plugins.sample_library.catalog import SampleCatalog
-from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
+from omnia.plugins.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
 from tests.conftest import REPO_ROOT
 
 SHIPPED = REPO_ROOT / "samples"
@@ -278,7 +278,7 @@ class TestNothingPrivateShips:
 
     @pytest.fixture(scope="class")
     def public(self):
-        from omnia.plugins.sample_library.exporter import public_provider_names
+        from omnia.plugins.sample_library.services.exporter import public_provider_names
 
         return public_provider_names()
 
@@ -342,7 +342,7 @@ class TestTheRolesParseWithWordMasterysOwnModel:
     pinned by parsing it with Word Mastery's own settings model."""
 
     def test_written_roles_read_back_as_the_shipped_card_types(self, catalog):
-        from omnia.plugins.sample_library.ledger import WordMasteryRolesLink
+        from omnia.plugins.sample_library.services.ledger import WordMasteryRolesLink
         from omnia.plugins.word_mastery.config import WordMasterySettings
         from tests.plugins.sample_library.library_fakes import FakeRepo
 
@@ -366,7 +366,7 @@ class TestInterviewSpeakingSetsUpMemoryStages:
     pinned by reading it back with Memory Stages' own model."""
 
     def test_roles_and_overlay_read_back_with_word_masterys_model(self, catalog):
-        from omnia.plugins.sample_library.ledger import WordMasteryRolesLink
+        from omnia.plugins.sample_library.services.ledger import WordMasteryRolesLink
         from omnia.plugins.word_mastery.config import WordMasterySettings
         from omnia.plugins.word_mastery.setup_checks import (
             NoteTypeModel,
@@ -532,7 +532,7 @@ class TestInterviewSpeakingFigure:
                 assert not ("tts" in tag and "Figure" in tag), (template.name, tag)
 
     def test_an_update_adds_the_figure_and_writes_no_note(self, sample):
-        from omnia.plugins.sample_library.installer import InstallMode, SampleInstaller
+        from omnia.plugins.sample_library.services.installer import InstallMode, SampleInstaller
         from tests.plugins.sample_library.library_fakes import FakeCollection
 
         col = FakeCollection()

@@ -9,17 +9,17 @@ from __future__ import annotations
 import pytest
 
 from omnia.core import i18n
-from omnia.plugins.sample_library.catalog import SampleCatalog, WordMasteryRoles
-from omnia.plugins.sample_library.installer import InstallMode
-from omnia.plugins.sample_library.ledger import (
+from omnia.plugins.sample_library.domain.catalog import SampleCatalog, WordMasteryRoles
+from omnia.plugins.sample_library.services.installer import InstallMode
+from omnia.plugins.sample_library.services.ledger import (
     InstalledRecord,
     InstallLedger,
     SampleStatus,
     WordMasteryRolesLink,
 )
-from omnia.plugins.sample_library.library import SampleLibrary
-from omnia.plugins.sample_library.note_type import NoteTypeNames
-from omnia.plugins.sample_library.tools import ToolChange, UserToolFolder, fingerprint
+from omnia.plugins.sample_library.services.library import SampleLibrary
+from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
+from omnia.plugins.sample_library.services.tools import ToolChange, UserToolFolder, fingerprint
 from tests.plugins.sample_library.library_fakes import (
     FakeCollection,
     FakeRepo,
@@ -306,7 +306,7 @@ class TestWordMasteryOverlayKeys:
 
     def test_the_restated_keys_are_word_masterys_own(self):
         # ADR-027: the library restates the overlay keys instead of importing them.
-        from omnia.plugins.sample_library.catalog import (
+        from omnia.plugins.sample_library.domain.catalog import (
             OVERLAY_SWITCH_KEY,
             OVERLAY_TEMPLATES_KEY,
             OVERLAY_TEXT_KEYS,
