@@ -12,14 +12,14 @@ from typing import Any, Optional
 
 from omnia.core.i18n import Text
 from omnia.core.network.http import DEFAULT_HTTP_CLIENT, HttpClient
-from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.llm.gemini import GeminiProvider
-from omnia.core.providers.llm.registry import register_llm
 from omnia.core.providers.endpoints.token_source import (
     TokenSource,
     resolve_token_source,
     service_account_project,
 )
+from omnia.core.providers.errors import ProviderError
+from omnia.core.providers.llm.gemini import GeminiProvider
+from omnia.core.providers.llm.registry import register_llm
 
 
 @register_llm("gemini_vertex")

@@ -17,6 +17,7 @@ from omnia.core.config.models import (
     TTSSettings,
     VietTTSSettings,
 )
+from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
 from omnia.core.providers.views.accounts import (
     KEY_CARD_SPECS,
     canonical_llm_provider,
@@ -28,7 +29,6 @@ from omnia.core.providers.views.accounts import (
     merge_usage,
     stt_options,
 )
-from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
 from tests.conftest import REPO_ROOT, FakeHttpClient
 
 
