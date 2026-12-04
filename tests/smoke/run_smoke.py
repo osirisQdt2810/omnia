@@ -329,8 +329,10 @@ class OmniaSmoke:
         developer's live ``config/providers.toml`` and can never write to it. This harness
         exercises wiring, not credentials, and no step may start billing an API key.
 
-        The two writes make otherwise environment-dependent steps deterministic — see
-        :func:`_free_port` and :func:`_check_overdue_guard_caps_a_grade`.
+        The first two writes make otherwise environment-dependent steps deterministic — see
+        :func:`_free_port` and :func:`_check_overdue_guard_caps_a_grade`. The third turns on
+        Display Interval's label: it is a setting now (ADR-041), always running and drawing
+        nothing until "Show the interval" is on, and its step draws the label.
         """
         config_dir = workdir / "config"
         config_dir.mkdir(parents=True, exist_ok=True)
@@ -339,6 +341,7 @@ class OmniaSmoke:
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.update_section("overdue_guard", {"force_again_after_days": 0})
         repo.update_section("word_lookup", {"port": _free_port()})
+        repo.update_section("display_interval", {"show_interval": True})
         return repo
 
     def _install_grade_recorder(self) -> None:
@@ -936,6 +939,29 @@ def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
     SettingsDialog(smoke.manager, None)
 
 
+def _check_grading_settings_window(smoke: OmniaSmoke) -> None:
+    """Grading's settings window, built on real Qt: one tab per setting, Save keeps them.
+
+    Display Interval and Grading Status are settings, not features (ADR-041): no card, a tab
+    each. A save through the window's own op writes the tab and re-applies its plugin.
+    """
+    from omnia.gui.settings.category_window.dialog import CategorySettingsDialog
+
+    window = CategorySettingsDialog(smoke.manager, "Grading", None)
+    try:
+        tabs = [plugin.id for plugin in window._tabs()]
+        assert tabs == ["display_interval", "grading_status"], tabs
+        answer = window._on_save_sections(
+            {"sections": {"display_interval": {"show_interval": True}}}
+        )
+        assert answer == {}, answer
+        assert smoke.repo.feature_settings("display_interval").show_interval is True
+        assert smoke.manager.is_active("display_interval")
+    finally:
+        window.close()
+    print(f"     tabs: {tabs}")
+
+
 def _check_every_plugin_disables(smoke: OmniaSmoke) -> None:
     """Untick everything: a disabled feature must leave NO trace behind.
 
@@ -997,6 +1023,7 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("Configure dialog for EVERY plugin", _check_every_configure_dialog),
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
+    ("settings · Grading's settings window", _check_grading_settings_window),
     ("disable EVERY plugin (no trace left)", _check_every_plugin_disables),
 )
 

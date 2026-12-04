@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import html
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from itertools import groupby
 
@@ -127,12 +127,15 @@ def status_text(*, enabled: bool, active: bool) -> str:
 
 def category_models(
     groups: list[tuple[str, list[PluginCardModel]]],
+    settings_categories: Collection[str] = (),
 ) -> list[CategoryModel]:
     """Resolve grouped cards into ordered category view-models.
 
     Args:
         groups: Sections as ``[(group_name, [PluginCardModel])]`` in display order (what
             :func:`omnia.core.manager.group_plugins` produces).
+        settings_categories: The groups that have settings sections; each gets
+            :data:`CATEGORY_SETTINGS_ACTION` after its own actions.
 
     Returns:
         One :class:`CategoryModel` per group, in the same order, each carrying the group's
@@ -144,20 +147,28 @@ def category_models(
             name=name,
             style=category_style(name),
             cards=cards,
-            actions=CATEGORY_ACTIONS.get(name, ()),
+            actions=(
+                *CATEGORY_ACTIONS.get(name, ()),
+                *((CATEGORY_SETTINGS_ACTION,) if name in settings_categories else ()),
+            ),
         )
         for index, (name, cards) in enumerate(groups)
     ]
 
 
 def build_settings_html(
-    groups: list[tuple[str, list[PluginCardModel]]], *, dark: bool, view: str = ""
+    groups: list[tuple[str, list[PluginCardModel]]],
+    *,
+    dark: bool,
+    view: str = "",
+    settings_categories: Collection[str] = (),
 ) -> str:
     """Build the full settings page HTML, in Omnia's current language.
 
     Args:
         groups: Sections as ``[(group_name, [PluginCardModel])]`` in display order.
         dark: Render the dark palette (Anki night mode) when True, else the light palette.
+        settings_categories: The groups whose category opens a settings window (ADR-041).
         view: The ``data-category`` handle of the category to open on, or ``""`` for the
             landing grid — so switching the language keeps the reader where they were. A
             handle the page does not render opens the landing.
@@ -165,7 +176,7 @@ def build_settings_html(
     Returns:
         A complete, self-contained HTML document string.
     """
-    categories = category_models(groups)
+    categories = category_models(groups, settings_categories)
     shown = view if any(category.key == view for category in categories) else ""
     views = "\n".join(
         _category_view_html(category, shown=category.key == shown)
@@ -295,29 +306,9 @@ HEADER_ACTIONS: tuple[tuple[str, str, CategoryStyle], ...] = (
 #: reachable with all of them switched off. Keyed by the group NAME (what a plugin declares);
 #: the op is answered by ``SettingsDialog.HANDLERS`` like a header action's.
 #:
-#: Grading's opens the settings of Grading Status, which is always on and so has no card to
-#: carry a Configure… button: the label explains how that category's features combine. Its
-#: handler answers with the same panel payload Configure… does, and the page draws it in place.
+#: A category with settings sections gets :data:`CATEGORY_SETTINGS_ACTION` besides, derived from
+#: the registry rather than listed here.
 CATEGORY_ACTIONS: dict[str, tuple[tuple[str, str, CategoryStyle], ...]] = {
-    "Grading": (
-        (
-            "grading-status",
-            Text("Grading status", "Trạng thái chấm điểm"),
-            CategoryStyle(
-                icon=(
-                    "M12 3v18 M7 21h10 M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2 "
-                    "M2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z "
-                    "M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z"
-                ),  # scales, as on the label
-                blurb=Text(
-                    "Show or hide the reviewer's grading label, and choose its corner.",
-                    "Hiện hoặc ẩn nhãn chấm điểm trong màn hình ôn, và chọn góc của nó.",
-                ),
-                accent_from="#10b981",
-                accent_to="#22d3ee",
-            ),
-        ),
-    ),
     "AI": (
         (
             "ai-settings",
@@ -337,6 +328,27 @@ CATEGORY_ACTIONS: dict[str, tuple[tuple[str, str, CategoryStyle], ...]] = {
         ),
     ),
 }
+
+
+#: The "Settings" button of a category that has settings sections — plugins that are settings
+#: rather than features (ADR-041). It opens that category's settings window, one tab per
+#: section; the button names its category (``data-for``), which the page sends with the op.
+CATEGORY_SETTINGS_ACTION: tuple[str, str, CategoryStyle] = (
+    "category-settings",
+    Text("Settings", "Cài đặt"),
+    CategoryStyle(
+        icon=(
+            "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 "
+            "M1 14h6 M9 8h6 M17 16h6"
+        ),  # sliders
+        blurb=Text(
+            "Settings that apply to every card, each on its own tab.",
+            "Các cài đặt áp dụng cho mọi thẻ, mỗi cài đặt một tab.",
+        ),
+        accent_from="#64748b",
+        accent_to="#94a3b8",
+    ),
+)
 
 
 def _header_actions_html() -> str:
@@ -373,8 +385,13 @@ def _language_switch_html() -> str:
     )
 
 
-def _header_action_html(op: str, label: str, style: CategoryStyle) -> str:
+def _header_action_html(
+    op: str, label: str, style: CategoryStyle, *, target: str = ""
+) -> str:
     """One header button: its icon, its name, and the op it sends.
+
+    ``target`` is the group a category's button belongs to, sent with its op as ``category``
+    (``data-for``), so one op serves every category that has the button.
 
     Marked ``data-action`` rather than ``data-category`` because the JS pairs a category handle
     with the section carrying the same one — an action wearing a category attribute would look
@@ -383,8 +400,9 @@ def _header_action_html(op: str, label: str, style: CategoryStyle) -> str:
     No ``title`` attribute: the page bans raw browser tooltips (unstyled, slow and untouchable),
     and this button carries its name in the open anyway.
     """
+    target_attr = f' data-for="{html.escape(target)}"' if target else ""
     return (
-        f'<button type="button" class="omnia-action" data-action="{op}" '
+        f'<button type="button" class="omnia-action" data-action="{op}"{target_attr} '
         f"{_style_vars(style, None)}>"
         # The fill sits BEHIND the label and is driven by one custom property. A separate
         # progress bar would need somewhere to live on a header row that has no room for one,
@@ -483,7 +501,7 @@ def _category_actions_html(category: CategoryModel) -> str:
     return (
         '<div class="omnia-cat-actions">'
         + "".join(
-            _header_action_html(op, label, style)
+            _header_action_html(op, label, style, target=category.name)
             for op, label, style in category.actions
         )
         + "</div>"

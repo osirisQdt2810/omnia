@@ -1,0 +1,21 @@
+/* ======================================================================================
+   A category's settings window (ADR-041). It is drawn on the settings page's own sheet, so its
+   fields look exactly as a feature's panel does; this adds only the tabs.
+   ====================================================================================== */
+
+.omnia-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 14px; }
+.omnia-tab {
+  padding: 7px 15px; font: inherit; font-size: 13px; font-weight: 650; color: var(--muted);
+  cursor: pointer; border-radius: 999px; border: 1px solid var(--card-border);
+  background: var(--card-top);
+  transition: border-color .15s ease, color .15s ease;
+}
+.omnia-tab:hover { border-color: var(--cat-from); color: var(--fg); }
+.omnia-tab[aria-selected="true"] {
+  color: #fff; border-color: transparent;
+  background: linear-gradient(135deg, var(--cat-from), var(--cat-to));
+}
+.omnia-tab:focus-visible { outline: 2px solid var(--cat-from); outline-offset: 2px; }
+.omnia-tab-panel[hidden] { display: none; }
+.omnia-tab-intro { display: flex; align-items: center; gap: 12px; margin: 0 2px 12px; }
+.omnia-tab-desc { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: 13px; }

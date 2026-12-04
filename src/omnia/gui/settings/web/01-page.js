@@ -137,11 +137,13 @@
   // Bound by the ATTRIBUTE, not by the button class, so moving one of these somewhere else on
   // the page cannot quietly disconnect it — which is exactly what happened when the Sync tile
   // became a header button and the tile handler stopped seeing it.
-  // Most open a window and answer nothing. One that opens a feature's settings (the Grading
-  // category's "Grading status") is answered like Configure…, and its panel is drawn in place.
+  // They open a window and answer nothing; one answered with a panel payload has it drawn in
+  // place, like Configure…. A category's button names its category (`data-for`), which goes
+  // with the op, so one op serves every category that has the button.
   document.querySelectorAll("[data-action]").forEach(function (button) {
     button.addEventListener("click", function () {
-      send(button.getAttribute("data-action"), {}, function (payload) {
+      const data = {category: button.getAttribute("data-for") || ""};
+      send(button.getAttribute("data-action"), data, function (payload) {
         if (payload && payload.fields) {
           openConfig(payload, button);
         }

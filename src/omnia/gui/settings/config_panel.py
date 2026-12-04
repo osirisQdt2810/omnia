@@ -41,8 +41,10 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import tr
+from omnia.core.logging import get_logger
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from omnia.core.config import ConfigRepository
     from omnia.core.plugin import ConfigField
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
 
@@ -77,6 +79,8 @@ CONTROLS = (
     "shortcut",
     "picker",
 )
+
+logger = get_logger()
 
 #: How a stored shortcut reads on screen, when the host has no better way (and in tests): as
 #: stored. The settings dialog passes Qt's, which writes ⇧⌘R on macOS.
@@ -329,6 +333,23 @@ def _fallback(field: ConfigField) -> Any:
     except (TypeError, ValueError):
         pass
     return {"bool": False, "int": 0, "float": 0.0}.get(field.kind, "")
+
+
+def stored_values(repo: ConfigRepository, plugin_id: str) -> dict[str, Any]:
+    """What a plugin's settings form starts from: its typed settings, or the raw section.
+
+    An unparseable section — written by an older build, hand-edited, or carried in by sync —
+    makes ``feature_settings`` raise for the WHOLE section. Refusing to open the form then is
+    what turns that into a dead button with no message and no way back, so the stored values
+    are shown raw instead, and the offending field can be corrected in the form that will then
+    refuse to save it wrong again.
+    """
+    try:
+        settings = repo.feature_settings(plugin_id)
+    except Exception:
+        logger.exception("settings: %s has an unreadable section", plugin_id)
+        return repo.raw_section(plugin_id)
+    return settings.dict() if settings is not None else {}
 
 
 def panel_payload(

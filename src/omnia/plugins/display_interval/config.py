@@ -16,9 +16,23 @@ from omnia.core.i18n import Text
 class DisplayIntervalSettings(PersistedModel):
     """Settings for the next-interval grading-bar label."""
 
+    # Where the old card switch went (``DisplayIntervalPlugin.switch_setting``, ADR-041): until
+    # it is saved, it reads the old ``[plugins.display_interval] enabled`` flag, so whoever had
+    # the feature on keeps the label and whoever never turned it on does not get it.
+    show_interval: bool = Field(
+        False,
+        title=Text("Show the interval", "Hiện interval"),
+        description=Text(
+            "Show, on the answer side, when the card comes back if you press Good.\n"
+            "• Off: no label, and nothing is handed to card templates.",
+            "Hiện ở mặt đáp án khi nào thẻ quay lại nếu bạn nhấn Good.\n"
+            "• Tắt: không có nhãn, và không đưa gì cho card template.",
+        ),
+    )
     text_color: str = Field(
         "#c62828",
         title=Text("Text color", "Màu chữ"),
+        requires="show_interval",
         description=Text(
             'Colour of the "interval: X" label shown in the grading bar.\n'
             "• Appears on the answer side, at the bottom-right of the "
@@ -34,6 +48,7 @@ class DisplayIntervalSettings(PersistedModel):
     expose_to_templates: bool = Field(
         True,
         title=Text("Expose to card templates", "Đưa vào card template"),
+        requires="show_interval",
         description=Text(
             "Give card templates the predicted next interval as `window.omniaIntervals`.\n"
             "• On: the answer side gets {next_seconds, next_days, next_label, current_days}\n"

@@ -21,6 +21,36 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Grading settings window: Display Interval and Grading Status become settings
+
+**What:** The Grading category's header has a **Settings** button that opens a separate window, like
+the AI "Settings" one, with one tab per setting that is not a feature: Grading Status and Display
+Interval (ADR-041). `FeaturePlugin.settings_section` marks such a plugin (always on, with a
+`switch_setting`); `CategorySettings` derives the categories and tabs from the registry; the page
+derives the button (`category-settings`), and the window draws each tab with the settings page's
+own form script (`FORM_JS_PARTS`, split out as `05-form.js`). Save sends only changed tabs and writes
+none if one is refused (`save-sections`). Display Interval leaves the Reviewing grid: its switch
+became `show_interval`, read from the old `[plugins.display_interval] enabled` until saved. The
+old "Grading status" button is gone.
+**Why:** A plugin is a feature that applies to every note type and is switched on; Display
+Interval and Grading Status are ways of showing the grade, so they are settings, reached where the
+grading features are, and the window grows by a tab per setting.
+**Files:** `core/plugin.py` (`settings_section`); `gui/settings/category_window/{sections,html,dialog}.py`
++ `web/{window.html,window.css,01-window.js,09-window.js}`; `gui/settings/{html,dialog,config_panel}.py`
+(derived action, op, `stored_values`); `gui/settings/web/{03-controls,05-form,06-panel}.js`;
+`plugins/display_interval/{__init__,config}.py`, `plugins/grading_status/__init__.py`;
+`config/{features,omnia}.example.toml`; guides (display-interval, grading-status, EN + VI),
+`docs/guide.md`; tests under `tests/gui/settings/category_window/`,
+`tests/plugins/display_interval/test_config.py`; `tests/smoke/run_smoke.py`.
+**How to verify:** `pytest tests/gui/settings tests/plugins/display_interval -q`; the smoke harness
+step "settings · Grading's settings window". In Anki: Tools → Omnia → Grading → Settings → Display
+Interval → Show the interval → Save; show an answer.
+**Notes / rollback:** Nothing stored was renamed or rewritten, so a revert restores the old card
+and button; a saved `show_interval` is then an unused key (kept, ADR-010). The window answers no
+`capture-shortcut` yet (a test refuses a shortcut in a section until it does).
+
+---
+
 ## 2026-12-04 — Settings controls declared by the schema: sections, dependent fields, recorded shortcuts
 
 **What:** A plugin's settings model now says more than its field types. `ConfigField` gained
