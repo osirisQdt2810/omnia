@@ -177,12 +177,12 @@ the card turns over, Auto Flip grades it after the answer's delay, and the next 
     the service's model name there (for example `whisper-1`).
 - With these, your recording is sent to that service.
 
-## Example
+### Example
 
-The card asks *Describe your morning routine.* Its key phrases are
-`wake up || have breakfast || take the bus || listen to a podcast`. You say "I wake up around
-seven, eat breakfast quickly and then I take the bus to work". The back shows **3/4 key phrases
-(75%)**, with *listen to a podcast* marked as missed.
+A speaking card asks *Describe your morning routine.* Its `KeyPhrases` field holds
+`wake up || have breakfast || take the bus || listen to a podcast`. You press **Ctrl+Shift+R** and
+say "I wake up around seven, eat breakfast quickly and then I take the bus to work". The back
+shows **3/4 key phrases (75%)**, with *listen to a podcast* marked as missed.
 
 ## Speaking cards: what is checked
 

@@ -103,9 +103,10 @@ hiện bên cạnh **Lưu**. Nhấn **Lưu** (`Ctrl+S`, `⌘S` trên macOS) đ�
 - Khi bạn gửi một từ từ clipper, một thông báo nhỏ cho biết việc tạo đã bắt đầu. Bản tóm tắt ở cuối
   được giữ lâu hơn khi có gì đó bị lỗi hoặc bị chặn.
 
-## Ví dụ
+### Ví dụ
 
-Bạn gõ `resilient` rồi nhấn ✨. Vài giây sau note có:
+Với nhiều field hơn bảng ở bước 3 một chút, bạn thêm một note chỉ có `resilient` rồi nhấn ✨.
+Vài giây sau note có:
 
 | Field | Được điền |
 |---|---|

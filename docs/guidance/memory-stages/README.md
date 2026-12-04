@@ -137,20 +137,21 @@ After you save:
 - Until a note type is added, nothing is locked or held back. Templates of every note type still
   receive each card's own stage.
 
-## Example
+### Example
 
-A *Phrasal Verbs* note shows the meaning *to stop trying to do something*, and you must recall
-`give up`. With **Phrasal** as the answer field:
+Say you saved a *Phrasal Verbs* note type with **Phrasal** as its answer field. One of its notes
+shows the meaning *to stop trying to do something*, and you must recall `give up`:
 
 | When | Your chance of recall | How the card asks |
 |---|---|---|
-| Day one | new card | **choice**: four buttons, *give up*, *give in*, *take up*, *find out* (as in the picture above) |
+| Day one | new card | **choice**: four buttons, *give up*, *give in*, *take up*, *find out* (as in the picture at the top of *What it does*) |
 | After a long break | between 75% and 90% | **cued**: a hint, *g___ u_* (or your cue field, such as *từ bỏ*) |
 | Once you know it well | 90% and above | **produce**: an empty box; you type it yourself |
 
 Meanwhile its relation card (*give in*, *give out*, *give away*: what does each mean?) stays
 locked until *give up* is secure. The full day-by-day picture is in
-[Example: a Phrasal Verbs note type](#example-a-phrasal-verbs-note-type) below.
+[Example: a Phrasal Verbs note type](#example-a-phrasal-verbs-note-type), under *Use it for any
+note type*.
 
 ## Watch out
 

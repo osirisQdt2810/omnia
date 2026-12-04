@@ -60,10 +60,11 @@ Chế độ **Bán tự động** (*Chế độ* trên trang của nó) để c�
 `Enter` hoặc `Space`, sau đó đáp án được chấm Good khi hết khoảng chờ của đáp án. Khi đó dòng thời
 gian vẽ câu hỏi bằng nét đứt: nó chờ bạn, không chờ đồng hồ.
 
-## Ví dụ
+### Ví dụ
 
-Chế độ *Tự động*, 4 giây ở câu hỏi, 2 giây ở đáp án, **Chờ audio của thẻ** đang bật. Mặt trước phát một
-từ dài 3 giây, mặt sau phát một câu dài 5 giây:
+Trở lại chế độ *Tự động*, giả sử câu hỏi hiện trong 4 giây và đáp án trong 2 giây, với **Chờ audio
+của thẻ** đang bật. Một thẻ hiện ra, mặt trước phát một từ dài 3 giây, mặt sau phát một câu dài
+5 giây:
 
 | Thời điểm | Chuyện gì xảy ra |
 |---|---|

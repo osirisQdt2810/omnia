@@ -65,10 +65,11 @@ over, and a few seconds later answers **Good**.
 `Enter` or `Space`, and the answer is then graded Good after the answer delay. The timeline then
 draws the question dashed: it waits for you, not for a timer.
 
-## Example
+### Example
 
-Mode *Auto*, 4 seconds on the question, 2 seconds on the answer, **Wait for the card's audio** on. The front
-plays a 3-second word, the back a 5-second sentence:
+Back in *Auto* mode, say the question is shown for 4 seconds and the answer for 2, with **Wait for
+the card's audio** on. A card comes up whose front plays a 3-second word and whose back plays a
+5-second sentence:
 
 | Time | What happens |
 |---|---|

@@ -82,13 +82,15 @@ The score falls into four bands, low to high. Each band always gives the same gr
 - **Keyboard:** with a handle selected, the arrow keys move it one step, Page Up / Page Down ten
   steps.
 
-## Example
+### Example
 
 The card asks for the word meaning *to make someone extremely interested*. You type `fasinate`:
-that is 89% right, so Typing Accuracy grades it **Good**, whichever button you or Auto Flip press.
+that is 89% right, so with the default marks Typing Accuracy grades it **Good**, whichever button
+you or Auto Flip press.
 Type `fasc` instead and it is graded **Hard**.
 
-With a pass mark of `0.70`, an Easy mark of `0.95` and no Again band, on the word `necessary`:
+Now add an Easy band from `0.95` (see *Set the bands*), keeping the pass mark at `0.70` and no
+Again band. On the word `necessary`:
 
 | You type | Score | Grade |
 |---|---|---|

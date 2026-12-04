@@ -51,9 +51,9 @@ A card counts as **overdue** when both are true:
 
 "Days late" counts from the card's due date, so a card reviewed on time is 0 days late.
 
-## Example
+### Example
 
-With the defaults (ratio `0.8`, min days `2`):
+That rule with the defaults (ratio `0.8`, min days `2`):
 
 | Interval | Days late | Days late ÷ interval | Overdue? |
 |---|---|---|---|
@@ -66,7 +66,7 @@ With the defaults (ratio `0.8`, min days `2`):
   bring it back in about 3 days, which is under 7, so the grade stays **Hard**.
 - **The 10-day card, 8 days late:** Hard would usually schedule it more than 7 days out, so the
   grade becomes **Again** and the card is relearned. Switch **Again when Hard would wait over**
-  off (*Never*) and it would stay Hard (as in the picture above).
+  off (*Never*) and it would stay Hard (as in the picture at the top of *What it does*).
 
 ## Watch out
 

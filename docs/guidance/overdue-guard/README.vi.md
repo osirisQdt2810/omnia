@@ -49,9 +49,9 @@ Một thẻ được tính là **quá hạn** khi cả hai điều sau đều đ
 
 "Số ngày trễ" tính từ ngày đến hạn của thẻ, nên thẻ ôn đúng hạn là trễ 0 ngày.
 
-## Ví dụ
+### Ví dụ
 
-Với giá trị mặc định (tỉ lệ `0.8`, số ngày tối thiểu `2`):
+Quy tắc đó với giá trị mặc định (tỉ lệ `0.8`, số ngày tối thiểu `2`):
 
 | Interval | Số ngày trễ | Số ngày trễ ÷ interval | Quá hạn? |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Với giá trị mặc định (tỉ lệ `0.8`, số ngày tối thiểu `2`):
   sau khoảng 3 ngày, dưới 7, nên điểm giữ là **Hard**.
 - **Thẻ 10 ngày, trễ 8 ngày:** Hard thường xếp lịch thẻ xa hơn 7 ngày, nên điểm thành **Again** và
   thẻ được học lại. Tắt **Again khi Hard vẫn chờ quá** (*Không bao giờ*) thì thẻ sẽ giữ ở Hard
-  (như trong hình trên).
+  (như trong hình ở đầu *Tác dụng*).
 
 ## Lưu ý
 

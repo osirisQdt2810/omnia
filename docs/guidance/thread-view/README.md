@@ -72,6 +72,33 @@ Press **Save**. The button follows from the next card.
 
 If the panel is open when you show the answer, it stays open and now shows this card's answer.
 
+### Example
+
+An interview with three turns, the second answer split in two, tagged as *How the tags work*
+explains:
+
+| Note | Tags | Prompt | Answer |
+|---|---|---|---|
+| 1 | `thread::mock-01` `thread-step::1` `thread-part::1` | Why do you want to join us? | Because I like building for customers. |
+| 2 | `thread::mock-01` `thread-step::2` `thread-part::1` | Tell me about a project you led. | Last year I led a migration… |
+| 3 | `thread::mock-01` `thread-step::2` `thread-part::2` | Tell me about a project you led. | In the end we cut costs by a third. |
+| 4 | `thread::mock-01` `thread-step::2` | Tell me about a project you led. | (the whole answer, to say in one go) |
+| 5 | `thread::mock-01` `thread-step::3` `thread-part::1` | Do you have questions for us? | What does a first week look like? |
+
+Reviewing note 3 on the question side, the panel shows:
+
+> **Turn 1** · Interviewer: Why do you want to join us? · You: Because I like building for
+> customers.
+>
+> **Turn 2** (highlighted) · Interviewer: Tell me about a project you led. · You: Last year I led
+> a migration…
+>
+> **Show the rest**
+
+Part 1 of turn 2 is shown, because it comes before this card's part. Part 2 (this card's answer)
+and turn 3 wait behind **Show the rest**. Note 4 is never listed, but on its card the button shows
+the same conversation with all of turn 2's answer hidden until you show it.
+
 ## How the tags work
 
 Three tags place a note in a conversation:
@@ -95,32 +122,6 @@ Three tags place a note in a conversation:
   Answer is empty), unless you picked other fields for the note's note type. A thread may mix
   note types: each note is read with its own note type's fields. Fields are shown as plain text:
   formatting, images and sounds are left out.
-
-## Example
-
-An interview with three turns, the second answer split in two:
-
-| Note | Tags | Prompt | Answer |
-|---|---|---|---|
-| 1 | `thread::mock-01` `thread-step::1` `thread-part::1` | Why do you want to join us? | Because I like building for customers. |
-| 2 | `thread::mock-01` `thread-step::2` `thread-part::1` | Tell me about a project you led. | Last year I led a migration… |
-| 3 | `thread::mock-01` `thread-step::2` `thread-part::2` | Tell me about a project you led. | In the end we cut costs by a third. |
-| 4 | `thread::mock-01` `thread-step::2` | Tell me about a project you led. | (the whole answer, to say in one go) |
-| 5 | `thread::mock-01` `thread-step::3` `thread-part::1` | Do you have questions for us? | What does a first week look like? |
-
-Reviewing note 3 on the question side, the panel shows:
-
-> **Turn 1** · Interviewer: Why do you want to join us? · You: Because I like building for
-> customers.
->
-> **Turn 2** (highlighted) · Interviewer: Tell me about a project you led. · You: Last year I led
-> a migration…
->
-> **Show the rest**
-
-Part 1 of turn 2 is shown, because it comes before this card's part. Part 2 (this card's answer)
-and turn 3 wait behind **Show the rest**. Note 4 is never listed, but on its card the button shows
-the same conversation with all of turn 2's answer hidden until you show it.
 
 ## Watch out
 
