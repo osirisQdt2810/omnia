@@ -32,11 +32,11 @@ import os
 import threading
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.core.providers.llm.base import LLMProvider, PromptParts
+from omnia.core.providers.llm.base import LLMProvider, PromptParts, StreamChunk
 from omnia.core.providers.tts.base import TTSProvider
 from omnia.core.providers.tts.speed import NORMAL
 
@@ -526,6 +526,51 @@ class RecordingLLMProvider(LLMProvider):
             usage=usage,
         )
         return result, usage
+
+    def stream_text(
+        self,
+        parts: PromptParts,
+        *,
+        system: Optional[str] = None,
+        temperature: Optional[float] = _RECORDED_TEMPERATURE,
+        max_tokens: Optional[int] = None,
+    ) -> Iterator[StreamChunk]:
+        """Forward a streamed generation, recording it ONCE when the stream ends (ADR-050).
+
+        Forwarded explicitly, like :meth:`generate_cached_text`: the base default would run a
+        buffered call through this wrapper and never enter the wrapped provider's streaming
+        override. The row is written when the stream finishes OR when the reader stops early
+        (closing this generator — a learner's Stop), counting the text that actually arrived:
+        the provider was paid for it either way. A stream that fails records nothing, exactly as
+        a failed buffered call records nothing.
+        """
+        stream = self._wrapped.stream_text(
+            parts, system=system, temperature=temperature, max_tokens=max_tokens
+        )
+        out_chars = 0
+        usage: Optional[dict[str, int]] = None
+        failed = False
+        try:
+            for chunk in stream:
+                out_chars += len(chunk.text)
+                usage = chunk.usage if chunk.usage is not None else usage
+                yield chunk
+        except Exception:
+            failed = True
+            raise
+        finally:
+            close = getattr(stream, "close", None)
+            if callable(close):
+                close()
+            if not failed:
+                self.last_usage = usage
+                self._record(
+                    kind="text",
+                    model=self._model,
+                    in_chars=len(parts.joined()) + len(system or ""),
+                    out_chars=out_chars,
+                    usage=usage,
+                )
 
     def generate_image(self, prompt: str, *, size: str = "1024x1024") -> bytes:
         result, usage = self._wrapped.generate_image_with_usage(prompt, size=size)
