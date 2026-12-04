@@ -7,29 +7,25 @@ bạn nhìn thấy được lớn lên, gọi tên theo một thang bạn đã q
 
 ## Tác dụng
 
-- **Hai cấp độ thay đổi mỗi ngày:** trình độ **tiếng Anh** của bạn, tính từ vốn từ vựng trong Anki,
-  và trình độ **DSA**, tính từ repository `dsa-journey` của bạn. Mỗi cấp độ là một con số tăng lên khi
-  bạn luyện tập thật sự và giảm xuống khi bạn ngừng.
-- **Được gọi tên hai lần:** tiếng Anh theo cấp CEFR (A1 tới C2), DSA theo bậc rating giống LeetCode,
-  và cả hai theo cảnh giới tu luyện (Luyện Khí, Trúc Cơ, Kim Đan, …).
-- **Chỉ đọc.**
-  - **Từ vựng** đọc toàn bộ bộ sưu tập của bạn. Cultivation không bao giờ thay đổi thẻ, note hay deck
-    nào.
-  - **DSA** đọc một file nhỏ mà `dsa-journey` ghi ra mỗi lần bạn chạy lệnh `/commit-progress` của nó.
+- **Một cấp độ thay đổi mỗi ngày:** trình độ **tiếng Anh** của bạn, tính từ vốn từ vựng trong Anki.
+  Đó là một con số tăng lên khi bạn luyện tập thật sự và giảm xuống khi bạn ngừng.
+- **Được gọi tên hai lần:** theo cấp CEFR (A1 tới C2), và theo cảnh giới tu luyện (Luyện Khí, Trúc
+  Cơ, Kim Đan, …).
+- **Chỉ đọc.** Nó đọc toàn bộ bộ sưu tập của bạn. Cultivation không bao giờ thay đổi thẻ, note hay
+  deck nào.
 - **Tính từ ngày bắt đầu.** Chỉ những gì diễn ra từ ngày bắt đầu của bạn trở đi mới được tính. Vào
-  ngày đầu tiên cả hai cấp độ đều bắt đầu từ con số không, và **Bắt đầu lại từ hôm nay** đặt lại ngày
-  bắt đầu là hôm nay.
+  ngày đầu tiên cấp độ bắt đầu từ con số không, và **Bắt đầu lại từ hôm nay** đặt lại ngày bắt đầu là
+  hôm nay.
 
 ## Ở đâu
 
 - *Tools → Omnia* → **Cultivation** ở thanh bên, trong mục **Tiến độ**: công tắc của nó ở góc trên
-  bên phải trang, và khi đang bật, các cấp độ của bạn ngay bên dưới, với ba thẻ và nút **Làm mới**.
+  bên phải trang, và khi đang bật, cấp độ của bạn ngay bên dưới, với hai thẻ và nút **Làm mới**.
 
 | Thẻ | Hiện gì |
 |---|---|
-| **Tổng quan** | cả hai cấp độ, thay đổi hôm nay, chuỗi ngày, tích lũy và biểu đồ lịch sử |
-| **DSA** | các món nợ còn mở và những lời giải gần nhất của bạn, mỗi lời giải kèm rating của bài và mức nó làm rating của bạn thay đổi |
-| **Cách tính điểm** | ngày bắt đầu cùng nút **Bắt đầu lại từ hôm nay**, và những gì làm mỗi điểm tăng hay giảm |
+| **Tổng quan** | cấp độ của bạn, thay đổi hôm nay, chuỗi ngày, tích lũy và biểu đồ lịch sử |
+| **Cách tính điểm** | ngày bắt đầu cùng nút **Bắt đầu lại từ hôm nay**, và những gì làm điểm tăng hay giảm |
 
 ## Cách dùng
 
@@ -40,22 +36,6 @@ bạn nhìn thấy được lớn lên, gọi tên theo một thang bạn đã q
    options → FSRS* và nhấn *Optimize*.
 4. Học như thường lệ, và mở trang Cultivation để xem cấp độ, thay đổi hôm nay, chuỗi ngày và biểu đồ
    lịch sử của bạn.
-
-### DSA
-
-Không cần làm gì trong Anki. Trong `dsa-journey`, chạy `/commit-progress` như thường lệ. Khi lệnh
-commit một lời giải mới, nó hỏi ba câu về lời giải đó:
-
-| Câu hỏi | Câu trả lời |
-|---|---|
-| status | `self` (tự làm), `hint` (có gợi ý), `editorial` (đọc lời giải rồi tự viết lại), `copied` (chép) |
-| time | số phút tới khi được chấp nhận, hoặc tới khi bạn bỏ cuộc |
-| wa | số lần nộp sai trước khi được chấp nhận |
-
-- Chính những câu trả lời này làm rating trung thực. Lời giải không có chúng vẫn được tính, nhưng là
-  một tín hiệu yếu hơn.
-- Khi lệnh chạy xong, nó cập nhật file DSA, và trang Cultivation, nếu đang mở, sẽ nhận thay đổi trong
-  vài giây.
 
 ### Ví dụ
 
@@ -68,17 +48,17 @@ Sau phiên học từ vựng đầu tiên (các bước 1 tới 4 ở trên), tr
 
 ## Các cấp độ
 
-| Cảnh giới | Tiếng Anh (số từ) | CEFR | DSA (rating) | Bậc |
-|---|---|---|---|---|
-| Luyện Khí | dưới 1.500 | A1 | dưới 1.200 | Newbie |
-| Trúc Cơ | 1.500 | A2 | 1.200 | Pupil |
-| Kim Đan | 2.500 | B1 | 1.400 | Specialist |
-| Nguyên Anh | 3.250 | B2 | 1.600 | Expert |
-| Hóa Thần | 3.750 | C1 | 1.900 | Candidate Master |
-| Luyện Hư | 4.500 | C2 | 2.100 | Master |
-| Hợp Thể | 8.000 | C2+ | 2.400 | Grandmaster |
-| Đại Thừa | 14.000 | C2+ | 2.600 | International Grandmaster |
-| Chân Tiên | 17.000 | C2+ | 3.000 | Legendary Grandmaster |
+| Cảnh giới | Tiếng Anh (số từ) | CEFR |
+|---|---|---|
+| Luyện Khí | dưới 1.500 | A1 |
+| Trúc Cơ | 1.500 | A2 |
+| Kim Đan | 2.500 | B1 |
+| Nguyên Anh | 3.250 | B2 |
+| Hóa Thần | 3.750 | C1 |
+| Luyện Hư | 4.500 | C2 |
+| Hợp Thể | 8.000 | C2+ |
+| Đại Thừa | 14.000 | C2+ |
+| Chân Tiên | 17.000 | C2+ |
 
 Không có kỳ thi và không có thời gian chờ. Cấp độ là mức mà con số của bạn đạt tới hôm nay, nên nó có
 thể đi xuống cũng như đi lên.
@@ -106,18 +86,6 @@ mà thẻ đưa ra:
   nên phần quên đi qua đêm không bị trừ vào đây. **Tích lũy** cộng dồn mọi lần tăng và không bao giờ
   giảm.
 
-### DSA: một rating, giống trên LeetCode
-
-- Mỗi lời giải là một ván đấu với bài toán. Độ khó của bài lấy từ rating contest LeetCode đã được công
-  bố; bài không có rating được tính là 1200 (Easy), 1600 (Medium) hoặc 2000 (Hard).
-- Tự giải một bài khó làm rating của bạn tăng nhiều, còn cần trợ giúp ở một bài dễ làm nó giảm một
-  chút.
-- Bạn bắt đầu ở 1500, đúng mức khởi điểm của LeetCode.
-- Sau một tuần không làm bài, rating từ từ trôi xuống, nhưng không bao giờ mất quá một nửa những gì
-  bạn từng tăng được.
-- Chép một lời giải sẽ mở ra một **món nợ**. Nó được xóa khi bạn tự giải lại chính bài đó, ít nhất
-  một tuần sau.
-
 ## Lưu ý
 
 > **⚠ Con số có nghĩa là gì**
@@ -133,18 +101,14 @@ mà thẻ đưa ra:
 | Cài đặt | Tác dụng |
 |---|---|
 | **Counting since** (trên trang Cultivation) | Ngày bắt đầu. Đặt về một ngày sớm hơn để tính cả lịch sử cũ hơn. |
-| **DSA feed file** (trên trang Cultivation) | Vị trí file DSA. Nó nằm trong thư mục `.omnia/cultivation` trong thư mục home của bạn; nếu bạn dời nó đi, đặt mục này tới chỗ mới, và trỏ dsa-journey tới cùng file đó. |
 | Thẻ đang tạm ngưng (trên trang Cultivation) | Có tính thẻ đang tạm ngưng hay không. |
-| **initial rating** (trong file cài đặt của add-on) | Nếu bạn có rating contest LeetCode, đặt nó ở đây để rating DSA của bạn bắt đầu đúng chỗ. |
-| File cài đặt của add-on | Trọng số của thẻ, điểm cho từng trạng thái lời giải, giới hạn thời gian của một lần giải "nhanh", mức trôi của rating và các ngưỡng cấp độ đều nằm trong mục của tính năng này. Trọng số và mức trôi là những lựa chọn theo kinh nghiệm, được đánh dấu [HEURISTIC] ở đó. |
+| File cài đặt của add-on | Trọng số của thẻ, khoảng tỉ lệ nhớ và các ngưỡng cấp độ đều nằm trong mục của tính năng này. Trọng số là những lựa chọn theo kinh nghiệm, được đánh dấu [HEURISTIC] ở đó. |
 
 ## Khi có gì đó không đúng
 
 | Bạn thấy | Nên làm gì |
 |---|---|
 | Tiếng Anh là 0 ngay sau khi bật | Bình thường: chưa có gì được tính trước lượt ôn đầu tiên trong ngày bắt đầu. Hãy ôn vài thẻ. |
-| DSA ghi **Chưa có feed** | Chạy `/commit-progress` trong dsa-journey một lần. Kiểm tra **DSA feed file** trỏ đúng chỗ repository ghi ra. |
-| Rating DSA gần như không đổi | Các lời giải của bạn không có `status`, nên mỗi lời giải chỉ được tính nửa trọng số. Trả lời ba câu hỏi lúc commit. |
 | Từ vựng thay đổi khi bạn học một deck không phải tiếng Anh | Bình thường: mọi deck đều được tính, nên học gì cũng làm nó thay đổi. |
 | Trang hiện "undefined" ngay sau khi cập nhật | Khởi động lại Anki: nó chỉ nạp code của add-on lúc khởi động. |
 | Hôm nay hiện một dấu gạch | Đây là ngày đầu tiên được ghi lại kể từ ngày bắt đầu. Ngày mai nó sẽ có số. |

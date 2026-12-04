@@ -1,4 +1,4 @@
-"""The daily run end to end: a fake collection, a real store, real feed files.
+"""The daily run end to end: a fake collection and a real store.
 
 The fake collection answers exactly the SELECTs the reader issues, so a change of query shows up
 here as a failure rather than as a blank window inside Anki.
@@ -14,7 +14,7 @@ import pytest
 
 from omnia.plugins.cultivation.config import CultivationSettings
 from omnia.plugins.cultivation.services.cultivation_service import CultivationService
-from omnia.plugins.cultivation.services.store import ANKI, CultivationStore
+from omnia.plugins.cultivation.services.store import ANKI, CultivationStore, DailyRow
 
 DAY = 86400
 TODAY = date(2026, 11, 4)
@@ -109,7 +109,7 @@ def collection(n_words=3, reviewed_days_ago=3.0, stability=10.0):
 @pytest.fixture
 def service(tmp_path):
     def make(start=TODAY - timedelta(days=60), **settings):
-        s = CultivationSettings(dsa_feed_path=str(tmp_path / "feed.json"), **settings)
+        s = CultivationSettings(**settings)
         return CultivationService(s, CultivationStore(tmp_path / "state.db"), start)
 
     return make
@@ -176,88 +176,21 @@ class TestEnglish:
             c["did"] = 100 + i  # a different deck for every card
         assert service().refresh_anki(col, NOW)["counted_words"] == 2
 
+    def test_a_retired_domains_rows_are_left_alone(self, service):
+        # Older builds also recorded a "dsa" domain; this one neither reads nor deletes it.
+        svc = service()
+        svc.store.save_daily("dsa", DailyRow(TODAY, 1500.0, None, 0.0, 3, {}))
+
+        svc.refresh_anki(collection(), NOW)
+
+        assert [r.power for r in svc.store.history("dsa")] == [1500.0]
+        assert [r.day for r in svc.store.history(ANKI)] == [TODAY]
+
     def test_reset_forgets_the_recorded_days(self, service):
         svc = service()
         svc.refresh_anki(collection(), NOW)
         svc.reset()
         assert svc.store.history(ANKI) == [] and not svc.store.has_snapshot()
-
-
-def write_feed(path, attempts, problems=()):
-    path.write_text(
-        json.dumps(
-            {
-                "schema": 1,
-                "generated_at": "now",
-                "attempts": attempts,
-                "problems": list(problems),
-                "difficulty": {},
-            }
-        ),
-        encoding="utf-8",
-    )
-
-
-def attempt(lc_id, day, status="self", minutes=10):
-    return {
-        "lc_id": lc_id,
-        "date": day.isoformat(),
-        "status": status,
-        "minutes": minutes,
-        "wa": 0,
-        "path": f"{lc_id}-{day}",
-    }
-
-
-PROBLEMS = [
-    {
-        "id": i,
-        "title": f"P{i}",
-        "slug": f"p{i}",
-        "rating": 1700,
-        "contest": "weekly-contest-1",
-    }
-    for i in range(1, 10)
-]
-
-
-class TestDsa:
-    def test_missing_feed_is_reported_not_raised(self, service):
-        card = service().refresh_dsa(TODAY)
-        assert card["missing"] is True and card["feed_path"].endswith("feed.json")
-
-    def test_a_broken_feed_is_reported(self, service, tmp_path):
-        (tmp_path / "feed.json").write_text("{", encoding="utf-8")
-        card = service().refresh_dsa(TODAY)
-        assert card["missing"] is True and "JSON" in card["error"]
-
-    def test_feed_is_replayed_into_a_rating(self, service, tmp_path):
-        attempts = [
-            attempt(1, TODAY - timedelta(days=1)),
-            attempt(2, TODAY, status="copied"),
-        ]
-        write_feed(tmp_path / "feed.json", attempts, PROBLEMS)
-        card = service().refresh_dsa(TODAY)
-        assert card["missing"] is False and card["attempts"] == 2
-        assert card["label"] == "Specialist"  # ~1500 sits in 1400-1599
-        assert [d["lc_id"] for d in card["debts"]] == [2]
-        assert card["streak"]["days"] == 2
-
-    def test_a_fresh_start_ignores_older_solutions(self, service, tmp_path):
-        attempts = [attempt(1, TODAY - timedelta(days=30)), attempt(2, TODAY)]
-        write_feed(tmp_path / "feed.json", attempts, PROBLEMS)
-        card = service(start=TODAY).refresh_dsa(TODAY)
-        assert card["attempts"] == 1 and len(card["history"]) == 1
-        # Day one's change is measured from the initial rating.
-        assert card["gain"] == pytest.approx(card["score"] - 1500)
-        assert card["lifetime"] == pytest.approx(max(0.0, card["score"] - 1500))
-
-    def test_no_attempts_since_the_start(self, service, tmp_path):
-        write_feed(
-            tmp_path / "feed.json", [attempt(1, TODAY - timedelta(days=30))], PROBLEMS
-        )
-        card = service(start=TODAY).refresh_dsa(TODAY)
-        assert card["score"] == 1500 and card["attempts"] == 0 and card["gain"] == 0.0
 
 
 def test_an_old_state_file_is_recreated_not_crashed_on(tmp_path):
