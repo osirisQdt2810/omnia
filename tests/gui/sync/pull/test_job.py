@@ -19,7 +19,7 @@ install_gui_stubs()
 
 from omnia.core.sync.protocol.package import PackageOffer, PackageRequest  # noqa: E402
 from omnia.core.sync.pull.progress import DONE, FAILED  # noqa: E402
-from omnia.gui.sync import job as job_module  # noqa: E402
+from omnia.gui.sync.pull import job as job_module  # noqa: E402
 
 
 class _Client:
@@ -92,7 +92,7 @@ def applied(monkeypatch):
     """Record what the import step did, without touching a collection."""
     seen: dict[str, object] = {"backups": 0, "packages": []}
 
-    from omnia.gui.sync.apply import ApplyResult
+    from omnia.gui.sync.pull.apply import ApplyResult
 
     def _make_result():
         result = ApplyResult()
@@ -120,10 +120,10 @@ def applied(monkeypatch):
         seen["config"] = dict(sections or {})
         return tuple(sorted(sections or {}))
 
-    monkeypatch.setattr("omnia.gui.sync.apply.backup_first", backup_first)
-    monkeypatch.setattr("omnia.gui.sync.apply.apply_package", apply_package)
-    monkeypatch.setattr("omnia.gui.sync.apply.apply_note_types", apply_note_types)
-    monkeypatch.setattr("omnia.gui.sync.apply.apply_config", apply_config)
+    monkeypatch.setattr("omnia.gui.sync.pull.apply.backup_first", backup_first)
+    monkeypatch.setattr("omnia.gui.sync.pull.apply.apply_package", apply_package)
+    monkeypatch.setattr("omnia.gui.sync.pull.apply.apply_note_types", apply_note_types)
+    monkeypatch.setattr("omnia.gui.sync.pull.apply.apply_config", apply_config)
     return seen
 
 
@@ -230,7 +230,7 @@ class TestWhenItGoesWrong:
     ):
         # The one thing the user needs to know, or they go looking for a half-imported deck.
         monkeypatch.setattr(
-            "omnia.gui.sync.apply.apply_package",
+            "omnia.gui.sync.pull.apply.apply_package",
             lambda path: (_ for _ in ()).throw(
                 RuntimeError("the collection is locked")
             ),
@@ -246,7 +246,7 @@ class TestWhenItGoesWrong:
     ):
         paths: list[str] = []
         monkeypatch.setattr(
-            "omnia.gui.sync.apply.apply_package",
+            "omnia.gui.sync.pull.apply.apply_package",
             lambda path, policy="": paths.append(path)
             or (_ for _ in ()).throw(RuntimeError("no")),
         )

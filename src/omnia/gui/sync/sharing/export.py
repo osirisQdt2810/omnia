@@ -1,7 +1,8 @@
 """Packing what the target asked for, on the SOURCE machine.
 
-The other half of :mod:`omnia.gui.sync.collect`: that one answers "what do you have", this one
-answers "then send me that". Both are the only modules on the source side that touch Anki.
+The other half of :mod:`omnia.gui.sync.sharing.collect`: that one answers "what do you have",
+this one answers "then send me that". Both are the only modules on the source side that touch
+Anki.
 
 Three things leave this machine, and only the first is a file:
 
@@ -20,8 +21,8 @@ produce a search that silently matches something else.
 
 It runs on a worker thread holding the collection. Not a shortcut — Anki's own exporter does
 exactly this (``aqt.import_export.exporting`` hands ``col`` to a ``QueryOp``) — and marshalling
-onto the Qt thread the way :mod:`omnia.gui.sync.collect` does would freeze the source machine
-outright for the length of the export.
+onto the Qt thread the way :mod:`omnia.gui.sync.sharing.collect` does would freeze the source
+machine outright for the length of the export.
 
 **The accepted cost, stated because the neighbouring module documents the opposite rule:** this
 does not go through ``taskman``, so it is not serialised against whatever the source's own user is

@@ -9,7 +9,7 @@ that could drift from what is on screen.
 from __future__ import annotations
 
 from omnia.core.sync import ConfigSummary, DeckEntry, Inventory, NoteTypeEntry
-from omnia.gui.sync.offer_html import build_offer_html
+from omnia.gui.sync.offer.html import build_offer_html
 
 
 def _inventory(**kwargs) -> Inventory:
