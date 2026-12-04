@@ -408,10 +408,23 @@ class TestAJunctionCountsAsALink:
         assert (source / "registry.py").read_text(encoding="utf-8") == "KEEP ME\n"
 
 
+@pytest.fixture
+def assembled(tmp_path, monkeypatch, real_symlinks, capsys) -> Path:
+    """A dev install assembled in ``tmp_path``, which :func:`omnia.addon_dir` now answers.
+
+    The production lookups then run against it exactly as they do in Anki's ``addons21``.
+    """
+    import omnia
+
+    target = install_addon.install(target=tmp_path / "addons21" / "omnia")
+    monkeypatch.setattr(omnia, "_ADDON_DIR", target)
+    return target
+
+
 class TestTheSamplesShipBesideThePackage:
-    """The Sample Library reads ``samples/`` as a sibling of the package items, three levels
-    above ``plugins/sample_library/catalog.py``. An install that left it out — or put it
-    anywhere else — would open the library to an empty list with nothing to say why."""
+    """The Sample Library reads ``samples/`` as a sibling of the package items, in the add-on
+    folder. An install that left it out — or put it anywhere else — would open the library to
+    an empty list with nothing to say why."""
 
     def test_samples_is_assembled_as_a_sibling_data_dir(self):
         assert (
@@ -419,19 +432,18 @@ class TestTheSamplesShipBesideThePackage:
             == install_addon.REPO_ROOT / "samples"
         )
 
-    @pytest.mark.usefixtures("real_symlinks")
-    def test_the_library_finds_it_where_the_install_puts_it(self, tmp_path, capsys):
-        target = install_addon.install(target=tmp_path / "addons21" / "omnia")
+    def test_the_library_finds_it_where_the_install_puts_it(self, assembled):
+        from omnia.plugins.sample_library.catalog import SampleCatalog
 
-        catalog_py = target / "plugins" / "sample_library" / "catalog.py"
-        samples = catalog_py.parents[2] / "samples"  # SampleCatalog.default_root's rule
+        samples = SampleCatalog.default_root()
+
+        assert samples == assembled / "samples"
         assert (samples / "ankivocabulary" / "sample.md").is_file()
 
 
 class TestTheGuidesShipBesideThePackage:
-    """The guides are read from ``guidance/``, a sibling of the package items two levels above
-    ``gui/guides/catalog.py``. Left out, every settings card would quietly lose its Details
-    button."""
+    """The guides are read from ``guidance/``, a sibling of the package items in the add-on
+    folder. Left out, every settings card would quietly lose its Details button."""
 
     def test_guidance_is_assembled_from_docs_guidance(self):
         assert (
@@ -439,13 +451,24 @@ class TestTheGuidesShipBesideThePackage:
             == install_addon.REPO_ROOT / "docs" / "guidance"
         )
 
-    @pytest.mark.usefixtures("real_symlinks")
-    def test_the_catalog_finds_it_where_the_install_puts_it(self, tmp_path, capsys):
-        target = install_addon.install(target=tmp_path / "addons21" / "omnia")
+    def test_the_catalog_finds_it_where_the_install_puts_it(self, assembled):
+        from omnia.gui.guides.catalog import GuideCatalog
 
-        catalog_py = target / "gui" / "guides" / "catalog.py"
-        guidance = (
-            catalog_py.parents[2] / "guidance"
-        )  # GuideCatalog.default_root's rule
+        guidance = GuideCatalog.default_root()
+
+        assert guidance == assembled / "guidance"
         assert (guidance / "README.md").is_file()
         assert (guidance / "typed-accuracy" / "README.md").is_file()
+
+
+class TestTheVoiceModelsShipBesideThePackage:
+    """Piper's bundled voices are read from ``models/piper``, a sibling of the package items.
+    Left out, every offline voice would be downloaded again on first use."""
+
+    def test_the_voice_lookup_finds_them_where_the_install_puts_them(self, assembled):
+        from omnia.core.providers.tts.voice_models import bundled_models_dir
+
+        models = bundled_models_dir()
+
+        assert models == (assembled / "models" / "piper").resolve()
+        assert (models / "README.md").is_file()

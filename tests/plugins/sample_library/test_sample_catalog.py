@@ -21,7 +21,20 @@ from omnia.plugins.sample_library.catalog import (
 )
 from omnia.plugins.sample_library.document import DOCUMENT_FILE, SampleDocument
 from omnia.plugins.sample_library.note_type import NoteTypeSpec, NoteTypeSpecError
+from tests.conftest import REPO_ROOT
 from tests.plugins.sample_library.library_fakes import write_sample
+
+
+class TestDefaultRoot:
+    """``samples/`` sits beside the add-on once deployed, and at the repo root in a checkout."""
+
+    def test_the_checkout_reads_the_repo_samples(self):
+        assert SampleCatalog.default_root() == REPO_ROOT / "samples"
+
+    def test_a_deployed_samples_folder_wins(self, deployed_addon):
+        (deployed_addon / "samples").mkdir()
+
+        assert SampleCatalog.default_root() == deployed_addon / "samples"
 
 
 class TestCatalogListing:

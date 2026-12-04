@@ -8,8 +8,10 @@ what is written on the page rather than about what it computes.
 
 from __future__ import annotations
 
+import json
+
 from omnia.core.sync import Inventory, MachineIdentity
-from omnia.gui.sync import session
+from omnia.gui.sync import collect, session
 from omnia.gui.sync.collect import inventory_reader
 from omnia.gui.sync.html import PanelState, build_sync_html
 
@@ -285,3 +287,18 @@ class TestWhatThisMachineOffers:
         read = inventory_reader(_Repo())
 
         assert callable(read)
+
+
+class TestTheVersionItReports:
+    """The version read from the manifest beside ``omnia/__init__.py``, which the build stamps."""
+
+    def test_a_checkout_has_no_stamped_version(self):
+        assert collect._version() == ""
+
+    def test_a_deployed_add_on_reports_its_stamped_version(self, deployed_addon):
+        (deployed_addon / "manifest.json").write_text(
+            json.dumps({"package": "omnia", "human_version": "26.12.4"}),
+            encoding="utf-8",
+        )
+
+        assert collect._version() == "26.12.4"

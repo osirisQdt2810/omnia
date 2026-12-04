@@ -23,6 +23,20 @@ if TYPE_CHECKING:
 # .secrets/), which Anki preserves across updates.
 _ADDON_DIR = Path(__file__).parent.resolve(strict=False)
 
+
+def addon_dir() -> Path:
+    """The add-on's own folder: where Anki loaded it from, or ``src/omnia`` in a checkout.
+
+    The data that ships beside the package (``samples``, ``guidance``, ``models``, ``config``)
+    is a sibling of this folder once deployed, and sits at the repo root in a checkout, which
+    is ``addon_dir().parents[1]``. A module finds that data from here, never from its own
+    ``__file__``: that path's depth changes whenever the module moves.
+
+    Defined above the plugin imports below, so a module imported while they run can call it.
+    """
+    return _ADDON_DIR
+
+
 # Anki loads an add-on under its *folder* name (the numeric AnkiWeb id once published, e.g.
 # "123456"), so this package's __name__ is that id, not "omnia". Alias "omnia" to this
 # package so the absolute ``from omnia... import`` statements below resolve regardless of the

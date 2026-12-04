@@ -439,6 +439,21 @@ def fake_card():
 
 
 @pytest.fixture
+def deployed_addon(tmp_path, monkeypatch) -> Path:
+    """An empty add-on folder that :func:`omnia.addon_dir` answers, as in a deployed install.
+
+    A test puts the siblings it needs (``samples``, ``guidance``, ``models``, the manifest) in
+    it. Without this fixture ``addon_dir()`` is ``src/omnia``, the checkout layout.
+    """
+    import omnia
+
+    addon = tmp_path / "addons21" / "omnia"
+    addon.mkdir(parents=True)
+    monkeypatch.setattr(omnia, "_ADDON_DIR", addon)
+    return addon
+
+
+@pytest.fixture
 def run_in_page():
     """``run(*chunks)``: JavaScript run in node after ``tests/fake_dom.js``; returns its ``out``.
 
