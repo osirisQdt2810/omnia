@@ -1,0 +1,151 @@
+"""The overview: every feature in one list, grouped, with how it is set up and its switch.
+
+It replaces the landing grid of category tiles and the category views behind them: the tiles
+showed only "n of m on", so the landing said nothing about how anything was set up, and every
+feature was three clicks away. Here each row has its icon, its name, a status line built from
+its settings (its description in faint text while it is off), its switch, and a chevron; the
+whole row opens the feature's pane. A category's windows (AI settings, the Grading settings,
+Samples) are rows too, without a switch. A running background job draws its bar and Stop in
+its feature's row.
+
+This module imports nothing from ``aqt``/``anki`` so it tests headless.
+"""
+
+from __future__ import annotations
+
+import html
+from collections.abc import Sequence
+
+from omnia.core.i18n import t, tr
+from omnia.gui.settings.page.entries import (
+    CategoryModel,
+    FeatureModel,
+    WindowAction,
+    status_text,
+)
+from omnia.gui.settings.page.markup import ICONS, icon_svg, switch_html
+
+
+class Overview:
+    """The overview view, built from the categories the sidebar lists.
+
+    Args:
+        categories: The categories, in display order, each with its features and windows.
+    """
+
+    def __init__(self, categories: Sequence[CategoryModel]) -> None:
+        self._categories = list(categories)
+
+    def html(self, *, hidden: bool = False) -> str:
+        """The ``<section>`` of the overview; ``hidden`` when a pane opens first."""
+        features = [f for c in self._categories for f in c.features]
+        on = sum(1 for feature in features if feature.enabled)
+        sections = "".join(self._section_html(c) for c in self._categories)
+        if not features:
+            sections = (
+                '<p class="omnia-empty">'
+                f'{html.escape(t("No feature plugins are installed.", "Chưa cài tính năng nào."))}'
+                "</p>" + sections
+            )
+        return (
+            '<section class="omnia-overview" id="omnia-overview" '
+            f'aria-labelledby="omnia-ov-title"{" hidden" if hidden else ""}>'
+            '<header class="omnia-ov-head">'
+            '<div class="omnia-ov-titles">'
+            '<h1 class="omnia-ov-title" id="omnia-ov-title" tabindex="-1">Omnia</h1>'  # i18n: keep
+            '<p class="omnia-ov-sub">'
+            + html.escape(
+                t(
+                    "Switch a feature on to use it, and open it to set it up.",
+                    "Bật một tính năng để dùng nó, và mở nó để thiết lập.",
+                )
+            )
+            + "</p></div>"
+            '<div class="omnia-ov-count">'
+            f'<b><span class="omnia-ov-on">{on}</span>'
+            f'<span class="omnia-ov-total"> / {len(features)}</span></b>'
+            f'<span>{html.escape(t("features on", "tính năng đang bật"))}</span>'
+            "</div>"
+            "</header>"
+            f"{sections}"
+            "</section>"
+        )
+
+    def _section_html(self, category: CategoryModel) -> str:
+        rows = "".join(self._feature_html(feature) for feature in category.features)
+        rows += "".join(
+            self._window_html(action, category.name) for action in category.actions
+        )
+        return (
+            f'<section class="omnia-ov-section" aria-label="{html.escape(category.title)}">'
+            '<div class="omnia-ov-section-head">'
+            f'<h2 class="omnia-ov-section-title">{html.escape(category.title)}</h2>'
+            f'<span class="omnia-ov-section-note">{html.escape(tr(category.style.blurb))}</span>'
+            "</div>"
+            f'<div class="omnia-group">{rows}</div>'
+            "</section>"
+        )
+
+    @staticmethod
+    def _feature_html(feature: FeatureModel) -> str:
+        """One feature's row. Both lines are drawn; its state decides which one shows.
+
+        The status line is for a feature that is on, the description for one that is off, and
+        the failure for one that could not start — so flipping the switch needs no round trip
+        to say the right thing.
+        """
+        plugin_id = html.escape(feature.id)
+        description = tr(feature.description)
+        line = tr(feature.status_line) or description
+        state = (" omnia-off" if not feature.enabled else "") + (
+            " omnia-failed" if feature.failed else ""
+        )
+        failure = (
+            status_text(enabled=feature.enabled, active=feature.active)
+            if feature.failed
+            else ""
+        )
+        return (
+            f'<div class="omnia-frow{state}" data-id="{plugin_id}" '
+            f'data-hue="{html.escape(feature.style.hue)}" data-progress="none">'
+            f'<button type="button" class="omnia-frow-open" data-pane="{plugin_id}">'
+            f'<span class="omnia-f-ico">{icon_svg(feature.style.icon)}</span>'
+            '<span class="omnia-frow-text">'
+            f'<span class="omnia-frow-name">{html.escape(feature.name)}</span>'
+            f'<span class="omnia-frow-line omnia-frow-status">{html.escape(line)}</span>'
+            f'<span class="omnia-frow-line omnia-frow-desc">{html.escape(description)}</span>'
+            f'<span class="omnia-frow-line omnia-frow-fail">{icon_svg(ICONS["alert"])}'
+            f'<span class="omnia-frow-fail-text">{html.escape(failure)}</span></span>'
+            # How far a background job has got. Built empty for every row and filled by the page
+            # from whatever the plugin publishes under "<id>.progress": a feature with no job
+            # never shows it, so nothing here knows which plugins have jobs.
+            '<span class="omnia-frow-job" aria-live="polite">'
+            '<span class="omnia-job-bar"><i></i></span>'
+            '<span class="omnia-job-text"></span>'
+            "</span>"
+            "</span>"
+            "</button>"
+            # Outside the row's button: a button inside a button is invalid markup.
+            f'<button type="button" class="omnia-job-stop" data-stop="{plugin_id}">'
+            f'{html.escape(t("Stop", "Dừng"))}</button>'
+            f"{switch_html(feature.id, on=feature.enabled, label=feature.name)}"
+            f'<span class="omnia-chev" aria-hidden="true">{icon_svg(ICONS["chevron"])}</span>'
+            "</div>"
+        )
+
+    @staticmethod
+    def _window_html(action: WindowAction, target: str) -> str:
+        """A window's row: no switch, and a glyph that says it opens a window of its own."""
+        return (
+            f'<div class="omnia-frow omnia-frow-window" data-hue="{html.escape(action.hue)}">'
+            f'<button type="button" class="omnia-frow-open" data-action="{html.escape(action.op)}" '
+            f'data-for="{html.escape(target)}">'
+            f'<span class="omnia-f-ico">{icon_svg(action.icon)}</span>'
+            '<span class="omnia-frow-text">'
+            f'<span class="omnia-frow-name">{html.escape(tr(action.label))}</span>'
+            f'<span class="omnia-frow-line omnia-frow-status">{html.escape(tr(action.blurb))}</span>'
+            "</span>"
+            "</button>"
+            f'<span class="omnia-chev" aria-hidden="true">{icon_svg(ICONS["window"])}</span>'
+            "</div>"
+        )

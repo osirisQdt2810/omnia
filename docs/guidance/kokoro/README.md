@@ -34,7 +34,7 @@ the Voice cell if you want it, but they are not offered in the pickers.
 
 ## Set it up
 
-1. **Install the runtime.** Open **Tools → Omnia**, go to the **AI** section and press **Settings**.
+1. **Install the runtime.** Open **Tools → Omnia** and press **Settings** under **AI** in the sidebar.
    Under **Native runtimes**, tick **Kokoro (English neural, local)**.
    - Omnia creates a separate environment for it and installs Kokoro and PyTorch there; this takes
      a few minutes. Anki itself is not changed.

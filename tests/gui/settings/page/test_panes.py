@@ -1,0 +1,127 @@
+"""Tests for the feature panes: the header with the master switch, and where settings are."""
+
+from __future__ import annotations
+
+import re
+
+from omnia.core import i18n
+from omnia.gui.settings.page import FeaturePanes, category_models
+from tests.gui.settings.page.fixtures import feature
+
+
+def _panes(*features, shown: str = "") -> str:
+    return FeaturePanes(category_models([("Reviewing", list(features))])).html(
+        shown=shown
+    )
+
+
+def _pane(html: str, plugin_id: str) -> str:
+    start = html.index(f'data-pane="{plugin_id}"')
+    start = html.rindex("<section", 0, start)
+    return html[start : html.index("</section>", start)]
+
+
+class TestThePanes:
+    def test_one_pane_per_feature_all_hidden_but_the_one_shown(self):
+        html = _panes(feature("a"), feature("b"), shown="b")
+
+        assert html.count('<section class="omnia-pane') == 2
+        assert _pane(html, "a").split(">", 1)[0].endswith(" hidden")
+        assert not _pane(html, "b").split(">", 1)[0].endswith(" hidden")
+
+    def test_the_header_names_the_feature_its_category_and_what_it_does(self):
+        pane = _pane(_panes(feature("auto_flip", name="Auto Flip")), "auto_flip")
+
+        assert '<div class="omnia-crumb">Reviewing</div>' in pane
+        assert (
+            '<h1 class="omnia-pane-title" id="omnia-pane-title-auto_flip" tabindex="-1">'
+            "Auto Flip</h1>"
+        ) in pane
+        assert '<p class="omnia-pane-desc">Desc</p>' in pane
+        assert 'data-hue="indigo"' in pane
+
+    def test_the_master_switch_says_its_state_in_a_word(self):
+        on = _pane(_panes(feature("a", enabled=True, active=True)), "a")
+        off = _pane(_panes(feature("a")), "a")
+
+        assert '<span class="omnia-master-state">On</span>' in on
+        assert 'class="omnia-switch omnia-switch-lg"' in on
+        assert 'data-id="a" aria-label="Name" checked>' in on
+        assert '<span class="omnia-master-state">Off</span>' in off
+
+    def test_a_pane_that_is_off_offers_to_turn_it_on(self):
+        pane = _pane(_panes(feature("a", name="Speed")), "a")
+
+        assert pane.startswith('<section class="omnia-pane omnia-off"')
+        assert (
+            "Speed is off. You can still set it up; nothing runs until it is on."
+            in pane
+        )
+        assert 'class="omnia-btn omnia-turn-on" data-id="a">Turn on</button>' in pane
+
+    def test_a_failed_enable_is_said_with_what_to_do(self):
+        pane = _pane(_panes(feature("a", name="Speed", enabled=True)), "a")
+
+        assert pane.startswith('<section class="omnia-pane omnia-failed"')
+        assert "Speed could not be turned on. See the Omnia log." in pane
+        assert 'role="alert"' in pane
+
+    def test_guide_only_when_the_guide_ships(self):
+        with_guide = _pane(_panes(feature("a", has_guide=True)), "a")
+        without = _pane(_panes(feature("a")), "a")
+
+        assert 'class="omnia-guide" data-id="a">' in with_guide
+        assert ">Guide</button>" in with_guide
+        assert "omnia-guide" not in without
+
+    def test_declared_settings_get_a_form_and_save(self):
+        pane = _pane(_panes(feature("a", configurable=True)), "a")
+
+        assert '<div class="omnia-config-fields" data-fields="a"></div>' in pane
+        assert "omnia-config-save" in pane and "omnia-config-cancel" in pane
+
+    def test_a_window_of_its_own_gets_the_button_that_opens_it(self):
+        pane = _pane(
+            _panes(feature("a", name="Smart Notes", configurable=True, custom=True)),
+            "a",
+        )
+
+        assert (
+            'class="omnia-btn omnia-configure" data-id="a">Open Smart Notes…</button>'
+            in pane
+        )
+        assert "omnia-config-fields" not in pane
+
+    def test_nothing_to_set_is_said(self):
+        pane = _pane(_panes(feature("a")), "a")
+
+        assert "This feature has no options." in pane
+        assert "omnia-config-fields" not in pane
+
+    def test_the_popover_sits_beside_the_name(self):
+        pane = _pane(_panes(feature("a", tooltip="**What it is**\n- A thing.")), "a")
+
+        assert pane.index("</h1>") < pane.index('class="omnia-info"')
+        assert pane.index('class="omnia-info"') < pane.index("omnia-pane-actions")
+
+    def test_no_native_tooltip_and_no_button_inside_a_button(self):
+        html = _panes(feature("a", has_guide=True, tooltip="**W**\n- x", usage="u"))
+
+        assert 'title="' not in html
+        for button in re.findall(r"<button.*?</button>", html, re.S):
+            assert "<button" not in button[len("<button") :]
+
+    def test_it_reads_vietnamese_in_vietnamese(self):
+        i18n.set_language("vi")
+        pane = _pane(_panes(feature("a", name="Speed", has_guide=True)), "a")
+
+        assert "Speed đang tắt." in pane
+        assert ">Hướng dẫn</button>" in pane
+        assert '<span class="omnia-master-state">Tắt</span>' in pane
+
+    def test_text_is_escaped(self):
+        html = _panes(feature("a", name="<b>x</b>", description="a & b"))
+
+        assert "<b>x</b>" not in html
+        assert "&lt;b&gt;x&lt;/b&gt; is off." in html
+        assert "a &amp; b" in html

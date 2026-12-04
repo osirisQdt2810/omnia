@@ -89,7 +89,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
         "\n"
         "**Tips**\n"
         "- Overdue Guard leaves a typed grade alone, so the two can be on together.\n"
-        "- In Configure, click a band to switch it to “No”: your own press then "
+        "- On its page, click a band to switch it to “No”: your own press then "
         "stands.",
         "**Đây là gì**\n"
         "- Tự chấm thẻ gõ đáp án dựa trên độ chính xác bạn gõ.\n"
@@ -108,7 +108,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
         "**Mẹo**\n"
         "- Overdue Guard không đụng tới điểm đo từ phần gõ, nên có thể bật cả hai cùng "
         "lúc.\n"
-        "- Trong Thiết lập, bấm vào một dải để chuyển nó sang “Không”: khi đó nút bạn "
+        "- Trên trang của nó, bấm vào một dải để chuyển nó sang “Không”: khi đó nút bạn "
         "nhấn được giữ nguyên.",
     )
     usage = Text(

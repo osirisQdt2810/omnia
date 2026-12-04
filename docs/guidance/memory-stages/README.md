@@ -63,7 +63,8 @@ Good to know:
 
 ## Where
 
-- *Tools → Omnia* → the **Reviewing** tile → **Memory Stages** → switch it on → *Configure…*.
+- *Tools → Omnia* → **Memory Stages** in the sidebar, under **Reviewing**. Switch it on at the top
+  right of its page; **Open Memory Stages…** opens its settings window.
 
 The settings window has three parts:
 
@@ -88,8 +89,8 @@ Help is one click away:
   Omnia's configuration.
 
 **EN / VI** switches Omnia's language between English and Vietnamese: this window, its
-explanations and the rest of Omnia change together. It is the same switch as **EN | VI** beside
-**Sync** at the top of Omnia's settings, and the choice follows your collection to your other
+explanations and the rest of Omnia change together. It is the same switch as **EN | VI** at the
+bottom of the sidebar in Omnia's settings, and the choice follows your collection to your other
 computers.
 
 Values are shown in everyday units:
@@ -294,7 +295,7 @@ assumed for a card with no decay value) R falls faster: about 0.82 after two mon
 after six.
 
 Every threshold is a **starting value**. Study with the defaults for a few weeks, then adjust
-them under *Configure…*: for example, if transfer cards feel too hard, raise **Transfer stage:
+them in its settings window: for example, if transfer cards feel too hard, raise **Transfer stage:
 stability at least** (say from 21 to 30 days); if notes you know well keep getting multiple
 choice, lower **Cued question from recall**. Click either name first to see what it will change.
 
@@ -705,7 +706,7 @@ cards, card by card.
 
 | You see | What to do |
 |---|---|
-| Nothing is ever locked | Check that the note type is in the list and its relation templates are set to Relation, and that the plugin tile reads active. A relation card you suspended yourself, or one you have already studied, is never locked. |
+| Nothing is ever locked | Check that the note type is in the list and its relation templates are set to Relation, and that Memory Stages is on in Omnia's settings (its row on the overview says so). A relation card you suspended yourself, or one you have already studied, is never locked. |
 | Too many or too few relation cards unlock | Lower or raise **Words unlocked per day**, or the two **Unlock relations: …** thresholds. Remember the note's strength comes from its truth card: if that card is new, the weakest core card decides instead. |
 | A note stays at "meaning" although you know it | Look at its truth card in the Browser: if you failed it recently, it is still in relearning, or its stability is still low. Hands-free cards graded by Auto Flip do not count while a reviewed truth card exists. |
 | Cards you expected today are missing | They were held back because the note is shaky today; they come back tomorrow. *Browser → search "is:buried"* lists them. |

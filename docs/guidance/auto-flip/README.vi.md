@@ -3,7 +3,7 @@
 Auto Flip ôn giúp bạn, rảnh tay: nó hiện câu hỏi trong vài giây, lật thẻ, rồi vài giây sau trả lời
 **Good** thay bạn.
 
-![Thẻ Auto Flip trong cài đặt của Omnia, với bảng (i) đang mở](images/settings-card.png)
+![Trang của Auto Flip trong cài đặt của Omnia: công tắc ở trên, các cài đặt bên dưới](images/settings-pane.png)
 
 ## Tác dụng
 
@@ -34,14 +34,14 @@ Auto Flip ôn giúp bạn, rảnh tay: nó hiện câu hỏi trong vài giây, l
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Ôn tập** → **Auto Flip** → bật công tắc → *Thiết lập…*.
+- *Tools → Omnia* → **Auto Flip** ở thanh bên, trong mục **Ôn tập**. Công tắc ở góc trên bên phải trang của nó, các cài đặt nằm bên dưới.
 - *Tools → Omnia · Auto-Flip (Ctrl+J)*: chạy hoặc tạm dừng nó trong lúc ôn.
 - Trong danh sách deck, menu bánh răng của từng deck → **Omnia: Auto-Flip…**: khoảng chờ riêng cho
   deck đó, hoặc tắt Auto Flip trong deck đó.
 
 ## Cách dùng
 
-1. Bật Auto Flip, đặt hai khoảng chờ trong *Thiết lập…* (mặc định mỗi khoảng 3 giây) rồi nhấn
+1. Bật Auto Flip, đặt hai khoảng chờ trên trang của nó (mặc định mỗi khoảng 3 giây) rồi nhấn
    **Lưu**.
 2. Bắt đầu ôn. Mỗi lần mở Anki, Auto Flip bắt đầu ở trạng thái **tạm dừng**: nhấn `Ctrl+J`
    (`Cmd+J` trên macOS) để chạy. Nhấn lần nữa để tạm dừng.
@@ -54,7 +54,7 @@ Auto Flip ôn giúp bạn, rảnh tay: nó hiện câu hỏi trong vài giây, l
    chọn **Dùng khoảng chờ chung cho deck này** rồi đặt hai khoảng chờ, hoặc bỏ chọn **Tự lật trong
    deck này** để Auto Flip không chạy trong deck đó.
 
-Chế độ **Bán tự động** (*Chế độ* trong *Thiết lập…*) để câu hỏi cho bạn: bạn tự lật thẻ bằng
+Chế độ **Bán tự động** (*Chế độ* trên trang của nó) để câu hỏi cho bạn: bạn tự lật thẻ bằng
 `Enter` hoặc `Space`, sau đó đáp án được chấm Good khi hết khoảng chờ của đáp án.
 
 ## Ví dụ
@@ -100,7 +100,7 @@ từ dài 3 giây, mặt sau phát một câu dài 5 giây:
 >   chấm theo những gì bạn đã gõ.
 > - **Chế độ** là một cài đặt chung cho mọi deck. Menu bánh răng của deck chỉ đổi khoảng chờ của
 >   deck đó, hoặc tắt Auto Flip ở đó.
-> - Khoảng chờ riêng của deck được ưu tiên hơn các giá trị trong *Thiết lập…*. Thẻ ôn trong
+> - Khoảng chờ riêng của deck được ưu tiên hơn các giá trị trên trang của Auto Flip. Thẻ ôn trong
 >   filtered deck dùng cài đặt của deck gốc của nó.
 
 ## Cài đặt

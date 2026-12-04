@@ -164,7 +164,7 @@ class SmartNotesPlugin(FeaturePlugin):
     tooltip = Text(
         "**What it is**\n"
         "- AI that fills in your notes: you add the word, it writes the rest, using "
-        "the provider set up in its Configure dialog.\n"
+        "the AI provider you set up.\n"
         "\n"
         "**What it does on your cards**\n"
         "- Per note type, a base field is the input; every other field gets its own "
@@ -181,8 +181,8 @@ class SmartNotesPlugin(FeaturePlugin):
         "**Tips**\n"
         "- Each generation is a request to your provider and may cost money.",
         "**Đây là gì**\n"
-        "- AI điền note giúp bạn: bạn thêm từ, nó viết phần còn lại, dùng nhà cung cấp đã "
-        "thiết lập trong hộp thoại Thiết lập… của tính năng.\n"
+        "- AI điền note giúp bạn: bạn thêm từ, nó viết phần còn lại, dùng nhà cung cấp AI "
+        "bạn đã thiết lập.\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
         "- Với mỗi note type, một field gốc là đầu vào; mỗi field còn lại có prompt và kiểu "
@@ -199,9 +199,9 @@ class SmartNotesPlugin(FeaturePlugin):
         "- Mỗi lần tạo là một yêu cầu gửi tới nhà cung cấp của bạn và có thể tốn tiền.",
     )
     usage = Text(
-        "In Configure…, pick a note type and give each field a prompt; then press ✨ in "
+        "In its window, pick a note type and give each field a prompt; then press ✨ in "
         "the editor or batch from Browse.",
-        "Trong Thiết lập…, chọn note type và đặt prompt cho từng field; rồi nhấn ✨ "
+        "Trong cửa sổ của nó, chọn note type và đặt prompt cho từng field; rồi nhấn ✨ "
         "trong trình soạn thảo hoặc chạy từ Browse.",
     )
     guide = "smart-notes"

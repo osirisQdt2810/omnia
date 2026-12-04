@@ -20,18 +20,19 @@ answers you can say out loud, and more.
 It is a single add-on. Every feature sits on one settings page with its own switch: turn on what
 helps you, and everything else stays out of your way.
 
-![Omnia's settings page: Reviewing, Grading, AI, Editing, Samples & study and Progress](docs/guidance/images/settings-home.png)
+![Omnia's settings: the sidebar lists every feature; the overview shows how each one is set up](docs/guidance/images/settings-home.png)
 
 ## Get started in 3 steps
 
 1. **Install it.** In Anki, open **Tools → Add-ons → Get Add-ons…**, paste the code
    **`726991726`**, press **OK**, and restart Anki.
-2. **Open it.** Choose **Tools → Omnia**. You see the categories above.
-3. **Switch on a feature.** Click a category, then flip the switch on a feature's card. It works
-   at once, with no restart. **Configure…** on the same card opens its options, and the **(i)**
-   beside its name explains the feature, with a **Details →** link to its full guide.
+2. **Open it.** Choose **Tools → Omnia**. Every feature is listed in the sidebar, and the overview
+   shows how each one is set up.
+3. **Switch on a feature.** Flip its switch on the overview. It works at once, with no restart.
+   Pick the feature to open its page: its options, the **(i)** beside its name that explains it,
+   and **Guide** for its full guide.
 
-![The Reviewing category: each feature has a Configure button and an on/off switch](docs/guidance/images/settings-reviewing.png)
+![A feature's page: its switch at the top, its options below](docs/guidance/auto-flip/images/settings-pane.png)
 
 Most features start switched off, and a feature that is off does nothing at all. The AI features
 also need a provider key or a local engine: see [Setting up AI](#setting-up-ai).

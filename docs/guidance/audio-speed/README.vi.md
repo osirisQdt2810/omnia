@@ -3,7 +3,7 @@
 Audio Speed giúp bạn phát âm thanh của thẻ nhanh hơn hoặc chậm hơn bằng phím tắt, với tốc độ riêng
 cho mặt trước và mặt sau.
 
-![Thẻ Audio Speed trong cài đặt của Omnia, với bảng (i) đang mở](images/settings-card.png)
+![Trang của Audio Speed trong cài đặt của Omnia: tốc độ, cách hoạt động và bảy phím tắt](images/settings-pane.png)
 
 ## Tác dụng
 
@@ -16,7 +16,7 @@ cho mặt trước và mặt sau.
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Ôn tập** → **Audio Speed** → bật công tắc → *Thiết lập…*.
+- *Tools → Omnia* → **Audio Speed** ở thanh bên, trong mục **Ôn tập**. Công tắc ở góc trên bên phải trang của nó, các cài đặt nằm bên dưới.
 - Khi tính năng đang bật, menu **Tools** của Anki có bảy mục tên *Omnia · Âm thanh: …*, mỗi mục ứng
   với một phím tắt. Bạn dùng các phím tắt này trong lúc ôn.
 
@@ -77,7 +77,7 @@ Các cài đặt được xếp theo nhóm **Tốc độ**, **Cách hoạt độ
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Thông báo *"… đã được dùng cho …"* khi bật Audio Speed, và phím đó không có tác dụng | Một add-on khác đang giữ cùng phím, thường là một add-on chỉnh tốc độ âm thanh cũ. Gỡ add-on đó (*Tools → Add-ons*) hoặc chọn phím khác trong *Thiết lập…*. |
+| Thông báo *"… đã được dùng cho …"* khi bật Audio Speed, và phím đó không có tác dụng | Một add-on khác đang giữ cùng phím, thường là một add-on chỉnh tốc độ âm thanh cũ. Gỡ add-on đó (*Tools → Add-ons*) hoặc chọn phím khác trên trang của Audio Speed. |
 | `Alt+]` hoặc `Alt+[` không có tác dụng | Bố cục bàn phím của bạn không gửi được tổ hợp đó. Chọn phím khác cho hai phím tắt chỉ đổi mặt trước. |
 | Thông báo có thêm *(chỉ âm thanh HTML — mpv không phải trình phát đang dùng)* | Trên máy tính này Anki không phát âm thanh qua mpv. Âm thanh do template tự phát vẫn đổi tốc độ; đoạn `[sound:]` giữ ở `1×`. |
 | Một đoạn video vẫn ở `1×` trên Windows | Video được phát bằng một chương trình riêng mà tốc độ không với tới được. File âm thanh thì không bị ảnh hưởng. |

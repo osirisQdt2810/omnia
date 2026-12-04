@@ -16,8 +16,8 @@ the card again if you answer **Good**.
 
 ## Where
 
-- *Tools → Omnia* → the **Grading** category → **Settings** (top right, beside the category name)
-  → the **Display Interval** tab. It is a setting, not a feature with a switch of its own: turn on
+- *Tools → Omnia* → **Settings** in the sidebar, under **Grading** → the **Display Interval**
+  tab. It is a setting, not a feature with a switch of its own: turn on
   **Show the interval** there.
 - If you had Display Interval switched on in an earlier version of Omnia, the label is still on.
 - In the reviewer, on the answer side, at the bottom right of the Again / Hard / Good / Easy bar.

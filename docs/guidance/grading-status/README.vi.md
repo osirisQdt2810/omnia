@@ -27,8 +27,8 @@ những tính năng nào của Omnia sẽ đổi điểm của thẻ đang hiệ
 
 ## Ở đâu
 
-- *Tools → Omnia* → mục **Chấm điểm** → **Cài đặt** (góc trên bên phải, cạnh tên mục) → tab
-  **Grading Status**. Grading Status không phải một tính năng để bật: nhãn lúc nào cũng có sẵn, và
+- *Tools → Omnia* → **Cài đặt** ở thanh bên, trong mục **Chấm điểm** → tab **Grading
+  Status**. Grading Status không phải một tính năng để bật: nhãn lúc nào cũng có sẵn, và
   tab này chứa phần cài đặt của nó.
 - Trong màn hình ôn: thanh dưới cùng của Anki, ngay sau nút **Edit** (sau nút 🎤 của Voice Answer
   khi tính năng đó bật). **Vị trí** có thể dời nhãn sang một góc của vùng thẻ.

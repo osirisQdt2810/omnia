@@ -30,7 +30,7 @@ setup without explaining how it was made.
 
 ## Where
 
-- *Tools → Omnia* → **Samples**, at the top of the window beside **Sync**.
+- *Tools → Omnia* → **Samples** in the sidebar, under **Samples & study**.
 - The library is always there: it has no switch and is not one of the features you turn on. It
   adds nothing to Anki's menus.
 - Nothing changes in your collection until you press **Install**, **Update** or **Mark as
@@ -54,7 +54,7 @@ The note type change is one step: *Edit → Undo* right after installing takes i
 
 Installing **AnkiVocabulary**:
 
-1. In *Tools → Omnia*, press **Samples** at the top of the window.
+1. In *Tools → Omnia*, press **Samples** in the sidebar.
 2. Select **AnkiVocabulary** and press **Install**. Read the summary and confirm.
 3. Restart Anki, so Smart Notes picks up the sample's helper tools.
 4. Switch on **Smart Notes** and **Memory Stages**, and set up a provider in
@@ -80,7 +80,7 @@ Installing **AnkiVocabulary**:
 | **Another note type uses this name** | You have a note type with the same name, but its fields or card types differ from the sample's (for example, one you built by hand). Hover the status for the details. | **Install**, then choose between updating it and installing a copy. |
 | **Coming soon** | Being prepared; its guide can be read, but there is nothing to install yet. | nothing yet |
 
-**EN / VI** is the same switch as **EN | VI** beside **Sync** at the top of Omnia's settings: the
+**EN / VI** is the same switch as **EN | VI** at the bottom of the sidebar in Omnia's settings: the
 study guide and the rest of Omnia change together, and the choice follows your collection to your
 other computers. A sample without a Vietnamese guide shows its English one, with a note above it saying so.
 
@@ -189,6 +189,6 @@ type it brings starts straight away.
 |---|---|
 | The list is empty | The samples did not ship with your copy of Omnia. Reinstall Omnia. |
 | Your own copy of a sample shows "Another note type uses this name" | At least one field or card type is missing or named differently, even only in capitals (*Word Web* is not *wordweb*). Compare the names in *Tools → Manage Note Types* with the sample's guide, or press **Install** and choose an update (your fields are kept, missing ones are added) or a copy. |
-| A sample's fields stay empty after adding a note | Check that Smart Notes is on and has a provider set up (*Tools → Omnia → Smart Notes → Configure…*). If the library shows **Tools missing on this computer**, press **Install tools**, then restart Anki. |
+| A sample's fields stay empty after adding a note | Check that Smart Notes is on and has a provider set up (*Tools → Omnia → Smart Notes → Open Smart Notes…*). If the library shows **Tools missing on this computer**, press **Install tools**, then restart Anki. |
 | You chose Update by mistake | Use *Edit → Undo* straight away. Tools and card roles are not part of the undo; your previous tool versions are in the `.bak` files. |
 | You want a clean start | Install as a copy, try it on a spare profile, or delete the copied note type afterwards in *Tools → Manage Note Types*. |
