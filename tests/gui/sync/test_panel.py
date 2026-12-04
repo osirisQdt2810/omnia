@@ -11,9 +11,9 @@ from __future__ import annotations
 import json
 
 from omnia.core.sync import Inventory, MachineIdentity
-from omnia.gui.sync import collect, session
-from omnia.gui.sync.collect import inventory_reader
 from omnia.gui.sync.html import PanelState, build_sync_html
+from omnia.gui.sync.sharing import collect, session
+from omnia.gui.sync.sharing.collect import inventory_reader
 
 
 class _Repo:

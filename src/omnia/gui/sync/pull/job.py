@@ -161,7 +161,7 @@ class PullJob:
 
     def _import(self, offer: PackageOffer) -> None:
         """Add what arrived to this collection. On the Qt main thread, because it writes."""
-        from omnia.gui.sync.apply import (
+        from omnia.gui.sync.pull.apply import (
             ApplyResult,
             apply_config,
             apply_note_types,
