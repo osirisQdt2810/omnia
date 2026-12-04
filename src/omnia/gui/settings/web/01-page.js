@@ -308,12 +308,6 @@
     });
   });
 
-  // Guide opens the feature's guide in a window of its own; nothing comes back to the page.
-  document.querySelectorAll(".omnia-guide").forEach(function (button) {
-    button.addEventListener("click", function () {
-      send("guide", {id: button.getAttribute("data-id")}, null);
-    });
-  });
   // A feature whose settings are a window of its own: Python opens it, on a later turn.
   document.querySelectorAll(".omnia-configure").forEach(function (button) {
     button.addEventListener("click", function () {
@@ -370,6 +364,11 @@
       ev.preventDefault();
       return;
     }
+    // A guide read in a pane goes back to the pane's settings first.
+    if (current && closeGuide(paneOf(current))) {
+      ev.preventDefault();
+      return;
+    }
     if (current) {
       ev.preventDefault();
       goTo("", "");
@@ -379,8 +378,8 @@
   window.omniaSettings = {
     setActionProgress: setActionProgress,
     setCardProgress: setCardProgress,
-    // Another window (a guide's EN | VI) switched the language: redraw on the same view.
-    rerender: setLanguage,
+    // A framed page's Details link: a feature's guide, read on its pane (06-guide).
+    showGuide: showGuide,
     // A shortcut recorded by the Qt side for the open pane's form.
     setShortcut: setShortcut,
     // A feature's state, re-stated by Python after a toggle or a save.

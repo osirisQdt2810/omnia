@@ -68,7 +68,6 @@ Cài **AnkiVocabulary**:
 | **Bên trái** | các mẫu, mỗi mẫu kèm trạng thái (bên dưới) |
 | **Hiện mẫu ẩn** | liệt kê cả những mẫu còn đang được chuẩn bị |
 | **Bên phải** | phần tóm tắt của mẫu, các nút **Cài** và **Cập nhật**, rồi hai thẻ: **Hướng dẫn học** (hướng dẫn, tiếp theo là một bảng cài đặt được khuyên dùng) và **Tính năng của note type** (bên dưới) |
-| **EN / VI** | phía trên hướng dẫn; đổi ngôn ngữ của Omnia (xem bên dưới) |
 
 | Trạng thái | Nghĩa là | Nên làm gì |
 |---|---|---|
@@ -80,9 +79,9 @@ Cài **AnkiVocabulary**:
 | **Một note type khác đang dùng tên này** | Bạn có một note type trùng tên, nhưng field hoặc loại thẻ của nó khác với mẫu (ví dụ một note type bạn tự dựng). Rê chuột lên trạng thái để xem chi tiết. | **Cài**, rồi chọn giữa cập nhật nó và cài một bản sao. |
 | **Sắp có** | Đang được chuẩn bị; bạn đọc được hướng dẫn của nó, nhưng chưa có gì để cài. | chưa có gì |
 
-**EN / VI** cũng chính là công tắc **EN | VI** ở cuối thanh bên trong cài đặt của Omnia: hướng
-dẫn học và phần còn lại của Omnia đổi cùng lúc, và lựa chọn này đi theo bộ sưu tập sang các máy tính
-khác của bạn. Mẫu không có hướng dẫn tiếng Việt sẽ hiện bản tiếng Anh, kèm một dòng ghi chú phía trên.
+Hướng dẫn học hiện theo ngôn ngữ của Omnia: đổi bằng công tắc **EN | VI** ở cuối thanh bên trong cài
+đặt của Omnia; công tắc này đổi cả phần còn lại của Omnia và đi theo bộ sưu tập sang các máy tính khác
+của bạn. Mẫu không có hướng dẫn tiếng Việt sẽ hiện bản tiếng Anh, kèm một dòng ghi chú phía trên.
 
 ## Mẫu đã có sẵn trong bộ sưu tập của bạn
 

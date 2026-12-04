@@ -178,7 +178,7 @@ class TestInstallLedger:
 
 
 class TestGuideLanguage:
-    """The library's EN / VI mirrors Omnia's one language (``core/i18n``)."""
+    """The library's guides are read in Omnia's one language (``core/i18n``)."""
 
     def test_the_guides_follow_omnias_language(self, catalog, tmp_path):
         library = SampleLibrary.build(
@@ -188,18 +188,6 @@ class TestGuideLanguage:
         assert library.guide_language == "en"
         i18n.set_language("vi")
         assert library.guide_language == "vi"
-
-    def test_choosing_switches_omnia_and_writes_only_ui_language(
-        self, catalog, tmp_path
-    ):
-        repo = FakeRepo({"sample_library": {"installed": {"x": {}}}})
-        library = SampleLibrary.build(repo, catalog, UserToolFolder(tmp_path / "t"))
-
-        library.choose_guide_language("vi")
-
-        assert i18n.language() == "vi"
-        assert repo.sections["ui"] == {"language": "vi"}
-        assert repo.sections["sample_library"] == {"installed": {"x": {}}}
 
 
 class TestTheWordMasteryLink:

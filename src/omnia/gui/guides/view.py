@@ -1,13 +1,14 @@
-"""One guide pane: an EN / VI switch above a Markdown page.
+"""One guide page drawn natively: a Markdown page, in Omnia's one interface language.
 
-Shared by the Sample Library's study guides and the settings cards' Details window, so the two
-read the same way. Native widgets: ``QTextBrowser`` renders the Markdown itself (Qt 5.14+),
-follows Anki's light/dark palette with no theme code, and runs no script.
+Used by the Sample Library's study guides and the guide window its features' Details open, so
+the two read the same way, until the library is a pane of the settings window (where guides are
+drawn on the page itself, ``tabs``). Native widgets: ``QTextBrowser`` renders the Markdown
+itself (Qt 5.14+), follows Anki's light/dark palette with no theme code, and runs no script.
 
 The pane owns neither the text nor the language. Its owner says what to show
-(:meth:`GuideView.show_texts`) and hears which language the reader pressed. The switch is a
-mirror of Omnia's one interface language: the owner switches it (``UiLanguage.choose``), so
-this module never touches config.
+(:meth:`GuideView.show_texts`). The language is the one EN | VI switch's, in the settings
+window (decision item 12): the pane has no switch of its own, and says so when a page has no
+version in it.
 """
 
 from __future__ import annotations
@@ -18,12 +19,9 @@ from typing import Optional
 from urllib.parse import unquote, urlsplit
 
 from aqt.qt import (
-    QButtonGroup,
     QEvent,
-    QHBoxLayout,
     QImageReader,
     QObject,
-    QPushButton,
     QStyle,
     QTextBrowser,
     QTextCursor,
@@ -34,7 +32,7 @@ from aqt.qt import (
 )
 
 from omnia.core import anki_compat, i18n
-from omnia.core.i18n import DEFAULT_LANGUAGE, LANGUAGES, t
+from omnia.core.i18n import DEFAULT_LANGUAGE, t
 from omnia.gui.guides.catalog import EXTERNAL_SCHEMES
 from omnia.gui.widgets import hint_label
 
@@ -43,21 +41,18 @@ _IMAGE_GUTTER = 4
 
 
 class GuideView(QWidget):
-    """An exclusive language switch and the page it chooses the language of."""
+    """A guide page, in Omnia's language, with a note when it has no version in it."""
 
     def __init__(
         self,
         parent: Optional[QWidget] = None,
         *,
-        on_language: Callable[[str], None],
         on_link: Optional[Callable[[str], None]] = None,
     ) -> None:
         """Build the pane.
 
         Args:
             parent: The Qt parent.
-            on_language: Called with a language code when the reader presses its button. The
-                owner remembers it and calls :meth:`show_texts` again.
             on_link: Called with the ``href`` of a clicked link. Without one, web links open
                 in the browser and every other link does nothing.
         """
@@ -67,24 +62,7 @@ class GuideView(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        switch = QHBoxLayout()
-        switch.addStretch(1)
-        self._switch_label = hint_label(self, "")
-        switch.addWidget(self._switch_label)
-        self._on_language = on_language
-        self._group = QButtonGroup(self)
-        self._group.setExclusive(True)
-        self._buttons: dict[str, QPushButton] = {}
-        for code, label, name in LANGUAGES:
-            button = QPushButton(label, self)
-            button.setCheckable(True)
-            button.setToolTip(name)
-            button.clicked.connect(lambda _on, c=code: self._pick(c))
-            self._group.addButton(button)
-            self._buttons[code] = button
-            switch.addWidget(button)
-        layout.addLayout(switch)
-        # Says when the page has no version in Omnia's language (the switch itself never lies).
+        # Says when the page has no version in Omnia's language.
         self._fallback_note = hint_label(self, "")
         self._fallback_note.setVisible(False)
         layout.addWidget(self._fallback_note)
@@ -104,8 +82,7 @@ class GuideView(QWidget):
         self.relanguage()
 
     def relanguage(self) -> None:
-        """Re-label the pane's own words in Omnia's current language (the page is the owner's)."""
-        self._switch_label.setText(t("Language:", "Ngôn ngữ:"))
+        """Nothing of the pane's own to re-label: its owner shows the page again."""
 
     def show_texts(
         self,
@@ -124,8 +101,8 @@ class GuideView(QWidget):
             suffix: Markdown appended to the page whatever its language.
 
         Returns:
-            The language actually shown. The switch always shows Omnia's language (it is
-            Omnia-wide, ADR-032); a page without that version falls back on its own and says so.
+            The language actually shown: a page without Omnia's language falls back on its own
+            and says so.
         """
         if language in texts:
             shown = language
@@ -134,10 +111,6 @@ class GuideView(QWidget):
         else:
             shown = next(iter(texts), DEFAULT_LANGUAGE)
         current = i18n.language()
-        for code, button in self._buttons.items():
-            button.setVisible(True)
-            button.setEnabled(True)
-            button.setChecked(code == current)
         self._fallback_note.setText(
             t(
                 "This page has no version in this language yet — showing English.",
@@ -250,17 +223,9 @@ class GuideView(QWidget):
             return None
         return size.width(), size.height()
 
-    def _pick(self, code: str) -> None:
-        """A press on the switch; re-pressing the language already in use changes nothing."""
-        if code == i18n.language():
-            self._buttons[code].setChecked(True)
-            return
-        self._on_language(code)
-
     def clear(self) -> None:
-        """Show nothing, and no language buttons."""
-        for button in self._buttons.values():
-            button.setVisible(False)
+        """Show nothing."""
+        self._fallback_note.setVisible(False)
         self._browser.clear()
 
     def _on_anchor(self, url: QUrl) -> None:

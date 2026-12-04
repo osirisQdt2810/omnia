@@ -3,8 +3,9 @@
 Reads the cards (:func:`~omnia.core.providers.views.accounts.feature_preset_cards`) and stores one
 choice at a time through :meth:`~omnia.core.config.repository.ConfigRepository.set_ai_choice`
 (ADR-034). Config only, no network, so every op answers synchronously on the main thread. A
-feature's guide opens in a window of its own, deferred off the bridge callback like every
-window opened from a page. Only loaded inside Anki.
+feature's guide is read in the settings window, on that feature's pane (decision item 15);
+where this page is a window of its own, the guide opens in one, deferred off the bridge
+callback like every window opened from a page. Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -27,18 +28,18 @@ class FeaturePresetController:
 
     Args:
         ctx: The window's shared context.
-        on_language: Called after the reader switches Omnia's language inside a guide opened
-            from a card — the window's own redraw.
+        show_guide: Puts a feature's guide on screen in the settings window, by plugin id;
+            without one, the guide opens in a window of its own.
     """
 
     def __init__(
         self,
         ctx: AiSettingsContext,
         *,
-        on_language: Optional[Callable[[], None]] = None,
+        show_guide: Optional[Callable[[str], None]] = None,
     ) -> None:
         self._ctx = ctx
-        self._on_language = on_language
+        self._show_guide = show_guide
         # Built on first use: the repository is only read once an op runs.
         self._guides: Optional[GuideWindows] = None
 
@@ -120,9 +121,16 @@ class FeaturePresetController:
         }
 
     def on_open_feature_guide(self, data: dict[str, Any]) -> None:
-        """Open a feature's guide (its card's Details button), deferred off the bridge."""
+        """Show a feature's guide (its card's Details button).
+
+        In the settings window, on the feature's own pane. Where this page is a window of its
+        own, in a guide window, deferred off the bridge.
+        """
         plugin_cls = get_registered().get(str(data.get("id") or ""))
         if plugin_cls is None:
+            return
+        if self._show_guide is not None:
+            self._show_guide(plugin_cls.id)
             return
         from aqt.qt import QTimer
 
@@ -139,5 +147,5 @@ class FeaturePresetController:
 
     def _guide_windows(self) -> GuideWindows:
         if self._guides is None:
-            self._guides = GuideWindows(self._ctx.repo, on_language=self._on_language)
+            self._guides = GuideWindows()
         return self._guides

@@ -70,7 +70,7 @@ class EmbeddedFrames:
         factories: Each embedded pane's page, by pane id.
         eval_js: Runs a script in the settings page itself.
         parent_widget: The settings window, to parent a page's native dialogs on.
-        language_changed: Draws the settings window again in Omnia's current language.
+        show_guide: Puts a feature's guide on screen in the settings window, by plugin id.
     """
 
     def __init__(
@@ -79,12 +79,12 @@ class EmbeddedFrames:
         *,
         eval_js: Callable[[str], None],
         parent_widget: Callable[[], Any],
-        language_changed: Callable[[], None] = lambda: None,
+        show_guide: Optional[Callable[[str], None]] = None,
     ) -> None:
         self._factories = dict(factories)
         self._eval_js = eval_js
         self._parent_widget = parent_widget
-        self._language_changed = language_changed
+        self._show_guide = show_guide
         self._pages: dict[str, EmbeddedPage] = {}
         self._ops: dict[str, Mapping[str, PageOp]] = {}
 
@@ -149,5 +149,5 @@ class EmbeddedFrames:
         return FrameHost(
             eval_js=lambda js: self.run(pane_id, js),
             parent_widget=self._parent_widget,
-            language_changed=self._language_changed,
+            show_guide=self._show_guide,
         )

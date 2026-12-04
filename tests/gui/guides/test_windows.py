@@ -43,16 +43,11 @@ class _Plugin:
 def opened(monkeypatch):
     calls: list = []
 
-    def fake_open(plugin, repo, parent=None, catalog=None, on_language=None):
+    def fake_open(plugin, parent=None, catalog=None):
         window = _Window()
         calls.append(
             types.SimpleNamespace(
-                plugin=plugin,
-                repo=repo,
-                parent=parent,
-                catalog=catalog,
-                on_language=on_language,
-                window=window,
+                plugin=plugin, parent=parent, catalog=catalog, window=window
             )
         )
         return window
@@ -63,7 +58,7 @@ def opened(monkeypatch):
 
 class TestGuideWindows:
     def test_it_opens_one_window_and_raises_it_on_a_second_press(self, opened):
-        windows = GuideWindows("repo")
+        windows = GuideWindows()
 
         windows.show(_Plugin, "parent")
         windows.show(_Plugin, "parent")
@@ -72,7 +67,7 @@ class TestGuideWindows:
         assert opened[0].window.raised == 1
 
     def test_a_closed_window_is_forgotten(self, opened):
-        windows = GuideWindows("repo")
+        windows = GuideWindows()
         windows.show(_Plugin)
 
         opened[0].window.close()
@@ -80,28 +75,25 @@ class TestGuideWindows:
 
         assert len(opened) == 2
 
-    def test_the_opener_hears_a_language_switch_and_shares_its_catalog(self, opened):
-        def redraw() -> None:
-            pass
-
+    def test_the_window_shares_its_openers_catalog(self, opened):
         catalog = GuideCatalog(GuideCatalog.default_root())
-        windows = GuideWindows("repo", catalog=catalog, on_language=redraw)
+        windows = GuideWindows(catalog=catalog)
 
         windows.show(_Plugin, "parent")
 
         call = opened[0]
-        assert (call.plugin, call.repo, call.parent) == (_Plugin, "repo", "parent")
-        assert call.catalog is catalog and call.on_language is redraw
+        assert (call.plugin, call.parent) == (_Plugin, "parent")
+        assert call.catalog is catalog
 
     def test_without_a_catalog_it_reads_the_shipped_guides(self):
-        assert GuideWindows("repo").catalog.has("voice-answer")
+        assert GuideWindows().catalog.has("voice-answer")
 
     def test_a_guide_that_cannot_open_is_not_remembered(self, monkeypatch):
         calls: list = []
         monkeypatch.setattr(
             guide_dialog, "open_plugin_guide", lambda *a, **k: calls.append(1)
         )
-        windows = GuideWindows("repo")
+        windows = GuideWindows()
 
         windows.show(_Plugin)
         windows.show(_Plugin)

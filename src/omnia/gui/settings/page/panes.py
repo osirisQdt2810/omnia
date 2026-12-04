@@ -107,7 +107,9 @@ class Panes:
         plugin_id = html.escape(feature.id)
         description = tr(feature.description)
         guide = (
-            f'<button type="button" class="omnia-guide" data-id="{plugin_id}">'
+            # A toggle: pressed while the guide is read in place of the settings (06-guide).
+            f'<button type="button" class="omnia-guide" data-id="{plugin_id}" '
+            'aria-pressed="false">'
             f'{icon_svg(ICONS["guide"])}{html.escape(t("Guide", "Hướng dẫn"))}</button>'
             if feature.has_guide
             else ""
