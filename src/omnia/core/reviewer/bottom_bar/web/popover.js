@@ -3,7 +3,9 @@
 //
 // Anki's bottom webview is only as tall as its buttons, so anything opened from a bar button is
 // drawn here instead, fixed to the bottom edge of this webview (the top of the bar) and opening
-// upward, at the button's left edge. Two kinds:
+// upward, at the button's left edge. That edge arrives as a fraction of the bar's width (``at``):
+// only this webview zooms (View → Zoom In), and the same fraction of its own width is right
+// above the button whatever the zoom. Two kinds:
 //
 // * a plugin's panel: the plugin's own element, marked data-omnia-panel="<plugin id>" and hidden
 //   by POPOVER_CSS until this script marks it data-omnia-open. Hovering the button opens it
@@ -32,19 +34,20 @@
     return Array.prototype.slice.call(document.querySelectorAll("[" + OPEN + "]"));
   }
 
-  // At ``x``, but never past either edge of the webview.
-  function placeAt(node, x) {
+  // At ``at`` of the webview's width, but never past either edge of it.
+  function placeAt(node, at) {
+    var x = Math.round(at * window.innerWidth);
     var most = window.innerWidth - node.offsetWidth - EDGE;
     node.style.left = Math.max(EDGE, Math.min(x, most)) + "px";
   }
 
-  function open(plugin, x) {
+  function open(plugin, at) {
     var panel = panelOf(plugin);
     if (!panel) {
       return false;
     }
     panel.setAttribute(OPEN, "");
-    placeAt(panel, x);
+    placeAt(panel, at);
     return true;
   }
 
@@ -61,10 +64,10 @@
     return !!panel && panel.hasAttribute(OPEN);
   }
 
-  function peek(plugin, x) {
+  function peek(plugin, at) {
     untip();
     if (!isOpen(plugin)) {
-      open(plugin, x);
+      open(plugin, at);
     }
   }
 
@@ -76,11 +79,11 @@
 
   // Only a panel that is still open is unpinned by a click: one the plugin took off the page
   // (a card with nothing to say) left its pin behind, and the next click must open it again.
-  function pin(plugin, x) {
+  function pin(plugin, at) {
     untip();
     if (pinned[plugin] && isOpen(plugin)) {
       shut(plugin);
-    } else if (open(plugin, x)) {
+    } else if (open(plugin, at)) {
       pinned[plugin] = true;
     }
   }
@@ -98,7 +101,7 @@
     untip();
   }
 
-  function tip(text, x) {
+  function tip(text, at) {
     var node = document.getElementById(TIP_ID);
     if (!node) {
       if (!document.getElementById(STYLE_ID)) {
@@ -114,7 +117,7 @@
     }
     node.textContent = text;
     node.style.display = "block";
-    placeAt(node, x);
+    placeAt(node, at);
   }
 
   function untip() {

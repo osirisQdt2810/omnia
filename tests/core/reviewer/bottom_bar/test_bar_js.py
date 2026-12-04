@@ -215,10 +215,10 @@ class TestWhatItSends:
         )
         assert state["calls"] == [
             "omnia:voice_answer:toggle",
-            "omnia:bottom_bar:pin:grading_status:120",
+            "omnia:bottom_bar:pin:grading_status:0.1200",
         ]
 
-    def test_hovering_says_where_the_button_is(self, run_in_page):
+    def test_hovering_says_where_the_button_is_as_a_share_of_the_bar(self, run_in_page):
         (state,) = run_in_page(
             _ANKI_BAR,
             _voice(),
@@ -228,7 +228,7 @@ class TestWhatItSends:
             _snap("hovered"),
         )
         assert state["calls"] == [
-            "omnia:bottom_bar:hover:voice_answer:84",
+            "omnia:bottom_bar:hover:voice_answer:0.0844",
             "omnia:bottom_bar:leave:voice_answer",
         ]
 

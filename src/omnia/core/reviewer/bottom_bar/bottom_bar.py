@@ -71,8 +71,9 @@ class BottomBar:
         self._buttons: dict[str, BarButton] = {}
         # The look each button was last shown with; a declared button without one is not drawn.
         self._looks: dict[str, ButtonLook] = {}
-        # The button the pointer is on, and its left edge: a tip shown for it follows its look.
-        self._hovered: Optional[tuple[str, int]] = None
+        # The button the pointer is on, and where (a fraction of the bar's width): a tip shown
+        # for it follows its look.
+        self._hovered: Optional[tuple[str, float]] = None
         self._installed = False
 
     # --- registration (used by feature plugins via the context) --------------------
@@ -183,15 +184,15 @@ class BottomBar:
         if button is None:
             return _REFUSED
         if event.op == HOVER:
-            self._hovered = (event.plugin, event.x)
+            self._hovered = (event.plugin, event.at)
             if button.panel:
-                self._card_eval(Popover.peek_js(event.plugin, event.x))
+                self._card_eval(Popover.peek_js(event.plugin, event.at))
             else:
                 self._follow_tip(event.plugin)
         elif event.op == LEAVE:
             self._forget_hover(event.plugin)
         elif event.op == PIN and button.panel:
-            self._card_eval(Popover.pin_js(event.plugin, event.x))
+            self._card_eval(Popover.pin_js(event.plugin, event.at))
         return _DONE
 
     def _follow_tip(self, plugin_id: str) -> None:
