@@ -116,7 +116,7 @@ class WordMasteryRoles:
     The shape is that plugin's ``note_types`` entry (``core_templates`` /
     ``truth_templates`` / ``relation_templates``, plus the optional overlay keys
     :data:`OVERLAY_TEXT_KEYS`, ``overlay`` and ``overlay_templates``); see
-    :class:`~omnia.plugins.sample_library.services.ledger.WordMasteryRolesLink` for how it gets
+    :class:`~omnia.plugins.sample_library.services.ledger.NoteTypeEntryLink` for how it gets
     there without importing that plugin.
 
     Attributes:
@@ -224,6 +224,67 @@ def _overlay_keys(data: Mapping[str, Any]) -> dict[str, Any]:
     return overlay
 
 
+#: Voice Answer's per-note-type keys a sample may preset, restated from its ``NoteTypeFields``
+#: (never imported, ADR-019; pinned by a test, ADR-027). ``answer_fields`` names fields of the
+#: sample's note type comma-joined, in order; ``key_phrases_field`` names one.
+VOICE_ANSWER_KEYS = ("answer_fields", "key_phrases_field")
+
+
+@dataclass(frozen=True)
+class VoiceAnswerFields:
+    """The sample's Voice Answer entry: which of its fields a spoken answer is compared with.
+
+    Voice Answer reads a card's model answer and key phrases from fields; which ones is a
+    property of the note type, so the sample presets them for its own (the manifest's
+    ``voice_answer`` object). The learner can still change them in Voice Answer's settings: an
+    install only fills in what the stored entry lacks.
+
+    Attributes:
+        values: ``{key: value}`` for the keys of :data:`VOICE_ANSWER_KEYS` the manifest sets.
+    """
+
+    values: Mapping[str, str] = field(default_factory=dict)
+
+    @property
+    def is_empty(self) -> bool:
+        """True when the sample presets nothing for Voice Answer."""
+        return not self.values
+
+    def field_names(self) -> set[str]:
+        """Every field the preset names."""
+        names = {
+            name.strip()
+            for name in self.values.get("answer_fields", "").split(",")
+            if name.strip()
+        }
+        key_phrases = self.values.get("key_phrases_field", "")
+        return names | ({key_phrases} if key_phrases else set())
+
+    def merged_into(self, stored: Any) -> dict[str, Any]:
+        """Return ``stored`` (one stored entry) with only the keys it LACKS filled in.
+
+        A key the entry already has is the learner's decision, an empty one included
+        ("(none)" is a choice), and so is every key this build does not know. An entry that is
+        not a table is read by Voice Answer as none, so it is replaced by the preset.
+        """
+        entry = dict(stored) if isinstance(stored, Mapping) else {}
+        for key, value in self.values.items():
+            entry.setdefault(key, value)
+        return entry
+
+    @classmethod
+    def from_dict(cls, data: Any) -> VoiceAnswerFields:
+        """Parse the manifest's ``voice_answer`` object (absent → nothing to preset)."""
+        if data is None:
+            return cls()
+        if not isinstance(data, Mapping):
+            raise ManifestError("'voice_answer' must be an object")
+        unknown = sorted(set(data) - set(VOICE_ANSWER_KEYS))
+        if unknown:
+            raise ManifestError(f"voice_answer has unknown keys: {unknown}")
+        return cls({key: _string(data, key, required=False) for key in data})
+
+
 @dataclass(frozen=True)
 class SampleFeatureDecl:
     """One sample feature the sample's note type is meant to run with (ADR-040).
@@ -301,6 +362,7 @@ class SampleManifest:
     word_mastery: WordMasteryRoles = field(default_factory=WordMasteryRoles)
     recommended: tuple[RecommendedSetting, ...] = ()
     features: tuple[SampleFeatureDecl, ...] = ()
+    voice_answer: VoiceAnswerFields = field(default_factory=VoiceAnswerFields)
 
     @classmethod
     def from_dict(cls, data: Any, *, folder_name: str) -> SampleManifest:
@@ -350,6 +412,7 @@ class SampleManifest:
             word_mastery=WordMasteryRoles.from_dict(data.get("word_mastery")),
             recommended=_recommended(data.get("recommended", [])),
             features=SampleFeatureDecl.all_from(data.get("features")),
+            voice_answer=VoiceAnswerFields.from_dict(data.get("voice_answer")),
         )
 
     def recommended_markdown(self) -> str:
@@ -448,9 +511,11 @@ class Sample:
             manifest.smart_notes_file
             or manifest.tools
             or not manifest.word_mastery.is_empty
+            or not manifest.voice_answer.is_empty
         ):
             raise ManifestError(
-                "Smart Notes settings, tools and roles need a note type"
+                "Smart Notes settings, tools, roles and Voice Answer fields need a note "
+                "type"
             )
         if manifest.smart_notes_file and note_type is not None:
             entry = _smart_notes_entry(
@@ -461,6 +526,7 @@ class Sample:
             _require_shipped_tools(entry, manifest.tools)
         if note_type is not None:
             _require_known_templates(manifest.word_mastery, note_type)
+            _require_known_fields(manifest.voice_answer, note_type)
         guides = {}
         for language, name in manifest.guide_files.items():
             path = _inside(directory, name)
@@ -658,3 +724,9 @@ def _require_known_templates(roles: WordMasteryRoles, note_type: NoteTypeSpec) -
     missing = sorted(roles.field_names() - set(note_type.fields))
     if missing:
         raise ManifestError(f"word_mastery names fields that do not exist: {missing}")
+
+
+def _require_known_fields(voice: VoiceAnswerFields, note_type: NoteTypeSpec) -> None:
+    missing = sorted(voice.field_names() - set(note_type.fields))
+    if missing:
+        raise ManifestError(f"voice_answer names fields that do not exist: {missing}")

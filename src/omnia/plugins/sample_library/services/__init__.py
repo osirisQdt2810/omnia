@@ -3,7 +3,8 @@
 * :mod:`.library` — :class:`SampleLibrary`, the facade the dialog drives;
 * :mod:`.installer` — the collection half: plan, then apply as ONE undo step;
 * :mod:`.tools` — copying user tools without clobbering an edited one;
-* :mod:`.ledger` — the install record, and the roles handed to Word Mastery, via config;
+* :mod:`.ledger` — the install record, and what is handed to Word Mastery and Voice Answer,
+  via config;
 * :mod:`.exporter` — the developer aid that refreshes a sample from a real collection.
 """
 
@@ -19,8 +20,8 @@ from omnia.plugins.sample_library.services.installer import (
 from omnia.plugins.sample_library.services.ledger import (
     ConfigSections,
     InstallLedger,
+    NoteTypeEntryLink,
     SampleStatus,
-    WordMasteryRolesLink,
 )
 from omnia.plugins.sample_library.services.library import InstallReport, SampleLibrary
 from omnia.plugins.sample_library.services.tools import (
@@ -37,6 +38,7 @@ __all__ = [
     "InstallMode",
     "InstallPlan",
     "InstallReport",
+    "NoteTypeEntryLink",
     "SampleExporter",
     "SampleInstaller",
     "SampleLibrary",
@@ -44,5 +46,4 @@ __all__ = [
     "ToolAction",
     "ToolChange",
     "UserToolFolder",
-    "WordMasteryRolesLink",
 ]

@@ -18,6 +18,7 @@ from omnia.plugins.sample_library.domain.catalog import (
     Sample,
     SampleCatalog,
     SampleFeatureDecl,
+    VoiceAnswerFields,
     parse_version,
 )
 from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
@@ -462,3 +463,47 @@ class TestFeatureDeclarations:
     def test_a_malformed_block_is_refused(self, features, message):
         with pytest.raises(ManifestError, match=message):
             SampleFeatureDecl.all_from(features)
+
+
+class TestVoiceAnswerPreset:
+    """The manifest's ``voice_answer``: fields of the sample's own note type, and nothing else."""
+
+    def test_a_sample_without_one_presets_nothing(self, tmp_path):
+        assert Sample.load(write_sample(tmp_path)).manifest.voice_answer.is_empty
+
+    def test_the_preset_is_read_and_names_its_fields(self, tmp_path):
+        preset = {"answer_fields": "Meaning, Example", "key_phrases_field": "Word"}
+        sample = Sample.load(write_sample(tmp_path, manifest={"voice_answer": preset}))
+
+        voice = sample.manifest.voice_answer
+        assert dict(voice.values) == preset
+        assert voice.field_names() == {"Meaning", "Example", "Word"}
+
+    def test_a_field_the_note_type_lacks_refuses_the_sample(self, tmp_path):
+        folder = write_sample(
+            tmp_path, manifest={"voice_answer": {"answer_fields": "Nope"}}
+        )
+        with pytest.raises(ManifestError, match="voice_answer names fields"):
+            Sample.load(folder)
+
+    @pytest.mark.parametrize(
+        "data, message",
+        [
+            ("Back", "must be an object"),
+            ({"language": "en"}, "unknown keys"),
+            ({"answer_fields": ["Back"]}, "'answer_fields'"),
+        ],
+    )
+    def test_a_malformed_preset_is_refused(self, data, message):
+        with pytest.raises(ManifestError, match=message):
+            VoiceAnswerFields.from_dict(data)
+
+    def test_it_fills_in_only_what_an_entry_lacks(self):
+        voice = VoiceAnswerFields({"answer_fields": "Back", "key_phrases_field": "K"})
+
+        assert voice.merged_into({"key_phrases_field": "", "x": 1}) == {
+            "key_phrases_field": "",
+            "x": 1,
+            "answer_fields": "Back",
+        }
+        assert voice.merged_into("not a table") == dict(voice.values)

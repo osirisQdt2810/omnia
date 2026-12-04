@@ -14,7 +14,7 @@ The moving parts, everything but the dialog unit-testable headless:
 * :mod:`.services.installer` — the collection half: plan, then apply as ONE undo step;
 * :mod:`.domain.smart_notes_entry` — merging the Smart Notes rules into ``omnia:smart_notes``;
 * :mod:`.services.tools` — copying user tools without clobbering an edited one;
-* :mod:`.services.ledger` — the install record, and the roles handed to Word Mastery, via config;
+* :mod:`.services.ledger` — the install record, and what Word Mastery and Voice Answer get;
 * :mod:`.services.library` — the facade the dialog drives;
 * :mod:`.services.exporter` — the developer aid that refreshes a sample from a real collection;
 * :mod:`.features` — the sample features it hosts (ADR-040), Conversation View the first.

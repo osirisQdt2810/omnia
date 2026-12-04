@@ -1,4 +1,4 @@
-"""What the library remembers, and what it hands to Word Mastery — both through config.
+"""What the library remembers, and what it hands to other features — both through config.
 
 Two small writers over the :class:`~omnia.core.config.repository.ConfigRepository` (the config
 seam; never ``mw.addonManager``, never another plugin's module):
@@ -7,12 +7,12 @@ seam; never ``mw.addonManager``, never another plugin's module):
   installed, as which note type, and the fingerprint of each tool it wrote. That is what turns
   "a note type with this name exists" into "installed", "update available", "already in your
   collection" or "someone else's note type with the same name";
-* :class:`WordMasteryRolesLink` — the ``word_mastery`` section's ``note_types`` map, which is
-  where the Word Mastery plugin reads which card template plays which role, and how its answer
-  overlay asks (answer field, answer mode, cue and choice fields…). Written by section
-  name only: this plugin never imports Word Mastery (ADR-019), so the roles are in place whether
-  or not that plugin is installed, enabled, or even shipped in this build — it reads them when
-  it is. The entry shape is pinned by a test on this side.
+* :class:`NoteTypeEntryLink` — another feature's ``note_types`` map, filled in for the note
+  type a sample installs: Word Mastery's (which card template plays which role, and how its
+  answer overlay asks) and Voice Answer's (which fields hold the model answer and the key
+  phrases). Written by section name only: this plugin never imports either (ADR-019), so the
+  entry is in place whether or not that plugin is installed, enabled, or even shipped in this
+  build — it reads it when it is. Each entry's shape is pinned by a test on this side.
 
 Both merge onto the RAW stored section and write back only the sub-map they own, so an entry
 this build does not understand survives (CONVENTIONS, "a dialog that rewrites a whole sub-map").
@@ -27,7 +27,7 @@ from typing import Any, Optional, Protocol
 
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
-from omnia.plugins.sample_library.domain.catalog import Sample, WordMasteryRoles
+from omnia.plugins.sample_library.domain.catalog import Sample
 from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
 
 logger = get_logger("sample_library")
@@ -36,6 +36,8 @@ logger = get_logger("sample_library")
 SECTION = "sample_library"
 #: Word Mastery's config namespace — a contract with that plugin, not an import.
 WORD_MASTERY_SECTION = "word_mastery"
+#: Voice Answer's config namespace — the same kind of contract.
+VOICE_ANSWER_SECTION = "voice_answer"
 
 
 class ConfigSections(Protocol):
@@ -222,33 +224,47 @@ class InstallLedger:
         return dict(stored) if isinstance(stored, Mapping) else {}
 
 
-class WordMasteryRolesLink:
-    """Writes a note type's template roles and overlay keys into Word Mastery's ``note_types``."""
+class EntrySeed(Protocol):
+    """What a sample presets in one note type's entry of another feature's ``note_types``."""
 
-    def __init__(self, repo: ConfigSections) -> None:
+    @property
+    def is_empty(self) -> bool:
+        """True when there is nothing to preset."""
+        ...
+
+    def merged_into(self, stored: Any) -> dict[str, Any]:
+        """The stored entry with only what it lacks filled in."""
+        ...
+
+
+class NoteTypeEntryLink:
+    """Fills in one note type's entry of the ``note_types`` map in another feature's section."""
+
+    def __init__(self, repo: ConfigSections, section: str) -> None:
+        """Write through ``repo`` into ``[section].note_types``."""
         self._repo = repo
+        self._section = section
 
-    def write(self, note_type: str, roles: WordMasteryRoles) -> bool:
+    def write(self, note_type: str, seed: EntrySeed) -> bool:
         """Fill in what ``note_type``'s stored entry lacks; return whether it wrote.
 
-        A role list, an overlay key or a card type's overlay switch the user already set is
-        kept, and so is every key this build does not know (see
-        :meth:`WordMasteryRoles.merged_into`).
-        A ``note_types`` value that is not a map is left alone and logged — replacing it would
-        destroy whatever a newer Omnia keeps there.
+        What the learner already set is kept, and so is every key this build does not know
+        (see each seed's ``merged_into``). A ``note_types`` value that is not a map is left
+        alone and logged — replacing it would destroy whatever a newer Omnia keeps there.
         """
-        if roles.is_empty:
+        if seed.is_empty:
             return False
-        stored = self._repo.raw_section(WORD_MASTERY_SECTION).get("note_types")
+        stored = self._repo.raw_section(self._section).get("note_types")
         if stored is not None and not isinstance(stored, Mapping):
             logger.warning(
-                "sample_library: word_mastery.note_types is not a map; roles not written"
+                "sample_library: %s.note_types is not a map; nothing written",
+                self._section,
             )
             return False
         note_types = dict(stored or {})
-        entry = roles.merged_into(note_types.get(note_type))
+        entry = seed.merged_into(note_types.get(note_type))
         if note_types.get(note_type) == entry:
             return False
         note_types[note_type] = entry
-        self._repo.update_section(WORD_MASTERY_SECTION, {"note_types": note_types})
+        self._repo.update_section(self._section, {"note_types": note_types})
         return True
