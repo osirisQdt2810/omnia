@@ -227,6 +227,7 @@ class VoiceAnswerSettings(PersistedModel):
         ge=0.3,
         le=1.0,
         title=Text("Phrase match", "Khớp cụm từ"),
+        format="percent",
         section=_CHECKING,
         description=Text(
             "How much of a key phrase you must say for it to count (0.6: two words of "
@@ -257,6 +258,7 @@ class VoiceAnswerSettings(PersistedModel):
         # A twentieth: the tenths grid stops at 0.9 and never reaches the top of the scale.
         step=0.05,
         title=Text("Meaning match", "Khớp nghĩa"),
+        format="percent",
         section=_CHECKING,
         requires="semantic_check",
         description=Text(
@@ -301,6 +303,7 @@ class VoiceAnswerSettings(PersistedModel):
         ge=0.0,
         le=1.0,
         title=Text("Good from", "Good từ"),
+        format="percent",
         section=_GRADING,
         requires="grade_from_coverage",
         description=Text(
@@ -313,6 +316,7 @@ class VoiceAnswerSettings(PersistedModel):
         ge=0.0,
         le=1.0,
         title=Text("Hard from", "Hard từ"),
+        format="percent",
         section=_GRADING,
         requires="grade_from_coverage",
         description=Text(

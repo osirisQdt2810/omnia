@@ -1,10 +1,11 @@
   /**
    * Settings page — part 7 of 7 of the page IIFE: going to a view, and the open pane's form —
-   * drawn from the payload Python sends, and kept saved as it changes (05-apply), with Undo.
-   * This fragment CLOSES the IIFE.
+   * drawn from the payload Python sends, kept saved as it changes (05-apply), with Undo, and
+   * with the feature's live preview above it (05-preview). This fragment CLOSES the IIFE.
    */
 
-  // The open pane's form: which feature, its pane, the form, and what keeps it saved.
+  // The open pane's form: which feature, its pane, the form, what keeps it saved, and its
+  // preview.
   let config = null;
 
   /**
@@ -45,7 +46,9 @@
       return;
     }
     if (config) {
-      config.apply.stop();  // drawn again in place, after an Undo
+      // Drawn again in place, after an Undo.
+      config.apply.stop();
+      stopPreview(config);
     }
     dropForms();
     const fields = payload.fields || [];
@@ -56,7 +59,8 @@
       ));
     }
     const names = namesOf(fields);
-    const open = {id: id, pane: pane, form: form, apply: null};
+    const open = {id: id, pane: pane, form: form, apply: null,
+      preview: attachPreview(id, container, form)};
     open.apply = autoApply(form, {
       save: function (values, done) {
         send("save-config", {id: id, values: values}, function (res) {
@@ -107,6 +111,17 @@
     });
   }
 
+  /**
+   * Take an open form's preview off the page.
+   * @param {!Object} open The open form.
+   */
+  function stopPreview(open) {
+    if (open.preview) {
+      open.preview.stop();
+      open.preview = null;
+    }
+  }
+
   /** Save what the open form still holds, then take it off; its next opening draws anew. */
   function leaveForm() {
     if (!config) {
@@ -114,6 +129,7 @@
     }
     config.apply.flush();
     config.apply.stop();
+    stopPreview(config);
     const container = config.pane.querySelector(".omnia-config-fields");
     if (container) {
       container.textContent = "";

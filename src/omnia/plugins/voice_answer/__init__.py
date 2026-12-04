@@ -32,10 +32,10 @@ bound here because tests replace it on this module.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, i18n
 from omnia.core.ai_presets import AIChoice, AINeed
 from omnia.core.audio.recorder import MicRecorder
 from omnia.core.i18n import Text, tr
@@ -77,6 +77,10 @@ _LEGACY_FIELDS = (
 )
 #: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
 _BAR_ORDER = 10
+#: Its line on the settings overview (``status_summary``).
+_SUMMARY_RECORD = Text("Record with {keys}", "Ghi âm bằng {keys}")
+_SUMMARY_NO_RECORD = Text("No record shortcut", "Chưa có phím ghi âm")
+_SUMMARY_GRADES = Text("grades from what you said", "chấm theo những gì bạn nói")
 
 
 @register("voice_answer")
@@ -201,6 +205,26 @@ class VoiceAnswerPlugin(FeaturePlugin):
             for field in super().config_schema(repo)
             if field.key not in _LEGACY_FIELDS
         ]
+
+    def status_summary(
+        self,
+        values: Mapping[str, Any],
+        *,
+        describe_shortcut: Callable[[str], str] = str,
+    ) -> str:
+        """``"Record with ⇧⌘R · grades from what you said"``, on the settings overview."""
+        settings = VoiceAnswerSettings.parse_obj(values)
+        keys = settings.shortcut
+        parts = [
+            (
+                _SUMMARY_RECORD.format(keys=describe_shortcut(keys))
+                if keys
+                else _SUMMARY_NO_RECORD
+            )
+        ]
+        if settings.grade_from_coverage:
+            parts.append(_SUMMARY_GRADES)
+        return i18n.join(" · ", parts)
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = cast(VoiceAnswerSettings, ctx.settings)

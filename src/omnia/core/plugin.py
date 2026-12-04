@@ -51,6 +51,10 @@ FIELD_KINDS = (
     "note_type_map",
 )
 
+#: How a number reads on screen, when not as itself (``ConfigField.format``): ``"percent"``, a
+#: 0..1 fraction shown as 70%; ``"multiplier"``, a ratio shown as 0.8×.
+NUMBER_FORMATS = ("percent", "multiplier")
+
 
 @dataclass(frozen=True)
 class Band:
@@ -163,6 +167,18 @@ class ConfigField:
             (the key's absence then reads the same), kept as ``""`` when it is not.
         entry_fields: For a ``note_type_map``: the schema of ONE entry, drawn for each note
             type in the map with that note type's fields offered to its pickers.
+        unit: For a number: what it counts, drawn inside its control ("s", "days"; a ``Text``
+            pair), so the label can say what the number IS ("Answer shown for") rather than
+            carry its unit ("Delay answer seconds"). ``""``: none.
+        format: For a number: how it reads, one of :data:`NUMBER_FORMATS` (``"percent"``:
+            0.7 reads 70%; ``"multiplier"``: 0.8 reads 0.8×), or ``""`` for as itself. The
+            stored value never changes; only what the control shows and takes.
+        choice_help: For a choice: one line per stored value saying what picking it does
+            (``{"semi_auto": Text(...)}``). A choice that has them is drawn as cards — each
+            option with its sentence — rather than as bare words.
+        off_label: For a number whose 0 means "never": what that reads as ("Never"; a
+            ``Text`` pair). The control is then a switch, with the number beside it while on;
+            switching it off stores 0, exactly as typing 0 did.
     """
 
     key: str
@@ -181,6 +197,10 @@ class ConfigField:
     allow_new: bool = False
     blank_label: str = ""
     entry_fields: tuple[ConfigField, ...] = ()
+    unit: str = ""
+    format: str = ""
+    choice_help: Optional[Mapping[str, str]] = None
+    off_label: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:
@@ -191,6 +211,8 @@ class ConfigField:
         # The schema deriver already drops one; this says it once for a hand-written field.
         if self.step is not None and not self.step > 0:
             raise ValueError(f"A config field's step must be above zero: {self.step!r}")
+        if self.format and self.format not in NUMBER_FORMATS:
+            raise ValueError(f"Unknown number format: {self.format!r}")
 
 
 @dataclass
@@ -383,3 +405,56 @@ class FeaturePlugin:
     def has_custom_config_dialog(self) -> bool:
         """True if this plugin overrides :meth:`custom_config_dialog` (cheap, no Qt build)."""
         return type(self).custom_config_dialog is not FeaturePlugin.custom_config_dialog
+
+    def status_summary(
+        self,
+        values: Mapping[str, Any],
+        *,
+        describe_shortcut: Callable[[str], str] = str,
+    ) -> str:
+        """How this feature is set up, in one line, for the settings overview.
+
+        "Question 3 s, answer 3 s · waits for audio" says more on the overview than the
+        description does, and saves opening the feature's page to find out. It sits here, next
+        to the model it reads, so a renamed setting cannot leave its line behind.
+
+        Must be pure and cheap: it is asked for every feature each time the settings page is
+        drawn, and again after each save. A value it cannot read may raise ``TypeError`` or
+        ``ValueError`` (a pydantic ``ValidationError`` is one); the page then shows the
+        description instead.
+
+        Args:
+            values: The feature's stored settings, which may be a raw section another build
+                wrote (``gui.settings.config_panel.stored_values``).
+            describe_shortcut: How a stored key combination reads on this platform (⇧⌘R on
+                macOS), supplied by the page, which has Qt.
+
+        Returns:
+            One line (a ``Text`` pair, or plain text), or ``""`` to show the description.
+        """
+        return ""
+
+    def settings_preview(
+        self, values: Mapping[str, Any], example: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """What this feature's live preview on its settings page draws, from its own rules.
+
+        The page draws a preview of each feature that has one (``gui/settings/previews``),
+        from the values on screen as they change. Most draw from those values alone; one whose
+        picture depends on a rule — the grade a late card gets, the words a label says — asks
+        for it here (the ``preview`` op), so the preview shows what the reviewer will, and can
+        never drift from it.
+
+        Must be pure: it runs on every change on the page, before anything is saved. The
+        values may be a half-made edit; one this cannot read may raise ``TypeError`` or
+        ``ValueError``, and the page then draws from the values alone.
+
+        Args:
+            values: The settings as they are on screen, unsaved.
+            example: The example the preview offers the learner to vary (an interval, a grade
+                pressed); ``{}`` when it has none.
+
+        Returns:
+            A JSON-ready dict in the interface language, or ``{}`` (the default) for nothing.
+        """
+        return {}

@@ -102,10 +102,31 @@
     return applier;
   }
 
-  /** Save every form with an unsaved change, now. */
-  function flushAll() {
-    appliers.forEach(function (applier) { applier.flush(); });
+  /**
+   * Save every form with an unsaved change, now.
+   * @param {function()=} then Runs once every form is saved (or refused).
+   */
+  function flushAll(then) {
+    let left = appliers.length;
+    const one = function () {
+      left -= 1;
+      if (left === 0 && then) {
+        then();
+      }
+    };
+    if (!left) {
+      if (then) { then(); }
+      return;
+    }
+    appliers.slice().forEach(function (applier) { applier.flush(one); });
   }
+
+  // The window is being closed — by its title bar, Esc or a Close button: what is still waiting
+  // is saved first, and then the page says the window may go (`close`). Python asks this before
+  // any close (WebDialog's save_before_close), and closes anyway if no answer comes.
+  window.omniaBeforeClose = function () {
+    flushAll(function () { send("close", {}, null); });
+  };
 
   // The toast: what was just saved, and the way back. One for the page, made the first time.
   let toastTimer = null;

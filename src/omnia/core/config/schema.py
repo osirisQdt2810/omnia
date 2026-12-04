@@ -16,6 +16,9 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., step=, section=Text(...), requires="<bool key>")`` -> how far a numeric control
   moves, the heading the field is grouped under, and the switch it depends on,
 * ``Field(..., blank_label=Text(...))`` -> what an empty value means, for a field picker,
+* ``Field(..., unit=Text(...), format="percent" | "multiplier", off_label=Text(...))`` -> what a
+  number counts, how it reads, and what its 0 reads as when 0 means "never",
+* ``Field(..., choice_help={value: Text(...)})`` -> one line per choice saying what it does,
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema,
 * ``ge``/``le`` -> ``minimum``/``maximum``,
@@ -37,7 +40,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 from pydantic.fields import SHAPE_SINGLETON
 
-from omnia.core.plugin import FIELD_KINDS, Bands, ConfigField
+from omnia.core.plugin import FIELD_KINDS, NUMBER_FORMATS, Bands, ConfigField
 
 if TYPE_CHECKING:
     from pydantic.fields import ModelField
@@ -82,6 +85,10 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     requires = field_info.extra.get("requires")
     allow_new = field_info.extra.get("allow_new")
     blank_label = field_info.extra.get("blank_label")
+    unit = field_info.extra.get("unit")
+    number_format = field_info.extra.get("format")
+    choice_help = field_info.extra.get("choice_help")
+    off_label = field_info.extra.get("off_label")
     return ConfigField(
         key=name,
         # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
@@ -109,6 +116,12 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         allow_new=allow_new is True,
         blank_label=blank_label if isinstance(blank_label, str) else "",
         entry_fields=_entry_fields(field_info.extra.get("entry_model"), rendered),
+        # Presentation only, like the extras above: a wrong shape costs the unit, the format,
+        # the cards or the switch, never the field.
+        unit=unit if isinstance(unit, str) else "",
+        format=number_format if number_format in NUMBER_FORMATS else "",
+        choice_help=dict(choice_help) if isinstance(choice_help, Mapping) else None,
+        off_label=off_label if isinstance(off_label, str) else "",
     )
 
 

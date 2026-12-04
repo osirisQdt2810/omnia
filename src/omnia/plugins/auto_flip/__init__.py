@@ -30,10 +30,10 @@ improvements kept over the reference's bottom-bar recolor / ``onEnterKey`` grade
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import anki_compat, services
+from omnia.core import anki_compat, i18n, services
 from omnia.core.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -58,6 +58,13 @@ _TOOLS_ACTION_LABEL = "Omnia · Auto-Flip (Ctrl+J)"
 _TOOLS_ACTION_SHORTCUT = "Ctrl+J"
 # Listed before every ease transformer: the Good it presses is what they then rewrite.
 _DESCRIBER_PRIORITY = 0
+
+# Its line on the settings overview (``status_summary``).
+_SUMMARY_TIMING = Text(
+    "Question {q} s, answer {a} s", "Câu hỏi {q} giây, đáp án {a} giây"
+)
+_SUMMARY_SEMI = Text("You flip; answer {a} s", "Bạn tự lật; đáp án {a} giây")
+_SUMMARY_WAITS = Text("waits for audio", "chờ audio phát xong")
 
 #: Published while this plugin is enabled: an object with ``grades(card) -> bool``, for a
 #: plugin that must know whether the card on screen will be graded by timer (word_mastery
@@ -181,6 +188,25 @@ class AutoFlipPlugin(FeaturePlugin):
         # A card whose question must not be flipped by timer (``hold_question``), until it is
         # answered.
         self._held_question: Optional[int] = None
+
+    def status_summary(
+        self,
+        values: Mapping[str, Any],
+        *,
+        describe_shortcut: Callable[[str], str] = str,
+    ) -> str:
+        """``"Question 3 s, answer 3 s · waits for audio"``: its timing, on the overview."""
+        settings = AutoFlipSettings.parse_obj(values)
+        answer = f"{settings.delay_answer_seconds:g}"
+        if settings.flips_question:
+            question = f"{settings.delay_question_seconds:g}"
+            timing = _SUMMARY_TIMING.format(q=question, a=answer)
+        else:
+            timing = _SUMMARY_SEMI.format(a=answer)
+        parts = [timing]
+        if settings.wait_for_audio:
+            parts.append(_SUMMARY_WAITS)
+        return i18n.join(" · ", parts)
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings

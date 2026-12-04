@@ -41,6 +41,10 @@ class OverdueRule:
             return False
         return (late_days / ivl_days) >= self._ratio
 
+    def overdue_from(self, ivl_days: float) -> float:
+        """How many days late a card on this interval has to be to count as overdue."""
+        return max(float(self._min_days), self._ratio * ivl_days)
+
     def forced_ease(
         self,
         requested: int,
@@ -93,12 +97,12 @@ class OverdueRule:
                     "Not on a day interval yet.", "Thẻ chưa có interval tính theo ngày."
                 )
             else:
-                needed = max(float(self._min_days), self._ratio * ivl_days)
+                needed = self.overdue_from(ivl_days)
                 reason = t(
                     "{lateness}; it counts as overdue from {needed} late.",
                     "{lateness}; thẻ tính là quá hạn khi trễ từ {needed}.",
                     lateness=lateness,
-                    needed=_days(needed),
+                    needed=day_count(needed),
                 )
             return GraderStatus(
                 plugin_id, name, label, not_overdue_state(), reason, applies=False
@@ -110,7 +114,7 @@ class OverdueRule:
                 "{lateness}: điểm không do đo đạc bị hạ xuống Hard, nhưng Hard vẫn chờ "
                 "tới {hard} (quá {limit} ngày), nên thành Again.",
                 lateness=lateness,
-                hard=_days(hard_ivl_days),
+                hard=day_count(hard_ivl_days),
                 limit=self._force_again_after_days,
             )
         else:
@@ -144,7 +148,7 @@ def _lateness(ivl_days: float, late_days: float) -> str:
         return t(
             "{late} late on a {interval}-day interval",
             "Trễ {late} với interval {interval} ngày",
-            late=_days(late_days),
+            late=day_count(late_days),
             interval=f"{round(ivl_days, 1):g}",
         )
     if late_days <= 0:
@@ -152,7 +156,7 @@ def _lateness(ivl_days: float, late_days: float) -> str:
     return t("Less than a day late", "Trễ chưa tới một ngày")
 
 
-def _days(value: float) -> str:
+def day_count(value: float) -> str:
     """``"1 day"``, ``"2.4 days"``: a day count as a learner reads it."""
     shown = f"{round(value, 1):g}"
     if shown == "1":

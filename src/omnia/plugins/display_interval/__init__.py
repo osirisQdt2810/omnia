@@ -46,6 +46,7 @@ not play it twice on the common case.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any, Optional, cast
 
 import omnia.gui.display_interval as _di_gui
@@ -54,13 +55,19 @@ from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
+from omnia.core.reviewer.ease_pipeline import EASE_NAMES
 from omnia.gui.assets import read_asset
 from omnia.plugins.display_interval.config import DisplayIntervalSettings
-from omnia.plugins.display_interval.logic import format_interval
+from omnia.plugins.display_interval.logic import format_interval, interval_label
 
 logger = get_logger()
 
 _EASE_GOOD = 3
+_DAY = 86_400
+
+#: The example card its settings preview shows: the interval each answer button would give,
+#: in seconds, as Anki writes them above the buttons (Again 10 minutes … Easy 21 days).
+_EXAMPLE_INTERVALS = ((1, 600), (2, 4 * _DAY), (_EASE_GOOD, 12 * _DAY), (4, 21 * _DAY))
 
 # card.type -> template-facing state name (Anki: 0=new 1=learning 2=review 3=relearning).
 _CARD_STATES = {0: "new", 1: "learning", 2: "review", 3: "relearning"}
@@ -159,6 +166,23 @@ class DisplayIntervalPlugin(FeaturePlugin):
     settings_section = True
     config_model = DisplayIntervalSettings
 
+    def settings_preview(
+        self, values: Mapping[str, Any], example: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """An example answer bar for its settings preview, in the reviewer's own words.
+
+        The four buttons with the interval each gives, and the label Good's would read — so
+        the preview's label is the one the reviewer draws, character for character.
+        """
+        intervals = dict(_EXAMPLE_INTERVALS)
+        return {
+            "label": interval_label(intervals[_EASE_GOOD]),
+            "buttons": [
+                {"name": EASE_NAMES[ease], "interval": format_interval(seconds)}
+                for ease, seconds in _EXAMPLE_INTERVALS
+            ],
+        }
+
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
         # The template payload already on screen, by card id. A redraw that would publish the
@@ -210,9 +234,7 @@ class DisplayIntervalPlugin(FeaturePlugin):
         seconds = anki_compat.next_interval_seconds(card, effective)
         if seconds is None:
             return
-        anki_compat.reviewer_bottom_eval(
-            self._render_js(f"interval: {format_interval(seconds)}")
-        )
+        anki_compat.reviewer_bottom_eval(self._render_js(interval_label(seconds)))
 
     def _refresh(self) -> None:
         """Say the interval again for the card on screen — the status-bus listener.

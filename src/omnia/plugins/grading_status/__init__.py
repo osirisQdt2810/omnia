@@ -30,15 +30,17 @@ and starts from it — are a tab of the Grading category's settings window (ADR-
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any, Optional, cast
 
 import omnia.gui.grading_status as _gs_gui
 from omnia.core import anki_compat
-from omnia.core.i18n import Text
+from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import get_registered, register
 from omnia.core.reviewer.bottom_bar import (
+    BAR_PLACEMENTS,
     BOTTOM_BAR,
     POPOVER_CSS,
     BarButton,
@@ -48,6 +50,7 @@ from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.ease_pipeline import (
     EaseDecision,
     EasePipeline,
+    EaseStep,
     GraderStatus,
 )
 from omnia.core.reviewer.web_injector import WebAsset
@@ -65,6 +68,18 @@ from omnia.plugins.grading_status.logic import (
 _EASE_GOOD = 3
 # Its place in the bottom bar: after Voice Answer's 🎤 (10), so the row reads Edit 🎤 ⚖ (ADR-038).
 _BAR_ORDER = 20
+
+# The card its settings preview labels: the answer side of a typed card measured Good. Only an
+# example, drawn by the same report the reviewer's label is.
+_EXAMPLE_GRADER = GraderStatus(
+    "typed_accuracy",
+    "Typing Accuracy",
+    Text("Typing", "Gõ"),
+    Text("measured: Good", "đã đo: Good"),
+)
+_EXAMPLE_DECISION = EaseDecision(
+    None, _EASE_GOOD, _EASE_GOOD, (EaseStep("typed_accuracy", 3, 3, True),)
+)
 
 
 def _section(name: str) -> str:
@@ -170,6 +185,25 @@ class GradingStatusPlugin(FeaturePlugin):
         # The statuses drawn on the last ANSWER side, by card id: the reason behind the
         # "Last card" line, which is drawn after that card is gone.
         self._answered: tuple[Any, dict[str, GraderStatus]] = (None, {})
+
+    def settings_preview(
+        self, values: Mapping[str, Any], example: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """The label on an example card, for its settings preview, as the reviewer words it.
+
+        ``text`` is ``""`` with Icon only on; ``place`` names where it sits, as the Position
+        setting does.
+        """
+        settings = GradingStatusSettings.parse_obj(values)
+        report = GradingReport(ANSWER, (_EXAMPLE_GRADER,), preview=_EXAMPLE_DECISION)
+        look = report.bar_look(compact=settings.compact)
+        place = normalize_position(settings.position)
+        return {
+            "icon": look.icon,
+            "text": look.label,
+            "position": place,
+            "place": tr(BAR_PLACEMENTS.labels[place]),
+        }
 
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx

@@ -26,11 +26,12 @@ rated-answer Enter behaviour, so we intentionally do NOT add a separate Enter in
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Optional
 
 import omnia.gui.typed_accuracy.stats_injector as _ta_gui
-from omnia.core import anki_compat
+from omnia.core import anki_compat, i18n
 from omnia.core.i18n import Text, t
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
@@ -58,6 +59,12 @@ _WEB_DIR = Path(_ta_gui.__file__).resolve().parent / "web"
 # Non-type-answer cards (no #typeans) report nothing, so they are unaffected. The script body
 # lives in the GUI package's ``web/answer.js``.
 _ANSWER_JS = read_asset(_ta_gui.__file__, "web", "answer.js").strip()
+
+
+# Its line on the settings overview (``status_summary``).
+_SUMMARY_PASS = Text("Pass mark {pass_mark}%", "Ngưỡng đạt {pass_mark}%")
+_SUMMARY_AGAIN = Text("Again below {cutoff}%", "Again dưới {cutoff}%")
+_SUMMARY_EASY = Text("Easy from {cutoff}%", "Easy từ {cutoff}%")
 
 
 @register("typed_accuracy")
@@ -130,6 +137,30 @@ class TypedAccuracyPlugin(FeaturePlugin):
         self._sessions = SessionTracker()
         self._injector: Optional[StatsInjector] = None
         self._bands = GradingBands()
+
+    def status_summary(
+        self,
+        values: Mapping[str, Any],
+        *,
+        describe_shortcut: Callable[[str], str] = str,
+    ) -> str:
+        """``"Again below 40% · Pass mark 80%"``: its marks, on the settings overview.
+
+        A band switched off ("No") or a mark left at 0 is not said: it grades nothing.
+        """
+        settings = TypedAccuracySettings.parse_obj(values)
+
+        def percent(value: float) -> str:
+            return str(round(value * 100))
+
+        parts = [_SUMMARY_PASS.format(pass_mark=percent(settings.threshold))]
+        if settings.again_threshold > 0 and settings.again_ease != "no":
+            parts.insert(
+                0, _SUMMARY_AGAIN.format(cutoff=percent(settings.again_threshold))
+            )
+        if settings.high_threshold > 0 and settings.high_ease != "no":
+            parts.append(_SUMMARY_EASY.format(cutoff=percent(settings.high_threshold)))
+        return i18n.join(" · ", parts)
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings

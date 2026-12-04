@@ -135,7 +135,7 @@ class TestUndo:
 
 class TestTheOps:
     def test_every_op_the_page_sends_has_a_handler(self):
-        page_ops = {"save-sections", "undo-sections", "guide", "close"}
+        page_ops = {"save-sections", "undo-sections", "guide", "preview", "close"}
 
         assert set(window.HANDLERS) == page_ops
         for name in window.HANDLERS.values():
