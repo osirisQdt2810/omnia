@@ -498,3 +498,21 @@ class TestNoteMaintenanceInItsPane:
         assert dialog.reloaded == ["note_maintenance"] and pushed == [
             "note_maintenance"
         ]
+
+
+class TestNoPaneOpensAWindow:
+    """Decision item 8: every feature is set up inside the Omnia window."""
+
+    def test_every_feature_with_settings_of_its_own_draws_them_in_its_pane(self):
+        import omnia.plugins  # noqa: F401  (runs every @register)
+        from omnia.core.registry import get_registered
+
+        own = {
+            plugin_id
+            for plugin_id, cls in get_registered().items()
+            if cls().has_custom_config_dialog()
+        }
+
+        assert own == set(
+            SettingsDialog._feature_pages(SettingsDialog.__new__(SettingsDialog))
+        )
