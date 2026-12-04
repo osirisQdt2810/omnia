@@ -2,6 +2,15 @@
 
 Re-exports the engine's public surface so callers import from ``smart_notes.engine`` rather
 than its submodules. No Anki imports — the whole engine unit-tests headless.
+
+* :mod:`.generators`, :mod:`.rules`, :mod:`.interpolation`, :mod:`.markdown` — a field's rule,
+  its prompt and its generator; with this package and :mod:`.tools`, the import surface user
+  tools rely on (ADR-039), so these modules never move;
+* :mod:`.dependencies` — how fields depend on each other: the graph, its consistency, the order,
+  what an edit made stale;
+* :mod:`.execution` — running the rules: the service, one note's run, batching across notes;
+* :mod:`.voice` — the language of a text and the voice it is read in;
+* :mod:`.tools` — the per-field tool chain, the builtin tools and the user's own.
 """
 
 from __future__ import annotations
