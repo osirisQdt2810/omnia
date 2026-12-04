@@ -1,0 +1,163 @@
+"""One sample feature's settings as the library's Note type features tab edits them (pure).
+
+What the tab shows comes from the same resolver the reviewer runs on
+(:class:`~omnia.plugins.sample_library.features.scope.FeatureScopeResolver`), so the tab and the
+cards cannot disagree about where a feature is on. What a save writes follows the config rules
+every settings dialog follows (CONVENTIONS, "Config schema"; ADR-010):
+
+* only what the learner changed is written. A note type's row that was not touched writes
+  nothing, so it keeps following its sample's declaration and the feature's old switch; a row
+  that was edited writes its changed keys and ``enabled``, which pins its state from then on;
+* the ``note_types`` table is merged onto the STORED one
+  (:class:`~omnia.gui.settings.controls.note_type_map.NoteTypeMap`), so a note type this
+  collection does not list, and a key this build does not draw, survive;
+* nothing is written when the section would no longer parse.
+
+No Qt and no ``aqt``: the tab is drawn by ``features_panel`` from what this decides.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
+
+from pydantic import ValidationError
+
+from omnia.core.config.schema import schema_from_model
+from omnia.core.i18n import t
+from omnia.core.plugin import ConfigField
+from omnia.gui.settings.controls.note_type_map import KIND, NoteTypeMap
+from omnia.plugins.sample_library.features import FeatureDeclarations, SampleFeature
+from omnia.plugins.sample_library.features.scope import ENABLED_KEY, NOTE_TYPES_KEY
+
+
+class FeatureSettings:
+    """The tab's model for ONE sample feature: what it draws, and what Save writes."""
+
+    def __init__(
+        self,
+        feature: type[SampleFeature],
+        declarations: FeatureDeclarations,
+        config: Any,
+    ) -> None:
+        """Read the feature's current state.
+
+        Args:
+            feature: The sample feature.
+            declarations: What the installed samples declare (and the stored state).
+            config: The config repository (``raw_section`` / ``update_section``).
+        """
+        self.feature = feature
+        self._config = config
+        self._resolver = declarations.resolver(feature)
+        schema = schema_from_model(feature.config_model)
+        self._map = next(
+            f for f in schema if f.key == NOTE_TYPES_KEY and f.kind == KIND
+        )
+        legacy = set(feature.note_type_model.__fields__)
+        # The flat keys an entry also has are the old global values, read only as the fallback
+        # of a note type without an entry: an entry decides its own now, so they are not drawn.
+        self.form_fields = [
+            f for f in schema if f.key != NOTE_TYPES_KEY and f.key not in legacy
+        ]
+        self._rows = {
+            name: self._shown(entry.dict())
+            for name, entry in self._resolver.rows().items()
+        }
+        self._values = self._current_values()
+
+    @property
+    def entry_fields(self) -> tuple[ConfigField, ...]:
+        """The schema of one note type's entry."""
+        return self._map.entry_fields
+
+    def values(self) -> dict[str, Any]:
+        """The feature-wide values the form opens with."""
+        return dict(self._values)
+
+    def rows(self) -> dict[str, dict[str, Any]]:
+        """Each listed note type's entry as it acts now, ``enabled`` resolved."""
+        return {name: dict(row) for name, row in self._rows.items()}
+
+    def new_row(self, note_fields: Sequence[str]) -> dict[str, Any]:
+        """The entry a note type added in the tab starts with: on, reading what it has.
+
+        The fallback's field names (the old global ones, else the defaults) where the note type
+        has them; a field it lacks starts blank, so a new entry never opens on a missing field.
+        """
+        row = self._shown(self._resolver.fallback().dict())
+        for field in self.entry_fields:
+            if field.kind == "note_field" and row.get(field.key) not in note_fields:
+                row[field.key] = ""
+        row[ENABLED_KEY] = True
+        return row
+
+    def save(
+        self,
+        form: Mapping[str, Any],
+        rows: Mapping[str, Mapping[str, Any]],
+        removed: Iterable[str],
+    ) -> str:
+        """Write what changed; return why nothing was written, or ``""``.
+
+        Args:
+            form: The feature-wide form's values.
+            rows: Every note type the tab lists, with its entry as edited.
+            removed: The note types the learner took out of the list.
+        """
+        values = {
+            key: value
+            for key, value in form.items()
+            if key in self._values and value != self._values[key]
+        }
+        entries = {
+            name: posted
+            for name, row in rows.items()
+            if (posted := self._posted(name, row))
+        }
+        gone = [name for name in removed if name not in rows]
+        raw = self._config.raw_section(self.feature.id)
+        if entries or gone:
+            values[NOTE_TYPES_KEY] = NoteTypeMap(self._map).merged(
+                raw.get(NOTE_TYPES_KEY), {"entries": entries, "removed": gone}
+            )
+        if not values:
+            return ""
+        try:
+            self.feature.config_model.parse_obj({**raw, **values})
+        except ValidationError as exc:
+            return t(
+                "Not saved — {reason}.", "Chưa lưu — {reason}.", reason=_reason(exc)
+            )
+        self._config.update_section(self.feature.id, values)
+        return ""
+
+    # --- internals -------------------------------------------------------------------------
+    def _posted(self, name: str, row: Mapping[str, Any]) -> dict[str, Any]:
+        """What ``name``'s row writes: all of it when new, its changes (and ``enabled``) else."""
+        shown = self._rows.get(name)
+        if shown is None:
+            return dict(row)
+        changed = {k: v for k, v in row.items() if k in shown and v != shown[k]}
+        return {**changed, ENABLED_KEY: row.get(ENABLED_KEY)} if changed else {}
+
+    def _shown(self, entry: Mapping[str, Any]) -> dict[str, Any]:
+        """``entry``'s drawn keys."""
+        return {f.key: entry.get(f.key, f.default) for f in self.entry_fields}
+
+    def _current_values(self) -> dict[str, Any]:
+        """The feature-wide values; the stored ones over the defaults when they do not parse."""
+        raw = self._config.raw_section(self.feature.id)
+        try:
+            current = self.feature.config_model.parse_obj(raw).dict()
+        except ValidationError:
+            current = {**self.feature.config_model().dict(), **raw}
+        return {f.key: current.get(f.key, f.default) for f in self.form_fields}
+
+
+def _reason(exc: ValidationError) -> str:
+    """The fields a rejected save names (pydantic's own words, which stay English)."""
+    return "; ".join(
+        f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
+        for error in exc.errors()
+    )

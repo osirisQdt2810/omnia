@@ -16,20 +16,32 @@ The moving parts, everything but the dialog unit-testable headless:
 * :mod:`.services.tools` — copying user tools without clobbering an edited one;
 * :mod:`.services.ledger` — the install record, and the roles handed to Word Mastery, via config;
 * :mod:`.services.library` — the facade the dialog drives;
-* :mod:`.services.exporter` — the developer aid that refreshes a sample from a real collection.
+* :mod:`.services.exporter` — the developer aid that refreshes a sample from a real collection;
+* :mod:`.features` — the sample features it hosts (ADR-040), Conversation View the first.
 
-It reads nothing and writes nothing on its own, and adds nothing to Anki's menus: the library
-opens from its card in Omnia's settings (Configure). That is why it is on by default.
+The library is not a feature one switches on: it is the collection of note types Omnia designs,
+always there, opened from its own button in Omnia's settings and never listed among the plugins.
+Registered all the same, ``always_on``, because it HOSTS the sample features: they start with it
+on the note types they are on for, with no switch above them. A ``[plugins.sample_library]
+enabled`` an older Omnia stored is read by nothing and kept (ADR-010). It adds nothing to
+Anki's menus.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Optional
 
+from omnia.core import anki_compat
 from omnia.core.i18n import Text
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.plugins.sample_library.config import SampleLibrarySettings
+from omnia.plugins.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.sample_library.features import (
+    SampleFeatureHost,
+    registered_sample_features,
+)
 
 
 @register("sample_library")
@@ -58,7 +70,9 @@ class SampleLibraryPlugin(FeaturePlugin):
         "the other fields from the word alone.\n"
         "\n"
         "**Tips**\n"
-        "- Press Configure on this card to open the library.",
+        "- Open it with the Samples button at the top of Omnia's settings.\n"
+        "- A sample can bring features for its note type, such as Conversation View: "
+        "switch them on per note type under Note type features.",
         "**Đây là gì**\n"
         "- Các note type làm sẵn: field, card template, giao diện và thiết lập Smart Notes "
         "để điền chúng.\n"
@@ -74,27 +88,54 @@ class SampleLibraryPlugin(FeaturePlugin):
         "còn lại chỉ từ chính từ đó.\n"
         "\n"
         "**Mẹo**\n"
-        "- Bấm Thiết lập… trên thẻ này để mở thư viện.",
+        "- Mở thư viện bằng nút Mẫu ở đầu cửa sổ cài đặt của Omnia.\n"
+        "- Một mẫu có thể kèm tính năng cho note type của nó, như Conversation View: bật "
+        "chúng theo từng note type trong mục Tính năng của note type.",
     )
     usage = Text(
-        "Press Configure…, pick a sample on the left and press Install; its study "
-        "guide is on the right.",
-        "Nhấn Thiết lập…, chọn một mẫu bên trái rồi nhấn Cài; hướng dẫn học của mẫu "
-        "nằm bên phải.",
+        "Press Samples at the top of Omnia's settings, pick a sample on the left and "
+        "press Install; its study guide is on the right.",
+        "Nhấn Mẫu ở đầu cửa sổ cài đặt của Omnia, chọn một mẫu bên trái rồi nhấn Cài; "
+        "hướng dẫn học của mẫu nằm bên phải.",
     )
     guide = "sample-library"
     order = 70
-    enabled_by_default = True
+    # The library of note types, not a feature to choose (ADR-040): no card, no switch, and the
+    # host of the sample features, which must run without one.
+    always_on = True
     config_model = SampleLibrarySettings
 
+    def __init__(self) -> None:
+        self._reload: Optional[Callable[[], None]] = None
+
+    @classmethod
+    def config_sections(cls) -> tuple[str, ...]:
+        """Its own section, and each sample feature's: they are the library's settings too."""
+        return (cls.id, *registered_sample_features())
+
     def on_enable(self, ctx: PluginContext) -> None:
-        """Nothing to start: the library is opened from its card in Omnia's settings."""
+        """Start every sample feature on the note types it is on for."""
+        self._reload = ctx.reload_self
+        SampleFeatureHost(_catalog, anki_compat.note_type_names).start(ctx)
 
     def on_disable(self, ctx: PluginContext) -> None:
-        """Nothing to stop (see :meth:`on_enable`)."""
+        """Stop every sample feature."""
+        SampleFeatureHost.stop(ctx)
 
     def custom_config_dialog(self, repo: Any, parent: Any) -> Optional[Any]:
-        """The library itself: Configure on the plugin's card opens it."""
+        """The library itself, opened from its button on Omnia's settings.
+
+        Saving a sample feature's settings, or installing a sample (a feature may now be on for
+        the note type it brought), restarts the features at once.
+        """
         from omnia.gui.sample_library.dialog import SampleLibraryDialog
 
-        return SampleLibraryDialog(repo, parent)
+        return SampleLibraryDialog(repo, parent, on_features_changed=self._restart)
+
+    def _restart(self) -> None:
+        if self._reload is not None:
+            self._reload()
+
+
+def _catalog() -> SampleCatalog:
+    return SampleCatalog(SampleCatalog.default_root())

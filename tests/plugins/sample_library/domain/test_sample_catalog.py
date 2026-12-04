@@ -17,6 +17,7 @@ from omnia.plugins.sample_library.domain.catalog import (
     ManifestError,
     Sample,
     SampleCatalog,
+    SampleFeatureDecl,
     parse_version,
 )
 from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
@@ -428,3 +429,36 @@ class TestSampleIds:
         write_sample(tmp_path, long_id)
 
         assert SampleCatalog(tmp_path).get(long_id) is not None
+
+
+class TestFeatureDeclarations:
+    """The manifest's ``features``: only its shape is the catalog's to check (ADR-040)."""
+
+    def test_a_sample_without_features_declares_none(self, tmp_path):
+        assert Sample.load(write_sample(tmp_path)).manifest.features == ()
+
+    def test_each_declaration_is_read_in_order(self, tmp_path):
+        features = {
+            "thread_view": {"note_type": {"question_field": "Word"}},
+            "other": {"default_on": False, "later_key": 1},
+        }
+        sample = Sample.load(write_sample(tmp_path, manifest={"features": features}))
+
+        assert sample.manifest.features == (
+            SampleFeatureDecl("thread_view", True, {"question_field": "Word"}),
+            SampleFeatureDecl("other", False, {}),
+        )
+
+    @pytest.mark.parametrize(
+        "features, message",
+        [
+            ([], "'features' must map"),
+            ({"Bad-Id": {}}, "not a feature id"),
+            ({"thread_view": True}, "must be an object"),
+            ({"thread_view": {"default_on": "yes"}}, "'default_on'"),
+            ({"thread_view": {"note_type": ["Prompt"]}}, "'note_type'"),
+        ],
+    )
+    def test_a_malformed_block_is_refused(self, features, message):
+        with pytest.raises(ManifestError, match=message):
+            SampleFeatureDecl.all_from(features)

@@ -62,8 +62,10 @@ class TestEveryPluginHasAGuide:
         return _grid_plugins()
 
     def test_the_grid_has_plugins(self, plugins):
-        # 12 cards: Grading Status left the grid for the Grading category's button (ADR-035).
-        assert len(plugins) >= 12
+        # 10 cards: Grading Status and Display Interval left the grid for the Grading window
+        # (ADR-035, ADR-041); the Sample Library has its own button and Conversation View is
+        # one of its sample features (ADR-040).
+        assert len(plugins) >= 10
 
     def test_every_card_has_a_one_line_usage_in_both_languages(self, plugins):
         for plugin in plugins:
@@ -83,6 +85,26 @@ class TestEveryPluginHasAGuide:
             document = _CATALOG.for_plugin(plugin.guide)
             assert document is not None, f"{plugin.id}: {plugin.guide} does not ship"
             assert document.languages == ("en", "vi"), plugin.id
+
+
+class TestEverySampleFeatureHasAGuide:
+    """A sample feature's Details (in the Sample Library) opens its guide, in both languages."""
+
+    def test_each_one_ships_in_english_and_vietnamese(self):
+        import omnia.plugins  # noqa: F401 - registers every sample feature
+        from omnia.plugins.sample_library.features import SAMPLE_FEATURE_REGISTRY
+
+        assert SAMPLE_FEATURE_REGISTRY
+        for feature in SAMPLE_FEATURE_REGISTRY.values():
+            document = _CATALOG.for_plugin(feature.guide)
+            assert document is not None, f"{feature.id}: {feature.guide} does not ship"
+            assert document.languages == ("en", "vi"), feature.id
+
+    def test_the_sample_librarys_own_guide_ships_too(self):
+        from omnia.plugins.sample_library import SampleLibraryPlugin
+
+        document = _CATALOG.for_plugin(SampleLibraryPlugin.guide)
+        assert document is not None and document.languages == ("en", "vi")
 
 
 class TestShippedGuides:

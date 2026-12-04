@@ -89,6 +89,32 @@ class TestTheShippedLibrary:
             "1.0.0"
         )  # installed copies offer the update
 
+    def test_interview_speaking_declares_conversation_view_on_its_fields(self, catalog):
+        # ADR-040: the manifest declares the feature; it is on for the installed note type.
+        (decl,) = catalog.get("interview-speaking").manifest.features
+        assert (decl.feature_id, decl.default_on) == ("thread_view", True)
+        assert dict(decl.note_type) == {
+            "question_field": "Prompt",
+            "answer_field": "Answer",
+            "fallback_field": "Back",
+        }
+
+    def test_every_declared_feature_exists_and_names_real_fields(self, catalog):
+        from omnia.core.config.schema import schema_from_model
+        from omnia.plugins.sample_library.features import SAMPLE_FEATURE_REGISTRY
+
+        for sample in catalog.samples(include_hidden=True):
+            for decl in sample.manifest.features:
+                feature = SAMPLE_FEATURE_REGISTRY.get(decl.feature_id)
+                assert feature is not None, (sample.id, decl.feature_id)
+                kinds = {
+                    f.key: f.kind for f in schema_from_model(feature.note_type_model)
+                }
+                for key, value in decl.note_type.items():
+                    assert key in kinds, (sample.id, key)
+                    if kinds[key] == "note_field":
+                        assert value in sample.note_type.fields, (sample.id, value)
+
     def test_interview_speaking_has_no_template_quizzing_the_ask_card(self, catalog):
         # The Ask card is asked by the overlay; a template reporting its own score there would
         # turn the panel off (two quizzes). Order reports its taps, and is meant to.
@@ -516,7 +542,7 @@ class TestInterviewSpeakingFigure:
     def test_no_reader_takes_the_figure(self, sample):
         # Voice Answer's coverage, Conversation View's panel and any read-aloud tag read their
         # own fields; a Figure must change none of them (Memory Stages: see its own test).
-        from omnia.plugins.thread_view.domain import ThreadSpec
+        from omnia.plugins.sample_library.features.thread_view.domain import ThreadSpec
         from omnia.plugins.voice_answer.config import VoiceAnswerSettings
         from omnia.plugins.voice_answer.domain.answer_source import (
             CardView,

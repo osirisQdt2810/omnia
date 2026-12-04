@@ -241,8 +241,9 @@ Trong Browse, `tag:story::<id>` liệt kê mọi thẻ của một câu trả l�
 
 Hàng trên cùng của mọi thẻ kết thúc bằng một chỗ dành cho **Conversation View**: ở note có thêm
 các tag `thread::` của nó, một nút 💬 hiện ở đó, cuối hàng bên phải, và mở toàn bộ cuộc hội thoại
-ngay bên dưới. Hướng dẫn riêng của nó, trong *Chi tiết →* của Conversation View, giải thích các
-tag.
+ngay bên dưới. Tính năng này đi kèm mẫu và bật cho note type của mẫu; thẻ **Tính năng của note
+type** cạnh hướng dẫn này tắt nó, hoặc bật nó cho một note type khác. Hướng dẫn riêng của nó, trong
+*Chi tiết →* của Conversation View ở thẻ đó, giải thích các tag.
 
 ## Thẻ Ask: ba dạng theo độ nhớ
 

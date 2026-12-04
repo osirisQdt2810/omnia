@@ -1,0 +1,60 @@
+"""The contract of a sample feature: :class:`SampleFeature` (ADR-040).
+
+A plugin applies to every note type. A feature that only makes sense on the note types a sample
+designs (Conversation View reads Interview Speaking's threads) is a SAMPLE feature instead: the
+sample's manifest declares it, the Sample Library hosts it, and the learner switches it on per
+note type, on the sample's own note type by default and on any other one they choose.
+
+Pure: no ``aqt``/``anki``. A feature reaches the reviewer through the seams of the
+:class:`~omnia.core.plugin.PluginContext` it is handed (the Sample Library's), under its OWN id.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING, ClassVar
+
+if TYPE_CHECKING:
+    from omnia.core.config.base import PersistedModel
+    from omnia.core.plugin import PluginContext
+    from omnia.plugins.sample_library.features.scope import FeatureScope
+
+
+class SampleFeature(ABC):
+    """A reviewer feature that belongs to the note types of a sample.
+
+    Attributes:
+        id: Stamped by :func:`~omnia.plugins.sample_library.features.registry.
+            register_sample_feature`. It is the feature's config section, its card slot id
+            (``data-omnia="<id>"``) and its ``pycmd`` namespace (``omnia:<id>:<op>``), so it
+            never changes (CONVENTIONS, "Package structure").
+        name: Shown as is in every language (a protected term, like a plugin name).
+        description: One sentence, a ``Text`` pair.
+        usage: How to start using it, one plain sentence (a ``Text`` pair), shown at the top
+            of its guide window.
+        guide: The folder of its guide under ``docs/guidance``; ``""`` for none.
+        config_model: The feature-wide settings: the flat keys of ``[<id>]``, which hold its
+            ``note_types`` map too.
+        note_type_model: ONE entry of that ``note_types`` map. It has an ``enabled`` field; its
+            other fields are what may differ between note types (which fields to read).
+        legacy_plugin_id: The plugin id it used to be, whose stored ``[plugins.<id>] enabled``
+            is still read as the default of the sample's own note types (ADR-010). ``""`` for
+            a feature that never was a plugin.
+    """
+
+    id: ClassVar[str] = ""
+    name: ClassVar[str] = ""
+    description: ClassVar[str] = ""
+    usage: ClassVar[str] = ""
+    guide: ClassVar[str] = ""
+    config_model: ClassVar[type[PersistedModel]]
+    note_type_model: ClassVar[type[PersistedModel]]
+    legacy_plugin_id: ClassVar[str] = ""
+
+    @abstractmethod
+    def attach(self, ctx: PluginContext, scope: FeatureScope) -> None:
+        """Start the feature for the note types in ``scope``, through ``ctx``'s seams."""
+
+    @abstractmethod
+    def detach(self, ctx: PluginContext) -> None:
+        """Take everything :meth:`attach` added off again; harmless when it never attached."""
