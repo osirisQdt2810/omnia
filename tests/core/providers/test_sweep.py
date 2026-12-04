@@ -21,9 +21,9 @@ from omnia.core.providers import (
     create_tts_provider,
 )
 from omnia.core.providers.llm.registry import LLM_REGISTRY
-from omnia.core.providers.tts.edge_tts import EdgeTTS
-from omnia.core.providers.tts.piper import PiperTTS
+from omnia.core.providers.tts.local.piper import PiperTTS
 from omnia.core.providers.tts.registry import TTS_REGISTRY
+from omnia.core.providers.tts.remote.edge_tts import EdgeTTS
 from tests.conftest import FakeHttpClient
 
 _MP3_B64 = base64.b64encode(b"MP3").decode()
@@ -143,7 +143,7 @@ class TestTTSSweep:
         assert audio == b"EDGE-MP3"
 
     def test_piper_synthesizes_with_injected_runner(self):
-        from omnia.core.providers.tts.piper import PiperRunner
+        from omnia.core.providers.tts.local.piper import PiperRunner
 
         class _FakeRunner(PiperRunner):
             # Subclasses the seam so it inherits the no-op ``ensure_ready`` the provider now
@@ -161,7 +161,7 @@ class TestTTSSweep:
         # (ADR-005). With no runtime installed and no auto-install, it raises the clear
         # "enable it in Advanced" ProviderError from the manager rather than shelling out.
         from omnia.core.providers.errors import ProviderError
-        from omnia.core.providers.tts.piper import SidecarPiperRunner
+        from omnia.core.providers.tts.local.piper import SidecarPiperRunner
         from omnia.core.runtime.native_runtime import NativeRuntimeManager
 
         # Point the provider at an absolute .onnx this test owns, so the guard being exercised

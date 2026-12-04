@@ -29,7 +29,7 @@ from typing import ClassVar, Optional
 from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.tts.openai_compatible import OpenAICompatibleTTS
+from omnia.core.providers.tts.remote.openai_compatible import OpenAICompatibleTTS
 from omnia.core.providers.tts.speed import NORMAL
 from omnia.core.runtime.native_runtime import (
     NativeRuntimeManager,

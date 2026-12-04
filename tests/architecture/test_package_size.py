@@ -20,7 +20,6 @@ MAX_OWN_MODULES = 7
 OVER_LIMIT = {
     "omnia.core": 9,
     "omnia.core.config": 8,
-    "omnia.core.providers.tts": 15,
     "omnia.plugins.smart_notes.engine": 13,
     "omnia.plugins.smart_notes.engine.tools": 8,
     "omnia.plugins.smart_notes.integration": 14,

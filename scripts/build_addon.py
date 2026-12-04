@@ -23,8 +23,8 @@ the ``*.onnx`` TTS voice weights.
 **Why the weights are excluded.** One piper voice is ~60 MB; with it the package was ~59 MB and
 without it ~1 MB. AnkiWeb users would download that 60 MB to install AND again on every update,
 for a voice most of them never play. The add-on fetches a voice on first use into ``user_files``
-instead (``core/providers/tts/voice_models.py``). The tiny ``.onnx.json`` next to it (~5 KB) and
-the README DO still ship: the JSON is piper's inference config, which piper loads by guessing
+instead (``core/providers/tts/local/voice_models.py``). The tiny ``.onnx.json`` next to it (~5 KB)
+and the README DO still ship: the JSON is piper's inference config, which piper loads by guessing
 ``<model>.json``, so keeping it means a user on a blocked network can drop a hand-downloaded
 ``.onnx`` into ``models/piper/`` and have a complete voice — and the README is where that is
 explained.

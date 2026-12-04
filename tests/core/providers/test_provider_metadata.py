@@ -24,8 +24,8 @@ from omnia.core.providers import (
 from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
 from omnia.core.providers.llm.registry import LLM_REGISTRY
 from omnia.core.providers.stt import available_stt_providers
-from omnia.core.providers.tts.openai_compatible import OpenAICompatibleTTS
 from omnia.core.providers.tts.registry import TTS_REGISTRY
+from omnia.core.providers.tts.remote.openai_compatible import OpenAICompatibleTTS
 
 # Typed out BY HAND on purpose. Every other guard in this file is derived from the registry,
 # so it would still pass if a name vanished — a tautology with respect to a registry refactor.

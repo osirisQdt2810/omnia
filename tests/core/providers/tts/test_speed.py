@@ -67,19 +67,19 @@ class TestWhatEachProviderActuallySends:
     """The conversion being right is worth nothing if the provider does not send it."""
 
     def test_edge_puts_the_rate_in_the_prosody(self):
-        from omnia.core.providers.tts.edge_tts import EdgeProtocolSynthesizer
+        from omnia.core.providers.tts.remote.edge_tts import EdgeProtocolSynthesizer
 
         ssml = EdgeProtocolSynthesizer._mkssml("hello", "en-US-AriaNeural", "-20%")
 
         assert "rate='-20%'" in ssml
 
     def test_edge_defaults_to_the_voices_own_pace(self):
-        from omnia.core.providers.tts.edge_tts import EdgeProtocolSynthesizer
+        from omnia.core.providers.tts.remote.edge_tts import EdgeProtocolSynthesizer
 
         assert "rate='+0%'" in EdgeProtocolSynthesizer._mkssml("hello", "v")
 
     def test_the_provider_converts_before_handing_it_to_the_transport(self):
-        from omnia.core.providers.tts.edge_tts import EdgeTTS
+        from omnia.core.providers.tts.remote.edge_tts import EdgeTTS
 
         seen: dict = {}
 
@@ -93,7 +93,9 @@ class TestWhatEachProviderActuallySends:
         assert seen["rate"] == "-20%"
 
     def test_openai_sends_speed_only_when_asked(self):
-        from omnia.core.providers.tts.openai_compatible import OpenAICompatibleTTS
+        from omnia.core.providers.tts.remote.openai_compatible import (
+            OpenAICompatibleTTS,
+        )
 
         sent: list = []
 
@@ -115,7 +117,7 @@ class TestWhatEachProviderActuallySends:
         assert sent[1]["speed"] == 0.8
 
     def test_piper_is_handed_the_inverse(self):
-        from omnia.core.providers.tts.piper import PiperTTS
+        from omnia.core.providers.tts.local.piper import PiperTTS
 
         seen: dict = {}
 
@@ -132,7 +134,7 @@ class TestWhatEachProviderActuallySends:
         assert seen["length_scale"] == 2.0
 
     def test_google_translate_asks_for_slow_only_below_the_threshold(self):
-        from omnia.core.providers.tts.google_translate import GoogleTranslateTTS
+        from omnia.core.providers.tts.remote.google_translate import GoogleTranslateTTS
 
         asked: list = []
 

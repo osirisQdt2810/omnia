@@ -30,13 +30,13 @@ from omnia.core.providers.llm import (
     LLM_PROVIDERS,
 )
 from omnia.core.providers.tts import (
-    _LANGUAGE_ONLY_TTS_PROVIDERS,
     LANGUAGES,
     TTS_PROVIDERS,
     TTSVoice,
     aggregated_voices,
     voices_for,
 )
+from omnia.core.providers.tts.voices import _LANGUAGE_ONLY_TTS_PROVIDERS
 
 # Re-exported (for back-compat with existing importers/tests) so callers can keep doing
 # ``from ...catalog import LLM_PROVIDERS / TTS_PROVIDERS / TTSVoice / LANGUAGES / voices_for``

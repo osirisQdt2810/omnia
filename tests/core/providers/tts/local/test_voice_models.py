@@ -19,7 +19,7 @@ from unittest import mock
 import pytest
 
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.tts.voice_models import (
+from omnia.core.providers.tts.local.voice_models import (
     DOWNLOADABLE_VOICES,
     DownloadFeedback,
     PiperVoiceStore,
@@ -327,7 +327,7 @@ class TestUnanticipatedTransportFailures:
         """``IncompleteRead`` raised INSIDE the streamer is converted there too, not only at
         the fetch boundary — the ``ByteStreamer`` protocol promises ProviderError.
         """
-        from omnia.core.providers.tts.voice_models import UrllibByteStreamer
+        from omnia.core.providers.tts.local.voice_models import UrllibByteStreamer
 
         def _urlopen(url, timeout=None):
             raise http.client.IncompleteRead(b"", 5000)
@@ -509,7 +509,7 @@ class TestPiperTTSModelPath:
     """How ``PiperTTS`` turns a field's "voice" into a path — the store's only caller."""
 
     def _provider(self, tmp_path, streamer=None):
-        from omnia.core.providers.tts.piper import PiperRunner, PiperTTS
+        from omnia.core.providers.tts.local.piper import PiperRunner, PiperTTS
 
         class _Runner(PiperRunner):
             """Always-ready runner: inherits the no-op ``ensure_ready`` from the seam."""
@@ -564,12 +564,12 @@ class TestAnkiProgressFeedback:
         Getting this backwards would abort every download on a path that has no dialog — the
         review-time one — with a message blaming the user for a click they never made.
         """
-        from omnia.core.providers.tts.piper import AnkiProgressFeedback
+        from omnia.core.providers.tts.local.piper import AnkiProgressFeedback
 
         assert AnkiProgressFeedback().cancelled() is False
 
     def test_reporting_without_a_dialog_is_silent(self):
-        from omnia.core.providers.tts.piper import AnkiProgressFeedback
+        from omnia.core.providers.tts.local.piper import AnkiProgressFeedback
 
         AnkiProgressFeedback().report("voice.onnx: 4.2/63.2 MB (6%)")  # must not raise
 
@@ -584,7 +584,7 @@ class TestRuntimeIsCheckedBeforeAnythingIsFetched:
     """
 
     def _provider_with_no_runtime(self, tmp_path):
-        from omnia.core.providers.tts.piper import PiperTTS, SidecarPiperRunner
+        from omnia.core.providers.tts.local.piper import PiperTTS, SidecarPiperRunner
         from omnia.core.runtime.native_runtime import NativeRuntimeManager
 
         # A real manager over an empty envs dir: nothing installed, no marker, no auto-install.
@@ -710,7 +710,7 @@ class TestAnUnwritableDirectoryIsStillLegible:
             raise PermissionError(13, "Permission denied")
 
         monkeypatch.setattr(
-            "omnia.core.providers.tts.voice_models.tempfile.mkstemp", _denied
+            "omnia.core.providers.tts.local.voice_models.tempfile.mkstemp", _denied
         )
 
         with pytest.raises(ProviderError) as excinfo:
