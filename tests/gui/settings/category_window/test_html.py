@@ -82,6 +82,15 @@ class TestThePage:
     def test_it_is_built_on_the_settings_pages_sheet(self):
         assert ".omnia-field {" in _page() and ".omnia-tab {" in _page()
 
+    def test_it_is_drawn_on_omnias_tokens_before_either_sheet(self):
+        page = _page()
+
+        assert (
+            page.index("--canvas:")
+            < page.index(".omnia-field {")
+            < page.index(".omnia-tab {")
+        )
+
     def test_the_form_pieces_are_the_settings_pages_own(self):
         # One list, so the page and the window cannot draw a field differently.
         assert settings_html.FORM_JS_PARTS == [

@@ -7,7 +7,8 @@ in the symlinked ``src/omnia`` dev install AND inside the packaged ``.ankiaddon`
 (module-relative paths, never web-export). :func:`read_assets` reads several pieces of one
 split blob (a large CSS/JS file cut into cohesive parts) and concatenates them in an
 explicit, deterministic order. :func:`script_safe` makes baked JSON safe inside an inline
-``<script>``. :func:`with_i18n` gives a page's script Omnia's interface language.
+``<script>``. :func:`with_i18n` gives a page's script Omnia's interface language, and
+:func:`with_tokens` gives its stylesheet Omnia's design tokens.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -71,6 +72,16 @@ def script_safe(s: str) -> str:
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
     )
+
+
+def with_tokens(css: str) -> str:
+    """``css`` with Omnia's design tokens (``web/tokens.css``) in front of it.
+
+    The tokens are the one palette, type scale and spacing of every Omnia page, in both themes;
+    a page's own sheet uses them and names no colour of its own. Prepended rather than linked,
+    because the host webview's CSP allows no external stylesheet.
+    """
+    return read_asset(__file__, "web", "tokens.css") + "\n" + css
 
 
 def with_i18n(js: str, *, page: bool = True) -> str:
