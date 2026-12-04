@@ -81,6 +81,9 @@
     color: colorControl,
     shortcut: shortcutControl,
     picker: pickerControl,
+    field_picker: fieldPickerControl,
+    fields_picker: fieldsPickerControl,
+    note_type_map: noteTypeMapControl,
   };
 
   /**
@@ -256,11 +259,13 @@
    * Draw `fields` into `container`, replacing what was there.
    * @param {!Element} container Where the rows go.
    * @param {!Array<!Object>} fields The field payloads, in order.
+   * @param {boolean=} nested A form inside another one's control (a note type's entry in a
+   *     map): read through that control, so it is not one of the page's forms.
    * @return {{readers: !Object<string, function(): *>, shortcuts: !Object}} One reader per
    *     setting (a control that owns several settings registers each), and the shortcut
    *     controls by key.
    */
-  function buildForm(container, fields) {
+  function buildForm(container, fields, nested) {
     const form = {readers: {}, shortcuts: {}};
     const rows = {};
     let group = null;
@@ -283,7 +288,9 @@
       group = placeRow(container, built.node, field.section || "", group);
     });
     linkRequires(fields, rows);
-    forms.push(form);
+    if (!nested) {
+      forms.push(form);
+    }
     return form;
   }
 

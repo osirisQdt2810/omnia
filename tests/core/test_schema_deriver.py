@@ -333,3 +333,49 @@ class TestCollectionKinds:
         assert fields["deck"].allow_new is True
         assert fields["note_type"].allow_new is False
         assert fields["loose"].allow_new is False
+
+
+class _Entry(BaseModel):
+    answer: str = Field("", renders_as="note_fields", blank_label="Detect")
+    phrases: str = Field("KeyPhrases", renders_as="note_field")
+
+
+class _PerNoteType(BaseModel):
+    note_types: dict = Field(
+        default_factory=dict, renders_as="note_type_map", entry_model=_Entry
+    )
+    per_deck: dict = Field(default_factory=dict)
+
+
+class _MapWithoutEntry(BaseModel):
+    note_types: dict = Field(default_factory=dict, renders_as="note_type_map")
+
+
+class TestNoteTypeMaps:
+    def test_a_declared_map_is_drawn_although_it_is_a_dict(self):
+        fields = _by_key(_PerNoteType)
+
+        assert fields["note_types"].kind == "note_type_map"
+        assert "per_deck" not in fields
+
+    def test_its_entry_is_the_entry_models_own_schema(self):
+        entry = {f.key: f for f in _by_key(_PerNoteType)["note_types"].entry_fields}
+
+        assert (entry["answer"].kind, entry["phrases"].kind) == (
+            "note_fields",
+            "note_field",
+        )
+        assert entry["phrases"].default == "KeyPhrases"
+
+    def test_a_blank_label_says_what_an_empty_choice_means(self):
+        entry = {f.key: f for f in _by_key(_PerNoteType)["note_types"].entry_fields}
+
+        assert entry["answer"].blank_label == "Detect"
+        assert entry["phrases"].blank_label == ""
+
+    def test_a_map_declared_without_its_entry_is_refused(self):
+        with pytest.raises(ValueError, match="entry fields"):
+            schema_from_model(_MapWithoutEntry)
+
+    def test_only_a_map_carries_entry_fields(self):
+        assert all(not f.entry_fields for f in schema_from_model(_Entry))

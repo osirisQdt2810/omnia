@@ -1,4 +1,4 @@
-"""The collection's decks and note types, as the settings page's pickers offer them.
+"""The collection's decks, note types and fields, as the settings page's pickers offer them.
 
 A deck or note type setting is stored by name. Typed by hand, a name that does not match fails
 silently: the feature writes to a deck nobody looks at, or makes a note type nobody meant. The
@@ -11,7 +11,8 @@ collection is reached only inside :meth:`CollectionChoices.read`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from omnia.core.logging import get_logger
 
@@ -25,10 +26,13 @@ class CollectionChoices:
     Attributes:
         decks: Every deck's full name (``Parent::Child``).
         note_types: Every note type's name.
+        fields_by_note_type: Each note type's field names, in the note type's own order (the
+            order a field picker offers them in).
     """
 
     decks: tuple[str, ...] = ()
     note_types: tuple[str, ...] = ()
+    fields_by_note_type: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     @classmethod
     def read(cls) -> CollectionChoices:
@@ -41,17 +45,27 @@ class CollectionChoices:
 
         try:
             decks = [name for _deck_id, name in anki_compat.deck_names()]
-            note_types = anki_compat.note_type_names()
+            note_types = _sorted(anki_compat.note_type_names())
+            fields = {
+                name: tuple(anki_compat.note_type_field_names(name))
+                for name in note_types
+            }
         except Exception:
             logger.exception(
                 "settings: could not read the collection's decks/note types"
             )
             return cls()
-        return cls(decks=_sorted(decks), note_types=_sorted(note_types))
+        return cls(
+            decks=_sorted(decks), note_types=note_types, fields_by_note_type=fields
+        )
 
     def names_for(self, kind: str) -> tuple[str, ...]:
         """What a picker of ``kind`` (``"deck"`` or ``"note_type"``) offers; none for others."""
         return {"deck": self.decks, "note_type": self.note_types}.get(kind, ())
+
+    def fields_of(self, note_type: str) -> tuple[str, ...]:
+        """``note_type``'s field names; none for a note type this collection does not have."""
+        return tuple(self.fields_by_note_type.get(note_type, ()))
 
 
 def _sorted(names: list[str]) -> tuple[str, ...]:

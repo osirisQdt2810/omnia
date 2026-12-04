@@ -15,11 +15,15 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,
 * ``Field(..., step=, section=Text(...), requires="<bool key>")`` -> how far a numeric control
   moves, the heading the field is grouped under, and the switch it depends on,
+* ``Field(..., blank_label=Text(...))`` -> what an empty value means, for a field picker,
+* ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
+  ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema,
 * ``ge``/``le`` -> ``minimum``/``maximum``,
 * the field's default -> ``default``.
 
 Complex fields (typed lists/dicts and nested models, e.g. ``per_deck`` / ``note_types`` /
-``fields``) are SKIPPED — they are edited by bespoke dialogs, not the generic form. Pure
+``fields``) are SKIPPED — they are edited by bespoke dialogs, not the generic form — unless the
+field declares itself a note-type map, which the generic form draws. Pure
 module: no ``aqt``/``anki`` imports, so it unit-tests headless.
 """
 
@@ -63,12 +67,12 @@ def schema_from_model(model_cls: type[BaseModel]) -> list[ConfigField]:
 
 def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     """Map one Pydantic field to a :class:`ConfigField`, or None to skip it."""
-    if _is_complex(model_field):
+    field_info = model_field.field_info
+    rendered = _rendered_kind(field_info.extra.get("renders_as"))
+    if _is_complex(model_field) and rendered != _NOTE_TYPE_MAP:
         return None
 
-    field_info = model_field.field_info
     kind, choices = _kind_and_choices(name, model_field)
-    rendered = _rendered_kind(field_info.extra.get("renders_as"))
     if rendered is not None:
         kind, choices = rendered, ()
     bands = field_info.extra.get("bands")
@@ -77,6 +81,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     section = field_info.extra.get("section")
     requires = field_info.extra.get("requires")
     allow_new = field_info.extra.get("allow_new")
+    blank_label = field_info.extra.get("blank_label")
     return ConfigField(
         key=name,
         # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
@@ -102,11 +107,28 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         section=section if isinstance(section, str) else "",
         requires=requires if isinstance(requires, str) else "",
         allow_new=allow_new is True,
+        blank_label=blank_label if isinstance(blank_label, str) else "",
+        entry_fields=_entry_fields(field_info.extra.get("entry_model"), rendered),
     )
 
 
 #: The ``renders_as`` value that names no kind on purpose: "a plain value", the type decides.
 _SCALAR = "scalar"
+#: The one complex kind the generic form draws: a ``{note type: entry}`` table.
+_NOTE_TYPE_MAP = "note_type_map"
+
+
+def _entry_fields(entry_model: object, rendered: str | None) -> tuple[ConfigField, ...]:
+    """The schema of one entry of a note-type map (``()`` for any other field).
+
+    Only a ``BaseModel`` subclass is read; anything else leaves the map without entries, which
+    :class:`ConfigField` refuses — a map declared without its entry is our own source's mistake.
+    """
+    if rendered != _NOTE_TYPE_MAP:
+        return ()
+    if isinstance(entry_model, type) and issubclass(entry_model, BaseModel):
+        return tuple(schema_from_model(entry_model))
+    return ()
 
 
 def _rendered_kind(declared: object) -> str | None:
