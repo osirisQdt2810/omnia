@@ -14,6 +14,7 @@ import pytest
 from anki.errors import NotFoundError
 
 from omnia.core import anki_compat
+from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
 from omnia.plugins.thread_view.config import ThreadViewSettings
 from omnia.plugins.thread_view.integration import (
@@ -21,6 +22,7 @@ from omnia.plugins.thread_view.integration import (
     LIB_JS,
     REMOVE_JS,
     ThreadReviewer,
+    thread_reviewer,
 )
 
 
@@ -107,6 +109,11 @@ class TestTheButton:
             js = web.collect_js(side)
             assert "omnia-style-thread_view" in js
             assert LIB_JS in js
+
+    def test_the_stylesheet_starts_with_the_shared_corner_placement(self):
+        css = thread_reviewer.CSS
+        assert css.startswith(corner_css("#omnia-thread-view", "omnia-tv--"))
+        assert css.count("44px") == 2  # thread.css restates no offset
 
     def test_a_thread_card_gets_the_button_for_its_note_and_side(self, web):
         note = _thread()[1]

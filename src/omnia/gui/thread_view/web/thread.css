@@ -1,17 +1,14 @@
 /* Conversation View: a 💬 button in a corner of the reviewer's CARD webview, and its panel.
  *
- * Placed like Grading Status' label (gui/grading_status/web/pill.css, same corner offsets):
- * position:fixed and appended to <body>, outside Anki's #qa, so it floats over the card and
- * never moves it; Anki's answer buttons live in a SEPARATE webview, so nothing here can cover
- * them. Every rule is scoped under the element's id, so card CSS written against bare tags
- * (div { text-align: center } and the like) does not restyle it.
+ * Appended to <body>, outside Anki's #qa, so it floats over the card and never moves it;
+ * Anki's answer buttons live in a SEPARATE webview, so nothing here can cover them. Its
+ * placement in the chosen corner (position, offsets, stacking) is core/reviewer/corner.py's
+ * corner_css, prepended to this sheet, as for Grading Status' label. Every rule is scoped under
+ * the element's id, so card CSS written against bare tags (div { text-align: center } and the
+ * like) does not restyle it.
  */
 #omnia-thread-view {
-  position: fixed;
   z-index: 2147483645;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
   gap: 4px;
   max-width: calc(100vw - 16px);
   margin: 0;
@@ -31,18 +28,6 @@
   text-align: left;
   color: inherit;
 }
-/* The top corners start below Anki's own flag (#_flag, top right) and mark star (#_mark, top
- * left), which sit in the first ~40px of the card area. */
-#omnia-thread-view.omnia-tv--top_right { top: 44px; right: 8px; }
-#omnia-thread-view.omnia-tv--top_left { top: 44px; left: 8px; align-items: flex-start; }
-/* Clear of Auto Flip's countdown ring (48px at 16px from the bottom-right corner). */
-#omnia-thread-view.omnia-tv--bottom_right {
-  bottom: 8px; right: 72px; flex-direction: column-reverse;
-}
-#omnia-thread-view.omnia-tv--bottom_left {
-  bottom: 8px; left: 8px; align-items: flex-start; flex-direction: column-reverse;
-}
-
 #omnia-thread-view button {
   border: 1px solid rgba(0, 0, 0, 0.12);
   background: rgba(255, 255, 255, 0.85);

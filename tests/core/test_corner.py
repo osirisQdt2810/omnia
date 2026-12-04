@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from omnia.core.reviewer.corner import CORNER_LABELS, CORNERS, normalize_corner
+from omnia.core.reviewer.corner import (
+    CORNER_LABELS,
+    CORNERS,
+    corner_css,
+    normalize_corner,
+)
 
 
 class TestNormalizeCorner:
@@ -22,3 +27,21 @@ class TestCornerLabels:
         assert set(CORNER_LABELS) == set(CORNERS)
         for label in CORNER_LABELS.values():
             assert str(label) and label.vi
+
+
+class TestCornerCss:
+    def test_places_the_selector_in_every_corner_by_its_modifier_class(self):
+        css = corner_css("#w", "w--")
+        assert "#w { position: fixed; display: flex; }" in css
+        for corner in CORNERS:
+            assert f"#w.w--{corner} {{" in css
+
+    def test_the_top_corners_clear_the_flag_and_mark_star(self):
+        css = corner_css("#w", "w--")
+        assert "#w.w--top_right { top: 44px; right: 8px;" in css
+        assert "#w.w--top_left { top: 44px; left: 8px;" in css
+
+    def test_bottom_right_clears_auto_flips_ring_and_bottom_corners_stack_upwards(self):
+        css = corner_css("#w", "w--")
+        assert "#w.w--bottom_right { bottom: 8px; right: 72px;" in css
+        assert css.count("flex-direction: column-reverse;") == 2

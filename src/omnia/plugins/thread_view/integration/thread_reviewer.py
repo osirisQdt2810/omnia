@@ -16,6 +16,7 @@ import omnia.gui.thread_view as _tv_gui
 from omnia.core import anki_compat
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
+from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.web_injector import WebAsset, WebInjector
 from omnia.gui.assets import read_asset
 from omnia.plugins.thread_view.config import ThreadViewSettings
@@ -29,7 +30,9 @@ from omnia.plugins.thread_view.domain import (
     ThreadSpec,
 )
 
-CSS = read_asset(_tv_gui.__file__, "web", "thread.css")
+CSS = corner_css("#omnia-thread-view", "omnia-tv--") + read_asset(
+    _tv_gui.__file__, "web", "thread.css"
+)
 #: Defines ``window.omniaThreadView`` once per page; injected on both sides before the per-card JS.
 LIB_JS = read_asset(_tv_gui.__file__, "web", "thread.js")
 #: The card on screen is not in a thread: no button.
