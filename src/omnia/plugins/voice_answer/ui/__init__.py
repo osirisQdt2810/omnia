@@ -2,25 +2,28 @@
 
 * :mod:`.view` — :class:`VoiceView`, the card webview's scripts built from
   ``gui/voice_answer/web``, with the panel's headings (:data:`LABELS`) and the button's phases.
-* The 🎤 button, wherever it is drawn: :class:`RecordButton`, in a corner of the card
-  (:class:`CardRecordButton`) or in Anki's bottom bar (:class:`BarRecordButton`).
+* :mod:`.record_button` — the 🎤 button, wherever it is drawn: :class:`RecordButton`, in a
+  corner of the card (:class:`CardRecordButton`) or in Anki's bottom bar
+  (:class:`BarRecordButton`).
 """
 
 from __future__ import annotations
 
-from omnia.plugins.voice_answer.ui.view import (
-    CSS,
-    DEFAULT_CORNER,
-    ERROR,
+from omnia.plugins.voice_answer.ui.record_button import (
     ICON,
-    IDLE,
-    LABELS,
-    RECORDING,
-    TRANSCRIBING,
     BarRecordButton,
     ButtonState,
     CardRecordButton,
     RecordButton,
+)
+from omnia.plugins.voice_answer.ui.view import (
+    CSS,
+    DEFAULT_CORNER,
+    ERROR,
+    IDLE,
+    LABELS,
+    RECORDING,
+    TRANSCRIBING,
     VoiceView,
 )
 
