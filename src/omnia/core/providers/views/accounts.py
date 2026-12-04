@@ -22,8 +22,10 @@ A feature that knows which models IT uses (Smart Notes walks its per-field rules
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.ai_presets import OMNIA_AI_CONSUMERS, AINeed, AIPreset
 from omnia.core.i18n import Text, tr
 
 if TYPE_CHECKING:
@@ -209,33 +211,44 @@ def stt_options() -> Row:
 
 
 def feature_preset_cards(repo: Any) -> list[Row]:
-    """One card per registered feature that does AI work, for AI settings → Per feature.
+    """One card per AI consumer, for AI settings → Per feature.
 
-    Each lists the feature's needs in the order it declares them, with what it does with each
-    and its current choice: the stored one, else its older setting translated on read
-    (ADR-024), so a learner who pinned a model before presets finds it here as the starting
-    point. Read through the registry, which lives in ``core``, so this never imports a plugin.
-    The words are in Omnia's current language: the cards go straight to the page.
+    Omnia's own consumers come first (``OMNIA_AI_CONSUMERS``, ADR-048: always on, no usage
+    line), then every registered feature that does AI work. Each lists its needs in the order
+    it declares them, with what it does with each and its current choice: the stored one, else
+    a feature's older setting translated on read (ADR-024), so a learner who pinned a model
+    before presets finds it here as the starting point. Read through the registry, which lives
+    in ``core``, so this never imports a plugin. The words are in Omnia's current language: the
+    cards go straight to the page.
 
     Args:
         repo: The ``ConfigRepository`` (``ai_preset`` / ``is_enabled``); ``Any`` because only
             those two methods are read.
 
     Returns:
-        ``[{id, name, usage, guide, enabled, needs: [{kind, purpose, provider, model}]}]`` in
-        the settings list's order (``order``, then ``name``); ``guide`` is the plugin's guide
-        folder, ``""`` when it names none.
+        ``[{id, name, usage, guide, enabled, needs: [{kind, purpose, provider, model}]}]``:
+        the consumers, then the features in the settings list's order (``order``, then
+        ``name``); ``guide`` is the guide folder, ``""`` when it names none.
     """
     from omnia.core.registry import get_registered
 
+    cards: list[Row] = [
+        {
+            "id": consumer.id,
+            "name": tr(consumer.name),
+            "usage": "",
+            "guide": consumer.guide,
+            "enabled": True,
+            "needs": _need_rows(consumer.needs, repo.ai_preset(consumer.id)),
+        }
+        for consumer in OMNIA_AI_CONSUMERS
+    ]
     plugins = sorted(
         get_registered().items(), key=lambda item: (item[1].order, item[1].name)
     )
-    cards: list[Row] = []
     for plugin_id, plugin_cls in plugins:
         if not plugin_cls.ai_needs:
             continue
-        preset = repo.ai_preset(plugin_id)
         cards.append(
             {
                 "id": plugin_id,
@@ -243,17 +256,22 @@ def feature_preset_cards(repo: Any) -> list[Row]:
                 "usage": tr(plugin_cls.usage),
                 "guide": plugin_cls.guide,
                 "enabled": bool(repo.is_enabled(plugin_id)),
-                "needs": [
-                    {
-                        "kind": need.kind,
-                        "purpose": tr(need.purpose),
-                        **preset.choice(need.kind).to_raw(),
-                    }
-                    for need in plugin_cls.ai_needs
-                ],
+                "needs": _need_rows(plugin_cls.ai_needs, repo.ai_preset(plugin_id)),
             }
         )
     return cards
+
+
+def _need_rows(needs: Iterable[AINeed], preset: AIPreset) -> list[Row]:
+    """A card's rows: each need with its purpose and the preset's current choice for it."""
+    return [
+        {
+            "kind": need.kind,
+            "purpose": tr(need.purpose),
+            **preset.choice(need.kind).to_raw(),
+        }
+        for need in needs
+    ]
 
 
 # --- key / secret management (Keys subtab) ---------------------------------------------

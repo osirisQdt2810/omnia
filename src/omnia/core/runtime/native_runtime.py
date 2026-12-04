@@ -13,6 +13,10 @@ is **pure-Python and headless-importable**: it imports no ``aqt``/``anki`` at mo
 subprocess/socket work lives behind the injectable :class:`ProcessRunner`, so the manager
 is fully unit-testable with a fake runner — no real venv, pip, or network in tests.
 
+A venv is built from a host interpreter when one fits the runtime's bounds; when none does, the
+manager given a :class:`~omnia.core.runtime.standalone_python.StandalonePython` (the default one
+is) downloads a pinned standalone CPython on the install click and builds from that (ADR-051).
+
 viet-tts (server mode) and piper (cli mode) run through this manager. Installing is an
 **explicit, opt-in** user toggle (the GUI in Phase C); the synthesis/run paths never
 auto-install — they raise a clear "enable it in Advanced" :class:`ProviderError` when the
@@ -37,7 +41,9 @@ from typing import Any, Optional, Protocol, runtime_checkable
 
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
+from omnia.core.network.pinned_download import DownloadFeedback, PinnedDownloader
 from omnia.core.providers.errors import ProviderError
+from omnia.core.runtime.standalone_python import StandalonePython
 
 _logger = get_logger("native_runtime")
 
@@ -129,6 +135,13 @@ _WINDOWS_PYTHON_SEARCH_GLOBS: tuple[tuple[str, str], ...] = (
 # them for its OWN bundled interpreter; inherited by the host Python that builds a venv, by pip, or
 # by a sidecar, they point that interpreter at Anki's stdlib / vendored packages instead of its own.
 _STRIPPED_CHILD_ENV = ("PYTHONPATH", "PYTHONHOME")
+
+
+def _within(version: tuple[int, int], spec: NativeRuntimeSpec) -> bool:
+    """Whether ``version`` satisfies ``spec``'s ``min_python`` floor and ``max_python`` ceiling."""
+    if version < spec.min_python:
+        return False
+    return spec.max_python is None or version < spec.max_python
 
 
 def _child_env() -> dict[str, str]:
@@ -448,6 +461,21 @@ class SubprocessRunner:
                 proc.kill()
 
 
+class _ProgressFeedback(DownloadFeedback):
+    """Forwards a bootstrap download's progress lines to ``ensure_installed``'s callback.
+
+    Never cancels: the install row has no Cancel of its own yet, and a download nobody can
+    stop is still bounded by its pinned size.
+    """
+
+    def __init__(self, on_progress: Callable[[str], None] | None) -> None:
+        self._on_progress = on_progress
+
+    def report(self, message: str) -> None:
+        if self._on_progress is not None:
+            self._on_progress(tr(message))
+
+
 @dataclass
 class _Server:
     """A sidecar server this manager started, tracked for reuse and cleanup."""
@@ -473,6 +501,7 @@ class NativeRuntimeManager:
         runner: ProcessRunner | None = None,
         *,
         host_python: str | None = None,
+        standalone: StandalonePython | None = None,
     ) -> None:
         """Initialise the manager.
 
@@ -481,12 +510,16 @@ class NativeRuntimeManager:
             runner: Process/socket seam; defaults to a real :class:`SubprocessRunner`.
             host_python: Explicit bootstrap interpreter path; overrides PATH detection
                 (mainly for tests).
+            standalone: The pinned standalone CPython used when no host interpreter fits
+                (ADR-051); None means no fallback. Only :func:`default_manager` passes one,
+                so a manager built in a test can never reach the network.
         """
         self._envs_dir = envs_dir
         self._runner: ProcessRunner = (
             runner if runner is not None else SubprocessRunner()
         )
         self._host_python_override = host_python
+        self._standalone = standalone
         self._servers: dict[str, _Server] = {}
         # Guards the check-then-act in ensure_running (and every _servers read/mutation) so two
         # concurrent callers can't double-spawn a fixed-port sidecar (e.g. viettts:8298) — the
@@ -610,6 +643,71 @@ class NativeRuntimeManager:
             matches.extend(glob.glob(pattern))
         return sorted(set(matches))
 
+    def bootstrap_python(
+        self,
+        spec: NativeRuntimeSpec,
+        feedback: DownloadFeedback | None = None,
+    ) -> str:
+        """The interpreter ``spec``'s venv is built from: the host's, else the standalone one.
+
+        :meth:`host_python` wins whenever it finds an interpreter inside ``spec``'s bounds.
+        Only when it finds none, and this manager was given a :class:`StandalonePython` whose
+        version fits the bounds and which has a pinned build for this platform, is that one
+        used — downloaded and unpacked first if this is its first use (ADR-051). Called from
+        the install path only, so the download happens on the learner's Install click and never
+        on a run path (ADR-015).
+
+        Args:
+            spec: The runtime whose bounds the interpreter must satisfy.
+            feedback: Where the standalone download reports progress and is polled for
+                Cancel; inert when omitted.
+
+        Raises:
+            ProviderError: No interpreter fits and there is no usable standalone one, the
+                standalone download or unpack failed, or the unpacked interpreter does not run.
+        """
+        host = self.host_python(spec.min_python, spec.max_python)
+        if host is not None:
+            return host
+        standalone = self._standalone
+        if (
+            standalone is not None
+            and standalone.available()
+            and _within(standalone.VERSION, spec)
+        ):
+            path = standalone.ensure(
+                feedback if feedback is not None else DownloadFeedback()
+            )
+            # Probe before trusting it: a Linux whose glibc is older than the build's, or an
+            # antivirus that quarantined the binary, fails here with a sentence rather than
+            # later inside `python -m venv` with an exit code.
+            if self._runner.python_version(path) is None:
+                raise ProviderError(
+                    Text(
+                        "{name}: the standalone Python {version} does not run on this "
+                        "computer. Install Python {version} from python.org, then try again.",
+                        "{name}: bản Python độc lập {version} không chạy được trên máy tính "
+                        "này. Hãy cài Python {version} từ python.org rồi thử lại.",
+                    ).format(name=spec.name, version=standalone.FULL_VERSION)
+                )
+            return path
+        maj, minr = spec.min_python
+        needs, install = f">= {maj}.{minr}", f"{maj}.{minr}+"
+        if spec.max_python is not None:
+            top_maj, top_min = spec.max_python
+            needs += f" and < {top_maj}.{top_min}"
+            install += f" (below {top_maj}.{top_min})"
+        raise ProviderError(
+            Text(
+                "{name}: needs Python {needs}, but no suitable interpreter was found. "
+                "Anki's PATH can be minimal — install Python {install} (python.org) or "
+                "ensure it's on PATH, then try again.",
+                "{name}: cần Python {needs} nhưng không tìm thấy trình thông dịch nào "
+                "phù hợp. PATH của Anki có thể rất tối giản — hãy cài Python {install} "
+                "(python.org) hoặc đảm bảo nó nằm trong PATH, rồi thử lại.",
+            ).format(name=spec.name, needs=needs, install=install)
+        )
+
     def venv_dir(self, spec: NativeRuntimeSpec) -> Path:
         """Return the venv directory for ``spec`` (``envs_dir / spec.name``)."""
         return self._envs_dir / spec.name
@@ -666,7 +764,8 @@ class NativeRuntimeManager:
     ) -> None:
         """Idempotently create the venv and pip-install ``spec``'s packages.
 
-        No-op if already installed. Otherwise: require a host Python, create the venv,
+        No-op if already installed. Otherwise: find the interpreter to build from (the host's,
+        else the pinned standalone one — :meth:`bootstrap_python`), create the venv,
         ``pip install`` the declared packages, and write the install marker on success.
         ``on_progress`` (if given) receives short human-readable status strings, in Omnia's
         current language (the log keeps them as they were said).
@@ -676,8 +775,8 @@ class NativeRuntimeManager:
             on_progress: Optional callback for status updates.
 
         Raises:
-            ProviderError: If no host Python is available, or venv creation / pip install
-                returns a non-zero exit code.
+            ProviderError: If no interpreter is available (see :meth:`bootstrap_python`), or
+                venv creation / pip install returns a non-zero exit code.
         """
 
         def _progress(message: Text) -> None:
@@ -691,24 +790,7 @@ class NativeRuntimeManager:
             if self.is_installed(spec):
                 return
 
-            host_python = self.host_python(spec.min_python, spec.max_python)
-            if host_python is None:
-                maj, minr = spec.min_python
-                needs, install = f">= {maj}.{minr}", f"{maj}.{minr}+"
-                if spec.max_python is not None:
-                    top_maj, top_min = spec.max_python
-                    needs += f" and < {top_maj}.{top_min}"
-                    install += f" (below {top_maj}.{top_min})"
-                raise ProviderError(
-                    Text(
-                        "{name}: needs Python {needs}, but no suitable interpreter was found. "
-                        "Anki's PATH can be minimal — install Python {install} (python.org) or "
-                        "ensure it's on PATH, then try again.",
-                        "{name}: cần Python {needs} nhưng không tìm thấy trình thông dịch nào "
-                        "phù hợp. PATH của Anki có thể rất tối giản — hãy cài Python {install} "
-                        "(python.org) hoặc đảm bảo nó nằm trong PATH, rồi thử lại.",
-                    ).format(name=spec.name, needs=needs, install=install)
-                )
+            host_python = self.bootstrap_python(spec, _ProgressFeedback(on_progress))
 
             venv_dir = self.venv_dir(spec)
             _progress(
@@ -1026,5 +1108,8 @@ def default_manager() -> NativeRuntimeManager:
 
             envs_dir = addon_user_files_dir() / "native_envs"
             envs_dir.mkdir(parents=True, exist_ok=True)
-            _default_manager = NativeRuntimeManager(envs_dir)
+            _default_manager = NativeRuntimeManager(
+                envs_dir,
+                standalone=StandalonePython(envs_dir / "_python", PinnedDownloader()),
+            )
         return _default_manager

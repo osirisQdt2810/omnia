@@ -21,7 +21,13 @@ from typing import Any, Optional
 
 from pydantic import BaseModel
 
-from omnia.core.ai_presets import AI_PRESETS_SECTION, AIChoice, AIPreset, AIPresetBook
+from omnia.core.ai_presets import (
+    AI_PRESETS_SECTION,
+    AIChoice,
+    AIConsumer,
+    AIPreset,
+    AIPresetBook,
+)
 from omnia.core.config.legacy_endpoint import LegacyEndpointMigration
 from omnia.core.config.models import (
     LEGACY_ENDPOINT_PROVIDER,
@@ -258,14 +264,17 @@ class ConfigRepository:
         """Store ``choice`` for ``plugin_id``'s ``kind`` (a blank one too) and reload.
 
         Merged onto the stored section, so other features, kinds and keys — another device's
-        included — survive the write.
+        included — survive the write. ``plugin_id`` may also be one of Omnia's own AI
+        consumers (``OMNIA_AI_CONSUMERS``, ADR-048), stored the same way.
 
         Raises:
-            ValueError: ``plugin_id`` is not registered or declares no ``kind`` need: nothing
-                would ever read the choice.
+            ValueError: ``plugin_id`` is neither a registered plugin nor an Omnia AI consumer,
+                or declares no ``kind`` need: nothing would ever read the choice.
         """
         plugin_cls = get_registered().get(plugin_id)
-        kinds = {need.kind for need in getattr(plugin_cls, "ai_needs", ())}
+        consumer = AIConsumer.find(plugin_id)
+        needs = consumer.needs if consumer else getattr(plugin_cls, "ai_needs", ())
+        kinds = {need.kind for need in needs}
         if kind not in kinds:
             raise ValueError(f"{plugin_id!r} has no {kind!r} AI need")
         fname = self._file_for(AI_PRESETS_SECTION)

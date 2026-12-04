@@ -35,14 +35,26 @@ def _card(res: dict, plugin_id: str) -> dict:
 
 
 class TestTheCards:
-    def test_every_ai_feature_has_a_card(self, controller):
+    def test_every_ai_feature_and_omnia_consumer_has_a_card(self, controller):
         res = controller.on_presets_data({})
 
         assert {card["id"] for card in res["features"]} == {
+            "assistant",
             "smart_notes",
             "phrase_check",
             "voice_answer",
         }
+
+    def test_the_assistants_choice_is_saved_like_a_features(self, controller):
+        res = controller.on_set_preset(
+            {"plugin": "assistant", "kind": "text", "provider": "gemini", "model": "x"}
+        )
+
+        assert "error" not in res
+        assert _card(res, "assistant")["needs"][0]["provider"] == "gemini"
+        assert controller._ctx.repo.stored_ai_preset("assistant").choice(
+            "text"
+        ) == AIChoice("gemini", "x")
 
     def test_an_older_setting_shows_as_the_starting_choice(self, controller):
         controller._ctx.repo.update_section("phrase_check", {"model": "gpt-4o"})
