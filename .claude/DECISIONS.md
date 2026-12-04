@@ -3268,3 +3268,72 @@ route or open, and it never competes for the room after Edit.
   handlers in namespaces the plugins tear down, and each would need its own removal.
 - **Put the 💬 in the bar too**: rejected. It belongs to the thread card's own content, beside the
   chips that say what the card is, and a bar button would be on every card.
+
+---
+
+## ADR-039: User tools import a frozen surface of Omnia; those module paths never move
+
+**Date**: 2026-12-04
+**Status**: Accepted (an exception to CONVENTIONS "Package structure": moves need no shims,
+except on this surface)
+
+### Context
+CONVENTIONS "Package structure" lets a module move with `git mv` and no re-export shim,
+because an add-on's internal modules have no importers outside the add-on. A package
+restructure is about to move many modules into responsibility-named subpackages on that rule.
+
+Smart Notes user tools (ADR-012, ADR-013) break the premise. A user tool is a Python module
+Omnia loads from outside its package, and it imports Omnia by dotted path:
+- the learner's own tools in `user_files/tools/*.py`, written once and never rewritten by an
+  upgrade;
+- the tools a sample ships in its `## Tools` section (`samples/ankivocabulary/sample.md`,
+  ADR-036). The install record keeps a fingerprint of each tool's text, so an edit to that text
+  reads as a new tool;
+- tools carried by Smart Notes transfer bundles, possibly to a machine on another Omnia version;
+- the example the tool author gives the model (`authoring/tool_author.py`), which teaches it
+  which imports to write.
+
+`ImportGuard.ALLOWED_MODULES` admits only these Omnia prefixes. If a move renamed one of the
+modules, every saved tool importing it would fail to load on the learner's machine, with an
+`ImportError` in code the learner did not write.
+
+### Decision
+- These module paths are a frozen import surface. They never move or rename, and every name a
+  tool imports from them stays importable from the same path:
+  - `omnia.core.config.base`
+  - `omnia.core.audio`
+  - `omnia.core.lang`, `omnia.core.lang.text`
+  - `omnia.plugins.smart_notes.config`
+  - `omnia.plugins.smart_notes.engine`, and under it `.generators`, `.rules`,
+    `.interpolation`, `.markdown`, `.tools`, `.tools.base`, `.tools.registry`,
+    `.tools.pipeline`
+- A restructure may move modules around them. A package on the list keeps re-exporting what
+  tools import from it, and a module on the list stays a module.
+- A move never edits a tool's imports inside `samples/*/sample.md`.
+- An architecture test resolves the surface: the `omnia.*` entries of
+  `ImportGuard.ALLOWED_MODULES`, the tool author's example, and the `python` blocks of every
+  `samples/*/sample.md`. A move that breaks one fails CI.
+- A new path joins the surface by amending this ADR. Removing one breaks learners' tools and
+  needs its own ADR.
+
+### Rationale
+The learner's tools are the one outside importer the add-on has, and they cannot be migrated:
+they live in `user_files/`, in other machines' bundles and in sample text whose fingerprint
+must not change. A small frozen list is cheaper than shims scattered over every move, and it
+leaves the rest of the restructure mechanical.
+
+### Consequences
+- (+) Saved, shipped and transferred tools keep loading across the restructure and after it.
+- (+) The rest of the package can move by the mechanical rule, with no shims.
+- (−) `engine/` can grow subpackages, but the listed modules stay where they are, even where a
+  layout would otherwise move them.
+- (−) The surface is part of the public contract: a change to a listed module's public names is
+  reviewed as a breaking change.
+
+### Alternatives considered
+- **Re-export shims at the old paths after each move**: rejected. They spread compatibility code
+  over many internal modules, and they are easy to delete by accident in a later move.
+- **Rewrite the imports of saved tools on upgrade**: rejected. It edits the learner's own files
+  and changes the fingerprinted text of installed sample tools.
+- **Narrow `ImportGuard.ALLOWED_MODULES` to one facade module**: rejected for now. Tools already
+  saved import the current paths, so the facade would need these paths frozen anyway.
