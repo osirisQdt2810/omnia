@@ -9,6 +9,7 @@ so what is written is read back from the real files.
 
 from __future__ import annotations
 
+import json
 import types
 
 import pytest
@@ -91,6 +92,7 @@ def dialog(repo, profile):
         eval_js=window.eval_js,
         parent_widget=lambda: window,
     )
+    window._pane_scripts = {}
     window.reloaded = reloaded
     return window
 
@@ -374,3 +376,40 @@ class TestAFeatureDrawnInItsPane:
         model = window._feature(_Cultivation())
 
         assert model.custom and model.embedded
+
+
+class TestAPagesLinkToAnotherPane:
+    """Smart Notes' link to a subtab of the AI settings opens their pane in this window."""
+
+    def test_the_pane_opens_and_its_page_runs_the_script_once_drawn(self, dialog, profile):
+        dialog._open_pane_with("settings:AI", "window.aiSettings.showTab('keys');")
+
+        assert dialog.pushed == ['window.omniaSettings.openPane("settings:AI");']
+        page = dialog._on_open_pane({"id": "settings:AI"})
+
+        assert page["embed"]
+        script = json.dumps("window.aiSettings.showTab('keys');")
+        assert dialog.pushed[-1] == (
+            f'window.omniaEmbed && window.omniaEmbed.run("settings:AI", {script});'
+        )
+        assert dialog._pane_scripts == {}
+
+    def test_a_page_already_drawn_runs_it_too(self, dialog, profile):
+        dialog._on_open_pane({"id": "settings:AI"})
+        dialog._open_pane_with("settings:AI", "x();")
+
+        assert dialog._on_open_pane({"id": "settings:AI"}) == {}
+        assert dialog.pushed[-1].endswith('"settings:AI", "x();");')
+
+    def test_smart_notes_pane_draws_its_page(self, dialog, monkeypatch):
+        import omnia.gui.smart_notes.dialogs.page as smart_notes_page
+
+        monkeypatch.setattr(
+            smart_notes_page, "SmartNotesPage", lambda repo, host: ("page", repo, host)
+        )
+
+        assert dialog._feature_pages()["smart_notes"]("host") == (
+            "page",
+            dialog._manager.config,
+            "host",
+        )

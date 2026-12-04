@@ -983,6 +983,14 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         copied = window._on_embed({"id": "omnia:sync", "message": copy})
         assert copied == {"ok": True}, copied
 
+        notes = window._on_open_pane({"id": "smart_notes"})["embed"]
+        assert "sn-shell" in notes and "parent.omniaEmbed.send" in notes, notes[:200]
+        listing = "omnia:" + _json.dumps(
+            {"plugin": "smart_notes", "op": "list_note_types", "data": {}}
+        )
+        names = window._on_embed({"id": "smart_notes", "message": listing})
+        assert names and "Basic" in names, names
+
         # Cultivation draws nothing in its pane while it is off (the stand-in cannot run it), and
         # its page builds on real Qt from the registered plugin.
         from omnia.gui.cultivation.page import CultivationPage
@@ -1176,7 +1184,7 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("Configure dialog for EVERY plugin", _check_every_configure_dialog),
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
-    ("settings · Grading, AI settings and Sync panes", _check_settings_panes),
+    ("settings · Grading, AI settings, Sync, Smart Notes panes", _check_settings_panes),
     (
         "guides · read in their pane; one EN | VI switch",
         _check_guides_in_panes_and_one_language,

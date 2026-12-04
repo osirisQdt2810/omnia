@@ -5,6 +5,15 @@
    its models hero, and nothing else. */
 html, body { min-height: 100%; }
 .sn-shell { display: flex; flex-direction: column; min-height: 100%; padding: 0 22px 12px; }
+/* Drawn in Smart Notes' pane of the settings window (gui/embedded): the pane's header names it
+   and its margins frame it. */
+.omnia-embedded .sn-shell { padding: 0 0 12px; }
+/* Ten columns need the width the window used to have: in a narrower pane the table runs past
+   the right edge and the page scrolls sideways — the frame's own viewport, not an inner
+   scroller (see .sn-table-wrap) — rather than squeezing every column into a sliver. Only the
+   table: the sentence above it and the buttons below stay in view. */
+.omnia-embedded .sn-table-wrap { min-width: 940px; }
+.omnia-embedded .sn-header { display: none; }
 /* The window's header: the feature's icon tile, its name, one line under it. */
 .sn-header {
   display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px;

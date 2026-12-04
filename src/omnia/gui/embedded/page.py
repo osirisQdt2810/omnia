@@ -34,12 +34,16 @@ class FrameHost:
         show_guide: Puts a feature's guide on screen, inside the window (decision item 15),
             given its plugin id; None where the page is a window of its own, which then opens
             the guide as it always did.
+        open_pane: Puts another pane on screen, given its id, and runs a script in the page it
+            draws once that page is there (Smart Notes' link to a tab of the AI settings);
+            None where the page is a window of its own, which then opens the other window.
     """
 
     eval_js: Callable[[str], None]
     set_html: Callable[[str], None]
     parent_widget: Callable[[], Any]
     show_guide: Optional[Callable[[str], None]] = None
+    open_pane: Optional[Callable[[str, str], None]] = None
 
 
 class EmbeddedPage(ABC):
@@ -61,6 +65,10 @@ class EmbeddedPage(ABC):
         Asked for every message, so a page that shows another of its documents (Sync's picker)
         answers that document's ops while it is on screen.
         """
+
+    def shown(self) -> None:  # noqa: B027 (a hook; most pages keep what they show)
+        """Its pane was opened again: refresh what another pane may have changed (Smart Notes'
+        provider catalog, after the AI settings). Nothing by default."""
 
     def close(self) -> None:  # noqa: B027 (a hook; most pages hold nothing)
         """Let go of what the page holds: a listener, a timer. Nothing by default."""

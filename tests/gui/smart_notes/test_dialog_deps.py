@@ -1121,7 +1121,8 @@ class TestAPinOnTheRetiredSlotIsShownAsItsEndpoint:
 
 
 class TestTheAiSettingsLink:
-    """Smart Notes opens the Settings window, then re-offers what it may have changed."""
+    """Smart Notes opens the AI settings (their pane, or their window), then re-offers what they
+    may have changed."""
 
     def _ctx(self, config_dir, evals):
         from omnia.core.config.repository import ConfigRepository
@@ -1157,6 +1158,30 @@ class TestTheAiSettingsLink:
         # The root conftest's QTimer runs the deferred open inline.
         AiSettingsLinkController(ctx).on_open_ai_settings({"tab": tab})
         return ctx, opened, evals
+
+    def test_in_the_settings_window_it_opens_their_pane_on_the_tab(
+        self, config_dir, monkeypatch
+    ):
+        import omnia.gui.ai_settings.dialog as ai_dialog
+
+        monkeypatch.setattr(
+            ai_dialog,
+            "open_ai_settings",
+            lambda *a, **k: pytest.fail("a window opened"),
+        )
+        opened: list = []
+        ctx = self._ctx(config_dir, [])
+
+        AiSettingsLinkController(
+            ctx, open_pane=lambda pane, script: opened.append((pane, script))
+        ).on_open_ai_settings({"tab": "keys"})
+
+        assert opened == [
+            (
+                "settings:AI",
+                'window.aiSettings && window.aiSettings.showTab("keys");',
+            )
+        ]
 
     def test_it_opens_the_window_on_the_tab_asked_for(self, config_dir, monkeypatch):
         ctx, opened, _evals = self._open(config_dir, monkeypatch, "runtimes")
