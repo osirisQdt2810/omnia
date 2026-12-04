@@ -22,9 +22,10 @@ bạn nhìn thấy được lớn lên, gọi tên theo một thang bạn đã q
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Tiến độ** → **Cultivation**: công tắc, và *Thiết lập…* cho ngày bắt đầu, vị
-  trí file DSA và việc có tính thẻ đang tạm ngưng hay không.
-- *Cài đặt Omnia → thẻ Cultivation → Thiết lập…*: chính cửa sổ Cultivation.
+- *Tools → Omnia* → **Cultivation** ở thanh bên, trong mục **Tiến độ**: công tắc của nó, ở góc trên
+  bên phải trang.
+- **Mở Cultivation…** trên trang đó: chính cửa sổ Cultivation, với ngày bắt đầu, vị trí file DSA
+  và việc có tính thẻ đang tạm ngưng hay không.
 
 | Thẻ | Hiện gì |
 |---|---|
@@ -34,7 +35,7 @@ bạn nhìn thấy được lớn lên, gọi tên theo một thang bạn đã q
 
 ## Cách dùng
 
-1. *Tools → Omnia* → ô **Tiến độ** → bật **Cultivation**. Ngày đó trở thành ngày bắt đầu của bạn.
+1. *Tools → Omnia* → **Cultivation** ở thanh bên → bật nó. Ngày đó trở thành ngày bắt đầu của bạn.
 2. Không cần đặt gì thêm: mọi deck đều được tính, và Cultivation tự tìm ra field nào chứa từ của mỗi
    note và mỗi loại thẻ chứng minh được bao nhiêu.
 3. Nếu thẻ từ vựng cảnh báo rằng một số thẻ chưa có trạng thái trí nhớ FSRS, hãy bật FSRS trong *Deck
@@ -132,9 +133,9 @@ mà thẻ đưa ra:
 
 | Cài đặt | Tác dụng |
 |---|---|
-| **Counting since** (trong *Thiết lập…*) | Ngày bắt đầu. Đặt về một ngày sớm hơn để tính cả lịch sử cũ hơn. |
-| **DSA feed file** (trong *Thiết lập…*) | Vị trí file DSA. Nó nằm trong thư mục `.omnia/cultivation` trong thư mục home của bạn; nếu bạn dời nó đi, đặt mục này tới chỗ mới, và trỏ dsa-journey tới cùng file đó. |
-| Thẻ đang tạm ngưng (trong *Thiết lập…*) | Có tính thẻ đang tạm ngưng hay không. |
+| **Counting since** (trong cửa sổ Cultivation) | Ngày bắt đầu. Đặt về một ngày sớm hơn để tính cả lịch sử cũ hơn. |
+| **DSA feed file** (trong cửa sổ Cultivation) | Vị trí file DSA. Nó nằm trong thư mục `.omnia/cultivation` trong thư mục home của bạn; nếu bạn dời nó đi, đặt mục này tới chỗ mới, và trỏ dsa-journey tới cùng file đó. |
+| Thẻ đang tạm ngưng (trong cửa sổ Cultivation) | Có tính thẻ đang tạm ngưng hay không. |
 | **initial rating** (trong file cài đặt của add-on) | Nếu bạn có rating contest LeetCode, đặt nó ở đây để rating DSA của bạn bắt đầu đúng chỗ. |
 | File cài đặt của add-on | Trọng số của thẻ, điểm cho từng trạng thái lời giải, giới hạn thời gian của một lần giải "nhanh", mức trôi của rating và các ngưỡng cấp độ đều nằm trong mục của tính năng này. Trọng số và mức trôi là những lựa chọn theo kinh nghiệm, được đánh dấu [HEURISTIC] ở đó. |
 

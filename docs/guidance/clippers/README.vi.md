@@ -26,7 +26,7 @@ Anki thì cả từ lẫn câu vẫn còn. Sau đó Smart Notes viết phần c�
 
 ## Ở đâu
 
-- Cài đặt: *Tools → Omnia* → **AI** → **Smart Notes** → *Thiết lập…* → **⚙ Tùy chọn** →
+- Cài đặt: *Tools → Omnia* → **Smart Notes** → **Mở Smart Notes…** → **⚙ Tùy chọn** →
   **Tích hợp**.
 - Trang riêng của mỗi clipper:
   [Omnia Web Clipper](https://github.com/osirisQdt2810/omnia-web-clipper) ·

@@ -87,7 +87,7 @@ class PhraseCheckPlugin(FeaturePlugin):
         "\n"
         "**Tips**\n"
         "- Uses Omnia's LLM provider. Checking a phrase changes nothing; **Save to "
-        "Anki** adds a note to the deck set in Configure, creating that deck and its "
+        "Anki** adds a note to the deck set on its page, creating that deck and its "
         "note type the first time.",
         "**Đây là gì**\n"
         "- Kiểm tra ngữ pháp và độ tự nhiên của một cụm từ bạn chọn trên trình duyệt "
@@ -106,7 +106,7 @@ class PhraseCheckPlugin(FeaturePlugin):
         "\n"
         "**Mẹo**\n"
         "- Dùng nhà cung cấp LLM của Omnia. Kiểm tra một cụm từ không thay đổi gì; "
-        "**Save to Anki** thêm một note vào deck đặt trong Thiết lập…, tạo deck và note "
+        "**Save to Anki** thêm một note vào deck đặt trên trang của nó, tạo deck và note "
         "type đó ở lần đầu.",
     )
     usage = Text(

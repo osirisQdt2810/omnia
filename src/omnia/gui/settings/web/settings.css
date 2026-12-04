@@ -1,43 +1,145 @@
 /* ======================================================================================
    The settings page, drawn on Omnia's design tokens (gui/web/tokens.css, prepended by
    gui/assets.with_tokens). Quiet by design: one accent (Anki's blue) on every control, no
-   gradients, nothing lifts on hover, motion only for state. A category's colour
-   (--cat-from, set inline by Python) marks its identity — an icon tile — and nothing else.
+   gradients, nothing lifts on hover, motion only for state. A feature's hue (data-hue, from
+   gui/settings/categories.FEATURE_STYLES) marks its identity — its icon tile — and nothing else.
 
    The class names are the page's DOM contract with its script (web/0N-*.js) and with the
-   category settings window, which draws its tabs on this same sheet.
+   category settings window, which draws its fields on this same sheet.
    ====================================================================================== */
 
-.omnia-shell { max-width: 760px; margin: 0 auto; padding: 0 24px 28px; }
-.omnia-header {
-  position: sticky; top: 0; z-index: 5; padding: 22px 2px 14px;
-  background: var(--canvas);
+/* -- the window: a sidebar beside one view, each scrolling on its own ------------------ */
+.omnia-app {
+  display: grid; grid-template-columns: 228px minmax(0, 1fr); height: 100vh; overflow: hidden;
 }
-.omnia-title {
-  margin: 0; font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em;
-  line-height: 1.2;
-}
-.omnia-subtitle { color: var(--fg-muted); margin-top: 4px; }
-/* The title and Omnia's own actions share one row; the actions sit hard right, so the title can
-   grow without ever pushing them off. */
-.omnia-header-row { display: flex; align-items: center; gap: 12px; }
-.omnia-header-row .omnia-title { flex: 1; min-width: 0; }
-.omnia-header-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.omnia-main { min-width: 0; height: 100vh; overflow-y: auto; }
+.omnia-content { max-width: 780px; padding: 26px 34px 40px; }
+.omnia-overview[hidden], .omnia-pane[hidden], .omnia-results[hidden] { display: none; }
 
 /* -- the one focus ring ---------------------------------------------------------------- */
-.omnia-lang-btn:focus-visible, .omnia-action:focus-visible, .omnia-tile:focus-visible,
-.omnia-configure:focus-visible, .omnia-guide:focus-visible, .omnia-back:focus-visible,
+.omnia-lang-btn:focus-visible, .omnia-nav:focus-visible, .omnia-frow-open:focus-visible,
+.omnia-configure:focus-visible, .omnia-guide:focus-visible, .omnia-result:focus-visible,
 .omnia-btn:focus-visible, .omnia-seg-btn:focus-visible, .omnia-drop-btn:focus-visible,
 .omnia-input:focus, .omnia-slide-value:focus, .omnia-keys-clear:focus-visible,
 .omnia-field-why:focus-visible, .omnia-bands-seg:focus-visible, .omnia-bands-chip:focus-visible,
-.omnia-bands-handle:focus-visible, .omnia-info:focus-visible, .omnia-card-job-stop:focus-visible,
+.omnia-bands-handle:focus-visible, .omnia-info:focus-visible, .omnia-job-stop:focus-visible,
 .omnia-range:focus-visible, .omnia-switch input:focus-visible + .omnia-slider,
-.omnia-color input[type="color"]:focus-visible {
+.omnia-color input[type="color"]:focus-visible, .omnia-search-input:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
+/* A view's heading takes the focus when the view opens, so a keyboard or screen-reader user
+   lands on the name of the place they arrived at. No ring for a mouse click. */
+.omnia-ov-title:focus, .omnia-pane-title:focus, .omnia-results-title:focus { outline: none; }
+.omnia-ov-title:focus-visible, .omnia-pane-title:focus-visible,
+.omnia-results-title:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 6px;
+}
 
-/* EN | VI: Omnia's one interface language, a segmented pair beside Sync. Disabled while a config
-   panel is open, where switching would re-render the page over unsaved edits. */
+/* ======================================================================================
+   Sidebar — every feature one click away; the item you are on is marked.
+   ====================================================================================== */
+
+.omnia-side {
+  display: flex; flex-direction: column; min-height: 0; height: 100vh; overflow-y: auto;
+  padding: 14px 10px 14px; background: var(--side); border-right: 1px solid var(--hairline);
+}
+.omnia-brand { display: flex; align-items: center; gap: 9px; padding: 2px 8px 12px; }
+.omnia-brand-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 7px; color: var(--canvas); background: var(--fg);
+}
+.omnia-brand-mark svg { width: 15px; height: 15px; }
+.omnia-brand-name { font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+
+.omnia-search {
+  display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 8px; margin: 0 0 6px;
+  border-radius: var(--r-ctl); background: var(--surface); border: 1px solid var(--hairline);
+  color: var(--fg-faint);
+}
+.omnia-search svg { flex: none; width: 14px; height: 14px; }
+.omnia-search-input {
+  flex: 1; min-width: 0; height: 24px; padding: 0; font: inherit; color: var(--fg);
+  border: 0; background: transparent; border-radius: 4px; -webkit-appearance: none;
+}
+.omnia-search-input::placeholder { color: var(--fg-faint); }
+.omnia-search-input::-webkit-search-cancel-button { display: none; }
+.omnia-search-key { flex: none; font: 500 10.5px var(--font); color: var(--fg-faint); }
+
+.omnia-nav-list { display: flex; flex-direction: column; gap: 1px; }
+.omnia-nav-group { display: flex; flex-direction: column; gap: 1px; }
+.omnia-nav-group[hidden], .omnia-nav[hidden] { display: none; }
+.omnia-side-label {
+  padding: 14px 8px 5px; font-size: var(--t-cap); font-weight: 600; letter-spacing: .02em;
+  color: var(--fg-faint);
+}
+.omnia-nav {
+  position: relative; display: flex; align-items: center; gap: 9px; width: 100%; height: 29px;
+  padding: 0 8px; font: inherit; text-align: left; color: var(--fg); white-space: nowrap;
+  cursor: pointer; border: 0; border-radius: 7px; background: transparent;
+}
+.omnia-nav:hover { background: var(--hover); }
+.omnia-nav[aria-current="page"] { background: var(--selected); font-weight: 600; }
+.omnia-nav > :not(.omnia-action-fill):not(.omnia-action-tip) { position: relative; }
+/* The feature's hue: a small tile with a white glyph — the one place a feature wears colour. */
+.omnia-nav-ico, .omnia-f-ico, .omnia-pane-ico {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; color: #fff;
+  background: var(--hue, var(--fg-muted));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 1px rgba(0, 0, 0, .12);
+}
+.omnia-nav-ico { width: 20px; height: 20px; border-radius: 6px; }
+.omnia-nav-ico svg { width: 13px; height: 13px; }
+.omnia-nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* On: a green dot. Failed: an alert mark. Off: nothing. The words are on the overview and the
+   pane, so the dot is never the only signal. */
+.omnia-nav-state { flex: none; width: 6px; height: 6px; border-radius: 50%; }
+.omnia-nav-state[data-state="on"] { background: var(--ok); }
+.omnia-nav-state[data-state="failed"] {
+  width: 14px; height: 14px; background: var(--danger); color: #fff;
+  font-size: 10px; font-weight: 700; line-height: 14px; text-align: center;
+}
+.omnia-nav-state[data-state="failed"]::after { content: "!"; }
+/* An item that opens a window of its own, not a pane. */
+.omnia-nav-opens { flex: none; display: inline-flex; color: var(--fg-faint); }
+.omnia-nav-opens svg { width: 12px; height: 12px; }
+/* A background job behind a window (Sync): the item is the bar, driven by --progress alone. */
+.omnia-action-fill {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+}
+.omnia-action-fill::before {
+  content: ""; position: absolute; inset: 0; width: var(--progress, 0%);
+  background: rgba(var(--accent-rgb), .18); transition: width .35s ease;
+}
+.omnia-nav[data-progress="none"] .omnia-action-fill::before,
+.omnia-nav:not([data-progress]) .omnia-action-fill::before { width: 0; }
+/* No total yet — packing, or a stalled link. It sweeps rather than sitting at zero, which reads
+   as stuck. */
+.omnia-nav[data-progress="unknown"] .omnia-action-fill::before {
+  width: 40%; animation: omnia-action-sweep 1.5s ease-in-out infinite;
+}
+@keyframes omnia-action-sweep {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+/* The readout. Omnia's own, not a browser title=: those are unstyled, slow to appear and cannot
+   be read by anything else on the page. */
+.omnia-action-tip {
+  position: absolute; top: calc(100% + 6px); left: 8px; z-index: 20;
+  padding: 6px 10px; border-radius: var(--r-ctl); white-space: nowrap;
+  font-size: var(--t-help); font-weight: 400;
+  color: var(--fg); background: var(--popover); border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-pop);
+  opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease);
+}
+.omnia-nav:hover .omnia-action-tip,
+.omnia-nav:focus-visible .omnia-action-tip { opacity: 1; }
+.omnia-action-tip:empty { display: none; }
+
+/* EN | VI at the foot: Omnia's one interface language. Disabled while the open pane has unsaved
+   edits, where switching would re-render the page over them. */
+.omnia-side-foot {
+  display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 18px 8px 0;
+}
+.omnia-side-foot-label { flex: 1; font-size: var(--t-help); color: var(--fg-faint); }
 .omnia-lang {
   display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px;
   border: 1px solid var(--hairline); background: var(--seg-bg);
@@ -54,59 +156,196 @@
 }
 .omnia-lang-btn:disabled { opacity: .45; cursor: default; }
 
-/* -- Omnia's own buttons (Sync; a category's AI settings / Settings) ------------------- */
-.omnia-action {
-  position: relative; overflow: visible;
-  display: inline-flex; align-items: center; gap: 8px;
-  height: 30px; padding: 0 12px 0 6px; border-radius: var(--r-ctl); cursor: pointer;
-  font: inherit; font-weight: 500; color: var(--fg);
-  border: 1px solid var(--control-border); background: var(--control-bg);
-  box-shadow: var(--control-shadow);
+/* ======================================================================================
+   Overview — every feature as a row: its status line, its switch, the way to its pane.
+   ====================================================================================== */
+
+.omnia-ov-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
+.omnia-ov-titles { flex: 1; min-width: 0; }
+.omnia-ov-title {
+  margin: 0; font-size: var(--t-display); font-weight: 750; letter-spacing: -.02em;
+  line-height: 1.1;
 }
-.omnia-action:hover { background: var(--surface-2); }
-.omnia-action:active { background: var(--pressed); }
-/* The category's colour, as the small tile the button is recognised by. */
-.omnia-action-icon {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 20px; height: 20px; border-radius: 6px; color: #fff; background: var(--cat-from);
+.omnia-ov-sub { margin: 5px 0 0; color: var(--fg-muted); }
+.omnia-ov-count { flex: none; text-align: right; }
+.omnia-ov-count b {
+  display: block; font-size: 22px; font-weight: 700; letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
 }
-.omnia-action-icon svg { width: 13px; height: 13px; }
-/* The fill. Clipped to the button's own rounded shape, behind everything else on it, and driven
-   by --progress alone so Python sets one number. */
-.omnia-action-fill {
-  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+.omnia-ov-total { font-size: 15px; font-weight: 600; color: var(--fg-faint); }
+.omnia-ov-count > span { font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-ov-section { margin-top: 24px; }
+.omnia-ov-section:first-of-type { margin-top: 0; }
+.omnia-ov-section-head { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 8px; }
+.omnia-ov-section-title { margin: 0; font-size: var(--t-body); font-weight: 650; }
+.omnia-ov-section-note { font-size: var(--t-help); color: var(--fg-muted); }
+
+/* A group: rows on one surface, a hairline between them. */
+.omnia-group {
+  border-radius: var(--r-group); background: var(--surface); border: 1px solid var(--group-line);
 }
-.omnia-action-fill::before {
-  content: ""; position: absolute; inset: 0; width: var(--progress, 0%);
-  background: rgba(var(--accent-rgb), .18);
-  transition: width .35s ease;
+.omnia-frow {
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px;
+  padding: 0 12px 0 0; cursor: pointer;
 }
-/* No total yet — packing, or a stalled link. It sweeps rather than sitting at zero, which reads
-   as stuck. */
-.omnia-action[data-progress="unknown"] .omnia-action-fill::before {
-  width: 40%; animation: omnia-action-sweep 1.5s ease-in-out infinite;
+.omnia-frow + .omnia-frow { border-top: 1px solid var(--hairline); }
+.omnia-frow:hover { background: var(--hover); }
+.omnia-frow:first-child { border-top-left-radius: var(--r-group); border-top-right-radius: var(--r-group); }
+.omnia-frow:last-child { border-bottom-left-radius: var(--r-group); border-bottom-right-radius: var(--r-group); }
+.omnia-frow-open {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; align-self: stretch;
+  padding: 9px 0 9px 12px; font: inherit; text-align: left; color: inherit; cursor: pointer;
+  border: 0; border-radius: var(--r-group); background: transparent;
 }
-@keyframes omnia-action-sweep {
-  0%   { transform: translateX(-110%); }
-  100% { transform: translateX(260%); }
+.omnia-f-ico { width: 30px; height: 30px; border-radius: 8px; }
+.omnia-f-ico svg { width: 17px; height: 17px; }
+.omnia-frow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.omnia-frow-name { font-weight: 600; }
+.omnia-frow-line {
+  margin-top: 1px; font-size: var(--t-help); color: var(--fg-muted); line-height: 1.42;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.omnia-action > :not(.omnia-action-fill) { position: relative; }
-/* The readout. Omnia's own, not a browser title=: those are unstyled, slow to appear and cannot
-   be read by anything else on the page. */
-.omnia-action-tip {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 20;
-  padding: 6px 10px; border-radius: var(--r-ctl); white-space: nowrap;
-  font-size: var(--t-help); font-weight: 400;
-  color: var(--fg); background: var(--popover); border: 1px solid var(--hairline-strong);
-  box-shadow: var(--shadow-pop);
-  opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease);
+/* On: the status line. Off: the description, faint. Failed: the reason, with an alert mark. */
+.omnia-frow-desc, .omnia-frow-fail { display: none; }
+.omnia-frow.omnia-off .omnia-frow-status { display: none; }
+.omnia-frow.omnia-off .omnia-frow-desc { display: block; color: var(--fg-faint); }
+.omnia-frow.omnia-failed .omnia-frow-status { display: none; }
+.omnia-frow.omnia-failed .omnia-frow-fail {
+  display: flex; align-items: center; gap: 5px; color: var(--danger); font-weight: 600;
 }
-.omnia-action:hover .omnia-action-tip,
-.omnia-action:focus-visible .omnia-action-tip { opacity: 1; }
-.omnia-action-tip:empty { display: none; }
+.omnia-frow-fail svg { flex: none; width: 13px; height: 13px; }
+.omnia-chev { flex: none; display: inline-flex; color: var(--fg-faint); }
+.omnia-chev svg { width: 14px; height: 14px; }
+.omnia-frow-window .omnia-chev svg { width: 13px; height: 13px; }
+/* A background job on a feature (a Smart Notes batch): a bar, the count and Stop, in place of
+   its status line. `data-progress` is set by the page on the row:
+     none    -> nothing running
+     known   -> --progress carries a percentage
+     unknown -> running, size not yet known: a sweep rather than a bar pinned at 0%, which
+                reads as stuck */
+.omnia-frow-job, .omnia-job-stop { display: none; }
+.omnia-frow[data-progress="known"] .omnia-frow-job,
+.omnia-frow[data-progress="unknown"] .omnia-frow-job {
+  display: flex; align-items: center; gap: 8px; margin-top: 5px;
+}
+.omnia-frow[data-progress="known"] .omnia-job-stop,
+.omnia-frow[data-progress="unknown"] .omnia-job-stop { display: inline-flex; }
+.omnia-frow[data-progress="known"] .omnia-frow-line,
+.omnia-frow[data-progress="unknown"] .omnia-frow-line { display: none; }
+.omnia-job-bar {
+  position: relative; flex: 1; max-width: 220px; height: 4px; border-radius: 2px;
+  background: var(--track); overflow: hidden;
+}
+.omnia-job-bar i {
+  display: block; height: 100%; width: var(--progress, 0%); border-radius: 2px;
+  background: var(--accent);
+  /* It should visibly MOVE when the count changes, rather than jumping between polls. */
+  transition: width .5s cubic-bezier(.4, 0, .2, 1);
+}
+.omnia-frow[data-progress="unknown"] .omnia-job-bar i {
+  width: 34%; animation: omnia-sweep 1.4s ease-in-out infinite;
+}
+@keyframes omnia-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.omnia-job-text {
+  font-size: var(--t-cap); font-variant-numeric: tabular-nums; color: var(--fg-muted);
+  white-space: nowrap;
+}
+.omnia-job-stop {
+  flex: none; padding: 0; font: inherit; font-size: var(--t-help); font-weight: 500;
+  cursor: pointer; color: var(--accent-text); background: transparent; border: 0;
+}
+.omnia-job-stop:hover:not([disabled]) { text-decoration: underline; }
+.omnia-job-stop[disabled] { opacity: .5; cursor: default; }
+.omnia-empty { color: var(--fg-muted); padding: 24px 2px; text-align: center; }
+
+/* ======================================================================================
+   A feature's pane — its header and master switch, then where its settings are.
+   ====================================================================================== */
+
+.omnia-pane-head {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 14px;
+  align-items: start; margin-bottom: 20px;
+}
+.omnia-pane-ico {
+  grid-row: span 2; width: 44px; height: 44px; border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 2px rgba(0, 0, 0, .15);
+}
+.omnia-pane-ico svg { width: 23px; height: 23px; }
+.omnia-pane-titles { min-width: 0; padding-top: 1px; }
+.omnia-crumb { font-size: var(--t-help); color: var(--fg-faint); margin-bottom: 2px; }
+.omnia-pane-title-row { display: flex; align-items: center; gap: 8px; }
+.omnia-pane-title {
+  margin: 0; font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em;
+  line-height: 1.2;
+}
+.omnia-pane-desc { grid-column: 2 / -1; max-width: 620px; margin: 3px 0 0; color: var(--fg-muted); }
+.omnia-pane-actions { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+.omnia-pane-actions .omnia-guide {
+  border-color: transparent; box-shadow: none; background: transparent;
+  color: var(--accent-text); padding: 0 8px;
+}
+.omnia-pane-actions .omnia-guide:hover { background: var(--hover); }
+.omnia-guide svg { width: 14px; height: 14px; }
+/* The master switch, with its state in a word beside it: never colour alone. */
+.omnia-master {
+  display: flex; align-items: center; gap: 9px; padding: 5px 6px 5px 12px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--hairline); font-weight: 600;
+}
+.omnia-master-state { font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-pane:not(.omnia-off) .omnia-master-state { color: var(--ok); }
+
+/* A callout: what happened, and what to do next. */
+.omnia-callout {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 8px 8px 8px 12px;
+  border-radius: 9px; font-size: 12.5px; line-height: 1.45;
+  background: rgba(var(--accent-rgb), .07); border: 1px solid rgba(var(--accent-rgb), .25);
+}
+.omnia-callout svg { flex: none; width: 16px; height: 16px; }
+.omnia-callout-text { flex: 1; min-width: 0; }
+.omnia-callout-error {
+  padding: 10px 12px; color: var(--fg); background: rgba(var(--danger-rgb), .08);
+  border-color: rgba(var(--danger-rgb), .32);
+}
+.omnia-callout-error svg { color: var(--danger); }
+.omnia-pane:not(.omnia-off) .omnia-pane-off,
+.omnia-pane.omnia-failed .omnia-pane-off,
+.omnia-pane:not(.omnia-failed) .omnia-pane-failed { display: none; }
+.omnia-turn-on { flex: none; height: 26px; padding: 0 10px; font-size: var(--t-help); }
+
+/* A feature whose settings are a window of its own: one row with the button that opens it. */
+.omnia-own-window { display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 10px 14px; }
+.omnia-own-window-text { flex: 1; min-width: 0; color: var(--fg-muted); }
+
+/* ======================================================================================
+   Search results — a view of their own while the search box holds a query.
+   ====================================================================================== */
+
+.omnia-results-title {
+  margin: 0 0 14px; font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em;
+}
+.omnia-results-list[hidden] { display: none; }
+.omnia-result {
+  display: flex; flex-direction: column; width: 100%; min-height: 48px; padding: 8px 14px;
+  font: inherit; text-align: left; color: var(--fg); cursor: pointer; border: 0;
+  background: transparent;
+}
+.omnia-result + .omnia-result { border-top: 1px solid var(--hairline); }
+.omnia-result:hover { background: var(--hover); }
+.omnia-result:first-child { border-top-left-radius: var(--r-group); border-top-right-radius: var(--r-group); }
+.omnia-result:last-child { border-bottom-left-radius: var(--r-group); border-bottom-right-radius: var(--r-group); }
+.omnia-result-label { font-weight: 500; }
+.omnia-result-where { font-size: var(--t-help); color: var(--fg-muted); }
+/* The row a result pointed at: lit for a moment, so the eye finds it. */
+.omnia-field.omnia-flash { animation: omnia-flash 1.6s var(--ease); }
+@keyframes omnia-flash {
+  0%, 40% { background: rgba(var(--accent-rgb), .16); }
+}
 
 /* -- buttons --------------------------------------------------------------------------- */
-/* Details (the guide) wears Configure's button, so the two read as one row of actions. */
+/* Guide wears the same button as everything else, made quiet where it sits in a header. */
 .omnia-btn, .omnia-configure, .omnia-guide {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 30px; padding: 0 12px; border-radius: var(--r-ctl); cursor: pointer;
@@ -139,176 +378,10 @@
 }
 .omnia-switch input:checked + .omnia-slider { background: var(--accent); }
 .omnia-switch input:checked + .omnia-slider::before { transform: translateX(15px); }
-
-/* ======================================================================================
-   Landing view — one tile per plugin category.
-   ====================================================================================== */
-
-/* Defensive, not load-bearing today: neither view declares a `display` of its own, so the UA's
-   `[hidden]` rule (0,1,0) already beats the UA's `section { display: block }` (0,0,1). Spelled
-   out so that giving either view a `display` later cannot silently un-hide it — a class rule
-   would tie `[hidden]` on specificity and win on order. */
-.omnia-landing[hidden], .omnia-category[hidden] { display: none; }
-
-.omnia-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
-  padding: 2px 0 10px;
-}
-.omnia-tile {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-  min-height: 150px; padding: 14px;
-  font: inherit; text-align: left; cursor: pointer; color: var(--fg);
-  border: 1px solid var(--group-line); border-radius: var(--r-group);
-  background: var(--surface);
-}
-.omnia-tile:hover { background: var(--surface-2); border-color: var(--hairline-strong); }
-.omnia-tile:active { background: var(--pressed); }
-
-/* The category's colour lives here, and only here: a solid tile with a white glyph. */
-.omnia-tile-icon, .omnia-cat-icon {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 30px; height: 30px; border-radius: 8px; color: #fff; background: var(--cat-from);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 1px rgba(0, 0, 0, .12);
-}
-.omnia-tile-icon svg, .omnia-cat-icon svg { width: 17px; height: 17px; }
-.omnia-tile-name { margin-top: 4px; font-size: var(--t-lead); font-weight: 650; }
-.omnia-tile-blurb { color: var(--fg-muted); font-size: var(--t-help); line-height: 1.42; }
-.omnia-tile-count {
-  margin-top: auto; align-self: flex-start;
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: var(--t-help); color: var(--fg-muted);
-}
-/* "On" is a dot AND the count in words, never the colour alone. */
-.omnia-tile-count::before {
-  content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--switch-off);
-}
-.omnia-tile.omnia-on .omnia-tile-count { color: var(--fg); }
-.omnia-tile.omnia-on .omnia-tile-count::before { background: var(--ok); }
-.omnia-empty { color: var(--fg-muted); padding: 28px 2px; text-align: center; }
-
-/* ======================================================================================
-   Category view — the cards of one category, opened from a tile: one grouped list.
-   ====================================================================================== */
-
-/* Opening a category moves focus to its heading (tabindex="-1"), so a keyboard or screen-reader
-   user lands on the name of the place they arrived at rather than at the top of the document.
-   No ring for a mouse click; the focus ring when the browser decides the focus was
-   keyboard-driven. */
-.omnia-cat-name:focus { outline: none; }
-.omnia-cat-name:focus-visible {
-  outline: 2px solid var(--focus); outline-offset: 6px; border-radius: 8px;
-}
-.omnia-cat-head { display: flex; align-items: flex-start; gap: 14px; margin: 2px 0 20px; }
-.omnia-back {
-  display: inline-flex; align-items: center; gap: 6px; flex: none;
-  height: 30px; padding: 0 10px 0 8px; font: inherit; font-weight: 500; cursor: pointer;
-  color: var(--accent-text); border: 1px solid transparent; border-radius: var(--r-ctl);
-  background: transparent;
-}
-.omnia-back:hover { background: var(--hover); }
-.omnia-back:active { background: var(--pressed); }
-.omnia-cat-heading { min-width: 0; }
-/* A category's own buttons (the AI settings window), pushed hard right of its heading.
-   `margin-left: auto` on a flex child, nothing newer: this sheet stays inside the
-   QtWebEngine 6.6 floor. */
-.omnia-cat-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
-.omnia-cat-name {
-  display: flex; align-items: center; gap: 12px; margin: 0;
-  font-size: var(--t-title); font-weight: 700; letter-spacing: -.015em; line-height: 1.2;
-}
-.omnia-cat-blurb { color: var(--fg-muted); margin-top: 4px; }
-
-.omnia-cards {
-  display: flex; flex-direction: column;
-  border-radius: var(--r-group); background: var(--surface);
-  border: 1px solid var(--group-line);
-}
-.omnia-card {
-  position: relative;
-  display: flex; align-items: center; gap: 14px;
-  min-height: 56px; padding: 10px 14px;
-}
-.omnia-card + .omnia-card { border-top: 1px solid var(--hairline); }
-.omnia-card:first-child { border-top-left-radius: var(--r-group); border-top-right-radius: var(--r-group); }
-.omnia-card:last-child { border-bottom-left-radius: var(--r-group); border-bottom-right-radius: var(--r-group); }
-/* A failed enable: a bar on the row's edge AND the status line saying so in words. */
-.omnia-card.omnia-failed { box-shadow: inset 3px 0 0 var(--danger); }
-/* A background job on this card. The CARD is the bar: the share of it that is tinted is the
-   share of the work that is done, so a batch reads at a glance from across the dialog without
-   anything having to be aimed at. `data-progress` is set from JS on the card itself:
-     none    -> nothing running (no fill, no readout)
-     known   -> --progress carries a percentage
-     unknown -> running, size not yet known: a sweep rather than a bar pinned at 0%, which
-                reads as stuck */
-.omnia-card-fill {
-  position: absolute; inset: 0; z-index: 0;
-  border-radius: inherit; overflow: hidden; pointer-events: none;
-}
-/* It clips ITSELF. `overflow: hidden` on the card would cut off the (i) popover, which is
-   exactly the bug the config panel's field rows had before the wash moved to its own layer. */
-.omnia-card-fill i {
-  display: block; height: 100%; width: var(--progress, 0%);
-  background: rgba(var(--accent-rgb), .12);
-  /* The whole point of the fill: it should visibly MOVE when the count changes, rather than
-     jumping between polls. Half a second is long enough to read as motion and short enough to
-     have settled before the next update half a second later. */
-  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.omnia-card[data-progress="none"] .omnia-card-fill { display: none; }
-.omnia-card[data-progress="unknown"] .omnia-card-fill i {
-  width: 34%; animation: omnia-sweep 1.4s ease-in-out infinite;
-}
-@keyframes omnia-sweep {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(300%); }
-}
-/* Everything else sits above the fill. Without this the tint paints over the text. */
-.omnia-card > .omnia-card-text,
-.omnia-card > .omnia-card-actions { position: relative; z-index: 1; }
-/* The card under the pointer (or holding focus) goes above every other card, and so does its
-   popover. Without this the popover loses to the NEXT card: each card's text layer is
-   `z-index: 1` in the page's stacking context (so it paints over the progress fill), the
-   popover's own z-index only counts INSIDE its card's layer, and a later card's layer at the
-   same z-index paints over an earlier one — which is how Word Mastery's popover ended up under
-   the Audio Speed card.
-   Still below the sticky header (5), on purpose: a card scrolled under the header must not
-   rise over it on hover. settings.js keeps an upward popover clear of the header instead.
-   (`:has()` would key this to the popover alone, but it is above the QtWebEngine floor.) */
-.omnia-card:hover, .omnia-card:focus-within { z-index: 2; }
-/* And inside that card, the text column (which holds the popover) above the actions column, or
-   a popover wider than the title would slide under the card's own Configure button and switch. */
-.omnia-card:hover > .omnia-card-text,
-.omnia-card:focus-within > .omnia-card-text { z-index: 2; }
-
-/* The right-hand column: the readout sits directly above Configure, so the numbers and the
-   control they belong to read as one group. */
-.omnia-card-actions {
-  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
-}
-.omnia-card-controls { display: flex; align-items: center; gap: 12px; }
-.omnia-card-job { display: none; align-items: center; gap: 8px; }
-.omnia-card[data-progress="known"] .omnia-card-job,
-.omnia-card[data-progress="unknown"] .omnia-card-job { display: flex; }
-.omnia-card-job-text {
-  font-size: var(--t-cap); font-variant-numeric: tabular-nums;
-  color: var(--fg-muted); white-space: nowrap;
-}
-/* A text button rather than another box: the card is already the bar, and a second bordered
-   control beside Configure would compete with it. */
-.omnia-card-job-stop {
-  font: inherit; font-size: var(--t-cap); font-weight: 500; cursor: pointer;
-  background: transparent; border: 0; padding: 0; color: var(--accent-text);
-}
-.omnia-card-job-stop:hover:not([disabled]) { text-decoration: underline; }
-.omnia-card-job-stop[disabled] { opacity: .5; cursor: default; }
-
-.omnia-card-text { flex: 1; min-width: 0; }
-.omnia-card-title { font-weight: 600; display: flex; align-items: center; gap: 7px; }
-.omnia-card-desc { color: var(--fg-muted); font-size: var(--t-help); margin-top: 1px; line-height: 1.42; }
-.omnia-card-status { font-size: var(--t-cap); color: var(--fg-faint); margin-top: 4px; }
-.omnia-card.omnia-failed .omnia-card-status { color: var(--danger); font-weight: 600; }
+/* The master switch: a size larger, as the one that matters most on its pane. */
+.omnia-switch-lg { width: 44px; height: 25px; }
+.omnia-switch-lg .omnia-slider::before { width: 21px; height: 21px; }
+.omnia-switch-lg input:checked + .omnia-slider::before { transform: translateX(19px); }
 
 /* -- the (i) popover ------------------------------------------------------------------- */
 /* Extended help: a small (i) that reveals a styled popover on hover/focus, replacing the raw
@@ -323,7 +396,7 @@
 .omnia-info:hover .omnia-info-icon,
 .omnia-info:focus-within .omnia-info-icon { color: var(--accent-text); border-color: var(--accent); }
 .omnia-tip {
-  /* Horizontal nudge, set by settings.js so the popover never runs off the window's side. */
+  /* Horizontal nudge, set by the page so the popover never runs off the window's side. */
   --tip-dx: 0px;
   position: absolute; top: calc(100% + 8px); left: calc(-2px + var(--tip-dx)); z-index: 20;
   width: max-content; max-width: min(400px, calc(100vw - 16px)); padding: 11px 14px 12px;
@@ -333,12 +406,9 @@
   font-size: 12.5px; font-weight: 400; line-height: 1.5; letter-spacing: 0;
   white-space: normal; text-align: left; cursor: auto;
   /* NOT laid out while closed. A closed popover that is merely invisible still hangs below its
-     card and stretches the page, so a category with a long popover near its end could be
-     scrolled into empty space. Opening fades it in instead of transitioning a visibility. */
+     icon and stretches the page into empty space. Opening fades it in instead. */
   display: none;
 }
-/* :focus-within, not :focus — the popover holds a button (Details →); with :focus alone, Tab
-   onto it closed the popover and dropped keyboard focus to <body>. */
 .omnia-info:hover .omnia-tip,
 .omnia-info:focus-within .omnia-tip {
   display: block; animation: omnia-fade var(--dur) var(--ease) backwards;
@@ -355,7 +425,7 @@
 }
 .omnia-tip-body { overflow-y: auto; overscroll-behavior: contain; }
 /* The popover body: headed sections and bullets, rendered from the plugin's tooltip by
-   gui/settings/html.py render_tip. Spacing does the grouping, so there are no rules or boxes. */
+   gui/settings/page/markup.render_tip. Spacing does the grouping, so there are no boxes. */
 .omnia-tip-h {
   margin: 10px 0 3px; font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted);
 }
@@ -365,46 +435,28 @@
 .omnia-tip-list li::marker { color: var(--fg-faint); }
 .omnia-tip-p { margin: 2px 0; }
 .omnia-tip b { font-weight: 650; }
-/* Flip the popover above its icon when there isn't room below (settings.js toggles this on a
-   card near the dialog's bottom edge, where a bottom-anchored tip would clip). */
+/* Flip the popover above its icon when there isn't room below (the page toggles this near the
+   window's bottom edge, where a bottom-anchored tip would clip). */
 .omnia-info.omnia-tip-above .omnia-tip { top: auto; bottom: calc(100% + 8px); }
 .omnia-info.omnia-tip-above .omnia-tip::before {
   bottom: auto; top: 100%;
   border-bottom-color: transparent; border-top-color: var(--hairline-strong);
 }
 .omnia-info.omnia-tip-above .omnia-tip::after { bottom: auto; top: 100%; }
-/* Pinned (settings.js): fits on neither side, so it is slid inside the window and may cover its
-   own icon. An arrow would point at nothing, and there is no gap left to bridge. */
+/* Pinned: fits on neither side, so it is slid inside the window and may cover its own icon. An
+   arrow would point at nothing, and there is no gap left to bridge. */
 .omnia-info.omnia-tip-pinned .omnia-tip::before,
 .omnia-info.omnia-tip-pinned .omnia-tip::after { display: none; }
-/* The popover's last section: the one-line usage, then Details → (the guide window). */
+/* The popover's last section: the one-line usage. */
 .omnia-tip-how { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hairline); }
 .omnia-tip-how:first-child { margin-top: 0; padding-top: 0; border-top: none; }
-.omnia-tip .omnia-guide { margin-top: 6px; height: 26px; padding: 0 9px; font-size: var(--t-help); }
 
 /* ======================================================================================
-   Motion. State only, and short: a view fades in; nothing slides, rises or staggers.
+   Motion. State only, and short: nothing slides, rises or staggers.
    ====================================================================================== */
 
 @keyframes omnia-fade {
   from { opacity: 0; }
-}
-
-/* The fill mode is `backwards`, and must stay that way: a filled-forward animation keeps its
-   last keyframe applied for good, which then outranks any later state rule on the same
-   property. `backwards` only holds the FIRST keyframe and hands the property back when the
-   animation ends. */
-.omnia-landing.omnia-enter {
-  animation: omnia-fade var(--dur) var(--ease) backwards;
-}
-.omnia-category.omnia-enter {
-  animation: omnia-fade var(--dur) var(--ease) backwards;
-}
-.omnia-category.omnia-enter .omnia-card {
-  animation: omnia-fade var(--dur) var(--ease) backwards;
-}
-.omnia-config.omnia-enter {
-  animation: omnia-fade var(--dur) var(--ease) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -412,12 +464,10 @@
 }
 
 /* ======================================================================================
-   Config panel — one plugin's settings, opened from its Configure button, as boxed lists of
-   rows: label and one line of help on the left, the control on the right; a control that needs
+   A pane's settings — one feature's declared fields, as boxed lists of rows: label and one line of help on the left, the control on the right; a control that needs
    the width (a slider, a bands track, a text box) goes under its label.
    ====================================================================================== */
 
-.omnia-config[hidden] { display: none; }
 .omnia-config-fields { display: flex; flex-direction: column; }
 
 /* A section: the fields a plugin groups under one heading (ConfigField.section). The heading is

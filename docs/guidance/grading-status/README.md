@@ -29,8 +29,8 @@ graded.
 
 ## Where
 
-- *Tools → Omnia* → the **Grading** category → **Settings** (top right, beside the category name)
-  → the **Grading Status** tab. Grading Status is not a feature you switch on: the label is always
+- *Tools → Omnia* → **Settings** in the sidebar, under **Grading** → the **Grading Status**
+  tab. Grading Status is not a feature you switch on: the label is always
   available, and this tab holds its settings.
 - In the reviewer: Anki's bottom bar, right after **Edit** (after Voice Answer's 🎤 when that is
   on). **Position** moves it to a corner of the card area instead.

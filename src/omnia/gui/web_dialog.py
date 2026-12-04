@@ -18,7 +18,7 @@ glue — only loaded inside Anki; the message parsing lives in the pure
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Optional
 
 from aqt.qt import QCloseEvent, QDialog, Qt, QVBoxLayout, QWebEngineView, QWidget
 from aqt.webview import AnkiWebView
@@ -42,7 +42,8 @@ class WebDialog(QDialog):
         handlers: Map of ``op`` name to ``handler(data) -> result``. The result is returned
             to the JS ``pycmd`` callback (serialized by Anki's bridge). A handler raising is
             logged via the Omnia logger and never crashes the dialog.
-        width / height: Minimum dialog size.
+        width / height: Minimum dialog size, or with ``minimum`` the size it opens at.
+        minimum: The smallest the window may be made, when that is not its opening size.
     """
 
     def __init__(
@@ -54,6 +55,7 @@ class WebDialog(QDialog):
         handlers: dict[str, DialogHandler],
         width: int = 640,
         height: int = 560,
+        minimum: Optional[tuple[int, int]] = None,
     ) -> None:
         super().__init__(parent)
         # Delete on close so the dialog + its webview are reclaimed instead of lingering.
@@ -61,7 +63,11 @@ class WebDialog(QDialog):
         self._web_cleaned = False
         self._handlers = handlers
         self.setWindowTitle(title)
-        self.setMinimumSize(width, height)
+        if minimum is None:
+            self.setMinimumSize(width, height)
+        else:
+            self.setMinimumSize(*minimum)
+            self.resize(width, height)
 
         self._web = AnkiWebView(self)
         # A standalone settings dialog renders self-contained HTML and needs no collection;

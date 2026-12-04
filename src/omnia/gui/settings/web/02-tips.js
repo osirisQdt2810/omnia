@@ -1,13 +1,12 @@
   /**
-   * Settings page — part 2 of 6 of the page IIFE: placing a card's (i) popover
+   * Settings page — part 2 of 7 of the page IIFE: placing a pane's (i) popover
    * inside the window.
    */
 
   // The (i) help popover is anchored below its icon by default. CSS alone cannot know where
   // the window's edges are, so just before it shows it is measured and placed:
   //   * BELOW the icon when it fits there;
-  //   * else ABOVE it when it fits there. "Above" ends at the sticky header, not at the
-  //     window's top: the header paints over every card, so a popover under it is cut;
+  //   * else ABOVE it when it fits there;
   //   * else PINNED: slid up or down until the whole popover is inside the window, even if it
   //     then covers its own icon. A popover is a child of its (i), so the pointer resting on
   //     it still counts as hovering the (i) and it stays open. Only a window too short for the
@@ -43,8 +42,7 @@
     body.style.removeProperty("max-height");
 
     const icon = info.getBoundingClientRect();
-    const header = document.querySelector(".omnia-header");
-    const ceiling = (header ? Math.max(header.getBoundingClientRect().bottom, 0) : 0) + TIP_EDGE;
+    const ceiling = TIP_EDGE;
     const floor = window.innerHeight - TIP_EDGE;
     let height = tip.offsetHeight;
     if (height > floor - (icon.bottom + TIP_GAP)) {

@@ -1,23 +1,21 @@
 /**
- * @fileoverview Settings page behavior — part 1 of 6 of the page IIFE.
+ * @fileoverview Settings page behavior — part 1 of 7 of the page IIFE: the shell.
  * This fragment OPENS the IIFE; load order matters (01-page, 02-tips, 03-controls, 04-bands,
- * 05-form, 06-panel are concatenated with "\n" by gui/settings/html.py, and the last one closes
- * it). 03-controls, 04-bands and 05-form are the settings FORM, shared with a category's settings
- * window; the rest is this page's own.
+ * 05-form, 06-search, 07-panel are concatenated with "\n" by gui/settings/html.py, and the last
+ * one closes it). 03-controls, 04-bands and 05-form are the settings FORM, shared with a
+ * category's settings window; the rest is this page's own.
  *
- * Two jobs: switch between the category landing and a category's detail view (both are
- * already in the document — only one is visible), and wire the per-plugin enable switches and
- * "Configure…" buttons to the Omnia WebDialog bridge. Each switch posts a `toggle` op and
- * reflects a failed enable; each button posts a `configure` op. The view switching is entirely
- * client-side — no extra op, no round trip. The header's EN | VI posts `set-language`; Python
- * re-renders the page in that language, on the view it names. Words this script writes itself
- * go through `t()` (web/i18n.js).
+ * The page is a sidebar beside one view at a time: the overview, a feature's pane, or search
+ * results. Every view is already in the document; this part switches between them, keeps every
+ * switch, dot and count of one feature saying the same thing, and wires the windows, the jobs,
+ * the guides and the EN | VI switch to the Omnia WebDialog bridge. Words this script writes
+ * itself go through `t()` (web/i18n.js).
  */
 
 (function () {
   /**
    * Post an Omnia envelope to Python via the WebDialog bridge.
-   * @param {string} op The op name (`toggle` or `configure`).
+   * @param {string} op The op name (one of SettingsDialog.HANDLERS).
    * @param {!Object} data The op payload.
    * @param {?function(*)} cb Callback resolved with the handler's return value.
    */
@@ -25,205 +23,252 @@
     pycmd("omnia:" + JSON.stringify({plugin: "settings", op: op, data: data}), cb);
   }
 
-  const landing = document.getElementById("omnia-landing");
-  // The tile that opened the current category, so Escape/Back can hand focus back to it.
-  let openTile = null;
+  const main = document.getElementById("omnia-main");
+  const overview = document.getElementById("omnia-overview");
+  const results = document.getElementById("omnia-results");
 
   /**
-   * Restart an entrance animation on an element that is already in the DOM.
-   * An element revealed from `display: none` animates on its own the first time, but on a
-   * second visit the class is still there and nothing replays — removing it, forcing a
-   * reflow, and re-adding it is what makes the browser start the animation over.
-   * @param {!Element} el The view to re-animate.
+   * The elements matching `selector` whose `attr` is `value`. Matched by attribute rather than
+   * by a built selector: a plugin id is not our string to put inside one.
+   * @param {string} selector
+   * @param {string} attr
+   * @param {string} value
+   * @return {!Array<!Element>}
    */
-  function replay(el) {
-    el.classList.remove("omnia-enter");
-    void el.offsetWidth;
-    el.classList.add("omnia-enter");
-  }
-
-  /**
-   * Find the tile that opens a category.
-   * @param {string} key The category's `data-category` handle.
-   * @return {?Element} The tile, or null.
-   */
-  function tileFor(key) {
-    // Safe to interpolate: the key is a Python-built slug restricted to [a-z0-9-].
-    return document.querySelector('.omnia-tile[data-category="' + key + '"]');
-  }
-
-  /**
-   * Show one category's detail view and hide the landing.
-   * @param {!Element} tile The tile that was activated.
-   */
-  function showCategory(tile) {
-    const key = tile.getAttribute("data-category");
-    const view = document.querySelector('.omnia-category[data-category="' + key + '"]');
-    if (!view) {
-      return;
-    }
-    openTile = tile;
-    landing.hidden = true;
-    view.hidden = false;
-    replay(view);
-    document.body.dataset.view = "category";
-    window.scrollTo(0, 0);
-    // The heading, not the section: it names where you have arrived, and a ring around one
-    // heading looks deliberate where a ring around the whole view looked like an error.
-    (view.querySelector(".omnia-cat-name") || view).focus();
-  }
-
-  /** Hide whichever category is open and bring the landing back. */
-  function showLanding() {
-    document.querySelectorAll(".omnia-category").forEach(function (view) {
-      view.hidden = true;
+  function withAttr(selector, attr, value) {
+    return Array.prototype.filter.call(document.querySelectorAll(selector), function (node) {
+      return node.getAttribute(attr) === value;
     });
-    landing.hidden = false;
-    replay(landing);
-    document.body.dataset.view = "landing";
-    window.scrollTo(0, 0);
-    if (openTile) {
-      openTile.focus();
-      openTile = null;
-    }
   }
 
-  /**
-   * Re-derive a category's "N of M on" tile label from its switches.
-   * Counting the live DOM (rather than tracking a number) is what keeps a failed enable
-   * honest: the toggle handler unchecks the input first, so the recount never sees it.
-   * @param {!Element} card The `.omnia-card` whose switch just changed.
-   */
-  function refreshCount(card) {
-    const view = card.closest(".omnia-category");
-    if (!view) {
-      return;
-    }
-    const tile = tileFor(view.getAttribute("data-category"));
-    if (!tile) {
-      return;
-    }
-    const on = view.querySelectorAll(".omnia-switch input:checked").length;
-    // Only the number: the sentence around it is Python's, written once at render time.
-    const label = tile.querySelector(".omnia-tile-on");
-    if (label) {
-      label.textContent = String(on);
-    }
-    tile.classList.toggle("omnia-on", on > 0);
+  /** @return {?Element} Feature `id`'s pane. */
+  function paneOf(id) {
+    return withAttr(".omnia-pane", "data-pane", id)[0] || null;
   }
 
-  /**
-   * Update a card's status line and failed-enable styling.
-   * @param {!Element} card The `.omnia-card` element.
-   * @param {string} text The status text to show.
-   * @param {boolean} failed Whether to mark the card as failed-to-enable.
-   */
-  function setStatus(card, text, failed) {
-    const s = card.querySelector(".omnia-card-status");
-    if (s) {
-      s.textContent = text;
-    }
-    card.classList.toggle("omnia-failed", !!failed);
-  }
+  // A feature's on/off switch, wherever it is drawn (its row, its pane's master switch). The
+  // switches inside a pane's form are settings, not features, and carry no role.
+  const FEATURE_SWITCH = 'input[role="switch"]';
 
-  document.querySelectorAll(".omnia-tile").forEach(function (tile) {
-    tile.addEventListener("click", function () {
-      showCategory(tile);
+  // The view on screen: a feature's id, or "" for the overview.
+  let current = "";
+
+  /** Mark the sidebar item of the view on screen. */
+  function markCurrent() {
+    document.querySelectorAll(".omnia-nav").forEach(function (item) {
+      // None while search results are on screen: no item is where you are then.
+      const on = results.hidden && item.getAttribute("data-pane") === current;
+      if (on) {
+        item.setAttribute("aria-current", "page");
+      } else {
+        item.removeAttribute("aria-current");
+      }
     });
-  });
+  }
 
-  // Omnia's own actions sit on the header row rather than in the grid: they open a window
-  // instead of a category, and a tile among the features would imply Sync is one of them.
-  // Bound by the ATTRIBUTE, not by the button class, so moving one of these somewhere else on
-  // the page cannot quietly disconnect it — which is exactly what happened when the Sync tile
-  // became a header button and the tile handler stopped seeing it.
-  // They open a window and answer nothing; one answered with a panel payload has it drawn in
-  // place, like Configure…. A category's button names its category (`data-for`), which goes
-  // with the op, so one op serves every category that has the button.
-  document.querySelectorAll("[data-action]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      const data = {category: button.getAttribute("data-for") || ""};
-      send(button.getAttribute("data-action"), data, function (payload) {
-        if (payload && payload.fields) {
-          openConfig(payload, button);
-        }
+  /**
+   * Put one view on screen — the overview ("") or feature `id`'s pane — and hide the others.
+   * It only shows: loading the pane's settings is `goTo`'s (07-panel).
+   * @param {string} id
+   */
+  function show(id) {
+    const pane = id ? paneOf(id) : null;
+    const target = pane || overview;
+    document.querySelectorAll(".omnia-pane").forEach(function (each) {
+      each.hidden = each !== target;
+    });
+    overview.hidden = target !== overview;
+    results.hidden = true;
+    current = pane ? id : "";
+    document.body.dataset.view = pane ? "pane" : "overview";
+    markCurrent();
+    main.scrollTop = 0;
+    // The heading, not the view: it names where you have arrived.
+    const heading = target.querySelector("h1");
+    if (heading) {
+      heading.focus();
+    }
+  }
+
+  /** The overview's "n / m features on", counted from its rows' own switches. */
+  function recount() {
+    const on = Array.prototype.filter.call(document.querySelectorAll(".omnia-frow"), function (row) {
+      const input = row.querySelector(FEATURE_SWITCH);
+      return !!input && input.checked;
+    });
+    const count = document.querySelector(".omnia-ov-on");
+    if (count) {
+      count.textContent = String(on.length);
+    }
+  }
+
+  /**
+   * Re-state one feature everywhere it is drawn: its switches, its sidebar dot, its overview
+   * row and its pane. Python sends the state after every toggle and save — a reload can fail,
+   * and a page left saying "on" would be lying — and the counts are taken from the switches
+   * afterwards, so a failed enable that bounced back off is never counted.
+   * @param {{id: string, enabled: boolean, active: boolean, status: string, line: string}} state
+   */
+  function setFeatureState(state) {
+    const on = !!state.enabled;
+    const failed = on && !state.active;
+    withAttr(FEATURE_SWITCH, "data-id", state.id).forEach(function (input) {
+      input.checked = on;
+    });
+    withAttr(".omnia-nav-state", "data-id", state.id).forEach(function (dot) {
+      dot.setAttribute("data-state", failed ? "failed" : on ? "on" : "off");
+    });
+    withAttr(".omnia-frow", "data-id", state.id).forEach(function (row) {
+      row.classList.toggle("omnia-off", !on);
+      row.classList.toggle("omnia-failed", failed);
+      const fail = row.querySelector(".omnia-frow-fail-text");
+      if (fail) {
+        fail.textContent = failed ? state.status || "" : "";
+      }
+      const line = row.querySelector(".omnia-frow-status");
+      if (line && state.line) {
+        line.textContent = state.line;
+      }
+    });
+    const pane = paneOf(state.id);
+    if (pane) {
+      pane.classList.toggle("omnia-off", !on);
+      pane.classList.toggle("omnia-failed", failed);
+      const word = pane.querySelector(".omnia-master-state");
+      if (word) {
+        word.textContent = on ? t("On", "Bật") : t("Off", "Tắt");
+      }
+    }
+    recount();
+  }
+
+  /**
+   * Switch feature `id` on or off, and re-state it from what Python answers.
+   * @param {string} id
+   * @param {boolean} enabled
+   */
+  function toggle(id, enabled) {
+    send("toggle", {id: id, enabled: enabled}, function (res) {
+      // The switch stays where it was put — that is what is stored — and an enable that could
+      // not start says so beside it. Without a media server the bridge answers nothing (inert
+      // callbacks); then what was asked is what is shown.
+      setFeatureState({
+        id: id,
+        enabled: enabled,
+        active: res ? !!res.active : enabled,
+        status: (res && res.status) || "",
       });
     });
+  }
+
+  document.querySelectorAll(FEATURE_SWITCH).forEach(function (input) {
+    input.addEventListener("change", function () {
+      toggle(input.getAttribute("data-id"), input.checked);
+    });
+  });
+  // "Turn on" in a pane's off strip: the same as its master switch.
+  document.querySelectorAll(".omnia-turn-on").forEach(function (button) {
+    button.addEventListener("click", function () {
+      toggle(button.getAttribute("data-id"), true);
+    });
   });
 
   /**
-   * Show how far a background job on an action button has got.
+   * Open what a sidebar item or an overview row stands for: a feature's pane (`data-pane`),
+   * or one of Omnia's windows (`data-action`, with its category in `data-for`). A window is
+   * opened by Python and answers nothing.
+   * @param {?Element} item
+   */
+  function activate(item) {
+    if (!item) {
+      return;
+    }
+    const action = item.getAttribute("data-action");
+    if (action) {
+      send(action, {category: item.getAttribute("data-for") || ""}, null);
+      return;
+    }
+    if (item.hasAttribute("data-pane")) {
+      goTo(item.getAttribute("data-pane"), "");
+    }
+  }
+
+  document.querySelectorAll(".omnia-nav").forEach(function (item) {
+    item.addEventListener("click", function () {
+      activate(item);
+    });
+  });
+  // The WHOLE row opens it, except its own switch and Stop. One listener on the row, not one
+  // on its button as well: a press on the button bubbles here, and would open it twice.
+  document.querySelectorAll(".omnia-frow").forEach(function (row) {
+    row.addEventListener("click", function (ev) {
+      if (ev.target.closest(".omnia-switch") || ev.target.closest(".omnia-job-stop")) {
+        return;
+      }
+      activate(row.querySelector(".omnia-frow-open"));
+    });
+  });
+
+  /**
+   * Show how far a background job behind a window (Sync) has got, on every item that opens it.
    *
    * Pushed in by Python rather than polled from here: the job outlives this page, and a page
    * that asked would have to know what to ask about.
    *
-   * @param {string} op Which action button, by its data-action.
+   * @param {string} op Which window, by its data-action.
    * @param {?number} percent 0-100, or null when the size is not yet known.
-   * @param {string} tip What the hover readout says. Empty clears it.
+   * @param {string} tip What the readout says. Empty clears it.
    */
   function setActionProgress(op, percent, tip) {
-    const button = document.querySelector('[data-action="' + op + '"]');
-    if (!button) { return; }
-    const readout = button.querySelector(".omnia-action-tip");
-    if (readout) { readout.textContent = tip || ""; }
-    if (percent === null || percent === undefined) {
-      button.setAttribute("data-progress", tip ? "unknown" : "none");
-      button.style.removeProperty("--progress");
-      return;
-    }
-    button.setAttribute("data-progress", "known");
-    button.style.setProperty("--progress", percent + "%");
+    withAttr("[data-action]", "data-action", op).forEach(function (item) {
+      const readout = item.querySelector(".omnia-action-tip");
+      if (readout) { readout.textContent = tip || ""; }
+      if (percent === null || percent === undefined) {
+        item.setAttribute("data-progress", tip ? "unknown" : "none");
+        item.style.removeProperty("--progress");
+        return;
+      }
+      item.setAttribute("data-progress", "known");
+      item.style.setProperty("--progress", percent + "%");
+    });
   }
 
-  // `:not(.omnia-config-back)`: the config panel's Back wears the same class for the same look
-  // but returns to the CATEGORY it was opened from, not to the landing.
   /**
-   * Show how far a background job on a PLUGIN CARD has got.
+   * Show how far a feature's background job has got, in its overview row: a bar, the count
+   * and Stop. A row is left alone — its job strip hidden — unless Python sends something for
+   * it, so a feature with no job never grows a bar.
    *
-   * The same idea as `setActionProgress`, on a different element: pushed in by Python rather
-   * than polled from here, because the job outlives this page and a page that asked would have
-   * to know what to ask about. A card is left alone — and its strip stays hidden — unless
-   * Python sends something for it, so a plugin with no job never grows a bar.
-   *
-   * @param {string} id The plugin id, matched against the card's data-id.
+   * @param {string} id The plugin id.
    * @param {?number} percent 0-100, or null when the size is not yet known.
    * @param {string} text The count, e.g. "142 of 300". Empty hides the whole strip.
-   * @param {boolean} stoppable Whether the Stop button accepts a press.
+   * @param {boolean} stoppable Whether Stop accepts a press.
    */
   function setCardProgress(id, percent, text, stoppable) {
-    const cards = document.querySelectorAll(".omnia-card");
-    for (let i = 0; i < cards.length; i++) {
-      if (cards[i].getAttribute("data-id") !== id) {
-        continue;
-      }
-      // The CARD carries the state: it is the bar, and the readout beside Configure is a
-      // reading of it. Both are driven from the one attribute so they cannot disagree.
-      const card = cards[i];
-      const readout = card.querySelector(".omnia-card-job-text");
+    withAttr(".omnia-frow", "data-id", id).forEach(function (row) {
+      const readout = row.querySelector(".omnia-job-text");
       if (readout) {
         readout.textContent = text || "";
       }
-      const stop = card.querySelector(".omnia-card-job-stop");
+      const stop = row.querySelector(".omnia-job-stop");
       if (stop) {
         stop.disabled = !stoppable;
       }
       if (!text) {
-        card.setAttribute("data-progress", "none");
-        card.style.removeProperty("--progress");
+        row.setAttribute("data-progress", "none");
+        row.style.removeProperty("--progress");
         return;
       }
       if (percent === null || percent === undefined) {
-        card.setAttribute("data-progress", "unknown");
-        card.style.removeProperty("--progress");
+        row.setAttribute("data-progress", "unknown");
+        row.style.removeProperty("--progress");
         return;
       }
-      card.setAttribute("data-progress", "known");
-      card.style.setProperty("--progress", percent + "%");
-      return;
-    }
+      row.setAttribute("data-progress", "known");
+      row.style.setProperty("--progress", percent + "%");
+    });
   }
 
-  document.querySelectorAll(".omnia-card-job-stop").forEach(function (button) {
+  document.querySelectorAll(".omnia-job-stop").forEach(function (button) {
     button.addEventListener("click", function () {
       // Disabled immediately so a second press cannot ask twice, and left that way: the next
       // poll re-states it from what the job actually reports.
@@ -232,164 +277,106 @@
     });
   });
 
-  document.querySelectorAll(".omnia-back:not(.omnia-config-back)").forEach(function (btn) {
-    btn.addEventListener("click", showLanding);
+  // Guide opens the feature's guide in a window of its own; nothing comes back to the page.
+  document.querySelectorAll(".omnia-guide").forEach(function (button) {
+    button.addEventListener("click", function () {
+      send("guide", {id: button.getAttribute("data-id")}, null);
+    });
   });
-
-  // Escape unwinds ONE step: config -> category -> landing. On the landing it is left alone so
-  // the dialog still closes, which is the behaviour people expect of the outermost view.
-  document.addEventListener("keydown", function (ev) {
-    if (ev.key !== "Escape") {
-      return;
-    }
-    const view = document.body.dataset.view;
-    if (view === "config") {
-      ev.preventDefault();
-      // A dropdown swallows the first Escape: closing a popup is what that key does there.
-      if (!closeOpenDropdown()) {
-        leaveConfig();
-      }
-      return;
-    }
-    if (view === "category") {
-      ev.preventDefault();
-      showLanding();
-    }
-  });
-
-  document.querySelectorAll(".omnia-switch input").forEach(function (input) {
-    input.addEventListener("change", function () {
-      const card = input.closest(".omnia-card");
-      const id = input.getAttribute("data-id");
-      const enabled = input.checked;
-      send("toggle", {id: id, enabled: enabled}, function (res) {
-        const active = !!(res && res.active);
-        const failed = enabled && !active;
-        if (failed) {
-          input.checked = false;
-        }
-        // Python already worked out the wording and handed it over; falling back to our own
-        // only covers the bridge returning nothing (no media server -> inert callbacks).
-        setStatus(
-          card,
-          (res && res.status) || (active ? t("active", "đang chạy") : t("off", "tắt")),
-          failed
-        );
-        // AFTER the failed-enable uncheck above, so the tile can't count a switch that
-        // bounced back off.
-        refreshCount(card);
-      });
+  // A feature whose settings are a window of its own: Python opens it, on a later turn.
+  document.querySelectorAll(".omnia-configure").forEach(function (button) {
+    button.addEventListener("click", function () {
+      send("configure", {id: button.getAttribute("data-id")}, null);
     });
   });
 
-  document.querySelectorAll(".omnia-configure").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      // Python answers with the panel payload for a plugin whose settings are declared fields,
-      // and with null for one that owns a bespoke dialog — which it opens itself, on a later
-      // event-loop turn (see SettingsDialog._on_configure).
-      send("configure", {id: btn.getAttribute("data-id")}, function (payload) {
-        if (payload && payload.fields) {
-          openConfig(payload, btn);
-        }
-      });
-    });
-  });
-
-  // Details (in a card's (i) popover) opens the plugin's guide in a window of its own; nothing
-  // comes back to the page. stopPropagation is defensive: nothing on the card listens today.
-  document.querySelectorAll(".omnia-guide").forEach(function (btn) {
-    btn.addEventListener("click", function (event) {
-      event.stopPropagation();
-      send("guide", {id: btn.getAttribute("data-id")}, null);
-    });
-  });
-
-  /**
-   * The category view on screen, as its handle, or "" on the landing — what a re-render in
-   * another language reopens.
-   * @return {string}
-   */
-  function currentView() {
-    if (document.body.dataset.view !== "category") {
-      return "";
-    }
-    const open = document.querySelector(".omnia-category:not([hidden])");
-    return open ? open.getAttribute("data-category") : "";
-  }
-
-  // A language chosen in another window while a config panel was open, applied once it closes.
+  // A language chosen while a pane had unsaved edits, applied once they are saved or dropped.
   let pendingLang = "";
 
   /**
-   * Ask Python to re-render the page in `lang`, on the view on screen. Not while a config panel
-   * is open: the re-render would throw its unsaved edits away (the switch is disabled there), so
-   * a switch made elsewhere meanwhile waits for the panel to close (`releaseLanguage`).
+   * Ask Python to re-render the page in `lang`, on the view on screen. Not while the open pane
+   * has unsaved edits: the re-render would throw them away (the switch is disabled then), so a
+   * switch made elsewhere meanwhile waits for them (`releaseLanguage`).
    * @param {string} lang The language code.
    */
   function setLanguage(lang) {
-    if (document.body.dataset.view === "config") {
+    if (dirty()) {
       pendingLang = lang;
       return;
     }
-    send("set-language", {language: lang, view: currentView()}, null);
+    send("set-language", {language: lang, view: current}, null);
   }
 
   /** @param {boolean} off Whether the EN | VI switch should refuse presses. */
   function lockLanguage(off) {
-    document.querySelectorAll('[data-op="set-language"]').forEach(function (btn) {
-      btn.disabled = off;
+    document.querySelectorAll('[data-op="set-language"]').forEach(function (button) {
+      button.disabled = off;
     });
   }
 
-  /** A config panel closed: unlock the switch, then apply a language that waited for it. */
+  /** The open pane's edits were saved or dropped: unlock, then apply a language that waited. */
   function releaseLanguage() {
     lockLanguage(false);
     const lang = pendingLang;
     pendingLang = "";
     if (lang) {
-      // On a later turn, once the caller has put the category back on screen to redraw on.
       window.setTimeout(function () {
         setLanguage(lang);
       }, 0);
     }
   }
 
-  document.querySelectorAll('[data-op="set-language"]').forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      if (btn.getAttribute("aria-pressed") !== "true") {
-        setLanguage(btn.getAttribute("data-lang"));
+  document.querySelectorAll('[data-op="set-language"]').forEach(function (button) {
+    button.addEventListener("click", function () {
+      if (button.getAttribute("aria-pressed") !== "true") {
+        setLanguage(button.getAttribute("data-lang"));
       }
     });
   });
 
-  /**
-   * Re-state one card from Python. Configuring a plugin reloads it, and a reload can fail —
-   * leaving a card that says "active" and a tile that counts it. There is no re-render to lean
-   * on (that would throw the reader back to the landing), so the Qt side pushes the new state
-   * for the one card it touched.
-   * @param {{id: string, enabled: boolean, active: boolean, status: string}} state
-   */
+  // The sidebar is one list for the arrow keys: ↑/↓ move between the items on screen.
+  document.querySelectorAll(".omnia-nav").forEach(function (item) {
+    item.addEventListener("keydown", function (ev) {
+      const step = {ArrowDown: 1, ArrowUp: -1}[ev.key];
+      if (step === undefined) {
+        return;
+      }
+      ev.preventDefault();
+      const items = Array.prototype.filter.call(
+        document.querySelectorAll(".omnia-nav"),
+        function (each) { return !each.hidden && !each.closest(".omnia-nav-group[hidden]"); }
+      );
+      const next = items[items.indexOf(item) + step];
+      if (next) {
+        next.focus();
+      }
+    });
+  });
+
+  // Escape: a dropdown first (closing a popup is what that key does there), then the search
+  // (06-search answers it in its own box), then a pane goes back to the overview. On the
+  // overview it is left alone, so the dialog still closes.
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Escape" || ev.target === searchBox) {
+      return;
+    }
+    if (closeOpenDropdown()) {
+      ev.preventDefault();
+      return;
+    }
+    if (current) {
+      ev.preventDefault();
+      goTo("", "");
+    }
+  });
+
   window.omniaSettings = {
     setActionProgress: setActionProgress,
     setCardProgress: setCardProgress,
     // Another window (a guide's EN | VI) switched the language: redraw on the same view.
     rerender: setLanguage,
-    // A shortcut recorded by the Qt side for the open config panel.
+    // A shortcut recorded by the Qt side for the open pane's form.
     setShortcut: setShortcut,
-    setCardState: function (state) {
-      // Matched by attribute rather than a built selector: a plugin id is not our string.
-      const cards = document.querySelectorAll(".omnia-card");
-      for (let i = 0; i < cards.length; i++) {
-        if (cards[i].getAttribute("data-id") !== state.id) {
-          continue;
-        }
-        const input = cards[i].querySelector(".omnia-switch input");
-        if (input) {
-          input.checked = !!state.enabled;
-        }
-        setStatus(cards[i], state.status, !!state.enabled && !state.active);
-        refreshCount(cards[i]);
-        return;
-      }
-    },
+    // A feature's state, re-stated by Python after a toggle or a save.
+    setCardState: setFeatureState,
   };

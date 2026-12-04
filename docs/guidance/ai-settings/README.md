@@ -21,7 +21,7 @@ them up.
 
 | To… | Go to |
 |---|---|
-| Open it | *Tools → Omnia* → the **AI** tile → **Settings** (top right, beside the category name) |
+| Open it | *Tools → Omnia* → **Settings** in the sidebar, under **AI** |
 | Open it from Smart Notes | The Smart Notes window → **⚙ Options** → **Settings ↗** (it opens on **🔑 Keys**) |
 | Install a local engine from Smart Notes | **⚙ Options → Advanced** → **Native runtimes** → **Open Settings ↗** |
 

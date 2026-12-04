@@ -97,6 +97,8 @@
     const row = el("div", "omnia-field");
     row.style.setProperty("--i", String(index));
     row.setAttribute("data-control", field.control);
+    // So a search result can point at its row.
+    row.setAttribute("data-key", field.key);
     // The hover wash, on its own clipped layer so the row itself can let a dropdown out.
     row.appendChild(el("span", "omnia-field-wash"));
     const head = el("div", "omnia-field-head");

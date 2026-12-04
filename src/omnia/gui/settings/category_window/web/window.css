@@ -1,8 +1,20 @@
 /* ======================================================================================
    A category's settings window (ADR-041). It is drawn on the settings page's own sheet (and
-   Omnia's tokens), so its fields look exactly as a feature's panel does; this adds only the
-   tabs: a plain tab bar whose current tab is underlined, as a settings window draws one.
+   Omnia's tokens), so its fields look exactly as a feature's pane does; this adds the window's
+   header and its tabs: a plain tab bar whose current tab is underlined, as a settings window
+   draws one.
    ====================================================================================== */
+
+.omnia-shell { max-width: 760px; margin: 0 auto; padding: 0 24px 28px; }
+.omnia-header {
+  position: sticky; top: 0; z-index: 5; padding: 22px 2px 14px; background: var(--canvas);
+}
+.omnia-header-row { display: flex; align-items: center; gap: 12px; }
+.omnia-title {
+  flex: 1; min-width: 0; margin: 0; font-size: var(--t-title); font-weight: 700;
+  letter-spacing: -.015em; line-height: 1.2;
+}
+.omnia-subtitle { color: var(--fg-muted); margin-top: 4px; }
 
 .omnia-tabs {
   display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 18px;

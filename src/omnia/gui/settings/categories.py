@@ -1,4 +1,5 @@
-"""Presentation metadata for the settings-page plugin CATEGORIES (icon, blurb, accent).
+"""Presentation metadata for the settings page: the CATEGORIES (icon, blurb, accent) and each
+FEATURE's icon and hue.
 
 Purely visual, so it lives in ``gui`` — ``core`` must never import ``gui``, and ``core`` has
 no business knowing an SVG path. This table is also the categories' DISPLAY ORDER: it is the
@@ -11,6 +12,11 @@ Nothing here is derived from a plugin: a category is a *group name*, and the pag
 generic over the registry (ADR-002, ADR-011/012). A plugin declaring an unlisted group still
 renders — it falls back to :data:`DEFAULT_CATEGORY_STYLE`, whose accents point at the theme
 variables so it matches whichever palette is active.
+
+Each feature has its own icon and hue (:data:`FEATURE_STYLES`), so a sidebar of a dozen items is
+not a dozen identical squares. The hue is identity only — the icon tile — and never the colour of
+a control. Keyed by plugin id, which is persisted and never renamed (CONVENTIONS, "Package
+structure"); a plugin with no entry falls back to its category's icon and a grey hue.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -168,3 +174,85 @@ def category_order() -> tuple[str, ...]:
     ``core``; WHICH sections exist and in what order is presentation and lives here.
     """
     return tuple(CATEGORY_STYLES)
+
+
+@dataclass(frozen=True)
+class FeatureStyle:
+    """How one feature is recognised in the sidebar, the overview and its own page.
+
+    Attributes:
+        icon: SVG path data in a 24x24 viewBox, stroked with ``currentColor``. A TRUSTED constant,
+            like :attr:`CategoryStyle.icon`.
+        hue: A name from the hue table in ``gui/web/tokens.css`` (``[data-hue="…"]``).
+    """
+
+    icon: str
+    hue: str
+
+
+#: The hue of a feature that has no entry below: neutral, so it never claims another's colour.
+FALLBACK_HUE = "grey"
+
+FEATURE_STYLES: dict[str, FeatureStyle] = {
+    "auto_flip": FeatureStyle(
+        icon="M20 11a8 8 0 1 0-2.3 5.7 M20 4v5h-5 M12 8v4l2.5 1.5", hue="indigo"
+    ),
+    "word_mastery": FeatureStyle(icon="M3 20h5v-5h5v-5h5V5h3", hue="teal"),
+    "audio_speed": FeatureStyle(
+        icon="M12 14l4-4 M3.5 18.5a9 9 0 1 1 17 0 M12 6v1.5 M6 9.5l1 .8 M18 9.5l-1 .8",
+        hue="orange",
+    ),
+    "voice_answer": FeatureStyle(
+        icon=(
+            "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z "
+            "M18.5 11a6.5 6.5 0 0 1-13 0 M12 17.5V21 M9 21h6"
+        ),
+        hue="rose",
+    ),
+    "typed_accuracy": FeatureStyle(
+        icon=(
+            "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z "
+            "M6.5 10h.01 M10 10h.01 M13.5 10h.01 M17 10h.01 M8 14h8"
+        ),
+        hue="green",
+    ),
+    "overdue_guard": FeatureStyle(
+        icon=(
+            "M12 21.5s7.5-3.6 7.5-9.5V5.5L12 3 4.5 5.5V12c0 5.9 7.5 9.5 7.5 9.5z "
+            "M12 8v4.2l2.4 1.4"
+        ),
+        hue="amber",
+    ),
+    "smart_notes": FeatureStyle(
+        icon=(
+            "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z "
+            "M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z"
+        ),
+        hue="violet",
+    ),
+    "phrase_check": FeatureStyle(
+        icon="M3.5 16 8 5l4.5 11 M5.3 12h5.4 M14 16.5l2.8 2.8L22 13", hue="fuchsia"
+    ),
+    "note_maintenance": FeatureStyle(
+        icon=(
+            "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.5-3.5a6 6 0 0 1-7.9 "
+            "7.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a6 6 0 0 1 7.9-7.9z"
+        ),
+        hue="ochre",
+    ),
+    "cultivation": FeatureStyle(
+        icon=(
+            "M12 21v-8 M12 13c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z "
+            "M12 15.5C12 12 9.5 10 5 10c0 3.8 2.5 5.5 7 5.5z"
+        ),
+        hue="emerald",
+    ),
+}
+
+
+def feature_style(plugin_id: str, group_name: str) -> FeatureStyle:
+    """``plugin_id``'s icon and hue; one with no entry wears its category's icon, in grey."""
+    style = FEATURE_STYLES.get(plugin_id)
+    if style is not None:
+        return style
+    return FeatureStyle(icon=category_style(group_name).icon, hue=FALLBACK_HUE)

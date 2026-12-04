@@ -1,10 +1,10 @@
-"""The Omnia settings dialog — a grouped, animated webview list of feature plugins.
+"""The Omnia settings window: a sidebar of every feature beside its overview or its pane.
 
 Built on the reusable :class:`~omnia.gui.web_dialog.WebDialog` seam: the whole UI is HTML/CSS/
-JS rendered inside an ``AnkiWebView`` (gradients, animated toggle switches, hover lift, and
-tooltips — beyond what raw Qt stylesheets allow). The page is built by the pure
-``html`` module; this class is the thin Qt glue that supplies the view-model and
-handles the ``pycmd`` ops in :data:`HANDLERS`. Only loaded inside Anki.
+JS rendered inside an ``AnkiWebView``. The page is built by the pure ``html`` module; this class
+is the thin Qt glue that supplies the view-models, answers the ``pycmd`` ops in
+:data:`HANDLERS`, titles the window after the pane on screen and reopens it on the pane it was
+last on. Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
 from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.windows import GuideWindows
-from omnia.gui.settings.categories import category_order, category_style
+from omnia.gui.settings.categories import category_order, feature_style
 from omnia.gui.settings.category_window.sections import CategorySettings
 from omnia.gui.settings.config_panel import panel_payload, stored_values
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
@@ -29,12 +29,8 @@ from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
     describe_shortcut,
 )
-from omnia.gui.settings.html import (
-    PluginCardModel,
-    build_settings_html,
-    category_key,
-    status_text,
-)
+from omnia.gui.settings.html import build_settings_html
+from omnia.gui.settings.page import FeatureModel, StatusLines, status_text
 from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
@@ -43,17 +39,17 @@ if TYPE_CHECKING:
 
 logger = get_logger()
 
-#: The plugin behind the header's Samples button (``sample-library``).
+#: The plugin behind the sidebar's Samples entry (``sample-library``).
 _SAMPLE_LIBRARY = "sample_library"
 
 #: Every ``pycmd`` op the page can send, and the method that answers it. Declared rather than
-#: written inline so the page and the router can be checked against each other: the landing grid
-#: renders one button per :data:`~omnia.gui.settings.html.HEADER_ACTIONS` entry (and a category
-#: view one per :data:`~omnia.gui.settings.html.CATEGORY_ACTIONS` entry), and a button
-#: whose op has no handler here is an advertised control that silently does nothing —
+#: written inline so the page and the router can be checked against each other: the sidebar and
+#: the overview render one entry per window (:mod:`omnia.gui.settings.page.entries`), and an
+#: entry whose op has no handler here is an advertised control that silently does nothing —
 #: :class:`~omnia.gui.web_dialog.WebDialog` drops an unrouted message without a word. The Sync
 #: tile shipped exactly that way, which is why this is a map a test can read.
 HANDLERS = {
+    "open-pane": "_on_open_pane",
     "toggle": "_on_toggle",
     "configure": "_on_configure",
     "save-config": "_on_save_config",
@@ -68,24 +64,34 @@ HANDLERS = {
 }
 
 
+#: Where the pane the window was last on is kept: Anki's per-profile state, beside the window
+#: sizes Anki itself remembers there. Local to this computer and never synced — where a window
+#: was left is not a setting.
+_LAST_PANE = "omnia.settings.pane"
+
+
 class SettingsDialog(WebDialog):
-    """Lists every feature plugin, grouped, with a live toggle and a Configure button."""
+    """Every feature in a sidebar, its overview with live switches, and one pane per feature."""
+
+    #: The window's size, and the smallest it may be made (UI_DESIGN §3).
+    SIZE = (920, 680)
+    MINIMUM = (760, 560)
 
     def __init__(self, manager: PluginManager, parent: Any = None) -> None:
         self._manager = manager
-        #: The group names the page was rendered from, filled by :meth:`_render`.
-        self._category_names: list[str] = []
+        #: The feature whose pane is on screen ("" for the overview); titles the window.
+        self._pane = _remembered_pane()
         self._sync_timer: Any = None
         #: What the button currently shows, so an unchanged state is not repainted 120 times a
         #: minute into a webview that is also rendering a settings grid.
         self._sync_shown: Any = (None, "")
-        #: Same, per plugin card. Keyed by plugin id because the cards update independently and
+        #: Same, per feature row. Keyed by plugin id because the rows update independently and
         #: a single "last state" would repaint all of them whenever any one changed.
         self._jobs_shown: dict[str, Any] = {}
-        # Before `super().__init__`: that renders the page, and every card asks whether its
+        # Before `super().__init__`: that renders the page, and every pane asks whether its
         # guide ships.
         self._guide_catalog = GuideCatalog(GuideCatalog.default_root())
-        #: The open guide windows, one per plugin, so a second Details press raises it.
+        #: The open guide windows, one per plugin, so a second Guide press raises it.
         self._guides = GuideWindows(
             manager.config,
             catalog=self._guide_catalog,
@@ -93,31 +99,34 @@ class SettingsDialog(WebDialog):
         )
         #: The language the page on screen was built in (see :meth:`_open_custom_dialog`).
         self._shown_language = i18n.language()
+        self._status_lines = StatusLines(describe_shortcut)
+        width, height = self.SIZE
         super().__init__(
             parent,
             title=self._window_title(),
-            html=self._render(),
+            html=self._render(self._pane),
             handlers={op: getattr(self, name) for op, name in HANDLERS.items()},
-            width=720,
-            height=620,
+            width=width,
+            height=height,
+            minimum=self.MINIMUM,
         )
 
-    @staticmethod
-    def _window_title() -> str:
-        return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
+    def _window_title(self) -> str:
+        """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
+        plugin = self._plugin(self._pane) if self._pane else None
+        if plugin is None:
+            return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
+        return t("Omnia — {name}", "Omnia — {name}", name=plugin.name or plugin.id)
 
     def _render(self, view: str = "") -> str:
-        """The page in the current language, opened on the category ``view`` (or the landing)."""
+        """The page in the current language, opened on feature ``view``'s pane (or the overview)."""
         self._shown_language = i18n.language()
         grouped = grouped_plugins(self._manager, order=category_order())
-        # The names the page is ACTUALLY built from, remembered because the config panel has to
-        # name the category to return to and the handles carry a position — see
-        # html.category_key for why the configured order will not do.
-        self._category_names = [name for name, _ in grouped]
         groups = [
-            (name, [self._card(plugin) for plugin in plugins])
+            (name, [self._feature(plugin) for plugin in plugins])
             for name, plugins in grouped
         ]
+        repo = self._manager.config
         return build_settings_html(
             groups,
             dark=theme_manager.night_mode,
@@ -125,26 +134,58 @@ class SettingsDialog(WebDialog):
             settings_categories=CategorySettings.of(
                 self._manager.plugins()
             ).categories(),
+            # For search: what each pane's form will draw. The repo, so a plugin whose options
+            # depend on current settings answers as its pane would.
+            fields={
+                plugin.id: plugin.config_schema(repo)
+                for _, plugins in grouped
+                for plugin in plugins
+                if not plugin.has_custom_config_dialog()
+            },
         )
 
-    def _card(self, plugin: FeaturePlugin) -> PluginCardModel:
-        return PluginCardModel(
+    def _feature(self, plugin: FeaturePlugin) -> FeatureModel:
+        custom = plugin.has_custom_config_dialog()
+        return FeatureModel(
             id=plugin.id,
             name=plugin.name or plugin.id,
             description=plugin.description,
-            # Only the extended help (empty when a plugin sets no tooltip) — the card shows an
-            # (i) popover for it; the plain description is already rendered inline.
+            # Only the extended help (empty when a plugin sets no tooltip) — the pane shows an
+            # (i) popover for it; the plain description is already rendered under its name.
             tooltip=plugin.tooltip,
             enabled=self._manager.config.is_enabled(plugin.id),
             active=self._manager.is_active(plugin.id),
-            configurable=bool(
-                plugin.config_schema() or plugin.has_custom_config_dialog()
-            ),
+            configurable=bool(custom or plugin.config_schema()),
             usage=plugin.usage,
             has_guide=bool(plugin.guide) and self._guide_catalog.has(plugin.guide),
+            custom=custom,
+            status_line=self._status_line(plugin.id),
+            style=feature_style(plugin.id, plugin.group),
+        )
+
+    def _status_line(self, plugin_id: str) -> str:
+        """``plugin_id``'s line on the overview, from what is stored now."""
+        return self._status_lines.of(
+            plugin_id, stored_values(self._manager.config, plugin_id)
         )
 
     # --- pycmd handlers -------------------------------------------------------------
+    def _on_open_pane(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A view was opened: title the window after it, remember it, send its settings.
+
+        Answers a feature with declared settings with the payload its pane's form draws, and
+        anything else (the overview, a feature whose settings are a window of its own, an id
+        this build does not have) with ``{}``. Opening never opens that window: its pane's own
+        button does (``configure``).
+        """
+        plugin = self._plugin(str(data.get("id", "")))
+        self._pane = plugin.id if plugin is not None else ""
+        _remember_pane(self._pane)
+        self.setWindowTitle(self._window_title())
+        if plugin is None or plugin.has_custom_config_dialog():
+            return {}
+        return self._panel_payload(plugin)
+
     def _on_toggle(self, data: dict[str, Any]) -> dict[str, Any]:
         """Apply a switch toggle; return the resulting active state for the JS to reflect."""
         plugin_id = str(data.get("id", ""))
@@ -164,10 +205,9 @@ class SettingsDialog(WebDialog):
     def _on_configure(self, data: dict[str, Any]) -> Optional[dict[str, Any]]:
         """Answer a Configure press.
 
-        Two different things wear one button. A plugin whose settings are declared
-        :class:`~omnia.core.plugin.ConfigField` values is answered with a payload the PAGE
-        renders, in place, as a third view — no second window, and the form wears the same
-        gradients and animations as everything around it.
+        Two different things wear one op. A plugin whose settings are declared
+        :class:`~omnia.core.plugin.ConfigField` values is answered with the payload its pane
+        draws, as ``open-pane`` answers it (this op is kept as its alias).
 
         A plugin that owns a BESPOKE dialog (Smart Notes, Note Maintenance) still opens one, and
         that half must be DEFERRED off this pycmd/bridge callback: opening a webview dialog
@@ -193,7 +233,6 @@ class SettingsDialog(WebDialog):
 
     def _panel_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
         """What the page needs to draw this plugin's settings."""
-        style = category_style(plugin.group)
         return panel_payload(
             plugin_id=plugin.id,
             name=plugin.name or plugin.id,
@@ -202,10 +241,6 @@ class SettingsDialog(WebDialog):
             fields=plugin.config_schema(self._manager.config),
             # Shown raw when the section will not parse (see stored_values), so this opens.
             values=stored_values(self._manager.config, plugin.id),
-            # The key the page uses for `data-category`, so Back returns to the right view —
-            # built by the same function the markup used, never re-derived here.
-            category=category_key(plugin.group, self._category_names),
-            accent=(style.accent_from, style.accent_to),
             describe_shortcut=describe_shortcut,
             # Read once per panel, on the main thread (it is cheap), for the pickers.
             choices=CollectionChoices.read(),
@@ -422,9 +457,9 @@ class SettingsDialog(WebDialog):
         )
 
     def _on_sample_library(self, _data: dict[str, Any]) -> None:
-        """Open the Sample Library — the header's Samples button (ADR-040).
+        """Open the Sample Library — the sidebar's Samples entry (ADR-040).
 
-        The library is the note types Omnia designs, not a feature: it has no card, and opens
+        The library is the note types Omnia designs, not a feature: it has no pane, and opens
         here as its own window. It is still the plugin that owns it, so the window is its
         ``custom_config_dialog``, deferred like every window opened from this page.
         """
@@ -491,7 +526,7 @@ class SettingsDialog(WebDialog):
             self._language_changed_elsewhere()
 
     def _on_guide(self, data: dict[str, Any]) -> None:
-        """Open a plugin's guide (its card's Details button).
+        """Open a plugin's guide (its pane's Guide button).
 
         Deferred like every other window opened from this page: it returns to the bridge
         first, and the window opens on a clean event-loop turn.
@@ -555,18 +590,18 @@ class SettingsDialog(WebDialog):
     def _language_changed_elsewhere(self) -> None:
         """Another window's EN | VI switched the language: redraw on the view on screen.
 
-        Asked of the page rather than done here, because only the page knows which category
-        it is showing — and whether a config panel with unsaved edits is open (then it waits).
+        Asked of the page rather than done here, because only the page knows which view it is
+        showing — and whether the open pane has unsaved edits (then it waits).
         """
         self.eval_js(f"window.omniaSettings.rerender({json.dumps(i18n.language())});")
 
     def _push_card_state(self, plugin_id: str) -> None:
-        """Re-state one card in the open page after its config changed.
+        """Re-state one feature in the open page after its settings changed.
 
         A reload can fail — a setting the plugin refuses leaves it inactive — and the page has
-        no idea, so the card would keep saying "active" and its category tile would keep
-        counting it. Re-rendering the whole page would work but would throw the reader back to
-        the landing, so only the card that was configured is pushed.
+        no idea, so its row would keep saying "on" and the overview would keep counting it; its
+        status line has changed with its settings too. Re-rendering the whole page would work
+        but would throw away the reader's place, so only the feature that changed is pushed.
         """
         enabled = self._manager.config.is_enabled(plugin_id)
         active = self._manager.is_active(plugin_id)
@@ -576,6 +611,7 @@ class SettingsDialog(WebDialog):
                 "enabled": enabled,
                 "active": active,
                 "status": status_text(enabled=enabled, active=active),
+                "line": i18n.tr(self._status_line(plugin_id)),
             }
         )
         self.eval_js(f"window.omniaSettings.setCardState({state});")
@@ -590,3 +626,24 @@ class SettingsDialog(WebDialog):
         """
         super().showEvent(evt)
         self._watch_jobs()
+
+
+def _remembered_pane() -> str:
+    """The pane the window was last on in this profile, or "" (the overview)."""
+    profile = _profile()
+    return str(profile.get(_LAST_PANE, "")) if profile is not None else ""
+
+
+def _remember_pane(pane: str) -> None:
+    """Keep ``pane`` as the one to reopen on; a missing profile keeps nothing."""
+    profile = _profile()
+    if profile is not None:
+        profile[_LAST_PANE] = pane
+
+
+def _profile() -> Optional[dict[str, Any]]:
+    """Anki's state for the open profile, saved by Anki when the profile closes."""
+    from aqt import mw
+
+    profile = getattr(getattr(mw, "pm", None), "profile", None)
+    return profile if isinstance(profile, dict) else None

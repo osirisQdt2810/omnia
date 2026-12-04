@@ -27,8 +27,8 @@ Good to know:
 
 | To… | Go to |
 |---|---|
-| Set it up | *Tools → Omnia* → **Smart Notes** → *Configure…* (the "Smart Notes ✨" window) |
-| Choose providers, enter keys, see usage, try a prompt | [Settings](../ai-settings/README.md): *Tools → Omnia* → **AI** → **Settings**, or that window → **⚙ Options** → **Settings ↗** |
+| Set it up | *Tools → Omnia* → **Smart Notes** in the sidebar → **Open Smart Notes…** (the "Smart Notes ✨" window) |
+| Choose providers, enter keys, see usage, try a prompt | [Settings](../ai-settings/README.md): *Tools → Omnia* → **Settings** under **AI** in the sidebar, or that window → **⚙ Options** → **Settings ↗** |
 | Change how generation behaves | That window → **⚙ Options** → **General** |
 | Fill one note | In the Add or Browse editor: the **✨** button, or `Ctrl+Shift+G` |
 | Fill one field | Right-click inside the field → **✨ Omnia · Generate this field** |
@@ -58,8 +58,8 @@ Press **Save** to keep your changes.
      natural English voices on your own computer (see [Kokoro voices](../kokoro/README.md)).
    - *A model of its own:* to give Smart Notes a different text or image model from the rest of
      Omnia, set it on Smart Notes' card under **Settings → Per feature**.
-2. **A note type.** In *Tools → Omnia* → **AI**, switch on **Smart Notes** and press
-   *Configure…*. Pick the note type and its base field, for example `Word`. **Decks** limits
+2. **A note type.** In *Tools → Omnia*, open **Smart Notes** in the sidebar, switch it on and
+   press **Open Smart Notes…**. Pick the note type and its base field, for example `Word`. **Decks** limits
    generation to some decks; with none ticked, every deck counts.
 3. **A row per field.** In the Fields table, give each field you want filled a **Type** (text,
    image or sound) and a prompt, and tick **Generate**. Not sure what to write?
@@ -241,7 +241,7 @@ To hear more than one speaker across your cards:
 |---|---|
 | Pre-generate at review | When a card is shown, its empty smart fields are filled in the background |
 | Refresh after a review edit | When you change a field while reviewing, the fields made from it are made again after you answer (see above) |
-| Generate in the background | A batch runs without Anki's progress window, so you can keep studying. Its progress shows on the Smart Notes tile in Omnia's settings, where you can also stop it |
+| Generate in the background | A batch runs without Anki's progress window, so you can keep studying. Its progress shows in Smart Notes' row on the overview of Omnia's settings, where you can also stop it |
 | Regenerate when batching | A batch also regenerates fields that already have content |
 | When overwriting, replace | Whose work a regeneration may replace (see above) |
 | Regenerate from clippers | The Web and Desktop Clippers may regenerate a note's fields |

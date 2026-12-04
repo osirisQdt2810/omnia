@@ -1,4 +1,4 @@
-"""Tests for the settings-page category presentation table (no Qt/aqt)."""
+"""Tests for the settings page's presentation tables: categories and feature styles (no Qt)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,11 @@ from omnia.core.registry import FEATURE_REGISTRY
 from omnia.gui.settings.categories import (
     CATEGORY_STYLES,
     DEFAULT_CATEGORY_STYLE,
+    FALLBACK_HUE,
+    FEATURE_STYLES,
     category_order,
     category_style,
+    feature_style,
 )
 
 
@@ -82,3 +85,37 @@ class TestOneNameOneMeaning:
         # the quiet way the name could come back.
         groups = {plugin.group for plugin in FEATURE_REGISTRY.values()}
         assert "Integrations" not in groups
+
+
+class TestFeatureStyles:
+    """Each feature's icon and hue, so a sidebar of a dozen items is not a dozen grey squares."""
+
+    def test_every_key_is_a_registered_plugin(self):
+        # Keyed by plugin id: a typo, or a plugin that moved, would leave a style nothing wears.
+        assert set(FEATURE_STYLES) <= set(FEATURE_REGISTRY), sorted(
+            set(FEATURE_STYLES) - set(FEATURE_REGISTRY)
+        )
+
+    def test_every_feature_the_sidebar_lists_has_one(self):
+        listed = {pid for pid, cls in FEATURE_REGISTRY.items() if not cls.always_on}
+
+        assert listed <= set(FEATURE_STYLES), sorted(listed - set(FEATURE_STYLES))
+
+    def test_no_two_features_share_a_hue(self):
+        hues = [style.hue for style in FEATURE_STYLES.values()]
+
+        assert len(hues) == len(set(hues))
+
+    def test_every_hue_is_one_the_tokens_define(self):
+        from omnia.gui import assets
+
+        tokens = assets.read_asset(assets.__file__, "web", "tokens.css")
+        for plugin_id, style in FEATURE_STYLES.items():
+            assert f'[data-hue="{style.hue}"]' in tokens, plugin_id
+        assert f'[data-hue="{FALLBACK_HUE}"]' in tokens
+
+    def test_a_plugin_with_no_entry_wears_its_categorys_icon_in_grey(self):
+        style = feature_style("a_new_plugin", "AI")
+
+        assert style.icon == CATEGORY_STYLES["AI"].icon
+        assert style.hue == FALLBACK_HUE

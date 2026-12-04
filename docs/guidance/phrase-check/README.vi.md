@@ -16,17 +16,17 @@ clipper của Omnia, trên mọi trang web hay ứng dụng trên máy tính.
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **AI** → **Phrase Check** → bật công tắc → *Thiết lập…*.
+- *Tools → Omnia* → **Phrase Check** ở thanh bên, trong mục **AI**. Công tắc ở góc trên bên phải trang của nó, các cài đặt nằm bên dưới.
 - Bạn dùng nó từ **Omnia Web Clipper** (trong Chrome) hoặc **Omnia Desktop Clipper** (trong mọi ứng
   dụng), không phải từ các cửa sổ của Anki. Xem [hướng dẫn Note clippers](../clippers/README.md).
 - Những bản sửa bạn lưu sẽ vào deck **Omnia::Phrase Check**.
 
 Trước lần kiểm tra đầu tiên, bạn cần:
 
-- một model văn bản: *Tools → Omnia* → ô **AI** → **Cài đặt** (xem
+- một model văn bản: *Tools → Omnia* → **Cài đặt** trong mục **AI** ở thanh bên (xem
   [Cài đặt](../ai-settings/README.md)). Phrase Check dùng model văn bản mặc định của Omnia, trừ
   khi bạn cho nó model riêng trên thẻ của nó ở **Theo tính năng**;
-- một clipper: *Tools → Omnia* → ô **AI** → **Smart Notes** → *Thiết lập…* → **⚙ Tùy chọn** →
+- một clipper: *Tools → Omnia* → **Smart Notes** → **Mở Smart Notes…** → **⚙ Tùy chọn** →
   **Tích hợp**;
 - bật tra từ (word lookup) trong clipper: cây đũa thần nằm cạnh kính lúp của nó.
 
@@ -94,4 +94,4 @@ Model không đặt ở đây: Phrase Check dùng model văn bản mặc định
 | *Có lỗi khi hỏi model — xem log của Omnia.* | Kiểm tra key và model văn bản trong **AI → Cài đặt**; thử lại. |
 | Khung báo *Omnia did not return a correction for that phrase.* | Thử lại, hoặc cho Phrase Check một model khác trên thẻ của nó ở **Cài đặt → Theo tính năng**. |
 | Một câu bạn nghĩ là đúng lại bị sửa | Nó đang được xét theo kiểu còn lại: chuyển giữa **Writing** và **Speaking**. |
-| Note đã lưu không nằm ở chỗ bạn nghĩ | Kiểm tra **Lưu vào deck** trong *Thiết lập…*. |
+| Note đã lưu không nằm ở chỗ bạn nghĩ | Kiểm tra **Lưu vào deck** trên trang của Phrase Check. |
