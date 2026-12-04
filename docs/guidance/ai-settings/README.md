@@ -22,7 +22,7 @@ them up, inside Omnia's settings.
 | To… | Go to |
 |---|---|
 | Open it | *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**) |
-| Open it from Smart Notes | The Smart Notes window → **⚙ Options** → **Settings ↗** (it opens on **🔑 Keys**) |
+| Open it from Smart Notes | Smart Notes' page → **⚙ Options** → **Settings ↗** (it opens on **🔑 Keys**) |
 | Install a local engine from Smart Notes | **⚙ Options → Advanced** → **Native runtimes** → **Open Settings ↗** |
 
 It has seven tabs along the top: **Text**, **Image**, **Sound**, **Speech recognition**,
