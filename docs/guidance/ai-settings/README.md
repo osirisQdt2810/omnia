@@ -1,10 +1,10 @@
-# Settings
+# AI settings
 
 Every AI feature in Omnia (Smart Notes, Phrase Check, and the voice features) uses the same
-language models, voices and speech recognition. **Settings** is the one window where you set
-them up.
+language models, voices and speech recognition. **AI settings** is the one place where you set
+them up, inside Omnia's settings.
 
-![Settings, Keys tab: one card per provider](images/keys.png)
+![AI settings, Keys tab: one card per provider](images/keys.png)
 
 ## What it does
 
@@ -21,11 +21,11 @@ them up.
 
 | To… | Go to |
 |---|---|
-| Open it | *Tools → Omnia* → **Settings** in the sidebar, under **AI** |
+| Open it | *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**) |
 | Open it from Smart Notes | The Smart Notes window → **⚙ Options** → **Settings ↗** (it opens on **🔑 Keys**) |
 | Install a local engine from Smart Notes | **⚙ Options → Advanced** → **Native runtimes** → **Open Settings ↗** |
 
-The window has seven tabs along the top: **Text**, **Image**, **Sound**, **Speech recognition**,
+It has seven tabs along the top: **Text**, **Image**, **Sound**, **Speech recognition**,
 **Per feature**, **🔑 Keys** and **Native runtimes**.
 
 ## Set up a provider
@@ -97,7 +97,7 @@ else that has been called, so a one-off test shows up too.
 
 ## Native runtimes
 
-![Settings, Native runtimes tab: audio codec, speech recognition, Kokoro, Piper and VietTTS](images/native-runtimes.png)
+![AI settings, Native runtimes tab: audio codec, speech recognition, Kokoro, Piper and VietTTS](images/native-runtimes.png)
 
 - **Switch one on to install it, off to remove it.** Nothing is installed until you switch it on.
 - A native runtime is installed into its own folder inside Omnia's data, apart from Anki.

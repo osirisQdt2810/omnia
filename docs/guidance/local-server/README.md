@@ -26,8 +26,8 @@ flowchart LR
 You need two things from whoever runs the server: its **address**, ending in `/v1`, and a
 **token**.
 
-1. *Tools → Omnia* → **Settings** under **AI** in the sidebar → **🔑 Keys** (see
-   [Settings](../ai-settings/README.md)).
+1. *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**) → **🔑 Keys** (see
+   [AI settings](../ai-settings/README.md)).
 2. Type a name for the endpoint (for example `my-gpu-box`) and press **Add endpoint**.
 3. On its card, fill in **Base URL** (the address) and **API key** (the token).
 4. Press **↻ Load models**. The **Text model** and **Image model** boxes now offer the models

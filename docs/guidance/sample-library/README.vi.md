@@ -58,7 +58,7 @@ Cài **AnkiVocabulary**:
 2. Chọn **AnkiVocabulary** rồi nhấn **Cài**. Đọc phần tóm tắt rồi xác nhận.
 3. Khởi động lại Anki, để Smart Notes nhận các công cụ phụ trợ của mẫu.
 4. Bật **Smart Notes** và **Memory Stages**, và thiết lập một nhà cung cấp trong
-   [Cài đặt](../ai-settings/README.md).
+   [Cài đặt: AI](../ai-settings/README.md).
 5. Thêm một note chỉ điền field **Word**, ví dụ `thrive`, rồi nhấn ✨.
 
 ## Cửa sổ thư viện
