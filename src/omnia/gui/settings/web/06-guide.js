@@ -57,14 +57,19 @@
     view.appendChild(tabs);
     const buttons = [];
     const panels = [];
+    const stem = "omnia-guide-" + (pane.getAttribute("data-pane") || "").replace(/[^\w-]/g, "_");
     guide.tabs.forEach(function (tab, index) {
       const button = el("button", "omnia-guide-tab", tab.title);
       button.type = "button";
+      button.id = stem + "-tab-" + index;
       button.setAttribute("role", "tab");
+      button.setAttribute("aria-controls", stem + "-panel-" + index);
       tabs.appendChild(button);
       buttons.push(button);
       const panel = el("div", "omnia-guide-panel");
+      panel.id = stem + "-panel-" + index;
       panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", button.id);
       // Python drew it from the guide's Markdown, every word escaped (gui/guides/markdown.py).
       panel.innerHTML = tab.html;
       view.appendChild(panel);
@@ -109,9 +114,15 @@
     if (!view) {
       return false;
     }
+    // The focus was inside the guide (its way back): it goes to the Guide that opened it.
+    const hadFocus = view.contains(document.activeElement);
     view.parentNode.removeChild(view);
     pane.removeAttribute("data-mode");
-    headGuides(pane).forEach(function (button) { button.setAttribute("aria-pressed", "false"); });
+    const toggles = headGuides(pane);
+    toggles.forEach(function (button) { button.setAttribute("aria-pressed", "false"); });
+    if (hadFocus && toggles[0]) {
+      toggles[0].focus();
+    }
     return true;
   }
 
