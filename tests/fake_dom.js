@@ -2,9 +2,11 @@
 //
 // Elements with ids, classes, attributes, text, inline style, listeners and a size; compound
 // selectors (tag, #id, .class, [attr], [attr="value"]); a document whose listeners see an
-// event before (capture) and after (bubble) the target's own; a MutationObserver a test fires
-// by hand (``mutated(node)``); a recording ``pycmd``. A test pushes what it wants to check
-// onto ``out``, which the runner prints as JSON.
+// event before (capture) and after (bubble) the target's own; a window with listeners a test
+// fires by hand (``fireWindow(type)``); a MutationObserver a test fires by hand
+// (``mutated(node)``); a recording ``pycmd``. A test pushes what it wants to check onto
+// ``out``, which the runner prints as JSON. Sizes are what a test sets: ``_left``, ``_width``,
+// ``_height``.
 
 function Node(tag) {
   this.tagName = tag.toUpperCase();
@@ -18,6 +20,7 @@ function Node(tag) {
   this._text = "";
   this._left = 0;
   this._width = 0;
+  this._height = 0;
   var self = this;
   this.classList = {
     contains: function (c) { return self.className.split(/\s+/).indexOf(c) >= 0; },
@@ -45,6 +48,8 @@ Object.defineProperty(Node.prototype, "nextSibling", {
   },
 });
 Object.defineProperty(Node.prototype, "offsetWidth", { get: function () { return this._width; } });
+Object.defineProperty(Node.prototype, "offsetHeight", { get: function () { return this._height; } });
+Object.defineProperty(Node.prototype, "isConnected", { get: function () { return documentElement.contains(this); } });
 function detach(node) {
   if (node.parentNode) { node.parentNode.removeChild(node); }
 }
@@ -63,7 +68,9 @@ Node.prototype.hasAttribute = function (k) { return k in this.attrs; };
 Node.prototype.removeAttribute = function (k) { delete this.attrs[k]; };
 Node.prototype.addEventListener = function (t, fn) { (this.handlers[t] = this.handlers[t] || []).push(fn); };
 Node.prototype.blur = function () {};
-Node.prototype.getBoundingClientRect = function () { return { left: this._left, top: 0, width: this._width }; };
+Node.prototype.getBoundingClientRect = function () {
+  return { left: this._left, top: 0, width: this._width, right: this._left + this._width };
+};
 Node.prototype.contains = function (o) { for (; o; o = o.parentNode) { if (o === this) { return true; } } return false; };
 Node.prototype.all = function () {
   var found = [];
@@ -131,7 +138,17 @@ function mutated(node) {
   observers.filter(function (o) { return o.target === node; }).forEach(function (o) { o.callback([]); });
 }
 
-var window = { innerWidth: 1000 };
+var windowListeners = [];
+var window = {
+  innerWidth: 1000,
+  addEventListener: function (t, fn) { windowListeners.push({ type: t, fn: fn }); },
+  removeEventListener: function (t, fn) {
+    windowListeners = windowListeners.filter(function (l) { return !(l.type === t && l.fn === fn); });
+  },
+};
+function fireWindow(type) {
+  windowListeners.filter(function (l) { return l.type === type; }).forEach(function (l) { l.fn({ type: type }); });
+}
 var calls = [];
 function pycmd(msg, cb) { calls.push(msg); if (cb) { cb(null); } }
 var out = [];

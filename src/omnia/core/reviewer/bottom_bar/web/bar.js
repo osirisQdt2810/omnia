@@ -8,6 +8,11 @@
 // The words come from Python (core/reviewer/bottom_bar) and reach the page through textContent
 // or an attribute, never innerHTML. A click or a hover becomes a pycmd: the button's own
 // ``omnia:<plugin>:<op>``, or one of the seam's ``omnia:bottom_bar:<op>`` messages.
+//
+// The row takes no width from Anki's table (bar.css), so nothing else keeps it off the buttons
+// of the middle cell: fit() caps it at the room left before the first of them (Show Answer, or
+// Again). Edit's width, the window's and the middle buttons' all vary, so it is measured, again
+// whenever Anki swaps the middle cell (a MutationObserver) and the window is resized.
 (function (css) {
   if (window.omniaBar) {
     return;
@@ -15,6 +20,17 @@
   var ID = "omnia-bar";
   var STYLE_ID = "omnia-bar-style";
   var SEAM = "omnia:bottom_bar:";
+  var CRAMPED = "omnia-bar--cramped";
+  var LEFT_OUT = "omnia-bar__btn--left-out";
+  // Kept free between the row and Anki's first middle button.
+  var GAP = 8;
+  // The least of a label worth showing; with less room the labels go and only the icons stay.
+  var LABEL_ROOM = 64;
+  // Watches Anki's middle cell, whose buttons the row must stop short of.
+  var watcher = null;
+  // A click pinned a panel since the last Esc: only then does Esc have something to close.
+  // (The card webview closes a panel on its own too; a stale true costs one message.)
+  var mayBeOpen = false;
   // The spec each button was last drawn with, by plugin id: the listeners read it, so a click
   // always does what the button says now.
   var specs = {};
@@ -75,6 +91,53 @@
     return Math.round(button.getBoundingClientRect().left);
   }
 
+  function width(node) {
+    return node.getBoundingClientRect().width;
+  }
+
+  // Fit the row into the room before Anki's first middle button (Show Answer, or Again), never
+  // reaching it. In order, as the room shrinks: labels cut with an ellipsis; icons only once a
+  // label would show less than LABEL_ROOM; then the last buttons left out whole rather than
+  // painted under Anki's. Every button also takes Edit's height, so the row sits level with it.
+  function fit() {
+    var bar = document.getElementById(ID);
+    if (!bar) {
+      return;
+    }
+    var buttons = Array.prototype.slice.call(bar.children);
+    var edit = editButton();
+    bar.style.maxWidth = "";
+    bar.classList.remove(CRAMPED);
+    buttons.forEach(function (button) {
+      button.classList.remove(LEFT_OUT);
+      button.style.minWidth = "";
+      button.style.height = edit && edit.offsetHeight ? edit.offsetHeight + "px" : "";
+    });
+    var middle = document.getElementById("middle");
+    var first = middle ? middle.querySelector("button") : null;
+    if (!first) {
+      return;
+    }
+    var left = bar.getBoundingClientRect().left;
+    var room = Math.max(0, Math.floor(first.getBoundingClientRect().left - left - GAP));
+    if (width(bar) > room) {
+      bar.classList.add(CRAMPED);
+      var iconsOnly = width(bar);
+      if (room >= iconsOnly + LABEL_ROOM) {
+        // A label is cut, never an icon: each button keeps its icon-only width.
+        buttons.forEach(function (button) {
+          button.style.minWidth = width(button) + "px";
+        });
+        bar.classList.remove(CRAMPED);
+      } else {
+        for (var i = buttons.length - 1; i >= 0 && width(bar) > room; i--) {
+          buttons[i].classList.add(LEFT_OUT);
+        }
+      }
+    }
+    bar.style.maxWidth = room + "px";
+  }
+
   function build(plugin) {
     var button = document.createElement("button");
     button.type = "button";
@@ -96,6 +159,7 @@
       button.blur(); // Space and Enter must keep answering the card
       var spec = specs[plugin];
       if (spec && spec.panel) {
+        mayBeOpen = true;
         send(SEAM + "pin:" + plugin + ":" + left(button));
       } else if (spec && spec.click) {
         send(spec.click);
@@ -139,6 +203,7 @@
     } else {
       button.removeAttribute("aria-haspopup");
     }
+    fit();
   }
 
   // Take one button off; the row goes with the last one.
@@ -154,7 +219,9 @@
     }
     if (!bar.children.length && bar.parentNode) {
       bar.parentNode.removeChild(bar);
+      return;
     }
+    fit();
   }
 
   // Draw every button, unless the row is already there: Anki rebuilt the page otherwise.
@@ -166,14 +233,29 @@
   }
 
   function onKey(event) {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && mayBeOpen) {
+      mayBeOpen = false;
       send(SEAM + "close");
     }
   }
 
-  // No button is left: the row, the stylesheet, the listener and this library go.
+  function watch() {
+    window.addEventListener("resize", fit);
+    var middle = document.getElementById("middle");
+    if (middle && typeof MutationObserver !== "undefined") {
+      watcher = new MutationObserver(fit);
+      watcher.observe(middle, { childList: true, subtree: true });
+    }
+  }
+
+  // No button is left: the row, the stylesheet, the listeners and this library go.
   function remove() {
     specs = {};
+    window.removeEventListener("resize", fit);
+    if (watcher) {
+      watcher.disconnect();
+      watcher = null;
+    }
     [ID, STYLE_ID].forEach(function (id) {
       var node = document.getElementById(id);
       if (node && node.parentNode) {
@@ -185,5 +267,6 @@
   }
 
   document.addEventListener("keydown", onKey, true);
+  watch();
   window.omniaBar = { upsert: upsert, drop: drop, ensure: ensure, remove: remove };
 })(__CSS__);
