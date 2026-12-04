@@ -349,11 +349,9 @@ class TestAgainstSmartNotes:
     def test_each_tool_compiles_with_smart_notes_own_loader(
         self, catalog, slug, tmp_path
     ):
-        from omnia.plugins.smart_notes.engine.tools.user_tools import (
-            UserToolLoader,
-            UserToolSource,
-            UserToolStore,
-        )
+        from omnia.plugins.smart_notes.engine.tools.user.loader import UserToolLoader
+        from omnia.plugins.smart_notes.engine.tools.user.source import UserToolSource
+        from omnia.plugins.smart_notes.engine.tools.user.store import UserToolStore
 
         text = catalog.get("ankivocabulary").tools[slug]
         loader = UserToolLoader(UserToolStore(tmp_path))

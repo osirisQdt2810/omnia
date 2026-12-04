@@ -239,13 +239,13 @@ class TestTheRestatedSmartNotesContracts:
         assert SMART_NOTES_CONFIG_KEY == SmartNotesStore.KEY
 
     def test_the_user_tool_prefix_is_smart_notes(self):
-        from omnia.plugins.smart_notes.engine.tools.user_tools import (
+        from omnia.plugins.smart_notes.engine.tools.user.naming import (
             USER_TOOL_PREFIX as SMART_NOTES_PREFIX,
         )
 
         assert USER_TOOL_PREFIX == SMART_NOTES_PREFIX
 
     def test_the_slug_rule_is_smart_notes(self):
-        from omnia.plugins.smart_notes.engine.tools import user_tools
+        from omnia.plugins.smart_notes.engine.tools.user import naming
 
-        assert TOOL_SLUG_RE.pattern == user_tools._SLUG_RE.pattern
+        assert TOOL_SLUG_RE.pattern == naming.SLUG_RE.pattern
