@@ -175,3 +175,17 @@ class TestHandsFree:
         assert voice.published == [(7, "", "en")]
         assert _states(bridge)[-1] == NO_ANSWER
         assert bridge.answers_shown == 0  # the page shows its own answer
+
+
+class TestANumberCard:
+    def test_a_sentence_with_no_value_asks_for_just_the_value(self):
+        from omnia.core.reviewer.voice_input import NUMBER
+
+        controller, bridge, voice = _manual(stt_text="the answer is banana")
+        voice.expect(7, Expectation(NUMBER))
+
+        controller.toggle()
+        controller.toggle()
+
+        assert _states(bridge)[-1] == ERROR
+        assert bridge.tooltips[-1].startswith("Didn't catch a value")

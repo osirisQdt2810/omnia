@@ -829,7 +829,9 @@ class TestAnsweredAloud:
             "out.push({declared: declared, shown: shown()});",
         )
 
-        assert state["declared"] == [{"kind": "choice", "options": state["shown"]}]
+        assert state["declared"] == [
+            {"kind": "choice", "options": state["shown"], "card_id": _CARD_ID}
+        ]
 
     def test_a_spoken_pick_is_scored_as_a_tap_on_the_option_shown_there(
         self, run_in_page
@@ -883,7 +885,10 @@ class TestAnsweredAloud:
             "value: byClass('lq-input')[0].value});",
         )
 
-        assert state["declared"] == [{"kind": "number", "options": []}]
+        # Accept's other spelling answers it too, besides a number.
+        assert state["declared"] == [
+            {"kind": "number", "options": ["1/4"], "card_id": _CARD_ID}
+        ]
         assert state["value"] == "0.25"
         assert _score(state["calls"][0]).correct == 1
 
@@ -897,6 +902,46 @@ class TestAnsweredAloud:
         )
 
         assert _score(state[0]).correct == 1  # "1/4" is in Accept's "also"
+
+    def test_a_sentence_that_is_no_value_is_never_checked(self, run_in_page):
+        # Checked, "the answer is forty-two" would fail at once; left armed, the box waits for
+        # a key or the answer asked for again.
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _TYPED),
+            "say({card_id: 4242, understood: true, dont_know: false, value: null, "
+            "text: 'the answer is banana'});"
+            "var box = byClass('lq-input')[0];"
+            "out.push({calls: calls.slice(), value: box.value || '', disabled: !!box.disabled});",
+        )
+
+        assert state == {"calls": [], "value": "", "disabled": False}
+
+    def test_a_wrong_true_or_false_said_is_checked_and_wrong(self, run_in_page):
+        card = {**_TYPED, "Answer": "True", "Accept": field_text({"value": True})}
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, card),
+            "say({card_id: 4242, understood: true, dont_know: false, value: null, "
+            "text: 'false'});"
+            "out.push({declared: declared, calls: calls.slice()});",
+        )
+
+        assert state["declared"][0]["options"] == ["true", "false"]
+        assert _score(state["calls"][0]).correct == 0
+
+    def test_an_answer_said_to_another_card_changes_nothing(self, run_in_page):
+        (state,) = run_in_page(
+            PRELUDE,
+            _mastery(),
+            _side(_QUIZ_FRONT, _CHOICE),
+            "say({card_id: 4241, understood: true, dont_know: false, index: 0});"
+            "out.push({calls: calls.slice(), picked: byClass('lq-picked').length});",
+        )
+
+        assert state == {"calls": [], "picked": 0}
 
     def test_an_order_said_taps_the_lines_in_that_order(self, run_in_page):
         (state,) = run_in_page(
@@ -912,7 +957,9 @@ class TestAnsweredAloud:
             """,
         )
 
-        assert state["declared"] == [{"kind": "order", "options": state["lines"]}]
+        assert state["declared"] == [
+            {"kind": "order", "options": state["lines"], "card_id": _CARD_ID}
+        ]
         score = _score(state["calls"][0])
         assert (score.correct, score.total) == (1, 1)
 

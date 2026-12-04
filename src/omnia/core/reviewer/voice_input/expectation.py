@@ -12,8 +12,10 @@ The kinds:
   (:class:`~.spoken_choice.SpokenChoice`);
 * ``order`` — ``options`` are the lines as shown: every line, in the order said
   (:class:`~.spoken_order.SpokenOrder`);
-* ``number`` — one value (:class:`~.spoken_number.SpokenNumber`); the words are passed on too,
-  for an answer such as ``True``;
+* ``number`` — one value (:class:`~.spoken_number.SpokenNumber`), said alone or after a lead-in
+  ("the answer is forty-two", "tôi nghĩ là 42"). ``options`` are the words that answer it too
+  (an Accept list's other spellings, ``True``/``False``): one of those said is understood as
+  words; anything else is not understood, so the card is asked again rather than failed;
 * ``text`` — the words, as said.
 
 An empty answer (nothing said) and "I don't know" are understood: a page takes them as its own
@@ -33,7 +35,11 @@ from omnia.core.reviewer.voice_input.spoken_choice import (
 )
 from omnia.core.reviewer.voice_input.spoken_number import SpokenNumber
 from omnia.core.reviewer.voice_input.spoken_order import SpokenOrder
-from omnia.core.reviewer.voice_input.spoken_position import SpokenPosition, words_of
+from omnia.core.reviewer.voice_input.spoken_position import (
+    LEAD_IN,
+    SpokenPosition,
+    words_of,
+)
 
 CHOICE = "choice"
 ORDER = "order"
@@ -50,7 +56,7 @@ class Resolution:
 
     Attributes:
         kind: The expectation's kind.
-        text: What was said (``""``: nothing).
+        text: What was said (``""``: nothing); for ``number``, the answer without its lead-in.
         understood: Whether it answers the card. Not understood: the page is told, and asks
             again.
         dont_know: Nothing was said, or "I don't know" (understood: the page's own "0").
@@ -114,13 +120,17 @@ class Expectation:
     def resolve(self, text: str, language: str = "") -> Resolution:
         """``text`` read against this expectation, in ``language``."""
         said = text.strip()
-        if not said or tuple(words_of(said)) in DONT_KNOW_PHRASES:
+        if not said:
             return Resolution(self.kind, said, understood=True, dont_know=True)
         if self.kind == CHOICE:
+            # The choice reads an option's own text before "I don't know", so an option
+            # called "pass" or "skip" can still be picked.
             index = SpokenChoice(language).pick(said, self.options)
             if index == DONT_KNOW:
                 return Resolution(self.kind, said, understood=True, dont_know=True)
             return Resolution(self.kind, said, index is not None, index=index)
+        if tuple(words_of(said)) in DONT_KNOW_PHRASES:
+            return Resolution(self.kind, said, understood=True, dont_know=True)
         if self.kind == ORDER:
             if SpokenPosition(language).of_phrase(said, len(self.options)) == 0:
                 # "zero" alone: a card's "0 = I don't know".
@@ -130,6 +140,29 @@ class Expectation:
                 self.kind, said, sequence is not None, sequence=tuple(sequence or ())
             )
         if self.kind == NUMBER:
-            value = SpokenNumber(language).parse(said)
-            return Resolution(self.kind, said, understood=True, value=value)
+            answer = _without_lead_in(said)
+            value = SpokenNumber(language).parse(answer)
+            words = _squashed(answer) in {_squashed(word) for word in self.options}
+            return Resolution(
+                self.kind, answer, value is not None or words, value=value
+            )
         return Resolution(self.kind, said, understood=True)
+
+
+def _without_lead_in(text: str) -> str:
+    """``text`` without the words said before an answer ("the answer is", "I think").
+
+    Whole leading tokens only, so a written number ("0.25", "1/4") is never split.
+    """
+    tokens = text.split()
+    while len(tokens) > 1:
+        words = words_of(tokens[0])
+        if not words or not all(word in LEAD_IN for word in words):
+            break
+        tokens.pop(0)
+    return " ".join(tokens)
+
+
+def _squashed(text: str) -> str:
+    """``text`` as a card compares a typed value: lower case, no spaces, no end stop."""
+    return "".join(text.casefold().split()).rstrip(".")

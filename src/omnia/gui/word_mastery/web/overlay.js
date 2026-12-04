@@ -95,18 +95,20 @@
         return;
       }
       done = true;
-      var right = index === p.correct;
+      // Only a real button: a resolution without an index (null >= 0 is true in JS) is no pick.
+      var chosen = typeof index === "number" && index >= 0 && buttons[index] ? index : -1;
+      var right = chosen === p.correct;
       buttons[p.correct].classList.add("omw-ov__option--right");
-      if (!right && index >= 0) {
-        buttons[index].classList.add("omw-ov__option--wrong");
+      if (!right && chosen >= 0) {
+        buttons[chosen].classList.add("omw-ov__option--wrong");
       }
       buttons.forEach(function (b) { b.disabled = true; });
       result(root, right, p.labels, p.answer);
       // The card's own typing box asks for this same field: it gets the pick, so its
       // answer side compares what was chosen.
       var typed = document.getElementById("typeans");
-      if (typed && p.fill_type_box && index >= 0) {
-        typed.value = p.options[index];
+      if (typed && p.fill_type_box && chosen >= 0) {
+        typed.value = p.options[chosen];
       }
       send("omnia:" + PLUGIN + ":score:" + (right ? 1 : 0) + ":1:" +
            (Date.now() - started) + ":" + p.card_id);

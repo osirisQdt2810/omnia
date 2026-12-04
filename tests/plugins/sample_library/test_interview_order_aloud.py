@@ -95,18 +95,19 @@ class TestAnOrderSaidAloud:
         assert [m.split(":")[3:5] for m in sent if ":score:" in m] == [["3", "3"]]
         assert sorted(marks) == ["1", "2", "3"]
 
-    def test_i_dont_know_shows_the_answer_with_nothing_in_place(
-        self, run_in_page, order_front
-    ):
-        (sent,) = run_in_page(
+    def test_i_dont_know_shows_every_beats_right_place(self, run_in_page, order_front):
+        sent, drawn = run_in_page(
             PRELUDE,
             _PAGE,
             _page(order_front),
             "say({understood: true, dont_know: true, sequence: []});"
-            "out.push(calls.slice());",
+            "out.push(calls.slice()); out.push(beats());",
         )
 
         assert [m.split(":")[3:5] for m in sent if ":score:" in m] == [["0", "3"]]
+        assert {b["words"]: b["mark"] for b in drawn} == {
+            beat: str(place) for place, beat in enumerate(_BEATS, 1)
+        }
 
     def test_an_order_not_understood_taps_nothing(self, run_in_page, order_front):
         (sent,) = run_in_page(
@@ -114,6 +115,31 @@ class TestAnOrderSaidAloud:
             _PAGE,
             _page(order_front),
             "say({understood: false, sequence: []}); out.push(calls.slice());",
+        )
+
+        assert sent == []
+
+
+class TestTheCardOnScreen:
+    _MASTERY = "window.omniaMastery = {card_id: 9};"
+
+    def test_it_declares_for_its_card(self, run_in_page, order_front):
+        (said,) = run_in_page(
+            PRELUDE, _PAGE, self._MASTERY, _page(order_front), "out.push(declared);"
+        )
+
+        assert said[0]["card_id"] == 9
+
+    def test_an_answer_said_to_another_card_taps_nothing(
+        self, run_in_page, order_front
+    ):
+        (sent,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            self._MASTERY,
+            _page(order_front),
+            "say({card_id: 8, understood: true, dont_know: true, sequence: []});"
+            "out.push(calls.slice());",
         )
 
         assert sent == []
