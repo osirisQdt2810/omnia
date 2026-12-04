@@ -412,8 +412,9 @@
   display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 16px;
   border-bottom: 1px solid var(--hairline);
 }
+/* Seven sections or more wrap onto further rows: every section stays one click away. */
 .omnia-guide-tab {
-  padding: 7px 11px 8px; margin-bottom: -1px; font: inherit; font-weight: 500;
+  padding: 5px 10px 6px; margin-bottom: -1px; font: inherit; font-weight: 500;
   color: var(--fg-muted); cursor: pointer; background: transparent;
   border: 0; border-bottom: 2px solid transparent; border-radius: 0;
 }

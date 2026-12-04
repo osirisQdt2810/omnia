@@ -978,6 +978,40 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
     )
 
 
+def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
+    """A guide is answered to its pane as tabs; no window keeps a language switch of its own.
+
+    Decision items 12, 14 and 15, on real Qt: the settings window answers Auto Flip's guide as
+    one tab per section, and the windows that had an EN | VI (Memory Stages, the Sample Library
+    with its study guide, a guide window) are built without one.
+    """
+    from aqt.qt import QPushButton
+
+    from omnia.gui.guides.dialog import open_plugin_guide
+    from omnia.gui.settings.dialog import SettingsDialog
+
+    window = SettingsDialog(smoke.manager, None)
+    try:
+        guide = window._on_guide({"id": "auto_flip"})
+        titles = [tab["title"] for tab in guide["tabs"]]
+        assert titles[:2] == ["What it does", "Where"], titles
+        assert all(tab["html"] for tab in guide["tabs"]), "an empty tab"
+        assert "data:image/png;base64," in guide["tabs"][0]["html"], "no picture"
+    finally:
+        window.close()
+
+    dialogs = [
+        smoke.plugin("word_mastery").custom_config_dialog(smoke.repo, None),
+        smoke.plugin("sample_library").custom_config_dialog(smoke.repo, None),
+        open_plugin_guide(smoke.plugin("auto_flip"), None),
+    ]
+    for dialog in dialogs:
+        labels = {button.text() for button in dialog.findChildren(QPushButton)}
+        assert not {"EN", "VI"} & labels, (type(dialog).__name__, sorted(labels))
+        dialog.close()
+    print(f"     Auto Flip's guide: {len(titles)} tabs; {len(dialogs)} windows, no EN | VI")
+
+
 def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     """Conversation View, a sample feature (ADR-040): on the sample's note type and nowhere else.
 
@@ -1107,6 +1141,10 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
     ("settings · Grading and AI settings panes", _check_settings_panes),
+    (
+        "guides · read in their pane; one EN | VI switch",
+        _check_guides_in_panes_and_one_language,
+    ),
     (
         "sample_library · Conversation View on its note types only",
         _check_sample_feature_on_its_note_type,
