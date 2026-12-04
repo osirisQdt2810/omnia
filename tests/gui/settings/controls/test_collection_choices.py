@@ -1,4 +1,4 @@
-"""The collection's decks and note types, as the pickers offer them."""
+"""The collection's decks, note types and fields, as the pickers offer them."""
 
 from __future__ import annotations
 
@@ -16,11 +16,23 @@ class TestReadingTheCollection:
             lambda: [(3, "b::child"), (1, "Default"), (2, "a"), (4, "a")],
         )
         monkeypatch.setattr(anki_compat, "note_type_names", lambda: ["cloze", "Basic"])
+        monkeypatch.setattr(anki_compat, "note_type_field_names", lambda name: [])
 
         choices = CollectionChoices.read()
 
         assert choices.decks == ("a", "b::child", "Default")
         assert choices.note_types == ("Basic", "cloze")
+
+    def test_each_note_types_fields_keep_the_note_types_own_order(self, monkeypatch):
+        fields = {"Basic": ["Front", "Back"], "Cloze": ["Text", "Back Extra"]}
+        monkeypatch.setattr(anki_compat, "deck_names", lambda: [])
+        monkeypatch.setattr(anki_compat, "note_type_names", lambda: list(fields))
+        monkeypatch.setattr(anki_compat, "note_type_field_names", fields.__getitem__)
+
+        choices = CollectionChoices.read()
+
+        assert choices.fields_of("Basic") == ("Front", "Back")
+        assert choices.fields_of("Cloze") == ("Text", "Back Extra")
 
     def test_a_collection_that_cannot_be_read_offers_nothing_and_does_not_raise(
         self, monkeypatch
@@ -44,3 +56,9 @@ class TestWhatAPickerOffers:
 
     def test_any_other_kind_gets_none(self):
         assert self._CHOICES.names_for("text") == ()
+
+    def test_a_note_type_it_does_not_have_has_no_fields(self):
+        choices = CollectionChoices(fields_by_note_type={"Basic": ("Front", "Back")})
+
+        assert choices.fields_of("Basic") == ("Front", "Back")
+        assert choices.fields_of("Gone") == ()

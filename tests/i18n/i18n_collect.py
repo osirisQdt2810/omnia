@@ -1351,6 +1351,13 @@ class RegistryScanner:
             self._value(bands.off_label, where, line, f"{name} bands off label")
             for band in bands.bands:
                 self._value(band.label, where, line, f"{name} band {band.key}")
+        if config_field.blank_label:
+            self._value(config_field.blank_label, where, line, f"{name} blank label")
+        # A note-type map draws each entry's own rows, so they are counted like the form's.
+        if config_field.entry_fields:
+            lines = (SRC / where).read_text(encoding="utf-8").splitlines()
+            for entry in config_field.entry_fields:
+                self._field(entry, where, _line_of(lines, entry.key, line))
 
     def _settings_tables(self) -> None:
         import omnia.gui.settings.categories as settings_categories

@@ -78,6 +78,37 @@ class FieldChoices:
             entries.append(FieldChoice("", tr(self._blank_label or UNSET_LABEL)))
         entries.extend(FieldChoice(name, name) for name in self._fields)
         if value and value not in self._fields:
-            label = value + tr(STALE_SUFFIX)
-            entries.append(FieldChoice(value, label, is_stale=True))
+            entries.append(self._stale(value))
         return tuple(entries)
+
+    def chosen(self, values: Sequence[str]) -> tuple[FieldChoice, ...]:
+        """The fields an ordered several-field option holds, each one as a picker shows it.
+
+        The same rule as :meth:`entries`, for an option holding several fields (stored
+        comma-joined): every stored name stays, in its order, and one the note type does not
+        have is marked rather than dropped.
+        """
+        return tuple(
+            FieldChoice(name, name) if name in self._fields else self._stale(name)
+            for name in values
+        )
+
+    @staticmethod
+    def split(value: object) -> tuple[str, ...]:
+        """The field names of a several-field option as stored: ``"Back, Say"`` -> both.
+
+        Stored as one comma-joined ``str`` rather than a list, so an older build whose model
+        types it ``str`` still reads it (ADR-010).
+        """
+        if not isinstance(value, str):
+            return ()
+        return tuple(name.strip() for name in value.split(",") if name.strip())
+
+    @property
+    def fields(self) -> tuple[str, ...]:
+        """The note type's field names, in its own order."""
+        return self._fields
+
+    @staticmethod
+    def _stale(value: str) -> FieldChoice:
+        return FieldChoice(value, value + tr(STALE_SUFFIX), is_stale=True)
