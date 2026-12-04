@@ -35,7 +35,7 @@ và bạn có thể bật nó cho bất kỳ note type nào khác trong Sample L
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Mẫu** ở đầu cửa sổ → chọn **Interview Speaking** → thẻ **Tính năng của note
+- *Tools → Omnia* → **Mẫu** ở thanh bên → chọn **Interview Speaking** → thẻ **Tính năng của note
   type** → **Conversation View**. Phần cài đặt của nó nằm ở đó; **Chi tiết →** mở hướng dẫn này.
 - Nó không có công tắc riêng trong danh sách tính năng: nó bật hay tắt theo từng note type.
 - Trong màn hình ôn: một nút 💬 **trong thẻ**, ở chỗ mà card template của thẻ dành cho nó, ngang

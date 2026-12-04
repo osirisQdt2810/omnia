@@ -21,9 +21,10 @@ you can watch grow, named on a scale you already know and as a cultivation realm
 
 ## Where
 
-- *Tools → Omnia* → the **Progress** tile → **Cultivation**: the switch, and *Configure…* for the
-  start day, the DSA file location and whether suspended cards count.
-- *Omnia settings → the Cultivation card → Configure*: the window itself.
+- *Tools → Omnia* → **Cultivation** in the sidebar, under **Progress**: its switch, at the top
+  right of its page.
+- **Open Cultivation…** on that page: the window itself, with the start day, the DSA file location
+  and whether suspended cards count.
 
 | Tab | What it shows |
 |---|---|
@@ -33,7 +34,7 @@ you can watch grow, named on a scale you already know and as a cultivation realm
 
 ## How to use
 
-1. *Tools → Omnia* → the **Progress** tile → switch **Cultivation** on. That day becomes your start
+1. *Tools → Omnia* → **Cultivation** in the sidebar → switch it on. That day becomes your start
    day.
 2. There is nothing else to set: every deck counts, and Cultivation works out by itself which field
    holds each note's word and how much each card type proves.
@@ -134,9 +135,9 @@ model as Anki's FSRS scheduler. That likelihood is weighted by how strong the ca
 
 | Setting | What it does |
 |---|---|
-| **Counting since** (in *Configure…*) | The start day. Set it to an earlier day to count older history too. |
-| **DSA feed file** (in *Configure…*) | Where the DSA file is. It lives in a `.omnia/cultivation` folder in your home folder; if you move it, set this to the new place, and point dsa-journey at the same file. |
-| Suspended cards (in *Configure…*) | Whether suspended cards count. |
+| **Counting since** (in the Cultivation window) | The start day. Set it to an earlier day to count older history too. |
+| **DSA feed file** (in the Cultivation window) | Where the DSA file is. It lives in a `.omnia/cultivation` folder in your home folder; if you move it, set this to the new place, and point dsa-journey at the same file. |
+| Suspended cards (in the Cultivation window) | Whether suspended cards count. |
 | **initial rating** (in the add-on's settings file) | If you have a LeetCode contest rating, set it here so your DSA rating starts in the right place. |
 | The add-on's settings file | The card weights, the solution-status scores, the time limits for a "fast" solve, the rating drift and the level thresholds are all in the feature's section. The weights and the drift are judgement calls marked [HEURISTIC] there. |
 

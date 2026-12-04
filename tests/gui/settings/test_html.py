@@ -1,4 +1,4 @@
-"""Tests for the pure settings-page HTML builder (no Qt/aqt)."""
+"""Tests for the assembled settings page: its views, its script and stylesheet, its wiring."""
 
 from __future__ import annotations
 
@@ -9,54 +9,19 @@ import shutil
 import pytest
 
 from omnia.core.plugin import Band, Bands, ConfigField
-from omnia.gui.settings.categories import CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE
-from omnia.gui.settings.html import (
-    CATEGORY_ACTIONS,
-    CATEGORY_SETTINGS_ACTION,
-    HEADER_ACTIONS,
-    PluginCardModel,
-    build_settings_html,
-    category_key,
-    category_models,
-    render_tip,
-    status_text,
-)
+from omnia.gui.settings.categories import FEATURE_STYLES
+from omnia.gui.settings.html import build_settings_html
+from tests.gui.settings.page.fixtures import feature
 
 _CSS_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
-
-
-def _card(
-    plugin_id: str,
-    *,
-    name: str = "Name",
-    description: str = "Desc",
-    tooltip: str = "",
-    enabled: bool = False,
-    active: bool = False,
-    configurable: bool = False,
-    usage: str = "",
-    has_guide: bool = False,
-) -> PluginCardModel:
-    return PluginCardModel(
-        id=plugin_id,
-        name=name,
-        description=description,
-        tooltip=tooltip,
-        enabled=enabled,
-        active=active,
-        configurable=configurable,
-        usage=usage,
-        has_guide=has_guide,
-    )
 
 
 def _page_js(html: str) -> str:
     """The page's inlined script ONLY.
 
     Searching the whole document for a JS snippet is how an assertion becomes theatre: the
-    stylesheet contains the same selector strings (``.omnia-tile``, ``.omnia-back``,
-    ``.omnia-switch input:checked``), so those substrings are present whether or not any
-    script is.
+    stylesheet and the markup contain the same class names (``.omnia-nav``, ``.omnia-frow``),
+    so those substrings are present whether or not any script is.
     """
     return html.split("<script>", 1)[1].split("</script>", 1)[0]
 
@@ -71,7 +36,7 @@ def _css_rule(css: str, selector: str) -> str:
 def _css_block(css: str, selector: str) -> str:
     """The declarations of the rule whose WHOLE selector list is exactly ``selector``.
 
-    :func:`_css_rule` matches a prefix, which cannot tell ``.omnia-card`` from ``.omnia-cards``.
+    :func:`_css_rule` matches a prefix, which cannot tell ``.omnia-tip`` from ``.omnia-tip-h``.
     """
     match = re.search(r"(?m)^" + re.escape(selector) + r"\s*\{([^}]*)\}", css)
     assert match, f"no rule found for {selector}"
@@ -81,553 +46,122 @@ def _css_block(css: str, selector: str) -> str:
 def _page_css(html: str) -> str:
     """The page's inlined stylesheet, with comments stripped.
 
-    The comments explain the very rules the assertions below pin (why the fill mode is not
-    forwards, why [hidden] is spelled out), so a naive substring search would match the
-    explanation instead of the code.
+    The comments explain the very rules the assertions below pin, so a naive substring search
+    would match the explanation instead of the code.
     """
     css = html.split("<style>", 1)[1].split("</style>", 1)[0]
     return _CSS_COMMENT.sub("", css)
 
 
-class TestStatusText:
-    def test_active_when_running(self):
-        assert status_text(enabled=True, active=True) == "active"
-
-    def test_off_when_disabled(self):
-        assert status_text(enabled=False, active=False) == "off"
-
-    def test_failed_when_enabled_but_inactive(self):
-        assert "failed to enable" in status_text(enabled=True, active=False)
-
-
-class TestCategoryModels:
-    def test_group_order_is_preserved(self):
-        groups = [("Reviewing", [_card("a")]), ("AI", [_card("b")])]
-        assert [c.name for c in category_models(groups)] == ["Reviewing", "AI"]
-
-    def test_keys_are_dom_safe_and_unique_for_colliding_names(self):
-        groups = [("My Stuff", [_card("a")]), ("My-Stuff", [_card("b")])]
-        keys = [c.key for c in category_models(groups)]
-        assert keys == ["my-stuff-0", "my-stuff-1"]
-        assert all(re.fullmatch(r"[a-z0-9-]+", key) for key in keys)
-
-    def test_key_survives_a_name_with_no_usable_characters(self):
-        assert category_models([("…", [])])[0].key == "group-0"
-
-    def test_counts_come_from_the_cards(self):
-        cards = [_card("a", enabled=True), _card("b"), _card("c", enabled=True)]
-        model = category_models([("Reviewing", cards)])[0]
-        assert (model.on_count, model.total) == (2, 3)
-
-    def test_a_failed_enable_still_counts_as_on(self):
-        # It renders CHECKED, and the JS recounts from the checked inputs — seeding from
-        # `enabled` keeps both sides telling the same story.
-        model = category_models([("AI", [_card("a", enabled=True, active=False)])])[0]
-        assert model.on_count == 1
-
-    def test_known_group_gets_its_style_and_unknown_gets_the_default(self):
-        models = category_models([("AI", []), ("Sync", [])])
-        assert models[0].style is CATEGORY_STYLES["AI"]
-        assert models[1].style is DEFAULT_CATEGORY_STYLE
-
-    def test_empty_input_yields_no_categories(self):
-        assert category_models([]) == []
-
-
-class TestLandingView:
-    def test_one_tile_per_category(self):
-        html = build_settings_html(
-            [("Reviewing", [_card("auto_flip")]), ("AI", [_card("smart_notes")])],
-            dark=False,
-        )
-        # Two categories, each appearing as a tile and as the section it opens — and nothing
-        # else. Omnia's own actions are not categories and are not tiles; they sit on the header
-        # row, because a tile in this grid that opens a window instead of a section implies it
-        # is one of the features you turn on.
-        assert html.count('<button type="button" class="omnia-tile') == 2
-        assert 'data-category="reviewing-0"' in html
-        assert 'data-category="ai-1"' in html
-
-    def test_omnias_own_action_sits_on_the_header_row_not_in_the_grid(self):
-        html = build_settings_html([("Reviewing", [_card("auto_flip")])], dark=False)
-
-        assert 'class="omnia-header-actions"' in html
-        assert 'data-action="sync"' in html
-        # Beside the title, before the grid opens — and never inside the tiles.
-        assert html.index('data-action="sync"') < html.index(
-            'data-category="reviewing-0"'
-        )
-        assert 'class="omnia-tile" data-action' not in html
-        # NOT data-category: the JS pairs a category handle with the section carrying the same
-        # one, so an action wearing that attribute would look for a view that does not exist.
-        assert 'data-action="sync" data-category' not in html
-
-    def test_the_script_binds_actions_by_attribute_not_by_where_they_sit(self):
-        # The wiring this pins: the handler used to be bound to `.omnia-tile`, so the moment Sync
-        # became a header button instead of a tile the click stopped reaching Python — a live,
-        # visible control that silently did nothing, with every test still green.
-        html = build_settings_html([("Reviewing", [_card("auto_flip")])], dark=False)
-
-        assert 'querySelectorAll("[data-action]")' in html
-        assert '<section class="omnia-category" data-action' not in html
-
-    def test_tile_carries_the_name_blurb_and_counts(self):
-        html = build_settings_html(
-            [("AI", [_card("a", enabled=True), _card("b")])], dark=False
-        )
-        assert ">AI</span>" in html
-        assert CATEGORY_STYLES["AI"].blurb in html
-        assert '<b class="omnia-tile-on">1</b> of 2 on' in html
-        assert 'data-total="2"' in html
-
-    def test_tile_with_something_on_is_marked(self):
-        on = build_settings_html([("AI", [_card("a", enabled=True)])], dark=False)
-        off = build_settings_html([("AI", [_card("a")])], dark=False)
-        assert '<button type="button" class="omnia-tile omnia-on"' in on
-        assert '<button type="button" class="omnia-tile"' in off
-
-    def test_landing_is_visible_and_everything_else_is_hidden(self):
-        html = build_settings_html(
-            [("Reviewing", [_card("a")]), ("AI", [_card("b")])], dark=False
-        )
-        assert '<section id="omnia-landing" class="omnia-landing omnia-enter">' in html
-        # Both category sections AND the config panel. Counted rather than named so a third
-        # view added without being hidden shows up here as an off-by-one rather than as a
-        # section that is simply always on screen under the landing.
-        assert html.count("hidden>") == 3
-        assert '<section class="omnia-config" id="omnia-config" hidden>' in html
-        assert 'data-view="landing"' in html
-
-    def test_tiles_carry_a_stagger_index(self):
-        html = build_settings_html(
-            [("Reviewing", [_card("a")]), ("AI", [_card("b")])], dark=False
-        )
-        assert "--i:0;--cat-from:" in html
-        assert "--i:1;--cat-from:" in html
-
-    def test_no_plugins_still_shows_what_omnia_itself_offers(self):
-        # The empty state was written when the grid was only ever plugin groups. An Omnia-level
-        # feature belongs to no plugin, so "no feature plugins are installed" is no longer the
-        # same statement as "there is nothing here".
-        html = build_settings_html([], dark=False)
-
-        # What Omnia itself does is still reachable...
-        assert 'data-action="sync"' in html
-        # ...and the grid says plainly that the rest is missing, rather than being blank.
-        assert "No feature plugins are installed." in html
-        # Counted on the rendered MARKUP — `data-category="` also appears inside settings.js,
-        # which the page inlines, so a bare substring search can never be zero.
-        assert html.count('<button type="button" class="omnia-tile') == 0
-        assert html.count('<section class="omnia-category"') == 0
-
-    def test_data_total_matches_the_switches_the_view_renders(self):
-        # refreshCount divides the live checked count by this attribute; if they ever disagree
-        # the tile reads "3 of 2 on" forever and nothing else notices.
-        html = build_settings_html(
-            [("AI", [_card("a"), _card("b"), _card("c")])], dark=False
-        )
-        assert 'data-total="3"' in html
-        assert html.count('<input type="checkbox"') == 3
-
-    def test_an_unlisted_group_renders_its_theme_variable_accents_intact(self):
-        # The default style's accents are var() references, the only values that go through
-        # html.escape and still have to survive as CSS.
-        html = build_settings_html([("Sync", [_card("a")])], dark=False)
-        assert "--cat-from:var(--accent);--cat-to:var(--accent-2)" in html
-
-    def test_colliding_group_names_stay_paired_end_to_end(self):
-        html = build_settings_html(
-            [("My Stuff", [_card("a")]), ("My-Stuff", [_card("b")])], dark=False
-        )
-        assert html.count('data-category="my-stuff-0"') == 2
-        assert html.count('data-category="my-stuff-1"') == 2
-
-    def test_group_name_is_escaped_in_the_tile(self):
-        html = build_settings_html([("<b>AI</b>", [_card("a")])], dark=False)
-        assert "<b>AI</b>" not in html
-        assert "&lt;b&gt;AI&lt;/b&gt;" in html
-
-
-class TestCategoryView:
-    def test_each_category_gets_a_view_paired_to_its_tile(self):
-        html = build_settings_html(
-            [("Reviewing", [_card("auto_flip")]), ("AI", [_card("smart_notes")])],
-            dark=False,
-        )
-        assert html.count('<section class="omnia-category"') == 2
-        for key in ("reviewing-0", "ai-1"):
-            assert html.count(f'data-category="{key}"') == 2  # the tile and its view
-
-    def test_every_view_has_a_back_button_and_a_heading(self):
-        html = build_settings_html(
-            [("Reviewing", [_card("a")]), ("AI", [_card("b")])], dark=False
-        )
-        assert html.count('<button type="button" class="omnia-back">') == 2
-        # The heading is the focus target when the view opens, so it must stay focusable.
-        assert html.count('<h2 class="omnia-cat-name" tabindex="-1">') == 2
-
-    def test_all_cards_of_all_categories_are_rendered(self):
-        html = build_settings_html(
+def _groups():
+    return [
+        (
+            "Reviewing",
             [
-                ("Reviewing", [_card("auto_flip", name="Auto Flip")]),
-                ("AI", [_card("smart_notes", name="Smart Notes")]),
+                feature("auto_flip", name="Auto Flip", enabled=True, active=True),
+                feature("audio_speed", name="Audio Speed", configurable=True),
             ],
-            dark=False,
+        ),
+        ("AI", [feature("smart_notes", name="Smart Notes", custom=True)]),
+    ]
+
+
+def _view_of(html: str, start: str) -> str:
+    """The opening tag of the element whose markup starts with ``start``."""
+    at = html.index(start)
+    return html[at : html.index(">", at) + 1]
+
+
+def _panes(html: str) -> dict[str, str]:
+    """Every pane's opening tag, by plugin id."""
+    return {
+        match.group(1): match.group(0)
+        for match in re.finditer(
+            r'<section class="omnia-pane[^"]*" data-pane="([^"]+)"[^>]*>', html
         )
-        assert "Auto Flip" in html
-        assert "Smart Notes" in html
-
-    def test_cards_carry_a_stagger_index(self):
-        html = build_settings_html([("AI", [_card("a"), _card("b")])], dark=False)
-        assert 'style="--i:0"' in html
-        assert 'style="--i:1"' in html
-
-    def test_view_carries_the_gradient_but_no_stagger_of_its_own(self):
-        # The section enters as a whole; only its cards stagger.
-        html = build_settings_html([("AI", [_card("a")])], dark=False)
-        assert f'style="--cat-from:{CATEGORY_STYLES["AI"].accent_from}' in html
-
-    def test_every_group_and_plugin_appears_in_the_document(self):
-        groups = [
-            ("Reviewing", [_card("auto_flip", name="Auto Flip")]),
-            ("Grading", [_card("overdue_guard", name="Overdue Guard")]),
-        ]
-        html = build_settings_html(groups, dark=False)
-        assert "Reviewing" in html
-        assert "Grading" in html
-        assert "Auto Flip" in html
-        assert "Overdue Guard" in html
+    }
 
 
-class TestCards:
-    def test_header_and_subtitle_present(self):
-        html = build_settings_html([], dark=False)
-        assert "Omnia — All-in-One Toolkit" in html
-        assert "changes apply immediately" in html
+class TestThePage:
+    def test_it_opens_on_the_overview_with_every_pane_hidden(self):
+        html = build_settings_html(_groups(), dark=False)
+
+        assert 'data-view="overview" data-pane=""' in html
+        assert not _view_of(html, '<section class="omnia-overview"').endswith(
+            " hidden>"
+        )
+        panes = _panes(html)
+        assert sorted(panes) == ["audio_speed", "auto_flip", "smart_notes"]
+        assert all(tag.endswith(" hidden>") for tag in panes.values())
+
+    def test_a_view_opens_that_features_pane(self):
+        html = build_settings_html(_groups(), dark=False, view="audio_speed")
+        panes = _panes(html)
+
+        assert 'data-view="pane" data-pane="audio_speed"' in html
+        assert _view_of(html, '<section class="omnia-overview"').endswith(" hidden>")
+        assert not panes["audio_speed"].endswith(" hidden>")
+        assert panes["auto_flip"].endswith(" hidden>")
+        assert re.search(
+            r'class="omnia-nav" data-pane="audio_speed"[^>]*aria-current', html
+        )
+
+    def test_a_view_the_page_does_not_list_opens_the_overview(self):
+        # A pane remembered from a build that had that feature, or a garbled handle.
+        html = build_settings_html(_groups(), dark=False, view="gone")
+
+        assert 'data-view="overview" data-pane=""' in html
 
     def test_dark_flag_selects_dark_body_class(self):
-        assert "omnia-dark" in build_settings_html([], dark=True)
-        assert "omnia-light" in build_settings_html([], dark=False)
+        assert '<body class="omnia-dark"' in build_settings_html([], dark=True)
+        assert '<body class="omnia-light"' in build_settings_html([], dark=False)
 
-    def test_enabled_card_has_checked_switch(self):
-        html = build_settings_html(
-            [("Reviewing", [_card("auto_flip", enabled=True)])], dark=False
+    def test_sidebar_overview_panes_and_results_are_all_in_the_document(self):
+        html = build_settings_html(_groups(), dark=False)
+
+        assert html.index('<aside class="omnia-side"') < html.index(
+            'id="omnia-overview"'
         )
-        assert '<input type="checkbox" data-id="auto_flip" checked>' in html
-
-    def test_disabled_card_has_an_unchecked_switch(self):
-        html = build_settings_html([("Reviewing", [_card("auto_flip")])], dark=False)
-        assert '<input type="checkbox" data-id="auto_flip">' in html
-
-    def test_configurable_card_has_configure_button(self):
-        html = build_settings_html(
-            [("AI", [_card("smart_notes", configurable=True)])], dark=False
+        assert html.index('id="omnia-overview"') < html.index(
+            'aria-labelledby="omnia-pane-title-auto_flip"'
         )
-        assert '<button class="omnia-configure"' in html
-        assert 'data-id="smart_notes"' in html
+        assert _view_of(html, '<section class="omnia-results"').endswith(" hidden>")
 
-    def test_non_configurable_card_has_no_configure_button(self):
-        # The ``.omnia-configure`` CSS rule is always defined; only the <button> element is
-        # conditional, so assert on the element, not the class name.
-        html = build_settings_html(
-            [("Reviewing", [_card("auto_flip", configurable=False)])], dark=False
-        )
-        assert '<button class="omnia-configure"' not in html
+    def test_the_search_index_is_baked_in(self):
+        fields = {"audio_speed": [ConfigField("rate", "Rate", "float", 1.0)]}
+        js = _page_js(build_settings_html(_groups(), dark=False, fields=fields))
+        baked = js.split("window.__OMNIA_SEARCH = ", 1)[1].split(";\n", 1)[0]
 
-    def test_no_info_popover_without_tooltip(self):
-        # No extended tooltip → description shown inline, no (i) popover (nothing to add).
+        index = json.loads(baked)
+        assert {"label": "Rate", "pane": "audio_speed", "key": "rate"}.items() <= next(
+            entry for entry in index if entry["key"] == "rate"
+        ).items()
+
+    def test_a_label_cannot_end_the_script_early(self):
+        fields = {"audio_speed": [ConfigField("x", "</script><b>", "text", "")]}
+        js = _page_js(build_settings_html(_groups(), dark=False, fields=fields))
+
+        assert "</script><b>" not in js
+
+    def test_the_samples_window_is_there_without_any_feature_in_its_category(self):
+        # The Sample Library is not a feature (maintainer decision); its window stays.
+        html = build_settings_html(_groups(), dark=False)
+
+        assert 'data-action="sample-library" data-for="Samples &amp; study"' in html
+
+    def test_no_native_tooltip_anywhere(self):
         html = build_settings_html(
-            [("Grading", [_card("x", description="the desc", tooltip="")])],
+            [("Reviewing", [feature("a", tooltip="**What it is**\n- x", usage="u")])],
             dark=False,
-        )
-        assert "the desc" in html
-        assert 'class="omnia-info"' not in html  # markup, not the CSS rule
-
-    def test_info_popover_rendered_when_tooltip_present(self):
-        html = build_settings_html(
-            [("Grading", [_card("x", tooltip="cooperates with the other one")])],
-            dark=False,
-        )
-        assert "cooperates with the other one" in html
-        assert 'class="omnia-info"' in html
-        assert 'class="omnia-tip"' in html
-        # Nothing on the page may carry a raw browser title= attribute — not the cards, and
-        # not the tiles, back buttons or icons the redesign added.
-        assert 'title="' not in html
-
-    def test_info_popover_suppressed_when_tooltip_equals_description(self):
-        # A tooltip that just repeats the visible description adds nothing → no popover.
-        html = build_settings_html(
-            [("Grading", [_card("x", description="same text", tooltip="same text")])],
-            dark=False,
-        )
-        assert 'class="omnia-info"' not in html
-
-    def test_tooltip_newlines_become_line_breaks(self):
-        html = build_settings_html(
-            [("Grading", [_card("x", tooltip="line one\nline two")])],
-            dark=False,
-        )
-        assert "line one<br>line two" in html
-
-    def test_failed_enable_marks_card(self):
-        html = build_settings_html(
-            [("Reviewing", [_card("x", enabled=True, active=False)])], dark=False
-        )
-        assert '<div class="omnia-card omnia-failed"' in html
-
-    def test_html_is_escaped(self):
-        html = build_settings_html(
-            [("Grading", [_card("x", name="<b>hax</b>", description="a & b")])],
-            dark=False,
-        )
-        assert "<b>hax</b>" not in html
-        assert "&lt;b&gt;hax&lt;/b&gt;" in html
-        assert "a &amp; b" in html
-
-
-def _one_card(html: str, plugin_id: str) -> str:
-    """The markup of the card for ``plugin_id`` only (cards do not nest)."""
-    start = html.index(f'<div class="omnia-card" data-id="{plugin_id}"')
-    after = re.compile(r'<div class="omnia-card(?: omnia-failed)?" data-id=').search(
-        html, start + 1
-    )
-    return html[start : after.start() if after else len(html)]
-
-
-class TestCardGuide:
-    """How to use + Details live in the card's (i) popover; the card itself stays short."""
-
-    def test_the_usage_line_is_the_popovers_last_section(self):
-        html = build_settings_html(
-            [
-                (
-                    "Grading",
-                    [
-                        _card(
-                            "x", tooltip="**What it is**\n- A thing.", usage="Type it."
-                        )
-                    ],
-                )
-            ],
-            dark=False,
-        )
-        tip = _one_card(html, "x")
-        tip = tip[tip.index('class="omnia-tip"') :]
-
-        assert '<div class="omnia-tip-h">How to use</div>' in tip
-        assert '<div class="omnia-tip-p">Type it.</div>' in tip
-        assert tip.index("What it is") < tip.index("How to use")
-
-    def test_no_usage_line_on_the_card_itself(self):
-        html = build_settings_html(
-            [("Grading", [_card("x", usage="Type it.")])], dark=False
-        )
-        card = _one_card(html, "x")
-        body = card.replace(
-            card[
-                card.index('<div class="omnia-info"') : card.index(
-                    '<div class="omnia-card-desc">'
-                )
-            ],
-            "",
-        )
-
-        assert "Type it." not in body
-        assert 'class="omnia-card-usage"' not in html
-
-    def test_a_usage_line_alone_still_gets_a_popover(self):
-        html = build_settings_html(
-            [("Grading", [_card("x", usage="Do it.")])], dark=False
-        )
-
-        assert 'class="omnia-info"' in _one_card(html, "x")
-
-    def test_no_popover_without_tooltip_usage_or_guide(self):
-        html = build_settings_html([("Grading", [_card("x")])], dark=False)
-
-        assert 'class="omnia-info"' not in _one_card(html, "x")
-
-    def test_the_usage_line_is_escaped(self):
-        html = build_settings_html(
-            [("Grading", [_card("x", usage="<script>x()</script> & go")])],
-            dark=False,
-        )
-
-        assert "<script>x()</script>" not in html
-        assert "&lt;script&gt;x()&lt;/script&gt; &amp; go" in html
-
-    def test_details_sits_in_the_popover_only_when_the_guide_ships(self):
-        html = build_settings_html(
-            [
-                (
-                    "Grading",
-                    [
-                        _card("a", has_guide=True, configurable=True),
-                        _card("b", usage="u"),
-                    ],
-                )
-            ],
-            dark=False,
-        )
-        card = _one_card(html, "a")
-        tip = card[
-            card.index('class="omnia-tip"') : card.index(
-                '<div class="omnia-card-desc">'
-            )
-        ]
-
-        assert '<button class="omnia-guide" data-id="a">Details →</button>' in tip
-        controls = card[card.index('<div class="omnia-card-controls">') :]
-        assert 'class="omnia-guide"' not in controls
-        assert 'class="omnia-guide"' not in _one_card(html, "b")
-
-    def test_the_details_id_is_escaped(self):
-        html = build_settings_html(
-            [("Grading", [_card('x"><i>', has_guide=True)])], dark=False
-        )
-
-        assert 'data-id="x&quot;&gt;&lt;i&gt;">Details →</button>' in html
-
-    def test_no_native_tooltip_on_the_new_markup(self):
-        html = build_settings_html(
-            [("Grading", [_card("x", usage="Do it.", has_guide=True)])], dark=False
         )
 
         assert 'title="' not in html
 
-    def test_details_wears_the_configure_button_style(self):
-        css = _page_css(build_settings_html([], dark=False))
+    def test_with_no_feature_omnias_own_windows_are_still_there(self):
+        html = build_settings_html([], dark=False)
 
-        assert ".omnia-configure, .omnia-guide {" in css
-        assert ".omnia-tip .omnia-guide {" in css
-
-    def test_the_popover_stays_open_while_details_has_keyboard_focus(self):
-        css = _page_css(build_settings_html([], dark=False))
-
-        assert ".omnia-info:focus-within .omnia-tip {" in css
-        assert ".omnia-info:focus .omnia-tip" not in css
-
-    def test_a_popover_with_details_is_a_group_not_a_tooltip(self):
-        html = build_settings_html(
-            [("Grading", [_card("a", has_guide=True), _card("b", usage="u")])],
-            dark=False,
-        )
-
-        assert 'class="omnia-tip" role="group"' in _one_card(html, "a")
-        assert 'class="omnia-tip" role="tooltip"' in _one_card(html, "b")
-
-    def test_the_page_sends_the_guide_op_with_the_card_id(self):
-        js = _page_js(build_settings_html([], dark=False))
-
-        assert '.querySelectorAll(".omnia-guide")' in js
-        assert 'send("guide", {id: btn.getAttribute("data-id")}' in js
-        assert "event.stopPropagation()" in js
-
-    def test_the_dialog_answers_the_guide_op(self):
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
-
-        assert HANDLERS["guide"] == "_on_guide"
-        assert callable(getattr(SettingsDialog, "_on_guide", None))
-
-    def test_the_card_carries_the_plugins_usage_and_whether_its_guide_ships(self):
-        from types import SimpleNamespace
-
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.core.plugin import FeaturePlugin
-        from omnia.gui.settings.dialog import SettingsDialog
-
-        class _Plugin(FeaturePlugin):
-            id = "typed_accuracy"
-            usage = "Type the answer."
-            guide = "typed-accuracy"
-
-        shipped = {"typed-accuracy"}
-        dialog = SimpleNamespace(
-            _manager=SimpleNamespace(
-                config=SimpleNamespace(is_enabled=lambda _id: True),
-                is_active=lambda _id: True,
-            ),
-            _guide_catalog=SimpleNamespace(has=lambda slug: slug in shipped),
-        )
-
-        card = SettingsDialog._card(dialog, _Plugin())
-        assert (card.usage, card.has_guide) == ("Type the answer.", True)
-
-        shipped.clear()
-        assert not SettingsDialog._card(dialog, _Plugin()).has_guide
-
-        _Plugin.guide = ""
-        shipped.add("")
-        assert not SettingsDialog._card(dialog, _Plugin()).has_guide
-
-
-class TestTipMarkup:
-    """The popover's tiny markdown subset: headings, bullets, paragraphs — and nothing else."""
-
-    def test_a_bold_only_line_is_a_heading(self):
-        assert (
-            render_tip("**What it is**") == '<div class="omnia-tip-h">What it is</div>'
-        )
-
-    def test_consecutive_bullets_become_one_list(self):
-        html = render_tip("- one\n- two")
-        assert html == '<ul class="omnia-tip-list"><li>one</li><li>two</li></ul>'
-
-    def test_a_blank_line_splits_a_list_into_two(self):
-        assert render_tip("- one\n\n- two").count("<ul") == 2
-
-    def test_plain_lines_form_a_paragraph_with_line_breaks(self):
-        assert render_tip("a\nb") == '<div class="omnia-tip-p">a<br>b</div>'
-
-    def test_sections_render_in_order(self):
-        html = render_tip("**What it is**\n- a thing\n\n**Example**\nA case.")
-        assert html == (
-            '<div class="omnia-tip-h">What it is</div>'
-            '<ul class="omnia-tip-list"><li>a thing</li></ul>'
-            '<div class="omnia-tip-h">Example</div>'
-            '<div class="omnia-tip-p">A case.</div>'
-        )
-
-    def test_inline_bold_inside_a_bullet(self):
-        assert "<li><b>Interval</b> — the gap</li>" in render_tip(
-            "- **Interval** — the gap"
-        )
-
-    def test_markup_in_the_text_is_escaped_everywhere(self):
-        html = render_tip(
-            '**<script>x</script>**\n- <img src=x onerror=1>\n<b>raw</b> & "q"'
-        )
-        assert "<script>" not in html
-        assert "<img" not in html
-        assert "<b>raw</b>" not in html
-        assert "&lt;script&gt;x&lt;/script&gt;" in html
-        assert "&lt;img src=x onerror=1&gt;" in html
-        assert "&lt;b&gt;raw&lt;/b&gt; &amp; &quot;q&quot;" in html
-
-    def test_bold_markers_cannot_smuggle_a_tag(self):
-        # The bold is applied to ESCAPED text, so its contents stay text.
-        assert render_tip("- **<i>x</i>**") == (
-            '<ul class="omnia-tip-list"><li><b>&lt;i&gt;x&lt;/i&gt;</b></li></ul>'
-        )
-
-    def test_a_dash_without_a_space_is_not_a_bullet(self):
-        assert render_tip("-5 days") == '<div class="omnia-tip-p">-5 days</div>'
-
-    def test_the_card_popover_carries_the_rendered_sections(self):
-        html = build_settings_html(
-            [("Grading", [_card("x", tooltip="**What it is**\n- a thing")])],
-            dark=False,
-        )
-        assert (
-            '<div class="omnia-tip" role="tooltip"><div class="omnia-tip-body">'
-            '<div class="omnia-tip-h">What it is</div>'
-        ) in html
+        assert 'data-action="sync"' in html
+        assert "No feature plugins are installed." in html
 
 
 def _tip_sections(tooltip: str) -> list[tuple[str, list[str]]]:
@@ -713,84 +247,76 @@ class TestEveryPluginTooltipIsStructured:
 class TestPageAssets:
     """Weak string assertions on the inlined JS/CSS.
 
-    They cannot prove the page behaves — that is what the CDP run in the PR does — but they
-    are the only headless guard for the handful of rules that are easy to break silently and
-    expensive to notice, so each one pins a rule with a comment saying which. Every assertion
-    is scoped to the asset that is supposed to carry it (:func:`_page_js` / :func:`_page_css`);
-    searching the whole document instead lets the stylesheet satisfy a claim about the script.
+    They cannot prove the page behaves — that is what the screenshots and the node-driven
+    tests do — but they are the only headless guard for the handful of rules that are easy to
+    break silently and expensive to notice, so each one pins a rule with a comment saying
+    which. Every assertion is scoped to the asset that is supposed to carry it.
     """
 
-    def test_toggle_and_configure_ops_wired_in_js(self):
-        js = _page_js(build_settings_html([], dark=False))
-        assert 'send("toggle"' in js  # toggle op posted from the switch
-        assert 'send("configure"' in js  # configure op posted from the button
+    @staticmethod
+    def _page() -> str:
+        return build_settings_html(_groups(), dark=False)
 
-    def test_view_switching_is_wired_in_js(self):
-        js = _page_js(build_settings_html([], dark=False))
-        assert ".omnia-tile" in js
-        assert ".omnia-back" in js
-        assert '"Escape"' in js
+    def test_a_switch_toggles_and_its_state_is_restated_everywhere(self):
+        js = _page_js(self._page())
 
-    def test_js_recounts_from_the_checked_switches(self):
-        # A cached number would drift the moment an enable failed and bounced back off.
-        assert ".omnia-switch input:checked" in _page_js(
-            build_settings_html([], dark=False)
-        )
+        assert 'send("toggle"' in js
+        # Every switch, dot, row and pane of that feature, matched by attribute.
+        for drawn in (
+            'withAttr(FEATURE_SWITCH, "data-id"',
+            '".omnia-nav-state", "data-id"',
+            '".omnia-frow", "data-id"',
+        ):
+            assert drawn in js, drawn
 
-    def test_js_writes_only_the_number_not_the_sentence(self):
-        # The wording is Python's, rendered once; JS that rebuilt the sentence could drift.
-        js = _page_js(build_settings_html([], dark=False))
-        assert ".omnia-tile-on" in js
-        assert '" of "' not in js
+    def test_the_overview_counts_from_its_own_switches(self):
+        # A cached number would drift the moment an enable failed.
+        js = _page_js(self._page())
+        recount = js[js.index("function recount(") :]
 
-    def test_configure_pushes_the_new_card_state_back_in(self):
-        # A reload can fail, and there is no re-render to lean on; Qt calls this.
-        assert "setCardState" in _page_js(build_settings_html([], dark=False))
+        assert 'querySelectorAll(".omnia-frow")' in recount[: recount.index("\n  }")]
+        assert "FEATURE_SWITCH = 'input[role=\"switch\"]'" in js
+
+    def test_python_can_push_into_the_page(self):
+        js = _page_js(self._page())
+        api = js[js.index("window.omniaSettings = {") :]
+
+        for name in ("setActionProgress", "setCardProgress", "rerender", "setShortcut"):
+            assert f"{name}:" in api, name
+        assert "setCardState: setFeatureState" in api
+
+    def test_opening_a_pane_asks_python_for_its_settings(self):
+        js = _page_js(self._page())
+
+        assert 'send("open-pane"' in js
+        assert "buildForm(container, payload.fields" in js
+
+    def test_a_row_opens_from_one_listener_never_two(self):
+        # A press on the row's button bubbles to the row; bound on both, it opened twice.
+        js = _page_js(self._page())
+
+        assert 'querySelectorAll(".omnia-frow")' in js
+        assert 'querySelectorAll(".omnia-frow-open")' not in js
 
     def test_hidden_views_are_explicitly_display_none(self):
-        css = _page_css(build_settings_html([], dark=False))
-        assert re.search(r"\[hidden\][^{]*\{\s*display:\s*none", css)
+        css = _page_css(self._page())
 
-    def test_every_entrance_rule_fills_backwards(self):
-        # Asserted PER RULE. "backwards appears in the stylesheet" passes even when the one
-        # rule that matters — the card stagger — has been switched to `both`, which is exactly
-        # the change that kills the hover lift.
-        css = _page_css(build_settings_html([], dark=False))
-        assert "@keyframes" in css
-        for selector in (
-            ".omnia-landing.omnia-enter",
-            ".omnia-category.omnia-enter",
-            ".omnia-category.omnia-enter .omnia-card",
-        ):
-            rule = _css_rule(css, selector)
-            assert "backwards" in rule, selector
-            assert "forwards" not in rule, selector
-            assert " both" not in rule, selector
+        assert re.search(r"\.omnia-pane\[hidden\][^{]*\{\s*display:\s*none", css)
 
     def test_reduced_motion_is_honoured(self):
-        css = _page_css(build_settings_html([], dark=False))
-        assert "prefers-reduced-motion" in css
+        assert "prefers-reduced-motion" in _page_css(self._page())
 
     def test_every_custom_property_used_is_one_that_is_defined(self):
         """A `var(--name)` nobody defines resolves to nothing, silently.
 
-        Not a hypothetical: the plugin-card progress bar shipped painted with
-        `linear-gradient(90deg, var(--accent-from), var(--accent-to))`, and this page's palette
-        calls them `--accent` and `--accent-2`. The gradient was transparent — the bar was there,
-        the width was right, the count was right, and there was nothing to see. No unit test
-        could tell, because nothing was wrong with any value; only a screenshot showed it.
-
-        Two other producers are legitimate and neither is in the sheet, so both are looked for
-        where they actually are: Python writes the per-category accents into an inline `style`
-        attribute, and JS sets the ones that carry a live number.
+        Not a hypothetical: a progress bar once shipped painted with variables this page's
+        palette did not have, and was transparent. Two producers besides the sheet are
+        legitimate, so both are looked for where they are: Python writes values into inline
+        `style` attributes, and the page's script sets the ones that carry a live number.
         """
-        import re
-
-        html_page = build_settings_html(
-            [("Reviewing", [_card("a")]), ("AI", [_card("b")])], dark=False
-        )
+        html_page = self._page()
         css = _page_css(html_page)
-        set_from_js = {"--progress", "--fill", "--i", "--band-t"}
+        set_from_js = {"--progress", "--fill", "--band-t"}
         set_inline_by_python = set(re.findall(r"(--[a-z0-9-]+)\s*:", html_page))
         defined = (
             set(re.findall(r"(--[a-z0-9-]+)\s*:", css))
@@ -801,53 +327,37 @@ class TestPageAssets:
 
         assert not (used - defined), f"undefined: {sorted(used - defined)}"
 
-    def test_the_hovered_card_rises_above_its_siblings(self):
-        # The Word Mastery popover was painted UNDER the next card: every card's text layer
-        # sits at z-index 1, so a later card wins. The hovered/focused card must go higher —
-        # but stay under the sticky header, which the popover placement avoids instead.
-        css = _page_css(build_settings_html([], dark=False))
+    def test_every_feature_hue_is_one_the_tokens_define(self):
+        css = _page_css(self._page())
 
-        def z_index(selector: str) -> int:
-            rule = _css_block(css, selector)
-            return int(re.search(r"z-index:\s*(\d+)", rule).group(1))
-
-        lifted = z_index(".omnia-card:hover, .omnia-card:focus-within")
-        layer = z_index(
-            ".omnia-card > .omnia-card-text,\n.omnia-card > .omnia-card-actions"
-        )
-        assert layer < lifted < z_index(".omnia-header")
-
-    def test_the_card_never_clips_its_popover(self):
-        css = _page_css(build_settings_html([], dark=False))
-        assert "overflow" not in _css_block(css, ".omnia-card")
+        for plugin_id, style in FEATURE_STYLES.items():
+            assert f'[data-hue="{style.hue}"]' in css, plugin_id
 
     def test_the_popover_is_placed_inside_the_window_by_script(self):
-        js = _page_js(build_settings_html([], dark=False))
+        js = _page_js(self._page())
+
         assert "omnia-tip-above" in js  # flips above when there is no room below
         assert "--tip-dx" in js  # nudged back inside the window's side edges
         assert "omnia-tip-pinned" in js  # slid inside the window when neither side fits
-        assert (
-            "maxHeight" in js
-        )  # scrolls only when the window is shorter than the popover
-        assert ".omnia-header" in js  # an upward popover stops at the sticky header
+        assert "maxHeight" in js  # scrolls only when the window is shorter than it
 
     def test_the_popover_width_stays_readable(self):
-        css = _page_css(build_settings_html([], dark=False))
-        rule = _css_block(css, ".omnia-tip")
+        rule = _css_block(_page_css(self._page()), ".omnia-tip")
         width = int(re.search(r"max-width:\s*min\((\d+)px", rule).group(1))
+
         assert 360 <= width <= 420
 
     def test_the_page_is_drawn_on_omnias_tokens(self):
-        css = _page_css(build_settings_html([], dark=False))
+        css = _page_css(self._page())
 
         # The tokens first, so the page's own rules read them; the page names no palette.
-        assert css.index("--canvas:") < css.index(".omnia-shell {")
+        assert css.index("--canvas:") < css.index(".omnia-app {")
         assert "--bg-top" not in css and "--card-top" not in css
 
     def test_no_control_wears_a_gradient(self):
         # One accent, flat (UI_DESIGN §4): the only gradients left draw a value — the slider's
         # filled share and the hatching of a band switched off — never a control's paint.
-        css = _page_css(build_settings_html([], dark=False))
+        css = _page_css(self._page())
         painted = {
             selector.strip()
             for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
@@ -860,7 +370,7 @@ class TestPageAssets:
         }
 
     def test_nothing_lifts_on_hover(self):
-        css = _page_css(build_settings_html([], dark=False))
+        css = _page_css(self._page())
         hovers = [
             body
             for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
@@ -870,20 +380,24 @@ class TestPageAssets:
         assert hovers
         assert not [body for body in hovers if "transform" in body]
 
-    def test_no_stylesheet_rule_is_left_without_a_producer(self):
-        # The flat-list markup that wore `omnia-section` is gone. The name came back for the
-        # config panel's field groups, so its rules must have that producer, not linger.
-        page = build_settings_html([], dark=False)
+    def test_the_tiles_and_cards_left_no_rules_behind(self):
+        css = _page_css(self._page())
+
+        for gone in (".omnia-tile", ".omnia-card", ".omnia-landing", ".omnia-back"):
+            assert gone not in css, gone
+
+    def test_the_form_sections_still_have_their_producer(self):
+        page = self._page()
+
         assert ".omnia-section" in _page_css(page)
         assert 'el("section", "omnia-section")' in _page_js(page)
 
 
-class TestEveryTileIsWiredToSomething:
-    """An advertised control that does nothing is worse than one that is not there."""
+class TestTheDialogAnswersThePage:
+    """An op the page sends that nothing answers is an inert control, silently."""
 
     @staticmethod
-    def _dialog():
-        """The dialog CLASS, never an instance — there is no Qt here to build one with."""
+    def _handlers():
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
@@ -891,101 +405,139 @@ class TestEveryTileIsWiredToSomething:
 
         return HANDLERS, SettingsDialog
 
-    def test_every_action_tile_has_a_handler_on_the_dialog(self):
-        # WebDialog drops a message whose op it does not know, without a word — no dialog, no
-        # error, no log line. The Sync tile shipped that way: rendered, clickable, inert.
-        HANDLERS, SettingsDialog = self._dialog()
+    def test_every_op_the_page_sends_has_a_handler(self):
+        handlers, _dialog = self._handlers()
+        js = _page_js(build_settings_html(_groups(), dark=False))
+        sent = set(re.findall(r'send\(\s*"([a-z-]+)"', js))
 
-        for op, name, _icon in HEADER_ACTIONS:
-            assert (
-                op in HANDLERS
-            ), f"the {name} tile sends {op!r} and nothing answers it"
-            assert callable(getattr(SettingsDialog, HANDLERS[op], None))
+        assert sent, "no literal op found in the page JS"
+        assert sent <= set(handlers), sorted(sent - set(handlers))
+
+    def test_every_window_the_page_offers_has_a_handler(self):
+        handlers, _dialog = self._handlers()
+        html = build_settings_html(
+            _groups(), dark=False, settings_categories={"Grading"}
+        )
+        offered = set(re.findall(r'data-action="([a-z-]+)"', html))
+
+        assert {"sync", "ai-settings", "sample-library"} <= offered
+        assert offered <= set(handlers), sorted(offered - set(handlers))
 
     def test_the_handler_map_names_methods_that_exist(self):
-        HANDLERS, SettingsDialog = self._dialog()
+        handlers, dialog = self._handlers()
 
-        for op, method in HANDLERS.items():
-            assert hasattr(SettingsDialog, method), f"{op!r} names a missing {method}"
+        for op, method in handlers.items():
+            assert callable(getattr(dialog, method, None)), f"{op!r} names {method}"
+
+    def test_the_js_renders_every_control_the_payload_can_ask_for(self):
+        # Python decides which control a field gets; a name it can produce and this page cannot
+        # draw is a settings row that silently is not there.
+        from omnia.gui.settings.config_panel import CONTROLS
+
+        js = _page_js(build_settings_html(_groups(), dark=False))
+        for control in CONTROLS:
+            assert f"{control}:" in js or f'"{control}"' in js, control
+
+    def test_both_numeric_controls_clamp_what_they_read(self):
+        """A control whose bounds are only advisory writes a value the settings model refuses.
+
+        `min`/`max` on an `<input>` drive `:invalid` STYLING; `.value` still returns whatever
+        was typed. A section saved out of bounds leaves the plugin unloadable, so both numeric
+        controls clamp what they hand back.
+        """
+        js = _page_js(build_settings_html(_groups(), dark=False))
+
+        for control in ("sliderControl", "numberControl"):
+            start = js.index("function " + control)
+            body = js[start : js.index("\n  function ", start + 1)]
+            assert "Math.max" in body and "Math.min" in body, control
 
 
-class TestACategoryCarriesItsOwnActions:
-    """The AI category's "Settings" button: on that category's header, and nowhere else."""
+class TestTheGradingCategory:
+    """Settings that are not features are tabs of their category's window (ADR-041)."""
 
     @staticmethod
-    def _page() -> str:
-        return build_settings_html(
-            [("Reviewing", [_card("a")]), ("AI", [_card("smart_notes")])], dark=False
-        )
+    def _dialog(plugins):
+        """A settings dialog over ``plugins``, without Qt."""
+        import types
 
-    @staticmethod
-    def _section(html: str, key: str) -> str:
-        start = html.index(f'<section class="omnia-category" data-category="{key}"')
-        return html[start : html.index("</section>", start)]
-
-    def test_every_category_action_has_a_handler_on_the_dialog(self):
         from tests.gui.aqt_stubs import install_gui_stubs
 
         install_gui_stubs()
-        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
+        from omnia.gui.settings.dialog import SettingsDialog
 
-        for actions in CATEGORY_ACTIONS.values():
-            for op, name, _style in actions:
-                assert (
-                    op in HANDLERS
-                ), f"the {name} button sends {op!r} and nothing answers it"
-                assert callable(getattr(SettingsDialog, HANDLERS[op], None))
+        dialog = SettingsDialog.__new__(SettingsDialog)
+        dialog._manager = types.SimpleNamespace(plugins=lambda: plugins)
+        dialog.opened: list[str] = []
+        dialog._open_category_settings = dialog.opened.append
+        return dialog
 
-    def test_every_keyed_category_is_one_a_plugin_declares(self):
-        """Keyed by group NAME: a typo, or a group renamed on the plugin side, would drop the
-        button from the page with nothing to say so."""
+    def test_its_settings_window_follows_its_features_and_names_it(self):
+        html = build_settings_html(
+            [("Grading", [feature("typed_accuracy", group="Grading")])],
+            dark=False,
+            settings_categories={"Grading"},
+        )
+
+        assert html.count('data-action="category-settings" data-for="Grading"') == 2
+        assert html.index('data-pane="typed_accuracy"') < html.index(
+            'data-action="category-settings"'
+        )
+
+    def test_a_category_without_settings_sections_has_none(self):
+        assert 'data-action="category-settings"' not in build_settings_html(
+            _groups(), dark=False
+        )
+
+    def test_it_lists_only_its_features_never_its_settings(self):
         import omnia.plugins  # noqa: F401  (runs every @register)
+        from omnia.core.manager import group_plugins
         from omnia.core.registry import get_registered
+        from omnia.gui.settings.categories import category_order
 
-        groups = {cls.group for cls in get_registered().values()}
+        plugins = [cls() for cls in get_registered().values()]
+        grouped = group_plugins(plugins, order=category_order())
+        html = build_settings_html(
+            [(name, [feature(p.id) for p in members]) for name, members in grouped],
+            dark=False,
+        )
+        panes = set(
+            re.findall(r'<section class="omnia-pane[^"]*" data-pane="([^"]+)"', html)
+        )
+        real = {p.id for p in plugins if p.group == "Grading" and not p.always_on}
 
-        assert set(CATEGORY_ACTIONS) <= groups, sorted(set(CATEGORY_ACTIONS) - groups)
+        assert "grading_status" not in panes and "display_interval" not in panes
+        assert real and real <= panes
 
-    def test_the_ai_category_offers_the_ai_settings_window(self):
-        assert [op for op, _n, _s in CATEGORY_ACTIONS["AI"]] == ["ai-settings"]
+    def test_pressing_it_opens_that_categorys_window(self):
+        from omnia.plugins.display_interval import DisplayIntervalPlugin
+        from omnia.plugins.grading_status import GradingStatusPlugin
 
-    def test_it_renders_in_its_category_header(self):
-        ai = self._section(self._page(), "ai-1")
-        head = ai[ai.index('<div class="omnia-cat-head">') : ai.index("omnia-cards")]
+        dialog = self._dialog([GradingStatusPlugin(), DisplayIntervalPlugin()])
 
-        assert 'data-action="ai-settings"' in head
-        assert "omnia-cat-actions" in head
-        assert "Settings" in head
+        dialog._on_category_settings({"category": "Grading"})
 
-    def test_it_renders_only_there(self):
-        html = self._page()
-        landing = html[html.index('id="omnia-landing"') :]
-        landing = landing[: landing.index("</section>")]
+        assert dialog.opened == ["Grading"]
 
-        assert html.count('data-action="ai-settings"') == 1
-        assert 'data-action="ai-settings"' not in landing
-        assert 'data-action="ai-settings"' not in self._section(html, "reviewing-0")
+    def test_a_category_with_no_sections_opens_nothing(self):
+        from omnia.plugins.grading_status import GradingStatusPlugin
 
-    def test_a_category_without_actions_renders_no_container(self):
-        assert "omnia-cat-actions" not in self._section(self._page(), "reviewing-0")
+        dialog = self._dialog([GradingStatusPlugin()])
 
-    def test_no_tile_contains_a_button(self):
-        """A tile IS a <button>; a button inside it is invalid and splits the tile in two."""
-        html = self._page()
+        dialog._on_category_settings({"category": "Reviewing"})
 
-        for tile in re.findall(
-            r'<button type="button" class="omnia-tile.*?</button>', html, re.S
-        ):
-            assert "<button" not in tile[len("<button") :], tile
+        assert dialog.opened == []
 
-    def test_it_is_bound_by_the_same_handler_as_the_header_actions(self):
-        # settings.js binds every [data-action] — so a button that wears it needs no JS of its
-        # own, and one that did not would be inert.
-        js = _page_js(self._page())
+    def test_the_page_sends_the_category_with_the_op(self):
+        js = _page_js(build_settings_html(_groups(), dark=False))
+        start = js.index("function activate(")
+        handler = js[start : js.index("\n  }\n", start)]
 
-        assert 'querySelectorAll("[data-action]")' in js
+        assert 'getAttribute("data-for")' in handler
 
-    def test_pressing_it_opens_the_window_with_the_config(self, monkeypatch):
+
+class TestOmniasWindowsOpenFromTheDialog:
+    def test_ai_settings_opens_with_the_config(self, monkeypatch):
         import types
 
         from tests.gui.aqt_stubs import install_gui_stubs
@@ -1035,27 +587,21 @@ class TestACategoryCarriesItsOwnActions:
 
         assert redraws == ["vi"]
 
-    def test_the_header_row_is_unchanged(self):
-        header = build_settings_html([], dark=False)
-        header = header[: header.index('id="omnia-landing"')]
 
-        assert 'data-action="sync"' in header
-        assert 'data-action="ai-settings"' not in header
+class TestTheSamplesEntryOpensTheLibrary:
+    """The Sample Library has no pane: the Samples entry in its category opens it (ADR-040)."""
 
+    def test_it_sits_in_the_samples_category_with_no_switch(self):
+        html = build_settings_html(_groups(), dark=False)
+        side = html[html.index('<aside class="omnia-side"') : html.index("</aside>")]
 
-class TestTheSamplesButtonOpensTheLibrary:
-    """The Sample Library has no card: the header's Samples button opens it (ADR-040)."""
-
-    def test_it_sits_on_the_header_before_sync_and_no_tile_holds_it(self):
-        html = build_settings_html([("Reviewing", [_card("auto_flip")])], dark=False)
-        header = html[: html.index('id="omnia-landing"')]
-
-        assert 'data-action="sample-library"' in header
-        assert header.index('data-action="sample-library"') < header.index(
-            'data-action="sync"'
+        assert 'data-action="sample-library" data-for="Samples &amp; study"' in side
+        assert side.index(">Samples &amp; study<") < side.index(
+            'data-action="sample-library"'
         )
+        assert 'data-pane="sample_library"' not in html
 
-    def test_the_grid_has_no_samples_category_left(self):
+    def test_the_grid_has_no_samples_feature_left(self):
         import omnia.plugins  # noqa: F401 - registers every plugin
         from omnia.core.manager import group_plugins
         from omnia.core.registry import FEATURE_REGISTRY
@@ -1063,7 +609,7 @@ class TestTheSamplesButtonOpensTheLibrary:
         groups = group_plugins([cls() for cls in FEATURE_REGISTRY.values()])
         assert "Samples & study" not in [name for name, _ in groups]
 
-    def test_the_button_opens_the_librarys_own_window(self):
+    def test_the_entry_opens_the_librarys_own_window(self):
         import types
 
         from tests.gui.aqt_stubs import install_gui_stubs
@@ -1096,255 +642,6 @@ class TestTheSamplesButtonOpensTheLibrary:
 
         dialog._on_sample_library({})
         assert opened == []
-
-
-class TestTheGradingCategoryOpensItsSettingsWindow:
-    """Settings that are not features are tabs of their category's window (ADR-041)."""
-
-    @staticmethod
-    def _page(settings_categories=("Grading",)) -> str:
-        return build_settings_html(
-            [
-                ("Reviewing", [_card("a")]),
-                ("Grading", [_card("typed_accuracy")]),
-                ("AI", [_card("smart_notes")]),
-            ],
-            dark=False,
-            settings_categories=settings_categories,
-        )
-
-    @staticmethod
-    def _section(html: str, key: str) -> str:
-        start = html.index(f'<section class="omnia-category" data-category="{key}"')
-        return html[start : html.index("</section>", start)]
-
-    @staticmethod
-    def _dialog(plugins):
-        """A settings dialog over ``plugins``, without Qt."""
-        import types
-
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.gui.settings.dialog import SettingsDialog
-
-        dialog = SettingsDialog.__new__(SettingsDialog)
-        dialog._manager = types.SimpleNamespace(plugins=lambda: plugins)
-        dialog.opened: list[str] = []
-        dialog._open_category_settings = dialog.opened.append
-        return dialog
-
-    def test_the_button_is_the_category_settings_action(self):
-        op, label, _style = CATEGORY_SETTINGS_ACTION
-
-        assert op == "category-settings"
-        assert (label, label.vi) == ("Settings", "Cài đặt")
-
-    def test_it_renders_in_the_grading_header_and_nowhere_else(self):
-        html = self._page()
-        grading = self._section(html, "grading-1")
-        head = grading[: grading.index("omnia-cards")]
-        landing = html[html.index('id="omnia-landing"') :]
-        landing = landing[: landing.index("</section>")]
-
-        assert html.count('data-action="category-settings"') == 1
-        assert 'data-action="category-settings" data-for="Grading"' in head
-        assert 'data-action="category-settings"' not in landing
-        for other in ("reviewing-0", "ai-2"):
-            assert 'data-action="category-settings"' not in self._section(html, other)
-
-    def test_a_category_without_settings_sections_has_none(self):
-        assert 'data-action="category-settings"' not in self._page(())
-
-    def test_it_reads_vietnamese_in_vietnamese(self):
-        from omnia.core import i18n
-
-        i18n.set_language("vi")
-
-        head = self._section(self._page(), "grading-1")
-        assert "Cài đặt" in head[: head.index("omnia-cards")]
-
-    def test_it_is_wired_in_the_handlers_and_the_old_button_is_gone(self):
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
-
-        assert HANDLERS["category-settings"] == "_on_category_settings"
-        assert callable(getattr(SettingsDialog, "_on_category_settings", None))
-        assert "grading-status" not in HANDLERS
-
-    def test_pressing_it_opens_that_categorys_window(self):
-        from omnia.plugins.display_interval import DisplayIntervalPlugin
-        from omnia.plugins.grading_status import GradingStatusPlugin
-
-        dialog = self._dialog([GradingStatusPlugin(), DisplayIntervalPlugin()])
-
-        dialog._on_category_settings({"category": "Grading"})
-
-        assert dialog.opened == ["Grading"]
-
-    def test_a_category_with_no_sections_opens_nothing(self):
-        from omnia.plugins.grading_status import GradingStatusPlugin
-
-        dialog = self._dialog([GradingStatusPlugin()])
-
-        dialog._on_category_settings({"category": "Reviewing"})
-
-        assert dialog.opened == []
-
-    def test_the_page_sends_the_category_with_the_op(self):
-        js = _page_js(self._page())
-        start = js.index('querySelectorAll("[data-action]")')
-        handler = js[start : js.index("});\n  });", start)]
-
-        assert 'getAttribute("data-for")' in handler
-        # An action answered with a panel payload still has it drawn in place.
-        assert "openConfig(payload, button)" in handler
-
-    def test_the_grading_category_shows_and_counts_only_its_features(self):
-        import omnia.plugins  # noqa: F401  (runs every @register)
-        from omnia.core.manager import group_plugins
-        from omnia.core.registry import get_registered
-        from omnia.gui.settings.categories import category_order
-
-        features = [cls() for cls in get_registered().values()]
-        grouped = group_plugins(features, order=category_order())
-        real = sorted(
-            p.id for p in features if p.group == "Grading" and not p.always_on
-        )
-        html = build_settings_html(
-            [(name, [_card(p.id) for p in members]) for name, members in grouped],
-            dark=False,
-        )
-        key = category_key("Grading", [name for name, _ in grouped])
-        shown = re.findall(
-            r'class="omnia-card[^"]*" data-id="([^"]+)"', self._section(html, key)
-        )
-        total = re.search(rf'data-category="{key}" data-total="(\d+)"', html)
-
-        assert "grading_status" not in shown
-        assert "display_interval" not in shown
-        assert sorted(shown) == real and real
-        assert total and int(total.group(1)) == len(real)
-
-
-class TestTheConfigPanelIsReachable:
-    """The panel is a third view of this page, so the page has to carry it and wire it."""
-
-    @staticmethod
-    def _page() -> str:
-        return build_settings_html(
-            [("Reviewing", [_card("a")]), ("AI", [_card("b")])], dark=False
-        )
-
-    def test_the_panel_ships_in_the_document(self):
-        # Built once in the markup and filled by JS, so a new plugin needs no markup of its own.
-        html = self._page()
-
-        for handle in (
-            'id="omnia-config"',
-            'id="omnia-config-fields"',
-            'id="omnia-config-name"',
-            "omnia-config-save",
-            "omnia-config-cancel",
-            "omnia-config-back",
-        ):
-            assert handle in html, handle
-
-    def test_the_js_renders_every_control_the_payload_can_ask_for(self):
-        # Python decides which control a field gets; a name it can produce and this page cannot
-        # draw is a settings row that silently is not there.
-        from omnia.gui.settings.config_panel import CONTROLS
-
-        js = _page_js(self._page())
-        for control in CONTROLS:
-            assert f"{control}:" in js or f'"{control}"' in js, control
-
-    def test_both_numeric_controls_clamp_what_they_read(self):
-        """A control whose bounds are only advisory writes a value the settings model refuses.
-
-        `min`/`max` on an `<input>` drive `:invalid` STYLING; `.value` still returns whatever
-        was typed. `sliderControl` clamped from the start and `numberControl` did not, and the
-        widest-bounded fields (`word_lookup.port`, `overdue_guard.force_again_after_days`) are
-        exactly the ones the slider-step rule sends to the number box. Python refuses such a
-        save now, but a control that cannot produce the value is the half that keeps the panel
-        from arguing with the person using it.
-        """
-        js = _page_js(self._page())
-
-        for control in ("sliderControl", "numberControl"):
-            start = js.index("function " + control)
-            body = js[start : js.index("\n  function ", start + 1)]
-            assert "Math.max" in body and "Math.min" in body, (
-                control + " reads its input without clamping it to the field's bounds"
-            )
-
-    def test_the_save_op_has_a_handler(self):
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
-
-        assert "save-config" in HANDLERS
-        assert callable(getattr(SettingsDialog, HANDLERS["save-config"], None))
-
-    def test_the_page_sends_exactly_the_ops_the_dialog_answers(self):
-        # Both directions. An op the page sends that nothing answers is an inert control;
-        # a handler nothing sends is dead weight that reads as a feature.
-        import re
-
-        from tests.gui.aqt_stubs import install_gui_stubs
-
-        install_gui_stubs()
-        from omnia.gui.settings.dialog import HANDLERS
-
-        js = _page_js(self._page())
-        sent = set(re.findall(r'send\(\s*"([a-z-]+)"', js))
-        # `send(button.getAttribute("data-action"), …)` covers the header actions, which are
-        # checked against HANDLERS by TestEveryTileIsWiredToSomething.
-        assert sent, "no literal op found in the page JS"
-        assert sent <= set(HANDLERS), sorted(sent - set(HANDLERS))
-
-    def test_the_panel_back_is_not_swept_up_by_the_landing_handler(self):
-        # It wears .omnia-back for the same look but must return to the CATEGORY. Binding the
-        # generic handler to it would send the reader to the landing instead, losing their place.
-        js = _page_js(self._page())
-
-        assert ".omnia-back:not(.omnia-config-back)" in js
-
-
-class TestTheCategoryHandleMatchesTheMarkup:
-    """The handle carries a POSITION, so it has to come from what was actually rendered."""
-
-    def test_it_matches_the_rendered_section(self):
-        import re
-
-        groups = [("Reviewing", [_card("a")]), ("AI", [_card("b")])]
-        html = build_settings_html(groups, dark=False)
-        rendered = [name for name, _ in groups]
-
-        for name in rendered:
-            key = category_key(name, rendered)
-            assert f'data-category="{key}"' in html, (name, key)
-        # And nothing else claims to be a category.
-        assert set(
-            re.findall(r'class="omnia-category" data-category="([^"]+)"', html)
-        ) == {category_key(name, rendered) for name in rendered}
-
-    def test_a_group_with_no_plugins_shifts_the_ones_after_it(self):
-        # `group_plugins` drops an empty group, so the configured order and the rendered one are
-        # different lists. Deriving the handle from the configured order would point Back at a
-        # category that is not on the page — on exactly the installs where a feature is absent.
-        full = ["Reviewing", "Grading", "AI"]
-        without_grading = ["Reviewing", "AI"]
-
-        assert category_key("AI", full) != category_key("AI", without_grading)
-        assert category_key("AI", without_grading).endswith("-1")
-
-    def test_an_unrendered_group_does_not_raise(self):
-        # Nothing can open its panel anyway — it has no card to press.
-        assert category_key("Nowhere", ["Reviewing"]) == "nowhere-1"
 
 
 _DOM_STUB = """

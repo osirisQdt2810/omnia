@@ -125,3 +125,23 @@ body.omnia-dark {
   --easy: #93c5fd;  --easy-rgb: 147, 197, 253;
   --grade-ink: #141416;
 }
+
+/* Feature hues: identity only — a feature's icon tile, and later its preview's tint. Never the
+   colour of a control: every switch, slider and primary button is --accent, in every pane. Set
+   by data-hue on the element that wears it (gui/settings/categories.FEATURE_STYLES). */
+[data-hue="indigo"]  { --hue: #5b6ef5; --hue-rgb: 91, 110, 245; }
+[data-hue="coral"]   { --hue: #e5484d; --hue-rgb: 229, 72, 77; }
+[data-hue="teal"]    { --hue: #0d9488; --hue-rgb: 13, 148, 136; }
+[data-hue="orange"]  { --hue: #ea6c0a; --hue-rgb: 234, 108, 10; }
+[data-hue="rose"]    { --hue: #db2777; --hue-rgb: 219, 39, 119; }
+[data-hue="sky"]     { --hue: #0284c7; --hue-rgb: 2, 132, 199; }
+[data-hue="green"]   { --hue: #16a34a; --hue-rgb: 22, 163, 74; }
+[data-hue="amber"]   { --hue: #d97706; --hue-rgb: 217, 119, 6; }
+[data-hue="slate"]   { --hue: #64748b; --hue-rgb: 100, 116, 139; }
+[data-hue="violet"]  { --hue: #7c3aed; --hue-rgb: 124, 58, 237; }
+[data-hue="fuchsia"] { --hue: #c026d3; --hue-rgb: 192, 38, 211; }
+[data-hue="ochre"]   { --hue: #a16207; --hue-rgb: 161, 98, 7; }
+[data-hue="emerald"] { --hue: #059669; --hue-rgb: 5, 150, 105; }
+[data-hue="cyan"]    { --hue: #0891b2; --hue-rgb: 8, 145, 178; }
+[data-hue="grey"]    { --hue: #6b7280; --hue-rgb: 107, 114, 128; }
+[data-hue="blue"]    { --hue: #2563eb; --hue-rgb: 37, 99, 235; }

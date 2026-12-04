@@ -26,7 +26,8 @@ although you had nearly forgotten it. Overdue Guard caps the grade of such a car
 
 ## Where
 
-- *Tools → Omnia* → the **Grading** tile → **Overdue Guard** → switch it on → *Configure…*.
+- *Tools → Omnia* → **Overdue Guard** in the sidebar, under **Grading**. Its switch is at the
+  top right of its page, and its settings are below it.
 - It has no button of its own: it acts in the reviewer when you answer an overdue card.
 - With **Grading Status** on, the reviewer label tells you before you answer, for example
   *→ Hard by Overdue Guard*.

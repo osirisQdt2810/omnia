@@ -35,9 +35,8 @@ the sample is installed, and you can turn it on for any other note type in the S
 
 ## Where
 
-- *Tools → Omnia* → **Samples** at the top of the window → select **Interview Speaking** → the
-  **Note type features** tab → **Conversation View**. Its settings are there; **Details →** opens
-  this guide.
+- *Tools → Omnia* → **Samples** in the sidebar → select **Interview Speaking** → the **Note type
+  features** tab → **Conversation View**. Its settings are there; **Details →** opens this guide.
 - It has no switch of its own among the features: it is on or off per note type.
 - In the reviewer: a 💬 button **in the card**, where the card's template keeps a place for it,
   level with that row (on Interview Speaking cards, the right end of the top row of chips). On a

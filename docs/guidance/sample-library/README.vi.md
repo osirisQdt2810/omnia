@@ -30,7 +30,7 @@ một bộ chạy được ngay mà không cần giải thích nó được làm
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Mẫu**, ở đầu cửa sổ cạnh **Đồng bộ**.
+- *Tools → Omnia* → **Mẫu** ở thanh bên, trong mục **Mẫu & cách học**.
 - Thư viện luôn có sẵn: nó không có công tắc và không phải một trong các tính năng bạn bật. Nó không
   thêm gì vào menu của Anki.
 - Không gì trong bộ sưu tập của bạn thay đổi cho tới khi bạn nhấn **Cài**, **Cập nhật** hoặc **Đánh
@@ -54,7 +54,7 @@ Thay đổi note type là một bước: *Edit → Undo* ngay sau khi cài sẽ 
 
 Cài **AnkiVocabulary**:
 
-1. Trong *Tools → Omnia*, nhấn **Mẫu** ở đầu cửa sổ.
+1. Trong *Tools → Omnia*, nhấn **Mẫu** ở thanh bên.
 2. Chọn **AnkiVocabulary** rồi nhấn **Cài**. Đọc phần tóm tắt rồi xác nhận.
 3. Khởi động lại Anki, để Smart Notes nhận các công cụ phụ trợ của mẫu.
 4. Bật **Smart Notes** và **Memory Stages**, và thiết lập một nhà cung cấp trong
@@ -80,7 +80,7 @@ Cài **AnkiVocabulary**:
 | **Một note type khác đang dùng tên này** | Bạn có một note type trùng tên, nhưng field hoặc loại thẻ của nó khác với mẫu (ví dụ một note type bạn tự dựng). Rê chuột lên trạng thái để xem chi tiết. | **Cài**, rồi chọn giữa cập nhật nó và cài một bản sao. |
 | **Sắp có** | Đang được chuẩn bị; bạn đọc được hướng dẫn của nó, nhưng chưa có gì để cài. | chưa có gì |
 
-**EN / VI** cũng chính là công tắc **EN | VI** cạnh **Đồng bộ** ở đầu trang cài đặt của Omnia: hướng
+**EN / VI** cũng chính là công tắc **EN | VI** ở cuối thanh bên trong cài đặt của Omnia: hướng
 dẫn học và phần còn lại của Omnia đổi cùng lúc, và lựa chọn này đi theo bộ sưu tập sang các máy tính
 khác của bạn. Mẫu không có hướng dẫn tiếng Việt sẽ hiện bản tiếng Anh, kèm một dòng ghi chú phía trên.
 
@@ -181,6 +181,6 @@ luôn.
 |---|---|
 | Danh sách trống | Các mẫu không đi kèm bản Omnia của bạn. Cài lại Omnia. |
 | Bản riêng của bạn của một mẫu hiện "Một note type khác đang dùng tên này" | Có ít nhất một field hoặc loại thẻ bị thiếu hoặc đặt tên khác, kể cả chỉ khác chữ hoa (*Word Web* không phải *wordweb*). So các tên trong *Tools → Manage Note Types* với hướng dẫn của mẫu, hoặc nhấn **Cài** và chọn cập nhật (field của bạn được giữ, field còn thiếu được thêm) hoặc bản sao. |
-| Các field của mẫu vẫn trống sau khi thêm note | Kiểm tra Smart Notes đang bật và đã thiết lập một nhà cung cấp (*Tools → Omnia → Smart Notes → Thiết lập…*). Nếu thư viện hiện **Máy tính này thiếu công cụ của mẫu**, nhấn **Cài công cụ**, rồi khởi động lại Anki. |
+| Các field của mẫu vẫn trống sau khi thêm note | Kiểm tra Smart Notes đang bật và đã thiết lập một nhà cung cấp (*Tools → Omnia → Smart Notes → Mở Smart Notes…*). Nếu thư viện hiện **Máy tính này thiếu công cụ của mẫu**, nhấn **Cài công cụ**, rồi khởi động lại Anki. |
 | Bạn lỡ chọn Cập nhật | Dùng *Edit → Undo* ngay. Công cụ và vai trò thẻ không nằm trong bước hoàn tác; các phiên bản công cụ trước của bạn nằm trong các file `.bak`. |
 | Bạn muốn bắt đầu lại từ đầu | Cài thành bản sao, thử nó trên một profile phụ, hoặc xóa note type bản sao sau đó trong *Tools → Manage Note Types*. |

@@ -70,7 +70,7 @@ class SampleLibraryPlugin(FeaturePlugin):
         "the other fields from the word alone.\n"
         "\n"
         "**Tips**\n"
-        "- Open it with the Samples button at the top of Omnia's settings.\n"
+        "- Open it with Samples in the sidebar of Omnia's settings.\n"
         "- A sample can bring features for its note type, such as Conversation View: "
         "switch them on per note type under Note type features.",
         "**Đây là gì**\n"
@@ -88,15 +88,15 @@ class SampleLibraryPlugin(FeaturePlugin):
         "còn lại chỉ từ chính từ đó.\n"
         "\n"
         "**Mẹo**\n"
-        "- Mở thư viện bằng nút Mẫu ở đầu cửa sổ cài đặt của Omnia.\n"
+        "- Mở thư viện bằng mục Mẫu ở thanh bên của cài đặt Omnia.\n"
         "- Một mẫu có thể kèm tính năng cho note type của nó, như Conversation View: bật "
         "chúng theo từng note type trong mục Tính năng của note type.",
     )
     usage = Text(
-        "Press Samples at the top of Omnia's settings, pick a sample on the left and "
-        "press Install; its study guide is on the right.",
-        "Nhấn Mẫu ở đầu cửa sổ cài đặt của Omnia, chọn một mẫu bên trái rồi nhấn Cài; "
-        "hướng dẫn học của mẫu nằm bên phải.",
+        "Press Samples in the sidebar, pick a sample on the left and press Install; its "
+        "study guide is on the right.",
+        "Nhấn Mẫu ở thanh bên, chọn một mẫu bên trái rồi nhấn Cài; hướng dẫn học của mẫu "
+        "nằm bên phải.",
     )
     guide = "sample-library"
     order = 70

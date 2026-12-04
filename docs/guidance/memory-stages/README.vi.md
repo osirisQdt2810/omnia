@@ -62,7 +62,8 @@ Nên biết:
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Ôn tập** → **Memory Stages** → bật công tắc → *Thiết lập…*.
+- *Tools → Omnia* → **Memory Stages** ở thanh bên, trong mục **Ôn tập**. Bật công tắc ở góc trên
+  bên phải trang của nó; **Mở Memory Stages…** mở cửa sổ cài đặt của nó.
 
 Cửa sổ cài đặt có ba phần:
 
@@ -87,8 +88,8 @@ Trợ giúp chỉ cách một cú nhấn:
   trong cấu hình của Omnia.
 
 **EN / VI** đổi ngôn ngữ của Omnia giữa tiếng Anh và tiếng Việt: cửa sổ này, phần giải thích của nó
-và phần còn lại của Omnia đổi cùng lúc. Đây cũng chính là công tắc **EN | VI** cạnh **Đồng bộ** ở đầu
-trang cài đặt của Omnia, và lựa chọn này đi theo bộ sưu tập sang các máy tính khác của bạn.
+và phần còn lại của Omnia đổi cùng lúc. Đây cũng chính là công tắc **EN | VI** ở cuối thanh bên
+trong cài đặt của Omnia, và lựa chọn này đi theo bộ sưu tập sang các máy tính khác của bạn.
 
 Giá trị được hiện bằng đơn vị quen thuộc:
 
@@ -287,7 +288,7 @@ S vẫn là 30 ngày ở mọi dòng; chỉ R thay đổi. Các giá trị R nà
 cho thẻ không có giá trị decay) R giảm nhanh hơn: khoảng 0.82 sau hai tháng và 0.64 sau sáu tháng.
 
 Mọi ngưỡng đều là **giá trị khởi đầu**. Học với giá trị mặc định vài tuần, rồi chỉnh chúng trong
-*Thiết lập…*: ví dụ, nếu thẻ transfer có vẻ quá khó, tăng **Giai đoạn transfer: stability tối thiểu**
+cửa sổ cài đặt của nó: ví dụ, nếu thẻ transfer có vẻ quá khó, tăng **Giai đoạn transfer: stability tối thiểu**
 (chẳng hạn từ 21 lên 30 ngày); nếu những note bạn biết rõ cứ bị hỏi kiểu chọn đáp án, giảm **Hỏi có
 gợi ý từ khả năng nhớ**. Nhấn vào tên cài đặt trước để xem nó sẽ thay đổi điều gì.
 
@@ -684,7 +685,7 @@ một.
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không có gì bị khóa cả | Kiểm tra note type có trong danh sách và các template quan hệ của nó được đặt là Relation, và ô của plugin đang bật. Thẻ quan hệ bạn tự tạm ngưng, hoặc thẻ bạn đã học rồi, không bao giờ bị khóa. |
+| Không có gì bị khóa cả | Kiểm tra note type có trong danh sách và các template quan hệ của nó được đặt là Relation, và Memory Stages đang bật trong cài đặt của Omnia (dòng của nó ở trang tổng quan cho biết điều đó). Thẻ quan hệ bạn tự tạm ngưng, hoặc thẻ bạn đã học rồi, không bao giờ bị khóa. |
 | Quá nhiều hoặc quá ít thẻ quan hệ được mở khóa | Giảm hoặc tăng **Số từ mở khóa mỗi ngày**, hoặc hai ngưỡng **Mở khóa thẻ quan hệ: …**. Nhớ rằng độ vững của note lấy từ thẻ truth: nếu thẻ đó còn mới, thẻ core yếu nhất sẽ quyết định thay. |
 | Một note cứ ở "meaning" dù bạn đã biết nó | Xem thẻ truth của nó trong Browser: nếu gần đây bạn trả lời sai, nó vẫn đang relearning, hoặc stability của nó vẫn còn thấp. Những thẻ rảnh tay được Auto Flip chấm điểm không được tính khi đã có một thẻ truth được ôn. |
 | Những thẻ bạn tưởng có hôm nay lại không thấy | Chúng bị giữ lại vì hôm nay note đang lung lay; ngày mai chúng quay lại. *Browser → tìm "is:buried"* liệt kê chúng. |

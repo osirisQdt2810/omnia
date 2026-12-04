@@ -27,7 +27,7 @@ lost by the time you open Anki. Smart Notes then writes the rest of the card.
 
 ## Where
 
-- Install: *Tools → Omnia* → **AI** → **Smart Notes** → *Configure…* → **⚙ Options** →
+- Install: *Tools → Omnia* → **Smart Notes** → **Open Smart Notes…** → **⚙ Options** →
   **Integrations**.
 - Each clipper's own page:
   [Omnia Web Clipper](https://github.com/osirisQdt2810/omnia-web-clipper) ·

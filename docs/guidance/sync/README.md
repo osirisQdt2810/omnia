@@ -13,7 +13,7 @@ and your Omnia settings, without AnkiWeb or export files.
 
 ## Where
 
-*Tools → Omnia* → the **Sync** button in the header row. The window has two halves:
+*Tools → Omnia* → **Sync** at the end of the sidebar, under **Omnia**. The window has two halves:
 
 - **This computer**: the sharing switch, this computer's **ID** (eleven digits) and **Access
   code** (nine digits), each with **Copy**, and **New code**.

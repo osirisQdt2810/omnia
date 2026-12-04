@@ -21,7 +21,7 @@ lập chúng.
 
 | Để… | Vào |
 |---|---|
-| Mở cửa sổ | *Tools → Omnia* → ô **AI** → **Cài đặt** (góc trên bên phải, cạnh tên mục) |
+| Mở cửa sổ | *Tools → Omnia* → **Cài đặt** ở thanh bên, trong mục **AI** |
 | Mở từ Smart Notes | Cửa sổ Smart Notes → **⚙ Tùy chọn** → **Cài đặt ↗** (mở ngay tab **🔑 Key**) |
 | Cài một engine chạy trên máy từ Smart Notes | **⚙ Tùy chọn → Nâng cao** → **Runtime cục bộ** → **Mở Cài đặt ↗** |
 

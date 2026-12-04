@@ -21,6 +21,43 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Settings window: a sidebar, an overview with status lines, and a pane per feature
+
+**What:** Omnia's settings window is a sidebar beside one view at a time (UI_DESIGN §3, phase UI-2).
+The sidebar lists every feature by category with its own icon and hue (`FEATURE_STYLES` in
+`gui/settings/categories.py`) and a dot for on/failed, then each category's windows (AI Settings,
+Grading Settings, and Samples, which moved here from the header) and Omnia's own (Sync), with
+EN | VI at its foot. The **Overview** replaces the landing tiles and category views: one row per
+feature with its switch and a status line built from its settings
+(`page/status_lines.StatusLines`, gui-side), its description while it is off, the failure in words when it could not start, and a running job's bar and Stop. Each
+feature has a **pane**: icon, category, name with the (i) popover, description, Guide, a master
+switch with its state in a word, an off strip with **Turn on**, then its form (declared fields, now
+fetched by the new `open-pane` op), or a button to its own window, or "no options". **Search**
+(Ctrl/⌘+F) looks through feature names, windows and setting labels baked in as JSON; Enter opens
+the first hit and highlights its row. The window opens at 920×680 (min 760×560,
+`WebDialog(minimum=…)`), its title follows the pane, and it reopens on the last pane (kept in
+Anki's per-profile state, `mw.pm.profile`, never synced). **Samples** opens the Sample Library
+(`sample-library` op) without a switch. The tokens gained the hue table.
+**Why:** Every feature was three clicks away behind identical tiles, the landing said nothing about
+how anything was set up, and each feature's panel looked like every other. The sidebar keeps every
+feature one click away and always shows where you are; the overview says how each one is set up.
+**Files:** `gui/settings/page/` (new: `entries`, `markup`, `sidebar`, `overview`, `panes`,
+`search`, `status_lines`); `gui/settings/{html,dialog,categories,config_panel}.py`;
+`gui/settings/web/{settings.html,settings.css,01-page,02-tips,05-form,06-search,07-panel}.js`
+(`06-panel.js` became `07-panel.js`); `gui/settings/category_window/web/window.css`;
+`gui/web/tokens.css`; `gui/web_dialog.py`; guides EN + VI and their screenshots, `docs/guide.md`
+§2, `README.md`; tests under `tests/gui/settings/` (new `page/`, `test_dialog.py`,
+`test_shell_script.py`), `tests/i18n/i18n_collect.py`.
+**How to verify:** `pytest tests/gui/settings tests/i18n -q`; the smoke harness step "AutoFlip deck /
+CustomPrompt / Settings dialogs". In Anki: Tools → Omnia; pick a feature in the sidebar, flip its
+switch, type in Search settings.
+**Notes / rollback:** No stored key changed; the only new state is `omnia.settings.pane` in Anki's
+profile. Op `open-pane` was added (`configure` stays as its alias); the Samples entry
+sends the `sample-library` op the header button had (ADR-040). Changes still wait for Save
+(instant apply is UI-4).
+
+---
+
 ## 2026-12-04 — Voice Answer works on every note type (ADR-043)
 
 **What:** Voice Answer compares a spoken answer with the right field on any note type. Each note type

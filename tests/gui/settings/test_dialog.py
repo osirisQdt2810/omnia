@@ -1,0 +1,229 @@
+"""The settings window's Qt glue: opening a pane, its title and size, and the pane it reopens on.
+
+No Qt here: each dialog is built with ``__new__`` and the fields its methods read, as the other
+settings-dialog tests do.
+"""
+
+from __future__ import annotations
+
+import types
+
+import pytest
+
+from tests.gui.aqt_stubs import install_gui_stubs
+
+install_gui_stubs()
+
+from omnia.core.plugin import ConfigField, FeaturePlugin  # noqa: E402
+from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
+from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
+
+
+class _Fields(FeaturePlugin):
+    id = "auto_flip"
+    name = "Auto Flip"
+    group = "Reviewing"
+
+    def config_schema(self, repo=None) -> list[ConfigField]:
+        return [ConfigField("delay", "Delay", "float", 3.0)]
+
+
+class _Window(FeaturePlugin):
+    id = "smart_notes"
+    name = "Smart Notes"
+    group = "AI"
+
+    def has_custom_config_dialog(self) -> bool:
+        return True
+
+
+class _Repo:
+    def __init__(self) -> None:
+        self.sections: dict = {}
+
+    def feature_settings(self, _plugin_id: str):
+        return None
+
+    def raw_section(self, section: str) -> dict:
+        return dict(self.sections.get(section, {}))
+
+    def is_enabled(self, _plugin_id: str) -> bool:
+        return True
+
+
+@pytest.fixture
+def profile(monkeypatch) -> dict:
+    """Anki's per-profile state, as ``mw.pm.profile`` holds it."""
+    import aqt
+
+    state: dict = {}
+    monkeypatch.setattr(
+        aqt, "mw", types.SimpleNamespace(pm=types.SimpleNamespace(profile=state))
+    )
+    return state
+
+
+@pytest.fixture
+def dialog(monkeypatch):
+    window = SettingsDialog.__new__(SettingsDialog)
+    window._manager = types.SimpleNamespace(
+        plugins=lambda: [_Fields(), _Window()],
+        config=_Repo(),
+        is_active=lambda _id: True,
+    )
+    window._pane = ""
+    window.titles = []
+    window.setWindowTitle = window.titles.append
+    monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
+    return window
+
+
+class TestOpeningAPane:
+    def test_it_is_routed(self):
+        assert HANDLERS["open-pane"] == "_on_open_pane"
+        assert HANDLERS["configure"] == "_on_configure"  # kept as its alias
+
+    def test_a_feature_with_settings_answers_its_form_and_titles_the_window(
+        self, dialog, profile
+    ):
+        payload = dialog._on_open_pane({"id": "auto_flip"})
+
+        assert payload["id"] == "auto_flip"
+        assert [field["key"] for field in payload["fields"]] == ["delay"]
+        assert dialog.titles == ["Omnia — Auto Flip"]
+        assert profile == {"omnia.settings.pane": "auto_flip"}
+
+    def test_a_feature_with_a_window_of_its_own_answers_nothing_and_opens_nothing(
+        self, dialog, profile
+    ):
+        opened: list = []
+        dialog._open_custom_dialog = opened.append
+
+        assert dialog._on_open_pane({"id": "smart_notes"}) == {}
+        assert opened == []
+        assert dialog.titles == ["Omnia — Smart Notes"]
+
+    @pytest.mark.parametrize("pane", ["", "gone", None])
+    def test_the_overview_or_an_unknown_id_goes_back_to_the_overview(
+        self, dialog, profile, pane
+    ):
+        dialog._pane = "auto_flip"
+
+        assert dialog._on_open_pane({"id": pane}) == {}
+        assert dialog.titles == ["Omnia — All-in-One Toolkit"]
+        assert profile == {"omnia.settings.pane": ""}
+
+
+class TestTheLastPane:
+    def test_it_is_kept_in_the_profile_and_read_back(self, profile):
+        settings_dialog._remember_pane("voice_answer")
+
+        assert profile == {"omnia.settings.pane": "voice_answer"}
+        assert settings_dialog._remembered_pane() == "voice_answer"
+
+    def test_without_a_profile_nothing_is_kept_and_the_overview_opens(
+        self, monkeypatch
+    ):
+        import aqt
+
+        monkeypatch.setattr(aqt, "mw", None)
+
+        settings_dialog._remember_pane("voice_answer")
+        assert settings_dialog._remembered_pane() == ""
+
+
+class TestTheWindow:
+    def test_it_opens_at_its_size_and_may_be_made_no_smaller_than_its_minimum(
+        self, monkeypatch, profile
+    ):
+        sized: dict = {}
+
+        def _web_dialog(self, parent=None, **kw):
+            sized.update(kw)
+
+        monkeypatch.setattr(settings_dialog.WebDialog, "__init__", _web_dialog)
+        monkeypatch.setattr(SettingsDialog, "_render", lambda self, view="": "")
+        manager = types.SimpleNamespace(
+            plugins=lambda: [], config=_Repo(), is_active=lambda _id: True
+        )
+
+        SettingsDialog(manager)
+
+        assert (sized["width"], sized["height"]) == (920, 680)
+        assert sized["minimum"] == (760, 560)
+
+    def test_it_reopens_on_the_pane_it_was_last_on(self, monkeypatch, profile):
+        profile["omnia.settings.pane"] = "auto_flip"
+        rendered: list = []
+        monkeypatch.setattr(
+            settings_dialog.WebDialog, "__init__", lambda self, parent=None, **kw: None
+        )
+        monkeypatch.setattr(
+            SettingsDialog, "_render", lambda self, view="": rendered.append(view) or ""
+        )
+        manager = types.SimpleNamespace(
+            plugins=lambda: [_Fields()], config=_Repo(), is_active=lambda _id: True
+        )
+
+        window = SettingsDialog(manager)
+
+        assert rendered == ["auto_flip"]
+        assert window._window_title() == "Omnia — Auto Flip"
+
+
+class TestEachFeaturesModel:
+    def test_it_carries_its_usage_guide_style_and_status_line(self):
+        from omnia.gui.settings.page import StatusLines
+
+        class _Plugin(FeaturePlugin):
+            id = "typed_accuracy"
+            group = "Grading"
+            usage = "Type the answer."
+            guide = "typed-accuracy"
+
+        shipped = {"typed-accuracy"}
+        window = types.SimpleNamespace(
+            _manager=types.SimpleNamespace(config=_Repo(), is_active=lambda _id: True),
+            _guide_catalog=types.SimpleNamespace(has=lambda slug: slug in shipped),
+            _status_lines=StatusLines(),
+        )
+        window._status_line = lambda plugin_id: SettingsDialog._status_line(
+            window, plugin_id
+        )
+
+        model = SettingsDialog._feature(window, _Plugin())
+
+        assert (model.usage, model.has_guide) == ("Type the answer.", True)
+        assert model.style.hue == "green"
+        assert model.status_line == "Pass mark 70%"
+        assert not model.custom
+
+        shipped.clear()
+        assert not SettingsDialog._feature(window, _Plugin()).has_guide
+
+    def test_a_window_of_its_own_is_marked_so_its_pane_offers_the_button(self):
+        window = types.SimpleNamespace(
+            _manager=types.SimpleNamespace(config=_Repo(), is_active=lambda _id: True),
+            _guide_catalog=types.SimpleNamespace(has=lambda slug: False),
+            _status_line=lambda plugin_id: "",
+        )
+
+        model = SettingsDialog._feature(window, _Window())
+
+        assert model.custom and model.configurable
+        assert model.style.hue == "violet"
+
+
+class TestAStateIsPushedWithItsLine:
+    def test_the_status_line_follows_a_save(self, dialog):
+        from omnia.gui.settings.page import StatusLines
+
+        dialog._status_lines = StatusLines()
+        saved = types.SimpleNamespace(dict=lambda: {"delay_question_seconds": 5.0})
+        dialog._manager.config.feature_settings = lambda _id: saved
+        pushed: list = []
+        dialog.eval_js = pushed.append
+
+        dialog._push_card_state("auto_flip")
+
+        assert '"line": "Question 5 s, answer 3 s \\u00b7 waits for audio"' in pushed[0]

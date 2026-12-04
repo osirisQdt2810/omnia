@@ -31,8 +31,9 @@ near miss is not graded like a blank.
 
 ## Where
 
-- *Tools → Omnia* → the **Grading** tile → **Typing Accuracy** → switch it on → *Configure…*.
-- The **Grade bands** row in *Configure…* is one track with three handles (**Again below**,
+- *Tools → Omnia* → **Typing Accuracy** in the sidebar, under **Grading**. Its switch is at the
+  top right of its page, and its settings are below it.
+- The **Grade bands** row on its page is one track with three handles (**Again below**,
   **Pass mark**, **Easy from**) and the four bands between them.
 - Under the track, the box beside each mark's name takes an exact value (`0.72` is fine; the
   handles move in steps of `0.05`).

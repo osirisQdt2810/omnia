@@ -31,8 +31,8 @@ suýt đúng không bị chấm như một câu bỏ trống.
 
 ## Ở đâu
 
-- *Tools → Omnia* → ô **Chấm điểm** → **Typing Accuracy** → bật công tắc → *Thiết lập…*.
-- Dòng **Các dải điểm** trong *Thiết lập…* là một thanh trượt với ba tay kéo (**Again khi dưới**,
+- *Tools → Omnia* → **Typing Accuracy** ở thanh bên, trong mục **Chấm điểm**. Công tắc ở góc trên bên phải trang của nó, các cài đặt nằm bên dưới.
+- Dòng **Các dải điểm** trên trang của nó là một thanh trượt với ba tay kéo (**Again khi dưới**,
   **Mốc đạt**, **Easy từ**) và bốn dải nằm giữa chúng.
 - Dưới thanh trượt, ô cạnh tên mỗi mốc nhận một giá trị chính xác (`0.72` cũng được; tay kéo nhích
   từng bước `0.05`).

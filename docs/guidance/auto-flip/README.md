@@ -3,7 +3,7 @@
 Auto Flip reviews for you, hands-free: it shows the question for a few seconds, turns the card
 over, and a few seconds later answers **Good**.
 
-![The Auto Flip card in Omnia's settings, with its (i) popover open](images/settings-card.png)
+![Auto Flip's page in Omnia's settings: its switch at the top, its settings below](images/settings-pane.png)
 
 ## What it does
 
@@ -37,14 +37,15 @@ over, and a few seconds later answers **Good**.
 
 ## Where
 
-- *Tools → Omnia* → the **Reviewing** tile → **Auto Flip** → switch it on → *Configure…*.
+- *Tools → Omnia* → **Auto Flip** in the sidebar, under **Reviewing**. Its switch is at the top
+  right of its page, and its settings are below it.
 - *Tools → Omnia · Auto-Flip (Ctrl+J)*: starts and pauses it while you review.
 - In the deck list, each deck's gear menu → **Omnia: Auto-Flip…**: delays for that deck only, or
   Auto Flip switched off in it.
 
 ## How to use
 
-1. Switch Auto Flip on, set the two delays in *Configure…* (3 seconds each by default) and press
+1. Switch Auto Flip on, set the two delays on its page (3 seconds each by default) and press
    **Save**.
 2. Start reviewing. Auto Flip starts **paused** every time Anki opens: press `Ctrl+J` (`Cmd+J` on
    macOS) to start it. Press it again to pause.
@@ -57,7 +58,7 @@ over, and a few seconds later answers **Good**.
    the global delays for this deck** and set the two delays, or untick **Auto-flip in this deck**
    to keep Auto Flip out of that deck.
 
-**Semi-auto** mode (*Mode* in *Configure…*) leaves the question to you: turn it over yourself with
+**Semi-auto** mode (*Mode* on its page) leaves the question to you: turn it over yourself with
 `Enter` or `Space`, and the answer is then graded Good after the answer delay.
 
 ## Example
@@ -102,7 +103,7 @@ plays a 3-second word, the back a 5-second sentence:
 >   grades from what you typed.
 > - **Mode** is one setting for every deck. A deck's gear menu changes only that deck's delays, or
 >   switches Auto Flip off there.
-> - A deck's own delays win over the ones in *Configure…*. A card studied in a filtered deck uses
+> - A deck's own delays win over the ones on Auto Flip's page. A card studied in a filtered deck uses
 >   its home deck's settings.
 
 ## Settings

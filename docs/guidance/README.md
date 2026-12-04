@@ -1,12 +1,12 @@
 # Guides
 
-How to use Omnia's features, step by step. In Omnia, the same guide opens from a feature's card:
-*Tools → Omnia* → its tile → the (i) on the card → **Details →**.
+How to use Omnia's features, step by step. In Omnia, the same guide opens from a feature's page:
+*Tools → Omnia* → the feature in the sidebar → **Guide** at the top right of its page.
 
-![Omnia's settings page: Reviewing, Grading, AI, Editing, Samples & study and Progress](images/settings-home.png)
+![Omnia's settings: the sidebar lists every feature; the overview shows how each one is set up](images/settings-home.png)
 
-Every guide can be read in English or Vietnamese. The **EN | VI** switch beside **Sync** at the
-top of Omnia's settings changes Omnia's language everywhere, these guides included.
+Every guide can be read in English or Vietnamese. The **EN | VI** switch at the bottom of the
+sidebar in Omnia's settings changes Omnia's language everywhere, these guides included.
 
 ## Features
 

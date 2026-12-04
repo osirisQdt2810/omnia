@@ -1,8 +1,8 @@
-"""The config panel's sections, dependent fields, shortcuts and pickers, in the shipped script.
+"""A pane's sections, dependent fields, shortcuts and pickers, in the shipped script.
 
 The page script is run whole, as the page builder assembles it, on the shared fake DOM
-(``tests/fake_dom.js``): a Configure press opens Voice Answer's real panel payload, and what
-the panel then draws, greys and saves is read back. A harness that re-implemented the grouping
+(``tests/fake_dom.js``): a press on a feature's sidebar item opens Voice Answer's real panel
+payload in its pane, and what the pane then draws, greys and saves is read back. A harness that re-implemented the grouping
 or the greying would pass while the shipped code was broken.
 """
 
@@ -20,9 +20,9 @@ from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.plugins.audio_speed import AudioSpeedPlugin
 from omnia.plugins.voice_answer import VoiceAnswerPlugin
 
-#: What the page script needs of the document and the window to load and open a panel, beyond
-#: what the fake DOM gives: the panel's skeleton from ``settings.html``, a Configure button,
-#: inline style properties, text nodes, ``closest``, ``dataset``, focus and scrolling.
+#: What the page script needs of the document and the window to load and open a pane, beyond
+#: what the fake DOM gives: the skeleton of ``settings.html`` with one feature's pane, its
+#: sidebar item, inline style properties, text nodes, ``closest``, ``dataset`` and focus.
 _PAGE = """
 const _create = document.createElement;
 document.createElement = function (tag) {
@@ -43,25 +43,30 @@ Node.prototype.closest = function (selector) {
   }
   return null;
 };
-window.scrollTo = function () {};
+window.setTimeout = function () {};
 document.body.dataset = {};
-make(document.body, "div", {id: "omnia-landing"});
-const configure = make(document.body, "button", {class: "omnia-configure", "data-id": "va"});
-const view = make(document.body, "section", {id: "omnia-config"});
-make(view, "button", {class: "omnia-config-back"});
-make(view, "h2", {id: "omnia-config-name"});
-const fields = make(view, "div", {id: "omnia-config-fields"});
-make(view, "div", {id: "omnia-config-note"});
+const main = make(document.body, "main", {id: "omnia-main"});
+make(main, "section", {id: "omnia-overview"});
+const configure = make(document.body, "button", {class: "omnia-nav", "data-pane": "va"});
+const view = make(main, "section", {class: "omnia-pane", "data-pane": "va"});
+make(view, "h1", {});
+const fields = make(view, "div", {class: "omnia-config-fields", "data-fields": "va"});
+make(view, "div", {class: "omnia-config-note"});
 make(view, "button", {class: "omnia-config-cancel"});
 const save = make(view, "button", {class: "omnia-config-save"});
+const results = make(main, "section", {id: "omnia-results"});
+make(results, "h1", {id: "omnia-results-title"});
+make(results, "div", {id: "omnia-results-list"});
+make(results, "p", {id: "omnia-results-empty"});
+make(document.body, "input", {id: "omnia-search"});
 """
 
 
 def _open(payload: dict) -> str:
-    """Answer ``configure`` with ``payload`` (and ``save-config`` with nothing), then press."""
+    """Answer ``open-pane`` with ``payload`` (and ``save-config`` with nothing), then open it."""
     return (
         "pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb("
-        "msg.indexOf('\"configure\"') >= 0 ? "
+        "msg.indexOf('\"open-pane\"') >= 0 ? "
         + json.dumps(payload)
         + " : {}); } };\nfire(configure, 'click');\n"
     )

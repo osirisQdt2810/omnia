@@ -15,17 +15,13 @@ import pytest
 from omnia.core import i18n
 from omnia.core.i18n import Text
 from omnia.gui.settings.categories import CATEGORY_STYLES
-from omnia.gui.settings.html import (
-    HEADER_ACTIONS,
-    PluginCardModel,
-    build_settings_html,
-    category_key,
-)
+from omnia.gui.settings.html import build_settings_html
+from omnia.gui.settings.page import OMNIA_ACTIONS
+from tests.gui.settings.page.fixtures import feature
 
 
-def _card(plugin_id: str = "fake", **kw) -> PluginCardModel:
+def _feature(plugin_id: str = "fake", **kw):
     values = {
-        "id": plugin_id,
         "name": "Fake Feature",
         "description": Text("Does a fake thing.", "Làm một việc giả."),
         "tooltip": Text(
@@ -37,13 +33,14 @@ def _card(plugin_id: str = "fake", **kw) -> PluginCardModel:
         "configurable": True,
         "usage": Text("Turn it on.", "Bật nó lên."),
         "has_guide": True,
+        "status_line": Text("Question 3 s", "Câu hỏi 3 giây"),
     }
     values.update(kw)
-    return PluginCardModel(**values)
+    return feature(plugin_id, **values)
 
 
 def _page(view: str = "") -> str:
-    groups = [("Reviewing", [_card()]), ("AI", [_card("other")])]
+    groups = [("Reviewing", [_feature()]), ("AI", [_feature("other")])]
     return build_settings_html(groups, dark=False, view=view)
 
 
@@ -53,12 +50,12 @@ def _body(html: str) -> str:
 
 
 class TestTheSwitch:
-    def test_it_sits_in_the_header_before_sync(self):
+    def test_it_sits_at_the_foot_of_the_sidebar(self):
         html = _page()
 
         switch = html.index('class="omnia-lang"')
-        assert html.index('class="omnia-header-actions"') < switch
-        assert switch < html.index('data-action="sync"')
+        assert html.index('class="omnia-side-foot"') < switch
+        assert html.index('data-action="sync"') < switch < html.index("</aside>")
 
     def test_the_language_the_page_is_in_is_pressed(self):
         english = _page()
@@ -83,10 +80,10 @@ class TestTheSwitch:
 
         assert 'window.__OMNIA_LANG = "vi";' in _page()
 
-    def test_the_page_locks_the_switch_while_a_panel_is_open(self):
+    def test_the_page_locks_the_switch_while_a_pane_has_unsaved_edits(self):
         js = _page().split("<script>", 1)[1]
 
-        assert "lockLanguage(true)" in js and "lockLanguage(false)" in js
+        assert "lockLanguage(dirty())" in js and "lockLanguage(false)" in js
 
 
 class TestTheVietnamesePage:
@@ -99,6 +96,7 @@ class TestTheVietnamesePage:
         assert "Làm một việc giả." in html
         assert "Một thứ giả." in html and "Đây là gì" in html
         assert "Bật nó lên." in html
+        assert "Câu hỏi 3 giây" in html
         assert "Does a fake thing." not in html
         assert "Turn it on." not in html
 
@@ -111,60 +109,56 @@ class TestTheVietnamesePage:
             style = CATEGORY_STYLES[name]
             assert style.blurb not in body, name
             assert style.blurb.vi in body, name
-            assert f">{style.title.vi}<" in body.replace("</h2>", "<"), name
+            assert f">{style.title.vi}<" in body, name
 
-    def test_the_header_and_actions_are_vietnamese(self, html):
+    def test_the_sidebar_and_its_windows_are_vietnamese(self, html):
         body = _body(html)
-        label = HEADER_ACTIONS[0][1]
-        assert f"<span>{label.vi}</span>" in body
-        assert "Bộ công cụ đa năng" in body
+
+        assert f">{OMNIA_ACTIONS[0].label.vi}<" in body
+        assert ">Tổng quan<" in body
+        assert 'placeholder="Tìm trong cài đặt"' in body
         assert "Cài đặt" in body
 
-    def test_the_card_furniture_is_vietnamese(self, html):
+    def test_the_pane_furniture_is_vietnamese(self, html):
         body = _body(html)
         for english, vietnamese in [
-            ("Configure…", "Thiết lập…"),
-            ("Back", "Quay lại"),
+            ("Guide", ">Hướng dẫn<"),
             ("How to use", "Cách dùng"),
-            ("Details →", "Chi tiết →"),
-            (">Stop<", ">Dừng<"),
-            ("active", "đang chạy"),
+            ("Stop", ">Dừng<"),
+            ("Save", ">Lưu<"),
+            ("Cancel", ">Hủy<"),
+            ("On", ">Bật<"),
         ]:
             assert vietnamese in body, english
-        assert "Configure…" not in body and "Details →" not in body
+        assert ">Guide<" not in body and ">Save<" not in body
 
-    def test_the_tile_sentence_keeps_its_number_for_the_script(self, html):
-        assert '<b class="omnia-tile-on">1</b>/1 đang bật' in html
+    def test_the_overview_count_keeps_its_number_for_the_script(self, html):
+        assert '<span class="omnia-ov-on">2</span>' in html
+        assert "tính năng đang bật" in html
 
     def test_the_static_template_carries_its_vietnamese(self, html):
-        assert 'data-vi="Hủy">Cancel<' in html
-        assert 'data-vi="Lưu">Save<' in html
+        assert 'data-vi="Không có cài đặt nào khớp.">No setting matches.<' in html
 
 
 class TestReopeningOnAView:
-    def test_a_category_handle_opens_that_category(self):
-        key = category_key("AI", ["Reviewing", "AI"])
+    def test_a_features_id_opens_its_pane(self):
+        html = _page(view="other")
 
-        html = _page(view=key)
-
-        assert 'data-view="category"' in html
-        assert re.search(r'id="omnia-landing"[^>]* hidden>', html)
-        section = re.search(
-            rf'<section class="omnia-category" data-category="{key}"[^>]*>', html
-        )
-        assert section and " hidden" not in section.group(0)
-        other = category_key("Reviewing", ["Reviewing", "AI"])
+        assert 'data-view="pane" data-pane="other"' in html
+        assert re.search(r'id="omnia-overview"[^>]* hidden>', html)
         assert re.search(
-            rf'<section class="omnia-category" data-category="{other}"[^>]* hidden>',
-            html,
+            r'<section class="omnia-pane" data-pane="other"[^>]*[^n]>', html
+        )
+        assert re.search(
+            r'<section class="omnia-pane" data-pane="fake"[^>]* hidden>', html
         )
 
-    @pytest.mark.parametrize("view", ["", "nowhere-9", '"><script>'])
-    def test_anything_else_opens_the_landing(self, view):
+    @pytest.mark.parametrize("view", ["", "nowhere", '"><script>'])
+    def test_anything_else_opens_the_overview(self, view):
         html = _page(view=view)
 
-        assert 'data-view="landing"' in html
-        assert not re.search(r'id="omnia-landing"[^>]* hidden>', html)
+        assert 'data-view="overview" data-pane=""' in html
+        assert not re.search(r'id="omnia-overview"[^>]* hidden>', html)
         assert '<script>"' not in html
 
 
@@ -201,6 +195,7 @@ def dialog():
     class _Dialog(SettingsDialog):
         def __init__(self, repo: _Repo) -> None:  # deliberately NOT SettingsDialog's
             self._manager = type("M", (), {"config": repo})()
+            self._pane = ""
             self._jobs_shown = {"x": (1, "", False)}
             self._sync_shown = (5, "tip")
             self._shown_language = i18n.language()
@@ -238,11 +233,11 @@ class TestSetLanguage:
         repo = _Repo()
         window = dialog(repo)
 
-        window._on_set_language({"language": "vi", "view": "ai-1"})
+        window._on_set_language({"language": "vi", "view": "auto_flip"})
 
         assert i18n.language() == "vi"
         assert repo.sections == {"ui": {"language": "vi"}}
-        assert window.rendered == ["ai-1"]
+        assert window.rendered == ["auto_flip"]
         assert window.titles == ["Omnia — Bộ công cụ đa năng"]
         assert [c.relanguaged for c in window.children[:1]] == [1]
 
@@ -346,10 +341,10 @@ console.log(JSON.stringify({{texts: built.node.children.map((b) => b.textContent
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
-class TestASwitchMadeElsewhereWaitsForTheOpenPanel:
-    """settings.js keeps a language chosen while a config panel is open — shipped source, node."""
+class TestASwitchMadeElsewhereWaitsForTheOpenPane:
+    """A language chosen while the open pane has unsaved edits waits for them — shipped source."""
 
-    def test_it_is_applied_once_the_panel_closes(self):
+    def test_it_is_applied_once_the_edits_are_saved_or_dropped(self):
         from tests.gui.settings.test_html import _extract, _run_js
 
         script = (
@@ -358,31 +353,30 @@ const sent = [];
 const timers = [];
 const buttons = [{disabled: true}];
 const window = {setTimeout(cb) { timers.push(cb); }};
-const document = {
-  body: {dataset: {view: "config"}},
-  querySelectorAll: () => buttons,
-  querySelector: () => ({getAttribute: () => "grading-1"}),
-};
+const document = {querySelectorAll: () => buttons};
 function send(op, data) { sent.push([op, data]); }
 let pendingLang = "";
+let current = "auto_flip";
+let unsaved = true;
+function dirty() { return unsaved; }
 """
-            + _extract("currentView", "setLanguage", "lockLanguage", "releaseLanguage")
+            + _extract("setLanguage", "lockLanguage", "releaseLanguage")
             + """
-setLanguage("vi");                       // another window switched; the panel is open
-const whileOpen = sent.length;
-releaseLanguage();                       // the panel closes...
-document.body.dataset.view = "category"; // ...and its caller shows the category again
+setLanguage("vi");                       // another window switched; the pane has edits
+const whileDirty = sent.length;
+unsaved = false;                         // they are saved...
+releaseLanguage();                       // ...and the pane lets go of the switch
 timers.forEach((cb) => cb());
-releaseLanguage();                       // a second close has nothing left to apply
+releaseLanguage();                       // a second release has nothing left to apply
 timers.slice(1).forEach((cb) => cb());
-console.log(JSON.stringify({whileOpen, sent, unlocked: !buttons[0].disabled}));
+console.log(JSON.stringify({whileDirty, sent, unlocked: !buttons[0].disabled}));
 """
         )
 
         out = _run_js(script)
 
-        assert out["whileOpen"] == 0
+        assert out["whileDirty"] == 0
         assert out["sent"] == [
-            ["set-language", {"language": "vi", "view": "grading-1"}]
+            ["set-language", {"language": "vi", "view": "auto_flip"}]
         ]
         assert out["unlocked"]

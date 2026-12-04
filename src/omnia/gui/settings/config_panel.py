@@ -414,8 +414,6 @@ def panel_payload(
     name: str,
     fields: list[ConfigField],
     values: dict[str, Any],
-    category: str = "",
-    accent: Optional[tuple[str, str]] = None,
     describe_shortcut: ShortcutDescriber = str,
     choices: Optional[CollectionChoices] = None,
 ) -> dict[str, Any]:
@@ -428,9 +426,6 @@ def panel_payload(
         fields: The plugin's declared options, in order.
         values: Its current settings. A key the settings do not carry falls back to the field's
             own default rather than to an empty control.
-        category: The category the plugin belongs to, so Back returns where it came from.
-        accent: ``(from, to)`` of the category's gradient, so the panel wears the same colour
-            as the tile that opened it.
         describe_shortcut: How a stored shortcut reads on this platform. Supplied by the
             host, which has Qt; the default shows it as stored.
         choices: The collection's decks and note types, for the pickers. Supplied by the
@@ -442,8 +437,6 @@ def panel_payload(
     return {
         "id": plugin_id,
         "name": name,
-        "category": category,
-        "accent": list(accent) if accent else [],
         "fields": _field_payloads(fields, values, describe_shortcut, choices),
     }
 

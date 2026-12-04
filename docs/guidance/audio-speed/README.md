@@ -3,7 +3,7 @@
 Audio Speed plays a card's audio faster or slower with a keyboard shortcut, with a separate speed
 for the front and the back.
 
-![The Audio Speed card in Omnia's settings, with its (i) popover open](images/settings-card.png)
+![Audio Speed's page in Omnia's settings: speeds, behaviour and the seven shortcuts](images/settings-pane.png)
 
 ## What it does
 
@@ -16,7 +16,8 @@ for the front and the back.
 
 ## Where
 
-- *Tools → Omnia* → the **Reviewing** tile → **Audio Speed** → switch it on → *Configure…*.
+- *Tools → Omnia* → **Audio Speed** in the sidebar, under **Reviewing**. Its switch is at the top
+  right of its page, and its settings are below it.
 - While it is on, Anki's **Tools** menu has seven entries named *Omnia · Audio: …*, one for each
   shortcut. Use the shortcuts while you review.
 
@@ -78,7 +79,7 @@ The settings are grouped under **Speed**, **Behaviour** and **Shortcuts**.
 
 | You see | What to do |
 |---|---|
-| A message *"… is already used by …"* when Audio Speed is switched on, and that key does nothing | Another add-on holds the same key, often an older audio-speed add-on. Remove it (*Tools → Add-ons*) or choose another key in *Configure…*. |
+| A message *"… is already used by …"* when Audio Speed is switched on, and that key does nothing | Another add-on holds the same key, often an older audio-speed add-on. Remove it (*Tools → Add-ons*) or choose another key on Audio Speed's page. |
 | `Alt+]` or `Alt+[` does nothing | Your keyboard layout does not send that combination. Pick another key for the front-only shortcuts. |
 | The tooltip adds *(HTML audio only — mpv is not the active player)* | Anki is not playing sound through mpv on this computer. Audio the template plays itself changes speed; `[sound:]` clips stay at `1×`. |
 | A video clip stays at `1×` on Windows | Videos are played by a separate program the speed does not reach. Audio files are not affected. |
