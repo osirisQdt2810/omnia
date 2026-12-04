@@ -103,6 +103,8 @@ else that has been called, so a one-off test shows up too.
 - A native runtime is installed into its own folder inside Omnia's data, apart from Anki.
 - The first install downloads it, which can take a few minutes (VietTTS is the largest); the switch
   shows the progress and turns on when it is done.
+- If the computer has no Python that suits the runtime, the first install also downloads Omnia's
+  own copy of Python (25–70 MB, once); every runtime then uses it.
 - When a feature needs a runtime you have not installed, its message names this tab.
 
 ## When something looks wrong
@@ -114,7 +116,7 @@ else that has been called, so a one-off test shows up too.
 | An endpoint you just added is missing from Smart Notes' pickers | Close Settings: Smart Notes refreshes its pickers when the window closes |
 | Voices fetched with **↻ Refresh voices** are missing from Smart Notes' pickers | The window was closed before the refresh finished. Close and reopen Smart Notes; the voices are kept, so they appear then |
 | "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** |
-| An install ends with an error | Make sure the computer is online and has a Python 3 installed, then switch it on again |
+| An install ends with an error | Make sure the computer is online, then switch it on again. If the error asks for a Python version, install that one from python.org first |
 | The usage table shows only the defaults | Nothing else has been used yet. Rows appear after the first call |
 | A feature fails on one computer only, naming a provider or asking for a key | Its choice under **Per feature** came with the sync, but that computer has no key for the provider. Add the key on that computer's **🔑 Keys**, or set the row back to **Omnia’s default** |
 | A provider in a **Per feature** row reads "(saved)" | That provider is not set up on this computer (an endpoint removed, or added on another computer). Pick another one, or add it under **🔑 Keys** |

@@ -21,6 +21,28 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — Native runtimes: admin tools, Stop, {home}/{mode} and a server log
+
+**What:** `NativeRuntimeManager` gains `run_tool(spec, argv, *, stdin, on_line)` (an admin command
+of any installed runtime, output streamed line by line, secrets on stdin only), `stop(spec)` (ends
+the tracked server, keeps the venv; `uninstall` now goes through it), the `{home}` placeholder
+(`<venv>/home`, every template) and per-launch `extra` placeholders on `ensure_running` (e.g.
+`{mode}`), and `NativeRuntimeSpec.log_name`: the server's output goes to `<venv>/logs/<log_name>`,
+the previous run kept as `.1`, read back by `RuntimeLog.tail(secrets=...)` with keys masked.
+**Why:** omnia-llm (the Assistant's local model runtime, ADR-049) is a server runtime that needs
+`init` / `engines fetch` / `token adopt` run in its venv, a Stop that is not Uninstall, a mode on
+its serve command, and a "Show log" that never shows its key.
+**Files:** `src/omnia/core/runtime/native_runtime.py`, `src/omnia/core/runtime/runtime_log.py` (new),
+`tests/core/runtime/test_native_runtime_tools.py` (new), `tests/core/runtime/test_runtime_log.py`
+(new), `tests/core/runtime/test_native_runtime.py` (fake runner).
+**How to verify:** `pytest tests/core/runtime -q` (the streaming and log-redirect cases run real
+child processes of `sys.executable`).
+**Notes / rollback:** Additive: specs without `log_name` still discard server output, and
+`ProcessRunner.popen` is only called with `log=` for a spec that has one. `run_tool` does not hold
+the install lock, so an uninstall during a long tool run is the caller's to prevent.
+
+---
+
 ## 2026-12-05 — Native runtimes bootstrap a pinned standalone Python (ADR-051)
 
 **What:** When no host interpreter fits a runtime's bounds, the Install click downloads a pinned
