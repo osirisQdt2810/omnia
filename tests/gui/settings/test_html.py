@@ -837,9 +837,11 @@ class TestPageAssets:
         assert 360 <= width <= 420
 
     def test_no_stylesheet_rule_is_left_without_a_producer(self):
-        # The flat-list markup is gone; its rules must not linger as dead weight.
-        css = _page_css(build_settings_html([], dark=False))
-        assert "omnia-section" not in css
+        # The flat-list markup that wore `omnia-section` is gone. The name came back for the
+        # config panel's field groups, so its rules must have that producer, not linger.
+        page = build_settings_html([], dark=False)
+        assert ".omnia-section" in _page_css(page)
+        assert 'el("section", "omnia-section")' in _page_js(page)
 
 
 class TestEveryTileIsWiredToSomething:
@@ -1274,7 +1276,7 @@ function make(tag, cls, text) {
     style: {setProperty() {}}, attrs: {}, children: [], _on: {}, hidden: false, title: "",
     // No layout here: 0 wide with nothing overflowing, until a test says otherwise.
     scrollWidth: 0, clientWidth: 0,
-    classList: {toggle() {}},
+    classList: {toggle() {}, add() {}},
     appendChild(child) { this.children.push(child); return child; },
     addEventListener(name, cb) { this._on[name] = cb; },
     setAttribute(name, value) { this.attrs[name] = value; },

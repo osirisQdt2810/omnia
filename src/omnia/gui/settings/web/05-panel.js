@@ -84,7 +84,7 @@
    * Build one field row.
    * @param {!Object} field The field payload.
    * @param {number} index Its position, for the entrance stagger.
-   * @return {{node: !Element, read: function(): *}}
+   * @return {{node: !Element, read: function(): *, setAvailable: function(boolean)}}
    */
   function fieldRow(field, index) {
     const row = el("div", "omnia-field");
@@ -95,6 +95,9 @@
     const head = el("div", "omnia-field-head");
     head.appendChild(el("div", "omnia-field-label", field.label));
     const control = (CONTROLS[field.control] || textControl)(field);
+    // Every control's root names its control, so one can be restyled without knowing how it
+    // is built.
+    control.node.classList.add("omnia-ctl", "omnia-ctl--" + field.control);
     const holder = el("div", "omnia-field-control");
     holder.appendChild(control.node);
     // A switch and a colour chip are small enough to sit on the label's line; everything else
@@ -107,9 +110,75 @@
       row.appendChild(holder);
     }
     appendHelp(row, field.help || "");
+    // Only set when Python found the switch this field depends on (`linkRequires` drives it).
+    let reason = null;
+    if (field.requires) {
+      row.setAttribute("data-requires", field.requires);
+      reason = el("div", "omnia-field-reason", t(
+        "Turn on \u201c{name}\u201d to use this.",
+        "Bật \u201c{name}\u201d để dùng mục này.",
+        {name: field.requiresLabel || ""}
+      ));
+      reason.hidden = true;
+      row.appendChild(reason);
+    }
     // `extra` forwarded, not swallowed: a control that owns more than one setting registers the
     // others through here, and a row that dropped them would save only part of what was set.
-    return {node: row, read: control.read, extra: control.extra || {}};
+    return {
+      node: row,
+      read: control.read,
+      extra: control.extra || {},
+      // Greyed, not hidden, and still read on save: the value is kept as it is, and the row
+      // says which switch brings it back.
+      setAvailable: function (on) {
+        row.setAttribute("aria-disabled", String(!on));
+        holder.inert = !on;
+        if (reason) { reason.hidden = on; }
+      },
+    };
+  }
+
+  /**
+   * Grey each field whose switch is off, and follow the switch while the panel is open.
+   * @param {!Array<!Object>} fields The field payloads.
+   * @param {!Object<string, !Object>} rows The built rows, by key.
+   */
+  function linkRequires(fields, rows) {
+    fields.forEach(function (field) {
+      const parent = field.requires ? rows[field.requires] : null;
+      if (!parent) {
+        return;
+      }
+      // Python sends `requires` only when it names a switch on this panel. Its row's reader is
+      // the switch's state, and the checkbox's change bubbles up to the row.
+      const follow = function () { rows[field.key].setAvailable(!!parent.read()); };
+      parent.node.addEventListener("change", follow);
+      follow();
+    });
+  }
+
+  /**
+   * Put a row on the panel, inside its section. Fields that follow one another with the same
+   * `section` share one group under one heading; a field with none sits on the panel itself.
+   * @param {!Element} row The built row.
+   * @param {string} name Its section heading, or "".
+   * @param {?Element} open The group the previous row went into, if any.
+   * @return {?Element} The group this row went into.
+   */
+  function placeRow(row, name, open) {
+    if (!name) {
+      configFields.appendChild(row);
+      return null;
+    }
+    let group = open;
+    if (!group || group.getAttribute("data-section") !== name) {
+      group = el("section", "omnia-section");
+      group.setAttribute("data-section", name);
+      group.appendChild(el("h3", "omnia-section-head", name));
+      configFields.appendChild(group);
+    }
+    group.appendChild(row);
+    return group;
   }
 
   /**
@@ -178,18 +247,22 @@
   function openConfig(payload, button) {
     configButton = button || null;
     const readers = {};
+    const rows = {};
+    let group = null;
     configFields.textContent = "";
     (payload.fields || []).forEach(function (field, index) {
       const built = fieldRow(field, index);
       readers[field.key] = built.read;
+      rows[field.key] = built;
       // A control may own more than one setting — a bands track writes every cutoff and every
       // band toggle. Registering the extra readers here keeps saving a plain "read every key"
       // loop rather than something that knows which controls are special.
       Object.keys(built.extra || {}).forEach(function (key) {
         readers[key] = built.extra[key];
       });
-      configFields.appendChild(built.node);
+      group = placeRow(built.node, field.section || "", group);
     });
+    linkRequires(payload.fields || [], rows);
     if (!(payload.fields || []).length) {
       configFields.appendChild(el(
         "div", "omnia-config-empty", t("This feature has no options.", "Tính năng này không có tùy chọn nào.")

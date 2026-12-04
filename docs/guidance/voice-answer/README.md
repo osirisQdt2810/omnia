@@ -195,15 +195,20 @@ Switch on **Grade speaking cards from coverage** to let the key-phrase score gra
 
 ## Settings
 
+The settings are grouped under **Recording**, **Model answer**, **Checking** and **Grading**. A
+setting that only matters while a switch is on (**Position**, **Meaning match**, **Good from**,
+**Hard from**) is greyed until you turn that switch on; its value is kept.
+
 | Setting | What it does |
 |---|---|
 | **Record shortcut** | The key that starts and stops a recording (default Ctrl+Shift+R). A new shortcut takes effect from the next review session. |
 | **Show the answer after transcribing** | On: the card is answered (or its back opened) as soon as your words are in. Off: they wait until you press Enter or Show Answer. |
 | **Show the 🎤 button** / **Position** | The microphone button, and where it sits: **Bottom bar, after Edit** (the default) or a corner of the card area. Off: only the shortcut records. |
-| **Language** | The language you answer in. The engine and its model size are chosen in *AI → Settings* (see *Set it up*). |
+| **Language** | The language you answer in, picked from the list. **Detect automatically** lets the model work it out, which is slower and guesses short answers wrong. The engine and its model size are chosen in *AI → Settings* (see *Set it up*). |
 | **Model answer fields** / **Key phrases field** | Where the model answer (default `Back, Say`) and the key phrases (default `KeyPhrases`) are read from. |
 | **Phrase match** | How much of a key phrase must be said for a ✓ (default 60%). |
 | **Also check meaning (local model)** / **Ask the AI for feedback** | The two optional check tiers. |
+| **Meaning match** | How close in meaning a missed phrase must be to count as said another way (default 0.6). |
 | **Grade speaking cards from coverage** / **Good from** / **Hard from** | Let the key-phrase score grade speaking cards (default 0.8 and 0.5). |
 
 ## When something looks wrong

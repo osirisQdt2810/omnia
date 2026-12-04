@@ -63,10 +63,12 @@ The front of a card plays one word, the back a long example sentence that is har
 
 ## Settings
 
+The settings are grouped under **Speed**, **Behaviour** and **Shortcuts**.
+
 | Setting | What it does |
 |---|---|
 | **Rate** / **Answer rate** | The front's and the back's current speed. The shortcuts write them here. |
-| **Step** | How far one press moves a speed (default `0.1`). |
+| **Step** | How far one press moves a speed, from `0.05` to `1` (default `0.1`). |
 | **Min rate** / **Max rate** | The slowest and fastest the shortcuts go (default `0.5` and `3.0`). |
 | **Remember rate** | On: the speeds are kept between sessions and sync with your collection. Off: every Anki launch starts at `1×`. |
 | **Show tooltip** | Show the new speed each time a shortcut changes it. |

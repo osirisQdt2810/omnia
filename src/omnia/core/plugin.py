@@ -122,6 +122,14 @@ class ConfigField:
         choice_labels: What a stored choice reads as on screen (``{"semi_auto": Text(...)}``),
             for a choice whose stored value is not words. A choice without one shows as itself.
             The stored value never changes — only what the control says.
+        step: How far one nudge of a numeric control moves, when the kind's own step (one
+            for an int, a tenth for a float, a twentieth for a 0..1 fraction) cannot reach a
+            value the setting needs — 0.95 on a 0.3..0.95 scale, say. ``None``: the kind's.
+        section: The heading of the group this field is drawn in (a ``Text`` pair). Fields
+            that follow one another with the same section form one group; ``""`` is none.
+        requires: The key of a ``bool`` field in the same form that this one only acts under.
+            While that switch is off, this field is drawn greyed with the reason; its value is
+            kept and saved as it is. ``""``: it always acts.
     """
 
     key: str
@@ -134,6 +142,9 @@ class ConfigField:
     maximum: Optional[float] = None
     bands: Optional[Bands] = None
     choice_labels: Optional[Mapping[str, str]] = None
+    step: Optional[float] = None
+    section: str = ""
+    requires: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:
