@@ -128,11 +128,11 @@ class AudioSpeedSettings(PersistedModel):
         "]",
         title=Text("Speed up shortcut", "Phím tăng tốc"),
         section=_SHORTCUTS,
+        renders_as="shortcut",
         description=Text(
-            "Keyboard shortcut to speed BOTH sides up (Qt key sequence, e.g. ']' or "
-            "'Ctrl+Up').\n"
+            "Keyboard shortcut to speed BOTH sides up. Press Change…, then the keys.\n"
             "Both sides move by one step each, so a difference you set between them is kept.",
-            "Phím tắt để tăng tốc CẢ HAI mặt (chuỗi phím Qt, ví dụ ']' hoặc 'Ctrl+Up').\n"
+            "Phím tắt để tăng tốc CẢ HAI mặt. Nhấn Đổi…, rồi nhấn tổ hợp phím.\n"
             "Mỗi mặt tăng một bước, nên chênh lệch bạn đặt giữa hai mặt được giữ nguyên.",
         ),
     )
@@ -140,6 +140,7 @@ class AudioSpeedSettings(PersistedModel):
         "[",
         title=Text("Slow down shortcut", "Phím giảm tốc"),
         section=_SHORTCUTS,
+        renders_as="shortcut",
         description=Text(
             "Keyboard shortcut to slow BOTH sides down.",
             "Phím tắt để giảm tốc CẢ HAI mặt.",
@@ -149,6 +150,7 @@ class AudioSpeedSettings(PersistedModel):
         "Ctrl+]",
         title=Text("Reset shortcut", "Phím đặt lại"),
         section=_SHORTCUTS,
+        renders_as="shortcut",
         description=Text(
             "Keyboard shortcut to return both sides to 1.0×.",
             "Phím tắt để đưa cả hai mặt về 1.0×.",
@@ -158,6 +160,7 @@ class AudioSpeedSettings(PersistedModel):
         "Alt+]",
         title=Text("Question up shortcut", "Phím tăng tốc mặt trước"),
         section=_SHORTCUTS,
+        renders_as="shortcut",
         description=Text(
             "Speed up the FRONT side only.\n"
             "Change it if your keyboard layout does not deliver this combination — the plain "
@@ -171,6 +174,7 @@ class AudioSpeedSettings(PersistedModel):
         "Alt+[",
         title=Text("Question down shortcut", "Phím giảm tốc mặt trước"),
         section=_SHORTCUTS,
+        renders_as="shortcut",
         description=Text(
             "Slow down the FRONT side only.",
             "Chỉ giảm tốc mặt TRƯỚC.",
@@ -180,6 +184,7 @@ class AudioSpeedSettings(PersistedModel):
         "Shift+]",
         title=Text("Answer up shortcut", "Phím tăng tốc mặt sau"),
         section=_SHORTCUTS,
+        renders_as="shortcut",
         description=Text(
             "Speed up the BACK side only.",
             "Chỉ tăng tốc mặt SAU.",
@@ -189,6 +194,7 @@ class AudioSpeedSettings(PersistedModel):
         "Shift+[",
         title=Text("Answer down shortcut", "Phím giảm tốc mặt sau"),
         section=_SHORTCUTS,
+        renders_as="shortcut",
         description=Text(
             "Slow down the BACK side only.",
             "Chỉ giảm tốc mặt SAU.",

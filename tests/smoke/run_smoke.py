@@ -881,6 +881,39 @@ def _check_every_configure_dialog(smoke: OmniaSmoke) -> None:
     print(f"     {built}")
 
 
+def _check_shortcut_capture(_smoke: OmniaSmoke) -> None:
+    """The settings page's shortcut recorder, driven with real Qt key events.
+
+    It stores Qt's portable text whatever the platform writes on screen, and gives Esc and
+    Backspace their usual meaning instead of recording them. Only real Qt can say this: the
+    unit tests have no ``QKeySequenceEdit`` to press keys into.
+    """
+    from aqt.qt import Qt
+    from PyQt6.QtTest import QTest
+
+    from omnia.gui.settings.controls.shortcut_capture import ShortcutCaptureDialog
+
+    keys, mods = Qt.Key, Qt.KeyboardModifier
+
+    def record(current: str, *presses: tuple) -> ShortcutCaptureDialog:
+        dialog = ShortcutCaptureDialog(current, "Record shortcut", taken=lambda _v: [])
+        dialog.show()
+        for key, modifiers in presses:
+            QTest.keyClick(dialog._edit, key, modifiers)
+        return dialog
+
+    chord = record("", (keys.Key_R, mods.ControlModifier | mods.ShiftModifier))
+    assert chord.captured().value == "Ctrl+Shift+R", chord.captured()
+    assert chord.captured().display, "no native spelling for Ctrl+Shift+R"
+    chord.close()
+    cleared = record("F9", (keys.Key_Backspace, mods.NoModifier))
+    assert cleared.captured().value == "", cleared.captured()
+    cleared.close()
+    cancelled = record("F9", (keys.Key_Escape, mods.NoModifier))
+    assert not cancelled.isVisible(), "Esc did not close the recorder"
+    print(f"     Ctrl+Shift+R shows as {chord.captured().display!r}")
+
+
 def _check_menu_reached_dialogs(smoke: OmniaSmoke) -> None:
     """The two dialogs reached from Anki's own menus rather than from Configure."""
     from omnia.core.providers import ProviderHub
@@ -963,6 +996,7 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("smart_notes · editor/menus + dialog ops", _check_smart_notes_surfaces),
     ("Configure dialog for EVERY plugin", _check_every_configure_dialog),
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
+    ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
     ("disable EVERY plugin (no trace left)", _check_every_plugin_disables),
 )
 

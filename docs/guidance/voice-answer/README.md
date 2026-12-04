@@ -201,7 +201,7 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 
 | Setting | What it does |
 |---|---|
-| **Record shortcut** | The key that starts and stops a recording (default Ctrl+Shift+R). A new shortcut takes effect from the next review session. |
+| **Record shortcut** | The key that starts and stops a recording (default Ctrl+Shift+R). To change it, press **Change…**, then press the keys; **Esc** cancels and **Backspace** clears. A new shortcut takes effect from the next review session. |
 | **Show the answer after transcribing** | On: the card is answered (or its back opened) as soon as your words are in. Off: they wait until you press Enter or Show Answer. |
 | **Show the 🎤 button** / **Position** | The microphone button, and where it sits: **Bottom bar, after Edit** (the default) or a corner of the card area. Off: only the shortcut records. |
 | **Language** | The language you answer in, picked from the list. **Detect automatically** lets the model work it out, which is slower and guesses short answers wrong. The engine and its model size are chosen in *AI → Settings* (see *Set it up*). |

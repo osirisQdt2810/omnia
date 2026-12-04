@@ -25,8 +25,11 @@ if TYPE_CHECKING:
     from omnia.core.reviewer.web_injector import WebInjector
 
 
-# Supported config-field kinds the settings GUI knows how to render.
-FIELD_KINDS = ("bool", "int", "float", "text", "secret", "choice", "color")
+# Supported config-field kinds the settings GUI knows how to render. The first seven follow
+# from a field's type; the rest say what a ``str`` MEANS, declared with
+# ``Field(..., renders_as=<kind>)`` (ADR-042) — a key combination is stored as text, but is
+# recorded by pressing it.
+FIELD_KINDS = ("bool", "int", "float", "text", "secret", "choice", "color", "shortcut")
 
 
 @dataclass(frozen=True)
@@ -149,6 +152,9 @@ class ConfigField:
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:
             raise ValueError(f"Unknown config field kind: {self.kind!r}")
+        # The schema deriver already drops one; this says it once for a hand-written field.
+        if self.step is not None and not self.step > 0:
+            raise ValueError(f"A config field's step must be above zero: {self.step!r}")
 
 
 @dataclass

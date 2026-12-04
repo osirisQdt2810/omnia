@@ -1,7 +1,7 @@
   /**
    * Settings page — part 3 of 5 of the page IIFE: the config panel's element
-   * handles and the simple controls (switch, segmented, dropdown, slider). Each control is a
-   * function from a field payload to `{node, read}`; 05-panel registers them in `CONTROLS`.
+   * handles and the simple controls (switch, segmented, dropdown, slider, shortcut). Each control
+   * is a function from a field payload to `{node, read}`; 05-panel registers them in `CONTROLS`.
    */
 
   // ======================================================================================
@@ -286,4 +286,66 @@
     row.appendChild(input);
     row.appendChild(readout);
     return {node: row, read: function () { return picked; }};
+  }
+
+  /**
+   * A key combination, recorded by pressing it. The page cannot record one itself: Qt matches a
+   * shortcut through its own key mapping, per platform and keyboard layout, which a browser key
+   * event knows nothing of. So Record… asks Python for the native recorder, and its answer comes
+   * back through `setShortcut` (05-panel). The stored text is saved back untouched until a new
+   * one is recorded; ✕ leaves the setting unbound ("").
+   * @param {!Object} field The field payload: `value` as stored, `display` as this platform
+   *     writes it (⇧⌘R on macOS).
+   * @return {{node: !Element, read: function(): *, set: function(!Object, !Array<string>)}}
+   */
+  function shortcutControl(field) {
+    const wrap = el("div", "omnia-keys");
+    const row = el("div", "omnia-keys-row");
+    const keys = el("kbd", "omnia-keys-value");
+    const record = el("button", "omnia-btn omnia-keys-record");
+    record.type = "button";
+    const clear = el("button", "omnia-keys-clear", "\u2715");
+    clear.type = "button";
+    clear.setAttribute("aria-label", t("Clear", "Bỏ gán"));
+    const warn = el("div", "omnia-keys-warn");
+    let value = String(field.value || "");
+
+    // `takenBy`: who else holds these keys. Warned about, never refused — the learner may be
+    // about to move the other one.
+    const paint = function (display, takenBy) {
+      const isSet = value !== "";
+      keys.textContent = isSet ? (display || value) : t("Not set", "Chưa đặt");
+      keys.setAttribute("data-state", isSet ? "set" : "empty");
+      record.textContent = isSet ? t("Change\u2026", "Đổi\u2026") : t("Record\u2026", "Ghi phím\u2026");
+      clear.hidden = !isSet;
+      const holders = takenBy || [];
+      warn.textContent = holders.length ? t(
+        "Also used by {holders}.", "Cũng đang được dùng cho {holders}.",
+        {holders: holders.join(", ")}
+      ) : "";
+      warn.hidden = !holders.length;
+      wrap.setAttribute("data-state", holders.length ? "taken" : "");
+    };
+
+    record.addEventListener("click", function () {
+      send("capture-shortcut", {key: field.key, value: value, label: field.label}, null);
+    });
+    clear.addEventListener("click", function () {
+      value = "";
+      paint("", []);
+    });
+    row.appendChild(keys);
+    row.appendChild(record);
+    row.appendChild(clear);
+    wrap.appendChild(row);
+    wrap.appendChild(warn);
+    paint(field.display, []);
+    return {
+      node: wrap,
+      read: function () { return value; },
+      set: function (captured, alsoHere) {
+        value = String(captured.value || "");
+        paint(captured.display, (captured.takenBy || []).concat(alsoHere || []));
+      },
+    };
   }

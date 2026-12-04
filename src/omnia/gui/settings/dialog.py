@@ -22,6 +22,10 @@ from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.windows import GuideWindows
 from omnia.gui.settings.categories import category_order, category_style
 from omnia.gui.settings.config_panel import panel_payload
+from omnia.gui.settings.controls.shortcut_capture import (
+    ShortcutCaptureDialog,
+    describe_shortcut,
+)
 from omnia.gui.settings.html import (
     PluginCardModel,
     build_settings_html,
@@ -51,6 +55,7 @@ HANDLERS = {
     "toggle": "_on_toggle",
     "configure": "_on_configure",
     "save-config": "_on_save_config",
+    "capture-shortcut": "_on_capture_shortcut",
     "sync": "_on_sync",
     "ai-settings": "_on_ai_settings",
     "grading-status": "_on_grading_status",
@@ -201,6 +206,36 @@ class SettingsDialog(WebDialog):
             # built by the same function the markup used, never re-derived here.
             category=category_key(plugin.group, self._category_names),
             accent=(style.accent_from, style.accent_to),
+            describe_shortcut=describe_shortcut,
+        )
+
+    def _on_capture_shortcut(self, data: dict[str, Any]) -> None:
+        """Record a new key combination for one shortcut field of the open panel.
+
+        The page cannot record one itself (see ``controls/shortcut_capture``), so it asks for the
+        native dialog. Deferred like every window opened from this page; by the time it closes
+        this callback has long returned, so the answer goes back through
+        ``window.omniaSettings.setShortcut``. Nothing is saved here: the panel's Save does that.
+        """
+        key = str(data.get("key", ""))
+        if not key:
+            return
+        current = str(data.get("value", ""))
+        label = str(data.get("label", ""))
+        from aqt.qt import QTimer
+
+        QTimer.singleShot(0, lambda: self._capture_shortcut(key, current, label))
+
+    def _capture_shortcut(self, key: str, current: str, label: str) -> None:
+        dialog = ShortcutCaptureDialog(current, label, self)
+        if not dialog.exec():
+            return
+        self.eval_js(
+            "window.omniaSettings.setShortcut("
+            + json.dumps(key)
+            + ", "
+            + json.dumps(dialog.captured().payload())
+            + ");"
         )
 
     def _on_save_config(self, data: dict[str, Any]) -> dict[str, Any]:
