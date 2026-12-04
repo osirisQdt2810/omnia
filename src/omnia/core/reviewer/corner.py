@@ -3,13 +3,21 @@
 Grading Status' label and Conversation View's button both sit in a corner of the reviewer's
 card webview, ``position: fixed`` and appended to ``<body>`` outside Anki's ``#qa``, so the card
 never moves and Anki's answer buttons (a separate webview) are never covered. They offer the
-same four corners, store them as the same values and show them with the same words, so that
-vocabulary lives here rather than in either plugin (``plugins/*`` may not import each other,
-ADR-019).
+same four corners, store them as the same values, show them with the same words and place their
+element with the same rules, so all of that lives here rather than in either plugin
+(``plugins/*`` may not import each other, ADR-019).
 
-Each widget's own stylesheet places its element in the chosen corner, with the same offsets
-(``gui/grading_status/web/pill.css`` is the reference): the top corners start 44px down, below
-Anki's flag and mark star; bottom right stays clear of Auto Flip's countdown ring.
+:func:`corner_css` is the placement: a widget's stylesheet prepends it and keeps only its own
+look. The corners, and what else lives in them:
+
+* top right / top left — 44px down, below Anki's flag (``#_flag``, top right) and mark star
+  (``#_mark``, top left), which sit in the first ~40px of the card area;
+* bottom right — 72px from the right edge, clear of Auto Flip's countdown ring (48px wide, 16px
+  from the corner);
+* bottom left — Voice Answer's microphone button also sits there (12px from both edges), so a
+  widget put there overlaps it while Voice Answer is on.
+
+A bottom corner stacks its children upwards, so a panel opens above its button.
 
 Pure: only :mod:`omnia.core.i18n`.
 """
@@ -39,3 +47,54 @@ def normalize_corner(value: Any, default: str) -> str:
     by hand) must still put the widget somewhere (ADR-024).
     """
     return value if value in CORNERS else default
+
+
+#: How each corner places a widget: its offsets from the card area's edges, and the direction its
+#: children stack in (a panel below a top button, above a bottom one).
+_PLACEMENT: dict[str, tuple[tuple[str, str], ...]] = {
+    "top_right": (
+        ("top", "44px"),
+        ("right", "8px"),
+        ("flex-direction", "column"),
+        ("align-items", "flex-end"),
+    ),
+    "top_left": (
+        ("top", "44px"),
+        ("left", "8px"),
+        ("flex-direction", "column"),
+        ("align-items", "flex-start"),
+    ),
+    "bottom_right": (
+        ("bottom", "8px"),
+        ("right", "72px"),
+        ("flex-direction", "column-reverse"),
+        ("align-items", "flex-end"),
+    ),
+    "bottom_left": (
+        ("bottom", "8px"),
+        ("left", "8px"),
+        ("flex-direction", "column-reverse"),
+        ("align-items", "flex-start"),
+    ),
+}
+
+
+def corner_css(selector: str, modifier: str) -> str:
+    """The stylesheet rules that place ``selector`` in a corner of the card area.
+
+    The element is fixed and a flex column; the corner is chosen by a class ``<modifier><corner>``
+    on it, e.g. ``corner_css("#omnia-grading-status", "omnia-gs--")`` places
+    ``#omnia-grading-status.omnia-gs--top_right``. The widget's own stylesheet comes after these
+    rules and styles everything else.
+
+    Args:
+        selector: The widget's root element, e.g. ``"#omnia-thread-view"``.
+        modifier: The class prefix its script puts before the corner, e.g. ``"omnia-tv--"``.
+    """
+    rules = [f"{selector} {{ position: fixed; display: flex; }}"]
+    for corner in CORNERS:
+        declarations = " ".join(
+            f"{name}: {value};" for name, value in _PLACEMENT[corner]
+        )
+        rules.append(f"{selector}.{modifier}{corner} {{ {declarations} }}")
+    return "\n".join(rules) + "\n"

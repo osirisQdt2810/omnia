@@ -184,6 +184,13 @@ class TestPayloadAndScript:
         assert "omnia-grading-status" in js
         assert "innerHTML" not in js  # every string goes in as text
 
+    def test_the_stylesheet_starts_with_the_shared_corner_placement(self):
+        from omnia.core.reviewer.corner import corner_css
+        from omnia.plugins.grading_status import _CSS
+
+        assert _CSS.startswith(corner_css("#omnia-grading-status", "omnia-gs--"))
+        assert _CSS.count("44px") == 2  # pill.css restates no offset
+
     def test_remove_takes_the_label_and_its_style(self):
         # The style id is the web injector's (omnia-style-<plugin id>); pinned here because
         # pill.js names it as a literal.
