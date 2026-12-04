@@ -152,6 +152,7 @@ class TestBundledModelsDir:
 
     def test_a_deployed_models_folder_wins(self, deployed_addon):
         (deployed_addon / "models" / "piper").mkdir(parents=True)
+        (deployed_addon.parents[1] / "models" / "piper").mkdir(parents=True)
 
         assert bundled_models_dir() == (deployed_addon / "models" / "piper").resolve()
 

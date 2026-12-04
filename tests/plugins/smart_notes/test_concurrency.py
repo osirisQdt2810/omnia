@@ -124,7 +124,7 @@ def _peak_concurrent_requests(*, workers: int, expect: int) -> int:
 
     Deliberately the production objects: ``pooled_dispatch`` sets the capacity,
     ``ThrottledHttpClient`` spends the permit. A hand-rolled rig would prove the limiter class
-    works (``tests/core/test_provider_limiter.py`` already does) without proving that anything
+    works (``tests/core/network/test_limiter.py`` already does) without proving that anything
     in the generation path is wired to it, which was exactly the gap.
 
     ``expect`` is how many requests SHOULD manage to overlap — the bound under test, or the

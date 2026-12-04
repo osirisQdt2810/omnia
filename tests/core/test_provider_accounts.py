@@ -410,7 +410,7 @@ class TestASelfHostedModelIdCanBeEntered:
             "text_model" in fields
         ), "the model id can be picked from a list that only contains itself"
         # "model": still a free-text box (typed), which the page can also fill from the
-        # endpoint's own list — see tests/gui/test_endpoint_models.py.
+        # endpoint's own list — see tests/gui/ai_settings/test_endpoint_models.py.
         assert fields["text_model"]["type"] == "model"
 
     def test_the_image_model_is_a_typed_field(self):

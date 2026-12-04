@@ -55,7 +55,7 @@ def _view(picked: list):
     view._browser = _Browser()
     view._fallback_note = _Label()
     view._on_language = picked.append
-    # Image fitting is covered in test_guide_images.py.
+    # Image fitting is covered in test_images.py.
     view._fit_images = lambda: None
     return view
 

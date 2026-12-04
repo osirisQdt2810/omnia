@@ -10,7 +10,7 @@ the runtime is missing.
 ever exists inside the managed venv, so it is marked ``integration`` and SKIPS wherever ``av``
 is absent (CI, and any dev box that has not installed it) — but it is the only coverage the
 codec boundary can have, and without it a codec bug is invisible until a user hears it. Install
-it with ``pip install av`` and run ``pytest -m integration tests/core/test_audio_sidecar.py``.
+it with ``pip install av`` and run ``pytest -m integration tests/core/audio/test_sidecar.py``.
 """
 
 from __future__ import annotations

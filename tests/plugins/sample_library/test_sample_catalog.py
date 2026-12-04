@@ -33,6 +33,7 @@ class TestDefaultRoot:
 
     def test_a_deployed_samples_folder_wins(self, deployed_addon):
         (deployed_addon / "samples").mkdir()
+        (deployed_addon.parents[1] / "samples").mkdir()  # where a checkout keeps it
 
         assert SampleCatalog.default_root() == deployed_addon / "samples"
 

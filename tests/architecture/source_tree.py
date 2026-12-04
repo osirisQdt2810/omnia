@@ -193,8 +193,9 @@ class SourceTree:
     def collected_tests(self) -> Iterator[ModuleFile]:
         """The test tree pytest imports: everything under ``tests`` but the script folders."""
         scripts = tuple(f"tests.{folder}" for folder in self.SCRIPT_FOLDERS)
+        inside = tuple(f"{folder}." for folder in scripts)
         for module in self.under("tests"):
-            if not (module.name in scripts or module.name.startswith(scripts)):
+            if not (module.name in scripts or module.name.startswith(inside)):
                 yield module
 
     def packages(self, top: str) -> Iterator[ModuleFile]:
