@@ -1,0 +1,83 @@
+/* Note Maintenance's settings page (settings-page.js): the note types a run covers beside the
+   selected one's tasks and the selected task's options, and a Save bar at the foot. Drawn on
+   Omnia's design tokens (prepended by gui/assets.with_tokens), in its hue (data-hue). */
+.nm-page { padding: 18px 20px 0; display: flex; flex-direction: column; gap: 14px; }
+/* Drawn in Note Maintenance's pane of the settings window (gui/embedded): the pane's header
+   names it and its margins frame it. */
+.omnia-embedded .nm-page { padding: 0; }
+.nm-intro { margin: 0; max-width: 80ch; color: var(--fg-muted); }
+.nm-hint, .nm-help { margin: 6px 0 0; font-size: var(--t-help); color: var(--fg-muted); line-height: 1.42; }
+.nm-help { margin: 2px 0 8px; max-width: 80ch; }
+.nm-empty { margin: 6px 0; color: var(--fg-muted); }
+.nm-title { margin: 0 0 8px; font-size: var(--t-body); font-weight: 650; }
+
+.nm-card {
+  min-width: 0; padding: 12px 14px 14px; border-radius: var(--r-group);
+  background: var(--surface); border: 1px solid var(--group-line);
+}
+.nm-columns { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(0, 5fr); gap: 12px; align-items: start; }
+.nm-editor { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr); gap: 18px; }
+
+.nm-task-list { display: flex; flex-direction: column; gap: 2px; }
+.nm-task { display: flex; align-items: center; gap: 6px; padding-left: 6px; border-radius: 6px; }
+.nm-task:hover { background: var(--hover); }
+.nm-task[aria-selected="true"] { background: var(--selected); }
+.nm-task-name {
+  flex: 1; min-width: 0; padding: 6px 4px; font: inherit; text-align: left; color: var(--fg);
+  background: none; border: 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nm-task[aria-selected="true"] .nm-task-name { font-weight: 600; }
+.nm-moves { display: flex; gap: 6px; margin-top: 8px; }
+.nm-move { width: 34px; padding: 0; }
+
+.nm-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px;
+  align-items: center; min-height: 34px; border-top: 1px solid var(--hairline);
+}
+.nm-label { min-width: 0; overflow-wrap: break-word; }
+.nm-row > .nm-check { justify-self: end; }
+.nm-number-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.nm-number { width: 100px; text-align: right; }
+.nm-unit { font-size: var(--t-help); color: var(--fg-muted); }
+
+.nm-map { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 4px 0 8px; }
+.nm-map-rows { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.nm-map-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px; gap: 8px; width: 100%; align-items: center; }
+.nm-map-head { font-size: var(--t-help); color: var(--fg-muted); }
+.nm-map-remove { width: 28px; padding: 0; }
+/* A field map takes the whole row: its two columns are the control. */
+.nm-row-wide { display: block; padding-top: 6px; }
+
+select, input[type=text], input[type=number] {
+  height: 28px; font: inherit; color: var(--fg); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: var(--r-ctl); padding: 0 8px;
+}
+.nm-select, .nm-text { width: 100%; min-width: 0; }
+.nm-check { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+
+.nm-btn {
+  height: 28px; padding: 0 12px; font: inherit; font-weight: 500; color: var(--fg);
+  background: var(--control-bg); border: 1px solid var(--control-border); border-radius: var(--r-ctl);
+  cursor: pointer;
+}
+.nm-btn:hover { background: var(--surface-2); }
+.nm-btn:disabled { opacity: .45; cursor: default; }
+.nm-btn-primary, .nm-btn-primary:hover { color: var(--on-accent); background: var(--accent); border-color: transparent; }
+.nm-btn:focus-visible, .nm-task-name:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+
+/* The Save bar: at the foot of the page, always in reach. */
+.nm-bar {
+  position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 8px;
+  margin: 0 -20px; padding: 10px 20px; background: var(--canvas);
+  border-top: 1px solid var(--hairline);
+}
+.omnia-embedded .nm-bar { margin: 0; padding: 10px 0; }
+.nm-status { flex: 1; min-width: 0; font-size: var(--t-help); color: var(--fg-muted); }
+.nm-status-error { color: var(--danger); }
+
+@media (max-width: 720px) {
+  .nm-columns, .nm-editor { grid-template-columns: minmax(0, 1fr); }
+}

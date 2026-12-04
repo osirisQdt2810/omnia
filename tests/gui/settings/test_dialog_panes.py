@@ -472,3 +472,29 @@ class TestMemoryStagesInItsPane:
         from omnia.gui.settings.dialog import _PAGES_WHILE_RUNNING
 
         assert "word_mastery" not in _PAGES_WHILE_RUNNING
+
+
+class TestNoteMaintenanceInItsPane:
+    """Note Maintenance's settings page is drawn in its pane, on or off (decision item 8)."""
+
+    def test_its_pane_draws_its_page_and_a_save_re_applies_it(
+        self, dialog, monkeypatch
+    ):
+        import omnia.gui.note_maintenance.page as note_maintenance
+
+        built: dict = {}
+        monkeypatch.setattr(
+            note_maintenance,
+            "NoteMaintenancePage",
+            lambda repo, host, on_saved: built.update(on_saved=on_saved) or "the page",
+        )
+        pushed: list[str] = []
+        dialog._push_card_state = pushed.append
+
+        assert "note_maintenance" in dialog._feature_pages()
+        assert dialog._note_maintenance_page("host") == "the page"
+        built["on_saved"]()
+
+        assert dialog.reloaded == ["note_maintenance"] and pushed == [
+            "note_maintenance"
+        ]
