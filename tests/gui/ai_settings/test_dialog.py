@@ -49,7 +49,7 @@ class TestTheShell:
             "set_native_runtime",
             "set_preset",
         } <= set(seen["handlers"])
-        assert len(seen["handlers"]) == 22
+        assert len(seen["handlers"]) == 28
 
     def test_it_bakes_the_speech_engines_into_the_catalog(
         self, monkeypatch, config_dir
