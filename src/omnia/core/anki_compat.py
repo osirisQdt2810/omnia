@@ -233,6 +233,11 @@ def card_note_type_name(card: Any) -> str:
     return str(card.note_type()["name"])
 
 
+def note_note_type_name(note: Any) -> str:
+    """The name of ``note``'s note type."""
+    return str(note.note_type()["name"])
+
+
 def sibling_cards(card: Any) -> list[Any]:
     """Every card of ``card``'s note, ``card`` itself included (freshly loaded)."""
     return list(card.note().cards())

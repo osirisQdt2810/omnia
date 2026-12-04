@@ -12,7 +12,7 @@ Markdown support (Qt 5.14+) — no renderer of our own, and nothing in it can ru
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any, Optional
 
@@ -78,6 +78,7 @@ class SampleLibraryDialog(QDialog):
         *,
         catalog: Optional[SampleCatalog] = None,
         tools_dir: Optional[Path] = None,
+        on_features_changed: Optional[Callable[[], None]] = None,
     ) -> None:
         """Build the dialog.
 
@@ -87,8 +88,12 @@ class SampleLibraryDialog(QDialog):
             parent: The Qt parent.
             catalog: The samples to offer; defaults to the shipped ``samples/`` folder.
             tools_dir: The user tools folder; defaults to ``user_files/tools``.
+            on_features_changed: Called after anything that changes where a sample feature
+                runs: its settings saved, or a sample installed or recorded (a feature may be
+                on for the note type it brought). The library restarts its features then.
         """
         super().__init__(parent)
+        self._on_features_changed = on_features_changed or (lambda: None)
         if tools_dir is None:
             from omnia import addon_user_files_dir
 
@@ -459,6 +464,7 @@ class SampleLibraryDialog(QDialog):
                 parent=self,
             )
             return
+        self._features_changed()
         self._refresh(sample.id)
 
     def _on_install_tools(self) -> None:
@@ -631,8 +637,18 @@ class SampleLibraryDialog(QDialog):
             )
             self._refresh(sample.id)
             return
+        self._features_changed()
         showInfo("\n".join(report.lines()), parent=self, title=sample.title)
         self._refresh(sample.id)
+
+    def _features_changed(self) -> None:
+        """Let the library restart its sample features; a failure there is only logged."""
+        # Broad at the UI boundary: the restart runs plugin code, and the install itself is
+        # done and recorded whatever it raises.
+        try:
+            self._on_features_changed()
+        except Exception:
+            logger.exception("sample_library: restarting the sample features failed")
 
     def _failed(self, exc: Exception) -> None:
         from aqt.utils import showWarning

@@ -11,14 +11,20 @@ Pure — no ``aqt``/``anki`` import — so every rule here tests headless:
 
 from __future__ import annotations
 
-from omnia.plugins.thread_view.domain.conversation import Conversation, Part, Turn
-from omnia.plugins.thread_view.domain.load_request import LoadRequest
-from omnia.plugins.thread_view.domain.thread_button import (
+from omnia.plugins.sample_library.features.thread_view.domain.conversation import (
+    Conversation,
+    Part,
+    Turn,
+)
+from omnia.plugins.sample_library.features.thread_view.domain.load_request import (
+    LoadRequest,
+)
+from omnia.plugins.sample_library.features.thread_view.domain.thread_button import (
     DEFAULT_POSITION,
     LABELS,
     ThreadButton,
 )
-from omnia.plugins.thread_view.domain.thread_spec import (
+from omnia.plugins.sample_library.features.thread_view.domain.thread_spec import (
     DEFAULT_ANSWER_FIELD,
     DEFAULT_FALLBACK_FIELD,
     DEFAULT_PART_PREFIX,

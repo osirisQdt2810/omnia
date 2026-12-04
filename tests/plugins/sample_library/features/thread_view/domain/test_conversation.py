@@ -6,7 +6,11 @@ import json
 
 from omnia.core import i18n
 from omnia.core.reviewer.side import ANSWER, QUESTION
-from omnia.plugins.thread_view.domain import Conversation, ThreadNote, ThreadSpec
+from omnia.plugins.sample_library.features.thread_view.domain import (
+    Conversation,
+    ThreadNote,
+    ThreadSpec,
+)
 
 _SPEC = ThreadSpec()
 

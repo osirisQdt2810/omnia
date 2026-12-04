@@ -15,7 +15,7 @@ it is never listed, but its card still shows the button.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Optional
 
 from omnia.core.lang.text import strip_markup
@@ -31,6 +31,16 @@ DEFAULT_FALLBACK_FIELD = "Back"
 def _number(value: str) -> Optional[int]:
     """``value`` as a non-negative turn or part number (``"03"`` is 3), else None."""
     return int(value) if value.isascii() and value.isdigit() else None
+
+
+def _read(source: Any, name: str, default: str) -> str:
+    """``source.<name>`` stripped, or ``default`` when it is blank, missing or not text.
+
+    Blank reads as the default rather than as "match everything": an empty thread prefix would
+    make every tag of every note a thread.
+    """
+    value = getattr(source, name, default)
+    return value.strip() if isinstance(value, str) and value.strip() else default
 
 
 @dataclass(frozen=True)
@@ -82,25 +92,28 @@ class ThreadSpec:
 
     @classmethod
     def from_settings(cls, settings: Any) -> ThreadSpec:
-        """The spec ``settings`` (a ``ThreadViewSettings``) describes.
-
-        A blank value reads as its default rather than as "match everything": an empty thread
-        prefix would make every tag of every note a thread.
-        """
-
-        def read(name: str, default: str) -> str:
-            value = getattr(settings, name, default)
-            return (
-                value.strip() if isinstance(value, str) and value.strip() else default
-            )
-
+        """The spec ``settings`` (a ``ThreadViewSettings``) describes; blank reads as default."""
         return cls(
-            thread_prefix=read("thread_prefix", DEFAULT_THREAD_PREFIX),
-            step_prefix=read("step_prefix", DEFAULT_STEP_PREFIX),
-            part_prefix=read("part_prefix", DEFAULT_PART_PREFIX),
-            question_field=read("question_field", DEFAULT_QUESTION_FIELD),
-            answer_field=read("answer_field", DEFAULT_ANSWER_FIELD),
-            fallback_field=read("fallback_field", DEFAULT_FALLBACK_FIELD),
+            thread_prefix=_read(settings, "thread_prefix", DEFAULT_THREAD_PREFIX),
+            step_prefix=_read(settings, "step_prefix", DEFAULT_STEP_PREFIX),
+            part_prefix=_read(settings, "part_prefix", DEFAULT_PART_PREFIX),
+            question_field=_read(settings, "question_field", DEFAULT_QUESTION_FIELD),
+            answer_field=_read(settings, "answer_field", DEFAULT_ANSWER_FIELD),
+            fallback_field=_read(settings, "fallback_field", DEFAULT_FALLBACK_FIELD),
+        )
+
+    def with_fields(self, entry: Any) -> ThreadSpec:
+        """This spec, reading the fields ``entry`` (one note type's entry) names.
+
+        The tags are the same on every note type; which field holds the question and which the
+        answer is not. A blank or missing name reads as its default, as in
+        :meth:`from_settings`.
+        """
+        return replace(
+            self,
+            question_field=_read(entry, "question_field", DEFAULT_QUESTION_FIELD),
+            answer_field=_read(entry, "answer_field", DEFAULT_ANSWER_FIELD),
+            fallback_field=_read(entry, "fallback_field", DEFAULT_FALLBACK_FIELD),
         )
 
     def thread_of(self, tags: Iterable[str]) -> Optional[str]:

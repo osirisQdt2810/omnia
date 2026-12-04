@@ -2,16 +2,17 @@
 
 Drawn through the web injector: the CSS and the script library (``gui/thread_view/web``, after
 the card-slot library of ``core/reviewer/card_slot``) as static assets on both sides, the button
-as per-card JS — only a tag check of the note on screen.
+as per-card JS — only a check of the card's note type and of its note's tags.
 The conversation is read on click, through the pycmd router
 (``omnia:thread_view:load:<note id>:<side>``): one search by the thread tag, then only those
-notes, never while the card is being drawn.
+notes, never while the card is being drawn. Each note is read with the fields of its own note
+type's entry: a thread may span note types.
 """
 
 from __future__ import annotations
 
 import json
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 import omnia.gui.thread_view as _tv_gui
 from omnia.core import anki_compat
@@ -22,12 +23,14 @@ from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.side import ANSWER, QUESTION
 from omnia.core.reviewer.web_injector import WebAsset, WebInjector
 from omnia.gui.assets import read_asset
-from omnia.plugins.thread_view.config import ThreadViewSettings
-from omnia.plugins.thread_view.domain import (
+from omnia.plugins.sample_library.features.scope import FeatureScope
+from omnia.plugins.sample_library.features.thread_view.config import ThreadViewSettings
+from omnia.plugins.sample_library.features.thread_view.domain import (
     LABELS,
     Conversation,
     LoadRequest,
     ThreadButton,
+    ThreadNote,
     ThreadSpec,
 )
 
@@ -37,7 +40,7 @@ _CSS = corner_css("#omnia-thread-view", "omnia-tv--") + read_asset(
 #: Defines ``window.omniaSlot`` and ``window.omniaThreadView`` once per page; injected on both
 #: sides before the per-card JS.
 _LIB_JS = SLOT_JS + "\n" + read_asset(_tv_gui.__file__, "web", "thread.js")
-#: The card on screen is not in a thread: no button.
+#: The card on screen is not in a thread, or of a note type the feature is off for: no button.
 _CLEAR_JS = "window.omniaThreadView && window.omniaThreadView.clear();"
 #: The feature was switched off: the button, its stylesheet, its listeners and the library go.
 _REMOVE_JS = "window.omniaThreadView && window.omniaThreadView.remove();"
@@ -53,13 +56,15 @@ _NOT_IN_THREAD = Text(
 class ThreadReviewer:
     """Draws the 💬 button on thread cards and answers the panel's ``load`` requests.
 
-    Built per enable from that enable's settings snapshot: :meth:`attach` registers it with the
-    web injector, :meth:`detach` takes everything off again.
+    Built per start from that start's scope (the settings and the note types it is on):
+    :meth:`attach` registers it with the web injector, :meth:`detach` takes everything off
+    again.
     """
 
-    def __init__(self, settings: ThreadViewSettings) -> None:
-        self._settings = settings
-        self._spec = ThreadSpec.from_settings(settings)
+    def __init__(self, scope: FeatureScope) -> None:
+        self._scope = scope
+        self._settings = cast(ThreadViewSettings, scope.settings)
+        self._spec = ThreadSpec.from_settings(scope.settings)
 
     def attach(self, web: WebInjector, plugin_id: str) -> None:
         """Register the assets, the per-card button and the ``load`` handler."""
@@ -83,12 +88,15 @@ class ThreadReviewer:
         anki_compat.reviewer_eval(_REMOVE_JS)
 
     def button_js(self, card: Any, side: str) -> Optional[str]:
-        """The JS drawing ``card``'s button on ``side``, or clearing it off a non-thread card.
+        """The JS drawing ``card``'s button on ``side``, or clearing it off any other card.
 
-        Only the note's tags are read here: the conversation waits for a click.
+        Only the card's note type and its note's tags are read here: the conversation waits
+        for a click. A note type the feature is off for gets no button, whatever its tags.
         """
         if card is None:
             return None
+        if not self._scope.applies_to(anki_compat.card_note_type_name(card)):
+            return _CLEAR_JS
         note = card.note()
         if self._spec.thread_of(note.tags) is None:
             return _CLEAR_JS
@@ -118,7 +126,7 @@ class ThreadReviewer:
         note = anki_compat.get_note_or_none(request.note_id)
         if note is None:
             return self._failed(_NOTE_GONE)
-        current = self._spec.read(note.id, note.tags, dict(note.items()))
+        current = self._read(note)
         thread = current.thread
         if thread is None:
             return self._failed(_NOT_IN_THREAD)
@@ -126,11 +134,17 @@ class ThreadReviewer:
         for nid in anki_compat.find_note_ids(self._search(thread)):
             other = note if nid == note.id else anki_compat.get_note_or_none(nid)
             if other is not None:
-                notes.append(self._spec.read(nid, other.tags, dict(other.items())))
+                notes.append(self._read(other))
         turns = Conversation.of(thread, notes).panel_turns(
             current, request.side, show_later=self._settings.show_later_turns
         )
         return {"ok": True, "turns": turns}
+
+    def _read(self, note: Any) -> ThreadNote:
+        """``note`` read with the fields of its own note type's entry (or the fallback)."""
+        entry = self._scope.entry_for(anki_compat.note_note_type_name(note))
+        spec = self._spec.with_fields(entry)
+        return spec.read(note.id, note.tags, dict(note.items()))
 
     def _search(self, thread: str) -> str:
         """The Anki search for ``thread``'s notes.

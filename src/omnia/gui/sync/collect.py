@@ -244,20 +244,23 @@ def _config_summary(repo: Any) -> ConfigSummary:
 
 
 def _configured_sections(repo: Any) -> list[str]:
-    """Which top-level config sections hold anything, asked one plugin id at a time.
+    """Which top-level config sections hold anything, asked one section at a time.
 
     Through the registry rather than by walking the merged dict: ``raw_section`` is the read
-    side the repository offers, and a plugin whose section is absent simply answers ``{}``.
+    side the repository offers, and a plugin whose section is absent simply answers ``{}``. Each
+    plugin names the sections it owns (``config_sections``), so the sections of the features the
+    Sample Library hosts are offered too.
     """
     from omnia.core.registry import FEATURE_REGISTRY
 
     found: list[str] = []
-    for plugin_id in FEATURE_REGISTRY:
-        try:
-            if repo.raw_section(plugin_id):
-                found.append(plugin_id)
-        except Exception:
-            continue
+    for plugin_cls in FEATURE_REGISTRY.values():
+        for section in plugin_cls.config_sections():
+            try:
+                if repo.raw_section(section):
+                    found.append(section)
+            except Exception:
+                continue
     return found
 
 

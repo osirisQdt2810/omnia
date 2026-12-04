@@ -66,7 +66,17 @@
       "setting": "FSRS on, desired retention 0.90",
       "why": "The Ask card's format follows FSRS stability and current recall."
     }
-  ]
+  ],
+  "features": {
+    "thread_view": {
+      "default_on": true,
+      "note_type": {
+        "question_field": "Prompt",
+        "answer_field": "Answer",
+        "fallback_field": "Back"
+      }
+    }
+  }
 }
 ```
 

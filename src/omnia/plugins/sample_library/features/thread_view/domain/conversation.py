@@ -1,7 +1,7 @@
 """A thread's turns in order, and what the panel shows of them: :class:`Conversation`.
 
 A turn's title (``"Turn 3"``) is worded here, beside the turn it names; the panel's fixed words
-are :data:`~omnia.plugins.thread_view.domain.thread_button.LABELS`.
+are :data:`~omnia.plugins.sample_library.features.thread_view.domain.thread_button.LABELS`.
 """
 
 from __future__ import annotations
@@ -12,7 +12,9 @@ from typing import Any
 
 from omnia.core.i18n import Text, tr
 from omnia.core.reviewer.side import ANSWER
-from omnia.plugins.thread_view.domain.thread_spec import ThreadNote
+from omnia.plugins.sample_library.features.thread_view.domain.thread_spec import (
+    ThreadNote,
+)
 
 _TURN = Text("Turn {step}", "Lượt {step}")
 

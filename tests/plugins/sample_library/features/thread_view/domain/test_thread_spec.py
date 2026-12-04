@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.plugins.thread_view.config import ThreadViewSettings
-from omnia.plugins.thread_view.domain import ThreadSpec
+from omnia.plugins.sample_library.features.thread_view.config import ThreadViewSettings
+from omnia.plugins.sample_library.features.thread_view.domain import ThreadSpec
 
 _SPEC = ThreadSpec()
 

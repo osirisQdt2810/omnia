@@ -1,17 +1,22 @@
-"""Conversation View settings model (the plugin's own Pydantic v1 config).
+"""Conversation View's settings: the feature-wide ones, and one note type's entry.
 
-The generic settings form is derived from it via
-:func:`omnia.core.config.schema.schema_from_model`.
+``[thread_view]`` holds the tag prefixes, the button's place and the panel's default, which are
+the same on every note type (a thread's tags span them), and a ``note_types`` map whose entries
+say, per note type, whether the button shows and which fields hold the question and the answer
+(ADR-040). The Sample Library draws both: the entry from :class:`ThreadViewNoteType`, the rest
+from :class:`ThreadViewSettings`.
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 from pydantic import Field
 
 from omnia.core.config.base import PersistedModel
 from omnia.core.i18n import Text
 from omnia.core.reviewer.card_slot import SLOT_PLACEMENTS
-from omnia.plugins.thread_view.domain import (
+from omnia.plugins.sample_library.features.thread_view.domain import (
     DEFAULT_ANSWER_FIELD,
     DEFAULT_FALLBACK_FIELD,
     DEFAULT_PART_PREFIX,
@@ -22,11 +27,59 @@ from omnia.plugins.thread_view.domain import (
 )
 
 
-class ThreadViewSettings(PersistedModel):
-    """Settings for the reviewer's conversation button and panel.
+class ThreadViewNoteType(PersistedModel):
+    """One entry of ``[thread_view] note_types``: Conversation View on ONE note type.
 
-    The prefixes and field names are plain strings: a blank one reads as its default
+    The field names are plain strings, picked from the note type's fields; a blank one reads
+    as its default (``domain.ThreadSpec.with_fields``).
+    """
+
+    enabled: bool = Field(
+        False,
+        title=Text("Show the button", "Hiện nút"),
+        description=Text(
+            "Show the 💬 button on this note type's cards that are in a thread.",
+            "Hiện nút 💬 trên các thẻ thuộc một cuộc hội thoại của note type này.",
+        ),
+    )
+    question_field: str = Field(
+        DEFAULT_QUESTION_FIELD,
+        title=Text("Question field", "Field câu hỏi"),
+        renders_as="note_field",
+        description=Text(
+            "The field holding the interviewer's question (default: Prompt).",
+            "Field chứa câu hỏi của người phỏng vấn (mặc định: Prompt).",
+        ),
+    )
+    answer_field: str = Field(
+        DEFAULT_ANSWER_FIELD,
+        title=Text("Answer field", "Field câu trả lời"),
+        renders_as="note_field",
+        description=Text(
+            "The field holding your part of the answer (default: Answer).",
+            "Field chứa phần câu trả lời của bạn (mặc định: Answer).",
+        ),
+    )
+    fallback_field: str = Field(
+        DEFAULT_FALLBACK_FIELD,
+        title=Text("Fallback answer field", "Field câu trả lời dự phòng"),
+        renders_as="note_field",
+        description=Text(
+            "Read when the answer field is empty or missing (default: Back).",
+            "Được đọc khi field câu trả lời trống hoặc không có (mặc định: Back).",
+        ),
+    )
+
+
+class ThreadViewSettings(PersistedModel):
+    """Settings for the reviewer's conversation button and panel, on every note type.
+
+    The prefixes are plain strings: a blank one reads as its default
     (``domain.ThreadSpec.from_settings``), never as "match everything".
+
+    The three flat ``*_field`` keys are what Conversation View read before it had entries per
+    note type. They are kept and still read, as the fields of a note type without an entry of
+    its own, but no longer drawn: a note type's entry decides its fields (ADR-040).
     """
 
     thread_prefix: str = Field(
@@ -131,5 +184,15 @@ class ThreadViewSettings(PersistedModel):
             "• Tắt (mặc định): chúng nằm sau nút Xem phần còn lại.\n"
             "• Không bao giờ hiện câu trả lời của chính thẻ này: ở mặt câu hỏi, nó vẫn "
             "nằm sau nút Xem phần còn lại.",
+        ),
+    )
+    # ``Any`` values (ADR-010): an entry that is not a table must not fail the whole section and
+    # switch the feature off everywhere. The resolver reads such an entry as none and keeps it.
+    note_types: dict[str, Any] = Field(
+        default_factory=dict,
+        title=Text("Note types", "Note type"),
+        description=Text(
+            "Per note type: whether the button shows, and which fields it reads.",
+            "Theo từng note type: có hiện nút không, và đọc những field nào.",
         ),
     )

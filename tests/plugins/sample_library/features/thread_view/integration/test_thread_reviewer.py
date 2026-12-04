@@ -1,6 +1,7 @@
 """Tests for ``integration/thread_reviewer``: the button per card and the ``load`` handler.
 
-Against the real web injector (its router included) and a fake collection on ``aqt.mw``.
+Against the real web injector (its router included) and a fake collection on ``aqt.mw``. The
+scope switches the feature on for the note type of the fake notes, "Interview Speaking".
 """
 
 from __future__ import annotations
@@ -16,18 +17,42 @@ from anki.errors import NotFoundError
 from omnia.core import anki_compat
 from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
-from omnia.plugins.thread_view.config import ThreadViewSettings
-from omnia.plugins.thread_view.integration import ThreadReviewer, thread_reviewer
+from omnia.plugins.sample_library.features.scope import FeatureScope
+from omnia.plugins.sample_library.features.thread_view.config import (
+    ThreadViewNoteType,
+    ThreadViewSettings,
+)
+from omnia.plugins.sample_library.features.thread_view.integration import (
+    ThreadReviewer,
+    thread_reviewer,
+)
+
+_INTERVIEW = "Interview Speaking"
 
 
 class _Note:
-    def __init__(self, nid: int, tags: list[str], **fields: str) -> None:
+    def __init__(
+        self, nid: int, tags: list[str], note_type: str = _INTERVIEW, **fields: str
+    ) -> None:
         self.id = nid
         self.tags = tags
+        self._note_type = note_type
         self._fields = fields
 
     def items(self):
         return list(self._fields.items())
+
+    def note_type(self):
+        return {"name": self._note_type}
+
+
+def _scope(
+    settings: ThreadViewSettings | None = None, **entries: ThreadViewNoteType
+) -> FeatureScope:
+    """On for Interview Speaking (default fields), plus ``entries`` by note type name."""
+    on = {_INTERVIEW: ThreadViewNoteType(enabled=True), **entries}
+    settings = settings or ThreadViewSettings()
+    return FeatureScope(settings, on, ThreadViewNoteType.parse_obj(settings.dict()))
 
 
 class _Col:
@@ -78,12 +103,14 @@ def col(monkeypatch) -> _Col:
 @pytest.fixture
 def web() -> WebInjector:
     injector = WebInjector()
-    ThreadReviewer(ThreadViewSettings()).attach(injector, "thread_view")
+    ThreadReviewer(_scope()).attach(injector, "thread_view")
     return injector
 
 
 def _card(note: _Note):
-    return types.SimpleNamespace(id=note.id * 10, note=lambda: note)
+    return types.SimpleNamespace(
+        id=note.id * 10, note=lambda: note, note_type=note.note_type
+    )
 
 
 def _load(web: WebInjector, message: str):
@@ -133,6 +160,11 @@ class TestTheButton:
             == thread_reviewer._CLEAR_JS
         )
 
+    def test_a_note_type_the_feature_is_off_for_gets_no_button(self, web):
+        # Its tags say "thread", but the learner has not switched the feature on there.
+        other = _Note(8, ["thread::mock", "thread-step::01"], note_type="Basic")
+        assert web._dynamic_js("question", _card(other)) == thread_reviewer._CLEAR_JS
+
     def test_drawing_reads_no_collection(self, web, col):
         web._dynamic_js("question", _card(_thread()[1]))
         assert (col.searches, col.reads) == ([], [])
@@ -140,7 +172,7 @@ class TestTheButton:
     def test_the_corner_comes_from_the_settings(self):
         injector = WebInjector()
         settings = ThreadViewSettings(position="bottom_right")
-        ThreadReviewer(settings).attach(injector, "thread_view")
+        ThreadReviewer(_scope(settings)).attach(injector, "thread_view")
         js = injector._dynamic_js("question", _card(_thread()[0]))
         assert (_drawn(js)["slot"], _drawn(js)["corner"]) == (False, "bottom_right")
 
@@ -167,11 +199,13 @@ class TestLoad:
     def test_show_later_turns_comes_from_the_settings(self, col):
         injector = WebInjector()
         settings = ThreadViewSettings(show_later_turns=True)
-        ThreadReviewer(settings).attach(injector, "thread_view")
+        ThreadReviewer(_scope(settings)).attach(injector, "thread_view")
         reply = _load(injector, "omnia:thread_view:load:2:answer")
         assert reply["turns"][2]["hidden"] is False
 
-    def test_prefixes_come_from_the_settings(self, monkeypatch):
+    def test_prefixes_come_from_the_settings_and_fields_from_the_entry(
+        self, monkeypatch
+    ):
         collection = _Col(
             [
                 _Note(1, ["conv::a", "turn::1", "piece::1"], Front="Q", Reply="R"),
@@ -181,22 +215,46 @@ class TestLoad:
         monkeypatch.setattr(aqt, "mw", types.SimpleNamespace(col=collection))
         injector = WebInjector()
         settings = ThreadViewSettings(
-            thread_prefix="conv::",
-            step_prefix="turn::",
-            part_prefix="piece::",
-            question_field="Front",
-            answer_field="Reply",
+            thread_prefix="conv::", step_prefix="turn::", part_prefix="piece::"
         )
-        ThreadReviewer(settings).attach(injector, "thread_view")
+        entry = ThreadViewNoteType(
+            enabled=True, question_field="Front", answer_field="Reply"
+        )
+        ThreadReviewer(_scope(settings, **{_INTERVIEW: entry})).attach(
+            injector, "thread_view"
+        )
         reply = _load(injector, "omnia:thread_view:load:1:answer")
         assert collection.searches == ['"tag:conv::a"']
         assert [t["questions"] for t in reply["turns"]] == [["Q"], ["Q2"]]
+
+    def test_each_note_is_read_with_its_own_note_types_fields(self, monkeypatch):
+        # A thread may span note types: each note's question and answer come from the fields
+        # its own note type's entry names, and a note type without one reads the fallback.
+        collection = _Col(
+            [
+                _Note(1, ["thread::m", "thread-step::1", "thread-part::1"], Prompt="Q1", Answer="A1"),
+                _Note(2, ["thread::m", "thread-step::2", "thread-part::1"], "Basic", Front="Q2", Back="A2"),
+                _Note(3, ["thread::m", "thread-step::3", "thread-part::1"], "Other", Ask="Q3", Say="A3"),
+            ]
+        )  # fmt: skip
+        monkeypatch.setattr(aqt, "mw", types.SimpleNamespace(col=collection))
+        settings = ThreadViewSettings(question_field="Ask", answer_field="Say")
+        basic = ThreadViewNoteType(
+            enabled=True, question_field="Front", answer_field="Back"
+        )
+        injector = WebInjector()
+        ThreadReviewer(_scope(settings, Basic=basic)).attach(injector, "thread_view")
+
+        reply = _load(injector, "omnia:thread_view:load:1:answer")
+
+        assert [t["questions"] for t in reply["turns"]] == [["Q1"], ["Q2"], ["Q3"]]
+        assert [t["parts"][0]["text"] for t in reply["turns"]] == ["A1", "A2", "A3"]
 
     def test_quotes_and_backslashes_cannot_end_the_search_term(self, monkeypatch):
         collection = _Col([_Note(1, ['thread::a"b\\c', "thread-step::1"], Prompt="Q")])
         monkeypatch.setattr(aqt, "mw", types.SimpleNamespace(col=collection))
         injector = WebInjector()
-        ThreadReviewer(ThreadViewSettings()).attach(injector, "thread_view")
+        ThreadReviewer(_scope()).attach(injector, "thread_view")
         _load(injector, "omnia:thread_view:load:1:question")
         assert collection.searches == ['"tag:thread::a\\"b\\\\c"']
 
@@ -231,7 +289,7 @@ class TestDetach:
         evals: list[str] = []
         monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
         injector = WebInjector()
-        ThreadReviewer(ThreadViewSettings()).attach(injector, "thread_view")
+        ThreadReviewer(_scope()).attach(injector, "thread_view")
 
         ThreadReviewer.detach(injector, "thread_view")
 
