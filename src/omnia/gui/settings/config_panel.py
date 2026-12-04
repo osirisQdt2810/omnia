@@ -560,25 +560,34 @@ def _field_payloads(
             )
         else:
             payload = bands_payload(field, group, values)
-        switch = _required_switch(field, by_key, owned)
-        if switch is not None:
+        required = _required_switch(field, by_key, owned)
+        if required is not None:
+            switch, wanted = required
             payload["requires"] = switch.key
             payload["requiresLabel"] = tr(switch.label)
+            if wanted:
+                # A choice: the page frees the field while this value is chosen, and names it.
+                payload["requiresValue"] = wanted
+                payload["requiresChoice"] = _choice_labels(switch, [wanted])[0]
         payloads.append(payload)
     return payloads
 
 
 def _required_switch(
     field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
-) -> Optional[ConfigField]:
-    """The switch ``field`` only acts under, or ``None`` when it names none the page draws.
+) -> Optional[tuple[ConfigField, str]]:
+    """The switch ``field`` only acts under and the value it wants (``""`` for a ``bool``).
 
-    The page greys ``field`` while that switch is off, so the switch has to be a ``bool`` row
-    of the SAME form: a key spelt wrong, a field the plugin hides, one a track owns, or the field
-    itself would leave the page looking for a control that is not there. Not resolving costs the
-    greying, never the field.
+    ``None`` when it names none the page draws. The page greys ``field`` while that switch is
+    off, so the switch has to be a ``bool`` row of the SAME form, or (``"<key>=<value>"``) a
+    ``choice`` row of it offering that value: a key spelt wrong, a value the choice does not
+    offer, a field the plugin hides, one a track owns, or the field itself would leave the page
+    looking for a control that is not there. Not resolving costs the greying, never the field.
     """
-    switch = by_key.get(field.requires) if field.requires else None
-    if switch is None or switch.kind != "bool" or switch.key == field.key:
+    key, _, wanted = field.requires.partition("=")
+    switch = by_key.get(key) if key else None
+    if switch is None or switch.key == field.key or switch.key in owned:
         return None
-    return None if switch.key in owned else switch
+    if wanted:
+        return (switch, wanted) if wanted in switch.choices else None
+    return (switch, "") if switch.kind == "bool" else None

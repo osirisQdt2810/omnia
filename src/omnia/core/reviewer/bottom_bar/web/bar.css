@@ -56,6 +56,14 @@
 #omnia-bar .omnia-bar__btn--recording .omnia-bar__icon {
   animation: omnia-bar-pulse 1s ease-in-out infinite;
 }
+/* The microphone is open but nothing is being said yet (a hands-free listen). */
+#omnia-bar .omnia-bar__btn--listening {
+  border-style: dashed;
+  border-color: var(--accent-danger, #dc2626);
+}
+#omnia-bar .omnia-bar__btn--listening .omnia-bar__icon {
+  animation: omnia-bar-pulse 2s ease-in-out infinite;
+}
 #omnia-bar .omnia-bar__btn--transcribing {
   border-color: var(--border-focus, #3b82f6);
 }

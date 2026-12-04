@@ -1,19 +1,22 @@
 /**
- * Auto-flip HTML5 media watcher (injected on both reviewer sides).
+ * The HTML5 media watcher (core/reviewer/media_watch.py): one per card webview, shared by every
+ * plugin that waits for a card's own audio (Auto Flip's countdown, Voice Answer's hands-free
+ * listening).
  *
  * Card templates increasingly play audio through their own JS on an HTML5 <audio>/<video>
  * element (a hidden `<audio id="dynPlayer">` fed by a play button or an autoplay script, or a
  * detached `new Audio(...)`) instead of Anki `[sound:...]` AV tags. Anki's av_player never sees
- * those, so auto-flip's wait-for-audio would arm immediately and flip/grade mid-playback.
+ * those, so a plugin waiting for the card's audio would act mid-playback.
  *
- * This watcher tracks every playing media element and tells the Python side over the pycmd
- * bridge:
- *   - "media_busy"  — some <audio>/<video> started playing (hold any pending countdown);
- *   - "media_idle"  — everything stopped (safe to start the countdown).
+ * This watcher tracks every playing media element and tells each plugin that asked, in that
+ * plugin's own pycmd namespace (omnia:<plugin>:<op>):
+ *   - "media_busy"  — some <audio>/<video> started playing;
+ *   - "media_idle"  — everything stopped.
  *
  * Mechanics:
- *   - Installed ONCE per webview (window.__omniaAutoFlipMedia guard); the per-side re-eval only
- *     re-syncs (drops the previous card's players, re-reports the current state).
+ *   - Installed ONCE per webview (window.__omniaMediaWatch guard); each plugin's per-side
+ *     statement calls listen(plugin), which adds the plugin and re-syncs it alone (drops the
+ *     previous card's players, re-reports the current state to that plugin).
  *   - TWO detection paths feeding one tracker, because neither alone covers everything:
  *       1. `HTMLMediaElement.prototype.play` is wrapped to track the element BEFORE playback —
  *          this catches DETACHED elements (`new Audio(...)`) whose events never reach document
@@ -24,26 +27,33 @@
  *     track() attaches per-element start/stop listeners exactly once, so both paths converge.
  *   - Idle is debounced (350ms): templates chain clips (word ends -> play definition), and the
  *     gap between `ended` and the next `play` must not flap busy->idle->busy.
- *   - The per-side re-eval forces a re-report (busySent=false + update): the Python side resets
- *     its busy flag on every new side, so a still-playing element must re-assert busy and a
- *     clean side must not inherit a stale one.
+ *   - A plugin's re-sync forces a re-report to it: the Python side resets its busy flag on
+ *     every new side, so a still-playing element must re-assert busy and a clean side must not
+ *     inherit a stale one.
  */
-(function () {
+(function (plugin) {
   "use strict";
-  var W = window.__omniaAutoFlipMedia;
+  var W = window.__omniaMediaWatch;
   if (!W) {
-    W = window.__omniaAutoFlipMedia = {
+    W = window.__omniaMediaWatch = {
       playing: [],
+      plugins: [],
       idleTimer: null,
       busySent: false,
     };
 
-    function report(op) {
+    function send(name, op) {
       try {
-        pycmd("omnia:" + JSON.stringify({plugin: "auto_flip", op: op, data: {}}));
+        pycmd("omnia:" + JSON.stringify({plugin: name, op: op, data: {}}));
       } catch (e) {
         /* bridge not ready — nothing to hold yet */
       }
+    }
+
+    function report(op) {
+      W.plugins.forEach(function (name) {
+        send(name, op);
+      });
     }
 
     function isMedia(el) {
@@ -99,10 +109,10 @@
 
     // Attach per-element listeners once: they fire even for detached elements.
     function track(el) {
-      if (!isMedia(el) || el.__omniaAfTracked) {
+      if (!isMedia(el) || el.__omniaMediaTracked) {
         return;
       }
-      el.__omniaAfTracked = true;
+      el.__omniaMediaTracked = true;
       ["play", "playing"].forEach(function (name) {
         el.addEventListener(name, function () {
           addPlaying(el);
@@ -136,9 +146,13 @@
       true
     );
 
-    W.resync = function () {
-      // New side: force a state re-report — Python reset its busy flag, so a still-playing
-      // element must re-assert busy (and a genuinely idle watcher must not resend idle).
+    W.listen = function (name) {
+      if (W.plugins.indexOf(name) === -1) {
+        W.plugins.push(name);
+      }
+      // New side: force a state re-report to this plugin — Python reset its busy flag, so a
+      // still-playing element must re-assert busy (and a genuinely idle watcher must not
+      // resend idle, nor send the previous side's pending idle late).
       if (W.idleTimer) {
         clearTimeout(W.idleTimer);
         W.idleTimer = null;
@@ -147,10 +161,9 @@
       prune();
       if (W.playing.length > 0) {
         W.busySent = true;
-        report("media_busy");
+        send(name, "media_busy");
       }
     };
   }
-  // Per-side re-eval: re-sync against the new card's state.
-  W.resync();
-})();
+  W.listen(plugin);
+})(__PLUGIN__);

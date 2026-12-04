@@ -43,7 +43,9 @@
   if (!btn) {
     return;
   }
-  btn.className = btn.className.replace(/\bomnia-voice--(idle|recording|transcribing|error)\b/g, "").trim();
+  btn.className = btn.className
+    .replace(/\bomnia-voice--(idle|waiting|listening|recording|transcribing|error|no_answer)\b/g, "")
+    .trim();
   btn.classList.add("omnia-voice--" + state.phase);
   btn.title = state.title || "";
   var text = btn.querySelector(".omnia-voice-text");
@@ -104,7 +106,12 @@
 
   var labels = payload.labels || {};
   add(panel, "div", "omnia-voice-label", labels.heard);
-  add(panel, "div", "omnia-voice-heard", "“" + payload.transcript + "”");
+  if (payload.transcript) {
+    add(panel, "div", "omnia-voice-heard", "“" + payload.transcript + "”");
+  } else {
+    // A hands-free listen that heard nothing in time: an empty answer, said so.
+    add(panel, "div", "omnia-voice-heard omnia-voice-empty", labels.no_answer);
+  }
   var cov = payload.coverage;
   if (cov) {
     add(panel, "div", "omnia-voice-score", cov.summary);
@@ -139,6 +146,62 @@
   host.appendChild(panel);
 })(__PAYLOAD__);
 
+// ===WATCH===
+(function () {
+  // Hands-free listening is stopped from the card itself: Esc cancels it, and answering the
+  // card another way (pressing one of its buttons or boxes, typing into a box) takes over from
+  // it. Python acts on these only while a hands-free take is open. The 🎤 button's own presses
+  // are the button's, never a takeover. Installed once per page; REMOVE takes it away.
+  if (window.__omniaVoiceWatch) {
+    return;
+  }
+  var ROLES = ["button", "radio", "option", "checkbox", "switch"];
+  var TAGS = ["BUTTON", "INPUT", "SELECT", "TEXTAREA", "A", "LABEL"]; // i18n: keep
+
+  function send(op) {
+    if (typeof pycmd === "function") {
+      pycmd("omnia:voice_answer:" + op);
+    }
+  }
+
+  function answers(node) {
+    for (; node && node !== document.body; node = node.parentNode) {
+      if (node.id === "omnia-voice-btn") {
+        return false;
+      }
+      var role = node.getAttribute ? node.getAttribute("role") : null;
+      if (TAGS.indexOf(node.tagName) >= 0 || ROLES.indexOf(role) >= 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function typing(node) {
+    return !!node && (node.tagName === "INPUT" || node.tagName === "TEXTAREA" ||
+      node.isContentEditable === true);
+  }
+
+  var watch = window.__omniaVoiceWatch = {
+    key: function (event) {
+      if (event.key === "Escape") {
+        send("cancel");
+      } else if (typing(event.target) && !event.target.__omniaVoiceTyped) {
+        // Once per box: the first key says the learner is typing, the rest say nothing new.
+        event.target.__omniaVoiceTyped = true;
+        send("interact");
+      }
+    },
+    press: function (event) {
+      if (answers(event.target)) {
+        send("interact");
+      }
+    },
+  };
+  document.addEventListener("keydown", watch.key, true);
+  document.addEventListener("pointerdown", watch.press, true);
+})();
+
 // ===REMOVE===
 (function () {
   ["omnia-voice-btn", "omnia-voice-panel"].forEach(function (id) {
@@ -148,4 +211,10 @@
     }
   });
   delete window.omniaVoice;
+  var watch = window.__omniaVoiceWatch;
+  if (watch) {
+    document.removeEventListener("keydown", watch.key, true);
+    document.removeEventListener("pointerdown", watch.press, true);
+    delete window.__omniaVoiceWatch;
+  }
 })();

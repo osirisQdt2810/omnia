@@ -33,6 +33,16 @@
 #omnia-voice-btn.omnia-voice--recording .omnia-voice-icon {
   animation: omnia-voice-pulse 1s ease-in-out infinite;
 }
+#omnia-voice-btn.omnia-voice--listening {
+  opacity: 1;
+  border-style: dashed;
+  border-color: #dc2626;
+}
+#omnia-voice-btn.omnia-voice--listening .omnia-voice-icon {
+  animation: omnia-voice-pulse 2s ease-in-out infinite;
+}
+#omnia-voice-btn.omnia-voice--waiting,
+#omnia-voice-btn.omnia-voice--no_answer { opacity: 1; }
 #omnia-voice-btn.omnia-voice--transcribing { opacity: 1; border-color: #2563eb; }
 #omnia-voice-btn.omnia-voice--error { opacity: 1; border-color: #d97706; }
 #omnia-voice-btn.omnia-voice--hidden { display: none; }
@@ -48,6 +58,7 @@
   font-size: 0.85em;
 }
 #omnia-voice-panel .omnia-voice-heard { font-style: italic; margin: 0.2em 0 0.6em; }
+#omnia-voice-panel .omnia-voice-empty { font-style: normal; opacity: 0.7; }
 #omnia-voice-panel .omnia-voice-score { font-weight: 600; margin-bottom: 0.4em; }
 #omnia-voice-panel ul { margin: 0.2em 0 0.4em; padding-left: 1.2em; }
 #omnia-voice-panel li { list-style: none; margin: 0.1em 0; }

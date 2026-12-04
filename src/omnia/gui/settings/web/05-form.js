@@ -206,10 +206,14 @@
     let reason = null;
     if (field.requires) {
       row.setAttribute("data-requires", field.requires);
-      reason = el("div", "omnia-field-reason", t(
+      reason = el("div", "omnia-field-reason", field.requiresValue === undefined ? t(
         "Turn on \u201c{name}\u201d to use this.",
         "Bật \u201c{name}\u201d để dùng mục này.",
         {name: field.requiresLabel || ""}
+      ) : t(
+        "Choose \u201c{choice}\u201d in \u201c{name}\u201d to use this.",
+        "Chọn \u201c{choice}\u201d ở \u201c{name}\u201d để dùng mục này.",
+        {choice: field.requiresChoice || "", name: field.requiresLabel || ""}
       ));
       reason.hidden = true;
       row.appendChild(reason);
@@ -257,9 +261,17 @@
         return;
       }
       // Python sends `requires` only when it names a switch on this panel. Its row's reader is
-      // the switch's state, and the checkbox's change bubbles up to the row.
-      const follow = function () { rows[field.key].setAvailable(!!parent.read()); };
-      parent.node.addEventListener("change", follow);
+      // the switch's state, and the checkbox's change bubbles up to the row. A choice
+      // (`requiresValue`) frees the field while that value is picked; its controls are
+      // buttons, so a click or a key (the arrows move a card choice) is what changes it.
+      const wanted = field.requiresValue;
+      const follow = function () {
+        const value = parent.read();
+        rows[field.key].setAvailable(wanted === undefined ? !!value : String(value) === wanted);
+      };
+      ["change", "click", "keyup"].forEach(function (type) {
+        parent.node.addEventListener(type, follow);
+      });
       follow();
     });
   }

@@ -21,6 +21,34 @@ Format for each entry:
 
 ---
 
+## 2026-12-04 — Voice Answer: hands-free Auto mode (listens on its own, ends after a pause)
+
+**What:** Voice Answer's new **Mode → Auto (hands-free)** answers a card like a voice chat: on a
+question (of a note type in Auto mode) it waits for the card's own audio, opens the microphone,
+and ends the turn after a pause as long as the end-of-speech silence (default 1.2 s), or at the
+maximum (60 s); nothing said within the start timeout (6 s) is an empty answer ("No answer",
+graded Again under coverage grading). The 🎤 in the bottom bar shows waiting, listening,
+recording, transcribing and "No answer". The shortcut stops early, Esc cancels, a press in the
+card takes over, and Auto Flip's question timer is held meanwhile.
+**Why:** The maintainer wants hands-free review; pressing a key twice per card was the last manual
+step of a spoken answer.
+**Files:** `plugins/voice_answer/domain/listening/` (pure energy VAD: `FrameLevels`,
+`TurnDetector`, `Endpointing`), `services/hands_free.py` (`HandsFreeController`),
+`services/turn_listener.py` (VAD on its own thread), `integration/audio_gate.py`,
+`core/audio/live_input.py` + `pcm_format.py` (Qt live input), `core/reviewer/media_watch.py` +
+`web/media_watch.js` (the HTML5 watcher moved from Auto Flip, shared), `config.py` (new keys:
+`mode`, `start_timeout_seconds`, `end_silence_seconds`, `max_duration_seconds`, `sensitivity`,
+per-note-type `mode`), `gui/settings/config_panel.py` + `05-form.js` (`requires="mode=auto"`),
+`core/reviewer/bottom_bar/web/bar.css` (listening look), the Voice Answer guide (EN/VI).
+**How to verify:** `pytest tests/plugins/voice_answer tests/core/reviewer/test_media_watch.py
+tests/gui/settings -q`; in Anki, set Voice Answer's Mode to Auto, review a card with audio: the
+🎤 says Waiting… until it ends, Listening…, Recording… when you speak, then the result.
+**Notes / rollback:** The decision record (ADR-045 draft) is in the PR body. Manual stays the
+default; turning Mode back to Manual restores the old behaviour, and an older build ignores the
+new keys. Auto mode opens the microphone twice (Anki's recorder records, Qt's input is measured).
+
+---
+
 ## 2026-12-04 — Omnia's other windows on the shared design tokens, with Save bars where values go together
 
 **What:** Smart Notes, the AI **Settings** window, Sync (its panel and its picker) and Cultivation
