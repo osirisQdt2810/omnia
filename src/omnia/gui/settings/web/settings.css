@@ -24,7 +24,8 @@
 .omnia-field-why:focus-visible, .omnia-bands-seg:focus-visible, .omnia-bands-chip:focus-visible,
 .omnia-bands-handle:focus-visible, .omnia-info:focus-visible, .omnia-job-stop:focus-visible,
 .omnia-range:focus-visible, .omnia-switch input:focus-visible + .omnia-slider,
-.omnia-color input[type="color"]:focus-visible, .omnia-search-input:focus-visible {
+.omnia-color input[type="color"]:focus-visible, .omnia-search-input:focus-visible,
+.omnia-choice:focus-visible, .omnia-stepper:focus-within, .omnia-stepper-btn:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
 /* A view's heading takes the focus when the view opens, so a keyboard or screen-reader user
@@ -522,11 +523,11 @@
   border-top-color: var(--group-line);
   border-top-left-radius: var(--r-group); border-top-right-radius: var(--r-group);
 }
-.omnia-field:last-child {
+.omnia-field:last-child, .omnia-field.omnia-field-end {
   border-bottom-left-radius: var(--r-group); border-bottom-right-radius: var(--r-group);
 }
 .omnia-field + .omnia-field { border-top-color: var(--hairline); }
-.omnia-field:not(:last-child) { border-bottom: 0; }
+.omnia-field:not(:last-child):not(.omnia-field-end) { border-bottom: 0; }
 /* The row holding an open dropdown lifts above the rows after it. Each field isolates, so
    without this the list is painted over by whatever comes next in the column. */
 .omnia-field.omnia-raised { z-index: 40; }
@@ -540,12 +541,13 @@
 .omnia-field-control {
   grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: end; min-width: 0;
 }
-.omnia-field-help, .omnia-field-why, .omnia-field-more, .omnia-field-reason { grid-column: 1; }
+.omnia-field-help, .omnia-field-more, .omnia-field-reason { grid-column: 1; }
 /* Controls that need the width sit under the label, full width. */
 .omnia-field[data-control="slider"] .omnia-field-control,
 .omnia-field[data-control="bands"] .omnia-field-control,
 .omnia-field[data-control="text"] .omnia-field-control,
-.omnia-field[data-control="secret"] .omnia-field-control {
+.omnia-field[data-control="secret"] .omnia-field-control,
+.omnia-field[data-variant="cards"] .omnia-field-control {
   grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
 }
 
@@ -559,15 +561,14 @@
   font: 11.5px var(--mono); padding: 1px 5px; border-radius: 5px;
   background: var(--surface-2); border: 1px solid var(--hairline);
 }
-/* The rest of the help, behind a toggle. The first paragraph says what the setting does; what
-   follows is why it is worth setting, and printing all of it under every row turns a form into
-   an essay. */
+/* The rest of the help, behind a toggle. The row's one line says what the setting does; what
+   follows is for someone who wants to know more, and printing all of it under every row turns a
+   form into an essay. */
 .omnia-field-more[hidden] { display: none; }
 .omnia-field-more { margin-top: 4px; }
 .omnia-field-why {
-  justify-self: start; margin-top: 3px; padding: 0; font: inherit;
-  font-size: var(--t-help); font-weight: 500;
-  color: var(--accent-text); background: none; border: 0; cursor: pointer;
+  margin-left: 6px; padding: 0; font: inherit; font-size: var(--t-help); font-weight: 500;
+  white-space: nowrap; color: var(--accent-text); background: none; border: 0; cursor: pointer;
 }
 .omnia-field-why:hover { text-decoration: underline; }
 
@@ -594,11 +595,33 @@
   box-shadow: var(--control-shadow);
 }
 .omnia-input::placeholder { color: var(--fg-faint); }
-/* An exact number: a short field, right-aligned figures that do not jiggle, the browser's own
-   up/down steppers. */
-.omnia-field[data-control="number"] .omnia-input {
-  width: 104px; text-align: right; font-variant-numeric: tabular-nums;
+/* An exact number: a stepper — the figures right-aligned so they do not jiggle, the unit
+   inside the box, − and + beside it — with its range said before it. */
+.omnia-number { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.omnia-range-hint, .omnia-number-off {
+  font-size: var(--t-help); color: var(--fg-faint); font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
+.omnia-number-off { color: var(--fg-muted); }
+.omnia-range-hint[hidden], .omnia-number-off[hidden], .omnia-stepper[hidden] { display: none; }
+.omnia-stepper {
+  display: inline-flex; align-items: stretch; height: 30px; overflow: hidden;
+  border-radius: var(--r-ctl); border: 1px solid var(--control-border);
+  background: var(--control-bg); box-shadow: var(--control-shadow);
+}
+.omnia-stepper-num {
+  width: 54px; padding: 0 2px 0 8px; font: inherit; font-variant-numeric: tabular-nums;
+  text-align: right; color: var(--fg); background: transparent; border: 0; outline: none;
+}
+.omnia-stepper .omnia-unit { display: flex; align-items: center; padding: 0 10px 0 4px; min-width: 22px; }
+.omnia-stepper-btn {
+  display: flex; align-items: center; justify-content: center; width: 28px; padding: 0;
+  font: inherit; font-size: 15px; line-height: 1; color: var(--fg-muted); cursor: pointer;
+  background: transparent; border: 0; border-left: 1px solid var(--hairline);
+}
+.omnia-stepper-btn:hover { color: var(--fg); background: var(--hover); }
+.omnia-stepper-btn:active { background: var(--pressed); }
+.omnia-unit { font-size: 12.5px; color: var(--fg-muted); white-space: nowrap; }
 
 /* -- picker: a deck or note type from the collection, or a new name where that is allowed - */
 .omnia-pick { width: 240px; }
@@ -648,6 +671,28 @@
   color: var(--fg); background: var(--raised); cursor: default;
   box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06);
 }
+
+/* -- choice cards (a choice of two or three, each with a sentence) ------------------- */
+.omnia-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+.omnia-choice {
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; font: inherit;
+  text-align: left; color: var(--fg); cursor: pointer; border-radius: var(--r-group);
+  border: 1px solid var(--control-border); background: var(--control-bg);
+  box-shadow: var(--control-shadow);
+}
+.omnia-choice:hover { background: var(--surface-2); }
+.omnia-choice-dot {
+  flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%;
+  border: 1.5px solid var(--control-border); background: var(--control-bg);
+}
+.omnia-choice[aria-checked="true"] {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+  background: rgba(var(--accent-rgb), .06);
+}
+.omnia-choice[aria-checked="true"] .omnia-choice-dot { border: 5px solid var(--accent); background: #fff; }
+.omnia-choice-words { display: flex; flex-direction: column; min-width: 0; }
+.omnia-choice-title { font-weight: 600; }
+.omnia-choice-help { margin-top: 1px; font-size: var(--t-help); color: var(--fg-muted); }
 
 /* -- dropdown (a choice of more) ------------------------------------------------------ */
 /* Omnia's own, not a native <select>: a <select>'s popup is drawn by the OS and cannot be
@@ -776,6 +821,7 @@
 .omnia-slide-value::-webkit-outer-spin-button,
 .omnia-slide-value::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .omnia-slide-value::placeholder { color: var(--fg-faint); font-weight: 400; }
+.omnia-slide-row .omnia-unit { margin-left: -8px; }
 
 /* -- colour --------------------------------------------------------------------------- */
 .omnia-color { display: inline-flex; align-items: center; gap: 10px; }
@@ -895,3 +941,53 @@ body {
 }
 /* Each cutoff's name beside the box that sets it — the slider's readout, one per handle. */
 .omnia-bands-out { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+
+/* ======================================================================================
+   A feature's live preview (05-preview.js; each feature's own in gui/<feature>/web/preview.*):
+   the one bold thing on a pane, above its quiet rows. A stage tinted with the feature's hue
+   and a faint dot grid, so it reads as a picture of the feature rather than another setting.
+   ====================================================================================== */
+
+.omnia-hero {
+  /* Above the rows after it: an example's dropdown opens down over them. */
+  position: relative; z-index: 3;
+  margin-bottom: 24px; padding: 14px 16px 16px;
+  border-radius: var(--r-hero); border: 1px solid var(--hairline); background: var(--surface);
+}
+.omnia-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(rgba(var(--hue-rgb), .20) 1px, transparent 1.2px) 0 0 / 14px 14px,
+    linear-gradient(160deg, rgba(var(--hue-rgb), .10), rgba(var(--hue-rgb), .02) 55%);
+}
+.omnia-hero-cap {
+  display: flex; align-items: center; gap: 7px; margin-bottom: 12px;
+  font-size: var(--t-cap); font-weight: 600; letter-spacing: .02em; color: var(--fg-muted);
+}
+.omnia-hero-live {
+  flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--hue);
+  box-shadow: 0 0 0 3px rgba(var(--hue-rgb), .22);
+}
+.omnia-hero-aside { margin-left: auto; font-weight: 500; letter-spacing: 0; }
+.omnia-glyph { display: inline-flex; }
+.omnia-glyph svg {
+  width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+/* A grade, as a chip in its answer button's colour; solid for the grade that stands. Only
+   where a grade is shown (UI_DESIGN §4.1). */
+.omnia-grade {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px;
+  border-radius: 999px; font-size: 12px; font-weight: 650; white-space: nowrap;
+  color: var(--grade); background: rgba(var(--grade-rgb), .14);
+}
+.omnia-grade::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.omnia-grade[data-ease="1"] { --grade: var(--again); --grade-rgb: var(--again-rgb); }
+.omnia-grade[data-ease="2"] { --grade: var(--hard); --grade-rgb: var(--hard-rgb); }
+.omnia-grade[data-ease="3"] { --grade: var(--good); --grade-rgb: var(--good-rgb); }
+.omnia-grade[data-ease="4"] { --grade: var(--easy); --grade-rgb: var(--easy-rgb); }
+.omnia-grade-solid { color: var(--grade-ink); background: var(--grade); }
+.omnia-grade-solid::before { background: var(--grade-ink); opacity: .8; }

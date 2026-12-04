@@ -1,0 +1,46 @@
+/* Grading Status' live preview on its settings tab (preview.js): an example card with the label
+   in the corner Position names, or in Anki's bottom bar after Edit. The pill is drawn as the
+   reviewer draws it (web/pill.css): a small rounded label over the card, 11px, its icon first. */
+
+.omnia-gs { display: flex; align-items: center; gap: 20px; }
+.omnia-gs-stage { flex: none; width: 280px; }
+.omnia-gs-card {
+  position: relative; height: 140px; border-radius: 12px 12px 0 0; overflow: hidden;
+  background: var(--surface); box-shadow: 0 0 0 1px var(--hairline-strong);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
+}
+.omnia-gs-line { width: 60%; height: 7px; border-radius: 4px; background: var(--hairline); }
+.omnia-gs-line-short { width: 32%; }
+.omnia-gs-word { font-size: 19px; font-weight: 600; }
+.omnia-gs-spot, .omnia-gs-pill[data-at] { position: absolute; }
+.omnia-gs-spot {
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px dashed var(--control-border);
+}
+.omnia-gs-card [data-at="top_left"] { top: 10px; left: 10px; }
+.omnia-gs-card [data-at="top_right"] { top: 10px; right: 10px; }
+.omnia-gs-card [data-at="bottom_left"] { bottom: 10px; left: 10px; }
+.omnia-gs-card [data-at="bottom_right"] { bottom: 10px; right: 10px; }
+/* Anki's bottom bar under the card, with Edit at its left: where the label sits by default. */
+.omnia-gs-bar {
+  display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px;
+  border-radius: 0 0 12px 12px; background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+}
+.omnia-gs-edit {
+  padding: 2px 9px; border-radius: 5px; font-size: var(--t-cap);
+  border: 1px solid var(--control-border); background: var(--control-bg);
+}
+.omnia-gs-pill {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 220px; padding: 2px 9px;
+  border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden;
+  color: #1f2937; background: rgba(255, 255, 255, .85); border: 1px solid rgba(0, 0, 0, .12);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 0 0 2px rgba(var(--hue-rgb), .55);
+}
+body.omnia-dark .omnia-gs-pill {
+  color: #e5e7eb; background: rgba(48, 48, 50, .92); border-color: rgba(255, 255, 255, .14);
+}
+.omnia-gs-icon { flex: none; font-size: 12px; }
+.omnia-gs-text { overflow: hidden; text-overflow: ellipsis; }
+.omnia-gs-side { flex: 1; min-width: 0; }
+.omnia-gs-place { font-size: 14px; font-weight: 600; }
+.omnia-gs-help { margin-top: 3px; font-size: var(--t-help); color: var(--fg-muted); }

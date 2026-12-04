@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
-from omnia.core import anki_compat
+from omnia.core import anki_compat, i18n
 from omnia.core.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
@@ -16,6 +17,7 @@ from omnia.plugins.overdue_guard.logic import (
     not_overdue_state,
     overdue_label,
 )
+from omnia.plugins.overdue_guard.preview import ExampleCard, GradePath
 
 # Runs after typed_accuracy (priority 100). Lateness only suggests a weaker memory, so this is
 # registered as a rule of thumb: it caps a grade nobody measured (a button press, an auto-flip
@@ -23,6 +25,16 @@ from omnia.plugins.overdue_guard.logic import (
 _PRIORITY = 200
 _MS_PER_DAY = 86_400_000
 _SECS_PER_DAY = 86_400
+
+# Its line on the settings overview (``status_summary``).
+_SUMMARY_CAPS = Text(
+    "Caps to Hard from {ratio}× the interval late",
+    "Hạ xuống Hard khi trễ từ {ratio}× interval",
+)
+_SUMMARY_AGAIN = Text(
+    "Again when Hard would wait over {days} days",
+    "Again khi Hard vẫn hẹn quá {days} ngày",
+)
 
 
 @register("overdue_guard")
@@ -44,7 +56,7 @@ class OverdueGuardPlugin(FeaturePlugin):
         "- An overdue card answered Hard, Good or Easy is graded Hard; Again stays "
         "Again.\n"
         "- If Hard would still schedule it more than 7 days out, it is graded Again "
-        "(0 turns this off).\n"
+        "(Never turns this off).\n"
         "- A grade measured from your typing (Typing Accuracy) is left alone.\n"
         "\n"
         "**Example**\n"
@@ -56,8 +68,8 @@ class OverdueGuardPlugin(FeaturePlugin):
         "\n"
         "**Terms**\n"
         "- **Days late** — how far past the due date you review it.\n"
-        "- **Overdue** — days late ÷ interval ≥ Overdue Ratio (0.8), and at least "
-        "Min days (2) late.",
+        "- **Overdue** — days late at least 0.8× the interval (Late by at least), and "
+        "at least 2 days (And at least).",
         "**Đây là gì**\n"
         "- Một quy tắc an toàn cho thẻ được ôn rất lâu sau ngày đến hạn, để thẻ đã quên "
         "một nửa không nhảy lên một interval dài.\n"
@@ -65,8 +77,8 @@ class OverdueGuardPlugin(FeaturePlugin):
         "**Tác dụng trên thẻ của bạn**\n"
         "- Thẻ quá hạn được trả lời Hard, Good hoặc Easy sẽ bị chấm Hard; Again vẫn là "
         "Again.\n"
-        "- Nếu Hard vẫn xếp lịch thẻ xa hơn 7 ngày, thẻ bị chấm Again (đặt 0 để tắt "
-        "điều này).\n"
+        "- Nếu Hard vẫn xếp lịch thẻ xa hơn 7 ngày, thẻ bị chấm Again (chọn Không bao giờ "
+        "để tắt điều này).\n"
         "- Điểm đo từ phần gõ của bạn (Typing Accuracy) được giữ nguyên.\n"
         "\n"
         "**Ví dụ**\n"
@@ -78,8 +90,8 @@ class OverdueGuardPlugin(FeaturePlugin):
         "\n"
         "**Thuật ngữ**\n"
         "- **Số ngày trễ** — bạn ôn thẻ trễ bao nhiêu ngày so với ngày đến hạn.\n"
-        "- **Quá hạn** — số ngày trễ ÷ interval ≥ Tỉ lệ quá hạn (0.8), và trễ ít nhất "
-        "Số ngày tối thiểu (2).",
+        "- **Quá hạn** — số ngày trễ ít nhất 0.8× interval (Trễ ít nhất), và ít nhất "
+        "2 ngày (Và trễ ít nhất).",
     )
     usage = Text(
         "Turn it on and review as usual: Good or Easy on a long-overdue card becomes "
@@ -90,6 +102,26 @@ class OverdueGuardPlugin(FeaturePlugin):
     guide = "overdue-guard"
     order = 40
     config_model = OverdueGuardSettings
+
+    def status_summary(
+        self,
+        values: Mapping[str, Any],
+        *,
+        describe_shortcut: Callable[[str], str] = str,
+    ) -> str:
+        """When it caps a grade and when it escalates, on the settings overview."""
+        settings = OverdueGuardSettings.parse_obj(values)
+        parts = [_SUMMARY_CAPS.format(ratio=f"{settings.ratio:g}")]
+        if settings.force_again_after_days > 0:
+            parts.append(_SUMMARY_AGAIN.format(days=settings.force_again_after_days))
+        return i18n.join(" · ", parts)
+
+    def settings_preview(
+        self, values: Mapping[str, Any], example: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """The grade path of the example card on its settings page (:class:`GradePath`)."""
+        settings = OverdueGuardSettings.parse_obj(values)
+        return GradePath(settings, ExampleCard.of(example)).payload()
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings

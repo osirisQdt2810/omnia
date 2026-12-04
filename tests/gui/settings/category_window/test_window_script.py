@@ -63,7 +63,12 @@ function tick() {
 }
 function saveNow() { fire(document.body, "keydown", {key: "s", ctrlKey: true}); }
 let reply = {};
-pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb(reply); } };
+// What the tabs' previews ask (`preview`) is kept apart: what is checked here is what is SAVED.
+const asked = [];
+pycmd = function (msg, cb) {
+  (msg.indexOf('"op":"preview"') >= 0 ? asked : calls).push(msg);
+  if (cb) { cb(reply); }
+};
 const note = () => document.getElementById("omnia-window-note").textContent;
 const sent = () => calls.map(function (m) { return JSON.parse(m.slice("omnia:".length)); });
 const switchIn = (id) => document.querySelector('[data-fields="' + id + '"]').querySelector("input");
@@ -200,3 +205,44 @@ class TestTheWindow:
         )
 
         assert (greyed, freed) == ("true", "false")
+
+
+class TestEachTabsPreview:
+    def test_each_tab_opens_with_its_sections_preview(self, run_in_page, script):
+        (shown,) = _run(
+            run_in_page,
+            script,
+            "out.push(panels.map(function (p) {"
+            " const hero = p.querySelector('.omnia-hero');"
+            " return hero && hero.getAttribute('data-preview'); }));",
+        )
+
+        assert shown == _IDS
+
+    def test_a_change_redraws_the_preview_from_the_values_on_screen(
+        self, run_in_page, script
+    ):
+        before, after = _run(
+            run_in_page,
+            script,
+            "const hero = panels[0].querySelector('.omnia-hero');"
+            "out.push(hero.querySelectorAll('.omnia-di-ratio').length);"
+            "const box = switchIn('display_interval'); box.checked = true;"
+            "fire(box, 'change');"
+            "out.push(hero.querySelectorAll('.omnia-di-ratio').length);",
+        )
+
+        # Off: no label, so nothing to measure; on: its contrast in both of Anki's themes.
+        assert (before, after) == (0, 2)
+
+    def test_it_asks_python_with_the_unsaved_values(self, run_in_page, script):
+        (last,) = _run(
+            run_in_page,
+            script,
+            "const box = switchIn('display_interval'); box.checked = true;"
+            "fire(box, 'change');"
+            "out.push(JSON.parse(asked[asked.length - 1].slice('omnia:'.length)).data);",
+        )
+
+        assert last["id"] == "display_interval"
+        assert last["values"]["show_interval"] is True

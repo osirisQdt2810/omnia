@@ -323,7 +323,9 @@ class TestPageAssets:
         """
         html_page = self._page()
         css = _page_css(html_page)
-        set_from_js = {"--progress", "--fill", "--band-t"}
+        set_from_js = set(
+            re.findall(r'setProperty\(\s*"(--[a-z0-9-]+)"', _page_js(html_page))
+        )
         set_inline_by_python = set(re.findall(r"(--[a-z0-9-]+)\s*:", html_page))
         defined = (
             set(re.findall(r"(--[a-z0-9-]+)\s*:", css))
@@ -363,7 +365,9 @@ class TestPageAssets:
 
     def test_no_control_wears_a_gradient(self):
         # One accent, flat (UI_DESIGN §4): the only gradients left draw a value — the slider's
-        # filled share and the hatching of a band switched off — never a control's paint.
+        # filled share and the hatching of a band switched off — or a feature's live preview —
+        # its stage's tint and dot grid, and the audio Auto Flip waits for — never a
+        # control's paint.
         css = _page_css(self._page())
         painted = {
             selector.strip()
@@ -374,6 +378,8 @@ class TestPageAssets:
         assert painted == {
             ".omnia-range::-webkit-slider-runnable-track",
             '.omnia-bands-seg[aria-pressed="false"]::before',
+            ".omnia-hero::before",
+            ".omnia-af-audio",
         }
 
     def test_nothing_lifts_on_hover(self):
@@ -1477,7 +1483,14 @@ class TestTheBandsControlIsWiredIn:
         (track,) = [r for r in _typed_accuracy_rows(_LIVE) if r["control"] == "bands"]
         script = (
             _DOM_STUB
-            + _extract("bandsControl", "appendHelp", "helpBlock", "fieldRow")
+            + _extract(
+                "bandsControl",
+                "appendHelp",
+                "splitHelp",
+                "helpBlock",
+                "isWide",
+                "fieldRow",
+            )
             + f"""
 const CONTROLS = {{bands: bandsControl}};
 const textControl = () => ({{node: el("div"), read: () => ""}});
@@ -1499,4 +1512,5 @@ console.log(JSON.stringify({{extra: Object.keys(built.extra).sort(), read: built
                 "high_ease",
             ]
         )
-        assert track["help"].split("\n")[0] in out["text"]
+        # The row's one line: the help's first sentence (the rest is behind "Show more").
+        assert track["help"].split(". ")[0] + "." in out["text"]

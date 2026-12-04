@@ -31,6 +31,7 @@ class AudioSpeedSettings(PersistedModel):
         ge=0.25,
         le=4.0,
         title=Text("Rate", "Tốc độ (mặt trước)"),
+        format="multiplier",
         section=_SPEED,
         description=Text(
             "Playback speed for audio on the FRONT (question) side, as a multiplier "
@@ -48,6 +49,7 @@ class AudioSpeedSettings(PersistedModel):
         ge=0.25,
         le=4.0,
         title=Text("Answer rate", "Tốc độ (mặt sau)"),
+        format="multiplier",
         section=_SPEED,
         description=Text(
             "Playback speed for audio on the BACK (answer) side.\n"
@@ -80,6 +82,7 @@ class AudioSpeedSettings(PersistedModel):
         ge=0.25,
         le=4.0,
         title=Text("Min rate", "Tốc độ tối thiểu"),
+        format="multiplier",
         section=_SPEED,
         description=Text(
             "Slowest speed the shortcuts will go to.",
@@ -91,6 +94,7 @@ class AudioSpeedSettings(PersistedModel):
         ge=0.25,
         le=4.0,
         title=Text("Max rate", "Tốc độ tối đa"),
+        format="multiplier",
         section=_SPEED,
         description=Text(
             "Fastest speed the shortcuts will go to.",

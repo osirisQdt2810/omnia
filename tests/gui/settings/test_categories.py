@@ -44,21 +44,11 @@ class TestCategoryStyles:
         style = DEFAULT_CATEGORY_STYLE
         assert style.icon.strip()
         assert style.blurb.strip()
-        assert style.accent_from.strip()
-        assert style.accent_to.strip()
-
-    def test_default_accents_track_the_theme(self):
-        # A literal colour here would look right in one palette and wrong in the other; the
-        # default must borrow whichever accent the active theme defines.
-        assert DEFAULT_CATEGORY_STYLE.accent_from.startswith("var(--")
-        assert DEFAULT_CATEGORY_STYLE.accent_to.startswith("var(--")
 
     def test_every_style_is_complete(self):
         for name, style in CATEGORY_STYLES.items():
             assert style.icon.strip(), name
             assert style.blurb.strip(), name
-            assert style.accent_from.strip(), name
-            assert style.accent_to.strip(), name
 
     def test_styles_name_no_feature(self):
         # ADR-011/012: shared settings UI describes a CATEGORY, never a particular feature.
@@ -100,6 +90,14 @@ class TestFeatureStyles:
         listed = {pid for pid, cls in FEATURE_REGISTRY.items() if not cls.always_on}
 
         assert listed <= set(FEATURE_STYLES), sorted(listed - set(FEATURE_STYLES))
+
+    def test_every_tab_of_a_settings_window_has_one(self):
+        # A section wears its hue on its tab and its preview (ADR-041's window).
+        sections = {
+            pid for pid, cls in FEATURE_REGISTRY.items() if cls.settings_section
+        }
+
+        assert sections <= set(FEATURE_STYLES), sorted(sections - set(FEATURE_STYLES))
 
     def test_no_two_features_share_a_hue(self):
         hues = [style.hue for style in FEATURE_STYLES.values()]

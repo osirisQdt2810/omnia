@@ -1,4 +1,4 @@
-"""Presentation metadata for the settings page: the CATEGORIES (icon, blurb, accent) and each
+"""Presentation metadata for the settings page: the CATEGORIES (icon, blurb, title) and each
 FEATURE's icon and hue.
 
 Purely visual, so it lives in ``gui`` — ``core`` must never import ``gui``, and ``core`` has
@@ -10,12 +10,12 @@ from the other.
 
 Nothing here is derived from a plugin: a category is a *group name*, and the page stays
 generic over the registry (ADR-002, ADR-011/012). A plugin declaring an unlisted group still
-renders — it falls back to :data:`DEFAULT_CATEGORY_STYLE`, whose accents point at the theme
-variables so it matches whichever palette is active.
+renders — it falls back to :data:`DEFAULT_CATEGORY_STYLE`.
 
 Each feature has its own icon and hue (:data:`FEATURE_STYLES`), so a sidebar of a dozen items is
-not a dozen identical squares. The hue is identity only — the icon tile — and never the colour of
-a control. Keyed by plugin id, which is persisted and never renamed (CONVENTIONS, "Package
+not a dozen identical squares, and a settings window's tabs can be told apart. The hue is
+identity only — the icon tile and the tint of its live preview — and never the colour of a
+control. Keyed by plugin id, which is persisted and never renamed (CONVENTIONS, "Package
 structure"); a plugin with no entry falls back to its category's icon and a grey hue.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
@@ -30,15 +30,13 @@ from omnia.core.i18n import Text
 
 @dataclass(frozen=True)
 class CategoryStyle:
-    """How one category is painted on the landing grid.
+    """How one category is shown on the settings page.
 
     Attributes:
         icon: SVG path data (the ``d`` attribute) drawn in a 24x24 viewBox, stroked with
             ``currentColor``. A TRUSTED constant — emitted raw into the page, so nothing
             derived from a plugin or from config may ever be assigned here.
-        blurb: One line, shown on the tile and in the category header (a ``Text`` pair).
-        accent_from: Gradient start; either ``#rrggbb`` or a ``var(--…)`` theme reference.
-        accent_to: Gradient end; same two forms as ``accent_from``.
+        blurb: One line saying what the category holds (a ``Text`` pair).
         title: The category's name on screen (a ``Text`` pair), or ``""`` to show the group
             name itself. The group NAME stays the identity — what a plugin declares, what
             :data:`~omnia.gui.settings.html.CATEGORY_ACTIONS` is keyed by, what the DOM handle
@@ -47,8 +45,6 @@ class CategoryStyle:
 
     icon: str
     blurb: str
-    accent_from: str
-    accent_to: str
     title: str = ""
 
 
@@ -73,8 +69,6 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
             "Những gì diễn ra khi bạn ôn một thẻ.",
         ),
         title=Text("Reviewing", "Ôn tập"),
-        accent_from="#5b6ef5",
-        accent_to="#8a5cf6",
     ),
     "Grading": CategoryStyle(
         icon=(
@@ -85,8 +79,6 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
             "Câu trả lời được chấm thành điểm ra sao.",
         ),
         title=Text("Grading", "Chấm điểm"),
-        accent_from="#10b981",
-        accent_to="#22d3ee",
     ),
     "AI": CategoryStyle(
         icon=(
@@ -98,8 +90,6 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
             "Tạo nội dung và điền vào field bằng model ngôn ngữ.",
         ),
         title=Text("AI", "AI"),
-        accent_from="#8b5cf6",
-        accent_to="#ec4899",
     ),
     "Editing": CategoryStyle(
         icon=(
@@ -107,8 +97,6 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
         ),  # pencil
         blurb=Text("Keep notes and fields tidy.", "Giữ note và field gọn gàng."),
         title=Text("Editing", "Chỉnh sửa"),
-        accent_from="#f59e0b",
-        accent_to="#f43f5e",
     ),
     "Samples & study": CategoryStyle(
         icon=(
@@ -120,8 +108,6 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
             "Note type dựng sẵn và cách học với chúng.",
         ),
         title=Text("Samples & study", "Mẫu & cách học"),
-        accent_from="#14b8a6",
-        accent_to="#6366f1",
     ),
     "Progress": CategoryStyle(
         icon="M3 17l6-6 4 4 8-8 M14 7h7v7",  # trending up
@@ -129,18 +115,12 @@ CATEGORY_STYLES: dict[str, CategoryStyle] = {
             "See how far your learning has come.", "Xem bạn đã học được tới đâu."
         ),
         title=Text("Progress", "Tiến độ"),
-        accent_from="#0ea5e9",
-        accent_to="#10b981",
     ),
 }
 
 DEFAULT_CATEGORY_STYLE = CategoryStyle(
     icon="M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z",  # grid
     blurb=Text("Features in this group.", "Các tính năng trong nhóm này."),
-    # Theme variables, not literal colours: an unlisted group inherits the active palette
-    # instead of guessing one that only works in light or only in dark mode.
-    accent_from="var(--accent)",
-    accent_to="var(--accent-2)",
 )
 
 
@@ -148,8 +128,7 @@ DEFAULT_CATEGORY_STYLE = CategoryStyle(
 # lands here. Nothing does today — word_lookup was the only occupant and is now always-on, with
 # no card at all — so the section renders only if a future plugin forgets to choose. Kept for
 # exactly that: a plugin with no group must still appear somewhere rather than vanish. It borrows
-# the default's icon and accents, because a catch-all should not compete with the named groups
-# for attention.
+# the default's icon, because a catch-all should not compete with the named groups for attention.
 CATEGORY_STYLES["General"] = CategoryStyle(
     icon=DEFAULT_CATEGORY_STYLE.icon,
     blurb=Text(
@@ -157,8 +136,6 @@ CATEGORY_STYLES["General"] = CategoryStyle(
         "Những gì không thuộc nhóm nào ở trên.",
     ),
     title=Text("General", "Chung"),
-    accent_from=DEFAULT_CATEGORY_STYLE.accent_from,
-    accent_to=DEFAULT_CATEGORY_STYLE.accent_to,
 )
 
 
@@ -178,7 +155,8 @@ def category_order() -> tuple[str, ...]:
 
 @dataclass(frozen=True)
 class FeatureStyle:
-    """How one feature is recognised in the sidebar, the overview and its own page.
+    """How one feature is recognised: in the sidebar, the overview, its own page and preview,
+    and its tab of a settings window.
 
     Attributes:
         icon: SVG path data in a 24x24 viewBox, stroked with ``currentColor``. A TRUSTED constant,
@@ -239,6 +217,17 @@ FEATURE_STYLES: dict[str, FeatureStyle] = {
             "7.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a6 6 0 0 1 7.9-7.9z"
         ),
         hue="ochre",
+    ),
+    # Settings rather than features (ADR-041): each is a tab of Grading's settings window.
+    "grading_status": FeatureStyle(
+        icon="M3.5 12V5.5a2 2 0 0 1 2-2H12l8.5 8.5-8 8z M8 8h.01", hue="sky"
+    ),
+    "display_interval": FeatureStyle(
+        icon=(
+            "M8 3v3 M16 3v3 M4 8.5h16 M5.5 5h13a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5h-13"
+            "A1.5 1.5 0 0 1 4 19V6.5A1.5 1.5 0 0 1 5.5 5z M12 12v3h3"
+        ),
+        hue="coral",
     ),
     "cultivation": FeatureStyle(
         icon=(

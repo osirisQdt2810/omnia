@@ -379,3 +379,68 @@ class TestNoteTypeMaps:
 
     def test_only_a_map_carries_entry_fields(self):
         assert all(not f.entry_fields for f in schema_from_model(_Entry))
+
+
+class _Hinted(BaseModel):
+    delay: float = Field(3.0, ge=0, le=120, unit="s")
+    ratio: float = Field(0.8, ge=0, le=10, format="multiplier")
+    share: float = Field(0.7, ge=0, le=1, format="percent")
+    mode: Literal["a", "b"] = Field("a", choice_help={"a": "Does A", "b": "Does B"})
+    after: int = Field(7, ge=0, le=3650, unit="days", off_label="Never")
+    wrong: float = Field(
+        1.0, unit=3, format="fraction", choice_help=["a"], off_label=False
+    )
+
+
+class TestUiHints:
+    """``unit``, ``format``, ``choice_help`` and ``off_label`` say how a field is DRAWN."""
+
+    def test_each_hint_reaches_the_config_field(self):
+        fields = _by_key(_Hinted)
+
+        assert fields["delay"].unit == "s"
+        assert fields["ratio"].format == "multiplier"
+        assert fields["share"].format == "percent"
+        assert fields["mode"].choice_help == {"a": "Does A", "b": "Does B"}
+        assert (fields["after"].unit, fields["after"].off_label) == ("days", "Never")
+
+    def test_a_field_without_them_has_the_neutral_values(self):
+        plain = _by_key(_Sample)["count"]
+
+        assert (plain.unit, plain.format, plain.choice_help, plain.off_label) == (
+            "",
+            "",
+            None,
+            "",
+        )
+
+    def test_a_hint_of_the_wrong_shape_is_dropped(self):
+        wrong = _by_key(_Hinted)["wrong"]
+
+        assert (wrong.unit, wrong.format, wrong.choice_help, wrong.off_label) == (
+            "",
+            "",
+            None,
+            "",
+        )
+
+    def test_a_unit_keeps_its_text_pair(self):
+        from omnia.core.i18n import Text
+
+        class _Model(BaseModel):
+            x: int = Field(2, unit=Text("days", "ngày"))
+
+        unit = _by_key(_Model)["x"].unit
+
+        assert isinstance(unit, Text) and unit.vi == "ngày"
+
+    def test_the_stored_value_is_untouched(self):
+        assert _Hinted(share=0.75).share == 0.75
+
+
+class TestAFormatOfOurOwnThatIsWrong:
+    def test_a_hand_written_field_with_an_unknown_format_is_refused(self):
+        from omnia.core.plugin import ConfigField
+
+        with pytest.raises(ValueError, match="number format"):
+            ConfigField("x", "X", "float", 1.0, format="fraction")

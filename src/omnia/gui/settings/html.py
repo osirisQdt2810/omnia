@@ -45,17 +45,26 @@ from omnia.gui.settings.page import (
     Sidebar,
     category_models,
 )
+from omnia.gui.settings.previews import Previews
 
 #: The settings FORM's script: the controls and the rows they sit in, drawn from a feature's
-#: declared fields, and the saving of a form as it changes (with its toast and Undo). Shared by
-#: every page that shows such settings, inside that page's IIFE.
+#: declared fields, the saving of a form as it changes (with its toast and Undo), and the live
+#: preview above it. Shared by every page that shows such settings, inside that page's IIFE,
+#: followed there by every feature's preview script (:class:`Previews`).
 FORM_JS_PARTS = [
     "03-controls.js",
     "04-bands.js",
     "04-map.js",
     "05-form.js",
     "05-apply.js",
+    "05-preview.js",
 ]
+
+#: What a window showing the settings FORM runs before it closes (``WebDialog``'s
+#: ``save_before_close``): the form saves what is still waiting, then sends ``close``
+#: (05-apply.js). Without it, a change made in the half second before the window was closed by
+#: its title bar was lost.
+SAVE_BEFORE_CLOSE = "window.omniaBeforeClose && window.omniaBeforeClose();"
 
 #: The page script's pieces, in load order: one IIFE, opened by the first and closed by the
 #: last (see each file's header).
@@ -98,7 +107,7 @@ def build_settings_html(
     index = SearchIndex.build(categories, fields or {})
     script = (
         f"window.__OMNIA_SEARCH = {script_safe(json.dumps(index.payload()))};\n"
-        + read_assets(__file__, "web", names=_PAGE_JS_PARTS)
+        + page_script()
     )
     # ``web/settings.html`` is consumed by str.format, so it must never contain a literal
     # brace of its own. The CSS, the script and the parts arrive as VALUES.
@@ -107,9 +116,27 @@ def build_settings_html(
         view="pane" if shown else "overview",
         pane=html.escape(shown),
         lang=i18n.language(),
-        css=with_tokens(read_asset(__file__, "web", "settings.css")),
+        css=with_tokens(
+            read_asset(__file__, "web", "settings.css") + "\n" + Previews.css()
+        ),
         sidebar=Sidebar(categories, current=shown).html(),
         overview=Overview(categories).html(hidden=bool(shown)),
         panes=FeaturePanes(categories).html(shown=shown),
         js=with_i18n(script),
+    )
+
+
+def page_script() -> str:
+    """The page's script, one IIFE: its own pieces in load order, each feature's preview inside.
+
+    The previews follow the form they draw above (``FORM_JS_PARTS``), whose helpers they use,
+    and come before the pieces that open a pane and attach its preview.
+    """
+    cut = _PAGE_JS_PARTS.index("06-search.js")
+    return "\n".join(
+        [
+            read_assets(__file__, "web", names=_PAGE_JS_PARTS[:cut]),
+            Previews.js(),
+            read_assets(__file__, "web", names=_PAGE_JS_PARTS[cut:]),
+        ]
     )

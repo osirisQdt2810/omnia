@@ -3,7 +3,7 @@
 Auto Flip reviews for you, hands-free: it shows the question for a few seconds, turns the card
 over, and a few seconds later answers **Good**.
 
-![Auto Flip's page in Omnia's settings: its switch at the top, its settings below](images/settings-pane.png)
+![Auto Flip's page in Omnia's settings: its switch at the top, a timeline of one card under it, its settings below](images/settings-pane.png)
 
 ## What it does
 
@@ -45,8 +45,11 @@ over, and a few seconds later answers **Good**.
 
 ## How to use
 
-1. Switch Auto Flip on and set the two delays on its page (3 seconds each by default). A change
-   is saved as you make it; **Undo** in the message that appears takes it back.
+1. Switch Auto Flip on and set the two delays on its page (**Question shown for** and **Answer
+   shown for**, 3 seconds each by default). A change is saved as you make it; **Undo** in the
+   message that appears takes it back. The timeline at the top of the page follows your settings:
+   the audio it waits for, the question, the flip, the answer, then Good, with the countdown ring
+   beside it.
 2. Start reviewing. Auto Flip starts **paused** every time Anki opens: press `Ctrl+J` (`Cmd+J` on
    macOS) to start it. Press it again to pause.
 3. A ring in the corner counts down. When it runs out, the question turns to the answer; when the
@@ -59,11 +62,12 @@ over, and a few seconds later answers **Good**.
    to keep Auto Flip out of that deck.
 
 **Semi-auto** mode (*Mode* on its page) leaves the question to you: turn it over yourself with
-`Enter` or `Space`, and the answer is then graded Good after the answer delay.
+`Enter` or `Space`, and the answer is then graded Good after the answer delay. The timeline then
+draws the question dashed: it waits for you, not for a timer.
 
 ## Example
 
-Mode *Auto*, 4 seconds on the question, 2 seconds on the answer, **Wait for audio** on. The front
+Mode *Auto*, 4 seconds on the question, 2 seconds on the answer, **Wait for the card's audio** on. The front
 plays a 3-second word, the back a 5-second sentence:
 
 | Time | What happens |
@@ -111,10 +115,10 @@ plays a 3-second word, the back a 5-second sentence:
 | Setting | What it does |
 |---|---|
 | **Mode** | *Auto*: Omnia turns the question over and answers the card. *Semi-auto*: you turn the question over; only the answer is timed. |
-| **Delay question seconds** | How long the question stays before it turns over (`0` = at once). Not used in Semi-auto. |
-| **Delay answer seconds** | How long the answer stays before the card is answered Good (`0` = at once). |
-| **Wait for audio** | Start counting only once the side's audio has finished, including audio the template plays itself. |
-| **Show timer** | Show the countdown ring. Off: the timer still runs, without the ring. |
+| **Question shown for** | How long the question stays before it turns over, in seconds (`0` = at once). Not used in Semi-auto. |
+| **Answer shown for** | How long the answer stays before the card is answered Good, in seconds (`0` = at once). |
+| **Wait for the card's audio** | Start counting only once the side's audio has finished, including audio the template plays itself. |
+| **Show the countdown ring** | Show the countdown ring. Off: the timer still runs, without the ring. |
 
 ## When something looks wrong
 
@@ -123,7 +127,7 @@ plays a 3-second word, the back a 5-second sentence:
 | Nothing happens | Auto Flip is paused: press `Ctrl+J`. It starts paused every time Anki opens. |
 | It works in every deck but one | That deck's gear menu → **Omnia: Auto-Flip…** has **Auto-flip in this deck** unticked. |
 | The delays are not the ones you set | The deck has its own delays (its gear menu → **Omnia: Auto-Flip…**). |
-| The card turns over in the middle of the audio | **Wait for audio** is off. |
+| The card turns over in the middle of the audio | **Wait for the card's audio** is off. |
 | The question never turns over | Mode is *Semi-auto*, or the card asks you something first (a Memory Stages question), which Auto Flip waits for. |
 | The card was answered Hard or Again, not Good | Overdue Guard or Typing Accuracy changed the grade. With **Grading Status** on, its label says which. |
 | The card turned over while you were answering by voice | The timer keeps running while you record. Pause with `Ctrl+J` or give the deck longer delays. |

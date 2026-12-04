@@ -100,6 +100,10 @@ class PhraseCheckSettings(PersistedModel):
             "spoken": Text("spoken", "văn nói"),
             "written": Text("written", "văn viết"),
         },
+        choice_help={
+            "spoken": Text("Conversation", "Cuộc hội thoại"),
+            "written": Text("Essays and email", "Bài luận và email"),
+        },
         description=Text(
             "Which register to start in: ``written`` (essays, email) or ``spoken`` "
             "(conversation). The panel can switch per phrase; this is only where it opens.\n"
