@@ -8,7 +8,7 @@
   "id": "learning-quiz",
   "title": "Learning Quiz",
   "summary": "A quiz note type for learning a technical subject one small step at a time. Each card asks one thing in one of 13 formats (predict the output, code cloze, spot the bug, put in order, worked and faded examples, estimates...) and grades itself: a pick among options, one typed value, lines tapped in order, or a key-point checklist. Memory Stages turns the result into the card's grade. One card per note; the cards are yours.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "hidden": false,
   "smart_notes": "",
   "guide": "guide.md",
@@ -101,6 +101,7 @@
   </div>
   <div class="lq-prompt">{{Prompt}}</div>
   {{#Code}}<div class="lq-code">{{Code}}</div>{{/Code}}
+  <div class="lq-todo" id="lq-todo"></div>
   {{#Steps}}<ol class="lq-steps" id="lq-steps"></ol>{{/Steps}}
   {{#FigureFront}}<div class="lq-fig">{{FigureFront}}</div>{{/FigureFront}}
   <div class="lq-widget" id="lq-widget"></div>
@@ -124,6 +125,39 @@ window.LQ = (function () {
     KC: "Code cloze", PO: "Put in order", SB: "Spot the bug", WE: "Worked example",
     FE: "Faded example", EW: "Explain why", CC: "Compare", DL: "Label the diagram",
     SC: "Scenario", NE: "Estimate"
+  };
+  /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
+     how you give the answer, by the way the card asks for it ("check": a Self card's key
+     points). A step written as a pair reads its first half when Omnia grades the card, and its
+     second when you do (Omnia missing or off, a preview, another app). */
+  var GRADED = ["The card turns over and grades itself.",
+    "On the back, grade yourself with the buttons."];
+  var TODO = {
+    CQ: ["Recall the term or fact the question asks for, before you look at any answer."],
+    PM: ["Read the code line by line.",
+      "Predict the exact output in your head, before you look at the options."],
+    PT: ["Trace the code, on paper if it helps, and work out the one value it gives."],
+    KC: ["Read the code around the gap, and say the missing piece in your head first."],
+    PO: ["Picture the whole procedure, first step to last, before you tap a line."],
+    SB: ["Find the line that is wrong, and say why it fails."],
+    WE: ["Read each step and the reason it is there.",
+      "Answer the question at the top aloud, in your own words."],
+    FE: ["Read the worked steps and their reasons.",
+      "Work out the blank steps (?) yourself, before anything else."],
+    EW: ["Say two or three points aloud: what happens, and why."],
+    CC: ["Name the one point where the two differ, before you look at the options."],
+    DL: ["Name the part marked \"?\" in the figure, before you look at the options."],
+    SC: ["Decide what you would do here, and why, before you look at the options."],
+    NE: ["Work it out roughly, on paper if it helps: round each number first."]
+  };
+  var ANSWER = {
+    choice: ["Press the number of your answer; 0 = I don't know, never a guess.", GRADED],
+    typed: ["Type one value and press Enter; an empty Enter = I don't know.", GRADED],
+    order: ["Tap the lines in the order they run, or press their numbers; 0 = I don't know.",
+      GRADED],
+    self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
+    check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
+      "Untick each key point you missed, then grade yourself with the buttons."]]
   };
   var STORE = "lq.last";
   var L = {FORMATS: FORMATS, onKey: null};
@@ -262,6 +296,23 @@ window.LQ = (function () {
       L.inline(L.el(li, "span", "lq-step-text"), s.blank ? "?" : String(s.text || ""));
     });
   };
+  /* The "What to do" box for a card answered `way`: the format's steps, then how to answer.
+     In full while the card is new or young (answered fewer than two times before, or no card
+     info from Omnia); on a familiar card, folded to one line, its key step, that a click opens. */
+  L.todo = function (way) {
+    var box = document.getElementById("lq-todo");
+    if (!box) return;
+    var m = L.mastery(), think = TODO[L.raw("format").toUpperCase()] || [];
+    var steps = think.concat(ANSWER[way] || []).map(function (s) {
+      return typeof s === "string" ? s : s[m ? 0 : 1];
+    });
+    var fold = L.el(box, "details", "lq-todo-box"), head = L.el(fold, "summary", "lq-todo-head");
+    L.el(head, "span", "lq-todo-label", "What to do");
+    L.el(head, "span", "lq-todo-hint", think.length ? think[think.length - 1] : steps[0]);
+    var list = L.el(fold, "ol", "lq-todo-steps");
+    steps.forEach(function (s) { L.el(list, "li", "", s); });
+    fold.open = !m || (m.reps || 0) < 2;
+  };
   /* Keys for the widget in root: fn(key) returns true when it used the key. One listener for
      the page's whole life (the reviewer keeps its page from card to card); it answers only
      while root is on screen, so a key never reaches a card that is gone. */
@@ -295,6 +346,7 @@ window.LQ.chips();
   var state = {key: L.key(), grading: grading, done: false};
   L.save(state);
   L.steps();
+  L.todo(grading);
 
   /* The compact score message. It names the card, so a late report never grades another. */
   function report(right) {
@@ -560,6 +612,39 @@ window.LQ = (function () {
     FE: "Faded example", EW: "Explain why", CC: "Compare", DL: "Label the diagram",
     SC: "Scenario", NE: "Estimate"
   };
+  /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
+     how you give the answer, by the way the card asks for it ("check": a Self card's key
+     points). A step written as a pair reads its first half when Omnia grades the card, and its
+     second when you do (Omnia missing or off, a preview, another app). */
+  var GRADED = ["The card turns over and grades itself.",
+    "On the back, grade yourself with the buttons."];
+  var TODO = {
+    CQ: ["Recall the term or fact the question asks for, before you look at any answer."],
+    PM: ["Read the code line by line.",
+      "Predict the exact output in your head, before you look at the options."],
+    PT: ["Trace the code, on paper if it helps, and work out the one value it gives."],
+    KC: ["Read the code around the gap, and say the missing piece in your head first."],
+    PO: ["Picture the whole procedure, first step to last, before you tap a line."],
+    SB: ["Find the line that is wrong, and say why it fails."],
+    WE: ["Read each step and the reason it is there.",
+      "Answer the question at the top aloud, in your own words."],
+    FE: ["Read the worked steps and their reasons.",
+      "Work out the blank steps (?) yourself, before anything else."],
+    EW: ["Say two or three points aloud: what happens, and why."],
+    CC: ["Name the one point where the two differ, before you look at the options."],
+    DL: ["Name the part marked \"?\" in the figure, before you look at the options."],
+    SC: ["Decide what you would do here, and why, before you look at the options."],
+    NE: ["Work it out roughly, on paper if it helps: round each number first."]
+  };
+  var ANSWER = {
+    choice: ["Press the number of your answer; 0 = I don't know, never a guess.", GRADED],
+    typed: ["Type one value and press Enter; an empty Enter = I don't know.", GRADED],
+    order: ["Tap the lines in the order they run, or press their numbers; 0 = I don't know.",
+      GRADED],
+    self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
+    check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
+      "Untick each key point you missed, then grade yourself with the buttons."]]
+  };
   var STORE = "lq.last";
   var L = {FORMATS: FORMATS, onKey: null};
 
@@ -696,6 +781,23 @@ window.LQ = (function () {
       if (s.label) L.el(li, "span", "lq-step-label", String(s.label));
       L.inline(L.el(li, "span", "lq-step-text"), s.blank ? "?" : String(s.text || ""));
     });
+  };
+  /* The "What to do" box for a card answered `way`: the format's steps, then how to answer.
+     In full while the card is new or young (answered fewer than two times before, or no card
+     info from Omnia); on a familiar card, folded to one line, its key step, that a click opens. */
+  L.todo = function (way) {
+    var box = document.getElementById("lq-todo");
+    if (!box) return;
+    var m = L.mastery(), think = TODO[L.raw("format").toUpperCase()] || [];
+    var steps = think.concat(ANSWER[way] || []).map(function (s) {
+      return typeof s === "string" ? s : s[m ? 0 : 1];
+    });
+    var fold = L.el(box, "details", "lq-todo-box"), head = L.el(fold, "summary", "lq-todo-head");
+    L.el(head, "span", "lq-todo-label", "What to do");
+    L.el(head, "span", "lq-todo-hint", think.length ? think[think.length - 1] : steps[0]);
+    var list = L.el(fold, "ol", "lq-todo-steps");
+    steps.forEach(function (s) { L.el(list, "li", "", s); });
+    fold.open = !m || (m.reps || 0) < 2;
   };
   /* Keys for the widget in root: fn(key) returns true when it used the key. One listener for
      the page's whole life (the reviewer keeps its page from card to card); it answers only
@@ -821,6 +923,7 @@ window.LQ.chips();
   </div>
   <div class="lq-prompt">{{Prompt}}</div>
   {{#Code}}<div class="lq-code">{{Code}}</div>{{/Code}}
+  <div class="lq-todo" id="lq-todo"></div>
   {{#Steps}}<ol class="lq-steps" id="lq-steps"></ol>{{/Steps}}
   {{#FigureFront}}<div class="lq-fig">{{FigureFront}}</div>{{/FigureFront}}
   <div class="lq-foot"><span>Answer in your head or aloud, then flip.</span><span class="lq-id">{{ID}}</span></div>
@@ -841,6 +944,39 @@ window.LQ = (function () {
     KC: "Code cloze", PO: "Put in order", SB: "Spot the bug", WE: "Worked example",
     FE: "Faded example", EW: "Explain why", CC: "Compare", DL: "Label the diagram",
     SC: "Scenario", NE: "Estimate"
+  };
+  /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
+     how you give the answer, by the way the card asks for it ("check": a Self card's key
+     points). A step written as a pair reads its first half when Omnia grades the card, and its
+     second when you do (Omnia missing or off, a preview, another app). */
+  var GRADED = ["The card turns over and grades itself.",
+    "On the back, grade yourself with the buttons."];
+  var TODO = {
+    CQ: ["Recall the term or fact the question asks for, before you look at any answer."],
+    PM: ["Read the code line by line.",
+      "Predict the exact output in your head, before you look at the options."],
+    PT: ["Trace the code, on paper if it helps, and work out the one value it gives."],
+    KC: ["Read the code around the gap, and say the missing piece in your head first."],
+    PO: ["Picture the whole procedure, first step to last, before you tap a line."],
+    SB: ["Find the line that is wrong, and say why it fails."],
+    WE: ["Read each step and the reason it is there.",
+      "Answer the question at the top aloud, in your own words."],
+    FE: ["Read the worked steps and their reasons.",
+      "Work out the blank steps (?) yourself, before anything else."],
+    EW: ["Say two or three points aloud: what happens, and why."],
+    CC: ["Name the one point where the two differ, before you look at the options."],
+    DL: ["Name the part marked \"?\" in the figure, before you look at the options."],
+    SC: ["Decide what you would do here, and why, before you look at the options."],
+    NE: ["Work it out roughly, on paper if it helps: round each number first."]
+  };
+  var ANSWER = {
+    choice: ["Press the number of your answer; 0 = I don't know, never a guess.", GRADED],
+    typed: ["Type one value and press Enter; an empty Enter = I don't know.", GRADED],
+    order: ["Tap the lines in the order they run, or press their numbers; 0 = I don't know.",
+      GRADED],
+    self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
+    check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
+      "Untick each key point you missed, then grade yourself with the buttons."]]
   };
   var STORE = "lq.last";
   var L = {FORMATS: FORMATS, onKey: null};
@@ -979,6 +1115,23 @@ window.LQ = (function () {
       L.inline(L.el(li, "span", "lq-step-text"), s.blank ? "?" : String(s.text || ""));
     });
   };
+  /* The "What to do" box for a card answered `way`: the format's steps, then how to answer.
+     In full while the card is new or young (answered fewer than two times before, or no card
+     info from Omnia); on a familiar card, folded to one line, its key step, that a click opens. */
+  L.todo = function (way) {
+    var box = document.getElementById("lq-todo");
+    if (!box) return;
+    var m = L.mastery(), think = TODO[L.raw("format").toUpperCase()] || [];
+    var steps = think.concat(ANSWER[way] || []).map(function (s) {
+      return typeof s === "string" ? s : s[m ? 0 : 1];
+    });
+    var fold = L.el(box, "details", "lq-todo-box"), head = L.el(fold, "summary", "lq-todo-head");
+    L.el(head, "span", "lq-todo-label", "What to do");
+    L.el(head, "span", "lq-todo-hint", think.length ? think[think.length - 1] : steps[0]);
+    var list = L.el(fold, "ol", "lq-todo-steps");
+    steps.forEach(function (s) { L.el(list, "li", "", s); });
+    fold.open = !m || (m.reps || 0) < 2;
+  };
   /* Keys for the widget in root: fn(key) returns true when it used the key. One listener for
      the page's whole life (the reviewer keeps its page from card to card); it answers only
      while root is on screen, so a key never reaches a card that is gone. */
@@ -1002,12 +1155,13 @@ window.LQ = (function () {
 window.LQ.chips();
 </script>
 <script>
-/* Self front: the worked steps, and when the question was shown (the back reports how long
-   recalling it took). */
+/* Self front: the worked steps, what to do, and when the question was shown (the back
+   reports how long recalling it took). */
 (function () {
   var L = window.LQ;
   if (!L) return;
   L.steps();
+  L.todo("check");
   L.save({key: L.key(), shownAt: Date.now()});
 })();
 </script>
@@ -1050,6 +1204,39 @@ window.LQ = (function () {
     FE: "Faded example", EW: "Explain why", CC: "Compare", DL: "Label the diagram",
     SC: "Scenario", NE: "Estimate"
   };
+  /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
+     how you give the answer, by the way the card asks for it ("check": a Self card's key
+     points). A step written as a pair reads its first half when Omnia grades the card, and its
+     second when you do (Omnia missing or off, a preview, another app). */
+  var GRADED = ["The card turns over and grades itself.",
+    "On the back, grade yourself with the buttons."];
+  var TODO = {
+    CQ: ["Recall the term or fact the question asks for, before you look at any answer."],
+    PM: ["Read the code line by line.",
+      "Predict the exact output in your head, before you look at the options."],
+    PT: ["Trace the code, on paper if it helps, and work out the one value it gives."],
+    KC: ["Read the code around the gap, and say the missing piece in your head first."],
+    PO: ["Picture the whole procedure, first step to last, before you tap a line."],
+    SB: ["Find the line that is wrong, and say why it fails."],
+    WE: ["Read each step and the reason it is there.",
+      "Answer the question at the top aloud, in your own words."],
+    FE: ["Read the worked steps and their reasons.",
+      "Work out the blank steps (?) yourself, before anything else."],
+    EW: ["Say two or three points aloud: what happens, and why."],
+    CC: ["Name the one point where the two differ, before you look at the options."],
+    DL: ["Name the part marked \"?\" in the figure, before you look at the options."],
+    SC: ["Decide what you would do here, and why, before you look at the options."],
+    NE: ["Work it out roughly, on paper if it helps: round each number first."]
+  };
+  var ANSWER = {
+    choice: ["Press the number of your answer; 0 = I don't know, never a guess.", GRADED],
+    typed: ["Type one value and press Enter; an empty Enter = I don't know.", GRADED],
+    order: ["Tap the lines in the order they run, or press their numbers; 0 = I don't know.",
+      GRADED],
+    self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
+    check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
+      "Untick each key point you missed, then grade yourself with the buttons."]]
+  };
   var STORE = "lq.last";
   var L = {FORMATS: FORMATS, onKey: null};
 
@@ -1186,6 +1373,23 @@ window.LQ = (function () {
       if (s.label) L.el(li, "span", "lq-step-label", String(s.label));
       L.inline(L.el(li, "span", "lq-step-text"), s.blank ? "?" : String(s.text || ""));
     });
+  };
+  /* The "What to do" box for a card answered `way`: the format's steps, then how to answer.
+     In full while the card is new or young (answered fewer than two times before, or no card
+     info from Omnia); on a familiar card, folded to one line, its key step, that a click opens. */
+  L.todo = function (way) {
+    var box = document.getElementById("lq-todo");
+    if (!box) return;
+    var m = L.mastery(), think = TODO[L.raw("format").toUpperCase()] || [];
+    var steps = think.concat(ANSWER[way] || []).map(function (s) {
+      return typeof s === "string" ? s : s[m ? 0 : 1];
+    });
+    var fold = L.el(box, "details", "lq-todo-box"), head = L.el(fold, "summary", "lq-todo-head");
+    L.el(head, "span", "lq-todo-label", "What to do");
+    L.el(head, "span", "lq-todo-hint", think.length ? think[think.length - 1] : steps[0]);
+    var list = L.el(fold, "ol", "lq-todo-steps");
+    steps.forEach(function (s) { L.el(list, "li", "", s); });
+    fold.open = !m || (m.reps || 0) < 2;
   };
   /* Keys for the widget in root: fn(key) returns true when it used the key. One listener for
      the page's whole life (the reviewer keeps its page from card to card); it answers only
@@ -1326,6 +1530,21 @@ window.LQ.chips();
 .lq-step-label { font-weight: 700; margin-right: 6px; }
 .lq-step-label::after { content: ":"; }
 .lq-blank .lq-step-text { display: inline-block; min-width: 3em; text-align: center; font-weight: 700; color: var(--lq-accent); border-bottom: 2px solid var(--lq-accent); }
+
+/* what to do: a quiet box under the question, folded to one line on a familiar card */
+.lq-todo { margin: 0 0 12px; }
+.lq-todo:empty { display: none; }
+.lq-todo-box { background: var(--lq-soft); border: 1px solid var(--lq-line); border-radius: 12px; padding: 7px 12px; font-size: 14.5px; line-height: 1.4; color: var(--lq-ink-2); }
+.lq-todo-head { display: flex; gap: 8px; align-items: baseline; cursor: pointer; list-style: none; }
+.lq-todo-head::-webkit-details-marker { display: none; }
+.lq-todo-head::before { content: "▸"; flex: none; font-size: 11px; color: var(--lq-ink-3); }
+.lq-todo-box[open] > .lq-todo-head::before { content: "▾"; }
+.lq-todo-label { flex: none; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--lq-ink-3); }
+.lq-todo-hint { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lq-todo-box[open] .lq-todo-hint { display: none; }
+.lq-todo-steps { margin: 6px 0 2px; padding-left: 22px; }
+.lq-todo-steps li { margin: 3px 0; }
+.lq-todo-steps li::marker { color: var(--lq-ink-3); font-weight: 600; }
 
 /* figures */
 .lq-fig { margin: 8px 0 12px; text-align: center; }
