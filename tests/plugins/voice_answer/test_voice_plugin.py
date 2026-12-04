@@ -16,7 +16,10 @@ from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.voice_answer.shortcut import ReviewerShortcut, normalise_shortcut
+from omnia.plugins.voice_answer.domain.shortcut import (
+    ReviewerShortcut,
+    normalise_shortcut,
+)
 from tests.plugins.voice_answer.voice_fakes import (
     FakeBridge,
     FakeCard,

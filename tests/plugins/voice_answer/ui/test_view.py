@@ -7,7 +7,7 @@ import json
 from omnia.core.reviewer.bottom_bar import BarButton, BottomBar, ButtonLook
 from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.web_injector import WebInjector
-from omnia.plugins.voice_answer.view import (
+from omnia.plugins.voice_answer.ui.view import (
     CSS,
     LABELS,
     BarRecordButton,

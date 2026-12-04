@@ -20,8 +20,8 @@ import re
 from collections.abc import Sequence
 
 from omnia.core.providers.embedding import Embedder
-from omnia.plugins.voice_answer.answer import ModelAnswer
-from omnia.plugins.voice_answer.coverage import CoverageReport
+from omnia.plugins.voice_answer.domain.answer import ModelAnswer
+from omnia.plugins.voice_answer.domain.check.coverage import CoverageReport
 
 _SENTENCES = re.compile(r"(?<=[.!?;])\s+")
 #: A transcript is often one long run-on sentence; it is also compared in windows of this many
