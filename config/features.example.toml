@@ -36,6 +36,16 @@ force_again_after_days = 7     # if the Hard interval would exceed this, force A
 position = "top_right"        # corner of the card area: top_right, top_left, bottom_right, bottom_left
 compact = false                # true: show only the ⚖ icon; hover or click it for the details
 
+[thread_view]
+thread_prefix = "thread::"     # tag naming the thread a note belongs to: thread::amazon-01
+step_prefix = "thread-step::"  # tag giving the turn (interviewer's question number), 3 or 03
+part_prefix = "thread-part::"  # tag giving the part of the answer; only notes with one are listed
+question_field = "Prompt"      # the interviewer's question
+answer_field = "Answer"        # your part of the answer...
+fallback_field = "Back"        # ...or this field when it is empty or missing
+position = "top_left"          # corner of the card area: top_left, top_right, bottom_right, bottom_left
+show_later_turns = false       # true: turns after this card start shown, not behind "Show the rest"
+
 [audio_speed]
 rate = 1.0                     # FRONT (question) side speed; the shortcuts write it back here
 answer_rate = 1.0              # BACK (answer) side speed — a word and a sentence rarely want the same
