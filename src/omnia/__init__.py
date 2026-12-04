@@ -185,6 +185,7 @@ def _bootstrap() -> None:
     _manager = PluginManager(repository, paths)
     _manager.setup()
     _restore_sharing(repository)
+    _restore_omnia_llm(repository)
     _install_menu()
 
 
@@ -203,6 +204,21 @@ def _restore_sharing(repository: Any) -> None:
         start_if_enabled(repository, inventory_reader(repository))
     except Exception:
         get_logger().exception("omnia: could not restore sync sharing")
+
+
+def _restore_omnia_llm(repository: Any) -> None:
+    """Make the local omnia-llm runtime reachable, and start it if the learner left it on.
+
+    Its endpoint is woken before each request from now on (ADR-049). The start itself runs on a
+    thread of its own and only when the learner installed it and did not press Stop; a failure
+    is the row's to show, never a dialog in the middle of startup.
+    """
+    try:
+        from omnia.core.runtime.omnia_llm import activate
+
+        activate(repository)
+    except Exception:
+        get_logger().exception("omnia: could not restore the omnia-llm runtime")
 
 
 def _install_menu() -> None:

@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from omnia.core.ai_presets import AIChoice, AIPreset
 from omnia.core.i18n import Text
+from omnia.core.providers.endpoints.waking import RuntimeWakingLLMProvider
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm import LLMProvider, create_llm_provider
 from omnia.core.providers.stt import STTProvider, create_stt_provider
@@ -28,6 +29,7 @@ from omnia.core.providers.usage import (
     UsageRecorder,
     default_recorder,
 )
+from omnia.core.runtime.wakers import runtime_waker
 
 if TYPE_CHECKING:
     from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
@@ -381,7 +383,8 @@ class ProviderHub:
                 config["model"] = model
             if image_model:
                 config["image_model"] = image_model
-            return self._record_llm(create_llm_provider(config, self._http), config)
+            built = self._woken(create_llm_provider(config, self._http), config)
+            return self._record_llm(built, config)
 
         return self._cache.get_or_build("llm", self._llm_settings, key, build)
 
@@ -549,6 +552,20 @@ class ProviderHub:
             raise ProviderError(_NO_AUTO_VOICE.format(lang=repr(lang)))
         provider, voice = split_provider_voice(value)
         return provider, voice
+
+    @staticmethod
+    def _woken(provider: LLMProvider, config: dict[str, Any]) -> LLMProvider:
+        """``provider``, woken before each call when its endpoint is served by a local runtime.
+
+        An endpoint names its runtime in ``runtime`` (omnia-llm writes ``"omnia_llm"`` on the
+        endpoint it registers, ADR-049). The runtime's registered waker then decides, per call,
+        whether the server may be started — the hub only asks. With no waker registered for
+        that name, the endpoint is used as it is.
+        """
+        waker = runtime_waker(str(config.get("runtime", "") or ""))
+        if waker is None:
+            return provider
+        return RuntimeWakingLLMProvider(provider, waker)
 
     def _record_llm(self, provider: LLMProvider, config: dict[str, Any]) -> LLMProvider:
         """Wrap ``provider`` so each generation records usage under the right model.

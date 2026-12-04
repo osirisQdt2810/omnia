@@ -7,6 +7,7 @@ card, all at the server ROOT rather than under the OpenAI API path:
 - ``GET  {root}/settings`` -> ``{"idle_timeout_minutes", "default_idle_timeout_minutes"}``
 - ``PUT  {root}/settings`` with ``{"idle_timeout_minutes": N}`` (1..1440) -> the same shape
 - ``POST {root}/stop`` -> ``{"stopped": true}``
+- ``GET  {root}/capabilities`` -> the machine's CPU/GPU modes and recommended models (0.3+)
 
 They are an extension, not part of the OpenAI shape: a stock server (vLLM, Ollama, LM Studio)
 answers 404, which :class:`RemoteControlUnsupportedError` reports as a fact about the server rather
@@ -105,6 +106,24 @@ class ServerControl:
                 lambda: self._http.put_json(url, payload, headers=self._headers()),
             )
         )
+
+    def capabilities(self) -> dict[str, Any] | None:
+        """What the server's machine can run (omnia-llm 0.3+), or None for an older server.
+
+        ``GET {root}/capabilities``: the modes (CPU, GPU) with their backend or the reason one
+        cannot run, and the recommended models per mode. A server without it answers 404, which
+        is an older omnia-llm or another server, not a failure: None.
+
+        Raises:
+            ProviderError: The server refused (a wrong key) or could not be reached.
+        """
+        url = f"{self._root}/capabilities"
+        try:
+            return self._call(
+                url, lambda: self._http.get_json(url, headers=self._headers())
+            )
+        except RemoteControlUnsupportedError:
+            return None
 
     def stop(self) -> None:
         """Stop every running model on the server now, freeing its GPU."""

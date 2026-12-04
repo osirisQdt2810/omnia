@@ -125,6 +125,10 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
 
     image_model: str = ""
     embedding_model: str = ""
+    #: The local runtime that serves this endpoint (``"omnia_llm"`` on the one AI settings →
+    #: Native runtimes registers, ADR-049), or ``""`` for a server the user runs themselves.
+    #: Calls to a runtime-served endpoint first ask that runtime to be up.
+    runtime: str = ""
 
 
 class LegacyEndpointLLMSettings(OpenAICompatibleLLMSettings):
