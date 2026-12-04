@@ -70,3 +70,76 @@ class TestTheTokens:
             "--dur:",
         ):
             assert token in shared.group(1), token
+
+
+#: Omnia's web windows besides the settings page: each is drawn on the same tokens.
+_WINDOW_SHEETS = [
+    ("smart_notes", "web/page.css"),
+    ("ai_settings", "web/page.css"),
+    ("sync", "web/sync.css"),
+    ("sync/offer", "web/offer.css"),
+    ("cultivation", "web/cultivation.css"),
+]
+
+
+def _sheet(package: str, rel: str) -> str:
+    from pathlib import Path
+
+    gui = Path(assets.__file__).resolve().parent
+    return _COMMENT.sub("", (gui / package / rel).read_text(encoding="utf-8"))
+
+
+class TestEveryWindowIsDrawnOnTheTokens:
+    """Smart Notes, AI settings, Sync and Cultivation read as one add-on with the settings page."""
+
+    @pytest.mark.parametrize("package,rel", _WINDOW_SHEETS)
+    def test_no_window_carries_a_palette_of_its_own(self, package, rel):
+        # The palette is the tokens', in both themes; a page that defined its own drifted.
+        assert not re.search(r"body\.omnia-(light|dark)\s*\{", _sheet(package, rel))
+
+    @pytest.mark.parametrize("package,rel", _WINDOW_SHEETS)
+    def test_every_colour_it_names_is_a_token(self, package, rel):
+        used = set(re.findall(r"var\(\s*(--[\w-]+)", _sheet(package, rel)))
+        defined = set(re.findall(r"(--[\w-]+)\s*:", _tokens() + _sheet(package, rel)))
+        # Set by a page's script for a live value, or by the hue table on an ancestor.
+        live = {"--depth", "--hue", "--hue-rgb"}
+
+        assert not (used - defined - live), sorted(used - defined - live)
+
+    @pytest.mark.parametrize("package,rel", _WINDOW_SHEETS)
+    def test_no_control_is_painted_with_a_gradient_of_its_own(self, package, rel):
+        # Gradients left draw a value (a stage's tint and dot grid, a partial tick), never a
+        # button, a title or a tab.
+        painted = {
+            selector.strip()
+            for selector, body in re.findall(
+                r"([^{}]+)\{([^{}]*)\}", _sheet(package, rel)
+            )
+            if "gradient(" in body
+        }
+        allowed = {
+            ".sn-models::before",
+            ".sn-acct-default::before",
+            ".sn-graph-scroll",
+            ".offer-partial > .offer-name::before",
+        }
+
+        assert painted <= allowed, sorted(painted - allowed)
+
+    def test_each_builder_puts_the_tokens_first(self):
+        from tests.gui.aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()  # gui/sync and gui/cultivation import their Qt windows
+        from omnia.gui.ai_settings.html import build_ai_settings_html
+        from omnia.gui.cultivation.html import build_cultivation_html
+        from omnia.gui.smart_notes.html import build_smart_notes_html
+        from omnia.gui.sync.html import PanelState, build_sync_html
+
+        for page in (
+            build_smart_notes_html(dark=False),
+            build_ai_settings_html(dark=True),
+            build_sync_html(PanelState(), dark=False),
+            build_cultivation_html(dark=True),
+        ):
+            css = page.split("<style>", 1)[1]
+            assert css.index("--canvas:") < css.index("</style>")

@@ -40,7 +40,9 @@ The window has seven tabs along the top: **Text**, **Image**, **Sound**, **Speec
 
    Press **Save** on the card. Keys are kept on this computer only; they are never synced.
 2. Open **Text** and set **Omnia’s default**: the provider and model every AI feature uses
-   unless you give it its own under **Per feature**. Do the same on **Image** if you generate
+   unless you give it its own under **Per feature**. A model belongs to its provider, so the two
+   are saved together: pick both, then press **Save** in the bar that appears under them
+   (`Ctrl+S`, `⌘S` on macOS), or **Revert** to keep what was saved. Do the same on **Image** if you generate
    pictures, on **Speech recognition** if you answer cards by voice, and on **Sound** for spoken
    audio. On **Sound**, **↻ Refresh voices** fetches the full voice list, and
    **Choose voices…** sets which voice speaks each language when a sound field is left on
