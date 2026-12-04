@@ -443,3 +443,32 @@ class TestAPagesLinkToAnotherPane:
             dialog._manager.config,
             "host",
         )
+
+
+class TestMemoryStagesInItsPane:
+    """Memory Stages' settings page is drawn in its pane, on or off (decision item 8)."""
+
+    def test_its_pane_draws_its_page_and_a_save_re_applies_it(
+        self, dialog, monkeypatch
+    ):
+        import omnia.gui.word_mastery.page as memory_stages
+
+        built: dict = {}
+        monkeypatch.setattr(
+            memory_stages,
+            "MemoryStagesPage",
+            lambda repo, host, on_saved: built.update(on_saved=on_saved) or "the page",
+        )
+        pushed: list[str] = []
+        dialog._push_card_state = pushed.append
+
+        assert "word_mastery" in dialog._feature_pages()
+        assert dialog._memory_stages_page("host") == "the page"
+        built["on_saved"]()
+
+        assert dialog.reloaded == ["word_mastery"] and pushed == ["word_mastery"]
+
+    def test_it_stays_when_memory_stages_is_switched_off(self):
+        from omnia.gui.settings.dialog import _PAGES_WHILE_RUNNING
+
+        assert "word_mastery" not in _PAGES_WHILE_RUNNING

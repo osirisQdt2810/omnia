@@ -79,6 +79,19 @@ class TestInline:
             'data-href="../ai-settings/README.md">Settings</a>.</p>'
         )
 
+    def test_an_italic_line_with_code_in_it_is_italic(self):
+        drawn = GuideMarkdown().inline("*Now: 85 % · Stored as `k = 0.85`*")
+
+        assert drawn == "<em>Now: 85 % · Stored as <code>k = 0.85</code></em>"
+
+    def test_a_bold_link_is_bold_with_no_asterisks_left(self):
+        drawn = GuideMarkdown().inline("**[Core](term:core_card)**: tests _it_")
+
+        assert drawn == (
+            '<strong><a href="#" class="omnia-guide-link" data-href="term:core_card">'
+            "Core</a></strong>: tests <em>it</em>"
+        )
+
     def test_an_image_is_drawn_from_what_its_source_resolves_to(self):
         html = _html(
             "![A pane](images/x.png)",

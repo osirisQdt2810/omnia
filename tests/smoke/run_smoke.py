@@ -991,6 +991,26 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         names = window._on_embed({"id": "smart_notes", "message": listing})
         assert names and "Basic" in names, names
 
+        # Memory Stages' settings page: drawn whether it runs or not, its editor and its
+        # check answered from the throwaway collection.
+        stages = window._on_open_pane({"id": "word_mastery"})["embed"]
+        assert "window.__MS" in stages and "parent.omniaEmbed.send" in stages
+        editor = window._on_embed(
+            {
+                "id": "word_mastery",
+                "message": "omnia:"
+                + _json.dumps(
+                    {
+                        "plugin": "word_mastery",
+                        "op": "note_type",
+                        "data": {"name": "Basic"},
+                    }
+                ),
+            }
+        )
+        assert [t["name"] for t in editor["templates"]] == ["Card 1"], editor
+        assert isinstance(editor["checks"], list), editor
+
         # Cultivation draws nothing in its pane while it is off (the stand-in cannot run it), and
         # its page builds on real Qt from the registered plugin.
         from omnia.gui.cultivation.page import CultivationPage
@@ -1198,7 +1218,7 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
     (
-        "settings · Grading, AI settings, Sync, Smart Notes, sample panes",
+        "settings · Grading, AI, Sync, Smart Notes, Memory Stages, sample panes",
         _check_settings_panes,
     ),
     (
