@@ -63,9 +63,10 @@ Nên biết:
 ## Ở đâu
 
 - *Tools → Omnia* → **Memory Stages** ở thanh bên, trong mục **Ôn tập**. Bật công tắc ở góc trên
-  bên phải trang của nó; **Mở Memory Stages…** mở cửa sổ cài đặt của nó.
+  bên phải trang của nó; cài đặt của nó nằm ngay trên trang đó, bên dưới. Bạn có thể thiết lập cả
+  khi nó đang tắt.
 
-Cửa sổ cài đặt có ba phần:
+Phần cài đặt có ba phần:
 
 - **Ở trên cùng**, các note type của bạn ở bên trái và các card template của note type đang chọn ở
   bên cạnh, mỗi template kèm vai trò và công tắc **Khung** của nó, bên dưới là các dạng câu hỏi mà
@@ -73,21 +74,21 @@ Cửa sổ cài đặt có ba phần:
   gợi ý, một field lựa chọn) và **Kiểm tra note type này**. Một lời nhắc ngắn về ý nghĩa các vai trò
   nằm ngay cạnh.
 - **Bên dưới**, các ngưỡng, chia thành năm mục: *Giai đoạn*, *Dạng câu hỏi*, *Thẻ quan hệ: mở khóa
-  và tạm giữ*, *Chấm điểm thẻ tương tác* và *Card template*. Cuộn xuống nếu cửa sổ nhỏ.
-- **Ở phần đầu cửa sổ**, một nút **Thuật ngữ**.
+  và tạm giữ*, *Chấm điểm thẻ tương tác* và *Card template*.
+- **Ở góc trên bên phải**, một nút **Thuật ngữ**; **ở dưới cùng**, **Hoàn lại** và **Lưu**.
 
 Trợ giúp chỉ cách một cú nhấn:
 
-- **Tên của mọi cài đặt đều là một liên kết.** Nhấn vào đó (hoặc vào dấu ⓘ nhỏ phía sau) và một cửa
-  sổ giải thích mở ra bên cạnh, gồm bốn phần: cài đặt đó là gì, nó thay đổi gì trên thẻ của bạn, một
+- **Tên của mọi cài đặt đều là một liên kết.** Nhấn vào đó (hoặc vào dấu ⓘ nhỏ phía sau) và một khung
+  giải thích mở ra phía bên phải trang, gồm bốn phần: cài đặt đó là gì, nó thay đổi gì trên thẻ của bạn, một
   ví dụ có số liệu thật, và các thuật ngữ nó dùng.
 - Mỗi thuật ngữ là một liên kết tới mục của nó trong bảng thuật ngữ; **Quay lại** đưa bạn về trang
-  trước.
-- Cửa sổ giải thích vẫn mở khi bạn đổi giá trị, nên bạn vừa đọc vừa chỉnh được.
+  trước, **×** (hoặc phím Escape) đóng khung giải thích.
+- Khung giải thích vẫn mở khi bạn đổi giá trị, nên bạn vừa đọc vừa chỉnh được.
 - Dòng đầu của mỗi trang cho biết giá trị hiện tại, giá trị mặc định, và giá trị được lưu thế nào
   trong cấu hình của Omnia.
 
-Cửa sổ này và phần giải thích của nó hiện theo ngôn ngữ của Omnia: đổi bằng công tắc **EN | VI** ở
+Phần cài đặt và phần giải thích của nó hiện theo ngôn ngữ của Omnia: đổi bằng công tắc **EN | VI** ở
 cuối thanh bên trong cài đặt của Omnia; công tắc này đổi cả phần còn lại của Omnia và đi theo bộ sưu
 tập sang các máy tính khác của bạn.
 
@@ -122,11 +123,13 @@ Số thập phân luôn dùng dấu chấm. Giá trị bạn không động tớ
 4. **Tùy chọn: để Memory Stages tự đặt câu hỏi.** Trong *Khung hỏi đáp*, chọn **Field đáp án**, và nếu
    muốn, một **Field gợi ý** và một **Field lựa chọn**; xem
    [Hỏi mà không cần sửa template](#hỏi-mà-không-cần-sửa-template-khung-hỏi-đáp).
-5. **Lưu.** Trước tiên Memory Stages kiểm tra phần thiết lập của mọi note type đã chọn. Nếu có gì
+5. **Lưu** (ở dưới cùng; chưa có gì được giữ cho tới khi bạn nhấn nút này, và **Hoàn lại** bỏ các
+   thay đổi của bạn). Trước tiên Memory Stages kiểm tra phần thiết lập của mọi note type trong danh
+   sách. Nếu có gì
    trông chưa đúng (xem [Phần kiểm tra khi bạn lưu](#phần-kiểm-tra-khi-bạn-lưu)) nó liệt kê các vấn
    đề, và bạn chọn **Vẫn lưu** hoặc **Quay lại sửa**.
 
-![Cài đặt Memory Stages: một note type Phrasal Verbs đã chọn field đáp án](images/settings.png)
+![Trang của Memory Stages: các card template của AnkiVocabulary với vai trò, khung hỏi đáp và phần kiểm tra của nó](images/settings.png)
 
 Sau khi lưu:
 
@@ -287,8 +290,8 @@ S vẫn là 30 ngày ở mọi dòng; chỉ R thay đổi. Các giá trị R nà
 (FSRS decay khoảng 0.15). Với đường cong dốc hơn (decay 0.5, mặc định cũ của FSRS, cũng được giả định
 cho thẻ không có giá trị decay) R giảm nhanh hơn: khoảng 0.82 sau hai tháng và 0.64 sau sáu tháng.
 
-Mọi ngưỡng đều là **giá trị khởi đầu**. Học với giá trị mặc định vài tuần, rồi chỉnh chúng trong
-cửa sổ cài đặt của nó: ví dụ, nếu thẻ transfer có vẻ quá khó, tăng **Giai đoạn transfer: stability tối thiểu**
+Mọi ngưỡng đều là **giá trị khởi đầu**. Học với giá trị mặc định vài tuần, rồi chỉnh chúng trên
+trang của nó: ví dụ, nếu thẻ transfer có vẻ quá khó, tăng **Giai đoạn transfer: stability tối thiểu**
 (chẳng hạn từ 21 lên 30 ngày); nếu những note bạn biết rõ cứ bị hỏi kiểu chọn đáp án, giảm **Hỏi có
 gợi ý từ khả năng nhớ**. Nhấn vào tên cài đặt trước để xem nó sẽ thay đổi điều gì.
 
@@ -585,7 +588,8 @@ hỏi đáp**.
 ## Phần kiểm tra khi bạn lưu
 
 Khi bạn nhấn **Save** (Lưu), mọi note type trong danh sách đều được kiểm tra. Nếu một note type bạn
-vừa thêm hoặc vừa đổi trong cửa sổ này trông chưa đúng, các vấn đề của nó được liệt kê và bạn chọn:
+vừa thêm hoặc vừa đổi từ khi mở trang trông chưa đúng, các vấn đề của nó được liệt kê phía trên thanh
+Lưu và bạn chọn:
 **Vẫn lưu** giữ nguyên cài đặt như bạn đặt, **Quay lại sửa** để bạn sửa chúng. Vấn đề của những note
 type bạn không đổi được liệt kê bên dưới, chỉ để bạn biết, và tự chúng không bao giờ chặn việc lưu.
 Cùng danh sách đó được hiện dưới các field của mỗi note type, ở mục **Kiểm tra note type này**, và
