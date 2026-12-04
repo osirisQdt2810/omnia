@@ -4,9 +4,9 @@ It replaces the landing grid of category tiles and the category views behind the
 showed only "n of m on", so the landing said nothing about how anything was set up, and every
 feature was three clicks away. Here each row has its icon, its name, a status line built from
 its settings (its description in faint text while it is off), its switch, and a chevron; the
-whole row opens the feature's pane. A category's window (Samples) is a row too, without a
-switch; a category's settings open from a button at the end of its heading, as from the gear at
-its heading in the sidebar. A running background job draws its bar and Stop in its feature's
+whole row opens the feature's pane. A sample is a row too, without a switch, saying where it
+stands in this collection; a category's settings open from a button at the end of its heading,
+as from the gear at its heading in the sidebar. A running background job draws its bar and Stop in its feature's
 row.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
@@ -19,9 +19,10 @@ from collections.abc import Sequence
 
 from omnia.core.i18n import t, tr
 from omnia.gui.settings.page.entries import (
+    SAMPLE_LOOK,
     CategoryModel,
     FeatureModel,
-    WindowAction,
+    SampleModel,
     status_text,
 )
 from omnia.gui.settings.page.markup import ICONS, icon_svg, switch_html
@@ -31,7 +32,7 @@ class Overview:
     """The overview view, built from the categories the sidebar lists.
 
     Args:
-        categories: The categories, in display order, each with its features and windows.
+        categories: The categories, in display order, each with its features and samples.
     """
 
     def __init__(self, categories: Sequence[CategoryModel]) -> None:
@@ -76,9 +77,7 @@ class Overview:
 
     def _section_html(self, category: CategoryModel) -> str:
         rows = "".join(self._feature_html(feature) for feature in category.features)
-        rows += "".join(
-            self._window_html(action, category.name) for action in category.actions
-        )
+        rows += "".join(self._sample_html(sample) for sample in category.samples)
         settings = category.settings
         button = (
             f'<button type="button" class="omnia-ov-settings omnia-settings-link" '
@@ -146,18 +145,25 @@ class Overview:
         )
 
     @staticmethod
-    def _window_html(action: WindowAction, target: str) -> str:
-        """A window's row: no switch, and a glyph that says it opens a window of its own."""
+    def _sample_html(sample: SampleModel) -> str:
+        """A sample's row: no switch; its status, in its tone, where a feature has its line.
+
+        The page re-states the status after an install (``showSample``, by ``data-sample``).
+        """
         return (
-            f'<div class="omnia-frow omnia-frow-window" data-hue="{html.escape(action.hue)}">'
-            f'<button type="button" class="omnia-frow-open" data-action="{html.escape(action.op)}" '
-            f'data-for="{html.escape(target)}">'
-            f'<span class="omnia-f-ico">{icon_svg(action.icon)}</span>'
+            f'<div class="omnia-frow omnia-frow-sample" data-sample="{html.escape(sample.id)}" '
+            f'data-hue="{html.escape(SAMPLE_LOOK.hue)}">'
+            f'<button type="button" class="omnia-frow-open" '
+            f'data-pane="{html.escape(sample.pane_id)}">'
+            f'<span class="omnia-f-ico">{icon_svg(SAMPLE_LOOK.icon)}</span>'
             '<span class="omnia-frow-text">'
-            f'<span class="omnia-frow-name">{html.escape(tr(action.label))}</span>'
-            f'<span class="omnia-frow-line omnia-frow-status">{html.escape(tr(action.blurb))}</span>'
-            "</span>"
+            f'<span class="omnia-frow-name">{html.escape(sample.title)}</span>'
+            '<span class="omnia-frow-line omnia-frow-status">'
+            f'<span class="omnia-tone-dot" data-hue="{html.escape(sample.tone)}" '
+            'aria-hidden="true"></span>'
+            f'<span class="omnia-frow-status-text">{html.escape(tr(sample.status))}</span>'
+            "</span></span>"
             "</button>"
-            f'<span class="omnia-chev" aria-hidden="true">{icon_svg(ICONS["window"])}</span>'
+            f'<span class="omnia-chev" aria-hidden="true">{icon_svg(ICONS["chevron"])}</span>'
             "</div>"
         )

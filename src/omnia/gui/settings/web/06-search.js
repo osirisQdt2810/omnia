@@ -38,11 +38,8 @@
   function narrowSidebar(hits) {
     document.querySelectorAll(".omnia-nav").forEach(function (item) {
       const pane = item.getAttribute("data-pane");
-      const action = item.getAttribute("data-action");
-      const target = item.getAttribute("data-for") || "";
       item.hidden = !!hits && pane !== "" && !hits.some(function (hit) {
-        return action ? hit.action === action && hit.target === target
-                      : !!pane && hit.pane === pane;
+        return !!pane && hit.pane === pane;
       });
     });
     document.querySelectorAll(".omnia-nav-group").forEach(function (group) {
@@ -103,19 +100,13 @@
   }
 
   /**
-   * Open what a result leads to: its window, or its pane — pointing at the setting's row.
+   * Open the pane a result leads to, pointing at the setting's row.
    * @param {!Object} hit An index entry.
    */
   function choose(hit) {
-    const before = beforeSearch;
     searchBox.value = "";
     narrowSidebar(null);
     results.hidden = true;
-    if (hit.action) {
-      show(before);
-      send(hit.action, {category: hit.target || ""}, null);
-      return;
-    }
     goTo(hit.pane, hit.key || "", hit.tab || "");
   }
 

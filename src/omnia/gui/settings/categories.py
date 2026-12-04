@@ -39,8 +39,9 @@ class CategoryStyle:
         blurb: One line saying what the category holds (a ``Text`` pair).
         title: The category's name on screen (a ``Text`` pair), or ``""`` to show the group
             name itself. The group NAME stays the identity — what a plugin declares, what
-            :data:`~omnia.gui.settings.html.CATEGORY_ACTIONS` is keyed by, what the DOM handle
-            is built from — so translating a category never moves a plugin or breaks a link.
+            :data:`~omnia.gui.settings.page.entries.SAMPLES_CATEGORY` names, what the DOM
+            handle is built from — so translating a category never moves a plugin or breaks a
+            link.
     """
 
     icon: str

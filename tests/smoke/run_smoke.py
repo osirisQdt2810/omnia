@@ -1011,11 +1011,20 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
             "start_over",
         }
         cards.close()
+
+        # A sample's pane: its state and buttons, its features' forms, from the shipped samples.
+        sample = window._on_open_pane({"id": "sample:interview-speaking"})["sample"]
+        assert [a["op"] for a in sample["actions"]][-2:] == [
+            "install",
+            "update",
+        ], sample
+        assert [f["id"] for f in sample["features"]] == ["thread_view"], sample
     finally:
         window.close()
     print(
         f"     Grading tabs: {tabs}; AI settings page {len(page)} chars and Sync's"
-        f" {len(sync)} chars, each answering its ops"
+        f" {len(sync)} chars, each answering its ops; Interview Speaking's pane:"
+        f" {sample['status']['label']}"
     )
 
 
@@ -1023,8 +1032,9 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
     """A guide is answered to its pane as tabs; no window keeps a language switch of its own.
 
     Decision items 12, 14 and 15, on real Qt: the settings window answers Auto Flip's guide as
-    one tab per section, and the windows that had an EN | VI (Memory Stages, the Sample Library
-    with its study guide, a guide window) are built without one.
+    one tab per section, and a sample's study guide likewise — its five sections, nothing added
+    after them — and the windows that had an EN | VI (Memory Stages, a guide window) are built
+    without one.
     """
     from aqt.qt import QPushButton
 
@@ -1038,12 +1048,15 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
         assert titles[:2] == ["What it does", "Where"], titles
         assert all(tab["html"] for tab in guide["tabs"]), "an empty tab"
         assert "data:image/png;base64," in guide["tabs"][0]["html"], "no picture"
+        study = window._on_guide({"id": "sample:ankivocabulary"})
+        sections = [tab["title"] for tab in study["tabs"]]
+        assert len(sections) == 5 and sections[3] == "Grading", sections
+        assert not any("Recommended setup" in tab["html"] for tab in study["tabs"])
     finally:
         window.close()
 
     dialogs = [
         smoke.plugin("word_mastery").custom_config_dialog(smoke.repo, None),
-        smoke.plugin("sample_library").custom_config_dialog(smoke.repo, None),
         open_plugin_guide(smoke.plugin("auto_flip"), None),
     ]
     for dialog in dialogs:
@@ -1051,7 +1064,8 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
         assert not {"EN", "VI"} & labels, (type(dialog).__name__, sorted(labels))
         dialog.close()
     print(
-        f"     Auto Flip's guide: {len(titles)} tabs; {len(dialogs)} windows, no EN | VI"
+        f"     Auto Flip's guide: {len(titles)} tabs; AnkiVocabulary's: {len(sections)};"
+        f" {len(dialogs)} windows, no EN | VI"
     )
 
 
@@ -1183,7 +1197,10 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("Configure dialog for EVERY plugin", _check_every_configure_dialog),
     ("AutoFlip deck / CustomPrompt / Settings dialogs", _check_menu_reached_dialogs),
     ("settings · a shortcut is recorded by pressing it", _check_shortcut_capture),
-    ("settings · Grading, AI settings, Sync, Smart Notes panes", _check_settings_panes),
+    (
+        "settings · Grading, AI settings, Sync, Smart Notes, sample panes",
+        _check_settings_panes,
+    ),
     (
         "guides · read in their pane; one EN | VI switch",
         _check_guides_in_panes_and_one_language,

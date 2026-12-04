@@ -35,8 +35,8 @@ the sample is installed, and you can turn it on for any other note type in the S
 
 ## Where
 
-- *Tools → Omnia* → **Samples** in the sidebar → select **Interview Speaking** → the **Note type
-  features** tab → **Conversation View**. Its settings are there; **Details →** opens this guide.
+- *Tools → Omnia* → **Interview Speaking** in the sidebar, under **Samples & study** → **Note type
+  features** → **Conversation View**. Its settings are there; **Details** shows this guide.
 - It has no switch of its own among the features: it is on or off per note type.
 - In the reviewer: a 💬 button **in the card**, where the card's template keeps a place for it,
   level with that row (on Interview Speaking cards, the right end of the top row of chips). On a
@@ -47,18 +47,18 @@ the sample is installed, and you can turn it on for any other note type in the S
 
 ## Turn it on for a note type
 
-On the **Note type features** tab, Conversation View lists the note types it can run on:
+Under **Note type features**, Conversation View lists the note types it can run on:
 
 - The **Interview Speaking** note type is listed once that sample is installed, with **Show the
   button** ticked. Untick it to hide the button there.
-- To use it on another note type, search for that note type above the list and press **Add**. It
-  is added with **Show the button** ticked.
+- To use it on another note type, type its name in **Add a note type…** under the list and pick
+  it. It is added with **Show the button** ticked.
 - Select a note type in the list to see its settings on the right: **Show the button**, and which
   of that note type's fields hold the question and the answer (picked from its own fields).
-- **×** beside a note type forgets its settings. The Interview Speaking note type then goes back
-  to its default: on.
+- **Remove** on a note type's settings forgets them. The Interview Speaking note type then goes
+  back to its default: on.
 
-Press **Save**. The button follows from the next card.
+A change is saved as you make it; the button follows from the next card.
 
 ## How to use
 
@@ -174,9 +174,9 @@ name reads as its default.
 
 | You see | What to do |
 |---|---|
-| No 💬 button | Check that Conversation View is on for the card's note type (**Samples** → **Interview Speaking** → **Note type features**) and that the card's note has a tag starting with the thread prefix (`thread::` by default), then show the next card: the button is drawn when a card is shown. |
-| The button is gone from a note type of your own after updating Omnia | Conversation View now runs per note type. Add your note type under **Note type features** and press **Save**. |
-| The button is gone from Interview Speaking cards | Conversation View was switched off in an earlier version of Omnia, and that choice is kept. Tick **Show the button** for the Interview Speaking note type and press **Save**. |
+| No 💬 button | Check that Conversation View is on for the card's note type (**Interview Speaking** in the sidebar → **Note type features**) and that the card's note has a tag starting with the thread prefix (`thread::` by default), then show the next card: the button is drawn when a card is shown. |
+| The button is gone from a note type of your own after updating Omnia | Conversation View now runs per note type. Add your note type under **Note type features**: it is saved as you add it. |
+| The button is gone from Interview Speaking cards | Conversation View was switched off in an earlier version of Omnia, and that choice is kept. Tick **Show the button** for the Interview Speaking note type. |
 | The panel says *Nothing to show yet* | No note of the thread has both a turn tag and a part tag. Add `thread-step::<number>` and `thread-part::<number>` to the notes that hold the answers. |
 | A note is missing from the panel | It has no part tag, no turn tag, or a turn or part that is not a whole number (`thread-step::intro`). Notes without a part tag are left out on purpose. |
 | The question or answer is empty | The note type uses other field names. Select it under **Note type features** and pick its **Question field**, **Answer field** and **Fallback answer field**. |

@@ -7,7 +7,7 @@ import re
 
 from omnia.core import i18n
 from omnia.gui.settings.page import Panes, category_models
-from tests.gui.settings.page.fixtures import feature, section_tab
+from tests.gui.settings.page.fixtures import feature, sample, section_tab
 
 
 def _panes(*features, shown: str = "") -> str:
@@ -221,3 +221,40 @@ class TestTheSettingsPanes:
 
         assert 'title="' not in html
         assert ">Cài đặt: Chấm điểm</h1>" in html
+
+
+class TestTheSamplePanes:
+    def _html(self, shown: str = "") -> str:
+        categories = category_models(
+            [],
+            order=("Samples & study",),
+            samples=[
+                sample("vocab", title="AnkiVocabulary"),
+                sample("quiz", has_guide=False),
+            ],
+        )
+        return Panes(categories).html(shown=shown)
+
+    def test_one_hidden_pane_per_sample_but_the_one_shown(self):
+        html = self._html(shown="sample:vocab")
+
+        assert 'data-kind="sample"' in _pane(html, "sample:vocab")
+        assert not _pane(html, "sample:vocab").split(">", 1)[0].endswith(" hidden")
+        assert _pane(html, "sample:quiz").split(">", 1)[0].endswith(" hidden")
+
+    def test_its_header_has_its_guide_and_summary_and_no_switch(self):
+        pane = _pane(self._html(), "sample:vocab")
+
+        assert ">AnkiVocabulary</h1>" in pane and ">Samples &amp; study<" in pane
+        assert 'class="omnia-guide" data-id="sample:vocab" aria-pressed="false"' in pane
+        assert '<p class="omnia-pane-desc">Summary.</p>' in pane
+        assert 'role="switch"' not in pane
+
+    def test_its_body_is_drawn_when_it_opens_with_room_for_a_refusal(self):
+        pane = _pane(self._html(), "sample:vocab")
+
+        assert '<div class="omnia-sample" data-sample="vocab"></div>' in pane
+        assert "omnia-pane-refused" in pane
+
+    def test_a_sample_without_a_guide_offers_none(self):
+        assert "omnia-guide" not in _pane(self._html(), "sample:quiz")
