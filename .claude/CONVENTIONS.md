@@ -204,6 +204,34 @@ never `black .` / `ruff check .` at the repo root.
 - This is in tension with "simplicity first" (Part 3) — resolve it by earning each
   abstraction with a real need (state, a variant, or an injection seam), never speculatively.
 
+## Package structure — nested packages by responsibility, never flat folders
+The codebase grew by dropping one more module into the nearest folder, until folders held 10–16
+sibling files (`smart_notes/integration/`, `core/providers/tts/`, `voice_answer/`, `core/sync/`…).
+That is the shape to avoid. When you write or move code:
+- **A package holds at most ~7 modules of its own.** Past that, split it into subpackages named
+  after a responsibility (a noun: `generation/`, `graph/`, `tools/`, `transport/`, `ui/`), not
+  after a file-type grab bag (`utils/`, `helpers/`, `misc/`).
+- **A feature plugin is layered**, using only the layers it needs:
+  `plugins/<name>/__init__.py` (the `FeaturePlugin` subclass + `@register`, nothing else),
+  `config.py` (its settings model), `domain/` (pure logic classes, no `aqt`/`anki` at import),
+  `services/` (stateful orchestration that owns the domain objects), `integration/` (Anki hooks,
+  reviewer/editor/browser glue), `ui/` or `gui/<name>/` (dialogs, web assets).
+- **One primary public class per module**, the module named after it in snake_case
+  (`thread_builder.py` → `ThreadBuilder`). Small value objects may sit beside the class that
+  uses them.
+- **Every package's `__init__.py` has a docstring** saying what the package is responsible for, and
+  re-exports its public names; internals stay `_private`. Callers import from the package, not
+  from deep internal modules.
+- **Tests mirror the source tree** (`tests/plugins/<name>/domain/test_<module>.py`, …), not one flat
+  `tests/<area>/` folder.
+- **Restructure before you add.** If a change would put an 8th module in a package, or give a
+  class a second responsibility, do the split first as its own `refactor:` commit (or PR), then
+  the feature.
+- **Moves are mechanical:** `git mv`, update the imports, no compatibility re-export shims for
+  internal modules (an add-on has no outside importers). What must never move or rename: plugin
+  ids, config keys and section names, `pycmd` op names, sample ids, provider registry names
+  (ADR-010 — they are persisted or synced).
+
 ## Coupling & cohesion (the design we protect)
 - `plugins/*` → may import `core/*`. **`core/*` must NOT import `plugins/*`.** No
   circular deps. Seams are feature-agnostic.
