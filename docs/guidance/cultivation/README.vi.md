@@ -22,10 +22,8 @@ bạn nhìn thấy được lớn lên, gọi tên theo một thang bạn đã q
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Cultivation** ở thanh bên, trong mục **Tiến độ**: công tắc của nó, ở góc trên
-  bên phải trang.
-- **Mở Cultivation…** trên trang đó: chính cửa sổ Cultivation, với ngày bắt đầu, vị trí file DSA
-  và việc có tính thẻ đang tạm ngưng hay không.
+- *Tools → Omnia* → **Cultivation** ở thanh bên, trong mục **Tiến độ**: công tắc của nó ở góc trên
+  bên phải trang, và khi đang bật, các cấp độ của bạn ngay bên dưới, với ba thẻ và nút **Làm mới**.
 
 | Thẻ | Hiện gì |
 |---|---|
@@ -40,8 +38,8 @@ bạn nhìn thấy được lớn lên, gọi tên theo một thang bạn đã q
    note và mỗi loại thẻ chứng minh được bao nhiêu.
 3. Nếu thẻ từ vựng cảnh báo rằng một số thẻ chưa có trạng thái trí nhớ FSRS, hãy bật FSRS trong *Deck
    options → FSRS* và nhấn *Optimize*.
-4. Học như thường lệ, và mở cửa sổ để xem cấp độ, thay đổi hôm nay, chuỗi ngày và biểu đồ lịch sử của
-   bạn.
+4. Học như thường lệ, và mở trang Cultivation để xem cấp độ, thay đổi hôm nay, chuỗi ngày và biểu đồ
+   lịch sử của bạn.
 
 ### DSA
 
@@ -56,12 +54,12 @@ commit một lời giải mới, nó hỏi ba câu về lời giải đó:
 
 - Chính những câu trả lời này làm rating trung thực. Lời giải không có chúng vẫn được tính, nhưng là
   một tín hiệu yếu hơn.
-- Khi lệnh chạy xong, nó cập nhật file DSA, và cửa sổ Cultivation đang mở sẽ nhận thay đổi trong vài
-  giây.
+- Khi lệnh chạy xong, nó cập nhật file DSA, và trang Cultivation, nếu đang mở, sẽ nhận thay đổi trong
+  vài giây.
 
 ## Ví dụ
 
-Sau phiên học đầu tiên, cửa sổ ghi *A1 · Luyện Khí*, *15 từ*, *còn 1.485* tới *A2 · Trúc Cơ* ở mốc
+Sau phiên học đầu tiên, trang ghi *A1 · Luyện Khí*, *15 từ*, *còn 1.485* tới *A2 · Trúc Cơ* ở mốc
 1.500 từ.
 
 - Mỗi từ được tính theo khả năng bạn nhớ ra nó ngay lúc này.
@@ -133,9 +131,9 @@ mà thẻ đưa ra:
 
 | Cài đặt | Tác dụng |
 |---|---|
-| **Counting since** (trong cửa sổ Cultivation) | Ngày bắt đầu. Đặt về một ngày sớm hơn để tính cả lịch sử cũ hơn. |
-| **DSA feed file** (trong cửa sổ Cultivation) | Vị trí file DSA. Nó nằm trong thư mục `.omnia/cultivation` trong thư mục home của bạn; nếu bạn dời nó đi, đặt mục này tới chỗ mới, và trỏ dsa-journey tới cùng file đó. |
-| Thẻ đang tạm ngưng (trong cửa sổ Cultivation) | Có tính thẻ đang tạm ngưng hay không. |
+| **Counting since** (trên trang Cultivation) | Ngày bắt đầu. Đặt về một ngày sớm hơn để tính cả lịch sử cũ hơn. |
+| **DSA feed file** (trên trang Cultivation) | Vị trí file DSA. Nó nằm trong thư mục `.omnia/cultivation` trong thư mục home của bạn; nếu bạn dời nó đi, đặt mục này tới chỗ mới, và trỏ dsa-journey tới cùng file đó. |
+| Thẻ đang tạm ngưng (trên trang Cultivation) | Có tính thẻ đang tạm ngưng hay không. |
 | **initial rating** (trong file cài đặt của add-on) | Nếu bạn có rating contest LeetCode, đặt nó ở đây để rating DSA của bạn bắt đầu đúng chỗ. |
 | File cài đặt của add-on | Trọng số của thẻ, điểm cho từng trạng thái lời giải, giới hạn thời gian của một lần giải "nhanh", mức trôi của rating và các ngưỡng cấp độ đều nằm trong mục của tính năng này. Trọng số và mức trôi là những lựa chọn theo kinh nghiệm, được đánh dấu [HEURISTIC] ở đó. |
 
@@ -147,5 +145,5 @@ mà thẻ đưa ra:
 | DSA ghi **Chưa có feed** | Chạy `/commit-progress` trong dsa-journey một lần. Kiểm tra **DSA feed file** trỏ đúng chỗ repository ghi ra. |
 | Rating DSA gần như không đổi | Các lời giải của bạn không có `status`, nên mỗi lời giải chỉ được tính nửa trọng số. Trả lời ba câu hỏi lúc commit. |
 | Từ vựng thay đổi khi bạn học một deck không phải tiếng Anh | Bình thường: mọi deck đều được tính, nên học gì cũng làm nó thay đổi. |
-| Cửa sổ hiện "undefined" ngay sau khi cập nhật | Khởi động lại Anki: nó chỉ nạp code của add-on lúc khởi động. |
+| Trang hiện "undefined" ngay sau khi cập nhật | Khởi động lại Anki: nó chỉ nạp code của add-on lúc khởi động. |
 | Hôm nay hiện một dấu gạch | Đây là ngày đầu tiên được ghi lại kể từ ngày bắt đầu. Ngày mai nó sẽ có số. |
