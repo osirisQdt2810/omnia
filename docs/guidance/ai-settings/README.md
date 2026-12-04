@@ -165,6 +165,7 @@ machine can run.
 | "… isn't installed — enable it in … Native runtimes" | Switch that runtime on under **Native runtimes** |
 | "omnia-llm is stopped — press Restart …" | You pressed **Stop**. Press **Restart** on its row under **Native runtimes** |
 | "omnia-llm is not installed — install it …" | It was uninstalled. **Install** it again, or pick another provider |
+| "Uninstalled, but … file(s) in … were still in use" | Something still had them open when they were deleted (on Windows, usually the engine in the second after it stopped). Close Anki and delete the folder the message names, or press **Install**, which starts from a clean folder |
 | The omnia-llm row says **Failed** | **Show log** says why. On Windows, an antivirus may have blocked the engine: allow it, then press **Restart**. If it failed in GPU mode, pick a CPU model on its card in **🔑 Keys** |
 | The omnia-llm install stops with an error | The row names the step and the reason. Make sure the computer is online and has about 2 GB free, then press **Install** again |
 | Another program stopped working after **New key** | Give it the new key |
