@@ -290,39 +290,19 @@
     });
   });
 
-  // A language chosen while a pane had unsaved edits, applied once they are saved or dropped.
-  let pendingLang = "";
-
   /**
-   * Ask Python to re-render the page in `lang`, on the view on screen. Not while the open pane
-   * has unsaved edits: the re-render would throw them away (the switch is disabled then), so a
-   * switch made elsewhere meanwhile waits for them (`releaseLanguage`).
+   * Ask Python to re-render the page in `lang`, on the view on screen. A change still waiting to
+   * be saved is saved first: the re-render draws the page anew from what is stored.
    * @param {string} lang The language code.
    */
   function setLanguage(lang) {
-    if (dirty()) {
-      pendingLang = lang;
-      return;
-    }
-    send("set-language", {language: lang, view: current}, null);
-  }
-
-  /** @param {boolean} off Whether the EN | VI switch should refuse presses. */
-  function lockLanguage(off) {
-    document.querySelectorAll('[data-op="set-language"]').forEach(function (button) {
-      button.disabled = off;
-    });
-  }
-
-  /** The open pane's edits were saved or dropped: unlock, then apply a language that waited. */
-  function releaseLanguage() {
-    lockLanguage(false);
-    const lang = pendingLang;
-    pendingLang = "";
-    if (lang) {
-      window.setTimeout(function () {
-        setLanguage(lang);
-      }, 0);
+    const go = function () {
+      send("set-language", {language: lang, view: current}, null);
+    };
+    if (config) {
+      config.apply.flush(go);
+    } else {
+      go();
     }
   }
 

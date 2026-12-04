@@ -144,7 +144,7 @@ Ngoài ra trong bảng:
 | **Chỉ biểu tượng** | Chỉ hiện biểu tượng ⚖; rê chuột hoặc nhấn vào để xem phần còn lại. |
 
 **Vị trí** và **Chỉ biểu tượng** mờ đi khi **Hiện nhãn** đang tắt; giá trị của chúng vẫn được giữ.
-Nhấn **Lưu**; nhãn theo cài đặt mới từ thẻ kế tiếp.
+Thay đổi có hiệu lực ngay khi bạn chỉnh; nhãn theo nó từ thẻ kế tiếp.
 
 ## Khi có gì đó không đúng
 

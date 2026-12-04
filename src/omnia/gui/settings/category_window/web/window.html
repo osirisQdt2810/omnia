@@ -10,7 +10,7 @@
     <div class="omnia-header-row">
       <h1 class="omnia-title">{title}</h1>
     </div>
-    <div class="omnia-subtitle" data-vi="Các cài đặt áp dụng cho mọi thẻ, mỗi cài đặt một tab. Lưu sẽ lưu mọi tab bạn đã đổi.">Settings that apply to every card, each on its own tab. Save keeps every tab you changed.</div>
+    <div class="omnia-subtitle" data-vi="Các cài đặt áp dụng cho mọi thẻ, mỗi cài đặt một tab. Thay đổi có hiệu lực ngay khi bạn chỉnh.">Settings that apply to every card, each on its own tab. Changes apply as you make them.</div>
   </header>
   <nav class="omnia-tabs" role="tablist">
 {tabs}
@@ -18,11 +18,10 @@
   <main class="omnia-window-body">
 {panels}
   </main>
-  <!-- Save writes every tab that changed at once, or none of them (save-sections). -->
+  <!-- Each tab is saved as it changes (save-sections); the note says why one was refused. -->
   <footer class="omnia-config-foot">
     <div class="omnia-config-note" id="omnia-window-note" role="status"></div>
     <button class="omnia-btn omnia-window-close" type="button" data-vi="Đóng">Close</button>
-    <button class="omnia-btn omnia-btn-primary omnia-window-save" type="button" data-vi="Lưu">Save</button>
   </footer>
 </div>
 <script>{js}</script>

@@ -21,6 +21,7 @@ from omnia.gui.settings.category_window.html import (
 )
 from omnia.gui.settings.category_window.sections import CategorySettings
 from omnia.gui.settings.config_panel import stored_values
+from omnia.gui.settings.undo import SettingsUndo
 from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
@@ -32,6 +33,7 @@ logger = get_logger()
 #: Every ``pycmd`` op the page can send, and the method that answers it.
 HANDLERS = {
     "save-sections": "_on_save_sections",
+    "undo-sections": "_on_undo_sections",
     "guide": "_on_guide",
     "close": "_on_close",
 }
@@ -48,6 +50,8 @@ class CategorySettingsDialog(WebDialog):
         # Before `super().__init__`: that renders the page, and each tab asks whether its
         # guide ships.
         self._guides = GuideWindows(manager.config, on_language=self.relanguage)
+        #: What the last save replaced, for the toast's Undo.
+        self._undo = SettingsUndo()
         super().__init__(
             parent,
             title=self._window_title(),
@@ -72,22 +76,22 @@ class CategorySettingsDialog(WebDialog):
 
     def _render(self) -> str:
         """The page in the current language, each tab on the values stored now."""
-        repo = self._manager.config
-        tabs = [
-            CategorySettings.tab_payload(
-                plugin,
-                stored_values(repo, plugin.id),
-                repo=repo,
-                has_guide=bool(plugin.guide) and self._guides.catalog.has(plugin.guide),
-            )
-            for plugin in self._tabs()
-        ]
         style = category_style(self._category)
         return build_category_settings_html(
             category=self._shown_name(),
-            tabs=tabs,
+            tabs=[self._tab_payload(plugin) for plugin in self._tabs()],
             dark=theme_manager.night_mode,
             accent=(style.accent_from, style.accent_to),
+        )
+
+    def _tab_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
+        """One tab as the page draws it, on the values stored now."""
+        repo = self._manager.config
+        return CategorySettings.tab_payload(
+            plugin,
+            stored_values(repo, plugin.id),
+            repo=repo,
+            has_guide=bool(plugin.guide) and self._guides.catalog.has(plugin.guide),
         )
 
     def relanguage(self) -> None:
@@ -101,7 +105,9 @@ class CategorySettingsDialog(WebDialog):
 
         Every section is checked against its model BEFORE any is written: ``update_section``
         does not validate, and a refused value, once written, switches the section's plugin
-        off and stops this window opening on it. Then each is written and re-applied.
+        off and stops this window opening on it. Then what they replace is remembered for the
+        toast's Undo (``undo-sections``), and each is written and re-applied. The page sends
+        a tab as the learner changes it.
 
         Returns:
             ``{}``, or ``{"errors": {plugin id: message}}`` — each message names its tab.
@@ -129,11 +135,34 @@ class CategorySettingsDialog(WebDialog):
                 )
         if errors:
             return {"errors": errors}
+        self._undo.remember(repo, sections)
         for plugin_id, values in sections.items():
             problem = self._write(tabs[plugin_id], values)
             if problem:
                 errors[plugin_id] = problem
         return {"errors": errors} if errors else {}
+
+    def _on_undo_sections(self, _data: dict[str, Any]) -> dict[str, Any]:
+        """Take the last save back: write what its tabs held before it, and re-apply.
+
+        Returns:
+            ``{"tabs": [...]}`` — each undone tab as stored now, so the page redraws it — or
+            ``{"errors": {plugin id: message}}`` naming what could not be written back.
+        """
+        tabs = {plugin.id: plugin for plugin in self._tabs()}
+        before = {
+            plugin_id: values
+            for plugin_id, values in self._undo.take().items()
+            if plugin_id in tabs
+        }
+        errors = {
+            plugin_id: problem
+            for plugin_id, values in before.items()
+            if (problem := self._write(tabs[plugin_id], values))
+        }
+        if errors:
+            return {"errors": errors}
+        return {"tabs": [self._tab_payload(tabs[plugin_id]) for plugin_id in before]}
 
     def _write(self, plugin: FeaturePlugin, values: dict[str, Any]) -> str:
         """Write one section and re-apply its plugin; ``""``, or what went wrong."""
@@ -169,7 +198,7 @@ class CategorySettingsDialog(WebDialog):
         QTimer.singleShot(0, lambda: self._guides.show(plugin, self))
 
     def _on_close(self, _data: dict[str, Any]) -> None:
-        """Close the window (unsaved edits are dropped, as the panel's Cancel does)."""
+        """Close the window; the page has saved what was still waiting before it asks."""
         from aqt.qt import QTimer
 
         QTimer.singleShot(0, self.reject)

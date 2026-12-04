@@ -328,6 +328,8 @@
         recheckShortcuts(form);
       }
     });
+    // It arrived from Qt, with no event on the page to say a setting changed.
+    pokeAll();
   }
 
   /**

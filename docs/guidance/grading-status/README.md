@@ -146,7 +146,7 @@ Also in the panel:
 | **Icon only** | Show just the ⚖ icon; hover or click it for everything else. |
 
 **Position** and **Icon only** are greyed while **Show the label** is off; their values are kept.
-Press **Save**; the label follows the new settings from the next card.
+A change applies as you make it; the label follows it from the next card.
 
 ## When something looks wrong
 

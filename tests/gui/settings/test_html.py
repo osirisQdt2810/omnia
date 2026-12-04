@@ -289,7 +289,14 @@ class TestPageAssets:
         js = _page_js(self._page())
 
         assert 'send("open-pane"' in js
-        assert "buildForm(container, payload.fields" in js
+        assert "buildForm(container, fields)" in js
+
+    def test_a_pane_saves_as_it_changes_with_undo(self):
+        js = _page_js(self._page())
+
+        assert "autoApply(form, {" in js
+        assert 'send("save-config"' in js and 'send("undo-config"' in js
+        assert "SAVE_DELAY_MS = 500" in js
 
     def test_a_row_opens_from_one_listener_never_two(self):
         # A press on the row's button bubbles to the row; bound on both, it opened twice.
