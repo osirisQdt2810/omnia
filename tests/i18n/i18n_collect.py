@@ -191,13 +191,16 @@ STANDARD_VI: dict[str, str] = {
 
 
 def _registry_terms() -> list[str]:
-    """Plugin names, provider ids and curated model ids, from the live registries."""
+    """Plugin and sample feature names, provider ids and curated model ids, from the live
+    registries."""
     terms: list[str] = []
     try:
         import omnia.plugins  # noqa: F401  (registration side effect)
         from omnia.core.registry import FEATURE_REGISTRY
+        from omnia.plugins.sample_library.features import SAMPLE_FEATURE_REGISTRY
 
         terms += [cls.name for cls in FEATURE_REGISTRY.values() if cls.name]
+        terms += [cls.name for cls in SAMPLE_FEATURE_REGISTRY.values() if cls.name]
     except (
         Exception
     ):  # pragma: no cover - the completeness test reports a broken registry
@@ -1293,8 +1296,27 @@ class RegistryScanner:
 
         for plugin_cls in FEATURE_REGISTRY.values():
             self._plugin(plugin_cls)
+        self._sample_features()
         self._settings_tables()
         return self.result
+
+    def _sample_features(self) -> None:
+        """Each sample feature's description and the fields the Sample Library draws."""
+        from omnia.core.config.schema import schema_from_model
+        from omnia.plugins.sample_library.features import SAMPLE_FEATURE_REGISTRY
+
+        for feature in SAMPLE_FEATURE_REGISTRY.values():
+            where, line = _source_of(feature)
+            self._value(
+                feature.description, where, line, f"{feature.__name__}.description"
+            )
+            for model in (feature.config_model, feature.note_type_model):
+                model_file, at = _source_of(model)
+                lines = (SRC / model_file).read_text(encoding="utf-8").splitlines()
+                for config_field in schema_from_model(model):
+                    self._field(
+                        config_field, model_file, _line_of(lines, config_field.key, at)
+                    )
 
     def _plugin(self, plugin_cls: type) -> None:
         where, line = _source_of(plugin_cls)

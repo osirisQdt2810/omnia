@@ -269,14 +269,31 @@ def _icon_html(style: CategoryStyle) -> str:
     )
 
 
-#: Omnia's own actions, which belong to no plugin and therefore to no category. They live on the
-#: HEADER ROW rather than among the tiles: the grid is the list of features you turn on, and a
-#: tile sitting in it that opens a window instead implies Sync is one of them. Beside the title
-#: it reads as what it is — something the whole add-on does.
+#: Omnia's own actions, which belong to no feature and therefore to no category. They live on
+#: the HEADER ROW rather than among the tiles: the grid is the list of features you turn on, and
+#: a tile sitting in it that opens a window instead implies Sync is one of them. Beside the title
+#: it reads as what it is — something the whole add-on does. The Sample Library is one: the note
+#: types Omnia designs, always there, with no switch (ADR-040).
 #:
 #: Each keeps the :class:`CategoryStyle` it had as a tile, gradient and all. The icon is the
 #: thing people recognise the button by, and a header button is not a reason to redraw it flat.
 HEADER_ACTIONS: tuple[tuple[str, str, CategoryStyle], ...] = (
+    (
+        "sample-library",
+        Text("Samples", "Mẫu"),
+        CategoryStyle(
+            icon=(
+                "M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z "
+                "M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"
+            ),  # open book, as the Samples & study tile had
+            blurb=Text(
+                "Ready-made note types, their study guides and their features.",
+                "Note type dựng sẵn, hướng dẫn học và tính năng của chúng.",
+            ),
+            accent_from="#14b8a6",
+            accent_to="#6366f1",
+        ),
+    ),
     (
         "sync",
         Text("Sync", "Đồng bộ"),

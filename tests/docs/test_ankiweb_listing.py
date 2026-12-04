@@ -5,8 +5,8 @@ the file furthest from the code — nothing imports it, so it goes stale silentl
 already shipped a listing describing a feature that did not exist, caught in review rather than
 by anything here.
 
-What is checked is only what can be checked mechanically: that every plugin has a row, and that
-no row survives a plugin being removed. What a row *says* is still a human's job — but a feature
+What is checked is only what can be checked mechanically: that every plugin and every sample
+feature has a row, and that no row survives one being removed. What a row *says* is still a human's job — but a feature
 that ships with no mention at all, or a mention of one that is gone, is now a failing test.
 """
 
@@ -33,6 +33,15 @@ def plugins() -> dict:
     from omnia.core.registry import FEATURE_REGISTRY
 
     return dict(FEATURE_REGISTRY)
+
+
+@pytest.fixture(scope="module")
+def sample_features() -> dict:
+    """Every sample feature (ADR-040), by id: features a learner gets with a sample."""
+    import omnia.plugins  # noqa: F401 - the import is what runs every registration
+    from omnia.plugins.sample_library.features import SAMPLE_FEATURE_REGISTRY
+
+    return dict(SAMPLE_FEATURE_REGISTRY)
 
 
 def _rows(listing: str) -> dict[str, str]:
@@ -64,8 +73,19 @@ class TestEveryPluginIsListed:
             f"and finds a feature the listing never mentioned."
         )
 
-    def test_no_row_describes_something_that_is_gone(self, listing, plugins):
+    def test_each_sample_feature_has_a_row(self, listing, sample_features):
+        named = _rows(listing)
+        missing = [
+            cls.name for cls in sample_features.values() if cls.name not in named
+        ]
+
+        assert not missing, f"not described on AnkiWeb: {missing}"
+
+    def test_no_row_describes_something_that_is_gone(
+        self, listing, plugins, sample_features
+    ):
         real = {plugin.name for plugin in (cls() for cls in plugins.values())}
+        real |= {cls.name for cls in sample_features.values()}
         # The header row's "Plugin | What it does" is not bolded, so it never reaches here.
         ghosts = [name for name in _rows(listing) if name not in real]
 

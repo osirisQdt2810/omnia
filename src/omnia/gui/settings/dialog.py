@@ -43,6 +43,9 @@ if TYPE_CHECKING:
 
 logger = get_logger()
 
+#: The plugin behind the header's Samples button (``sample-library``).
+_SAMPLE_LIBRARY = "sample_library"
+
 #: Every ``pycmd`` op the page can send, and the method that answers it. Declared rather than
 #: written inline so the page and the router can be checked against each other: the landing grid
 #: renders one button per :data:`~omnia.gui.settings.html.HEADER_ACTIONS` entry (and a category
@@ -55,6 +58,7 @@ HANDLERS = {
     "configure": "_on_configure",
     "save-config": "_on_save_config",
     "capture-shortcut": "_on_capture_shortcut",
+    "sample-library": "_on_sample_library",
     "sync": "_on_sync",
     "ai-settings": "_on_ai_settings",
     "category-settings": "_on_category_settings",
@@ -416,6 +420,20 @@ class SettingsDialog(WebDialog):
             + json.dumps(tip)
             + ");"
         )
+
+    def _on_sample_library(self, _data: dict[str, Any]) -> None:
+        """Open the Sample Library — the header's Samples button (ADR-040).
+
+        The library is the note types Omnia designs, not a feature: it has no card, and opens
+        here as its own window. It is still the plugin that owns it, so the window is its
+        ``custom_config_dialog``, deferred like every window opened from this page.
+        """
+        plugin = self._plugin(_SAMPLE_LIBRARY)
+        if plugin is None:
+            return
+        from aqt.qt import QTimer
+
+        QTimer.singleShot(0, lambda: self._open_custom_dialog(plugin))
 
     def _on_sync(self, _data: dict[str, Any]) -> None:
         """Open the Sync panel — the one action tile, which belongs to no plugin.

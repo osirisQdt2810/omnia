@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.thread_view.domain import LoadRequest
+from omnia.plugins.sample_library.features.thread_view.domain import LoadRequest
 
 
 class TestLoadRequest:

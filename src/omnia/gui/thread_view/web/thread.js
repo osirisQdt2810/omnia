@@ -2,8 +2,9 @@
 //
 // Injected by the web injector on both sides, before the per-card statement that calls
 // render(payload) (a card whose note is in a thread) or clear() (any other card). The payload
-// and every word come from plugins/thread_view/domain; none is written here. Every string
-// reaches the page through textContent, never innerHTML: the conversation is note content.
+// and every word come from plugins/sample_library/features/thread_view/domain; none is written
+// here. Every string reaches the page through textContent, never innerHTML: the conversation is
+// note content.
 //
 // Where the button goes (payload.slot / payload.corner): into the slot the card template keeps
 // for it (<span class="omnia-slot" data-omnia="thread_view">), through window.omniaSlot

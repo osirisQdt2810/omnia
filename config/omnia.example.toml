@@ -13,8 +13,10 @@ log_level = "INFO"
 # flag (persisted to config/omnia.toml).
 #
 # A plugin NOT listed here falls back to its class's `enabled_by_default` (False unless the
-# plugin says otherwise — Sample Library says True). That is the default that counts with the
-# collection-backed config, which never reads this template; an entry here still wins.
+# plugin says otherwise). That is the default that counts with the collection-backed config,
+# which never reads this template; an entry here still wins. The Sample Library has no switch
+# (ADR-040), and Conversation View's old [plugins.thread_view] is only read, as the default of
+# an installed Interview Speaking note type.
 [plugins.auto_flip]
 enabled = false
 

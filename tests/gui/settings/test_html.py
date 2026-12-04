@@ -1043,6 +1043,61 @@ class TestACategoryCarriesItsOwnActions:
         assert 'data-action="ai-settings"' not in header
 
 
+class TestTheSamplesButtonOpensTheLibrary:
+    """The Sample Library has no card: the header's Samples button opens it (ADR-040)."""
+
+    def test_it_sits_on_the_header_before_sync_and_no_tile_holds_it(self):
+        html = build_settings_html([("Reviewing", [_card("auto_flip")])], dark=False)
+        header = html[: html.index('id="omnia-landing"')]
+
+        assert 'data-action="sample-library"' in header
+        assert header.index('data-action="sample-library"') < header.index(
+            'data-action="sync"'
+        )
+
+    def test_the_grid_has_no_samples_category_left(self):
+        import omnia.plugins  # noqa: F401 - registers every plugin
+        from omnia.core.manager import group_plugins
+        from omnia.core.registry import FEATURE_REGISTRY
+
+        groups = group_plugins([cls() for cls in FEATURE_REGISTRY.values()])
+        assert "Samples & study" not in [name for name, _ in groups]
+
+    def test_the_button_opens_the_librarys_own_window(self):
+        import types
+
+        from tests.gui.aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.gui.settings.dialog import SettingsDialog
+
+        library = types.SimpleNamespace(id="sample_library")
+        opened: list = []
+        dialog = SettingsDialog.__new__(SettingsDialog)
+        dialog._manager = types.SimpleNamespace(plugins=lambda: [library])
+        dialog._open_custom_dialog = opened.append
+
+        # The root conftest's QTimer runs its closure inline.
+        assert dialog._on_sample_library({}) is None
+        assert opened == [library]
+
+    def test_without_the_library_nothing_opens(self):
+        import types
+
+        from tests.gui.aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.gui.settings.dialog import SettingsDialog
+
+        opened: list = []
+        dialog = SettingsDialog.__new__(SettingsDialog)
+        dialog._manager = types.SimpleNamespace(plugins=lambda: [])
+        dialog._open_custom_dialog = opened.append
+
+        dialog._on_sample_library({})
+        assert opened == []
+
+
 class TestTheGradingCategoryOpensItsSettingsWindow:
     """Settings that are not features are tabs of their category's window (ADR-041)."""
 

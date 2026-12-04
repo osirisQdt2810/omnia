@@ -132,11 +132,22 @@ class FakeCollection:
 
 
 class FakeRepo:
-    """The two ``ConfigRepository`` methods the library uses, over an in-memory dict."""
+    """The ``ConfigRepository`` methods the library uses, over an in-memory dict.
 
-    def __init__(self, sections: dict[str, Any] | None = None) -> None:
+    ``enabled`` is the stored ``[plugins.<id>] enabled`` map (what ``stored_enabled`` reads).
+    """
+
+    def __init__(
+        self,
+        sections: dict[str, Any] | None = None,
+        enabled: dict[str, bool] | None = None,
+    ) -> None:
         self.sections: dict[str, Any] = copy.deepcopy(sections or {})
+        self.enabled: dict[str, bool] = dict(enabled or {})
         self.writes: list[tuple[str, dict[str, Any]]] = []
+
+    def stored_enabled(self, plugin_id: str) -> bool | None:
+        return self.enabled.get(plugin_id)
 
     def raw_section(self, section: str) -> dict[str, Any]:
         value = self.sections.get(section)

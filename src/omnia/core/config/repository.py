@@ -100,14 +100,19 @@ class ConfigRepository:
         read through the registry like ``feature_settings`` so this module still never
         imports ``plugins/*``.
         """
-        stored = self._stored_enabled(plugin_id)
+        stored = self.stored_enabled(plugin_id)
         if stored is None:
             plugin_cls = get_registered().get(plugin_id)
             return bool(getattr(plugin_cls, "enabled_by_default", False))
         return stored
 
-    def _stored_enabled(self, plugin_id: str) -> Optional[bool]:
-        """The ``enabled`` flag stored for ``plugin_id``, or None when none is stored."""
+    def stored_enabled(self, plugin_id: str) -> Optional[bool]:
+        """The ``enabled`` flag stored for ``plugin_id``, or None when none is stored.
+
+        Only what is stored, with no default: what reads the switch of a plugin that is no
+        longer registered (a sample feature reads the one it had as a plugin, ADR-040) has no
+        class to take a default from.
+        """
         toggle = self._config.plugins.get(plugin_id)
         if toggle is None or "enabled" not in toggle.__fields_set__:
             return None
@@ -143,7 +148,7 @@ class ConfigRepository:
             return None
         section = self._merged.get(plugin_id, {})
         replaced = getattr(plugin_cls, "switch_setting", "")
-        stored = self._stored_enabled(plugin_id) if replaced else None
+        stored = self.stored_enabled(plugin_id) if replaced else None
         if stored is not None and isinstance(section, dict) and replaced not in section:
             section = {**section, replaced: stored}
         return model_cls.parse_obj(section)
