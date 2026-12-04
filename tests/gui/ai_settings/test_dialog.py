@@ -22,8 +22,8 @@ class _VoiceCache:
 
 
 def _build(monkeypatch, config_dir, **kwargs):
-    from omnia.core.config.loader import ConfigLoader
     from omnia.core.config.repository import ConfigRepository
+    from omnia.core.config.storage.loader import ConfigLoader
 
     seen: dict = {}
 
@@ -105,8 +105,8 @@ class TestTheShell:
         assert "window.__AI_ACCOUNT = null;" in seen["html"]
 
     def test_the_users_endpoints_reach_its_pickers(self, monkeypatch, config_dir):
-        from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
 
         ConfigRepository(ConfigLoader(config_dir)).add_custom_provider("llm", "gpu")
 

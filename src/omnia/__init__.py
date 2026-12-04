@@ -126,7 +126,7 @@ def _bootstrap() -> None:
     # concern's data from the previous backend into the new one before returning it. Built after
     # user_files is known and while col is available (profile_did_open). Imported locally so this
     # module stays import-safe headless.
-    from omnia.core.config.dispatch import PersistenceDispatcher
+    from omnia.core.config.storage.dispatch import PersistenceDispatcher
     from omnia.core.providers import usage
 
     dispatcher = PersistenceDispatcher(user_files)

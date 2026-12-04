@@ -445,16 +445,16 @@ class SettingsDialog(WebDialog):
 
         Generic on purpose: this asks each card's plugin for ``<id>.progress`` and renders what
         answers, so a plugin gains a progress bar by publishing a
-        :class:`~omnia.core.progress.JobTracker` and this file learns nothing about it. A plugin
-        that publishes none is simply not drawn — ``lookup`` answering ``None`` is the whole
-        answer.
+        :class:`~omnia.core.concurrency.progress.JobTracker` and this file learns nothing about
+        it. A plugin that publishes none is simply not drawn — ``lookup`` answering ``None`` is
+        the whole answer.
 
         Polled, like the sync watcher and for the same reason: the job outlives every window
         that can show it, so a closed dialog stops asking where a callback held by one is a call
         into a deleted webview.
         """
         from omnia.core import services
-        from omnia.core.progress import progress_service
+        from omnia.core.concurrency.progress import progress_service
 
         for plugin in self._manager.plugins():
             tracker = services.lookup(progress_service(plugin.id))
@@ -502,7 +502,7 @@ class SettingsDialog(WebDialog):
         "Stopping…" rather than straight to gone.
         """
         from omnia.core import services
-        from omnia.core.progress import progress_service
+        from omnia.core.concurrency.progress import progress_service
 
         tracker = services.lookup(progress_service(str(data.get("id", ""))))
         cancel = getattr(tracker, "cancel", None)

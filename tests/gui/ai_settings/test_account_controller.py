@@ -36,8 +36,8 @@ class TestAddingAnEndpointFromThePage:
     """
 
     def _controller(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.gui.ai_settings.controllers.account import AccountController
 
         ctx = _fake_ctx()
@@ -142,8 +142,8 @@ class TestAnEndpointChangeRefreshesEverythingItInvalidates:
     """
 
     def _controller(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.gui.ai_settings.controllers.account import AccountController
 
         ctx = _fake_ctx()
@@ -237,8 +237,8 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
     """
 
     def _ctx(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
@@ -318,8 +318,8 @@ class TestSavingACardForAnEndpointThatIsGone:
     """
 
     def _controller(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
         from omnia.gui.ai_settings.controllers.account import AccountController
 
         ctx = _fake_ctx()
@@ -376,8 +376,8 @@ class TestTheUsageTablesOpenWithoutSmartNotes:
     """The window is reached with every AI feature off; its first op must still answer."""
 
     def _controller(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
@@ -487,8 +487,8 @@ class TestTheSpeechRecognitionDefault:
     """Omnia's default speech-to-text engine is picked on its own subtab (ADR-034)."""
 
     def _controller(self, config_dir):
-        from omnia.core.config.loader import ConfigLoader
         from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
