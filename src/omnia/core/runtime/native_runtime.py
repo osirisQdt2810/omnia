@@ -44,6 +44,7 @@ from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
 from omnia.core.network.pinned_download import DownloadFeedback, PinnedDownloader
 from omnia.core.providers.errors import ProviderError
+from omnia.core.runtime.folder_remover import FolderRemover
 from omnia.core.runtime.runtime_log import RuntimeLog
 from omnia.core.runtime.standalone_python import StandalonePython
 
@@ -591,13 +592,22 @@ class SubprocessRunner:
 
     @staticmethod
     def terminate(proc: Any) -> None:
-        """Politely terminate ``proc``, escalating to kill if it does not exit in time."""
+        """Politely terminate ``proc``, escalating to kill if it does not exit in time.
+
+        The kill is waited for too: until the process is reaped its files stay locked on
+        Windows, and an uninstall deletes them next.
+        """
         if proc.poll() is None:
             proc.terminate()
             try:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 proc.kill()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    # A kill cannot be refused; only a process wedged in a driver gets here.
+                    _logger.warning("process %s did not exit after a kill", proc.pid)
 
 
 class _ProgressFeedback(DownloadFeedback):
@@ -650,6 +660,7 @@ class NativeRuntimeManager:
         *,
         host_python: str | None = None,
         standalone: StandalonePython | None = None,
+        remover: FolderRemover | None = None,
     ) -> None:
         """Initialise the manager.
 
@@ -661,6 +672,8 @@ class NativeRuntimeManager:
             standalone: The pinned standalone CPython used when no host interpreter fits
                 (ADR-051); None means no fallback. Only :func:`default_manager` passes one,
                 so a manager built in a test can never reach the network.
+            remover: Deletes a venv on uninstall; the default retries on Windows while the
+                processes that ran from it are still ending.
         """
         self._envs_dir = envs_dir
         self._runner: ProcessRunner = (
@@ -668,6 +681,7 @@ class NativeRuntimeManager:
         )
         self._host_python_override = host_python
         self._standalone = standalone
+        self._remover = remover or FolderRemover()
         self._servers: dict[str, _Server] = {}
         # Guards the check-then-act in ensure_running (and every _servers read/mutation) so two
         # concurrent callers can't double-spawn a fixed-port sidecar (e.g. viettts:8298) — the
@@ -1028,17 +1042,23 @@ class NativeRuntimeManager:
             marker.write_text("ok", encoding="utf-8")
             _progress(Text("runtime ready", "runtime đã sẵn sàng"))
 
-    def uninstall(self, spec: NativeRuntimeSpec) -> None:
+    def uninstall(self, spec: NativeRuntimeSpec) -> list[Path]:
         """Stop ``spec``'s sidecar (if this manager started one) and delete its venv.
 
         Idempotent: a no-op if nothing is tracked and the venv is absent. Backs the GUI's
         "untick → delete the venv immediately" toggle so a disabled runtime frees its disk.
         Holds the per-spec install lock so it can't delete the venv while an install is running.
+
+        Returns:
+            What could not be deleted (see :class:`FolderRemover`), already logged; empty when
+            the venv is gone. The install marker goes with the first attempt, so the runtime
+            reads as not installed either way; the next install (``venv --clear``) removes
+            what is left once nothing holds it.
         """
         with self._install_lock(spec):
             # Still under the install lock, so an install can't race the venv deletion.
             self.stop(spec)
-            shutil.rmtree(self.venv_dir(spec), ignore_errors=True)
+            return self._remover.remove(self.venv_dir(spec))
 
     def require_installed(self, spec: NativeRuntimeSpec) -> None:
         """Raise an actionable error if ``spec`` is not installed (opt-in model, ADR-005).
