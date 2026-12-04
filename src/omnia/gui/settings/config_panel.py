@@ -24,7 +24,7 @@ without one. The page only draws what it is told — in the current language: ev
 text, band label and choice label is resolved here with ``tr()``, so the page receives words,
 never pairs.
 
-The Qt renderer (:class:`~omnia.gui.config_form.ConfigFieldEditor`) still exists for the Note
+The Qt renderer (:class:`~omnia.gui.settings.config_form.ConfigFieldEditor`) still exists for the Note
 Maintenance per-task panel, which is a bespoke Qt dialog. Both read the same declared
 ``ConfigField`` list, so the schema remains the one source of truth for what a plugin has —
 only the drawing differs, because the hosts do.

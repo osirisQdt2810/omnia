@@ -35,7 +35,7 @@ class CategoryStyle:
         accent_to: Gradient end; same two forms as ``accent_from``.
         title: The category's name on screen (a ``Text`` pair), or ``""`` to show the group
             name itself. The group NAME stays the identity — what a plugin declares, what
-            :data:`~omnia.gui.settings_html.CATEGORY_ACTIONS` is keyed by, what the DOM handle
+            :data:`~omnia.gui.settings.html.CATEGORY_ACTIONS` is keyed by, what the DOM handle
             is built from — so translating a category never moves a plugin or breaks a link.
     """
 

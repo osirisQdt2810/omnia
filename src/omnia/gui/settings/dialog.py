@@ -3,7 +3,7 @@
 Built on the reusable :class:`~omnia.gui.web_dialog.WebDialog` seam: the whole UI is HTML/CSS/
 JS rendered inside an ``AnkiWebView`` (gradients, animated toggle switches, hover lift, and
 tooltips — beyond what raw Qt stylesheets allow). The page is built by the pure
-``settings_html`` module; this class is the thin Qt glue that supplies the view-model and
+``html`` module; this class is the thin Qt glue that supplies the view-model and
 handles the ``pycmd`` ops in :data:`HANDLERS`. Only loaded inside Anki.
 """
 
@@ -18,11 +18,11 @@ from omnia.core import i18n
 from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
-from omnia.gui.config_panel import panel_payload
+from omnia.gui.settings.config_panel import panel_payload
 from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.windows import GuideWindows
-from omnia.gui.settings_categories import category_order, category_style
-from omnia.gui.settings_html import (
+from omnia.gui.settings.categories import category_order, category_style
+from omnia.gui.settings.html import (
     PluginCardModel,
     build_settings_html,
     category_key,
@@ -42,8 +42,8 @@ _GRADING_STATUS = "grading_status"
 
 #: Every ``pycmd`` op the page can send, and the method that answers it. Declared rather than
 #: written inline so the page and the router can be checked against each other: the landing grid
-#: renders one button per :data:`~omnia.gui.settings_html.HEADER_ACTIONS` entry (and a category
-#: view one per :data:`~omnia.gui.settings_html.CATEGORY_ACTIONS` entry), and a button
+#: renders one button per :data:`~omnia.gui.settings.html.HEADER_ACTIONS` entry (and a category
+#: view one per :data:`~omnia.gui.settings.html.CATEGORY_ACTIONS` entry), and a button
 #: whose op has no handler here is an advertised control that silently does nothing —
 #: :class:`~omnia.gui.web_dialog.WebDialog` drops an unrouted message without a word. The Sync
 #: tile shipped exactly that way, which is why this is a map a test can read.
@@ -104,7 +104,7 @@ class SettingsDialog(WebDialog):
         grouped = grouped_plugins(self._manager, order=category_order())
         # The names the page is ACTUALLY built from, remembered because the config panel has to
         # name the category to return to and the handles carry a position — see
-        # settings_html.category_key for why the configured order will not do.
+        # html.category_key for why the configured order will not do.
         self._category_names = [name for name, _ in grouped]
         groups = [
             (name, [self._card(plugin) for plugin in plugins])

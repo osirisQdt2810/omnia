@@ -249,7 +249,7 @@ body {
 }
 .omnia-tip-body { overflow-y: auto; overscroll-behavior: contain; }
 /* The popover body: headed sections and bullets, rendered from the plugin's tooltip by
-   settings_html.render_tip. Spacing does the grouping, so there are no rules or boxes. */
+   gui/settings/html.py render_tip. Spacing does the grouping, so there are no rules or boxes. */
 .omnia-tip-h {
   margin: 10px 0 3px; font-size: 11px; font-weight: 700;
   letter-spacing: 0.5px; text-transform: uppercase; color: var(--accent);

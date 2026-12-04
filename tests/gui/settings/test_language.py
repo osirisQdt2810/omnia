@@ -14,8 +14,8 @@ import pytest
 
 from omnia.core import i18n
 from omnia.core.i18n import Text
-from omnia.gui.settings_categories import CATEGORY_STYLES
-from omnia.gui.settings_html import (
+from omnia.gui.settings.categories import CATEGORY_STYLES
+from omnia.gui.settings.html import (
     HEADER_ACTIONS,
     PluginCardModel,
     build_settings_html,
@@ -196,7 +196,7 @@ def dialog():
     from tests.gui.aqt_stubs import install_gui_stubs
 
     install_gui_stubs()
-    from omnia.gui.settings_dialog import SettingsDialog
+    from omnia.gui.settings.dialog import SettingsDialog
 
     class _Dialog(SettingsDialog):
         def __init__(self, repo: _Repo) -> None:  # deliberately NOT SettingsDialog's
@@ -230,7 +230,7 @@ def dialog():
 
 class TestSetLanguage:
     def test_it_is_routed(self, dialog):
-        from omnia.gui.settings_dialog import HANDLERS, SettingsDialog
+        from omnia.gui.settings.dialog import HANDLERS, SettingsDialog
 
         assert callable(getattr(SettingsDialog, HANDLERS["set-language"], None))
 
@@ -306,7 +306,7 @@ class TestTheControlsShowChoiceLabels:
     """settings.js draws `choiceLabels` and saves `choices` — the shipped functions, in node."""
 
     def _run(self, field: dict, lang: str = "en") -> dict:
-        from tests.gui.test_settings_html import _DOM_STUB, _extract, _run_js
+        from tests.gui.settings.test_html import _DOM_STUB, _extract, _run_js
 
         script = (
             _DOM_STUB
@@ -350,7 +350,7 @@ class TestASwitchMadeElsewhereWaitsForTheOpenPanel:
     """settings.js keeps a language chosen while a config panel is open — shipped source, node."""
 
     def test_it_is_applied_once_the_panel_closes(self):
-        from tests.gui.test_settings_html import _extract, _run_js
+        from tests.gui.settings.test_html import _extract, _run_js
 
         script = (
             """
