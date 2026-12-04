@@ -45,7 +45,9 @@ def dialog(tmp_path: Path):
         "# Auto Flip\n\n## Tác dụng\n\nLật.\n\n## Ở đâu\n\nĐây.\n", encoding="utf-8"
     )
     (tmp_path / "ai-settings").mkdir()
-    (tmp_path / "ai-settings" / "README.md").write_text("# AI settings\n\n## Keys\n\nK.\n")
+    (tmp_path / "ai-settings" / "README.md").write_text(
+        "# AI settings\n\n## Keys\n\nK.\n"
+    )
     window = SettingsDialog.__new__(SettingsDialog)
     window._manager = types.SimpleNamespace(plugins=lambda: [_Plugin(), _NoGuide()])
     window._guide_catalog = GuideCatalog(tmp_path)

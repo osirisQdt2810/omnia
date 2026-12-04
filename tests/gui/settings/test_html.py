@@ -286,7 +286,12 @@ class TestPageAssets:
         js = _page_js(self._page())
         api = js[js.index("window.omniaSettings = {") :]
 
-        for name in ("setActionProgress", "setCardProgress", "showGuide", "setShortcut"):
+        for name in (
+            "setActionProgress",
+            "setCardProgress",
+            "showGuide",
+            "setShortcut",
+        ):
             assert f"{name}:" in api, name
         assert "setCardState: setFeatureState" in api
 

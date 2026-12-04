@@ -99,7 +99,9 @@ class TestOneTabPerSection:
     def test_the_lead_opens_the_first_tab_and_the_title_is_not_drawn(self, catalog):
         first = _payload(catalog, "auto-flip", "en")["tabs"][0]["html"]
 
-        assert first.startswith("<p>Reviews for you.</p><p><img src=\"data:image/png;base64,")
+        assert first.startswith(
+            '<p>Reviews for you.</p><p><img src="data:image/png;base64,'
+        )
         assert first.endswith("<ul><li>Flips.</li></ul>")
         assert "<h1>" not in first and "<h2>" not in first
 
@@ -116,7 +118,9 @@ class TestOneTabPerSection:
         assert guide["tabs"][0]["html"] == "<p>Just words.</p>"
 
     def test_a_heading_inside_code_is_not_a_section(self):
-        title, sections = GuideTabs.sections("# T\n\n## A\n\n```\n## code\n```\n\n## B\n")
+        _title, sections = GuideTabs.sections(
+            "# T\n\n## A\n\n```\n## code\n```\n\n## B\n"
+        )
 
         assert [section.title for section in sections] == ["A", "B"]
         assert "## code" in sections[0].markdown
@@ -140,7 +144,9 @@ class TestEveryShippedGuide:
             for language in LANGUAGE_CODES:
                 text = document.text_in(language)
                 expected = [
-                    line[3:].strip() for line in text.splitlines() if line.startswith("## ")
+                    line[3:].strip()
+                    for line in text.splitlines()
+                    if line.startswith("## ")
                 ]
                 tabs = GuideTabs(shipped, document).payload(language)["tabs"]
                 assert len(tabs) == max(len(expected), 1), (slug, language)

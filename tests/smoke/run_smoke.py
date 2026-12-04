@@ -1009,7 +1009,9 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
         labels = {button.text() for button in dialog.findChildren(QPushButton)}
         assert not {"EN", "VI"} & labels, (type(dialog).__name__, sorted(labels))
         dialog.close()
-    print(f"     Auto Flip's guide: {len(titles)} tabs; {len(dialogs)} windows, no EN | VI")
+    print(
+        f"     Auto Flip's guide: {len(titles)} tabs; {len(dialogs)} windows, no EN | VI"
+    )
 
 
 def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
