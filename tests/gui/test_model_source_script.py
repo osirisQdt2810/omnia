@@ -190,3 +190,162 @@ class TestAProviderNoLongerOffered:
             "typed": "whisper-x",
             "told": [],
         }
+
+
+#: A kind with no builtin engine (text, today): only remote providers.
+_REMOTE_ONLY = "const REMOTE_ONLY = {builtin: [], remote: [SOURCES.remote[0]]};"
+
+
+class TestAKindWithNoBuiltinEngine:
+    def test_builtin_is_not_offered_and_remote_is_where_it_starts(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _REMOTE_ONLY,
+            "const p = draw(REMOTE_ONLY, {provider: '', model: ''});"
+            "out.push({sources: p.element.querySelector('select').children"
+            "   .map(function (o) { return o.value; }), shown: picked(p),"
+            " disabled: p.element.querySelectorAll('select')"
+            "   .filter(function (s) { return s.disabled; }).length});",
+        )
+        assert state == {
+            "sources": ["remote"],
+            "shown": ["Remote", "remote::openai"],
+            "disabled": 0,
+        }
+
+    def test_with_omnias_default_it_offers_that_and_remote_only(self, run_in_page):
+        (sources,) = _run(
+            run_in_page,
+            _REMOTE_ONLY,
+            "const p = draw(Object.assign({inherit: {label: 'x'}}, REMOTE_ONLY),"
+            " {provider: '', model: ''});"
+            "out.push(p.element.querySelector('select').children"
+            "   .map(function (o) { return o.value; }));",
+        )
+        assert sources == ["inherit", "remote"]
+
+
+#: The compact layout's helpers: its one select's options (in optgroups too) and a pick by words.
+_COMPACT = """
+function compact(sources, value) {
+  const picker = omniaModelSource(sources, value, LABELS, function (v) { told.push(v); },
+    {compact: true});
+  document.body.appendChild(picker.element);
+  return picker;
+}
+function entries(picker) {
+  return picker.element.querySelector("select").querySelectorAll("option")
+    .map(function (o) { return o.textContent; });
+}
+function groups(picker) {
+  return picker.element.querySelector("select").querySelectorAll("optgroup")
+    .map(function (g) { return g.label; });
+}
+function on(picker) {
+  return picker.element.querySelector("select").querySelectorAll("option")
+    .filter(function (o) { return o.selected; }).map(function (o) { return o.textContent; });
+}
+function pickWords(picker, words) {
+  const sel = picker.element.querySelector("select");
+  sel.value = sel.querySelectorAll("option")
+    .filter(function (o) { return o.textContent === words; })[0].value;
+  fire(sel, "change");
+}
+"""
+
+
+class TestTheCompactLayout:
+    _WITH = "const WITH = Object.assign({}, SOURCES, {inherit: {label: 'Omnia’s default — remote::gemini · gemma'}});"
+
+    def test_one_select_lists_the_default_then_each_source_grouped(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _COMPACT,
+            self._WITH,
+            "const p = compact(WITH, {provider: '', model: ''});"
+            "out.push({selects: p.element.querySelectorAll('select').length,"
+            " entries: entries(p), groups: groups(p), on: on(p),"
+            " captions: p.element.querySelectorAll('.omnia-ms-caption').length});",
+        )
+        assert state == {
+            "selects": 1,
+            "entries": [
+                "Omnia’s default — remote::gemini · gemma",
+                "builtin::faster_whisper · small",
+                "builtin::faster_whisper · medium",
+                "remote::openai",
+                "remote::google_translate",
+            ],
+            "groups": ["Builtin", "Remote"],
+            "on": ["Omnia’s default — remote::gemini · gemma"],
+            "captions": 0,
+        }
+
+    def test_a_builtin_model_is_one_pick(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _COMPACT,
+            self._WITH,
+            "const p = compact(WITH, {provider: '', model: ''});"
+            "pickWords(p, 'builtin::faster_whisper \\u00b7 medium');"
+            "out.push({value: p.value(), told: told, on: on(p), source: p.source()});",
+        )
+        assert state == {
+            "value": {"provider": "faster_whisper", "model": "medium"},
+            "told": [{"provider": "faster_whisper", "model": "medium"}],
+            "on": ["builtin::faster_whisper · medium"],
+            "source": "builtin",
+        }
+
+    def test_a_remote_provider_names_its_model_beside_it(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _COMPACT,
+            "const p = compact(SOURCES, {provider: 'openai', model: 'whisper-1'});"
+            "const box = p.element.querySelector('input');"
+            "const before = box.value; box.value = 'gpt-4o-transcribe'; fire(box, 'change');"
+            "out.push({before: before, on: on(p), value: p.value()});",
+        )
+        assert state == {
+            "before": "whisper-1",
+            "on": ["remote::openai"],
+            "value": {"provider": "openai", "model": "gpt-4o-transcribe"},
+        }
+
+    def test_a_stored_model_the_engine_does_not_list_is_kept(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _COMPACT,
+            "const p = compact(SOURCES, {provider: 'faster_whisper', model: 'huge-v9'});"
+            "out.push({on: on(p), value: p.value()});",
+        )
+        assert state == {
+            "on": ["builtin::faster_whisper · huge-v9 (saved)"],
+            "value": {"provider": "faster_whisper", "model": "huge-v9"},
+        }
+
+    def test_no_builtin_engine_means_no_builtin_group(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _COMPACT,
+            _REMOTE_ONLY,
+            "const p = compact(REMOTE_ONLY, {provider: '', model: ''});"
+            "out.push({groups: groups(p), on: on(p), value: p.value()});",
+        )
+        assert state == {
+            "groups": ["Remote"],
+            "on": ["remote::openai"],
+            "value": {"provider": "openai", "model": ""},
+        }
+
+    def test_no_endpoint_is_said_in_the_list_not_offered(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            _COMPACT,
+            "const p = compact({builtin: SOURCES.builtin, remote: []},"
+            " {provider: 'faster_whisper', model: 'small'});"
+            "const none = p.element.querySelectorAll('option')"
+            "  .filter(function (o) { return o.textContent === 'No endpoint yet'; });"
+            "out.push({count: none.length, disabled: none[0].disabled});",
+        )
+        assert state == {"count": 1, "disabled": True}

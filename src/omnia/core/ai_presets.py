@@ -1,8 +1,8 @@
 """Per-feature AI presets: which provider and model one feature uses for one kind of AI work.
 
 A feature declares what it needs (:class:`AINeed`, on ``FeaturePlugin.ai_needs``); the learner
-may give it its own choice per kind in the Model section of its own pane; whatever is left
-alone follows Omnia's default — the ``[llm]`` / ``[stt]`` provider and that provider's
+may give it its own choice per kind in its own pane, beside the setting that uses it; whatever
+is left alone follows Omnia's default — the ``[llm]`` / ``[stt]`` provider and that provider's
 model, exactly as every feature did before presets existed (ADR-034).
 
 The choices live in ONE core-owned section of ``features.toml``, :data:`AI_PRESETS_SECTION`, so
@@ -42,10 +42,23 @@ AI_PRESETS_SECTION = "ai_presets"
 class AINeed:
     """One kind of AI work a feature does, declared on its class.
 
+    Where its model is chosen on the feature's settings form is declared here too, by the keys
+    of the form's own fields, so the choice sits beside what uses it rather than in a section
+    of its own (a page the feature draws itself places its choices on its own and ignores
+    both):
+
+    * ``requires``: the ``bool`` switch the need is only used under (Voice Answer's AI
+      feedback). The model is that switch's dependent row, shown only while it is on.
+    * ``after``: the field the model's row follows, in that field's group (Phrase Check's text
+      model; Voice Answer's speech recognition). Defaults to ``requires``.
+
     Attributes:
         kind: One of :data:`AI_KINDS`.
-        purpose: What the feature does with it, shown in its Model section — a
+        purpose: What the feature does with it, shown with its model choice — a
             :class:`~omnia.core.i18n.Text` pair.
+        after: The key of the form field its model row follows; ``""``: ``requires``, or the
+            end of the form when that is ``""`` too.
+        requires: The key of the ``bool`` field it is only used under; ``""``: always used.
 
     Raises:
         ValueError: For a kind that is not one of :data:`AI_KINDS` — a typo here would give the
@@ -54,6 +67,8 @@ class AINeed:
 
     kind: str
     purpose: str = ""
+    after: str = ""
+    requires: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in AI_KINDS:
@@ -65,7 +80,7 @@ class AIConsumer:
     """Something in Omnia that does AI work without being a feature plugin (ADR-048).
 
     It gets its own model choices exactly like a plugin: stored under its ``id`` in
-    :data:`AI_PRESETS_SECTION`, offered in a Model section of its own pane, and resolved by a
+    :data:`AI_PRESETS_SECTION`, offered in its own pane, and resolved by a
     provider view scoped to that id. It declares no default of its own; whoever uses it decides what an empty choice
     falls back to. Its ``id`` is in the registry's ``RESERVED_IDS``, so no plugin can take it
     and the two can never share one stored entry.

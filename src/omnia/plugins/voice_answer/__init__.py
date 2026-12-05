@@ -190,8 +190,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
     guide = "voice-answer"
     order = 45
     config_model = VoiceAnswerSettings
-    # Chosen in its pane's Model section (ADR-034); a device or compute type stays the
-    # machine's, under [stt.faster_whisper].
+    # Chosen on its form beside what uses each (ADR-034): the speech model under the record
+    # shortcut, the text model as "Ask the AI for feedback"'s dependent row, shown only while
+    # that is on. A device or compute type stays the machine's, under [stt.faster_whisper].
     ai_needs = (
         AINeed(
             "stt",
@@ -199,13 +200,15 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 "Turns your spoken answer into text.",
                 "Chuyển câu trả lời bạn nói thành chữ.",
             ),
+            after="shortcut",
         ),
         AINeed(
             "text",
             Text(
-                "Writes the AI feedback, when it is switched on.",
-                "Viết nhận xét của AI, khi bạn bật nó.",
+                "Writes the AI feedback.",
+                "Viết nhận xét của AI.",
             ),
+            requires="llm_feedback",
         ),
     )
 

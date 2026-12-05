@@ -288,7 +288,10 @@ class TestItsModelSection:
             run_in_page,
             "const hero = document.getElementById('sn-models');"
             "const row = hero.querySelector('.omnia-fm-need[data-kind=\"text\"]');"
-            "const sel = row.querySelector('select'); sel.value = 'remote';"
+            # One compact select: the remote provider is one of its entries.
+            "const sel = row.querySelector('select');"
+            "sel.value = sel.querySelectorAll('option').filter(function (o) {"
+            "  return o.textContent === 'remote::openai'; })[0].value;"
             "fire(sel, 'change');"
             "out.push({sent: JSON.parse(calls[calls.length - 1]),"
             " chip: hero.querySelectorAll('.sn-model-chip')[0].children"
