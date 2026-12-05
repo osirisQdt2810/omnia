@@ -157,6 +157,37 @@ class TestEditing:
         assert added == {"Synonyms": "", "IPA": ""}
         assert removed == {"IPA": ""}
 
+    def test_an_emptied_number_keeps_its_value_and_shows_it_again(
+        self, run_in_page, payloads
+    ):
+        task, option = next(
+            (i, o)
+            for i, t in enumerate(payloads["vocab"]["tasks"])
+            for o in t["options"]
+            if o["control"] in ("number", "slider")
+        )
+        shown, sent = _run(
+            run_in_page,
+            payloads,
+            f"fire(qa('.nm-task-name')[{task}], 'click');"
+            "const number = q('.nm-number'); number.value = ''; fire(number, 'input');"
+            "fire(number, 'blur'); out.push(number.value);"
+            "const tick = qa('.nm-task')[0].children[0]; tick.checked = !tick.checked;"
+            "fire(tick, 'change'); fire(button('Save'), 'click');"
+            f"out.push(last('save').data.edit.noteTypes.Vocab.tasks[{task}].options);",
+        )
+
+        assert shown == str(option["value"])
+        assert sent[option["key"]] == option["value"]
+
+    def test_the_page_a_save_drew_says_it_was_saved(self, run_in_page, payloads):
+        saved = {**payloads, "page": {**payloads["page"], "saved": True}}
+
+        (drawn,) = _run(run_in_page, saved, "out.push(q('.nm-status').textContent);")
+        (fresh,) = _run(run_in_page, payloads, "out.push(q('.nm-status').textContent);")
+
+        assert (drawn, fresh) == ("Saved", "")
+
     def test_revert_asks_python_to_draw_it_anew(self, run_in_page, payloads):
         (op,) = _run(
             run_in_page,

@@ -232,6 +232,39 @@ class TestAFeaturesPage:
         assert list(frames._pages) == ["settings:AI"]
 
 
+class _Following(_Page):
+    follows_feature = True
+
+
+class TestWhetherAPageFollowsItsFeature:
+    """The page says whether it comes and goes with its feature; the window never names it."""
+
+    def test_a_page_that_says_so_follows_and_still_does_once_let_go(self):
+        frames = _frames(**{"cultivation": _Following})
+        frames.open("cultivation")
+
+        assert frames.follows_feature("cultivation") is True
+        frames.close("cultivation")
+        assert frames.follows_feature("cultivation") is True
+
+    def test_a_page_that_sets_its_feature_up_does_not(self):
+        frames = _frames(**{"smart_notes": _Page})
+        frames.open("smart_notes")
+
+        assert frames.follows_feature("smart_notes") is False
+
+    def test_a_page_whose_factory_declined_follows(self):
+        frames = _frames(**{"cultivation": lambda host: None})
+        frames.open("cultivation")
+
+        assert frames.follows_feature("cultivation") is True
+
+    def test_a_pane_never_opened_has_nothing_to_follow(self):
+        frames = _frames(**{"cultivation": _Following})
+
+        assert frames.follows_feature("cultivation") is False
+
+
 class _Watching(_Page):
     """A page that is told when its pane is shown again."""
 

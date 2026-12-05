@@ -49,8 +49,9 @@ class SmartNotesPage(EmbeddedPage):
         repo: The config repository (provider config; per-note-type rules are in the store).
         host: Where the page is drawn: its pushes, its redraw, a parent for its native dialogs,
             and the way to the AI settings.
-        on_cancel: What Cancel does. In a window, it closes the window; in its pane (None), it
-            draws the page anew from what is saved, dropping the unsaved changes.
+        on_cancel: What Cancel does, given the note type on screen. In a window, it closes the
+            window; in its pane (None), it draws the page anew from what is saved, dropping the
+            unsaved changes, on the same note type.
     """
 
     def __init__(
@@ -58,7 +59,7 @@ class SmartNotesPage(EmbeddedPage):
         repo: ConfigRepository,
         host: FrameHost,
         *,
-        on_cancel: Optional[Callable[[], None]] = None,
+        on_cancel: Optional[Callable[[str], None]] = None,
     ) -> None:
         # eval_js / parent_widget resolve at call time: a window shell builds this before its
         # webview exists. Per-note-type rules persist in the collection (synced) via the store;
@@ -95,11 +96,15 @@ class SmartNotesPage(EmbeddedPage):
 
     def html(self) -> str:
         """The whole page, populated from what is saved, in Omnia's current language."""
+        return self._document("")
+
+    def _document(self, note_type: str) -> str:
+        """The whole page as saved, on ``note_type`` (the first note type when it is not one)."""
         from aqt.theme import theme_manager
 
         return build_smart_notes_html(
             dark=theme_manager.night_mode,
-            init=self._initial_state(),
+            init=self._initial_state(note_type),
             catalog=self._ctx.catalog(),
             tools=self._tools_payload(),
         )
@@ -123,9 +128,9 @@ class SmartNotesPage(EmbeddedPage):
         """
         self._user_tools.dispose()
 
-    def _discard(self) -> None:
-        """Cancel in its pane: the page again, as saved."""
-        self._host.set_html(self.html())
+    def _discard(self, note_type: str) -> None:
+        """Cancel in its pane: the page again, as saved, on the note type that was on screen."""
+        self._host.set_html(self._document(note_type))
 
     def _tools_payload(self) -> list[dict[str, Any]]:
         """The generation-tools catalog baked into the page for the per-row Tools picker.
@@ -155,18 +160,20 @@ class SmartNotesPage(EmbeddedPage):
             )
         )
 
-    def _initial_state(self) -> dict[str, Any]:
+    def _initial_state(self, note_type: str = "") -> dict[str, Any]:
         """The data baked into the page so it renders populated without an init pycmd.
 
-        Seeds the note-type list + the first note type's load payload (base field, fields,
-        rows, providers, options, graph, decks). The init pycmd callback is unreliable (the
-        bridge channel isn't ready when the page's inline script first runs), so the first paint
-        must not depend on it.
+        Seeds the note-type list + ``note_type``'s load payload (base field, fields, rows,
+        providers, options, graph, decks) — the first note type's when ``note_type`` is not one
+        of the collection's (a first paint, or one deleted meanwhile). The init pycmd callback is
+        unreliable (the bridge channel isn't ready when the page's inline script first runs), so
+        the first paint must not depend on it.
         """
         note_types = anki_compat.note_type_names()
         if not note_types:
             return {"note_types": []}
+        shown = note_type if note_type in note_types else note_types[0]
         return {
             "note_types": note_types,
-            **self._config.load_payload_for(note_types[0]),
+            **self._config.load_payload_for(shown),
         }

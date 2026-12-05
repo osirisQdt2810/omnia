@@ -96,3 +96,20 @@ class TestTheList:
 
         assert listed == ["Gone — not here"]
         assert told == {"selected": ["Verbs", "Gone"], "changes": 1}
+
+
+class TestTwoLists:
+    def test_each_list_offers_its_own_suggestions(self, run_in_page):
+        ids, lists = _run(
+            run_in_page,
+            "const other = noteTypeList(options);"
+            "const boxes = [drawn.node, other.node].map(function (n) {"
+            " return n.querySelector('.ntl-add-input'); });"
+            "const datalists = [drawn.node, other.node].map(function (n) {"
+            " return n.querySelector('datalist').id; });"
+            "out.push(datalists);"
+            "out.push(boxes.map(function (b) { return b.getAttribute('list'); }));",
+        )
+
+        assert len(set(ids)) == 2
+        assert lists == ids
