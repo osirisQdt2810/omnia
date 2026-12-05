@@ -45,6 +45,27 @@ class TestTheIndex:
             "tab": "",
         } in entries
 
+    def test_a_sample_being_prepared_is_found_and_said_to_be(self):
+        sample = SampleModel(
+            id="draft",
+            title="Draft",
+            summary="",
+            status="",
+            tone="slate",
+            hidden=True,
+        )
+        categories = category_models([], order=("Samples & study",), samples=[sample])
+
+        entries = SearchIndex.build(categories, {}).payload()
+
+        assert {
+            "label": "Draft",
+            "where": "Samples & study · in preparation",
+            "pane": "sample:draft",
+            "key": "",
+            "tab": "",
+        } in entries
+
     def test_a_categorys_settings_are_found_by_their_name(self):
         ai = [e for e in _index() if e["pane"] == "settings:AI"]
 

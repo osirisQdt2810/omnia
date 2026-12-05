@@ -90,6 +90,9 @@ class EmbeddedFrames:
         self._show_guide = show_guide
         self._open_pane = open_pane
         self._pages: dict[str, EmbeddedPage] = {}
+        #: The panes whose page comes and goes with its feature: one that declared it, or one
+        #: whose factory declined to build it (its feature was off).
+        self._following: set[str] = set()
 
     def has(self, pane_id: str) -> bool:
         """Whether pane ``pane_id`` shows a page of its own."""
@@ -110,9 +113,21 @@ class EmbeddedFrames:
             return None
         page = factory(self._host(pane_id))
         if page is None:
+            self._following.add(pane_id)
             return None
+        if page.follows_feature:
+            self._following.add(pane_id)
         self._pages[pane_id] = page
         return with_bridge(page.html(), pane_id)
+
+    def follows_feature(self, pane_id: str) -> bool:
+        """Whether pane ``pane_id``'s page comes and goes with its feature's switch.
+
+        Known once the pane has been opened: its page said so
+        (:attr:`EmbeddedPage.follows_feature`), or its factory declined to build it while its
+        feature was off. A pane never opened has no page to let go and none to ask for again.
+        """
+        return pane_id in self._following
 
     def answer(self, pane_id: str, message: str) -> Any:
         """Answer one message a framed page sent, as its own window answered it.

@@ -28,9 +28,10 @@ def addon_dir() -> Path:
     """The add-on's own folder: where Anki loaded it from, or ``src/omnia`` in a checkout.
 
     The data that ships beside the package (``samples``, ``guidance``, ``models``, ``config``)
-    is a sibling of this folder once deployed, and sits at the repo root in a checkout, which
-    is ``addon_dir().parents[1]``. A module finds that data from here, never from its own
-    ``__file__``: that path's depth changes whenever the module moves.
+    is a sibling of this folder once deployed, and sits under the repo root in a checkout, which
+    is ``addon_dir().parents[1]`` (``samples`` and ``guidance`` in its ``docs/``). A module
+    finds that data from here, never from its own ``__file__``: that path's depth changes
+    whenever the module moves.
 
     Defined above the plugin imports below, so a module imported while they run can call it.
     """

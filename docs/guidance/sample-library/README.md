@@ -33,6 +33,9 @@ setup without explaining how it was made.
 - *Tools → Omnia*: each sample is an item of the sidebar, under **Samples & study**
   (**AnkiVocabulary**, **Interview Speaking**, **Learning Quiz**). Select one to open its pane.
 - The overview lists them too, each with its status.
+- A sample that is still being prepared is not listed. Search finds it by its name, marked
+  *in preparation*; searching for *in preparation* lists every such sample. Its guide can be read,
+  but it may not be ready to install.
 - The library is always there: it has no switch and is not one of the features you turn on. It
   adds nothing to Anki's menus.
 - Nothing changes in your collection until you press **Install**, **Update** or **Mark as

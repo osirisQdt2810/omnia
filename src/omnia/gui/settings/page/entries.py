@@ -188,6 +188,9 @@ class SampleModel:
         status: Where it stands in this collection, in a few words (a ``Text`` pair).
         tone: The hue its status is drawn in (a name from ``gui/web/tokens.css``).
         has_guide: Whether it has a study guide, so its pane offers a Guide button.
+        hidden: Whether it is still being prepared (its manifest's ``hidden``): not listed in
+            the sidebar or the overview, but found by search, which says so, and its pane
+            opens like any other — so whoever prepares it can read its guide and try it.
     """
 
     id: str
@@ -196,6 +199,7 @@ class SampleModel:
     status: str
     tone: str
     has_guide: bool = False
+    hidden: bool = False
 
     @property
     def pane_id(self) -> str:
@@ -268,6 +272,11 @@ class CategoryModel:
     def title(self) -> str:
         """The category's name in the current language (the group name when it has no title)."""
         return tr(self.style.title or self.name)
+
+    @property
+    def listed_samples(self) -> tuple[SampleModel, ...]:
+        """Its samples the sidebar and the overview list: all but those still being prepared."""
+        return tuple(sample for sample in self.samples if not sample.hidden)
 
 
 def status_text(*, enabled: bool, active: bool) -> str:

@@ -32,6 +32,9 @@ class CultivationPage(EmbeddedPage):
         host: Where the page is drawn: the card is pushed into it.
     """
 
+    #: Switched off, Cultivation computes nothing: its page goes with it.
+    follows_feature = True
+
     def __init__(self, plugin: CultivationPlugin, host: FrameHost) -> None:
         self._plugin = plugin
         self._host = host

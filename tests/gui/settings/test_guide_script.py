@@ -169,6 +169,20 @@ class TestTheGuideInItsPane:
         assert titles == ["Keys"]
         assert note is True  # shown in English for want of a translation, and said
 
+    def test_a_page_a_link_led_to_is_still_read_under_its_guide(self, run_in_page):
+        pressed, gone = _run(
+            run_in_page,
+            "fire(navA, 'click'); fire(guideButton, 'click');"
+            "const link = make(view().querySelectorAll('.omnia-guide-panel')[0], 'a',"
+            " {class: 'omnia-guide-link', 'data-href': '../ai-settings/README.md'});"
+            "fire(link, 'click');"
+            "out.push(guideButton.getAttribute('aria-pressed'));"
+            "fire(guideButton, 'click'); out.push(view() === null);",
+        )
+
+        # Still pressed: pressing it goes back to the settings, as it would from the guide.
+        assert (pressed, gone) == ("true", True)
+
     def test_a_framed_pages_guide_link_opens_the_feature_and_its_guide(
         self, run_in_page
     ):

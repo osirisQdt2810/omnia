@@ -100,9 +100,11 @@ mà thẻ đưa ra:
 
 | Cài đặt | Tác dụng |
 |---|---|
-| **Counting since** (trên trang Cultivation) | Ngày bắt đầu. Đặt về một ngày sớm hơn để tính cả lịch sử cũ hơn. |
-| Thẻ đang tạm ngưng (trên trang Cultivation) | Có tính thẻ đang tạm ngưng hay không. |
-| File cài đặt của add-on | Trọng số của thẻ, khoảng tỉ lệ nhớ và các ngưỡng cấp độ đều nằm trong mục của tính năng này. Trọng số là những lựa chọn theo kinh nghiệm, được đánh dấu [HEURISTIC] ở đó. |
+| **Bắt đầu lại từ hôm nay** (trang Cultivation, thẻ *Cách tính điểm*) | Đặt ngày bắt đầu là hôm nay và quên các ngày đã ghi. Thẻ của bạn không bị động tới. |
+
+Trang không có cài đặt nào khác. Thẻ đang tạm hoãn và bị ẩn cũng được tính, vì chúng vẫn bị quên dần.
+Trọng số của thẻ, khoảng tỉ lệ nhớ và các ngưỡng cấp độ là những lựa chọn theo kinh nghiệm, được lưu
+cùng cài đặt của Omnia; chúng không có nút điều khiển nào trong cửa sổ Omnia.
 
 ## Khi có gì đó không đúng
 
