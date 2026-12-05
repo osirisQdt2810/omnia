@@ -471,48 +471,7 @@
     const selection = res.selection || {};
     const current = selection.mode || res.current_mode || "cpu";
 
-    const modes = document.createElement("span");
-    modes.className = "sn-key-modes";
-    ["cpu", "gpu"].forEach(function (mode) {
-      const state = (res.modes && res.modes[mode]) || {};
-      const label = document.createElement("label");
-      label.className = "sn-key-mode-option";
-      const radio = document.createElement("input");
-      radio.type = "radio";
-      radio.name = "sn-mode-" + provider;
-      radio.value = mode;
-      radio.checked = mode === current;
-      radio.disabled = !editable || !state.supported;
-      const text = document.createElement("span");
-      text.textContent = mode.toUpperCase() + (state.backend ? " (" + state.backend + ")" : "");
-      label.appendChild(radio);
-      label.appendChild(text);
-      if (!state.supported && state.reason) {
-        label.title = state.reason;
-        label.appendChild(modeNote(state.reason));
-      }
-      radio.addEventListener("change", function () {
-        if (!radio.checked) {
-          return;
-        }
-        const ok = window.confirm(t(
-          "Switch the server to {mode}? Its models reload in that mode, and what that mode needs is downloaded first.",
-          "Chuyển server sang {mode}? Các model sẽ nạp lại ở chế độ đó, và những gì chế độ đó cần sẽ được tải trước.",
-          {mode: mode.toUpperCase()}));
-        if (!ok) {
-          radio.checked = false;
-          const back = controls.querySelector('input[value="' + current + '"]');
-          if (back) {
-            back.checked = true;
-          }
-          return;
-        }
-        startSetup(provider, el, {mode: mode});
-      });
-      modes.appendChild(label);
-    });
-    controls.appendChild(modes);
-
+    controls.appendChild(modeSwitch(provider, el, res, current, editable));
     (res.kinds && res.kinds.length ? res.kinds : ["text"]).forEach(function (kind) {
       controls.appendChild(modelPicker(provider, el, res, kind, current, editable));
     });
@@ -527,11 +486,9 @@
 
     const notes = document.createElement("div");
     notes.className = "sn-key-mode-line";
-    if (!control) {
-      notes.appendChild(modeNote(t("Shown only: this server's version cannot be changed from Omnia.",
-        "Chỉ để xem: phiên bản server này không đổi được từ Omnia.")));
-    } else if (!control.can_setup) {
-      notes.appendChild(modeNote(control.reason));
+    const locked = lockedReason(res, current);
+    if (locked) {
+      notes.appendChild(modeNote(locked));
     }
     if (res.mode_error) {
       notes.appendChild(modeNote(res.mode_error, true));
@@ -546,6 +503,90 @@
       // A job started earlier (another window, before a reload) is followed, not hidden.
       pollSetup(provider, el, 0);
     }
+  }
+
+  /**
+   * "Mode: [CPU] [GPU]", the mode the server runs in highlighted, each with its backend. The
+   * other mode is pressed to switch; it is disabled, with why, where it cannot run here or this
+   * key may not change the server.
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @param {!Object} res The capability payload.
+   * @param {string} current The mode the server runs in.
+   * @param {boolean} editable Whether this key may change the server.
+   * @return {!HTMLElement}
+   */
+  function modeSwitch(provider, el, res, current, editable) {
+    const line = document.createElement("div");
+    line.className = "sn-key-mode-line sn-key-modes";
+    const caption = document.createElement("span");
+    caption.className = "sn-key-mode-caption";
+    caption.textContent = t("Mode", "Chế độ");
+    line.appendChild(caption);
+    const seg = document.createElement("span");
+    seg.className = "sn-seg";
+    ["cpu", "gpu"].forEach(function (mode) {
+      const state = (res.modes && res.modes[mode]) || {};
+      const on = mode === current;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sn-btn sn-seg-btn" + (on ? " sn-seg-on" : "");
+      btn.dataset.mode = mode;
+      btn.textContent = mode.toUpperCase() + (state.backend ? " (" + state.backend + ")" : "");
+      btn.disabled = on || !editable || !state.supported;
+      if (on) {
+        btn.title = t("The mode the server runs in", "Chế độ server đang chạy");
+      } else if (!state.supported && state.reason) {
+        btn.title = state.reason;
+      }
+      btn.addEventListener("click", function () {
+        const ok = window.confirm(t(
+          "Switch the server to {mode}? Its models reload in that mode, and what that mode needs is downloaded first.",
+          "Chuyển server sang {mode}? Các model sẽ nạp lại ở chế độ đó, và những gì chế độ đó cần sẽ được tải trước.",
+          {mode: mode.toUpperCase()}));
+        if (ok) {
+          startSetup(provider, el, {mode: mode});
+        }
+      });
+      seg.appendChild(btn);
+    });
+    line.appendChild(seg);
+    const gpu = (res.modes && res.modes.gpu) || {};
+    if (!gpu.supported) {
+      // Said and disabled, nothing more: no fallback, no install, no "try anyway".
+      line.appendChild(modeNote(gpu.reason
+        ? t("GPU: not supported — {reason}", "GPU: không hỗ trợ — {reason}", {reason: gpu.reason})
+        : t("GPU: not supported", "GPU: không hỗ trợ")));
+    }
+    return line;
+  }
+
+  /**
+   * Why the mode and models cannot be changed from this card, or "" when they can.
+   * @param {!Object} res The capability payload.
+   * @param {string} current The mode the server runs in.
+   * @return {string}
+   */
+  function lockedReason(res, current) {
+    const control = res.control;
+    const mode = current.toUpperCase();
+    if (!control) {
+      return t("Shown only: this server's version cannot be changed from Omnia (it runs in {mode}).",
+        "Chỉ để xem: phiên bản server này không đổi được từ Omnia (nó đang chạy {mode}).", {mode: mode});
+    }
+    if (control.can_setup) {
+      return "";
+    }
+    if (control.reason_code === "not_managed") {
+      return t("This server runs a hand-written config: its mode is fixed at {mode}. Move it to a managed home to switch from here.",
+        "Server này chạy theo tệp cấu hình viết tay: chế độ cố định là {mode}. Chuyển nó sang một managed home để đổi được từ đây.",
+        {mode: mode});
+    }
+    if (control.reason_code === "not_admin") {
+      return t("This key cannot change the server (it runs in {mode}): paste an admin key to change it.",
+        "Key này không đổi được server (đang chạy {mode}): hãy dán một admin key để đổi.", {mode: mode});
+    }
+    return control.reason;
   }
 
   /**
@@ -619,13 +660,14 @@
   }
 
   /**
-   * "qwen3-1.7b-q4_k_m — 1107 MB · recommended · downloaded".
+   * "qwen3-1.7b-q4_k_m — CPU · 1107 MB · the default · downloaded".
    * @param {!Object} m A model entry.
    * @param {string} mode The mode it is listed for.
    * @return {string}
    */
   function modelLabel(m, mode) {
-    const facts = [];
+    // Where it runs, always: a speech model stays on the CPU in GPU mode on a Mac.
+    const facts = [(m.runs_on || mode).toUpperCase()];
     if (m.size_mb) {
       facts.push(t("{size} MB", "{size} MB", {size: m.size_mb}));
     }
@@ -635,9 +677,6 @@
     if (m.present) {
       facts.push(t("downloaded", "đã tải"));
     }
-    if (mode === "gpu" && m.runs_on === "cpu") {
-      facts.push(t("runs on the CPU", "chạy trên CPU"));
-    }
     if (!m.viable && mode === "cpu") {
       facts.push(t("not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"));
     } else if (!m.viable) {
@@ -646,7 +685,7 @@
     if (m.fits === false) {
       facts.push(t("may not fit", "có thể không đủ bộ nhớ"));
     }
-    return facts.length ? m.id + " — " + facts.join(" · ") : m.id;
+    return m.id + " — " + facts.join(" · ");
   }
 
   /**

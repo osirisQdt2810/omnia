@@ -329,6 +329,14 @@ select:disabled { opacity: 0.7; }
 .sn-key-modes { display: flex; flex-wrap: wrap; gap: 14px; }
 .sn-key-mode-option { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .sn-key-mode-kind { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Mode: a segmented pair, the mode the server runs in highlighted. */
+.sn-seg { display: inline-flex; }
+.sn-seg-btn { border-radius: 0; }
+.sn-seg-btn:first-child { border-radius: var(--r-ctl) 0 0 var(--r-ctl); }
+.sn-seg-btn:last-child { border-radius: 0 var(--r-ctl) var(--r-ctl) 0; margin-left: -1px; }
+.sn-seg-btn.sn-seg-on, .sn-seg-btn.sn-seg-on:disabled {
+  opacity: 1; color: var(--on-accent); background: var(--accent); border-color: transparent;
+}
 .sn-key-mode-caption { min-width: 96px; font-size: 12px; color: var(--fg-muted); }
 .sn-key-mode-pick { max-width: 100%; }
 .sn-key-mode-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

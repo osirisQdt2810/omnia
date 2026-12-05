@@ -46,7 +46,12 @@ Trang có sáu tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm thanh
    **Builtin (trên máy này)** cho engine Omnia tự chạy, hoặc **Remote (một endpoint)** cho một dịch
    vụ trên mạng hay một endpoint của riêng bạn; rồi engine hoặc endpoint, hiện dạng `builtin::…` hay
    `remote::…` (endpoint của riêng bạn, chẳng hạn omnia-infer, nằm cuối phần Remote); rồi model của
-   nó (ở **Âm thanh** là giọng). Model thuộc về nhà cung cấp của
+   nó (ở **Âm thanh** là giọng), chọn trong một danh sách: engine builtin liệt kê các cỡ kèm nơi chạy
+   (`small.en · CPU`), dịch vụ trên mạng liệt kê các model Omnia biết, và endpoint của bạn liệt kê các
+   model nó phục vụ, hỏi trực tiếp endpoint (**Đang tải danh sách model…** trong lúc chờ; omnia-infer
+   ghi rõ `· CPU` hay `· GPU` và model nào đang phục vụ; **↻** hỏi lại). Nếu không kết nối được endpoint
+   hoặc nó không có model loại đó, dòng này cho biết lý do, kèm **Thử lại**. Model bạn đã lưu trước đây
+   mà danh sách không còn vẫn được giữ, ghi "(đã lưu)". Model thuộc về nhà cung cấp của
    nó, nên hai thứ được lưu cùng nhau: chọn cả hai, rồi nhấn **Lưu** trên thanh hiện ra bên dưới
    (`Ctrl+S`, `⌘S` trên macOS), hoặc **Hoàn lại** để giữ như đã lưu. Làm tương tự ở **Hình ảnh** nếu
    bạn tạo ảnh, ở **Nhận dạng giọng nói** nếu bạn trả lời thẻ bằng giọng nói, và ở **Âm thanh** cho
@@ -131,7 +136,7 @@ dạng giọng nói ngay trên máy tính của bạn.
 | Tab | Bạn thấy gì ở đó |
 |---|---|
 | **Văn bản**, **Hình ảnh**, **Âm thanh** | Nhà cung cấp và model mặc định cho loại đó, một bảng mức dùng (số lượt gọi, số ký tự hoặc token vào và ra, lần dùng gần nhất) cho mọi model đang dùng, số dư OpenRouter khi đó là nhà cung cấp của bạn, và khu chạy thử |
-| **Nhận dạng giọng nói** | Engine nhận dạng giọng nói và model mặc định của máy tính này: engine chạy trên máy với một cỡ model, một dịch vụ trên mạng được thiết lập trong mục `[stt]` của `providers.toml`, hoặc một endpoint của riêng bạn trong **🔑 Key** có phục vụ nhận dạng giọng nói (gõ tên model mà nó phục vụ); và một khu chạy thử cho thấy model nghe được gì, từng từ một |
+| **Nhận dạng giọng nói** | Engine nhận dạng giọng nói và model mặc định của máy tính này: engine chạy trên máy với một cỡ model, một dịch vụ trên mạng được thiết lập trong mục `[stt]` của `providers.toml`, hoặc một endpoint của riêng bạn trong **🔑 Key** có phục vụ nhận dạng giọng nói (các model giọng nói của nó được liệt kê, hỏi trực tiếp endpoint); và một khu chạy thử cho thấy model nghe được gì, từng từ một |
 | **🔑 Key** | Mỗi nhà cung cấp một thẻ, với các ô cần điền, đường dẫn tới trang quản lý của nó, và với OpenRouter là thanh credit trực tiếp. Endpoint bạn thêm còn có ô **Model giọng nói**, **↻ Tải danh sách model** và, khi máy chủ hỗ trợ, một dòng **GPU** để dừng các model hoặc đặt thời gian chúng được giữ trong bộ nhớ, và **Model & chế độ** để chọn model của nó (omnia-infer) |
 | **Runtime cục bộ** | Các engine chạy trên máy tính này (không bắt buộc): **omnia-infer (chạy trên máy)**, một model ngôn ngữ, ở trên cùng; giọng đọc không cần mạng như Piper và VietTTS; và bộ mã hóa âm thanh giúp cloze audio cắt được giọng MP3. Bật một runtime để cài; tắt để gỡ (omnia-infer thì có các nút, xem bên dưới) |
 
@@ -190,12 +195,15 @@ Các chương trình khác trên máy tính này cũng dùng được nó: sao c
 
 Thẻ endpoint của một omnia-infer (của máy này, hoặc trên một server) có dòng **Model & chế độ**:
 
-- **Chế độ**: **CPU** hoặc **GPU**. GPU bị làm mờ, kèm lý do, khi máy đó không dùng được nó (không có
-  GPU, thiếu driver hoặc driver quá cũ, Mac chip Intel, v.v.). Trên Mac, nhận dạng giọng nói vẫn chạy
-  trên CPU ở chế độ GPU; danh sách ghi "chạy trên CPU".
+- **Chế độ**: **CPU** | **GPU**, chế độ server đang chạy được tô sáng. Bấm chế độ kia để chuyển. Khi máy
+  đó không dùng được GPU, GPU bị làm mờ và dòng này ghi "GPU: không hỗ trợ —" kèm lý do (không có GPU,
+  thiếu driver hoặc driver quá cũ, Mac chip Intel, v.v.); Omnia không cài gì thêm và không thử cách
+  khác. Khi không đổi được chế độ từ thẻ này, dòng này cho biết lý do: key không phải
+  admin key, hoặc server chạy theo tệp cấu hình viết tay (chế độ cố định trong tệp đó).
 - **Model văn bản** và **Model giọng nói**: những gì máy đó chạy được ở chế độ này, **Khuyên dùng**
-  trước, rồi **Cũng chạy được (chậm, hoặc có thể không đủ bộ nhớ)**. Mỗi model ghi dung lượng, đã tải
-  về chưa, và lời cảnh báo như "không khuyên dùng trên CPU (chậm)" hoặc "có thể không đủ bộ nhớ".
+  trước, rồi **Cũng chạy được (chậm, hoặc có thể không đủ bộ nhớ)**. Mỗi model ghi nó chạy ở đâu (**CPU**
+  hay **GPU**: trên Mac, nhận dạng giọng nói vẫn chạy trên CPU ở chế độ GPU), dung lượng, đã tải về
+  chưa, và lời cảnh báo như "không khuyên dùng trên CPU (chậm)" hoặc "có thể không đủ bộ nhớ".
   **(không có)** nghĩa là không phục vụ model loại đó.
 
 Chọn một model, hoặc chế độ kia, rồi xác nhận. Server tải những gì còn thiếu và nạp nó; dòng này hiện
@@ -247,7 +255,8 @@ omnia-llm chưa cài xong sẽ đợi bạn: nhấn **Cài**, những gì nó đ
 | Việc cài kết thúc bằng một lỗi | Bảo đảm máy tính có mạng, rồi bật lại. Nếu lỗi yêu cầu một phiên bản Python, hãy cài đúng bản đó từ python.org trước |
 | Bảng mức dùng chỉ có các mặc định | Chưa có gì khác được dùng. Các dòng hiện ra sau lần gọi đầu tiên |
 | Ở khu chạy thử giọng nói, từ nào cũng trông bình thường | Engine không báo độ tin cậy cho từng từ (dịch vụ trên mạng, hoặc endpoint không gửi dữ liệu từng từ). Engine builtin thì có |
-| Một endpoint remote ở khu chạy thử giọng nói trả về lỗi | Endpoint đó có thể không phục vụ nhận dạng giọng nói, hoặc không có model bạn gõ. Hỏi lại tên model với người vận hành nó |
+| Một endpoint remote ở khu chạy thử giọng nói trả về lỗi | Endpoint đó có thể không phục vụ nhận dạng giọng nói, hoặc không còn model đó: bấm **↻** cạnh model để liệt kê những gì nó đang phục vụ |
+| Danh sách model của một endpoint báo không kết nối được, hoặc không có model nào | Kiểm tra **Base URL** và **API key** của nó trong **🔑 Key**, rồi bấm **Thử lại**. omnia-infer chưa có model loại đó: chọn một model trên thẻ của nó (**Model & chế độ**) |
 | Khu chạy thử giọng nói báo "Không mở được micro" | Cho phép Anki dùng micro trong phần quyền riêng tư của hệ thống, hoặc chọn một tệp thay vào đó |
 | Một tính năng chỉ lỗi trên một máy tính, nhắc tới một nhà cung cấp hoặc đòi key | Model chọn ở mục **Model** của nó đã đi theo khi đồng bộ, nhưng máy đó chưa có key cho nhà cung cấp. Thêm key trong **🔑 Key** của máy đó, hoặc đặt dòng đó trong mục **Model** của nó về **Mặc định của Omnia** |
 | Một nhà cung cấp ở mục **Model** của một tính năng có chữ "(đã lưu)" | Nhà cung cấp đó chưa được thiết lập trên máy tính này (một endpoint đã bị gỡ, hoặc được thêm trên máy khác). Chọn nhà cung cấp khác, hoặc thêm nó trong **🔑 Key** |

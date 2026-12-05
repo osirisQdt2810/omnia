@@ -303,6 +303,16 @@ class TestFollowingTheJob:
 
         assert (config_dir / "providers.toml").stat().st_mtime_ns == stamp
 
+    def test_a_done_job_without_a_selection_leaves_the_card_alone(self, setup):
+        setup.repo.set_provider_fields(
+            "llm", setup.managed, [("text_model", "text", "kept")]
+        )
+        setup.server.job = {"job": {"state": "done"}}
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("kept", "")
+
     def test_a_failed_job_says_why_and_changes_no_model(self, setup):
         setup.server.job = _job(
             "failed", error="sha256 mismatch for model.bin", error_code="fetch_failed"
@@ -361,8 +371,10 @@ sttBox.setAttribute("data-key", "stt_model");
 const modeRowEl = make(card, "div", {class: "sn-key-field sn-key-mode"});
 make(modeRowEl, "div", {class: "sn-key-controls sn-key-mode-controls"});
 function radios() {
-  return card.querySelectorAll("input").filter(function (r) { return r.type === "radio"; })
-    .map(function (r) { return {value: r.value, checked: r.checked, disabled: r.disabled}; });
+  return card.querySelectorAll(".sn-seg-btn").map(function (b) {
+    return {value: b.dataset.mode, checked: b.className.indexOf("sn-seg-on") >= 0,
+      disabled: b.disabled};
+  });
 }
 function picks() {
   return card.querySelectorAll(".sn-key-mode-pick").map(function (p) {
@@ -398,8 +410,9 @@ class TestTheRowDrawsIt:
             run_in_page, script, _payload(), "out.push(radios()); out.push(picks());"
         )
 
+        # The mode it runs in is highlighted (nothing to press); the other one switches.
         assert shown == [
-            {"value": "cpu", "checked": True, "disabled": False},
+            {"value": "cpu", "checked": True, "disabled": True},
             {"value": "gpu", "checked": False, "disabled": False},
         ]
         assert listed[0] == {
@@ -422,8 +435,11 @@ class TestTheRowDrawsIt:
             " return g.label; }));",
         )
 
-        assert "gemma-4-26b-a4b-it — 16900 MB · not recommended on CPU (slow)" in text
-        assert "qwen3-1.7b-q4_k_m — 1107 MB · the default · downloaded" in text
+        assert (
+            "gemma-4-26b-a4b-it — CPU · 16900 MB · not recommended on CPU (slow)"
+            in text
+        )
+        assert "qwen3-1.7b-q4_k_m — CPU · 1107 MB · the default · downloaded" in text
         assert groups[:2] == ["Recommended", "Also runs here (slow, or may not fit)"]
 
     def test_a_key_that_may_not_change_it_shows_it_read_only_with_the_reason(
@@ -443,9 +459,11 @@ class TestTheRowDrawsIt:
 
         assert all(radio["disabled"] for radio in shown)
         assert all(pick["disabled"] for pick in listed)
-        assert "paste an admin key" in text
+        assert "paste an admin key" in text and "(it runs in CPU)" in text
 
-    def test_a_03_server_is_shown_only(self, run_in_page, script):
+    def test_a_03_server_is_shown_only_with_the_mode_it_runs_in(
+        self, run_in_page, script
+    ):
         shown, text = _receive(
             run_in_page,
             script,
@@ -454,7 +472,70 @@ class TestTheRowDrawsIt:
         )
 
         assert all(radio["disabled"] for radio in shown)
-        assert "cannot be changed from Omnia" in text
+        assert [radio["value"] for radio in shown if radio["checked"]] == ["cpu"]
+        assert "cannot be changed from Omnia (it runs in CPU)" in text
+
+    def test_a_hand_config_server_says_its_mode_is_fixed(self, run_in_page, script):
+        report = {
+            **_REPORT_04,
+            "current_mode": "gpu",
+            "selection": {"mode": "gpu", "text": "gemma", "stt": []},
+            "control": {
+                "can_setup": False,
+                "reason_code": "not_managed",
+                "reason": "x",
+            },
+        }
+
+        shown, text = _receive(
+            run_in_page,
+            script,
+            _payload(report),
+            "out.push(radios()); out.push(card.textContent);",
+        )
+
+        assert [radio["value"] for radio in shown if radio["checked"]] == ["gpu"]
+        assert all(radio["disabled"] for radio in shown)
+        assert "its mode is fixed at GPU" in text and "managed home" in text
+
+    def test_every_model_says_where_it_runs(self, run_in_page, script):
+        report = {
+            **_REPORT_04,
+            "selection": {"mode": "gpu", "text": "", "stt": []},
+        }
+
+        (text,) = _receive(
+            run_in_page, script, _payload(report), "out.push(card.textContent);"
+        )
+
+        # In GPU mode on a Mac the text model runs on the GPU, speech on the CPU.
+        assert "qwen3-1.7b-q4_k_m — GPU" in text
+        assert "whisper-small.en — CPU" in text
+
+    def test_an_unsupported_gpu_is_disabled_with_its_reason(self, run_in_page, script):
+        report = {
+            **_REPORT_04,
+            "modes": {
+                "cpu": {"supported": True, "backend": "cpu"},
+                "gpu": {
+                    "supported": False,
+                    "reason_code": "no_gpu",
+                    "reason": "no GPU was found",
+                },
+            },
+        }
+
+        shown, text = _receive(
+            run_in_page,
+            script,
+            _payload(report),
+            "out.push(radios()); out.push(card.textContent);",
+        )
+
+        assert shown[1] == {"value": "gpu", "checked": False, "disabled": True}
+        assert "GPU: not supported — No GPU was found." in text
+        # Said and disabled, nothing more: no button offers to try it anyway.
+        assert "anyway" not in text.lower()
 
     def test_picking_a_speech_model_asks_the_server(self, run_in_page, script):
         (asked,) = _receive(
