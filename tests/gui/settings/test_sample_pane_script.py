@@ -281,6 +281,23 @@ class TestItsFeatures:
         ]
         assert mode == "guide"
 
+    def test_after_details_the_header_guide_opens_the_study_guide(self, run_in_page):
+        pressed, sent, now_pressed = _run(
+            run_in_page,
+            "fire(navVocab, 'click');"
+            "fire(body.querySelector('.omnia-sample-details'), 'click');"
+            "out.push(guideButton.getAttribute('aria-pressed')); calls.length = 0;"
+            "fire(guideButton, 'click'); out.push(calls);"
+            "out.push(guideButton.getAttribute('aria-pressed'));",
+        )
+
+        # Not pressed while a feature's guide is read: its press opens the pane's own guide.
+        assert pressed == "false"
+        assert sent == [
+            {"plugin": "settings", "op": "guide", "data": {"id": "sample:vocab"}}
+        ]
+        assert now_pressed == "true"
+
 
 class TestPythonsWord:
     def test_after_a_button_ran_the_open_pane_is_drawn_again(self, run_in_page):
