@@ -27,7 +27,6 @@ LONG_MODULES = {
     "plugins/smart_notes/engine/execution/batching.py": 810,
     "core/runtime/omnia_infer/service.py": 798,
     "plugins/smart_notes/engine/tools/builtin/cloze.py": 782,
-    "gui/smart_notes/html.py": 758,
     "gui/smart_notes/dialogs/controllers/user_tools.py": 746,
     "gui/smart_notes/dialogs/controllers/config.py": 722,
     "plugins/samples/sample_library/domain/catalog.py": 713,

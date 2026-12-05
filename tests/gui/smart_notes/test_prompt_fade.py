@@ -19,7 +19,7 @@ import pytest
 
 import omnia.gui.smart_notes.html as html_module
 from omnia.gui.assets import read_asset
-from omnia.gui.smart_notes.html import chain_reads_prompt_payload, row_to_payload
+from omnia.gui.smart_notes.payload import FieldRowCodec
 from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.smart_notes.config import SmartNotesFieldConfig
 from omnia.plugins.smart_notes.engine.tools import (
@@ -88,7 +88,7 @@ def sample_tools(monkeypatch, tmp_path):
     ],
 )
 def test_the_page_is_told_the_engines_answer(sample_tools, chain, reads):
-    assert chain_reads_prompt_payload(chain) is reads
+    assert FieldRowCodec.chain_reads_prompt_payload(chain) is reads
 
 
 def test_a_user_tool_that_declares_nothing_keeps_reading_the_prompt(monkeypatch):
@@ -103,7 +103,12 @@ def test_a_user_tool_that_declares_nothing_keeps_reading_the_prompt(monkeypatch)
 
     monkeypatch.setitem(TOOL_REGISTRY, Silent.name, Silent)
 
-    assert chain_reads_prompt_payload([{"tool": "user:silent", "params": {}}]) is True
+    assert (
+        FieldRowCodec.chain_reads_prompt_payload(
+            [{"tool": "user:silent", "params": {}}]
+        )
+        is True
+    )
 
 
 def test_the_sample_tools_declare_what_they_read_and_call(sample_tools):
@@ -126,7 +131,7 @@ def test_the_relation_family_row_arrives_with_its_prompt_marked_unread(sample_to
         ).read_text(encoding="utf-8")
     )
     (stored,) = [r for r in document["fields"] if r["field"] == "Relation (family)"]
-    payload = row_to_payload(SmartNotesFieldConfig.parse_obj(stored))
+    payload = FieldRowCodec.row_to_payload(SmartNotesFieldConfig.parse_obj(stored))
 
     assert payload["prompt"]  # it HAS a prompt — the one nothing reads
     assert payload["reads_prompt"] is False
@@ -230,7 +235,7 @@ def test_first_paint_fades_the_prompt_of_a_chain_that_never_reads_it(
     run_in_page, sample_tools, label, expected
 ):
     chain, kind = _CHAINS[label]
-    row = {"reads_prompt": chain_reads_prompt_payload(chain)}
+    row = {"reads_prompt": FieldRowCodec.chain_reads_prompt_payload(chain)}
 
     (shown,) = run_in_page(
         _setup(_catalog(), {}),
@@ -259,7 +264,9 @@ def test_editing_the_chain_asks_again_and_fades_on_the_answer(
 ):
     chain, kind = _CHAINS[label]
     answers = {
-        json.dumps(chain, separators=(",", ":")): chain_reads_prompt_payload(chain)
+        json.dumps(
+            chain, separators=(",", ":")
+        ): FieldRowCodec.chain_reads_prompt_payload(chain)
     }
 
     shown, asked = run_in_page(
@@ -280,8 +287,10 @@ def test_an_answer_for_a_chain_the_row_no_longer_holds_is_dropped(
 ):
     compact = {"separators": (",", ":")}
     answers = {
-        json.dumps(_PICK_FAMILY, **compact): chain_reads_prompt_payload(_PICK_FAMILY),
-        json.dumps(_AI, **compact): chain_reads_prompt_payload(_AI),
+        json.dumps(_PICK_FAMILY, **compact): FieldRowCodec.chain_reads_prompt_payload(
+            _PICK_FAMILY
+        ),
+        json.dumps(_AI, **compact): FieldRowCodec.chain_reads_prompt_payload(_AI),
     }
 
     (shown,) = run_in_page(

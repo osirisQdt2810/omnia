@@ -91,10 +91,10 @@ class SmartNotesContext(AiSettingsContext):
         (``ai_models``), whose "Omnia's default" names what the AI settings now say.
         """
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
-        from omnia.gui.smart_notes.html import smart_notes_catalog
+        from omnia.gui.smart_notes.payload import PagePayload
 
         return {
-            **smart_notes_catalog(
+            **PagePayload.smart_notes_catalog(
                 CatalogInputs.read(self).catalog(self.cached_fetched_voices())
             ),
             "in_use": self.models_in_use(),
