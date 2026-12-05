@@ -25,7 +25,7 @@ from omnia.gui.smart_notes.dialogs.context import (
     smart_note_type_fields,
 )
 from omnia.gui.smart_notes.dialogs.controllers.graph import GraphController
-from omnia.gui.smart_notes.html import note_type_config_from_payload, row_to_payload
+from omnia.gui.smart_notes.payload import FieldRowCodec
 
 if TYPE_CHECKING:
     from omnia.plugins.smart_notes.config import (
@@ -76,7 +76,7 @@ class AuthoringController:
         """
         note_type = str(data.get("note_type", ""))
         base_field = str(data.get("base_field", ""))
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             note_type,
             base_field,
             list(data.get("rows", [])),
@@ -108,7 +108,7 @@ class AuthoringController:
 
         def work() -> tuple[Any, dict[str, list[dict[str, Any]]]]:
             updated = PromptAuthor(hub.llm()).auto_smart(config)
-            rows = [row_to_payload(row) for row in updated.fields]
+            rows = [FieldRowCodec.row_to_payload(row) for row in updated.fields]
             deps = self._graph.deps_map_for_rows(note_type, base_field, rows)
             return updated, deps
 
@@ -267,7 +267,7 @@ class AuthoringController:
         when cloze produces), the base field, and the empty-prompt→base-field source fallback,
         with no second place for those rules to drift.
         """
-        from omnia.gui.smart_notes.html import field_configs_from_payload
+        from omnia.gui.smart_notes.payload import FieldRowCodec
         from omnia.plugins.smart_notes.engine import (
             GenerationService,
             compile_field_rule,
@@ -276,7 +276,7 @@ class AuthoringController:
         note_type = str(data.get("note_type", ""))
         base_field = str(data.get("base_field", ""))
         field = str(data.get("field", ""))
-        rows = field_configs_from_payload([data])
+        rows = FieldRowCodec.field_configs_from_payload([data])
         if not rows:
             self._push_preview(
                 field,
@@ -417,7 +417,7 @@ class AuthoringController:
         else:
             assert config is not None
             result = {
-                "rows": [row_to_payload(row) for row in config.fields],
+                "rows": [FieldRowCodec.row_to_payload(row) for row in config.fields],
                 "filled": filled,
             }
             if deps:
