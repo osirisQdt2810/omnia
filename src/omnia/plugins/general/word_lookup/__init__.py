@@ -34,8 +34,9 @@ from typing import Any, Optional
 from omnia.core import anki_compat
 from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
-from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
+from omnia.core.sections import SectionFacility
 from omnia.plugins.general.word_lookup.config import LookupProfile, WordLookupSettings
 from omnia.plugins.general.word_lookup.logic import (
     LookupCard,
@@ -181,7 +182,7 @@ class RegenerationGateway:
 
 
 @register("word_lookup")
-class WordLookupPlugin(FeaturePlugin):
+class WordLookupFacility(SectionFacility):
     """Serves word lookups from the collection to the companion desktop clipper."""
 
     name = "Word Lookup"
@@ -196,49 +197,6 @@ class WordLookupPlugin(FeaturePlugin):
     # dilutes every other row.
     #
     # It was the only thing in "General", so that category goes with it.
-    always_on = True
-    tooltip = Text(
-        "**What it is**\n"
-        "- The service behind a clipper's magnifier: “is this word already in my "
-        "collection?” Always on.\n"
-        "\n"
-        "**What it does**\n"
-        "- Runs on 127.0.0.1 only, never reachable from the network.\n"
-        "- Returns a matching note ready to show: its fields (empty ones last) and "
-        "the card's state.\n"
-        "- Each clipper has its own profile: the note types it searches, the fields "
-        "it shows.\n"
-        "- A clipper's request to regenerate a field goes to Smart Notes, and only "
-        "when “Regenerate from clippers” is on; a web page can never start one.\n"
-        "\n"
-        "**Example**\n"
-        "- Select “resilient” on a web page and press the magnifier: the clipper "
-        "shows the note you already have and which fields are still empty.\n"
-        "\n"
-        "**Tips**\n"
-        "- Edit a clipper's profile in Tools → Omnia → Smart Notes → Integrations, "
-        "with its “Lookup…” button.",
-        "**Đây là gì**\n"
-        "- Dịch vụ đứng sau kính lúp của clipper: “từ này đã có trong bộ sưu tập của "
-        "mình chưa?” Luôn bật.\n"
-        "\n"
-        "**Tác dụng**\n"
-        "- Chỉ chạy trên 127.0.0.1, không bao giờ truy cập được từ mạng.\n"
-        "- Trả về note khớp, sẵn để hiển thị: các field của nó (field trống xếp cuối) và "
-        "trạng thái của thẻ.\n"
-        "- Mỗi clipper có hồ sơ riêng: các note type nó tìm, các field nó hiện.\n"
-        "- Yêu cầu tạo lại một field từ clipper được chuyển cho Smart Notes, và chỉ khi "
-        "“Tạo lại từ clipper” đang bật; một trang web không bao giờ tự khởi động "
-        "được việc này.\n"
-        "\n"
-        "**Ví dụ**\n"
-        "- Chọn “resilient” trên một trang web rồi bấm kính lúp: clipper hiện note bạn đã "
-        "có và những field còn trống.\n"
-        "\n"
-        "**Mẹo**\n"
-        "- Sửa hồ sơ của một clipper ở Tools → Omnia → Smart Notes → Tích hợp, bằng "
-        "nút “Tra cứu…” của nó.",
-    )
     order = 50
     config_model = WordLookupSettings
 
@@ -611,7 +569,7 @@ class WordLookupPlugin(FeaturePlugin):
             "reps": card.reps,
             "lapses": card.lapses,
             "fields": [
-                WordLookupPlugin._field_payload(
+                WordLookupFacility._field_payload(
                     f, states.get(f.name, STATE_UNAVAILABLE)
                 )
                 for f in card.fields

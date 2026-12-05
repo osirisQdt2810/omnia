@@ -22,7 +22,7 @@ from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
 from omnia.plugins.samples.sample_library.domain.catalog import (  # noqa: E402
     SampleCatalog,
 )
-from tests.conftest import REPO_ROOT  # noqa: E402
+from tests.conftest import REPO_ROOT, FakeHost  # noqa: E402
 from tests.plugins.samples.sample_library.library_fakes import FakeRepo  # noqa: E402
 
 _INTERVIEW = "Interview Speaking"
@@ -55,9 +55,7 @@ def dialog(tmp_path, profile, monkeypatch):
     guides = GuideCatalog(REPO_ROOT / "docs" / "guidance")
     reloaded: list[str] = []
     window = SettingsDialog.__new__(SettingsDialog)
-    window._manager = types.SimpleNamespace(
-        config=repo, plugins=lambda: [], reload=reloaded.append
-    )
+    window._manager = FakeHost(lambda: [], config=repo, reload=reloaded.append)
     window._pane = ""
     window._guide_catalog = guides
     window._samples = SamplePanes(

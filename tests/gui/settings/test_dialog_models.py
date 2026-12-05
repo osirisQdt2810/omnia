@@ -21,6 +21,7 @@ from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
 from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
 from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin  # noqa: E402
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin  # noqa: E402
+from tests.conftest import FakeHost  # noqa: E402
 
 
 @pytest.fixture
@@ -37,9 +38,9 @@ def dialog(repo, monkeypatch):
     )
     reloaded: list[str] = []
     window = SettingsDialog.__new__(SettingsDialog)
-    window._manager = types.SimpleNamespace(
+    window._manager = FakeHost(
+        lambda: [AutoFlipPlugin(), PhraseCheckPlugin()],
         config=repo,
-        plugins=lambda: [AutoFlipPlugin(), PhraseCheckPlugin()],
         reload=reloaded.append,
         provider_view=lambda _id: None,
     )

@@ -25,12 +25,12 @@ from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 def default_on(monkeypatch) -> str:
     """A registered plugin that is on until switched off (no shipped plugin is, today)."""
     from omnia.core.plugin import FeaturePlugin
-    from omnia.core.registry import FEATURE_REGISTRY
+    from omnia.core.registry import COMPONENT_REGISTRY
 
     class _DefaultOn(FeaturePlugin):
         enabled_by_default = True
 
-    monkeypatch.setitem(FEATURE_REGISTRY, "default_on", _DefaultOn)
+    monkeypatch.setitem(COMPONENT_REGISTRY, "default_on", _DefaultOn)
     return "default_on"
 
 
@@ -204,27 +204,26 @@ class TestRawSection:
 
 
 class TestASettingThatReplacedASwitch:
-    """``FeaturePlugin.switch_setting``: until it is stored, it reads the old ``enabled`` flag."""
+    """``SectionSetting.switch_setting``: until it is stored, it reads the old ``enabled`` flag."""
 
     @pytest.fixture(autouse=True)
     def former_card(self):
         from omnia.core import registry
         from omnia.core.config.base import PersistedModel
-        from omnia.core.plugin import FeaturePlugin
+        from omnia.core.sections import SectionSetting
 
         class _Settings(PersistedModel):
             visible: bool = True
             corner: str = "top"
 
-        class _FormerCard(FeaturePlugin):
-            always_on = True
+        class _FormerCard(SectionSetting):
             switch_setting = "visible"
             config_model = _Settings
 
-        registry.FEATURE_REGISTRY["former_card"] = _FormerCard
+        registry.COMPONENT_REGISTRY["former_card"] = _FormerCard
         _FormerCard.id = "former_card"
         yield
-        registry.FEATURE_REGISTRY.pop("former_card", None)
+        registry.COMPONENT_REGISTRY.pop("former_card", None)
 
     @staticmethod
     def _repo(config_dir, omnia: str = "", features: str = "") -> ConfigRepository:

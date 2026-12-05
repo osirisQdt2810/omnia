@@ -8,13 +8,13 @@ import pytest
 
 import omnia.plugins  # noqa: F401  (runs every @register so the registry is populated)
 from omnia.core.plugin import FeaturePlugin
-from omnia.core.registry import FEATURE_REGISTRY
+from omnia.core.registry import COMPONENT_REGISTRY
 from omnia.gui.settings.previews import Previews
 
 
 class TestTheTable:
     def test_every_listed_feature_is_a_registered_plugin(self):
-        assert set(Previews.PACKAGES) <= set(FEATURE_REGISTRY)
+        assert set(Previews.PACKAGES) <= set(COMPONENT_REGISTRY)
 
     @pytest.mark.parametrize("name", ["preview.css", "preview.js"])
     def test_every_listed_preview_ships_its_files(self, name):

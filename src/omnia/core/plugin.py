@@ -1,4 +1,5 @@
-"""The feature-plugin contract: :class:`FeaturePlugin` and the :class:`PluginContext` it is handed.
+"""The hosted contract: :class:`Component`, the :class:`FeaturePlugin` kind, and the
+:class:`PluginContext` every component is handed.
 
 The settings-form descriptors a plugin's schema is made of (:class:`ConfigField` and co.) live in
 ``core/config/fields``.
@@ -48,7 +49,7 @@ class FeatureTarget:
         note_type: The note type's name; ``""`` with none.
         typing_templates: The note type's card templates whose front asks to type the answer
             (``{{type:…}}``), in order: read from the collection by the caller, because
-            :meth:`FeaturePlugin.describe_target` reads config only.
+            :meth:`Component.describe_target` reads config only.
     """
 
     deck_id: Optional[int] = None
@@ -57,7 +58,7 @@ class FeatureTarget:
     typing_templates: tuple[str, ...] = ()
 
 
-#: The entry value kinds :meth:`FeaturePlugin.describe_target` repeats: what a learner set by
+#: The entry value kinds :meth:`Component.describe_target` repeats: what a learner set by
 #: picking, never text they wrote (a prompt) or a key.
 _TARGET_KINDS = frozenset(
     {"bool", "int", "float", "choice", "shortcut", "color", "note_field", "note_fields"}
@@ -92,111 +93,72 @@ class PluginContext:
     reload_self: Callable[[], None]
 
 
-class FeaturePlugin:
-    """Base class for every Omnia feature.
+class Component:
+    """Something Omnia hosts with a :class:`PluginContext`: one id, one config section, one lifecycle.
+
+    The :class:`~omnia.core.manager.PluginManager` builds one instance of every registered
+    component and calls :meth:`on_enable` when :meth:`starts_on` says so, :meth:`on_disable` at
+    teardown. Three kinds exist (ADR-063): :class:`FeaturePlugin`, the feature a learner
+    switches on; and, in ``core/sections``, ``SectionSetting`` (always on, a tab of its
+    section's settings window) and ``SectionFacility`` (always on, no switch and no tab: a
+    section's library or service).
 
     Subclasses set :attr:`name`/:attr:`description` (``id`` is stamped by ``@register``),
     implement :meth:`on_enable` / :meth:`on_disable`, and may declare options via
-    :meth:`config_schema`. A plugin MUST fully tear down in :meth:`on_disable` — remove its
-    ease transformers, web assets, pycmd handlers, hooks, and timers — so toggling it off at
+    :meth:`config_schema`. A component MUST fully tear down in :meth:`on_disable` — remove its
+    ease transformers, web assets, pycmd handlers, hooks, and timers — so stopping it at
     runtime leaves no trace.
     """
 
     id: str = ""
-    # The plugin's name stays English in every language (a protected term). Everything below
-    # that is shown — description, tooltip, usage — is a ``Text(en, vi)`` pair (core/i18n).
+    # The name stays English in every language (a protected term). Everything below that is
+    # shown — description, usage, and a feature's tooltip — is a ``Text(en, vi)`` pair
+    # (core/i18n).
     name: str = ""
     description: str = ""
-    # Which settings-UI section this feature belongs to (e.g. "Reviewing", "Grading", "AI").
+    # Which settings-UI section this belongs to (e.g. "Reviewing", "Grading", "AI"); the folder
+    # it sits in under ``plugins/`` says the same (a test keeps the two in step).
     group: str = "General"
-    # The settings card's (i) popover; none when empty (``description`` is already on the card).
-    # A plain string in a tiny markdown subset (``gui.settings.html.render_tip``): a line that is
-    # only ``**Heading**``, ``- `` bullets, and paragraphs. Every plugin uses the same sections —
-    # **What it is**, **What it does…**, **Example**, then optionally **Tips** and **Terms** —
-    # which a test pins, so the popovers read alike.
-    tooltip: str = ""
-    # ONE plain-text sentence, imperative, saying how to start using the feature ("Turn it on,
-    # then type the answer on the front of a card."). Shown in the card's (i) popover under
-    # "How to use", above Details →; nothing is shown when empty. Plain text, escaped — not the tooltip markup.
+    # ONE plain-text sentence, imperative, saying how to start using it ("Turn it on, then type
+    # the answer on the front of a card."). Shown in a feature card's (i) popover under "How to
+    # use", above Details →, and at the top of the guide window; nothing is shown when empty.
+    # Plain text, escaped — not the tooltip markup.
     usage: str = ""
-    # The folder of this feature's user guide under ``docs/guidance`` (shipped as ``guidance/``
-    # beside the package), e.g. ``"typed-accuracy"``. Its ``README.md`` is the English guide and
-    # ``README.vi.md`` the translation. Empty, or a folder that is not shipped, means the card
-    # offers no Details button.
+    # The folder of this component's user guide under ``docs/guidance`` (shipped as
+    # ``guidance/`` beside the package), e.g. ``"typed-accuracy"``. Its ``README.md`` is the
+    # English guide and ``README.vi.md`` the translation. Empty, or a folder that is not
+    # shipped, means no Details button is offered.
     guide: str = ""
     # Lower sorts earlier in the settings list (within its group).
     order: int = 100
-    # Runs whenever Anki does, and never appears in the settings grid.
-    #
-    # For a feature that is not a CHOICE: something another program depends on, which nobody
-    # would deliberately switch off and which is confusing to find switched off. A card for one
-    # of these is a switch whose only effect is to break something else — and the grid reads as
-    # "the features you can turn on", so anything in it that is not one dilutes the rest.
-    #
-    # It costs the user the ability to stop it, so it is only right where stopping it has no
-    # purpose: `word_lookup` serves the clippers over loopback, reads nothing on its own and
-    # writes nothing a page can reach.
-    always_on: bool = False
-    # For an :attr:`always_on` plugin that USED to be a card with a switch: the bool field of its
-    # ``config_model`` that took the switch's place (Grading Status' ``show_label``). Until that
-    # field is stored, it starts from the old stored ``enabled`` flag, so whoever had switched
-    # the plugin off finds it off still; with no stored flag the model's own default applies.
-    # The old flag is only ever read: a device still running a build with the switch keeps
-    # reading and writing it (ADR-010).
-    switch_setting: str = ""
-    # For an :attr:`always_on` plugin that is a SETTING rather than a feature (ADR-041): it has
-    # no card, and its settings are a tab of the settings window its :attr:`group`'s "Settings"
-    # button opens, beside the other such plugins of that group. Grading Status and Display
-    # Interval are the first. Such a plugin applies to every note type, like any plugin.
-    settings_section: bool = False
-    # Enabled until the user switches it off, for a feature that is passive UI (it acts only
-    # when the user opens it), so a new user finds it without first hunting for a switch.
-    #
-    # Only the DEFAULT: a stored toggle always wins, including ``enabled = false``. It has to
-    # live here rather than in ``omnia.example.toml``, because the default collection-backed
-    # config never reads that template — a plugin with no stored toggle is simply off.
-    enabled_by_default: bool = False
-    # The plugin's own Pydantic settings model (co-located in ``plugins/<plugin>/config.py``).
-    # The default :meth:`config_schema` derives the generic settings form from it, so a plugin
+    # The component's own Pydantic settings model (co-located in its ``config.py``). The
+    # default :meth:`config_schema` derives the generic settings form from it, so a component
     # declares its model once instead of re-listing every field. Typed under TYPE_CHECKING to
     # keep this base free of a hard ``pydantic`` import.
     config_model: ClassVar[Optional[type[BaseModel]]] = None
-    # The kinds of AI work this feature does, each with what it does with it (ADR-034). A
-    # feature that declares one gets a model choice for that kind in its own pane, beside the
-    # setting that uses it (``AINeed.after`` / ``requires``), where the learner can give it its
-    # own provider and model; ``ctx.providers`` then builds those for any call that pins
-    # neither. Empty for a feature that uses no AI.
-    ai_needs: ClassVar[tuple[AINeed, ...]] = ()
+    # Whether the learner turns it on and off (a card with a switch, an entry in the enable
+    # map). Only :class:`FeaturePlugin` is; the manager never writes an enable flag for the rest.
+    switchable: ClassVar[bool] = False
 
     @classmethod
     def config_sections(cls) -> tuple[str, ...]:
-        """The config sections this plugin owns: its own ``[<id>]``, and any it hosts.
+        """The config sections this component owns: its own ``[<id>]``, and any it hosts.
 
-        What Sync offers as "this feature's settings" is read from here, so a section a plugin
-        writes under another name (the Sample Library hosts each sample feature's) travels too.
+        What Sync offers as "this feature's settings" is read from here, so a section a
+        component writes under another name (the Sample Library hosts each sample feature's)
+        travels too.
         """
         return (cls.id,)
 
     @classmethod
-    def legacy_ai_choices(
-        cls, section: Mapping[str, Any], active: Mapping[str, str]
-    ) -> dict[str, AIChoice]:
-        """This feature's own older provider/model setting, as preset choices (ADR-024).
+    def starts_on(cls, config: ConfigRepository) -> bool:
+        """Whether the manager starts it with Anki. Always, unless the kind says otherwise.
 
-        For a feature whose settings named a provider or a model before presets existed: the
-        old value is TRANSLATED on every read and never written back. The older field stays
-        where it is, for an older build that still reads it, and a choice stored under Per
-        feature — Omnia's default included — outranks it.
-
-        Args:
-            section: The feature's raw ``features.toml`` section, unvalidated.
-            active: Omnia's default provider per kind on this machine (``"text"``,
-                ``"image"``, ``"stt"``), for an old setting that left the provider to it.
-
-        Returns:
-            ``{kind: AIChoice}`` for each kind the old setting decided; ``{}`` by default.
+        A component that is not a feature runs whenever Anki does: there is no card to set it
+        from, so a stale ``[plugins.<id>] enabled = false`` an older build left must not stop
+        something the reviewer or the clippers depend on (ADR-010: it is kept, never written).
         """
-        return {}
+        return True
 
     def on_enable(self, ctx: PluginContext) -> None:
         """Activate the feature. Register seams/hooks here. Called when ticked or at startup."""
@@ -309,7 +271,7 @@ class FeaturePlugin:
 
     def has_custom_config_dialog(self) -> bool:
         """True if this plugin overrides :meth:`custom_config_dialog` (cheap, no Qt build)."""
-        return type(self).custom_config_dialog is not FeaturePlugin.custom_config_dialog
+        return type(self).custom_config_dialog is not Component.custom_config_dialog
 
     def status_summary(
         self,
@@ -361,5 +323,61 @@ class FeaturePlugin:
 
         Returns:
             A JSON-ready dict in the interface language, or ``{}`` (the default) for nothing.
+        """
+        return {}
+
+
+class FeaturePlugin(Component):
+    """A feature the learner switches on: a card, a pane and an entry in the enable map.
+
+    Everything a card shows lives here — its popover (:attr:`tooltip`), its default switch
+    (:attr:`enabled_by_default`) and the AI work it does (:attr:`ai_needs`) — so the kinds that
+    have no card carry none of it.
+    """
+
+    switchable: ClassVar[bool] = True
+    # The settings card's (i) popover; none when empty (``description`` is already on the card).
+    # A plain string in a tiny markdown subset (``gui.settings.html.render_tip``): a line that is
+    # only ``**Heading**``, ``- `` bullets, and paragraphs. Every plugin uses the same sections —
+    # **What it is**, **What it does…**, **Example**, then optionally **Tips** and **Terms** —
+    # which a test pins, so the popovers read alike.
+    tooltip: str = ""
+    # Enabled until the user switches it off, for a feature that is passive UI (it acts only
+    # when the user opens it), so a new user finds it without first hunting for a switch.
+    #
+    # Only the DEFAULT: a stored toggle always wins, including ``enabled = false``. It has to
+    # live here rather than in ``omnia.example.toml``, because the default collection-backed
+    # config never reads that template — a plugin with no stored toggle is simply off.
+    enabled_by_default: bool = False
+    # The kinds of AI work this feature does, each with what it does with it (ADR-034). A
+    # feature that declares one gets a model choice for that kind in its own pane, beside the
+    # setting that uses it (``AINeed.after`` / ``requires``), where the learner can give it its
+    # own provider and model; ``ctx.providers`` then builds those for any call that pins
+    # neither. Empty for a feature that uses no AI.
+    ai_needs: ClassVar[tuple[AINeed, ...]] = ()
+
+    @classmethod
+    def starts_on(cls, config: ConfigRepository) -> bool:
+        """Whether its switch is on (the stored ``enabled``, else :attr:`enabled_by_default`)."""
+        return config.is_enabled(cls.id)
+
+    @classmethod
+    def legacy_ai_choices(
+        cls, section: Mapping[str, Any], active: Mapping[str, str]
+    ) -> dict[str, AIChoice]:
+        """This feature's own older provider/model setting, as preset choices (ADR-024).
+
+        For a feature whose settings named a provider or a model before presets existed: the
+        old value is TRANSLATED on every read and never written back. The older field stays
+        where it is, for an older build that still reads it, and a choice stored under Per
+        feature — Omnia's default included — outranks it.
+
+        Args:
+            section: The feature's raw ``features.toml`` section, unvalidated.
+            active: Omnia's default provider per kind on this machine (``"text"``,
+                ``"image"``, ``"stt"``), for an old setting that left the provider to it.
+
+        Returns:
+            ``{kind: AIChoice}`` for each kind the old setting decided; ``{}`` by default.
         """
         return {}

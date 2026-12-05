@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.registry import FEATURE_REGISTRY
+from omnia.core.registry import COMPONENT_REGISTRY
 from omnia.plugins.samples.sample_library.features import registry
 from omnia.plugins.samples.sample_library.features.registry import (
     register_sample_feature,
@@ -47,7 +47,7 @@ class TestRegister:
             register_sample_feature("mine")(Two)
 
     def test_a_plugins_id_is_refused(self, empty, monkeypatch):
-        monkeypatch.setitem(FEATURE_REGISTRY, "taken", object)
+        monkeypatch.setitem(COMPONENT_REGISTRY, "taken", object)
         with pytest.raises(ValueError, match="plugin"):
             register_sample_feature("taken")(Echo)
 
@@ -61,6 +61,6 @@ class TestTheShippedRegistry:
     def test_no_sample_feature_shares_an_id_with_a_plugin(self):
         import omnia.plugins  # noqa: F401 - registers every plugin and sample feature
 
-        shared = set(registered_sample_features()) & set(FEATURE_REGISTRY)
+        shared = set(registered_sample_features()) & set(COMPONENT_REGISTRY)
         assert shared == set()
         assert "thread_view" in registered_sample_features()

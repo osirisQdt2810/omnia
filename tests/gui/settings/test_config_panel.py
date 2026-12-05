@@ -222,9 +222,9 @@ class TestAgainstTheRealPlugins:
     @pytest.fixture(scope="class")
     def plugins(self):
         import omnia.plugins  # noqa: F401 - the import runs every @register
-        from omnia.core.registry import FEATURE_REGISTRY
+        from omnia.core.registry import COMPONENT_REGISTRY
 
-        return [cls() for cls in FEATURE_REGISTRY.values()]
+        return [cls() for cls in COMPONENT_REGISTRY.values()]
 
     def test_each_one_renders_with_controls_the_page_knows(self, plugins):
         for plugin in plugins:
@@ -407,9 +407,9 @@ class TestASliderHasToBePickable:
     def test_every_shipped_slider_is_actually_pickable(self):
         # The rule exists for the real settings, so it is asserted against them.
         import omnia.plugins  # noqa: F401
-        from omnia.core.registry import FEATURE_REGISTRY
+        from omnia.core.registry import COMPONENT_REGISTRY
 
-        for plugin in (cls() for cls in FEATURE_REGISTRY.values()):
+        for plugin in (cls() for cls in COMPONENT_REGISTRY.values()):
             for field in plugin.config_schema():
                 if control_for(field) != "slider":
                     continue
@@ -439,9 +439,9 @@ class TestOptionsThatDependOnSettings:
 
     def test_phrase_checks_model_is_chosen_under_per_feature_now(self):
         import omnia.plugins  # noqa: F401
-        from omnia.core.registry import FEATURE_REGISTRY
+        from omnia.core.registry import COMPONENT_REGISTRY
 
-        plugin = FEATURE_REGISTRY["phrase_check"]()
+        plugin = COMPONENT_REGISTRY["phrase_check"]()
 
         assert "model" not in {f.key for f in plugin.config_schema(self._Repo())}
         assert "model" not in {f.key for f in plugin.config_schema()}
@@ -449,9 +449,9 @@ class TestOptionsThatDependOnSettings:
     def test_the_base_implementation_ignores_the_repo(self):
         # Every plugin takes the argument and has no use for it.
         import omnia.plugins  # noqa: F401
-        from omnia.core.registry import FEATURE_REGISTRY
+        from omnia.core.registry import COMPONENT_REGISTRY
 
-        for plugin in (cls() for cls in FEATURE_REGISTRY.values()):
+        for plugin in (cls() for cls in COMPONENT_REGISTRY.values()):
             assert (
                 plugin.config_schema(self._Repo()) == plugin.config_schema()
             ), plugin.id

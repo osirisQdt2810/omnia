@@ -5,6 +5,7 @@ from __future__ import annotations
 from omnia.core.assistant.knowledge import FactSheet, LiveFacts
 from omnia.core.providers.presets import AINeed
 from omnia.core.reviewer.ease_pipeline import GraderSlot
+from omnia.core.sections import SectionSetting
 
 
 class _AutoFlip:
@@ -13,8 +14,6 @@ class _AutoFlip:
     description = "Auto-advance question -> answer -> grade."
     guide = "auto-flip"
     ai_needs = ()
-    always_on = False
-    settings_section = False
 
 
 class _Smart:
@@ -23,18 +22,14 @@ class _Smart:
     description = "Generate fields."
     guide = "smart-notes"
     ai_needs = (AINeed("text"), AINeed("image"))
-    always_on = False
-    settings_section = False
 
 
-class _Status:
+class _Status(SectionSetting):
     name = "Grading Status"
     group = "Grading"
     description = "Say which features change the grade."
     guide = "grading-status"
     ai_needs = ()
-    always_on = True
-    settings_section = True
 
 
 _REGISTRY = {"auto_flip": _AutoFlip, "smart_notes": _Smart, "grading_status": _Status}

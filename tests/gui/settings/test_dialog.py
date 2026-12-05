@@ -19,6 +19,7 @@ from omnia.core.plugin import FeaturePlugin  # noqa: E402
 from omnia.gui.embedded import EmbeddedFrames  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
+from tests.conftest import FakeHost  # noqa: E402
 
 
 class _Fields(FeaturePlugin):
@@ -74,8 +75,8 @@ def profile(monkeypatch) -> dict:
 @pytest.fixture
 def dialog(monkeypatch):
     window = SettingsDialog.__new__(SettingsDialog)
-    window._manager = types.SimpleNamespace(
-        plugins=lambda: [_Fields(), _Window()],
+    window._manager = FakeHost(
+        lambda: [_Fields(), _Window()],
         config=_Repo(),
         is_active=lambda _id: True,
         provider_view=lambda _id: None,
@@ -161,9 +162,7 @@ class TestTheWindow:
 
         monkeypatch.setattr(settings_dialog.WebDialog, "__init__", _web_dialog)
         monkeypatch.setattr(SettingsDialog, "_render", lambda self, view="": "")
-        manager = types.SimpleNamespace(
-            plugins=lambda: [], config=_Repo(), is_active=lambda _id: True
-        )
+        manager = FakeHost(lambda: [], config=_Repo(), is_active=lambda _id: True)
 
         SettingsDialog(manager)
 
@@ -179,8 +178,8 @@ class TestTheWindow:
         monkeypatch.setattr(
             SettingsDialog, "_render", lambda self, view="": rendered.append(view) or ""
         )
-        manager = types.SimpleNamespace(
-            plugins=lambda: [_Fields()], config=_Repo(), is_active=lambda _id: True
+        manager = FakeHost(
+            lambda: [_Fields()], config=_Repo(), is_active=lambda _id: True
         )
 
         window = SettingsDialog(manager)
@@ -317,8 +316,8 @@ def saving(monkeypatch):
     window = SettingsDialog.__new__(SettingsDialog)
     repo = _Written({"auto_flip": {"delay": 5.0}})
     reloaded: list = []
-    window._manager = types.SimpleNamespace(
-        plugins=lambda: [_Fields()],
+    window._manager = FakeHost(
+        lambda: [_Fields()],
         config=repo,
         is_active=lambda _id: True,
         reload=reloaded.append,

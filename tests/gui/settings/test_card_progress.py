@@ -28,6 +28,9 @@ class _Manager:
     def plugins(self):
         return self._plugins
 
+    def components(self):
+        return self._plugins
+
 
 @pytest.fixture
 def dialog():

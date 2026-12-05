@@ -12,16 +12,16 @@ import types
 
 from omnia.core import anki_compat
 from omnia.core.reviewer.ease_pipeline import EasePipeline
-from omnia.plugins.grading.settings.display_interval import DisplayIntervalPlugin
+from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
 from omnia.plugins.grading.settings.display_interval.logic import format_interval
 from tests.conftest import FakeCard
 
 
 def _plugin_with_ctx(
     ease: EasePipeline, text_color: str = "#c62828"
-) -> DisplayIntervalPlugin:
+) -> DisplayIntervalSetting:
     """A plugin whose ``_ctx`` exposes just the ease pipeline + a ``text_color`` setting."""
-    plugin = DisplayIntervalPlugin()
+    plugin = DisplayIntervalSetting()
     plugin._ctx = types.SimpleNamespace(
         ease=ease, settings=types.SimpleNamespace(text_color=text_color)
     )
@@ -60,7 +60,7 @@ class TestARedrawForAGradeThatLandsLate:
             ease=EasePipeline(),
             settings=types.SimpleNamespace(text_color="#c62828", show_interval=True),
         )
-        plugin = DisplayIntervalPlugin()
+        plugin = DisplayIntervalSetting()
         monkeypatch.setattr(plugin, "_refresh", lambda: redraws.append(1))
 
         plugin.on_enable(ctx)
@@ -215,7 +215,7 @@ class TestEnableDisable:
         )
 
     def test_enable_subscribes_both_hooks(self, gui_hooks):
-        DisplayIntervalPlugin().on_enable(self._ctx())
+        DisplayIntervalSetting().on_enable(self._ctx())
         assert gui_hooks.reviewer_did_show_question.count() == 1
         assert gui_hooks.reviewer_did_show_answer.count() == 1
 
@@ -224,7 +224,7 @@ class TestEnableDisable:
     ):
         # It is always on (ADR-041): "off" is its setting, so enabling it must do nothing.
         redraws: list = []
-        plugin = DisplayIntervalPlugin()
+        plugin = DisplayIntervalSetting()
         monkeypatch.setattr(plugin, "_refresh", lambda: redraws.append(1))
         ctx = self._ctx(shown=False)
 
@@ -238,7 +238,7 @@ class TestEnableDisable:
 
     def test_disabling_a_hidden_one_is_harmless(self, gui_hooks, monkeypatch):
         monkeypatch.setattr(anki_compat, "reviewer_bottom_eval", lambda _js: None)
-        plugin = DisplayIntervalPlugin()
+        plugin = DisplayIntervalSetting()
         ctx = self._ctx(shown=False)
         plugin.on_enable(ctx)
 
@@ -250,7 +250,7 @@ class TestEnableDisable:
         evals: list[str] = []
         monkeypatch.setattr(anki_compat, "reviewer_bottom_eval", evals.append)
 
-        plugin = DisplayIntervalPlugin()
+        plugin = DisplayIntervalSetting()
         ctx = self._ctx()
         plugin.on_enable(ctx)
         plugin.on_disable(ctx)
@@ -281,7 +281,7 @@ class TestTemplatesHearTheCorrection:
         monkeypatch.setattr(anki_compat, "current_card", lambda: FakeCard(id=1, ivl=6))
         monkeypatch.setattr(anki_compat, "reviewer_bottom_eval", lambda _js: None)
         ease.add_transformer("typed", lambda card, e: staged.get("ease"), priority=100)
-        plugin = DisplayIntervalPlugin()
+        plugin = DisplayIntervalSetting()
         plugin._ctx = _t.SimpleNamespace(
             ease=ease,
             settings=_t.SimpleNamespace(
@@ -387,7 +387,7 @@ class TestTemplateExpose:
             monkeypatch.setattr(
                 anki_compat, "next_interval_seconds", lambda card, e: seconds
             )
-        plugin = DisplayIntervalPlugin()
+        plugin = DisplayIntervalSetting()
         plugin._ctx = _t.SimpleNamespace(
             ease=ease,
             settings=_t.SimpleNamespace(
@@ -463,7 +463,7 @@ class TestTemplateExpose:
     def test_enable_subscribes_card_will_show(self, gui_hooks):
         import types as _t
 
-        plugin = DisplayIntervalPlugin()
+        plugin = DisplayIntervalSetting()
         ctx = _t.SimpleNamespace(
             ease=EasePipeline(),
             settings=_t.SimpleNamespace(

@@ -24,12 +24,13 @@ from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
 from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
 from omnia.plugins.grading.settings.display_interval import (  # noqa: E402
-    DisplayIntervalPlugin,
+    DisplayIntervalSetting,
 )
 from omnia.plugins.grading.settings.grading_status import (  # noqa: E402
-    GradingStatusPlugin,
+    GradingStatusSetting,
 )
 from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin  # noqa: E402
+from tests.conftest import FakeHost  # noqa: E402
 
 
 class _Page(EmbeddedPage):
@@ -80,13 +81,13 @@ def dialog(repo, profile):
     _Page.built = 0
     reloaded: list[str] = []
     window = SettingsDialog.__new__(SettingsDialog)
-    window._manager = types.SimpleNamespace(
-        config=repo,
-        plugins=lambda: [
+    window._manager = FakeHost(
+        lambda: [
             TypedAccuracyPlugin(),
-            GradingStatusPlugin(),
-            DisplayIntervalPlugin(),
+            GradingStatusSetting(),
+            DisplayIntervalSetting(),
         ],
+        config=repo,
         reload=reloaded.append,
         provider_view=lambda _id: None,
     )
@@ -352,7 +353,7 @@ class TestAFeatureDrawnInItsPane:
     @pytest.fixture
     def window(self, dialog, monkeypatch):
         state = {"active": True}
-        dialog._manager.plugins = lambda: [_Cultivation()]
+        dialog._manager.components = lambda: [_Cultivation()]
         dialog._manager.is_active = lambda _id: state["active"]
         dialog._manager.set_enabled = lambda _id, on: state.update(active=on) or on
         import omnia.gui.cultivation.page as cultivation_page
@@ -418,7 +419,7 @@ class TestAFeatureDrawnInItsPane:
     def test_a_page_that_sets_its_feature_up_stays_when_it_is_switched_off(
         self, window, profile
     ):
-        window._manager.plugins = lambda: [_Cultivation(), _SmartNotes()]
+        window._manager.components = lambda: [_Cultivation(), _SmartNotes()]
         window._frames = EmbeddedFrames(
             {"smart_notes": lambda host: _Page(host)},
             eval_js=window.eval_js,

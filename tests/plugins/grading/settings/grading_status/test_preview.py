@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from omnia.core import i18n
-from omnia.plugins.grading.settings.grading_status import GradingStatusPlugin
+from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
 
 
 def _preview(**values) -> dict:
-    return GradingStatusPlugin().settings_preview(values, {})
+    return GradingStatusSetting().settings_preview(values, {})
 
 
 class TestThePreview:

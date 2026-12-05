@@ -30,7 +30,7 @@ from omnia.plugins.general.word_lookup import (
     STATE_NO_RULE,
     STATE_UNAVAILABLE,
     RegenerationGateway,
-    WordLookupPlugin,
+    WordLookupFacility,
 )
 from omnia.plugins.general.word_lookup.config import WEB_CLIPPER, WordLookupSettings
 from omnia.plugins.general.word_lookup.service import (
@@ -154,7 +154,7 @@ def plugin(monkeypatch):
     monkeypatch.setattr(anki_compat, "find_note_ids", lambda query: [_NOTE_ID])
     monkeypatch.setattr(anki_compat, "get_note", lambda nid: note)
     monkeypatch.setattr(anki_compat, "get_note_or_none", lambda nid: note)
-    instance = WordLookupPlugin()
+    instance = WordLookupFacility()
     instance._ctx = SimpleNamespace(settings=WordLookupSettings())
     return instance
 
@@ -535,7 +535,7 @@ class TestSettingsAreReadPerRequest:
         """A plugin wired as ``PluginManager`` wires one: a snapshot PLUS the live repo."""
         monkeypatch.setattr(anki_compat, "find_note_ids", lambda query: [_NOTE_ID])
         monkeypatch.setattr(anki_compat, "get_note", lambda nid: FakeNote(_FIELDS))
-        instance = WordLookupPlugin()
+        instance = WordLookupFacility()
         instance._ctx = SimpleNamespace(
             settings=config_repo.feature_settings("word_lookup"),
             config=config_repo,
@@ -571,7 +571,7 @@ class TestSettingsAreReadPerRequest:
 
         monkeypatch.setattr(anki_compat, "find_note_ids", lambda query: [_NOTE_ID])
         monkeypatch.setattr(anki_compat, "get_note", lambda nid: FakeNote(_FIELDS))
-        instance = WordLookupPlugin()
+        instance = WordLookupFacility()
         instance._ctx = SimpleNamespace(
             settings=_profile_settings(["Audio"]),
             config=SimpleNamespace(feature_settings=explode),

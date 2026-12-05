@@ -143,7 +143,7 @@ class ConfigRepository:
         ``core``) is what lets this stay coupling-clean: ``core/config`` never imports
         ``plugins/*``.
 
-        A plugin's :attr:`~omnia.core.plugin.FeaturePlugin.switch_setting` that is not stored
+        A section setting's :attr:`~omnia.core.sections.SectionSetting.switch_setting` that is not stored
         yet reads the plugin's old stored ``enabled`` flag. Done here, at the one read, so the
         running plugin and the settings panel that shows the value cannot disagree; nothing is
         written.
@@ -238,12 +238,16 @@ class ConfigRepository:
         costs only the translation, never the generation: the feature follows what is stored,
         or Omnia's default, and the failure is logged the first time only.
         """
-        plugin_cls = get_registered().get(plugin_id)
-        if plugin_cls is None:
+        # Only a feature has an older AI setting to translate (``FeaturePlugin``); any other
+        # component, or an unknown id, has none.
+        legacy_ai_choices = getattr(
+            get_registered().get(plugin_id), "legacy_ai_choices", None
+        )
+        if legacy_ai_choices is None:
             return AIPreset()
         section = self._merged.get(plugin_id)
         try:
-            returned = plugin_cls.legacy_ai_choices(
+            returned = legacy_ai_choices(
                 MappingProxyType(section if isinstance(section, dict) else {}),
                 self._active_providers(),
             )

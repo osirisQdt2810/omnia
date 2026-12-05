@@ -196,12 +196,12 @@ def _registry_terms() -> list[str]:
     terms: list[str] = []
     try:
         import omnia.plugins  # noqa: F401  (registration side effect)
-        from omnia.core.registry import FEATURE_REGISTRY
+        from omnia.core.registry import COMPONENT_REGISTRY
         from omnia.plugins.samples.sample_library.features import (
             SAMPLE_FEATURE_REGISTRY,
         )
 
-        terms += [cls.name for cls in FEATURE_REGISTRY.values() if cls.name]
+        terms += [cls.name for cls in COMPONENT_REGISTRY.values() if cls.name]
         terms += [cls.name for cls in SAMPLE_FEATURE_REGISTRY.values() if cls.name]
     except (
         Exception
@@ -1295,9 +1295,9 @@ class RegistryScanner:
 
     def scan(self) -> Inventory:
         import omnia.plugins  # noqa: F401  (registration side effect)
-        from omnia.core.registry import FEATURE_REGISTRY
+        from omnia.core.registry import COMPONENT_REGISTRY
 
-        for plugin_cls in FEATURE_REGISTRY.values():
+        for plugin_cls in COMPONENT_REGISTRY.values():
             self._plugin(plugin_cls)
         self._sample_features()
         self._settings_tables()

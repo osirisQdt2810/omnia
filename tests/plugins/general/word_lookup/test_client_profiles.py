@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from omnia.core import anki_compat
-from omnia.plugins.general.word_lookup import WordLookupPlugin
+from omnia.plugins.general.word_lookup import WordLookupFacility
 from omnia.plugins.general.word_lookup.config import (
     CLIENT_KEYS,
     DESKTOP_CLIPPER,
@@ -155,7 +155,7 @@ class TestALookupIsServedItsClientsProfile:
     def plugin(self, monkeypatch):
         monkeypatch.setattr(anki_compat, "find_note_ids", lambda query: [1])
         monkeypatch.setattr(anki_compat, "get_note", lambda nid: _FakeNote())
-        instance = WordLookupPlugin()
+        instance = WordLookupFacility()
         instance._ctx = SimpleNamespace(
             settings=WordLookupSettings.parse_obj(
                 {

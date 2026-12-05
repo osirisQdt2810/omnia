@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import omnia.plugins  # noqa: F401  (runs every @register so the registry is populated)
 from omnia.core.plugin import FeaturePlugin
-from omnia.core.registry import FEATURE_REGISTRY
+from omnia.core.registry import COMPONENT_REGISTRY, registered_features
+from omnia.core.sections import SectionSetting
 from omnia.gui.settings.categories import (
     CATEGORY_STYLES,
     DEFAULT_CATEGORY_STYLE,
@@ -31,7 +32,7 @@ class TestCategoryStyles:
     def test_every_plugin_group_has_a_style(self):
         # A plugin may declare any group; an unlisted one still renders (via the default), but
         # a group we actually ship should have been given real art.
-        groups = {plugin.group for plugin in FEATURE_REGISTRY.values()}
+        groups = {plugin.group for plugin in COMPONENT_REGISTRY.values()}
         assert groups - set(CATEGORY_STYLES) == set()
 
     def test_unknown_group_returns_default_style(self):
@@ -53,7 +54,7 @@ class TestCategoryStyles:
     def test_styles_name_no_feature(self):
         # ADR-011/012: shared settings UI describes a CATEGORY, never a particular feature.
         # A blurb that names one goes stale the moment that plugin moves group or is removed.
-        ids = set(FEATURE_REGISTRY)
+        ids = set(COMPONENT_REGISTRY)
         names = {plugin_id.replace("_", " ") for plugin_id in ids}
         styles = {**CATEGORY_STYLES, "<default>": DEFAULT_CATEGORY_STYLE}
         for name, style in styles.items():
@@ -73,7 +74,7 @@ class TestOneNameOneMeaning:
     def test_no_plugin_still_declares_that_group(self):
         # A plugin declaring it would render — with the default style, sorted last — which is
         # the quiet way the name could come back.
-        groups = {plugin.group for plugin in FEATURE_REGISTRY.values()}
+        groups = {plugin.group for plugin in COMPONENT_REGISTRY.values()}
         assert "Integrations" not in groups
 
 
@@ -82,19 +83,21 @@ class TestFeatureStyles:
 
     def test_every_key_is_a_registered_plugin(self):
         # Keyed by plugin id: a typo, or a plugin that moved, would leave a style nothing wears.
-        assert set(FEATURE_STYLES) <= set(FEATURE_REGISTRY), sorted(
-            set(FEATURE_STYLES) - set(FEATURE_REGISTRY)
+        assert set(FEATURE_STYLES) <= set(COMPONENT_REGISTRY), sorted(
+            set(FEATURE_STYLES) - set(COMPONENT_REGISTRY)
         )
 
     def test_every_feature_the_sidebar_lists_has_one(self):
-        listed = {pid for pid, cls in FEATURE_REGISTRY.items() if not cls.always_on}
+        listed = set(registered_features())
 
         assert listed <= set(FEATURE_STYLES), sorted(listed - set(FEATURE_STYLES))
 
     def test_every_tab_of_a_settings_window_has_one(self):
         # A section wears its hue on its tab and its preview (ADR-041's window).
         sections = {
-            pid for pid, cls in FEATURE_REGISTRY.items() if cls.settings_section
+            pid
+            for pid, cls in COMPONENT_REGISTRY.items()
+            if issubclass(cls, SectionSetting)
         }
 
         assert sections <= set(FEATURE_STYLES), sorted(sections - set(FEATURE_STYLES))

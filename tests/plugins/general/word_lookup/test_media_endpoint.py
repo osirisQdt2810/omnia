@@ -166,7 +166,7 @@ class TestWithoutAMediaFolder:
     ) -> None:
         """`None` is the shape tests inject; `""` is the shape PRODUCTION returns.
 
-        `WordLookupPlugin._media_dir` answers "" when there is no collection, and every failure
+        `WordLookupFacility._media_dir` answers "" when there is no collection, and every failure
         inside it funnels into that same "". Guarding on the callable rather than on its result
         let `Path("").resolve()` become the process's working directory, so a bare name served
         whatever happened to sit next to Anki -- a loopback file reader over a directory nobody

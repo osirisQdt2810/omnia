@@ -1,57 +1,76 @@
-"""Which categories have settings sections, and what each of their tabs holds (ADR-041).
+"""Which categories have settings tabs, and what each of their tabs holds (ADR-041, ADR-063).
 
-Decided from the registered plugins alone — a plugin says it is a settings section, and its
-``group`` says whose — so a new section needs no table here. Pure: no ``aqt``/``anki``.
+Decided from the registered sections alone — a ``Section`` (``core/sections``) names its
+settings in tab order, and each is a hosted ``SectionSetting`` — so a new tab needs no table
+here. Pure: no ``aqt``/``anki``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import tr
+from omnia.core.logging import get_logger
 from omnia.gui.settings.categories import feature_style
 from omnia.gui.settings.config_panel import ShortcutDescriber, panel_payload
 from omnia.gui.settings.page.entries import SectionTab
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.config import ConfigRepository
-    from omnia.core.plugin import FeaturePlugin
+    from omnia.core.plugin import Component
+    from omnia.core.sections import Section
     from omnia.gui.settings.controls.model_choices import ModelChoices
+
+logger = get_logger()
 
 
 @dataclass(frozen=True)
 class CategorySettings:
-    """The settings sections of every category, by group name, each in tab order.
+    """The settings tabs of every category, by group name, each in tab order.
 
     Attributes:
-        sections: ``{group name: (plugin, …)}``, the plugins of that group marked
-            ``settings_section``, ordered as the group's cards are (``order``, then name).
+        sections: ``{group name: (setting, …)}``, the hosted section settings each section
+            names, in the order it names them.
     """
 
-    sections: Mapping[str, tuple[FeaturePlugin, ...]]
+    sections: Mapping[str, tuple[Component, ...]]
 
     @classmethod
-    def of(cls, plugins: Iterable[FeaturePlugin]) -> CategorySettings:
-        """The sections among ``plugins``."""
-        by_group: dict[str, list[FeaturePlugin]] = {}
-        for plugin in plugins:
-            if plugin.settings_section:
-                by_group.setdefault(plugin.group, []).append(plugin)
-        return cls(
-            {
-                group: tuple(sorted(found, key=lambda p: (p.order, p.name)))
-                for group, found in by_group.items()
-            }
-        )
+    def of(
+        cls,
+        sections: Mapping[str, type[Section]],
+        components: Mapping[str, Component],
+    ) -> CategorySettings:
+        """The tabs ``sections`` declare, as the hosted ``components`` (by id) they name.
+
+        An id with no hosted component (its module failed to import) is logged and left out:
+        the other tabs still draw.
+        """
+        found: dict[str, tuple[Component, ...]] = {}
+        for group, section in sections.items():
+            tabs = []
+            for setting_id in section.settings:
+                component = components.get(setting_id)
+                if component is None:
+                    logger.warning(
+                        "settings: section %s names %s, which is not hosted",
+                        group,
+                        setting_id,
+                    )
+                    continue
+                tabs.append(component)
+            if tabs:
+                found[group] = tuple(tabs)
+        return cls(found)
 
     def categories(self) -> frozenset[str]:
         """The groups whose category has settings sections."""
         return frozenset(self.sections)
 
     def section_tabs(
-        self, has_guide: Callable[[FeaturePlugin], bool] = lambda _plugin: False
+        self, has_guide: Callable[[Component], bool] = lambda _plugin: False
     ) -> dict[str, tuple[SectionTab, ...]]:
         """Every category's tabs as the settings page draws them, in tab order.
 
@@ -72,13 +91,13 @@ class CategorySettings:
             for group, plugins in self.sections.items()
         }
 
-    def tabs(self, category: str) -> tuple[FeaturePlugin, ...]:
+    def tabs(self, category: str) -> tuple[Component, ...]:
         """``category``'s sections in tab order; none for a category without any."""
         return self.sections.get(category, ())
 
     @staticmethod
     def tab_payload(
-        plugin: FeaturePlugin,
+        plugin: Component,
         values: dict[str, Any],
         *,
         repo: Optional[ConfigRepository] = None,

@@ -13,7 +13,8 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
     import tomli as tomllib  # type: ignore[no-redef]
 
 from omnia.core.config import ConfigLoader, ConfigRepository
-from omnia.plugins.grading.settings.display_interval import DisplayIntervalPlugin
+from omnia.core.sections import SectionSetting
+from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
 from omnia.plugins.grading.settings.display_interval.config import (
     DisplayIntervalSettings,
 )
@@ -34,10 +35,10 @@ def _shown(config_dir) -> bool:
 
 class TestItIsASetting:
     def test_it_is_a_tab_of_the_grading_window_not_a_card(self):
-        assert DisplayIntervalPlugin.always_on is True
-        assert DisplayIntervalPlugin.settings_section is True
-        assert DisplayIntervalPlugin.group == "Grading"
-        assert DisplayIntervalPlugin.switch_setting == "show_interval"
+        assert issubclass(DisplayIntervalSetting, SectionSetting)
+        assert not DisplayIntervalSetting.switchable
+        assert DisplayIntervalSetting.group == "Grading"
+        assert DisplayIntervalSetting.switch_setting == "show_interval"
 
     def test_its_switch_is_off_unless_something_says_otherwise(self):
         assert DisplayIntervalSettings().show_interval is False
@@ -89,7 +90,7 @@ class TestItRunsWhateverTheOldSwitchSays:
         from omnia.core.plugin import AddonPaths
 
         monkeypatch.setattr(
-            registry, "FEATURE_REGISTRY", {"display_interval": DisplayIntervalPlugin}
+            registry, "COMPONENT_REGISTRY", {"display_interval": DisplayIntervalSetting}
         )
         manager = PluginManager(
             ConfigRepository(ConfigLoader(config_dir)),

@@ -37,7 +37,7 @@ import omnia.gui.grading_status as _gs_gui
 from omnia.core import anki_compat
 from omnia.core.i18n import Text, tr
 from omnia.core.logging import get_logger
-from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.plugin import PluginContext
 from omnia.core.registry import get_registered, register
 from omnia.core.reviewer.bottom_bar import (
     BAR_PLACEMENTS,
@@ -54,6 +54,7 @@ from omnia.core.reviewer.ease_pipeline import (
     GraderStatus,
 )
 from omnia.core.reviewer.web_injector import WebAsset
+from omnia.core.sections import SectionSetting
 from omnia.gui.assets import read_asset
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
 from omnia.plugins.grading.settings.grading_status.logic import (
@@ -108,7 +109,7 @@ def render_js(payload: dict[str, Any]) -> str:
 
 
 @register("grading_status")
-class GradingStatusPlugin(FeaturePlugin):
+class GradingStatusSetting(SectionSetting):
     """Shows which features will change the grade of the card on screen, and why."""
 
     name = "Grading Status"
@@ -119,47 +120,6 @@ class GradingStatusPlugin(FeaturePlugin):
         "vì sao.",
     )
     group = "Grading"
-    tooltip = Text(
-        "**What it is**\n"
-        "- A small label in Anki's bottom bar, right after Edit, that names the "
-        "features able to change this card's grade.\n"
-        "\n"
-        "**What it does on your cards**\n"
-        "- Question side: the active graders, e.g. ⚖ Typing · Overdue · Auto-flip Good.\n"
-        "- Answer side: the grade the card is about to get and who decides it, "
-        "e.g. → Hard by Overdue Guard.\n"
-        "- Hover it for each feature's state and reason, and the previous card's "
-        "outcome; click it to keep them open.\n"
-        "- Features that are switched off are not listed; with none on, no label.\n"
-        "\n"
-        "**Example**\n"
-        "- A card 12 days late on a 10-day interval, Auto Flip on: the label reads "
-        "→ Hard by Overdue Guard, and the panel says why.\n"
-        "\n"
-        "**Tips**\n"
-        "- Move it to a corner of the card, show only the icon, or hide it in Grading "
-        "→ Settings → Grading Status.\n",
-        "**Đây là gì**\n"
-        "- Một nhãn nhỏ trong thanh dưới cùng của Anki, ngay sau nút Edit, nêu tên các "
-        "tính năng có thể đổi điểm của thẻ này.\n"
-        "\n"
-        "**Tác dụng trên thẻ của bạn**\n"
-        "- Mặt câu hỏi: các bộ chấm đang hoạt động, ví dụ ⚖ Gõ · Quá hạn · Tự lật Good.\n"
-        "- Mặt đáp án: điểm thẻ sắp nhận và ai quyết định, ví dụ → Hard do Overdue "
-        "Guard.\n"
-        "- Rê chuột lên nhãn để xem trạng thái và lý do của từng tính năng, cùng kết quả "
-        "của thẻ trước; bấm vào để giữ chúng mở.\n"
-        "- Tính năng đang tắt không được liệt kê; không bật tính năng nào thì không có "
-        "nhãn.\n"
-        "\n"
-        "**Ví dụ**\n"
-        "- Một thẻ trễ 12 ngày với interval 10 ngày, Auto Flip đang bật: nhãn ghi "
-        "→ Hard do Overdue Guard, và bảng chi tiết nói vì sao.\n"
-        "\n"
-        "**Mẹo**\n"
-        "- Chuyển nhãn sang một góc của thẻ, chỉ hiện biểu tượng, hoặc ẩn nhãn trong "
-        "Chấm điểm → Cài đặt → Grading Status.\n",
-    )
     usage = Text(
         "Keep it on and review: the label after Edit in the bottom bar names the "
         "features that will change the grade; hover it for why.",
@@ -170,11 +130,9 @@ class GradingStatusPlugin(FeaturePlugin):
     order = 50
     # No card and no switch: the label explains how the grading features combine, so it is
     # not one of them to turn on. Hiding it is a setting (``show_label``), which inherits the
-    # switch an earlier build stored.
-    always_on = True
+    # switch an earlier build stored. A tab of Grading's settings window (ADR-041), beside
+    # Display Interval.
     switch_setting = "show_label"
-    # A tab of Grading's settings window (ADR-041), beside Display Interval.
-    settings_section = True
     config_model = GradingStatusSettings
 
     def __init__(self) -> None:

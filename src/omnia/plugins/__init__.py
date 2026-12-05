@@ -24,16 +24,16 @@ from __future__ import annotations
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
 from omnia.plugins.progress.cultivation import CultivationPlugin
-from omnia.plugins.grading.settings.display_interval import DisplayIntervalPlugin
-from omnia.plugins.grading.settings.grading_status import GradingStatusPlugin
+from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
+from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
 from omnia.plugins.editing.note_maintenance import NoteMaintenancePlugin
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin
-from omnia.plugins.samples.sample_library import SampleLibraryPlugin
+from omnia.plugins.samples.sample_library import SampleLibraryFacility
 from omnia.plugins.smart_notes import SmartNotesPlugin
 from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
-from omnia.plugins.general.word_lookup import WordLookupPlugin
+from omnia.plugins.general.word_lookup import WordLookupFacility
 from omnia.plugins.reviewing.word_mastery import WordMasteryPlugin
 
 # isort: on

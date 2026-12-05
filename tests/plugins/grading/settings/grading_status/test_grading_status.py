@@ -25,7 +25,7 @@ from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
 from omnia.plugins.grading.settings.grading_status import (
     _CLEAR_JS,
     _REMOVE_JS,
-    GradingStatusPlugin,
+    GradingStatusSetting,
     render_js,
 )
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
@@ -282,7 +282,7 @@ def seams(overdue):
     guard = OverdueGuardPlugin()
     guard_ctx = _ctx("overdue_guard", OverdueGuardSettings(), ease, web, bar)
     guard.on_enable(guard_ctx)
-    status = GradingStatusPlugin()
+    status = GradingStatusSetting()
     status_ctx = _ctx("grading_status", GradingStatusSettings(), ease, web, bar)
     status.on_enable(status_ctx)
     return types.SimpleNamespace(
@@ -306,16 +306,16 @@ def _drawn(web: WebInjector, side: str, card) -> dict:
 class TestGradingStatusPlugin:
     def test_is_always_on_with_no_card_in_the_grading_category(self):
         # It explains how the grading features combine; it is not one of them to turn on.
-        from omnia.core.manager import group_plugins
-        from omnia.core.registry import get_registered
+        from omnia.core.registry import get_registered, registered_features
+        from omnia.core.sections import SectionSetting
 
         cls = get_registered()["grading_status"]
-        assert cls is GradingStatusPlugin
-        assert cls.always_on is True
+        assert cls is GradingStatusSetting
+        assert issubclass(cls, SectionSetting)
+        assert "grading_status" not in registered_features()
         assert cls.group == "Grading"  # where its settings button sits
         assert cls.switch_setting == "show_label"
         assert "show_label" in GradingStatusSettings.__fields__
-        assert group_plugins([cls()]) == []
 
     def test_the_label_is_shown_by_default(self):
         assert GradingStatusSettings().show_label is True
@@ -328,7 +328,7 @@ class TestGradingStatusPlugin:
         ease, web = EasePipeline(), WebInjector()
         ease.add_describer("auto_flip", lambda card: _FLIP)
         settings = GradingStatusSettings(show_label=False)
-        GradingStatusPlugin().on_enable(_ctx("grading_status", settings, ease, web))
+        GradingStatusSetting().on_enable(_ctx("grading_status", settings, ease, web))
 
         assert web.collect_js("question") == ""
         assert web._dynamic_js("question", _card()) == ""
@@ -341,7 +341,7 @@ class TestGradingStatusPlugin:
         monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
         ease, web = EasePipeline(), WebInjector()
         ctx = _ctx("grading_status", GradingStatusSettings(show_label=False), ease, web)
-        plugin = GradingStatusPlugin()
+        plugin = GradingStatusSetting()
         plugin.on_enable(ctx)
 
         plugin.on_disable(ctx)
@@ -454,7 +454,7 @@ class TestGradingStatusPlugin:
         ease, web = EasePipeline(), WebInjector()
         ease.add_describer("auto_flip", lambda card: _FLIP)
         settings = GradingStatusSettings(position="bottom_left", compact=True)
-        GradingStatusPlugin().on_enable(_ctx("grading_status", settings, ease, web))
+        GradingStatusSetting().on_enable(_ctx("grading_status", settings, ease, web))
         payload = _drawn(web, "question", _card())
         assert (payload["position"], payload["compact"]) == ("bottom_left", True)
 
@@ -492,7 +492,7 @@ class TestInTheBottomBar:
         ease, web = EasePipeline(), WebInjector()
         ease.add_describer("auto_flip", lambda card: _FLIP)
         ctx = _ctx("grading_status", GradingStatusSettings(compact=True), ease, web)
-        GradingStatusPlugin().on_enable(ctx)
+        GradingStatusSetting().on_enable(ctx)
         _drawn(web, "question", _card())
         assert ctx.bar.specs()[0]["label"] == ""
 
@@ -518,7 +518,7 @@ class TestInTheBottomBar:
         ctx = _ctx(
             "grading_status", GradingStatusSettings(position="top_left"), ease, web
         )
-        GradingStatusPlugin().on_enable(ctx)
+        GradingStatusSetting().on_enable(ctx)
         assert _drawn(web, "question", _card())["position"] == "top_left"
         assert ctx.bar.specs() == []
 
@@ -634,12 +634,12 @@ def only_grading_status():
     """A registry holding Grading Status alone, so a real manager starts nothing else."""
     from omnia.core import registry
 
-    snapshot = dict(registry.FEATURE_REGISTRY)
-    registry.FEATURE_REGISTRY.clear()
-    registry.FEATURE_REGISTRY["grading_status"] = GradingStatusPlugin
+    snapshot = dict(registry.COMPONENT_REGISTRY)
+    registry.COMPONENT_REGISTRY.clear()
+    registry.COMPONENT_REGISTRY["grading_status"] = GradingStatusSetting
     yield
-    registry.FEATURE_REGISTRY.clear()
-    registry.FEATURE_REGISTRY.update(snapshot)
+    registry.COMPONENT_REGISTRY.clear()
+    registry.COMPONENT_REGISTRY.update(snapshot)
 
 
 class TestTheSwitchItUsedToHave:

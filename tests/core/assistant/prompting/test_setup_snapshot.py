@@ -25,7 +25,6 @@ _PRIVATE = (
 
 class _Fake:
     name = "Fake Feature"
-    always_on = False
 
     def config_schema(self, _repo=None):
         return [
