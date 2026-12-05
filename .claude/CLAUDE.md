@@ -53,6 +53,10 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 │   ├── config_store.py     # namespaced read/write on top of addonManager config
 │   ├── logging/            # add-on logger + crash diagnostics + run-capture session
 │   ├── anki_compat.py      # Anki version shims + safe hook helpers
+│   ├── guides/             # guides read purely (GuideCatalog, GuideSections) — one ## splitter for reader + indexer
+│   ├── assistant/          # the Omnia Assistant's logic: knowledge, retrieval, guard, prompting, chooser, service (ADR-047)
+│   ├── speech_input/       # one spoken turn → text: VAD, listener, SpokenTurn (ADR-055)
+│   ├── runtime/omnia_llm/  # the managed local model runtime, omnia-infer (ADR-049)
 │   ├── reviewer/
 │   │   ├── ease_pipeline.py   # ONE wrap of Reviewer._answerCard; ordered ease transformers
 │   │   └── web_injector.py    # inject JS/CSS into the reviewer webview; route pycmd messages
@@ -68,7 +72,8 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 │   ├── display_interval/
 │   ├── overdue_guard/
 │   └── smart_notes/
-└── gui/                    # settings dialog (the plugin list + per-plugin config panels)
+└── gui/                    # settings window (panes for every plugin, sample and Omnia surface)
+    └── assistant/          # the Assistant pane (opened beside Sync)
 
 # Non-source data lives at the repo ROOT (not under src/omnia, which is source-only). The
 # install/build scripts assemble these in next to the package as siblings:
