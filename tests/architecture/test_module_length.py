@@ -27,7 +27,6 @@ LONG_MODULES = {
     "gui/smart_notes/dialogs/controllers/user_tools.py": 746,
     "gui/smart_notes/dialogs/controllers/config.py": 722,
     "plugins/smart_notes/config.py": 699,
-    "core/providers/hub.py": 660,
     "plugins/reviewing/voice_answer/services/controller.py": 626,
     "core/providers/tts/local/kokoro_server.py": 617,
 }

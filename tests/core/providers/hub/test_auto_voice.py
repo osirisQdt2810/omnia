@@ -10,17 +10,8 @@ from omnia.core.providers import ProviderError, ProviderHub
 
 
 def _hub(auto_voices: dict) -> ProviderHub:
-    """A hub carrying only the TTS settings the resolver reads.
-
-    ``_tts_settings`` is a property backed by ``_tts_settings_static``, so the static field is
-    what a test sets — going through the real constructor keeps this honest about the wiring.
-    """
-    hub = ProviderHub.__new__(ProviderHub)
-    # ``_tts_settings`` is a property that prefers a live repo (``_config``) and falls back to the
-    # static snapshot; with no repo the snapshot is what it reads.
-    hub._config = None
-    hub._tts_settings_static = types.SimpleNamespace(auto_voices=auto_voices)
-    return hub
+    """A hub over a TTS settings snapshot carrying only what the resolver reads."""
+    return ProviderHub(tts_settings=types.SimpleNamespace(auto_voices=auto_voices))
 
 
 class TestLanguageKnown:
