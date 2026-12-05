@@ -5,7 +5,8 @@ opens the whole conversation so far: each question of the interviewer, then your
 turn, with the turn of the card you are reviewing highlighted.
 
 It comes with the **Interview Speaking** sample: it is on for that sample's note type as soon as
-the sample is installed, and you can turn it on for any other note type in the Sample Library.
+the sample is installed, and you can add it to other note types from **Features**, beside
+**Samples & study** in Omnia's settings.
 
 ## What it does
 
@@ -35,8 +36,11 @@ the sample is installed, and you can turn it on for any other note type in the S
 
 ## Where
 
-- *Tools → Omnia* → **Interview Speaking** in the sidebar, under **Samples & study** → **Note type
-  features** → **Conversation View**. Its settings are there; **Details** shows this guide.
+- *Tools → Omnia* → **Features**, at the right of the **Samples & study** heading in the sidebar →
+  the **Conversation View** tab. Its settings are there, with every note type it is added to;
+  **Guide** shows this guide.
+- The same settings are in a sample's pane: *Tools → Omnia* → **Samples** → **Interview
+  Speaking** → **Note type features** → **Conversation View**.
 - It has no switch of its own among the features: it is on or off per note type.
 - In the reviewer: a 💬 button **in the card**, where the card's template keeps a place for it,
   level with that row (on Interview Speaking cards, the right end of the top row of chips). On a
@@ -47,12 +51,14 @@ the sample is installed, and you can turn it on for any other note type in the S
 
 ## Turn it on for a note type
 
-Under **Note type features**, Conversation View lists the note types it can run on:
+On the **Conversation View** tab of **Features** (and under **Note type features** in a sample's
+pane), Conversation View lists the note types it is added to:
 
 - The **Interview Speaking** note type is listed once that sample is installed, with **Show the
   button** ticked. Untick it to hide the button there.
 - To use it on another note type, type its name in **Add a note type…** under the list and pick
-  it. It is added with **Show the button** ticked.
+  it. It is added with **Show the button** ticked. On **Features**, only the note types of the
+  samples you installed are offered; a sample's pane offers every note type.
 - Select a note type in the list to see its settings on the right: **Show the button**, and which
   of that note type's fields hold the question and the answer (picked from its own fields).
 - **Remove** on a note type's settings forgets them. The Interview Speaking note type then goes

@@ -151,6 +151,37 @@ class TestItsFeatures:
         assert "error" in answer and dialog.repo.writes == []
 
 
+class TestTheSamplesCategorysPanes:
+    """Samples (drawn up front) and the Features pane (its forms sent when it opens)."""
+
+    def test_samples_sends_nothing_and_is_titled_and_remembered(self, dialog, profile):
+        assert dialog._on_open_pane({"id": "samples:library"}) == {}
+        assert dialog.titles == ["Omnia — Samples"]
+        assert profile["omnia.settings.pane"] == "samples:library"
+
+    def test_the_features_pane_sends_every_features_form(self, dialog, profile):
+        answer = dialog._on_open_pane({"id": "samples:features"})
+
+        (form,) = answer["sampleFeatures"]["features"]
+        assert form["id"] == "thread_view"
+        # The collection's Interview Speaking was not installed by the library.
+        assert answer["sampleFeatures"]["note"]
+        assert dialog.titles == ["Omnia — Note type features"]
+        assert profile["omnia.settings.pane"] == "samples:features"
+
+    def test_a_save_there_restarts_the_features_and_undo_redraws_it(self, dialog):
+        dialog._on_open_pane({"id": "samples:features"})
+
+        answer = dialog._on_save_sample_feature(
+            {"feature": "thread_view", "values": {"position": "bottom_left"}}
+        )
+        undone = dialog._on_undo_sample_feature({})
+
+        assert answer == {} and dialog.reloaded == ["sample_library", "sample_library"]
+        assert undone["sampleFeatures"]["features"][0]["id"] == "thread_view"
+        assert dialog.repo.sections["thread_view"]["position"] == "card_slot"
+
+
 class TestItsButtons:
     def test_a_button_runs_its_flow_and_the_pane_is_drawn_again(
         self, dialog, monkeypatch

@@ -5,9 +5,9 @@ No number is invented in code: every constant is either backed by a reference or
 
 Layout:
 
-* Flat scalars — rendered by the generic settings form (start date, suspended cards).
-* ``anki`` — a nested tuning table, edited in ``features.toml``; the generic form skips nested
-  models on purpose.
+* Flat scalars — the start day and the suspended cards, each drawn as a control on the *How it
+  counts* tab of Cultivation's page (:mod:`omnia.gui.cultivation`), with the words declared here.
+* ``anki`` — a nested tuning table, edited in ``features.toml``; it has no control on purpose.
 
 There is no deck, field or card-type setting on purpose: every deck counts, and the plugin works
 out each note's word field and each card type's weight by itself (see :mod:`.integration.reader`).
@@ -74,13 +74,13 @@ class CultivationSettings(PersistedModel):
 
     start_date: str = Field(
         "",
-        title=Text("Counting since (YYYY-MM-DD)", "Tính từ ngày (YYYY-MM-DD)"),
+        title=Text("Counting since", "Tính từ ngày"),
         description=Text(
             "Only words reviewed from this day on count.\n"
-            "• Set to the day you switch Cultivation on; 'Start over' in the window resets it.\n"
+            "• Set to the day you switch Cultivation on; 'Start over from today' resets it.\n"
             "• Move it back to count older history too.",
             "Chỉ những từ được ôn từ ngày này trở đi mới được tính.\n"
-            "• Đặt là ngày bạn bật Cultivation; nút “Bắt đầu lại” trong cửa sổ sẽ đặt lại nó.\n"
+            "• Đặt là ngày bạn bật Cultivation; nút “Bắt đầu lại từ hôm nay” sẽ đặt lại nó.\n"
             "• Lùi ngày về trước để tính cả lịch sử cũ hơn.",
         ),
     )

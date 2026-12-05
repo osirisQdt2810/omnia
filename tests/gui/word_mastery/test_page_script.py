@@ -317,6 +317,73 @@ class TestSaving:
 
         assert asked == "revert"
 
+    def test_opened_again_after_a_save_it_no_longer_says_saved(
+        self, run_in_page, payloads
+    ):
+        saved = {**payloads, "page": {**payloads["page"], "saved": True}}
+
+        (status,) = _run(
+            run_in_page,
+            saved,
+            "window.__msShownAgain(); out.push(q('.ms-status').textContent);",
+        )
+
+        assert status == ""
+
+    def test_opened_again_with_unsaved_changes_it_still_says_so(
+        self, run_in_page, payloads
+    ):
+        (status,) = _run(
+            run_in_page,
+            payloads,
+            "const role = roleSelects()[0]; role.value = 'core'; fire(role, 'change');"
+            "window.__msShownAgain(); out.push(q('.ms-status').textContent);",
+        )
+
+        assert status == "Unsaved changes"
+
+
+class TestTheNoteTypeOnScreen:
+    """Save and Revert draw the page anew: on the note type that was on screen."""
+
+    @staticmethod
+    def _two(payloads: dict, shown: str) -> dict:
+        page = payloads["page"]
+        note_types = {**page["noteTypes"], "chosen": ["Vocab", "Verbs"]}
+        return {**payloads, "page": {**page, "noteTypes": note_types, "shown": shown}}
+
+    def test_save_and_revert_name_it(self, run_in_page, payloads):
+        saved, reverted = _run(
+            run_in_page,
+            self._two(payloads, "Verbs"),
+            "const role = roleSelects()[0]; role.value = 'core'; fire(role, 'change');"
+            "fire(button('Save'), 'click'); out.push(last('save').data.note_type);"
+            "fire(button('Revert'), 'click'); out.push(last('revert').data.note_type);",
+        )
+
+        assert (saved, reverted) == ("Verbs", "Verbs")
+
+    def test_the_page_drawn_anew_opens_on_it(self, run_in_page, payloads):
+        (asked,) = _run(
+            run_in_page,
+            self._two(payloads, "Verbs"),
+            "out.push(last('note_type').data.name);",
+        )
+
+        assert asked == "Verbs"
+
+    @pytest.mark.parametrize("shown", ["", "Removed meanwhile"])
+    def test_on_the_first_when_it_is_not_in_the_list(
+        self, run_in_page, payloads, shown
+    ):
+        (asked,) = _run(
+            run_in_page,
+            self._two(payloads, shown),
+            "out.push(last('note_type').data.name);",
+        )
+
+        assert asked == "Vocab"
+
 
 class TestTheExplanations:
     def test_a_settings_name_opens_its_page_with_its_value_now(

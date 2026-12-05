@@ -1,12 +1,17 @@
 """The settings window's sidebar: every feature one click away, always showing where you are.
 
 Top to bottom: Omnia's mark with Sync beside it, the search box, Overview, then each category's
-features (and, under Samples, each sample), and the EN | VI switch at the foot. The list holds features
-and samples only: a category's settings open from a small button at the far left of its heading
-("Grading settings"), and Sync — which belongs to the whole add-on — from a button on Omnia's own
-row. A feature's item carries a dot that says whether it is on (or an alert glyph when it failed
-to start); the words for the state are on the overview and the feature's own pane, so the dot is
-never the only signal. A sample's item opens its pane, as a feature's does.
+features, and the EN | VI switch at the foot. The list holds features only: a category's settings
+open from a small button at the far left of its heading ("Grading settings"), and Sync — which
+belongs to the whole add-on — from a button on Omnia's own row. A feature's item carries a dot
+that says whether it is on (or an alert glyph when it failed to start); the words for the state
+are on the overview and the feature's own pane, so the dot is never the only signal.
+
+The Samples category lists ONE item, **Samples**, whatever the number of samples: its pane lists
+them all. The sample open (or last opened) is nested under it, so it can be gone back to; every
+sample has its nested item in the markup, hidden unless it is that one, and the page shows the
+one it opens. A **Features** button at the right end of the category's heading opens the sample
+features' pane.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -19,8 +24,12 @@ from collections.abc import Sequence
 from omnia.core import i18n
 from omnia.core.i18n import Text, t, tr
 from omnia.gui.settings.page.entries import (
+    FEATURES_BUTTON,
     OMNIA_PANES,
+    SAMPLE_FEATURES_PANE,
     SAMPLE_LOOK,
+    SAMPLE_PANE_PREFIX,
+    SAMPLES_PANE,
     CategoryModel,
     FeatureModel,
     OmniaPane,
@@ -39,13 +48,22 @@ class Sidebar:
     Args:
         categories: The categories, in display order, each with its features and samples.
         current: The pane open on load (a pane id), or ``""`` for the overview.
+        open_sample: The sample nested under Samples (its pane id): the one open, else the one
+            last opened before the page was drawn again ("" for none).
     """
 
     def __init__(
-        self, categories: Sequence[CategoryModel], *, current: str = ""
+        self,
+        categories: Sequence[CategoryModel],
+        *,
+        current: str = "",
+        open_sample: str = "",
     ) -> None:
         self._categories = list(categories)
         self._current = current
+        self._open_sample = (
+            current if current.startswith(SAMPLE_PANE_PREFIX) else open_sample
+        )
 
     def html(self) -> str:
         """The ``<aside>`` element."""
@@ -92,20 +110,23 @@ class Sidebar:
 
     def _group_html(self, category: CategoryModel) -> str:
         items = "".join(self._feature_html(feature) for feature in category.features)
-        items += "".join(
-            self._sample_html(sample) for sample in category.listed_samples
-        )
+        # Only samples still being prepared: no Samples item, search finds them.
+        listed = bool(category.listed_samples)
+        if listed:
+            items += self._samples_html(category)
         settings = (
             self._settings_html(category, category.settings)
             if category.settings is not None
             else ""
         )
+        features = self._features_html() if listed and category.sample_features else ""
         if not items and not settings:
-            return ""  # only samples still being prepared: search finds them
+            return ""
         return (
             '<div class="omnia-nav-group">'
             f'<div class="omnia-side-head">{settings}'
-            f'<div class="omnia-side-label">{html.escape(category.title)}</div></div>'
+            f'<div class="omnia-side-label">{html.escape(category.title)}</div>'
+            f"{features}</div>"
             f"{items}</div>"
         )
 
@@ -158,14 +179,52 @@ class Sidebar:
             "</button>"
         )
 
-    def _sample_html(self, sample: SampleModel) -> str:
-        """A sample's item: it opens the sample's pane, like a feature's."""
-        pane = html.escape(sample.pane_id)
+    def _samples_html(self, category: CategoryModel) -> str:
+        """Samples, and under it, nested, the sample open: every one drawn, all but it hidden.
+
+        Samples matches a search for any sample (``data-family``): its children are hidden
+        while the sidebar is narrowed, so the item that leads to them stays.
+        """
+        name = html.escape(tr(SAMPLES_PANE.label))
+        children = "".join(self._child_html(sample) for sample in category.samples)
         return (
-            f'<button type="button" class="omnia-nav" data-pane="{pane}" '
-            f'data-hue="{html.escape(SAMPLE_LOOK.hue)}"{self._current_attr(sample.pane_id)}>'
+            f'<button type="button" class="omnia-nav" '
+            f'data-pane="{html.escape(SAMPLES_PANE.id)}" '
+            f'data-family="{html.escape(SAMPLE_PANE_PREFIX)}" '
+            f'data-hue="{html.escape(SAMPLE_LOOK.hue)}"{self._current_attr(SAMPLES_PANE.id)}>'
             f'<span class="omnia-nav-ico">{icon_svg(SAMPLE_LOOK.icon)}</span>'
+            f'<span class="omnia-nav-name">{name}</span>'
+            "</button>"
+            f'<div class="omnia-nav-children" role="group" aria-label="{name}">'
+            f"{children}</div>"
+        )
+
+    def _child_html(self, sample: SampleModel) -> str:
+        """A sample's nested item: shown while it is the sample open (or last opened)."""
+        pane = html.escape(sample.pane_id)
+        shown = sample.pane_id == self._open_sample
+        return (
+            f'<button type="button" class="omnia-nav omnia-nav-child" data-pane="{pane}" '
+            f'data-hue="{html.escape(SAMPLE_LOOK.hue)}"{self._current_attr(sample.pane_id)}'
+            f'{"" if shown else " hidden"}>'
             f'<span class="omnia-nav-name">{html.escape(sample.title)}</span>'
+            "</button>"
+        )
+
+    def _features_html(self) -> str:
+        """Features, at the right end of the Samples heading: the sample features' pane.
+
+        Its words are on it (it is not the category's settings gear), and it is marked while
+        its pane is open.
+        """
+        pane = SAMPLE_FEATURES_PANE
+        title = html.escape(tr(pane.label))
+        return (
+            f'<button type="button" class="omnia-side-features" '
+            f'data-pane="{html.escape(pane.id)}" aria-label="{title}"'
+            f"{self._current_attr(pane.id)}>"
+            f"{icon_svg(pane.look.icon)}"
+            f'<span class="omnia-side-features-name">{html.escape(tr(FEATURES_BUTTON))}</span>'
             "</button>"
         )
 

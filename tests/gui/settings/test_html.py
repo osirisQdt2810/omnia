@@ -614,6 +614,87 @@ class TestEachSampleIsAPane:
         assert not _panes(html)["sample:vocab"].endswith(" hidden>")
 
 
+class TestTheSamplesCategorysPanes:
+    """One Samples item with the open sample nested under it, and the Features pane."""
+
+    def _tabs(self):
+        from omnia.gui.settings.categories import feature_style
+        from omnia.gui.settings.page import SectionTab
+
+        return [
+            SectionTab(
+                id="thread_view",
+                name="Conversation View",
+                description="",
+                style=feature_style("thread_view", "Samples & study"),
+            )
+        ]
+
+    def _nested(self, html: str) -> list[str]:
+        return re.findall(
+            r'class="omnia-nav omnia-nav-child" data-pane="([^"]+)"[^>]*?(?<! hidden)>',
+            html,
+        )
+
+    def test_the_samples_item_replaces_one_item_per_sample(self):
+        html = build_settings_html(_groups(), dark=False, samples=_samples())
+        side = html[html.index('<aside class="omnia-side"') : html.index("</aside>")]
+
+        assert re.findall(r'class="omnia-nav" data-pane="(sample[^"]*)"', side) == [
+            "samples:library"
+        ]
+        assert self._nested(html) == []
+
+    def test_the_page_opens_on_either_pane(self):
+        for view in ("samples:library", "samples:features"):
+            html = build_settings_html(
+                _groups(),
+                dark=False,
+                view=view,
+                samples=_samples(),
+                sample_features=self._tabs(),
+            )
+
+            assert f'data-view="pane" data-pane="{view}"' in html
+            assert not _panes(html)[view].endswith(" hidden>")
+
+    def test_a_page_drawn_again_keeps_the_sample_nested(self):
+        html = build_settings_html(
+            _groups(),
+            dark=False,
+            view="auto_flip",
+            samples=_samples(),
+            open_sample="sample:quiz",
+        )
+
+        assert self._nested(html) == ["sample:quiz"]
+
+    def test_a_page_opened_on_a_sample_nests_it(self):
+        html = build_settings_html(
+            _groups(), dark=False, view="sample:vocab", samples=_samples()
+        )
+
+        assert self._nested(html) == ["sample:vocab"]
+
+    def test_the_features_pane_is_searched(self):
+        html = build_settings_html(
+            _groups(), dark=False, samples=_samples(), sample_features=self._tabs()
+        )
+        index = json.loads(
+            html[
+                html.index("window.__OMNIA_SEARCH = ")
+                + 24 : html.index(";\n", html.index("window.__OMNIA_SEARCH"))
+            ]
+        )
+
+        assert {e["pane"] for e in index} >= {
+            "samples:library",
+            "samples:features",
+            "sample:vocab",
+            "sample:quiz",
+        }
+
+
 _DOM_STUB = """
 // A DOM thin enough to build the control and press it. Elements are real objects so `style`,
 // `title` and attributes can be read back, `appendChild` records the tree, and listeners are

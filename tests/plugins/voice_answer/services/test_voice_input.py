@@ -93,6 +93,8 @@ class TestThePageAnswersIt:
 
         assert _states(bridge)[-1] == ERROR
         assert bridge.tooltips[-1].startswith("Didn't catch which one")
+        # What was heard is shown: the learner can tell a mis-heard word from a wrong one.
+        assert bridge.tooltips[-1].endswith("Heard: “banana”.")
 
     def test_an_order_with_a_line_missing_says_to_say_them_all(self):
         controller, bridge, voice = _manual(stt_text="three one")

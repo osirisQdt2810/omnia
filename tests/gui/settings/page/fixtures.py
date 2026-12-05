@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.gui.settings.categories import feature_style
-from omnia.gui.settings.page import FeatureModel, SampleModel, SectionTab
+from omnia.gui.settings.page import FeatureModel, SampleAction, SampleModel, SectionTab
 
 
 def feature(
@@ -61,6 +61,7 @@ def sample(
     tone: str = "indigo",
     has_guide: bool = True,
     hidden: bool = False,
+    action: SampleAction | None = None,
 ) -> SampleModel:
     """A sample as the Samples category lists it."""
     return SampleModel(
@@ -71,4 +72,16 @@ def sample(
         tone=tone,
         has_guide=has_guide,
         hidden=hidden,
+        action=action,
+    )
+
+
+def sample_feature(feature_id: str = "thread_view", *, name: str = "Conversation View"):
+    """A sample feature, as a tab of the Features pane."""
+    return SectionTab(
+        id=feature_id,
+        name=name,
+        description="Feature desc",
+        style=feature_style(feature_id, "Samples & study"),
+        has_guide=True,
     )
