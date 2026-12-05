@@ -384,12 +384,22 @@
         box.value = String(row.value);
         box.setAttribute("aria-label", row.label);
         box.addEventListener("input", changed);
+        // What the box stands for: the last number typed in it, clamped to its range. An
+        // emptied box still holds it, and shows it again once editing ends — as the settings
+        // window's number boxes do — so a blank is never saved as something it does not say.
+        let held = row.value;
         readers[row.key] = function () {
           const value = parseFloat(box.value);
-          if (isNaN(value)) { return null; }
-          const scale = Math.pow(10, row.decimals);
-          return Math.round(Math.min(row.max, Math.max(row.min, value)) * scale) / scale;
+          if (!isNaN(value)) {
+            const scale = Math.pow(10, row.decimals);
+            held = Math.round(Math.min(row.max, Math.max(row.min, value)) * scale) / scale;
+          }
+          return held;
         };
+        box.addEventListener("blur", function () {
+          box.value = String(readers[row.key]());
+          changed();
+        });
         control.appendChild(box);
         control.appendChild(el("span", "ms-suffix", row.suffix.trim()));
       }
@@ -512,9 +522,8 @@
       } else if (res && res.error) {
         status.textContent = res.error;
         status.className = "ms-status ms-status-error";
-      } else if (res && res.saved) {
-        status.textContent = t("Saved", "Đã lưu");
       }
+      // Saved, the page is drawn anew and says so itself (P.saved).
       save.disabled = !isDirty();
     });
   }
@@ -568,4 +577,8 @@
   const first = noteTypes.ordered();
   noteTypes.select(first.length ? first[0] : null);
   changed();
+  // Drawn anew by a save: said here, in the document that stays on screen.
+  if (P.saved) {
+    status.textContent = t("Saved", "Đã lưu");
+  }
 })();

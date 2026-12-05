@@ -3,20 +3,20 @@
 
 An ``.ankiaddon`` is a zip whose members live at the archive root (``__init__.py`` at the top,
 not nested under a folder). The repo keeps the package under ``src/omnia/`` and its non-source
-data at the repo root (``vendor/``, ``models/``, ``config/``, ``samples/``, ``docs/guidance/``),
-so this script assembles them into one archive:
+data at the repo root (``vendor/``, ``models/``, ``config/``) and under ``docs/``
+(``docs/samples/``, ``docs/guidance/``), so this script assembles them into one archive:
 
 * ``src/omnia/**`` at the archive root (``__init__.py`` at the top),
 * ``vendor/**`` under ``vendor/`` (shipped vendored deps),
 * ``models/**`` under ``models/`` MINUS the ``.onnx`` weights (see below), and
 * ``config/*.example.toml`` under ``config/`` (tracked templates the add-on seeds from), and
-* ``samples/**`` under ``samples/`` (the Sample Library's note types, Smart Notes setups, user
-  tools and study guides), and
+* ``docs/samples/**`` under ``samples/`` (the Sample Library's note types, Smart Notes setups,
+  user tools and study guides), and
 * ``docs/guidance/**`` under ``guidance/`` (the user guides a settings card's Details button
   opens; ``core/guides/catalog.py``).
 
 It EXCLUDES everything that must not ship: tests/requirements/deploy/scripts, ``docs/`` except
-``docs/guidance``, the live
+``docs/guidance`` and ``docs/samples``, the live
 ``*.toml`` config + ``.secrets/``, ``user_files/``, caches, ``meta.json``, ``.DS_Store``, and
 the ``*.onnx`` TTS voice weights.
 
@@ -47,7 +47,7 @@ ADDON_DIR = REPO_ROOT / "src" / "omnia"
 VENDOR_DIR = REPO_ROOT / "vendor"
 MODELS_DIR = REPO_ROOT / "models"
 CONFIG_DIR = REPO_ROOT / "config"
-SAMPLES_DIR = REPO_ROOT / "samples"
+SAMPLES_DIR = REPO_ROOT / "docs" / "samples"
 GUIDANCE_DIR = REPO_ROOT / "docs" / "guidance"
 DIST_DIR = REPO_ROOT / "dist"
 OUTPUT = DIST_DIR / "omnia.ankiaddon"

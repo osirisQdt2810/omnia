@@ -3,7 +3,8 @@
    * Guide button (or a settings tab's) asks Python for the guide (`guide`), which answers it as
    * tabs, one per top-level section, in Omnia's language (gui/guides/tabs.py). The guide takes
    * the place of the pane's settings, the first tab on screen, with the way back above it; the
-   * header's Guide button stays pressed while it is open. A link to another guide page is
+   * header's Guide button stays pressed while its own guide is open (and the pages it links to),
+   * not while another one is (a sample feature's Details). A link to another guide page is
    * followed in place (`guide-link`); a web link opens in the browser. No window opens.
    */
 
@@ -15,7 +16,7 @@
   function openGuide(pane, id) {
     send("guide", {id: id}, function (guide) {
       if (guide && guide.tabs && guide.tabs.length) {
-        drawGuide(pane, guide);
+        drawGuide(pane, guide, id);
       }
     });
   }
@@ -24,8 +25,10 @@
    * Draw a guide (or another of its pages) in place of `pane`'s settings.
    * @param {!Element} pane
    * @param {!Object} guide What Python sent: name, path, title, fallback, tabs [{title, html}].
+   * @param {string=} id The plugin id whose guide was opened; none for a page a link in it led
+   *     to, which is still read under that guide.
    */
-  function drawGuide(pane, guide) {
+  function drawGuide(pane, guide, id) {
     let view = pane.querySelector(".omnia-guide-view");
     const name = guide.name || (view && view.getAttribute("data-name")) || guide.title || "";
     if (!view) {
@@ -33,6 +36,9 @@
       pane.appendChild(view);
     }
     view.textContent = "";
+    if (id !== undefined) {
+      view.setAttribute("data-id", id);
+    }
     view.setAttribute("data-path", guide.path || "");
     view.setAttribute("data-name", name);
     view.setAttribute("aria-label", t("{name} guide", "Hướng dẫn {name}", {name: name}));
@@ -99,7 +105,12 @@
     pick(0);
 
     pane.setAttribute("data-mode", "guide");
-    headGuides(pane).forEach(function (button) { button.setAttribute("aria-pressed", "true"); });
+    // Pressed only for its own guide: after a feature's Details, the header's Guide opens the
+    // pane's own guide rather than closing the one on screen.
+    headGuides(pane).forEach(function (button) {
+      button.setAttribute("aria-pressed",
+        String(button.getAttribute("data-id") === view.getAttribute("data-id")));
+    });
     main.scrollTop = 0;
     back.focus();
   }

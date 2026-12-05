@@ -14,7 +14,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
 #: One op of a page: ``(data) -> result`` sent back to the page's ``pycmd`` callback.
 PageOp = Callable[[dict[str, Any]], Any]
@@ -51,8 +51,18 @@ class EmbeddedPage(ABC):
 
     Built when its pane is first opened, and kept while the window is open, so a pane left and
     reopened finds the page as it was left. :meth:`close` is called when its frame goes: the
-    window closed, or the settings page was drawn anew (a language switch).
+    window closed, the settings page was drawn anew (a language switch), or its feature was
+    switched off (a page that follows its feature).
+
+    Attributes:
+        follows_feature: Whether the page shows what its running feature computes (Cultivation's
+            levels), so it comes and goes with the feature's switch: let go when the feature is
+            switched off, asked for again when it is switched on. False for a page that sets its
+            feature up, which stays either way. Declared by the page, so the window around it
+            never names the features whose pages follow them.
     """
+
+    follows_feature: ClassVar[bool] = False
 
     @abstractmethod
     def html(self) -> str:

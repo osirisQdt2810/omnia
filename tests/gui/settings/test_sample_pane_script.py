@@ -154,7 +154,7 @@ def _shipped(tmp_path) -> dict:
         note_types = staticmethod(lambda: ["Interview Speaking", "Basic"])
         same_name = staticmethod(lambda _sample, _names: None)
 
-    catalog = SampleCatalog(REPO_ROOT / "samples")
+    catalog = SampleCatalog(REPO_ROOT / "docs" / "samples")
     panes = SamplePanes(
         FakeRepo(),
         GuideCatalog(REPO_ROOT / "docs" / "guidance"),
@@ -280,6 +280,23 @@ class TestItsFeatures:
             {"plugin": "settings", "op": "guide", "data": {"id": "thread_view"}}
         ]
         assert mode == "guide"
+
+    def test_after_details_the_header_guide_opens_the_study_guide(self, run_in_page):
+        pressed, sent, now_pressed = _run(
+            run_in_page,
+            "fire(navVocab, 'click');"
+            "fire(body.querySelector('.omnia-sample-details'), 'click');"
+            "out.push(guideButton.getAttribute('aria-pressed')); calls.length = 0;"
+            "fire(guideButton, 'click'); out.push(calls);"
+            "out.push(guideButton.getAttribute('aria-pressed'));",
+        )
+
+        # Not pressed while a feature's guide is read: its press opens the pane's own guide.
+        assert pressed == "false"
+        assert sent == [
+            {"plugin": "settings", "op": "guide", "data": {"id": "sample:vocab"}}
+        ]
+        assert now_pressed == "true"
 
 
 class TestPythonsWord:

@@ -13,7 +13,7 @@ provider, model and voice. A cloze note type is refused — a sample cannot desc
 
 Run it from Anki's debug console (*Tools → Debug Console*) against the open collection, e.g.
 ``SampleExporter(mw.col, UserToolFolder(<user_files>/tools)).export("AnkiVocabulary",
-Path("<repo>/samples/ankivocabulary"))``.
+Path("<repo>/docs/samples/ankivocabulary"))``.
 
 The output is deterministic (the document is written byte-exact; ``smart_notes.json`` has
 sorted keys and a one-space indent), so re-exporting an unchanged note type leaves ``git diff``
