@@ -12,7 +12,7 @@ import types
 
 import pytest
 
-from omnia.gui.assets import note_type_list, read_asset, with_i18n
+from omnia.gui.assets import note_type_list, read_asset, with_i18n, with_sender
 from omnia.gui.word_mastery import page as page_module
 from omnia.gui.word_mastery.form import MemoryStagesForm
 from omnia.plugins.reviewing.word_mastery.domain.setup_checks import SetupWarning
@@ -108,9 +108,11 @@ def _run(run_in_page, payloads: dict, *steps: str) -> list:
         "vocab": json.dumps(payloads["vocab"]),
     }
     script = with_i18n(
-        note_type_list()[1]
-        + "\n"
-        + read_asset(page_module.__file__, "web", "settings-page.js")
+        with_sender(
+            note_type_list()[1]
+            + "\n"
+            + read_asset(page_module.__file__, "web", "settings-page.js")
+        )
     )
     return run_in_page(harness, script, *steps)
 

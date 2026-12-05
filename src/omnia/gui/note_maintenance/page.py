@@ -27,6 +27,7 @@ from omnia.gui.assets import (
     read_asset,
     script_safe,
     with_i18n,
+    with_sender,
     with_tokens,
 )
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
@@ -151,5 +152,9 @@ def build_note_maintenance_html(payload: Mapping[str, Any], *, dark: bool) -> st
             list_css + "\n" + read_asset(__file__, "web", "settings-page.css")
         ),
         payload=script_safe(json.dumps(payload)),
-        js=with_i18n(list_js + "\n" + read_asset(__file__, "web", "settings-page.js")),
+        js=with_i18n(
+            with_sender(
+                list_js + "\n" + read_asset(__file__, "web", "settings-page.js")
+            )
+        ),
     )
