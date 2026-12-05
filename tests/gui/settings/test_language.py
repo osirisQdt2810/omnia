@@ -204,6 +204,7 @@ def dialog():
             self._sync_shown = (5, "tip")
             self.children = [_Child(), object()]
             self.rendered: list[str] = []
+            self.open_samples: list[str] = []
             self.titles: list[str] = []
             self.evaluated: list[str] = []
             self._frames = EmbeddedFrames(
@@ -211,8 +212,9 @@ def dialog():
             )
             self._pane_scripts = {"settings:AI": "window.aiSettings.showTab('keys');"}
 
-        def _render(self, view: str = "") -> str:
+        def _render(self, view: str = "", open_sample: str = "") -> str:
             self.rendered.append(view)
+            self.open_samples.append(open_sample)
             return "<html>"
 
         def set_html(self, html: str) -> None:
@@ -264,6 +266,24 @@ class TestSetLanguage:
 
         assert i18n.language() == "vi"
         assert window.rendered == [""]
+
+    def test_the_sample_nested_under_samples_stays_after_the_switch(self, dialog):
+        window = dialog(_Repo())
+
+        window._on_set_language(
+            {"language": "vi", "view": "auto_flip", "sample": "sample:vocab"}
+        )
+
+        assert window.rendered == ["auto_flip"]
+        assert window.open_samples == ["sample:vocab"]
+
+    @pytest.mark.parametrize("sample", ["auto_flip", "", None, 3])
+    def test_only_a_samples_pane_is_nested(self, dialog, sample):
+        window = dialog(_Repo())
+
+        window._on_set_language({"language": "vi", "view": "", "sample": sample})
+
+        assert window.open_samples == [""]
 
     @pytest.mark.parametrize("code", ["fr", "", None])
     def test_an_unknown_language_changes_nothing(self, dialog, code):

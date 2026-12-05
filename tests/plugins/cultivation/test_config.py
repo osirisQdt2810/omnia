@@ -2,15 +2,18 @@
 
 Older builds stored a feed path and a ``[cultivation.dsa]`` tuning table. This build no longer
 reads them, but a device still running an older build does, and the section is synced. So the
-keys must load without error and survive every save, untouched.
+keys must load without error and survive every save, untouched — the saves of the controls on
+Cultivation's page too, which write the same keys the settings form wrote.
 """
 
 from __future__ import annotations
 
+import types
 from datetime import date
 
 import omnia.plugins  # noqa: F401 — registers cultivation so feature_settings finds its model
 from omnia.core.config import ConfigLoader, ConfigRepository
+from omnia.plugins.cultivation import CultivationPlugin
 from omnia.plugins.cultivation.config import CultivationSettings
 
 #: What an older build wrote for its DSA track.
@@ -57,3 +60,35 @@ class TestAnOlderBuildsDsaKeys:
 
         dumped = settings.dict()
         assert {key: dumped[key] for key in OLD_DSA_KEYS} == OLD_DSA_KEYS
+
+
+class TestThePagesControls:
+    """The start day and the suspended cards are set on Cultivation's page, each to its key."""
+
+    @staticmethod
+    def _plugin(repo: ConfigRepository) -> CultivationPlugin:
+        plugin = CultivationPlugin()
+        plugin._ctx = types.SimpleNamespace(config=repo)
+        return plugin
+
+    def test_a_start_day_is_written_to_its_key_and_read_back(self, config_dir):
+        plugin = self._plugin(_stored(config_dir))
+
+        plugin.count_from(date(2026, 10, 15))
+
+        raw = ConfigRepository(ConfigLoader(config_dir)).raw_section("cultivation")
+        assert raw["start_date"] == "2026-10-15"
+        assert {key: raw[key] for key in OLD_DSA_KEYS} == OLD_DSA_KEYS
+        assert plugin.settings.start() == date(2026, 10, 15)
+
+    def test_the_suspended_cards_are_written_to_their_key_and_read_back(
+        self, config_dir
+    ):
+        plugin = self._plugin(_stored(config_dir))
+
+        plugin.count_suspended(False)
+
+        raw = ConfigRepository(ConfigLoader(config_dir)).raw_section("cultivation")
+        assert raw["include_suspended"] is False and raw["start_date"] == "2026-11-01"
+        assert {key: raw[key] for key in OLD_DSA_KEYS} == OLD_DSA_KEYS
+        assert plugin.settings.include_suspended is False

@@ -54,6 +54,13 @@
   // The view on screen: a feature's id, or "" for the overview.
   let current = "";
 
+  // The sample nested under Samples in the sidebar: the one open, else the last one opened (its
+  // pane id), so it can be gone back to. Python draws the page with it shown.
+  const shownChild = Array.prototype.filter.call(
+    document.querySelectorAll(".omnia-nav-child"), function (item) { return !item.hidden; }
+  )[0];
+  let openedSample = shownChild ? shownChild.getAttribute("data-pane") : "";
+
   /**
    * Every element matching any of `selectors`, in their order.
    * @param {!Array<string>} selectors
@@ -65,9 +72,18 @@
     }, []);
   }
 
-  /** Mark the sidebar item of the view on screen (a feature, or a category's settings). */
+  /**
+   * Mark the sidebar item of the view on screen (a feature, a category's settings, Samples, a
+   * sample, Features), and show the sample nested under Samples.
+   */
   function markCurrent() {
-    allOf([".omnia-nav", ".omnia-side-settings", ".omnia-brand-action"]).forEach(function (item) {
+    // None while search results are on screen, as no item is marked then: search narrows the
+    // sidebar to what it finds, and the sample open is not one of those unless Samples is.
+    document.querySelectorAll(".omnia-nav-child").forEach(function (item) {
+      item.hidden = !results.hidden || item.getAttribute("data-pane") !== openedSample;
+    });
+    allOf([".omnia-nav", ".omnia-side-settings", ".omnia-brand-action",
+      ".omnia-side-features"]).forEach(function (item) {
       // None while search results are on screen: no item is where you are then.
       const on = results.hidden && item.getAttribute("data-pane") === current;
       if (on) {
@@ -92,6 +108,9 @@
     overview.hidden = target !== overview;
     results.hidden = true;
     current = pane ? id : "";
+    if (current.indexOf("sample:") === 0) {  // i18n: keep (a pane id)
+      openedSample = current;
+    }
     document.body.dataset.view = pane ? "pane" : "overview";
     // A pane that draws another page in a frame lays the frame over the rest of the window.
     document.body.dataset.kind = pane ? pane.getAttribute("data-kind") || "feature" : "";
@@ -204,17 +223,20 @@
   }
 
   // The sidebar's items, and a category's settings buttons (at its heading in the sidebar, at
-  // its heading on the overview).
-  allOf([".omnia-nav", ".omnia-settings-link", ".omnia-brand-action"]).forEach(function (item) {
+  // its heading on the overview), and Features on the Samples heading.
+  allOf([".omnia-nav", ".omnia-settings-link", ".omnia-brand-action",
+    ".omnia-side-features"]).forEach(function (item) {
     item.addEventListener("click", function () {
       activate(item);
     });
   });
-  // The WHOLE row opens it, except its own switch and Stop. One listener on the row, not one
-  // on its button as well: a press on the button bubbles here, and would open it twice.
+  // The WHOLE row opens it, except its own switch, Stop and a sample's button. One listener on
+  // the row, not one on its button as well: a press on the button bubbles here, and would open
+  // it twice.
   document.querySelectorAll(".omnia-frow").forEach(function (row) {
     row.addEventListener("click", function (ev) {
-      if (ev.target.closest(".omnia-switch") || ev.target.closest(".omnia-job-stop")) {
+      if (ev.target.closest(".omnia-switch") || ev.target.closest(".omnia-job-stop") ||
+          ev.target.closest(".omnia-frow-action")) {
         return;
       }
       activate(row.querySelector(".omnia-frow-open"));
@@ -297,13 +319,14 @@
   });
 
   /**
-   * Ask Python to re-render the page in `lang`, on the view on screen. A change still waiting to
-   * be saved is saved first: the re-render draws the page anew from what is stored.
+   * Ask Python to re-render the page in `lang`, on the view on screen, with the same sample nested
+   * under Samples. A change still waiting to be saved is saved first: the re-render draws the page
+   * anew from what is stored.
    * @param {string} lang The language code.
    */
   function setLanguage(lang) {
     flushAll(function () {
-      send("set-language", {language: lang, view: current}, null);
+      send("set-language", {language: lang, view: current, sample: openedSample}, null);
     });
   }
 

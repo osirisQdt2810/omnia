@@ -6,9 +6,10 @@ client-side. Each part is a class that turns the page's view-models into markup:
 
 * ``entries`` — what the page lists: each feature (``FeatureModel``), each sample
   (``SampleModel``), each category (``CategoryModel``) with its settings pane (``SettingsPane``),
-  and the panes of the whole add-on (``OmniaPane``);
-* ``sidebar.Sidebar`` — the brand with Sync, search, every category's features and samples (its
-  settings on a button at its heading), EN | VI;
+  the panes of the whole add-on and of the Samples category (``OmniaPane``);
+* ``sidebar.Sidebar`` — the brand with Sync, search, every category's features (its settings on
+  a button at its heading), Samples with the open sample nested under it and Features on its
+  heading, EN | VI;
 * ``overview.Overview`` — every feature as a row with its status line and switch, every sample
   with its status;
 * ``panes.Panes`` — one pane per feature (header, master switch, where its settings are), one
@@ -24,10 +25,13 @@ from omnia.gui.settings.page.entries import (
     AI_SETTINGS,
     ASSISTANT,
     EMBEDDED_SETTINGS,
+    FEATURES_BUTTON,
     OMNIA_PANES,
+    SAMPLE_FEATURES_PANE,
     SAMPLE_LOOK,
     SAMPLE_PANE_PREFIX,
     SAMPLES_CATEGORY,
+    SAMPLES_PANE,
     SECTIONS,
     SETTINGS_PANE_PREFIX,
     SYNC,
@@ -35,6 +39,7 @@ from omnia.gui.settings.page.entries import (
     FeatureModel,
     OmniaPane,
     PaneLook,
+    SampleAction,
     SampleModel,
     SectionTab,
     SettingsPane,
@@ -52,8 +57,11 @@ __all__ = [
     "AI_SETTINGS",
     "ASSISTANT",
     "EMBEDDED_SETTINGS",
+    "FEATURES_BUTTON",
     "OMNIA_PANES",
     "SAMPLES_CATEGORY",
+    "SAMPLES_PANE",
+    "SAMPLE_FEATURES_PANE",
     "SAMPLE_LOOK",
     "SAMPLE_PANE_PREFIX",
     "SECTIONS",
@@ -65,6 +73,7 @@ __all__ = [
     "Overview",
     "PaneLook",
     "Panes",
+    "SampleAction",
     "SampleModel",
     "SearchIndex",
     "SectionTab",

@@ -84,9 +84,11 @@ the sidebar.
 | General | Word Lookup |
 
 The **Sample Library** is not a feature: it is the library of note types Omnia designs, with no
-switch, and opens from **Samples** in the sidebar, under **Samples & study**. A feature made for
-one sample's note type (Conversation View, for Interview Speaking) is a *note type feature*: it is
-turned on per note type in the library's **Note type features** tab rather than in the sidebar.
+switch, and opens from **Samples** in the sidebar, under **Samples & study**: one item, whose pane
+lists every sample; the sample you open is nested under it. A feature made for one sample's note
+type (Conversation View, for Interview Speaking) is a *note type feature*: it is turned on per
+note type in that sample's pane, or added to any installed sample's note type from **Features**,
+at the right of the **Samples & study** heading, rather than in the sidebar.
 
 > There is no **Integrations** category here. That word belongs to a tab *inside* Smart Notes
 > (§5) — the clipper cards and their settings — and the sidebar deliberately does not reuse it.

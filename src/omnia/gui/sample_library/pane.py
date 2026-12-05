@@ -1,9 +1,11 @@
 """The samples as Omnia's settings window shows them: one pane each (decision item 11, ADR-040).
 
-Each sample is an item of the Samples category in the sidebar, and its pane says where it stands
-in this collection, offers the buttons that status calls for (Install, Update, Install tools,
-Mark as installed), lists the note type features it brings — each a form saved as it changes,
-with Undo — and reads its study guide in place, one tab per section (decision items 14 and 15).
+Each sample is a row of the Samples pane (opened from the Samples item of the sidebar), and its
+pane says where it stands in this collection, offers the buttons that status calls for (Install,
+Update, Install tools, Mark as installed), lists the note type features on its note type — the
+ones it declares, and any added to it from the Features pane (:mod:`.features_pane`), each a form
+saved as it changes, with Undo — and reads its study guide in place, one tab per section
+(decision items 14 and 15).
 
 :class:`SamplePanes` decides all of that from the catalog, the install record and the collection;
 the settings window only routes the page's ops to it. The install flows themselves ask questions
@@ -25,11 +27,20 @@ from omnia.core.i18n import DEFAULT_LANGUAGE, Text, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.feature_settings import FeatureSettings
+from omnia.gui.sample_library.features_pane import FeaturesPane
 from omnia.gui.settings.config_panel import ShortcutDescriber
-from omnia.gui.settings.page.entries import SAMPLE_PANE_PREFIX, SampleModel
+from omnia.gui.settings.page.entries import (
+    SAMPLE_PANE_PREFIX,
+    SampleAction,
+    SampleModel,
+)
 from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
 from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
-from omnia.plugins.sample_library.features import FeatureDeclarations, SampleFeature
+from omnia.plugins.sample_library.features import (
+    FeatureDeclarations,
+    SampleFeature,
+    registered_sample_features,
+)
 from omnia.plugins.sample_library.features.declarations import FeatureConfig
 from omnia.plugins.sample_library.services.ledger import SampleStatus
 from omnia.plugins.sample_library.services.library import SampleLibrary
@@ -54,10 +65,12 @@ TONES: dict[SampleStatus, str] = {
 #: The ops of a sample's buttons (``sample-action``), in the order they are drawn.
 ACTIONS = ("tools", "mark", "install", "update")
 
-#: Said where a sample's features would be, when it brings none.
+#: Said where a sample's features would be, when it brings none and none was added to it.
 NONE_DECLARED = Text(
-    "This sample brings no note type features.",
-    "Mẫu này không kèm tính năng nào cho note type.",
+    "This sample brings no note type features. Once it is installed, Features beside "
+    "Samples & study can add one to its note type.",
+    "Mẫu này không kèm tính năng nào cho note type. Khi đã cài, nút Tính năng cạnh "
+    "Mẫu & cách học có thể thêm một tính năng vào note type của nó.",
 )
 
 
@@ -125,6 +138,10 @@ class SamplePanes:
         self.library = SampleLibrary.build(
             repo, self._catalog, UserToolFolder(tools_dir)
         )
+        #: The Features pane: every sample feature, one tab each.
+        self.features_pane = FeaturesPane(
+            repo, guides, self._catalog, self._reader, self.library
+        )
         #: What the last feature save replaced: ``(feature id, {key: value before})``.
         self._undo: Optional[tuple[str, dict[str, Any]]] = None
 
@@ -133,7 +150,8 @@ class SamplePanes:
         """Every sample, as the page draws it: each with a pane, and an item where it is listed.
 
         A sample still being prepared (``hidden`` in its manifest) has its pane too; the page
-        lists it only in search (:attr:`SampleModel.hidden`).
+        lists it only in search (:attr:`SampleModel.hidden`). Each carries the button its
+        status points at, for its row of the Samples pane.
         """
         names = self._reader.note_types()
         return [
@@ -145,10 +163,22 @@ class SamplePanes:
                 tone=TONES[status],
                 has_guide=bool(sample.guides),
                 hidden=sample.manifest.hidden,
+                action=self._primary(sample, status),
             )
             for sample in self.library.samples(include_hidden=True)
             for status in (self.status(sample, names),)
         ]
+
+    def _primary(self, sample: Sample, status: SampleStatus) -> Optional[SampleAction]:
+        """The button ``status`` points at (its pane draws it first), or None."""
+        return next(
+            (
+                SampleAction(op=action["op"], label=action["label"])
+                for action in self._actions(sample, status)
+                if action["primary"] and action["enabled"]
+            ),
+            None,
+        )
 
     def sample(self, sample_id: str) -> Optional[Sample]:
         """The sample ``sample_id`` (one being prepared included: its pane opens), or None."""
@@ -302,13 +332,24 @@ class SamplePanes:
         choices: Optional[CollectionChoices],
         describe_shortcut: ShortcutDescriber,
     ) -> tuple[list[dict[str, Any]], str]:
-        """Each feature ``sample`` brings as its form, and the line said when there is none."""
-        offered = FeatureDeclarations.offered(sample)
-        if not offered:
-            return [], tr(NONE_DECLARED)
+        """Each feature on ``sample``'s note type as its form, and the line said when none is.
+
+        The features it declares, then those added to the note type it is installed as (from
+        the Features pane), in registration order.
+        """
         # Decoration like the list: a section that cannot be read must not stop the pane.
         try:
             declarations = FeatureDeclarations(self._catalog, self._repo, names)
+            features = [
+                feature for feature, _decl in FeatureDeclarations.offered(sample)
+            ]
+            installed = self.library.installed_as(sample)
+            if installed and installed in names:
+                features += [
+                    feature
+                    for feature in declarations.features_on(installed)
+                    if feature not in features
+                ]
             forms = [
                 {
                     **FeatureSettings(feature, declarations, self._repo).payload(
@@ -316,7 +357,7 @@ class SamplePanes:
                     ),
                     "guide": bool(feature.guide) and self._guides.has(feature.guide),
                 }
-                for feature, _decl in offered
+                for feature in features
             ]
         except Exception:
             logger.exception("sample_library: could not read the sample features")
@@ -324,7 +365,7 @@ class SamplePanes:
                 "The note type features could not be read — see the Omnia log.",
                 "Không đọc được tính năng của note type — xem log của Omnia.",
             )
-        return forms, ""
+        return forms, "" if forms else tr(NONE_DECLARED)
 
     # --- its guide -----------------------------------------------------------------------
     def guide(self, sample: Sample, language: str) -> dict[str, Any]:
@@ -355,16 +396,8 @@ class SamplePanes:
 
     # --- its features' forms -------------------------------------------------------------
     def feature(self, feature_id: str) -> Optional[type[SampleFeature]]:
-        """The feature ``feature_id`` if a sample brings it (the only ones a form saves)."""
-        return next(
-            (
-                feature
-                for sample in self.library.samples(include_hidden=True)
-                for feature, _decl in FeatureDeclarations.offered(sample)
-                if feature.id == feature_id
-            ),
-            None,
-        )
+        """The sample feature ``feature_id`` (each has a form on the Features pane), or None."""
+        return registered_sample_features().get(feature_id)
 
     def save_feature(
         self, feature: type[SampleFeature], values: Mapping[str, Any]

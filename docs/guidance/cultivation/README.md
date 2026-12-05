@@ -14,7 +14,8 @@ you can watch grow, named on a scale you already know and as a cultivation realm
 - **Reads only.** It reads your whole collection. Cultivation never changes a card, a note or a
   deck.
 - **Counts from your start day.** Only what happens from your start day on counts. On the first
-  day the level starts from scratch, and **Start over** sets the start day to today again.
+  day the level starts from scratch. **Start over** sets the start day to today again, and
+  **Counting since** moves it to any day up to today.
 
 ## Where
 
@@ -24,7 +25,7 @@ you can watch grow, named on a scale you already know and as a cultivation realm
 | Tab | What it shows |
 |---|---|
 | **Overview** | your level, today's change, streak, lifetime and the history chart |
-| **How it counts** | the start day with **Start over**, and what raises or lowers the score |
+| **How it counts** | the start day, whether suspended cards count, **Start over**, and what raises or lowers the score |
 
 ## How to use
 
@@ -99,12 +100,16 @@ model as Anki's FSRS scheduler. That likelihood is weighted by how strong the ca
 
 ## Settings
 
+All three are on Cultivation's page, *How it counts* tab. The first two are saved as soon as you
+change them, and the level is worked out again.
+
 | Setting | What it does |
 |---|---|
-| **Start over from today** (Cultivation's page, *How it counts* tab) | Sets the start day to today and forgets the recorded days. Your cards are not touched. |
+| **Counting since** | The start day, picked in a calendar. Only reviews from this day on count. Pick an earlier day to count older history too; a day after today is not accepted. |
+| **Count suspended and buried cards** | On at first: those cards still fade from memory, so they still count. Switch it off to leave them out. |
+| **Start over from today** | Sets the start day to today and forgets the recorded days. Your cards are not touched. |
 
-Nothing else is set on the page. Suspended and buried cards count too, because they still fade from
-memory. The card weights, the retention band and the level thresholds are judgement calls kept with
+The card weights, the retention band and the level thresholds are judgement calls kept with
 Omnia's settings; they have no control in the Omnia window.
 
 ## When something looks wrong
@@ -115,3 +120,4 @@ Omnia's settings; they have no control in the Omnia window.
 | Vocabulary moves when you study a non-English deck | Expected: every deck counts, so any study moves it. |
 | The page shows "undefined" right after an update | Restart Anki: it loads the add-on's code only at startup. |
 | Today shows a dash | This is the first day recorded since the start. It fills in tomorrow. |
+| **Counting since** goes back to the day it showed | The day you picked is after today. Pick today or an earlier day. |

@@ -180,6 +180,29 @@ class TestEditing:
         assert shown == str(option["value"])
         assert sent[option["key"]] == option["value"]
 
+    @pytest.mark.parametrize(("typed", "kept"), [("5", 1.0), ("-2", 0.0)])
+    def test_a_number_out_of_range_shows_the_end_it_was_kept_to(
+        self, run_in_page, payloads, typed, kept
+    ):
+        task, option = next(
+            (i, o)
+            for i, t in enumerate(payloads["vocab"]["tasks"])
+            for o in t["options"]
+            if o["control"] in ("number", "slider") and o.get("max") is not None
+        )
+        shown, sent = _run(
+            run_in_page,
+            payloads,
+            f"fire(qa('.nm-task-name')[{task}], 'click');"
+            f"const number = q('.nm-number'); number.value = '{typed}';"
+            "fire(number, 'input'); fire(number, 'blur'); out.push(number.value);"
+            "fire(button('Save'), 'click');"
+            f"out.push(last('save').data.edit.noteTypes.Vocab.tasks[{task}].options);",
+        )
+
+        assert (option["min"], option["max"]) == (0.0, 1.0)
+        assert float(shown) == kept and sent[option["key"]] == kept
+
     def test_the_page_a_save_drew_says_it_was_saved(self, run_in_page, payloads):
         saved = {**payloads, "page": {**payloads["page"], "saved": True}}
 
@@ -198,3 +221,72 @@ class TestEditing:
         )
 
         assert op == "revert"
+
+    def test_opened_again_after_a_save_it_no_longer_says_saved(
+        self, run_in_page, payloads
+    ):
+        saved = {**payloads, "page": {**payloads["page"], "saved": True}}
+
+        (status,) = _run(
+            run_in_page,
+            saved,
+            "window.__nmShownAgain(); out.push(q('.nm-status').textContent);",
+        )
+
+        assert status == ""
+
+    def test_opened_again_with_unsaved_changes_it_still_says_so(
+        self, run_in_page, payloads
+    ):
+        (status,) = _run(
+            run_in_page,
+            payloads,
+            "const tick = qa('.nm-task')[0].children[0]; tick.checked = !tick.checked;"
+            "fire(tick, 'change');"
+            "window.__nmShownAgain(); out.push(q('.nm-status').textContent);",
+        )
+
+        assert status == "Unsaved changes"
+
+
+class TestTheNoteTypeOnScreen:
+    """Save and Revert draw the page anew: on the note type that was on screen."""
+
+    @staticmethod
+    def _two(payloads: dict, shown: str) -> dict:
+        page = payloads["page"]
+        note_types = {**page["noteTypes"], "chosen": ["Vocab", "Basic"]}
+        return {**payloads, "page": {**page, "noteTypes": note_types, "shown": shown}}
+
+    def test_save_and_revert_name_it(self, run_in_page, payloads):
+        saved, reverted = _run(
+            run_in_page,
+            self._two(payloads, "Basic"),
+            "const tick = qa('.nm-task')[0].children[0]; tick.checked = !tick.checked;"
+            "fire(tick, 'change');"
+            "fire(button('Save'), 'click'); out.push(last('save').data.note_type);"
+            "fire(button('Revert'), 'click'); out.push(last('revert').data.note_type);",
+        )
+
+        assert (saved, reverted) == ("Basic", "Basic")
+
+    def test_the_page_drawn_anew_opens_on_it(self, run_in_page, payloads):
+        (asked,) = _run(
+            run_in_page,
+            self._two(payloads, "Basic"),
+            "out.push(last('note_type').data.name);",
+        )
+
+        assert asked == "Basic"
+
+    @pytest.mark.parametrize("shown", ["", "Removed meanwhile"])
+    def test_on_the_first_when_it_is_not_in_the_list(
+        self, run_in_page, payloads, shown
+    ):
+        (asked,) = _run(
+            run_in_page,
+            self._two(payloads, shown),
+            "out.push(last('note_type').data.name);",
+        )
+
+        assert asked == "Vocab"

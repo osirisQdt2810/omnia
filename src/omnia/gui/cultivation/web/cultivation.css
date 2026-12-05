@@ -26,7 +26,8 @@
   color: var(--fg); background: var(--raised);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06);
 }
-.cv-tab:focus-visible, .cv-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cv-tab:focus-visible, .cv-btn:focus-visible, .cv-date:focus-visible,
+.cv-switch input:focus-visible + .cv-slider { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cv-hidden { display: none !important; }
 .cv-loading { color: var(--fg-muted); padding: 24px; text-align: center; }
 
@@ -73,9 +74,6 @@
 .cv-pill-bad { background: rgba(var(--danger-rgb), .14); color: var(--danger); }
 .cv-pill-gold { background: rgba(var(--warn-rgb), .16); color: var(--warn); }
 
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  border: 1px dashed var(--hairline-strong); border-radius: var(--r-group); padding: 8px 10px;
-}
 .cv-warn-box { border-left: 3px solid var(--warn); padding: 6px 10px; background: rgba(var(--warn-rgb), .07); border-radius: 0 8px 8px 0; color: var(--fg); }
 
 .cv-chart { width: 100%; height: 70px; display: block; }
@@ -95,11 +93,46 @@
 .cv-box { min-width: 0; overflow-x: auto; }
 .cv-deck-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
 .cv-deck-list label { display: flex; gap: 6px; align-items: center; }
-select, input[type=text] {
+select, input[type=text], input[type=date] {
   font: inherit; color: var(--fg); background: var(--control-bg);
   border: 1px solid var(--control-border); border-radius: var(--r-ctl); padding: 3px 6px;
 }
 .cv-setup-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; align-items: center; }
+
+/* A setting on the How it counts tab, drawn as the settings page draws a field: its label and
+   help on the left, its control on the right, rows parted by a hairline. */
+.cv-field {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px 0; border-top: 1px solid var(--hairline);
+}
+.cv-box h2 + .cv-field { border-top: 0; padding-top: 2px; }
+.cv-field + .cv-line { margin-top: 4px; }
+.cv-field-words { min-width: 0; }
+.cv-field-label { font-weight: 500; }
+.cv-field-help {
+  margin-top: 1px; max-width: 80ch; color: var(--fg-muted); font-size: var(--t-help);
+  line-height: 1.42; white-space: pre-line;
+}
+.cv-date { flex: none; }
+/* The date box's own calendar follows Anki's theme, not the system's. */
+.omnia-dark .cv-date { color-scheme: dark; }
+/* The settings page's switch: its position AND its colour change, never colour alone. */
+.cv-switch { position: relative; display: inline-block; flex: none; width: 36px; height: 21px; }
+.cv-switch input {
+  position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer;
+}
+.cv-slider {
+  position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+  background: var(--switch-off); transition: background var(--dur) var(--ease);
+}
+.cv-slider::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px;
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .28), 0 0 0 .5px rgba(0, 0, 0, .06);
+  transition: transform var(--dur) var(--ease);
+}
+.cv-switch input:checked + .cv-slider { background: var(--accent); }
+.cv-switch input:checked + .cv-slider::before { transform: translateX(15px); }
 
 
 .cv-toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--toast-bg); color: var(--toast-fg); padding: 8px 14px; border-radius: var(--r-group); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
