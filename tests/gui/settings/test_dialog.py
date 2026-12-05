@@ -93,7 +93,10 @@ def dialog(monkeypatch):
         {}, eval_js=lambda js: None, parent_widget=lambda: None
     )
     window._pane_scripts = {}
-    monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
+    monkeypatch.setattr(
+        "omnia.gui.settings.controls.collection_choices.CollectionChoices.read",
+        lambda: None,
+    )
     return window
 
 
@@ -326,7 +329,10 @@ def saving(monkeypatch):
     window._undo = SettingsUndo()
     window._push_card_state = lambda _id: None
     window.reloaded = reloaded
-    monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
+    monkeypatch.setattr(
+        "omnia.gui.settings.controls.collection_choices.CollectionChoices.read",
+        lambda: None,
+    )
     return window
 
 

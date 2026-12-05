@@ -118,7 +118,7 @@ class TestASaveTheModelWouldRefuse:
 
         dialog._on_save_config({"id": "word_lookup", "values": {"port": 80}})
 
-        assert dialog._panel_payload(plugin)["fields"]
+        assert dialog._config_ops.panel_payload(plugin)["fields"]
 
     def test_the_feature_is_not_reloaded(self, repo):
         # Nothing changed, so re-applying would only risk tearing a working feature down.
@@ -150,7 +150,7 @@ class TestASectionThatIsAlreadyUnreadable:
         repo.update_section("overdue_guard", {"min_days": "soon"})
         dialog = _dialog(_Manager(repo, plugin))
 
-        payload = dialog._panel_payload(plugin)
+        payload = dialog._config_ops.panel_payload(plugin)
 
         assert payload["fields"], "the panel refused to open, so there is no way back"
 
@@ -163,7 +163,7 @@ class TestASectionThatIsAlreadyUnreadable:
         repo.update_section("overdue_guard", {"min_days": "soon"})
         dialog = _dialog(_Manager(repo, plugin))
 
-        payload = dialog._panel_payload(plugin)
+        payload = dialog._config_ops.panel_payload(plugin)
         shown = {field["key"]: field["value"] for field in payload["fields"]}
 
         assert isinstance(shown["min_days"], int)
@@ -175,7 +175,7 @@ class TestASectionThatIsAlreadyUnreadable:
         repo.update_section("overdue_guard", {"min_days": "soon", "ratio": 0.55})
         dialog = _dialog(_Manager(repo, plugin))
 
-        payload = dialog._panel_payload(plugin)
+        payload = dialog._config_ops.panel_payload(plugin)
         shown = {field["key"]: field["value"] for field in payload["fields"]}
 
         assert shown["ratio"] == 0.55

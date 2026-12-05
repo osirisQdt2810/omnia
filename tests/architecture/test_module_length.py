@@ -21,7 +21,7 @@ MAX_MODULE_LINES = 600
 
 #: ``{path under src/omnia: ceiling}`` of the modules over the limit. Only ever shrinks.
 LONG_MODULES = {
-    "gui/settings/dialog.py": 1216,
+    "gui/settings/dialog.py": 750,
     "core/runtime/speech/server/speech_server.py": 874,
     "plugins/smart_notes/engine/execution/batching.py": 810,
     "core/runtime/omnia_infer/service.py": 798,

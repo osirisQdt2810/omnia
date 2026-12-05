@@ -190,7 +190,9 @@ class _Dialog(dialog_module.SettingsDialog):
 @pytest.fixture
 def recorder(monkeypatch):
     _Recorder.opened = []
-    monkeypatch.setattr(dialog_module, "ShortcutCaptureDialog", _Recorder)
+    from omnia.gui.settings.controllers import config_ops
+
+    monkeypatch.setattr(config_ops, "ShortcutCaptureDialog", _Recorder)
     return _Recorder
 
 

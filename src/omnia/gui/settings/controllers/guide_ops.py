@@ -1,0 +1,88 @@
+"""Guides read inside the pane that asked for them, and the links they follow (:class:`GuideOps`)."""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING, Any
+
+from omnia.core import anki_compat, i18n
+from omnia.core.guides import GuideCatalog
+from omnia.core.logging import get_logger
+from omnia.gui.guides.tabs import GuideTabs
+
+if TYPE_CHECKING:
+    from omnia.gui.settings.dialog import SettingsDialog
+
+logger = get_logger()
+
+
+class GuideOps:
+    """The guide ops: a guide drawn as tabs in its pane, and a link followed from it.
+
+    A part of the settings window, holding no state of its own: everything it reads and pushes
+    goes through the window it serves.
+    """
+
+    def __init__(self, window: SettingsDialog) -> None:
+        self._window = window
+
+    def on_guide(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A guide, read inside the pane that asked for it as tabs (decision items 14 and 15).
+
+        Asked by a pane's Guide button — a feature's, a settings tab's, or a sample's (its study
+        guide, by its pane id) — and by a sample feature's Details, by the feature's id. No
+        window opens: the page draws the tabs in place of the pane's settings, with the way
+        back.
+
+        Returns:
+            ``{"id", "name", "path", "title", "fallback", "tabs"}`` (``GuideTabs.payload``),
+            or ``{}`` when there is no such guide.
+        """
+        wanted = str(data.get("id", ""))
+        sample = self._window._samples.sample_of_pane(wanted)
+        if sample is not None:
+            return self._window._samples.guide(sample, i18n.language())
+        owner = self._window._plugin(wanted) or self._window._samples.feature(wanted)
+        document = (
+            self._window._guide_catalog.for_plugin(owner.guide)
+            if owner is not None and owner.guide
+            else None
+        )
+        if owner is None or document is None:
+            return {}
+        return {
+            "id": owner.id,
+            "name": owner.name or owner.id,
+            **GuideTabs(self._window._guide_catalog, document).payload(i18n.language()),
+        }
+
+    def on_guide_link(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Follow a link on the guide page at ``path``: another page in place, or the browser.
+
+        The catalog decides where it goes (``GuideCatalog.follow``): a web link opens in the
+        browser, deferred off this bridge callback, and answers ``{}`` — from any guide, a
+        sample's study guide included; a link to another guide page answers that page, drawn in
+        the same place; anything else goes nowhere.
+        """
+        href = str(data.get("href", ""))
+        web = GuideCatalog.external(href)
+        if web:
+            from aqt.qt import QTimer
+
+            QTimer.singleShot(0, lambda: anki_compat.open_external_url(web))
+            return {}
+        current = self._window._guide_catalog.document(str(data.get("path", "")))
+        if current is None:
+            return {}
+        link = self._window._guide_catalog.follow(current, href)
+        if link.document is None:
+            return {}
+        return GuideTabs(self._window._guide_catalog, link.document).payload(
+            i18n.language()
+        )
+
+    def show_guide(self, plugin_id: str) -> None:
+        """Put feature ``plugin_id``'s pane on screen, reading its guide (a framed page's link)."""
+        self._window.eval_js(
+            f"window.omniaSettings.showGuide({json.dumps(plugin_id)});"
+        )
