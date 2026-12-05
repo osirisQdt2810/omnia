@@ -1,8 +1,9 @@
   /**
    * AI settings page — the Speech recognition playground (after part 2 of the page IIFE).
-   * One take, recorded with Anki's recorder or picked from a file, transcribed by the engine
-   * and model the picker above shows; each word tinted by how sure the model was
-   * (omniaSpeechWords, gui/web/speech-words.js). "Compare with…" runs a local model size on the
+   * One take, recorded with Anki's recorder or picked from a file, transcribed by a model
+   * chosen in the shared two-source picker (Builtin or Remote; omniaModelSource,
+   * gui/web/model-source.js); each word tinted by how sure the model was (omniaSpeechWords,
+   * gui/web/speech-words.js). "Compare with" runs another model, from either source, on the
    * same take and puts the two side by side, the words they heard differently marked.
    */
 
@@ -15,7 +16,14 @@
   const sttMsgEl = document.getElementById("sn-stt-msg");
   const sttOutEl = document.getElementById("sn-stt-out");
   const sttCompareRow = document.getElementById("sn-stt-compare-row");
-  const sttCompareSel = document.getElementById("sn-stt-compare-model");
+  const sttEngineEl = document.getElementById("sn-stt-engine");
+  const sttCompareEngineEl = document.getElementById("sn-stt-compare-engine");
+  // What the two pickers offer, and their words (baked by Python: core/providers/views).
+  const STT_SOURCES = CATALOG.stt_sources || {sources: {builtin: [], remote: []}, labels: {}};
+  // The two pickers: the take's model (built when the tab first shows, from this computer's
+  // default), and the one to compare with (built with each result, the next size up).
+  let sttMainPicker = null;
+  let sttComparePicker = null;
   const sttCompareBtn = document.getElementById("sn-stt-compare");
   const sttCompareMsg = document.getElementById("sn-stt-compare-msg");
   const sttColumnsEl = document.getElementById("sn-stt-columns");
@@ -57,13 +65,32 @@
     sttCompareRow.hidden = !sttState.main;
   }
 
-  /** Fill "Compare with" with the local sizes, the next one up from the take's model. */
+  /**
+   * Put a two-source picker in `host`, starting on `value`.
+   * @param {!Element} host Where it goes (emptied first).
+   * @param {?Object} value {provider, model}.
+   * @return {{element: !Element, value: function(): !Object}}
+   */
+  function sttPicker(host, value) {
+    const picker = omniaModelSource(STT_SOURCES.sources, value, STT_SOURCES.labels);
+    host.innerHTML = "";
+    host.appendChild(picker.element);
+    return picker;
+  }
+
+  /** The take's picker, once, on this computer's default model (Speech recognition's). */
+  function sttEnsurePicker() {
+    if (!sttMainPicker) {
+      sttMainPicker = sttPicker(sttEngineEl, acctDefaults.stt);
+    }
+  }
+
+  /** "Compare with": a picker on the builtin size up from the one that heard the take. */
   function sttFillCompare() {
-    const sizes = ((CATALOG.stt && CATALOG.stt.local_models) || []).slice();
-    const pick = sttState.main ? sttState.main.stronger : "";
-    sttCompareSel.innerHTML = "";
-    sizes.forEach(function (size) {
-      sttCompareSel.appendChild(opt(size, size, size === pick));
+    const local = (CATALOG.stt && CATALOG.stt.local) || "";
+    sttComparePicker = sttPicker(sttCompareEngineEl, {
+      provider: local,
+      model: sttState.main ? sttState.main.stronger : "",
     });
   }
 
@@ -128,36 +155,37 @@
   };
 
   sttRunBtn.addEventListener("click", function () {
-    // What the picker shows (a pick may not be saved yet), as Run test reads it.
-    const sels = acctDefaultEl.querySelectorAll(".sn-acct-default-sel");
-    const provider = sels[0] ? sels[0].value : "";
-    const model = sels[1] ? sels[1].value : "";
+    sttEnsurePicker();
+    const choice = sttMainPicker.value();
     sttState.running = true;
     sttRefresh();
     sttSay(sttMsgEl, t("Transcribing…", "Đang chép lời…"), false, true);
-    send("stt_transcribe", {slot: "main", provider: provider, model: model}, function (res) {
-      if (res && res.error) {
-        sttState.running = false;
-        sttSay(sttMsgEl, res.error, true);
-        sttRefresh();
-      } else if (res && res.downloading) {
-        sttSay(sttMsgEl, t("Downloading the model — first use only…",
-          "Đang tải model — chỉ lần đầu…"), false, true);
-      }
-    });
+    send("stt_transcribe", {slot: "main", provider: choice.provider, model: choice.model},
+      function (res) {
+        if (res && res.error) {
+          sttState.running = false;
+          sttSay(sttMsgEl, res.error, true);
+          sttRefresh();
+        } else if (res && res.downloading) {
+          sttSay(sttMsgEl, t("Downloading the model — first use only…",
+            "Đang tải model — chỉ lần đầu…"), false, true);
+        }
+      });
   });
 
   sttCompareBtn.addEventListener("click", function () {
     sttState.comparing = true;
     sttRefresh();
     sttSay(sttCompareMsg, t("Transcribing…", "Đang chép lời…"), false, true);
-    send("stt_transcribe", {slot: "compare", model: sttCompareSel.value}, function (res) {
-      if (res && res.error) {
-        sttState.comparing = false;
-        sttSay(sttCompareMsg, res.error, true);
-        sttRefresh();
-      }
-    });
+    const choice = sttComparePicker ? sttComparePicker.value() : {provider: "", model: ""};
+    send("stt_transcribe", {slot: "compare", provider: choice.provider, model: choice.model},
+      function (res) {
+        if (res && res.error) {
+          sttState.comparing = false;
+          sttSay(sttCompareMsg, res.error, true);
+          sttRefresh();
+        }
+      });
   });
 
   /**

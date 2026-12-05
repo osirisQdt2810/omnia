@@ -88,7 +88,8 @@ select:disabled { opacity: 0.7; }
 .sn-stt-meta { margin-top: 4px; color: var(--fg-muted); font-size: 12px; }
 .sn-stt-columns:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sn-stt-col-title { font-weight: 600; margin-bottom: 2px; }
-.sn-stt-compare-label { display: inline-flex; align-items: center; gap: 6px; }
+.sn-stt-engine { margin-top: 8px; }
+.sn-stt-compare { margin-top: 12px; }
 
 /* Default-model picker: the central provider+model used for detect-language,
    Auto-prompt, Improve, and any field left on "(inherit)". */

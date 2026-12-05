@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 from omnia.core.i18n import Text, t, tr
 from omnia.core.providers.views.catalog import catalog_payload
 from omnia.gui.assets import (
+    model_source,
     read_asset,
     read_assets,
     script_safe,
@@ -76,13 +77,14 @@ _UNINSTALL = (
 
 
 def page_script() -> str:
-    """The page's script as it runs: the shared word drawing, then the parts in order.
+    """The page's script as it runs: the shared drawings, then the parts in order.
 
-    Without the interface language: :func:`build_ai_settings_html` (and the bundle lint) wrap it
-    with :func:`~omnia.gui.assets.with_i18n`.
+    The shared word drawing and the two-source model picker come first, for the speech
+    playground. Without the interface language: :func:`build_ai_settings_html` (and the bundle
+    lint) wrap it with :func:`~omnia.gui.assets.with_i18n`.
     """
-    _css, words_js = speech_words()
-    return words_js + "\n" + read_assets(__file__, "web", names=_PAGE_JS_PARTS)
+    shared = [speech_words()[1], model_source()[1]]
+    return "\n".join([*shared, read_assets(__file__, "web", names=_PAGE_JS_PARTS)])
 
 
 def build_ai_settings_html(
@@ -120,7 +122,13 @@ def build_ai_settings_html(
         hue=AI_SETTINGS.hue,
         icon=icon_svg(AI_SETTINGS.icon),
         css=with_tokens(
-            read_asset(__file__, "web", "page.css") + "\n" + speech_words()[0]
+            "\n".join(
+                [
+                    read_asset(__file__, "web", "page.css"),
+                    speech_words()[0],
+                    model_source()[0],
+                ]
+            )
         ),
         catalog_json=script_safe(
             json.dumps(catalog if catalog is not None else catalog_payload())

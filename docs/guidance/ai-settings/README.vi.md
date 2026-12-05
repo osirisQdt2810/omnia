@@ -58,7 +58,11 @@ một bản ghi.
 
 1. Nhấn **🎤 Ghi âm**, nói gì đó, rồi nhấn **■ Dừng**. Hoặc nhấn **📂 Chọn tệp…** và chọn một bản
    ghi (WAV, MP3, M4A, OGG, FLAC hoặc WebM, tối đa 100 MB). **▶ Nghe lại** phát bản ghi đó.
-2. Chọn engine và model ở ô chọn phía trên (không cần lưu), rồi nhấn **Chép lời**.
+2. Bên dưới bản ghi, chọn model. **Nguồn** là nơi model chạy: **Builtin** (trên máy này, bên trong
+   Omnia: chọn một cỡ của engine chạy trên máy) hoặc **Remote** (qua mạng: một dịch vụ trên mạng,
+   hoặc một endpoint của riêng bạn trong **🔑 Key**, chẳng hạn omnia-infer; gõ tên model mà nó
+   phục vụ). Engine hiện dưới dạng `builtin::…` hoặc `remote::…`. Lựa chọn bắt đầu từ mặc định của
+   máy này và không được lưu. Rồi nhấn **Chép lời**.
 3. Đọc kết quả. Mỗi từ được đánh dấu theo mức model chắc chắn về nó:
 
    | Từ trông như | Nghĩa là |
@@ -68,11 +72,11 @@ một bản ghi.
    | gạch chân lượn sóng, nền đỏ nhạt, có dấu **?** | model gần như đoán |
 
    Rê chuột lên một từ để xem phần trăm và thời điểm nó được nói. Dòng bên dưới cho biết model,
-   ngôn ngữ, độ dài bản ghi, độ tin cậy chung và thời gian chép lời. Dịch vụ trên mạng không báo độ
-   tin cậy cho từng từ, nên các từ của nó đều trông bình thường.
-4. Để so sánh, chọn một cỡ ở **So sánh với** (cỡ lớn hơn kế tiếp đã được chọn sẵn) rồi nhấn
-   **So sánh**. Hai kết quả hiện cạnh nhau; từ nào hai model nghe khác nhau được đóng khung và
-   đánh dấu **≠**.
+   ngôn ngữ, độ dài bản ghi, độ tin cậy chung và thời gian chép lời. Dịch vụ trên mạng hoặc endpoint
+   nào không báo độ tin cậy cho từng từ thì các từ đều trông bình thường.
+4. Để so sánh, chọn một model khác ở **So sánh với** (cỡ builtin lớn hơn kế tiếp đã được chọn sẵn;
+   model remote cũng được) rồi nhấn **So sánh**. Hai kết quả hiện cạnh nhau; từ nào hai model nghe
+   khác nhau được đóng khung và đánh dấu **≠**.
 
 - Lần đầu dùng một cỡ model, nó được tải về (từ khoảng 80 MB với `tiny` tới khoảng 3,1 GB với
   `large-v3`), và một cửa sổ tiến trình báo điều đó.
@@ -198,7 +202,8 @@ Trên thẻ của một omnia-llm chạy ở máy khác, dòng **Chế độ** c
 | Một chương trình khác ngừng chạy sau khi nhấn **Key mới** | Đưa key mới cho chương trình đó |
 | Việc cài kết thúc bằng một lỗi | Bảo đảm máy tính có mạng, rồi bật lại. Nếu lỗi yêu cầu một phiên bản Python, hãy cài đúng bản đó từ python.org trước |
 | Bảng mức dùng chỉ có các mặc định | Chưa có gì khác được dùng. Các dòng hiện ra sau lần gọi đầu tiên |
-| Ở khu chạy thử giọng nói, từ nào cũng trông bình thường | Engine không báo độ tin cậy cho từng từ (dịch vụ trên mạng hay máy chủ riêng). Engine chạy trên máy thì có |
+| Ở khu chạy thử giọng nói, từ nào cũng trông bình thường | Engine không báo độ tin cậy cho từng từ (dịch vụ trên mạng, hoặc endpoint không gửi dữ liệu từng từ). Engine builtin thì có |
+| Một endpoint remote ở khu chạy thử giọng nói trả về lỗi | Endpoint đó có thể không phục vụ nhận dạng giọng nói, hoặc không có model bạn gõ. Hỏi lại tên model với người vận hành nó |
 | Khu chạy thử giọng nói báo "Không mở được micro" | Cho phép Anki dùng micro trong phần quyền riêng tư của hệ thống, hoặc chọn một tệp thay vào đó |
 | Một tính năng chỉ lỗi trên một máy tính, nhắc tới một nhà cung cấp hoặc đòi key | Lựa chọn của nó ở **Theo tính năng** đã đi theo khi đồng bộ, nhưng máy đó chưa có key cho nhà cung cấp. Thêm key trong **🔑 Key** của máy đó, hoặc đặt dòng đó về **Mặc định của Omnia** |
 | Một nhà cung cấp ở dòng **Theo tính năng** có chữ "(đã lưu)" | Nhà cung cấp đó chưa được thiết lập trên máy tính này (một endpoint đã bị gỡ, hoặc được thêm trên máy khác). Chọn nhà cung cấp khác, hoặc thêm nó trong **🔑 Key** |

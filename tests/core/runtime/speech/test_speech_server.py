@@ -594,7 +594,7 @@ def _fake_whisper_with_words(seen: list) -> types.ModuleType:
 
 
 class TestWordTimestamps:
-    """``word_timestamps=true`` adds words; without it the reply is what it always was."""
+    """``verbose_json`` with word timestamps adds words; otherwise the reply is as it was."""
 
     def _transcribe(self, monkeypatch, fields):
         seen: list = []
@@ -619,7 +619,12 @@ class TestWordTimestamps:
 
     def test_a_detailed_request_carries_words_segments_and_duration(self, monkeypatch):
         reply, options = self._transcribe(
-            monkeypatch, {"model": "small.en", "word_timestamps": "true"}
+            monkeypatch,
+            {
+                "model": "small.en",
+                "response_format": "verbose_json",
+                "timestamp_granularities[]": "word",
+            },
         )
         assert options["word_timestamps"] is True
         assert reply["words"] == [

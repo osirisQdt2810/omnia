@@ -1,8 +1,8 @@
 // Voice Answer's Pronunciation check, in the reviewer. Self-contained, CSP-safe snippets, one
 // per ``// ===NAME===`` section; ``plugins/voice_answer/ui/pronunciation_view.py`` slices a
 // section out and substitutes its ``__PLACEHOLDER__`` tokens with JSON. All wording is
-// Python's; none is written here. RENDER carries the shared word drawing
-// (``gui/web/speech-words.js``) in place of ``/*__WORDS__*/``.
+// Python's; none is written here. RENDER carries the shared word drawing and model picker
+// (``gui/web/speech-words.js``, ``gui/web/model-source.js``) in place of ``/*__WORDS__*/``.
 //
 // Everything sits in one box, ``#omnia-pron``, at the end of the card (inside #qa, so the next
 // card's render removes it): the button that opens the check, then the panel. Diagnostic only:
@@ -142,17 +142,13 @@
 
   var recheck = payload.recheck;
   if (recheck && payload.heard) {
+    add(panel, "div", "omnia-pron-label", labels.recheck);
     var row = add(panel, "div", "omnia-pron-row", "");
-    var label = add(row, "label", "omnia-pron-pick", "");
-    add(label, "span", "", labels.recheck);
-    var select = add(label, "select", "", "");
-    (recheck.options || []).forEach(function (option) {
-      var node = add(select, "option", "", option.label);
-      node.value = option.value;
-      node.selected = option.value === recheck.selected;
-    });
+    // The shared two-source picker: Builtin sizes, or a Remote endpoint and its model.
+    var picker = omniaModelSource(recheck.sources, recheck.selected, recheck.labels || {});
+    row.appendChild(picker.element);
     button(row, labels.recheck_go, labels.recheck_go, function () {
-      send("pron_recheck", {model: select.value});
+      send("pron_recheck", picker.value());
     }, busy);
     if (recheck.words) {
       add(panel, "div", "omnia-pron-label", recheck.title);

@@ -98,6 +98,18 @@ def speech_words() -> tuple[str, str]:
     )
 
 
+def model_source() -> tuple[str, str]:
+    """The shared two-source model picker (``web/model-source.*``): sheet, script.
+
+    Builtin → a provider → its model, or Remote → an endpoint → its model; what it offers is
+    :class:`~omnia.core.providers.views.ModelSources`' payload.
+    """
+    return (
+        read_asset(__file__, "web", "model-source.css"),
+        read_asset(__file__, "web", "model-source.js"),
+    )
+
+
 def with_tokens(css: str) -> str:
     """``css`` with Omnia's design tokens (``web/tokens.css``) in front of it.
 

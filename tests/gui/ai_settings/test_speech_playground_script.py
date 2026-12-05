@@ -41,7 +41,26 @@ def script() -> str:
         "stt": {
             "providers": ["faster_whisper", "openai"],
             "local": "faster_whisper",
-            "local_models": ["small.en", "medium", "medium.en", "large-v3"],
+            "local_models": ["small", "small.en", "medium", "medium.en", "large-v3"],
+        },
+        "stt_sources": {
+            "sources": {
+                "builtin": [
+                    {
+                        "id": "faster_whisper",
+                        "label": "builtin::faster_whisper",
+                        "models": [
+                            {"value": m, "label": m}
+                            for m in ("small", "small.en", "medium.en", "large-v3")
+                        ],
+                    }
+                ],
+                "remote": [
+                    {"id": "openai", "label": "remote::openai", "models": []},
+                    {"id": "custom:infer", "label": "remote::infer", "models": []},
+                ],
+            },
+            "labels": {"source": "Source", "builtin": "Builtin", "remote": "Remote"},
         },
     }
     account = {"models": {"text": [], "image": [], "sound": []}, "defaults": _DEFAULTS}
@@ -90,8 +109,6 @@ class TestTheSpeechPlayground:
             "const before = run.disabled;"
             "window.__sttTake({ok: true, label: 'Your recording, 2.0 s'});"
             "const after = run.disabled;"
-            # The fake DOM's <select> has no value of its own: set what the picker shows.
-            "selects()[0].value = 'faster_whisper'; selects()[1].value = 'small';"
             "reply = {ok: true}; fire(run, 'click');"
             "out.push({before: before, after: after,"
             " label: document.getElementById('sn-stt-take').textContent,"
@@ -118,8 +135,9 @@ class TestTheSpeechPlayground:
             " legend: out_.querySelectorAll('.omnia-sw-legend').length,"
             " meta: out_.querySelector('.sn-stt-meta').textContent,"
             " compare: document.getElementById('sn-stt-compare-row').hidden,"
-            " offered: document.getElementById('sn-stt-compare-model').children"
-            "   .filter(function (o) { return o.selected; }).map(function (o) { return o.value; })});",
+            " offered: document.getElementById('sn-stt-compare-engine')"
+            "   .querySelectorAll('option').filter(function (o) { return o.selected; })"
+            "   .map(function (o) { return o.value; })});",
         )
         assert drawn["chips"] == [
             ["I", "omnia-sw-word omnia-sw--sure", "I · 98% sure", "I · 98% sure"],
@@ -133,7 +151,8 @@ class TestTheSpeechPlayground:
         assert drawn["legend"] == 1
         assert drawn["meta"] == "model small.en · took 1.2 s"
         assert drawn["compare"] is False
-        assert drawn["offered"] == ["medium.en"]
+        # Builtin, the take's engine, the next size up.
+        assert drawn["offered"] == ["builtin", "faster_whisper", "medium.en"]
 
     def test_compare_draws_both_takes_side_by_side_with_differences_marked(
         self, run_in_page, script
@@ -150,7 +169,6 @@ class TestTheSpeechPlayground:
             script,
             "window.__sttTake({ok: true, label: 'x'});"
             f"window.__sttResult({json.dumps(_RESULT)});"
-            "const sel = document.getElementById('sn-stt-compare-model'); sel.value = 'medium.en';"
             "reply = {ok: true}; fire(document.getElementById('sn-stt-compare'), 'click');"
             f"window.__sttResult({json.dumps(compared)});"
             "const cols = document.getElementById('sn-stt-columns');"
@@ -162,7 +180,9 @@ class TestTheSpeechPlayground:
         assert drawn["hidden"] is False
         assert drawn["titles"] == ["small.en", "medium.en"]
         assert drawn["diff"] == ["taught", "thought"]
-        assert drawn["sent"] == [{"slot": "compare", "model": "medium.en"}]
+        assert drawn["sent"] == [
+            {"slot": "compare", "provider": "faster_whisper", "model": "medium.en"}
+        ]
 
     def test_an_error_is_said_in_the_message_line(self, run_in_page, script):
         (said,) = _run(
@@ -192,3 +212,40 @@ class TestTheSpeechPlayground:
             "out.push({during: during, after: cmp.disabled});",
         )
         assert state == {"during": [True, True], "after": False}
+
+
+class TestTheTwoSourcePicker:
+    """The playground's pickers: Builtin sizes, or a Remote endpoint and its typed model."""
+
+    def test_the_take_picker_starts_on_this_computers_default(
+        self, run_in_page, script
+    ):
+        (labels,) = _run(
+            run_in_page,
+            script,
+            "out.push(document.getElementById('sn-stt-engine').querySelectorAll('option')"
+            ".filter(function (o) { return o.selected; }).map(function (o) {"
+            " return o.textContent; }));",
+        )
+        assert labels == ["Builtin", "builtin::faster_whisper", "small"]
+
+    def test_a_remote_endpoint_and_its_typed_model_are_sent(self, run_in_page, script):
+        (sent,) = _run(
+            run_in_page,
+            script,
+            "const host = document.getElementById('sn-stt-engine');"
+            "const source = host.querySelectorAll('select')[0];"
+            "source.value = 'remote'; fire(source, 'change');"
+            "const endpoint = host.querySelectorAll('select')[1];"
+            "endpoint.value = 'custom:infer'; fire(endpoint, 'change');"
+            "const model = host.querySelector('input');"
+            "model.value = ' whisper-large-v3 '; fire(model, 'change');"
+            "window.__sttTake({ok: true, label: 'x'});"
+            "reply = {ok: true}; fire(document.getElementById('sn-stt-run'), 'click');"
+            "out.push({endpoints: endpoint.children.map(function (o) { return o.textContent; }),"
+            " sent: sent('stt_transcribe').map(function (e) { return e.data; })});",
+        )
+        assert sent["endpoints"] == ["remote::openai", "remote::infer"]
+        assert sent["sent"] == [
+            {"slot": "main", "provider": "custom:infer", "model": "whisper-large-v3"}
+        ]

@@ -27,7 +27,6 @@
 #omnia-pron-panel .omnia-pron-score { font-weight: 600; margin: 0.2em 0; }
 #omnia-pron-panel .omnia-pron-status { margin: 0.4em 0; font-style: italic; }
 #omnia-pron-panel .omnia-pron-error { margin: 0.4em 0; color: #dc2626; }
-#omnia-pron-panel .omnia-pron-pick { display: inline-flex; align-items: center; gap: 6px; }
 #omnia-pron-panel .omnia-pron-verdicts { margin: 0.2em 0 0.4em; padding-left: 1.2em; }
 #omnia-pron-panel .omnia-pron-verdict { margin: 0.2em 0; }
 #omnia-pron-panel .omnia-pron-verdict .omnia-pron-btn { margin-left: 6px; padding: 0 6px; }

@@ -3,10 +3,16 @@
 One protocol, many servers: OpenAI itself, Groq, and self-hosted faster-whisper / vLLM servers
 all accept the same upload. As on the LLM and TTS sides, ``base_url`` ends in ``/v1`` (the
 openai family's convention), so the request goes to ``{base_url}/audio/transcriptions``.
+
+Words with their timing come the protocol's own way: ``response_format=verbose_json`` with
+``timestamp_granularities[]=word``. A server may add each word's ``probability`` (Omnia's local
+one does); OpenAI's does not, and a model that only answers ``json`` refuses the request, which
+is then made plainly (words, no timing).
 """
 
 from __future__ import annotations
 
+import math
 from typing import Any, Optional
 
 from omnia.core.i18n import Text
@@ -23,10 +29,21 @@ from omnia.core.providers.endpoints.openai_family import (
     require_base_url,
 )
 from omnia.core.providers.errors import ProviderError, readable
-from omnia.core.providers.stt.base import STTProvider, Transcript, audio_filename
+from omnia.core.providers.stt.base import (
+    DetailedTranscript,
+    STTProvider,
+    TimedWord,
+    Transcript,
+    audio_filename,
+)
 from omnia.core.providers.stt.registry import register_stt
 
 _DEFAULT_MODEL = "whisper-1"
+#: The protocol's request for words with their timing (OpenAI's ``verbose_json``).
+_WORD_TIMESTAMPS = {
+    "response_format": "verbose_json",
+    "timestamp_granularities[]": "word",
+}
 #: An upload of two minutes of audio on a slow link, plus the server's own transcription time.
 UPLOAD_TIMEOUT_SECONDS = 180
 
@@ -95,6 +112,18 @@ class OpenAICompatibleSTT(STTProvider):
     ) -> Transcript:
         return self._parse(self._post(audio, mime, language), language)
 
+    def transcribe_detailed(
+        self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
+    ) -> DetailedTranscript:
+        try:
+            response = self._post(audio, mime, language, _WORD_TIMESTAMPS)
+        except ProviderError as exc:
+            if exc.status_code != 400:
+                raise
+            # A refusal of the format, not of the audio: the plain reply still has the words.
+            return super().transcribe_detailed(audio, mime=mime, language=language)
+        return self._detailed(response, self._parse(response, language), self._model)
+
     def _post(
         self,
         audio: bytes,
@@ -153,3 +182,72 @@ class OpenAICompatibleSTT(STTProvider):
             ),
             language=str(response.get("language") or language or ""),
         )
+
+    @staticmethod
+    def _detailed(
+        response: dict[str, Any], transcript: Transcript, model: str
+    ) -> DetailedTranscript:
+        """Read a ``verbose_json`` reply's ``words``; without them, the text is split.
+
+        The confidence is the server's own when it sends one, else the segments' mean
+        probability (``exp(avg_logprob)``, as Whisper reports them).
+        """
+        rows = response.get("words")
+        if not isinstance(rows, list):
+            return DetailedTranscript.from_transcript(transcript, model)
+        words = tuple(
+            TimedWord(
+                str(row["word"]).strip(),
+                _seconds(row.get("start")),
+                _seconds(row.get("end")),
+                _probability(row.get("probability")),
+            )
+            for row in rows
+            if isinstance(row, dict) and str(row.get("word") or "").strip()
+        )
+        confidence = transcript.confidence
+        if confidence is None:
+            confidence = _segments_confidence(response.get("segments"))
+        return DetailedTranscript(
+            text=transcript.text,
+            words=words,
+            confidence=confidence,
+            language=transcript.language,
+            model=str(response.get("model") or model),
+            duration=_seconds(response.get("duration")),
+        )
+
+
+def _number(value: Any) -> Optional[float]:
+    """A JSON number as a float; None for anything else (a boolean included)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _seconds(value: Any) -> Optional[float]:
+    """A time in seconds from the reply, or None when it is not a number or is negative."""
+    number = _number(value)
+    return number if number is not None and number >= 0 else None
+
+
+def _probability(value: Any) -> Optional[float]:
+    """A probability from the reply, held to 0-1, or None when it is not a number."""
+    number = _number(value)
+    return None if number is None else min(1.0, max(0.0, number))
+
+
+def _segments_confidence(segments: Any) -> Optional[float]:
+    """The segments' mean ``exp(avg_logprob)``, or None when they carry none."""
+    if not isinstance(segments, list):
+        return None
+    logprobs = [
+        number
+        for segment in segments
+        if isinstance(segment, dict)
+        and (number := _number(segment.get("avg_logprob"))) is not None
+    ]
+    if not logprobs:
+        return None
+    probabilities = [min(1.0, max(0.0, math.exp(value))) for value in logprobs]
+    return round(sum(probabilities) / len(probabilities), 3)

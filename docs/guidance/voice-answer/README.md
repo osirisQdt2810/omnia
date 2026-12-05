@@ -201,7 +201,7 @@ panel. It works on the recording you just made.
 | **The expected answer, over what was heard** | The card's answer (the typing box's field, or the model answer Voice Answer compares with), word by word, with what was heard under each word. A word heard as another is marked **≠**, a word not heard shows **—**, and an extra word shows **+**. The line above counts how many words were heard as expected. |
 | **🔊** beside a word, **🔊 Hear the expected answer** | That word, or the whole answer, in your default voice (set in *AI settings → Sound*). |
 | **What it means** | One line per word that was not heard as expected: what was heard instead, and, once you have run the checks below, why. |
-| **Re-check with** | Your same recording, heard again by a bigger model (the next size up is chosen for you: `small.en` → `medium.en`). If the bigger model hears a word right, the smaller one was the weak link. |
+| **Re-check with** | Your same recording, heard again by a stronger model. **Builtin** runs a bigger size on this computer (the next size up is chosen for you: `small.en` → `medium.en`); **Remote** sends it to an endpoint (a cloud service, or one of your own from *AI settings → 🔑 Keys*) and the model you type. If the stronger model hears a word right, the first one was the weak link. |
 | **Is it me or the model?** | A synthetic voice reads the expected answer, and the same model that graded you transcribes it. |
 
 **How "Is it me or the model?" decides, for each word that was heard wrong:**
@@ -215,9 +215,11 @@ If a bigger model heard you right too, the verdict adds that you are close.
 
 **Picking a bigger model**
 
-- To try one once, choose it in **Re-check with** and press **Re-check**. A size used for the first
-  time downloads once (`medium.en` about 1.5 GB, `large-v3` about 3.1 GB); the list says how much.
-- To have the panel offer a particular size first, set **Re-check with** in Voice Answer's
+- To try one once, choose it in **Re-check with** and press **Re-check**. A builtin size used for
+  the first time downloads once (`medium.en` about 1.5 GB, `large-v3` about 3.1 GB); the list says
+  how much. A remote endpoint downloads nothing here; its words show no confidence unless it sends
+  them.
+- To have the panel offer a particular builtin size first, set **Re-check with** in Voice Answer's
   settings, under *Checking*.
 - If a bigger model keeps hearing you better, make it the one that grades your answers: in
   *AI settings → Speech recognition* (this computer) or *Per feature* (every computer you sync).

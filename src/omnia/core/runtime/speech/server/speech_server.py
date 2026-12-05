@@ -22,7 +22,8 @@ again on the next request.
 Two OpenAI-shaped endpoints, so the add-on reuses its ordinary HTTP providers::
 
     POST /v1/audio/transcriptions   multipart: file, model (a name below), language,
-                                    device, compute_type, word_timestamps
+                                    device, compute_type, response_format,
+                                    timestamp_granularities[]
     POST /v1/embeddings             JSON: {"input": [...]} (all-MiniLM-L6-v2)
     GET  /health
 
@@ -36,8 +37,9 @@ been verified, a marker under ``<venv>/models/verified/`` records it: later star
 only (re-hashing 3 GB on every start would cost seconds), and the add-on reads the marker to know
 whether the next request will download.
 
-A transcription answers ``{text, language, confidence, model}``. With ``word_timestamps=true``
-it also carries ``words`` (``word``, ``start``, ``end``, ``probability``), ``segments`` and
+A transcription answers ``{text, language, confidence, model}``. Asked the OpenAI way for words
+(``response_format=verbose_json`` with ``timestamp_granularities[]=word``), it also carries
+``words`` (``word``, ``start``, ``end``, and Whisper's ``probability``), ``segments`` and
 ``duration``: keys only ever added, so an older add-on reads the reply it always did.
 
 Single-threaded on purpose: one request at a time keeps one model's memory in use at a time, and
@@ -577,7 +579,9 @@ class Transcriber:
             raise RequestError(f"unsupported device/precision {device}/{compute_type}")
         root = self._store.ensure(name, pinned)
         model = self._model(root, device, compute_type)
-        detailed = fields.get("word_timestamps", "").lower() in ("1", "true")
+        detailed = fields.get(
+            "response_format"
+        ) == "verbose_json" and "word" in fields.get("timestamp_granularities[]", "")
         options: dict[str, Any] = {"beam_size": 5, "vad_filter": True}
         if detailed:
             # Aligned after decoding (cross-attention), so the words are the ones a plain

@@ -4,7 +4,7 @@
 panel (redrawn whole from a payload each time something arrives), and the snippets that close or
 remove it. Every value reaches a script as JSON and every word comes from Python (the reviewer's
 scripts hold no English, as :mod:`.view`'s ``LABELS`` pattern requires); the shared word drawing
-is ``gui/web/speech-words.js``.
+is ``gui/web/speech-words.js`` and the re-check's picker ``gui/web/model-source.js``.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from typing import Any
 
 import omnia.gui.voice_answer as _gui
 from omnia.core.i18n import Text, tr
-from omnia.gui.assets import read_asset, speech_words
+from omnia.gui.assets import model_source, read_asset, speech_words
 from omnia.plugins.voice_answer.ui.view import _sections
 
 #: The panel's fixed words (a sentence with a model's name in it is built per payload).
@@ -62,8 +62,9 @@ LABELS = {
 
 _JS = _sections("pronunciation.js")
 _WORDS_CSS, _WORDS_JS = speech_words()
-#: The shared word drawing, then the panel's own look.
-CSS = _WORDS_CSS + read_asset(_gui.__file__, "web", "pronunciation.css")
+_SOURCE_CSS, _SOURCE_JS = model_source()
+#: The shared word drawing and model picker, then the panel's own look.
+CSS = _WORDS_CSS + _SOURCE_CSS + read_asset(_gui.__file__, "web", "pronunciation.css")
 
 
 class PronunciationView:
@@ -85,7 +86,7 @@ class PronunciationView:
         labels = {**cls.labels(), **payload.get("labels", {})}
         return (
             _JS["RENDER"]
-            .replace("/*__WORDS__*/", _WORDS_JS)
+            .replace("/*__WORDS__*/", _WORDS_JS + "\n" + _SOURCE_JS)
             .replace("__PAYLOAD__", json.dumps({**payload, "labels": labels}))
         )
 

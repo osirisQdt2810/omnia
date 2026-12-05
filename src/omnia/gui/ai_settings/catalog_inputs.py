@@ -81,8 +81,11 @@ class CatalogInputs:
         (:func:`~omnia.gui.smart_notes.html.smart_notes_catalog`), because what a random choice
         means belongs to that feature and this window must not depend on it. ``stt`` carries the
         speech-to-text engines and the local model sizes, for the Speech recognition default
-        and the Per feature rows alike.
+        and the Per feature rows alike; ``stt_sources`` what the playground's two-source pickers
+        offer.
         """
+        from omnia.core.providers.stt import STT_REGISTRY
+        from omnia.core.providers.views import ModelSources
         from omnia.core.providers.views.accounts import stt_options
 
         return {
@@ -93,6 +96,11 @@ class CatalogInputs:
                 self.custom_providers,
             ),
             "stt": stt_options(),
+            # The speech playground's two-source pickers: Builtin sizes, or Remote endpoints.
+            "stt_sources": {
+                "sources": ModelSources(STT_REGISTRY, self.custom_providers).payload(),
+                "labels": ModelSources.labels(),
+            },
         }
 
     def llm_catalog(self) -> dict[str, object]:

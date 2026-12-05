@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from dataclasses import dataclass
-from typing import Optional
+from typing import ClassVar, Optional
 
 from omnia.core.providers.base import ProviderBase
 
@@ -123,6 +123,10 @@ class STTProvider(ProviderBase):
     Inherits ``name`` / ``requires_api`` / ``from_config`` from :class:`ProviderBase` and adds
     the one thing speech recognition does.
     """
+
+    #: The models a picker offers for this provider; empty: the provider names its own, and a
+    #: picker takes it as typed (a cloud or self-hosted server).
+    offered_models: ClassVar[tuple[str, ...]] = ()
 
     @abstractmethod
     def transcribe(
