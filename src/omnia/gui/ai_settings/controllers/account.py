@@ -203,8 +203,8 @@ class AccountController:
         """Set the central default provider+model for a kind.
 
         text/image → ``[llm]``, sound → ``[tts]``, stt → ``[stt]``. These central defaults are
-        Omnia's default: what every AI feature reaches unless it has a choice of its own under
-        Per feature. Persists to providers.toml and returns the refreshed defaults so the
+        Omnia's default: what every AI feature reaches unless its own pane's Model section
+        names another. Persists to providers.toml and returns the refreshed defaults so the
         picker reflects the saved state.
         """
         kind = str(data.get("kind", "text"))

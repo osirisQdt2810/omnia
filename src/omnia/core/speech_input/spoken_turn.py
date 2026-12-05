@@ -18,7 +18,7 @@ A turn, with one press of the microphone::
   so the same button is also press-to-talk.
 * **Where the live listener cannot open** (a device another app holds exclusively), the turn is
   press-to-talk only: it records until the second press, or :data:`MAX_RECORDING_MS`.
-* **The transcript** comes from the speech provider the caller builds (its Per feature choice,
+* **The transcript** comes from the speech provider the caller builds (its own model choice,
   else Omnia's default), off the main thread; the first use of a local model downloads it under
   a progress window that says so.
 

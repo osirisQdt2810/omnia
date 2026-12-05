@@ -1,0 +1,205 @@
+"""The Model section of an AI feature's pane, over a real config repository (ADR-034, ADR-048).
+
+One model choice per kind of AI work a feature declares, stored where the choice always was:
+``[ai_presets].<owner>.<kind>`` = ``{provider, model}``, the blank pair being Omnia's default.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+import omnia.plugins  # noqa: F401  (registration side effect)
+from omnia.core.ai_presets import AIChoice
+from omnia.gui.settings.controls.feature_models import FeatureModels
+
+
+@pytest.fixture
+def repo(config_dir):
+    from omnia.core.config.repository import ConfigRepository
+    from omnia.core.config.storage.loader import ConfigLoader
+
+    return ConfigRepository(ConfigLoader(config_dir))
+
+
+def _section(owner: str) -> FeatureModels:
+    section = FeatureModels.of(owner)
+    assert section is not None, owner
+    return section
+
+
+def _need(payload: dict, kind: str) -> dict:
+    return next(need for need in payload["needs"] if need["kind"] == kind)
+
+
+class TestWhoHasASection:
+    def test_each_feature_that_does_ai_work_has_one_with_its_kinds_in_its_order(self):
+        assert [need.kind for need in _section("voice_answer").needs] == ["stt", "text"]
+        assert [need.kind for need in _section("smart_notes").needs] == [
+            "text",
+            "image",
+        ]
+        assert [need.kind for need in _section("phrase_check").needs] == ["text"]
+
+    def test_the_assistant_has_one_though_it_is_not_a_plugin(self):
+        assert [need.kind for need in _section("assistant").needs] == ["text", "stt"]
+
+    def test_a_feature_without_ai_work_or_an_unknown_id_has_none(self):
+        assert FeatureModels.of("auto_flip") is None
+        assert FeatureModels.of("no_such_feature") is None
+
+
+class TestWhatItDraws:
+    def test_one_row_per_need_with_its_words_and_omnias_default_first(self, repo):
+        payload = _section("voice_answer").payload(repo)
+
+        assert payload["owner"] == "voice_answer"
+        assert payload["heading"] == "Model"
+        assert "AI → Settings" in payload["intro"]
+        assert payload["saved"] == "Saved"
+        assert payload["labels"]["inherit"] == "Omnia’s default"
+        stt = _need(payload, "stt")
+        assert stt["label"] == "Speech recognition"
+        assert stt["purpose"] == "Turns your spoken answer into text."
+        assert stt["value"] == {"provider": "", "model": ""}
+        assert stt["sources"]["inherit"]["label"].startswith("Omnia’s default")
+        assert [p["id"] for p in stt["sources"]["builtin"]] == ["faster_whisper"]
+        assert _need(payload, "text")["label"] == "Text"
+
+    def test_it_starts_on_the_stored_choice(self, repo):
+        repo.set_ai_choice("phrase_check", "text", AIChoice("openrouter", "gpt-x"))
+
+        need = _need(_section("phrase_check").payload(repo), "text")
+
+        assert need["value"] == {"provider": "openrouter", "model": "gpt-x"}
+
+    def test_an_older_setting_shows_as_the_starting_choice_and_is_not_written(
+        self, repo
+    ):
+        # Phrase Check's own `model` from before presets: that model on Omnia's provider.
+        repo.update_section("phrase_check", {"model": "gpt-4o"})
+
+        need = _need(_section("phrase_check").payload(repo), "text")
+
+        assert need["value"]["model"] == "gpt-4o"
+        assert repo.raw_section("ai_presets") == {}
+
+    def test_an_image_need_offers_only_the_providers_that_draw(self, repo):
+        image = _need(_section("smart_notes").payload(repo), "image")["sources"]
+
+        assert "openrouter" not in [p["id"] for p in image["remote"]]
+
+    def test_its_words_follow_omnias_language(self, repo):
+        from omnia.core import i18n
+
+        i18n.set_language("vi")
+
+        payload = _section("voice_answer").payload(repo)
+
+        assert payload["heading"] == "Model"
+        assert payload["saved"] == "Đã lưu"
+        assert "AI → Cài đặt" in payload["intro"]
+        assert _need(payload, "stt")["label"] == "Nhận dạng giọng nói"
+        assert (
+            _need(payload, "stt")["purpose"] == "Chuyển câu trả lời bạn nói thành chữ."
+        )
+        assert payload["labels"]["inherit"] == "Mặc định của Omnia"
+
+
+class TestSavingAChoice:
+    def test_it_writes_the_same_ai_presets_keys(self, repo):
+        answer = _section("voice_answer").save(
+            repo, {"kind": "stt", "provider": "faster_whisper", "model": "medium.en"}
+        )
+
+        assert "error" not in answer
+        assert repo.raw_section("ai_presets") == {
+            "voice_answer": {
+                "stt": {"provider": "faster_whisper", "model": "medium.en"}
+            }
+        }
+        assert _need(answer["models"], "stt")["value"] == {
+            "provider": "faster_whisper",
+            "model": "medium.en",
+        }
+
+    def test_omnias_default_round_trips_as_the_blank_pair(self, repo):
+        section = _section("phrase_check")
+        section.save(repo, {"kind": "text", "provider": "openrouter", "model": "m"})
+
+        # A model only means something on the provider it was picked for.
+        answer = section.save(repo, {"kind": "text", "provider": "", "model": "m"})
+
+        assert repo.raw_section("ai_presets") == {
+            "phrase_check": {"text": {"provider": "", "model": ""}}
+        }
+        assert _need(answer["models"], "text")["value"] == {"provider": "", "model": ""}
+
+    def test_a_stored_blank_choice_beats_an_older_setting(self, repo):
+        repo.update_section("phrase_check", {"model": "gpt-4o"})
+        section = _section("phrase_check")
+
+        section.save(repo, {"kind": "text", "provider": "", "model": ""})
+
+        assert _need(section.payload(repo), "text")["value"] == {
+            "provider": "",
+            "model": "",
+        }
+
+    def test_the_assistants_choice_is_stored_under_its_consumer_id(self, repo):
+        _section("assistant").save(
+            repo, {"kind": "text", "provider": "gemini", "model": "x"}
+        )
+
+        assert repo.stored_ai_preset("assistant").choice("text") == AIChoice(
+            "gemini", "x"
+        )
+
+    @pytest.mark.parametrize(
+        ("kind", "provider"),
+        [("text", "no-such-provider"), ("stt", "gemini"), ("text", "faster_whisper")],
+    )
+    def test_a_provider_the_kind_cannot_use_is_refused(self, repo, kind, provider):
+        answer = _section("voice_answer").save(
+            repo, {"kind": kind, "provider": provider, "model": "m"}
+        )
+
+        assert provider in answer["error"]
+        assert repo.raw_section("ai_presets") == {}
+        assert answer["models"]["owner"] == "voice_answer"
+
+    def test_one_of_the_users_endpoints_may_be_chosen(self, repo):
+        repo.update_section(
+            "llm", {"custom": {"infer": {"base_url": "http://localhost:1/v1"}}}
+        )
+
+        answer = _section("voice_answer").save(
+            repo, {"kind": "stt", "provider": "custom:infer", "model": "whisper"}
+        )
+
+        assert "error" not in answer
+        assert repo.stored_ai_preset("voice_answer").choice("stt") == AIChoice(
+            "custom:infer", "whisper"
+        )
+
+    def test_a_kind_the_feature_does_not_declare_is_refused(self, repo):
+        answer = _section("phrase_check").save(
+            repo, {"kind": "stt", "provider": "", "model": ""}
+        )
+
+        assert answer["error"]
+        assert repo.raw_section("ai_presets") == {}
+
+    def test_another_features_and_another_kinds_choices_survive(self, repo):
+        repo.set_ai_choice("smart_notes", "image", AIChoice("openai", "img"))
+        voice = _section("voice_answer")
+        voice.save(repo, {"kind": "text", "provider": "gemini", "model": "t"})
+
+        voice.save(repo, {"kind": "stt", "provider": "openai", "model": ""})
+
+        assert repo.raw_section("ai_presets") == {
+            "smart_notes": {"image": {"provider": "openai", "model": "img"}},
+            "voice_answer": {
+                "text": {"provider": "gemini", "model": "t"},
+                "stt": {"provider": "openai", "model": ""},
+            },
+        }

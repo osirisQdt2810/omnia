@@ -84,6 +84,14 @@ class ModelChoices:
             ),
         )
 
+    def offers(self, kind: str, provider: str) -> bool:
+        """Whether a ``kind`` field offers ``provider``: one of the kind's, or an endpoint.
+
+        What a posted choice is checked against: a name the control never offered here (a
+        removed endpoint, a payload made up) would only fail later, when a call builds it.
+        """
+        return provider in _registry(kind) or provider in self.endpoints
+
 
 def _registry(kind: str) -> Mapping[str, Any]:
     """The providers of ``kind``: speech-to-text, text-to-speech, the language models that

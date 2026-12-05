@@ -2,8 +2,8 @@
 
 * :mod:`.catalog` — the provider/model/voice catalog the Smart Notes and AI settings pages bake
   in;
-* :mod:`.accounts` — the AI settings window's rows: usage, central defaults, key cards, credit
-  notes and the per-feature preset cards;
+* :mod:`.accounts` — the AI settings window's rows: usage, central defaults, key cards and
+  credit notes;
 * :mod:`.provider_labels` — :class:`ProviderLabels`, the one way a picker names a provider
   (``builtin::piper``, ``remote::gemini``) and orders builtin before remote;
 * :mod:`.model_sources` — :class:`ModelSources`, what the two-source model picker offers
@@ -19,7 +19,6 @@ from omnia.core.providers.views.accounts import (
     central_models,
     credit_note,
     default_models,
-    feature_preset_cards,
     key_cards,
     llm_default_model,
     merge_usage,
@@ -53,7 +52,6 @@ __all__ = [
     "central_models",
     "credit_note",
     "default_models",
-    "feature_preset_cards",
     "image_models",
     "key_cards",
     "llm_default_model",

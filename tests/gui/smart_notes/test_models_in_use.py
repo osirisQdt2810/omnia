@@ -87,3 +87,29 @@ class TestTheModelsInUse:
         monkeypatch.setattr(context, "cached_fetched_voices", lambda: None)
 
         assert context.catalog()["in_use"] == context.models_in_use()
+
+
+class TestItsModelSection:
+    def test_the_catalog_carries_it_with_its_text_and_image_need(self, context):
+        models = context.model_section().payload(context.repo)
+
+        assert models["owner"] == "smart_notes"
+        assert [need["kind"] for need in models["needs"]] == ["text", "image"]
+
+    def test_a_choice_saved_from_the_page_is_what_the_chips_then_show(self, context):
+        from omnia.gui.smart_notes.dialogs.controllers import AiSettingsLinkController
+
+        answer = AiSettingsLinkController(context).on_save_ai_choice(
+            {"kind": "text", "provider": "openrouter", "model": "gpt-x"}
+        )
+
+        assert "error" not in answer
+        assert context.repo.stored_ai_preset("smart_notes").choice("text") == AIChoice(
+            "openrouter", "gpt-x"
+        )
+        assert answer["in_use"]["text"] == {
+            "provider": "openrouter",
+            "model": "gpt-x",
+            "own": True,
+        }
+        assert answer["models"]["needs"][0]["value"]["provider"] == "openrouter"

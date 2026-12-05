@@ -8,11 +8,11 @@
    * Show one subtab and load what it needs.
    *
    * The kind panes (text / image / sound) share the default picker, usage table and
-   * playground; Speech recognition (stt) has its default picker and a playground of its own. Per feature draws the
-   * cards it holds; Keys loads its cards once and re-checks the OpenRouter quota each time;
+   * playground; Speech recognition (stt) has its default picker and a playground of its own.
+   * Keys loads its cards once and re-checks the OpenRouter quota each time;
    * Native runtimes re-reads the install state each time (an install may have finished
    * elsewhere).
-   * @param {string} name text | image | sound | stt | features | keys | runtimes.
+   * @param {string} name text | image | sound | stt | keys | runtimes.
    */
   function showSubtab(name) {
     savePlayground();  // stash the OUTGOING kind's prompt before switching
@@ -25,13 +25,9 @@
     acctTestEl.hidden = !pgState[name];
     // Speech recognition has a playground of its own: a recording, not a typed prompt.
     sttTestEl.hidden = name !== "stt";
-    featuresEl.hidden = name !== "features";
     keysEl.hidden = name !== "keys";
     runtimesEl.hidden = name !== "runtimes";
-    if (name === "features") {
-      // Drawn fresh each time: a default changed on another tab is named in its first option.
-      renderFeatures();
-    } else if (name === "keys") {
+    if (name === "keys") {
       if (!keysLoaded) {
         keysLoaded = true;
         send("account_keys", {}, renderKeys);
@@ -59,24 +55,14 @@
     });
   });
 
-  // The usage tables and defaults serve the kind panes, and the cards serve Per feature.
-  // Python bakes both into the page so the first paint needs no bridge; a page built without
-  // them (the dialog could not read them) asks instead. Python already turned an unknown tab
-  // into "text"; the fallback here only covers a page built without one.
+  // The usage tables and defaults serve the kind panes. Python bakes them into the page so the
+  // first paint needs no bridge; a page built without them (the dialog could not read them)
+  // asks instead. Python already turned an unknown tab into "text"; the fallback here only
+  // covers a page built without one.
   if (window.__AI_ACCOUNT) {
     renderAccount(window.__AI_ACCOUNT);
   } else {
     send("account_data", {}, renderAccount);
-  }
-  if (window.__AI_PRESETS) {
-    applyPresets(window.__AI_PRESETS);
-  } else {
-    send("presets_data", {}, function (res) {
-      applyPresets(res);
-      if (acctSubtab === "features") {
-        renderFeatures();
-      }
-    });
   }
   showSubtab(window.__AI_TAB || "text");
 

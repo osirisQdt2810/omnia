@@ -151,6 +151,18 @@ class TestOmniasDefault:
         )
         assert told == [{"provider": "", "model": ""}]
 
+    def test_it_says_which_source_is_on_screen(self, run_in_page):
+        # A blank pair is Omnia's default only on "inherit"; under Remote with no endpoint it
+        # is no choice at all, and whoever saves needs to tell the two apart.
+        (sources,) = _run(
+            run_in_page,
+            self._WITH,
+            "const p = draw(WITH, {provider: '', model: ''}); const seen = [p.source()];"
+            "choose(p, 0, 'builtin'); seen.push(p.source());"
+            "choose(p, 0, 'remote'); seen.push(p.source()); out.push(seen);",
+        )
+        assert sources == ["inherit", "builtin", "remote"]
+
     def test_without_it_a_blank_pair_starts_on_an_explicit_model(self, run_in_page):
         (state,) = _run(
             run_in_page,

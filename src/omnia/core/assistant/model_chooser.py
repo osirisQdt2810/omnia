@@ -2,7 +2,7 @@
 
 In order (ADR-047, decision 12):
 
-1. **The stored Per feature choice** for the ``assistant`` consumer (AI settings → Per feature).
+1. **The stored choice** for the ``assistant`` consumer (Model, in the Assistant's pane).
    A stored blank choice is "Omnia's default", chosen on purpose: it goes to step 3.
 2. **The managed omnia-infer endpoint**, when the runtime is installed, a text model is chosen
    on its card in Keys, and the learner left it running (``desired = running``) — even if its
@@ -29,7 +29,7 @@ from omnia.core.logging import get_logger
 
 logger = get_logger("assistant")
 
-#: The consumer id the Assistant's Per feature choice is stored under (ADR-048, persisted).
+#: The consumer id the Assistant's own model choices are stored under (ADR-048, persisted).
 CONSUMER = "assistant"
 
 #: What a pick says about whether it can answer.

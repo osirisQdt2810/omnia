@@ -10,8 +10,8 @@ them up, inside Omnia's settings.
 
 - **One place for every provider:** choose the models and voices, enter their keys, see how much
   each has been used, and try one out.
-- **A model per feature:** give one feature a provider and model of its own; every other feature
-  keeps Omnia's default.
+- **Omnia's default:** the model every AI feature uses unless you choose another in that
+  feature's own page, under **Model**.
 - **Optional local engines:** install the engines that run on your own computer, such as offline
   voices, speech recognition and **omnia-infer**, a language model that needs no cloud account.
 - **Works on its own:** it works whether or not any AI feature is switched on, so you can set a
@@ -24,9 +24,10 @@ them up, inside Omnia's settings.
 | Open it | *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**) |
 | Open it from Smart Notes | Smart Notes' page → **⚙ Options** → **Settings ↗** (it opens on **🔑 Keys**) |
 | Install a local engine from Smart Notes | **⚙ Options → Advanced** → **Native runtimes** → **Open Settings ↗** |
+| Choose the model one feature uses | That feature's own page → **Model** (see *Give one feature its own model* below) |
 
-It has seven tabs along the top: **Text**, **Image**, **Sound**, **Speech recognition**,
-**Per feature**, **🔑 Keys** and **Native runtimes**.
+It has six tabs along the top: **Text**, **Image**, **Sound**, **Speech recognition**,
+**🔑 Keys** and **Native runtimes**.
 
 ## Set up a provider
 
@@ -40,7 +41,7 @@ It has seven tabs along the top: **Text**, **Image**, **Sound**, **Speech recogn
 
    Press **Save** on the card. Keys are kept on this computer only; they are never synced.
 2. Open **Text** and set **Omnia’s default**: the provider and model every AI feature uses
-   unless you give it its own under **Per feature**. Pick it in three steps: **Source** is
+   unless you choose another in its own page, under **Model**. Pick it in three steps: **Source** is
    **Builtin (on this computer)** for an engine Omnia runs itself, or **Remote (an endpoint)** for
    a cloud service or one of your own endpoints; then the engine or endpoint, shown as `builtin::…`
    or `remote::…` (your own endpoints, such as an omnia-infer, come last under Remote); then its
@@ -89,37 +90,44 @@ or not: change the picker to try another one.
   again or close the settings. A cloud or self-hosted engine receives it, as it would from
   Voice Answer.
 
-## Give one feature its own model (Per feature)
+## Give one feature its own model
 
-Omnia's default suits most features. Use **Per feature** when one of them should use something
-else:
+Omnia's default suits most features. Give one feature a model of its own when it should use
+something else:
 
 - a cheaper model for frequent, short jobs;
 - a stronger one where the answers matter more;
 - a cloud speech service for Voice Answer only.
 
-1. Open **Per feature**. Each feature that uses AI has a card, with a row for each kind of work it
-   does (**Text**, **Image**, **Speech recognition**) and a line saying what it does with it.
-   A feature that is switched off shows **Off**; its choice applies once you turn it on.
-2. In a row, pick a **Provider**. The first option, **Omnia’s default (…)**, names what the
-   default currently is. A row left on it follows the default tab.
-3. Pick a **Model** for that provider, or leave it on **(default)** to use the model set on the
-   provider's card. For a speech service other than the local engine, type its model name.
+The choice is made in the feature's own page, not in AI settings:
 
-**Example.** Phrase Check is frequent and short, so you give it a cheap model: on its card, set
-**Text** to `openrouter` and `openai/gpt-4o-mini`. Smart Notes keeps writing cards with Omnia's
-default, and Voice Answer keeps recognising speech on your computer.
+| Feature | Where its model is chosen |
+|---|---|
+| Voice Answer, Phrase Check | Its page in Omnia's settings → **Model**, under its other settings |
+| Smart Notes | Its page → **Change**, beside *Models these fields use* at the top |
+| Omnia Assistant | Its pane → **Model**, at the top |
+
+1. Under **Model**, each row is one kind of work the feature does (**Text**, **Image**,
+   **Speech recognition**), with a line saying what it does with it.
+2. Pick a **Source**. The first one, **Omnia’s default**, follows the tab of that kind here and
+   says what it is now. **Builtin** or **Remote** picks an engine or an endpoint and its model, in
+   the same steps as the default (see *Set up a provider*, step 2).
+3. A choice is saved as soon as you make it: **Saved** appears under the rows.
+
+**Example.** Phrase Check is frequent and short, so you give it a cheap model: in Phrase Check's
+page, under **Model**, set **Text** to **Remote**, `remote::openrouter` and `openai/gpt-4o-mini`.
+Smart Notes keeps writing cards with Omnia's default, and Voice Answer keeps recognising speech on
+your computer.
 
 > **⚠ Watch out**
 >
 > - **The choice syncs; keys do not.** It is saved at once and comes with your collection to
->   every computer you sync. A provider you choose here needs its key on every computer that
->   uses it.
+>   every computer you sync. A provider you choose needs its key on every computer that uses it.
 > - **A Smart Notes field with its own Provider keeps it.** Only fields left on *(inherit)*
->   follow Smart Notes' choice here.
+>   follow the model chosen under Smart Notes' **Model**.
 > - **Older settings become the starting choice.** A model set in Phrase Check's or Voice
->   Answer's own settings before this tab existed shows here as their choice. Picking
->   **Omnia’s default** in the row replaces it.
+>   Answer's own settings before a feature had a **Model** section shows there as its choice.
+>   Picking **Omnia’s default** in that row replaces it.
 
 ## What each tab shows
 
@@ -127,7 +135,6 @@ default, and Voice Answer keeps recognising speech on your computer.
 |---|---|
 | **Text**, **Image**, **Sound** | The default provider and model for that kind, a usage table (calls, characters or tokens in and out, last use) for every model in use, the OpenRouter balance when that is your provider, and the test playground |
 | **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, a cloud service set up in the `[stt]` section of `providers.toml`, or one of your own endpoints from **🔑 Keys** that serves speech recognition (its speech model is listed; otherwise type the model it serves); and a test playground that shows what a model hears, word by word |
-| **Per feature** | One card per AI feature, with its own provider and model for each kind of work it does |
 | **🔑 Keys** | One card per provider, with its fields, a link to its console, and for OpenRouter a live credit bar. An endpoint you added also has a **Speech model** box, **↻ Load models** and, when its server supports it, a **GPU** row to stop its models or set how long they stay loaded, and **Models & mode** to choose its models (omnia-infer) |
 | **Native runtimes** | Optional engines that run on this computer: **omnia-infer (local)**, a language model, at the top; offline voices such as Piper and VietTTS; and the audio codec that lets cloze audio cut MP3 voices. Switch one on to install it; switch it off to remove it (omnia-infer has buttons instead, see below) |
 
@@ -165,8 +172,8 @@ and its key (see the end of this section).
 3. Pick its models on that card: **🔑 Keys** → **omnia-infer (local)** → **Models & mode** (next
    section). Only what you pick is downloaded.
 4. To use it, pick **omnia-infer (local)** as **Omnia’s default** on **Text** or **Speech
-   recognition**, or for one feature. Press **Run test** to try it: the first answer takes a few
-   seconds while the model loads.
+   recognition**, or for one feature under **Model** in that feature's page. Press **Run test** to
+   try it: the first answer takes a few seconds while the model loads.
 
 Other programs on this computer can use it too: copy the address and the key into them.
 
@@ -246,5 +253,5 @@ named it: the endpoint is now called **omnia-infer (local)**, and a choice that 
 | In the speech playground, every word is plain | The engine reports no confidence per word (a cloud service, or an endpoint that does not send word data). The builtin engine does |
 | A remote endpoint in the speech playground answers with an error | The endpoint may not serve speech recognition, or not the model you typed. Check the model name with whoever runs it |
 | The speech playground says "Could not open the microphone" | Allow Anki to use the microphone in the system's privacy settings, or choose a file instead |
-| A feature fails on one computer only, naming a provider or asking for a key | Its choice under **Per feature** came with the sync, but that computer has no key for the provider. Add the key on that computer's **🔑 Keys**, or set the row back to **Omnia’s default** |
-| A provider in a **Per feature** row reads "(saved)" | That provider is not set up on this computer (an endpoint removed, or added on another computer). Pick another one, or add it under **🔑 Keys** |
+| A feature fails on one computer only, naming a provider or asking for a key | The model chosen under its **Model** came with the sync, but that computer has no key for the provider. Add the key on that computer's **🔑 Keys**, or set that row of its **Model** back to **Omnia’s default** |
+| A provider under a feature's **Model** reads "(saved)" | That provider is not set up on this computer (an endpoint removed, or added on another computer). Pick another one, or add it under **🔑 Keys** |

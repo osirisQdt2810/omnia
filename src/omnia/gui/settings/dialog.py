@@ -37,6 +37,7 @@ from omnia.gui.settings.categories import (
 from omnia.gui.settings.category_settings import CategorySettings
 from omnia.gui.settings.config_panel import panel_payload, stored_values
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
+from omnia.gui.settings.controls.feature_models import FeatureModels
 from omnia.gui.settings.controls.model_choices import ModelChoices
 from omnia.gui.settings.controls.note_type_map import NoteTypeMap
 from omnia.gui.settings.controls.shortcut_capture import (
@@ -86,6 +87,7 @@ HANDLERS = {
     "toggle": "_on_toggle",
     "configure": "_on_configure",
     "save-config": "_on_save_config",
+    "save-ai-choice": "_on_save_ai_choice",
     "undo-config": "_on_undo_config",
     "save-sections": "_on_save_sections",
     "undo-sections": "_on_undo_sections",
@@ -258,7 +260,7 @@ class SettingsDialog(WebDialog):
 
         if self._assistant is None:
             self._assistant = AssistantSession(self._manager)
-        return AssistantPage(self._assistant, host)
+        return AssistantPage(self._assistant, host, repo=self._manager.config)
 
     def _window_title(self) -> str:
         """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
@@ -514,8 +516,14 @@ class SettingsDialog(WebDialog):
         return next((p for p in self._manager.plugins() if p.id == plugin_id), None)
 
     def _panel_payload(self, plugin: FeaturePlugin) -> dict[str, Any]:
-        """What the page needs to draw this plugin's settings."""
-        return panel_payload(
+        """What the page needs to draw this plugin's settings.
+
+        A feature that does AI work also gets its Model section (``aiModels``): one model
+        choice per kind it declares, saved apart from its form (``save-ai-choice``).
+        """
+        repo = self._manager.config
+        models = ModelChoices.read(repo)
+        payload = panel_payload(
             plugin_id=plugin.id,
             name=plugin.name or plugin.id,
             # The repo, so a plugin whose options depend on current settings answers the same
@@ -526,8 +534,30 @@ class SettingsDialog(WebDialog):
             describe_shortcut=describe_shortcut,
             # Read once per panel, on the main thread (it is cheap), for the pickers.
             choices=CollectionChoices.read(),
-            models=ModelChoices.read(self._manager.config),
+            models=models,
         )
+        section = FeatureModels.of(plugin.id)
+        if section is not None:
+            payload["aiModels"] = section.payload(repo, models)
+        return payload
+
+    def _on_save_ai_choice(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Store one model choice from a feature's Model section (``[ai_presets]``, ADR-034).
+
+        Nothing is re-applied: a feature reads its choice afresh on every call it makes.
+
+        Returns:
+            ``{"models": …}`` — the section as stored now — plus ``"error"`` when nothing was.
+        """
+        section = FeatureModels.of(str(data.get("id", "")))
+        if section is None:
+            return {
+                "error": t(
+                    "That feature is no longer available.",
+                    "Tính năng này không còn nữa.",
+                )
+            }
+        return section.save(self._manager.config, data)
 
     def _on_preview(self, data: dict[str, Any]) -> dict[str, Any]:
         """What a feature's rules say about the values on its pane, for its live preview."""
