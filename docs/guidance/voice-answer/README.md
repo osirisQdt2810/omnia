@@ -174,9 +174,26 @@ the card turns over, Auto Flip grades it after the answer's delay, and the next 
 - Then choose it in *AI → Settings*:
   - on **Speech recognition**, as this computer's default;
   - or in **Speech recognition model** on Voice Answer's page (under **Remote (an endpoint)**),
-    to use it on every computer you sync. Type the service's model name in the box beside it
-    (for example `whisper-1`).
+    to use it on every computer you sync. Pick the service's model in its group (for example
+    `whisper-1`).
 - With these, your recording is sent to that service.
+
+### Using a model on omnia-infer (your own server, or this computer)
+
+omnia-infer (installed from *AI settings → Native runtimes*, or running on a server of yours) can
+recognise speech with larger models than the builtin engine, which helps with one-letter and
+one-number answers.
+
+1. In *AI settings → 🔑 Keys*, on its card, open **Models & mode** and pick a **Speech model**
+   (for example `whisper-small.en` on a CPU, `whisper-large-v3-turbo` on an NVIDIA GPU). It is
+   downloaded on the server, with its progress on the card. A server on another machine needs its
+   admin key for this.
+2. Choose it like any engine, as **Remote** → **remote::omnia-infer (local)** (or your server's
+   name) → the model:
+   - on *AI settings → Speech recognition*, as this computer's default;
+   - in **Re-check with**, to hear a recording again with it.
+3. Your recording goes to that server; omnia-infer on this computer keeps it on this computer.
+   Its words come with their timing and confidence, as with the builtin engine.
 
 ### Example
 
@@ -202,7 +219,7 @@ panel. It works on the recording you just made.
 | **The expected answer, over what was heard** | The card's answer (the typing box's field, or the model answer Voice Answer compares with), word by word, with what was heard under each word. A word heard as another is marked **≠**, a word not heard shows **—**, and an extra word shows **+**. The line above counts how many words were heard as expected. |
 | **🔊** beside a word, **🔊 Hear the expected answer** | That word, or the whole answer, in your default voice (set in *AI settings → Sound*). |
 | **What it means** | One line per word that was not heard as expected: what was heard instead, and, once you have run the checks below, why. |
-| **Re-check with** | Your same recording, heard again by a stronger model. **Builtin** runs a bigger size on this computer; **Remote** sends it to an endpoint (a cloud service, or one of your own from *AI settings → 🔑 Keys*) and the model you type. It starts on the model chosen in Voice Answer's settings. If the stronger model hears a word right, the first one was the weak link. |
+| **Re-check with** | Your same recording, heard again by a stronger model. **Builtin** runs a bigger size on this computer; **Remote** sends it to an endpoint (a cloud service, or one of your own from *AI settings → 🔑 Keys*) and the model you pick from its list. It starts on the model chosen in Voice Answer's settings. If the stronger model hears a word right, the first one was the weak link. |
 | **Is it me or the model?** | A synthetic voice reads the expected answer, and the same model that graded you transcribes it. |
 
 **How "Is it me or the model?" decides, for each word that was heard wrong:**
@@ -233,10 +250,12 @@ In Voice Answer's settings, under *Checking*, **Re-check with** is always one mo
 list:
 
 - Under **Builtin (on this computer)**, each engine's sizes, one entry each
-  (`builtin::faster_whisper · medium.en`, `… · large-v3`): one pick chooses both.
-- Under **Remote (an endpoint)**, the services, shown as `remote::…`, then your own endpoints, added
-  under *AI settings → 🔑 Keys*. Pick one, then type the model it serves in the box beside the list,
-  or leave the box empty for the endpoint's own default.
+  (`builtin::faster_whisper · medium.en · CPU`, `… · large-v3 · CPU`): one pick chooses both.
+- Under each remote service (`remote::…`) and each of your own endpoints (added under *AI settings →
+  🔑 Keys*), the speech models it offers, one entry each. An endpoint's are asked of the endpoint:
+  **Loading models…** while it answers, an omnia-infer marks each `· CPU` or `· GPU`, and
+  **↻ Ask the endpoint again** refreshes the list. If it cannot be reached or has none, its group
+  says why, with **↻ Retry**.
 
 If you never chose one, the setting shows the builtin size one up from the one this computer uses
 to grade you (`small.en` → `medium.en`), and it is kept once you save the settings. A size you

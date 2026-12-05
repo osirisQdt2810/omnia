@@ -62,7 +62,7 @@ class _LockingRmtree:
 
 def _venv(tmp_path: Path) -> tuple[Path, Path]:
     """A venv with a llama-server build in its home; returns (venv, the server's exe)."""
-    venv = tmp_path / "omnia_llm"
+    venv = tmp_path / "omnia_infer"
     build = venv / "home" / "bin" / "llama.cpp" / "b12977-cpu"
     build.mkdir(parents=True)
     exe = build / "llama-server.exe"

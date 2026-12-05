@@ -1,6 +1,6 @@
 """Tests for the endpoint's remote control (``core/providers/endpoints/server_control.py``).
 
-A server of the user's own (omnia-llm) keeps a model on the GPU until it has sat idle for a
+A server of the user's own (omnia-infer) keeps a model on the GPU until it has sat idle for a
 while. These endpoints let the Keys card free the GPU at once and change how long "a while" is.
 They are an extension: a stock OpenAI-compatible server answers 404, which is a fact to show
 quietly, not an error.
@@ -15,6 +15,7 @@ import pytest
 from omnia.core.providers.endpoints.server_control import (
     RemoteControlUnsupportedError,
     ServerControl,
+    ServerRefusedError,
     ServerSettings,
 )
 from omnia.core.providers.errors import ProviderError
@@ -43,6 +44,9 @@ class _Http:
 
     def post_json(self, url, payload, *, headers=None):
         return self._reply("POST", url, payload, headers)
+
+    def delete_json(self, url, *, headers=None):
+        return self._reply("DELETE", url, None, headers)
 
 
 def _refused(code: int, url: str, body: str) -> ProviderError:
@@ -174,3 +178,94 @@ class TestCapabilities:
             ServerControl("https://h/v1", "tok", http).capabilities()
 
         assert caught.value.status_code == 401
+
+
+_JOB = {"selection": {"mode": "cpu", "text": "", "stt": []}, "job": {"state": "idle"}}
+_AUTH = {"Authorization": "Bearer tok"}
+
+
+class TestTheSetupApi:
+    """omnia-infer 0.4's ``/setup``: at the server root, never under ``/v1``."""
+
+    def test_the_status_is_read_from_the_root(self):
+        http = _Http(_JOB)
+
+        got = ServerControl("https://h/v1", "tok", http).setup_status()
+
+        assert got == _JOB
+        assert http.calls == [("GET", "https://h/setup", None, _AUTH)]
+
+    def test_a_request_sends_only_what_changes(self):
+        http = _Http(_JOB)
+
+        ServerControl("https://h/v1", "tok", http).request_setup(
+            text="qwen3-1.7b-q4_k_m"
+        )
+
+        assert http.calls == [
+            (
+                "PUT",
+                "https://h/setup",
+                {"load": True, "text": "qwen3-1.7b-q4_k_m"},
+                _AUTH,
+            )
+        ]
+
+    def test_a_request_can_change_the_mode_and_the_speech_models(self):
+        http = _Http(_JOB)
+
+        ServerControl("https://h/v1", "tok", http).request_setup(
+            mode="gpu", stt=["whisper-small.en"]
+        )
+
+        assert http.calls[0][2] == {
+            "load": True,
+            "mode": "gpu",
+            "stt": ["whisper-small.en"],
+        }
+
+    def test_a_cancel_deletes_the_job(self):
+        http = _Http(_JOB)
+
+        ServerControl("https://h/v1", "tok", http).cancel_setup()
+
+        assert http.calls == [("DELETE", "https://h/setup/job", None, _AUTH)]
+
+    @pytest.mark.parametrize("call", ["setup_status", "request_setup", "cancel_setup"])
+    def test_an_older_server_answers_none(self, call):
+        url = "https://h/setup"
+        http = _Http(_refused(404, url, '{"detail": "Not Found"}'))
+
+        assert getattr(ServerControl("https://h/v1", "tok", http), call)() is None
+
+    def test_a_non_admin_key_is_refused_with_the_code_and_the_servers_words(self):
+        url = "https://h/setup"
+        body = json.dumps(
+            {"error": {"message": "this token may use the server", "type": "forbidden"}}
+        )
+        http = _Http(_refused(403, url, body))
+
+        with pytest.raises(ServerRefusedError) as caught:
+            ServerControl("https://h/v1", "tok", http).request_setup(mode="gpu")
+
+        assert caught.value.code == "forbidden"
+        assert caught.value.status_code == 403
+        assert str(caught.value) == "this token may use the server"
+
+    def test_disk_full_carries_its_sizes(self):
+        url = "https://h/setup"
+        body = json.dumps(
+            {
+                "error": {
+                    "message": "not enough disk space: need 2.1 GB, have 0.9 GB",
+                    "type": "disk_full",
+                }
+            }
+        )
+        http = _Http(_refused(507, url, body))
+
+        with pytest.raises(ServerRefusedError) as caught:
+            ServerControl("https://h/v1", "tok", http).request_setup(text="big")
+
+        assert caught.value.code == "disk_full"
+        assert "need 2.1 GB" in str(caught.value)

@@ -1,6 +1,6 @@
 """Tests for what a managed server runtime needs besides serving: admin tools, stop, logs.
 
-omnia-llm (the Assistant's local model runtime) is a server runtime whose install runs several
+omnia-infer (the Assistant's local model runtime) is a server runtime whose install runs several
 admin commands in its venv (``init``, ``engines fetch``, ``token adopt`` with the token on
 stdin), whose data lives in ``{home}``, whose serve command takes a ``{mode}``, which the
 learner can stop without uninstalling, and whose log the row shows. The manager side of each is
@@ -32,17 +32,17 @@ from tests.core.runtime.test_native_runtime import (
 
 
 def _llm_spec(**overrides: Any) -> NativeRuntimeSpec:
-    """A server spec shaped like omnia-llm's: {home}, {mode}, a log."""
+    """A server spec shaped like omnia-infer's: {home}, {mode}, a log."""
     kwargs: dict[str, Any] = {
-        "name": "omnia_llm",
+        "name": "omnia_infer",
         "section": "llm",
-        "label": "omnia-llm (local)",
-        "pip_packages": ("omnia-llm",),
+        "label": "omnia-infer (local)",
+        "pip_packages": ("omnia-infer",),
         "mode": "server",
         "server_argv": (
             "{python}",
             "-m",
-            "omnia_llm",
+            "omnia_infer",
             "serve",
             "--home",
             "{home}",
@@ -79,7 +79,7 @@ class TestRunTool:
             [
                 "{python}",
                 "-m",
-                "omnia_llm",
+                "omnia_infer",
                 "token",
                 "adopt",
                 "omnia",
@@ -94,12 +94,12 @@ class TestRunTool:
             [
                 str(manager.venv_python(spec)),
                 "-m",
-                "omnia_llm",
+                "omnia_infer",
                 "token",
                 "adopt",
                 "omnia",
                 "--home",
-                str(tmp_path / "omnia_llm" / "home"),
+                str(tmp_path / "omnia_infer" / "home"),
             ]
         ]
         assert runner.streaming_inputs == [b"s3cret-token"]
@@ -113,7 +113,7 @@ class TestRunTool:
         lines: list[str] = []
 
         manager.run_tool(
-            spec, ["{bin}/omnia-llm", "models", "fetch"], on_line=lines.append
+            spec, ["{bin}/omnia-infer", "models", "fetch"], on_line=lines.append
         )
 
         assert lines == ['{"pct": 10}', '{"pct": 100}']
@@ -144,7 +144,7 @@ class TestRunTool:
         runner.run_streaming = _missing  # type: ignore[method-assign]
 
         with pytest.raises(ProviderError, match="could not run"):
-            manager.run_tool(spec, ["{bin}/omnia-llm", "init"])
+            manager.run_tool(spec, ["{bin}/omnia-infer", "init"])
 
 
 class TestRunToolHomeAndCancel:
@@ -153,7 +153,7 @@ class TestRunToolHomeAndCancel:
         manager, _ = _installed(tmp_path, spec)
         assert not manager.home_dir(spec).exists()
 
-        manager.run_tool(spec, ["{python}", "-m", "omnia_llm", "capabilities"])
+        manager.run_tool(spec, ["{python}", "-m", "omnia_infer", "capabilities"])
 
         assert manager.home_dir(spec).is_dir()
 

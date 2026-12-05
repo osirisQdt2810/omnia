@@ -62,6 +62,12 @@
     pycmd("omnia:" + JSON.stringify({plugin: "voice_answer", op: op, data: data || {}}));
   }
 
+  // The re-check picker asks an endpoint for its speech models through this
+  // (gui/web/model-source.js); Python answers with omniaModelSourceLoaded(token, payload).
+  window.omniaModelLoader = function (request) {
+    send("pron_models", request);
+  };
+
   function add(parent, tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) {

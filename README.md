@@ -148,7 +148,7 @@ feature shares one window: **Tools → Omnia → AI → Settings** (top right).
 
 ![Settings, Keys tab: one card per provider](docs/guidance/ai-settings/images/keys.png)
 
-No cloud account? **Native runtimes → omnia-llm (local) → Install** puts a small language model on
+No cloud account? **Native runtimes → omnia-infer (local) → Install** puts a small language model on
 this computer, on the CPU or the GPU.
 
 **[Full guide →](docs/guidance/ai-settings/README.md)** · Running models on a machine of your own?

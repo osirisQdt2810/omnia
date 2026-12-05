@@ -12,7 +12,7 @@ The flow (ADR-047):
 2. The scope guard decides locally: empty, too long, an injection, out of scope — each a
    ``Final`` with no model call and no cost. When the learner shares their collection, the
    names of their decks and note types count as Anki's words (read on this computer only).
-3. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-llm stopped by
+3. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-infer stopped by
    the learner, is a ``Final`` too, with the sections retrieval found.
 4. One budget for every model (ADR-058); the passages are retrieved, the collection facts the
    question needs are read (:class:`~.collection.CollectionContext`, when shared), and the prompt

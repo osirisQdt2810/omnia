@@ -570,7 +570,7 @@ class AccountController:
     def on_endpoint_server_settings(self, data: dict[str, Any]) -> None:
         """Read the server's idle timeout, or set it when ``minutes`` is given (off-thread).
 
-        For a self-hosted server that frees its GPU after a model sits idle (omnia-llm). Read
+        For a self-hosted server that frees its GPU after a model sits idle (omnia-infer). Read
         automatically when the card renders; set by its Apply button. Pushed via
         ``window.__snEndpointServer`` — the settings (with ``saved`` after a set),
         ``{unsupported}`` for a server without remote control, or ``{error}``.
@@ -699,7 +699,7 @@ class AccountController:
         base_url: str = "",
         error: str = "",
     ) -> None:
-        """Send ``{text: [ids], image: [ids]}`` (or ``{error}``) to the Keys card.
+        """Send ``{text: [ids], image: [ids], stt: [ids]}`` (or ``{error}``) to the Keys card.
 
         ``base_url`` rides along only when the listing worked at a corrected address, which
         the card then writes into its Base URL box.
@@ -709,7 +709,7 @@ class AccountController:
         else:
             payload = {
                 kind: [m.id for m in (models or []) if m.kind == kind]
-                for kind in ("text", "image")
+                for kind in ("text", "image", "stt")
             }
             if base_url:
                 payload["base_url"] = base_url

@@ -1,0 +1,309 @@
+"""What one of the user's endpoints serves for a kind of AI work, asked of the endpoint itself.
+
+The shared model picker never makes the learner type a model name: choosing **Remote → an
+endpoint** lists the models that endpoint has for the picker's kind (``text``, ``image``,
+``stt``, ``tts``). :class:`EndpointModelLister` asks, in this order:
+
+1. **omnia-infer's catalog** (``GET {root}/capabilities``, ``models[kind][mode]``, mode being
+   the one the server runs in): every pinned model of the kind, each labelled with where it runs
+   (``· CPU`` / ``· GPU``) and whether the server serves it, has it downloaded, or recommends
+   it. Served models come first.
+2. Otherwise **the OpenAI listing** (``GET {base}/models``): the entries of the kind. A server
+   that says no ``kind`` (vLLM, Ollama, LM Studio) lists everything as text, so the kind is
+   then guessed from the id (``whisper`` is speech recognition, ``sdxl`` an image model, …).
+
+An endpoint that cannot be reached, or lists nothing of the kind, gives a reason instead (and,
+for an omnia-infer whose key may change it, where to pick one). Answers are kept per endpoint
+and kind until a refresh asks again, so drawing a picker twice does not ask twice.
+
+Pure, apart from the HTTP client it builds or is handed: no ``aqt``/``anki``. Blocking — call
+it off the Qt main thread.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import threading
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, ClassVar, Optional
+
+from omnia.core.i18n import Text, tr
+from omnia.core.logging import get_logger
+from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
+from omnia.core.providers.endpoints.server_control import ServerControl
+from omnia.core.providers.errors import ProviderError
+
+_logger = get_logger("providers")
+
+#: The empty pair: no reason, no hint.
+_NONE = Text("", "")  # i18n: keep (empty)
+
+#: How each kind is named inside a sentence.
+_KIND_WORDS = {
+    "text": Text("text", "văn bản"),
+    "image": Text("image", "hình ảnh"),
+    "stt": Text("speech-recognition", "nhận dạng giọng nói"),
+    "tts": Text("voice", "giọng đọc"),
+}
+
+#: A model id that names its kind, for a server whose listing says no kind at all.
+_GUESSES = {
+    "stt": re.compile(
+        r"whisper|transcri|speech[-_]?to[-_]?text|\bstt\b|\basr\b|parakeet"
+    ),
+    "tts": re.compile(r"\btts\b|text[-_]?to[-_]?speech|kokoro|piper|xtts"),
+    "image": re.compile(
+        r"dall-?e|sdxl|stable[-_]?diffusion|\bflux\b|imagen|\bsd[-_]?(xl|3|1\.5)|txt2img"
+    ),
+}
+
+_NO_ADDRESS = Text(
+    "This endpoint has no Base URL: set it in AI settings → 🔑 Keys.",
+    "Endpoint này chưa có Base URL: hãy đặt trong Cài đặt AI → 🔑 Key.",
+)
+_UNREACHABLE = Text(
+    "Could not list the endpoint's models: {reason}",
+    "Không lấy được danh sách model của endpoint: {reason}",
+)
+_EMPTY = Text(
+    "This endpoint lists no {kind} model.",
+    "Endpoint này không có model {kind} nào.",
+)
+_PICK_IN_KEYS = Text(
+    "Pick one for it in AI settings → 🔑 Keys → its card → Models & mode.",
+    "Hãy chọn một model cho nó trong Cài đặt AI → 🔑 Key → thẻ của nó → Model & chế độ.",
+)
+_START_IT = Text(
+    "If it runs on this computer, press Retry to start it.",
+    "Nếu nó chạy trên máy tính này, hãy bấm Thử lại để khởi động nó.",
+)
+_SERVED = Text("served", "đang phục vụ")
+_DOWNLOADED = Text("downloaded", "đã tải")
+_RECOMMENDED = Text("recommended", "khuyên dùng")
+_SLOW_ON_CPU = Text(
+    "not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"
+)
+_SLOW = Text("slow here", "chậm trên máy này")
+
+
+@dataclass(frozen=True)
+class ModelList:
+    """What an endpoint answered for one kind: its models, or why there are none."""
+
+    #: ``(value, label)`` pairs, in the order to offer them.
+    models: tuple[tuple[str, str], ...] = ()
+    error: Text = _NONE
+    hint: Text = _NONE
+
+    def payload(self) -> dict[str, Any]:
+        """The list as the picker reads it, its words in Omnia's current language."""
+        return {
+            "models": [
+                {"value": value, "label": label} for value, label in self.models
+            ],
+            "error": tr(self.error),
+            "hint": tr(self.hint),
+        }
+
+
+@dataclass
+class _Cache:
+    lists: dict[tuple[str, str, str, str], ModelList] = field(default_factory=dict)
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    #: Bumped by :meth:`EndpointModelLister.forget`: an answer asked for before it is not kept.
+    generation: int = 0
+
+
+class EndpointModelLister:
+    """Lists an endpoint's models for a kind (see the module docstring).
+
+    Args:
+        llm: The LLM settings (``LLMSettings``), where the endpoints and their keys live.
+        http: Builds the HTTP client; the default gives up after 8 seconds without a retry.
+    """
+
+    #: Answers kept for this Anki process, by ``(endpoint, base URL, kind)``.
+    _cache: ClassVar[_Cache] = _Cache()
+
+    def __init__(
+        self, llm: Any, http: Optional[Callable[[], HttpClient]] = None
+    ) -> None:
+        self._llm = llm
+        self._http = http or (
+            lambda: UrllibHttpClient(timeout=8, retry=RetryPolicy(max_attempts=1))
+        )
+
+    def fetch(self, provider: str, kind: str, *, refresh: bool = False) -> ModelList:
+        """The models endpoint ``provider`` serves for ``kind``; asked again with ``refresh``."""
+        settings = self._llm.subsection(provider) if self._llm is not None else None
+        base_url = str(getattr(settings, "base_url", "") or "").strip()
+        if not base_url:
+            return ModelList(error=_NO_ADDRESS)
+        use_key = str(getattr(settings, "api_key", "") or "none")
+        # /capabilities is asked with the admin key when there is one (it reports what that
+        # key may change); the OpenAI listing with the key the endpoint is used with.
+        control = str(getattr(settings, "admin_token", "") or use_key)
+        # The keys are part of what was asked: a corrected key on the card asks anew.
+        secret = hashlib.sha256(f"{control}\n{use_key}".encode()).hexdigest()[:16]
+        key = (self._llm.canonical_provider(provider), base_url, kind, secret)
+        cache = type(self)._cache
+        with cache.lock:
+            if not refresh and key in cache.lists:
+                return cache.lists[key]
+            generation = cache.generation
+        runtime = str(getattr(settings, "runtime", "") or "")
+        if refresh and runtime:
+            # Retry / ↻ on this computer's runtime starts it (when the learner left it
+            # running); merely drawing a picker never does.
+            woken = self._wake(runtime)
+            if woken is not None:
+                return woken
+        # This computer's runtime, merely drawn: if it does not answer, Retry starts it.
+        hint = _START_IT if runtime and not refresh else _NONE
+        found = self._ask(base_url, control, use_key, kind, hint)
+        if not found.error:  # a failure is asked again next time, never kept
+            with cache.lock:
+                # Not when the lists were forgotten meanwhile (a job changed what the server
+                # serves): this answer may be from before.
+                if cache.generation == generation:
+                    cache.lists[key] = found
+        return found
+
+    @staticmethod
+    def _wake(runtime: str) -> Optional[ModelList]:
+        """Start the runtime behind an endpoint; its refusal as a list, else None."""
+        from omnia.core.runtime.wakers import runtime_waker
+
+        waker = runtime_waker(runtime)
+        if waker is None:
+            return None
+        try:
+            waker.wake()
+        except ProviderError as exc:
+            return ModelList(error=Text(str(exc), str(exc)))  # i18n: keep
+        return None
+
+    @classmethod
+    def forget(cls) -> None:
+        """Drop every kept answer (a test, or settings that moved every endpoint)."""
+        with cls._cache.lock:
+            cls._cache.lists.clear()
+            cls._cache.generation += 1
+
+    def _ask(
+        self, base_url: str, control: str, token: str, kind: str, hint: Text = _NONE
+    ) -> ModelList:
+        """Ask the endpoint; ``hint`` goes with an unreachable one.
+
+        ``/capabilities`` is only a probe for omnia-infer's catalog: a server that refuses it
+        (a stock one behind a proxy answering 403 or 405) is listed from ``/v1/models``. Only a
+        server that cannot be reached at all is not asked twice.
+        """
+        http = self._http()
+        report: Any = None
+        try:
+            report = self._probe(base_url, control, token, http)
+        except ProviderError as exc:
+            if (
+                exc.status_code is None
+            ):  # unreachable: the listing would wait as long again
+                _logger.info("providers: could not list %s models: %s", kind, exc)
+                return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
+            _logger.info("providers: no capability report (%s); listing models", exc)
+        try:
+            if isinstance(report, dict) and kind in _dict(report.get("models")):
+                return self._from_catalog(report, kind)
+            return self._from_listing(base_url, token, kind, http)
+        except ProviderError as exc:
+            _logger.info("providers: could not list %s models: %s", kind, exc)
+            return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
+
+    @staticmethod
+    def _probe(
+        base_url: str, control: str, token: str, http: HttpClient
+    ) -> Optional[dict[str, Any]]:
+        """omnia-infer's report (None: not one), asked with the admin key when there is one."""
+        try:
+            return ServerControl(base_url, control, http).capabilities()
+        except ProviderError as exc:
+            if control == token or exc.status_code not in (401, 403):
+                raise
+            # The optional admin key was refused (rotated, mistyped): the list is still the
+            # endpoint's to give with the key it is used with.
+            return ServerControl(base_url, token, http).capabilities()
+
+    @staticmethod
+    def _from_catalog(report: Mapping[str, Any], kind: str) -> ModelList:
+        """omnia-infer's models of ``kind`` in the mode it serves, served ones first."""
+        selection = _dict(report.get("selection"))
+        mode = str(selection.get("mode") or report.get("current_mode") or "cpu")
+        listed = _dict(_dict(report.get("models")).get(kind)).get(mode)
+        entries: list[Any] = listed if isinstance(listed, list) else []
+        chosen = selection.get("stt")
+        stt: list[Any] = chosen if isinstance(chosen, list) else []
+        served = {str(selection.get("text") or "")} | {str(s) for s in stt}
+        rows: list[tuple[bool, str, str]] = []
+        for entry in entries:
+            if not isinstance(entry, dict) or not entry.get("id"):
+                continue
+            model_id = str(entry["id"])
+            facts = [str(entry.get("runs_on") or mode).upper()]
+            if model_id in served:
+                facts.append(tr(_SERVED))
+            elif entry.get("present"):
+                facts.append(tr(_DOWNLOADED))
+            if entry.get("recommended"):
+                facts.append(tr(_RECOMMENDED))
+            elif entry.get("viable") is False:
+                facts.append(tr(_SLOW_ON_CPU if facts[0] == "CPU" else _SLOW))
+            rows.append((model_id in served, model_id, " · ".join([model_id, *facts])))
+        rows.sort(
+            key=lambda row: not row[0]
+        )  # stable: served first, then the server's order
+        if not rows:
+            control = _dict(report.get("control"))
+            hint = _PICK_IN_KEYS if control.get("can_setup") else _NONE
+            return ModelList(error=_EMPTY.format(kind=_kind_words(kind)), hint=hint)
+        return ModelList(models=tuple((value, label) for _, value, label in rows))
+
+    @staticmethod
+    def _from_listing(
+        base_url: str, token: str, kind: str, http: HttpClient
+    ) -> ModelList:
+        """The OpenAI listing's models of ``kind``; guessed from the ids when it says none."""
+        from omnia.core.providers.llm.openai_compatible import OpenAICompatibleProvider
+
+        listed = OpenAICompatibleProvider(
+            api_key=token, base_url=base_url, http=http
+        ).list_models()
+        # What the server labelled of the kind wins; only the entries it named no kind for
+        # are guessed (a stock server's whole list, or the odd unlabelled one).
+        ids = [m.id for m in listed if m.labelled and m.kind == kind]
+        ids += EndpointModelLister.guess(kind, [m.id for m in listed if not m.labelled])
+        if not ids:
+            return ModelList(error=_EMPTY.format(kind=_kind_words(kind)))
+        return ModelList(models=tuple((model_id, model_id) for model_id in ids))
+
+    @staticmethod
+    def guess(kind: str, ids: Sequence[str]) -> list[str]:
+        """The ids of ``kind`` in a listing that names no kind: by name, text the rest."""
+        pattern = _GUESSES.get(kind)
+        if pattern is not None:
+            return [model_id for model_id in ids if pattern.search(model_id.lower())]
+        return [
+            model_id
+            for model_id in ids
+            if not any(other.search(model_id.lower()) for other in _GUESSES.values())
+        ]
+
+
+def _kind_words(kind: str) -> Text:
+    """How ``kind`` is named inside a sentence (an unknown kind by its own name)."""
+    return _KIND_WORDS.get(kind) or Text(kind, kind)  # i18n: keep (a kind's id)
+
+
+def _dict(value: Any) -> dict[str, Any]:
+    """``value`` when it is a dict, else an empty one."""
+    return value if isinstance(value, dict) else {}

@@ -989,7 +989,7 @@ class TestTheReCheckModel:
         )
 
         # One select, on the row's line: the builtin engine and its model in one entry.
-        assert shown["shown"] == ["builtin::faster_whisper · medium.en"]
+        assert shown["shown"] == ["builtin::faster_whisper · medium.en · CPU"]
         assert shown["selects"] == 1
         assert "The next size up" not in shown["options"]
 
@@ -1022,16 +1022,14 @@ class TestTheReCheckModel:
             _READ,
             _RECHECK,
             _open(old_voice_payload),
-            "recheckPick('remote::openai');"
-            "const box = recheck().querySelector('input');"
-            "box.value = 'whisper-1'; fire(box, 'change');"
-            "saveNow(); out.push(saves()[0]);",
+            # The provider's models are options in its group: nothing is typed.
+            "recheckPick('gpt-4o-transcribe');" "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
         assert (values["recheck_provider"], values["recheck_model"]) == (
             "openai",
-            "whisper-1",
+            "gpt-4o-transcribe",
         )
 
     def test_looking_at_the_panel_saves_nothing(self, run_in_page, old_voice_payload):
@@ -1180,7 +1178,7 @@ class TestTheModelRows:
             _READ,
             _MODELS,
             _open(modelled_payload),
-            "pick('stt', 'builtin::faster_whisper \u00b7 medium.en');"
+            "pick('stt', 'builtin::faster_whisper \u00b7 medium.en \u00b7 CPU');"
             "saveNow(); tick();"
             "out.push({ai: aiSaves(), form: saves().length,"
             " toast: document.getElementById('omnia-toast').textContent});",
@@ -1250,7 +1248,7 @@ class TestTheModelRows:
             "pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb("
             + json.dumps(answer)
             + "); } };"
-            "pick('stt', 'builtin::faster_whisper \u00b7 medium.en');"
+            "pick('stt', 'builtin::faster_whisper \u00b7 medium.en \u00b7 CPU');"
             "out.push({on: modelRow('stt').querySelectorAll('option')"
             "   .filter(function (o) { return o.selected; })[0].textContent,"
             " toast: document.getElementById('omnia-toast').textContent});",

@@ -49,6 +49,7 @@ def script() -> str:
             "providers": ["faster_whisper", "openai"],
             "local": "faster_whisper",
             "local_models": ["small", "small.en", "medium", "medium.en", "large-v3"],
+            "offered": {"openai": ["whisper-1", "gpt-4o-transcribe"]},
         },
         "stt_sources": {
             "sources": {
@@ -238,8 +239,8 @@ class TestThePlaygroundUsesThePickerAbove:
             "tab('stt');"
             "source().value = 'remote'; fire(source(), 'change');"
             "selects()[0].value = 'openai'; fire(selects()[0], 'change');"
-            "const model = box().querySelector('input');"
-            "model.value = ' whisper-1 '; fire(model, 'change');"
+            "const model = selects()[1];"
+            "model.value = 'whisper-1'; fire(model, 'change');"
             "window.__sttTake({ok: true, label: 'x'});"
             "reply = {ok: true}; fire(document.getElementById('sn-stt-run'), 'click');"
             "out.push({saved: sent('set_default_model').length,"

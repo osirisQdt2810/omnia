@@ -36,10 +36,14 @@ class ModelChoices:
         endpoints: The user's own endpoint ids (``custom:<label>``), offered as Remote.
         defaults: Omnia's default per kind (``text``, ``image``, ``stt``, ``tts``) as
             ``{provider, model}``, said beside the "Omnia's default" choice.
+        served: Each endpoint's model per kind (its card's), listed under it.
     """
 
     endpoints: tuple[str, ...] = ()
     defaults: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    #: Each endpoint's model per kind, as its card in Keys names it: offered under it, and
+    #: kept beside what the endpoint itself lists.
+    served: Mapping[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)
 
     @classmethod
     def read(cls, repo: ConfigRepository) -> ModelChoices:
@@ -57,7 +61,13 @@ class ModelChoices:
             logger.exception("settings: could not read the providers for model fields")
             return cls()
         defaults = {kind: found.get(key, {}) for kind, key in _DEFAULT_KEYS.items()}
-        return cls(endpoints=tuple(llm.custom_providers()), defaults=defaults)
+        endpoints = tuple(llm.custom_providers())
+        served = {
+            (endpoint, kind): tuple(llm.endpoint_models(endpoint, kind))
+            for endpoint in endpoints
+            for kind in ("text", "image", "stt")
+        }
+        return cls(endpoints=endpoints, defaults=defaults, served=served)
 
     def sources(self, kind: str, *, offers_default: bool = False) -> ModelSources:
         """What a field choosing a ``kind`` model offers (Omnia's default only if asked)."""
@@ -68,7 +78,14 @@ class ModelChoices:
                 str(default.get("provider", "") or ""),
                 str(default.get("model", "") or ""),
             )
-        return ModelSources(_registry(kind), self.endpoints, inherited=inherited)
+        return ModelSources(
+            _registry(kind),
+            self.endpoints,
+            inherited=inherited,
+            endpoint_models=lambda endpoint: self.served.get((endpoint, kind), ()),
+            kind=kind,
+            remote_models=_curated(kind),
+        )
 
     def offers(self, kind: str, provider: str) -> bool:
         """Whether a ``kind`` field offers ``provider``: one of the kind's, or an endpoint.
@@ -77,6 +94,21 @@ class ModelChoices:
         removed endpoint, a payload made up) would only fail later, when a call builds it.
         """
         return provider in _registry(kind) or provider in self.endpoints
+
+
+def _curated(kind: str) -> Any:
+    """The models Omnia knows a shipped remote provider has for ``kind``: the curated text and
+    image models, a cloud speech service's models; None: the class's own.
+    """
+    if kind == "stt":
+        from omnia.core.providers.stt import CLOUD_STT_MODELS
+
+        return lambda provider: CLOUD_STT_MODELS.get(provider, ())
+    if kind not in ("text", "image"):
+        return None
+    from omnia.core.providers.views.catalog import models_for
+
+    return lambda provider: models_for(provider, kind)
 
 
 def _registry(kind: str) -> Mapping[str, Any]:

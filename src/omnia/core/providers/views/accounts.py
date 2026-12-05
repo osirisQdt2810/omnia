@@ -188,11 +188,14 @@ def stt_options() -> Row:
     """The speech-to-text picker's choices: every registered engine, and the local model sizes.
 
     Returns:
-        ``{"providers": [...], "local": <the local engine>, "local_models": [...]}``.
+        ``{"providers": [...], "local": <the local engine>, "local_models": [...],
+        "local_device": "CPU", "offered": {engine: [models]}}``.
     """
     from omnia.core.providers.stt import (
+        CLOUD_STT_MODELS,
         LOCAL_STT_MODELS,
         LOCAL_STT_PROVIDER,
+        STT_REGISTRY,
         available_stt_providers,
     )
 
@@ -200,6 +203,13 @@ def stt_options() -> Row:
         "providers": list(available_stt_providers()),
         "local": LOCAL_STT_PROVIDER,
         "local_models": list(LOCAL_STT_MODELS),
+        # Where the local engine runs its models, said beside each size ("small.en · CPU").
+        "local_device": str(
+            getattr(STT_REGISTRY.get(LOCAL_STT_PROVIDER), "runs_on", "")
+        ),
+        # The models a cloud speech service offers, by its name (``openai``); a server of
+        # the user's own (``openai_compatible``) keeps the model configured for it.
+        "offered": {name: list(models) for name, models in CLOUD_STT_MODELS.items()},
     }
 
 
@@ -288,7 +298,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
     specs: list[Row] = []
     from omnia.core.config.models import custom_provider_name
 
-    for label in llm.custom:
+    for label, endpoint in llm.custom.items():
         specs.append(
             {
                 "id": custom_provider_name(label),
@@ -313,12 +323,38 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                     # what the endpoint lists (↻ Load models).
                     ("text_model", Text("Text model", "Model văn bản"), "model", ""),
                     ("image_model", Text("Image model", "Model ảnh"), "model", ""),
+                    (
+                        "stt_model",
+                        Text("Speech model", "Model giọng nói"),
+                        "model",
+                        "",
+                    ),
+                    *_admin_field(endpoint),
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.
                 "custom": True,
             }
         )
     return specs
+
+
+def _admin_field(endpoint: object) -> list[tuple[str, Text, str, Text]]:
+    """The admin-key field of an endpoint's card: none for one a local runtime serves (its own
+    key is already an admin one), else optional — it lets the card change an omnia-infer
+    server's mode and models."""
+    if getattr(endpoint, "runtime", ""):
+        return []
+    return [
+        (
+            "admin_token",
+            Text("Admin key (optional)", "Admin key (không bắt buộc)"),
+            "secret",
+            Text(
+                "Lets this card change the server's models",
+                "Để thẻ này đổi được model của server",
+            ),
+        )
+    ]
 
 
 def key_cards(llm: LLMSettings) -> list[Row]:

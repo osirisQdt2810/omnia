@@ -6,7 +6,7 @@ import base64
 import itertools
 import json
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.i18n import Text
@@ -21,8 +21,9 @@ from omnia.core.providers.llm.registry import register_llm
 
 #: The kinds a listed model can be for. A model with no ``kind`` is a text model: that is what
 #: every stock OpenAI-compatible server (vLLM, Ollama, LM Studio, llama.cpp) lists, and none of
-#: them says so.
-MODEL_KINDS = ("text", "image")
+#: them says so. ``stt``: a speech-recognition model (omnia-infer's Whisper), for the speech
+#: picker rather than the text one; ``tts``: a voice model, for the voice picker.
+MODEL_KINDS = ("text", "image", "stt", "tts")
 
 
 @dataclass(frozen=True)
@@ -31,12 +32,15 @@ class ListedModel:
 
     id: str
     kind: str = "text"
+    #: Whether the server named a kind Omnia knows (False: a stock server, read as text).
+    #: Not part of equality: the same model is the same model however it was listed.
+    labelled: bool = field(default=False, compare=False)
 
     @classmethod
     def from_listing(cls, payload: Any) -> list[ListedModel]:
         """Read ``GET /models`` — the OpenAI shape, plus Omnia's optional ``kind`` per entry.
 
-        ``{"object": "list", "data": [{"id": "...", "kind": "text" | "image"}, ...]}``. An entry
+        ``{"object": "list", "data": [{"id": "...", "kind": "text" | "image" | "stt" | "tts"}, ...]}``. An entry
         without a usable id is skipped; an unknown ``kind`` falls back to text rather than
         hiding the model, since a server from the future should not lose its models here.
 
@@ -57,8 +61,9 @@ class ListedModel:
             if not model_id or model_id in seen:
                 continue
             seen.add(model_id)
-            kind = str(entry.get("kind") or "text").strip().lower()
-            models.append(cls(model_id, kind if kind in MODEL_KINDS else "text"))
+            named = str(entry.get("kind") or "").strip().lower()
+            known = named in MODEL_KINDS
+            models.append(cls(model_id, named if known else "text", labelled=known))
         return models
 
 

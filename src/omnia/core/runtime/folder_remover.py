@@ -4,7 +4,7 @@ On Windows a file a process has open or mapped (its ``.exe``, a DLL, a ``.pyd``,
 memory-maps) cannot be deleted, and a runtime's processes do not end the moment its stop
 returns: the stop waits for the process the manager started, which on Windows is the venv's
 ``Scripts\\python.exe`` launcher. The real interpreter it started, and the engines THAT one
-started (omnia-llm's ``llama-server``), end a moment later, asynchronously, as their job
+started (omnia-infer's ``llama-server``), end a moment later, asynchronously, as their job
 objects close. A delete made right after the stop found their files still locked; the errors
 were swallowed, 28.5 MB of llama.cpp stayed behind, and the row said "not installed".
 

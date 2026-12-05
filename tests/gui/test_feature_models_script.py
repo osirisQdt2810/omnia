@@ -95,11 +95,6 @@ function pick(section, kind, words) {
   })[0].value;
   fire(sel, "change");
 }
-function type(section, kind, text) {
-  const box = row(section, kind).querySelector("input");
-  box.value = text;
-  fire(box, "change");
-}
 function status(section) {
   const node = section.element.querySelector(".omnia-fm-status");
   return [node.textContent, node.className];
@@ -123,7 +118,7 @@ class TestWhatItDraws:
             ".map(function (k) { return k.textContent; }),"
             " purpose: row(s, 'stt').querySelector('.omnia-fm-purpose').textContent,"
             " stt: shown(row(s, 'stt')), text: shown(row(s, 'text')),"
-            " model: row(s, 'text').querySelector('input').value,"
+            " inputs: s.element.querySelectorAll('input').length,"
             " compact: row(s, 'stt').querySelector('.omnia-ms-compact') !== null});",
         )
 
@@ -134,8 +129,9 @@ class TestWhatItDraws:
             "purpose": "Turns your spoken answer into text.",
             # One select, Omnia's default saying what it resolves to.
             "stt": ["Omnia’s default — builtin::faster_whisper · small.en"],
-            "text": ["remote::gemini"],
-            "model": "flash",
+            # A saved model the provider does not list is kept, and says so: never a box.
+            "text": ["flash (saved)"],
+            "inputs": 0,
             "compact": True,
         }
 
@@ -165,10 +161,13 @@ class TestSaving:
         ]
         assert result["status"] == ["Saved", "omnia-fm-status"]
 
-    def test_a_remote_model_is_named_beside_its_provider(self, run_in_page):
+    def test_a_remote_model_is_picked_from_its_providers_group(self, run_in_page):
         (result,) = _run(
             run_in_page,
-            "const s = draw(PAYLOAD); type(s, 'text', 'pro'); out.push(sent);",
+            "const P = JSON.parse(JSON.stringify(PAYLOAD));"
+            "P.needs[1].sources.remote[0].models = [{value: 'flash', label: 'flash'},"
+            " {value: 'pro', label: 'pro'}];"
+            "const s = draw(P); pick(s, 'text', 'pro'); out.push(sent);",
         )
 
         assert result == [{"kind": "text", "provider": "gemini", "model": "pro"}]

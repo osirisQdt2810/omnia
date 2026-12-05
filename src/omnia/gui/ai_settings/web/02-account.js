@@ -245,9 +245,14 @@
         return {value: v.voice, label: v.label};
       });
     } else if (kind === "stt") {
-      models = provider === stt.local ? (stt.local_models || []).map(function (m) {
-        return {value: m, label: m};
-      }) : [];
+      // The local engine's sizes, saying where they run ("small.en · CPU"); a cloud engine's
+      // models; an endpoint's speech model (its card's, until the endpoint answers itself).
+      const local = provider === stt.local;
+      const ids = local ? (stt.local_models || [])
+        : ((stt.offered || {})[provider] || (CATALOG.stt_endpoint_models || {})[provider] || []);
+      models = ids.map(function (m) {
+        return {value: m, label: local && stt.local_device ? m + " · " + stt.local_device : m};
+      });
     } else {
       models = modelValues(kind, provider).map(function (m) {
         return {value: m, label: m};
@@ -269,7 +274,7 @@
    * @return {{builtin: !Array<!Object>, remote: !Array<!Object>}}
    */
   function kindSources(kind, def) {
-    const sources = {builtin: [], remote: []};
+    const sources = {builtin: [], remote: [], kind: kind === "sound" ? "tts" : kind};
     const names = kindProviders(kind);
     const isEndpoint = function (name) { return name.indexOf("custom:") === 0; };
     const shipped = names.filter(function (n) { return !isEndpoint(n); }).sort();
@@ -279,6 +284,10 @@
       // says so rather than showing a model that would not be the one saved.
       const ownDefault = name !== def.provider || !def.model;
       const entry = {id: name, label: tag.label, models: kindModels(kind, name, ownDefault)};
+      if (isEndpoint(name)) {
+        // One of the learner's own endpoints: the control asks it for its models.
+        entry.live = true;
+      }
       if (kind === "sound" && !entry.models.length) {
         // No selectable voice (e.g. google_translate picks by language / TLD): said, not an
         // empty, unusable list.

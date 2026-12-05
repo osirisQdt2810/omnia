@@ -275,3 +275,33 @@ class TestUrllibHttpClientRetry:
         monkeypatch.setattr(urllib.request, "urlopen", fake)
         assert _client().get_bytes("https://x") == b"OK"
         assert calls["n"] == 2
+
+
+class TestDelete:
+    def test_delete_sends_the_method_and_headers_and_reads_json(self, monkeypatch):
+        captured = {}
+
+        def fake(req, timeout=None):
+            captured["method"] = req.get_method()
+            captured["auth"] = req.get_header("Authorization")
+            return _Resp(b'{"job": {"state": "cancelled"}}')
+
+        monkeypatch.setattr(urllib.request, "urlopen", fake)
+        out = _client().delete_json(
+            "https://x/setup/job", headers={"Authorization": "t"}
+        )
+
+        assert out == {"job": {"state": "cancelled"}}
+        assert (captured["method"], captured["auth"]) == ("DELETE", "t")
+
+    def test_delete_is_not_retried_on_5xx(self, monkeypatch):
+        calls = {"n": 0}
+
+        def fake(req, timeout=None):
+            calls["n"] += 1
+            raise _http_error(503)
+
+        monkeypatch.setattr(urllib.request, "urlopen", fake)
+        with pytest.raises(ProviderError):
+            _client().delete_json("https://x")
+        assert calls["n"] == 1

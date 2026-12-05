@@ -34,10 +34,13 @@ class CatalogInputs:
         custom_providers: list[str],
         text_models: dict[str, str],
         image_models: dict[str, str],
+        stt_models: Optional[dict[str, str]] = None,
     ) -> None:
         self.custom_providers = custom_providers
         self.text_models = text_models
         self.image_models = image_models
+        #: Each endpoint's speech model (its card's ``stt_model``), where it names one.
+        self.stt_models = dict(stt_models or {})
 
     @classmethod
     def read(cls, ctx: Any) -> CatalogInputs:
@@ -70,7 +73,10 @@ class CatalogInputs:
                 continue
             text[provider] = str(getattr(sub, "text_model", "") or "")
             image[provider] = str(getattr(sub, "image_model", "") or "")
-        return cls(custom, text, image)
+        stt = {provider: llm.endpoint_models(provider, "stt") for provider in custom}
+        return cls(
+            custom, text, image, {p: models[0] for p, models in stt.items() if models}
+        )
 
     def catalog(
         self, fetched_voices: Optional[dict[str, Any]] = None
@@ -83,7 +89,7 @@ class CatalogInputs:
         speech-to-text engines and the local model sizes, for the Speech recognition default;
         ``stt_sources`` what the playground's two-source pickers offer.
         """
-        from omnia.core.providers.stt import STT_REGISTRY
+        from omnia.core.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
         from omnia.core.providers.views import ModelSources
         from omnia.core.providers.views.accounts import stt_options
 
@@ -101,13 +107,29 @@ class CatalogInputs:
             "stt": stt,
             # "Compare with" in the speech playground: Builtin sizes, or Remote endpoints.
             "stt_sources": {
-                "sources": ModelSources(STT_REGISTRY, self.custom_providers).payload(),
+                "sources": ModelSources(
+                    STT_REGISTRY,
+                    self.custom_providers,
+                    endpoint_models=self.served_speech,
+                    kind="stt",
+                    remote_models=lambda name: CLOUD_STT_MODELS.get(name, ()),
+                ).payload(),
                 "labels": ModelSources.labels(),
+            },
+            # Each endpoint's speech model, for the Speech recognition default's Remote list.
+            "stt_endpoint_models": {
+                provider: self.served_speech(provider)
+                for provider in self.custom_providers
             },
             # The defaults' two-source pickers: each provider's tag and source, and the words.
             "provider_labels": self._provider_labels(catalog, stt["providers"]),
             "model_source_labels": ModelSources.labels(),
         }
+
+    def served_speech(self, provider: str) -> list[str]:
+        """The speech model endpoint ``provider`` serves (chosen on its card), as a list."""
+        model = self.stt_models.get(provider, "")
+        return [model] if model else []
 
     @staticmethod
     def _provider_labels(
