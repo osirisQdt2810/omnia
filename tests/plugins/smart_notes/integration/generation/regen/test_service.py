@@ -175,7 +175,7 @@ def _patch(monkeypatch, fake):
         "note_deck_ids",
         "add_media_file",
     ):
-        monkeypatch.setattr(regen.anki_compat, name, getattr(fake, name))
+        monkeypatch.setattr(regen.note_access.anki_compat, name, getattr(fake, name))
 
 
 def _row(field, **overrides):
@@ -896,8 +896,10 @@ class TestThreading:
         note = _FakeNote(1, "Vocab", {"Word": "cat", "Definition": ""})
         compat = _FakeCompat({1: note})
         _patch(monkeypatch, compat)
-        monkeypatch.setattr(regen.anki_compat, "run_on_main", lambda callback: None)
-        monkeypatch.setattr(regen, "_MAIN_THREAD_TIMEOUT_SECONDS", 0.05)
+        monkeypatch.setattr(
+            regen.note_access.anki_compat, "run_on_main", lambda callback: None
+        )
+        monkeypatch.setattr(regen.note_access, "_MAIN_THREAD_TIMEOUT_SECONDS", 0.05)
         service = RegenerationService(lambda: _settings(), _service(compat))
         with pytest.raises(TimeoutError):
             service.regenerate(1)
@@ -1074,7 +1076,9 @@ class TestTheClipperHonoursTheOverwriteScope:
         `blocked` before the skip derivation ever runs, so it cannot reach this branch.
         """
         from omnia.plugins.smart_notes.engine.rules import compile_field_rule
-        from omnia.plugins.smart_notes.integration.generation.regen import _skip_message
+        from omnia.plugins.smart_notes.integration.generation.regen.wording import (
+            skip_message,
+        )
 
         rule = compile_field_rule(
             SmartNotesFieldConfig(
@@ -1083,14 +1087,16 @@ class TestTheClipperHonoursTheOverwriteScope:
             "Word",
         )
 
-        message = _skip_message(rule, {"Word": "", "Definition": ""})
+        message = skip_message(rule, {"Word": "", "Definition": ""})
 
         assert "empty" in message, message
 
     def test_an_unprotected_field_gets_no_scope_excuse(self):
         # `always` is the default; the new branch must be silent under it.
         from omnia.plugins.smart_notes.engine.rules import compile_field_rule
-        from omnia.plugins.smart_notes.integration.generation.regen import _skip_message
+        from omnia.plugins.smart_notes.integration.generation.regen.wording import (
+            skip_message,
+        )
 
         rule = compile_field_rule(
             SmartNotesFieldConfig(
@@ -1099,7 +1105,7 @@ class TestTheClipperHonoursTheOverwriteScope:
             "Word",
         )
 
-        message = _skip_message(rule, {"Word": "cat", "Definition": "mine"})
+        message = skip_message(rule, {"Word": "cat", "Definition": "mine"})
 
         assert "When overwriting, replace" not in message, message
 
