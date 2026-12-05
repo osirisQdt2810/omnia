@@ -4,10 +4,11 @@ In order (ADR-047, decision 12):
 
 1. **The stored Per feature choice** for the ``assistant`` consumer (AI settings → Per feature).
    A stored blank choice is "Omnia's default", chosen on purpose: it goes to step 3.
-2. **The managed omnia-infer endpoint**, when the runtime is installed and the learner left it
-   running (``desired = running``) — even if its process is not up yet: the hub's waker starts
-   it on the first request. Stopped by the learner, it is ``stopped``: the pane says to press
-   Restart, and nothing wakes it (ADR-049's lifecycle rule).
+2. **The managed omnia-infer endpoint**, when the runtime is installed, a text model is chosen
+   on its card in Keys, and the learner left it running (``desired = running``) — even if its
+   process is not up yet: the hub's waker starts it on the first request. Stopped by the
+   learner, it is ``stopped``: the pane says to press Restart, and nothing wakes it (ADR-049's
+   lifecycle rule).
 3. **Omnia's default text provider**, when it has what it needs to answer (a key, a credential
    file, or an address).
 4. Otherwise **needs setup**: the pane offers to open AI settings.
@@ -118,7 +119,11 @@ class AssistantModelChooser:
         if getattr(status.state, "value", "") == "not_installed":
             return None
         settings = self._repo.llm_settings().subsection(provider)
-        model = str(getattr(settings, "text_model", "") or status.model)
+        model = str(getattr(settings, "text_model", "") or "")
+        if not model:
+            # Installed with no model yet: nothing is picked for the learner (they choose one
+            # on the endpoint's card in Keys); the default, or "needs setup", answers instead.
+            return None
         state: PickState = STOPPED if status.desired == STOPPED else READY
         return ModelPick(
             provider,

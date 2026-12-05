@@ -39,9 +39,10 @@ _MESSAGES: dict[ReplyKind, Text] = {
     ReplyKind.STOPPED: STOPPED_MESSAGE,
     ReplyKind.NEEDS_SETUP: Text(
         "Set up a model in AI settings to ask the Assistant: install omnia-infer (local) "
-        "under Native runtimes, or add a provider key.",
+        "under Native runtimes and pick its text model in 🔑 Keys, or add a provider key.",
         "Hãy thiết lập một model trong Cài đặt AI để hỏi Trợ lý: cài omnia-infer (chạy trên "
-        "máy) trong Runtime cục bộ, hoặc thêm key của một nhà cung cấp.",
+        "máy) trong Runtime cục bộ rồi chọn model văn bản cho nó trong 🔑 Key, hoặc thêm key "
+        "của một nhà cung cấp.",
     ),
     ReplyKind.CANCELLED: Text("Stopped.", "Đã dừng."),
     ReplyKind.FAILED: Text(
