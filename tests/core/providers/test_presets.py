@@ -307,8 +307,8 @@ class TestTheRepositoryReadsPresets:
 
     def test_reading_a_preset_copies_nothing(self, checker, repo, monkeypatch):
         # A provider hub asks once per generation; nothing on that path writes.
-        import omnia.core.config.repository as repository_module
         import omnia.core.providers.presets as presets_module
+        from omnia.core.config.repository import config_repository as repository_module
 
         repo.update_section("checker", {"model": "gpt-4o"})
         repo.set_ai_choice("checker", "text", AIChoice("gemini", ""))

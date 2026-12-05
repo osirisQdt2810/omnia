@@ -17,6 +17,7 @@ from pydantic import ValidationError
 import omnia.plugins  # noqa: F401 — registers plugins so feature_settings resolves config_model
 from omnia.core.config import ConfigLoader, ConfigRepository
 from omnia.core.config.models import OmniaConfig
+from omnia.core.config.repository import SecretResolver
 from omnia.core.config.storage.loader import deep_merge
 from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
@@ -439,13 +440,13 @@ class TestSecretsOutOfConfig:
         repo, _tmp_cfg = self._repo(config_dir, tmp_path)
         repo.set_provider_fields("llm", "gemini", [("api_key", "secret", "AIza-XYZ")])
         seen_while_resolving: list = []
-        resolve = ConfigRepository._resolve_secrets
+        resolve = SecretResolver.resolve_secrets
 
         def spy(self, config):
-            seen_while_resolving.append(self.config.llm.gemini.api_key)
+            seen_while_resolving.append(repo.config.llm.gemini.api_key)
             resolve(self, config)
 
-        monkeypatch.setattr(ConfigRepository, "_resolve_secrets", spy)
+        monkeypatch.setattr(SecretResolver, "resolve_secrets", spy)
 
         repo.update_section("stt", {"provider": "openai"})
 

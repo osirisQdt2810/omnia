@@ -19,8 +19,9 @@ each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
 * :mod:`.models`, :mod:`.schema` — the core sections' models, and a model's settings-form schema;
 * :mod:`.fields` — what that schema is made of: :class:`~.fields.ConfigField`, and the
   :class:`~.fields.Bands` track several cutoffs share;
-* :mod:`.repository`, :mod:`.legacy_endpoint` — the read/write facade, and the one-time move of
-  the retired self-hosted slot (ADR-022);
+* :mod:`.repository` — the read/write facade and its collaborators (the AI presets, the
+  provider sections, the learner's endpoints, secret resolution, and the one-time move of the
+  retired self-hosted slot, ADR-022);
 * :mod:`.storage` — where it is stored: the loaders, the secret store and the dispatcher.
 """
 
