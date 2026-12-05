@@ -87,7 +87,7 @@ def _bundles() -> dict[str, str]:
         # With the shared word drawing (gui/web/speech-words.js) its playground calls.
         "ai_settings.js": with_i18n(ai_html.page_script()),
         "sync.js": with_i18n(read_asset(sync_html, "web", "sync.js")),
-        "offer.js": with_i18n(read_asset(offer_html, "web", "offer.js")),
+        "offer.js": with_i18n(with_sender(read_asset(offer_html, "web", "offer.js"))),
         "assistant.js": with_i18n(
             AssistantHtml.script(
                 {"thread": [], "pending": None, "share": True, "suggestions": []}
