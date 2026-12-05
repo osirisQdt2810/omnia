@@ -9,7 +9,7 @@ Pure: only :mod:`omnia.core.i18n`, so a plugin's settings model can import it at
 
 from __future__ import annotations
 
-from omnia.core.i18n import Text
+from omnia.core.i18n.text import Text
 
 #: The help of a feature's own older model setting, kept on its settings model only so an older
 #: build still finds it (ADR-024): the choice is made in the feature's model row now, beside the
