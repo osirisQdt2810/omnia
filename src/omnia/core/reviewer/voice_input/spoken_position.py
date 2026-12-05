@@ -4,6 +4,12 @@ A list on a card numbers its items (1, 2, 3 …) or letters them (A, B, C …). 
 one by saying its number, its letter or its ordinal, in English or Vietnamese, often with a word
 in front: "number two", "option B", "the second one", "câu hai", "đáp án B", "thứ ba".
 :class:`SpokenPosition` reads those, one position per word, and nothing else.
+
+A recogniser writes what it heard, not what was meant: a lone "two" said loudly comes back as
+"to" (the clipped recording sounds like the word, not the number), "uh, two" keeps its "uh",
+and a short take often ends in a "Thank you." nobody said. Those are read too: the words that
+sound like a position (:data:`_SOUNDS_LIKE`) count as it, and the filler and sign-off words
+(:data:`FILLERS`) are lead-in words.
 """
 
 from __future__ import annotations
@@ -14,8 +20,28 @@ from typing import Optional
 
 from omnia.core.reviewer.voice_input.spoken_number import SpokenNumber
 
+#: Hesitations, and the sign-offs a recogniser adds to a short take ("Two. Thank you."): said
+#: around an answer, never part of it.
+FILLERS = frozenset(
+    {
+        "uh",
+        "um",
+        "uhm",
+        "ah",
+        "er",
+        "erm",
+        "hmm",
+        "mm",
+        "thank",
+        "thanks",
+        "you",
+        "bye",
+        "ờ",
+        "ừm",
+    }
+)
 #: Words said before (or after) a position that do not change it.
-LEAD_IN = frozenset(
+LEAD_IN = FILLERS | frozenset(
     {
         # English
         "number",
@@ -78,6 +104,8 @@ _ORDINALS = {
     "nhat": 1,
 }
 _ORDINAL_PREFIX = {"thứ", "thu"}
+#: What a recogniser writes for a number word heard alone, by the position it stands for.
+_SOUNDS_LIKE = {"won": 1, "to": 2, "too": 2, "for": 4}
 #: Letters as a recogniser may spell them, by the letter.
 _LETTER_NAMES = {
     "ay": "a",
@@ -122,7 +150,7 @@ class SpokenPosition:
 
         ``0`` for zero (on a card, "0 = I don't know"); a position past ``count`` is None.
         """
-        position: Optional[int] = _ORDINALS.get(word)
+        position: Optional[int] = _ORDINALS.get(word, _SOUNDS_LIKE.get(word))
         if position is None and letters:
             letter = _LETTER_NAMES.get(word, word)
             if len(letter) == 1 and "a" <= letter <= "z":
