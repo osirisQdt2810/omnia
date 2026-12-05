@@ -62,7 +62,7 @@ class TestTheFeaturesPane:
     def test_a_feature_that_does_ai_work_carries_its_model_row_in_its_form(
         self, dialog
     ):
-        payload = dialog._panel_payload(dialog._plugin("phrase_check"))
+        payload = dialog._config_ops.panel_payload(dialog._plugin("phrase_check"))
 
         keys = [field["key"] for field in payload["fields"]]
         (row,) = [f for f in payload["fields"] if f["control"] == "ai_model"]
@@ -77,7 +77,7 @@ class TestTheFeaturesPane:
         assert "aiModels" not in payload
 
     def test_a_feature_without_ai_work_has_none(self, dialog):
-        payload = dialog._panel_payload(dialog._plugin("auto_flip"))
+        payload = dialog._config_ops.panel_payload(dialog._plugin("auto_flip"))
 
         assert "ai_model" not in [field["control"] for field in payload["fields"]]
 

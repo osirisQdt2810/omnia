@@ -143,9 +143,15 @@ def window(config_dir, tmp_path, monkeypatch) -> SettingsDialog:
     monkeypatch.setattr(
         aqt, "mw", types.SimpleNamespace(pm=types.SimpleNamespace(profile={}))
     )
-    monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
+    monkeypatch.setattr(
+        "omnia.gui.settings.controls.collection_choices.CollectionChoices.read",
+        lambda: None,
+    )
     # Qt writes a shortcut for the platform; the stubbed QKeySequence cannot.
-    monkeypatch.setattr(settings_dialog, "describe_shortcut", str)
+    from omnia.gui.settings.controllers import config_ops, sample_ops, sections_ops
+
+    for module in (settings_dialog, config_ops, sample_ops, sections_ops):
+        monkeypatch.setattr(module, "describe_shortcut", str)
     return _settings_window(config_dir, tmp_path / "tools")
 
 
