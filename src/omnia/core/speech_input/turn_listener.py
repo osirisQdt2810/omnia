@@ -2,8 +2,9 @@
 
 The microphone stream (:class:`~omnia.core.audio.live_input.LiveMicInput`) delivers chunks on
 the Qt main thread; :class:`TurnListener` only queues them there. A thread of its own cuts them
-into frames and runs the detector (:mod:`..domain.listening`), and every event it finds is
-posted back to the main thread, where the controller acts on it. The main thread never measures
+into frames and runs the detector (:mod:`.turn_detector`), and every event it finds is
+posted back to the main thread, where its owner (Voice Answer's hands-free controller, the
+Assistant's microphone) acts on it. The main thread never measures
 a sample.
 
 Each :meth:`TurnListener.start` is a session with its own queue: a worker still finishing an
@@ -20,14 +21,14 @@ from functools import partial
 from typing import Any, Optional
 
 from omnia.core.logging import get_logger
-from omnia.plugins.voice_answer.domain.listening.endpointing import Endpointing
-from omnia.plugins.voice_answer.domain.listening.frame_levels import FrameLevels
-from omnia.plugins.voice_answer.domain.listening.turn_detector import (
+from omnia.core.speech_input.endpointing import Endpointing
+from omnia.core.speech_input.frame_levels import FrameLevels
+from omnia.core.speech_input.turn_detector import (
     TurnDetector,
     TurnEvent,
 )
 
-logger = get_logger("voice_answer")
+logger = get_logger("speech_input")
 
 #: Put on a session's queue to end its worker.
 _STOP = object()
@@ -125,5 +126,5 @@ class TurnListener:
                         return
         # Boundary: a worker thread has no caller to raise to; the controller says so instead.
         except Exception as exc:
-            logger.exception("voice_answer: hands-free listening failed")
+            logger.exception("speech_input: hands-free listening failed")
             self._post(partial(session.on_error, exc))

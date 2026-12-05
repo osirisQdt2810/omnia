@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from omnia.plugins.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.voice_answer.domain.listening.endpointing import (
+from omnia.core.speech_input.endpointing import (
     HIGH,
     LOW,
     MEDIUM,
     Endpointing,
     sensitivity,
 )
+from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 
 
 class TestFromTheSettings:

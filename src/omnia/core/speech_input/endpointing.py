@@ -1,6 +1,8 @@
-"""When a hands-free answer starts and ends: the endpointing parameters (pure).
+"""When a spoken turn starts and ends: the endpointing parameters (pure).
 
-The numbers follow how voice-chat apps detect a turn, adjusted for an answer to a flashcard:
+The numbers follow how voice-chat apps detect a turn, adjusted for an answer to a flashcard
+(Voice Answer's hands-free mode, where they were tuned) and kept for a question to the
+Assistant:
 
 * **A noise floor, then a margin above it.** The first :data:`CALIBRATION_MS` of every listen
   are the room as it is (the card's own audio has finished by then); speech is what rises a
@@ -96,10 +98,11 @@ class Endpointing:
 
     @classmethod
     def from_settings(cls, settings: Any) -> Endpointing:
-        """The timings Voice Answer's settings ask for (seconds there, milliseconds here).
+        """The timings a settings object asks for (seconds there, milliseconds here).
 
-        ``settings`` is a ``VoiceAnswerSettings``; typed loosely so this pure module does not
-        import the settings model, which imports this one's choices.
+        ``settings`` has ``start_timeout_seconds``, ``end_silence_seconds``,
+        ``max_duration_seconds`` and ``sensitivity`` (Voice Answer's ``VoiceAnswerSettings``);
+        typed loosely so this seam imports no feature's settings model.
         """
         return cls(
             start_timeout_ms=_ms(settings.start_timeout_seconds),

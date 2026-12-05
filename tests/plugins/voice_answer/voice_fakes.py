@@ -227,7 +227,7 @@ class FakeListener:
         self.listening = False
 
     def emit(self, kind: str, at_ms: int = 0, reason: str = "") -> None:
-        from omnia.plugins.voice_answer.domain.listening.turn_detector import TurnEvent
+        from omnia.core.speech_input.turn_detector import TurnEvent
 
         self.heard_ms = max(self.heard_ms, at_ms)
         self._on_event(TurnEvent(kind, at_ms, reason))

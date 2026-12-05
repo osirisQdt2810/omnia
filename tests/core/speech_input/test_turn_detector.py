@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from omnia.plugins.voice_answer.domain.listening.endpointing import (
+from omnia.core.speech_input.endpointing import (
     HIGH,
     LOW,
     Endpointing,
 )
-from omnia.plugins.voice_answer.domain.listening.frame_levels import FrameLevels
-from omnia.plugins.voice_answer.domain.listening.turn_detector import (
+from omnia.core.speech_input.frame_levels import FrameLevels
+from omnia.core.speech_input.turn_detector import (
     DONE,
     MAX_DURATION,
     NO_SPEECH,
@@ -19,7 +19,7 @@ from omnia.plugins.voice_answer.domain.listening.turn_detector import (
     TurnDetector,
     TurnEvent,
 )
-from tests.plugins.voice_answer.domain.listening.synthetic import (
+from tests.core.speech_input.synthetic import (
     MONO_16K,
     frames,
     noise,

@@ -7,14 +7,14 @@ import threading
 
 import pytest
 
-from omnia.plugins.voice_answer.domain.listening.endpointing import Endpointing
-from omnia.plugins.voice_answer.domain.listening.turn_detector import (
+from omnia.core.speech_input.endpointing import Endpointing
+from omnia.core.speech_input.turn_detector import (
     NO_SPEECH,
     SPEECH_STARTED,
     TURN_ENDED,
 )
-from omnia.plugins.voice_answer.services.turn_listener import TurnListener
-from tests.plugins.voice_answer.domain.listening.synthetic import noise, tone
+from omnia.core.speech_input.turn_listener import TurnListener
+from tests.core.speech_input.synthetic import noise, tone
 from tests.plugins.voice_answer.voice_fakes import FakeLiveInput
 
 ROOM = -60.0
