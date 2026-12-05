@@ -22,8 +22,6 @@ MAX_MODULE_LINES = 600
 #: ``{path under src/omnia: ceiling}`` of the modules over the limit. Only ever shrinks.
 LONG_MODULES = {
     "core/runtime/speech/server/speech_server.py": 874,
-    "gui/smart_notes/dialogs/controllers/user_tools.py": 746,
-    "gui/smart_notes/dialogs/controllers/config.py": 722,
     "plugins/smart_notes/config.py": 699,
     "core/providers/tts/local/kokoro_server.py": 617,
 }

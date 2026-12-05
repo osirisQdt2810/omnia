@@ -14,11 +14,11 @@ from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
-from omnia.gui.smart_notes.dialogs.controllers import (  # noqa: E402
-    config as config_controller,
-)
 from omnia.gui.smart_notes.dialogs.controllers.config import (  # noqa: E402
     ConfigController,
+)
+from omnia.gui.smart_notes.dialogs.controllers.config import (  # noqa: E402
+    controller as config_controller,
 )
 from omnia.plugins.smart_notes.config import (  # noqa: E402
     SmartNotesFieldConfig,
