@@ -21,6 +21,22 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — One model-choice control: `model_source`, `builtin::`/`remote::` labels, Pronunciation check, STT playground (ADR-057)
+
+**What:** A `model_source` schema kind and `omniaModelSource` page control (Builtin / Remote → explicit model, optional "Omnia's
+default"), `ProviderLabels` (`builtin::`/`remote::`), `ModelSources`; AI settings defaults (Text, Image, Sound, Speech
+recognition) converted; an endpoint can be the speech default (`[stt].endpoint_model`). Speech recognition playground (record or
+file, word confidence, Compare with). Voice Answer's Pronunciation check (replay, word confidence, alignment to the expected
+answer, Hear it, re-check with an explicit model, "is it me or the model?"). `STTProvider.transcribe_detailed()` with word data.
+**Why:** One way to pick a model everywhere; tell mispronunciation from a weak model.
+**Files:** `core/providers/views/{provider_labels,model_sources}.py`, `core/providers/stt/**`, `core/pronunciation/**`,
+`gui/web/model-source.js`, `gui/settings/controls/model_choices.py`, `gui/ai_settings/**`, `plugins/voice_answer/**`
+(`domain/recheck_choice.py`). PRs #240, #244.
+**How to verify:** `pytest tests/core/providers tests/core/pronunciation tests/gui/ai_settings tests/plugins/voice_answer -q`.
+**Notes / rollback:** additive keys only (`voice_answer.recheck_provider`, `[stt].endpoint_model`); stored provider ids unchanged.
+
+---
+
 ## 2026-12-05 — The Omnia Assistant: a guarded, cited helper beside Sync, with voice questions (ADR-047, ADR-048, ADR-050)
 
 **What:** A pane of the whole add-on (`omnia:assistant`), opened from a button on the sidebar's
