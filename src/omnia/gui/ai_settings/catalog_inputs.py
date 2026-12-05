@@ -86,9 +86,8 @@ class CatalogInputs:
         Provider-level only. Smart Notes adds its "Random voice" options on top
         (:func:`~omnia.gui.smart_notes.html.smart_notes_catalog`), because what a random choice
         means belongs to that feature and this window must not depend on it. ``stt`` carries the
-        speech-to-text engines and the local model sizes, for the Speech recognition default
-        and the Per feature rows alike; ``stt_sources`` what the playground's two-source pickers
-        offer.
+        speech-to-text engines and the local model sizes, for the Speech recognition default;
+        ``stt_sources`` what the playground's two-source pickers offer.
         """
         from omnia.core.providers.stt import STT_REGISTRY
         from omnia.core.providers.views import ModelSources

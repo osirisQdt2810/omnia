@@ -16,7 +16,6 @@
     <button class="sn-subtab" data-subtab="image" data-vi="Hình ảnh">Image</button>
     <button class="sn-subtab" data-subtab="sound" data-vi="Âm thanh">Sound</button>
     <button class="sn-subtab" data-subtab="stt" data-vi="Nhận dạng giọng nói">Speech recognition</button>
-    <button class="sn-subtab" data-subtab="features" data-vi="Theo tính năng">Per feature</button>
     <button class="sn-subtab" data-subtab="keys" data-vi="🔑 Key">🔑 Keys</button>
     <button class="sn-subtab" data-subtab="runtimes" data-vi="Runtime cục bộ">Native runtimes</button>
   </nav>
@@ -63,15 +62,6 @@
       <div id="sn-stt-columns" class="sn-stt-columns" hidden></div>
     </div>
   </div>
-  <div id="sn-features" hidden>
-    <div class="sn-acct-section">
-      <div class="sn-native-title" data-vi="Theo tính năng">Per feature</div>
-      <div class="sn-modal-fields" data-vi="Cho một tính năng nhà cung cấp và model riêng. Mục nào để ở “Mặc định của Omnia” sẽ theo các tab Văn bản, Hình ảnh và Nhận dạng giọng nói.">Give one feature its own provider and model. Anything left on “Omnia’s default” follows the Text, Image and Speech recognition tabs.</div>
-      <div class="sn-modal-fields" data-vi="Được lưu cùng bộ sưu tập, nên theo bạn tới mọi máy tính bạn đồng bộ.">Saved with your collection, so it follows you to every computer you sync.</div>
-      <span id="sn-features-msg" class="sn-msg"></span>
-    </div>
-    <div id="sn-features-list" class="sn-features-list"></div>
-  </div>
   <div id="sn-keys" class="sn-keys" hidden></div>
   <div id="sn-runtimes" hidden>
     <div class="sn-native sn-acct-section">
@@ -115,7 +105,6 @@
 <script>window.__SN_CATALOG = {catalog_json};</script>
 <script>window.__AI_TAB = {tab_json};</script>
 <script>window.__AI_ACCOUNT = {account_json};</script>
-<script>window.__AI_PRESETS = {presets_json};</script>
 <script>{js}</script>
 </body>
 </html>

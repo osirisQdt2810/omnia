@@ -189,9 +189,7 @@ class TestTheGenericListLeavesItOut:
 
 @pytest.fixture(scope="module")
 def script() -> str:
-    page = build_ai_settings_html(
-        dark=False, catalog={}, tab="runtimes", account={}, presets={}
-    )
+    page = build_ai_settings_html(dark=False, catalog={}, tab="runtimes", account={})
     scripts = page.split("<script>")[1:]
     return "\n".join(chunk.split("</script>", 1)[0] for chunk in scripts)
 

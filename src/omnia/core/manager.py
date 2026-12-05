@@ -174,7 +174,7 @@ class PluginManager:
         """The one provider hub as ``consumer_id`` sees it (ADR-048).
 
         ``consumer_id`` is a registered plugin or one of Omnia's own AI consumers
-        (``OMNIA_AI_CONSUMERS``): an unpinned call follows that id's Per feature choice, and
+        (``OMNIA_AI_CONSUMERS``): an unpinned call follows that id's own model choice, and
         the view shares the hub's built providers, settings and usage recorder — the same view
         a plugin's context holds, so nothing is built twice.
 

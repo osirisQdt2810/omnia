@@ -24,7 +24,9 @@
  * @param {!Object} labels The control's words: source, builtin, remote, inherit, engine,
  *     endpoint, model, model_default, no_endpoint, kept ("{model} (saved)").
  * @param {?function(!Object)=} onChange Called with the new value after each change made in it.
- * @return {{element: !Element, value: function(): !Object}}
+ * @return {{element: !Element, value: function(): !Object, source: function(): string}}
+ *     `source` is the source on screen: "inherit", "builtin" or "remote". A blank pair is
+ *     Omnia's default only while it is "inherit"; under Remote it means no endpoint exists yet.
  */
 function omniaModelSource(sources, value, labels, onChange) {
   var lists = {builtin: (sources && sources.builtin) || [], remote: (sources && sources.remote) || []};
@@ -176,5 +178,6 @@ function omniaModelSource(sources, value, labels, onChange) {
   return {
     element: box,
     value: function () { return {provider: state.provider, model: state.model}; },
+    source: function () { return state.source; },
   };
 }

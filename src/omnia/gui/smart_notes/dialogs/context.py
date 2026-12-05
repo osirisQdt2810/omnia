@@ -19,6 +19,7 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from omnia.gui.ai_settings.context import AiSettingsContext
+from omnia.gui.settings.controls.feature_models import FeatureModels
 from omnia.plugins.smart_notes import SmartNotesPlugin
 from omnia.plugins.smart_notes.gen_status import smart_field_names
 
@@ -86,7 +87,8 @@ class SmartNotesContext(AiSettingsContext):
 
         One reader for the two moments it is needed — when the dialog opens, and when the AI
         settings window it opened closes — so the pickers cannot be rebuilt from a different
-        answer than the one they were drawn from.
+        answer than the one they were drawn from. It carries Smart Notes' Model section too
+        (``ai_models``), whose "Omnia's default" names what the AI settings now say.
         """
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
         from omnia.gui.smart_notes.html import smart_notes_catalog
@@ -96,13 +98,19 @@ class SmartNotesContext(AiSettingsContext):
                 CatalogInputs.read(self).catalog(self.cached_fetched_voices())
             ),
             "in_use": self.models_in_use(),
+            "ai_models": self.model_section().payload(self.repo),
         }
+
+    @staticmethod
+    def model_section() -> FeatureModels:
+        """Smart Notes' Model section: its text and image model (``[ai_presets]``, ADR-034)."""
+        return FeatureModels(SmartNotesPlugin.id, SmartNotesPlugin.ai_needs)
 
     def models_in_use(self) -> dict[str, dict[str, Any]]:
         """What each kind of Smart Notes work reaches when a field's row names nothing.
 
-        Text and image: Smart Notes' own choice under AI settings → Per feature (ADR-034), else
-        Omnia's default. Speech has neither: a voice left on "Auto-detect" is the one
+        Text and image: Smart Notes' own choice in its Model section (ADR-034), else Omnia's
+        default. Speech has neither: a voice left on "Auto-detect" is the one
         ``[tts.auto_voices]`` maps the note's language to (``ProviderHub.resolve_auto_voice``),
         so those are what it lists. Shown at the top of the window, and refreshed with the
         catalog when the AI settings window it opened closes.

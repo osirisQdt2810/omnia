@@ -190,7 +190,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
     guide = "voice-answer"
     order = 45
     config_model = VoiceAnswerSettings
-    # Chosen under AI settings → Per feature (ADR-034); a device or compute type stays the
+    # Chosen in its pane's Model section (ADR-034); a device or compute type stays the
     # machine's, under [stt.faster_whisper].
     ai_needs = (
         AINeed(

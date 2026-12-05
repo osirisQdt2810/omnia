@@ -25,7 +25,7 @@ Trước lần kiểm tra đầu tiên, bạn cần:
 
 - một model văn bản: *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**) (xem
   [Cài đặt: AI](../ai-settings/README.md)). Phrase Check dùng model văn bản mặc định của Omnia, trừ
-  khi bạn cho nó model riêng trên thẻ của nó ở **Theo tính năng**;
+  khi bạn cho nó model riêng ở mục **Model** trên trang của Phrase Check;
 - một clipper: *Tools → Omnia* → **Smart Notes** → **⚙ Tùy chọn** →
   **Tích hợp**;
 - bật tra từ (word lookup) trong clipper: cây đũa thần nằm cạnh kính lúp của nó.
@@ -82,8 +82,9 @@ từ đã sửa ở mặt sau.
 | **Lưu vào deck** | Nơi lưu các bản sửa (mặc định **Omnia::Phrase Check**). Chọn một deck của bạn, hoặc gõ tên mới rồi nhấn Enter; deck chưa có sẽ được tạo ở lần lưu đầu tiên. |
 | **Note type** | Note type cho các bản sửa đã lưu (mặc định **Omnia Phrase Check**). Chọn một note type, hoặc gõ tên mới; nó được tạo ở lần lưu đầu tiên. |
 
-Model không đặt ở đây: Phrase Check dùng model văn bản mặc định của Omnia, hoặc model trên thẻ của nó
-ở **Cài đặt → Theo tính năng**, khi bạn muốn một model rẻ hơn hoặc mạnh hơn chỉ cho riêng nó.
+**Model**, ở cuối trang của nó, là model văn bản Phrase Check dùng: **Mặc định của Omnia**, hoặc một
+engine hay endpoint cùng model của nó, khi bạn muốn một model rẻ hơn hoặc mạnh hơn chỉ cho riêng nó.
+Lựa chọn được lưu ngay khi bạn chọn.
 
 ## Khi có gì đó không đúng
 
@@ -93,6 +94,6 @@ Model không đặt ở đây: Phrase Check dùng model văn bản mặc định
 | *Phrase Check is switched off in Omnia — turn it on to correct a phrase* | Bật Phrase Check trong *Tools → Omnia*. Anki phải đang chạy. |
 | *Đoạn này quá dài để kiểm tra một lần* | Chỉ bôi đen một hai câu. |
 | *Có lỗi khi hỏi model — xem log của Omnia.* | Kiểm tra key và model văn bản trong **AI → Cài đặt**; thử lại. |
-| Khung báo *Omnia did not return a correction for that phrase.* | Thử lại, hoặc cho Phrase Check một model khác trên thẻ của nó ở **Cài đặt → Theo tính năng**. |
+| Khung báo *Omnia did not return a correction for that phrase.* | Thử lại, hoặc cho Phrase Check một model khác ở mục **Model** trên trang của nó. |
 | Một câu bạn nghĩ là đúng lại bị sửa | Nó đang được xét theo kiểu còn lại: chuyển giữa **Writing** và **Speaking**. |
 | Note đã lưu không nằm ở chỗ bạn nghĩ | Kiểm tra **Lưu vào deck** trên trang của Phrase Check. |

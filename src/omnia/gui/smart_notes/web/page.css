@@ -55,6 +55,9 @@ html, body { min-height: 100%; }
   color: var(--accent-text); background: none; border: 0; cursor: pointer;
 }
 .sn-models-open:hover { text-decoration: underline; }
+.sn-models-open + .sn-models-open { margin-left: var(--s3); }
+/* Smart Notes' Model section (web/feature-models.css), opened under the chips by Change. */
+.sn-models .omnia-fm { margin-top: var(--s3); }
 .sn-models-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .sn-model-chip {
   display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 9px 12px;

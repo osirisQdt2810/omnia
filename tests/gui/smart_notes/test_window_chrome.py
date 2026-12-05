@@ -11,7 +11,7 @@ import json
 
 import omnia.gui.smart_notes.html as html_module
 from omnia.core import i18n
-from omnia.gui.assets import read_asset, with_i18n
+from omnia.gui.assets import feature_models, model_source, read_asset, with_i18n
 
 _STAGE = """
 const _create = document.createElement;
@@ -29,7 +29,7 @@ dirty.hidden = true;
 """
 
 
-def _chunk(catalog: dict, checks: str) -> str:
+def _chunk(catalog: dict, checks: str, answer: dict | None = None) -> str:
     stand_ins = (
         "const noteTypeSel = make(scope, 'select', {id: 'sn-note-type'});\n"
         "const baseSel = make(scope, 'select', {id: 'sn-base-field'});\n"
@@ -43,7 +43,8 @@ def _chunk(catalog: dict, checks: str) -> str:
         "const saveBtn = {disabled: false};\n"
         "let saved = 0;\n"
         "function beginSaveWithSync() { saved += 1; }\n"
-        "function send(op, data, cb) { calls.push(JSON.stringify({op: op, data: data})); }\n"
+        "function send(op, data, cb) { calls.push(JSON.stringify({op: op, data: data}));"
+        f" if (cb) {{ cb({json.dumps(answer)}); }} }}\n"
     )
     script = read_asset(html_module.__file__, "web", "12-window.js")
     return with_i18n(
@@ -108,17 +109,18 @@ class TestTheModelsHero:
 
         assert _speech_chip(run_in_page, voices) == ["google_translate", "ja"]
 
-    def test_its_link_opens_the_settings_window(self, run_in_page):
+    def test_its_voices_link_opens_the_settings_on_sound(self, run_in_page):
+        # Speech has no model of its own here: its voices are the Auto-detect map.
         (sent,) = run_in_page(
             _STAGE,
             _chunk(
                 {"in_use": _IN_USE},
                 "fire(document.getElementById('sn-models')"
-                ".querySelector('.sn-models-open'), 'click'); out.push(calls[0]);",
+                ".querySelector('.sn-models-voices'), 'click'); out.push(calls[0]);",
             ),
         )
 
-        assert json.loads(sent) == {"op": "open_ai_settings", "data": {"tab": "text"}}
+        assert json.loads(sent) == {"op": "open_ai_settings", "data": {"tab": "sound"}}
 
     def test_without_the_models_in_use_there_is_no_hero(self, run_in_page):
         (hidden,) = run_in_page(
@@ -226,3 +228,88 @@ class TestTheSaveBar:
         )
 
         assert count == 1
+
+
+#: Smart Notes' Model section as the dialog bakes it (``CATALOG.ai_models``).
+_AI_MODELS = {
+    "heading": "Model",
+    "intro": "",
+    "saved": "Saved",
+    "labels": {"inherit": "Omnia’s default", "builtin": "Builtin", "remote": "Remote"},
+    "needs": [
+        {
+            "kind": kind,
+            "label": kind.title(),
+            "purpose": "",
+            "value": {"provider": "", "model": ""},
+            "sources": {
+                "builtin": [],
+                "remote": [{"id": "openai", "label": "remote::openai", "models": []}],
+                "inherit": {"label": "Omnia’s default"},
+            },
+        }
+        for kind in ("text", "image")
+    ],
+}
+
+
+class TestItsModelSection:
+    """Smart Notes' own text and image model, chosen in its page under the chips (ADR-034)."""
+
+    def _run(self, run_in_page, checks: str, answer: dict | None = None) -> list:
+        return run_in_page(
+            _STAGE,
+            model_source()[1],
+            feature_models()[1],
+            _chunk({"in_use": _IN_USE, "ai_models": _AI_MODELS}, checks, answer),
+        )
+
+    def test_change_opens_it_under_the_chips(self, run_in_page):
+        (states,) = self._run(
+            run_in_page,
+            "const hero = document.getElementById('sn-models');"
+            "const change = hero.querySelector('.sn-models-open');"
+            "const section = hero.querySelector('.omnia-fm');"
+            "const seen = [[change.textContent, section.hidden]];"
+            "fire(change, 'click');"
+            "seen.push([change.textContent, section.hidden,"
+            " change.getAttribute('aria-expanded')]);"
+            "out.push(seen);",
+        )
+
+        assert states == [["Change", True], ["Done", False, "true"]]
+
+    def test_a_choice_is_saved_and_the_chips_follow_it(self, run_in_page):
+        in_use = {
+            **_IN_USE,
+            "text": {"provider": "openai", "model": "gpt-x", "own": True},
+        }
+        (result,) = self._run(
+            run_in_page,
+            "const hero = document.getElementById('sn-models');"
+            "const row = hero.querySelector('.omnia-fm-need[data-kind=\"text\"]');"
+            "const sel = row.querySelector('select'); sel.value = 'remote';"
+            "fire(sel, 'change');"
+            "out.push({sent: JSON.parse(calls[calls.length - 1]),"
+            " chip: hero.querySelectorAll('.sn-model-chip')[0].children"
+            ".map(function (c) { return c.textContent; })});",
+            answer={"in_use": in_use},
+        )
+
+        assert result["sent"] == {
+            "op": "save_ai_choice",
+            "data": {"kind": "text", "provider": "openai", "model": ""},
+        }
+        assert result["chip"] == ["Text", "openai", "gpt-x"]
+
+    def test_without_a_section_to_draw_there_is_no_change_button(self, run_in_page):
+        (count,) = run_in_page(
+            _STAGE,
+            _chunk(
+                {"in_use": _IN_USE},
+                "out.push(document.getElementById('sn-models')"
+                ".querySelectorAll('.sn-models-open').length);",
+            ),
+        )
+
+        assert count == 1  # the voices link only

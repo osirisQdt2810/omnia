@@ -74,3 +74,20 @@ class TestAnImageField:
 
         assert ids <= set(providers_for(KIND_IMAGE))
         assert "openrouter" not in ids
+
+
+class TestWhatAFieldAccepts:
+    def test_a_kinds_own_providers_and_the_users_endpoints_are_offered(self):
+        choices = ModelChoices(endpoints=("custom:infer",))
+
+        assert choices.offers("stt", "faster_whisper")
+        assert choices.offers("stt", "custom:infer")
+        assert choices.offers("text", "gemini")
+
+    def test_a_provider_of_another_kind_or_a_removed_endpoint_is_not(self):
+        choices = ModelChoices(endpoints=("custom:infer",))
+
+        assert not choices.offers("stt", "gemini")
+        assert not choices.offers("text", "faster_whisper")
+        assert not choices.offers("text", "custom:gone")
+        assert not choices.offers("image", "openrouter")
