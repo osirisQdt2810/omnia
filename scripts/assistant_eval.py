@@ -18,7 +18,7 @@ Usage::
     python scripts/assistant_eval.py --base-url http://127.0.0.1:PORT/v1 \\
         --api-key-env OMNIA_EVAL_KEY --model qwen3-1.7b-q4_k_m [--limit 40]
 
-    # Questions about the learner's own collection (ADR-057), against a SYNTHETIC collection
+    # Questions about the learner's own collection (ADR-058), against a SYNTHETIC collection
     # built in a temporary folder — never a profile's. Needs ``anki``: run it with Anki's own
     # interpreter. Without --base-url it prints the collection facts each question is sent.
     "<Anki's python>" scripts/assistant_eval.py --collection [--base-url … --model …]

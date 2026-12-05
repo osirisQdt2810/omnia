@@ -1,4 +1,4 @@
-"""What Auto Flip tells the Assistant about one deck (ADR-057): its row, or the global delays."""
+"""What Auto Flip tells the Assistant about one deck (ADR-058): its row, or the global delays."""
 
 from __future__ import annotations
 

@@ -1019,7 +1019,7 @@ def deck_names(col: Optional[Any] = None) -> list[tuple[int, str]]:
     return [(int(deck.id), deck.name) for deck in col.decks.all_names_and_ids()]
 
 
-# --- read-only collection facts (the Assistant's collection context, ADR-057) -----------
+# --- read-only collection facts (the Assistant's collection context, ADR-058) -----------
 def deck_tree_rows(col: Optional[Any] = None) -> list[dict[str, Any]]:
     """Every deck with what is due in it today, flattened from the scheduler's deck tree.
 

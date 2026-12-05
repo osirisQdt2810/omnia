@@ -7,7 +7,7 @@ Pure logic and services (ADR-047); the pane is ``gui/assistant``. Nothing here i
 * :mod:`.knowledge` — the guides as passages, the facts sheet, the Anki manual's links;
 * :mod:`.retrieval` — finding the passages a question is about (BM25);
 * :mod:`.knowledge_base` — :class:`KnowledgeBase`, the index, rebuilt when a guide changes;
-* :mod:`.collection` — the learner's own collection as read-only, size-bounded facts (ADR-057);
+* :mod:`.collection` — the learner's own collection as read-only, size-bounded facts (ADR-058);
 * :mod:`.guard` — the guardrails before, during and after the model call;
 * :mod:`.prompting` — the budget, the thread, the setup, the prompt, the answer read back;
 * :mod:`.model_chooser` — :class:`AssistantModelChooser`, which model answers;

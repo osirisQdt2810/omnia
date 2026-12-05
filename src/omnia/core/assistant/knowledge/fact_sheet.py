@@ -11,7 +11,7 @@ FACTS, cited ``[F]``, always in its context.
   graders registered right now in the order they decide (``PluginManager.grader_order()``).
 
 The sheet is trimmed to the features a question is about (``only``) when any is found, for
-every model alike (ADR-057): a short context reads better than a long one, and leaves room for
+every model alike (ADR-058): a short context reads better than a long one, and leaves room for
 the learner's collection.
 
 Pure: no ``aqt``/``anki``.

@@ -144,7 +144,7 @@ class TestWhichFeaturesAreOnANoteType:
 
 
 class TestDescribe:
-    """What the library tells the Assistant about a note type (ADR-057)."""
+    """What the library tells the Assistant about a note type (ADR-058)."""
 
     def test_a_samples_note_type_names_its_sample_and_its_features(
         self, catalog, monkeypatch

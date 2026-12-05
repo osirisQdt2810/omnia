@@ -320,3 +320,87 @@ class TestHandsFreeAndOlderBuilds:
         written = NoteTypeMap(field).merged({}, {"entries": {"IV": {"mode": ""}}})
 
         assert written == {"IV": {}}
+
+
+class _Hub:
+    """Voice Answer's provider view: this computer runs ``model``."""
+
+    def __init__(self, model: str = "small.en") -> None:
+        self.model = model
+
+    def stt(self, *, provider="", model=""):
+        return type("_Stt", (), {"model": self.model})()
+
+
+class TestTheReCheckModel:
+    """One model choice, Builtin or Remote; never "the next size up" (two keys, ADR-010)."""
+
+    def test_it_is_the_two_source_control_saving_its_provider_beside_it(self):
+        rows = _rows(recheck_provider="custom:infer", recheck_model="whisper-large-v3")
+        row = rows["recheck_model"]
+
+        assert row["control"] == "model_source"
+        assert (row["providerKey"], row["provider"], row["value"]) == (
+            "recheck_provider",
+            "custom:infer",
+            "whisper-large-v3",
+        )
+        assert "recheck_provider" not in rows
+        assert "inherit" not in row["sources"]
+
+    def test_an_old_next_size_up_is_shown_as_the_builtin_model_it_means(self):
+        values = VoiceAnswerPlugin().form_values(
+            {"recheck_model": ""}, _Hub("small.en")
+        )
+
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "faster_whisper",
+            "medium.en",
+        )
+
+    def test_an_old_builtin_size_stays_that_model(self):
+        values = VoiceAnswerPlugin().form_values(
+            {"recheck_model": "large-v3"}, _Hub("small.en")
+        )
+
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "faster_whisper",
+            "large-v3",
+        )
+
+    def test_a_chosen_remote_model_is_left_as_it_is(self):
+        stored = {"recheck_provider": "openai", "recheck_model": "whisper-1", "x": 1}
+
+        assert VoiceAnswerPlugin().form_values(stored, _Hub()) == stored
+
+    def test_the_rest_of_the_section_is_untouched(self):
+        values = VoiceAnswerPlugin().form_values(
+            {"recheck_model": "", "language": "vi"}, None
+        )
+
+        assert values["language"] == "vi"
+        # Without a hub this computer's size is unknown: one up from the engine's default.
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "faster_whisper",
+            "medium.en",
+        )
+
+    def test_an_older_build_still_reads_a_builtin_choice_as_its_size(self):
+        class _Before(PersistedModel):
+            """The re-check setting as the build before this control typed it."""
+
+            recheck_model: str = ""
+
+        settings = VoiceAnswerSettings(
+            recheck_provider="faster_whisper", recheck_model="medium"
+        )
+
+        assert _Before.parse_obj(settings.dict()).recheck_model == "medium"
+
+    def test_the_words_follow_the_language(self):
+        i18n.set_language("vi")
+
+        row = _rows()["recheck_model"]
+
+        assert row["label"] == "Kiểm tra lại bằng"
+        assert row["labels"]["builtin"] == "Builtin (trên máy này)"

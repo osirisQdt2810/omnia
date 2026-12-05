@@ -38,6 +38,13 @@ def script() -> str:
         "text_models": {"gemini": ["gemini-2.5-flash"]},
         "image_models": {},
         "voices": {},
+        "provider_labels": {
+            "stt": {
+                "faster_whisper": {"label": "builtin::faster_whisper", "builtin": True},
+                "openai": {"label": "remote::openai", "builtin": False},
+            }
+        },
+        "model_source_labels": {"source": "Source", "model_default": "(default)"},
         "stt": {
             "providers": ["faster_whisper", "openai"],
             "local": "faster_whisper",
@@ -214,38 +221,31 @@ class TestTheSpeechPlayground:
         assert state == {"during": [True, True], "after": False}
 
 
-class TestTheTwoSourcePicker:
-    """The playground's pickers: Builtin sizes, or a Remote endpoint and its typed model."""
+class TestThePlaygroundUsesThePickerAbove:
+    """No picker of its own: the take is transcribed by what the tab's default picker shows."""
 
-    def test_the_take_picker_starts_on_this_computers_default(
+    def test_the_page_has_no_engine_picker_in_the_playground_and_says_so(self):
+        page = build_ai_settings_html(dark=False, catalog={}, tab="stt")
+        assert 'id="sn-stt-engine"' not in page
+        assert "Uses the provider and model above." in page
+
+    def test_a_pick_above_not_saved_yet_is_what_is_transcribed(
         self, run_in_page, script
     ):
-        (labels,) = _run(
-            run_in_page,
-            script,
-            "out.push(document.getElementById('sn-stt-engine').querySelectorAll('option')"
-            ".filter(function (o) { return o.selected; }).map(function (o) {"
-            " return o.textContent; }));",
-        )
-        assert labels == ["Builtin", "builtin::faster_whisper", "small"]
-
-    def test_a_remote_endpoint_and_its_typed_model_are_sent(self, run_in_page, script):
         (sent,) = _run(
             run_in_page,
             script,
-            "const host = document.getElementById('sn-stt-engine');"
-            "const source = host.querySelectorAll('select')[0];"
-            "source.value = 'remote'; fire(source, 'change');"
-            "const endpoint = host.querySelectorAll('select')[1];"
-            "endpoint.value = 'custom:infer'; fire(endpoint, 'change');"
-            "const model = host.querySelector('input');"
-            "model.value = ' whisper-large-v3 '; fire(model, 'change');"
+            "tab('stt');"
+            "source().value = 'remote'; fire(source(), 'change');"
+            "selects()[0].value = 'openai'; fire(selects()[0], 'change');"
+            "const model = box().querySelector('input');"
+            "model.value = ' whisper-1 '; fire(model, 'change');"
             "window.__sttTake({ok: true, label: 'x'});"
             "reply = {ok: true}; fire(document.getElementById('sn-stt-run'), 'click');"
-            "out.push({endpoints: endpoint.children.map(function (o) { return o.textContent; }),"
+            "out.push({saved: sent('set_default_model').length,"
             " sent: sent('stt_transcribe').map(function (e) { return e.data; })});",
         )
-        assert sent["endpoints"] == ["remote::openai", "remote::infer"]
+        assert sent["saved"] == 0
         assert sent["sent"] == [
-            {"slot": "main", "provider": "custom:infer", "model": "whisper-large-v3"}
+            {"slot": "main", "provider": "openai", "model": "whisper-1"}
         ]

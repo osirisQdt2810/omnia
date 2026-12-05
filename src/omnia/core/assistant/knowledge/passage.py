@@ -7,7 +7,7 @@ from typing import Literal
 
 #: Where a passage comes from: a guide under the guidance root, a sample's study guide, the
 #: generated facts sheet, a page of Anki's manual (a link only), or the learner's own
-#: collection (the facts read for one question, ADR-057).
+#: collection (the facts read for one question, ADR-058).
 SourceKind = Literal["guide", "sample", "facts", "manual", "collection"]
 
 

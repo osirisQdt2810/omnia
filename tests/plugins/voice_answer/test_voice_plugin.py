@@ -731,8 +731,16 @@ class TestPronunciationCheckWiring:
         (_audio, options), *_detailed = env.stt.calls
         assert options == {"mime": "audio/wav", "language": "en"}
 
-    def test_the_default_recheck_model_is_the_next_size_up(self):
-        assert VoiceAnswerSettings().recheck_model == ""
-        assert VoiceAnswerSettings.parse_obj(
-            {"recheck_model": "huge"}
-        ).recheck_model == ("huge")
+    def test_the_recheck_choice_is_two_plain_text_keys_that_load_anything(self):
+        # ADR-010: a value another build wrote is never refused; it is translated on read.
+        assert (
+            VoiceAnswerSettings().recheck_provider,
+            VoiceAnswerSettings().recheck_model,
+        ) == ("", "")
+        settings = VoiceAnswerSettings.parse_obj(
+            {"recheck_provider": "custom:gone", "recheck_model": "huge"}
+        )
+        assert (settings.recheck_provider, settings.recheck_model) == (
+            "custom:gone",
+            "huge",
+        )

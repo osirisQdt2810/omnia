@@ -268,7 +268,7 @@ SYNC = OmniaPane(
     job="sync",
 )
 
-#: The Omnia Assistant (ADR-047, ADR-057): answers about Omnia, Anki and the learner's own
+#: The Omnia Assistant (ADR-047, ADR-058): answers about Omnia, Anki and the learner's own
 #: collection, from the bundled guides and (when shared) the collection. Not a
 #: plugin (no card, no switch, no sidebar item): a pane of the whole add-on, beside Sync.
 ASSISTANT = OmniaPane(

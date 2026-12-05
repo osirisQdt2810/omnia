@@ -33,6 +33,7 @@ from typing import Optional
 from omnia.core import i18n
 from omnia.core.plugin import ConfigField
 from omnia.gui.assets import (
+    model_source,
     read_asset,
     read_assets,
     script_safe,
@@ -157,6 +158,8 @@ def build_settings_html(
             + GuideTabs.css()
             + "\n"
             + Previews.css()
+            + "\n"
+            + model_source()[0]
         ),
         sidebar=Sidebar(categories, current=shown, open_sample=open_sample).html(),
         overview=Overview(categories).html(hidden=bool(shown)),
@@ -170,13 +173,15 @@ def page_script() -> str:
 
     The previews follow the form they draw above (``FORM_JS_PARTS``), whose helpers they use,
     and come before the pieces that open a pane and attach its preview. Before the IIFE: the
-    shared sender (``with_sender``) and the guide tabs renderer a guide is read with.
+    shared sender (``with_sender``), the guide tabs renderer a guide is read with, and the
+    shared two-source model picker a model field is drawn with.
     """
     cut = _PAGE_JS_PARTS.index("06-search.js")
     return with_sender(
         "\n".join(
             [
                 GuideTabs.script(),
+                model_source()[1],
                 read_assets(__file__, "web", names=_PAGE_JS_PARTS[:cut]),
                 Previews.js(),
                 read_assets(__file__, "web", names=_PAGE_JS_PARTS[cut:]),

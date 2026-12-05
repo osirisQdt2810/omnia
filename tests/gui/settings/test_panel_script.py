@@ -13,7 +13,7 @@ import json
 import pytest
 
 from omnia.core.plugin import ConfigField
-from omnia.gui.assets import read_assets, with_i18n, with_sender
+from omnia.gui.assets import model_source, read_assets, with_i18n, with_sender
 from omnia.gui.settings import html as settings_html
 from omnia.gui.settings.config_panel import panel_payload
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
@@ -129,7 +129,9 @@ def voice_payload() -> dict:
 def _script() -> str:
     return with_i18n(
         with_sender(
-            read_assets(
+            model_source()[1]
+            + "\n"
+            + read_assets(
                 settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
             )
         )
@@ -922,3 +924,117 @@ class TestChangesApplyAsTheyAreMade:
         (ops,) = self._run(run_in_page, "flip(); fire(vi, 'click'); out.push(ops());")
 
         assert ops[-2:] == ["save-config", "set-language"]
+
+
+class _Hub:
+    """Voice Answer's provider view: this computer runs small.en."""
+
+    def stt(self, *, provider="", model=""):
+        return type("_Stt", (), {"model": "small.en"})()
+
+
+@pytest.fixture
+def old_voice_payload() -> dict:
+    """Voice Answer's panel over a section from before the two-source control."""
+    plugin = VoiceAnswerPlugin()
+    values = plugin.form_values({"recheck_model": ""}, _Hub())
+    return panel_payload(
+        plugin_id="va",
+        name="Voice Answer",
+        fields=plugin.config_schema(),
+        values=values,
+    )
+
+
+#: The re-check row's two-source control: what each of its selects shows.
+_RECHECK = """
+function recheck() {
+  return fields.querySelectorAll(".omnia-field").filter(function (row) {
+    return row.getAttribute("data-key") === "recheck_model";
+  })[0];
+}
+function recheckShown() {
+  return recheck().querySelectorAll("select").map(function (sel) {
+    return sel.children.filter(function (o) { return o.selected; })
+      .map(function (o) { return o.textContent; })[0];
+  });
+}
+"""
+
+
+class TestTheReCheckModel:
+    def test_an_old_next_size_up_is_shown_as_the_builtin_model_it_means(
+        self, run_in_page, old_voice_payload
+    ):
+        (shown,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _RECHECK,
+            _open(old_voice_payload),
+            "out.push({shown: recheckShown(),"
+            " options: recheck().querySelectorAll('option').map(function (o) {"
+            "   return o.textContent; })});",
+        )
+
+        assert shown["shown"] == [
+            "Builtin (on this computer)",
+            "builtin::faster_whisper",
+            "medium.en",
+        ]
+        assert "The next size up" not in shown["options"]
+
+    def test_a_remote_endpoint_is_saved_as_its_provider_and_model(
+        self, run_in_page, old_voice_payload
+    ):
+        (sent,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _RECHECK,
+            _open(old_voice_payload),
+            "const source = recheck().querySelectorAll('select')[0];"
+            "source.value = 'remote'; fire(source, 'change');"
+            "const box = recheck().querySelector('input');"
+            "box.value = 'whisper-1'; fire(box, 'change');"
+            "saveNow(); out.push(saves()[0]);",
+        )
+        values = json.loads(sent[len("omnia:") :])["data"]["values"]
+
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "openai",
+            "whisper-1",
+        )
+
+    def test_looking_at_the_panel_saves_nothing(self, run_in_page, old_voice_payload):
+        # The translated choice is written only with a change the learner makes.
+        (count,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _RECHECK,
+            _open(old_voice_payload),
+            "saveNow(); tick(); out.push(saves().length);",
+        )
+
+        assert count == 0
+
+    def test_a_change_elsewhere_writes_the_explicit_choice(
+        self, run_in_page, old_voice_payload
+    ):
+        keys = [field["key"] for field in old_voice_payload["fields"]]
+        (sent,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _open(old_voice_payload),
+            f"const box = switchOf({keys.index('submit_after_transcribing')});"
+            "box.checked = !box.checked; fire(box, 'change');"
+            "saveNow(); out.push(saves()[0]);",
+        )
+        values = json.loads(sent[len("omnia:") :])["data"]["values"]
+
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "faster_whisper",
+            "medium.en",
+        )

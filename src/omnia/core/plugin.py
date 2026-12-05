@@ -35,6 +35,10 @@ if TYPE_CHECKING:
 # spelt the same so its declarations keep working. ``note_fields`` is several fields of that
 # note type, in order, stored comma-joined. ``note_type_map`` is a ``{note type: entry}`` table
 # whose entries are drawn from :attr:`ConfigField.entry_fields`, one note type at a time.
+# ``model_source`` is a model choice: Builtin (a provider Omnia runs on this computer, and one of
+# its models) or Remote (a cloud provider or an endpoint, and the model it names), drawn by the
+# shared two-source control (``gui/web/model-source.js``). Its field stores the model id; the
+# provider id is stored under :attr:`ConfigField.provider_key`, a ``str`` field of its own.
 FIELD_KINDS = (
     "bool",
     "int",
@@ -50,7 +54,12 @@ FIELD_KINDS = (
     "field_map",
     "note_fields",
     "note_type_map",
+    "model_source",
 )
+
+#: The kinds of model a ``model_source`` field chooses (:attr:`ConfigField.model_kind`): the AI
+#: preset kinds (``core/ai_presets.AI_KINDS``) and ``tts``, each offering its own providers.
+MODEL_SOURCE_KINDS = ("text", "image", "stt", "tts")
 
 #: How a number reads on screen, when not as itself (``ConfigField.format``): ``"percent"``, a
 #: 0..1 fraction shown as 70%; ``"multiplier"``, a ratio shown as 0.8×.
@@ -182,6 +191,14 @@ class ConfigField:
         off_label: For a number whose 0 means "never": what that reads as ("Never"; a
             ``Text`` pair). The control is then a switch, with the number beside it while on;
             switching it off stores 0, exactly as typing 0 did.
+        model_kind: For a ``model_source``: which kind of model it chooses, one of
+            :data:`MODEL_SOURCE_KINDS` (what the control offers is that kind's providers).
+        provider_key: For a ``model_source``: the settings key the chosen provider id is
+            stored under, beside the model id this field stores. The two are one choice and
+            are saved together; the provider's own field is not drawn as a row.
+        offers_default: For a ``model_source``: whether "Omnia's default" is offered, stored
+            as a blank provider and model, and shown with what it resolves to now. Without it,
+            only an explicit model can be chosen.
     """
 
     key: str
@@ -204,10 +221,21 @@ class ConfigField:
     format: str = ""
     choice_help: Optional[Mapping[str, str]] = None
     off_label: str = ""
+    model_kind: str = ""
+    provider_key: str = ""
+    offers_default: bool = False
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:
             raise ValueError(f"Unknown config field kind: {self.kind!r}")
+        # A model choice with no kind offers nothing, and one with nowhere to store its provider
+        # saves half a pair: our own source is wrong.
+        if self.kind == "model_source" and (
+            self.model_kind not in MODEL_SOURCE_KINDS or not self.provider_key
+        ):
+            raise ValueError(
+                f"A model_source needs a model_kind and a provider_key: {self.key!r}"
+            )
         # A map with no entry schema has nothing to draw for a note type: our own source is wrong.
         if self.kind == "note_type_map" and not self.entry_fields:
             raise ValueError(f"A note_type_map needs entry fields: {self.key!r}")
@@ -426,7 +454,7 @@ class FeaturePlugin:
 
         "When I study my Spanish deck with Auto Flip on, what happens?" is answered from facts:
         the Assistant asks every switched-on feature about the deck or note type the question
-        names (ADR-057). The line is English, because a model reads it and a learner never does
+        names (ADR-058). The line is English, because a model reads it and a learner never does
         (ADR-032), and it is sent only while the learner shares their collection.
 
         Must be pure and cheap, and read config only (``repo``), never the collection: what the
@@ -465,6 +493,23 @@ class FeaturePlugin:
                 + (f" ({'; '.join(values)})" if values else "")
             )
         return "; ".join(parts)
+
+    def form_values(
+        self, values: dict[str, Any], providers: Optional[ProviderHub] = None
+    ) -> dict[str, Any]:
+        """The stored values as this plugin's settings form starts from them.
+
+        For a value an older build stored with a meaning the form no longer offers: it is
+        translated here, on read, into one the form can show (ADR-024), and is written back
+        only when the learner saves the form. The default returns ``values`` unchanged.
+
+        Args:
+            values: The stored settings (``gui.settings.config_panel.stored_values``), which
+                may be a raw section another build wrote.
+            providers: This plugin's view of the provider hub, for a translation that depends
+                on what this computer is set up with; ``None`` when the host has none.
+        """
+        return values
 
     def custom_config_dialog(
         self, repo: ConfigRepository, parent: Any

@@ -1,7 +1,7 @@
-"""How much the model is shown and allowed to write: the same for every model (ADR-057).
+"""How much the model is shown and allowed to write: the same for every model (ADR-058).
 
 ADR-047 gave a local model (omnia-llm on a CPU) a smaller budget than a cloud one, and no
-general-Anki paragraph. ADR-057 drops the split: every model reads the same context and may
+general-Anki paragraph. ADR-058 drops the split: every model reads the same context and may
 answer the same way, so an answer does not change in kind with where the model runs. The one
 budget::
 

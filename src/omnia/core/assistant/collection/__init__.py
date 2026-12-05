@@ -1,6 +1,6 @@
 """The learner's own collection as the Assistant may read it: read-only, size-bounded facts.
 
-ADR-057. Sent to the chosen model only while the learner shares their collection ("Use my
+ADR-058. Sent to the chosen model only while the learner shares their collection ("Use my
 collection"); card field contents only when they also allow them, and only for a question
 about a card's contents. Never media, never a review log beyond aggregate counts, never a
 write.

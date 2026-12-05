@@ -14,7 +14,7 @@ The flow (ADR-047):
    names of their decks and note types count as Anki's words (read on this computer only).
 3. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-llm stopped by
    the learner, is a ``Final`` too, with the sections retrieval found.
-4. One budget for every model (ADR-057); the passages are retrieved, the collection facts the
+4. One budget for every model (ADR-058); the passages are retrieved, the collection facts the
    question needs are read (:class:`~.collection.CollectionContext`, when shared), and the prompt
    built (facts, sources, collection, setup, history, question).
 5. The answer streams. The first :data:`HOLD_CHARS` characters are held back, so a refusal
@@ -99,7 +99,7 @@ FACTS_REF = SourceRef(
     title="Omnia's features",
     doc_title="Omnia",
 )
-#: The learner's collection, as a source the model cites ``[C]`` (ADR-057).
+#: The learner's collection, as a source the model cites ``[C]`` (ADR-058).
 COLLECTION_REF = SourceRef(
     kind="collection",
     key="",

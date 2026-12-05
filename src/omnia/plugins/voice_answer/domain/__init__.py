@@ -9,6 +9,7 @@ No ``aqt``/``anki`` import, so every rule here tests headless:
 * :mod:`.check` — the three tiers of the check: key phrases, meaning, AI feedback.
 * :mod:`.grading` — the measured grade a speaking card earns from its key-phrase coverage.
 * :mod:`.shortcut` — whether the record key is free among the reviewer's own keys.
+* :mod:`.recheck_choice` — the model the Pronunciation check re-checks with, always explicit.
 * :mod:`.spoken_typing` — a spoken answer as it is typed into a card's box (a number written the
   way the card writes it).
 
@@ -31,6 +32,7 @@ from omnia.plugins.voice_answer.domain.answer_source import (
     ModelAnswerResolver,
 )
 from omnia.plugins.voice_answer.domain.grading import CoverageGrader
+from omnia.plugins.voice_answer.domain.recheck_choice import RecheckChoice
 from omnia.plugins.voice_answer.domain.shortcut import (
     ReviewerShortcut,
     normalise_shortcut,
@@ -45,6 +47,7 @@ __all__ = [
     "CoverageGrader",
     "ModelAnswer",
     "ModelAnswerResolver",
+    "RecheckChoice",
     "ReviewerShortcut",
     "SpokenTyping",
     "TranscriptCleaner",
