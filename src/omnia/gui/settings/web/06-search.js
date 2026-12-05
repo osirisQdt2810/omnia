@@ -33,8 +33,8 @@
   /**
    * Narrow the sidebar to the items `hits` lead to; a group with none left is hidden whole.
    * Overview stays: it is where you go back to. Samples stays for a hit on any sample
-   * (`data-family`); the sample nested under it is left as it is (markCurrent's), and a group
-   * whose heading button (Features) a hit leads to stays.
+   * (`data-family`); the sample nested under it is markCurrent's, which hides it while results
+   * are on screen; and a group whose heading button (Features) a hit leads to stays.
    * @param {?Array<!Object>} hits Null shows everything again.
    */
   function narrowSidebar(hits) {

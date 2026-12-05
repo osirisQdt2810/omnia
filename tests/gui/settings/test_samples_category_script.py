@@ -292,6 +292,34 @@ class TestTheNestedSample:
 
         assert (samples_hidden, child_hidden, other_hidden) == (False, True, True)
 
+    def test_a_search_that_finds_no_sample_hides_the_one_nested(self, run):
+        child_hidden, group_hidden, samples_hidden = run(
+            "fire(navA, 'click'); search.value = 'speed'; fire(search, 'input');"
+            "out.push(!!childVocab.hidden); out.push(!!group.hidden);"
+            "out.push(!!navSamples.hidden);",
+            start_child="sample:vocab",
+        )
+
+        assert (child_hidden, group_hidden, samples_hidden) == (True, True, True)
+
+    def test_a_search_that_finds_nothing_leaves_no_orphan(self, run):
+        child_hidden, group_hidden = run(
+            "search.value = 'zzzz'; fire(search, 'input');"
+            "out.push(!!childVocab.hidden); out.push(!!group.hidden);",
+            start_child="sample:vocab",
+        )
+
+        assert (child_hidden, group_hidden) == (True, True)
+
+    def test_the_nested_sample_comes_back_when_the_search_is_cleared(self, run):
+        (nested,) = run(
+            "fire(navA, 'click'); search.value = 'speed'; fire(search, 'input');"
+            "fire(search, 'keydown', {key: 'Escape'}); out.push(shown());",
+            start_child="sample:vocab",
+        )
+
+        assert nested == ["sample:vocab"]
+
     def test_clearing_the_search_never_shows_every_sample(self, run):
         (nested,) = run(
             "search.value = 'ankivoc'; fire(search, 'input');"
@@ -337,6 +365,19 @@ class TestTheSamplesPane:
             }
         ]
         assert opened is False
+
+    def test_a_hidden_button_is_shown_when_a_status_calls_for_one(self, run):
+        hidden, label, op = run(
+            "rowAction.hidden = true; rowAction.textContent = '';"
+            "rowAction.setAttribute('data-op', '');"
+            "window.omniaSettings.showSample({id: 'vocab', actions: ["
+            " {op: 'tools', label: 'Install tools', primary: true, enabled: true}],"
+            " status: {label: 'Tools missing', tone: 'rose', explanation: ''}});"
+            "out.push(!!rowAction.hidden); out.push(rowAction.textContent);"
+            "out.push(rowAction.getAttribute('data-op'));"
+        )
+
+        assert (hidden, label, op) == (False, "Install tools", "tools")
 
     def test_pythons_word_restates_the_row_and_its_button(self, run):
         status, tone, hidden = run(

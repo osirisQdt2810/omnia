@@ -304,14 +304,18 @@ class Panes:
 
     @staticmethod
     def _sample_row_html(sample: SampleModel) -> str:
-        """One sample's row: its title and summary, its status, its button, a chevron."""
+        """One sample's row: its title and summary, its status, its button, a chevron.
+
+        The button is always drawn, hidden while the status points at none, so the page can
+        show it when a later status does (``showSample``).
+        """
         action = sample.action
         button = (
             f'<button type="button" class="omnia-btn omnia-frow-action" '
             f'data-sample-id="{html.escape(sample.id)}" '
-            f'data-op="{html.escape(action.op)}">{html.escape(action.label)}</button>'
-            if action is not None
-            else ""
+            f'data-op="{html.escape(action.op if action else "")}"'
+            f'{"" if action else " hidden"}>'
+            f"{html.escape(action.label if action else '')}</button>"
         )
         return (
             f'<div class="omnia-frow omnia-frow-sample" data-sample="{html.escape(sample.id)}" '
