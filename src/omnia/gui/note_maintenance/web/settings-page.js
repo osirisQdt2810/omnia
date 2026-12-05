@@ -280,12 +280,18 @@
       box.addEventListener("input", changed);
       wrap.appendChild(box);
       if (option.unit) { wrap.appendChild(el("span", "nm-unit", option.unit)); }
-      // What the box stands for: the last number typed in it. An emptied box still holds it,
-      // and shows it again once editing ends — as the settings window's number boxes do.
+      // What the box stands for: the last number typed in it, kept to its range. An emptied
+      // box still holds it, and shows it again once editing ends — as the settings window's
+      // number boxes do — and an out-of-range one shows the end it was kept to.
+      const bounded = function (value) {
+        if (option.min !== null && option.min !== undefined) { value = Math.max(option.min, value); }
+        if (option.max !== null && option.max !== undefined) { value = Math.min(option.max, value); }
+        return value;
+      };
       let held = option.value;
       const read = function () {
         const value = parseFloat(box.value);
-        if (!isNaN(value)) { held = value; }
+        if (!isNaN(value)) { held = bounded(value); }
         return held === undefined ? null : held;
       };
       box.addEventListener("blur", function () {
@@ -394,18 +400,23 @@
     });
   }
 
+  // Whether the bar says Saved: the page a save drew says so until anything else is said.
+  let saidSaved = false;
+
   function changed() {
     const dirty = isDirty();
     root.setAttribute("data-dirty", String(dirty));
     status.textContent = dirty ? t("Unsaved changes", "Có thay đổi chưa lưu") : "";
     status.className = "nm-status";
+    saidSaved = false;
     save.disabled = !dirty;
     revert.disabled = !dirty;
   }
 
   function doSave() {
     save.disabled = true;
-    send("save", {edit: edit()}, function (res) {
+    // The note type on screen goes with it: the page a save draws shows it again.
+    send("save", {edit: edit(), note_type: noteTypes.selected() || ""}, function (res) {
       if (res && res.error) {
         status.textContent = res.error;
         status.className = "nm-status nm-status-error";
@@ -416,7 +427,10 @@
   }
 
   save.addEventListener("click", doSave);
-  revert.addEventListener("click", function () { send("revert", {}, null); });
+  // Revert names the note type on screen: the page is drawn again, as stored, on it.
+  revert.addEventListener("click", function () {
+    send("revert", {note_type: noteTypes.selected() || ""}, null);
+  });
   document.addEventListener("keydown", function (ev) {
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key).toLowerCase() === "s") {
       ev.preventDefault();
@@ -424,11 +438,18 @@
     }
   });
 
-  const first = noteTypes.ordered();
-  noteTypes.select(first.length ? first[0] : null);
+  // Drawn anew by a save or a revert: on the note type that was on screen (P.shown), the first
+  // one only when it is no longer in the list.
+  const listed = noteTypes.ordered();
+  noteTypes.select(listed.indexOf(P.shown) >= 0 ? P.shown : (listed.length ? listed[0] : null));
   changed();
   // Drawn anew by a save: said here, in the document that stays on screen.
   if (P.saved) {
     status.textContent = t("Saved", "Đã lưu");
+    saidSaved = true;
   }
+  // Its pane left and opened again (gui/embedded `shown`): a Saved said before is old news.
+  window.__nmShownAgain = function () {
+    if (saidSaved) { changed(); }
+  };
 })();

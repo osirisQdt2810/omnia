@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage, with_bridge
+from omnia.gui.embedded import Declined, EmbeddedFrames, EmbeddedPage, with_bridge
 
 
 class _Page(EmbeddedPage):
@@ -211,7 +211,7 @@ class TestAFeaturesPage:
 
         def factory(host):
             built.append(host)
-            return None if len(built) == 1 else _Page(host)
+            return Declined(follows_feature=True) if len(built) == 1 else _Page(host)
 
         frames = _frames(**{"cultivation": factory})
 
@@ -253,11 +253,19 @@ class TestWhetherAPageFollowsItsFeature:
 
         assert frames.follows_feature("smart_notes") is False
 
-    def test_a_page_whose_factory_declined_follows(self):
-        frames = _frames(**{"cultivation": lambda host: None})
+    def test_a_page_whose_factory_declined_while_its_feature_is_off_follows(self):
+        frames = _frames(**{"cultivation": lambda host: Declined(follows_feature=True)})
         frames.open("cultivation")
 
         assert frames.follows_feature("cultivation") is True
+
+    def test_a_factory_that_declined_for_another_reason_does_not_make_it_follow(self):
+        frames = _frames(
+            **{"cultivation": lambda host: Declined(follows_feature=False)}
+        )
+
+        assert frames.open("cultivation") is None
+        assert frames.follows_feature("cultivation") is False
 
     def test_a_pane_never_opened_has_nothing_to_follow(self):
         frames = _frames(**{"cultivation": _Following})

@@ -4,6 +4,13 @@ A list on a card numbers its items (1, 2, 3 …) or letters them (A, B, C …). 
 one by saying its number, its letter or its ordinal, in English or Vietnamese, often with a word
 in front: "number two", "option B", "the second one", "câu hai", "đáp án B", "thứ ba".
 :class:`SpokenPosition` reads those, one position per word, and nothing else.
+
+A recogniser writes what it heard, not what was meant: a lone "two" said loudly comes back as
+"to" (the clipped recording sounds like the word, not the number), "uh, two" keeps its "uh",
+and a short take often ends in a "Thank you." nobody said. Those are read too: hesitations
+(:data:`FILLERS`) and a closing sign-off are dropped like lead-in words, and a word that sounds
+like a number (:data:`_SOUNDS_LIKE`) counts as it where it cannot be anything else: heard alone,
+or in an order, where every word must be a position.
 """
 
 from __future__ import annotations
@@ -14,6 +21,11 @@ from typing import Optional
 
 from omnia.core.reviewer.voice_input.spoken_number import SpokenNumber
 
+#: Hesitations: said around a position, never part of it. Kept apart from :data:`LEAD_IN`,
+#: which the near match also drops from what was said: only the position readers drop these.
+FILLERS = frozenset({"uh", "um", "uhm", "ah", "er", "erm", "hmm", "mm", "ờ", "ừm"})
+#: What a recogniser adds to the end of a short take that nobody said ("Two. Thank you.").
+_SIGN_OFFS = (("thank", "you"), ("thanks",), ("bye",))
 #: Words said before (or after) a position that do not change it.
 LEAD_IN = frozenset(
     {
@@ -78,6 +90,9 @@ _ORDINALS = {
     "nhat": 1,
 }
 _ORDINAL_PREFIX = {"thứ", "thu"}
+#: What a recogniser writes for a number word heard alone, by the position it stands for:
+#: read only where it cannot be an ordinary word (see :meth:`SpokenPosition.of_word`).
+_SOUNDS_LIKE = {"won": 1, "to": 2, "too": 2, "for": 4}
 #: Letters as a recogniser may spell them, by the letter.
 _LETTER_NAMES = {
     "ay": "a",
@@ -117,12 +132,37 @@ class SpokenPosition:
     def __init__(self, language: str = "") -> None:
         self._numbers = SpokenNumber(language)
 
-    def of_word(self, word: str, count: int, *, letters: bool = True) -> Optional[int]:
+    @staticmethod
+    def position_words(text: str) -> list[str]:
+        """``text``'s words that can name positions: a closing sign-off, the lead-in words and
+        the hesitations dropped."""
+        words = words_of(text)
+        for sign_off in _SIGN_OFFS:
+            if (
+                len(words) > len(sign_off)
+                and tuple(words[-len(sign_off) :]) == sign_off
+            ):
+                words = words[: -len(sign_off)]
+                break
+        return [word for word in words if word not in LEAD_IN and word not in FILLERS]
+
+    def of_word(
+        self,
+        word: str,
+        count: int,
+        *,
+        letters: bool = True,
+        sound_alikes: bool = False,
+    ) -> Optional[int]:
         """The position one word names (``"two"``, ``"b"``, ``"second"``), or None.
 
         ``0`` for zero (on a card, "0 = I don't know"); a position past ``count`` is None.
+        ``sound_alikes``: ``"to"`` is 2 too, as a recogniser writes a "two" heard alone; only
+        where the word cannot be an ordinary one ("It's for you" names no position).
         """
         position: Optional[int] = _ORDINALS.get(word)
+        if position is None and sound_alikes:
+            position = _SOUNDS_LIKE.get(word)
         if position is None and letters:
             letter = _LETTER_NAMES.get(word, word)
             if len(letter) == 1 and "a" <= letter <= "z":
@@ -141,15 +181,16 @@ class SpokenPosition:
         Every other word must be a lead-in word; two positions (``"two or three"``) are none.
         """
         found: Optional[int] = None
-        words = [word for word in words_of(text) if word not in LEAD_IN]
+        words = self.position_words(text)
         if words and words[-1] in ("one", "cái"):
             words = words[:-1] or words  # "the second one"; "one" alone stays one
+        alone = len(words) == 1
         at = 0
         while at < len(words):
             word = words[at]
             if word in _ORDINAL_PREFIX and at + 1 < len(words):
                 word, at = words[at + 1], at + 1  # "thứ hai" = the second
-            position = self.of_word(word, count)
+            position = self.of_word(word, count, sound_alikes=alone)
             if position is None or found is not None:
                 return None
             found, at = position, at + 1

@@ -9,15 +9,24 @@ Pure string building, no ``aqt`` — so the page unit-tests headless.
 
 from __future__ import annotations
 
-from omnia.gui.assets import read_asset, with_i18n, with_tokens
+import json
+from collections.abc import Mapping
+from typing import Any
+
+from omnia.gui.assets import read_asset, script_safe, with_i18n, with_tokens
 from omnia.gui.settings.categories import feature_style
 
 
-def build_cultivation_html(*, dark: bool) -> str:
-    """Build the complete Cultivation page, on Omnia's tokens and in Cultivation's own hue."""
+def build_cultivation_html(*, dark: bool, settings: Mapping[str, Any]) -> str:
+    """Build the complete Cultivation page, on Omnia's tokens and in Cultivation's own hue.
+
+    ``settings`` is what its *How it counts* tab sets (``CultivationPage.settings_payload``),
+    baked in as ``window.__CV``.
+    """
     return read_asset(__file__, "web", "cultivation.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         hue=feature_style("cultivation", "Progress").hue,
         css=with_tokens(read_asset(__file__, "web", "cultivation.css")),
+        payload=script_safe(json.dumps(settings)),
         js=with_i18n(read_asset(__file__, "web", "cultivation.js")),
     )
