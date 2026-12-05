@@ -38,6 +38,7 @@ and asks you to save or revert them first.
 
 | Topic | Guide | What it covers |
 |---|---|---|
+| Assistant | [assistant](assistant/README.md) | Asking about Omnia's features and Anki, by typing or by voice: answers from these guides with their sources, what is sent, and the model it uses |
 | Note clippers | [clippers](clippers/README.md) | Sending a word to Anki from any web page or app, looking it up in your collection, and checking a sentence |
 | Settings | [ai-settings](ai-settings/README.md) | Choosing the language models and voices every AI feature uses: keys, defaults, usage, a test run, and the optional local engines |
 | Kokoro voices | [kokoro](kokoro/README.md) | Natural English voices that run on your own computer, for Smart Notes audio |

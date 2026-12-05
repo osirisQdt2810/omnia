@@ -109,7 +109,7 @@ class TestTheIndex:
 
         panes = {e["pane"] for e in SearchIndex.build(categories, {}).payload()}
 
-        assert panes == {"sample:draft", "omnia:sync"}
+        assert panes == {"sample:draft", "omnia:sync", "omnia:assistant"}
 
     def test_a_categorys_settings_are_found_by_their_name(self):
         ai = [e for e in _index() if e["pane"] == "settings:AI"]

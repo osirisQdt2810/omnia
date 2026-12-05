@@ -23,6 +23,7 @@ Pure: nothing here imports ``aqt``/``anki``, so the whole page tests headless.
 
 from omnia.gui.settings.page.entries import (
     AI_SETTINGS,
+    ASSISTANT,
     EMBEDDED_SETTINGS,
     FEATURES_BUTTON,
     OMNIA_PANES,
@@ -54,6 +55,7 @@ from omnia.gui.settings.page.status_lines import StatusLines
 
 __all__ = [
     "AI_SETTINGS",
+    "ASSISTANT",
     "EMBEDDED_SETTINGS",
     "FEATURES_BUTTON",
     "OMNIA_PANES",

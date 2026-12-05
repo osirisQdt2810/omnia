@@ -13,7 +13,7 @@ data at the repo root (``vendor/``, ``models/``, ``config/``) and under ``docs/`
 * ``docs/samples/**`` under ``samples/`` (the Sample Library's note types, Smart Notes setups,
   user tools and study guides), and
 * ``docs/guidance/**`` under ``guidance/`` (the user guides a settings card's Details button
-  opens; ``gui/guides/catalog.py``).
+  opens; ``core/guides/catalog.py``).
 
 It EXCLUDES everything that must not ship: tests/requirements/deploy/scripts, ``docs/`` except
 ``docs/guidance`` and ``docs/samples``, the live

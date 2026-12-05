@@ -1,0 +1,114 @@
+"""A reply drawn for the page: escaped, with chips, labels, links and the right words."""
+
+from __future__ import annotations
+
+from omnia.core import i18n
+from omnia.core.assistant import AssistantReply, Citation, ReplyKind
+from omnia.core.assistant.knowledge import ManualLink, SourceRef
+from omnia.gui.assistant import AnswerView
+
+_REF = SourceRef(
+    "guide", "auto-flip", "auto-flip/README.md", 3, "Watch out", "Auto Flip"
+)
+_FACTS = SourceRef("facts", "", "", 0, "Omnia's features", "Omnia")
+
+
+def _reply(**kwargs) -> dict:
+    defaults = {
+        "kind": ReplyKind.ANSWER,
+        "markdown": "Pause it with **Ctrl+J**. [S1][F]",
+        "citations": (Citation("S1", _REF, "en"), Citation("F", _FACTS, "en")),
+        "provider": "openai",
+        "model": "gpt-4o-mini",
+        "usage": {"in": 900, "out": 42},
+    }
+    return AnswerView().reply(AssistantReply(**{**defaults, **kwargs}))
+
+
+class TestAnAnswer:
+    def test_markers_become_chips_and_markdown_is_drawn(self):
+        reply = _reply()
+
+        assert "<strong>Ctrl+J</strong>" in reply["html"]
+        assert 'class="as-cite" data-marker="S1"' in reply["html"]
+        assert "as-cite-facts" in reply["html"]
+        assert "[S1]" not in reply["html"]
+
+    def test_chips_list_the_cited_sections(self):
+        [source, facts] = _reply()["citations"]
+
+        assert source["label"] == "Auto Flip › Watch out" and source["number"] == "1"
+        assert source["ref"] == {
+            "kind": "guide",
+            "key": "auto-flip",
+            "path": "auto-flip/README.md",
+            "section": 3,
+        }
+        assert facts["facts"] is True
+
+    def test_html_a_model_wrote_is_shown_as_text(self):
+        reply = _reply(markdown="<script>alert(1)</script> [S1]")
+
+        assert "<script>" not in reply["html"] and "&lt;script&gt;" in reply["html"]
+
+    def test_a_general_paragraph_is_labelled(self):
+        reply = _reply(
+            kind=ReplyKind.GENERAL_ANKI,
+            markdown="[ANKI] Hard shortens it.",
+            citations=(),
+        )
+
+        assert 'class="as-general-label">General Anki knowledge' in reply["html"]
+        assert "[ANKI]" not in reply["html"]
+
+    def test_the_footer_names_the_model_and_the_tokens(self):
+        assert _reply()["footer"] == "openai · gpt-4o-mini · 900/42 tokens"
+
+    def test_notes_say_what_the_audit_and_the_redactor_did(self):
+        notes = _reply(trimmed=True, redacted=True)["notes"]
+
+        assert notes[0].startswith("Parts without a source")
+        assert "private" in notes[1]
+
+
+class TestNoAnswer:
+    def test_a_refusal_has_its_words_and_no_html(self):
+        reply = _reply(kind=ReplyKind.OUT_OF_SCOPE, markdown="", citations=())
+
+        assert (
+            reply["html"] == "" and "only help with Omnia and Anki" in reply["message"]
+        )
+        assert reply["setup"] is False
+
+    def test_offline_says_why(self):
+        reply = _reply(
+            kind=ReplyKind.OFFLINE, markdown="", citations=(), detail="HTTP 503"
+        )
+
+        assert reply["message"].endswith("HTTP 503")
+
+    def test_needs_setup_and_stopped_offer_ai_settings(self):
+        assert _reply(kind=ReplyKind.NEEDS_SETUP, markdown="", citations=())["setup"]
+        assert _reply(kind=ReplyKind.STOPPED, markdown="", citations=())["setup"]
+
+    def test_suggestions_and_manual_links_are_offered(self):
+        link = ManualLink("Anki manual: FSRS", "https://docs.ankiweb.net/x.html", ())
+        reply = _reply(
+            kind=ReplyKind.UNKNOWN,
+            markdown="",
+            citations=(),
+            suggestions=(_REF,),
+            links=(link,),
+        )
+
+        assert reply["suggestions"][0]["label"] == "Auto Flip › Watch out"
+        assert reply["links"] == [
+            {"title": "Anki manual: FSRS", "url": "https://docs.ankiweb.net/x.html"}
+        ]
+
+    def test_every_word_follows_the_language(self):
+        i18n.set_language("vi")
+
+        reply = _reply(kind=ReplyKind.OUT_OF_SCOPE, markdown="", citations=())
+
+        assert reply["message"].startswith("Mình chỉ giúp được")

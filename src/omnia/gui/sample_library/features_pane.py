@@ -18,9 +18,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Optional, Protocol
 
+from omnia.core.guides import GuideCatalog
 from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
-from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.sample_library.feature_settings import FeatureSettings
 from omnia.gui.settings.categories import FeatureStyle
 from omnia.gui.settings.config_panel import ShortcutDescriber

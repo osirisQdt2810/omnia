@@ -22,11 +22,11 @@ from typing import TYPE_CHECKING, Any, Optional
 from aqt.theme import theme_manager
 
 from omnia.core import anki_compat, i18n
+from omnia.core.guides import GuideCatalog
 from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
 from omnia.gui.embedded import Declined, EmbeddedFrames, EmbeddedPage, FrameHost
-from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.pane import SamplePanes
 from omnia.gui.settings.categories import (
@@ -44,6 +44,7 @@ from omnia.gui.settings.controls.shortcut_capture import (
 )
 from omnia.gui.settings.html import SAVE_BEFORE_CLOSE, build_settings_html
 from omnia.gui.settings.page import (
+    ASSISTANT,
     EMBEDDED_SETTINGS,
     OMNIA_PANES,
     SAMPLE_FEATURES_PANE,
@@ -133,6 +134,9 @@ class SettingsDialog(WebDialog):
         self._status_lines = StatusLines(describe_shortcut)
         #: What the last save replaced, for the toast's Undo.
         self._undo = SettingsUndo()
+        #: The Assistant's conversation: the window's, not its page's, so a language switch (which
+        #: draws every page anew) keeps the thread. Built when its pane first opens.
+        self._assistant: Any = None
         #: The pages drawn in settings panes' frames (the AI settings), built when first opened.
         self._frames = EmbeddedFrames(
             {
@@ -177,7 +181,7 @@ class SettingsDialog(WebDialog):
         Keyed by the ids in ``page.OMNIA_PANES``, which say how each pane looks (a test keeps
         the two in step).
         """
-        return {SYNC.id: self._sync_page}
+        return {SYNC.id: self._sync_page, ASSISTANT.id: self._assistant_page}
 
     def _feature_pages(self) -> dict[str, Any]:
         """Each feature whose window's page is drawn in its pane instead, and how to build it.
@@ -246,6 +250,14 @@ class SettingsDialog(WebDialog):
         from omnia.gui.sync.page import SyncPage
 
         return SyncPage(self._manager.config, host)
+
+    def _assistant_page(self, host: FrameHost) -> EmbeddedPage:
+        """The Assistant (ADR-047): its conversation is this window's, so it survives a redraw."""
+        from omnia.gui.assistant import AssistantPage, AssistantSession
+
+        if self._assistant is None:
+            self._assistant = AssistantSession(self._manager)
+        return AssistantPage(self._assistant, host)
 
     def _window_title(self) -> str:
         """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
@@ -1092,6 +1104,7 @@ class SettingsDialog(WebDialog):
     def done(self, result: int) -> None:
         """The window is going: the pages in its frames let go of what they hold."""
         self._frames.close_all()
+        self._close_assistant()
         super().done(result)
 
     def closeEvent(self, evt: Any) -> None:  # noqa: N802 (Qt override name)
@@ -1099,6 +1112,12 @@ class SettingsDialog(WebDialog):
         super().closeEvent(evt)
         if evt.isAccepted():
             self._frames.close_all()
+            self._close_assistant()
+
+    def _close_assistant(self) -> None:
+        """An answer still coming is stopped; the conversation goes with the window."""
+        if self._assistant is not None:
+            self._assistant.close()
 
     def showEvent(self, evt: Any) -> None:  # noqa: N802 (Qt override name)
         """Start watching once the page is on screen.

@@ -33,8 +33,8 @@ from typing import Any
 
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
-from omnia.plugins.voice_answer.domain.listening.endpointing import Endpointing
-from omnia.plugins.voice_answer.domain.listening.turn_detector import (
+from omnia.core.speech_input.endpointing import Endpointing
+from omnia.core.speech_input.turn_detector import (
     NO_SPEECH,
     SPEECH_STARTED,
     TURN_ENDED,

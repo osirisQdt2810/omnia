@@ -143,7 +143,7 @@ def _run(run_in_page, *steps: str, sample: dict = _SAMPLE) -> list:
 
 def _shipped(tmp_path) -> dict:
     """What Python sends for the shipped Interview Speaking sample, its note type here."""
-    from omnia.gui.guides.catalog import GuideCatalog
+    from omnia.core.guides import GuideCatalog
     from omnia.gui.sample_library.pane import SamplePanes
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
     from omnia.plugins.sample_library.domain.catalog import SampleCatalog

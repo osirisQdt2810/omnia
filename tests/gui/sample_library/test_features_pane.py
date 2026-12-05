@@ -14,7 +14,7 @@ from typing import Optional
 
 import pytest
 
-from omnia.gui.guides.catalog import GuideCatalog
+from omnia.core.guides import GuideCatalog
 from omnia.gui.sample_library.pane import SamplePanes
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.plugins.sample_library.domain.catalog import SampleCatalog

@@ -6,16 +6,16 @@ card's own audio starts and ends. Timers are the bridge's, fired by hand.
 
 from __future__ import annotations
 
-from omnia.plugins.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
-from omnia.plugins.voice_answer.domain.listening.endpointing import Endpointing
-from omnia.plugins.voice_answer.domain.listening.turn_detector import (
+from omnia.core.speech_input.endpointing import Endpointing
+from omnia.core.speech_input.turn_detector import (
     MAX_DURATION,
     NO_SPEECH,
     SILENCE,
     SPEECH_STARTED,
     TURN_ENDED,
 )
+from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
 from omnia.plugins.voice_answer.services.hands_free import (
     LISTEN_GRACE_MS,
     SETTLE_MS,
@@ -293,7 +293,7 @@ class TestATurn:
         late = rig.listener._on_event
 
         rig.show_question()  # the next card
-        from omnia.plugins.voice_answer.domain.listening.turn_detector import TurnEvent
+        from omnia.core.speech_input.turn_detector import TurnEvent
 
         late(TurnEvent(TURN_ENDED, 3000, SILENCE))
 

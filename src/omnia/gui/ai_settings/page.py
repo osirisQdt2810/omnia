@@ -61,8 +61,11 @@ class AiSettingsPage(EmbeddedPage):
             voice_cache=active_voice_cache(),
         )
         self._account = AccountController(self._ctx)
-        # A Per feature card's Details: the feature's guide, in the settings window.
-        self._presets = FeaturePresetController(self._ctx, show_guide=host.show_guide)
+        # A Per feature card's Details: the feature's guide, in the settings window (the
+        # Assistant's, in the Assistant's pane).
+        self._presets = FeaturePresetController(
+            self._ctx, show_guide=host.show_guide, open_pane=host.open_pane
+        )
         self._native = NativeRuntimeController(self._ctx)
         self._omnia_llm = OmniaLlmController(self._ctx)
         self._speech = SpeechTestController(self._ctx)

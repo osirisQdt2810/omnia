@@ -237,7 +237,13 @@ class TestFeaturePresetCards:
                 "bundled guides.",
                 "provider": "custom:home",
                 "model": "qwen",
-            }
+            },
+            {
+                "kind": "stt",
+                "purpose": "Turns a question you say into text in the Assistant's box.",
+                "provider": "",
+                "model": "",
+            },
         ]
 
     def test_the_assistant_card_follows_omnias_language(self):

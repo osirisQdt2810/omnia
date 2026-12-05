@@ -23,6 +23,9 @@ import re
 from collections.abc import Callable
 from typing import Optional
 
+from omnia.core.guides.sections import CODE as _CODE
+from omnia.core.guides.sections import LINK as _LINK
+
 _FENCE = re.compile(r"^ {0,3}(```|~~~)")
 _HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$")
 _RULE = re.compile(r"^ {0,3}([-*_])(?:\s*\1){2,}\s*$")
@@ -30,8 +33,6 @@ _QUOTE = re.compile(r"^ {0,3}>\s?(.*)$")
 _ITEM = re.compile(r"^( *)([-*+]|\d{1,9}[.)])\s+(.*)$")
 _TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
 
-_CODE = re.compile(r"(`+)(.+?)\1")
-_LINK = re.compile(r'(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 _STRONG = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__")
 #: Code, a link or an image held out of a run while its emphasis is drawn (``inline``).
 _HELD = re.compile("\x00(\\d+)\x00")
@@ -258,13 +259,6 @@ class GuideMarkdown:
         if not uri:
             return f'<span class="omnia-guide-noimage">{html.escape(words)}</span>'
         return f'<img src="{html.escape(uri)}" alt="{html.escape(words)}">'
-
-
-def plain(text: str) -> str:
-    """A heading's words without their Markdown marks: what a tab is labelled with."""
-    text = _LINK.sub(lambda match: match.group(2), text)
-    text = _CODE.sub(lambda match: match.group(2), text)
-    return re.sub(r"(\*\*|__|\*|_)(?=\S)(.+?)(?<=\S)\1", r"\2", text).strip()
 
 
 def _emphasis(escaped: str) -> str:

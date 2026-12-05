@@ -135,6 +135,9 @@ recall today, as a CEFR level (A1 to C2) and a cultivation realm. It only reads 
   network. [Guide](docs/guidance/note-maintenance/README.md)
 - **Sync**: copy the decks you choose straight from one of your computers to another, without
   AnkiWeb or export files. [Guide](docs/guidance/sync/README.md)
+- **Assistant**: ask how Omnia's features work, or how they combine, and get an answer from these
+  guides that says where it comes from; type the question or say it.
+  [Guide](docs/guidance/assistant/README.md)
 
 ---
 

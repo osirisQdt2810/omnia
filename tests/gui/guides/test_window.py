@@ -76,7 +76,7 @@ def window(monkeypatch):
     monkeypatch.setattr(
         sys.modules["aqt.qt"], "QDialogButtonBox", _ButtonBox, raising=False
     )
-    from omnia.gui.guides.catalog import GuideDocument
+    from omnia.core.guides import GuideDocument
     from omnia.gui.guides.dialog import GuideDialog
 
     def build(repo: _Repo, told: list[str]) -> GuideDialog:

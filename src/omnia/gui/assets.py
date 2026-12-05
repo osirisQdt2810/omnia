@@ -8,7 +8,8 @@ in the symlinked ``src/omnia`` dev install AND inside the packaged ``.ankiaddon`
 split blob (a large CSS/JS file cut into cohesive parts) and concatenates them in an
 explicit, deterministic order. :func:`script_safe` makes baked JSON safe inside an inline
 ``<script>``. :func:`with_i18n` gives a page's script Omnia's interface language, and
-:func:`with_tokens` gives its stylesheet Omnia's design tokens.
+:func:`with_tokens` gives its stylesheet Omnia's design tokens, and :func:`with_sender` gives its
+script the one way to send an op to Python.
 
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
@@ -118,6 +119,16 @@ def with_tokens(css: str) -> str:
     because the host webview's CSP allows no external stylesheet.
     """
     return read_asset(__file__, "web", "tokens.css") + "\n" + css
+
+
+def with_sender(js: str) -> str:
+    """``js`` with ``omniaSend(namespace, op, data, cb)`` (``web/bridge.js``) in front of it.
+
+    The one sender every page uses: it waits for Anki's bridge for a bounded time, which every
+    page needed and four of them copied (one forgot). A page keeps a one-line ``send`` that names
+    its namespace.
+    """
+    return read_asset(__file__, "web", "bridge.js") + "\n" + js
 
 
 def with_i18n(js: str, *, page: bool = True) -> str:
