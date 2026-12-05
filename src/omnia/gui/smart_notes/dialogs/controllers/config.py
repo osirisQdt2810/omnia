@@ -81,11 +81,13 @@ class ConfigController:
 
     Args:
         ctx: The shared service context.
-        reject: The shell's ``QDialog.reject`` (Cancel closes the dialog). Injected rather than
-            placed on the context because only this controller's Cancel op needs it.
+        reject: What Cancel does, given the note type on screen: the window shell closes its
+            dialog; the page in its pane draws itself again, as saved, on that note type.
+            Injected rather than placed on the context because only this controller's Cancel op
+            needs it.
     """
 
-    def __init__(self, ctx: SmartNotesContext, reject: Callable[[], None]) -> None:
+    def __init__(self, ctx: SmartNotesContext, reject: Callable[[str], None]) -> None:
         self._ctx = ctx
         self._reject = reject
 
@@ -391,9 +393,10 @@ class ConfigController:
                 updates[key] = chosen
         return updates
 
-    def on_cancel(self, _data: dict[str, Any]) -> None:
-        # The shell owns the QDialog; reject() lives there, wired in at construction.
-        self._reject()
+    def on_cancel(self, data: dict[str, Any]) -> None:
+        # The shell owns the QDialog (or the pane its page); reject lives there, wired in at
+        # construction.
+        self._reject(str(data.get("note_type", "")))
 
     # -- One-click integration install (Integrations tab) -------------------------------------
 

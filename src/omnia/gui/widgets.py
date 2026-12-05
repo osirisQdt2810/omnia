@@ -80,8 +80,8 @@ def rich_tooltip(text: str, width_px: int = 340) -> str:
     * an unbounded tooltip is laid out to its LONGEST line, so a paragraph renders as one strip
       running off the edge of the screen. Hence the width cap.
 
-    Promoted here from ``config_form`` because a third copy of this pairing is a third chance to
-    get one half of it right and the other wrong.
+    Kept here, in one place for every Qt window, because each copy of this pairing is another
+    chance to get one half of it right and the other wrong.
 
     Args:
         text: Plain text, with ``\n`` where a break is intended.

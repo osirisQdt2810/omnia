@@ -98,7 +98,9 @@ jobs:
           # `vendor/README.md` are packaged, and the first is where the hand-drop-an-`.onnx`
           # workaround is written down — a build that shipped a stale copy of that would be a
           # build that lies about how to fix a broken voice.
-          shipped=$(printf '%s\n' "$changed" | grep -vE '^(tests/|docs/|\.claude/|\.github/|requirements/|deploy/)|^[^/]*\.md$' || true)
+          # `docs/samples/` is the exception to `docs/`: the Sample Library's samples live there
+          # and ship as the add-on's `samples/`, so a sample edit is an add-on change.
+          shipped=$( { printf '%s\n' "$changed" | grep -vE '^(tests/|docs/|\.claude/|\.github/|requirements/|deploy/)|^[^/]*\.md$'; printf '%s\n' "$changed" | grep -E '^docs/samples/'; } || true)
           if [ -z "$shipped" ]; then
             echo "Only docs/tests changed — nothing to publish."
             echo "ship=false" >> "$GITHUB_OUTPUT"

@@ -110,8 +110,8 @@ def _built_version(monkeypatch, tmp_path) -> str:
 
 
 class TestTheSamplesShip:
-    """The Sample Library's data lives at the repo root, like ``models/``; a build that
-    skipped it would ship a library with nothing in it."""
+    """The Sample Library's data lives in ``docs/samples`` and ships as ``samples/``; a build
+    that skipped it would ship a library with nothing in it."""
 
     def test_every_sample_file_is_in_the_archive(self, monkeypatch, tmp_path):
         output = _build_into(monkeypatch, tmp_path)

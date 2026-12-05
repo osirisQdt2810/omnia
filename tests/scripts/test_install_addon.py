@@ -429,7 +429,7 @@ class TestTheSamplesShipBesideThePackage:
     def test_samples_is_assembled_as_a_sibling_data_dir(self):
         assert (
             install_addon.SIBLING_LINKS["samples"]
-            == install_addon.REPO_ROOT / "samples"
+            == install_addon.REPO_ROOT / "docs" / "samples"
         )
 
     def test_the_library_finds_it_where_the_install_puts_it(self, assembled):

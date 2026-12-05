@@ -101,9 +101,11 @@ model as Anki's FSRS scheduler. That likelihood is weighted by how strong the ca
 
 | Setting | What it does |
 |---|---|
-| **Counting since** (on Cultivation's page) | The start day. Set it to an earlier day to count older history too. |
-| Suspended cards (on Cultivation's page) | Whether suspended cards count. |
-| The add-on's settings file | The card weights, the retention band and the level thresholds are all in the feature's section. The weights are judgement calls marked [HEURISTIC] there. |
+| **Start over from today** (Cultivation's page, *How it counts* tab) | Sets the start day to today and forgets the recorded days. Your cards are not touched. |
+
+Nothing else is set on the page. Suspended and buried cards count too, because they still fade from
+memory. The card weights, the retention band and the level thresholds are judgement calls kept with
+Omnia's settings; they have no control in the Omnia window.
 
 ## When something looks wrong
 

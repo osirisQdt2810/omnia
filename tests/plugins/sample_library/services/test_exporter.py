@@ -32,7 +32,7 @@ from tests.plugins.sample_library.library_fakes import (
     write_sample,
 )
 
-SHIPPED = REPO_ROOT / "samples"
+SHIPPED = REPO_ROOT / "docs" / "samples"
 
 
 def _install(catalog, sample_id, col, tools):

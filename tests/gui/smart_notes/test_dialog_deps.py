@@ -103,7 +103,7 @@ class TestOpRegistryCompleteness:
         ctx = _fake_ctx()
         graph = GraphController(ctx)
         controllers = [
-            ConfigController(ctx, reject=lambda: None),
+            ConfigController(ctx, reject=lambda _note_type: None),
             graph,
             AuthoringController(ctx, graph),
             AiSettingsLinkController(ctx),
@@ -415,7 +415,9 @@ class TestSaveCycleGuard:
         # The save resolves stored pins through the provider settings, as the real context's
         # repo provides them.
         repo = types.SimpleNamespace(llm_settings=lambda: LLMSettings())
-        ctrl = ConfigController(_fake_ctx(store=store, repo=repo), reject=lambda: None)
+        ctrl = ConfigController(
+            _fake_ctx(store=store, repo=repo), reject=lambda _note_type: None
+        )
         payload = {
             "note_type": "Vocab",
             "base_field": "Word",
@@ -985,7 +987,7 @@ class TestAPinOnTheRetiredSlotIsShownAsItsEndpoint:
         ctx = _fake_ctx(
             repo=repo, store=store, settings=store.load, all_decks=lambda: []
         )
-        return ConfigController(ctx, reject=lambda: None), col
+        return ConfigController(ctx, reject=lambda _note_type: None), col
 
     @staticmethod
     def _providers(payload: dict[str, Any]) -> dict[str, str]:

@@ -77,8 +77,10 @@ class Overview:
 
     def _section_html(self, category: CategoryModel) -> str:
         rows = "".join(self._feature_html(feature) for feature in category.features)
-        rows += "".join(self._sample_html(sample) for sample in category.samples)
+        rows += "".join(self._sample_html(sample) for sample in category.listed_samples)
         settings = category.settings
+        if not rows and settings is None:
+            return ""  # only samples still being prepared: search finds them
         button = (
             f'<button type="button" class="omnia-ov-settings omnia-settings-link" '
             f'data-pane="{html.escape(settings.id)}">{icon_svg(ICONS["gear"])}'
