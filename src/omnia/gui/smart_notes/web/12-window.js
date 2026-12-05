@@ -170,6 +170,11 @@
   ["input", "change", "click", "keyup"].forEach(function (type) {
     document.addEventListener(type, refreshDirty);
   });
+  // Asked by the settings window before a language switch, which would draw this page anew from
+  // what is stored (gui/settings 06-embed).
+  window.omniaUnsaved = function () {
+    return savedSnapshot !== null && currentSnapshot() !== savedSnapshot;
+  };
   // ✨ Auto-prompt and ✦ Improve change rows from Python, with no event on the page.
   window.setInterval(refreshDirty, 1500);
 
