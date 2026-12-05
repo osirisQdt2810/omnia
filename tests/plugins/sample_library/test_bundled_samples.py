@@ -18,7 +18,7 @@ from omnia.plugins.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
 from tests.conftest import REPO_ROOT
 
-SHIPPED = REPO_ROOT / "samples"
+SHIPPED = REPO_ROOT / "docs" / "samples"
 #: Every Omnia feature that can set or show a card's grade: each guide's Grading section names all.
 _GRADERS = (
     "Typing Accuracy",

@@ -31,14 +31,16 @@ from tests.plugins.sample_library.library_fakes import write_sample
 
 
 class TestDefaultRoot:
-    """``samples/`` sits beside the add-on once deployed, and at the repo root in a checkout."""
+    """``samples/`` sits beside the add-on once deployed, and in ``docs/`` in a checkout."""
 
     def test_the_checkout_reads_the_repo_samples(self):
-        assert SampleCatalog.default_root() == REPO_ROOT / "samples"
+        assert SampleCatalog.default_root() == REPO_ROOT / "docs" / "samples"
 
     def test_a_deployed_samples_folder_wins(self, deployed_addon):
         (deployed_addon / "samples").mkdir()
-        (deployed_addon.parents[1] / "samples").mkdir()  # where a checkout keeps it
+        (deployed_addon.parents[1] / "docs" / "samples").mkdir(
+            parents=True
+        )  # a checkout
 
         assert SampleCatalog.default_root() == deployed_addon / "samples"
 
