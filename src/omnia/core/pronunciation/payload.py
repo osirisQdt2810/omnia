@@ -80,7 +80,11 @@ class SpeechPayload:
     def compared(
         self, first: DetailedTranscript, second: DetailedTranscript
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-        """Both transcripts' rows, each word the other heard differently marked ``diff``."""
+        """Both transcripts' rows, each word the other heard differently marked ``diff``.
+
+        Only the first :data:`~omnia.core.pronunciation.alignment.MAX_WORDS` words are lined
+        up: past them every row is drawn, unmarked (far beyond a card's answer).
+        """
         alignment = self._aligner.align(
             self._words.of_words(first.words), self._words.of_words(second.words)
         )

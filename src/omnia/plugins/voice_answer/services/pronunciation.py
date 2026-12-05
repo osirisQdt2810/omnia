@@ -189,10 +189,14 @@ class PronunciationCheck:
         text = " ".join(str(text or "").split())[:1000]
         if check is None or not text:
             return
+
+        def play(clip: tuple[bytes, str]) -> None:
+            # A clip that arrives after the learner moved on is not played over the next card.
+            if check is self._check:
+                self._play_audio(*clip)
+
         self._bridge.run_in_background(
-            lambda: self._clip(text, check),
-            lambda clip: self._play_audio(*clip),
-            lambda exc: self._failed(check, exc),
+            lambda: self._clip(text, check), play, lambda exc: self._failed(check, exc)
         )
 
     def recheck(self, model: str) -> None:
@@ -393,9 +397,10 @@ class PronunciationCheck:
             "words": words.words(take.transcript),
             "meta": _confidence_line(take.transcript),
         }
-        if take.alignment is not None:
-            payload["expected"]["rows"] = words.alignment(take.alignment)
-            payload["expected"]["score"] = t(
+        expected = payload["expected"]
+        if take.alignment is not None and expected is not None:
+            expected["rows"] = words.alignment(take.alignment)
+            expected["score"] = t(
                 "{matched} of {total} expected words heard as expected",
                 "{matched} trên {total} từ của đáp án được nghe đúng",
                 matched=take.alignment.matched,

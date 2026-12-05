@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import os
+import stat
+import sys
 from pathlib import Path
+
+import pytest
 
 from omnia.core.pronunciation import TakeFile
 
@@ -35,3 +40,13 @@ class TestTakeFile:
         TakeFile("omnia-take-x-", tmp_path).keep(b"new")
         assert not (tmp_path / "omnia-take-x-old.wav").exists()
         assert (tmp_path / "omnia-take-y-other.wav").exists()
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="POSIX permission bits")
+    def test_only_its_user_may_read_the_take(self, tmp_path):
+        path = TakeFile("omnia-take-x-", tmp_path).keep(b"voice")
+        assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+
+    def test_the_audio_is_written_byte_for_byte(self, tmp_path):
+        audio = bytes(range(256)) * 4  # every byte, newlines included
+        path = TakeFile("omnia-take-x-", tmp_path).keep(audio)
+        assert Path(path).read_bytes() == audio
