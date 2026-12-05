@@ -13,7 +13,10 @@ from omnia.core.runtime.omnia_infer.tools.cli import (
     InstallCancelledError,
     OmniaInferCli,
 )
-from tests.core.runtime.test_native_runtime import _FakeProcessRunner, _mark_installed
+from tests.core.runtime.native_runtime.test_manager import (
+    _FakeProcessRunner,
+    _mark_installed,
+)
 
 
 @pytest.fixture

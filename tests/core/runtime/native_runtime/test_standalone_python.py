@@ -23,10 +23,16 @@ from omnia.core.network.pinned_download import (
     RemoteAsset,
 )
 from omnia.core.providers.errors import ProviderError
-from omnia.core.runtime import native_runtime, standalone_python
-from omnia.core.runtime.native_runtime import NativeRuntimeManager
-from omnia.core.runtime.standalone_python import PINNED_BUILDS, StandalonePython
-from tests.core.runtime.test_native_runtime import _FakeProcessRunner, _server_spec
+from omnia.core.runtime import native_runtime
+from omnia.core.runtime.native_runtime import NativeRuntimeManager, standalone_python
+from omnia.core.runtime.native_runtime.standalone_python import (
+    PINNED_BUILDS,
+    StandalonePython,
+)
+from tests.core.runtime.native_runtime.test_manager import (
+    _FakeProcessRunner,
+    _server_spec,
+)
 
 _POSIX = "aarch64-apple-darwin"
 _WINDOWS = "x86_64-pc-windows-msvc"
@@ -171,7 +177,9 @@ class TestPinnedBuilds:
         specs = native_runtime.available_native_runtimes()
         assert specs
         for spec in specs:
-            assert native_runtime._within(StandalonePython.VERSION, spec), spec.name
+            assert native_runtime.interpreter._within(
+                StandalonePython.VERSION, spec
+            ), spec.name
 
 
 class TestHostTriple:
@@ -372,8 +380,10 @@ class TestManagerFallback:
 
     @pytest.fixture(autouse=True)
     def _no_fs_globs(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(native_runtime, "_PYTHON_SEARCH_GLOBS", ())
-        monkeypatch.setattr(native_runtime, "_WINDOWS_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(native_runtime.interpreter, "_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(
+            native_runtime.interpreter, "_WINDOWS_PYTHON_SEARCH_GLOBS", ()
+        )
 
     def test_a_host_python_wins_and_nothing_is_downloaded(self, tmp_path):
         runner = _FakeProcessRunner(
@@ -463,12 +473,12 @@ class TestManagerFallback:
     ):
         import omnia
 
-        monkeypatch.setattr(native_runtime, "_default_manager", None)
+        monkeypatch.setattr(native_runtime.manager, "_default_manager", None)
         monkeypatch.setattr(omnia, "addon_user_files_dir", lambda: tmp_path)
 
         manager = native_runtime.default_manager()
 
-        assert manager._standalone is not None
-        assert manager._standalone.install_dir() == (
+        assert manager._interpreter._standalone is not None
+        assert manager._interpreter._standalone.install_dir() == (
             tmp_path / "native_envs" / "_python" / StandalonePython.FULL_VERSION
         )

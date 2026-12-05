@@ -195,7 +195,9 @@ class TestCoreErrorsCarryTheirVietnamese:
         monkeypatch.setattr(manager._runner, "run", lambda *_a, **_k: 1)
         logged: list[str] = []
         monkeypatch.setattr(
-            native_runtime._logger, "info", lambda fmt, *a: logged.append(fmt % a)
+            native_runtime.manager._logger,
+            "info",
+            lambda fmt, *a: logged.append(fmt % a),
         )
         said: list[str] = []
 
