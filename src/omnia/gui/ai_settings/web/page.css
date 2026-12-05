@@ -78,6 +78,17 @@ select:disabled { opacity: 0.7; }
 .sn-img-result { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sn-img-preview { align-self: flex-start; }
 .sn-acct-replay { margin-top: 8px; }
+/* The Speech recognition playground: a transcript whose words are tinted by confidence (the
+   shared .omnia-sw sheet), its line of facts, and a comparison in two columns. */
+.sn-stt-out:not(:empty), .sn-stt-col {
+  margin-top: 8px; border: 1px solid var(--hairline); border-radius: var(--r-ctl);
+  padding: 8px 10px; background: var(--control-bg); font-size: 13px;
+}
+.sn-stt-out.sn-err { color: var(--danger); }
+.sn-stt-meta { margin-top: 4px; color: var(--fg-muted); font-size: 12px; }
+.sn-stt-columns:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sn-stt-col-title { font-weight: 600; margin-bottom: 2px; }
+.sn-stt-compare-label { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Default-model picker: the central provider+model used for detect-language,
    Auto-prompt, Improve, and any field left on "(inherit)". */

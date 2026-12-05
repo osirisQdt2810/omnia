@@ -86,6 +86,18 @@ def note_type_list() -> tuple[str, str]:
     )
 
 
+def speech_words() -> tuple[str, str]:
+    """The shared drawing of a speech model's words (``web/speech-words.*``): sheet, script.
+
+    The speech-recognition playground and Voice Answer's Pronunciation check put both before
+    their own, so a word, its confidence and a differing word look the same in both.
+    """
+    return (
+        read_asset(__file__, "web", "speech-words.css"),
+        read_asset(__file__, "web", "speech-words.js"),
+    )
+
+
 def with_tokens(css: str) -> str:
     """``css`` with Omnia's design tokens (``web/tokens.css``) in front of it.
 
