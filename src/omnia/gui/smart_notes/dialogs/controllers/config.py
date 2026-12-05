@@ -22,6 +22,7 @@ from omnia.gui.smart_notes.dialogs.context import (
     smart_note_type_fields,
 )
 from omnia.gui.smart_notes.html import (
+    chain_reads_prompt_payload,
     cycle_error_for_config,
     graph_payload,
     load_payload,
@@ -100,6 +101,7 @@ class ConfigController:
             "create_field": self.on_create_field,
             "save": self.on_save,
             "cancel": self.on_cancel,
+            "chain_reads_prompt": self.on_chain_reads_prompt,
             "install_integration": self.on_install_integration,
             "launch_integration": self.on_launch_integration,
             "refresh_install_status": self.on_refresh_install_status,
@@ -397,6 +399,14 @@ class ConfigController:
         # The shell owns the QDialog (or the pane its page); reject lives there, wired in at
         # construction.
         self._reject(str(data.get("note_type", "")))
+
+    def on_chain_reads_prompt(self, data: dict[str, Any]) -> dict[str, bool]:
+        """Whether an edited row's chain reads the prompt, so the page can fade its Prompt cell.
+
+        Asked after every Tools-picker edit: the answer is a tool's own ``reads_prompt``, which
+        only Python can evaluate (see :func:`chain_reads_prompt_payload`).
+        """
+        return {"reads_prompt": chain_reads_prompt_payload(data.get("tools"))}
 
     # -- One-click integration install (Integrations tab) -------------------------------------
 

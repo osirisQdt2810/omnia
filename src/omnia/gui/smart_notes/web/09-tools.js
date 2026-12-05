@@ -77,12 +77,40 @@
   function writeTools(tr, chain) {
     tr.dataset.tools = JSON.stringify(chain || []);
     updateToolsSummary(tr);
-    // Editing the chain is exactly what changes whether the row reaches a provider, and it was
+    // Editing the chain is exactly what changes whether the row reaches a provider (and whether
+    // it reads the prompt — refreshReadsPrompt re-asks that and re-runs the fades), and it was
     // the one event that never re-ran the check — so a row set to `cloze` alone kept its faded
     // Provider/Model after `ai` was appended, and `.sn-na` is `pointer-events: none`, making
     // those cells unclickable for a chain that would use them until the table was rebuilt.
+    refreshReadsPrompt(tr);
+  }
+
+  /**
+   * Re-ask whether a row's (just edited) chain reads its prompt, then refresh the fades.
+   *
+   * Only Python can answer — a tool's `reads_prompt` is a classmethod over its params — so the
+   * row is lit at once (the engine's own default for a chain it cannot judge) and faded when
+   * the answer comes back. An answer for a chain the row no longer holds is dropped.
+   * @param {!HTMLElement} tr The row.
+   */
+  function refreshReadsPrompt(tr) {
     const typeSel = tr.querySelector(".sn-type");
-    applyKindState(tr, (typeSel && typeSel.value) || "text");
+    const apply = function () {
+      applyKindState(tr, (typeSel && typeSel.value) || "text");
+    };
+    const asked = tr.dataset.tools;
+    tr.dataset.readsPrompt = "1";
+    apply();
+    if (!readTools(tr).length) {
+      return;  // an empty chain is judged lit by the engine too: nothing to ask
+    }
+    send("chain_reads_prompt", {tools: readTools(tr)}, function (res) {
+      if (tr.dataset.tools !== asked) {
+        return;
+      }
+      tr.dataset.readsPrompt = res && res.reads_prompt === false ? "0" : "1";
+      apply();
+    });
   }
 
   /**

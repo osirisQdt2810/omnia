@@ -8,7 +8,7 @@
   "id": "ankivocabulary",
   "title": "AnkiVocabulary",
   "summary": "An English vocabulary note type with three cards per word: word2mean (listen and understand), mean2word (type the word) and wordweb (synonym, antonym, word family). Smart Notes fills every field from the word alone: definition, examples, Vietnamese meaning, cloze, audio and pictures.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "hidden": false,
   "smart_notes": "smart_notes.json",
   "guide": "guide.md",
@@ -2974,8 +2974,14 @@ class ExtractAudioFileNameTool(Tool):
     description: ClassVar[str] = "Extract the file name of an audio file from a sound tag or field."
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = True
+    uses_provider: ClassVar[bool] = False
     params_model: ClassVar[type[PersistedModel]] = ExtractAudioFileNameParams
     input_kinds: ClassVar[dict[str, str]] = {"Sample": "audio"}
+
+    @classmethod
+    def reads_prompt(cls, params):
+        # Only when `source_field` is blank: it then falls back to the rule's first prompt ref.
+        return not str(params.get("source_field", "") or "").strip()
 
     @classmethod
     def referenced_fields(cls, params):
@@ -3077,7 +3083,13 @@ class ExtractPrimaryMeaningTool(Tool):
     description: ClassVar[str] = "Plain text of the <b><u>…</u></b> part (else the first meaning)."
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = True
+    uses_provider: ClassVar[bool] = False
     params_model: ClassVar[type[PersistedModel]] = ExtractPrimaryMeaningParams
+
+    @classmethod
+    def reads_prompt(cls, params):
+        # Every field it reads is named by its params, so a prompt on its row is never read.
+        return False
 
     @classmethod
     def referenced_fields(cls, params):
@@ -3155,7 +3167,13 @@ class FormatPrimaryMeaningTool(Tool):
     description: ClassVar[str] = "Wrap the first comma-separated meaning in <b><u>…</u></b>."
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = True
+    uses_provider: ClassVar[bool] = False
     params_model: ClassVar[type[PersistedModel]] = FormatPrimaryMeaningParams
+
+    @classmethod
+    def reads_prompt(cls, params):
+        # Every field it reads is named by its params, so a prompt on its row is never read.
+        return False
 
     @classmethod
     def referenced_fields(cls, params):
@@ -3231,7 +3249,13 @@ class PickRelationTool(Tool):
     description: ClassVar[str] = "Closest synonym / most opposite antonym / family forms, as plain text."
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = True
+    uses_provider: ClassVar[bool] = False
     params_model: ClassVar[type[PersistedModel]] = PickRelationParams
+
+    @classmethod
+    def reads_prompt(cls, params):
+        # Every field it reads is named by its params, so a prompt on its row is never read.
+        return False
 
     @classmethod
     def referenced_fields(cls, params):
@@ -3332,7 +3356,14 @@ class RelationAudioPackTool(Tool):
     description: ClassVar[str] = "Shared _ow-<word>.mp3 files for every listed synonym / antonym."
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = False
+    # It speaks through its own `provider` param, never the row's Provider/Model/Voice.
+    uses_provider: ClassVar[bool] = False
     params_model: ClassVar[type[PersistedModel]] = RelationAudioPackParams
+
+    @classmethod
+    def reads_prompt(cls, params):
+        # Every field it reads is named by its params, so a prompt on its row is never read.
+        return False
 
     @classmethod
     def referenced_fields(cls, params):

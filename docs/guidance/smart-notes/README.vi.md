@@ -84,6 +84,8 @@ hiện bên cạnh **Lưu**. Nhấn **Lưu** (`Ctrl+S`, `⌘S` trên macOS) đ�
    - `{{Word}}` được thay bằng field đó của note. Một dòng không có prompt sẽ gửi chính field gốc.
    - **Tools** có thể điền một field mà không cần AI: một cloze làm từ field khác, hoặc một công cụ
      của riêng bạn từ **⚙ Tùy chọn → Tools**. Mặc định chỉ dùng AI.
+     Khi không công cụ nào của một dòng đọc prompt, ô Prompt của dòng đó bị làm mờ: nội dung vẫn
+     được giữ, nhưng không có gì dùng đến nó.
    - Ở dòng văn bản hoặc hình ảnh, **Nhà cung cấp** và **Model** để ở *(kế thừa)* thì dùng model
      riêng của Smart Notes (**Đổi** ở trên cùng), hoặc mặc định của Omnia khi chưa có.
    - **Xem trước** thử prompt của một dòng trên một note ngẫu nhiên.
@@ -262,6 +264,7 @@ Muốn nghe nhiều người đọc khác nhau trên các thẻ:
 | Nhấn ✨ mà không có gì xảy ra | Note type chưa được thiết lập trong Smart Notes, hoặc chưa dòng nào được đánh dấu **Tạo** |
 | Mọi field của một đợt chạy hàng loạt đều lỗi | Do nhà cung cấp: kiểm tra bằng **Chạy thử** trong **AI → Cài đặt** |
 | Một field bị chặn | Thông báo nêu tên field còn thiếu mà công cụ của nó đọc. Điền field đó, hoặc đổi công cụ |
+| Lưu từ chối một prompt: "Có chỗ {{ }} bị hỏng" | Một `{{` chưa được đóng (`{{Word` hoặc `{{Word}`) hoặc không ghi tên field. Sửa lại dấu ngoặc. JSON viết sẵn trong prompt, với các object kết thúc bằng `}}`, thì không sao |
 | Âm thanh lỗi với `403 … billing` | Các giọng `google_cloud` cần bật thanh toán; hãy bật, hoặc chuyển dòng đó sang `edge_tts` |
 | Field ảnh lỗi nhưng chữ vẫn chạy | Nhà cung cấp không có model ảnh. Đặt **Model ảnh** trên thẻ của nó trong **Cài đặt → 🔑 Key** |
 | Một lần tạo lại vẫn giữ giá trị cũ | Cả **Ghi đè** lẫn **Tạo lại khi chạy hàng loạt** đều chưa bật, hoặc **Khi ghi đè, thay thế** đang bảo vệ field đó |
