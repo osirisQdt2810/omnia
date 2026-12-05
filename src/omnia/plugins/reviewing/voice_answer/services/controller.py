@@ -27,22 +27,23 @@ the same card never stops or fails the recording made after it.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
-from omnia.core.i18n import Text, message_of, t, tr
+from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
-from omnia.core.reviewer.voice_input import NUMBER, ORDER, Resolution, VoiceInput
+from omnia.core.reviewer.voice_input import Resolution, VoiceInput
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.domain.answer import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.domain.answer_source import (
     ModelAnswerResolver,
 )
 from omnia.plugins.reviewing.voice_answer.domain.check.checker import AnswerChecker
-from omnia.plugins.reviewing.voice_answer.domain.check.coverage import CoverageReport
 from omnia.plugins.reviewing.voice_answer.domain.spoken_typing import SpokenTyping
 from omnia.plugins.reviewing.voice_answer.domain.transcript import TranscriptCleaner
 from omnia.plugins.reviewing.voice_answer.integration.reviewer import ReviewerBridge
+from omnia.plugins.reviewing.voice_answer.services.check_tiers import CheckTiers
+from omnia.plugins.reviewing.voice_answer.services.take_feedback import TakeFeedback
+from omnia.plugins.reviewing.voice_answer.services.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.ui.record_button import (
     ButtonState,
     CardRecordButton,
@@ -50,9 +51,7 @@ from omnia.plugins.reviewing.voice_answer.ui.record_button import (
 )
 from omnia.plugins.reviewing.voice_answer.ui.view import (
     DEFAULT_CORNER,
-    ERROR,
     IDLE,
-    NO_ANSWER,
     RECORDING,
     TRANSCRIBING,
     VoiceView,
@@ -68,65 +67,6 @@ MAX_RECORDING_MS = 120_000
 #: never calls back. Past this, the take is abandoned instead of saying "Transcribing…" for
 #: ever.
 STOP_WATCHDOG_MS = 10_000
-MEANING_ENGLISH_ONLY = Text(
-    "The meaning check reads English only, so it was skipped.",
-    "Phần kiểm tra nghĩa chỉ đọc được tiếng Anh, nên đã được bỏ qua.",
-)
-#: What the panel says when a slower check fails, by tier.
-_TIER_FAILED = {
-    "meaning": Text(
-        "The meaning check is unavailable: {error}",
-        "Không kiểm tra nghĩa được: {error}",
-    ),
-    "feedback": Text(
-        "AI feedback is unavailable: {error}", "Không lấy được nhận xét của AI: {error}"
-    ),
-}
-
-
-@dataclass
-class VoiceResult:
-    """What one spoken answer produced, for the card it was spoken on.
-
-    Attributes:
-        card_id: The card.
-        transcript: The cleaned transcript.
-        confidence: The provider's confidence, when it reports one.
-        typed: True once delivered into the typing box (Typing Accuracy owns the grade).
-        language: The answer's language (its note type's, else the default one, else what
-            the provider detected).
-        answer: What the transcript is compared with (empty for a typed answer).
-        report: The check's verdict so far (Tier 1, then extended), or None.
-        notes: Lines for the panel about a tier that could not run (resolved in
-            :meth:`payload`).
-        pending: Tiers still running (``"meaning"``, ``"feedback"``).
-    """
-
-    card_id: int
-    transcript: str
-    confidence: Optional[float] = None
-    typed: bool = False
-    language: str = ""
-    answer: ModelAnswer = field(default_factory=ModelAnswer)
-    report: Optional[CoverageReport] = None
-    notes: list[str] = field(default_factory=list)
-    pending: set[str] = field(default_factory=set)
-
-    @property
-    def empty(self) -> bool:
-        """Nothing was said: a hands-free take heard no answer in time."""
-        return not self.transcript
-
-    def payload(self) -> dict[str, Any]:
-        """The ``window.omniaVoice`` object (keys are append-only, ADR-026)."""
-        return {
-            "card_id": self.card_id,
-            "transcript": self.transcript,
-            "confidence": self.confidence,
-            "coverage": self.report.payload() if self.report is not None else None,
-            "notes": [tr(note) for note in self.notes],
-            "pending": sorted(self.pending),
-        }
 
 
 class VoiceController:
@@ -170,6 +110,7 @@ class VoiceController:
         self._button = button or CardRecordButton(
             bridge.eval, show=settings.show_button, corner=DEFAULT_CORNER
         )
+        self._feedback = TakeFeedback(settings, self._button, bridge)
         self._view = VoiceView()
         self._cleaner = TranscriptCleaner()
         self._phase = IDLE
@@ -183,6 +124,13 @@ class VoiceController:
         self._results: dict[int, VoiceResult] = {}
         self._voice_input = voice_input
         self._on_take = on_take
+        self._tiers = CheckTiers(
+            settings,
+            checker,
+            bridge,
+            live_result=self._live_result,
+            refresh=self._refresh,
+        )
 
     # --- what other parts of the plugin read ---------------------------------------------
     @property
@@ -429,7 +377,7 @@ class VoiceController:
             if text:
                 self._push(IDLE, "", t("Heard: {text}", "Đã nghe: {text}", text=text))
             else:
-                self._push_no_answer()
+                self._feedback.no_answer()
             typed = SpokenTyping(self._language or language).text_for(
                 text, self._bridge.typed_answer(card)
             )
@@ -444,37 +392,13 @@ class VoiceController:
         if not resolution.understood:
             self._not_understood(resolution.kind, text)
         elif text:
-            self._push(
-                IDLE, _short(text), t("Heard: {text}", "Đã nghe: {text}", text=text)
-            )
+            self._feedback.heard(text)
         else:
-            self._push_no_answer()
+            self._feedback.no_answer()
 
     def _not_understood(self, kind: str, text: str = "") -> None:
-        """What was said answers nothing the card offers: say what was heard, and how to answer.
-
-        What was heard is the evidence: "to" for a shouted "two" tells the learner to speak
-        more softly, which "say it again" alone never would.
-        """
-        if kind == ORDER:
-            hint = t(
-                "Say every line's number, in order: for example “three, one, two”.",
-                "Hãy nói số của mọi dòng, theo thứ tự: ví dụ “ba, một, hai”.",
-            )
-        elif kind == NUMBER:
-            hint = t(
-                "Didn't catch a value: say just the value, for example “forty-two”.",
-                "Chưa nghe ra giá trị: hãy chỉ nói giá trị, ví dụ “bốn mươi hai”.",
-            )
-        else:
-            hint = t(
-                "Didn't catch which one: say its number, its letter or its words.",
-                "Chưa nghe ra lựa chọn nào: hãy nói số, chữ cái hoặc nội dung của nó.",
-            )
-        if text:
-            hint += " " + t("Heard: “{text}”.", "Đã nghe: “{text}”.", text=_short(text))
-        self._push(ERROR, t("Say it again", "Nói lại"), hint)
-        self._bridge.tooltip(hint, 4000)
+        """What was said answers nothing the card offers (a hook: hands-free listens again)."""
+        self._feedback.not_understood(kind, text)
 
     # --- the speaking-card path -----------------------------------------------------------
     def _deliver_display(
@@ -493,13 +417,11 @@ class VoiceController:
         self._results[result.card_id] = result
         self._on_change()
         if text:
-            self._push(
-                IDLE, _short(text), t("Heard: {text}", "Đã nghe: {text}", text=text)
-            )
-            self._start_slow_tiers(card, result)
+            self._feedback.heard(text)
+            self._tiers.start(card, result, self._take, self._card_id)
         else:
             # Nothing to check the meaning of, nor to ask the AI about.
-            self._push_no_answer()
+            self._feedback.no_answer()
         if self._bridge.side() == "answer":
             self._bridge.eval(self._view.render_js(result.payload()))
         elif self._settings.submit_after_transcribing:
@@ -508,63 +430,6 @@ class VoiceController:
     def _language_of(self, card: Any) -> str:
         """The language answers on ``card`` are given in (``""``: let the provider detect)."""
         return self._answers.language_for(self._bridge.note_type(card))
-
-    def _start_slow_tiers(self, card: Any, result: VoiceResult) -> None:
-        report = result.report
-        if report is None:
-            return
-        take = self._take
-        if self._settings.semantic_check and not self._checker.wants_meaning(
-            result.language
-        ):
-            result.notes.append(MEANING_ENGLISH_ONLY)
-        if self._checker.wants_meaning(result.language):
-            result.pending.add("meaning")
-            self._run_tier(
-                take,
-                "meaning",
-                lambda: self._checker.meaning(report, result.transcript, result.answer),
-            )
-        if self._checker.wants_feedback:
-            question = self._bridge.question_text(card)
-            result.pending.add("feedback")
-            self._run_tier(
-                take,
-                "feedback",
-                lambda: self._checker.feedback(
-                    report, result.transcript, result.answer, question
-                ),
-            )
-
-    def _run_tier(
-        self,
-        take: int,
-        tier: str,
-        op: Callable[[], CoverageReport],
-    ) -> None:
-        card_id = self._card_id
-
-        def merged(report: CoverageReport) -> None:
-            result = self._live_result(take, card_id)
-            if result is None or result.report is None:
-                return
-            result.pending.discard(tier)
-            if tier == "meaning":
-                result.report = replace(report, feedback=result.report.feedback)
-            else:
-                result.report = replace(result.report, feedback=report.feedback)
-            self._refresh(result)
-
-        def failed(exc: Exception) -> None:
-            logger.warning("voice_answer: %s tier failed: %s", tier, exc)
-            result = self._live_result(take, card_id)
-            if result is None:
-                return
-            result.pending.discard(tier)
-            result.notes.append(_TIER_FAILED[tier].format(error=exc))
-            self._refresh(result)
-
-        self._bridge.run_in_background(op, merged, failed)
 
     def _live_result(self, take: int, card_id: Optional[int]) -> Optional[VoiceResult]:
         if take != self._take or card_id is None:
@@ -591,36 +456,10 @@ class VoiceController:
 
     def _fail(self, message: str) -> None:
         self._reset()
-        self._push(ERROR, "", message)
-        self._bridge.tooltip(message, 5000)
+        self._feedback.failed(message)
 
     def _push(self, phase: str, text: str, title: str = "") -> None:
-        self._button.push(ButtonState(phase, text, title))
+        self._feedback.push(phase, text, title)
 
     def _idle_state(self) -> ButtonState:
-        return ButtonState(
-            IDLE,
-            "",
-            t(
-                "Answer by voice ({shortcut})",
-                "Trả lời bằng giọng nói ({shortcut})",
-                shortcut=self._settings.shortcut,
-            ),
-        )
-
-    def _push_no_answer(self) -> None:
-        self._push(
-            NO_ANSWER,
-            t("No answer", "Không có câu trả lời"),
-            t(
-                "Nothing was heard, so the answer is empty. Press {shortcut} to answer again.",
-                "Không nghe thấy gì, nên câu trả lời là trống. Nhấn {shortcut} để trả lời "
-                "lại.",
-                shortcut=self._settings.shortcut,
-            ),
-        )
-
-
-def _short(text: str, limit: int = 48) -> str:
-    """``text`` cut to ``limit`` characters with an ellipsis, for the button's label."""
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+        return self._feedback.idle_state()

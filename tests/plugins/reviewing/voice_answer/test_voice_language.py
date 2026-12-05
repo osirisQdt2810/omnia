@@ -12,11 +12,11 @@ from omnia.plugins.reviewing.voice_answer.domain.check.coverage import (
     PhraseResult,
 )
 from omnia.plugins.reviewing.voice_answer.domain.grading import CoverageGrader
-from omnia.plugins.reviewing.voice_answer.services.controller import (
+from omnia.plugins.reviewing.voice_answer.services.check_tiers import (
     MEANING_ENGLISH_ONLY,
-    VoiceController,
-    VoiceResult,
 )
+from omnia.plugins.reviewing.voice_answer.services.controller import VoiceController
+from omnia.plugins.reviewing.voice_answer.services.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.ui.view import VoiceView
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeBridge,
