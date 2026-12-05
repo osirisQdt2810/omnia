@@ -1,4 +1,4 @@
-"""omnia-infer's per-machine settings: ``machine.toml [omnia_infer]`` (port, mode, model, desired).
+"""omnia-infer's per-machine settings: ``machine.toml [omnia_infer]`` (port, desired).
 
 They describe the runtime installed on THIS computer, so they live beside the credentials in
 ``machine.toml`` and never in the synced collection (the repository routes the section there):
@@ -13,6 +13,13 @@ offers Install. Quitting Anki writes nothing, so the server comes back with Anki
 
 The token is NOT here: it lives only in the secrets store, as the registered endpoint's key.
 
+Renamed from ``[omnia_llm]`` in 0.4 (ADR-010): while ``[omnia_infer]`` is absent the old section
+is read in its place, and the first write copies it across before changing anything, so the
+port and the learner's running/stopped choice survive the rename. The old section is never
+written or deleted: an older build reading it sees what it saw before. ``mode`` and ``model``
+are still read (an install from before 0.4 kept them here) but no longer written: the server's
+own ``[managed]`` table is where its mode and models live now.
+
 Pure, apart from the repository it is handed: raw reads (a hand-edited value never stops the
 row from opening), merged writes (a key a newer build added survives, ADR-010/ADR-027).
 """
@@ -23,7 +30,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from omnia.core.logging import get_logger
-from omnia.core.runtime.omnia_infer.spec import NAME
+from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME
 
 if TYPE_CHECKING:
     from omnia.core.config.repository import ConfigRepository
@@ -32,6 +39,8 @@ _logger = get_logger("omnia_infer")
 
 #: The section's name, which is also the runtime's (persisted, ADR-010).
 SECTION = NAME
+#: Where omnia-llm 0.3 kept the same settings: read while ``SECTION`` is absent, never written.
+LEGACY_SECTION = LEGACY_NAME
 
 RUNNING = "running"
 STOPPED = "stopped"
@@ -71,35 +80,36 @@ class OmniaInferSettings:
         """Remember whether the learner wants the server running (``""`` once uninstalled)."""
         if desired not in _DESIRED:
             raise ValueError(f"desired must be one of {_DESIRED}, not {desired!r}")
-        self._repo.update_section(SECTION, {"desired": desired})
+        self._write({"desired": desired})
 
-    def remember(
-        self,
-        *,
-        port: int | None = None,
-        mode: str | None = None,
-        model: str | None = None,
-    ) -> None:
-        """Store the given values (one merged write); the others are kept."""
-        values: dict[str, Any] = {}
+    def remember(self, *, port: int | None = None) -> None:
+        """Store the gateway's port (one merged write); the other values are kept."""
         if port is not None:
-            values["port"] = _port(port)
-        if mode is not None:
-            if mode not in _MODES:
-                raise ValueError(f"mode must be cpu or gpu, not {mode!r}")
-            values["mode"] = mode
-        if model is not None:
-            values["model"] = model
-        if values:
-            self._repo.update_section(SECTION, values)
+            self._write({"port": _port(port)})
+
+    def legacy_desired(self) -> str:
+        """``desired`` as omnia-llm 0.3 left it in ``[omnia_llm]`` (``""`` when absent)."""
+        desired = str(self._raw(LEGACY_SECTION).get("desired", "") or "")
+        return desired if desired in _DESIRED else ""
+
+    def _write(self, values: dict[str, Any]) -> None:
+        """Merge ``values`` into ``[omnia_infer]``, created from ``[omnia_llm]`` the first time."""
+        if not self._raw(SECTION):
+            legacy = self._raw(LEGACY_SECTION)
+            values = {**legacy, **values}
+        self._repo.update_section(SECTION, values)
 
     def _section(self) -> dict[str, Any]:
+        """``[omnia_infer]``, or ``[omnia_llm]`` while the new section does not exist yet."""
+        return self._raw(SECTION) or self._raw(LEGACY_SECTION)
+
+    def _raw(self, section: str) -> dict[str, Any]:
         try:
-            return self._repo.raw_section(SECTION)
+            return self._repo.raw_section(section)
         # Boundary: a config that cannot be read must not stop the row from opening; it reads
         # as "not set up", a state the row handles anyway.
         except Exception:
-            _logger.exception("omnia_infer: could not read [%s]", SECTION)
+            _logger.exception("omnia_infer: could not read [%s]", section)
             return {}
 
 

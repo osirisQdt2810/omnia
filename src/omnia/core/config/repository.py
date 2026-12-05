@@ -593,6 +593,67 @@ class ConfigRepository:
         self._loader.write_file("providers.toml", data)
         self._reload()
 
+    def rename_custom_provider(self, domain: str, provider: str, label: str) -> str:
+        """Give one of the user's endpoints a new label; returns its new provider id.
+
+        The old label stays a valid id: it is recorded in the endpoint's ``former_labels``,
+        which :meth:`LLMSettings.canonical_provider` resolves, because a preset or a Smart Notes
+        field in the SYNCED collection may pin it and nothing rewrites the collection (ADR-010,
+        the rule ADR-022 set for the retired slot). What this machine's own ``providers.toml``
+        names — a domain's ``provider`` — is rewritten. Each secret moves to the file named for
+        the new label: the new file first, then the TOML naming it, then the old file, the
+        order in which a failure at any step leaves no reference to a missing key.
+
+        Raises:
+            ValueError: ``provider`` is not an endpoint, it does not exist, or ``label`` is
+                blank or already taken by another endpoint.
+        """
+        from omnia.core.config.models import custom_provider_label, custom_provider_name
+
+        _require_custom_domain(domain)
+        old_label = custom_provider_label(provider)
+        label = label.strip()
+        if not old_label or not label:
+            raise ValueError(f"not a renamable endpoint: {provider!r} -> {label!r}")
+        data = self._loader.read_file("providers.toml")
+        section = data.setdefault(domain, {})
+        table = section.setdefault("custom", {})
+        if old_label not in table:
+            raise ValueError(_NO_SUCH_ENDPOINT.format(label=old_label))
+        if label_in_use([name for name in table if name != old_label], label):
+            raise ValueError(
+                Text(
+                    "There is already an endpoint called “{label}”.",
+                    "Đã có một endpoint tên “{label}”.",
+                ).format(label=label)
+            )
+        renamed = custom_provider_name(label)
+        entry = dict(table.pop(old_label))
+        stale: list[str] = []
+        for field, value in list(entry.items()):
+            old_name = self._secret_name(domain, provider, field)
+            if value != SecretsStore.value_ref(old_name):
+                continue
+            secret = str(self._secrets.resolve(value) or "")
+            entry[field] = self._secrets.store_value(
+                self._secret_name(domain, renamed, field), secret
+            )
+            stale.append(old_name)
+        former = [str(item) for item in entry.get("former_labels", []) or []]
+        entry["former_labels"] = [*former, old_label]
+        table[label] = entry
+        for name in PROVIDER_SECTIONS:
+            kind = data.get(name)
+            if isinstance(kind, dict) and kind.get("provider") == provider:
+                kind["provider"] = renamed
+        self._loader.write_file("providers.toml", data)
+        for name in stale:
+            with contextlib.suppress(Exception):
+                self._secrets.forget(name)
+        self._reload()
+        _logger.info("renamed endpoint '%s' to '%s'", old_label, label)
+        return renamed
+
     def migrate_legacy_endpoint(self) -> str:
         """Move a configured ``[llm.openai_compatible]`` into a named endpoint (ADR-022).
 
@@ -780,11 +841,12 @@ class ConfigRepository:
             return "providers.toml"
         if section in ("log_level", "plugins"):
             return "omnia.toml"
-        if section in ("sync", "omnia_infer"):
+        if section in ("sync", "omnia_infer", "omnia_llm"):
             # Per-machine, and it has to stay that way: features.toml lives in the collection,
             # so a synced sharing switch would turn sharing on over there too, and a synced
             # machine key would give two machines one identity. omnia-infer's port and its
-            # running/stopped choice describe the runtime installed on THIS computer (ADR-049).
+            # running/stopped choice describe the runtime installed on THIS computer (ADR-049);
+            # ``omnia_llm`` is the same section under its 0.3 name, still read (ADR-010).
             return "machine.toml"
         return "features.toml"
 

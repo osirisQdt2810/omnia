@@ -40,12 +40,10 @@ class TestWhereItIsKept:
     def test_a_write_lands_in_machine_toml_and_reads_back(self, repo, tmp_path):
         settings = OmniaInferSettings(repo)
 
-        settings.remember(port=8771, mode="gpu", model="m")
+        settings.remember(port=8771)
         settings.set_desired("running")
 
-        assert settings.read() == OmniaInferChoice(
-            port=8771, mode="gpu", model="m", desired="running"
-        )
+        assert settings.read() == OmniaInferChoice(port=8771, desired="running")
         assert "omnia_infer" in (tmp_path / "machine.toml").read_text(encoding="utf-8")
 
 
@@ -79,17 +77,66 @@ class TestReading:
 class TestWriting:
     def test_only_the_given_values_change(self, repo):
         settings = OmniaInferSettings(repo)
-        settings.remember(port=9000, mode="cpu", model="a")
+        settings.remember(port=9000)
 
-        settings.remember(model="b")
+        settings.set_desired("running")
 
-        assert settings.read().port == 9000
-        assert settings.read().model == "b"
+        assert settings.read() == OmniaInferChoice(port=9000, desired="running")
 
     def test_an_unknown_desired_value_is_refused(self, repo):
         with pytest.raises(ValueError, match="desired"):
             OmniaInferSettings(repo).set_desired("paused")
 
-    def test_an_unknown_mode_is_refused(self, repo):
-        with pytest.raises(ValueError, match="mode"):
-            OmniaInferSettings(repo).remember(mode="tpu")
+
+class TestTheOmniaLlmSection:
+    """``[omnia_llm]``, omnia-llm 0.3's name for the section (ADR-010)."""
+
+    def test_it_is_per_machine_too(self):
+        assert ConfigRepository._file_for("omnia_llm") == "machine.toml"
+
+    def test_it_is_read_while_the_new_section_is_absent(self, repo):
+        repo.update_section(
+            "omnia_llm",
+            {"port": 50331, "mode": "gpu", "model": "qwen3-4b", "desired": "stopped"},
+        )
+
+        assert OmniaInferSettings(repo).read() == OmniaInferChoice(
+            port=50331, mode="gpu", model="qwen3-4b", desired="stopped"
+        )
+
+    def test_the_first_write_copies_it_and_never_touches_it(self, repo):
+        old = {"port": 50331, "mode": "cpu", "model": "q", "desired": "running"}
+        repo.update_section("omnia_llm", old)
+        settings = OmniaInferSettings(repo)
+
+        settings.set_desired("stopped")
+
+        assert settings.read() == OmniaInferChoice(
+            port=50331, mode="cpu", model="q", desired="stopped"
+        )
+        assert repo.raw_section("omnia_llm") == old
+        assert repo.raw_section("omnia_infer")["port"] == 50331
+
+    def test_running_it_twice_changes_nothing_more(self, repo):
+        repo.update_section("omnia_llm", {"port": 50331, "desired": "running"})
+        settings = OmniaInferSettings(repo)
+        settings.remember(port=50331)
+        first = repo.raw_section("omnia_infer")
+
+        settings.remember(port=50331)
+
+        assert repo.raw_section("omnia_infer") == first
+
+    def test_the_new_section_wins_once_it_exists(self, repo):
+        repo.update_section("omnia_llm", {"port": 1111, "desired": "running"})
+        repo.update_section("omnia_infer", {"port": 2222, "desired": "stopped"})
+
+        assert OmniaInferSettings(repo).read() == OmniaInferChoice(
+            port=2222, desired="stopped"
+        )
+
+    def test_its_desired_is_readable_on_its_own(self, repo):
+        repo.update_section("omnia_llm", {"desired": "running"})
+        repo.update_section("omnia_infer", {"desired": "stopped"})
+
+        assert OmniaInferSettings(repo).legacy_desired() == "running"

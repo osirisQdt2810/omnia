@@ -36,6 +36,8 @@ TOKEN_NAME = "omnia"
 #: The runtime's registered name: the venv folder, the ``runtime`` value on its endpoint, the
 #: waker's key and the ``[omnia_infer]`` section in ``machine.toml`` (persisted, ADR-010).
 NAME = "omnia_infer"
+#: The same four names under omnia-llm 0.3 (ADR-010): read and migrated, never written again.
+LEGACY_NAME = "omnia_llm"
 
 SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
