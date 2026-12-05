@@ -291,7 +291,7 @@ class TestEveryPathThatWritesGeneratedTextMarksIt:
     WRITE_PATHS = (
         (
             "the batch runner",
-            "src/omnia/plugins/smart_notes/integration/generation/batch.py",
+            "src/omnia/plugins/smart_notes/integration/generation/batch/write_back.py",
         ),
         ("the editor Generate button", "src/omnia/plugins/smart_notes/__init__.py"),
         (
@@ -341,7 +341,7 @@ class TestEveryPathThatWritesGeneratedTextMarksIt:
         """Stamping belongs on the WRITE, not in `materialize`: its value is what a chained
         tool reads next, and a mark there would be quoted into the following prompt."""
         source = self._source(
-            "src/omnia/plugins/smart_notes/integration/generation/batch.py"
+            "src/omnia/plugins/smart_notes/integration/generation/batch/materializer.py"
         )
         body = source[source.index("def materialize(nid: int") :]
         body = body[: body.index("\ndef ", 1)] if "\ndef " in body[1:] else body
