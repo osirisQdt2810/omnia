@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.plugins.editing.note_maintenance.tasks.base import NoteView
-from omnia.plugins.editing.note_maintenance.tasks.fill_first_example import (
+from omnia.plugins.editing.note_maintenance.tasks.builtin.fill_first_example import (
     FillFirstExampleConfig,
     FillFirstExampleTask,
 )
