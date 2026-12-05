@@ -988,7 +988,7 @@ class TestTheReCheckModel:
         assert shown["shown"] == [
             "Builtin (on this computer)",
             "builtin::faster_whisper",
-            "medium.en",
+            "medium.en · CPU",
         ]
         assert "The next size up" not in shown["options"]
 
@@ -1003,8 +1003,9 @@ class TestTheReCheckModel:
             _open(old_voice_payload),
             "const source = recheck().querySelectorAll('select')[0];"
             "source.value = 'remote'; fire(source, 'change');"
-            "const box = recheck().querySelector('input');"
-            "box.value = 'whisper-1'; fire(box, 'change');"
+            # A cloud engine's models are listed: whisper-1 is picked, not typed.
+            "const model = recheck().querySelectorAll('select')[2];"
+            "model.value = 'whisper-1'; fire(model, 'change');"
             "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]

@@ -8,6 +8,8 @@ its door to the server — for this computer's managed omnia-infer and for a rem
 * ``endpoint_capabilities`` reads the report and pushes it to ``window.__snEndpointCapabilities``:
   the models per kind and mode, whether this key may change them (``control``), and
   ``{unsupported}`` for a server without ``/capabilities`` (the card keeps today's row);
+* ``endpoint_models`` lists an endpoint's models of a kind for the page's model pickers
+  (:class:`~omnia.core.providers.views.ModelListRequest`, pushed to ``omniaModelSourceLoaded``);
 * ``endpoint_setup`` asks for a mode or a model, ``endpoint_setup_status`` follows the job (the
   card asks about once a second) and ``endpoint_setup_cancel`` cancels its download; each pushes
   the job to ``window.__snEndpointSetup``. A finished job's models are written onto the card
@@ -72,7 +74,14 @@ class EndpointSetupController:
             "endpoint_setup": self.on_endpoint_setup,
             "endpoint_setup_status": self.on_endpoint_setup_status,
             "endpoint_setup_cancel": self.on_endpoint_setup_cancel,
+            "endpoint_models": self.on_endpoint_models,
         }
+
+    def on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
+        """List an endpoint's models of a kind for the page's model pickers (pushed back)."""
+        from omnia.core.providers.views import ModelListRequest
+
+        return ModelListRequest(self._ctx.repo.llm_settings, self._ctx.eval_js)(data)
 
     # --- reading ---------------------------------------------------------------------------
     def on_endpoint_capabilities(self, data: dict[str, Any]) -> None:
@@ -180,7 +189,10 @@ class EndpointSetupController:
         if answer is None:
             return {"unsupported": True}
         status = SetupJobStatus.parse(answer)
-        if status.state == "done":
+        # Only a selection the server actually sent: a malformed "done" must not clear the
+        # card's models.
+        sent = answer.get("selection")
+        if status.state == "done" and isinstance(sent, dict) and sent:
             self._remember(provider, status.selection)
         return status.payload()
 

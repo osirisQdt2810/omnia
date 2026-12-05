@@ -218,7 +218,7 @@ panel. It works on the recording you just made.
 | **The expected answer, over what was heard** | The card's answer (the typing box's field, or the model answer Voice Answer compares with), word by word, with what was heard under each word. A word heard as another is marked **≠**, a word not heard shows **—**, and an extra word shows **+**. The line above counts how many words were heard as expected. |
 | **🔊** beside a word, **🔊 Hear the expected answer** | That word, or the whole answer, in your default voice (set in *AI settings → Sound*). |
 | **What it means** | One line per word that was not heard as expected: what was heard instead, and, once you have run the checks below, why. |
-| **Re-check with** | Your same recording, heard again by a stronger model. **Builtin** runs a bigger size on this computer; **Remote** sends it to an endpoint (a cloud service, or one of your own from *AI settings → 🔑 Keys*) and the model you type. It starts on the model chosen in Voice Answer's settings. If the stronger model hears a word right, the first one was the weak link. |
+| **Re-check with** | Your same recording, heard again by a stronger model. **Builtin** runs a bigger size on this computer; **Remote** sends it to an endpoint (a cloud service, or one of your own from *AI settings → 🔑 Keys*) and the model you pick from its list. It starts on the model chosen in Voice Answer's settings. If the stronger model hears a word right, the first one was the weak link. |
 | **Is it me or the model?** | A synthetic voice reads the expected answer, and the same model that graded you transcribes it. |
 
 **How "Is it me or the model?" decides, for each word that was heard wrong:**
@@ -253,9 +253,10 @@ steps:
 2. **Engine** (Builtin) or **Endpoint** (Remote): the engines are shown as `builtin::…` and the
    services as `remote::…`; your own endpoints, added under *AI settings → 🔑 Keys*, are at the end
    of the Remote list.
-3. **Model**: for Builtin, pick a size (`medium.en`, `large-v3`, …). For Remote, pick the speech
-   model the endpoint serves (an omnia-infer lists the one chosen on its card in *🔑 Keys*), or
-   type the model a cloud service names, or leave it empty for the endpoint's own default.
+3. **Model**: for Builtin, pick a size (`medium.en · CPU`, `large-v3 · CPU`, …). For Remote, pick
+   from the list: a cloud service's models, or the speech models your endpoint serves, asked of the
+   endpoint (**Loading models…** while it answers; an omnia-infer marks each `· CPU` or `· GPU`;
+   **↻** asks again). If it cannot be reached or has none, the line says why, with **Retry**.
 
 If you never chose one, the setting shows the builtin size one up from the one this computer uses
 to grade you (`small.en` → `medium.en`), and it is kept once you save the settings. A size you

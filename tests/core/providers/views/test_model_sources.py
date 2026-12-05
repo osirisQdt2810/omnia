@@ -24,8 +24,25 @@ class TestModelSources:
         assert remote[-1] == {
             "id": "custom:infer",
             "label": "remote::infer",
+            "live": True,  # the control asks the endpoint itself for its models
             "models": [],
         }
+        # A cloud engine lists the models Omnia knows it has: nothing is typed.
+        assert [m["value"] for m in remote[0]["models"]] == [
+            "whisper-1",
+            "gpt-4o-mini-transcribe",
+            "gpt-4o-transcribe",
+        ]
+
+    def test_it_says_its_kind_for_the_endpoint_lists(self):
+        assert ModelSources(STT_REGISTRY, kind="stt").payload()["kind"] == "stt"
+
+    def test_a_shipped_remote_providers_curated_models_can_be_given(self):
+        remote = ModelSources(
+            STT_REGISTRY, remote_models=lambda name: ["m-" + name]
+        ).payload()["remote"]
+
+        assert remote[0]["models"] == [{"value": "m-openai", "label": "m-openai"}]
 
     def test_a_size_not_downloaded_says_what_it_downloads(self):
         sources = ModelSources(
@@ -34,8 +51,9 @@ class TestModelSources:
         labels = {
             m["value"]: m["label"] for m in sources.payload()["builtin"][0]["models"]
         }
-        assert labels["small.en"] == "small.en"
-        assert labels["medium.en"] == "medium.en · downloads ~1528 MB"
+        # The builtin engine says where it runs each size.
+        assert labels["small.en"] == "small.en · CPU"
+        assert labels["medium.en"] == "medium.en · CPU · downloads ~1528 MB"
 
     def test_without_a_cache_reader_sizes_are_plain(self):
         sources = ModelSources(STT_REGISTRY, size_mb=lambda m: 1528)

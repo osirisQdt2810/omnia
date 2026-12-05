@@ -250,6 +250,12 @@ class PronunciationCheck:
             lambda heard: setattr(check, "stronger", heard),
         )
 
+    def list_models(self, request: dict[str, Any]) -> None:
+        """The re-check picker asks an endpoint for its speech models (answered by push)."""
+        from omnia.core.providers.views import ModelListRequest
+
+        ModelListRequest(self._providers().llm_settings, self._bridge.eval)(request)
+
     def probe(self) -> None:
         """Is it me or the model? A synthetic voice reads the answer to the same model."""
         check = self._live()
@@ -463,6 +469,7 @@ class PronunciationCheck:
             size_mb=local_model_size_mb,
             cached=self._cached,
             endpoint_models=self._served_speech,
+            kind="stt",
         )
         selected = check.selected
         if not selected:

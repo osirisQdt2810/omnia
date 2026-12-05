@@ -217,7 +217,7 @@ kiểm tra. Nó làm việc trên chính bản ghi bạn vừa nói.
 | **Đáp án, bên trên những gì nghe được** | Đáp án của thẻ (field của ô gõ đáp án, hoặc đáp án mẫu mà Voice Answer dùng để so), từng từ một, với điều nghe được ở dưới mỗi từ. Từ bị nghe thành từ khác được đánh dấu **≠**, từ không nghe thấy hiện **—**, từ thừa hiện **+**. Dòng phía trên đếm số từ được nghe đúng. |
 | **🔊** cạnh một từ, **🔊 Nghe đáp án** | Từ đó, hoặc cả đáp án, bằng giọng mặc định của bạn (đặt trong *Cài đặt: AI → Âm thanh*). |
 | **Ý nghĩa** | Mỗi từ không được nghe đúng một dòng: nó bị nghe thành gì, và sau khi bạn chạy các bước kiểm tra bên dưới, vì sao. |
-| **Kiểm tra lại bằng** | Cùng bản ghi của bạn, được một model mạnh hơn nghe lại. **Builtin** chạy một cỡ lớn hơn trên máy này; **Remote** gửi bản ghi tới một endpoint (dịch vụ trên mạng, hoặc endpoint của riêng bạn trong *Cài đặt: AI → 🔑 Key*) với model bạn gõ. Bảng bắt đầu ở model đã chọn trong cài đặt của Voice Answer. Nếu model mạnh hơn nghe đúng một từ, thì model đầu tiên mới là chỗ yếu. |
+| **Kiểm tra lại bằng** | Cùng bản ghi của bạn, được một model mạnh hơn nghe lại. **Builtin** chạy một cỡ lớn hơn trên máy này; **Remote** gửi bản ghi tới một endpoint (dịch vụ trên mạng, hoặc endpoint của riêng bạn trong *Cài đặt: AI → 🔑 Key*) với model bạn chọn trong danh sách của nó. Bảng bắt đầu ở model đã chọn trong cài đặt của Voice Answer. Nếu model mạnh hơn nghe đúng một từ, thì model đầu tiên mới là chỗ yếu. |
 | **Do tôi hay do model?** | Một giọng đọc tổng hợp đọc đáp án, rồi chính model đã chấm bài của bạn chép lời lại. |
 
 **"Do tôi hay do model?" quyết định thế nào, với mỗi từ bị nghe sai:**
@@ -250,9 +250,11 @@ chọn qua ba bước:
    một dịch vụ trên mạng hay một endpoint của riêng bạn.
 2. **Engine** (Builtin) hoặc **Endpoint** (Remote): engine hiện dạng `builtin::…`, dịch vụ hiện dạng
    `remote::…`; endpoint của riêng bạn, thêm trong *Cài đặt: AI → 🔑 Key*, nằm cuối danh sách Remote.
-3. **Model**: với Builtin, chọn một cỡ (`medium.en`, `large-v3`, …). Với Remote, chọn model giọng nói
-   mà endpoint phục vụ (omnia-infer liệt kê model đã chọn trên thẻ của nó trong *🔑 Key*), hoặc gõ tên
-   model của một dịch vụ trên mạng, hoặc để trống để dùng model mặc định của endpoint.
+3. **Model**: với Builtin, chọn một cỡ (`medium.en · CPU`, `large-v3 · CPU`, …). Với Remote, chọn
+   trong danh sách: các model của một dịch vụ trên mạng, hoặc các model giọng nói mà endpoint của bạn
+   phục vụ, hỏi trực tiếp endpoint (**Đang tải danh sách model…** trong lúc chờ; omnia-infer ghi rõ
+   `· CPU` hay `· GPU`; **↻** hỏi lại). Nếu không kết nối được hoặc không có model nào, dòng này cho
+   biết lý do, kèm **Thử lại**.
 
 Nếu bạn chưa từng chọn, mục này hiện cỡ builtin lớn hơn kế tiếp so với cỡ máy này đang dùng để chấm
 bạn (`small.en` → `medium.en`), và được giữ lại khi bạn lưu cài đặt. Cỡ bạn đã chọn trước đây vẫn

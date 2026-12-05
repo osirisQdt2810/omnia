@@ -188,11 +188,13 @@ def stt_options() -> Row:
     """The speech-to-text picker's choices: every registered engine, and the local model sizes.
 
     Returns:
-        ``{"providers": [...], "local": <the local engine>, "local_models": [...]}``.
+        ``{"providers": [...], "local": <the local engine>, "local_models": [...],
+        "local_device": "CPU", "offered": {engine: [models]}}``.
     """
     from omnia.core.providers.stt import (
         LOCAL_STT_MODELS,
         LOCAL_STT_PROVIDER,
+        STT_REGISTRY,
         available_stt_providers,
     )
 
@@ -200,6 +202,16 @@ def stt_options() -> Row:
         "providers": list(available_stt_providers()),
         "local": LOCAL_STT_PROVIDER,
         "local_models": list(LOCAL_STT_MODELS),
+        # Where the local engine runs its models, said beside each size ("small.en · CPU").
+        "local_device": str(
+            getattr(STT_REGISTRY.get(LOCAL_STT_PROVIDER), "runs_on", "")
+        ),
+        # The models each other engine offers (a cloud service's), so none is typed.
+        "offered": {
+            name: list(getattr(cls, "offered_models", ()))
+            for name, cls in STT_REGISTRY.items()
+            if name != LOCAL_STT_PROVIDER and getattr(cls, "offered_models", ())
+        },
     }
 
 

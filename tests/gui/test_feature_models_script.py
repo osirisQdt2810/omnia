@@ -124,7 +124,8 @@ class TestWhatItDraws:
             "kinds": ["Speech recognition", "Text"],
             "purpose": "Turns your spoken answer into text.",
             "stt": ["Omnia’s default"],
-            "text": ["Remote", "remote::gemini"],
+            # The stored model stays on offer in a select; nothing is typed.
+            "text": ["Remote", "remote::gemini", "flash (saved)"],
             "inherit": "Omnia’s default — builtin::faster_whisper · small.en",
         }
 

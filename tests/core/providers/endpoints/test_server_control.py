@@ -231,7 +231,7 @@ class TestTheSetupApi:
 
         assert http.calls == [("DELETE", "https://h/setup/job", None, _AUTH)]
 
-    @pytest.mark.parametrize("call", ["setup_status", "request_setup"])
+    @pytest.mark.parametrize("call", ["setup_status", "request_setup", "cancel_setup"])
     def test_an_older_server_answers_none(self, call):
         url = "https://h/setup"
         http = _Http(_refused(404, url, '{"detail": "Not Found"}'))

@@ -111,6 +111,12 @@
     omniaSend("smart_notes", op, data, cb);
   }
 
+  // The shared model picker asks one of the learner's endpoints for its models through this
+  // (gui/web/model-source.js); Python answers with omniaModelSourceLoaded(token, payload).
+  window.omniaModelLoader = function (request) {
+    send("endpoint_models", request, null);
+  };
+
   /**
    * Set the footer status message line.
    * @param {string} text HTML message to show (empty clears it).

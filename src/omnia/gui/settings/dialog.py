@@ -88,6 +88,7 @@ HANDLERS = {
     "configure": "_on_configure",
     "save-config": "_on_save_config",
     "save-ai-choice": "_on_save_ai_choice",
+    "endpoint-models": "_on_endpoint_models",
     "undo-config": "_on_undo_config",
     "save-sections": "_on_save_sections",
     "undo-sections": "_on_undo_sections",
@@ -540,6 +541,12 @@ class SettingsDialog(WebDialog):
         if section is not None:
             payload["aiModels"] = section.payload(repo, models)
         return payload
+
+    def _on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
+        """List an endpoint's models for a model picker on the page (pushed back)."""
+        from omnia.core.providers.views import ModelListRequest
+
+        return ModelListRequest(self._manager.config.llm_settings, self.eval_js)(data)
 
     def _on_save_ai_choice(self, data: dict[str, Any]) -> dict[str, Any]:
         """Store one model choice from a feature's Model section (``[ai_presets]``, ADR-034).

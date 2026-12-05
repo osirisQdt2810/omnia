@@ -2,6 +2,8 @@
 
 * :mod:`.openai_family` — the OpenAI-compatible family's base URLs, one table for LLM, TTS and
   STT;
+* :mod:`.model_listing` — :class:`EndpointModelLister`, what an endpoint serves for a kind, asked
+  of the endpoint itself (omnia-infer's catalog, else its model list);
 * :mod:`.server_control` — remote control of a self-hosted endpoint (free its GPU, keep-alive,
   its mode and models through the setup API);
 * :mod:`.token_source` — Vertex AI access-token strategies (static, service account);
@@ -11,6 +13,10 @@
 
 from __future__ import annotations
 
+from omnia.core.providers.endpoints.model_listing import (
+    EndpointModelLister,
+    ModelList,
+)
 from omnia.core.providers.endpoints.openai_family import (
     OPENAI_FAMILY_BASE_URLS,
     openai_family_base_url,
@@ -36,6 +42,8 @@ from omnia.core.providers.endpoints.waking_stt import RuntimeWakingSTTProvider
 
 __all__ = [
     "OPENAI_FAMILY_BASE_URLS",
+    "EndpointModelLister",
+    "ModelList",
     "RemoteControlUnsupportedError",
     "RuntimeWakingLLMProvider",
     "RuntimeWakingSTTProvider",

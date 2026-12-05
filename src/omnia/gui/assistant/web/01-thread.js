@@ -20,6 +20,12 @@
     omniaSend("assistant", op, data, cb);
   }
 
+  // The shared model picker asks one of the learner's endpoints for its models through this
+  // (gui/web/model-source.js); Python answers with omniaModelSourceLoaded(token, payload).
+  window.omniaModelLoader = function (request) {
+    send("endpoint-models", request, null);
+  };
+
   /** @return {?Element} */
   function byId(id) {
     return document.getElementById(id);

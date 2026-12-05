@@ -194,17 +194,22 @@ class ServerControl:
         except RemoteControlUnsupportedError:
             return None
 
-    def cancel_setup(self) -> dict[str, Any]:
+    def cancel_setup(self) -> dict[str, Any] | None:
         """Cancel the running setup job's download; the server's config stays as it was.
+
+        None for an older server (404), as :meth:`setup_status` answers.
 
         Raises:
             ServerRefusedError: ``no_job`` / ``too_late`` (409), ``forbidden`` (403).
             ProviderError: The server could not be reached.
         """
         url = f"{self._root}/setup/job"
-        return self._call(
-            url, lambda: self._http.delete_json(url, headers=self._headers())
-        )
+        try:
+            return self._call(
+                url, lambda: self._http.delete_json(url, headers=self._headers())
+            )
+        except RemoteControlUnsupportedError:
+            return None
 
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._api_key}"}

@@ -7,7 +7,9 @@
 * :mod:`.provider_labels` — :class:`ProviderLabels`, the one way a picker names a provider
   (``builtin::piper``, ``remote::gemini``) and orders builtin before remote;
 * :mod:`.model_sources` — :class:`ModelSources`, what the two-source model picker offers
-  (Builtin providers and their models, Remote endpoints).
+  (Builtin providers and their models, Remote endpoints);
+* :mod:`.model_list_request` — :class:`ModelListRequest`, the page op that asks an endpoint for
+  its models and answers the picker by push.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from omnia.core.providers.views.catalog import (
     text_models,
     voice_options_for_language,
 )
+from omnia.core.providers.views.model_list_request import ModelListRequest
 from omnia.core.providers.views.model_sources import ModelSources
 from omnia.core.providers.views.provider_labels import ProviderLabels
 
@@ -44,6 +47,7 @@ __all__ = [
     "KIND_IMAGE",
     "KIND_TEXT",
     "KIND_TTS",
+    "ModelListRequest",
     "ModelSources",
     "ProviderLabels",
     "Row",

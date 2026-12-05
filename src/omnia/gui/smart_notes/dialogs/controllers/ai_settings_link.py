@@ -50,7 +50,14 @@ class AiSettingsLinkController:
         return {
             "open_ai_settings": self.on_open_ai_settings,
             "save_ai_choice": self.on_save_ai_choice,
+            "endpoint_models": self.on_endpoint_models,
         }
+
+    def on_endpoint_models(self, data: dict[str, Any]) -> dict[str, Any]:
+        """List an endpoint's models for the Model section's pickers (pushed back)."""
+        from omnia.core.providers.views import ModelListRequest
+
+        return ModelListRequest(self._ctx.repo.llm_settings, self._ctx.eval_js)(data)
 
     def on_save_ai_choice(self, data: dict[str, Any]) -> dict[str, Any]:
         """Store one of Smart Notes' own model choices; answer with what is in use now.
