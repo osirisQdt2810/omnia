@@ -2,7 +2,7 @@
 
 Registry-wide, so a new plugin cannot land without its ``usage`` line and its guide: the card's
 (i) popover shows ``usage`` under "How to use", and "Details →" opens ``docs/guidance/<guide>``
-through :class:`~omnia.gui.guides.catalog.GuideCatalog`. The guides themselves are read from the
+through :class:`~omnia.core.guides.catalog.GuideCatalog`. The guides themselves are read from the
 repo's real ``docs/guidance`` (the folder the add-on ships as ``guidance/``), so a broken link or
 a translation that dropped a section fails here rather than in the reader's window.
 """
@@ -14,9 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from omnia.core.guides import EXTERNAL_SCHEMES, GuideCatalog, GuideSections
 from omnia.core.i18n import Text
-from omnia.gui.guides.catalog import EXTERNAL_SCHEMES, GuideCatalog
-from omnia.gui.guides.tabs import GuideTabs
 
 #: The longest a usage line may be, in either language: it is one line in a small popover.
 MAX_USAGE = 120
@@ -185,14 +184,14 @@ class TestTheExampleSitsInHowToUse:
     @pytest.mark.parametrize("page", _GUIDE_PAGES, ids=_rel)
     def test_no_guide_has_an_example_tab(self, page: Path):
         _, example = _USAGE_EXAMPLE[_language(page)]
-        _, sections = GuideTabs.sections(page.read_text(encoding="utf-8"))
+        _, sections = GuideSections.split(page.read_text(encoding="utf-8"))
 
         assert example not in [section.title for section in sections], _rel(page)
 
     @pytest.mark.parametrize("page", _GUIDE_PAGES, ids=_rel)
     def test_an_example_closes_the_how_to_use_tab(self, page: Path):
         usage, example = _USAGE_EXAMPLE[_language(page)]
-        _, sections = GuideTabs.sections(page.read_text(encoding="utf-8"))
+        _, sections = GuideSections.split(page.read_text(encoding="utf-8"))
         tabs = {section.title: _subheadings(section.markdown) for section in sections}
         holding = [title for title, subs in tabs.items() if example in subs]
 

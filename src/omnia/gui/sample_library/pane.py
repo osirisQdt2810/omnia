@@ -20,9 +20,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core import anki_compat
+from omnia.core.guides import GuideCatalog, GuideDocument
 from omnia.core.i18n import DEFAULT_LANGUAGE, Text, t, tr
 from omnia.core.logging import get_logger
-from omnia.gui.guides.catalog import GuideCatalog, GuideDocument
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.feature_settings import FeatureSettings
 from omnia.gui.settings.config_panel import ShortcutDescriber

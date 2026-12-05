@@ -80,6 +80,24 @@ class GuideDocument:
 
 
 @dataclass(frozen=True)
+class TitledGuide:
+    """A guide page that is not a feature's, with the name it is known by.
+
+    A sample's study guide, say: it lives beside the sample rather than under the guidance
+    root, so a reader that indexes every guide (the Assistant) is handed it with its title.
+
+    Attributes:
+        key: What identifies it to its owner (a sample's id).
+        title: Its name, the same in every language.
+        document: The page, read in every language it has.
+    """
+
+    key: str
+    title: str
+    document: GuideDocument
+
+
+@dataclass(frozen=True)
 class GuideLink:
     """Where a clicked link goes: the browser, another page, or (both empty) nowhere."""
 

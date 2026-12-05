@@ -20,11 +20,11 @@ from typing import TYPE_CHECKING, Any, Optional
 from aqt.theme import theme_manager
 
 from omnia.core import anki_compat, i18n
+from omnia.core.guides import GuideCatalog
 from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
 from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
-from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.pane import SamplePanes
 from omnia.gui.settings.categories import (

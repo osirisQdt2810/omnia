@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Optional, Union
 
-from omnia.gui.guides.catalog import GuideCatalog
+from omnia.core.guides import GuideCatalog
 
 if TYPE_CHECKING:
     from omnia.core.plugin import FeaturePlugin

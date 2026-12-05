@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.gui.guides.markdown import GuideMarkdown, plain
+from omnia.gui.guides.markdown import GuideMarkdown
 
 
 def _html(text: str, image=None) -> str:
@@ -106,8 +106,3 @@ class TestInline:
         html = _html("![The pane](images/missing.png)")
 
         assert html == '<p><span class="omnia-guide-noimage">The pane</span></p>'
-
-
-class TestPlain:
-    def test_a_heading_loses_its_marks(self):
-        assert plain("**When** `x` goes [wrong](a.md)") == "When x goes wrong"
