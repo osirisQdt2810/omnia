@@ -43,7 +43,7 @@ def script() -> str:
             "edge_tts": [{"voice": "en-US-AriaNeural", "label": "Aria (en-US)"}],
         },
         "stt": {
-            "providers": ["faster_whisper", "openai"],
+            "providers": ["faster_whisper", "openai", "custom:infer"],
             "local": "faster_whisper",
             "local_models": ["small", "medium"],
         },
@@ -63,6 +63,7 @@ def script() -> str:
             "stt": {
                 "faster_whisper": _tag("faster_whisper", True),
                 "openai": _tag("openai", False),
+                "custom:infer": _tag("custom:infer", False),
             },
         },
         "model_source_labels": {
@@ -150,6 +151,35 @@ class TestTheProvidersWearTheirSource:
         assert shown == ["Builtin", "builtin::faster_whisper", "small"]
 
 
+class TestSpeechRecognitionOffersTheUsersEndpoints:
+    def test_an_endpoint_is_listed_last_under_remote(self, run_in_page, script):
+        (offered_,) = _run(
+            run_in_page,
+            script,
+            "tab('stt'); source().value = 'remote'; fire(source(), 'change');"
+            "out.push(offered(1));",
+        )
+        assert offered_ == ["remote::openai", "remote::infer"]
+
+    def test_it_is_saved_by_its_plain_id_with_the_model_typed(
+        self, run_in_page, script
+    ):
+        (envelopes,) = _run(
+            run_in_page,
+            script,
+            "tab('stt'); source().value = 'remote'; fire(source(), 'change');"
+            "selects()[0].value = 'custom:infer'; fire(selects()[0], 'change');"
+            "const field = box().querySelector('input');"
+            "field.value = 'whisper-large-v3'; fire(field, 'change');"
+            "reply = {defaults: {}};"
+            "fire(bar().querySelector('.sn-savebar-save'), 'click');"
+            "out.push(sent('set_default_model').map(function (e) { return e.data; }));",
+        )
+        assert envelopes == [
+            {"kind": "stt", "provider": "custom:infer", "model": "whisper-large-v3"}
+        ]
+
+
 class TestWhatIsSavedIsUnchanged:
     def test_a_saved_model_the_list_does_not_offer_is_kept(self, run_in_page, script):
         (shown,) = _run(run_in_page, script, "out.push(picked());")
@@ -203,6 +233,15 @@ class TestTheCatalogTagsEveryProvider:
             "label": "remote::infer",
             "builtin": False,
         }
+        assert tags["stt"]["custom:infer"] == {
+            "label": "remote::infer",
+            "builtin": False,
+        }
+
+    def test_speech_recognition_lists_the_users_endpoints_after_the_engines(self):
+        stt = CatalogInputs(["custom:infer"], {}, {}).catalog()["stt"]
+        assert stt["providers"][-1] == "custom:infer"
+        assert "faster_whisper" in stt["providers"]
 
     def test_the_control_gets_its_words_in_the_interface_language(self):
         labels = CatalogInputs([], {}, {}).catalog()["model_source_labels"]

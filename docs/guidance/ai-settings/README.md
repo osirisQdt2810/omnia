@@ -126,7 +126,7 @@ default, and Voice Answer keeps recognising speech on your computer.
 | Tab | What you find there |
 |---|---|
 | **Text**, **Image**, **Sound** | The default provider and model for that kind, a usage table (calls, characters or tokens in and out, last use) for every model in use, the OpenRouter balance when that is your provider, and the test playground |
-| **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, or a cloud or self-hosted service set up in the `[stt]` section of `providers.toml`; and a test playground that shows what a model hears, word by word |
+| **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, a cloud service set up in the `[stt]` section of `providers.toml`, or one of your own endpoints from **🔑 Keys** that serves speech recognition (type the model it serves); and a test playground that shows what a model hears, word by word |
 | **Per feature** | One card per AI feature, with its own provider and model for each kind of work it does |
 | **🔑 Keys** | One card per provider, with its fields, a link to its console, and for OpenRouter a live credit bar. An endpoint you added also has **↻ Load models** and, when its server supports it, a **GPU** row to stop its models or set how long they stay loaded |
 | **Native runtimes** | Optional engines that run on this computer: **omnia-llm (local)**, a language model, at the top; offline voices such as Piper and VietTTS; and the audio codec that lets cloze audio cut MP3 voices. Switch one on to install it; switch it off to remove it (omnia-llm has buttons instead, see below) |

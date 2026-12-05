@@ -95,6 +95,8 @@ class CatalogInputs:
             self.custom_providers,
         )
         stt = stt_options()
+        # An endpoint of the user's own may serve /audio/transcriptions too (omnia-infer does).
+        stt["providers"] = [*stt["providers"], *self.custom_providers]
         return {
             **catalog,
             "stt": stt,

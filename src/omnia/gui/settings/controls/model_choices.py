@@ -72,7 +72,8 @@ class ModelChoices:
 
 
 def _registry(kind: str) -> Mapping[str, Any]:
-    """The providers of ``kind``: speech-to-text, text-to-speech, else the language models."""
+    """The providers of ``kind``: speech-to-text, text-to-speech, the language models that
+    make images for ``image``, else every language model."""
     if kind == "stt":
         from omnia.core.providers.stt import STT_REGISTRY
 
@@ -83,4 +84,12 @@ def _registry(kind: str) -> Mapping[str, Any]:
         return TTS_REGISTRY
     from omnia.core.providers.llm.registry import LLM_REGISTRY
 
+    if kind == "image":
+        from omnia.core.providers.views.catalog import KIND_IMAGE, providers_for
+
+        return {
+            name: LLM_REGISTRY[name]
+            for name in providers_for(KIND_IMAGE)
+            if name in LLM_REGISTRY
+        }
     return LLM_REGISTRY

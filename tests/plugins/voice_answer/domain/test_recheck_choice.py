@@ -44,7 +44,10 @@ class TestWhatAStoredChoiceMeans:
         largest = LOCAL_STT_MODELS[-1]
 
         assert RecheckChoice.of("", "", largest).model == largest
-        assert RecheckChoice.of("", "", "").model == largest
+
+    def test_an_unknown_size_never_preselects_the_largest_download(self):
+        # The broken-hub path: the engine's default (small.en) stands in for this computer's.
+        assert RecheckChoice.of("", "", "").model == "medium.en"
 
     def test_a_remote_choice_is_kept_as_it_is(self):
         assert RecheckChoice.of("custom:infer", " whisper-large-v3 ", "small") == (

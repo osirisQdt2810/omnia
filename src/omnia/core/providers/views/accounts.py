@@ -160,15 +160,11 @@ def default_models(
         ``{"text": {provider, model}, "image": {...}, "sound": {...}, "stt": {...}}`` where the
         sound ``model`` is the configured voice ("" = the provider's default).
     """
-    stt_active = stt.active()
     return {
         "text": {"provider": llm.provider, "model": llm_default_model(llm, "text")},
         "image": {"provider": llm.provider, "model": llm_default_model(llm, "image")},
         "sound": {"provider": tts.provider, "model": _tts_default_voice(tts.active())},
-        "stt": {
-            "provider": stt.provider,
-            "model": str(getattr(stt_active, "model", "") or ""),
-        },
+        "stt": {"provider": stt.provider, "model": stt.default_model()},
     }
 
 

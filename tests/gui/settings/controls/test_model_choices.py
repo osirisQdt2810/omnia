@@ -63,3 +63,14 @@ class TestWhatAFieldOffers:
         offered = ModelChoices().sources("text", offers_default=True).payload()
 
         assert offered["inherit"] == {"label": "Omnia’s default"}
+
+
+class TestAnImageField:
+    def test_it_offers_only_the_providers_that_make_images(self):
+        from omnia.core.providers.views.catalog import KIND_IMAGE, providers_for
+
+        offered = ModelChoices().sources("image").payload()
+        ids = {p["id"] for p in offered["builtin"] + offered["remote"]}
+
+        assert ids <= set(providers_for(KIND_IMAGE))
+        assert "openrouter" not in ids

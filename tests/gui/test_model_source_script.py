@@ -162,3 +162,19 @@ class TestOmniasDefault:
             "value": {"provider": "faster_whisper", "model": "small"},
             "sources": ["builtin", "remote"],
         }
+
+
+class TestAProviderNoLongerOffered:
+    def test_it_is_kept_and_marked_under_remote_rather_than_swapped(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: 'custom:gone', model: 'whisper-x'});"
+            "out.push({shown: picked(p), value: p.value(),"
+            " typed: p.element.querySelector('input').value, told: told});",
+        )
+        assert state == {
+            "shown": ["Remote", "custom:gone (saved)"],
+            "value": {"provider": "custom:gone", "model": "whisper-x"},
+            "typed": "whisper-x",
+            "told": [],
+        }

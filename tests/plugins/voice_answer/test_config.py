@@ -379,8 +379,11 @@ class TestTheReCheckModel:
         )
 
         assert values["language"] == "vi"
-        # Without a hub this computer's size is unknown: the largest is shown.
-        assert values["recheck_provider"] == "faster_whisper"
+        # Without a hub this computer's size is unknown: one up from the engine's default.
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "faster_whisper",
+            "medium.en",
+        )
 
     def test_an_older_build_still_reads_a_builtin_choice_as_its_size(self):
         class _Before(PersistedModel):

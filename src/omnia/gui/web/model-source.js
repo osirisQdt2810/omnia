@@ -18,7 +18,9 @@
  *     `note` instead when it has one (a voice-less engine). `inherit`, when present, offers
  *     Omnia's default, its label saying what that resolves to now.
  * @param {?Object} value {provider, model} to start on ("" model: the provider's own; both "":
- *     Omnia's default, when offered). A stored model the provider does not list is kept.
+ *     Omnia's default, when offered). A stored model the provider does not list is kept, and
+ *     so is a stored provider neither source lists (a removed endpoint, a newer build's engine):
+ *     it is offered under Remote, marked, rather than swapped for the first one silently.
  * @param {!Object} labels The control's words: source, builtin, remote, inherit, engine,
  *     endpoint, model, model_default, no_endpoint, kept ("{model} (saved)").
  * @param {?function(!Object)=} onChange Called with the new value after each change made in it.
@@ -29,6 +31,13 @@ function omniaModelSource(sources, value, labels, onChange) {
   var inherit = (sources && sources.inherit) || null;
   var start = value || {};
   var state = {source: "builtin", provider: start.provider || "", model: start.model || ""};
+  var listed = function (id) {
+    return lists.builtin.concat(lists.remote).some(function (p) { return p.id === id; });
+  };
+  if (state.provider && !listed(state.provider)) {
+    var keptLabel = String(labels.kept || "{model}").replace("{model}", state.provider);
+    lists.remote = lists.remote.concat([{id: state.provider, label: keptLabel, models: []}]);
+  }
   if (lists.remote.some(function (p) { return p.id === state.provider; })) {
     state.source = "remote";
   } else if (inherit && !state.provider && !state.model) {
