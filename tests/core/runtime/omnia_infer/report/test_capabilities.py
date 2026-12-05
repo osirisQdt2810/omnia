@@ -285,3 +285,38 @@ class TestPayload:
         }
         assert payload["models"]["stt"]["cpu"][1]["viable"] is False
         assert payload["selection"]["text"] == "qwen3-1.7b-q4_k_m"
+
+
+class TestOmniaInfer041Reasons:
+    @pytest.mark.parametrize("code", ["glibc_too_old", "engine_unusable"])
+    def test_an_unsupported_gpu_says_why_in_both_languages(self, code, vietnamese):
+        report = {
+            "modes": {
+                "gpu": {
+                    "supported": False,
+                    "reason_code": code,
+                    "reason": "needs glibc 2.38, this system has 2.35",
+                }
+            }
+        }
+
+        reason = ServerCapabilities.parse(report).mode("gpu").reason
+
+        assert "glibc 2.38" in tr(reason)
+        assert tr(reason) != str(reason)
+
+    def test_its_own_llama_cpp_is_read_without_complaint(self):
+        report = {
+            **_REPORT_04,
+            "engines": {
+                "llamacpp": {
+                    "installed": True,
+                    "source": "local",
+                    "path": "~/bin/llama-server",
+                    "backend": "cuda",
+                },
+                "faster_whisper": {"installed": True},
+            },
+        }
+
+        assert ServerCapabilities.parse(report).speech_installed

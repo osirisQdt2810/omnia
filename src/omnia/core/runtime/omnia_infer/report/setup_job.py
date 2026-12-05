@@ -77,6 +77,14 @@ _ERRORS: dict[str, Text] = {
         "Speech recognition is not installed on this server.",
         "Server này chưa cài phần nhận dạng giọng nói.",
     ),
+    "engine_unusable": Text(
+        "This mode is not supported on the server: {message}",
+        "Server không hỗ trợ chế độ này: {message}",
+    ),
+    "glibc_too_old": Text(
+        "This mode is not supported on the server (its C library is too old): {message}",
+        "Server không hỗ trợ chế độ này (thư viện C của nó quá cũ): {message}",
+    ),
     "unavailable": Text(
         "Nothing is available for this computer: {message}",
         "Không có bản nào cho máy tính này: {message}",
