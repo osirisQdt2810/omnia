@@ -24,8 +24,8 @@ with Omnia, and says which guide each answer comes from.
   Sync. The window's title becomes *Omnia — Assistant*.
 - The Assistant uses a language model. It picks one in this order:
   1. the model chosen for the **Omnia Assistant** under *AI settings → Per feature*;
-  2. **omnia-infer (local)**, if it is installed under *AI settings → Native runtimes* and you
-     have not stopped it;
+  2. **omnia-infer (local)**, if it is installed under *AI settings → Native runtimes*, has a text
+     model picked on its card in *🔑 Keys*, and you have not stopped it;
   3. Omnia's default text model, if it has a key;
   4. otherwise it asks you to set up a model, with a button that opens *AI settings*.
 - Voice questions use the speech recognition chosen for the **Omnia Assistant** under *Per
@@ -83,7 +83,7 @@ Flip.
 
 | You see | What to do |
 |---|---|
-| *Set up a model in AI settings* | No model can answer yet. Press **Open AI settings** and install **omnia-infer (local)** under Native runtimes, or add a key for a provider and choose it. |
+| *Set up a model in AI settings* | No model can answer yet. Press **Open AI settings**, install **omnia-infer (local)** under Native runtimes and pick its text model on its card in **🔑 Keys** (**Models & mode**), or add a key for a provider and choose it. |
 | *omnia-infer is stopped — press Restart* | You stopped the local model. Press **Restart** on its row in *AI settings → Native runtimes*, or choose another model for the Assistant under *Per feature*. |
 | *The model could not be reached* | The provider did not answer (no internet, a key that expired, a busy server). The sections the Assistant found are offered below; try again later. |
 | *I can only help with Omnia and Anki* for a real Omnia question | Name the feature in the question ("in Auto Flip, …"), or ask it a little more fully. |

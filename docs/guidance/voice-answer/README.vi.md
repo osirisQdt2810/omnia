@@ -177,6 +177,22 @@ kiểm tra và thẻ lật, Auto Flip chấm thẻ sau khoảng chờ của đá
     tên model của dịch vụ ở đó (ví dụ `whisper-1`).
 - Với những lựa chọn này, bản ghi âm của bạn được gửi tới dịch vụ đó.
 
+### Dùng một model trên omnia-infer (server của bạn, hoặc máy tính này)
+
+omnia-infer (cài từ *Cài đặt AI → Runtime cục bộ*, hoặc chạy trên một server của bạn) nhận dạng giọng
+nói được bằng các model lớn hơn engine builtin, giúp ích với những câu trả lời chỉ một chữ cái hay một
+con số.
+
+1. Trong *Cài đặt AI → 🔑 Key*, trên thẻ của nó, mở **Model & chế độ** và chọn một **Model giọng nói**
+   (chẳng hạn `whisper-small.en` trên CPU, `whisper-large-v3-turbo` trên GPU NVIDIA). Model được tải
+   về server, tiến trình hiện trên thẻ. Server ở máy khác cần admin key của nó để làm việc này.
+2. Chọn nó như mọi engine khác: **Remote** → **remote::omnia-infer (local)** (hoặc tên server của bạn)
+   → model:
+   - ở *Cài đặt AI → Nhận dạng giọng nói*, làm mặc định của máy tính này;
+   - trong **Kiểm tra lại bằng**, để nghe lại một bản ghi âm bằng nó.
+3. Bản ghi âm được gửi tới server đó; omnia-infer trên máy này thì giữ nó trên máy này. Các từ kèm
+   thời điểm và độ tin cậy, giống như với engine builtin.
+
 ### Ví dụ
 
 Một thẻ luyện nói hỏi *Describe your morning routine.* Field `KeyPhrases` của nó chứa
@@ -234,8 +250,9 @@ chọn qua ba bước:
    một dịch vụ trên mạng hay một endpoint của riêng bạn.
 2. **Engine** (Builtin) hoặc **Endpoint** (Remote): engine hiện dạng `builtin::…`, dịch vụ hiện dạng
    `remote::…`; endpoint của riêng bạn, thêm trong *Cài đặt: AI → 🔑 Key*, nằm cuối danh sách Remote.
-3. **Model**: với Builtin, chọn một cỡ (`medium.en`, `large-v3`, …). Với Remote, gõ tên model mà
-   endpoint cung cấp, hoặc để trống để dùng model mặc định của endpoint.
+3. **Model**: với Builtin, chọn một cỡ (`medium.en`, `large-v3`, …). Với Remote, chọn model giọng nói
+   mà endpoint phục vụ (omnia-infer liệt kê model đã chọn trên thẻ của nó trong *🔑 Key*), hoặc gõ tên
+   model của một dịch vụ trên mạng, hoặc để trống để dùng model mặc định của endpoint.
 
 Nếu bạn chưa từng chọn, mục này hiện cỡ builtin lớn hơn kế tiếp so với cỡ máy này đang dùng để chấm
 bạn (`small.en` → `medium.en`), và được giữ lại khi bạn lưu cài đặt. Cỡ bạn đã chọn trước đây vẫn

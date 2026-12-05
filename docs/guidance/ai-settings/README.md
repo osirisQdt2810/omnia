@@ -126,9 +126,9 @@ default, and Voice Answer keeps recognising speech on your computer.
 | Tab | What you find there |
 |---|---|
 | **Text**, **Image**, **Sound** | The default provider and model for that kind, a usage table (calls, characters or tokens in and out, last use) for every model in use, the OpenRouter balance when that is your provider, and the test playground |
-| **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, a cloud service set up in the `[stt]` section of `providers.toml`, or one of your own endpoints from **🔑 Keys** that serves speech recognition (type the model it serves); and a test playground that shows what a model hears, word by word |
+| **Speech recognition** | This computer's default speech engine and model: the local engine with a model size, a cloud service set up in the `[stt]` section of `providers.toml`, or one of your own endpoints from **🔑 Keys** that serves speech recognition (its speech model is listed; otherwise type the model it serves); and a test playground that shows what a model hears, word by word |
 | **Per feature** | One card per AI feature, with its own provider and model for each kind of work it does |
-| **🔑 Keys** | One card per provider, with its fields, a link to its console, and for OpenRouter a live credit bar. An endpoint you added also has **↻ Load models** and, when its server supports it, a **GPU** row to stop its models or set how long they stay loaded |
+| **🔑 Keys** | One card per provider, with its fields, a link to its console, and for OpenRouter a live credit bar. An endpoint you added also has a **Speech model** box, **↻ Load models** and, when its server supports it, a **GPU** row to stop its models or set how long they stay loaded, and **Models & mode** to choose its models (omnia-infer) |
 | **Native runtimes** | Optional engines that run on this computer: **omnia-infer (local)**, a language model, at the top; offline voices such as Piper and VietTTS; and the audio codec that lets cloze audio cut MP3 voices. Switch one on to install it; switch it off to remove it (omnia-infer has buttons instead, see below) |
 
 The usage table lists the defaults, every model a Smart Notes field is set to use, and anything
@@ -149,21 +149,24 @@ else that has been called, so a one-off test shows up too.
 - When a feature needs a runtime you have not installed, its message names this tab.
 - **omnia-infer (local)** has buttons instead of a switch: see the next section.
 
-## omnia-infer (local): a language model on this computer
+## omnia-infer (local): models on this computer
 
-**omnia-infer (local)** is the first row on **Native runtimes**. It runs a small language model on
-this computer, so the AI features can work without a cloud account or a key.
+**omnia-infer (local)** is the first row on **Native runtimes**. It runs language models and
+speech recognition on this computer, so the AI features can work without a cloud account or a key.
+It used to be called omnia-llm: an install from before is moved over by itself, with its models
+and its key (see the end of this section).
 
-1. Press **Install**. Nothing is asked: Omnia installs omnia-infer, picks the model it recommends
-   for this computer's memory, downloads that model (about 1.1 GB) and the engine that runs it,
-   makes a key, and starts it. The row shows each step with its progress. **Cancel** stops the
-   install and removes what it downloaded.
+1. Press **Install**. Nothing is asked and no model is downloaded: Omnia installs omnia-infer
+   (about 200 MB), makes a key, and starts it on the processor (CPU). The row shows each step with
+   its progress. **Cancel** stops the install and removes what it downloaded.
 2. When the row says **Running**, it shows the **Address** and the **API key**, each with
    **Copy**; the key stays hidden until you press **Show**. **🔑 Keys** now has an endpoint called
-   **omnia-infer (local)**.
-3. To use it, pick **omnia-infer (local)** as **Omnia’s default** on **Text**, or for one feature
-   under **Per feature**. Press **Run test** to try it: the first answer takes a few seconds while
-   the model loads.
+   **omnia-infer (local)**, with no model yet.
+3. Pick its models on that card: **🔑 Keys** → **omnia-infer (local)** → **Models & mode** (next
+   section). Only what you pick is downloaded.
+4. To use it, pick **omnia-infer (local)** as **Omnia’s default** on **Text** or **Speech
+   recognition**, or for one feature. Press **Run test** to try it: the first answer takes a few
+   seconds while the model loads.
 
 Other programs on this computer can use it too: copy the address and the key into them.
 
@@ -172,28 +175,52 @@ Other programs on this computer can use it too: copy the address and the key int
 | **Restart** | Starts it again, or starts it after a Stop |
 | **Stop** | Stops it and keeps it stopped, even after Anki restarts, until you press **Restart**. Meanwhile, a feature that uses it says "omnia-infer is stopped — press Restart" |
 | **New key** | Makes a new key. A program that used the old key needs the new one |
-| **Show log** | The last lines of its log, with the key hidden |
-| **Uninstall** | Removes omnia-infer, its engine and its model from this computer. The endpoint stays in **🔑 Keys** and says "not installed" until you install it again |
+| **Show log** | The last lines of its log and of the two models used last, with the key hidden |
+| **Uninstall** | Removes omnia-infer, its engines and its models from this computer. The endpoint stays in **🔑 Keys** and says "not installed" until you install it again |
 
 - Opening Settings never starts or stops it. Unless you pressed **Stop**, it starts in the
   background when Anki opens, and stops when Anki closes.
 - It listens on this computer only, and every request needs its key.
 
-### CPU or GPU
+### Models & mode: picking models, CPU or GPU
 
-omnia-infer starts on the processor (CPU), which works on every computer. To use the GPU, open
-**🔑 Keys** → the **omnia-infer (local)** card → the **Mode** line under **GPU**:
+An endpoint card for omnia-infer (this computer's, or one on a server) has a **Models & mode** line:
 
-- **CPU** or **GPU**. GPU is greyed out, with the reason, when this computer cannot use it: no GPU,
-  a driver that is missing or too old, an Intel Mac, and so on.
-- Under it are the models recommended for that mode, with their size and whether they are
-  downloaded already. Click one to switch: omnia-infer downloads what is missing, then restarts in
-  that mode. Follow it on **Native runtimes**.
-- If GPU mode does not start, the row on **Native runtimes** says why; pick a CPU model on the same
-  line to go back.
+- **Mode**: **CPU** or **GPU**. GPU is greyed out, with the reason, when the machine cannot use it
+  (no GPU, a driver missing or too old, an Intel Mac, and so on). On a Mac, speech recognition stays
+  on the CPU in GPU mode; the list says "runs on the CPU".
+- **Text model** and **Speech model**: what the machine can run in that mode, **Recommended** first,
+  then **Also runs here (slow, or may not fit)**. Each shows its size, whether it is downloaded, and
+  a warning such as "not recommended on CPU (slow)" or "may not fit". **(none)** serves no model of
+  that kind.
 
-On the card of an omnia-infer running on another machine, the **Mode** line only shows what that
-machine can run.
+Pick a model, or the other mode, and confirm. The server downloads what is missing and loads it;
+the line shows the step, the percent and the file, with **Cancel** while it downloads (nothing is
+changed then). When it is done, the card's **Text model** or **Speech model** box shows the model
+picked, and every feature using this endpoint uses it. **↻** asks the server again.
+
+- A speech model picked here appears under the endpoint in every speech-recognition choice:
+  **Speech recognition**'s default, its test playground, and Voice Answer's re-check
+  (**Remote** → **omnia-infer (local)** → the model).
+- If the server says the disk is full, it says how much it needs and how much is free.
+
+### An omnia-infer on another machine
+
+Add it as an endpoint on **🔑 Keys** with its address and a key. A key that may only use the server
+shows **Models & mode** read-only: "This key cannot change the server; paste an admin key". To
+change its models and mode from here, ask whoever runs it for an **admin key** and paste it into
+**Admin key (optional)**, then **Save**. Keep an admin key private: reach the server through
+Tailscale or an SSH tunnel, not a public address. A server that runs a config file written by hand
+shows its models read-only: they are changed in that file.
+
+### Moved from omnia-llm
+
+When Omnia opens after the update, an omnia-llm install you had running (or stopped) is moved to
+omnia-infer by itself: the row says **Installing…** with the step "Moving omnia-llm's files to
+omnia-infer". Its downloaded model, its key and its address are kept, and so is every choice that
+named it: the endpoint is now called **omnia-infer (local)**, and a choice that still says
+**omnia-llm (local)** reaches it. An omnia-llm install that never finished waits for you: press
+**Install**, and what it had downloaded is reused.
 
 ## When something looks wrong
 
@@ -207,8 +234,12 @@ machine can run.
 | "omnia-infer is stopped — press Restart …" | You pressed **Stop**. Press **Restart** on its row under **Native runtimes** |
 | "omnia-infer is not installed — install it …" | It was uninstalled. **Install** it again, or pick another provider |
 | "Uninstalled, but … in … could not be deleted: still in use" | Something still had them open when they were deleted (on Windows, usually the runtime's engine in the second after it stopped). Close Anki and delete the folder the message names, or install that runtime again (**Install** on the omnia-infer row, the switch on the others), which starts from a clean folder |
-| The omnia-infer row says **Failed** | **Show log** says why. On Windows, an antivirus may have blocked the engine: allow it, then press **Restart**. If it failed in GPU mode, pick a CPU model on its card in **🔑 Keys** |
-| The omnia-infer install stops with an error | The row names the step and the reason. Make sure the computer is online and has about 2 GB free, then press **Install** again |
+| The omnia-infer row says **Failed** | **Show log** says why. On Windows, an antivirus may have blocked the engine: allow it, then press **Restart**. If GPU mode stopped working, its card in **🔑 Keys** says so: pick **CPU** there |
+| The omnia-infer install stops with an error | The row names the step and omnia-infer's own reason. Make sure the computer is online and has about 1 GB free, then press **Install** again |
+| A feature using omnia-infer says no text (or speech) model is set up | No model is chosen yet: **🔑 Keys** → its card → **Models & mode** |
+| **Models & mode** says "omnia-infer is not running yet" | It starts with its first request; press **↻** to start it now. If you pressed **Stop**, press **Restart** first |
+| **Models & mode** is greyed out with "paste an admin key" | That key may use the server but not change it. Paste an admin key into **Admin key (optional)** and **Save** |
+| A model download fails or stops | The line says why (a full disk says how much it needs). Nothing was changed: pick the model again, or a smaller one |
 | Another program stopped working after **New key** | Give it the new key |
 | An install ends with an error | Make sure the computer is online, then switch it on again. If the error asks for a Python version, install that one from python.org first |
 | The usage table shows only the defaults | Nothing else has been used yet. Rows appear after the first call |

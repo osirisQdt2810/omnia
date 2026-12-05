@@ -26,8 +26,8 @@ và cho biết mỗi câu trả lời lấy từ hướng dẫn nào.
   Tiêu đề cửa sổ đổi thành *Omnia — Trợ lý*.
 - Trợ lý dùng một model ngôn ngữ, chọn theo thứ tự:
   1. model đã chọn cho **Trợ lý Omnia** trong *Cài đặt AI → Theo tính năng*;
-  2. **omnia-infer (chạy trên máy)**, nếu đã cài trong *Cài đặt AI → Runtime cục bộ* và bạn chưa
-     dừng nó;
+  2. **omnia-infer (chạy trên máy)**, nếu đã cài trong *Cài đặt AI → Runtime cục bộ*, đã chọn model
+     văn bản trên thẻ của nó trong *🔑 Key*, và bạn chưa dừng nó;
   3. model văn bản mặc định của Omnia, nếu đã có key;
   4. nếu không có, Trợ lý nhắc bạn thiết lập model, kèm nút mở *Cài đặt AI*.
 - Câu hỏi bằng giọng nói dùng nhận dạng giọng nói đã chọn cho **Trợ lý Omnia** trong *Theo tính
@@ -83,7 +83,7 @@ mở hướng dẫn Memory Stages ở tab *Lưu ý*, đúng phần nói về Aut
 
 | Bạn thấy | Nên làm |
 |---|---|
-| *Hãy thiết lập một model trong Cài đặt AI* | Chưa có model nào trả lời được. Bấm **Mở Cài đặt AI** rồi cài **omnia-infer (chạy trên máy)** trong Runtime cục bộ, hoặc thêm key của một nhà cung cấp và chọn nó. |
+| *Hãy thiết lập một model trong Cài đặt AI* | Chưa có model nào trả lời được. Bấm **Mở Cài đặt AI**, cài **omnia-infer (chạy trên máy)** trong Runtime cục bộ rồi chọn model văn bản cho nó trên thẻ của nó trong **🔑 Key** (**Model & chế độ**), hoặc thêm key của một nhà cung cấp và chọn nó. |
 | *omnia-infer đang dừng — hãy bấm Khởi động lại* | Bạn đã dừng model chạy trên máy. Bấm **Khởi động lại** ở dòng của nó trong *Cài đặt AI → Runtime cục bộ*, hoặc chọn model khác cho Trợ lý trong *Theo tính năng*. |
 | *Không kết nối được tới model* | Nhà cung cấp không trả lời (mất mạng, key hết hạn, server bận). Các phần Trợ lý tìm được hiện bên dưới; hãy thử lại sau. |
 | *Mình chỉ giúp được về Omnia và Anki* cho một câu hỏi thật về Omnia | Nêu tên tính năng trong câu hỏi ("trong Auto Flip, …"), hoặc hỏi đầy đủ hơn một chút. |

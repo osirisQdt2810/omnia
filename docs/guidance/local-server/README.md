@@ -1,8 +1,8 @@
 # Self-hosted models
 
-Omnia can write and illustrate your cards with models running on a machine you control (a GPU
-server, or your own Mac or PC) instead of a paid API. To Omnia, such a server is one more
-endpoint: an address, a token, and the models it lists.
+Omnia can write and illustrate your cards, and recognise speech, with models running on a machine
+you control (a GPU server, or your own Mac or PC) instead of a paid API. To Omnia, such a server is
+one more endpoint: an address, a token, and the models it lists.
 
 ## How it works
 
@@ -25,9 +25,9 @@ flowchart LR
 
 Omnia can install a ready-made server, omnia-infer, on the computer that runs Anki, start it, give
 it a key and add its endpoint for you: **AI settings → Native runtimes → omnia-infer (local) →
-Install**. It runs a small model on the processor (or the GPU, if you choose it), needs no cloud
-account, and stops when Anki closes. See [AI settings](../ai-settings/README.md) for its buttons
-and for switching between CPU and GPU.
+Install**. The install downloads no model: you pick its text and speech models, and CPU or GPU, on
+its card in **🔑 Keys** (**Models & mode**), and only what you pick is downloaded. It needs no cloud
+account, and stops when Anki closes. See [AI settings](../ai-settings/README.md) for its buttons.
 
 The rest of this page is about a server you run yourself, on this computer or another one.
 
@@ -40,9 +40,9 @@ You need two things from whoever runs the server: its **address**, ending in `/v
    [AI settings](../ai-settings/README.md)).
 2. Type a name for the endpoint (for example `my-gpu-box`) and press **Add endpoint**.
 3. On its card, fill in **Base URL** (the address) and **API key** (the token).
-4. Press **↻ Load models**. The **Text model** and **Image model** boxes now offer the models
-   the server lists; pick one for each. Leave **Image model** empty if the server has none.
-   Press **Save**.
+4. Press **↻ Load models**. The **Text model**, **Image model** and **Speech model** boxes now
+   offer the models the server lists; pick one for each. Leave a box empty if the server has no
+   model of that kind. Press **Save**.
 5. Open the **Text** tab next to **🔑 Keys** (or **Image**), set **Default model** to your
    endpoint and its model, type a prompt under **Test playground** and press **Run test**. An
    answer means it works.
@@ -67,10 +67,24 @@ Below the model boxes, the **GPU** row talks to the server itself:
 These need a server that supports them; omnia-infer does. With any other server the row says it
 does not support remote GPU control, and everything else on the card works as before.
 
-An omnia-infer of version 0.3 or later also says what its machine can run: a **Mode** line shows
-CPU and GPU (GPU greyed out, with the reason, where it cannot run) and the models recommended for
-each. For a server on another machine this is for reading only; switching the mode is done on
-the machine that runs it.
+### Choose an omnia-infer server's models and mode
+
+An omnia-infer server also says what its machine can run. Its card shows **Models & mode**: CPU and
+GPU (GPU greyed out, with the reason, where it cannot run), and a **Text model** and a **Speech
+model** list for the mode, recommended models first, each with its size and whether it is
+downloaded.
+
+- With the server's ordinary token, the line is for reading only and says "This key cannot change
+  the server; paste an admin key".
+- To change the server from Omnia, ask whoever runs it for an **admin token**, paste it into
+  **Admin key (optional)** on the card and press **Save**. A pick then makes the server download
+  and load the model, with the progress and **Cancel** shown on the card; the card's model boxes
+  follow.
+- An admin token can change what everyone using the server gets. Keep it private, and reach the
+  server through Tailscale or an SSH tunnel rather than a public address.
+- A server started from a config file written by hand shows its models read-only: "This server
+  runs a hand-written config"; they are changed in that file.
+- An omnia-infer older than 0.4 shows the line for reading only.
 
 ## Coming from the single Self-hosted card
 
@@ -97,7 +111,7 @@ the guide for the machine it will run on:
 
 | Machine | Guide | What you get |
 |---|---|---|
-| This computer, installed from Omnia | [AI settings](../ai-settings/README.md) | A small text model, on the CPU or the GPU |
+| This computer, installed from Omnia | [AI settings](../ai-settings/README.md) | The text and speech models you pick, on the CPU or the GPU |
 | Mac with Apple Silicon | [Mac](https://github.com/osirisQdt2810/omnia-infer/blob/main/docs/guidance/apple.md) | A small text model |
 | Linux with an NVIDIA GPU | [NVIDIA](https://github.com/osirisQdt2810/omnia-infer/blob/main/docs/guidance/nvidia.md) | A text model and an image model sharing one 24 GB GPU |
 | Linux with an AMD GPU | [AMD](https://github.com/osirisQdt2810/omnia-infer/blob/main/docs/guidance/rocm.md) | Preview, not yet tried on AMD hardware |
@@ -136,3 +150,5 @@ the token and the model names.
 | The first answer takes a minute or two | The model was not running and is starting; the next answers are fast |
 | **↻ Load models** says it could not load | Check the Base URL and the token. You can still type a model name into the box |
 | An image field fails but text works | The endpoint has no image model: pick one under **Image model**, or use another provider for images |
+| *no text model is set up on this server yet* (501) | The server has no model of that kind chosen. On an omnia-infer, pick one under **Models & mode** (with an admin key), or ask whoever runs it |
+| **Models & mode** says "paste an admin key" | The token may use the server but not change it; see "Choose an omnia-infer server's models and mode" |
