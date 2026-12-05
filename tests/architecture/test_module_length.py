@@ -28,10 +28,8 @@ LONG_MODULES = {
     "gui/smart_notes/dialogs/controllers/config.py": 722,
     "plugins/smart_notes/config.py": 699,
     "core/providers/hub.py": 660,
-    "gui/settings/form/config_panel.py": 631,
     "plugins/reviewing/voice_answer/services/controller.py": 626,
     "core/providers/tts/local/kokoro_server.py": 617,
-    "plugins/reviewing/word_mastery/domain/overlay/quiz.py": 610,
 }
 
 #: Modules that hold words rather than logic, exempt from the limit.
