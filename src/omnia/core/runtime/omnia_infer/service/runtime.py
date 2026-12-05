@@ -27,9 +27,11 @@ key and port are kept (:class:`~.tools.LegacyOmniaLlmMigration`).
 
 **Threads.** Every operation but :meth:`status`, :meth:`cancel` and :meth:`endpoint` blocks for
 as long as it takes (an install downloads a Python and a package), so callers run them off the Qt thread
-(:func:`in_background`). Two locks: ``_state_lock`` guards the state machine and is held only for
-an instant, so :meth:`status` never waits; ``_op_lock`` serialises everything that touches the
-process or the home, so a request's start waits for an install's start instead of racing it.
+(:func:`in_background`). Two locks: the :class:`~.row_state.SetupTracker`'s guards the state
+machine and is held only for an instant, so :meth:`status` never waits; ``_op_lock`` serialises
+everything that touches the process or the home, so a request's start waits for an install's
+start instead of racing it. Whether a port's gateway is ours is the
+:class:`~.gateway_probe.GatewayProbe`'s question.
 
 **The key.** Generated here (``secrets.token_urlsafe``), handed to omnia-infer on stdin only, and
 stored only in the secrets store, as the registered endpoint's key. It is never logged, never
@@ -44,11 +46,9 @@ import platform
 import secrets
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from omnia.core.i18n import Text, text_of, tr
+from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.network.pinned_download import DownloadCancelledError
@@ -60,6 +60,14 @@ from omnia.core.runtime.native_runtime import (
     default_manager,
 )
 from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
+from omnia.core.runtime.omnia_infer.service.gateway_probe import GatewayProbe
+from omnia.core.runtime.omnia_infer.service.logs import RuntimeLogs
+from omnia.core.runtime.omnia_infer.service.row_state import (
+    BUSY,
+    RuntimeStatus,
+    SetupTracker,
+    resolved_state,
+)
 from omnia.core.runtime.omnia_infer.settings import (
     RUNNING,
     STOPPED,
@@ -68,14 +76,11 @@ from omnia.core.runtime.omnia_infer.settings import (
 )
 from omnia.core.runtime.omnia_infer.setup_state import (
     NO_TEXT,
-    Failure,
     InvalidTransition,
-    OmniaInferSetup,
     SetupState,
 )
-from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, NAME, SPEC
+from omnia.core.runtime.omnia_infer.spec import SPEC
 from omnia.core.runtime.omnia_infer.tools import (
-    STEP_LABELS,
     InitReport,
     InstallCancelledError,
     InstallProgress,
@@ -85,8 +90,6 @@ from omnia.core.runtime.omnia_infer.tools import (
     OmniaInferCli,
     OmniaInferInstaller,
 )
-from omnia.core.runtime.runtime_log import RuntimeLog
-from omnia.core.runtime.wakers import register_runtime_waker
 
 if TYPE_CHECKING:
     from omnia.core.config.repository import ConfigRepository
@@ -102,10 +105,6 @@ STOPPED_MESSAGE = Text(
 NOT_INSTALLED_MESSAGE = Text(
     "omnia-infer is not installed — install it in AI settings → Native runtimes.",
     "omnia-infer chưa được cài — hãy cài trong Cài đặt AI → Runtime cục bộ.",
-)
-_CRASHED = Text(
-    "omnia-infer stopped unexpectedly. Show log says why; Restart starts it again.",
-    "omnia-infer đã dừng bất ngờ. Xem log để biết lý do; bấm Khởi động lại để chạy lại.",
 )
 _UNSAVED = Text(
     "Done, but the setting could not be saved ({error}): it may come back when Anki opens.",
@@ -131,69 +130,6 @@ _NOT_ANSWERING = Text(
     "omnia-infer started but does not answer with its key. Show log says why.",
     "omnia-infer đã khởi động nhưng không trả lời với key của nó. Xem log để biết lý do.",
 )
-_UNEXPECTED = Text(
-    "Something unexpected went wrong — see the Omnia log.",
-    "Đã có lỗi ngoài dự kiến — xem log của Omnia.",
-)
-
-#: States in which an operation is in flight: :meth:`status` reports them as they are.
-_BUSY = frozenset(
-    {
-        SetupState.INSTALLING,
-        SetupState.STARTING,
-        SetupState.STOPPING,
-        SetupState.RESTARTING,
-        SetupState.UNINSTALLING,
-    }
-)
-
-_OURS, _UNAUTHORIZED, _OTHER = "ours", "unauthorized", "other"
-
-
-@dataclass(frozen=True)
-class RuntimeStatus:
-    """What the row shows. ``address`` and ``key`` are filled only while RUNNING."""
-
-    state: SetupState
-    allowed: frozenset[str]
-    desired: str
-    port: int
-    failure: Failure | None = None
-    notice: Text = NO_TEXT
-    progress: InstallProgress | None = None
-    address: str = ""
-    key: str = ""
-    platform: str = ""
-
-    def payload(self) -> dict[str, Any]:
-        """The page's view of it, every word in Omnia's current language."""
-        progress = None
-        if self.progress is not None:
-            progress = {
-                "step": self.progress.step,
-                "label": tr(STEP_LABELS.get(self.progress.step, self.progress.step)),
-                "percent": self.progress.percent,
-                "detail": tr(self.progress.detail),
-            }
-        failure = None
-        if self.failure is not None:
-            failure = {
-                "phase": self.failure.phase,
-                "step": tr(STEP_LABELS.get(self.failure.step, self.failure.step)),
-                "reason": tr(self.failure.reason),
-            }
-        return {
-            "state": self.state.value,
-            "allowed": sorted(self.allowed),
-            "desired": self.desired,
-            "port": self.port,
-            "address": self.address,
-            "key": self.key,
-            "platform": self.platform,
-            "progress": progress,
-            "failure": failure,
-            "notice": tr(self.notice),
-        }
 
 
 class OmniaInferRuntime:
@@ -233,10 +169,13 @@ class OmniaInferRuntime:
         self._leftover_override = leftover
         self._migration_override = migration
         self._new_token = new_token or (lambda: secrets.token_urlsafe(32))
-        self._state_lock = threading.Lock()
+        # The state machine and its lock (held only for an instant, so status() never waits),
+        # and the lock that serialises everything touching the process or the home.
+        self._state = SetupTracker(self._fresh_state)
         self._op_lock = threading.Lock()
-        self._setup: OmniaInferSetup | None = None
-        self._progress: InstallProgress | None = None
+        self._probe = GatewayProbe(
+            self._http, lambda token: self._installer.replace_token(token)
+        )
         self._cancel = threading.Event()
         # A key adopted by omnia-infer but not yet in the secrets store: the start that would have
         # registered it failed. Kept for this session only, so a retry does not rotate the key.
@@ -282,11 +221,11 @@ class OmniaInferRuntime:
         """The row's state, read-only: never starts, stops or restarts anything."""
         choice = self._settings().read()
         listening = self._listening(choice.port)
-        with self._state_lock:
-            setup = self._reconciled(choice, listening)
+        with self._state.lock:
+            setup = self._state.reconciled(choice.desired, self._installed, listening)
             state = setup.state()
             failure, notice, allowed = setup.failure, setup.notice, setup.allowed()
-            progress = self._progress if state in _BUSY else None
+            progress = self._state.progress if state in BUSY else None
         running = state is SetupState.RUNNING
         return RuntimeStatus(
             state=state,
@@ -296,7 +235,7 @@ class OmniaInferRuntime:
             failure=failure,
             notice=notice,
             progress=progress,
-            address=self._address(choice.port) if running else "",
+            address=self._probe.address(choice.port) if running else "",
             key=self._link().token() if running else "",
             platform=f"{platform.system()} {platform.machine()}".strip(),
         )
@@ -312,25 +251,7 @@ class OmniaInferRuntime:
         """The last lines of the gateway's log and of the two models logged last, the key
         masked in all of them."""
         keys = [self._link().token(), self._pending_token]
-        parts: list[str] = []
-        gateway = self._manager.log(SPEC)
-        if gateway is not None:
-            parts.append(f"== gateway ==\n{gateway.tail(max_lines, secrets=keys)}")
-        for log in self._model_logs(2):
-            parts.append(
-                f"== {log.stem} ==\n{RuntimeLog(log).tail(max_lines, secrets=keys)}"
-            )
-        return "\n\n".join(parts)
-
-    def _model_logs(self, count: int) -> list[Path]:
-        """The ``count`` most recently written model logs (``home/state/logs/*.log``)."""
-        folder = self._manager.home_dir(SPEC) / "state" / "logs"
-        try:
-            logs = [path for path in folder.glob("*.log") if path.is_file()]
-            logs.sort(key=lambda path: path.stat().st_mtime, reverse=True)
-        except OSError:
-            return []
-        return logs[:count]
+        return RuntimeLogs(self._manager).text(max_lines, secrets=keys)
 
     # --- the learner's actions ----------------------------------------------------------
     def install(self, *, serve: bool = True) -> RuntimeStatus:
@@ -422,8 +343,8 @@ class OmniaInferRuntime:
 
     def cancel(self) -> None:
         """Ask a running install to stop; it removes what it fetched and returns."""
-        with self._state_lock:
-            if "cancel" not in self._ensure_setup().allowed():
+        with self._state.lock:
+            if "cancel" not in self._state.ensure().allowed():
                 raise InvalidTransition("there is no install to cancel")
         self._cancel.set()
 
@@ -457,14 +378,14 @@ class OmniaInferRuntime:
             InvalidTransition: The gateway is not running.
             ProviderError: omnia-infer refused the new key.
         """
-        with self._state_lock:
-            if "new_key" not in self._ensure_setup().allowed():
+        with self._state.lock:
+            if "new_key" not in self._state.ensure().allowed():
                 raise InvalidTransition("a new key needs a running omnia-infer")
         with self._op_lock:
             token = self._new_token()
             self._installer.replace_token(token)
             choice = self._settings().read()
-            self._link().link(base_url=self._address(choice.port), token=token)
+            self._link().link(base_url=self._probe.address(choice.port), token=token)
             self._pending_token = ""
         return self.status()
 
@@ -524,8 +445,8 @@ class OmniaInferRuntime:
             self._require_wakeable(choice)
             if self._listening(choice.port):
                 return
-            with self._state_lock:
-                setup = self._reconciled(choice, False)
+            with self._state.lock:
+                setup = self._state.reconciled(choice.desired, self._installed, False)
                 if setup.state() is SetupState.STOPPED:
                     raise ProviderError(STOPPED_MESSAGE)
                 if not setup.can("wake"):
@@ -537,8 +458,8 @@ class OmniaInferRuntime:
                     )
                 setup.apply("wake")
             if not self._start_locked():
-                with self._state_lock:
-                    failure = self._ensure_setup().failure
+                with self._state.lock:
+                    failure = self._state.ensure().failure
                 raise ProviderError(failure.reason if failure else _NOT_ANSWERING)
 
     def needs_move(self) -> bool:
@@ -599,7 +520,7 @@ class OmniaInferRuntime:
             self._pending_token = token
         if self._listening(port):
             # Another Anki's gateway, or one this Anki lost track of: same home, same key.
-            if self._answers(port, token):
+            if self._probe.answers(port, token):
                 self._register(port, token)
                 return
             # Something else holds the port: this machine's gateway moves to a free one.
@@ -610,42 +531,13 @@ class OmniaInferRuntime:
             # An engine we may not stop holds its port: init hands the engine a new one.
             self._installer.reinit(port=port)
         self._manager.ensure_running(SPEC, port=port)
-        if not self._answers(port, token):
+        if not self._probe.answers(port, token):
             raise ProviderError(_NOT_ANSWERING)
         self._register(port, token)
 
-    def _answers(self, port: int, token: str) -> bool:
-        """Whether the gateway on ``port`` is omnia-infer and takes ``token``.
-
-        A 401 means it does not hold our key (a home re-created, a key revoked by hand): the
-        key is adopted again and asked once more. Two failed attempts at most, far below
-        omnia-infer's lockout of ten.
-        """
-        verdict = self._health(port, token)
-        if verdict == _UNAUTHORIZED:
-            self._installer.replace_token(token)
-            verdict = self._health(port, token)
-        return verdict == _OURS
-
-    def _health(self, port: int, token: str) -> str:
-        root = f"http://{SPEC.host}:{port}"
-        try:
-            health = self._http.get_json(f"{root}/health")
-        except ProviderError:
-            return _OTHER
-        if not isinstance(health, dict) or health.get("ok") is not True:
-            return _OTHER
-        try:
-            self._http.get_json(
-                f"{root}/v1/models", headers={"Authorization": f"Bearer {token}"}
-            )
-        except ProviderError as exc:
-            return _UNAUTHORIZED if exc.status_code == 401 else _OTHER
-        return _OURS
-
     def _register(self, port: int, token: str) -> None:
         # The models stay as they are: they are the learner's choice, made in Keys.
-        self._link().link(base_url=self._address(port), token=token)
+        self._link().link(base_url=self._probe.address(port), token=token)
         self._pending_token = ""
 
     def _installed(self) -> bool:
@@ -668,79 +560,24 @@ class OmniaInferRuntime:
     def _listening(self, port: int) -> bool:
         return self._ports.listening(port)
 
-    @staticmethod
-    def _address(port: int) -> str:
-        return f"http://{SPEC.host}:{port}/v1"
-
     def _apply(self, event: str, **detail: Any) -> SetupState:
-        with self._state_lock:
-            return self._ensure_setup().apply(event, **detail)
+        return self._state.apply(event, **detail)
 
     def _fail(self, event: str, step: str, exc: Exception) -> None:
-        self._apply(event, step=step, reason=self._reason_of(exc))
-
-    @staticmethod
-    def _reason_of(exc: Exception) -> Text:
-        if isinstance(exc, ProviderError):
-            reason = text_of(exc)
-            if isinstance(reason, Text):
-                return reason
-            # omnia-infer's or the manager's own words, passed on as they are.
-            return Text(reason, reason)  # i18n: keep
-        _logger.exception("omnia_infer: unexpected failure")
-        return _UNEXPECTED
+        self._state.fail(event, step, exc)
 
     def _set_progress(self, progress: InstallProgress | None) -> None:
-        with self._state_lock:
-            self._progress = progress
+        self._state.set_progress(progress)
 
     def _step(self) -> str:
-        with self._state_lock:
-            return self._progress.step if self._progress else ""
+        return self._state.step()
 
-    def _ensure_setup(self) -> OmniaInferSetup:
-        """The state machine, resolved from disk the first time (``_state_lock`` held)."""
-        if self._setup is None:
-            choice = self._settings().read()
-            self._setup = OmniaInferSetup(
-                self._resolved(choice, self._listening(choice.port))
-            )
-        return self._setup
-
-    def _reconciled(self, choice: OmniaInferChoice, listening: bool) -> OmniaInferSetup:
-        """The state machine, brought in line with what is on disk and on the port.
-
-        Read-only towards the process: a gateway that died is recorded as crashed, one another
-        Anki started is recorded as running, and nothing is started or stopped.
-        """
-        if self._setup is None:
-            self._setup = OmniaInferSetup(self._resolved(choice, listening))
-            return self._setup
-        setup = self._setup
-        state = setup.state()
-        if state in _BUSY:
-            return setup
-        installed = bool(choice.desired) and self._installed()
-        failed_install = setup.failure is not None and setup.failure.phase == "install"
-        if (installed and state is SetupState.NOT_INSTALLED) or (
-            not installed
-            and state is not SetupState.NOT_INSTALLED
-            and not failed_install
-        ):
-            self._setup = OmniaInferSetup(self._resolved(choice, listening))
-        elif state is SetupState.RUNNING and not listening:
-            setup.apply("crashed", step="run", reason=_CRASHED)
-        elif listening and setup.can("found_running"):
-            setup.apply("found_running")
-        return self._setup
-
-    def _resolved(self, choice: OmniaInferChoice, listening: bool) -> SetupState:
-        """The state a fresh Anki finds the runtime in."""
-        if not choice.desired or not self._installed():
-            return SetupState.NOT_INSTALLED
-        if choice.desired == STOPPED:
-            return SetupState.STOPPED
-        return SetupState.RUNNING if listening else SetupState.IDLE
+    def _fresh_state(self) -> SetupState:
+        """The state a fresh Anki finds the runtime in (the tracker's first read)."""
+        choice = self._settings().read()
+        return resolved_state(
+            choice.desired, self._installed, self._listening(choice.port)
+        )
 
 
 def in_background(action: Callable[[], object], name: str) -> threading.Thread:
@@ -752,47 +589,3 @@ def in_background(action: Callable[[], object], name: str) -> threading.Thread:
     thread = threading.Thread(target=action, name=name, daemon=True)
     thread.start()
     return thread
-
-
-_runtime: OmniaInferRuntime | None = None
-_runtime_guard = threading.Lock()
-
-
-def default_runtime(repo: ConfigRepository) -> OmniaInferRuntime:
-    """The process-wide runtime, bound to ``repo`` (the open profile's repository).
-
-    One per process for the same reason as ``default_manager``: two would each own a state
-    machine and an op lock, and an install in one would be invisible to a request's start in
-    the other.
-    """
-    global _runtime
-    with _runtime_guard:
-        if _runtime is None:
-            _runtime = OmniaInferRuntime(repo)
-        else:
-            _runtime.bind(repo)
-        return _runtime
-
-
-def activate(repo: ConfigRepository) -> OmniaInferRuntime:
-    """At profile open: bind the runtime, make it the endpoint's waker, start it if meant to.
-
-    The waker answers for both runtime names, so an endpoint omnia-llm 0.3 registered wakes the
-    gateway before it is relinked. An omnia-llm install the learner kept is moved over in the
-    background (then started, if it was running); otherwise the runtime resumes as left.
-    """
-    runtime = default_runtime(repo)
-    register_runtime_waker(NAME, runtime)
-    register_runtime_waker(LEGACY_NAME, runtime)
-    try:
-        OmniaInferEndpointLink(repo).migrate()
-    # Boundary: profile open must go on; the endpoint is relinked at the next start anyway.
-    except Exception:
-        _logger.exception(
-            "omnia_infer: could not bring omnia-llm's endpoint up to date"
-        )
-    if runtime.needs_move():
-        in_background(runtime.migrate, "omnia-infer move")
-    else:
-        runtime.resume()
-    return runtime

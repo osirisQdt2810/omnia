@@ -25,6 +25,8 @@ from omnia.core.runtime.omnia_infer.service import (
     STOPPED_MESSAGE,
     OmniaInferRuntime,
 )
+from omnia.core.runtime.omnia_infer.service import activation as activation_module
+from omnia.core.runtime.omnia_infer.service import runtime as runtime_module
 from omnia.core.runtime.omnia_infer.settings import OmniaInferSettings
 from omnia.core.runtime.omnia_infer.setup_state import InvalidTransition, SetupState
 from omnia.core.runtime.omnia_infer.tools.cli import InitReport, InstallCancelledError
@@ -424,7 +426,7 @@ class TestWaking:
             threads.append(thread)
             return thread
 
-        monkeypatch.setattr(service_module, "in_background", recording)
+        monkeypatch.setattr(runtime_module, "in_background", recording)
         fresh = world.runtime()
 
         fresh.resume()
@@ -439,7 +441,7 @@ class TestWaking:
     ):
         running.stop()
         monkeypatch.setattr(
-            service_module,
+            runtime_module,
             "in_background",
             lambda *_a: pytest.fail("nothing may start"),
         )
@@ -455,7 +457,7 @@ class TestWaking:
     def test_activate_makes_the_runtime_the_waker_of_both_names(
         self, world, monkeypatch
     ):
-        monkeypatch.setattr(service_module, "_runtime", world.runtime())
+        monkeypatch.setattr(activation_module, "_runtime", world.runtime())
         try:
             runtime = service_module.activate(world.repo)
 
@@ -659,8 +661,8 @@ class TestTheMoveFromOmniaLlm:
     ):
         legacy.repo.update_section("omnia_llm", {"desired": "running"})
         runtime = legacy.runtime()
-        monkeypatch.setattr(service_module, "_runtime", runtime)
-        monkeypatch.setattr(service_module, "in_background", lambda f, _n: f())
+        monkeypatch.setattr(activation_module, "_runtime", runtime)
+        monkeypatch.setattr(runtime_module, "in_background", lambda f, _n: f())
         try:
             service_module.activate(legacy.repo)
         finally:
@@ -686,7 +688,7 @@ class TestTheMoveFromOmniaLlm:
         # No desired at all: omnia-llm 0.3.1 failed before it finished.
         runtime = legacy.runtime()
         monkeypatch.setattr(
-            service_module,
+            runtime_module,
             "in_background",
             lambda *_a: pytest.fail("nothing may start"),
         )
@@ -709,7 +711,7 @@ class TestTheMoveFromOmniaLlm:
         self, legacy, monkeypatch
     ):
         legacy.migration.legacy = False
-        monkeypatch.setattr(service_module, "_runtime", legacy.runtime())
+        monkeypatch.setattr(activation_module, "_runtime", legacy.runtime())
         try:
             service_module.activate(legacy.repo)
         finally:
