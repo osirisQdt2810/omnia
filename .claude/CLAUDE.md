@@ -56,7 +56,7 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 │   ├── guides/             # guides read purely (GuideCatalog, GuideSections) — one ## splitter for reader + indexer
 │   ├── assistant/          # the Omnia Assistant's logic: knowledge, retrieval, guard, prompting, chooser, service (ADR-047)
 │   ├── speech_input/       # one spoken turn → text: VAD, listener, SpokenTurn (ADR-055)
-│   ├── runtime/omnia_llm/  # the managed local model runtime, omnia-infer (ADR-049)
+│   ├── runtime/omnia_infer/  # the managed local omnia-infer runtime (ADR-049, ADR-061)
 │   ├── reviewer/
 │   │   ├── ease_pipeline.py   # ONE wrap of Reviewer._answerCard; ordered ease transformers
 │   │   └── web_injector.py    # inject JS/CSS into the reviewer webview; route pycmd messages
