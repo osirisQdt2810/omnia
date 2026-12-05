@@ -1,4 +1,4 @@
-"""Which features do AI work, of which kinds — what Settings → Per feature lists (ADR-034)."""
+"""Which features do AI work, of which kinds, and where each model sits on its form (ADR-034)."""
 
 from __future__ import annotations
 
@@ -25,3 +25,18 @@ class TestDeclaredAiNeeds:
         for cls in FEATURE_REGISTRY.values():
             for need in cls.ai_needs:
                 assert isinstance(need.purpose, Text) and need.purpose.vi, cls.id
+
+    def test_each_need_on_a_settings_form_is_placed_beside_a_field_it_has(self):
+        # A key spelt wrong would drop the model row to the end of the form, away from the
+        # setting that uses it; a `requires` that is not a switch would never hide it.
+        for cls in FEATURE_REGISTRY.values():
+            plugin = cls()
+            if not cls.ai_needs or plugin.has_custom_config_dialog():
+                continue
+            fields = {field.key: field for field in plugin.config_schema()}
+            for need in cls.ai_needs:
+                assert need.after or need.requires, (cls.id, need.kind)
+                if need.after:
+                    assert need.after in fields, (cls.id, need.after)
+                if need.requires:
+                    assert fields[need.requires].kind == "bool", (cls.id, need.requires)

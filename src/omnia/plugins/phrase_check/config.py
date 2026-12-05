@@ -3,8 +3,8 @@
 Deliberately small. Almost everything about a correction is decided by the phrase and the register
 the user picked at the moment they asked; what is left here is what they would not want to answer
 twice — which language the phrase is corrected into, and which language the explanations come
-back in. Which model to spend is chosen in its pane's Model section, as every AI feature's
-is; ``model`` stays only for older builds.
+back in. Which model to spend is chosen in its pane's "Model" row, as every AI feature's is
+(``AINeed``, stored in ``[ai_presets]``); ``model`` stays only for older builds.
 """
 
 from __future__ import annotations
@@ -183,7 +183,7 @@ class PhraseCheckSettings(PersistedModel):
         ),
     )
     # Kept for older builds and read as the first text choice (ADR-024/034); the form no longer
-    # offers it — Phrase Check's model is chosen in its pane's Model section.
+    # offers it — Phrase Check's model is chosen in its pane's "Model" row.
     model: str = Field(
         default="",
         title=Text("Model", "Model"),

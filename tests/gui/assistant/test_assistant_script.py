@@ -461,7 +461,9 @@ class TestTheOtherControls:
             "fire(modelsButton, 'click');"
             "out.push([ops(), modelBox.hidden, modelBox.querySelectorAll('.omnia-fm').length]);"
             "calls.length = 0;"
-            "const sel = modelBox.querySelector('select'); sel.value = 'remote';"
+            "const sel = modelBox.querySelector('select');"
+            "sel.value = sel.querySelectorAll('option').filter(function (o) {"
+            "  return o.textContent === 'remote::gemini'; })[0].value;"
             "fire(sel, 'change'); out.push(calls.map(function (c) { return [c.op, c.data]; }));",
         )
 

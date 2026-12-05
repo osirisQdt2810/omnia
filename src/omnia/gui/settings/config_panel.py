@@ -95,6 +95,9 @@ CONTROLS = (
     "fields_picker",
     "note_type_map",
     "model_source",
+    # A feature's own model for one kind of AI work, placed among its rows by
+    # ``FeatureModels.place`` (never from a field: it is stored in ``[ai_presets]``).
+    "ai_model",
 )
 
 logger = get_logger()

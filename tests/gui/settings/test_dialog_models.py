@@ -1,8 +1,8 @@
-"""A feature's own Model section in its pane of the settings window (ADR-034).
+"""A feature's own model choices in its pane of the settings window (ADR-034).
 
-The pane of a feature that does AI work carries its Model section (``aiModels``) beside its form,
-and ``save-ai-choice`` stores one choice in ``[ai_presets]``, the keys the AI settings' Per
-feature tab wrote before the choice moved here. No Qt: the dialog is built with ``__new__`` over
+The form of a feature that does AI work carries one model row per declared need, among its own
+rows (no section of its own), and ``save-ai-choice`` stores one choice in ``[ai_presets]``, the
+keys the AI settings' Per feature tab wrote before the choice moved here. No Qt: the dialog is built with ``__new__`` over
 a stand-in manager and a real config repository, so what is written is read back from the files.
 """
 
@@ -58,16 +58,27 @@ def dialog(repo, monkeypatch):
 
 
 class TestTheFeaturesPane:
-    def test_a_feature_that_does_ai_work_carries_its_model_section(self, dialog):
+    def test_a_feature_that_does_ai_work_carries_its_model_row_in_its_form(
+        self, dialog
+    ):
         payload = dialog._panel_payload(dialog._plugin("phrase_check"))
 
-        models = payload["aiModels"]
-        assert models["owner"] == "phrase_check"
-        assert [need["kind"] for need in models["needs"]] == ["text"]
-        assert "model" not in [field["key"] for field in payload["fields"]]
+        keys = [field["key"] for field in payload["fields"]]
+        (row,) = [f for f in payload["fields"] if f["control"] == "ai_model"]
+        assert (row["owner"], row["kind"], row["label"]) == (
+            "phrase_check",
+            "text",
+            "Model",
+        )
+        # After the language the reasons are written in, as Phrase Check declares.
+        assert keys[keys.index("language") + 1] == "ai_presets.text"
+        assert "model" not in keys
+        assert "aiModels" not in payload
 
     def test_a_feature_without_ai_work_has_none(self, dialog):
-        assert "aiModels" not in dialog._panel_payload(dialog._plugin("auto_flip"))
+        payload = dialog._panel_payload(dialog._plugin("auto_flip"))
+
+        assert "ai_model" not in [field["control"] for field in payload["fields"]]
 
 
 class TestSavingAChoice:

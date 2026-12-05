@@ -1,4 +1,4 @@
-"""The Model section of an AI feature's pane: which model it uses for each kind of AI work.
+"""An AI feature's model choices in its own pane: which model it uses for each kind of AI work.
 
 A feature declares the AI work it does (``FeaturePlugin.ai_needs``; the Assistant, which is no
 plugin, in ``OMNIA_AI_CONSUMERS``), and its own pane shows one model choice per declared kind, in
@@ -7,9 +7,17 @@ choice is stored where it always was: ``[ai_presets].<owner>.<kind>`` = ``{provi
 (ADR-034, ADR-048), the blank pair being Omnia's default; nothing about the storage changed when
 the choice moved from AI settings into each pane.
 
-One payload, three pages: the settings form of a feature (Voice Answer, Phrase Check), Smart
-Notes' page and the Assistant's pane all draw :meth:`FeatureModels.payload` with
-``gui/web/feature-models.js`` and send one choice back to :meth:`FeatureModels.save`.
+Two shapes, one save:
+
+* On a feature's settings form (Voice Answer, Phrase Check) each choice is a row of the form,
+  beside the setting that uses it (:meth:`FeatureModels.place`, from ``AINeed.after`` /
+  ``requires``): the dependent row of a switch, shown only while it is on, or a row in the
+  group of the field it follows. There is no section of its own, which repeated what the
+  form's own rows already said.
+* Smart Notes' page and the Assistant's pane, which draw themselves, show
+  :meth:`FeatureModels.payload` with ``gui/web/feature-models.js``.
+
+Both send one choice back to :meth:`FeatureModels.save`.
 
 Pure until it reads: importing it touches no settings and no ``aqt``.
 """
@@ -19,7 +27,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.ai_presets import AIChoice, AIConsumer, AINeed
+from omnia.core.ai_presets import AI_PRESETS_SECTION, AIChoice, AIConsumer, AINeed
 from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
 from omnia.core.providers.views import ModelSources
@@ -48,6 +56,25 @@ KIND_LABELS = {
     "stt": Text("Speech recognition", "Nhận dạng giọng nói"),
 }
 
+#: The control a model row of a settings form is drawn with (``gui/settings/web/05-form.js``):
+#: a model choice saved on its own (``save-ai-choice``), never one of the form's settings.
+AI_MODEL_CONTROL = "ai_model"
+#: A model row's label on a form whose feature has one kind of AI work: nothing else is meant.
+ROW_LABEL = Text("Model", "Model")
+#: A model row's label, by kind, on a form whose feature has several.
+ROW_LABELS = {
+    "text": Text("Text model", "Model văn bản"),
+    "image": Text("Image model", "Model ảnh"),
+    "stt": Text("Speech recognition model", "Model nhận dạng giọng nói"),
+}
+#: The rest of a model row's help, after what the feature does with it (behind "Show more").
+ROW_NOTE = Text(
+    "“Omnia’s default” follows AI → Settings. Saved with your collection, so it follows you "
+    "to every computer you sync.",
+    "“Mặc định của Omnia” theo AI → Cài đặt. Được lưu cùng bộ sưu tập, nên theo bạn tới mọi "
+    "máy tính bạn đồng bộ.",
+)
+
 
 class FeatureModels:
     """One AI consumer's model choices, as its pane draws and saves them.
@@ -64,7 +91,7 @@ class FeatureModels:
 
     @classmethod
     def of(cls, owner: str) -> Optional[FeatureModels]:
-        """``owner``'s Model section, or None when it does no AI work (no section to draw).
+        """``owner``'s model choices, or None when it does no AI work (nothing to draw).
 
         One of Omnia's own consumers first, as the repository resolves it, then a registered
         plugin; read through the registry, which lives in ``core``, so no plugin is imported.
@@ -118,6 +145,73 @@ class FeatureModels:
             ],
         }
 
+    def place(
+        self,
+        fields: Sequence[Mapping[str, Any]],
+        repo: ConfigRepository,
+        models: Optional[ModelChoices] = None,
+    ) -> list[dict[str, Any]]:
+        """A settings form's rows with one model row per need, each beside what uses it.
+
+        A need's row follows its ``after`` field (else its ``requires`` switch), in that
+        field's group, and after any model row already placed there, so the needs keep their
+        order. Under a ``requires`` that is a switch on this form the row is that switch's
+        dependent row (``requires``, ``requiresLabel``) and is hidden, not greyed, while the
+        switch is off (``requiresHides``): a model for work that is not done is not a setting
+        anyone needs to see. A field the form does not draw (a typo, a hidden field) costs the
+        placement, never the choice: the row goes to the end of the form.
+
+        Args:
+            fields: The form's field payloads (``config_panel.panel_payload``'s ``fields``).
+            repo: The configuration (the stored choices; the endpoints and defaults when
+                ``models`` is not given).
+            models: This computer's endpoints and defaults, when the caller has read them.
+
+        Returns:
+            New rows: ``fields``, with each model row (control :data:`AI_MODEL_CONTROL`:
+            ``{key, label, kind, help, section, owner, value, sources, labels}``) inserted.
+        """
+        models = models if models is not None else ModelChoices.read(repo)
+        preset = repo.ai_preset(self.owner)
+        rows = [dict(field) for field in fields]
+        for need in self.needs:
+            row = self._row(need, preset.choice(need.kind).to_raw(), models)
+            at = _index_of(rows, need.after or need.requires)
+            if at is None:
+                rows.append(row)
+                continue
+            row["section"] = rows[at].get("section", "")
+            switch = _index_of(rows, need.requires)
+            if switch is not None and rows[switch].get("control") == "switch":
+                row["requires"] = need.requires
+                row["requiresLabel"] = rows[switch].get("label", "")
+                row["requiresHides"] = True
+            at += 1
+            while at < len(rows) and rows[at].get("control") == AI_MODEL_CONTROL:
+                at += 1
+            rows.insert(at, row)
+        return rows
+
+    def _row(
+        self, need: AINeed, value: Mapping[str, str], models: ModelChoices
+    ) -> dict[str, Any]:
+        """One need's model row, as ``gui/settings/web/05-form.js`` draws it."""
+        label = ROW_LABEL if len(self.needs) == 1 else ROW_LABELS[need.kind]
+        return {
+            "key": f"{AI_PRESETS_SECTION}.{need.kind}",
+            "label": tr(label),
+            "kind": need.kind,
+            "control": AI_MODEL_CONTROL,
+            "help": "\n".join(
+                part for part in (tr(need.purpose), tr(ROW_NOTE)) if part
+            ),
+            "section": "",
+            "owner": self.owner,
+            "value": dict(value),
+            "sources": models.sources(need.kind, offers_default=True).payload(),
+            "labels": ModelSources.labels(),
+        }
+
     def save(self, repo: ConfigRepository, data: Mapping[str, Any]) -> dict[str, Any]:
         """Store the one choice the section sent, and answer with the section as stored now.
 
@@ -161,3 +255,17 @@ class FeatureModels:
         if error:
             answer["error"] = error
         return answer
+
+
+def _index_of(rows: Sequence[Mapping[str, Any]], key: str) -> Optional[int]:
+    """Where the form's field ``key`` is among ``rows`` (never a model row); None for none."""
+    if not key:
+        return None
+    return next(
+        (
+            index
+            for index, row in enumerate(rows)
+            if row.get("key") == key and row.get("control") != AI_MODEL_CONTROL
+        ),
+        None,
+    )
