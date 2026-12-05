@@ -522,22 +522,43 @@ class TestTheJobLine:
         assert "model.bin — 150 of 300 MB" in text
         assert polls == 1 and cancels == 1
 
-    def test_a_finished_job_fills_the_cards_model_boxes(self, run_in_page, script):
-        job = {
-            "state": "done",
-            "running": False,
-            "selection": {"mode": "cpu", "text": "q", "stt": ["whisper-small.en"]},
-        }
+    _RUNNING = {"state": "loading", "running": True, "step_label": "Loading"}
+    _DONE = {
+        "state": "done",
+        "running": False,
+        "selection": {"mode": "cpu", "text": "q", "stt": ["whisper-small.en"]},
+    }
 
+    def test_a_finished_job_fills_the_cards_model_boxes(self, run_in_page, script):
         boxes = _receive(
             run_in_page,
             script,
             _payload(),
-            f"window.__snEndpointSetup('custom:omnia-infer (local)', {json.dumps(job)});"
-            "out.push(textBox.value); out.push(sttBox.value);",
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._RUNNING)});"
+            f"window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._DONE)});"
+            "out.push(textBox.value); out.push(sttBox.value);"
+            "out.push(sent('endpoint_capabilities').length);",
         )
 
-        assert boxes == ["q", "whisper-small.en"]
+        assert boxes == ["q", "whisper-small.en", 1]  # and the report is asked again
+
+    def test_a_job_that_ended_before_the_card_opened_changes_nothing(
+        self, run_in_page, script
+    ):
+        # Opening the card asks for the job; an old "done" must not redraw it again and
+        # again, nor touch the boxes.
+        boxes = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            f"window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._DONE)});"
+            "out.push(textBox.value); out.push(sent('endpoint_capabilities').length);",
+        )
+
+        assert boxes == [None, 0]  # never written (the fake DOM starts it unset)
 
     def test_a_refusal_is_said(self, run_in_page, script):
         refusal = {"error": "This key cannot change the server", "error_code": "x"}

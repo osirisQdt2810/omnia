@@ -188,7 +188,8 @@ class SetupJobStatus:
             "step": self.step,
             "step_label": tr(label) if label is not None else self.step,
             "name": self.name,
-            "percent": self.percent,
+            # Only a download has a percent worth showing; applying and loading do not count.
+            "percent": self.percent if self.state == "fetching" else -1,
             "done_mb": self.done // 1_000_000,
             "total_mb": self.total // 1_000_000,
             "cancellable": self.state == "fetching",

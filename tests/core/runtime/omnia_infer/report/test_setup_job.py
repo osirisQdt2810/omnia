@@ -76,6 +76,11 @@ class TestStates:
         assert payload["cancellable"] is True
         assert payload["running"] is True
 
+    def test_applying_and_loading_show_no_percent(self):
+        status = SetupJobStatus.parse(_answer(state="loading", step="load", percent=3))
+
+        assert status.payload()["percent"] == -1
+
     def test_only_a_download_can_be_cancelled(self):
         status = SetupJobStatus.parse(_answer(state="loading", step="load"))
 
