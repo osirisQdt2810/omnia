@@ -197,7 +197,9 @@ def _registry_terms() -> list[str]:
     try:
         import omnia.plugins  # noqa: F401  (registration side effect)
         from omnia.core.registry import FEATURE_REGISTRY
-        from omnia.plugins.sample_library.features import SAMPLE_FEATURE_REGISTRY
+        from omnia.plugins.samples.sample_library.features import (
+            SAMPLE_FEATURE_REGISTRY,
+        )
 
         terms += [cls.name for cls in FEATURE_REGISTRY.values() if cls.name]
         terms += [cls.name for cls in SAMPLE_FEATURE_REGISTRY.values() if cls.name]
@@ -537,7 +539,7 @@ _GRADER_STATUS_SHOWN = ("label", "state", "reason")
 EXEMPT_FILES = {
     # The loopback HTTP service the clippers call: its messages are read by the clipper's
     # own code and UI, which has its own language — not by an Omnia window.
-    "plugins/word_lookup/service.py": "loopback responses",
+    "plugins/general/word_lookup/service.py": "loopback responses",
 }
 
 
@@ -1304,7 +1306,9 @@ class RegistryScanner:
     def _sample_features(self) -> None:
         """Each sample feature's description and the fields the Sample Library draws."""
         from omnia.core.config.schema import schema_from_model
-        from omnia.plugins.sample_library.features import SAMPLE_FEATURE_REGISTRY
+        from omnia.plugins.samples.sample_library.features import (
+            SAMPLE_FEATURE_REGISTRY,
+        )
 
         for feature in SAMPLE_FEATURE_REGISTRY.values():
             where, line = _source_of(feature)

@@ -34,17 +34,17 @@ from omnia.gui.settings.page.entries import (
     SampleAction,
     SampleModel,
 )
-from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
-from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
-from omnia.plugins.sample_library.features import (
+from omnia.plugins.samples.sample_library.domain.catalog import Sample, SampleCatalog
+from omnia.plugins.samples.sample_library.domain.note_type import NoteTypeNames
+from omnia.plugins.samples.sample_library.features import (
     FeatureDeclarations,
     SampleFeature,
     registered_sample_features,
 )
-from omnia.plugins.sample_library.features.declarations import FeatureConfig
-from omnia.plugins.sample_library.services.ledger import SampleStatus
-from omnia.plugins.sample_library.services.library import SampleLibrary
-from omnia.plugins.sample_library.services.tools import UserToolFolder
+from omnia.plugins.samples.sample_library.features.declarations import FeatureConfig
+from omnia.plugins.samples.sample_library.services.ledger import SampleStatus
+from omnia.plugins.samples.sample_library.services.library import SampleLibrary
+from omnia.plugins.samples.sample_library.services.tools import UserToolFolder
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.gui.settings.controls.collection_choices import CollectionChoices

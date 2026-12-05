@@ -103,8 +103,8 @@ def build_service(
     hub: Any = None, pick: Optional[ModelPick] = None
 ) -> AssistantService:
     """The Assistant as the add-on wires it, over the shipped guides and sample guides."""
-    from omnia.plugins.sample_library.domain.catalog import SampleCatalog
-    from omnia.plugins.sample_library.services import SampleGuideShelf
+    from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+    from omnia.plugins.samples.sample_library.services import SampleGuideShelf
 
     shelf = SampleGuideShelf(lambda: SampleCatalog(SampleCatalog.default_root()))
 

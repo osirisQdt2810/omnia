@@ -5,7 +5,7 @@ form: its note types, each with its own entry, and the settings that are the sam
 type. The Features pane draws the same form for every sample feature, one tab each
 (:meth:`FeatureSettings.pane_payload`), offering only the installed samples' note types to add;
 both read and write the same stored values. What the form shows comes from the same resolver the reviewer runs on
-(:class:`~omnia.plugins.sample_library.features.scope.FeatureScopeResolver`), so the form and the
+(:class:`~omnia.plugins.samples.sample_library.features.scope.FeatureScopeResolver`), so the form and the
 cards cannot disagree about where a feature is on. What a save writes follows the config rules
 every settings dialog follows (CONVENTIONS, "Config schema"; ADR-010):
 
@@ -38,8 +38,14 @@ from omnia.gui.settings.config_panel import (
     panel_payload,
 )
 from omnia.gui.settings.controls.note_type_map import KIND, NoteTypeMap
-from omnia.plugins.sample_library.features import FeatureDeclarations, SampleFeature
-from omnia.plugins.sample_library.features.scope import ENABLED_KEY, NOTE_TYPES_KEY
+from omnia.plugins.samples.sample_library.features import (
+    FeatureDeclarations,
+    SampleFeature,
+)
+from omnia.plugins.samples.sample_library.features.scope import (
+    ENABLED_KEY,
+    NOTE_TYPES_KEY,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.gui.settings.controls.collection_choices import CollectionChoices

@@ -12,7 +12,7 @@ titled sections, and an explanation for every setting and term. This module deci
 
 What it must never do (CONVENTIONS Part 2): rebuild the stored map from what this build knows. It
 reads the RAW section and merges each edit onto the stored entry
-(:class:`~omnia.plugins.word_mastery.config.NoteTypeMap`), so a note type this collection lacks,
+(:class:`~omnia.plugins.reviewing.word_mastery.config.NoteTypeMap`), so a note type this collection lacks,
 a key a newer Omnia added and a template that was renamed all survive a save; a stored entry the
 learner did not touch is not rewritten, and a threshold they did not change is written back
 exactly as it was read (:class:`~.fields.ShownValue`).
@@ -44,14 +44,14 @@ from omnia.gui.word_mastery.help import (
     HelpText,
 )
 from omnia.gui.word_mastery.inspector import NoteTypeInspector
-from omnia.plugins.word_mastery.config import (
+from omnia.plugins.reviewing.word_mastery.config import (
     NoteTypeMap,
     OverlayEdit,
     TemplateRole,
     WordMasterySettings,
 )
-from omnia.plugins.word_mastery.domain.formats import SupportedFormats
-from omnia.plugins.word_mastery.domain.overlay.spec import (
+from omnia.plugins.reviewing.word_mastery.domain.formats import SupportedFormats
+from omnia.plugins.reviewing.word_mastery.domain.overlay.spec import (
     ANSWER_FIELD,
     ANSWER_MODE,
     CHOICES_FIELD,
@@ -65,8 +65,8 @@ from omnia.plugins.word_mastery.domain.overlay.spec import (
     OVERLAY_TEMPLATES,
     OverlaySpec,
 )
-from omnia.plugins.word_mastery.domain.roles import NoteTypeRoles
-from omnia.plugins.word_mastery.domain.setup_checks import SetupWarning
+from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
+from omnia.plugins.reviewing.word_mastery.domain.setup_checks import SetupWarning
 
 logger = get_logger("word_mastery")
 

@@ -39,7 +39,7 @@ def plugins() -> dict:
 def sample_features() -> dict:
     """Every sample feature (ADR-040), by id: features a learner gets with a sample."""
     import omnia.plugins  # noqa: F401 - the import is what runs every registration
-    from omnia.plugins.sample_library.features import SAMPLE_FEATURE_REGISTRY
+    from omnia.plugins.samples.sample_library.features import SAMPLE_FEATURE_REGISTRY
 
     return dict(SAMPLE_FEATURE_REGISTRY)
 

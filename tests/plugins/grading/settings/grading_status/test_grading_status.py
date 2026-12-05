@@ -1,0 +1,713 @@
+"""Tests for the grading_status feature: the report wording, the payload, and the glue."""
+
+from __future__ import annotations
+
+try:  # stdlib on Python 3.11+; the vendored tomli covers 3.10 (same fallback as loader.py)
+    import tomllib  # noqa: TID251 - guarded below for Python 3.10
+except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
+    import tomli as tomllib  # type: ignore[no-redef]
+
+import json
+import logging
+import types
+
+import pytest
+
+from omnia.core import anki_compat
+from omnia.core.reviewer.bottom_bar import BottomBar, ButtonLook
+from omnia.core.reviewer.ease_pipeline import (
+    EaseDecision,
+    EasePipeline,
+    EaseStep,
+    GraderStatus,
+)
+from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
+from omnia.plugins.grading.settings.grading_status import (
+    _CLEAR_JS,
+    _REMOVE_JS,
+    GradingStatusPlugin,
+    render_js,
+)
+from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
+from omnia.plugins.grading.settings.grading_status.logic import (
+    ANSWER,
+    DEFAULT_POSITION,
+    POSITIONS,
+    QUESTION,
+    GradingReport,
+    normalize_position,
+)
+
+_TYPING = GraderStatus("typed_accuracy", "Typing Accuracy", "Typing", "on", "typing")
+_OVERDUE = GraderStatus(
+    "overdue_guard", "Overdue Guard", "Overdue", "overdue → Hard", "12 days late"
+)
+_FLIP = GraderStatus(
+    "auto_flip", "Auto Flip", "Auto-flip Good", "will grade Good", "timer", presses=3
+)
+_NOT_TYPED = GraderStatus(
+    "typed_accuracy", "Typing Accuracy", "Typing", "will not apply", applies=False
+)
+
+
+class TestPosition:
+    def test_every_place_is_kept(self):
+        for position in POSITIONS:
+            assert normalize_position(position) == position
+
+    def test_an_unknown_place_is_drawn_in_the_bottom_bar(self):
+        assert normalize_position("middle") == DEFAULT_POSITION == "bottom_bar"
+        assert normalize_position(None) == "bottom_bar"
+
+    def test_the_settings_default_to_the_bar_and_offer_the_corners(self):
+        settings = GradingStatusSettings()
+        assert (settings.position, settings.compact) == ("bottom_bar", False)
+        field = GradingStatusSettings.__fields__["position"]
+        assert (
+            field.field_info.extra["choices"]
+            == POSITIONS
+            == (
+                "bottom_bar",
+                "top_right",
+                "top_left",
+                "bottom_right",
+                "bottom_left",
+            )
+        )
+        assert set(field.field_info.extra["choice_labels"]) == set(POSITIONS)
+
+    def test_a_place_from_a_newer_build_still_loads(self):
+        # ADR-010/024: a synced value this build does not know is translated, not refused.
+        settings = GradingStatusSettings.parse_obj({"position": "centre"})
+        report = GradingReport(QUESTION, ())
+        assert report.payload(position=settings.position, compact=False)[
+            "position"
+        ] == ("bottom_bar")
+
+    def test_a_corner_an_earlier_build_stored_is_kept(self):
+        settings = GradingStatusSettings.parse_obj({"position": "top_right"})
+        assert settings.position == "top_right"
+        report = GradingReport(QUESTION, ())
+        assert report.payload(position=settings.position, compact=False)[
+            "position"
+        ] == ("top_right")
+
+
+class TestBarLook:
+    def test_the_bar_button_shows_the_icon_and_the_headline(self):
+        report = GradingReport(QUESTION, (_FLIP, _OVERDUE))
+        headline = "Auto-flip Good · Overdue"
+        assert report.bar_look(compact=False) == ButtonLook("⚖", headline, headline)
+
+    def test_icon_only_leaves_the_label_out_but_keeps_the_name(self):
+        report = GradingReport(QUESTION, (_FLIP,))
+        look = report.bar_look(compact=True)
+        assert (look.label, look.tip) == ("", "Auto-flip Good")
+
+    def test_the_payload_says_whether_the_label_is_the_bars(self):
+        report = GradingReport(QUESTION, ())
+        assert report.payload(position="bottom_bar", compact=False)["bar"] is True
+        assert report.payload(position="top_left", compact=False)["bar"] is False
+        assert report.payload(position="centre", compact=False)["bar"] is True
+
+
+class TestQuestionSide:
+    def test_lists_the_graders_that_apply_in_pipeline_order(self):
+        report = GradingReport(QUESTION, (_FLIP, _TYPING, _OVERDUE))
+        assert report.headline() == "Auto-flip Good · Typing · Overdue"
+
+    def test_a_grader_that_will_not_apply_is_listed_but_not_summarised(self):
+        report = GradingReport(QUESTION, (_NOT_TYPED, _OVERDUE))
+        payload = report.payload(position="top_right", compact=False)
+        assert payload["headline"] == "Overdue"
+        assert [g["applies"] for g in payload["graders"]] == [False, True]
+
+    def test_nothing_applies(self):
+        assert GradingReport(QUESTION, (_NOT_TYPED,)).headline() == "your press stands"
+
+    def test_no_grader_is_on(self):
+        payload = GradingReport(QUESTION, ()).payload(
+            position="top_left", compact=False
+        )
+        assert payload["graders"] == []
+        assert payload["note"].startswith("No grading feature is on")
+
+    def test_the_last_card_is_reported_when_a_grader_decided_it(self):
+        last = EaseDecision(7, 3, 2, (EaseStep("overdue_guard", 3, 2, False),))
+        report = GradingReport(
+            QUESTION, (_OVERDUE,), last=last, last_reason="12 days late"
+        )
+        assert report.last_line() == {
+            "text": "Last card: Hard by Overdue Guard",
+            "reason": "12 days late",
+        }
+
+    def test_a_last_card_nobody_changed_is_not_reported(self):
+        report = GradingReport(QUESTION, (), last=EaseDecision(7, 3, 3))
+        assert report.last_line() is None
+
+    def test_a_decider_that_no_longer_describes_itself_is_named_from_the_registry(
+        self,
+    ):
+        last = EaseDecision(7, 3, 2, (EaseStep("overdue_guard", 3, 2, False),))
+        report = GradingReport(
+            QUESTION, (), names={"overdue_guard": "Overdue Guard"}, last=last
+        )
+        assert report.last_line()["text"] == "Last card: Hard by Overdue Guard"
+
+
+class TestAnswerSide:
+    def test_a_rule_that_changed_the_grade(self):
+        preview = EaseDecision(1, 3, 2, (EaseStep("overdue_guard", 3, 2, False),))
+        report = GradingReport(ANSWER, (_FLIP, _OVERDUE), preview=preview)
+        assert report.headline() == "→ Hard by Overdue Guard"
+
+    def test_a_measured_grade_and_the_rule_that_stepped_aside(self):
+        preview = EaseDecision(
+            1,
+            3,
+            3,
+            (EaseStep("typed_accuracy", 3, 3, True),),
+            yielded=("overdue_guard",),
+        )
+        report = GradingReport(ANSWER, (_TYPING, _OVERDUE), preview=preview)
+        payload = report.payload(position="top_right", compact=False)
+        assert payload["headline"] == "→ Good by Typing Accuracy"
+        guard = payload["graders"][1]
+        assert (guard["state"], guard["applies"]) == ("steps aside", False)
+
+    def test_a_feature_pressing_for_you_is_credited(self):
+        report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
+        assert report.headline() == "→ Good by Auto Flip"
+
+    def test_nobody_changes_the_press(self):
+        report = GradingReport(ANSWER, (_NOT_TYPED,), preview=EaseDecision(1, 3, 3))
+        assert report.headline() == "→ your press stands"
+
+    def test_the_last_card_is_not_repeated_on_the_answer_side(self):
+        last = EaseDecision(7, 3, 2, (EaseStep("overdue_guard", 3, 2, False),))
+        report = GradingReport(ANSWER, (), preview=EaseDecision(1, 3, 3), last=last)
+        assert report.last_line() is None
+
+
+class TestPayloadAndScript:
+    def _payload(self, **kw):
+        report = GradingReport(QUESTION, (_FLIP, _NOT_TYPED))
+        return report.payload(position="bottom_left", compact=True, **kw)
+
+    def test_the_payload_is_json(self):
+        payload = self._payload()
+        assert json.loads(json.dumps(payload)) == payload
+        assert set(payload) == {
+            "position",
+            "bar",
+            "compact",
+            "side",
+            "headline",
+            "title",
+            "graders",
+            "note",
+            "last",
+        }
+        assert payload["graders"][0] == {
+            "name": "Auto Flip",
+            "state": "will grade Good",
+            "reason": "timer",
+            "applies": True,
+        }
+
+    def test_the_script_carries_the_payload(self):
+        js = render_js(self._payload())
+        assert "__PAYLOAD__" not in js
+        assert json.dumps(self._payload()) in js
+        assert "omnia-grading-status" in js
+        assert "innerHTML" not in js  # every string goes in as text
+
+    def test_the_stylesheet_starts_with_the_shared_popover_and_corner_rules(self):
+        from omnia.core.reviewer.bottom_bar import POPOVER_CSS
+        from omnia.core.reviewer.corner import corner_css
+        from omnia.plugins.grading.settings.grading_status import _CSS
+
+        assert _CSS.startswith(
+            POPOVER_CSS + corner_css("#omnia-grading-status", "omnia-gs--")
+        )
+        assert _CSS.count("44px") == 2  # pill.css restates no offset
+
+    def test_remove_takes_the_label_and_its_style(self):
+        # The style id is the web injector's (omnia-style-<plugin id>); pinned here because
+        # pill.js names it as a literal.
+        style_id = "omnia-style-grading_status"
+        assert style_id in _inject_css_js("grading_status", "x")
+        assert style_id in _REMOVE_JS
+        assert "omnia-grading-status" in _REMOVE_JS
+
+
+# --- the glue, against the real seams and the real grading plugins -----------------------
+def _ctx(plugin_id: str, settings, ease: EasePipeline, web: WebInjector, bar=None):
+    return types.SimpleNamespace(
+        plugin_id=plugin_id,
+        settings=settings,
+        log=logging.getLogger("omnia.test"),
+        ease=ease,
+        web=web,
+        bar=bar or BottomBar(web),
+    )
+
+
+def _card(cid: int = 1, ivl: int = 10):
+    return types.SimpleNamespace(
+        id=cid, ivl=ivl, template=lambda: {"qfmt": "{{Front}}", "afmt": "{{Back}}"}
+    )
+
+
+@pytest.fixture
+def overdue(monkeypatch):
+    """Every card was last reviewed 22 days ago (12 days late on a 10-day interval)."""
+    monkeypatch.setattr(anki_compat, "card_last_review_ms", lambda card: 0)
+    monkeypatch.setattr(
+        anki_compat, "next_interval_seconds", lambda card, ease: 3 * 86_400
+    )
+    monkeypatch.setattr("time.time", lambda: 22 * 86_400)
+    monkeypatch.setattr(anki_compat, "answer_button_count", lambda card: 4)
+
+
+@pytest.fixture
+def seams(overdue):
+    """One pipeline and one injector shared by Overdue Guard and Grading Status, enabled."""
+    from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
+    from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
+
+    ease, web = EasePipeline(), WebInjector()
+    bar = BottomBar(web)
+    guard = OverdueGuardPlugin()
+    guard_ctx = _ctx("overdue_guard", OverdueGuardSettings(), ease, web, bar)
+    guard.on_enable(guard_ctx)
+    status = GradingStatusPlugin()
+    status_ctx = _ctx("grading_status", GradingStatusSettings(), ease, web, bar)
+    status.on_enable(status_ctx)
+    return types.SimpleNamespace(
+        ease=ease,
+        web=web,
+        bar=bar,
+        guard=guard,
+        guard_ctx=guard_ctx,
+        status=status,
+        status_ctx=status_ctx,
+    )
+
+
+def _drawn(web: WebInjector, side: str, card) -> dict:
+    """The payload the injector would draw for ``card`` on ``side``."""
+    js = web._dynamic_js(side, card)
+    start = js.rindex("})(") + 3
+    return json.loads(js[start : js.rindex(");")])
+
+
+class TestGradingStatusPlugin:
+    def test_is_always_on_with_no_card_in_the_grading_category(self):
+        # It explains how the grading features combine; it is not one of them to turn on.
+        from omnia.core.manager import group_plugins
+        from omnia.core.registry import get_registered
+
+        cls = get_registered()["grading_status"]
+        assert cls is GradingStatusPlugin
+        assert cls.always_on is True
+        assert cls.group == "Grading"  # where its settings button sits
+        assert cls.switch_setting == "show_label"
+        assert "show_label" in GradingStatusSettings.__fields__
+        assert group_plugins([cls()]) == []
+
+    def test_the_label_is_shown_by_default(self):
+        assert GradingStatusSettings().show_label is True
+
+    def test_a_hidden_label_draws_and_hooks_nothing(self, overdue, monkeypatch):
+        evals: list = []
+        monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
+        monkeypatch.setattr(anki_compat, "reviewer_side", lambda: "answer")
+        monkeypatch.setattr(anki_compat, "current_card", lambda: _card())
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_describer("auto_flip", lambda card: _FLIP)
+        settings = GradingStatusSettings(show_label=False)
+        GradingStatusPlugin().on_enable(_ctx("grading_status", settings, ease, web))
+
+        assert web.collect_js("question") == ""
+        assert web._dynamic_js("question", _card()) == ""
+        ease.announce_status_change()  # no listener redraws it either
+        assert evals == []
+
+    def test_a_hidden_label_still_tears_down(self, monkeypatch):
+        # Showing it again reloads the plugin: on_disable runs on an enable that hooked nothing.
+        evals: list = []
+        monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
+        ease, web = EasePipeline(), WebInjector()
+        ctx = _ctx("grading_status", GradingStatusSettings(show_label=False), ease, web)
+        plugin = GradingStatusPlugin()
+        plugin.on_enable(ctx)
+
+        plugin.on_disable(ctx)
+
+        assert evals == [_REMOVE_JS]
+
+    def test_the_css_is_injected_on_both_sides(self, seams):
+        css = seams.web.collect_js("question")
+        assert "omnia-style-grading_status" in css
+        assert seams.web.collect_js("answer") == css
+
+    def test_question_side_lists_the_active_graders(self, seams):
+        payload = _drawn(seams.web, "question", _card())
+        assert payload["headline"] == "Overdue"
+        assert payload["graders"][0]["state"] == "overdue → Hard"
+        assert payload["position"] == "bottom_bar"
+
+    def test_answer_side_says_the_grade_and_who_decided_it(self, seams):
+        payload = _drawn(seams.web, "answer", _card())
+        assert payload["headline"] == "→ Hard by Overdue Guard"
+        assert payload["title"] == "This card will be graded"
+
+    def test_the_preview_never_consumes_a_staged_grade(self, seams):
+        staged = {1: 4}
+
+        def typed(card, ease, *, apply=True):
+            return staged.pop(card.id, None) if apply else staged.get(card.id)
+
+        seams.ease.add_transformer("typed_accuracy", typed, priority=100)
+        _drawn(seams.web, "answer", _card())
+        assert staged == {1: 4}
+
+    def test_a_disabled_grader_is_not_listed(self, seams):
+        seams.ease.add_describer("auto_flip", lambda card: _FLIP, priority=0)
+        seams.guard.on_disable(seams.guard_ctx)
+        payload = _drawn(seams.web, "question", _card())
+        assert [g["name"] for g in payload["graders"]] == ["Auto Flip"]
+
+    def test_with_no_grader_on_the_label_is_taken_off(self, seams):
+        seams.guard.on_disable(seams.guard_ctx)
+        assert seams.web._dynamic_js("question", _card()) == _CLEAR_JS
+        assert "omnia-style-grading_status" not in _CLEAR_JS  # a redraw needs the style
+
+    def test_with_no_grader_on_the_last_card_is_still_reported(self, seams):
+        from aqt.reviewer import Reviewer
+
+        _drawn(seams.web, "answer", _card(cid=1))
+        seams.ease.install()
+        try:
+            Reviewer(card=_card(cid=1))._answerCard(3)
+        finally:
+            seams.ease.uninstall()
+        seams.guard.on_disable(seams.guard_ctx)
+
+        payload = _drawn(seams.web, "question", _card(cid=2))
+        assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"
+        assert payload["note"].startswith("No grading feature is on")
+
+    def test_a_failing_report_costs_the_label_not_the_other_scripts(self, seams):
+        def broken(card, ease):
+            raise RuntimeError("boom")
+
+        # A transformer that raises during the preview fold (describers are isolated by the
+        # pipeline; this is the path that is not).
+        seams.ease.add_transformer("broken", broken, priority=1)
+        seams.web.add_dynamic("other", on_answer=lambda card: "other();")
+        assert seams.web._dynamic_js("answer", _card()) == "other();"
+
+    def test_the_next_question_reports_the_last_answer_and_its_reason(self, seams):
+        from aqt.reviewer import Reviewer
+
+        answered = _card(cid=1)
+        _drawn(seams.web, "answer", answered)  # what the learner saw before answering
+        seams.ease.install()
+        try:
+            Reviewer(card=answered)._answerCard(3)
+        finally:
+            seams.ease.uninstall()
+
+        payload = _drawn(seams.web, "question", _card(cid=2))
+        assert payload["last"] == {
+            "text": "Last card: Hard by Overdue Guard",
+            "reason": (
+                "12 days late on a 10-day interval: a grade nothing measured is capped "
+                "to Hard."
+            ),
+        }
+
+    def test_an_announcement_redraws_the_card_on_screen(self, seams, monkeypatch):
+        evals: list = []
+        monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
+        monkeypatch.setattr(anki_compat, "reviewer_side", lambda: "answer")
+        monkeypatch.setattr(anki_compat, "current_card", lambda: _card())
+
+        seams.ease.announce_status_change()
+
+        assert len(evals) == 1
+        assert json.dumps("→ Hard by Overdue Guard") in evals[0]
+
+    def test_no_redraw_outside_the_reviewer(self, seams, monkeypatch):
+        evals: list = []
+        monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
+        monkeypatch.setattr(anki_compat, "reviewer_side", lambda: None)
+
+        seams.ease.announce_status_change()
+
+        assert evals == []
+
+    def test_the_configured_corner_and_icon_only(self, overdue):
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_describer("auto_flip", lambda card: _FLIP)
+        settings = GradingStatusSettings(position="bottom_left", compact=True)
+        GradingStatusPlugin().on_enable(_ctx("grading_status", settings, ease, web))
+        payload = _drawn(web, "question", _card())
+        assert (payload["position"], payload["compact"]) == ("bottom_left", True)
+
+    def test_disable_leaves_no_trace(self, seams, monkeypatch):
+        evals: list = []
+        monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
+
+        seams.status.on_disable(seams.status_ctx)
+
+        assert evals == [_REMOVE_JS]
+        assert seams.web.collect_js("question") == ""
+        assert seams.web._dynamic_js("question", _card()) == ""
+        seams.ease.announce_status_change()  # the listener is gone
+        assert evals == [_REMOVE_JS]
+
+
+class TestInTheBottomBar:
+    """The default place (ADR-038): the label is the bar's button, the card holds its panel."""
+
+    def test_the_label_is_a_panel_button_after_voice_answers(self, seams):
+        _drawn(seams.web, "question", _card())
+        [spec] = seams.bar.specs()
+        assert (spec["plugin"], spec["order"], spec["panel"]) == (
+            "grading_status",
+            20,
+            True,
+        )
+        assert (spec["icon"], spec["label"]) == ("⚖", "Overdue")
+
+    def test_the_answer_side_puts_the_verdict_on_the_button(self, seams):
+        _drawn(seams.web, "answer", _card())
+        assert seams.bar.specs()[0]["label"] == "→ Hard by Overdue Guard"
+
+    def test_icon_only_keeps_just_the_scale(self, overdue):
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_describer("auto_flip", lambda card: _FLIP)
+        ctx = _ctx("grading_status", GradingStatusSettings(compact=True), ease, web)
+        GradingStatusPlugin().on_enable(ctx)
+        _drawn(web, "question", _card())
+        assert ctx.bar.specs()[0]["label"] == ""
+
+    def test_with_nothing_to_say_the_button_is_taken_off(self, seams):
+        _drawn(seams.web, "question", _card())
+        seams.guard.on_disable(seams.guard_ctx)
+        assert seams.web._dynamic_js("question", _card()) == _CLEAR_JS
+        assert seams.bar.specs() == []
+
+    def test_an_announcement_relabels_the_button(self, seams, monkeypatch):
+        monkeypatch.setattr(anki_compat, "reviewer_eval", lambda js: None)
+        monkeypatch.setattr(anki_compat, "reviewer_side", lambda: "answer")
+        monkeypatch.setattr(anki_compat, "current_card", lambda: _card())
+        _drawn(seams.web, "question", _card())
+
+        seams.ease.announce_status_change()
+
+        assert seams.bar.specs()[0]["label"] == "→ Hard by Overdue Guard"
+
+    def test_a_corner_puts_nothing_in_the_bar(self, overdue):
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_describer("auto_flip", lambda card: _FLIP)
+        ctx = _ctx(
+            "grading_status", GradingStatusSettings(position="top_left"), ease, web
+        )
+        GradingStatusPlugin().on_enable(ctx)
+        assert _drawn(web, "question", _card())["position"] == "top_left"
+        assert ctx.bar.specs() == []
+
+    def test_disable_takes_the_button_away(self, seams, monkeypatch):
+        monkeypatch.setattr(anki_compat, "reviewer_eval", lambda js: None)
+        _drawn(seams.web, "question", _card())
+        seams.status.on_disable(seams.status_ctx)
+        assert seams.bar.specs() == []
+        seams.bar.show("grading_status", ButtonLook("⚖"))  # a late redraw draws nothing
+        assert seams.bar.specs() == []
+
+
+#: The card webview, and what of Grading Status' element a learner could see.
+_SNAP = """
+function snap() {
+  var root = document.getElementById("omnia-grading-status");
+  out.push({cls: root.className, panel: root.getAttribute("data-omnia-panel"),
+    open: root.hasAttribute("data-omnia-open"),
+    names: root.querySelectorAll(".omnia-gs__name").map(function (n) { return n.textContent; })});
+}
+"""
+
+
+class TestTheScriptInTheBar:
+    def _render(self, position: str) -> str:
+        report = GradingReport(QUESTION, (_FLIP, _OVERDUE))
+        return render_js(report.payload(position=position, compact=False))
+
+    def test_in_the_bar_the_element_is_only_a_panel_saying_the_headline(
+        self, run_in_page
+    ):
+        (state,) = run_in_page(_SNAP, self._render("bottom_bar"), "snap();")
+        assert state["cls"] == "omnia-gs--bar"
+        assert state["panel"] == "grading_status"
+        assert "Auto-flip Good · Overdue" in state["names"]
+
+    def test_a_redraw_keeps_a_panel_the_bar_opened(self, run_in_page):
+        (state,) = run_in_page(
+            _SNAP,
+            self._render("bottom_bar"),
+            'document.getElementById("omnia-grading-status")'
+            '.setAttribute("data-omnia-open", "");',
+            self._render("bottom_bar"),
+            "snap();",
+        )
+        assert state["open"] is True
+
+    def test_a_corner_is_not_a_panel(self, run_in_page):
+        (state,) = run_in_page(
+            _SNAP, self._render("bottom_bar"), self._render("top_left"), "snap();"
+        )
+        assert (state["cls"], state["panel"], state["open"]) == (
+            "omnia-gs--top_left",
+            None,
+            False,
+        )
+
+
+class TestAQuestionSidePress:
+    """An answer key pressed before the card flips grades nothing (Anki ignores it)."""
+
+    def test_it_leaves_the_staged_score_and_the_last_card_alone(self, seams):
+        from aqt.reviewer import Reviewer
+
+        from omnia.core.reviewer.ease_pipeline import MeasuredEase
+
+        staged: dict = {}
+
+        def quiz(card, ease, *, apply=True):
+            return staged.pop(card.id, None) if apply else staged.get(card.id)
+
+        seams.ease.add_transformer("word_mastery", quiz, priority=110)
+        first, second = _card(cid=1), _card(cid=2)
+        _drawn(seams.web, "answer", first)
+        seams.ease.install()
+        try:
+            Reviewer(card=first)._answerCard(3)  # graded Hard by Overdue Guard
+            last = seams.ease.last_decision
+
+            staged[2] = MeasuredEase(1)  # the template scored before the card flipped
+            reviewer = Reviewer(card=second)
+            reviewer.state = "question"
+            reviewer._answerCard(3)
+
+            assert staged == {2: MeasuredEase(1)}
+            assert seams.ease.last_decision is last
+            payload = _drawn(seams.web, "question", second)
+            assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"
+
+            reviewer.state = "answer"
+            reviewer._answerCard(3)  # the real answer is the one the score grades
+        finally:
+            seams.ease.uninstall()
+        assert reviewer.answered_with == [3, 1]
+        assert seams.ease.last_decision.decided_by.plugin_id == "word_mastery"
+
+
+# --- the switch it used to have -----------------------------------------------------------
+def _write_switch(config_dir, enabled: bool) -> None:
+    """Store the old ``[plugins.grading_status]`` switch, as an earlier build wrote it."""
+    with (config_dir / "omnia.toml").open("a", encoding="utf-8") as handle:
+        handle.write(f"\n[plugins.grading_status]\nenabled = {str(enabled).lower()}\n")
+
+
+def _repo(config_dir):
+    from omnia.core.config import ConfigLoader, ConfigRepository
+
+    return ConfigRepository(ConfigLoader(config_dir))
+
+
+@pytest.fixture
+def only_grading_status():
+    """A registry holding Grading Status alone, so a real manager starts nothing else."""
+    from omnia.core import registry
+
+    snapshot = dict(registry.FEATURE_REGISTRY)
+    registry.FEATURE_REGISTRY.clear()
+    registry.FEATURE_REGISTRY["grading_status"] = GradingStatusPlugin
+    yield
+    registry.FEATURE_REGISTRY.clear()
+    registry.FEATURE_REGISTRY.update(snapshot)
+
+
+class TestTheSwitchItUsedToHave:
+    """``show_label`` replaced the on/off switch, and starts from what that switch said."""
+
+    def test_switched_off_before_means_the_label_starts_hidden(self, config_dir):
+        _write_switch(config_dir, False)
+
+        assert _repo(config_dir).feature_settings("grading_status").show_label is False
+
+    def test_switched_on_before_or_never_touched_means_shown(self, config_dir):
+        assert _repo(config_dir).feature_settings("grading_status").show_label is True
+        _write_switch(config_dir, True)
+        assert _repo(config_dir).feature_settings("grading_status").show_label is True
+
+    def test_a_saved_setting_wins_and_the_old_flag_is_never_rewritten(self, config_dir):
+        _write_switch(config_dir, False)
+        repo = _repo(config_dir)
+
+        repo.update_section("grading_status", {"show_label": True})
+
+        assert _repo(config_dir).feature_settings("grading_status").show_label is True
+        stored = tomllib.loads((config_dir / "omnia.toml").read_text(encoding="utf-8"))
+        assert stored["plugins"]["grading_status"] == {"enabled": False}
+
+    def test_it_runs_with_the_old_switch_off_and_draws_nothing(
+        self, config_dir, tmp_path, only_grading_status
+    ):
+        from omnia.core.manager import PluginManager
+        from omnia.core.plugin import AddonPaths
+
+        _write_switch(config_dir, False)
+        web = WebInjector()
+        manager = PluginManager(
+            _repo(config_dir),
+            AddonPaths(tmp_path, tmp_path / "web", tmp_path / "uf"),
+            web=web,
+        )
+        manager.setup()
+        try:
+            assert manager.is_active("grading_status") is True
+            assert "omnia-style-grading_status" not in web.collect_js("question")
+            # The switch cannot be pressed any more, and pressing it through the API writes
+            # nothing: the old flag stays what the user left it.
+            manager.set_enabled("grading_status", True)
+            assert manager.config.feature_settings("grading_status").show_label is False
+        finally:
+            manager.teardown()
+
+    def test_showing_it_again_from_the_settings_draws_it(
+        self, config_dir, tmp_path, only_grading_status
+    ):
+        from omnia.core.manager import PluginManager
+        from omnia.core.plugin import AddonPaths
+
+        _write_switch(config_dir, False)
+        web = WebInjector()
+        manager = PluginManager(
+            _repo(config_dir),
+            AddonPaths(tmp_path, tmp_path / "web", tmp_path / "uf"),
+            web=web,
+        )
+        manager.setup()
+        try:
+            # What saving the settings panel does: write the section, then reload.
+            manager.config.update_section("grading_status", {"show_label": True})
+            manager.reload("grading_status")
+
+            assert "omnia-style-grading_status" in web.collect_js("question")
+        finally:
+            manager.teardown()

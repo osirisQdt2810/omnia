@@ -15,7 +15,7 @@ from omnia.core.speech_input.turn_detector import (
 )
 from omnia.core.speech_input.turn_listener import TurnListener
 from tests.core.speech_input.synthetic import noise, tone
-from tests.plugins.voice_answer.voice_fakes import FakeLiveInput
+from tests.plugins.reviewing.voice_answer.voice_fakes import FakeLiveInput
 
 ROOM = -60.0
 VOICE = -22.0

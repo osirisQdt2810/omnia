@@ -13,7 +13,7 @@ option a dropdown of THAT note type's real fields. This module decides both halv
 Two things it must never do, both of which the old dialog did once (CONVENTIONS Part 2):
 
 * rebuild a stored map from what this build knows. It reads the RAW section and merges onto it
-  (:mod:`~omnia.plugins.note_maintenance.domain.settings_merge`), so a note type this collection
+  (:mod:`~omnia.plugins.editing.note_maintenance.domain.settings_merge`), so a note type this collection
   does not have, a task a newer Omnia added, an option no control knows and an entry that is not
   a table all survive a save;
 * drop a field value the note type no longer has: it is kept and shown as a stale entry
@@ -36,16 +36,19 @@ from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.settings.config_panel import field_payload
 from omnia.gui.settings.controls.field_choices import FieldChoices
-from omnia.plugins.note_maintenance.domain.note_types import NoteTypeScope
-from omnia.plugins.note_maintenance.domain.runner import in_run_order
-from omnia.plugins.note_maintenance.domain.settings_merge import (
+from omnia.plugins.editing.note_maintenance.domain.note_types import NoteTypeScope
+from omnia.plugins.editing.note_maintenance.domain.runner import in_run_order
+from omnia.plugins.editing.note_maintenance.domain.settings_merge import (
     NoteTypeSectionMerge,
     OptionRow,
     TaskOptions,
     TaskSectionMerge,
 )
-from omnia.plugins.note_maintenance.tasks.base import MaintenanceTask, OptionKind
-from omnia.plugins.note_maintenance.tasks.registry import build_tasks
+from omnia.plugins.editing.note_maintenance.tasks.base import (
+    MaintenanceTask,
+    OptionKind,
+)
+from omnia.plugins.editing.note_maintenance.tasks.registry import build_tasks
 
 logger = get_logger("note_maintenance")
 

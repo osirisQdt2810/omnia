@@ -92,7 +92,9 @@ class TestEverySampleFeatureHasAGuide:
 
     def test_each_one_ships_in_english_and_vietnamese(self):
         import omnia.plugins  # noqa: F401 - registers every sample feature
-        from omnia.plugins.sample_library.features import SAMPLE_FEATURE_REGISTRY
+        from omnia.plugins.samples.sample_library.features import (
+            SAMPLE_FEATURE_REGISTRY,
+        )
 
         assert SAMPLE_FEATURE_REGISTRY
         for feature in SAMPLE_FEATURE_REGISTRY.values():
@@ -101,7 +103,7 @@ class TestEverySampleFeatureHasAGuide:
             assert document.languages == ("en", "vi"), feature.id
 
     def test_the_sample_librarys_own_guide_ships_too(self):
-        from omnia.plugins.sample_library import SampleLibraryPlugin
+        from omnia.plugins.samples.sample_library import SampleLibraryPlugin
 
         document = _CATALOG.for_plugin(SampleLibraryPlugin.guide)
         assert document is not None and document.languages == ("en", "vi")

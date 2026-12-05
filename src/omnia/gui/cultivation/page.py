@@ -25,7 +25,7 @@ from omnia.gui.cultivation.html import build_cultivation_html
 from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 
 if TYPE_CHECKING:
-    from omnia.plugins.cultivation import CultivationPlugin
+    from omnia.plugins.progress.cultivation import CultivationPlugin
 
 logger = get_logger("cultivation")
 

@@ -360,7 +360,7 @@ class TestPlacingTheRowsInAForm:
     def test_voice_answer_places_speech_under_the_shortcut_and_text_under_feedback(
         self, repo
     ):
-        from omnia.plugins.voice_answer import VoiceAnswerPlugin
+        from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 
         rows = _section("voice_answer").place(
             _form(VoiceAnswerPlugin().config_schema()), repo

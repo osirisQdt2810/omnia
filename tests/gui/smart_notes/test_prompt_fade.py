@@ -20,7 +20,7 @@ import pytest
 import omnia.gui.smart_notes.html as html_module
 from omnia.gui.assets import read_asset
 from omnia.gui.smart_notes.html import chain_reads_prompt_payload, row_to_payload
-from omnia.plugins.sample_library.domain.catalog import SampleCatalog
+from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.smart_notes.config import SmartNotesFieldConfig
 from omnia.plugins.smart_notes.engine.tools import (
     TOOL_REGISTRY,

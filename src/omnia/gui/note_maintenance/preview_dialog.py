@@ -16,7 +16,7 @@ dialog that renders a slice while applying everything would be showing the user 
 writes. Items are cheap and only the visible rows are painted, so the WHOLE plan is listed.
 
 Thin Qt glue by design: the inclusion state and the filtered plan live in the pure
-:class:`~omnia.plugins.note_maintenance.domain.preview.PreviewModel`, which unit-tests headless.
+:class:`~omnia.plugins.editing.note_maintenance.domain.preview.PreviewModel`, which unit-tests headless.
 """
 
 from __future__ import annotations
@@ -49,9 +49,15 @@ from aqt.theme import theme_manager
 
 from omnia.core.i18n import t
 from omnia.gui.widgets import hint_label, localize_buttons
-from omnia.plugins.note_maintenance.domain.preview import NotePreview, PreviewModel
-from omnia.plugins.note_maintenance.domain.runner import ChangePlan
-from omnia.plugins.note_maintenance.integration.apply import ApplyOutcome, ChangeApplier
+from omnia.plugins.editing.note_maintenance.domain.preview import (
+    NotePreview,
+    PreviewModel,
+)
+from omnia.plugins.editing.note_maintenance.domain.runner import ChangePlan
+from omnia.plugins.editing.note_maintenance.integration.apply import (
+    ApplyOutcome,
+    ChangeApplier,
+)
 
 # The column holding the marked-up before/after text (column 0 holds the ticks and labels).
 _DIFF_COLUMN = 1

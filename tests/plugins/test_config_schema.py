@@ -9,14 +9,14 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.config.fields import FIELD_KINDS
-from omnia.plugins.auto_flip import AutoFlipPlugin
-from omnia.plugins.auto_flip.config import AutoFlipSettings
-from omnia.plugins.overdue_guard import OverdueGuardPlugin
-from omnia.plugins.overdue_guard.config import OverdueGuardSettings
-from omnia.plugins.typed_accuracy import TypedAccuracyPlugin
-from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
-from omnia.plugins.word_mastery import WordMasteryPlugin
-from omnia.plugins.word_mastery.config import WordMasterySettings
+from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
+from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
+from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin
+from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
+from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
+from omnia.plugins.reviewing.word_mastery import WordMasteryPlugin
+from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 
 _CASES = [
     (AutoFlipPlugin, AutoFlipSettings),

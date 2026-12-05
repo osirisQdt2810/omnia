@@ -144,7 +144,7 @@ class TestColorDetection:
 
 class TestSchemaAgainstPluginModels:
     def test_typed_accuracy_pass_ease_is_choice(self):
-        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
         fields = _by_key(TypedAccuracySettings)
         assert fields["pass_ease"].kind == "choice"
@@ -153,14 +153,14 @@ class TestSchemaAgainstPluginModels:
         assert fields["threshold"].maximum == 1.0
 
     def test_a_note_maintenance_field_option_is_a_field_picker(self):
-        from omnia.plugins.note_maintenance.tasks.reformat_synonyms import (
+        from omnia.plugins.editing.note_maintenance.tasks.reformat_synonyms import (
             ReformatSynonymsConfig,
         )
 
         assert _by_key(ReformatSynonymsConfig)["field"].kind == "note_field"
 
     def test_typed_accuracy_declares_one_bands_track_on_its_pass_mark(self):
-        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
         fields = _by_key(TypedAccuracySettings)
         spec = fields["threshold"].bands
@@ -199,7 +199,7 @@ class TestBandsDeclaration:
         assert _by_key(_Banded)["wrong"].bands is None
 
     def test_auto_flip_per_deck_is_skipped(self):
-        from omnia.plugins.auto_flip.config import AutoFlipSettings
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
         keys = set(_by_key(AutoFlipSettings))
         assert "per_deck" not in keys

@@ -19,9 +19,11 @@ from omnia.gui.sample_library import actions as sample_actions  # noqa: E402
 from omnia.gui.sample_library.pane import SamplePanes  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
-from omnia.plugins.sample_library.domain.catalog import SampleCatalog  # noqa: E402
+from omnia.plugins.samples.sample_library.domain.catalog import (  # noqa: E402
+    SampleCatalog,
+)
 from tests.conftest import REPO_ROOT  # noqa: E402
-from tests.plugins.sample_library.library_fakes import FakeRepo  # noqa: E402
+from tests.plugins.samples.sample_library.library_fakes import FakeRepo  # noqa: E402
 
 _INTERVIEW = "Interview Speaking"
 

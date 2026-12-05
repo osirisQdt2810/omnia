@@ -68,7 +68,7 @@ from omnia.gui.web_dialog import WebDialog
 if TYPE_CHECKING:
     from omnia.core.manager import PluginManager
     from omnia.core.plugin import FeaturePlugin
-    from omnia.plugins.sample_library.domain.catalog import Sample
+    from omnia.plugins.samples.sample_library.domain.catalog import Sample
 
 logger = get_logger()
 

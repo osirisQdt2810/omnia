@@ -9,7 +9,7 @@ from omnia.core.speech_input.endpointing import (
     Endpointing,
     sensitivity,
 )
-from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 
 
 class TestFromTheSettings:
