@@ -43,6 +43,16 @@ function omniaModelSourceLoaded(token, payload) {
 window.omniaModelSourceLoaded = omniaModelSourceLoaded;
 
 /**
+ * Forget every endpoint's answer, so each picker asks again on its next draw. Cleared in place:
+ * a picker already drawn holds the same object, so it sees the change too.
+ */
+function omniaForgetModelLists() {
+  var lists = window.__omniaModelLists || {};
+  Object.keys(lists).forEach(function (key) { delete lists[key]; });
+}
+window.omniaForgetModelLists = omniaForgetModelLists;
+
+/**
  * Build the picker.
  * @param {!Object} sources {kind, builtin: [{id, label, models: [{value, label}], note}],
  *     remote: [{id, label, models, live}], inherit: {label}}. A provider with no models offers

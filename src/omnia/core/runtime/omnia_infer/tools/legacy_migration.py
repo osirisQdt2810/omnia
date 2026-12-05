@@ -51,6 +51,9 @@ _BREADCRUMB = ".moving-from-omnia-llm"
 #: ``config.toml`` stays behind: its paths point into the old venv, and ``init`` writes a new one.
 _DATA = (".model-cache", "bin", "state")
 
+#: The token store, inside the moved ``state``: the key step rewrites it (revoke, then adopt).
+_TOKENS = Path("state") / "tokens.json"
+
 
 class LegacyOmniaLlmMigration:
     """Moves omnia-llm 0.3's install (``native_envs/omnia_llm``) to omnia-infer's, once.
@@ -128,6 +131,7 @@ class LegacyOmniaLlmMigration:
             "moving omnia-llm's files here\n", encoding="utf-8"
         )
         moved: list[tuple[Path, Path]] = []
+        tokens: _TokenStore | None = None
         try:
             old_home = self.legacy_dir() / "home"
             for name in _DATA:
@@ -145,9 +149,14 @@ class LegacyOmniaLlmMigration:
             )
             _check(cancelled)
             feedback(InstallProgress("token"))
+            # The store is the learner's (moved in from omnia-llm): kept as it was, so a
+            # failure between the revoke and the adopt never leaves their key revoked.
+            tokens = _TokenStore.snapshot(new_home / _TOKENS)
             self._installer.replace_token(token)
             _check(cancelled)
         except BaseException:
+            if tokens is not None:
+                tokens.restore()
             put_back = self._put_back(moved)
             # Only an empty new home may go with its venv: an earlier run's rescued folder,
             # or a file a merge left behind, is the learner's data.
@@ -217,3 +226,26 @@ def _merge_move(source: Path, target: Path) -> None:
             _merge_move(child, target / child.name)
         with contextlib.suppress(OSError):  # a file both had stays behind in it
             source.rmdir()
+
+
+class _TokenStore:
+    """A token store's bytes before the key step, to put back if the move fails after it."""
+
+    def __init__(self, path: Path, content: bytes | None) -> None:
+        self._path = path
+        self._content = content
+
+    @classmethod
+    def snapshot(cls, path: Path) -> _TokenStore:
+        """What ``path`` holds now (None: there is no store yet)."""
+        return cls(path, path.read_bytes() if path.is_file() else None)
+
+    def restore(self) -> None:
+        """Write the store back as it was; never raises (a rollback must go on)."""
+        try:
+            if self._content is None:
+                self._path.unlink(missing_ok=True)
+            else:
+                self._path.write_bytes(self._content)
+        except OSError:
+            _logger.exception("omnia_infer: the token store could not be restored")
