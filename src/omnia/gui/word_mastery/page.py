@@ -66,16 +66,19 @@ class MemoryStagesPage(EmbeddedPage):
         """The page, as stored now, in Omnia's language and Anki's theme."""
         return self._document(saved=False)
 
-    def _document(self, *, saved: bool) -> str:
+    def _document(self, *, saved: bool, note_type: str = "") -> str:
         """The page as stored now; ``saved`` when it is drawn because a save wrote it.
 
         A save draws the page anew, so the word that it was saved must be in the new document:
-        one written into the old document by the save's callback is gone with it.
+        one written into the old document by the save's callback is gone with it. A save or a
+        revert draws it on ``note_type``, the one that was on screen; the page selects the
+        first of its list instead when that one is not in it (none was sent, or a revert took
+        out one that was only added).
         """
         from aqt.theme import theme_manager
 
         return build_memory_stages_html(
-            {**self._form.payload(i18n.language()), "saved": saved},
+            {**self._form.payload(i18n.language()), "saved": saved, "shown": note_type},
             dark=theme_manager.night_mode,
         )
 
@@ -119,14 +122,22 @@ class MemoryStagesPage(EmbeddedPage):
         if result.get("saved"):
             self._form = self._read()
             self._on_saved()
-            self._host.set_html(self._document(saved=True))
+            self._host.set_html(
+                self._document(saved=True, note_type=str(data.get("note_type", "")))
+            )
         return result
 
-    def _on_revert(self, _data: dict[str, Any]) -> dict[str, Any]:
-        """Throw the edit away: the page drawn anew from what is stored."""
+    def _on_revert(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Throw the edit away: the page drawn anew from what is stored, on the same note type."""
         self._form = self._read()
-        self._host.set_html(self.html())
+        self._host.set_html(
+            self._document(saved=False, note_type=str(data.get("note_type", "")))
+        )
         return {}
+
+    def shown(self) -> None:
+        """Its pane was opened again: a Saved its bar still says is from before, and goes."""
+        self._host.eval_js("window.__msShownAgain && window.__msShownAgain();")
 
 
 def build_memory_stages_html(payload: Mapping[str, Any], *, dark: bool) -> str:

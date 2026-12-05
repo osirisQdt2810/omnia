@@ -10,15 +10,22 @@ AI settings Smart Notes opens) fulfils it with its own webview.
 * ``page`` — :class:`EmbeddedPage`, what such a page says (its document, its ops), and
   :class:`FrameHost`, what it is given (its pushes, a parent for native dialogs);
 * ``frames`` — :class:`EmbeddedFrames`, which builds each page when its pane opens, relays its
-  messages and runs its pushes in its frame.
+  messages and runs its pushes in its frame; :class:`Declined`, what a builder answers when it
+  builds nothing yet, and why.
 
 Pure: nothing here imports ``aqt``/``anki``.
 """
 
-from omnia.gui.embedded.frames import EmbeddedFrames, PageFactory, with_bridge
+from omnia.gui.embedded.frames import (
+    Declined,
+    EmbeddedFrames,
+    PageFactory,
+    with_bridge,
+)
 from omnia.gui.embedded.page import EmbeddedPage, FrameHost, PageOp
 
 __all__ = [
+    "Declined",
     "EmbeddedFrames",
     "EmbeddedPage",
     "FrameHost",

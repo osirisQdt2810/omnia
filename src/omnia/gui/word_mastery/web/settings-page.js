@@ -504,11 +504,15 @@
     });
   }
 
+  // Whether the bar says Saved: the page a save drew says so until anything else is said.
+  let saidSaved = false;
+
   function changed() {
     const dirty = isDirty();
     root.setAttribute("data-dirty", String(dirty));
     status.textContent = dirty ? t("Unsaved changes", "Có thay đổi chưa lưu") : "";
     status.className = "ms-status";
+    saidSaved = false;
     save.disabled = !dirty;
     revert.disabled = !dirty;
   }
@@ -516,7 +520,9 @@
   /** @param {boolean} force Save even though the check found something. */
   function doSave(force) {
     save.disabled = true;
-    send("save", {edit: edit(), force: force}, function (res) {
+    // The note type on screen goes with it: the page a save draws shows it again.
+    const data = {edit: edit(), force: force, note_type: noteTypes.selected() || ""};
+    send("save", data, function (res) {
       if (res && res.confirm) {
         ask(res.confirm);
       } else if (res && res.error) {
@@ -564,7 +570,10 @@
   }
 
   save.addEventListener("click", function () { doSave(false); });
-  revert.addEventListener("click", function () { send("revert", {}, null); });
+  // Revert names the note type on screen: the page is drawn again, as stored, on it.
+  revert.addEventListener("click", function () {
+    send("revert", {note_type: noteTypes.selected() || ""}, null);
+  });
   document.addEventListener("keydown", function (ev) {
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key).toLowerCase() === "s") {
       ev.preventDefault();
@@ -574,11 +583,18 @@
     }
   });
 
-  const first = noteTypes.ordered();
-  noteTypes.select(first.length ? first[0] : null);
+  // Drawn anew by a save or a revert: on the note type that was on screen (P.shown), the first
+  // one only when it is no longer in the list.
+  const listed = noteTypes.ordered();
+  noteTypes.select(listed.indexOf(P.shown) >= 0 ? P.shown : (listed.length ? listed[0] : null));
   changed();
   // Drawn anew by a save: said here, in the document that stays on screen.
   if (P.saved) {
     status.textContent = t("Saved", "Đã lưu");
+    saidSaved = true;
   }
+  // Its pane left and opened again (gui/embedded `shown`): a Saved said before is old news.
+  window.__msShownAgain = function () {
+    if (saidSaved) { changed(); }
+  };
 })();

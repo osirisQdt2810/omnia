@@ -59,7 +59,8 @@ class EmbeddedPage(ABC):
             levels), so it comes and goes with the feature's switch: let go when the feature is
             switched off, asked for again when it is switched on. False for a page that sets its
             feature up, which stays either way. Declared by the page, so the window around it
-            never names the features whose pages follow them.
+            never names the features whose pages follow them; a builder that builds no page
+            while its feature is off says the same with ``Declined(follows_feature=True)``.
     """
 
     follows_feature: ClassVar[bool] = False

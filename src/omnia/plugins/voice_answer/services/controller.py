@@ -440,7 +440,7 @@ class VoiceController:
     def _answered_by_page(self, text: str, resolution: Resolution) -> None:
         """The page took the answer: it picks, orders or types it, and grades it itself."""
         if not resolution.understood:
-            self._not_understood(resolution.kind)
+            self._not_understood(resolution.kind, text)
         elif text:
             self._push(
                 IDLE, _short(text), t("Heard: {text}", "Đã nghe: {text}", text=text)
@@ -448,8 +448,12 @@ class VoiceController:
         else:
             self._push_no_answer()
 
-    def _not_understood(self, kind: str) -> None:
-        """What was said answers nothing the card offers: say how to answer it."""
+    def _not_understood(self, kind: str, text: str = "") -> None:
+        """What was said answers nothing the card offers: say what was heard, and how to answer.
+
+        What was heard is the evidence: "to" for a shouted "two" tells the learner to speak
+        more softly, which "say it again" alone never would.
+        """
         if kind == ORDER:
             hint = t(
                 "Say every line's number, in order: for example “three, one, two”.",
@@ -465,6 +469,8 @@ class VoiceController:
                 "Didn't catch which one: say its number, its letter or its words.",
                 "Chưa nghe ra lựa chọn nào: hãy nói số, chữ cái hoặc nội dung của nó.",
             )
+        if text:
+            hint += " " + t("Heard: “{text}”.", "Đã nghe: “{text}”.", text=_short(text))
         self._push(ERROR, t("Say it again", "Nói lại"), hint)
         self._bridge.tooltip(hint, 4000)
 

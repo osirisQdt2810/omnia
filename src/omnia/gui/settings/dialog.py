@@ -23,7 +23,7 @@ from omnia.core import anki_compat, i18n
 from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
-from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage, FrameHost
+from omnia.gui.embedded import Declined, EmbeddedFrames, EmbeddedPage, FrameHost
 from omnia.gui.guides.catalog import GuideCatalog
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.pane import SamplePanes
@@ -220,11 +220,14 @@ class SettingsDialog(WebDialog):
             logger.exception("settings: re-applying %s failed", plugin_id)
         self._push_card_state(plugin_id)
 
-    def _cultivation_page(self, host: FrameHost) -> Optional[EmbeddedPage]:
-        """Cultivation's cards, once it is running: switched off, it has nothing to compute."""
+    def _cultivation_page(self, host: FrameHost) -> EmbeddedPage | Declined:
+        """Cultivation's cards, once it is running: switched off, it has nothing to compute.
+
+        Declined then, saying so: its page comes with its switch.
+        """
         plugin = self._plugin("cultivation")
         if plugin is None or not self._manager.is_active(plugin.id):
-            return None
+            return Declined(follows_feature=True)
         from omnia.gui.cultivation.page import CultivationPage
 
         return CultivationPage(plugin, host)
