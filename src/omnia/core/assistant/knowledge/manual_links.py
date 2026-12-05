@@ -22,8 +22,9 @@ from itertools import pairwise
 from omnia.core.assistant.retrieval.tokenizer import Tokenizer, fold
 from omnia.core.i18n import Text
 
-#: Where Anki's manual lives (every address in the table starts with it).
-MANUAL_ROOT = "https://docs.ankiweb.net/"
+#: Where Anki's manual lives (every address in the table starts with it). Checked 2026-12-05:
+#: every page answers 200 there (the old ``/<page>.html`` addresses redirect to it).
+MANUAL_ROOT = "https://docs.ankiweb.net/manual/"
 
 
 @dataclass(frozen=True)
@@ -44,17 +45,17 @@ class ManualLink:
 _LINKS: tuple[ManualLink, ...] = (
     ManualLink(
         Text("Anki manual: Getting started", "Hướng dẫn Anki: Bắt đầu"),
-        MANUAL_ROOT + "getting-started.html",
+        MANUAL_ROOT + "getting-started",
         ("getting started", "beginner", "first deck", "bắt đầu", "người mới"),
     ),
     ManualLink(
         Text("Anki manual: Spaced repetition", "Hướng dẫn Anki: Lặp lại ngắt quãng"),
-        MANUAL_ROOT + "background.html",
+        MANUAL_ROOT + "background",
         ("spaced repetition", "active recall", "forgetting", "lặp lại ngắt quãng"),
     ),
     ManualLink(
         Text("Anki manual: Studying", "Hướng dẫn Anki: Ôn tập"),
-        MANUAL_ROOT + "studying.html",
+        MANUAL_ROOT + "studying",
         (
             "again",
             "hard",
@@ -71,7 +72,7 @@ _LINKS: tuple[ManualLink, ...] = (
     ),
     ManualLink(
         Text("Anki manual: Deck options", "Hướng dẫn Anki: Deck options"),
-        MANUAL_ROOT + "deck-options.html",
+        MANUAL_ROOT + "deck-options",
         (
             "deck options",
             "new cards per day",
@@ -86,7 +87,7 @@ _LINKS: tuple[ManualLink, ...] = (
     ),
     ManualLink(
         Text("Anki manual: FSRS", "Hướng dẫn Anki: FSRS"),
-        MANUAL_ROOT + "deck-options.html#fsrs",
+        MANUAL_ROOT + "deck-options#fsrs",
         (
             "fsrs",
             "desired retention",
@@ -101,17 +102,17 @@ _LINKS: tuple[ManualLink, ...] = (
     ),
     ManualLink(
         Text("Anki manual: Adding and editing", "Hướng dẫn Anki: Thêm và sửa note"),
-        MANUAL_ROOT + "editing.html",
+        MANUAL_ROOT + "editing",
         ("add note", "editor", "edit note", "field", "thêm note", "sửa note"),
     ),
     ManualLink(
         Text("Anki manual: Cloze deletion", "Hướng dẫn Anki: Cloze"),
-        MANUAL_ROOT + "editing.html#cloze-deletion",
+        MANUAL_ROOT + "editing#cloze-deletion",
         ("cloze", "đục lỗ"),
     ),
     ManualLink(
         Text("Anki manual: Card templates", "Hướng dẫn Anki: Card template"),
-        MANUAL_ROOT + "templates/intro.html",
+        MANUAL_ROOT + "templates/intro",
         (
             "card template",
             "template",
@@ -125,79 +126,79 @@ _LINKS: tuple[ManualLink, ...] = (
     ),
     ManualLink(
         Text("Anki manual: Field replacements", "Hướng dẫn Anki: Field replacement"),
-        MANUAL_ROOT + "templates/fields.html",
+        MANUAL_ROOT + "templates/fields",
         ("field replacement", "type answer", "typing the answer", "gõ đáp án"),
     ),
     ManualLink(
         Text("Anki manual: Browsing", "Hướng dẫn Anki: Browse"),
-        MANUAL_ROOT + "browsing.html",
+        MANUAL_ROOT + "browsing",
         ("browse", "browser", "suspend", "flag", "reposition", "duyệt"),
     ),
     ManualLink(
         Text("Anki manual: Searching", "Hướng dẫn Anki: Tìm kiếm"),
-        MANUAL_ROOT + "searching.html",
+        MANUAL_ROOT + "searching",
         ("search", "query", "tag", "tìm kiếm"),
     ),
     ManualLink(
         Text("Anki manual: Filtered decks", "Hướng dẫn Anki: Filtered deck"),
-        MANUAL_ROOT + "filtered-decks.html",
+        MANUAL_ROOT + "filtered-decks",
         ("filtered deck", "custom study", "cram", "học tùy chỉnh"),
     ),
     ManualLink(
         Text(
             "Anki manual: Syncing with AnkiWeb", "Hướng dẫn Anki: Đồng bộ với AnkiWeb"
         ),
-        MANUAL_ROOT + "syncing.html",
+        MANUAL_ROOT + "syncing",
         ("ankiweb", "ankidroid", "ankimobile", "anki account", "đồng bộ ankiweb"),
     ),
     ManualLink(
         Text("Anki manual: Backups", "Hướng dẫn Anki: Sao lưu"),
-        MANUAL_ROOT + "backups.html",
+        MANUAL_ROOT + "backups",
         ("backup", "restore", "sao lưu", "khôi phục"),
     ),
     ManualLink(
         Text("Anki manual: Importing", "Hướng dẫn Anki: Nhập"),
-        MANUAL_ROOT + "importing/intro.html",
+        MANUAL_ROOT + "importing/intro",
         ("import", "apkg", "csv", "shared deck", "nhập"),
     ),
     ManualLink(
         Text("Anki manual: Exporting", "Hướng dẫn Anki: Xuất"),
-        MANUAL_ROOT + "exporting.html",
+        MANUAL_ROOT + "exporting",
         ("export", "xuất"),
     ),
     ManualLink(
         Text("Anki manual: Media", "Hướng dẫn Anki: Media"),
-        MANUAL_ROOT + "media.html",
+        MANUAL_ROOT + "media",
         ("media", "check media", "media folder"),
     ),
     ManualLink(
         Text("Anki manual: Statistics", "Hướng dẫn Anki: Thống kê"),
-        MANUAL_ROOT + "stats.html",
+        MANUAL_ROOT + "stats",
         ("statistics", "stats", "card info", "thống kê"),
     ),
     ManualLink(
         Text("Anki manual: Add-ons", "Hướng dẫn Anki: Add-on"),
-        MANUAL_ROOT + "addons.html",
+        MANUAL_ROOT + "addons",
         ("add-on", "addon", "add-ons"),
     ),
     ManualLink(
         Text("Anki manual: Preferences", "Hướng dẫn Anki: Preferences"),
-        MANUAL_ROOT + "preferences.html",
+        MANUAL_ROOT + "preferences",
         ("preferences", "night mode", "dark mode", "interface language"),
     ),
     ManualLink(
         Text("Anki manual: Profiles", "Hướng dẫn Anki: Profile"),
-        MANUAL_ROOT + "profiles.html",
+        MANUAL_ROOT + "profiles",
         ("profile", "switch profile"),
     ),
     ManualLink(
         Text("Anki manual: Leeches", "Hướng dẫn Anki: Leech"),
-        MANUAL_ROOT + "leeches.html",
+        MANUAL_ROOT + "leeches",
         ("leech", "lapses"),
     ),
     ManualLink(
         Text("Anki manual: Troubleshooting", "Hướng dẫn Anki: Khắc phục sự cố"),
-        MANUAL_ROOT + "troubleshooting.html",
+        MANUAL_ROOT + "troubleshooting",
         ("troubleshooting", "check database", "crash", "khắc phục"),
     ),
 )
