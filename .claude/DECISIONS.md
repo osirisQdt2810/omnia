@@ -4174,3 +4174,30 @@ ADR-059 gave every AI feature's pane a Model section. On the generic settings fo
 ### Alternatives considered
 - **Placement metadata on the owning Field**: rejected; the choice is not stored in the plugin's section, and Omnia's own consumers have no Field.
 - **Grey the dependent row**: rejected by the maintainer; a model for work that is not done is not worth showing.
+
+---
+
+## ADR-061: omnia-infer 0.4 — a model-free runtime, models chosen over HTTP, model lists from endpoints (amends ADR-049)
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+omnia-llm was renamed omnia-infer (v0.4.1). The server now starts without a model, and an admin-scoped token can change its mode and models over HTTP (`/capabilities`, `PUT`/`GET /setup`, `DELETE /setup/job`). The maintainer wants install to only install and serve, models picked when needed, and model names never typed.
+
+### Decision
+1. Rename the package, submodule, labels and page ops, keeping every persisted name working (ADR-010): a read-only `[omnia_llm]` fallback, an endpoint relabel with `former_labels` and `canonical_provider`, wakers under both runtime names, and a one-time move of `native_envs/omnia_llm` guarded by a breadcrumb with rollback (token store snapshotted and restored).
+2. Install downloads no model. ADR-049's lifecycle (only Stop stops; Restart; desired state) is unchanged.
+3. Mode and models are chosen on the endpoint card in Keys — one path for the local runtime and remote servers; remote cards take an optional admin key (secret store). Only a job started by a pick in this session writes models onto the card, and only the kinds it asked for.
+4. Model pickers never take typed names: lists come from the endpoint (omnia-infer's catalog, else `/v1/models`), off the Qt thread, cached per endpoint, kind and credential, shared by every picker on the page.
+5. Mode is always visible; an unsupported mode is "not supported — <reason>" with no fallback, no driver install, no try-anyway.
+6. Speech recognition through an endpoint uses its `stt_model`, with word data.
+
+### Consequences
+- (+) One flow for local and remote servers; nothing large is downloaded until the learner picks it.
+- (+) No free-text model fields anywhere.
+- (−) An endpoint without a speech model now raises "pick one in Keys" instead of quietly sending `whisper-1` (release-note item).
+- (−) Windows/Linux CUDA through Omnia's Keys flow is not yet exercised on real hardware from the UI.
+
+### Alternatives considered
+- **Keep the v0.3 install that fetched a model**: rejected by the maintainer; Omnia cannot know the server's catalog before it runs.
+- **Free-text model names for remote endpoints**: rejected; names come from the source's own list.

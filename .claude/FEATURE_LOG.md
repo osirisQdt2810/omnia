@@ -21,6 +21,22 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — omnia-infer 0.4 in Omnia (PR #247, ADR-061)
+
+**What:** omnia-llm renamed omnia-infer (pin v0.4.1, submodule 30ebe94) with an ADR-010 migration (config fallback, endpoint
+relabel + `former_labels`, safe `native_envs` move with rollback and token restore). Model-free install. Models & mode in Keys
+for local and remote omnia-infer (progress, Cancel, admin key, EN/VI error codes, visible CPU | GPU, no fallbacks). Speech
+recognition through the endpoint with word timings. Every model picker lists from the endpoint (compact and full layouts).
+**Why:** install only installs and serves; models chosen when needed; never type a model name.
+**Files:** `core/runtime/omnia_infer/**` (incl. `report/`, `LegacyOmniaLlmMigration`), `core/providers/endpoints/**`
+(`EndpointModelLister`, `ModelListRequest`, `RuntimeWakingSTTProvider`), `gui/ai_settings/**` (`EndpointSetupController`),
+`gui/web/model-source.js`, `3rdparty/omnia-infer`.
+**How to verify:** `pytest tests/core/runtime tests/core/providers tests/gui/ai_settings -q`; by hand: Native runtimes → Install
+(no model) → Keys → Models & mode → pick a CPU text model → chat.
+**Notes / rollback:** endpoints without a speech model now ask to pick one in Keys (no silent `whisper-1`).
+
+---
+
 ## 2026-12-05 — A feature's model sits beside the setting that uses it; no trailing Model section
 
 **What:** The generic settings form no longer appends a **Model** section (`aiModels`). An `AINeed` now says where its model
