@@ -1130,7 +1130,7 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
 
     anki = smoke.anki
     col = anki.col
-    catalog = SampleCatalog(_REPO / "samples")
+    catalog = SampleCatalog(_REPO / "docs" / "samples")
     installer = SampleInstaller(catalog.get("interview-speaking"))
     installer.apply(col, installer.plan(col, InstallMode.CREATE))
     note = col.new_note(col.models.by_name("Interview Speaking"))

@@ -557,16 +557,19 @@ class SampleCatalog:
 
     @staticmethod
     def default_root() -> Path:
-        """Locate ``samples/`` beside the add-on (deployed) or at the repo root (dev).
+        """Locate ``samples/`` beside the add-on (deployed) or ``docs/samples`` (checkout).
 
         ``samples`` is not inside the source package: deployed, it is a sibling of the package
-        items in the add-on folder; in a checkout it is at the repo root. Both are found from
-        :func:`omnia.addon_dir`, so this module can move without the lookup changing. The same
-        two-layout rule as ``core/providers/tts/local/voice_models.bundled_models_dir``.
+        items in the add-on folder; in a checkout it is the repo's ``docs/samples``. Both are
+        found from :func:`omnia.addon_dir`, so this module can move without the lookup
+        changing. The same two-layout rule as ``GuideCatalog.default_root``.
         """
         from omnia import addon_dir
 
-        candidates = (addon_dir() / "samples", addon_dir().parents[1] / "samples")
+        candidates = (
+            addon_dir() / "samples",
+            addon_dir().parents[1] / "docs" / "samples",
+        )
         return next((c for c in candidates if c.is_dir()), candidates[0])
 
     def _load(self) -> None:

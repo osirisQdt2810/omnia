@@ -154,7 +154,7 @@ def _shipped(tmp_path) -> dict:
         note_types = staticmethod(lambda: ["Interview Speaking", "Basic"])
         same_name = staticmethod(lambda _sample, _names: None)
 
-    catalog = SampleCatalog(REPO_ROOT / "samples")
+    catalog = SampleCatalog(REPO_ROOT / "docs" / "samples")
     panes = SamplePanes(
         FakeRepo(),
         GuideCatalog(REPO_ROOT / "docs" / "guidance"),

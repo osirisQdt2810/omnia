@@ -54,7 +54,7 @@ function beats() {
 @pytest.fixture(scope="module")
 def order_front() -> CardTemplate:
     sample = SampleDocument.read(
-        REPO_ROOT / "samples" / "interview-speaking" / DOCUMENT_FILE
+        REPO_ROOT / "docs" / "samples" / "interview-speaking" / DOCUMENT_FILE
     )
     assert sample.note_type is not None
     (template,) = [t for t in sample.note_type["templates"] if t["name"] == "Order"]
