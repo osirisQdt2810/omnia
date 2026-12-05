@@ -10,7 +10,7 @@ gives back is a plain ``{provider, model}`` pair, the same ids a hub is asked wi
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, Optional
 
 from omnia.core.i18n import Text, t, tr
@@ -41,6 +41,8 @@ class ModelSources:
         endpoints: The user's own endpoint ids (``custom:<label>``), offered as remote.
         size_mb: What a builtin model downloads on first use, in MB (0: nothing to say).
         cached: Whether a builtin model is downloaded already; None: never say.
+        endpoint_models: The models an endpoint serves for this kind (its speech model, say:
+            :meth:`served_by`); an endpoint with none takes a typed model.
     """
 
     def __init__(
@@ -50,8 +52,10 @@ class ModelSources:
         *,
         size_mb: Callable[[str], int] = lambda _model: 0,
         cached: Optional[Callable[[str], bool]] = None,
+        endpoint_models: Callable[[str], Sequence[str]] = lambda _endpoint: (),
     ) -> None:
         self._registry = registry
+        self._endpoint_models = endpoint_models
         self._labels = ProviderLabels(registry)
         self._endpoints = list(endpoints)
         self._size_mb = size_mb
@@ -65,8 +69,9 @@ class ModelSources:
     def payload(self) -> dict[str, list[dict[str, Any]]]:
         """``{"builtin": [...], "remote": [...]}``, each ``{id, label, models}``.
 
-        ``models`` is ``[{value, label}]`` for a builtin provider and empty for a remote one,
-        whose model is typed (a server names its own).
+        ``models`` is ``[{value, label}]`` for a builtin provider, and for an endpoint that
+        serves a known model of the kind; empty for any other remote one, whose model is typed
+        (a server names its own).
         """
         builtin: list[dict[str, Any]] = []
         remote: list[dict[str, Any]] = []
@@ -85,10 +90,39 @@ class ModelSources:
             else:
                 remote.append(entry)
         remote += [
-            {"id": name, "label": self._labels.label(name), "models": []}
+            {
+                "id": name,
+                "label": self._labels.label(name),
+                "models": [
+                    {"value": model, "label": model}
+                    for model in self._endpoint_models(name)
+                ],
+            }
             for name in self._endpoints
         ]
         return {"builtin": builtin, "remote": remote}
+
+    @staticmethod
+    def served_by(llm: Any, kind: str) -> Callable[[str], list[str]]:
+        """The models each of the user's endpoints serves for ``kind``, from its card.
+
+        For ``stt`` that is the speech model chosen on the endpoint's card in Keys (on
+        omnia-infer, picking it there is what made the server download and load it), so a
+        speech picker offers ``remote::omnia-infer (local)`` → ``whisper-small.en`` instead of
+        a box to type an id into.
+
+        Args:
+            llm: The LLM settings (``LLMSettings``), where the endpoints live.
+            kind: ``text``, ``image`` or ``stt``.
+        """
+        field = {"text": "text_model", "image": "image_model", "stt": "stt_model"}[kind]
+
+        def models(endpoint: str) -> list[str]:
+            settings = llm.subsection(endpoint) if llm is not None else None
+            model = str(getattr(settings, field, "") or "")
+            return [model] if model else []
+
+        return models
 
     def model_label(self, model: str) -> str:
         """``"medium.en"``, or ``"medium.en · downloads ~1528 MB"`` before its first use."""

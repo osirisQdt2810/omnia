@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from omnia.core.ai_presets import AIChoice, AIPreset
 from omnia.core.i18n import Text
 from omnia.core.providers.endpoints.waking import RuntimeWakingLLMProvider
+from omnia.core.providers.endpoints.waking_stt import RuntimeWakingSTTProvider
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm import LLMProvider, create_llm_provider
 from omnia.core.providers.stt import STTProvider, create_stt_provider
@@ -447,7 +448,9 @@ class ProviderHub:
         config = self._stt_config(choice.provider)
         if choice.model:
             config["model"] = choice.model
-        return create_stt_provider(config, self._http)
+        built = create_stt_provider(config, self._http)
+        waker = runtime_waker(str(config.get("runtime", "") or ""))
+        return built if waker is None else RuntimeWakingSTTProvider(built, waker)
 
     def embedder(self) -> Embedder:
         """Sentence vectors from the local ``speech`` runtime (built per call; it is cheap).
@@ -492,20 +495,26 @@ class ProviderHub:
     def _endpoint_stt_config(self, provider: str) -> dict[str, Any]:
         """An endpoint of the user's own as an OpenAI-compatible speech-to-text config.
 
-        An endpoint that no longer exists is left as its own name, which the registry reports
-        as unknown (the same rule :meth:`_llm_config` keeps for a removed endpoint).
+        Its model is the endpoint's ``stt_model`` (a pin's model wins, in :meth:`stt`); its
+        ``runtime`` makes :meth:`stt` wake the local server first. An endpoint that no longer
+        exists is left as its own name, which the registry reports as unknown (the same rule
+        :meth:`_llm_config` keeps for a removed endpoint).
         """
         settings = self._llm_settings
         sub = settings.subsection(provider) if settings is not None else None
         if not isinstance(sub, BaseModel):
             return {"provider": provider}
         data = sub.dict()
-        return {
+        config = {
             "provider": "openai_compatible",
             "base_url": str(data.get("base_url") or ""),
             # A server of the user's own may check no key; the protocol still sends one.
             "api_key": str(data.get("api_key") or "none"),
+            "runtime": str(data.get("runtime") or ""),
         }
+        if data.get("stt_model"):
+            config["model"] = str(data["stt_model"])
+        return config
 
     def _stt_settings(self) -> Optional[STTSettings]:
         """The STT settings, read fresh from the repo (None for a snapshot hub without them).
@@ -595,7 +604,8 @@ class ProviderHub:
         """``provider``, woken before each call when its endpoint is served by a local runtime.
 
         An endpoint names its runtime in ``runtime`` (omnia-infer writes ``"omnia_infer"`` on the
-        endpoint it registers, ADR-049). The runtime's registered waker then decides, per call,
+        endpoint it registers, ADR-049; one omnia-llm 0.3 registered says ``"omnia_llm"``, whose
+        waker is the same). The runtime's registered waker then decides, per call,
         whether the server may be started — the hub only asks. With no waker registered for
         that name, the endpoint is used as it is.
         """

@@ -21,7 +21,6 @@ _PATHS: dict[str, tuple[str, ...]] = {
     "stopping": ("install", "install_ok", "healthy", "stop"),
     "stopped": ("install", "install_ok", "healthy", "stop", "stopped"),
     "restarting": ("install", "install_ok", "healthy", "restart"),
-    "switching": ("install", "install_ok", "healthy", "switch"),
     "failed_install": ("install", "install_failed"),
     "failed_start": ("install", "install_ok", "start_failed"),
     "failed_run": ("install", "install_ok", "healthy", "crashed"),
@@ -42,11 +41,11 @@ _TABLE = [
     ("installing", "install_ok", S.STARTING),
     ("installing", "install_failed", S.FAILED),
     ("installing", "cancel", S.NOT_INSTALLED),
+    ("installing", "installed_stopped", S.STOPPED),
     ("idle", "wake", S.STARTING),
     ("idle", "restart", S.STARTING),
     ("idle", "stop", S.STOPPED),
     ("idle", "found_running", S.RUNNING),
-    ("idle", "switch", S.SWITCHING),
     ("idle", "uninstall", S.UNINSTALLING),
     ("starting", "healthy", S.RUNNING),
     ("starting", "start_failed", S.FAILED),
@@ -54,9 +53,6 @@ _TABLE = [
     ("stopping", "stopped", S.STOPPED),
     ("running", "restart", S.RESTARTING),
     ("restarting", "relaunch", S.STARTING),
-    ("running", "switch", S.SWITCHING),
-    ("switching", "switched", S.RESTARTING),
-    ("switching", "switch_refused", S.RUNNING),
     ("running", "crashed", S.FAILED),
     ("running", "uninstall", S.UNINSTALLING),
     ("stopped", "restart", S.STARTING),
@@ -66,14 +62,12 @@ _TABLE = [
     ("failed_start", "restart", S.STARTING),
     ("failed_start", "wake", S.STARTING),
     ("failed_start", "stop", S.STOPPED),
-    ("failed_start", "switch", S.SWITCHING),
     ("failed_start", "found_running", S.RUNNING),
     ("failed_start", "uninstall", S.UNINSTALLING),
     ("failed_run", "restart", S.STARTING),
     ("failed_run", "wake", S.STARTING),
     ("failed_run", "found_running", S.RUNNING),
     ("failed_run", "stop", S.STOPPED),
-    ("failed_run", "switch", S.SWITCHING),
     ("failed_run", "uninstall", S.UNINSTALLING),
     ("uninstalling", "uninstalled", S.NOT_INSTALLED),
 ]
@@ -135,31 +129,24 @@ class TestFailures:
 
         assert setup.failure is None
 
-    def test_a_refused_switch_from_failed_goes_back_with_its_failure(self):
-        setup = _at("failed_start")
-        setup.apply("switch")
+    def test_a_move_that_left_files_says_so_and_keeps_it_through_the_start(self):
+        setup = _at("installing")
 
-        setup.apply("switch_refused", reason=Text("GPU unsupported", "GPU"))
-
-        assert setup.state() is S.FAILED
-        assert setup.failure.phase == "start"
-        assert str(setup.notice) == "GPU unsupported"
-
-    def test_a_refused_switch_from_running_shows_its_reason_as_a_notice(self):
-        setup = _at("switching")
-
-        setup.apply("switch_refused", reason="no GPU here")
+        setup.apply("install_ok", reason=Text("1 file(s) still in use", "1 tệp"))
+        setup.apply("healthy")
 
         assert setup.state() is S.RUNNING
-        assert str(setup.notice) == "no GPU here"
-
-    def test_the_notice_goes_with_the_next_event(self):
-        setup = _at("switching")
-        setup.apply("switch_refused", reason="no GPU here")
-
+        assert str(setup.notice) == "1 file(s) still in use"
         setup.apply("restart")
-
         assert str(setup.notice) == ""
+
+    def test_a_move_while_stopped_ends_stopped_with_its_notice(self):
+        setup = _at("installing")
+
+        setup.apply("installed_stopped", reason="left: x")
+
+        assert setup.state() is S.STOPPED
+        assert str(setup.notice) == "left: x"
 
     def test_an_uninstall_that_left_files_says_so_under_not_installed(self):
         setup = _at("uninstalling")
@@ -185,19 +172,18 @@ class TestButtons:
         [
             ("not_installed", {"install"}),
             ("installing", {"cancel"}),
-            ("idle", {"restart", "stop", "switch", "show_log", "uninstall"}),
+            ("idle", {"restart", "stop", "show_log", "uninstall"}),
             ("starting", {"show_log"}),
             (
                 "running",
-                {"restart", "stop", "new_key", "switch", "show_log", "uninstall"},
+                {"restart", "stop", "new_key", "show_log", "uninstall"},
             ),
             ("stopping", set()),
             ("stopped", {"restart", "show_log", "uninstall"}),
             ("restarting", {"show_log"}),
-            ("switching", {"show_log"}),
             ("failed_install", {"install", "show_log", "uninstall"}),
-            ("failed_start", {"restart", "stop", "switch", "show_log", "uninstall"}),
-            ("failed_run", {"restart", "stop", "switch", "show_log", "uninstall"}),
+            ("failed_start", {"restart", "stop", "show_log", "uninstall"}),
+            ("failed_run", {"restart", "stop", "show_log", "uninstall"}),
             ("uninstalling", set()),
         ],
     )
@@ -206,6 +192,12 @@ class TestButtons:
 
     def test_restart_and_stop_are_offered_together_while_running(self):
         assert {"restart", "stop"} <= _at("running").allowed()
+
+    def test_no_state_offers_a_mode_switch_any_more(self):
+        # The mode and the models are chosen on the endpoint's card in Keys now.
+        for name in ["not_installed", "idle", *sorted(set(_PATHS))]:
+            assert "switch" not in _setup_for(name).allowed()
+        assert not hasattr(S, "SWITCHING")
 
     def test_can_answers_without_moving(self):
         setup = _at("running")

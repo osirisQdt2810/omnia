@@ -1,13 +1,21 @@
-"""Remote control of a self-hosted endpoint: free its GPU now, set how long a model stays.
+"""Remote control of a self-hosted endpoint: free its GPU now, set how long a model stays, and
+choose its mode and models.
 
 A server of the user's own (omnia-infer) loads a model onto the GPU on first use and stops it
-after it has sat idle for a while. Three optional endpoints let Omnia steer that from the Keys
-card, all at the server ROOT rather than under the OpenAI API path:
+after it has sat idle for a while. Optional endpoints let Omnia steer it from the Keys card, all
+at the server ROOT rather than under the OpenAI API path:
 
 - ``GET  {root}/settings`` -> ``{"idle_timeout_minutes", "default_idle_timeout_minutes"}``
 - ``PUT  {root}/settings`` with ``{"idle_timeout_minutes": N}`` (1..1440) -> the same shape
 - ``POST {root}/stop`` -> ``{"stopped": true}``
-- ``GET  {root}/capabilities`` -> the machine's CPU/GPU modes and recommended models (0.3+)
+- ``GET  {root}/capabilities`` -> the machine's CPU/GPU modes and its models per kind (0.3+)
+- ``GET  {root}/setup`` -> what it serves and its last setup job (0.4+)
+- ``PUT  {root}/setup`` with ``{"mode"?, "text"?, "stt"?, "load"?}`` -> 202 and the job; an admin
+  key only (403 ``forbidden`` otherwise)
+- ``DELETE {root}/setup/job`` -> cancels the job's download (an admin key)
+
+A refusal carries ``{"error": {"message", "type"}}``: :class:`ServerRefusedError` keeps both, so
+a caller can show the code's words and the server's own sentence.
 
 They are an extension, not part of the OpenAI shape: a stock server (vLLM, Ollama, LM Studio)
 answers 404, which :class:`RemoteControlUnsupportedError` reports as a fact about the server rather
@@ -18,7 +26,7 @@ them off the Qt main thread.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -28,6 +36,14 @@ from omnia.core.providers.errors import ProviderError
 
 class RemoteControlUnsupportedError(ProviderError):
     """The server answered 404: it has no remote control. Not an error to show as one."""
+
+
+class ServerRefusedError(ProviderError):
+    """The server refused with ``{"error": {"message", "type"}}``; ``code`` is the type."""
+
+    def __init__(self, message: str, *, status_code: int | None, code: str) -> None:
+        super().__init__(message, status_code=status_code)
+        self.code = code
 
 
 @dataclass(frozen=True)
@@ -108,11 +124,12 @@ class ServerControl:
         )
 
     def capabilities(self) -> dict[str, Any] | None:
-        """What the server's machine can run (omnia-infer 0.3+), or None for an older server.
+        """What the server's machine can run (omnia-llm 0.3+), or None for an older server.
 
         ``GET {root}/capabilities``: the modes (CPU, GPU) with their backend or the reason one
-        cannot run, and the recommended models per mode. A server without it answers 404, which
-        is an older omnia-infer or another server, not a failure: None.
+        cannot run, the models per kind and mode, and (0.4+) whether this key may change them.
+        A server without it answers 404, which is an older server or another kind, not a
+        failure: None.
 
         Raises:
             ProviderError: The server refused (a wrong key) or could not be reached.
@@ -129,6 +146,65 @@ class ServerControl:
         """Stop every running model on the server now, freeing its GPU."""
         url = f"{self._root}/stop"
         self._call(url, lambda: self._http.post_json(url, {}, headers=self._headers()))
+
+    def setup_status(self) -> dict[str, Any] | None:
+        """What the server serves and its last setup job (omnia-infer 0.4+), or None for an
+        older server (404).
+
+        Raises:
+            ProviderError: The server refused (a wrong key) or could not be reached.
+        """
+        url = f"{self._root}/setup"
+        try:
+            return self._call(
+                url, lambda: self._http.get_json(url, headers=self._headers())
+            )
+        except RemoteControlUnsupportedError:
+            return None
+
+    def request_setup(
+        self,
+        *,
+        mode: str | None = None,
+        text: str | None = None,
+        stt: Sequence[str] | None = None,
+        load: bool = True,
+    ) -> dict[str, Any] | None:
+        """Ask the server to switch to ``mode`` and serve ``text`` / ``stt`` (None keeps each).
+
+        It answers at once (202) with the job it started, which :meth:`setup_status` follows.
+        None for an older server (404).
+
+        Raises:
+            ServerRefusedError: Refused with a code (``forbidden``, ``busy``, ``disk_full``…).
+            ProviderError: The server could not be reached.
+        """
+        body: dict[str, Any] = {"load": load}
+        if mode is not None:
+            body["mode"] = mode
+        if text is not None:
+            body["text"] = text
+        if stt is not None:
+            body["stt"] = list(stt)
+        url = f"{self._root}/setup"
+        try:
+            return self._call(
+                url, lambda: self._http.put_json(url, body, headers=self._headers())
+            )
+        except RemoteControlUnsupportedError:
+            return None
+
+    def cancel_setup(self) -> dict[str, Any]:
+        """Cancel the running setup job's download; the server's config stays as it was.
+
+        Raises:
+            ServerRefusedError: ``no_job`` / ``too_late`` (409), ``forbidden`` (403).
+            ProviderError: The server could not be reached.
+        """
+        url = f"{self._root}/setup/job"
+        return self._call(
+            url, lambda: self._http.delete_json(url, headers=self._headers())
+        )
 
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._api_key}"}
@@ -148,22 +224,26 @@ class ServerControl:
                 raise RemoteControlUnsupportedError(
                     "This server does not support remote control.", status_code=404
                 ) from exc
-            message = ServerControl._server_message(exc, url)
+            message, code = ServerControl._server_error(exc, url)
             if not message:
                 raise
-            raise ProviderError(message, status_code=exc.status_code) from exc
+            raise ServerRefusedError(
+                message, status_code=exc.status_code, code=code
+            ) from exc
 
     @staticmethod
-    def _server_message(exc: ProviderError, url: str) -> str:
-        """The ``error.message`` of the body behind ``exc``, or ``""`` when there is none."""
+    def _server_error(exc: ProviderError, url: str) -> tuple[str, str]:
+        """The ``error.message`` and ``error.type`` of the body behind ``exc`` (``""`` each
+        when there is none)."""
         prefix = f"HTTP {exc.status_code} from {url}: "
         text = str(exc)
         if not text.startswith(prefix):
-            return ""
+            return "", ""
         try:
             body = json.loads(text[len(prefix) :])
         except ValueError:
-            return ""
+            return "", ""
         error = body.get("error") if isinstance(body, dict) else None
-        message = error.get("message") if isinstance(error, dict) else None
-        return str(message) if message else ""
+        if not isinstance(error, dict) or not error.get("message"):
+            return "", ""
+        return str(error["message"]), str(error.get("type") or "")

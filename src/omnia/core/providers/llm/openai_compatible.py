@@ -21,8 +21,9 @@ from omnia.core.providers.llm.registry import register_llm
 
 #: The kinds a listed model can be for. A model with no ``kind`` is a text model: that is what
 #: every stock OpenAI-compatible server (vLLM, Ollama, LM Studio, llama.cpp) lists, and none of
-#: them says so.
-MODEL_KINDS = ("text", "image")
+#: them says so. ``stt``: a speech-recognition model (omnia-infer's Whisper), for the speech
+#: picker rather than the text one.
+MODEL_KINDS = ("text", "image", "stt")
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,7 @@ class ListedModel:
     def from_listing(cls, payload: Any) -> list[ListedModel]:
         """Read ``GET /models`` — the OpenAI shape, plus Omnia's optional ``kind`` per entry.
 
-        ``{"object": "list", "data": [{"id": "...", "kind": "text" | "image"}, ...]}``. An entry
+        ``{"object": "list", "data": [{"id": "...", "kind": "text" | "image" | "stt"}, ...]}``. An entry
         without a usable id is skipped; an unknown ``kind`` falls back to text rather than
         hiding the model, since a server from the future should not lose its models here.
 

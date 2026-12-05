@@ -359,7 +359,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
     specs: list[Row] = []
     from omnia.core.config.models import custom_provider_name
 
-    for label in llm.custom:
+    for label, endpoint in llm.custom.items():
         specs.append(
             {
                 "id": custom_provider_name(label),
@@ -384,12 +384,38 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                     # what the endpoint lists (↻ Load models).
                     ("text_model", Text("Text model", "Model văn bản"), "model", ""),
                     ("image_model", Text("Image model", "Model ảnh"), "model", ""),
+                    (
+                        "stt_model",
+                        Text("Speech model", "Model giọng nói"),
+                        "model",
+                        "",
+                    ),
+                    *_admin_field(endpoint),
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.
                 "custom": True,
             }
         )
     return specs
+
+
+def _admin_field(endpoint: object) -> list[tuple[str, Text, str, Text]]:
+    """The admin-key field of an endpoint's card: none for one a local runtime serves (its own
+    key is already an admin one), else optional — it lets the card change an omnia-infer
+    server's mode and models."""
+    if getattr(endpoint, "runtime", ""):
+        return []
+    return [
+        (
+            "admin_token",
+            Text("Admin key (optional)", "Admin key (không bắt buộc)"),
+            "secret",
+            Text(
+                "Lets this card change the server's models",
+                "Để thẻ này đổi được model của server",
+            ),
+        )
+    ]
 
 
 def key_cards(llm: LLMSettings) -> list[Row]:

@@ -45,3 +45,91 @@ class TestEndpointSpeech:
         hub = ProviderHub(config=config_repo)
         with pytest.raises(ProviderError, match="custom:gone"):
             hub.stt(provider="custom:gone")
+
+
+class _Waker:
+    def __init__(self) -> None:
+        self.wakes = 0
+
+    def wake(self) -> None:
+        self.wakes += 1
+
+
+def _served(config_repo, runtime: str = "omnia_infer", stt_model: str = "") -> None:
+    config_repo.add_custom_provider("llm", "omnia-infer (local)")
+    config_repo.set_provider_fields(
+        "llm",
+        "custom:omnia-infer (local)",
+        [
+            ("base_url", "text", "http://127.0.0.1:8771/v1"),
+            ("api_key", "secret", "k" * 43),
+            ("stt_model", "text", stt_model),
+            ("runtime", "text", runtime),
+        ],
+    )
+
+
+class TestTheEndpointsSpeechModel:
+    def test_the_endpoints_speech_model_is_used_unpinned(self, config_repo):
+        _served(config_repo, runtime="", stt_model="whisper-small.en")
+        hub = ProviderHub(config=config_repo, http=FakeHttpClient(json={"text": "B"}))
+
+        stt = hub.stt(provider="custom:omnia-infer (local)")
+
+        assert stt.model == "whisper-small.en"
+
+    def test_a_pins_model_wins(self, config_repo):
+        _served(config_repo, runtime="", stt_model="whisper-small.en")
+        hub = ProviderHub(config=config_repo, http=FakeHttpClient(json={"text": "B"}))
+
+        stt = hub.stt(provider="custom:omnia-infer (local)", model="whisper-base.en")
+
+        assert stt.model == "whisper-base.en"
+
+    def test_a_runtime_served_endpoint_is_woken_before_each_call(self, config_repo):
+        from omnia.core.providers.endpoints import RuntimeWakingSTTProvider
+        from omnia.core.runtime import wakers
+
+        _served(config_repo, stt_model="whisper-small.en")
+        waker = _Waker()
+        wakers.register_runtime_waker("omnia_infer", waker)
+        try:
+            hub = ProviderHub(
+                config=config_repo, http=FakeHttpClient(json={"text": "capital B."})
+            )
+            stt = hub.stt(provider="custom:omnia-infer (local)")
+
+            assert isinstance(stt, RuntimeWakingSTTProvider)
+            assert stt.transcribe(b"RIFF").text == "capital B."
+            stt.transcribe_detailed(b"RIFF")
+            assert waker.wakes == 2
+            assert stt.model == "whisper-small.en"
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+
+    def test_an_omnia_llm_endpoint_wakes_through_its_old_name(self, config_repo):
+        from omnia.core.runtime import wakers
+
+        _served(config_repo, runtime="omnia_llm")
+        waker = _Waker()
+        wakers.register_runtime_waker("omnia_llm", waker)
+        try:
+            hub = ProviderHub(
+                config=config_repo, http=FakeHttpClient(json={"text": "x"})
+            )
+            hub.stt(provider="custom:omnia-infer (local)").transcribe(b"RIFF")
+        finally:
+            wakers.unregister_runtime_waker("omnia_llm")
+
+        assert waker.wakes == 1
+
+    def test_the_old_label_still_reaches_a_renamed_endpoint(self, config_repo):
+        _served(config_repo, runtime="", stt_model="whisper-small.en")
+        config_repo.rename_custom_provider(
+            "llm", "custom:omnia-infer (local)", "renamed"
+        )
+        hub = ProviderHub(config=config_repo, http=FakeHttpClient(json={"text": "x"}))
+
+        stt = hub.stt(provider="custom:omnia-infer (local)")
+
+        assert stt.model == "whisper-small.en"

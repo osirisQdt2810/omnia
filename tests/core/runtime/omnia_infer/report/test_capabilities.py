@@ -67,16 +67,13 @@ class TestParsing:
         ]
         assert caps.recommended("gpu") == ()
 
-    def test_the_first_choice_is_the_recommended_model(self):
+    def test_a_03_report_has_its_text_models_and_no_control(self):
         caps = ServerCapabilities.parse(_REPORT)
 
-        assert caps.first_choice("cpu") == "qwen3-1.7b-q4_k_m"
-        assert caps.first_choice("gpu") == ""
-
-    def test_without_a_recommended_flag_the_first_model_is_chosen(self):
-        report = {"recommended_models": {"cpu": [{"id": "a"}, {"id": "b"}]}}
-
-        assert ServerCapabilities.parse(report).first_choice("cpu") == "a"
+        first = caps.recommended("cpu")[0]
+        assert (first.kind, first.present, first.default) == ("text", True, True)
+        assert caps.control is None and not caps.can_setup
+        assert caps.recommended("cpu", "stt") == ()
 
     @pytest.mark.parametrize(
         "report",
@@ -123,17 +120,168 @@ class TestReasons:
         )
 
 
+def _entry(model_id: str, kind: str = "text", **overrides) -> dict:
+    entry = {
+        "id": model_id,
+        "kind": kind,
+        "engine": "llamacpp" if kind == "text" else "faster_whisper",
+        "size_mb": 1107,
+        "needs_mib": 1700,
+        "runs_on": "cpu",
+        "fits": True,
+        "viable": True,
+        "recommended": True,
+        "default": False,
+        "present": False,
+        "licence": "Apache-2.0",
+        "language": "",
+    }
+    entry.update(overrides)
+    return entry
+
+
+#: A 0.4 report, as GET /capabilities answers it on an Apple Silicon Mac (Metal GPU).
+_REPORT_04 = {
+    **_REPORT,
+    "version": "0.4.0",
+    "os": "darwin",
+    "arch": "arm64",
+    "modes": {
+        "cpu": {"supported": True, "backend": "cpu", "engine_ready": True},
+        "gpu": {"supported": True, "backend": "metal", "engine_ready": False},
+    },
+    "kinds": ["text", "stt"],
+    "models": {
+        "text": {
+            "cpu": [
+                _entry("qwen3-1.7b-q4_k_m", default=True, present=True),
+                _entry(
+                    "gemma-4-26b-a4b-it",
+                    viable=False,
+                    recommended=False,
+                    size_mb=16900,
+                    needs_mib=18500,
+                ),
+            ],
+            "gpu": [_entry("qwen3-1.7b-q4_k_m", runs_on="gpu", default=True)],
+        },
+        "stt": {
+            "cpu": [
+                _entry("whisper-small.en", "stt", default=True, language="en"),
+                _entry(
+                    "whisper-large-v3-turbo",
+                    "stt",
+                    viable=False,
+                    recommended=False,
+                    language="multilingual",
+                ),
+            ],
+            "gpu": [_entry("whisper-small.en", "stt", runs_on="cpu", fits=None)],
+        },
+    },
+    "engines": {
+        "llamacpp": {"installed": True},
+        "faster_whisper": {"installed": True, "gpu": "", "gpu_libs_ready": False},
+    },
+    "selection": {"mode": "cpu", "text": "qwen3-1.7b-q4_k_m", "stt": []},
+    "control": {"can_setup": True, "admin": True, "reason_code": "", "reason": ""},
+    "mode_error": None,
+    "disk": {"free_mib": 12000},
+}
+
+
+class TestTheReportOf04:
+    def test_models_per_kind_and_mode(self):
+        caps = ServerCapabilities.parse(_REPORT_04)
+
+        assert [m.id for m in caps.recommended("cpu", "stt")] == [
+            "whisper-small.en",
+            "whisper-large-v3-turbo",
+        ]
+        turbo = caps.entry("whisper-large-v3-turbo", "cpu", "stt")
+        assert turbo is not None and not turbo.viable and not turbo.recommended
+        assert caps.entry("whisper-small.en", "gpu", "stt").runs_on == "cpu"
+        assert caps.entry("whisper-small.en", "gpu", "stt").fits is None
+
+    def test_selection_control_engines_and_disk(self):
+        caps = ServerCapabilities.parse(_REPORT_04)
+
+        assert caps.selection == {
+            "mode": "cpu",
+            "text": "qwen3-1.7b-q4_k_m",
+            "stt": [],
+        }
+        assert caps.can_setup
+        assert caps.speech_installed
+        assert caps.disk_free_mib == 12000
+        assert caps.mode_error is None
+
+    @pytest.mark.parametrize("code", ["not_admin", "not_managed"])
+    def test_a_refused_control_has_its_reason_in_both_languages(self, code, vietnamese):
+        report = {
+            **_REPORT_04,
+            "control": {"can_setup": False, "reason_code": code, "reason": "x"},
+        }
+
+        control = ServerCapabilities.parse(report).control
+
+        assert control is not None and not control.can_setup
+        assert control.reason_code == code
+        assert tr(control.reason) != str(control.reason)  # a Vietnamese sentence
+
+    def test_not_admin_asks_for_an_admin_key(self):
+        report = {
+            **_REPORT_04,
+            "control": {"can_setup": False, "reason_code": "not_admin", "reason": "x"},
+        }
+
+        assert "admin key" in str(ServerCapabilities.parse(report).control.reason)
+
+    def test_a_gpu_that_fell_back_to_the_cpu_says_why(self):
+        report = {
+            **_REPORT_04,
+            "mode_error": {
+                "mode": "gpu",
+                "reason_code": "probe_failed",
+                "reason": "nvidia-smi failed",
+            },
+        }
+
+        error = ServerCapabilities.parse(report).mode_error
+
+        assert error is not None and "nvidia-smi failed" in str(error)
+
+
 class TestPayload:
-    def test_the_page_sees_each_mode_and_whether_each_model_is_present(self):
+    def test_the_page_sees_each_mode_and_each_model(self):
         payload = ServerCapabilities.parse(_REPORT).payload()
 
         assert payload["modes"]["gpu"]["supported"] is False
         assert payload["modes"]["gpu"]["reason"]
-        assert payload["models"]["cpu"][0] == {
+        assert payload["kinds"] == ["text"]
+        assert payload["models"]["text"]["cpu"][0] == {
             "id": "qwen3-1.7b-q4_k_m",
             "size_mb": 1100,
+            "needs_mib": 0,
             "fits": True,
+            "viable": True,
             "recommended": True,
+            "default": True,
             "present": True,
+            "runs_on": "",
+            "language": "",
         }
-        assert payload["models"]["cpu"][1]["present"] is False
+        assert payload["models"]["text"]["cpu"][1]["present"] is False
+        assert payload["control"] is None
+
+    def test_a_04_report_carries_both_kinds_and_its_control(self):
+        payload = ServerCapabilities.parse(_REPORT_04).payload()
+
+        assert payload["kinds"] == ["text", "stt"]
+        assert payload["control"] == {
+            "can_setup": True,
+            "reason_code": "",
+            "reason": "",
+        }
+        assert payload["models"]["stt"]["cpu"][1]["viable"] is False
+        assert payload["selection"]["text"] == "qwen3-1.7b-q4_k_m"

@@ -2,9 +2,11 @@
 
 * :mod:`.openai_family` — the OpenAI-compatible family's base URLs, one table for LLM, TTS and
   STT;
-* :mod:`.server_control` — remote control of a self-hosted endpoint (free its GPU, keep-alive);
+* :mod:`.server_control` — remote control of a self-hosted endpoint (free its GPU, keep-alive,
+  its mode and models through the setup API);
 * :mod:`.token_source` — Vertex AI access-token strategies (static, service account);
-* :mod:`.waking` — the provider of an endpoint a local runtime serves, woken before each call.
+* :mod:`.waking` — the provider of an endpoint a local runtime serves, woken before each call;
+* :mod:`.waking_stt` — the same for its speech recognition.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from omnia.core.providers.endpoints.openai_family import (
 from omnia.core.providers.endpoints.server_control import (
     RemoteControlUnsupportedError,
     ServerControl,
+    ServerRefusedError,
     ServerSettings,
 )
 from omnia.core.providers.endpoints.token_source import (
@@ -29,12 +32,15 @@ from omnia.core.providers.endpoints.token_source import (
     service_account_project,
 )
 from omnia.core.providers.endpoints.waking import RuntimeWakingLLMProvider
+from omnia.core.providers.endpoints.waking_stt import RuntimeWakingSTTProvider
 
 __all__ = [
     "OPENAI_FAMILY_BASE_URLS",
     "RemoteControlUnsupportedError",
     "RuntimeWakingLLMProvider",
+    "RuntimeWakingSTTProvider",
     "ServerControl",
+    "ServerRefusedError",
     "ServerSettings",
     "ServiceAccountSigner",
     "ServiceAccountTokenSource",
