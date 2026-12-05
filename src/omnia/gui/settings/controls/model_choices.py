@@ -1,0 +1,95 @@
+"""What a settings form's model fields offer: each kind's providers, endpoints and defaults.
+
+A ``model_source`` field (``ConfigField.kind``) is drawn by the shared two-source control, which
+offers a kind's providers, Builtin or Remote, with the user's own endpoints among the remote
+ones; and, where the field allows it, Omnia's default with what it resolves to now. The
+endpoints and the defaults are this computer's settings, so the host reads them
+(:meth:`ModelChoices.read`) and hands them to the pure payload builder, as it hands in the
+collection's names (:class:`~omnia.gui.settings.controls.collection_choices.CollectionChoices`).
+
+Pure until it reads: importing it touches no settings and no ``aqt``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+from omnia.core.logging import get_logger
+from omnia.core.providers.views import ModelSources
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from omnia.core.config import ConfigRepository
+
+logger = get_logger()
+
+#: Where ``default_models`` keeps each kind's default: Text-to-speech is its "sound".
+_DEFAULT_KEYS = {"text": "text", "image": "image", "stt": "stt", "tts": "sound"}
+
+
+@dataclass(frozen=True)
+class ModelChoices:
+    """This computer's endpoints and Omnia's default per kind, for the model fields.
+
+    Attributes:
+        endpoints: The user's own endpoint ids (``custom:<label>``), offered as Remote.
+        defaults: Omnia's default per kind (``text``, ``image``, ``stt``, ``tts``) as
+            ``{provider, model}``, said beside the "Omnia's default" choice.
+    """
+
+    endpoints: tuple[str, ...] = ()
+    defaults: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+
+    @classmethod
+    def read(cls, repo: ConfigRepository) -> ModelChoices:
+        """``repo``'s endpoints and defaults, or none when they cannot be read.
+
+        Never raises: a form that cannot list them still opens, its model fields offering the
+        shipped providers, and Save still works.
+        """
+        from omnia.core.providers.views.accounts import default_models
+
+        try:
+            llm = repo.llm_settings()
+            found = default_models(llm, repo.tts_settings(), repo.stt_settings())
+        except Exception:
+            logger.exception("settings: could not read the providers for model fields")
+            return cls()
+        defaults = {kind: found.get(key, {}) for kind, key in _DEFAULT_KEYS.items()}
+        return cls(endpoints=tuple(llm.custom_providers()), defaults=defaults)
+
+    def sources(self, kind: str, *, offers_default: bool = False) -> ModelSources:
+        """What a field choosing a ``kind`` model offers (Omnia's default only if asked)."""
+        inherited = None
+        if offers_default:
+            default = self.defaults.get(kind, {})
+            inherited = (
+                str(default.get("provider", "") or ""),
+                str(default.get("model", "") or ""),
+            )
+        return ModelSources(_registry(kind), self.endpoints, inherited=inherited)
+
+
+def _registry(kind: str) -> Mapping[str, Any]:
+    """The providers of ``kind``: speech-to-text, text-to-speech, the language models that
+    make images for ``image``, else every language model."""
+    if kind == "stt":
+        from omnia.core.providers.stt import STT_REGISTRY
+
+        return STT_REGISTRY
+    if kind == "tts":
+        from omnia.core.providers.tts.registry import TTS_REGISTRY
+
+        return TTS_REGISTRY
+    from omnia.core.providers.llm.registry import LLM_REGISTRY
+
+    if kind == "image":
+        from omnia.core.providers.views.catalog import KIND_IMAGE, providers_for
+
+        return {
+            name: LLM_REGISTRY[name]
+            for name in providers_for(KIND_IMAGE)
+            if name in LLM_REGISTRY
+        }
+    return LLM_REGISTRY

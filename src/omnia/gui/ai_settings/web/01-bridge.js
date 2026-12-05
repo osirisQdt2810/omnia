@@ -138,7 +138,8 @@
    *
    * The catalog is baked once, when the dialog opens, and the user can add and remove their
    * own endpoints while it is open. Whatever changed them sends the rebuilt half back.
-   * @param {?Object} half {llm_providers, text_models, image_models}
+   * @param {?Object} half {llm_providers, image_providers, text_models, image_models,
+   *     provider_labels: {llm}}
    */
   function applyLlmCatalog(half) {
     if (!half) {
@@ -150,6 +151,11 @@
         CATALOG[key] = half[key];
       }
     });
+    // An endpoint added or removed is tagged remote:: like the rest; the other kinds' tags stay.
+    if (half.provider_labels && half.provider_labels.llm) {
+      CATALOG.provider_labels = Object.assign({}, CATALOG.provider_labels || {},
+        {llm: half.provider_labels.llm});
+    }
   }
 
   /**

@@ -84,6 +84,7 @@ def dialog(repo, profile):
             DisplayIntervalPlugin(),
         ],
         reload=reloaded.append,
+        provider_view=lambda _id: None,
     )
     window._pane = ""
     window._assistant = None

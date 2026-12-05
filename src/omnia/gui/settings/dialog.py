@@ -37,6 +37,7 @@ from omnia.gui.settings.categories import (
 from omnia.gui.settings.category_settings import CategorySettings
 from omnia.gui.settings.config_panel import panel_payload, stored_values
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
+from omnia.gui.settings.controls.model_choices import ModelChoices
 from omnia.gui.settings.controls.note_type_map import NoteTypeMap
 from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
@@ -442,11 +443,17 @@ class SettingsDialog(WebDialog):
         repo = self._manager.config
         return CategorySettings.tab_payload(
             plugin,
-            stored_values(repo, plugin.id),
+            self._form_values(plugin),
             repo=repo,
             has_guide=self._has_guide(plugin),
             describe_shortcut=describe_shortcut,
+            models=ModelChoices.read(repo),
         )
+
+    def _form_values(self, plugin: FeaturePlugin) -> dict[str, Any]:
+        """What ``plugin``'s form starts from: its stored values, as it translates them."""
+        values = stored_values(self._manager.config, plugin.id)
+        return plugin.form_values(values, self._manager.provider_view(plugin.id))
 
     def _on_embed(self, data: dict[str, Any]) -> Any:
         """A message from the page drawn in a settings pane's frame, answered by that page."""
@@ -515,10 +522,11 @@ class SettingsDialog(WebDialog):
             # whether or not the feature is switched on. See FeaturePlugin.config_schema.
             fields=plugin.config_schema(self._manager.config),
             # Shown raw when the section will not parse (see stored_values), so this opens.
-            values=stored_values(self._manager.config, plugin.id),
+            values=self._form_values(plugin),
             describe_shortcut=describe_shortcut,
             # Read once per panel, on the main thread (it is cheap), for the pickers.
             choices=CollectionChoices.read(),
+            models=ModelChoices.read(self._manager.config),
         )
 
     def _on_preview(self, data: dict[str, Any]) -> dict[str, Any]:
