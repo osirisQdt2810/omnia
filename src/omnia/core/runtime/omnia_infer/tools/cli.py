@@ -73,20 +73,15 @@ class OmniaInferCli:
             ["capabilities", "--json"],
             Text("read what this computer can run", "đọc khả năng của máy tính này"),
         )
-        text = output.decode("utf-8", "replace")
-        start = text.find("{")
-        try:
-            report, _ = json.JSONDecoder().raw_decode(
-                text[start:] if start >= 0 else ""
-            )
-        except ValueError as exc:
+        report = _report(output.decode("utf-8", "replace"))
+        if report is None:
             raise ProviderError(
                 Text(
                     "omnia-infer answered with no capability report.",
                     "omnia-infer không trả về báo cáo khả năng của máy.",
                 )
-            ) from exc
-        return ServerCapabilities.parse(report if isinstance(report, dict) else {})
+            )
+        return ServerCapabilities.parse(report)
 
     def init(
         self,
@@ -187,6 +182,22 @@ class OmniaInferCli:
                 ).format(action=action, reason=reason)
             )
         return output
+
+
+def _report(text: str) -> dict[str, Any] | None:
+    """The capability report in ``text``: the JSON object with ``modes``, wherever it starts
+    (an event line printed before it is skipped); None when there is none."""
+    decoder = json.JSONDecoder()
+    start = text.find("{")
+    while start >= 0:
+        try:
+            found, _ = decoder.raw_decode(text[start:])
+        except ValueError:
+            found = None
+        if isinstance(found, dict) and "modes" in found:
+            return found
+        start = text.find("{", start + 1)
+    return None
 
 
 def _event(line: str) -> dict[str, Any]:

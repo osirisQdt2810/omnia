@@ -673,11 +673,11 @@ class TestTheJobLine:
 
         assert "sha256 mismatch" in text
 
-    def test_a_job_that_ended_before_the_card_opened_changes_nothing(
+    def test_a_job_that_ended_before_the_card_opened_only_fills_the_boxes(
         self, run_in_page, script
     ):
         # Opening the card asks for the job; an old "done" must not redraw it again and
-        # again, nor touch the boxes.
+        # again, but the boxes follow what the server serves (a later Save keeps it).
         boxes = _receive(
             run_in_page,
             script,
@@ -687,7 +687,31 @@ class TestTheJobLine:
             "out.push(textBox.value); out.push(sent('endpoint_capabilities').length);",
         )
 
-        assert boxes == [None, 0]  # never written (the fake DOM starts it unset)
+        assert boxes == ["q", 0]
+
+    def test_a_poll_that_misses_keeps_following_the_job(self, run_in_page, script):
+        missed = {"error": "Could not reach the server: timed out"}
+
+        state = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._RUNNING)});"
+            "timers.length = 0;"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(missed)});"
+            "out.push(timers.length);"
+            "out.push(card.querySelector('.sn-key-setup').textContent);"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._DONE)});"
+            "out.push(sent('endpoint_capabilities').length);",
+        )
+
+        # The miss is said beside the bar; the job is still followed, so its end is said
+        # (the report is asked again to draw the row under it).
+        assert "timed out" in state[1]
+        assert state[2] == 1
 
     def test_a_refusal_is_said(self, run_in_page, script):
         refusal = {"error": "This key cannot change the server", "error_code": "x"}

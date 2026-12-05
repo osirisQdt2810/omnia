@@ -107,6 +107,10 @@ _CRASHED = Text(
     "omnia-infer stopped unexpectedly. Show log says why; Restart starts it again.",
     "omnia-infer đã dừng bất ngờ. Xem log để biết lý do; bấm Khởi động lại để chạy lại.",
 )
+_UNSAVED = Text(
+    "Done, but the setting could not be saved ({error}): it may come back when Anki opens.",
+    "Đã xong, nhưng không lưu được thiết lập ({error}): nó có thể quay lại khi Anki mở.",
+)
 _OLD_STILL_RUNNING = Text(
     "omnia-llm is still running on this computer (another Anki, or one left after a crash): "
     "close it, then press Install again.",
@@ -340,8 +344,10 @@ class OmniaInferRuntime:
                 settings.remember(port=report.port)
                 settings.set_desired(RUNNING if serve else STOPPED)
             except (InstallCancelledError, DownloadCancelledError):
-                # Partial files go with the venv: the next Install starts clean.
-                self._manager.uninstall(SPEC)
+                # Partial files go with the venv: the next Install starts clean — unless a
+                # move from omnia-llm is to be finished, whose files the venv now keeps.
+                if not self._migration.needed():
+                    self._manager.uninstall(SPEC)
                 self._set_progress(None)
                 self._apply("cancel")
                 return self.status()
@@ -416,7 +422,7 @@ class OmniaInferRuntime:
     def restart(self) -> RuntimeStatus:
         """Start the gateway again (or for the first time since a Stop); ``desired = running``."""
         target = self._apply("restart")
-        self._settings().set_desired(RUNNING)
+        self._write_desired(RUNNING)
         with self._op_lock:
             if target is SetupState.RESTARTING:
                 self._manager.stop(SPEC)
@@ -427,7 +433,7 @@ class OmniaInferRuntime:
     def stop(self) -> RuntimeStatus:
         """The learner's Stop — the only thing that writes ``desired = stopped``."""
         target = self._apply("stop")
-        self._settings().set_desired(STOPPED)
+        self._write_desired(STOPPED)
         with self._op_lock:
             self._manager.stop(SPEC)
             if target is SetupState.STOPPING:
@@ -470,9 +476,9 @@ class OmniaInferRuntime:
                     "omnia_infer: the engine port is still held; deleting anyway"
                 )
             left = self._manager.uninstall(SPEC)
-            self._settings().set_desired("")
+            unwritten = self._write_desired("")
             self._pending_token = ""
-            notice = NO_TEXT
+            notice = unwritten
             if left:
                 notice = FolderRemover.notice(left, self._manager.venv_dir(SPEC))
             self._apply("uninstalled", reason=notice)
@@ -523,7 +529,7 @@ class OmniaInferRuntime:
         choice = self._settings().read()
         if (
             choice.desired != RUNNING
-            or not self._manager.is_installed(SPEC)
+            or not self._installed()
             or self._listening(choice.port)
         ):
             return
@@ -537,7 +543,7 @@ class OmniaInferRuntime:
 
     # --- internals --------------------------------------------------------------------
     def _require_wakeable(self, choice: OmniaInferChoice) -> None:
-        if not choice.desired or not self._manager.is_installed(SPEC):
+        if not choice.desired or not self._installed():
             raise ProviderError(NOT_INSTALLED_MESSAGE)
         if choice.desired == STOPPED:
             raise ProviderError(STOPPED_MESSAGE)
@@ -620,6 +626,23 @@ class OmniaInferRuntime:
         self._link().link(base_url=self._address(port), token=token)
         self._pending_token = ""
 
+    def _installed(self) -> bool:
+        """Installed, and no move from omnia-llm left to finish (its home is not ready)."""
+        return self._manager.is_installed(SPEC) and not self._migration.needed()
+
+    def _write_desired(self, desired: str) -> Text:
+        """Remember ``desired``; a config that cannot be written is said, never left to wedge
+        the row in a busy state (its reason, else the empty pair)."""
+        try:
+            self._settings().set_desired(desired)
+        # Boundary: a full disk or a locked machine.toml must not stop the lifecycle.
+        except Exception as exc:
+            _logger.warning(
+                "omnia_infer: could not remember desired=%r: %s", desired, exc
+            )
+            return _UNSAVED.format(error=exc)
+        return NO_TEXT
+
     def _listening(self, port: int) -> bool:
         return self._ports.listening(port)
 
@@ -675,7 +698,7 @@ class OmniaInferRuntime:
         state = setup.state()
         if state in _BUSY:
             return setup
-        installed = bool(choice.desired) and self._manager.is_installed(SPEC)
+        installed = bool(choice.desired) and self._installed()
         failed_install = setup.failure is not None and setup.failure.phase == "install"
         if (installed and state is SetupState.NOT_INSTALLED) or (
             not installed
@@ -691,7 +714,7 @@ class OmniaInferRuntime:
 
     def _resolved(self, choice: OmniaInferChoice, listening: bool) -> SetupState:
         """The state a fresh Anki finds the runtime in."""
-        if not choice.desired or not self._manager.is_installed(SPEC):
+        if not choice.desired or not self._installed():
             return SetupState.NOT_INSTALLED
         if choice.desired == STOPPED:
             return SetupState.STOPPED

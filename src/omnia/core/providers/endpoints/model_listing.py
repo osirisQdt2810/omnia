@@ -110,7 +110,7 @@ class ModelList:
 
 @dataclass
 class _Cache:
-    lists: dict[tuple[str, str, str], ModelList] = field(default_factory=dict)
+    lists: dict[tuple[str, str, str, str], ModelList] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -134,7 +134,7 @@ class EndpointModelLister:
             lambda: UrllibHttpClient(timeout=8, retry=RetryPolicy(max_attempts=1))
         )
 
-    def list(self, provider: str, kind: str, *, refresh: bool = False) -> ModelList:
+    def fetch(self, provider: str, kind: str, *, refresh: bool = False) -> ModelList:
         """The models endpoint ``provider`` serves for ``kind``; asked again with ``refresh``."""
         settings = self._llm.subsection(provider) if self._llm is not None else None
         base_url = str(getattr(settings, "base_url", "") or "").strip()
@@ -203,11 +203,13 @@ class EndpointModelLister:
         """omnia-infer's models of ``kind`` in the mode it serves, served ones first."""
         selection = _dict(report.get("selection"))
         mode = str(selection.get("mode") or report.get("current_mode") or "cpu")
-        entries = _dict(_dict(report.get("models")).get(kind)).get(mode)
-        stt = selection.get("stt") if isinstance(selection.get("stt"), list) else []
+        listed = _dict(_dict(report.get("models")).get(kind)).get(mode)
+        entries: list[Any] = listed if isinstance(listed, list) else []
+        chosen = selection.get("stt")
+        stt: list[Any] = chosen if isinstance(chosen, list) else []
         served = {str(selection.get("text") or "")} | {str(s) for s in stt}
         rows: list[tuple[bool, str, str]] = []
-        for entry in entries if isinstance(entries, list) else []:
+        for entry in entries:
             if not isinstance(entry, dict) or not entry.get("id"):
                 continue
             model_id = str(entry["id"])

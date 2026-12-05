@@ -79,12 +79,15 @@ class TestRemoteDetailedTranscript:
         assert detailed.confidence == 0.823
         assert (detailed.model, detailed.duration) == ("whisper-1", 1.2)
 
-    def test_a_server_refusing_the_format_is_asked_plainly(self):
+    @pytest.mark.parametrize("status", [400, 422])
+    def test_a_server_refusing_the_format_is_asked_plainly(self, status):
         class Refusing(FakeHttpClient):
             def post_multipart(self, url, fields, files, *, headers=None):
                 self.calls.append(("post_multipart", url, {"fields": fields}, headers))
                 if fields["response_format"] == "verbose_json":
-                    raise ProviderError("response_format unsupported", status_code=400)
+                    raise ProviderError(
+                        "response_format unsupported", status_code=status
+                    )
                 return {"text": "Hello there", "language": "en"}
 
         http = Refusing()

@@ -16,7 +16,7 @@ class _Lister:
         self.llm = llm
         self.calls: list[tuple] = []
 
-    def list(self, provider, kind, *, refresh=False):
+    def fetch(self, provider, kind, *, refresh=False):
         _Lister.last = (self.llm, provider, kind, refresh)
         return ModelList(models=(("whisper-small.en", "whisper-small.en · CPU"),))
 
@@ -77,7 +77,7 @@ class TestTheOp:
             def __init__(self, _llm) -> None:
                 pass
 
-            def list(self, *_a, **_k):
+            def fetch(self, *_a, **_k):
                 raise RuntimeError("boom")
 
         pushed: list[str] = []

@@ -91,6 +91,21 @@ class TestInstall:
         assert cli.calls == []
 
 
+class TestCancelToTheEnd:
+    def test_a_cancel_during_the_key_step_still_stops_the_install(self):
+        cli = _Cli()
+        pressed = {"now": False}
+
+        def adopt(token):
+            cli.calls.append(("adopt", token))
+            pressed["now"] = True  # the learner clicks Cancel while the key is set up
+
+        cli.adopt_token = adopt  # type: ignore[method-assign]
+
+        with pytest.raises(InstallCancelledError):
+            _install(cli, cancelled=lambda: pressed["now"])
+
+
 class TestReinit:
     def test_it_keeps_the_mode_and_models_and_only_names_the_port(self):
         cli = _Cli()

@@ -203,3 +203,43 @@ class TestSavingAChoice:
                 "stt": {"provider": "openai", "model": ""},
             },
         }
+
+
+class TestARenamedEndpoint:
+    """A synced preset pinned to omnia-llm's endpoint id, after the rename (ADR-010)."""
+
+    @pytest.fixture
+    def renamed(self, repo):
+        repo.add_custom_provider("llm", "omnia-llm (local)")
+        repo.set_provider_fields(
+            "llm",
+            "custom:omnia-llm (local)",
+            [("base_url", "text", "http://127.0.0.1:8771/v1")],
+        )
+        repo.set_ai_choice(
+            "voice_answer",
+            "stt",
+            AIChoice("custom:omnia-llm (local)", "whisper-small.en"),
+        )
+        repo.rename_custom_provider(
+            "llm", "custom:omnia-llm (local)", "omnia-infer (local)"
+        )
+        return repo
+
+    def test_it_is_drawn_as_the_endpoint_it_now_is(self, renamed):
+        stt = _need(_section("voice_answer").payload(renamed), "stt")
+
+        assert stt["value"] == {
+            "provider": "custom:omnia-infer (local)",
+            "model": "whisper-small.en",
+        }
+
+    def test_saving_its_former_id_is_accepted_as_the_endpoint(self, renamed):
+        answer = _section("voice_answer").save(
+            renamed,
+            {"kind": "stt", "provider": "custom:omnia-llm (local)", "model": "w"},
+        )
+
+        assert "error" not in answer
+        stored = renamed.ai_preset("voice_answer").choice("stt").to_raw()
+        assert stored == {"provider": "custom:omnia-infer (local)", "model": "w"}

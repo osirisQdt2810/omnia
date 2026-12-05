@@ -11,8 +11,9 @@ the admin scope; the old venv is deleted last.
 
 **Safe at every step.** Until the old venv is deleted nothing is lost: a failure after the data
 moved puts it back and removes the half-built new venv, so the next Install tries the move again
-from the start. When something cannot be put back (a file still held), the new venv is kept with
-what it holds but reads as not installed, so the next Install merges the rest into it. The old gateway must not be running (the files would be in use): the facade
+from the start. A breadcrumb in the new home marks a move under way: if Anki is killed half-way, or
+something cannot be put back (a file still held), the new venv is kept with what it holds and the
+next run merges the rest into it, never rebuilding the venv over it. The old gateway must not be running (the files would be in use): the facade
 checks the port first and postpones the move while another Anki's old gateway answers.
 
 Pure, apart from the manager and CLI it is handed: no ``aqt``/``anki``.
@@ -29,7 +30,11 @@ from omnia.core.logging import get_logger
 from omnia.core.runtime.folder_remover import FolderRemover
 from omnia.core.runtime.native_runtime import NativeRuntimeManager
 from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, SPEC
-from omnia.core.runtime.omnia_infer.tools.cli import InitReport, OmniaInferCli
+from omnia.core.runtime.omnia_infer.tools.cli import (
+    InitReport,
+    InstallCancelledError,
+    OmniaInferCli,
+)
 from omnia.core.runtime.omnia_infer.tools.installer import (
     FIRST_MODE,
     Feedback,
@@ -38,6 +43,9 @@ from omnia.core.runtime.omnia_infer.tools.installer import (
 )
 
 _logger = get_logger("omnia_infer")
+
+#: In the new home while a move is under way: what makes an interrupted one finish next time.
+_BREADCRUMB = ".moving-from-omnia-llm"
 
 #: What the old home kept that the new one reuses: downloads, builds, tokens and logs. Its
 #: ``config.toml`` stays behind: its paths point into the old venv, and ``init`` writes a new one.
@@ -71,8 +79,15 @@ class LegacyOmniaLlmMigration:
         return self._manager.venv_dir(SPEC).with_name(LEGACY_NAME)
 
     def needed(self) -> bool:
-        """Whether an old venv is there and the new one is not installed yet."""
-        return self.legacy_dir().is_dir() and not self._manager.is_installed(SPEC)
+        """Whether there is a move to make, or one to finish.
+
+        An old venv with no new one installed; or a move that began and did not end (Anki
+        was killed half-way, or a folder could not be put back): the breadcrumb in the new
+        home says so, and the next run merges what is left into it.
+        """
+        if not self.legacy_dir().is_dir():
+            return False
+        return not self._manager.is_installed(SPEC) or self._breadcrumb().exists()
 
     def run(
         self,
@@ -92,23 +107,29 @@ class LegacyOmniaLlmMigration:
             mode: The mode omnia-llm ran in (``[omnia_llm].mode``).
             model: Its text model (``[omnia_llm].model``), kept when its file came across.
             feedback: Progress for the row.
-            cancelled: Honoured while the new venv is built, never once data has moved.
+            cancelled: Cancel: before any data moved it stops at once; after, it puts the
+                data back as a failure would.
 
         Returns:
             What ``init`` wrote, and what of the old venv could not be deleted (a process on
             Windows still held it; reported under the row, removed by a later uninstall).
 
         Raises:
-            InstallCancelledError: Cancel was pressed before any data moved.
-            ProviderError: A step failed; the old venv is as it was.
+            InstallCancelledError: Cancel was pressed; the old venv is as it was.
+            ProviderError: A step failed; the old venv is as it was (or, where a folder could
+                not be put back, the move is left to be finished by the next run).
         """
         self._installer.setup(feedback, cancelled)
         feedback(InstallProgress("moving"))
+        new_home = self._manager.home_dir(SPEC)
+        new_home.mkdir(parents=True, exist_ok=True)
+        # Before the first move: a run killed from here on is finished by the next one.
+        self._breadcrumb().write_text(
+            "moving omnia-llm's files here\n", encoding="utf-8"
+        )
         moved: list[tuple[Path, Path]] = []
         try:
             old_home = self.legacy_dir() / "home"
-            new_home = self._manager.home_dir(SPEC)
-            new_home.mkdir(parents=True, exist_ok=True)
             for name in _DATA:
                 if (old_home / name).exists():
                     # Recorded first: a merge that stops half-way is put back too, before
@@ -121,16 +142,18 @@ class LegacyOmniaLlmMigration:
                 text=model if model in present else "",
                 port=port,
             )
+            _check(cancelled)
             feedback(InstallProgress("token"))
             self._installer.replace_token(token)
+            _check(cancelled)
         except BaseException:
             if self._put_back(moved):
                 self._manager.uninstall(SPEC)
-            else:
-                # Something stays in the new home: keep it there (deleting the venv would
-                # delete it), but read as not installed, so the next Install merges again.
-                self._manager.forget_install(SPEC)
+            # Otherwise something stays in the new home: the venv and its breadcrumb are
+            # kept (a reinstall's ``venv --clear`` would delete the home), and the next run
+            # merges the rest into it.
             raise
+        self._breadcrumb().unlink(missing_ok=True)
         left = self._remover.remove(self.legacy_dir())
         _logger.info(
             "omnia_infer: moved omnia-llm's install (%d folder(s)); %s",
@@ -138,6 +161,10 @@ class LegacyOmniaLlmMigration:
             "its venv is removed" if not left else f"{len(left)} path(s) were left",
         )
         return report, left
+
+    def _breadcrumb(self) -> Path:
+        """The file that says a move into the new home began and has not ended."""
+        return self._manager.home_dir(SPEC) / _BREADCRUMB
 
     @staticmethod
     def _put_back(moved: list[tuple[Path, Path]]) -> bool:
@@ -153,6 +180,12 @@ class LegacyOmniaLlmMigration:
                 _logger.exception("omnia_infer: could not put %s back", source.name)
                 whole = False
         return whole
+
+
+def _check(cancelled: Callable[[], bool]) -> None:
+    """Stop with :class:`InstallCancelledError` once Cancel was pressed."""
+    if cancelled():
+        raise InstallCancelledError()
 
 
 def _merge_move(source: Path, target: Path) -> None:
