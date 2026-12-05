@@ -294,6 +294,31 @@ class TestFailures:
         assert world.manager.installed  # the venv stays as it is …
         assert world.migration.needed()  # … and the next Install finishes the move
 
+    def test_a_second_failure_never_deletes_what_the_first_one_kept(
+        self, world, monkeypatch
+    ):
+        world.legacy()
+        world.cli.fail_init = True
+        real = legacy_migration._merge_move
+
+        def held(source, target):
+            # The first rollback cannot put the model cache back (an engine holds it).
+            if Path(source).name == ".model-cache" and "omnia_infer" in str(source):
+                raise PermissionError("held")
+            real(source, target)
+
+        monkeypatch.setattr(legacy_migration, "_merge_move", held)
+        with pytest.raises(ProviderError):
+            world.run()
+        monkeypatch.setattr(legacy_migration, "_merge_move", real)
+
+        with pytest.raises(ProviderError):
+            world.run()  # init fails again, for the same reason
+
+        assert (world.new_home / _MODEL_FILE).is_file()  # still there
+        assert world.manager.uninstalls == 0
+        assert world.migration.needed()
+
     def test_a_move_killed_half_way_is_finished_by_the_next_run(self, world):
         # Anki was killed after the venv was built and state/ moved: the breadcrumb stays.
         world.legacy()

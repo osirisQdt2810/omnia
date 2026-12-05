@@ -342,6 +342,9 @@
   // a few of them, more slowly, before the row gives up on it).
   const setupMisses = {};
   const SETUP_MISSES_MAX = 5;
+  // Endpoints whose followed job is not the learner's pick (refused as busy): its end is said
+  // as an earlier change finishing, never as what they picked.
+  const setupForeign = {};
 
   /**
    * The Models & mode line of an endpoint card, filled when the server answers.
@@ -720,6 +723,21 @@
   }
 
   /**
+   * Disable (or enable) the row's mode buttons and model pickers: one change at a time.
+   * @param {!HTMLElement} el The card element.
+   * @param {boolean} locked Whether a job runs.
+   */
+  function lockPickers(el, locked) {
+    [".sn-key-mode-pick", ".sn-seg-btn"].forEach(function (selector) {
+      Array.prototype.forEach.call(el.querySelectorAll(selector), function (node) {
+        if (locked) {
+          node.disabled = true;
+        }
+      });
+    });
+  }
+
+  /**
    * Put what the server serves into the card's Text model and Speech model boxes.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} selection {mode, text, stt}.
@@ -819,7 +837,11 @@
       const aboutJob = ["busy", "too_late", "no_job"].indexOf(res.error_code) >= 0;
       if (aboutJob && setupFollowing[provider]) {
         // Refused because a job is (or was just) running: that job goes on, so the row
-        // keeps following it — its progress, its Cancel and its end.
+        // keeps following it — its progress, its Cancel and its end — but it is not the
+        // learner's pick, and its end will not be said as if it were.
+        if (res.error_code === "busy") {
+          setupForeign[provider] = true;
+        }
         pollSetup(provider, el, 500);
         return;
       }
@@ -866,11 +888,22 @@
         setupFollowing[provider] = true;
         pollSetup(provider, el, 1000);
       }
+      lockPickers(el, true);
+      if (setupForeign[provider]) {
+        box.appendChild(modeNote(t("The server is still busy with an earlier change; pick again once it is done.",
+          "Server vẫn đang bận với một thay đổi trước đó; hãy chọn lại khi nó xong.")));
+      }
       return;
     }
     delete setupFollowing[provider];
+    const foreign = !!setupForeign[provider];
+    delete setupForeign[provider];
     if (res.state === "done" || res.state === "failed" || res.state === "cancelled") {
-      const said = res.state === "done" ? t("Done: the server serves what you picked.", "Xong: server đang phục vụ model bạn đã chọn.") : res.error;
+      let said = res.state === "done" ? t("Done: the server serves what you picked.", "Xong: server đang phục vụ model bạn đã chọn.") : res.error;
+      if (foreign) {
+        said = t("An earlier change on the server has ended; yours was not made: pick it again.",
+          "Một thay đổi trước đó trên server đã xong; lựa chọn của bạn chưa được thực hiện: hãy chọn lại.");
+      }
       if (said) {
         setupSaid[provider] = {text: said, isErr: res.state === "failed"};
       }

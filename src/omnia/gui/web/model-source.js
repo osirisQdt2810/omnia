@@ -118,7 +118,12 @@ function omniaModelSource(sources, value, labels, onChange) {
    * the list does not offer it. */
   function modelsOf(provider) {
     var answer = provider.live ? asked[provider.id + "|" + kind] : null;
-    var models = ((answer && answer.models) || provider.models || []).slice();
+    var models = ((answer && answer.models) || []).slice();
+    // The models its card names stay on offer beside what the endpoint lists (or instead of
+    // it, while it cannot be reached).
+    (provider.models || []).forEach(function (m) {
+      if (!models.some(function (n) { return n.value === m.value; })) { models.push(m); }
+    });
     var listed = models.some(function (m) { return m.value === kept.model; });
     if (kept.model && provider.id === kept.provider && !listed) {
       var words = String(labels.kept || "{model}").replace("{model}", kept.model);

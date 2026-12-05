@@ -186,6 +186,13 @@ class TestAnOpenAiListing:
         )
         assert _lister(http).fetch("custom:gpu", "text").models == (("qwen", "qwen"),)
 
+    def test_a_model_the_server_labels_text_is_never_guessed_away(self):
+        listing = {"data": [{"id": "hermes-3-voice", "kind": "text"}]}
+
+        found = _lister(_Http({"/models": listing})).fetch("custom:gpu", "text")
+
+        assert found.models == (("hermes-3-voice", "hermes-3-voice"),)
+
     def test_a_kind_omnia_infer_does_not_pin_comes_from_its_listing(self):
         listing = {"data": [{"id": "sdxl-turbo", "kind": "image"}]}
         http = _Http({"/capabilities": _CAPABILITIES, "/models": listing})

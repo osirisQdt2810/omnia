@@ -742,13 +742,20 @@ class TestTheJobLine:
             "window.__snEndpointSetup('custom:omnia-infer (local)', "
             f"{json.dumps(busy)});"
             "out.push(timers.length);"
+            "out.push(card.querySelectorAll('.sn-key-mode-pick').filter("
+            "function (p) { return !p.disabled; }).length);"
             "window.__snEndpointSetup('custom:omnia-infer (local)', "
             f"{json.dumps(self._DONE)});"
-            "out.push(sent('endpoint_capabilities').length);",
+            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+            f"{json.dumps(_payload())});"
+            "out.push(card.querySelector('.sn-key-setup').textContent);",
         )
 
         assert state[0] == 1  # asked again
-        assert state[1] == 1  # and its end still said
+        assert state[1] == 0  # one change at a time: the pickers wait
+        # Its end is said as the earlier change it is, never as the learner's pick.
+        assert "yours was not made" in state[2]
+        assert "what you picked" not in state[2]
 
     def test_a_refusal_is_said(self, run_in_page, script):
         refusal = {"error": "This key cannot change the server", "error_code": "x"}
