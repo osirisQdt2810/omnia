@@ -142,6 +142,10 @@ class _Migration:
         self.manager = manager
         self.installer = installer
         self.legacy = False
+        #: A move began and did not end (production's breadcrumb in the new home).
+        self.unfinished = False
+        #: Whether an unfinished move's folders can be put back (False: a file still held).
+        self.can_put_back = True
         self.fail: Exception | None = None
         self.left: list = []
         self.runs: list[dict] = []
@@ -151,7 +155,12 @@ class _Migration:
         return self._tmp / "omnia_llm"
 
     def needed(self) -> bool:
-        return self.legacy and not self.manager.installed
+        return self.legacy and (not self.manager.installed or self.unfinished)
+
+    def put_back_unfinished(self) -> bool:
+        if not (self.legacy and self.unfinished):
+            return True
+        return self.can_put_back
 
     def run(self, *, token, port, mode, model, feedback, cancelled):
         self.runs.append({"token": token, "port": port, "mode": mode, "model": model})
@@ -159,6 +168,7 @@ class _Migration:
             raise self.fail
         self.manager.installed = True
         self.legacy = False
+        self.unfinished = False
         self.installer.replace_token(token)
         return InitReport(mode, "cpu", port, model), list(self.left)
 
@@ -565,13 +575,42 @@ class TestTheMoveFromOmniaLlm:
         self, legacy
     ):
         legacy.manager.installed = True  # the venv was built; the move did not end
+        legacy.migration.unfinished = True
         runtime = legacy.runtime()
 
         assert runtime.status().state is S.NOT_INSTALLED
         legacy.migration.fail = InstallCancelledError()
         runtime.install()
 
+        assert len(legacy.migration.runs) == 1  # the move was the one cancelled
         assert ("uninstall",) not in legacy.manager.calls  # its kept files stay
+
+    def test_uninstall_never_deletes_an_unfinished_moves_files(self, legacy):
+        legacy.manager.installed = True
+        legacy.migration.unfinished = True
+        legacy.migration.fail = ProviderError("bin is held")
+        runtime = legacy.runtime()
+        runtime.install()
+        legacy.migration.can_put_back = False
+
+        status = runtime.uninstall()
+
+        assert ("uninstall",) not in legacy.manager.calls
+        assert status.state is S.FAILED and status.failure.phase == "install"
+        assert "Not uninstalled" in str(status.failure.reason)
+        assert status.allowed == {"install", "show_log", "uninstall"}
+
+    def test_uninstall_goes_on_once_the_files_went_back(self, legacy):
+        legacy.manager.installed = True
+        legacy.migration.unfinished = True
+        legacy.migration.fail = ProviderError("bin is held")
+        runtime = legacy.runtime()
+        runtime.install()
+
+        status = runtime.uninstall()
+
+        assert ("uninstall",) in legacy.manager.calls
+        assert status.state is S.NOT_INSTALLED
 
     def test_install_refuses_to_move_while_the_old_gateway_answers(self, legacy):
         legacy.ports.foreign.add(50331)

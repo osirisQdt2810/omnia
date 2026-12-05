@@ -103,6 +103,11 @@ function omniaModelSource(sources, value, labels, onChange, options) {
   // Each endpoint's answer, by "provider|kind", shared by every picker on the page.
   var asked = window.__omniaModelLists = window.__omniaModelLists || {};
   window.__omniaModelWaiting = window.__omniaModelWaiting || {};
+  // Every picker waiting on an answer, by "provider|kind": each is told when it comes, so two
+  // pickers of one kind on a page both fill in, whichever asked.
+  var listeners = window.__omniaModelListeners = window.__omniaModelListeners || {};
+  // The keys this picker already waits on (it is told once per answer).
+  var listening = {};
   var box = document.createElement("div");
   box.className = compact ? "omnia-ms omnia-ms-compact" : "omnia-ms";
 
@@ -161,14 +166,40 @@ function omniaModelSource(sources, value, labels, onChange, options) {
     return node;
   }
 
-  /** The answer an endpoint gave for this kind (asked for it first when none is kept yet). */
+  /** The answer an endpoint gave for this kind (asked for it first when none is kept yet);
+   * while it is on its way, this picker waits for it too. */
   function answerOf(provider) {
     if (!provider.live) { return null; }
     var key = provider.id + "|" + kind;
     if (!asked[key] && typeof window.omniaModelLoader === "function" && kind) {
       ask(provider, false);
     }
+    if (asked[key] && asked[key].loading) { listen(provider); }
     return asked[key] || null;
+  }
+
+  /** Wait (once) for the answer about `provider`, then draw again. */
+  function listen(provider) {
+    var key = provider.id + "|" + kind;
+    if (listening[key]) { return; }
+    listening[key] = true;
+    (listeners[key] = listeners[key] || []).push(function () {
+      listening[key] = false;
+      if (state.provider === provider.id || compact) {
+        // The list just came: the model on screen may be its first one now, as a list known
+        // at once would have shown; whoever drew the picker is told, as for any change.
+        var before = state.model;
+        draw();
+        if (picked && state.provider === provider.id && state.model !== before) { changed(); }
+      }
+    });
+  }
+
+  /** Tell every picker waiting on `key`. */
+  function tell(key) {
+    var waiting = listeners[key] || [];
+    delete listeners[key];
+    waiting.forEach(function (heard) { heard(); });
   }
 
   /** The provider's models (an endpoint's own list beside its card's), with its stored one
@@ -193,20 +224,25 @@ function omniaModelSource(sources, value, labels, onChange, options) {
   function ask(provider, refresh) {
     var key = provider.id + "|" + kind;
     var token = "m" + String(Math.random()).slice(2) + String(new Date().getTime());
-    asked[key] = {loading: true, models: (asked[key] && asked[key].models) || null};
+    asked[key] = {loading: true, token: token,
+      models: (asked[key] && asked[key].models) || null};
+    listen(provider);
     window.__omniaModelWaiting[token] = function (payload) {
-      asked[key] = {
-        models: payload.models || [],
-        error: payload.error || "",
-        hint: payload.hint || "",
-      };
-      if (state.provider === provider.id || compact) {
-        // The list just came: the model on screen may be its first one now, as a list known
-        // at once would have shown; whoever drew the picker is told, as for any change.
-        var before = state.model;
-        draw();
-        if (picked && state.provider === provider.id && state.model !== before) { changed(); }
+      var entry = asked[key];
+      if (entry && entry.token !== token) {
+        return;  // a newer request (Retry, a corrected key) answers instead
       }
+      if (entry) {
+        asked[key] = {
+          token: token,
+          models: payload.models || [],
+          error: payload.error || "",
+          hint: payload.hint || "",
+        };
+      }
+      // Forgotten while on its way (a key was saved): the answer is not kept, and the
+      // waiting pickers, drawn again, ask anew.
+      tell(key);
     };
     window.omniaModelLoader({token: token, provider: provider.id, kind: kind, refresh: !!refresh});
   }

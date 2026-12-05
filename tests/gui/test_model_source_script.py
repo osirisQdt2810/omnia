@@ -459,6 +459,48 @@ class TestAnEndpointsOwnModels:
         )
         assert state == {"asked": 2, "same": True}
 
+    def test_two_pickers_of_one_kind_both_fill_in(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const one = draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "const two = draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "answer(0, {models: [{value: 'a', label: 'a'}], error: '', hint: ''});"
+            "out.push({asked: asked.length, one: picked(one), two: picked(two)});",
+        )
+        assert state == {
+            "asked": 1,
+            "one": ["Remote", "remote::gpu", "a"],
+            "two": ["Remote", "remote::gpu", "a"],
+        }
+
+    def test_an_answer_overtaken_by_a_newer_request_is_dropped(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const p = draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "omniaForgetModelLists();"  # a key was corrected and saved meanwhile
+            "const q = draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "answer(1, {models: [{value: 'good', label: 'good'}], error: '', hint: ''});"
+            "answer(0, {models: [], error: '401 bad key', hint: ''});"
+            "out.push({p: picked(p), q: picked(q), notes: texts(q)});",
+        )
+        assert state == {
+            "p": ["Remote", "remote::gpu", "good"],
+            "q": ["Remote", "remote::gpu", "good"],
+            "notes": [],
+        }
+
+    def test_an_answer_to_a_forgotten_list_makes_the_picker_ask_anew(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "omniaForgetModelLists();"
+            "answer(0, {models: [], error: '401 bad key', hint: ''});"
+            "out.push({asked: asked.length,"
+            " kept: Object.keys(window.__omniaModelLists).length});",
+        )
+        # Not kept; the waiting picker, drawn again, asked again (and waits on that).
+        assert state == {"asked": 2, "kept": 1}
+
     def test_refresh_asks_again(self, run_in_page):
         (state,) = self._run(
             run_in_page,

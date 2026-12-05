@@ -548,6 +548,7 @@ class ConfigRepository:
                     "Đã có một endpoint tên “{label}”.",
                 ).format(label=label)
             )
+        _refuse_former_label(existing, label)
         existing[label] = {"base_url": "", "api_key": "", "text_model": ""}
         self._loader.write_file("providers.toml", data)
         self._reload()
@@ -644,6 +645,9 @@ class ConfigRepository:
                     "Đã có một endpoint tên “{label}”.",
                 ).format(label=label)
             )
+        _refuse_former_label(
+            {name: value for name, value in table.items() if name != old_label}, label
+        )
         renamed = custom_provider_name(label)
         if old_label.casefold() == label.casefold():
             # One file on a case-insensitive disk: moving its secrets would delete them.
@@ -908,3 +912,29 @@ def _rejection(exc: Exception) -> str:
     if not details:
         details = [" ".join(str(exc).split())[:200]]
     return "; ".join(details[:3])
+
+
+def _refuse_former_label(endpoints: dict[str, Any], label: str) -> None:
+    """Refuse ``label`` when another endpoint was once called that.
+
+    Its former label still resolves to it (synced choices and presets pin it): a new endpoint
+    of that name would take them over.
+
+    Raises:
+        ValueError: ``label`` is one of those endpoints' ``former_labels``.
+    """
+    former = [
+        str(name)
+        for table in endpoints.values()
+        if isinstance(table, dict)
+        for name in (table.get("former_labels") or [])
+    ]
+    if label_in_use(former, label):
+        raise ValueError(
+            Text(
+                "“{label}” is the former name of another endpoint, and choices synced from "
+                "other computers still use it: pick another name.",
+                "“{label}” là tên cũ của một endpoint khác, và các lựa chọn đồng bộ từ máy "
+                "khác vẫn dùng tên đó: hãy chọn tên khác.",
+            ).format(label=label)
+        )

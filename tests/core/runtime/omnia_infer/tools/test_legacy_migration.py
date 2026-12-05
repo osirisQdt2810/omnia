@@ -296,7 +296,7 @@ class TestFailures:
 
         monkeypatch.setattr(legacy_migration.os, "replace", held)
 
-        with pytest.raises(PermissionError):
+        with pytest.raises(ProviderError, match="“state” folder"):
             world.run()
 
         assert (world.old_home / _TOKENS).is_file()  # moved, then put back
@@ -332,6 +332,30 @@ class TestFailures:
         assert world.manager.uninstalls == 0  # no venv --clear over the kept home
         assert world.manager.installed  # the venv stays as it is …
         assert world.migration.needed()  # … and the next Install finishes the move
+
+    def test_before_an_uninstall_the_kept_folders_go_back(self, world, monkeypatch):
+        self.test_a_folder_that_cannot_be_put_back_stays_in_a_venv_read_as_not_installed(
+            world, monkeypatch
+        )
+        monkeypatch.undo()  # the file is no longer held
+
+        assert world.migration.put_back_unfinished()
+        assert (world.old_home / _TOKENS).read_text(encoding="utf-8") == "tokens.json"
+        assert not (world.new_home / "state").exists()
+
+    def test_a_folder_still_held_refuses_the_uninstall(self, world, monkeypatch):
+        self.test_a_folder_that_cannot_be_put_back_stays_in_a_venv_read_as_not_installed(
+            world, monkeypatch
+        )
+
+        assert not world.migration.put_back_unfinished()
+        assert (world.new_home / _TOKENS).is_file()
+
+    def test_no_move_under_way_needs_nothing_put_back(self, world):
+        world.legacy()
+        world.run()
+
+        assert world.migration.put_back_unfinished()
 
     def test_a_second_failure_never_deletes_what_the_first_one_kept(
         self, world, monkeypatch

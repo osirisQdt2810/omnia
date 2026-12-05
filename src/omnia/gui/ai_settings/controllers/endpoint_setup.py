@@ -49,6 +49,9 @@ logger = get_logger("ai_settings")
 
 _MODES = ("cpu", "gpu")
 
+#: The states a job ends in: only those settle the learner's pick.
+_ENDED = ("done", "failed", "cancelled")
+
 
 class EndpointSetupController:
     """The Models & mode row of an endpoint card: read the server, change it, follow the job.
@@ -219,15 +222,16 @@ class EndpointSetupController:
             # The server serves other models now: every picker asks it again.
             EndpointModelLister.forget()
         asked = type(self)._asked.get(provider)
-        if asked is None:
+        if asked is None or status.state not in _ENDED:
+            # ``idle`` (no job: a restarted server) cannot tell whether the pick ended.
             return payload
         job_id, kinds = asked
         if job_id and status.job_id and job_id != status.job_id:
             # Another job's end (an earlier one, read by a poll still on its way): the
             # learner's pick is still pending.
             return payload
-        del type(self)._asked[provider]
-        if status.state != "done":
+        # Polls, a Cancel and the pick run on threads of their own: one of them takes it.
+        if type(self)._asked.pop(provider, None) is None or status.state != "done":
             return payload
         # Only a selection the server actually sent: a malformed "done" must not clear the
         # card's models.

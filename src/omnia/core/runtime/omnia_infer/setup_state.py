@@ -23,6 +23,8 @@ opened). A request or the profile opening wakes it into ``STARTING``.
     FAILED(install) --install--> INSTALLING
     IDLE | RUNNING | STOPPED | FAILED --uninstall--> UNINSTALLING --uninstalled--> NOT_INSTALLED
                         (+ a notice naming the files a process still held, if any)
+    UNINSTALLING --uninstall_refused--> FAILED(install)
+                        (an unfinished move from omnia-llm whose files could not go back)
     IDLE | FAILED(start|run) --found_running--> RUNNING   (another Anki started it)
     IDLE | FAILED(start|run) --stop--> STOPPED
 
@@ -97,6 +99,7 @@ _TRANSITIONS: dict[tuple[SetupState, str], SetupState] = {
     (_S.STOPPED, "uninstall"): _S.UNINSTALLING,
     (_S.RESTARTING, "relaunch"): _S.STARTING,
     (_S.UNINSTALLING, "uninstalled"): _S.NOT_INSTALLED,
+    (_S.UNINSTALLING, "uninstall_refused"): _S.FAILED,
 }
 
 #: FAILED's events, by the phase that failed: an install that failed is installed again; a
@@ -121,7 +124,12 @@ _NOTICING = frozenset({"install_ok", "installed_stopped", "uninstalled"})
 _KEEPS_NOTICE = frozenset({"healthy", "start_failed"})
 
 #: Which events record a failure, and of which phase.
-_FAILING = {"install_failed": "install", "start_failed": "start", "crashed": "run"}
+_FAILING = {
+    "install_failed": "install",
+    "uninstall_refused": "install",
+    "start_failed": "start",
+    "crashed": "run",
+}
 
 #: The row's buttons per state (FAILED by phase below). ``show_log`` and ``new_key`` change no
 #: state.
