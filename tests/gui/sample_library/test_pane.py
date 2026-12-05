@@ -39,7 +39,7 @@ class _Reader:
 
 @pytest.fixture(scope="module")
 def catalog() -> SampleCatalog:
-    return SampleCatalog(REPO_ROOT / "samples")
+    return SampleCatalog(REPO_ROOT / "docs" / "samples")
 
 
 def _panes(
