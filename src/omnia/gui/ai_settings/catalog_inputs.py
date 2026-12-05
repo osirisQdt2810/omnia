@@ -13,7 +13,7 @@ stayed on offer in one picker after it had gone from another.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 from omnia.core.logging import get_logger
 from omnia.core.providers.llm import LLM_PROVIDERS
@@ -88,19 +88,41 @@ class CatalogInputs:
         from omnia.core.providers.views import ModelSources
         from omnia.core.providers.views.accounts import stt_options
 
+        catalog = catalog_payload(
+            fetched_voices,
+            self.text_models,
+            self.image_models,
+            self.custom_providers,
+        )
+        stt = stt_options()
         return {
-            **catalog_payload(
-                fetched_voices,
-                self.text_models,
-                self.image_models,
-                self.custom_providers,
-            ),
-            "stt": stt_options(),
-            # The speech playground's two-source pickers: Builtin sizes, or Remote endpoints.
+            **catalog,
+            "stt": stt,
+            # "Compare with" in the speech playground: Builtin sizes, or Remote endpoints.
             "stt_sources": {
                 "sources": ModelSources(STT_REGISTRY, self.custom_providers).payload(),
                 "labels": ModelSources.labels(),
             },
+            # The defaults' two-source pickers: each provider's tag and source, and the words.
+            "provider_labels": self._provider_labels(catalog, stt["providers"]),
+            "model_source_labels": ModelSources.labels(),
+        }
+
+    @staticmethod
+    def _provider_labels(
+        catalog: dict[str, Any], stt_providers: list[str]
+    ) -> dict[str, dict[str, dict[str, object]]]:
+        """``{"llm" | "tts" | "stt": {name: {label, builtin}}}`` for every listed provider."""
+        from omnia.core.providers.llm.registry import LLM_REGISTRY
+        from omnia.core.providers.stt import STT_REGISTRY
+        from omnia.core.providers.tts.registry import TTS_REGISTRY
+        from omnia.core.providers.views import ProviderLabels
+
+        llm = [*catalog["llm_providers"], *catalog["image_providers"]]
+        return {
+            "llm": ProviderLabels(LLM_REGISTRY).tags(llm),
+            "tts": ProviderLabels(TTS_REGISTRY).tags(catalog["tts_providers"]),
+            "stt": ProviderLabels(STT_REGISTRY).tags(stt_providers),
         }
 
     def llm_catalog(self) -> dict[str, object]:
@@ -111,4 +133,8 @@ class CatalogInputs:
         """
         full = self.catalog()
         keys = ("llm_providers", "image_providers", "text_models", "image_models")
-        return {key: full[key] for key in keys}
+        half: dict[str, object] = {key: full[key] for key in keys}
+        # Only the language models' tags: the speech and voice ones are not this half's.
+        tags = cast("dict[str, object]", full["provider_labels"])
+        half["provider_labels"] = {"llm": tags["llm"]}
+        return half

@@ -10,6 +10,9 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., renders_as="shortcut" | "deck" | "note_type")`` -> that kind, for a value whose
   type does not say what it means (a key combination, a deck or a note type is a ``str``;
   ADR-042), and ``Field(..., allow_new=True)`` -> a deck or note type that may not exist yet,
+* ``Field(..., renders_as="model_source", model_kind="stt", provider_key="<str key>",
+  offers_default=False)`` -> a model choice (Builtin or Remote) whose provider is stored under
+  ``provider_key``; that provider field is the control's other half, so it is not a row,
 * ``Field(..., description=)`` -> the field's ``help`` (the GUI tooltip),
 * ``Field(..., title=)`` -> the label; both stay the ``Text`` pairs they were declared as,
 * ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,
@@ -65,7 +68,10 @@ def schema_from_model(model_cls: type[BaseModel]) -> list[ConfigField]:
         config_field = _field_to_config(name, model_field)
         if config_field is not None:
             fields.append(config_field)
-    return fields
+    # A model choice's provider is the other half of ONE control: drawn as a row of its own, it
+    # could be set to a provider the model beside it does not belong to.
+    halves = {field.provider_key for field in fields if field.kind == "model_source"}
+    return [field for field in fields if field.key not in halves]
 
 
 def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
@@ -89,6 +95,8 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     number_format = field_info.extra.get("format")
     choice_help = field_info.extra.get("choice_help")
     off_label = field_info.extra.get("off_label")
+    model_kind = field_info.extra.get("model_kind")
+    provider_key = field_info.extra.get("provider_key")
     return ConfigField(
         key=name,
         # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
@@ -122,6 +130,11 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         format=number_format if number_format in NUMBER_FORMATS else "",
         choice_help=dict(choice_help) if isinstance(choice_help, Mapping) else None,
         off_label=off_label if isinstance(off_label, str) else "",
+        # Not presentation: a model choice without them cannot be drawn or saved, which
+        # ConfigField refuses, so a wrong declaration fails loudly here.
+        model_kind=model_kind if isinstance(model_kind, str) else "",
+        provider_key=provider_key if isinstance(provider_key, str) else "",
+        offers_default=field_info.extra.get("offers_default") is True,
     )
 
 

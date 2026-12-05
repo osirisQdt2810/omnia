@@ -78,7 +78,7 @@ def _registry(kind: str) -> Mapping[str, Any]:
 
         return STT_REGISTRY
     if kind == "tts":
-        from omnia.core.providers.tts import TTS_REGISTRY
+        from omnia.core.providers.tts.registry import TTS_REGISTRY
 
         return TTS_REGISTRY
     from omnia.core.providers.llm.registry import LLM_REGISTRY
