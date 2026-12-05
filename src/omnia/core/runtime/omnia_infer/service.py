@@ -481,16 +481,23 @@ class OmniaInferRuntime:
         """
         self._apply("uninstall")
         with self._op_lock:
-            self._manager.stop(SPEC)
-            if not self._leftover.released(within=_ENGINE_EXIT_SECONDS):
-                _logger.warning(
-                    "omnia_infer: the engine port is still held; deleting anyway"
-                )
-            if not self._migration.put_back_unfinished():
-                # The learner's models live only in the new home: never deleted with it.
-                self._apply("uninstall_refused", step="moving", reason=_MOVE_UNFINISHED)
+            try:
+                self._manager.stop(SPEC)
+                if not self._leftover.released(within=_ENGINE_EXIT_SECONDS):
+                    _logger.warning(
+                        "omnia_infer: the engine port is still held; deleting anyway"
+                    )
+                if not self._migration.put_back_unfinished():
+                    # The learner's models live only in the new home: never deleted with it.
+                    self._apply(
+                        "uninstall_refused", step="moving", reason=_MOVE_UNFINISHED
+                    )
+                    return self.status()
+                left = self._manager.uninstall(SPEC)
+            # Boundary: this runs on a thread of its own; the row never stays without buttons.
+            except Exception as exc:
+                self._fail("uninstall_refused", "", exc)
                 return self.status()
-            left = self._manager.uninstall(SPEC)
             unwritten = self._write_desired("")
             self._pending_token = ""
             notice = unwritten

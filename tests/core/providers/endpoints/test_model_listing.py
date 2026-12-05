@@ -312,6 +312,20 @@ class TestTheCache:
 
 
 class TestWhatIsKept:
+    def test_an_answer_asked_before_a_forget_is_not_kept(self):
+        class _Slow(_Http):
+            def get_json(self, url, *, params=None, headers=None):
+                EndpointModelLister.forget()  # a job ended while this was on its way
+                return super().get_json(url, params=params, headers=headers)
+
+        http = _Slow({"/capabilities": _CAPABILITIES})
+        lister = _lister(http)
+
+        lister.fetch("custom:gpu", "stt")
+        lister.fetch("custom:gpu", "stt")
+
+        assert len(http.asked) == 2
+
     def test_a_failure_is_asked_again_next_time(self):
         http = _Http({"/capabilities": ProviderError("refused")})
         lister = _lister(http)

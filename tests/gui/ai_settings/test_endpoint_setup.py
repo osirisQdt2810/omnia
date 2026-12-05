@@ -326,6 +326,14 @@ class TestFollowingTheJob:
 
         assert OmniaInferEndpointLink(setup.repo).models() == ("q", "whisper-small.en")
 
+    def test_a_malformed_model_id_is_never_written(self, setup):
+        _picked(setup, setup.managed, text="q")
+        setup.server.job = _job("done", selection={"text": {"id": "x"}, "stt": []})
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("", "")
+
     def test_a_mode_pick_writes_no_model(self, setup):
         setup.repo.set_provider_fields(
             "llm", setup.managed, [("text_model", "text", "typed")]
@@ -946,6 +954,66 @@ class TestTheJobLine:
         assert state[0] == 1
         assert state[1] is True
         assert "no longer reports your change" in state[2]
+
+    def test_a_running_job_is_polled_by_its_timer(self, run_in_page, script):
+        (count,) = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "timers.splice(0).forEach(function (fn) { fn(); });"
+            "calls.length = 0;"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._RUNNING)});"
+            "timers.splice(0).forEach(function (fn) { fn(); });"
+            "out.push(sent('endpoint_setup_status').length);",
+        )
+
+        assert count == 1
+
+    def test_keys_drawn_again_mid_job_keeps_polling_the_new_card(
+        self, run_in_page, script
+    ):
+        # An endpoint added while a download runs: Keys rebuilds every card.
+        (state,) = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "timers.splice(0).forEach(function (fn) { fn(); });"
+            "calls.length = 0;"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._RUNNING)});"
+            "card.dataset = {provider: 'detached'};"
+            "const fresh = make(document.body, 'div', {class: 'sn-key-card'});"
+            "fresh.dataset = {provider: 'custom:omnia-infer (local)'};"
+            "timers.splice(0).forEach(function (fn) { fn(); });"
+            "out.push({polled: sent('endpoint_setup_status').map(function (d) {"
+            " return d.provider; })});",
+        )
+
+        assert state == {"polled": ["custom:omnia-infer (local)"]}
+
+    def test_a_refusal_is_said_even_when_the_server_is_down_after_it(
+        self, run_in_page, script
+    ):
+        refusal = {"error": "No space left on device", "error_code": "disk_full"}
+        state = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "const sttPick = card.querySelectorAll('.sn-key-mode-pick')[1];"
+            "sttPick.value = 'whisper-small.en'; fire(sttPick, 'change');"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(refusal)});"
+            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+            "{managed: true, not_running: true});"
+            "out.push(card.querySelector('.sn-key-mode-controls').textContent);"
+            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+            f"{json.dumps(_payload())});"
+            "out.push(card.querySelector('.sn-key-mode-controls').textContent);",
+        )
+
+        assert "No space left on device" in state[0]
+        assert "No space left on device" not in state[1]  # said once, not again later
 
     def test_a_refusal_is_said(self, run_in_page, script):
         refusal = {"error": "This key cannot change the server", "error_code": "x"}

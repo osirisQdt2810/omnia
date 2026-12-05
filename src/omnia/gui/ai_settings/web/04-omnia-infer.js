@@ -449,10 +449,16 @@
     res = res || {};
     if (res.unsupported) {
       row.hidden = true;  // a stock server: the card stays as it was
+      delete setupSaid[provider];
       return;
     }
     row.hidden = false;
     if (res.not_running || res.error) {
+      if (setupSaid[provider]) {
+        // A pick's result (a refusal, say) is said once, even when the server is down now.
+        controls.appendChild(modeNote(setupSaid[provider].text, setupSaid[provider].isErr));
+        delete setupSaid[provider];
+      }
       const line = document.createElement("div");
       line.className = "sn-key-mode-line";
       line.appendChild(modeNote(res.error || t(
@@ -508,7 +514,7 @@
     controls.appendChild(notes);
     if (editable) {
       // A job started earlier (another window, before a reload) is followed, not hidden.
-      pollSetup(provider, el, 0);
+      pollSetup(provider, 0);
     }
   }
 
@@ -769,21 +775,23 @@
   }
 
   /**
-   * Ask for the job's state in `delay` ms (one poll pending per endpoint).
+   * Ask for the job's state in `delay` ms (one poll pending per endpoint). The card is found
+   * when the timer fires: Keys may have been drawn again meanwhile (an endpoint added), and
+   * the poll goes on with the new card.
    * @param {string} provider The card's provider id.
-   * @param {!HTMLElement} el The card element.
    * @param {number} delay Milliseconds.
    */
-  function pollSetup(provider, el, delay) {
+  function pollSetup(provider, delay) {
     if (setupTimers[provider]) {
       return;
     }
     setupTimers[provider] = setTimeout(function () {
       delete setupTimers[provider];
-      if (!el.isConnected) {
-        return;  // the card was redrawn or the page left Keys
+      const live = endpointCard(provider);
+      if (!live) {
+        return;  // the page left Keys: drawing the card again polls again
       }
-      const data = endpointAccess(el);
+      const data = endpointAccess(live);
       data.provider = provider;
       send("endpoint_setup_status", data, null);
     }, delay);
@@ -819,7 +827,7 @@
         old.parentNode.removeChild(old);
       }
       box.appendChild(modeNote(res.error, true)).className += " sn-key-setup-miss";
-      pollSetup(provider, el, 1000 * (1 + setupMisses[provider]));
+      pollSetup(provider, 1000 * (1 + setupMisses[provider]));
       return;
     }
     if (!res.running && !res.unsupported && !(res.error && !res.state) &&
@@ -848,7 +856,7 @@
         if (res.error_code === "busy") {
           setupForeign[provider] = true;
         }
-        pollSetup(provider, el, 500);
+        pollSetup(provider, 500);
         return;
       }
       const wasFollowing = !!setupFollowing[provider];
@@ -901,7 +909,7 @@
       }
       if (res.state) {
         setupFollowing[provider] = true;
-        pollSetup(provider, el, 1000);
+        pollSetup(provider, 1000);
       }
       lockPickers(el, true);
       if (setupForeign[provider]) {

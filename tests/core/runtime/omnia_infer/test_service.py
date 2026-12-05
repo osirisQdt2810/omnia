@@ -600,6 +600,24 @@ class TestTheMoveFromOmniaLlm:
         assert "Not uninstalled" in str(status.failure.reason)
         assert status.allowed == {"install", "show_log", "uninstall"}
 
+    def test_an_uninstall_that_breaks_leaves_the_row_its_buttons(self, legacy):
+        legacy.manager.installed = True
+        legacy.migration.unfinished = True
+        legacy.migration.fail = ProviderError("bin is held")
+        runtime = legacy.runtime()
+        runtime.install()
+
+        def broken() -> bool:
+            raise ProviderError("the home is locked")
+
+        legacy.migration.put_back_unfinished = broken  # type: ignore[method-assign]
+
+        status = runtime.uninstall()
+
+        assert status.state is S.FAILED
+        assert "the home is locked" in str(status.failure.reason)
+        assert status.allowed == {"install", "show_log", "uninstall"}
+
     def test_uninstall_goes_on_once_the_files_went_back(self, legacy):
         legacy.manager.installed = True
         legacy.migration.unfinished = True

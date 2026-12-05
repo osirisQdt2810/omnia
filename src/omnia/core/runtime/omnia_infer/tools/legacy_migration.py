@@ -151,13 +151,15 @@ class LegacyOmniaLlmMigration:
         feedback(InstallProgress("moving"))
         new_home = self._manager.home_dir(SPEC)
         new_home.mkdir(parents=True, exist_ok=True)
-        # Before the first move: a run killed from here on is finished by the next one.
-        self._breadcrumb().write_text(
-            "moving omnia-llm's files here\n", encoding="utf-8"
-        )
         moved: list[tuple[Path, Path]] = []
         tokens: _TokenStore | None = None
         try:
+            # Before the first move: a run killed from here on is finished by the next one.
+            # Inside the boundary: a disk that refuses it removes the new venv (nothing has
+            # moved), so the next Install tries the move again rather than a fresh install.
+            self._breadcrumb().write_text(
+                "moving omnia-llm's files here\n", encoding="utf-8"
+            )
             old_home = self.legacy_dir() / "home"
             for name in _DATA:
                 if (old_home / name).exists():

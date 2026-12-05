@@ -202,6 +202,20 @@ class TestTheMove:
 
         assert world.cli.inits == [("cpu", "", 50331)]
 
+    def test_a_native_envs_spanning_drives_is_moved_by_copy(self, world, monkeypatch):
+        import errno
+
+        def across(source, target):
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+
+        monkeypatch.setattr(legacy_migration.os, "replace", across)
+        world.legacy()
+
+        world.run()
+
+        assert (world.new_home / _MODEL_FILE).is_file()
+        assert (world.new_home / _TOKENS).is_file()
+
     def test_files_still_held_are_reported(self, world):
         world.legacy()
         world.remover.left = [world.root / "omnia_llm" / "bin" / "python"]
