@@ -539,7 +539,8 @@ _GRADER_STATUS_SHOWN = ("label", "state", "reason")
 EXEMPT_FILES = {
     # The loopback HTTP service the clippers call: its messages are read by the clipper's
     # own code and UI, which has its own language — not by an Omnia window.
-    "plugins/general/word_lookup/service.py": "loopback responses",
+    "plugins/general/word_lookup/services/lookup_server.py": "loopback responses",
+    "plugins/general/word_lookup/services/request_handler.py": "loopback responses",
 }
 
 

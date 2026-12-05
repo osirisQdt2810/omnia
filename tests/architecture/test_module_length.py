@@ -25,7 +25,6 @@ LONG_MODULES = {
     "plugins/smart_notes/engine/tools/builtin/cloze_audio.py": 929,
     "plugins/smart_notes/integration/external/installer.py": 906,
     "core/runtime/speech/server/speech_server.py": 874,
-    "plugins/general/word_lookup/service.py": 844,
     "gui/ai_settings/controllers/account.py": 835,
     "plugins/smart_notes/engine/execution/batching.py": 810,
     "core/runtime/omnia_infer/service.py": 798,

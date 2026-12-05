@@ -19,7 +19,7 @@ import urllib.request
 
 import pytest
 
-from omnia.plugins.general.word_lookup.service import (
+from omnia.plugins.general.word_lookup.services import (
     CheckFailedError,
     LookupService,
     PhraseCheckUnavailableError,
@@ -129,7 +129,7 @@ class TestWhatItRefuses:
         # A 400, not a 502. Sent as a provider failure it would arrive at the panel dressed as
         # "the model could not be reached", and the user would go and check an API key over a
         # selection that was merely too big.
-        from omnia.plugins.general.word_lookup.service import MAX_PHRASE_CHARS
+        from omnia.plugins.general.word_lookup.services import MAX_PHRASE_CHARS
 
         called = []
         port = serve(lambda *a: called.append(1) or CORRECTION)
@@ -144,7 +144,7 @@ class TestWhatItRefuses:
         assert called == [], "an oversized selection spent a request"
 
     def test_a_phrase_right_at_the_limit_is_accepted(self, serve):
-        from omnia.plugins.general.word_lookup.service import MAX_PHRASE_CHARS
+        from omnia.plugins.general.word_lookup.services import MAX_PHRASE_CHARS
 
         port = serve(lambda text, mode, refresh: CORRECTION)
 

@@ -10,7 +10,7 @@ import urllib.request
 
 import pytest
 
-from omnia.plugins.general.word_lookup.service import LookupService
+from omnia.plugins.general.word_lookup.services import LookupService
 
 
 def _free_port() -> int:
@@ -187,7 +187,7 @@ class TestMainThreadMarshalling:
         self, service_factory, monkeypatch
     ):
         monkeypatch.setattr(
-            "omnia.plugins.general.word_lookup.service._MAIN_THREAD_TIMEOUT_SECONDS",
+            "omnia.plugins.general.word_lookup.services.lookup_server._MAIN_THREAD_TIMEOUT_SECONDS",
             0.2,
         )
         _service, port = service_factory(
@@ -318,7 +318,7 @@ class TestGivingUpOnTheMainThreadDoesNotSilentlyWrite:
 
     def test_it_is_set_once_the_caller_has_given_up(self, service_factory, monkeypatch):
         monkeypatch.setattr(
-            "omnia.plugins.general.word_lookup.service._MAIN_THREAD_TIMEOUT_SECONDS",
+            "omnia.plugins.general.word_lookup.services.lookup_server._MAIN_THREAD_TIMEOUT_SECONDS",
             0.2,
         )
         started = threading.Event()

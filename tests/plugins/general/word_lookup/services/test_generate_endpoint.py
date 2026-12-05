@@ -19,12 +19,12 @@ import urllib.request
 
 import pytest
 
-from omnia.plugins.general.word_lookup import service as service_module
-from omnia.plugins.general.word_lookup.service import (
+from omnia.plugins.general.word_lookup.services import (
     LookupService,
     RegenerationDisabledError,
     RegenerationUnavailableError,
 )
+from omnia.plugins.general.word_lookup.services import request_handler as service_module
 
 
 def _free_port() -> int:
