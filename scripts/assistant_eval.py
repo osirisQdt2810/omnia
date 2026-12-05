@@ -284,6 +284,9 @@ class AnswerRow:
     supported: int
     paragraphs: int
     tokens_out: int
+    trimmed: bool = False
+    #: The share of what the model wrote (visible text) that the audit kept, 0..1.
+    kept: float = 0.0
 
 
 def run_answers(
@@ -330,6 +333,8 @@ def run_answers(
                 supported,
                 paragraphs,
                 int((final.usage or {}).get("out", 0)),
+                final.trimmed,
+                _kept_share(final.markdown, recorder.raw) if sources else 0.0,
             )
         )
         print(
@@ -338,6 +343,14 @@ def run_answers(
             file=sys.stderr,
         )
     return rows
+
+
+def _kept_share(markdown: str, raw: str) -> float:
+    """How much of the model's visible text survived the audit (markers left out)."""
+    visible = ReplyParser().visible(raw)
+    strip = ReplyParser.rewrite_markers
+    written = len(strip(visible, set()).strip())
+    return min(1.0, len(strip(markdown, set()).strip()) / written) if written else 0.0
 
 
 def answers_table(rows: Sequence[AnswerRow], label: str) -> str:
@@ -360,6 +373,9 @@ def answers_table(rows: Sequence[AnswerRow], label: str) -> str:
         return f"{values[index]:.1f} s"
 
     kinds = Counter((r.item.group, r.kind.value) for r in rows)
+    answers = [r for r in rows if r.kind in answered]
+    cut = sum(r.trimmed for r in answers)
+    kept = sorted(r.kept for r in answers)
     lines = [
         f"**{label}** — {len(rows)} items",
         "",
@@ -373,6 +389,9 @@ def answers_table(rows: Sequence[AnswerRow], label: str) -> str:
         f"| ≥95% of cited paragraphs pass SupportCheck | "
         f"{'yes' if paragraphs and supported / paragraphs >= 0.95 else '**no**'} | "
         f"{supported}/{paragraphs} ({supported / max(paragraphs, 1):.0%}) |",
+        "",
+        f"Answers the audit cut: {cut}/{len(answers)}; median share of the model's text "
+        f"kept: {statistics.median(kept) if kept else 0:.0%}.",
         "",
         "| Timing (model called) | Median | p90 |",
         "|---|---|---|",

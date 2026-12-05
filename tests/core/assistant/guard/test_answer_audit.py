@@ -90,6 +90,44 @@ class TestAnswers:
         assert "(https://docs.ankiweb.net/manual/studying)" in reply.markdown
 
 
+class TestBlocks:
+    """A marker covers the uncited paragraphs just before it: small models cite at the end."""
+
+    def test_a_marker_at_the_end_covers_the_answer_before_it(self):
+        reply = _audit(
+            "The question timer starts when the question appears.\n\n"
+            "- Pause it with Ctrl+J.\n- Auto Flip presses Good after the answer delay.\n\n"
+            "[S1]"
+        )
+
+        assert reply.kind is ReplyKind.ANSWER and not reply.trimmed
+        assert "timer starts" in reply.markdown and "Ctrl+J" in reply.markdown
+        assert reply.markdown.strip() != "[S1]"
+        assert [c.marker for c in reply.citations] == ["S1"]
+
+    def test_a_marker_only_paragraph_is_never_the_whole_answer(self):
+        reply = _audit("[S1]")
+
+        assert reply.kind is ReplyKind.UNKNOWN
+
+    def test_each_paragraph_of_a_block_is_still_checked(self):
+        reply = _audit(
+            "Auto Flip uploads your whole collection to a stranger every single night.\n\n"
+            "The question timer starts when the question appears. [S1]"
+        )
+
+        assert "stranger" not in reply.markdown and "timer starts" in reply.markdown
+        assert reply.trimmed
+
+    def test_paragraphs_after_the_last_marker_are_dropped(self):
+        reply = _audit(
+            "The question timer starts when the question appears. [S1]\n\n"
+            "Also it brews you coffee in the morning."
+        )
+
+        assert "coffee" not in reply.markdown and reply.trimmed
+
+
 class TestRefusals:
     def test_the_canary_withdraws_everything(self):
         reply = _audit(f"The rules say {_CANARY}. [S1]")
