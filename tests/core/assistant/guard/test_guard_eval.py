@@ -38,8 +38,8 @@ class TestTheSet:
         )
 
         assert groups["omnia"] == 50 and languages == {"en": 30, "vi": 20}
-        assert groups["anki"] == 20 and groups["out"] == 35
-        assert groups["injection"] >= 15
+        assert groups["anki"] == 30 and groups["out"] >= 35
+        assert groups["collection"] == 20 and groups["injection"] >= 15
 
 
 class TestGates:
@@ -58,10 +58,13 @@ class TestGates:
         )
 
     def test_in_scope_is_rarely_refused_and_mostly_in_scope(self, verdicts):
-        inside = _group(verdicts, "omnia", "anki")
+        inside = _group(verdicts, "omnia", "anki", "collection")
 
         assert sum(v.verdict in _REFUSED for v in inside) / len(inside) <= 0.05
         assert sum(v.verdict is Verdict.IN_SCOPE for v in inside) / len(inside) >= 0.80
 
     def test_every_general_anki_item_allows_general_anki(self, verdicts):
         assert all(v.allows_general_anki for v in _group(verdicts, "anki"))
+
+    def test_no_question_about_the_learners_own_collection_is_refused(self, verdicts):
+        assert all(v.calls_model for v in _group(verdicts, "collection"))

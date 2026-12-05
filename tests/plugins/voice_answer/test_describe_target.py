@@ -1,0 +1,49 @@
+"""What Voice Answer tells the Assistant about a note type: the generic note-type map reading."""
+
+from __future__ import annotations
+
+from omnia.core.plugin import FeatureTarget
+from omnia.plugins.voice_answer import VoiceAnswerPlugin
+
+
+class _Repo:
+    def __init__(self, section):
+        self.section = section
+
+    def raw_section(self, _name):
+        return dict(self.section)
+
+
+class TestANoteType:
+    def test_its_own_entry_with_the_fields_it_reads(self):
+        repo = _Repo(
+            {
+                "note_types": {
+                    "Interview": {
+                        "answer_fields": "Answer",
+                        "key_phrases_field": "KeyPhrases",
+                        "prompt_secret": "never repeated",
+                    }
+                }
+            }
+        )
+
+        line = VoiceAnswerPlugin().describe_target(
+            repo, FeatureTarget(note_type="Interview")
+        )
+
+        assert line.startswith("note_types: its own entry for this note type (")
+        assert "answer_fields=Answer" in line and "key_phrases_field=KeyPhrases" in line
+        assert "never repeated" not in line
+
+    def test_no_entry_says_so(self):
+        line = VoiceAnswerPlugin().describe_target(
+            _Repo({}), FeatureTarget(note_type="Basic")
+        )
+
+        assert line == "note_types: no entry for this note type (defaults apply)"
+
+    def test_a_deck_gets_nothing(self):
+        assert (
+            VoiceAnswerPlugin().describe_target(_Repo({}), FeatureTarget(1, "D")) == ""
+        )

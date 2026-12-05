@@ -53,11 +53,11 @@ from typing import Any, Optional, cast
 from omnia.core import anki_compat, services
 from omnia.core.i18n import Text, t
 from omnia.core.logging import get_logger
-from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
-from omnia.plugins.word_mastery.config import WordMasterySettings
+from omnia.plugins.word_mastery.config import NoteTypeMap, WordMasterySettings
 from omnia.plugins.word_mastery.domain.formats import FormatPolicy, SupportedFormats
 from omnia.plugins.word_mastery.domain.grading import ScoreGrader, TemplateScore
 from omnia.plugins.word_mastery.domain.memory import (
@@ -194,6 +194,13 @@ class WordMasteryPlugin(FeaturePlugin):
         # Bumped per enable, so a first-sweep timer armed by an earlier enable (before a
         # settings reload) does not fire a second full sweep.
         self._generation = 0
+
+    def describe_target(self, repo: Any, target: FeatureTarget) -> str:
+        """For the Assistant: whether this note type is set up, and its template roles."""
+        if not target.note_type:
+            return ""
+        stored = repo.raw_section(self.id).get("note_types")
+        return NoteTypeMap(stored).summary(target.note_type)
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = cast(WordMasterySettings, ctx.settings)

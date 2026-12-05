@@ -222,8 +222,45 @@ class TestWhatIsSent:
     def test_the_preview_is_the_setup_then_the_live_facts(self, rig):
         preview = rig.session.sent_preview()
 
-        assert preview.startswith("Features switched on:")
-        assert "\nLIVE " in preview
+        assert preview["text"].startswith("Features switched on:")
+        assert "\nLIVE " in preview["text"]
+
+    def test_before_any_question_it_says_facts_are_chosen_per_question(self, rig):
+        preview = rig.session.sent_preview()
+
+        assert preview["collection"] == ""
+        assert "chosen for each question" in preview["collection_note"]
+
+    def test_it_shows_exactly_the_facts_the_last_question_was_sent_with(self, rig):
+        facts = 'The learner\'s own Anki collection...\nDeck "Spanish": 61 review.'
+        rig.service.events = [
+            Final(
+                AssistantReply(
+                    ReplyKind.ANSWER,
+                    markdown="61 due. [C]",
+                    provider="openai",
+                    collection=facts,
+                    collection_decks=("Spanish",),
+                )
+            )
+        ]
+        rig.session.ask("How many cards are due in my Spanish deck?")
+        rig.drain()
+
+        preview = rig.session.sent_preview()
+
+        assert preview["collection"] == facts and preview["collection_note"] == ""
+
+    def test_a_question_sent_without_facts_says_so(self, rig):
+        rig.service.events = [
+            Final(AssistantReply(ReplyKind.ANSWER, markdown="x", provider="openai"))
+        ]
+        rig.session.ask("What is Auto Flip?")
+        rig.drain()
+
+        assert "Nothing from your collection" in (
+            rig.session.sent_preview()["collection_note"]
+        )
 
     def test_suggestions_name_switched_on_features(self, rig):
         import omnia.plugins  # noqa: F401  (runs every @register)
@@ -237,3 +274,74 @@ class TestWhatIsSent:
 
     def test_speech_comes_from_the_assistants_provider_view(self, rig):
         assert rig.session.speech() == "stt for assistant"
+
+
+class TestTheCollection:
+    def test_a_question_carries_a_collection_context_while_shared(self, rig):
+        rig.session.ask("How many cards are due in my Spanish deck?")
+        rig.drain()
+
+        context = rig.service.asked[0]["collection"]
+        assert context is not None and context.include_cards is False
+
+    def test_card_contents_follow_their_switch(self, rig):
+        rig.session.settings.set_include_cards(True)
+
+        rig.session.ask("What does this card say?")
+        rig.drain()
+
+        assert rig.service.asked[0]["collection"].include_cards is True
+
+    def test_nothing_is_read_while_not_shared(self, rig):
+        rig.session.settings.set_share_setup(False)
+
+        rig.session.ask("How many cards are due in my Spanish deck?")
+        rig.drain()
+
+        assert rig.service.asked[0]["collection"] is None
+        assert rig.service.asked[0]["setup"] is None
+
+    def test_the_context_reads_through_the_injected_reader(self, rig, tmp_path):
+        from tests.core.assistant.collection.stub_view import StubView
+
+        view = StubView()
+        repo = rig.repo
+        manager = SimpleNamespace(
+            config=repo, provider_view=lambda _c: None, grader_order=lambda: ()
+        )
+        session = AssistantSession(
+            manager,
+            post=lambda _cb: None,
+            service=rig.service,
+            read_collection=lambda fn: fn(view),
+        )
+
+        context = session._collection(include_cards=False)
+
+        assert context.mentions("my Longman Picture deck") == 1
+
+    def test_browse_opens_only_a_deck_an_answer_described(self, rig, monkeypatch):
+        from omnia.core import anki_compat
+
+        opened = []
+        monkeypatch.setattr(anki_compat, "open_browser", opened.append)
+        rig.service.events = [
+            Final(
+                AssistantReply(
+                    ReplyKind.ANSWER,
+                    markdown="x [C]",
+                    provider="openai",
+                    collection="facts",
+                    collection_decks=('Spanish "Verbs"',),
+                )
+            )
+        ]
+        rig.session.ask("How many cards are due in my Spanish deck?")
+        rig.drain()
+
+        assert rig.session.browse("Somebody else's deck") is False
+        assert rig.session.browse('Spanish "Verbs"') is True
+        assert opened == ['deck:"Spanish \\"Verbs\\""']
+
+    def test_the_page_state_carries_the_card_contents_switch(self, rig):
+        assert rig.session.state()["cards"] is False
