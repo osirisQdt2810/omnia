@@ -9,6 +9,8 @@ learner's machine would hold.
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from omnia.core.config.repository import ConfigRepository
@@ -114,7 +116,6 @@ class _Installer:
         self.manager = manager
         self.http = http
         self.fail: Exception | None = None
-        self.switch_fail: Exception | None = None
         self.adopted: list[str] = []
         self.reinits = 0
 
@@ -123,20 +124,43 @@ class _Installer:
             raise self.fail
         self.manager.installed = True
         self.replace_token(token)
-        return InitReport("cpu", "cpu", "qwen3-1.7b-q4_k_m", port, 50000)
+        return InitReport("cpu", "cpu", port)
 
-    def switch(self, *, mode, model, port, feedback):
-        if self.switch_fail is not None:
-            raise self.switch_fail
-        return InitReport(mode, "metal", model or "qwen3-4b", port, 50001)
-
-    def reinit(self, *, mode, model, port):
+    def reinit(self, *, port):
         self.reinits += 1
-        return InitReport(mode, "cpu", model, port, 50002)
+        return InitReport("cpu", "cpu", port)
 
     def replace_token(self, token):
         self.adopted.append(token)
         self.http.accepted = {token}
+
+
+class _Migration:
+    """omnia-llm 0.3's install, as the facade sees it: there or not, moved or failing."""
+
+    def __init__(self, manager: _Manager, installer: _Installer, tmp_path) -> None:
+        self.manager = manager
+        self.installer = installer
+        self.legacy = False
+        self.fail: Exception | None = None
+        self.left: list = []
+        self.runs: list[dict] = []
+        self._tmp = tmp_path
+
+    def legacy_dir(self):
+        return self._tmp / "omnia_llm"
+
+    def needed(self) -> bool:
+        return self.legacy and not self.manager.installed
+
+    def run(self, *, token, port, mode, model, feedback, cancelled):
+        self.runs.append({"token": token, "port": port, "mode": mode, "model": model})
+        if self.fail is not None:
+            raise self.fail
+        self.manager.installed = True
+        self.legacy = False
+        self.installer.replace_token(token)
+        return InitReport(mode, "cpu", port, model), list(self.left)
 
 
 class _Leftover:
@@ -168,6 +192,7 @@ class _World:
         self.http = _Http(self.ports)
         self.installer = _Installer(self.manager, self.http)
         self.leftover = _Leftover(self.manager.calls)
+        self.migration = _Migration(self.manager, self.installer, tmp_path)
         self._tokens = iter(f"token-{n:02d}-" + "x" * 30 for n in range(100))
 
     def runtime(self) -> OmniaInferRuntime:
@@ -178,6 +203,7 @@ class _World:
             ports=self.ports,  # type: ignore[arg-type]
             installer=self.installer,  # type: ignore[arg-type]
             leftover=self.leftover,  # type: ignore[arg-type]
+            migration=self.migration,  # type: ignore[arg-type]
             new_token=lambda: next(self._tokens),
         )
 
@@ -218,13 +244,16 @@ class TestInstall:
         assert status.state is S.RUNNING
         assert world.desired() == "running"
         port = OmniaInferSettings(world.repo).read().port
-        assert world.manager.process_calls() == [
-            ("ensure_running", {"mode": "cpu"}, port)
-        ]
+        assert world.manager.process_calls() == [("ensure_running", {}, port)]
         assert status.address == f"http://127.0.0.1:{port}/v1"
         link = OmniaInferEndpointLink(world.repo)
         assert link.find() == "custom:omnia-infer (local)"
         assert link.token() == status.key == world.installer.adopted[-1]
+
+    def test_the_endpoint_starts_with_no_model_chosen(self, world):
+        world.runtime().install()
+
+        assert OmniaInferEndpointLink(world.repo).models() == ("", "")
 
     def test_the_key_is_only_in_the_secrets_store(self, world):
         status = world.runtime().install()
@@ -413,14 +442,18 @@ class TestWaking:
         assert world.desired() == "running"
         assert world.runtime().status().state is S.IDLE
 
-    def test_activate_makes_the_runtime_the_endpoints_waker(self, world, monkeypatch):
+    def test_activate_makes_the_runtime_the_waker_of_both_names(
+        self, world, monkeypatch
+    ):
         monkeypatch.setattr(service_module, "_runtime", world.runtime())
         try:
             runtime = service_module.activate(world.repo)
 
             assert wakers.runtime_waker("omnia_infer") is runtime
+            assert wakers.runtime_waker("omnia_llm") is runtime
         finally:
             wakers.unregister_runtime_waker("omnia_infer")
+            wakers.unregister_runtime_waker("omnia_llm")
 
 
 class TestPortsAndLeftovers:
@@ -469,34 +502,130 @@ class TestPortsAndLeftovers:
         assert world.installer.adopted[-1] == key
 
 
-class TestSwitch:
-    def test_a_switch_stores_the_mode_restarts_and_updates_the_model(
-        self, world, running
+class TestTheMoveFromOmniaLlm:
+    """An install omnia-llm 0.3 left on this machine (ADR-010)."""
+
+    @pytest.fixture
+    def legacy(self, world):
+        world.migration.legacy = True
+        world.repo.update_section(
+            "omnia_llm",
+            {"port": 50331, "mode": "cpu", "model": "qwen3-1.7b-q4_k_m"},
+        )
+        world.repo.add_custom_provider("llm", "omnia-llm (local)")
+        world.repo.set_provider_fields(
+            "llm",
+            "custom:omnia-llm (local)",
+            [
+                ("base_url", "text", "http://127.0.0.1:50331/v1"),
+                ("api_key", "secret", "old-key-" + "y" * 30),
+                ("text_model", "text", "qwen3-1.7b-q4_k_m"),
+                ("runtime", "text", "omnia_llm"),
+            ],
+        )
+        return world
+
+    def test_install_moves_it_keeping_port_mode_model_and_key(self, legacy):
+        status = legacy.runtime().install()
+
+        assert legacy.migration.runs == [
+            {
+                "token": "old-key-" + "y" * 30,
+                "port": 50331,
+                "mode": "cpu",
+                "model": "qwen3-1.7b-q4_k_m",
+            }
+        ]
+        assert status.state is S.RUNNING
+        link = OmniaInferEndpointLink(legacy.repo)
+        assert link.find() == "custom:omnia-infer (local)"
+        assert link.token() == "old-key-" + "y" * 30
+        assert legacy.repo.raw_section("omnia_infer")["desired"] == "running"
+
+    def test_a_failed_move_is_failed_install_and_install_again_retries(self, legacy):
+        legacy.migration.fail = ProviderError("init failed: bad")
+        runtime = legacy.runtime()
+
+        status = runtime.install()
+
+        assert status.state is S.FAILED and status.failure.phase == "install"
+        legacy.migration.fail = None
+        assert runtime.install().state is S.RUNNING
+        assert len(legacy.migration.runs) == 2
+
+    def test_files_the_move_left_are_said_under_the_running_row(self, legacy, tmp_path):
+        legacy.migration.left = [tmp_path / "omnia_llm" / "bin" / "python"]
+
+        status = legacy.runtime().install()
+
+        assert status.state is S.RUNNING
+        assert "python" in str(status.notice) or status.notice
+
+    def test_profile_open_moves_it_when_the_learner_had_it_running(
+        self, legacy, monkeypatch
     ):
-        world.manager.calls.clear()
+        legacy.repo.update_section("omnia_llm", {"desired": "running"})
+        runtime = legacy.runtime()
+        monkeypatch.setattr(service_module, "_runtime", runtime)
+        monkeypatch.setattr(service_module, "in_background", lambda f, _n: f())
+        try:
+            service_module.activate(legacy.repo)
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+            wakers.unregister_runtime_waker("omnia_llm")
 
-        status = running.switch("gpu", "qwen3-4b")
+        assert len(legacy.migration.runs) == 1
+        assert runtime.status().state is S.RUNNING
 
-        assert status.state is S.RUNNING
-        assert (status.mode, status.model) == ("gpu", "qwen3-4b")
-        assert world.manager.calls[-1][1] == {"mode": "gpu"}
-        settings = world.repo.llm_settings().subsection(
-            OmniaInferEndpointLink(world.repo).find()
+    def test_profile_open_keeps_a_stopped_one_stopped(self, legacy, monkeypatch):
+        legacy.repo.update_section("omnia_llm", {"desired": "stopped"})
+        runtime = legacy.runtime()
+
+        runtime.migrate()
+
+        assert len(legacy.migration.runs) == 1
+        assert runtime.status().state is S.STOPPED
+        assert legacy.manager.process_calls() == []
+
+    def test_profile_open_waits_for_the_learner_on_an_unfinished_install(
+        self, legacy, monkeypatch
+    ):
+        # No desired at all: omnia-llm 0.3.1 failed before it finished.
+        runtime = legacy.runtime()
+        monkeypatch.setattr(
+            service_module,
+            "in_background",
+            lambda *_a: pytest.fail("nothing may start"),
         )
-        assert settings.text_model == "qwen3-4b"
 
-    def test_an_unsupported_gpu_keeps_cpu_running_with_the_reason(self, world, running):
-        world.installer.switch_fail = ProviderError(
-            Text("GPU mode is not supported on this computer: no GPU", "x")
-        )
-        world.manager.calls.clear()
+        assert not runtime.needs_move()
+        runtime.migrate()
 
-        status = running.switch("gpu")
+        assert legacy.migration.runs == []
+        assert runtime.status().state is S.NOT_INSTALLED
 
-        assert status.state is S.RUNNING
-        assert status.mode == "cpu"
-        assert "not supported" in str(status.notice)
-        assert world.manager.calls == []
+    def test_it_is_postponed_while_the_old_gateway_answers(self, legacy):
+        legacy.repo.update_section("omnia_llm", {"desired": "running"})
+        legacy.ports.foreign.add(50331)
+
+        legacy.runtime().migrate()
+
+        assert legacy.migration.runs == []
+
+    def test_activate_relinks_the_old_endpoint_even_with_nothing_to_move(
+        self, legacy, monkeypatch
+    ):
+        legacy.migration.legacy = False
+        monkeypatch.setattr(service_module, "_runtime", legacy.runtime())
+        try:
+            service_module.activate(legacy.repo)
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+            wakers.unregister_runtime_waker("omnia_llm")
+
+        settings = legacy.repo.llm_settings()
+        assert list(settings.custom) == ["omnia-infer (local)"]
+        assert settings.subsection("custom:omnia-llm (local)").runtime == "omnia_infer"
 
 
 class TestKeys:
@@ -549,15 +678,18 @@ class TestReviewNotes:
 
         assert str(caught.value) == str(STOPPED_MESSAGE)
 
-    def test_capabilities_refuse_while_an_operation_holds_the_lock(
-        self, world, running
-    ):
-        running._op_lock.acquire()
-        try:
-            with pytest.raises(ProviderError, match="busy"):
-                running.capabilities()
-        finally:
-            running._op_lock.release()
+    def test_the_log_shows_the_two_models_logged_last(self, world, running):
+        logs = world.tmp / "home" / "state" / "logs"
+        logs.mkdir(parents=True)
+        for age, name in enumerate(["old", "whisper-small.en", "qwen3"]):
+            path = logs / f"{name}.log"
+            path.write_text(f"{name} ready\n", encoding="utf-8")
+            os.utime(path, (1_000 + age, 1_000 + age))
+
+        text = running.log_text()
+
+        assert "== qwen3 ==" in text and "== whisper-small.en ==" in text
+        assert "== old ==" not in text
 
 
 class TestUninstall:

@@ -153,6 +153,19 @@ class HttpClient(ABC):
         changes a server setting, and a 5xx may mean it already did.
         """
 
+    def delete_json(
+        self, url: str, *, headers: Optional[dict[str, str]] = None
+    ) -> dict[str, Any]:
+        """DELETE ``url``; return the parsed JSON object response.
+
+        Not abstract, so a client written before it (a test's fake) still builds; the one
+        caller cancels a server's job (``DELETE /setup/job``).
+
+        Raises:
+            NotImplementedError: This client cannot send a DELETE.
+        """
+        raise NotImplementedError(f"{type(self).__name__} cannot send DELETE")
+
     @abstractmethod
     def post_form(
         self,
@@ -275,6 +288,12 @@ class UrllibHttpClient(HttpClient):
         return self._parse_json_object(
             self._request(self._build_post(url, payload, headers, method="PUT")), url
         )
+
+    def delete_json(
+        self, url: str, *, headers: Optional[dict[str, str]] = None
+    ) -> dict[str, Any]:
+        req = urllib.request.Request(url, headers=dict(headers or {}), method="DELETE")
+        return self._parse_json_object(self._request(req), url)
 
     def post_form(
         self,
@@ -529,6 +548,12 @@ class ThrottledHttpClient(HttpClient):
     ) -> dict[str, Any]:
         with self._limiter.permit():
             return self._inner.put_json(url, payload, headers=headers)
+
+    def delete_json(
+        self, url: str, *, headers: Optional[dict[str, str]] = None
+    ) -> dict[str, Any]:
+        with self._limiter.permit():
+            return self._inner.delete_json(url, headers=headers)
 
     def post_form(
         self,

@@ -10,7 +10,6 @@ from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime import NativeRuntimeManager
 from omnia.core.runtime.omnia_infer.spec import SPEC
 from omnia.core.runtime.omnia_infer.tools.cli import (
-    Download,
     InstallCancelledError,
     OmniaInferCli,
 )
@@ -57,7 +56,7 @@ class TestCommands:
         with pytest.raises(ProviderError, match="no capability report"):
             cli.capabilities()
 
-    def test_init_passes_mode_model_port_and_reads_the_ready_line(self, setup):
+    def test_init_passes_mode_text_port_and_reads_the_ready_line(self, setup):
         cli, runner, _ = setup
         runner.streaming_output = (
             json.dumps(
@@ -65,30 +64,51 @@ class TestCommands:
                     "event": "ready",
                     "mode": "cpu",
                     "backend": "metal",
-                    "model": "m",
+                    "text": "m",
+                    "stt": ["whisper-small.en"],
                     "port": 8771,
-                    "engine_port": 50123,
                 }
             )
             + "\n"
         ).encode()
 
-        report = cli.init(mode="cpu", model="m", port=8771)
+        report = cli.init(mode="cpu", text="m", port=8771)
 
         assert _tail(runner.streaming_calls[0])[:7] == [
             "init",
             "--mode",
             "cpu",
-            "--model",
+            "--text",
             "m",
             "--port",
             "8771",
         ]
-        assert (report.backend, report.port, report.engine_port) == (
+        assert (report.backend, report.port, report.text, report.stt) == (
             "metal",
             8771,
-            50123,
+            "m",
+            ("whisper-small.en",),
         )
+
+    def test_init_with_only_a_port_keeps_the_rest_of_the_home(self, setup):
+        cli, runner, _ = setup
+
+        cli.init(port=9000)
+
+        assert _tail(runner.streaming_calls[0])[:3] == ["init", "--port", "9000"]
+
+    def test_init_with_no_model_says_so_explicitly(self, setup):
+        cli, runner, _ = setup
+
+        cli.init(mode="cpu", text="", port=9000)
+
+        assert _tail(runner.streaming_calls[0])[:5] == [
+            "init",
+            "--mode",
+            "cpu",
+            "--text",
+            "",
+        ]
 
     def test_the_token_goes_on_stdin_only(self, setup):
         cli, runner, _ = setup
@@ -97,7 +117,7 @@ class TestCommands:
         cli.adopt_token(token)
 
         argv = runner.streaming_calls[0]
-        assert _tail(argv)[:4] == ["token", "adopt", "omnia", "--stdin"]
+        assert _tail(argv)[:5] == ["token", "adopt", "omnia", "--stdin", "--admin"]
         assert runner.streaming_inputs == [token.encode()]
         assert all(token not in arg for arg in argv)
 
@@ -108,49 +128,39 @@ class TestCommands:
         assert cli.revoke_token() is False
 
 
-class TestProgress:
-    def test_download_lines_become_progress(self, setup):
-        cli, runner, _ = setup
-        runner.streaming_output = (
-            b'{"event": "download", "name": "model.gguf", "done": 500, "total": 1000}\n'
-            b"not json\n"
-            b'{"event": "ready", "path": "/x"}\n'
-        )
-        seen: list[Download] = []
-
-        cli.fetch_model("m", progress=seen.append)
-
-        assert seen == [Download("model.gguf", 500, 1000)]
-        assert seen[0].percent == 50
-
-    def test_an_unknown_size_is_zero_percent(self):
-        assert Download("x", 10, 0).percent == 0
-
-    def test_engines_fetch_names_the_backend(self, setup):
-        cli, runner, _ = setup
-
-        cli.fetch_engine("metal", progress=lambda _d: None)
-
-        assert _tail(runner.streaming_calls[0])[:5] == [
-            "engines",
-            "fetch",
-            "llamacpp",
-            "--backend",
-            "metal",
-        ]
-
-
 class TestFailures:
     def test_the_json_error_line_is_the_reason(self, setup):
         cli, runner, _ = setup
         runner.streaming_code = 1
         runner.streaming_output = (
-            b'{"event": "error", "message": "size mismatch for model.gguf"}\n'
-            b"omnia-infer: size mismatch for model.gguf\n"
+            b'{"event": "error", "code": "config", "message": "bad home config"}\n'
+            b"omnia-infer: bad home config\n"
         )
 
-        with pytest.raises(ProviderError, match=r"size mismatch for model\.gguf"):
-            cli.fetch_model("m", progress=lambda _d: None)
+        with pytest.raises(ProviderError, match=r"bad home config") as caught:
+            cli.init(port=1)
+
+        assert "exit code" not in str(caught.value)
+
+    def test_the_reason_is_logged_not_only_the_exit_code(self, setup, caplog):
+        cli, runner, _ = setup
+        runner.streaming_code = 1
+        runner.streaming_output = b'{"event": "error", "code": "token", "message": "token adopt: too short"}\n'
+
+        with caplog.at_level("WARNING", logger="omnia"), pytest.raises(ProviderError):
+            cli.adopt_token("x" * 30)
+
+        logged = " ".join(record.getMessage() for record in caplog.records)
+        assert "token adopt: too short" in logged and "[token]" in logged
+        assert "x" * 30 not in logged
+
+    def test_omnia_llms_refusal_prefix_is_read_too(self, setup):
+        cli, runner, _ = setup
+        runner.streaming_code = 1
+        runner.streaming_output = b"omnia-llm: an old home's reason\n"
+
+        with pytest.raises(ProviderError, match="an old home's reason"):
+            cli.init(port=1)
 
     def test_the_refusal_line_is_the_reason(self, setup):
         cli, runner, _ = setup
@@ -160,13 +170,13 @@ class TestFailures:
         )
 
         with pytest.raises(ProviderError, match=r"gpu mode cannot run here"):
-            cli.init(mode="gpu", model="m", port=1)
+            cli.init(mode="gpu", text="m", port=1)
 
     def test_a_cancel_is_its_own_error(self, setup):
         cli, runner, _ = setup
         runner.streaming_code = -9
 
         with pytest.raises(InstallCancelledError):
-            cli.fetch_model("m", progress=lambda _d: None, cancelled=lambda: True)
+            cli.init(port=1, cancelled=lambda: True)
 
         assert runner.streaming_cancels[0] is not None

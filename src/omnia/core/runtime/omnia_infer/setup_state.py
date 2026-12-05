@@ -5,7 +5,7 @@ The runtime facade applies an event for each thing that happened (the learner cl
 the install finished, the gateway answered its health check, it crashed); the row draws the
 state and offers exactly the buttons :meth:`OmniaInferSetup.allowed` lists. An event a state does
 not take raises :class:`InvalidTransition`, which is how a double click or a stale page can
-never start a second install or stop a server that is mid-switch.
+never start a second install or stop a server that is mid-start.
 
 The table is ADR-049's lifecycle, plus one state the plan leaves implicit: ``IDLE`` — installed
 and meant to run (``desired = running``), with no gateway started in this Anki yet (Anki has just
@@ -14,11 +14,11 @@ opened). A request or the profile opening wakes it into ``STARTING``.
     NOT_INSTALLED --install--> INSTALLING --install_ok--> STARTING --healthy--> RUNNING
                                INSTALLING --install_failed--> FAILED(install)
                                INSTALLING --cancel--> NOT_INSTALLED
+                               INSTALLING --installed_stopped--> STOPPED
+                                 (omnia-llm's install moved over while the learner had it stopped)
     IDLE --wake | restart--> STARTING          STARTING --start_failed--> FAILED(start)
     RUNNING --stop--> STOPPING --stopped--> STOPPED --restart--> STARTING
     RUNNING --restart--> RESTARTING --relaunch--> STARTING
-    RUNNING | IDLE | FAILED(start|run) --switch--> SWITCHING --switched--> RESTARTING
-                        SWITCHING --switch_refused--> back where it came from (+ a notice)
     RUNNING --crashed--> FAILED(run)           FAILED(start|run) --restart | wake--> STARTING
     FAILED(install) --install--> INSTALLING
     IDLE | RUNNING | STOPPED | FAILED --uninstall--> UNINSTALLING --uninstalled--> NOT_INSTALLED
@@ -26,9 +26,8 @@ opened). A request or the profile opening wakes it into ``STARTING``.
     IDLE | FAILED(start|run) --found_running--> RUNNING   (another Anki started it)
     IDLE | FAILED(start|run) --stop--> STOPPED
 
-A switch is offered from FAILED(start|run) as well as RUNNING so that a mode which would not
-start (a GPU whose driver fails to load the model) can be switched back to CPU; a refused switch
-returns to the state it left, its failure included.
+The mode and the models are not this row's: they are chosen on the endpoint's card in Keys,
+through the running server's setup API, which applies them without a restart.
 
 Opening AI settings applies nothing: the row only reads the state.
 """
@@ -56,7 +55,6 @@ class SetupState(Enum):
     STOPPING = "stopping"
     STOPPED = "stopped"
     RESTARTING = "restarting"
-    SWITCHING = "switching"
     FAILED = "failed"
     UNINSTALLING = "uninstalling"
 
@@ -82,24 +80,22 @@ _TRANSITIONS: dict[tuple[SetupState, str], SetupState] = {
     (_S.INSTALLING, "install_ok"): _S.STARTING,
     (_S.INSTALLING, "install_failed"): _S.FAILED,
     (_S.INSTALLING, "cancel"): _S.NOT_INSTALLED,
+    (_S.INSTALLING, "installed_stopped"): _S.STOPPED,
     (_S.IDLE, "wake"): _S.STARTING,
     (_S.IDLE, "restart"): _S.STARTING,
     (_S.IDLE, "stop"): _S.STOPPED,
     (_S.IDLE, "found_running"): _S.RUNNING,
-    (_S.IDLE, "switch"): _S.SWITCHING,
     (_S.IDLE, "uninstall"): _S.UNINSTALLING,
     (_S.STARTING, "healthy"): _S.RUNNING,
     (_S.STARTING, "start_failed"): _S.FAILED,
     (_S.RUNNING, "stop"): _S.STOPPING,
     (_S.RUNNING, "restart"): _S.RESTARTING,
-    (_S.RUNNING, "switch"): _S.SWITCHING,
     (_S.RUNNING, "crashed"): _S.FAILED,
     (_S.RUNNING, "uninstall"): _S.UNINSTALLING,
     (_S.STOPPING, "stopped"): _S.STOPPED,
     (_S.STOPPED, "restart"): _S.STARTING,
     (_S.STOPPED, "uninstall"): _S.UNINSTALLING,
     (_S.RESTARTING, "relaunch"): _S.STARTING,
-    (_S.SWITCHING, "switched"): _S.RESTARTING,
     (_S.UNINSTALLING, "uninstalled"): _S.NOT_INSTALLED,
 }
 
@@ -112,38 +108,38 @@ _FAILED_TRANSITIONS: dict[str, dict[str, SetupState]] = {
         "wake": _S.STARTING,
         "stop": _S.STOPPED,
         "found_running": _S.RUNNING,
-        "switch": _S.SWITCHING,
         "uninstall": _S.UNINSTALLING,
     },
 }
 _FAILED_TRANSITIONS["run"] = _FAILED_TRANSITIONS["start"]
 
 #: Which events leave their ``reason`` as the row's notice (cleared by the next event).
-_NOTICING = frozenset({"switch_refused", "uninstalled"})
+_NOTICING = frozenset({"install_ok", "installed_stopped", "uninstalled"})
+
+#: Events that leave a notice standing: the start right after a move, so the files it had to
+#: leave behind stay said under the running row.
+_KEEPS_NOTICE = frozenset({"healthy"})
 
 #: Which events record a failure, and of which phase.
 _FAILING = {"install_failed": "install", "start_failed": "start", "crashed": "run"}
 
-#: The row's buttons per state (FAILED by phase below). ``switch`` is the GPU row's Mode and
-#: model pickers; ``show_log`` and ``new_key`` change no state.
+#: The row's buttons per state (FAILED by phase below). ``show_log`` and ``new_key`` change no
+#: state.
 _BUTTONS: dict[SetupState, frozenset[str]] = {
     _S.NOT_INSTALLED: frozenset({"install"}),
     _S.INSTALLING: frozenset({"cancel"}),
-    _S.IDLE: frozenset({"restart", "stop", "switch", "show_log", "uninstall"}),
+    _S.IDLE: frozenset({"restart", "stop", "show_log", "uninstall"}),
     _S.STARTING: frozenset({"show_log"}),
-    _S.RUNNING: frozenset(
-        {"restart", "stop", "new_key", "switch", "show_log", "uninstall"}
-    ),
+    _S.RUNNING: frozenset({"restart", "stop", "new_key", "show_log", "uninstall"}),
     _S.STOPPING: frozenset(),
     _S.STOPPED: frozenset({"restart", "show_log", "uninstall"}),
     _S.RESTARTING: frozenset({"show_log"}),
-    _S.SWITCHING: frozenset({"show_log"}),
     _S.UNINSTALLING: frozenset(),
 }
 _FAILED_BUTTONS = {
     "install": frozenset({"install", "show_log", "uninstall"}),
-    "start": frozenset({"restart", "stop", "switch", "show_log", "uninstall"}),
-    "run": frozenset({"restart", "stop", "switch", "show_log", "uninstall"}),
+    "start": frozenset({"restart", "stop", "show_log", "uninstall"}),
+    "run": frozenset({"restart", "stop", "show_log", "uninstall"}),
 }
 
 
@@ -154,8 +150,6 @@ class OmniaInferSetup:
         self._state = state
         self._failure: Failure | None = None
         self._notice: Text = NO_TEXT
-        # Where a switch started, so a refused one goes back there, failure included.
-        self._before_switch: tuple[SetupState, Failure | None] = (state, None)
 
     def state(self) -> SetupState:
         """The current state."""
@@ -168,13 +162,13 @@ class OmniaInferSetup:
 
     @property
     def notice(self) -> Text:
-        """A refused mode or model change, shown under a still-RUNNING row, or the files an
-        uninstall had to leave behind, under NOT_INSTALLED (else empty)."""
+        """What a move from omnia-llm or an uninstall had to leave behind (files a process still
+        held), shown under the row it ended in (else empty)."""
         return self._notice
 
     def allowed(self) -> frozenset[str]:
-        """The buttons the row shows now (install, cancel, restart, stop, new_key, switch,
-        show_log, uninstall)."""
+        """The buttons the row shows now (install, cancel, restart, stop, new_key, show_log,
+        uninstall)."""
         if self._state is SetupState.FAILED and self._failure is not None:
             return _FAILED_BUTTONS[self._failure.phase]
         return _BUTTONS.get(self._state, frozenset())
@@ -188,8 +182,8 @@ class OmniaInferSetup:
 
         Args:
             event: What happened (see the module table).
-            **detail: ``step`` and ``reason`` for a failing event, ``reason`` for
-                ``switch_refused`` and ``uninstalled``.
+            **detail: ``step`` and ``reason`` for a failing event, ``reason`` (a notice) for
+                ``install_ok``, ``installed_stopped`` and ``uninstalled``.
 
         Raises:
             InvalidTransition: The current state does not take ``event``.
@@ -203,12 +197,10 @@ class OmniaInferSetup:
             if isinstance(reason, Text)
             else Text(str(reason or ""))  # i18n: keep
         )
-        self._notice = reason_text if event in _NOTICING else NO_TEXT
-        if event == "switch":
-            self._before_switch = (self._state, self._failure)
-        if event == "switch_refused":
-            self._state, self._failure = self._before_switch
-            return self._state
+        if event in _NOTICING:
+            self._notice = reason_text
+        elif event not in _KEEPS_NOTICE:
+            self._notice = NO_TEXT
         if event in _FAILING:
             self._failure = Failure(
                 phase=_FAILING[event],
@@ -221,8 +213,6 @@ class OmniaInferSetup:
         return target
 
     def _next(self, event: str) -> SetupState | None:
-        if self._state is SetupState.SWITCHING and event == "switch_refused":
-            return self._before_switch[0]
         if self._state is SetupState.FAILED and self._failure is not None:
             return _FAILED_TRANSITIONS[self._failure.phase].get(event)
         return _TRANSITIONS.get((self._state, event))

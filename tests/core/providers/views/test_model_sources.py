@@ -48,3 +48,40 @@ class TestModelSources:
         finally:
             i18n.set_language("en")
         assert ModelSources.labels()["builtin"].startswith("Builtin")
+
+
+class TestWhatAnEndpointServes:
+    def test_an_endpoint_serving_a_speech_model_lists_it(self, config_repo):
+        config_repo.add_custom_provider("llm", "omnia-infer (local)")
+        config_repo.add_custom_provider("llm", "plain")
+        config_repo.set_provider_fields(
+            "llm",
+            "custom:omnia-infer (local)",
+            [("stt_model", "text", "whisper-small.en")],
+        )
+        llm = config_repo.llm_settings()
+
+        remote = ModelSources(
+            STT_REGISTRY,
+            llm.custom_providers(),
+            endpoint_models=ModelSources.served_by(llm, "stt"),
+        ).payload()["remote"]
+
+        served = {entry["id"]: entry["models"] for entry in remote}
+        assert served["custom:omnia-infer (local)"] == [
+            {"value": "whisper-small.en", "label": "whisper-small.en"}
+        ]
+        assert served["custom:plain"] == []  # typed, as before
+
+    def test_each_kind_reads_its_own_field(self, config_repo):
+        config_repo.add_custom_provider("llm", "e")
+        config_repo.set_provider_fields(
+            "llm",
+            "custom:e",
+            [("text_model", "text", "q"), ("stt_model", "text", "w")],
+        )
+        llm = config_repo.llm_settings()
+
+        assert ModelSources.served_by(llm, "text")("custom:e") == ["q"]
+        assert ModelSources.served_by(llm, "stt")("custom:e") == ["w"]
+        assert ModelSources.served_by(llm, "image")("custom:e") == []

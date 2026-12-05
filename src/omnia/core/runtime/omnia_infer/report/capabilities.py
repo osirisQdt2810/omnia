@@ -1,13 +1,23 @@
-"""What a machine can run as an omnia-infer install: its CPU and GPU modes, and the models for each.
+"""What an omnia-infer server can run, and whether the asking key may change it.
 
-omnia-infer reports this itself, the same report two ways: ``omnia-infer capabilities --json``
-before any server runs (the install reads it), and ``GET /capabilities`` from a running gateway
-(the endpoint's GPU row reads it). :class:`ServerCapabilities` is the one reading of that report.
+omnia-infer reports this itself, at ``GET /capabilities`` (and ``omnia-infer capabilities --json``
+before any server runs). :class:`ServerCapabilities` is the one reading of that report, for the
+managed local server and a remote one alike:
 
-A mode that cannot run comes with a reason code and omnia-infer's English sentence. The codes this
-build knows are shown in Vietnamese too; an unknown one (a newer omnia-infer) keeps the English,
-which is better than a guess. A reason's specifics — the driver version a GPU needs — live in the
-English sentence, so the Vietnamese one repeats it rather than dropping it.
+* its modes (CPU, GPU), each with its backend or the reason it cannot run;
+* per kind (``text``, ``stt``) and per mode, every pinned model: its size, whether it fits and
+  is worth running there (``viable``), the ones recommended, the one default, and which are
+  downloaded already;
+* what it serves now (``selection``), whether the key asking may change that (``control``), and
+  why the configured mode fell back to the CPU (``mode_error``).
+
+A 0.3 server (omnia-llm) has no ``models``, ``selection`` or ``control``: its text models are
+read from ``recommended_models``, and with no ``control`` the row is shown read-only, as before.
+
+A reason comes with a code and omnia-infer's English sentence. The codes this build knows are
+shown in Vietnamese too; an unknown one (a newer omnia-infer) keeps the English, which is better
+than a guess. A reason's specifics — the driver version a GPU needs — live in the English
+sentence, so the Vietnamese one repeats it rather than dropping it.
 
 Pure: no ``aqt``/``anki``, no I/O.
 """
@@ -16,12 +26,17 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.i18n import Text, tr
 
+#: No reason: the empty pair.
+_EMPTY = Text("", "")  # i18n: keep (empty)
+
 #: The two modes, CPU first: CPU always works, and is what an install starts in.
 MODES = ("cpu", "gpu")
+#: The kinds of model the Keys card offers, in its order.
+KINDS = ("text", "stt")
 
 #: A sentence for each reason code omnia-infer gives, in both languages. ``{reason}`` is
 #: omnia-infer's own English sentence, kept where it carries a detail (the driver version needed).
@@ -51,10 +66,26 @@ _REASONS = {
         "omnia-infer has no llama.cpp build for this computer.",
         "omnia-infer chưa có bản dựng llama.cpp cho máy tính này.",
     ),
+    "probe_failed": Text(
+        "The GPU could not be used, so the server runs on the CPU for now: {reason}",
+        "Không dùng được GPU nên server tạm chạy trên CPU: {reason}",
+    ),
+    "not_admin": Text(
+        "This key cannot change the server; paste an admin key.",
+        "Key này không đổi được server; hãy dán một admin key.",
+    ),
+    "not_managed": Text(
+        "This server runs a hand-written config; its models are read-only here.",
+        "Server này chạy theo tệp cấu hình viết tay; model của nó chỉ xem được ở đây.",
+    ),
+    "engine_missing": Text(
+        "Speech recognition is not installed on this server.",
+        "Server này chưa cài phần nhận dạng giọng nói.",
+    ),
 }
 
 
-def _reason(code: str, english: str) -> Text:
+def reason_text(code: str, english: str) -> Text:
     """The reason for ``code`` as a pair; omnia-infer's ``english`` as is for an unknown code."""
     known = _REASONS.get(code)
     if known is None:
@@ -71,24 +102,43 @@ class ModeSupport:
     backend: str = ""
     engine_ready: bool = False
     reason_code: str = ""
-    reason: Text = Text("", "")  # noqa: RUF009  # i18n: keep (empty)
+    reason: Text = _EMPTY
 
 
 @dataclass(frozen=True)
 class RecommendedModel:
-    """One pinned model offered for a mode, with what it costs and whether it fits."""
+    """One pinned model offered in a mode: what it costs, whether it fits, where it runs.
+
+    ``fits`` is None when the server cannot tell (a Vulkan GPU says nothing of its memory).
+    ``viable`` False: it runs here, but too slowly to recommend (a large model on a CPU).
+    """
 
     id: str
+    kind: str = "text"
     size_mb: int = 0
     needs_mib: int = 0
-    fits: bool = True
-    licence: str = ""
+    fits: Optional[bool] = True
+    viable: bool = True
     recommended: bool = False
+    default: bool = False
+    present: bool = False
+    runs_on: str = ""
+    licence: str = ""
+    language: str = ""
+
+
+@dataclass(frozen=True)
+class SetupControl:
+    """Whether the key that asked may change the server (``PUT /setup``), and why not."""
+
+    can_setup: bool
+    reason_code: str = ""
+    reason: Text = _EMPTY
 
 
 @dataclass(frozen=True)
 class ServerCapabilities:
-    """One reading of omnia-infer's capability report (``capabilities --json`` or ``/capabilities``).
+    """One reading of omnia-infer's capability report.
 
     Tolerant by construction: a key a newer omnia-infer adds is ignored, a missing one reads as
     "not supported" or empty, so an unexpected report never raises past :meth:`parse`.
@@ -100,19 +150,31 @@ class ServerCapabilities:
     arch: str = ""
     current_mode: str = ""
     modes: Mapping[str, ModeSupport] = field(default_factory=dict)
-    models: Mapping[str, tuple[RecommendedModel, ...]] = field(default_factory=dict)
+    #: ``{kind: {mode: models}}``.
+    models: Mapping[str, Mapping[str, tuple[RecommendedModel, ...]]] = field(
+        default_factory=dict
+    )
     models_present: frozenset[str] = frozenset()
+    #: What the server serves now: ``{"mode", "text", "stt": [...]}``.
+    selection: Mapping[str, Any] = field(default_factory=dict)
+    #: None for a server that does not say (omnia-llm 0.3): it cannot be changed from here.
+    control: Optional[SetupControl] = None
+    mode_error: Optional[Text] = None
+    speech_installed: bool = False
+    disk_free_mib: Optional[int] = None
 
     @classmethod
     def parse(cls, raw: Mapping[str, Any]) -> ServerCapabilities:
         """Read a report; anything not shaped as expected reads as absent."""
-        modes_raw = raw.get("modes")
-        if not isinstance(modes_raw, dict):
-            modes_raw = {}
-        models_raw = raw.get("recommended_models")
-        if not isinstance(models_raw, dict):
-            models_raw = {}
-        present = raw.get("models_present")
+        modes_raw = _dict(raw.get("modes"))
+        present_raw = raw.get("models_present")
+        present = (
+            frozenset(str(item) for item in present_raw if isinstance(item, str))
+            if isinstance(present_raw, list)
+            else frozenset()
+        )
+        engines = _dict(raw.get("engines"))
+        disk = _dict(raw.get("disk")).get("free_mib")
         return cls(
             version=str(raw.get("version") or ""),
             managed=bool(raw.get("managed")),
@@ -120,12 +182,15 @@ class ServerCapabilities:
             arch=str(raw.get("arch") or ""),
             current_mode=str(raw.get("current_mode") or ""),
             modes={name: cls._mode(name, modes_raw.get(name)) for name in MODES},
-            models={name: cls._models(models_raw.get(name)) for name in MODES},
-            models_present=(
-                frozenset(str(item) for item in present if isinstance(item, str))
-                if isinstance(present, list)
-                else frozenset()
+            models=cls._all_models(raw, present),
+            models_present=present,
+            selection=cls._selection(raw.get("selection")),
+            control=cls._control(raw.get("control")),
+            mode_error=cls._mode_error(raw.get("mode_error")),
+            speech_installed=bool(
+                _dict(engines.get("faster_whisper")).get("installed")
             ),
+            disk_free_mib=_int(disk) if isinstance(disk, (int, float)) else None,
         )
 
     @staticmethod
@@ -139,47 +204,124 @@ class ServerCapabilities:
             backend=str(raw.get("backend") or ""),
             engine_ready=bool(raw.get("engine_ready")),
             reason_code=code,
-            reason=_reason(code, str(raw.get("reason") or "")),
+            reason=reason_text(code, str(raw.get("reason") or "")),
         )
 
+    @classmethod
+    def _all_models(
+        cls, raw: Mapping[str, Any], present: frozenset[str]
+    ) -> dict[str, dict[str, tuple[RecommendedModel, ...]]]:
+        """``models[kind][mode]``; from 0.3's ``recommended_models`` (text) when absent."""
+        by_kind = raw.get("models")
+        if isinstance(by_kind, dict):
+            return {
+                kind: {
+                    mode: cls._models(_dict(by_kind.get(kind)).get(mode), kind, present)
+                    for mode in MODES
+                }
+                for kind in KINDS
+            }
+        legacy = _dict(raw.get("recommended_models"))
+        return {
+            "text": {
+                mode: cls._models(legacy.get(mode), "text", present) for mode in MODES
+            }
+        }
+
     @staticmethod
-    def _models(raw: Any) -> tuple[RecommendedModel, ...]:
+    def _models(
+        raw: Any, kind: str, present: frozenset[str]
+    ) -> tuple[RecommendedModel, ...]:
         if not isinstance(raw, list):
             return ()
         found: list[RecommendedModel] = []
         for item in raw:
             if not isinstance(item, dict) or not item.get("id"):
                 continue
+            model_id = str(item["id"])
+            fits = item.get("fits", True)
             found.append(
                 RecommendedModel(
-                    id=str(item["id"]),
+                    id=model_id,
+                    kind=str(item.get("kind") or kind),
                     size_mb=_int(item.get("size_mb")),
                     needs_mib=_int(item.get("needs_mib")),
-                    fits=bool(item.get("fits", True)),
-                    licence=str(item.get("licence") or ""),
+                    fits=None if fits is None else bool(fits),
+                    viable=bool(item.get("viable", True)),
                     recommended=bool(item.get("recommended")),
+                    default=bool(item.get("default", item.get("recommended"))),
+                    present=bool(item.get("present", model_id in present)),
+                    runs_on=str(item.get("runs_on") or ""),
+                    licence=str(item.get("licence") or ""),
+                    language=str(item.get("language") or ""),
                 )
             )
         return tuple(found)
+
+    @staticmethod
+    def _selection(raw: Any) -> dict[str, Any]:
+        selection = _dict(raw)
+        stt = selection.get("stt")
+        return {
+            "mode": str(selection.get("mode") or ""),
+            "text": str(selection.get("text") or ""),
+            "stt": (
+                [str(s) for s in stt if isinstance(s, str)]
+                if isinstance(stt, list)
+                else []
+            ),
+        }
+
+    @staticmethod
+    def _control(raw: Any) -> Optional[SetupControl]:
+        if not isinstance(raw, dict):
+            return None
+        code = str(raw.get("reason_code") or "")
+        return SetupControl(
+            can_setup=bool(raw.get("can_setup")),
+            reason_code=code,
+            reason=reason_text(code, str(raw.get("reason") or "")) if code else _EMPTY,
+        )
+
+    @staticmethod
+    def _mode_error(raw: Any) -> Optional[Text]:
+        if not isinstance(raw, dict):
+            return None
+        return reason_text(
+            str(raw.get("reason_code") or ""), str(raw.get("reason") or "")
+        )
 
     def mode(self, name: str) -> ModeSupport:
         """The support of mode ``name`` (an unknown mode is unsupported)."""
         return self.modes.get(name) or ModeSupport(name=name, supported=False)
 
-    def recommended(self, mode: str) -> tuple[RecommendedModel, ...]:
-        """The models offered for ``mode``, in omnia-infer's order of preference."""
-        return tuple(self.models.get(mode, ()))
+    def recommended(
+        self, mode: str, kind: str = "text"
+    ) -> tuple[RecommendedModel, ...]:
+        """Every model of ``kind`` offered in ``mode``, in omnia-infer's order."""
+        return tuple(self.models.get(kind, {}).get(mode, ()))
 
-    def first_choice(self, mode: str) -> str:
-        """The model omnia-infer recommends for ``mode``, else its first; ``""`` when none."""
-        offered = self.recommended(mode)
-        for model in offered:
-            if model.recommended:
-                return model.id
-        return offered[0].id if offered else ""
+    def entry(self, model_id: str, mode: str, kind: str) -> Optional[RecommendedModel]:
+        """The listing of ``model_id`` among ``kind``'s models in ``mode``, or None."""
+        for model in self.recommended(mode, kind):
+            if model.id == model_id:
+                return model
+        return None
+
+    @property
+    def can_setup(self) -> bool:
+        """Whether this report says the asking key may change the server."""
+        return self.control is not None and self.control.can_setup
 
     def payload(self) -> dict[str, Any]:
-        """The report as the page shows it, its reasons in Omnia's current language."""
+        """The report as the page shows it, every reason in Omnia's current language."""
+        control = None
+        if self.control is not None:
+            control = {
+                "can_setup": self.control.can_setup,
+                "reason_code": self.control.reason_code,
+                "reason": tr(self.control.reason),
+            }
         return {
             "version": self.version,
             "os": self.os,
@@ -195,20 +337,41 @@ class ServerCapabilities:
                 }
                 for name, support in ((n, self.mode(n)) for n in MODES)
             },
+            "kinds": [kind for kind in KINDS if kind in self.models],
             "models": {
-                name: [
-                    {
-                        "id": model.id,
-                        "size_mb": model.size_mb,
-                        "fits": model.fits,
-                        "recommended": model.recommended,
-                        "present": model.id in self.models_present,
-                    }
-                    for model in self.recommended(name)
-                ]
-                for name in MODES
+                kind: {
+                    mode: [self._entry_payload(m) for m in self.recommended(mode, kind)]
+                    for mode in MODES
+                }
+                for kind in KINDS
+                if kind in self.models
             },
+            "selection": dict(self.selection),
+            "control": control,
+            "mode_error": tr(self.mode_error) if self.mode_error is not None else "",
+            "speech_installed": self.speech_installed,
+            "disk_free_mib": self.disk_free_mib,
         }
+
+    @staticmethod
+    def _entry_payload(model: RecommendedModel) -> dict[str, Any]:
+        return {
+            "id": model.id,
+            "size_mb": model.size_mb,
+            "needs_mib": model.needs_mib,
+            "fits": model.fits,
+            "viable": model.viable,
+            "recommended": model.recommended,
+            "default": model.default,
+            "present": model.present,
+            "runs_on": model.runs_on,
+            "language": model.language,
+        }
+
+
+def _dict(value: Any) -> dict[str, Any]:
+    """``value`` when it is a dict, else an empty one."""
+    return value if isinstance(value, dict) else {}
 
 
 def _int(value: Any) -> int:
