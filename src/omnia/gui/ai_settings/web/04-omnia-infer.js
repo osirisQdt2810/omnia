@@ -333,6 +333,11 @@
 
   // The poll of each endpoint's running setup job, by provider id.
   const setupTimers = {};
+  // The endpoints whose job this page is following (started here, or found running): only their
+  // end is said and redrawn, so a job that ended before the card opened is not "done" again.
+  const setupFollowing = {};
+  // What to say under an endpoint's row once it is drawn again after its job ended.
+  const setupSaid = {};
 
   /**
    * The Models & mode line of an endpoint card, filled when the server answers.
@@ -515,6 +520,10 @@
     const job = document.createElement("div");
     job.className = "sn-key-setup";
     controls.appendChild(job);
+    if (setupSaid[provider]) {
+      job.appendChild(modeNote(setupSaid[provider].text, setupSaid[provider].isErr));
+      delete setupSaid[provider];
+    }
 
     const notes = document.createElement("div");
     notes.className = "sn-key-mode-line";
@@ -674,6 +683,7 @@
    * @param {!Object} change {mode} | {text} | {stt}.
    */
   function startSetup(provider, el, change) {
+    setupFollowing[provider] = true;
     window.__snEndpointSetup(provider, {running: true, step_label: t("Asking the server…", "Đang hỏi server…"), percent: -1});
     const data = endpointAccess(el);
     data.provider = provider;
@@ -722,6 +732,7 @@
       return;
     }
     if (res.error && !res.state) {
+      delete setupFollowing[provider];
       box.appendChild(modeNote(res.error, true));
       return;
     }
@@ -760,10 +771,15 @@
         box.appendChild(cancel);
       }
       if (res.state) {
+        setupFollowing[provider] = true;
         pollSetup(provider, el, 1000);
       }
       return;
     }
+    if (!setupFollowing[provider]) {
+      return;  // a job that ended before this card was drawn: nothing new to say
+    }
+    delete setupFollowing[provider];
     if (res.state === "done" || res.state === "failed" || res.state === "cancelled") {
       if (res.state === "done") {
         const selection = res.selection || {};
@@ -775,13 +791,12 @@
         });
       }
       const said = res.state === "done" ? t("Done: the server serves what you picked.", "Xong: server đang phục vụ model bạn đã chọn.") : res.error;
-      // Drawn again from a fresh report, then said under it.
+      if (said) {
+        setupSaid[provider] = {text: said, isErr: res.state === "failed"};
+      }
+      // Drawn again from a fresh report, which says it under the row.
       loadEndpointCapabilities(provider, el, true);
-      setTimeout(function () {
-        const again = el.querySelector(".sn-key-setup");
-        if (again && said) {
-          again.appendChild(modeNote(said, res.state === "failed"));
-        }
-      }, 400);
+    } else if (res.error) {
+      box.appendChild(modeNote(res.error, true));
     }
   };
