@@ -170,6 +170,22 @@ class TestAnOpenAiListing:
             ("kokoro", "kokoro"),
         )
 
+    def test_a_server_naming_some_kinds_still_has_the_others_guessed(self):
+        # It labels its image model but calls its Whisper "audio", which reads as text.
+        listing = {
+            "data": [
+                {"id": "sdxl-turbo", "kind": "image"},
+                {"id": "whisper-large-v3", "kind": "audio"},
+                {"id": "qwen", "kind": "text"},
+            ]
+        }
+        http = _Http({"/models": listing})
+
+        assert _lister(http).fetch("custom:gpu", "stt").models == (
+            ("whisper-large-v3", "whisper-large-v3"),
+        )
+        assert _lister(http).fetch("custom:gpu", "text").models == (("qwen", "qwen"),)
+
     def test_a_kind_omnia_infer_does_not_pin_comes_from_its_listing(self):
         listing = {"data": [{"id": "sdxl-turbo", "kind": "image"}]}
         http = _Http({"/capabilities": _CAPABILITIES, "/models": listing})

@@ -303,6 +303,16 @@ class TestFollowingTheJob:
 
         assert (config_dir / "providers.toml").stat().st_mtime_ns == stamp
 
+    def test_a_selection_naming_one_kind_leaves_the_other_alone(self, setup):
+        setup.repo.set_provider_fields(
+            "llm", setup.managed, [("stt_model", "text", "kept-stt")]
+        )
+        setup.server.job = {"selection": {"text": "q"}, "job": {"state": "done"}}
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "kept-stt")
+
     def test_a_done_job_without_a_selection_leaves_the_card_alone(self, setup):
         setup.repo.set_provider_fields(
             "llm", setup.managed, [("text_model", "text", "kept")]
@@ -712,6 +722,33 @@ class TestTheJobLine:
         # (the report is asked again to draw the row under it).
         assert "timed out" in state[1]
         assert state[2] == 1
+
+    def test_a_refusal_about_the_running_job_keeps_following_it(
+        self, run_in_page, script
+    ):
+        # A second pick while a download runs: the server says busy, the job goes on.
+        busy = {
+            "error": "The server is already changing its setup",
+            "error_code": "busy",
+        }
+
+        state = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._RUNNING)});"
+            "timers.splice(0).forEach(function (fn) { fn(); });"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(busy)});"
+            "out.push(timers.length);"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._DONE)});"
+            "out.push(sent('endpoint_capabilities').length);",
+        )
+
+        assert state[0] == 1  # asked again
+        assert state[1] == 1  # and its end still said
 
     def test_a_refusal_is_said(self, run_in_page, script):
         refusal = {"error": "This key cannot change the server", "error_code": "x"}

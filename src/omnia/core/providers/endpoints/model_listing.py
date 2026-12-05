@@ -242,9 +242,14 @@ class EndpointModelLister:
         listed = OpenAICompatibleProvider(
             api_key=token, base_url=base_url, http=http
         ).list_models()
-        ids = [model.id for model in listed if model.kind == kind]
-        if not any(model.kind != "text" for model in listed):
-            ids = EndpointModelLister.guess(kind, [model.id for model in listed])
+        # Labelled entries of the kind, then the kind guessed among the ones labelled text —
+        # what a server that names no kind (or not this one) lists everything as.
+        unlabelled = [model.id for model in listed if model.kind == "text"]
+        if kind == "text":
+            ids = EndpointModelLister.guess("text", unlabelled)
+        else:
+            ids = [model.id for model in listed if model.kind == kind]
+            ids += EndpointModelLister.guess(kind, unlabelled)
         if not ids:
             return ModelList(error=_EMPTY.format(kind=_kind_words(kind)))
         return ModelList(models=tuple((model_id, model_id) for model_id in ids))
