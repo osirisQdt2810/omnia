@@ -1,7 +1,7 @@
 """Reading a bundle out of a collection, planning an import, and applying one.
 
 The fake collection is the point of the module's injected ``col``/``tool_loader``: everything
-here — the version gate, every refusal ``plan_import`` can make, the ``id``/``usn``/``mod``
+here — the version gate, every refusal ``ImportPlanner.plan`` can make, the ``id``/``usn``/``mod``
 zeroing Anki's backend demands, and the read-modify-write that must not clobber the OTHER note
 types' setups — is behaviour a user only ever sees when it is wrong.
 """
@@ -17,21 +17,21 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
 )
+from omnia.plugins.smart_notes.transfer import (
+    MODE_CLONE,
+    MODE_CREATE,
+    MODE_OVERWRITE,
+    SMART_NOTES_KEY,
+    BundleExporter,
+    BundleImporter,
+    ImportPlanner,
+    TransferError,
+)
 from omnia.plugins.smart_notes.transfer.bundle import (
     BUNDLE_VERSION,
     BundleError,
     NoteTypeBundle,
     parse_bundle,
-)
-from omnia.plugins.smart_notes.transfer.collection import (
-    MODE_CLONE,
-    MODE_CREATE,
-    MODE_OVERWRITE,
-    SMART_NOTES_KEY,
-    TransferError,
-    apply_bundle,
-    build_bundle,
-    plan_import,
 )
 from tests.plugins.smart_notes.transfer.transfer_fakes import (
     FakeCollection,
@@ -65,8 +65,8 @@ class TestBuildingABundle:
     def test_it_carries_the_schema_the_config_and_the_tools(self):
         col = FakeCollection()
         _seed(col)
-        bundle = build_bundle(
-            col, "Vocab", tool_store=FakeToolStore({"mine": "# tool"}), profile="P"
+        bundle = BundleExporter(col).export(
+            "Vocab", tool_store=FakeToolStore({"mine": "# tool"}), profile="P"
         )
 
         assert bundle.note_type_name == "Vocab"
@@ -81,7 +81,7 @@ class TestBuildingABundle:
         col.decks.add("Spanish::Verbs", 42)
         _seed(col, config=_config(decks=[42]))
 
-        bundle = build_bundle(col, "Vocab")
+        bundle = BundleExporter(col).export("Vocab")
 
         assert bundle.deck_names == ["Spanish::Verbs"]
 
@@ -89,7 +89,7 @@ class TestBuildingABundle:
         col = FakeCollection()
         _seed(col, config=_config(decks=[999]))
 
-        assert build_bundle(col, "Vocab").deck_names == []
+        assert BundleExporter(col).export("Vocab").deck_names == []
 
     def test_only_the_user_tools_the_chains_reference_are_carried(self):
         col = FakeCollection()
@@ -103,7 +103,7 @@ class TestBuildingABundle:
         _seed(col, config=config)
         store = FakeToolStore({"wanted": "# yes", "unrelated": "# no"})
 
-        bundle = build_bundle(col, "Vocab", tool_store=store)
+        bundle = BundleExporter(col).export("Vocab", tool_store=store)
 
         assert list(bundle.user_tools) == ["user:wanted"]
         assert bundle.missing_user_tools() == []
@@ -119,14 +119,14 @@ class TestBuildingABundle:
         )
         _seed(col, config=config)
 
-        bundle = build_bundle(col, "Vocab", tool_store=FakeToolStore())
+        bundle = BundleExporter(col).export("Vocab", tool_store=FakeToolStore())
 
         assert bundle.missing_user_tools() == ["user:gone"]
 
     def test_an_unknown_note_type_is_refused(self):
         col = FakeCollection()
         with pytest.raises(TransferError, match="no note type"):
-            build_bundle(col, "Nope")
+            BundleExporter(col).export("Nope")
 
     def test_a_note_type_with_no_configuration_is_refused(self):
         """Exporting nothing at all is a mistake worth saying out loud."""
@@ -134,7 +134,7 @@ class TestBuildingABundle:
         col.models.add_note_type("Bare", ["A"])
 
         with pytest.raises(TransferError, match="no Smart Notes configuration"):
-            build_bundle(col, "Bare")
+            BundleExporter(col).export("Bare")
 
 
 class TestTheVersionGate:
@@ -149,7 +149,7 @@ class TestTheVersionGate:
     def test_the_current_version_round_trips(self):
         col = FakeCollection()
         _seed(col)
-        text = build_bundle(col, "Vocab").to_json()
+        text = BundleExporter(col).export("Vocab").to_json()
 
         assert parse_bundle(text).note_type_name == "Vocab"
 
@@ -167,7 +167,7 @@ class TestTheVersionGate:
 
 
 def _bundle(col, name="Vocab") -> NoteTypeBundle:
-    return build_bundle(col, name)
+    return BundleExporter(col).export(name)
 
 
 class TestPlanningAnImport:
@@ -177,7 +177,7 @@ class TestPlanningAnImport:
         bundle = _bundle(col)
         fresh = FakeCollection()
 
-        plan = plan_import(fresh, bundle)
+        plan = ImportPlanner(fresh).plan(bundle)
 
         assert plan.mode == MODE_CREATE
         assert plan.creates_note_type is True
@@ -187,7 +187,7 @@ class TestPlanningAnImport:
         col = FakeCollection()
         _seed(col)
 
-        plan = plan_import(col, _bundle(col))
+        plan = ImportPlanner(col).plan(_bundle(col))
 
         assert plan.mode == MODE_OVERWRITE
         assert plan.creates_note_type is False
@@ -198,14 +198,14 @@ class TestPlanningAnImport:
         _seed(col)
 
         with pytest.raises(TransferError, match="already has a note type"):
-            plan_import(col, _bundle(col), mode=MODE_CREATE)
+            ImportPlanner(col).plan(_bundle(col), mode=MODE_CREATE)
 
     def test_cloning_onto_a_taken_name_is_refused(self):
         col = FakeCollection()
         _seed(col)
 
         with pytest.raises(TransferError, match="already taken"):
-            plan_import(col, _bundle(col), mode=MODE_CLONE, target_name="Vocab")
+            ImportPlanner(col).plan(_bundle(col), mode=MODE_CLONE, target_name="Vocab")
 
     def test_overwriting_a_note_type_that_is_not_here_is_refused(self):
         col = FakeCollection()
@@ -214,7 +214,7 @@ class TestPlanningAnImport:
         fresh = FakeCollection()
 
         with pytest.raises(TransferError, match="no note type called"):
-            plan_import(fresh, bundle, mode=MODE_OVERWRITE, target_name="Vocab")
+            ImportPlanner(fresh).plan(bundle, mode=MODE_OVERWRITE, target_name="Vocab")
 
     def test_a_config_only_bundle_cannot_create_a_note_type(self):
         """Nothing to build the note type FROM — say so rather than half-importing."""
@@ -224,7 +224,7 @@ class TestPlanningAnImport:
         fresh = FakeCollection()
 
         with pytest.raises(TransferError, match="configuration only"):
-            plan_import(fresh, bundle, mode=MODE_CREATE)
+            ImportPlanner(fresh).plan(bundle, mode=MODE_CREATE)
 
     def test_unmapped_fields_are_named_in_the_warnings(self):
         col = FakeCollection()
@@ -233,8 +233,7 @@ class TestPlanningAnImport:
         col = FakeCollection()
         col.models.add_note_type("Other", ["Word"])
 
-        plan = plan_import(
-            col,
+        plan = ImportPlanner(col).plan(
             bundle,
             mode=MODE_OVERWRITE,
             target_name="Other",
@@ -253,8 +252,7 @@ class TestPlanningAnImport:
         col.models.add_note_type("Other", ["Word"])
 
         with pytest.raises(TransferError, match="both map onto the same field"):
-            plan_import(
-                col,
+            ImportPlanner(col).plan(
                 bundle,
                 mode=MODE_OVERWRITE,
                 target_name="Other",
@@ -268,7 +266,7 @@ class TestPlanningAnImport:
         bundle = _bundle(col)
         fresh = FakeCollection()
 
-        plan = plan_import(fresh, bundle)
+        plan = ImportPlanner(fresh).plan(bundle)
 
         assert plan.missing_decks == ["Kept"]
 
@@ -280,7 +278,7 @@ class TestApplyingABundle:
         bundle = _bundle(col)
         fresh = FakeCollection()
 
-        result = apply_bundle(fresh, bundle, plan_import(fresh, bundle))
+        result = BundleImporter(fresh).apply(bundle, ImportPlanner(fresh).plan(bundle))
 
         assert result.created_note_type is True
         assert fresh.models.by_name("Vocab") is not None
@@ -296,7 +294,7 @@ class TestApplyingABundle:
         bundle = _bundle(col)
         fresh = FakeCollection()
 
-        apply_bundle(fresh, bundle, plan_import(fresh, bundle))
+        BundleImporter(fresh).apply(bundle, ImportPlanner(fresh).plan(bundle))
 
         added = fresh.models.added[0]
         assert added["usn"] == 0
@@ -311,8 +309,10 @@ class TestApplyingABundle:
         bundle = _bundle(col)
         fresh = FakeCollection()
 
-        plan = plan_import(fresh, bundle, mode=MODE_CLONE, target_name="Vocab Copy")
-        apply_bundle(fresh, bundle, plan)
+        plan = ImportPlanner(fresh).plan(
+            bundle, mode=MODE_CLONE, target_name="Vocab Copy"
+        )
+        BundleImporter(fresh).apply(bundle, plan)
 
         assert fresh.models.by_name("Vocab Copy") is not None
         entry = fresh.get_config(SMART_NOTES_KEY)["note_types"][0]
@@ -326,7 +326,7 @@ class TestApplyingABundle:
         fresh = FakeCollection()
         fresh.decks.add("Shared", 99)  # a DIFFERENT id for the same deck name
 
-        apply_bundle(fresh, bundle, plan_import(fresh, bundle))
+        BundleImporter(fresh).apply(bundle, ImportPlanner(fresh).plan(bundle))
 
         assert fresh.get_config(SMART_NOTES_KEY)["note_types"][0]["decks"] == [99]
 
@@ -344,7 +344,7 @@ class TestApplyingABundle:
             },
         )
 
-        apply_bundle(fresh, bundle, plan_import(fresh, bundle))
+        BundleImporter(fresh).apply(bundle, ImportPlanner(fresh).plan(bundle))
 
         blob = fresh.get_config(SMART_NOTES_KEY)
         assert [e["note_type"] for e in blob["note_types"]] == ["Untouched", "Vocab"]
@@ -357,8 +357,8 @@ class TestApplyingABundle:
         _seed(col)
         bundle = _bundle(col)
 
-        apply_bundle(col, bundle, plan_import(col, bundle))
-        apply_bundle(col, bundle, plan_import(col, bundle))
+        BundleImporter(col).apply(bundle, ImportPlanner(col).plan(bundle))
+        BundleImporter(col).apply(bundle, ImportPlanner(col).plan(bundle))
 
         entries = col.get_config(SMART_NOTES_KEY)["note_types"]
         assert [e["note_type"] for e in entries] == ["Vocab"]
@@ -371,7 +371,7 @@ class TestTheMappingComesFromAnUntrustedPage:
         col = FakeCollection()
         _seed(col)
 
-        plan = plan_import(col, _bundle(col), mode=MODE_OVERWRITE, renames={})
+        plan = ImportPlanner(col).plan(_bundle(col), mode=MODE_OVERWRITE, renames={})
 
         assert plan.renames == {}
         assert sorted(plan.unmapped_source_fields) == sorted(SOURCE_FIELDS)
@@ -380,7 +380,7 @@ class TestTheMappingComesFromAnUntrustedPage:
         col = FakeCollection()
         _seed(col)
 
-        plan = plan_import(col, _bundle(col), mode=MODE_OVERWRITE)
+        plan = ImportPlanner(col).plan(_bundle(col), mode=MODE_OVERWRITE)
 
         assert plan.renames == {name: name for name in SOURCE_FIELDS}
 
@@ -391,8 +391,7 @@ class TestTheMappingComesFromAnUntrustedPage:
         _seed(col)
 
         with pytest.raises(TransferError, match="not fields of"):
-            plan_import(
-                col,
+            ImportPlanner(col).plan(
                 _bundle(col),
                 mode=MODE_OVERWRITE,
                 renames={"Word": "Nonexistent"},
@@ -445,10 +444,10 @@ class TestWhatOverwriteDoesToTheTargetsOwnSetup:
         return _bundle(source)
 
     def _apply(self, col, bundle, renames):
-        plan = plan_import(
-            col, bundle, mode=MODE_OVERWRITE, target_name="Vocab", renames=renames
+        plan = ImportPlanner(col).plan(
+            bundle, mode=MODE_OVERWRITE, target_name="Vocab", renames=renames
         )
-        apply_bundle(col, bundle, plan)
+        BundleImporter(col).apply(bundle, plan)
         entry = col.get_config(SMART_NOTES_KEY)["note_types"][0]
         return plan, {f["field"]: f["prompt"] for f in entry["fields"]}
 
@@ -551,20 +550,19 @@ class TestWhatOverwriteDoesToTheRestOfTheConfig:
                 ]
             },
         )
-        return build_bundle(source, "Vocab")
+        return BundleExporter(source).export("Vocab")
 
     def _apply(self):
         col = self._local()
         bundle = self._incoming()
         # ``Term`` has no counterpart here, so that row stays on "— not imported —".
-        plan = plan_import(
-            col,
+        plan = ImportPlanner(col).plan(
             bundle,
             mode=MODE_OVERWRITE,
             target_name="Vocab",
             renames={"Reading": "Reading"},
         )
-        apply_bundle(col, bundle, plan)
+        BundleImporter(col).apply(bundle, plan)
         entry = col.get_config(SMART_NOTES_KEY)["note_types"][0]
         return plan, SmartNotesNoteTypeConfig(**entry)
 
@@ -617,14 +615,13 @@ class TestWhatOverwriteDoesToTheRestOfTheConfig:
         col = self._local()
         bundle = self._incoming()
 
-        plan = plan_import(
-            col,
+        plan = ImportPlanner(col).plan(
             bundle,
             mode=MODE_OVERWRITE,
             target_name="Vocab",
             renames={"Term": "Reading", "Reading": "Audio"},
         )
-        apply_bundle(col, bundle, plan)
+        BundleImporter(col).apply(bundle, plan)
 
         entry = col.get_config(SMART_NOTES_KEY)["note_types"][0]
         assert SmartNotesNoteTypeConfig(**entry).base_field == "Reading"
@@ -653,14 +650,13 @@ class TestWhatOverwriteDoesToTheRestOfTheConfig:
         col.set_config(SMART_NOTES_KEY, blob)
         bundle = self._incoming()
 
-        plan = plan_import(
-            col,
+        plan = ImportPlanner(col).plan(
             bundle,
             mode=MODE_OVERWRITE,
             target_name="Vocab",
             renames={"Reading": "Reading"},
         )
-        apply_bundle(col, bundle, plan)
+        BundleImporter(col).apply(bundle, plan)
 
         entry = col.get_config(SMART_NOTES_KEY)["note_types"][0]
         assert entry.get("future_flag") == {"kept": True}

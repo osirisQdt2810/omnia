@@ -11,8 +11,16 @@ does not work.
   names) and its version gate.
 * :mod:`.remap` — rewriting a configuration onto different field names, consistently across
   every place a field name is written down.
-* :mod:`.collection` — the only part that touches Anki: reading a bundle out of a collection
-  and applying one into it.
+* :mod:`.target` — :class:`TransferTarget`, the collection a bundle comes from or goes into
+  (the only module that reads and writes its Smart Notes settings);
+* :mod:`.exporter` — :class:`BundleExporter`, a note type's setup read out as a bundle;
+* :mod:`.import_planner` — :class:`ImportPlanner`, what an import WOULD do, for review first;
+* :mod:`.importer` — :class:`BundleImporter`, a reviewed plan carried out.
+
+Applying a bundle is deliberately a two-step: the planner decides what would happen and returns
+it for the user to look at, and the importer carries out a plan. An import can rewrite prompts,
+drop rules and run tool code the file carried — none of which should first become visible after
+the fact.
 """
 
 from omnia.plugins.smart_notes.transfer.bundle import (
@@ -22,18 +30,43 @@ from omnia.plugins.smart_notes.transfer.bundle import (
     NoteTypeBundle,
     parse_bundle,
 )
+from omnia.plugins.smart_notes.transfer.exporter import BundleExporter
+from omnia.plugins.smart_notes.transfer.import_planner import (
+    MODE_CLONE,
+    MODE_CREATE,
+    MODE_OVERWRITE,
+    ImportPlan,
+    ImportPlanner,
+)
+from omnia.plugins.smart_notes.transfer.importer import BundleImporter, ImportResult
 from omnia.plugins.smart_notes.transfer.remap import (
     RemapReport,
     remap_note_type_config,
     suggest_renames,
 )
+from omnia.plugins.smart_notes.transfer.target import (
+    SMART_NOTES_KEY,
+    TransferError,
+    TransferTarget,
+)
 
 __all__ = [
     "BUNDLE_VERSION",
+    "MODE_CLONE",
+    "MODE_CREATE",
+    "MODE_OVERWRITE",
+    "SMART_NOTES_KEY",
     "BundleError",
+    "BundleExporter",
+    "BundleImporter",
     "BundleSource",
+    "ImportPlan",
+    "ImportPlanner",
+    "ImportResult",
     "NoteTypeBundle",
     "RemapReport",
+    "TransferError",
+    "TransferTarget",
     "parse_bundle",
     "remap_note_type_config",
     "suggest_renames",

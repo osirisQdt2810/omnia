@@ -7,7 +7,7 @@ this owns the file dialogs, the collection handle, and the shape of what the pag
 Import is three round trips on purpose, and only the last one writes. ``read_import_file``
 answers "here is what is in the file"; the page shows the collision choice (clone under a new
 name, or overwrite with a field mapping), and every time that choice changes it asks
-``preview_import`` what applying it right now would do — the same :func:`plan_import` call the
+``preview_import`` what applying it right now would do — the same :meth:`ImportPlanner.plan` call the
 apply makes, so the warnings on screen are the ones that will come true. ``apply_import`` then
 carries out that plan. An import can rewrite prompts, drop rules and run tool code the file
 carried; none of it may first become visible afterwards.
@@ -26,16 +26,16 @@ from omnia.plugins.smart_notes.engine.tools.user.guard import risky_operations
 from omnia.plugins.smart_notes.engine.tools.user.loader import UserToolLoader
 from omnia.plugins.smart_notes.engine.tools.user.naming import USER_TOOL_PREFIX
 from omnia.plugins.smart_notes.engine.tools.user.store import UserToolStore
-from omnia.plugins.smart_notes.transfer.bundle import BundleError, parse_bundle
-from omnia.plugins.smart_notes.transfer.collection import (
+from omnia.plugins.smart_notes.transfer import (
     MODE_CLONE,
     MODE_CREATE,
     MODE_OVERWRITE,
+    BundleExporter,
+    BundleImporter,
+    ImportPlanner,
     TransferError,
-    apply_bundle,
-    build_bundle,
-    plan_import,
 )
+from omnia.plugins.smart_notes.transfer.bundle import BundleError, parse_bundle
 from omnia.plugins.smart_notes.transfer.remap import suggest_renames
 
 logger = get_logger("smart_notes")
@@ -64,7 +64,7 @@ class TransferController:
             ctx: The shared dialog context.
             tool_loader: Reads, writes AND REGISTERS ``user:`` tools. A loader rather than a
                 bare store because an imported tool has to be registered before the remap
-                reads it — see ``apply_bundle``. Injected by the smoke harness so a test run
+                reads it — see ``BundleImporter.apply``. Injected by the smoke harness so a test run
                 never writes Python into the source tree; defaults to the add-on's own
                 ``user_files/tools`` (mirroring ``UserToolsController``).
         """
@@ -108,8 +108,7 @@ class TransferController:
                 "error": t("Pick a note type first.", "Hãy chọn một note type trước."),
             }
         try:
-            bundle = build_bundle(
-                self._collection(),
+            bundle = BundleExporter(self._collection()).export(
                 note_type,
                 tool_store=self._tool_loader().store,
                 profile=self._profile_name(),
@@ -234,8 +233,7 @@ class TransferController:
             if raw_renames is None
             else {str(k): str(v) for k, v in dict(raw_renames).items() if v}
         )
-        return plan_import(
-            self._collection(),
+        return ImportPlanner(self._collection()).plan(
             bundle,
             mode=mode,
             target_name=target,
@@ -275,7 +273,7 @@ class TransferController:
     def on_preview_import(self, data: dict[str, Any]) -> dict[str, Any]:
         """Plan the pending import without applying it, so the modal can show the warnings.
 
-        Same call ``on_apply_import`` makes, minus :func:`apply_bundle`. It is what makes the
+        Same call ``on_apply_import`` makes, minus :meth:`BundleImporter.apply`. It is what makes the
         two-step real: "an import can rewrite prompts and drop rules" is only a useful thing
         to say while the user can still change the mapping or press Cancel.
         """
@@ -299,8 +297,7 @@ class TransferController:
         """Apply the pending bundle with the mode and mapping the user chose."""
         try:
             plan = self._plan(data)
-            result = apply_bundle(
-                self._collection(),
+            result = BundleImporter(self._collection()).apply(
                 self._pending,
                 plan,
                 tool_loader=self._tool_loader(),
