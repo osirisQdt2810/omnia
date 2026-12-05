@@ -23,7 +23,7 @@ from omnia.core.reviewer.bottom_bar import (
 )
 from omnia.core.reviewer.bottom_bar.bar_page import BarPage
 from omnia.core.reviewer.bottom_bar.popover import Popover
-from omnia.core.reviewer.corner import CORNERS
+from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebInjector
 
 _VOICE = BarButton(order=10, click_op="toggle")

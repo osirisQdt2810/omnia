@@ -81,17 +81,17 @@ import omnia.core.providers.llm
 import omnia.core.providers.stt
 import omnia.core.runtime.omnia_infer  # the profile-open hook imports it (_restore_omnia_infer)
 import omnia.core.providers.tts
-from omnia.core.registry import FEATURE_REGISTRY
+from omnia.core.registry import COMPONENT_REGISTRY
 from omnia.core.providers.llm.registry import LLM_REGISTRY
 from omnia.core.providers.stt.registry import STT_REGISTRY
 from omnia.core.providers.tts.registry import TTS_REGISTRY
 from omnia.core.runtime.native_runtime import native_runtimes_by_section
-from omnia.plugins.note_maintenance.tasks.registry import TASK_REGISTRY
-from omnia.plugins.sample_library.features.registry import SAMPLE_FEATURE_REGISTRY
+from omnia.plugins.editing.note_maintenance.tasks.registry import TASK_REGISTRY
+from omnia.plugins.samples.sample_library.features.registry import SAMPLE_FEATURE_REGISTRY
 from omnia.plugins.smart_notes.engine.tools.registry import TOOL_REGISTRY
 
 print(json.dumps({
-    "features": list(FEATURE_REGISTRY),
+    "features": list(COMPONENT_REGISTRY),
     "sample_features": list(SAMPLE_FEATURE_REGISTRY),
     "llm": list(LLM_REGISTRY),
     "tts": list(TTS_REGISTRY),

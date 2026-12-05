@@ -1,0 +1,237 @@
+"""Word Lookup feature: answer "is this word already in my collection?" for the clippers.
+
+The companion clippers float a magnifier next to their "+" — over whatever app you are reading
+(desktop) or the page you are on (browser). Clicking it must show the matching card, but a
+clipper is a separate process, and the decisions worth making centrally (which note types count,
+which of a 35-field note type is worth showing, how hits are ranked) belong with the collection,
+not duplicated in every client. Each client brings its own profile (see
+:mod:`~omnia.plugins.general.word_lookup.config`); the logic is shared.
+
+So this plugin owns the *logic* and exposes a small loopback endpoint; the clipper stays a thin
+renderer. The split is deliberate:
+
+* :mod:`~omnia.plugins.general.word_lookup.domain` — pure ranking/triage/cleaning (unit-tested headless);
+* :mod:`~omnia.plugins.general.word_lookup.services` — the loopback HTTP surface + main-thread marshalling;
+* :mod:`~omnia.plugins.general.word_lookup.integration` — the only part that touches Anki: reading
+  notes/cards out of the collection, and reaching smart_notes and phrase_check by name;
+* this module — the facility, which wires them together and runs the server.
+
+Everything the endpoint returns is display-ready, so a client never has to understand Anki's
+field HTML, cloze markup, ``[sound:…]`` refs, or scheduler internals.
+
+A client can also ask for a field to be REGENERATED (``POST /generate``). That work belongs to
+smart_notes, and this plugin reaches it through the ``core/services`` seam rather than importing
+it: smart_notes may be disabled or missing, and a lookup must answer exactly as it always did
+when it is — turning one feature off may not degrade another.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from omnia.core import anki_compat
+from omnia.core.i18n import Text
+from omnia.core.logging import get_logger
+from omnia.core.plugin import PluginContext
+from omnia.core.registry import register
+from omnia.core.sections import SectionFacility
+from omnia.plugins.general.word_lookup.config import WordLookupSettings
+from omnia.plugins.general.word_lookup.integration import (
+    CollectionReader,
+    PhraseCheckBridge,
+    RegenerationGateway,
+)
+from omnia.plugins.general.word_lookup.services import LookupPayloads, LookupService
+
+logger = get_logger("word_lookup")
+
+
+@register("word_lookup")
+class WordLookupFacility(SectionFacility):
+    """Serves word lookups from the collection to the companion desktop clipper."""
+
+    name = "Word Lookup"
+    description = Text(
+        "Let the clippers look a word up in your collection.",
+        "Cho các clipper tra một từ trong bộ sưu tập của bạn.",
+    )
+    # No card on the settings grid, and no switch. This is not a feature somebody chooses: it
+    # is what the clippers talk to, and a user who finds it switched off experiences it as the
+    # clippers being broken rather than as a setting they changed. The grid reads as "the
+    # features you can turn on", and a row in it whose only effect is to break another program
+    # dilutes every other row.
+    #
+    # It was the only thing in "General", so that category goes with it.
+    order = 50
+    config_model = WordLookupSettings
+
+    def __init__(self) -> None:
+        self._ctx: Optional[PluginContext] = None
+        self._service: Optional[LookupService] = None
+        self._reader = CollectionReader(self._settings, lambda: self._service)
+        self._phrases = PhraseCheckBridge(lambda: self._service)
+
+    def on_enable(self, ctx: PluginContext) -> None:
+        self._ctx = ctx
+        settings = self._settings()
+        port = int(getattr(settings, "port", 8766))
+        self._service = LookupService(
+            self.lookup,
+            media_dir=CollectionReader.media_dir,
+            generate=self.generate,
+            check=self.check_phrase,
+            save=self.save_phrase,
+            port=port,
+            run_on_main=anki_compat.run_on_main,
+        )
+        if not self._service.start():
+            logger.warning(
+                "word_lookup: lookup service did not start (port %s in use?)", port
+            )
+
+    def on_disable(self, ctx: PluginContext) -> None:
+        if self._service is not None:
+            self._service.stop()
+        self._service = None
+        self._ctx = None
+
+    # No ``custom_config_dialog``. What lookup returns is now a property of the CLIPPER asking,
+    # not of the collection, so the picker is reached from each clipper's card in
+    # Smart Notes → Integrations and opens scoped to that client. A second entry point here
+    # could only edit the shared fallback, and it would sit in a card whose toggle is the one
+    # thing this plugin still owns: whether the server runs at all.
+
+    # -- the endpoints the service calls ---------------------------------------------------
+
+    def lookup(self, word: str, client: str = "") -> dict[str, Any]:
+        """Search the collection for ``word`` and return a display-ready payload.
+
+        Runs on the Qt main thread (the service marshals it there) because it reads the
+        collection. Never raises for an ordinary miss — a word that is simply not in the
+        collection is a successful lookup with no cards.
+
+        Args:
+            word: The word/phrase the clipper captured.
+            client: Which clipper asked, so it gets its own profile. ``""`` (an older build
+                that sends none) resolves to the settings saved before profiles existed.
+
+        Returns:
+            ``{"word", "found", "truncated", "can_regenerate", "regenerate_reason",
+            "cards": [...]}`` where each card carries its title, triaged fields, deck, tags and
+            scheduling state. ``regenerate_reason`` is why ``can_regenerate`` is false, so a
+            client renders one message per cause instead of guessing at the commoner one.
+        """
+        return self._reader.lookup(word, client)
+
+    def check_phrase(self, text: str, mode: str, refresh: bool) -> dict[str, Any]:
+        """Correct a phrase through phrase_check, found by NAME through the core seam.
+
+        Never imported: two plugins that import each other cannot be switched off independently,
+        and this one must keep serving lookups when Phrase Check is off (ADR-019).
+
+        Raises:
+            PhraseCheckUnavailableError: When Phrase Check is not running.
+        """
+        return self._phrases.check(text, mode, refresh)
+
+    def save_phrase(self, text: str, mode: str) -> dict[str, Any]:
+        """Save a checked phrase as a note, through phrase_check.
+
+        Found by NAME through the core seam, like :meth:`check_phrase` (ADR-019).
+
+        Runs on the HTTP WORKER thread, and must: the first thing a save does is resolve the
+        correction, which on a cache miss is a synchronous call to an LLM. What is handed over
+        is the marshaller, so phrase_check can put the COLLECTION work — and only that — on the
+        Qt main thread. One implementation of "hop and wait" is the point; a second copy would
+        be a second timeout policy to keep in step with this one.
+
+        Raises:
+            PhraseCheckUnavailableError: When Phrase Check is not running.
+        """
+        return self._phrases.save(text, mode)
+
+    def generate(
+        self, client: str, note_id: int, fields: Optional[list[str]]
+    ) -> dict[str, Any]:
+        """Regenerate a note's fields through smart_notes and report what they now hold.
+
+        Runs on the HTTP worker thread, NOT the Qt main thread: generation calls LLM/TTS
+        providers, and the main thread may not be held for that. smart_notes marshals the parts
+        that touch the collection itself; only the read-back below hops over.
+
+        Args:
+            client: Which clipper asked (logged; the profiles do not change what is generated).
+            note_id: The note to regenerate.
+            fields: The field names to regenerate, or ``None`` for every field.
+
+        Returns:
+            ``{"note_id", "results": [{"field", "status", "message", "text", "audio",
+            "images"}]}`` — one entry per field smart_notes reported on, carrying the STORED
+            value so the clipper renders what the note actually holds now.
+
+        Raises:
+            RegenerationUnavailableError: smart_notes publishes no regeneration service.
+            RegenerationDisabledError: the user switched clipper regeneration off.
+        """
+        logger.info(
+            "word_lookup: %s asked to regenerate note %s (%s)",
+            client or "an unnamed client",
+            note_id,
+            "all fields" if fields is None else ", ".join(fields),
+        )
+        outcomes = RegenerationGateway.resolve().regenerate(note_id, fields)
+        stored = self._reader.stored_fields(note_id)
+        return {
+            "note_id": int(note_id),
+            "results": [
+                LookupPayloads.outcome(outcome, stored) for outcome in outcomes
+            ],
+        }
+
+    def _settings(self) -> WordLookupSettings:
+        """The plugin's settings, read from the config repository on every request.
+
+        "Read-through" rather than "re-read from disk": the repository answers from a merged
+        cache that its own ``_reload`` refreshes, and a write through ``update_section`` goes
+        through that. What matters here is that the value is not frozen at enable time.
+
+        Not ``ctx.settings``, which is the snapshot ``PluginManager`` took at enable time and
+        only ``manager.reload()`` refreshes — so a lookup profile saved from a clipper's
+        “Lookup…” dialog was not served until Anki restarted, while the smart_notes settings the
+        very same panel depends on applied at once (its store re-reads per request). One feature
+        whose two settings behave differently is the defect; both are read-through now.
+
+        The one setting this cannot make live is ``port``: it is bound to a socket at enable
+        time, so its description says a change needs a restart rather than pretending otherwise.
+
+        Falls back to the enable-time snapshot (then to the defaults) when the read fails — a
+        config that cannot be parsed must degrade to a stale lookup, never to no lookup.
+        """
+        ctx = self._ctx
+        fresh = self._read_settings(ctx)
+        if fresh is not None:
+            return fresh
+        snapshot = getattr(ctx, "settings", None) if ctx is not None else None
+        return (
+            snapshot
+            if isinstance(snapshot, WordLookupSettings)
+            else WordLookupSettings()
+        )
+
+    def _read_settings(
+        self, ctx: Optional[PluginContext]
+    ) -> Optional[WordLookupSettings]:
+        """Read this plugin's settings through the config repository (``None`` on any failure)."""
+        config = getattr(ctx, "config", None) if ctx is not None else None
+        if config is None:
+            return None
+        try:
+            settings = config.feature_settings(self.id)
+        except Exception:
+            # Boundary: a config the models cannot parse (hand-edited, or written by a newer
+            # Omnia) must not take the lookup service down with it.
+            logger.exception(
+                "word_lookup: could not re-read settings; using the snapshot"
+            )
+            return None
+        return settings if isinstance(settings, WordLookupSettings) else None

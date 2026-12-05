@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeatureTarget
+from omnia.core.sections import SectionSetting
 
 if TYPE_CHECKING:
     from omnia.core.reviewer.ease_pipeline import GraderSlot
@@ -69,9 +70,9 @@ class FeatureApplicability:
         facts = []
         for plugin_id in sorted(self._registry):
             cls = self._registry[plugin_id]
-            if getattr(cls, "settings_section", False):
+            if issubclass(cls, SectionSetting):
                 continue
-            always = bool(getattr(cls, "always_on", False))
+            always = not getattr(cls, "switchable", True)
             if not always and not self._is_on(plugin_id):
                 continue
             detail = self._detail(plugin_id, cls, target)

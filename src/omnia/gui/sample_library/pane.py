@@ -28,23 +28,23 @@ from omnia.core.logging import get_logger
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.feature_settings import FeatureSettings
 from omnia.gui.sample_library.features_pane import FeaturesPane
-from omnia.gui.settings.config_panel import ShortcutDescriber
+from omnia.gui.settings.form.config_panel import ShortcutDescriber
 from omnia.gui.settings.page.entries import (
     SAMPLE_PANE_PREFIX,
     SampleAction,
     SampleModel,
 )
-from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
-from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
-from omnia.plugins.sample_library.features import (
+from omnia.plugins.samples.sample_library.domain.catalog import Sample, SampleCatalog
+from omnia.plugins.samples.sample_library.domain.note_type import NoteTypeNames
+from omnia.plugins.samples.sample_library.features import (
     FeatureDeclarations,
     SampleFeature,
     registered_sample_features,
 )
-from omnia.plugins.sample_library.features.declarations import FeatureConfig
-from omnia.plugins.sample_library.services.ledger import SampleStatus
-from omnia.plugins.sample_library.services.library import SampleLibrary
-from omnia.plugins.sample_library.services.tools import UserToolFolder
+from omnia.plugins.samples.sample_library.features.declarations import FeatureConfig
+from omnia.plugins.samples.sample_library.services.ledger import SampleStatus
+from omnia.plugins.samples.sample_library.services.library import SampleLibrary
+from omnia.plugins.samples.sample_library.services.tools import UserToolFolder
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.gui.settings.controls.collection_choices import CollectionChoices

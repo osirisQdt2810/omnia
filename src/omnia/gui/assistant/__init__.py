@@ -11,6 +11,21 @@ The logic is ``core/assistant``; this is the glue (ADR-047):
 * :mod:`.html` — :class:`AssistantHtml`, the page's document.
 
 Seven modules: at the package limit.
+
+Modules:
+
+- ``answer_view``: A reply as the pane draws it: escaped HTML with its citation chips, and every
+  word to show.
+- ``answer_worker``: One answer on a thread of its own, its events posted back to the main
+  thread in batches.
+- ``composer_mic``: The composer's microphone: one spoken question → the question box, to edit
+  and send.
+- ``html``: The Assistant's page: its document, assembled from ``web/`` (pure, tests headless).
+- ``page``: The Assistant's pane: thin glue between its page and its session.
+- ``session``: The Assistant's conversation for one Omnia window: it outlives its page, not its
+  window.
+- ``source_reader``: A cited section, opened in the pane's reader on its tab, and where its
+  links and pane lead.
 """
 
 from __future__ import annotations

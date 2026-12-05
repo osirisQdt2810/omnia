@@ -2,13 +2,13 @@
 //
 // Injected by the web injector on both sides, before the per-card statement that calls
 // render(payload) (a card whose note is in a thread) or clear() (any other card). The payload
-// and every word come from plugins/sample_library/features/thread_view/domain; none is written
+// and every word come from plugins/samples/sample_library/features/thread_view/domain; none is written
 // here. Every string reaches the page through textContent, never innerHTML: the conversation is
 // note content.
 //
 // Where the button goes (payload.slot / payload.corner): into the slot the card template keeps
 // for it (<span class="omnia-slot" data-omnia="thread_view">), through window.omniaSlot
-// (core/reviewer/card_slot), where its panel opens below it; else position:fixed in a corner, on
+// (core/reviewer/placement/card_slot), where its panel opens below it; else position:fixed in a corner, on
 // <body> outside Anki's #qa, so the card never moves. Anki's answer buttons live in a separate
 // webview and cannot be covered. The panel is filled on click
 // (omnia:thread_view:load:<note id>:<side>), never while the card is drawn.

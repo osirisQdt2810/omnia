@@ -11,8 +11,8 @@ from __future__ import annotations
 import pytest
 
 import omnia.plugins  # noqa: F401  (registration side effect)
-from omnia.core.ai_presets import AIChoice
 from omnia.core.i18n import Text
+from omnia.core.providers.presets import AIChoice
 from omnia.gui.settings.controls.feature_models import FeatureModels
 
 
@@ -209,13 +209,13 @@ class TestSavingAChoice:
 
 
 def _form(fields: list) -> list[dict]:
-    from omnia.gui.settings.config_panel import panel_payload
+    from omnia.gui.settings.form.config_panel import panel_payload
 
     return panel_payload(plugin_id="x", name="X", fields=fields, values={})["fields"]
 
 
 def _bool(key: str, section: str = "") -> object:
-    from omnia.core.plugin import ConfigField
+    from omnia.core.config.fields import ConfigField
 
     return ConfigField(
         key=key, label=key.title(), kind="bool", default=False, section=section
@@ -223,7 +223,7 @@ def _bool(key: str, section: str = "") -> object:
 
 
 def _text(key: str, section: str = "") -> object:
-    from omnia.core.plugin import ConfigField
+    from omnia.core.config.fields import ConfigField
 
     return ConfigField(
         key=key, label=key.title(), kind="text", default="", section=section
@@ -237,7 +237,7 @@ class TestPlacingTheRowsInAForm:
         return FeatureModels("x", needs).place(_form(fields), repo)
 
     def test_a_need_under_a_switch_is_its_dependent_row_hidden_while_off(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -256,7 +256,7 @@ class TestPlacingTheRowsInAForm:
         assert row["section"] == "Checking"
 
     def test_an_always_used_need_follows_its_field_in_that_fields_group(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -269,7 +269,7 @@ class TestPlacingTheRowsInAForm:
         assert "requires" not in rows[1]
 
     def test_a_requires_that_is_not_a_switch_places_but_never_hides(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -281,7 +281,7 @@ class TestPlacingTheRowsInAForm:
         assert "requires" not in rows[1] and "requiresHides" not in rows[1]
 
     def test_two_needs_after_one_field_keep_their_order(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -297,7 +297,7 @@ class TestPlacingTheRowsInAForm:
         ]
 
     def test_a_field_the_form_does_not_draw_costs_the_place_not_the_choice(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         rows = self._place(
             repo,
@@ -312,7 +312,7 @@ class TestPlacingTheRowsInAForm:
         ]
 
     def test_a_row_carries_its_choice_words_and_both_sources(self, repo):
-        from omnia.core.ai_presets import AINeed
+        from omnia.core.providers.presets import AINeed
 
         repo.set_ai_choice("phrase_check", "text", AIChoice("gemini", "flash"))
         section = FeatureModels(
@@ -360,7 +360,7 @@ class TestPlacingTheRowsInAForm:
     def test_voice_answer_places_speech_under_the_shortcut_and_text_under_feedback(
         self, repo
     ):
-        from omnia.plugins.voice_answer import VoiceAnswerPlugin
+        from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 
         rows = _section("voice_answer").place(
             _form(VoiceAnswerPlugin().config_schema()), repo

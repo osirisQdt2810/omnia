@@ -1,1 +1,12 @@
-"""GUI package — the Omnia settings dialog (the plugin list with enable toggles)."""
+"""GUI package — the Omnia settings dialog (the plugin list with enable toggles).
+
+Modules:
+
+- ``assets``: Tiny loader for GUI asset files that ship next to a module.
+- ``note_type_picker``: A search-and-add picker for note types, shared by every settings dialog
+  that scopes by them.
+- ``note_type_selection``: Which note types a settings dialog has chosen, and which it can still
+  offer — Qt-free.
+- ``web_dialog``: A reusable webview-hosting dialog seam.
+- ``widgets``: Small Qt helpers shared by more than one Omnia dialog.
+"""

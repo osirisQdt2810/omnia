@@ -1,5 +1,5 @@
 // Voice Answer's Pronunciation check, in the reviewer. Self-contained, CSP-safe snippets, one
-// per ``// ===NAME===`` section; ``plugins/voice_answer/ui/pronunciation_view.py`` slices a
+// per ``// ===NAME===`` section; ``plugins/reviewing/voice_answer/ui/pronunciation_view.py`` slices a
 // section out and substitutes its ``__PLACEHOLDER__`` tokens with JSON. All wording is
 // Python's; none is written here. RENDER carries the shared word drawing and model picker
 // (``gui/web/speech-words.js``, ``gui/web/model-source.js``) in place of ``/*__WORDS__*/``.

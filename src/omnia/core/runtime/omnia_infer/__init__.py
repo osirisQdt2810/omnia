@@ -16,6 +16,19 @@ the runtime the endpoint's waker and starts the gateway if the learner left it r
 * :mod:`.tools` — the omnia-infer command line, the install pipeline, ports, leftover engines.
 
 Pure: no ``aqt``/``anki`` at import.
+
+Modules:
+
+- ``endpoint_link``: The endpoint omnia-infer is reached through: registered once, kept up to
+  date, never duplicated.
+- ``service``: The omnia-infer runtime facade: status, install, Restart, Stop, New key,
+  uninstall, wake.
+- ``settings``: omnia-infer's per-machine settings: ``machine.toml [omnia_infer]`` (port,
+  desired).
+- ``setup_state``: The omnia-infer row's state machine: which state it is in, and which buttons
+  it shows.
+- ``spec``: The omnia-infer runtime's declaration: its pinned release, how it serves, and its
+  token name.
 """
 
 from __future__ import annotations

@@ -16,8 +16,8 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 from omnia.core.guides import GuideCatalog  # noqa: E402
-from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
+from tests.conftest import FakeHost  # noqa: E402
 
 
 class _Plugin:
@@ -49,7 +49,7 @@ def dialog(tmp_path: Path):
         "# AI settings\n\n## Keys\n\nK.\n"
     )
     window = SettingsDialog.__new__(SettingsDialog)
-    window._manager = types.SimpleNamespace(plugins=lambda: [_Plugin(), _NoGuide()])
+    window._manager = FakeHost(lambda: [_Plugin(), _NoGuide()])
     window._guide_catalog = GuideCatalog(tmp_path)
     window._samples = types.SimpleNamespace(
         sample=lambda _id: None,
@@ -109,9 +109,7 @@ class TestALinkInAGuide:
 
     def test_a_web_link_opens_in_the_browser(self, dialog, monkeypatch):
         opened: list = []
-        monkeypatch.setattr(
-            settings_dialog.anki_compat, "open_external_url", opened.append
-        )
+        monkeypatch.setattr("omnia.core.anki_compat.open_external_url", opened.append)
 
         # The root conftest's QTimer runs its closure inline.
         answer = dialog._on_guide_link(
@@ -136,6 +134,6 @@ class TestALinkInAGuide:
 
 class TestAFramedPagesGuideLink:
     def test_it_puts_the_features_pane_and_guide_on_screen(self, dialog):
-        dialog._show_guide("phrase_check")
+        dialog._guide_ops.show_guide("phrase_check")
 
         assert dialog.pushed == ['window.omniaSettings.showGuide("phrase_check");']

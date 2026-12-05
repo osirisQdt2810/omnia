@@ -17,11 +17,12 @@ install_gui_stubs()
 from omnia.core.guides import GuideCatalog  # noqa: E402
 from omnia.gui.sample_library import actions as sample_actions  # noqa: E402
 from omnia.gui.sample_library.pane import SamplePanes  # noqa: E402
-from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
-from omnia.plugins.sample_library.domain.catalog import SampleCatalog  # noqa: E402
-from tests.conftest import REPO_ROOT  # noqa: E402
-from tests.plugins.sample_library.library_fakes import FakeRepo  # noqa: E402
+from omnia.plugins.samples.sample_library.domain.catalog import (  # noqa: E402
+    SampleCatalog,
+)
+from tests.conftest import REPO_ROOT, FakeHost  # noqa: E402
+from tests.plugins.samples.sample_library.library_fakes import FakeRepo  # noqa: E402
 
 _INTERVIEW = "Interview Speaking"
 
@@ -53,9 +54,7 @@ def dialog(tmp_path, profile, monkeypatch):
     guides = GuideCatalog(REPO_ROOT / "docs" / "guidance")
     reloaded: list[str] = []
     window = SettingsDialog.__new__(SettingsDialog)
-    window._manager = types.SimpleNamespace(
-        config=repo, plugins=lambda: [], reload=reloaded.append
-    )
+    window._manager = FakeHost(lambda: [], config=repo, reload=reloaded.append)
     window._pane = ""
     window._guide_catalog = guides
     window._samples = SamplePanes(
@@ -72,7 +71,10 @@ def dialog(tmp_path, profile, monkeypatch):
     window.eval_js = window.pushed.append
     window.repo = repo
     window.reloaded = reloaded
-    monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
+    monkeypatch.setattr(
+        "omnia.gui.settings.controls.collection_choices.CollectionChoices.read",
+        lambda: None,
+    )
     return window
 
 
@@ -114,9 +116,7 @@ class TestItsGuides:
 
     def test_a_web_link_in_a_study_guide_opens_the_browser(self, dialog, monkeypatch):
         opened: list[str] = []
-        monkeypatch.setattr(
-            settings_dialog.anki_compat, "open_external_url", opened.append
-        )
+        monkeypatch.setattr("omnia.core.anki_compat.open_external_url", opened.append)
 
         answer = dialog._on_guide_link(
             {"path": "learning-quiz/guide.md", "href": "https://example.com/x"}

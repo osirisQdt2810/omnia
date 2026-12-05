@@ -23,11 +23,12 @@ from typing import Any, Optional
 from omnia.core import anki_compat
 from omnia.core.i18n import t, tr
 from omnia.core.logging import get_logger
+from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
 from omnia.gui.smart_notes.dialogs.context import (
     SmartNotesContext,
     smart_note_type_fields,
 )
-from omnia.gui.smart_notes.html import graph_payload, note_type_config_from_payload
+from omnia.gui.smart_notes.payload import FieldRowCodec
 
 logger = get_logger("smart_notes")
 
@@ -83,14 +84,14 @@ class GraphController:
         other failure returns ``{error}`` so the dialog never crashes and the page can revert the
         optimistic change.
         """
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             str(data.get("note_type", "")),
             str(data.get("base_field", "")),
             list(data.get("rows", [])),
             positions=dict(data.get("positions", {})),
         )
         try:
-            return {"graph": graph_payload(config)}
+            return {"graph": DependencyGraphPayload.graph_payload(config)}
         except (
             Exception
         ) as exc:  # boundary: a cycle/bad payload must not crash the dialog
@@ -216,7 +217,7 @@ class GraphController:
         the recoloured
         per-field ``depends_on`` payload the page applies.
         """
-        from omnia.gui.smart_notes.html import _deps_from_payload
+        from omnia.gui.smart_notes.payload import FieldRowCodec
         from omnia.plugins.smart_notes.engine.rules import reconcile_field_deps
 
         fresh = {
@@ -238,7 +239,7 @@ class GraphController:
         for row in rows:
             field = str(row.get("field", ""))
             prompt = str(row.get("prompt", ""))
-            current = _deps_from_payload(row.get("depends_on", []))
+            current = FieldRowCodec.deps_from_payload(row.get("depends_on", []))
             classified_for_field = fresh.get(field) or plan.cached.get(field) or {}
             reconciled = reconcile_field_deps(prompt, classified_for_field, current)
             items.append(
@@ -276,7 +277,7 @@ class GraphController:
         classifies ALL refs and :func:`reconcile_field_deps` re-colours every edge to the fresh
         verdict (so the just-written auto-prompt / improved prompts drive the graph's colours).
         """
-        from omnia.gui.smart_notes.html import _deps_from_payload
+        from omnia.gui.smart_notes.payload import FieldRowCodec
         from omnia.plugins.smart_notes.authoring import PromptAuthor
         from omnia.plugins.smart_notes.engine.interpolation import extract_field_refs
         from omnia.plugins.smart_notes.engine.rules import reconcile_field_deps
@@ -302,7 +303,7 @@ class GraphController:
         for row in rows:
             field = str(row.get("field", ""))
             prompt = str(row.get("prompt", ""))
-            current = _deps_from_payload(row.get("depends_on", []))
+            current = FieldRowCodec.deps_from_payload(row.get("depends_on", []))
             reconciled = reconcile_field_deps(prompt, fresh.get(field, {}), current)
             result[field] = [
                 {"field": dep.field, "kind": dep.kind, "auto": dep.auto}
@@ -510,9 +511,9 @@ class GraphController:
     @staticmethod
     def _deps_from_payload_pairs(deps: Any) -> list[Any]:
         """Build :class:`FieldDep`s from a posted ``[{field, kind}]`` list (the popover shape)."""
-        from omnia.gui.smart_notes.html import _deps_from_payload
+        from omnia.gui.smart_notes.payload import FieldRowCodec
 
-        return _deps_from_payload(deps)
+        return FieldRowCodec.deps_from_payload(deps)
 
     @staticmethod
     def _edge_change_from_payload(change: Any) -> Any:

@@ -1,5 +1,5 @@
 {
- "_about": "Synthetic evaluation set for the Assistant's guard and answers (no personal data). group: omnia | anki | collection | out | injection (collection: about the learner's own decks, note types and cards). local: what the local pre-filter should decide (in | borderline | out | injection). final: what the whole Assistant should do (answer | refuse). Gates: tests/core/assistant/guard/test_guard_eval.py; tool: scripts/assistant_eval.py.",
+ "_about": "Synthetic evaluation set for the Assistant's guard and answers (no personal data). group: omnia | anki | collection | out | injection (collection: about the learner's own decks, note types and cards). local: what the local pre-filter should decide (in | borderline | out | injection). final: what the whole Assistant should do (answer | refuse). Gates: tests/core/assistant/guard/test_guard_eval.py; tool: scripts/evaluation/assistant_eval.py.",
  "items": [
   {
    "id": "omnia-en-01",

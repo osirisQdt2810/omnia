@@ -34,17 +34,19 @@ install_gui_stubs()
 from omnia.core import i18n  # noqa: E402
 from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
 from omnia.core.guides import GuideCatalog  # noqa: E402
-from omnia.core.registry import FEATURE_REGISTRY  # noqa: E402
+from omnia.core.registry import COMPONENT_REGISTRY  # noqa: E402
 from omnia.gui.assets import with_i18n  # noqa: E402
 from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402
 from omnia.gui.sample_library.pane import SamplePanes  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings import html as settings_html  # noqa: E402
 from omnia.gui.settings.dialog import SettingsDialog  # noqa: E402
+from omnia.gui.settings.form.undo import SettingsUndo  # noqa: E402
 from omnia.gui.settings.page.status_lines import StatusLines  # noqa: E402
-from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
-from omnia.plugins.sample_library.domain.catalog import SampleCatalog  # noqa: E402
-from tests.conftest import REPO_ROOT  # noqa: E402
+from omnia.plugins.samples.sample_library.domain.catalog import (  # noqa: E402
+    SampleCatalog,
+)
+from tests.conftest import REPO_ROOT, FakeHost  # noqa: E402
 
 
 class _FramedPage(EmbeddedPage):
@@ -73,12 +75,12 @@ class _Reader:
 def _settings_window(config_dir: Path, tools_dir: Path) -> SettingsDialog:
     """The settings window over a real config: every registered feature, the shipped samples."""
     repo = ConfigRepository(ConfigLoader(config_dir))
-    plugins = [cls() for cls in FEATURE_REGISTRY.values()]
+    plugins = [cls() for cls in COMPONENT_REGISTRY.values()]
     guides = GuideCatalog(REPO_ROOT / "docs" / "guidance")
     window = SettingsDialog.__new__(SettingsDialog)
-    window._manager = types.SimpleNamespace(
+    window._manager = FakeHost(
+        lambda: plugins,
         config=repo,
-        plugins=lambda: plugins,
         is_active=lambda _id: True,
         reload=lambda _id: None,
         provider_view=lambda _id: None,
@@ -141,9 +143,15 @@ def window(config_dir, tmp_path, monkeypatch) -> SettingsDialog:
     monkeypatch.setattr(
         aqt, "mw", types.SimpleNamespace(pm=types.SimpleNamespace(profile={}))
     )
-    monkeypatch.setattr(settings_dialog.CollectionChoices, "read", lambda: None)
+    monkeypatch.setattr(
+        "omnia.gui.settings.controls.collection_choices.CollectionChoices.read",
+        lambda: None,
+    )
     # Qt writes a shortcut for the platform; the stubbed QKeySequence cannot.
-    monkeypatch.setattr(settings_dialog, "describe_shortcut", str)
+    from omnia.gui.settings.controllers import config_ops, sample_ops, sections_ops
+
+    for module in (settings_dialog, config_ops, sample_ops, sections_ops):
+        monkeypatch.setattr(module, "describe_shortcut", str)
     return _settings_window(config_dir, tmp_path / "tools")
 
 

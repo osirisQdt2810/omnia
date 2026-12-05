@@ -42,7 +42,7 @@ from omnia.core.assistant.knowledge import LiveFacts
 from omnia.core.assistant.prompting import Conversation, SetupSnapshot
 from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
-from omnia.core.registry import get_registered
+from omnia.core.registry import get_registered, registered_features
 from omnia.gui.assistant.answer_view import AnswerView
 from omnia.gui.assistant.answer_worker import AnswerWorker
 
@@ -247,8 +247,8 @@ class AssistantSession:
         """The suggested questions: the fixed ones, then two about switched-on features."""
         found = [tr(question) for question in SUGGESTED]
         named = 0
-        for plugin_id, cls in sorted(get_registered().items()):
-            if named == 2 or getattr(cls, "always_on", False) or not cls.guide:
+        for plugin_id, cls in sorted(registered_features().items()):
+            if named == 2 or not cls.guide:
                 continue
             if self._manager.config.is_enabled(plugin_id):
                 found.append(tr(_ABOUT.format(feature=cls.name or plugin_id)))

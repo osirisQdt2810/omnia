@@ -1,7 +1,7 @@
 // Grading Status reviewer label. Three self-contained, CSP-safe snippets, one per
-// ``// ===NAME===`` section; the Python loader (``plugins/grading_status/__init__.py``) slices
+// ``// ===NAME===`` section; the Python loader (``plugins/grading/settings/grading_status/__init__.py``) slices
 // a section out and, for RENDER, replaces ``__PAYLOAD__`` with the JSON payload built by
-// ``plugins/grading_status/logic.py`` (all wording lives there, none here).
+// ``plugins/grading/settings/grading_status/logic.py`` (all wording lives there, none here).
 //
 // Every string reaches the page through ``textContent``, never ``innerHTML``: a reason can
 // quote a deck or template name. The element is created once and REUSED across cards, so a

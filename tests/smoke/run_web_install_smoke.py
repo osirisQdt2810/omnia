@@ -2,7 +2,7 @@
 
 The unit tests can prove what :func:`render_install_page` returns; they cannot prove that
 Chrome opens it, that its script parses, or that its button reaches the system clipboard. This
-does, against a throwaway profile, the same way ``ClipperInstaller._open_chrome`` does it:
+does, against a throwaway profile, the same way ``WebExtensionInstaller._open_chrome`` does it:
 ``--profile-directory`` plus the page's ``file://`` URI.
 
 It exists because the thing it replaced looked fine and did not work. Chrome silently DROPS a
@@ -35,11 +35,11 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parents[2]
 SRC = _REPO / "src"
 sys.path.insert(0, str(SRC))
-sys.path.insert(0, str(_REPO / "scripts"))
+sys.path.insert(0, str(_REPO))  # the repo root: ``scripts`` is a package
 
-from common import enable_utf8_output  # noqa: E402
+from scripts.console import Utf8Console  # noqa: E402
 
-enable_utf8_output()
+Utf8Console.enable()
 
 import importlib.util  # noqa: E402
 

@@ -28,6 +28,9 @@ class _Manager:
     def plugins(self):
         return self._plugins
 
+    def components(self):
+        return self._plugins
+
 
 @pytest.fixture
 def dialog():
@@ -80,7 +83,7 @@ class TestWhatReachesThePage:
         tracker.start(300)
         tracker.record(142)
 
-        dialog._jobs_tick()
+        dialog._jobs.jobs_tick()
 
         assert [
             "smart_notes",
@@ -91,7 +94,7 @@ class TestWhatReachesThePage:
 
     def test_a_plugin_with_no_progress_service_is_cleared_not_skipped(self, dialog):
         # Left alone, a card that had a bar keeps it — stuck at whatever it last said, forever.
-        dialog._jobs_tick()
+        dialog._jobs.jobs_tick()
 
         assert ["auto_flip", None, "", False] in _pushed(dialog)
 
@@ -99,7 +102,7 @@ class TestWhatReachesThePage:
         # The page draws a sweep instead of a bar pinned at 0%, which reads as stuck.
         tracker.start(0)
 
-        dialog._jobs_tick()
+        dialog._jobs.jobs_tick()
 
         pushed = _for(dialog, "smart_notes")
         assert pushed[1] is None
@@ -108,10 +111,10 @@ class TestWhatReachesThePage:
         # This runs twice a second into a webview that is also rendering a settings grid.
         tracker.start(10)
         tracker.record(4)
-        dialog._jobs_tick()
+        dialog._jobs.jobs_tick()
         before = len(dialog.evaluated)
 
-        dialog._jobs_tick()
+        dialog._jobs.jobs_tick()
 
         assert len(dialog.evaluated) == before
 
@@ -127,7 +130,7 @@ class TestWhatReachesThePage:
         tracker.record(6)
         tracker.finish()
 
-        dialog._jobs_tick()
+        dialog._jobs.jobs_tick()
 
         pushed = _for(dialog, "smart_notes")
         assert pushed[2] == "", "a finished batch still had its count on the card"
@@ -138,12 +141,12 @@ class TestWhatReachesThePage:
         # to un-draw it rather than simply stop updating it.
         tracker.start(6)
         tracker.record(3)
-        dialog._jobs_tick()
+        dialog._jobs.jobs_tick()
         assert _for(dialog, "smart_notes")[2], "nothing was drawn to begin with"
 
         tracker.finish()
         dialog.evaluated.clear()
-        dialog._jobs_tick()
+        dialog._jobs.jobs_tick()
 
         assert _for(dialog, "smart_notes")[2] == ""
 
@@ -151,7 +154,7 @@ class TestWhatReachesThePage:
         tracker.start(6)
         tracker.cancel()
 
-        dialog._jobs_tick()
+        dialog._jobs.jobs_tick()
 
         pushed = _for(dialog, "smart_notes")
         assert pushed[3] is False
@@ -166,7 +169,7 @@ class TestWhatReachesThePage:
         name = progress_service("smart_notes")
         services.provide(name, Broken())
         try:
-            dialog._jobs_tick()
+            dialog._jobs.jobs_tick()
         finally:
             services.revoke(name)
 

@@ -251,10 +251,10 @@ def _configured_sections(repo: Any) -> list[str]:
     plugin names the sections it owns (``config_sections``), so the sections of the features the
     Sample Library hosts are offered too.
     """
-    from omnia.core.registry import FEATURE_REGISTRY
+    from omnia.core.registry import COMPONENT_REGISTRY
 
     found: list[str] = []
-    for plugin_cls in FEATURE_REGISTRY.values():
+    for plugin_cls in COMPONENT_REGISTRY.values():
         for section in plugin_cls.config_sections():
             try:
                 if repo.raw_section(section):

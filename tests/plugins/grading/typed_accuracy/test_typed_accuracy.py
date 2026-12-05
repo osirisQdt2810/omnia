@@ -1,0 +1,1200 @@
+"""Tests for the typed_accuracy feature (pure logic + the reviewer/bridge seam)."""
+
+from __future__ import annotations
+
+import logging
+import sqlite3
+import tempfile
+import types
+from pathlib import Path
+
+import pytest
+
+from omnia.core.plugin import AddonPaths, PluginContext
+from omnia.core.providers import ProviderHub
+from omnia.core.reviewer.bottom_bar import BottomBar
+from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.voice_input import VoiceInput
+from omnia.core.reviewer.web_injector import WebInjector, build_message
+from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin
+from omnia.plugins.grading.typed_accuracy.config import (
+    TypedAccuracySettings,
+    translate_legacy_grades,
+)
+from omnia.plugins.grading.typed_accuracy.logic import (
+    EASE_AGAIN,
+    EASE_EASY,
+    EASE_GOOD,
+    EASE_HARD,
+    GradingBands,
+    accuracy_ratio,
+    result_code,
+)
+from omnia.plugins.grading.typed_accuracy.store import (
+    RESULT_BAD,
+    RESULT_EMPTY,
+    RESULT_GOOD,
+    RESULT_MISS,
+)
+from tests.conftest import SRC_ROOT, FakeCard
+
+# The feature's web assets live in its GUI package's ``web/`` folder; StatsInjector reads from
+# that web_dir.
+_WEB_DIR = SRC_ROOT / "omnia" / "gui" / "typed_accuracy" / "web"
+
+
+class _DbAdapter:
+    """Wrap a ``sqlite3`` connection to expose Anki's ``.execute`` / ``.scalar`` surface."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self._conn = conn
+
+    def execute(self, sql: str, *args: object) -> sqlite3.Cursor:
+        return self._conn.execute(sql, args)
+
+    def scalar(self, sql: str, *args: object):
+        row = self._conn.execute(sql, args).fetchone()
+        return row[0] if row else None
+
+
+class TestAccuracyLogic:
+    def test_accuracy_ratio(self):
+        assert accuracy_ratio(0, 0, 0) == 0.0
+        assert accuracy_ratio(8, 1, 1) == 0.8
+
+    def test_result_code_precedence(self):
+        assert result_code(True, True, True) == RESULT_MISS  # miss wins
+        assert result_code(True, True, False) == RESULT_BAD  # bad over good
+        assert result_code(True, False, False) == RESULT_GOOD
+        assert result_code(False, False, False) == RESULT_EMPTY
+
+
+class TestGradingBands:
+    """Four bands, Again | Hard | Good | Easy, low to high — each grade fixed by position.
+
+    The cutoffs are SYNCED, so every inconsistent combination a device could send is pinned
+    here as grading sensibly rather than being refused.
+    """
+
+    def _ease(self, ratio, **kw):
+        return GradingBands(**kw).ease_for(ratio)
+
+    def _four(self, **kw):
+        opts = dict(again_threshold=0.4, threshold=0.7, high_threshold=0.95)
+        opts.update(kw)
+        return opts
+
+    def test_the_four_bands(self):
+        bands = self._four()
+
+        assert self._ease(0.2, **bands) == EASE_AGAIN
+        assert self._ease(0.5, **bands) == EASE_HARD
+        assert self._ease(0.8, **bands) == EASE_GOOD
+        assert self._ease(0.97, **bands) == EASE_EASY
+
+    @pytest.mark.parametrize(
+        ("ratio", "expected"),
+        [(0.4, EASE_HARD), (0.7, EASE_GOOD), (0.95, EASE_EASY)],
+    )
+    def test_each_cutoff_is_inclusive_from_below(self, ratio, expected):
+        # Every boundary belongs to the band ABOVE it: a mark nobody can hit is set wrong.
+        assert self._ease(ratio, **self._four()) == expected
+
+    def test_the_defaults_are_hard_below_the_pass_mark_and_good_above(self):
+        assert self._ease(0.69) == EASE_HARD
+        assert self._ease(0.7) == EASE_GOOD
+        assert self._ease(1.0) == EASE_GOOD
+
+    def test_an_again_mark_of_zero_is_no_again_band(self):
+        for ratio in (0.0, 0.2, 0.69):
+            assert self._ease(ratio, again_threshold=0.0) == EASE_HARD
+
+    def test_an_again_mark_above_the_pass_mark_reads_as_the_pass_mark(self):
+        # A synced pair can be inconsistent; a passing answer must never become Again.
+        assert self._ease(0.69, again_threshold=0.9) == EASE_AGAIN
+        assert self._ease(0.7, again_threshold=0.9) == EASE_GOOD
+
+    @pytest.mark.parametrize("high", [0.0, 0.5, 0.69])
+    def test_an_easy_mark_of_zero_or_under_the_pass_mark_is_no_easy_band(self, high):
+        assert not GradingBands(high_threshold=high).easy_open
+        assert self._ease(1.0, high_threshold=high) == EASE_GOOD
+
+    def test_an_easy_mark_at_the_pass_mark_makes_every_pass_easy(self):
+        """The one reading that changed: an older build took this as "no Easy band".
+
+        The old two-handle control could never store it, so nobody has it by accident; the
+        translation of a pass graded Easy (ADR-024) is what writes it now.
+        """
+        bands = GradingBands(threshold=0.7, high_threshold=0.7)
+
+        assert bands.easy_open
+        assert bands.ease_for(0.69) == EASE_HARD
+        assert bands.ease_for(0.7) == EASE_EASY
+
+    def test_an_easy_mark_of_one_is_a_perfect_answer_only(self):
+        assert self._ease(0.99, high_threshold=1.0) == EASE_GOOD
+        assert self._ease(1.0, high_threshold=1.0) == EASE_EASY
+
+    @pytest.mark.parametrize(
+        ("toggle", "ratio"),
+        [
+            ("again_ease", 0.2),
+            ("fail_ease", 0.5),
+            ("pass_ease", 0.8),
+            ("high_ease", 0.97),
+        ],
+    )
+    def test_a_band_switched_to_no_stages_nothing(self, toggle, ratio):
+        bands = self._four(**{toggle: "no"})
+
+        assert self._ease(ratio, **bands) is None
+
+    @pytest.mark.parametrize(
+        ("toggle", "ratio", "expected"),
+        [
+            ("again_ease", 0.2, EASE_AGAIN),
+            ("fail_ease", 0.5, EASE_HARD),
+            ("pass_ease", 0.8, EASE_GOOD),
+            ("high_ease", 0.97, EASE_EASY),
+        ],
+    )
+    def test_an_unknown_toggle_grades_with_the_bands_own_ease(
+        self, toggle, ratio, expected
+    ):
+        # A hand-edited config, or one from a newer build. A grader that quietly stops grading
+        # is harder to notice than one that grades plainly.
+        assert self._ease(ratio, **self._four(**{toggle: "sideways"})) == expected
+
+    def test_switching_one_band_off_leaves_the_others_alone(self):
+        bands = self._four(fail_ease="no")
+
+        assert self._ease(0.2, **bands) == EASE_AGAIN
+        assert self._ease(0.8, **bands) == EASE_GOOD
+        assert self._ease(0.97, **bands) == EASE_EASY
+
+    def test_an_empty_answer_is_hard_by_default_and_again_with_an_again_band(self):
+        assert self._ease(0.0) == EASE_HARD
+        assert self._ease(0.0, again_threshold=0.4) == EASE_AGAIN
+
+    def test_from_settings_reads_every_field(self):
+        settings = TypedAccuracySettings(
+            threshold=0.9,
+            again_threshold=0.4,
+            high_threshold=1.0,
+            again_ease="no",
+            fail_ease="no",
+            pass_ease="no",
+            high_ease="no",
+        )
+
+        assert GradingBands.from_settings(settings) == GradingBands(
+            0.9, 0.4, 1.0, "no", "no", "no", "no"
+        )
+
+    def test_from_settings_defaults_what_an_older_shape_lacks(self):
+        assert GradingBands.from_settings(types.SimpleNamespace()) == GradingBands()
+
+    def test_a_cutoff_stored_as_none_reads_as_closed(self):
+        settings = types.SimpleNamespace(threshold=0.7, high_threshold=None)
+
+        assert GradingBands.from_settings(settings).high_threshold == 0.0
+
+
+def _legacy_decide_ease(
+    ratio,
+    threshold,
+    pass_ease,
+    fail_ease="hard",
+    high_threshold=0.0,
+    high_ease="easy",
+    again_threshold=0.0,
+):
+    """VERBATIM copy of the grader before the four fixed bands (``logic.decide_ease``).
+
+    Frozen here, not imported, so the comparison below keeps meaning something after the
+    original is gone: it is the definition of "grades the same as before".
+    """
+    fail_eases = {"again": EASE_AGAIN, "hard": EASE_HARD, "no": None}
+    pass_eases = {"good": EASE_GOOD, "easy": EASE_EASY, "no": None}
+    if ratio < min(again_threshold, threshold):
+        return EASE_AGAIN
+    if ratio < threshold:
+        return fail_eases.get(fail_ease, EASE_HARD)
+    if high_threshold > threshold and ratio >= high_threshold:
+        return pass_eases.get(high_ease, EASE_EASY)
+    return pass_eases.get(pass_ease, EASE_GOOD)
+
+
+def _legacy(ratio, config):
+    full = dict(
+        threshold=0.7,
+        pass_ease="good",
+        fail_ease="hard",
+        high_threshold=0.0,
+        high_ease="easy",
+        again_threshold=0.0,
+    )
+    full.update(config)
+    return _legacy_decide_ease(ratio, **full)
+
+
+def _ratio_grid(config):
+    grid = {round(step / 100, 2) for step in range(101)}
+    for key in ("threshold", "again_threshold", "high_threshold"):
+        if key in config:
+            grid.add(config[key])
+    return sorted(grid)
+
+
+def _grid_mismatches(config):
+    bands = GradingBands.from_settings(TypedAccuracySettings(**config))
+    return [
+        (ratio, _legacy(ratio, config), bands.ease_for(ratio))
+        for ratio in _ratio_grid(config)
+        if _legacy(ratio, config) != bands.ease_for(ratio)
+    ]
+
+
+_ALREADY_IN_THE_NEW_VOCABULARY = [
+    dict(
+        threshold=threshold,
+        fail_ease=fail,
+        pass_ease=pass_,
+        high_ease=high_ease,
+        high_threshold=high,
+        again_threshold=again,
+    )
+    for threshold in (0.7, 0.9)
+    for fail in ("hard", "no")
+    for pass_ in ("good", "no")
+    for high_ease in ("easy", "no")
+    for high in (0.0, 0.5, 0.95)
+    for again in (0.0, 0.4, 0.9)
+]
+
+# Legacy values the translation maps onto an EXACTLY equivalent layout.
+_EXACTLY_TRANSLATED = [
+    dict(threshold=0.8, fail_ease="again"),
+    dict(threshold=0.8, fail_ease="again", again_threshold=0.4),
+    dict(threshold=0.8, pass_ease="easy"),
+    dict(threshold=0.8, pass_ease="easy", fail_ease="again"),
+    dict(threshold=0.8, pass_ease="easy", high_threshold=0.95, high_ease="easy"),
+    dict(threshold=0.8, high_threshold=0.95, high_ease="good"),
+    dict(threshold=0.8, high_threshold=0.95, high_ease="good", fail_ease="no"),
+    dict(threshold=0.7, fail_ease="again", high_threshold=0.95, high_ease="no"),
+    dict(threshold=0.9, pass_ease="easy", fail_ease="again", again_threshold=0.4),
+]
+
+
+class TestLegacyGradingIsPreserved:
+    """Every grade an existing profile produces, it still produces — over a fine ratio grid.
+
+    Compared against a frozen copy of the old grader rather than against expectations written
+    for this change: a test that restates the new rule cannot notice the new rule is wrong.
+    """
+
+    def test_the_shipped_defaults(self):
+        assert _grid_mismatches({}) == []
+
+    def test_the_live_profile(self):
+        # The configuration the settings track was designed against.
+        live = dict(
+            again_threshold=0.4,
+            threshold=0.9,
+            high_threshold=1.0,
+            fail_ease="hard",
+            pass_ease="good",
+            high_ease="easy",
+        )
+
+        assert _grid_mismatches(live) == []
+
+    def test_the_documented_examples(self):
+        assert _grid_mismatches(dict(threshold=0.8, high_threshold=0.95)) == []
+        assert _grid_mismatches(dict(threshold=0.7, again_threshold=0.4)) == []
+
+    def test_the_one_intended_difference_an_easy_mark_at_the_pass_mark(self):
+        """A stored ``high_threshold == threshold > 0`` now means every pass is Easy.
+
+        An older build reads it as "no Easy band" (ADR-024). It is the only reading that
+        changed, it is what translating a pass graded Easy writes, and the old two-handle
+        control could never store it — so it is pinned here by name, not hidden by the grids.
+        """
+        config = dict(threshold=0.8, high_threshold=0.8)
+        bands = GradingBands.from_settings(TypedAccuracySettings(**config))
+
+        assert _legacy(0.9, config) == EASE_GOOD
+        assert bands.ease_for(0.9) == EASE_EASY
+        assert [m[0] for m in _grid_mismatches(config)] == [
+            r for r in _ratio_grid(config) if r >= 0.8
+        ]
+
+    @pytest.mark.parametrize("config", _ALREADY_IN_THE_NEW_VOCABULARY)
+    def test_configs_already_in_the_new_vocabulary(self, config):
+        assert _grid_mismatches(config) == []
+
+    @pytest.mark.parametrize("config", _EXACTLY_TRANSLATED)
+    def test_translated_configs(self, config):
+        assert _grid_mismatches(config) == []
+
+
+class TestLegacyValuesAreTranslatedOnLoad:
+    """ADR-024: a grade the narrowed vocabulary lacks is translated on load, never rejected.
+
+    These settings are synced. A value an older build wrote is normal traffic, and refusing it
+    would switch the feature off on this device for as long as the other one keeps writing it.
+    """
+
+    def test_a_fail_graded_again_becomes_an_again_band_up_to_the_pass_mark(self):
+        loaded = TypedAccuracySettings(threshold=0.8, fail_ease="again")
+
+        assert (loaded.fail_ease, loaded.again_threshold) == ("hard", 0.8)
+
+    def test_it_overrides_an_again_mark_that_used_to_be_shadowed(self):
+        # Under the old rule every fail was Again, whatever the Again mark said.
+        loaded = TypedAccuracySettings(
+            threshold=0.8, fail_ease="again", again_threshold=0.4
+        )
+
+        assert loaded.again_threshold == 0.8
+
+    def test_a_pass_graded_easy_becomes_easy_from_the_pass_mark(self):
+        loaded = TypedAccuracySettings(threshold=0.8, pass_ease="easy")
+
+        assert (loaded.pass_ease, loaded.high_threshold, loaded.high_ease) == (
+            "good",
+            0.8,
+            "easy",
+        )
+
+    def test_a_top_band_graded_good_becomes_no_top_band(self):
+        loaded = TypedAccuracySettings(high_threshold=0.95, high_ease="good")
+
+        assert (loaded.high_ease, loaded.high_threshold) == ("easy", 0.0)
+
+    def test_a_pass_of_easy_under_a_top_band_of_good_ends_as_every_pass_easy(self):
+        # No fixed layout grades Easy BELOW Good; the top band goes first (R3), then R2.
+        loaded = TypedAccuracySettings(
+            threshold=0.8, pass_ease="easy", high_threshold=0.95, high_ease="good"
+        )
+        bands = GradingBands.from_settings(loaded)
+
+        assert (loaded.high_threshold, loaded.high_ease) == (0.8, "easy")
+        assert [bands.ease_for(r) for r in (0.79, 0.8, 0.9, 1.0)] == [
+            EASE_HARD,
+            EASE_EASY,
+            EASE_EASY,
+            EASE_EASY,
+        ]
+
+    def test_a_pass_of_easy_with_a_top_band_of_no_grades_that_band_easy(self):
+        # The approved literal reading of R2: the whole pass side becomes Easy.
+        loaded = TypedAccuracySettings(
+            threshold=0.8, pass_ease="easy", high_threshold=0.95, high_ease="no"
+        )
+
+        assert GradingBands.from_settings(loaded).ease_for(0.97) == EASE_EASY
+
+    def test_a_pass_of_easy_at_a_pass_mark_of_zero_grades_good(self):
+        # A 0 Easy mark means no Easy band; see the ponytail note in the translation.
+        loaded = TypedAccuracySettings(threshold=0.0, pass_ease="easy")
+
+        assert GradingBands.from_settings(loaded).ease_for(0.5) == EASE_GOOD
+
+    def test_a_newer_devices_again_toggle_is_left_alone(self):
+        loaded = TypedAccuracySettings(
+            threshold=0.8, fail_ease="again", again_ease="no"
+        )
+
+        assert loaded.again_ease == "no"
+        assert GradingBands.from_settings(loaded).ease_for(0.5) is None
+
+    def test_a_value_no_build_ever_wrote_is_still_rejected(self):
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError):
+            TypedAccuracySettings(pass_ease="medium")
+
+    def test_an_unparseable_threshold_is_left_for_validation_to_report(self):
+        from pydantic import ValidationError
+
+        assert translate_legacy_grades({"threshold": "soon", "fail_ease": "again"}) == {
+            "threshold": "soon",
+            "fail_ease": "again",
+        }
+        with pytest.raises(ValidationError):
+            TypedAccuracySettings(threshold="soon", fail_ease="again")
+
+    def test_the_input_is_never_modified(self):
+        raw = {"threshold": 0.8, "fail_ease": "again"}
+
+        translate_legacy_grades(raw)
+
+        assert raw == {"threshold": 0.8, "fail_ease": "again"}
+
+    def test_translation_is_idempotent(self):
+        once = translate_legacy_grades(
+            {"threshold": 0.8, "pass_ease": "easy", "fail_ease": "again"}
+        )
+
+        assert translate_legacy_grades(once) == once
+
+    def test_a_blob_in_the_new_vocabulary_round_trips_byte_identical(self):
+        blob = {
+            "threshold": 0.9,
+            "again_threshold": 0.4,
+            "high_threshold": 1.0,
+            "again_ease": "again",
+            "fail_ease": "hard",
+            "pass_ease": "good",
+            "high_ease": "easy",
+            "show_stats": True,
+        }
+
+        assert TypedAccuracySettings(**blob).dict() == blob
+
+    @pytest.mark.parametrize("fail", ["again", "hard", "no"])
+    @pytest.mark.parametrize("pass_", ["good", "easy", "no"])
+    @pytest.mark.parametrize("high", ["good", "easy", "no"])
+    def test_every_combination_the_old_vocabulary_accepted_still_loads(
+        self, fail, pass_, high
+    ):
+        loaded = TypedAccuracySettings(
+            threshold=0.8,
+            fail_ease=fail,
+            pass_ease=pass_,
+            high_ease=high,
+            high_threshold=0.95,
+        )
+
+        assert loaded.fail_ease in ("hard", "no")
+        assert loaded.pass_ease in ("good", "no")
+        assert loaded.high_ease in ("easy", "no")
+
+
+def _context(settings, user_files: Path | None = None):
+    uf = user_files or Path(tempfile.mkdtemp())
+    return PluginContext(
+        plugin_id="typed_accuracy",
+        settings=settings,
+        log=logging.getLogger("omnia.test"),
+        ease=EasePipeline(),
+        web=WebInjector(),
+        bar=BottomBar(WebInjector()),
+        voice=VoiceInput(WebInjector()),
+        providers=ProviderHub(),
+        paths=AddonPaths(uf, _WEB_DIR, uf),
+        config=None,  # not exercised by these seam tests
+        reload_self=lambda: None,
+    )
+
+
+@pytest.fixture
+def fake_mw(monkeypatch):
+    """A fake ``mw`` with an in-memory collection DB + a reviewer holding one card."""
+    import aqt
+
+    card = FakeCard(id=42)
+    card.did = 7
+    conn = sqlite3.connect(":memory:")
+    db = _DbAdapter(conn)
+    decks = types.SimpleNamespace(
+        get_current_id=lambda: 7,
+        all=lambda: [{"id": 7, "name": "Spanish"}],
+    )
+    col = types.SimpleNamespace(db=db, decks=decks)
+    mw = types.SimpleNamespace(reviewer=types.SimpleNamespace(card=card), col=col)
+    monkeypatch.setattr(aqt, "mw", mw)
+    return types.SimpleNamespace(mw=mw, card=card, conn=conn, db=db)
+
+
+def _logged_rows(conn: sqlite3.Connection):
+    return conn.execute(
+        "SELECT cid, did, card_did, result FROM typed_answer_log ORDER BY id"
+    ).fetchall()
+
+
+class TestTypedAccuracyPlugin:
+    def test_pass_grades_good_via_pipeline_and_logs(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+
+        handled, result = ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.95, "hasGood": True, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )
+        assert handled is True and result["ok"] is True
+        assert (
+            ctx.ease.compute_ease(fake_mw.card, 1) == 3
+        )  # staged Good overrides request
+        # The result was logged with the study deck and the card's deck.
+        assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_GOOD)]
+
+    def test_show_stats_false_suppresses_injection(self, gui_hooks):
+        # Regression (L8): with show_stats off, the stats panel must not be built or wired —
+        # no injector and no subscription to the style hook that would inject the donut.
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(show_stats=False))
+        style_hook = gui_hooks.webview_did_inject_style_into_page
+        before = style_hook.count()
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        assert plugin._injector is None
+        assert style_hook.count() == before  # style hook not subscribed
+
+    def test_show_stats_true_wires_injection(self, gui_hooks):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(show_stats=True))
+        style_hook = gui_hooks.webview_did_inject_style_into_page
+        before = style_hook.count()
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        assert plugin._injector is not None
+        assert style_hook.count() == before + 1
+
+    def test_staging_announces_the_grade_for_a_redraw(self, fake_mw):
+        # The interval label is computed at show-answer, BEFORE this measurement exists, so a
+        # mistyped answer left the grading bar showing the interval for an ungraded Good next
+        # to a button about to grade the card Hard. It listens on the pipeline's status bus.
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        redraws: list[int] = []
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.ease.add_status_listener("display_interval", lambda: redraws.append(1))
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.1, "hasGood": False, "hasBad": True, "hasMiss": False},
+            ),
+            None,
+        )
+
+        assert redraws == [1], "the staged grade never reached the label"
+
+    def test_no_display_interval_is_not_a_failure(self, fake_mw):
+        # Nobody listening is the normal state with that plugin switched off: the grade still
+        # stages and the answer still comes back ok.
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
+        TypedAccuracyPlugin().on_enable(ctx)
+
+        handled, result = ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.1, "hasGood": False, "hasBad": True, "hasMiss": False},
+            ),
+            None,
+        )
+
+        assert handled is True and result["ok"] is True
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 2  # still forced Hard
+
+    def test_preview_peeks_without_consuming_staged_ease(self, fake_mw):
+        # A preview (display_interval's label) calls compute_ease(apply=False): it must PEEK
+        # the staged ease repeatedly without consuming it, so the real grade still gets it.
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.95, "hasGood": True, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )
+        # Preview twice: the staged Good is peeked, never consumed.
+        assert ctx.ease.compute_ease(fake_mw.card, 1, apply=False) == 3
+        assert ctx.ease.compute_ease(fake_mw.card, 1, apply=False) == 3
+        # The real grade (apply=True) consumes it exactly once.
+        assert ctx.ease.compute_ease(fake_mw.card, 1) == 3
+        assert ctx.ease.compute_ease(fake_mw.card, 1) == 1  # nothing left staged
+
+    def test_records_home_deck_for_filtered_card(self, fake_mw):
+        # In a filtered/cram deck card.did is the temporary deck; card.odid is the home deck.
+        # card_did must record the HOME deck so the include-subdecks rollup isn't missed.
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        fake_mw.card.odid = 5
+        fake_mw.card.did = 99
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.95, "hasGood": True, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )
+        # study deck (get_current_id) = 7; card home deck (odid) = 5.
+        assert _logged_rows(fake_mw.conn) == [(42, 7, 5, RESULT_GOOD)]
+
+    def test_fail_grades_hard(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
+            ),
+            None,
+        )
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 2  # Hard
+        assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_BAD)]
+
+    def test_a_fail_grades_what_the_bands_say(self, fake_mw):
+        # The wiring, not the rule: `GradingBands` being right means nothing if the plugin never
+        # reads the settings into it. This one failed before the field was threaded through.
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        for again_threshold, expected in ((0.5, 1), (0.0, 2)):
+            ctx = _context(
+                TypedAccuracySettings(
+                    threshold=0.7, fail_ease="hard", again_threshold=again_threshold
+                )
+            )
+            TypedAccuracyPlugin().on_enable(ctx)
+            ctx.web._router.dispatch(
+                build_message(
+                    "typed_accuracy",
+                    "rated",
+                    {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
+                ),
+                None,
+            )
+            assert ctx.ease.compute_ease(fake_mw.card, 3) == expected, again_threshold
+
+    def test_an_again_band_set_to_no_leaves_the_users_own_press_alone(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(
+            TypedAccuracySettings(
+                threshold=0.7, again_threshold=0.5, again_ease="no", fail_ease="hard"
+            )
+        )
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
+            ),
+            None,
+        )
+
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 3
+
+    def test_a_fail_set_to_no_leaves_the_users_own_press_alone(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(
+            TypedAccuracySettings(threshold=0.7, pass_ease="good", fail_ease="no")
+        )
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
+            ),
+            None,
+        )
+
+        # 3 in, 3 out: nothing was staged, so the grade the reviewer asked for stands.
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 3
+
+    def test_settings_stored_without_the_field_still_grade(self, fake_mw):
+        # PersistedModel is extra="allow", so a config written before this field exists loads
+        # fine — and a plugin that raised on the first review after an upgrade would be a worse
+        # bug than a default.
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
+        plugin = TypedAccuracyPlugin()
+        # Simulate the older shape by removing the attributes the plugin reads with getattr.
+        del ctx.settings.__dict__["fail_ease"]
+        del ctx.settings.__dict__["again_ease"]
+        plugin.on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
+            ),
+            None,
+        )
+
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 2  # the old behaviour: Hard
+
+    def test_empty_no_markup_forces_hard_and_logs_empty(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
+        TypedAccuracyPlugin().on_enable(ctx)
+        # ratio 0 with no markup spans (the JS empty case).
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.0, "hasGood": False, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 2  # forced Hard
+        assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_EMPTY)]
+
+    def test_auto_answer_no_stages_nothing_but_logs(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="no"))
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": 0.95, "hasGood": True, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )
+        # Pass with auto_answer=no: nothing staged, the user's press stands.
+        assert ctx.ease.compute_ease(fake_mw.card, 4) == 4
+        # But the result is still logged.
+        assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_GOOD)]
+
+    def test_other_card_not_affected(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message("typed_accuracy", "rated", {"ratio": 0.95, "hasGood": True}),
+            None,
+        )
+        other = FakeCard(id=999)
+        assert ctx.ease.compute_ease(other, 3) == 3  # no pending ease for this card
+
+    def test_question_clears_stale_pending(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings())
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message("typed_accuracy", "rated", {"ratio": 0.95, "hasGood": True}),
+            None,
+        )
+        plugin._on_question(fake_mw.card)  # showing the question wipes staged ease
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 3
+
+    def test_query_op_returns_attempts_and_unique(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        # Log two attempts for the same card; unique_last should collapse to the latest.
+        for ratio, good, bad in ((0.4, True, True), (0.95, True, False)):
+            ctx.web._router.dispatch(
+                build_message(
+                    "typed_accuracy",
+                    "rated",
+                    {"ratio": ratio, "hasGood": good, "hasBad": bad, "hasMiss": False},
+                ),
+                None,
+            )
+
+        _, res = ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "query",
+                {"did": 7, "includeSubdecks": False, "startMs": 0, "endMs": 10**18},
+            ),
+            None,
+        )
+        assert res["ok"] is True
+        assert res["data"]["attempts"]["total"] == 2
+        assert res["data"]["unique_last"]["total"] == 1
+        assert res["data"]["unique_last"]["good"] == 1  # latest was good
+
+    def test_get_current_did_op(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        _, res = ctx.web._router.dispatch(
+            build_message("typed_accuracy", "get_current_did", {}), None
+        )
+        assert res == {"ok": True, "did": 7}
+
+    def test_session_open_ms_recorded_on_state_change(self, fake_mw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings())
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        # No session yet.
+        _, before = ctx.web._router.dispatch(
+            build_message("typed_accuracy", "get_session_open_ms", {"did": 7}), None
+        )
+        assert before == {"ok": True, "openMs": 0}
+        # Entering review records the open time.
+        plugin._on_state_change("review", "deckBrowser")
+        _, after = ctx.web._router.dispatch(
+            build_message("typed_accuracy", "get_session_open_ms", {"did": 7}), None
+        )
+        assert after["ok"] is True and after["openMs"] > 0
+
+    def test_disable_fully_tears_down(self, fake_mw, gui_hooks):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings())
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message("typed_accuracy", "rated", {"ratio": 0.95, "hasGood": True}),
+            None,
+        )
+        assert plugin._pending  # staged
+        plugin.on_disable(ctx)
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 3  # transformer removed
+        assert not plugin._pending  # cleared
+        assert ctx.web.collect_js("answer") == ""  # asset removed
+        # Every handler op removed.
+        for op in (
+            "rated",
+            "query",
+            "get_current_did",
+            "get_session_open_ms",
+            "dbg",
+        ):
+            handled, _ = ctx.web._router.dispatch(
+                build_message("typed_accuracy", op, {}), None
+            )
+            assert handled is False
+        assert gui_hooks.reviewer_did_show_question.count() == 0
+        assert gui_hooks.state_did_change.count() == 0
+        assert gui_hooks.webview_did_inject_style_into_page.count() == 0
+
+
+class TestStatsInjector:
+    def test_inject_evals_assets_into_webview(self, tmp_path):
+        from omnia.gui.typed_accuracy.stats_injector import StatsInjector
+
+        evals: list[str] = []
+        webview = types.SimpleNamespace(eval=evals.append)
+        StatsInjector(_WEB_DIR).inject(webview)
+        joined = "\n".join(evals)
+        assert "__TA_HTML_TEMPLATE" in joined  # template stashed
+        assert "ta-card" in joined  # html template content present
+        assert "__TA_BOOTED" in joined  # panel JS ran
+
+    def test_missing_assets_logged_not_raised(self, tmp_path):
+        from omnia.gui.typed_accuracy.stats_injector import StatsInjector
+
+        webview = types.SimpleNamespace(eval=lambda _js: None)
+        # tmp_path has no assets: inject must swallow the OSError.
+        StatsInjector(tmp_path).inject(webview)
+
+
+class TestTheOptionalBandsAreNotWrittenUntilUsed:
+    """These settings live in the SYNCED collection blob, so a new key reaches every device.
+
+    A profile that has not touched the Again or Easy band must serialize byte-identically to
+    one from before those keys existed — the same discipline `SmartNotesSettings` applies to its
+    own never-set keys.
+    """
+
+    def _settings(self, **kw):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        return TypedAccuracySettings(**kw)
+
+    def test_an_untouched_profile_writes_neither_key(self):
+        stored = self._settings().dict()
+
+        for key in ("high_threshold", "high_ease", "again_threshold", "again_ease"):
+            assert key not in stored, key
+
+    def test_a_pre_feature_blob_round_trips_unchanged(self):
+        before = {
+            "threshold": 0.8,
+            "pass_ease": "no",
+            "fail_ease": "hard",
+            "show_stats": True,
+        }
+
+        after = self._settings(**before).dict()
+
+        assert after == before
+
+    def test_turning_it_on_does_write_it(self):
+        stored = self._settings(high_threshold=0.95).dict()
+
+        assert stored["high_threshold"] == 0.95
+
+    def test_choosing_the_default_high_ease_is_still_a_choice(self):
+        """Pruned on "never set", not on "equal to the default".
+
+        Keying the prune on the value would delete exactly the choice of a user who picked
+        `easy` deliberately, the moment `easy` is the shipped default.
+        """
+        stored = self._settings(high_ease="easy").dict()
+
+        assert stored["high_ease"] == "easy"
+
+    def test_choosing_the_default_again_ease_is_still_a_choice(self):
+        assert self._settings(again_ease="again").dict()["again_ease"] == "again"
+
+    def test_an_again_mark_is_written_once_set(self):
+        assert self._settings(again_threshold=0.4).dict()["again_threshold"] == 0.4
+
+    def test_it_survives_the_round_trip_back(self):
+        stored = self._settings(
+            high_threshold=0.95, high_ease="no", again_ease="no"
+        ).dict()
+        again = self._settings(**stored)
+
+        assert (again.high_threshold, again.high_ease, again.again_ease) == (
+            0.95,
+            "no",
+            "no",
+        )
+
+
+class TestTheBandsReachTheGrader:
+    """End to end through the plugin, because `GradingBands` being right proves nothing alone.
+
+    `on_enable` reads the settings into the plugin and `_on_rated` grades with them. A version
+    that never read the optional cutoffs would leave every answer graded by the pass mark, and
+    a test that calls `GradingBands` directly cannot tell — the logic would be perfect and the
+    feature inert.
+    """
+
+    def _graded(self, fake_mw, ratio, **settings):
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        ctx = _context(TypedAccuracySettings(**settings))
+        TypedAccuracyPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": ratio, "hasGood": True, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )
+        # The ease the grading bar would actually apply for a Good press.
+        return ctx.ease.compute_ease(fake_mw.card, 3)
+
+    def _bands(self):
+        return dict(
+            threshold=0.8,
+            again_threshold=0.8,
+            pass_ease="good",
+            high_threshold=0.95,
+            high_ease="easy",
+        )
+
+    def test_a_scraped_pass_gets_the_middle_band(self, fake_mw):
+        assert self._graded(fake_mw, 0.85, **self._bands()) == EASE_GOOD
+
+    def test_a_nearly_perfect_answer_gets_the_top_band(self, fake_mw):
+        assert (
+            self._graded(fake_mw, 0.97, **self._bands()) == EASE_EASY
+        ), "the second cutoff never reached the grader"
+
+    def test_a_miss_still_gets_the_fail_band(self, fake_mw):
+        assert self._graded(fake_mw, 0.4, **self._bands()) == EASE_AGAIN
+
+    def test_a_profile_without_the_second_cutoff_is_unchanged(self, fake_mw):
+        # The stored shape of every existing profile: the two new keys are simply absent.
+        graded = self._graded(fake_mw, 0.97, threshold=0.8, pass_ease="good")
+
+        assert graded == EASE_GOOD
+
+
+class TestOverdueGuardLeavesATypedGradeAlone:
+    """Both plugins on one pipeline, as in Anki: the typed grade measured the recall."""
+
+    def _both(self, fake_mw, monkeypatch):
+        from omnia.core import anki_compat
+        from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
+        from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+
+        # A 10-day card reviewed 30 days late: overdue by any setting.
+        day_ms = 86_400_000
+        monkeypatch.setattr(anki_compat, "card_last_review_ms", lambda card: 0)
+        monkeypatch.setattr(
+            anki_compat, "next_interval_seconds", lambda card, e: 86_400
+        )
+        monkeypatch.setattr("time.time", lambda: 40 * day_ms / 1000)
+        fake_mw.card.ivl = 10
+
+        ctx = _context(
+            TypedAccuracySettings(
+                threshold=0.7,
+                high_threshold=0.95,
+                high_ease="easy",
+                again_threshold=0.4,
+            )
+        )
+        TypedAccuracyPlugin().on_enable(ctx)
+        guard = types.SimpleNamespace(
+            settings=OverdueGuardSettings(force_again_after_days=0), ease=ctx.ease
+        )
+        OverdueGuardPlugin().on_enable(guard)
+        return ctx
+
+    def _rate(self, ctx, ratio):
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": ratio, "hasGood": True, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )
+
+    def test_a_perfect_answer_on_an_overdue_card_stays_easy(self, fake_mw, monkeypatch):
+        ctx = self._both(fake_mw, monkeypatch)
+        self._rate(ctx, 1.0)
+        assert (
+            ctx.ease.compute_ease(fake_mw.card, 3, apply=False) == EASE_EASY
+        )  # the label
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == EASE_EASY
+
+    def test_an_overdue_card_nobody_typed_is_still_capped(self, fake_mw, monkeypatch):
+        ctx = self._both(fake_mw, monkeypatch)
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 2
+
+
+class TestTypingStatus:
+    """What the bands say about one card, for the grading-status label."""
+
+    def _status(self, *, box=True, ratio=None, **bands):
+        return GradingBands(**bands).status(
+            "typed_accuracy", "Typing Accuracy", has_typing_box=box, ratio=ratio
+        )
+
+    def test_a_card_without_a_typing_box_is_not_graded(self):
+        status = self._status(box=False)
+        assert status.applies is False
+        assert status.state == "will not apply"
+
+    def test_before_the_answer_it_is_on(self):
+        status = self._status(threshold=0.7)
+        assert (status.applies, status.label, status.state) == (True, "Typing", "on")
+        assert "pass mark 70%" in status.reason
+
+    def test_once_measured_it_says_the_band(self):
+        status = self._status(ratio=0.5)
+        assert status.state == "measured: Hard"
+        assert status.reason.startswith("50% typed correctly")
+
+    def test_a_band_switched_off_leaves_the_press(self):
+        status = self._status(ratio=0.5, fail_ease="no")
+        assert status.applies is False
+        assert status.state == "band off"
+
+
+def _typed_card(cid=42, qfmt="{{Front}} {{type:Back}}"):
+    return types.SimpleNamespace(id=cid, template=lambda: {"qfmt": qfmt, "afmt": ""})
+
+
+class TestTypedAccuracyDescriber:
+    def _rate(self, ctx, ratio):
+        ctx.web._router.dispatch(
+            build_message(
+                "typed_accuracy",
+                "rated",
+                {"ratio": ratio, "hasGood": True, "hasBad": True, "hasMiss": False},
+            ),
+            None,
+        )
+
+    def test_the_status_follows_the_measurement(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        card = _typed_card()
+
+        assert ctx.ease.describe_all(card)[0].state == "on"
+        self._rate(ctx, 0.5)
+        assert ctx.ease.describe_all(card)[0].state == "measured: Hard"
+
+    def test_a_card_without_a_typing_box(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        [status] = ctx.ease.describe_all(_typed_card(qfmt="{{Front}}"))
+        assert status.applies is False
+
+    def test_a_measurement_is_announced(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        heard: list = []
+        ctx.ease.add_status_listener("probe", lambda: heard.append(True))
+
+        self._rate(ctx, 0.9)
+        assert heard == [True]
+
+    def test_the_answer_consumes_the_explanation_with_the_grade(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        card = _typed_card()
+        self._rate(ctx, 0.5)
+
+        ctx.ease.compute_ease(card, 3)  # the real answer
+        assert ctx.ease.describe_all(card)[0].state == "on"
+
+    def test_disable_removes_the_describer(self, fake_mw):
+        ctx = _context(TypedAccuracySettings())
+        plugin = TypedAccuracyPlugin()
+        plugin.on_enable(ctx)
+        plugin.on_disable(ctx)
+        assert ctx.ease.describe_all(_typed_card()) == []
+
+    def test_a_new_question_clears_a_stale_measurement_and_says_so(
+        self, fake_mw, gui_hooks
+    ):
+        # The web injector describes the question BEFORE this hook clears, so the clear is
+        # announced for a redraw.
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        heard: list = []
+        ctx.ease.add_status_listener("probe", lambda: heard.append(True))
+        self._rate(ctx, 0.5)  # measured, never answered through the pipeline
+        heard.clear()
+
+        gui_hooks.reviewer_did_show_question.fire(_typed_card())
+
+        assert ctx.ease.describe_all(_typed_card())[0].state == "on"
+        assert heard == [True]
+        gui_hooks.reviewer_did_show_question.fire(_typed_card())
+        assert heard == [True]  # nothing cleared, nothing to say
+
+    def test_leaving_the_reviewer_drops_the_measurement(self, fake_mw, gui_hooks):
+        ctx = _context(TypedAccuracySettings())
+        TypedAccuracyPlugin().on_enable(ctx)
+        self._rate(ctx, 0.5)
+
+        gui_hooks.reviewer_will_end.fire()
+
+        assert ctx.ease.describe_all(_typed_card())[0].state == "on"
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == 3  # nothing staged either

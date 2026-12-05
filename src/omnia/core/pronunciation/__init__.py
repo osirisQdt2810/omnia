@@ -11,6 +11,18 @@ check. No ``aqt``/``anki`` import; nothing here grades a card.
 * :mod:`.verdict` — :class:`PronunciationJudge`: "is it me or the model?" per mismatched word.
 * :mod:`.payload` — :class:`SpeechPayload`: the rows the pages draw, worded.
 * :mod:`.take` — :class:`TakeFile`: the latest recording, kept in the temp folder for replay.
+
+Modules:
+
+- ``alignment``: Lining up what was expected with what was heard, word by word (pure).
+- ``confidence``: How sure the model was of a word, in three bands a page can show (pure).
+- ``payload``: Transcripts and alignments as JSON rows a page draws, every word already in words
+  (pure).
+- ``take``: One recording kept for replay, in the system's temp folder and nowhere else (pure,
+  stdlib).
+- ``verdict``: Is it me or the model? A verdict for each expected word the learner's take got
+  wrong (pure).
+- ``words``: The words of a transcript or an answer, as units a comparison can line up (pure).
 """
 
 from __future__ import annotations

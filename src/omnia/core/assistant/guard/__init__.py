@@ -9,6 +9,21 @@
 * :mod:`.refusals` — :class:`Refusals`, the pane's words when there is no answer.
 
 Seven modules: at the package limit, so the next one splits it first.
+
+Modules:
+
+- ``answer_audit``: The last guard: what the model wrote is checked before it is shown as the
+  answer.
+- ``injection``: Prompt injection in a question, caught before any model sees it (EN and VI).
+- ``lexicon``: The words that say a question is about Omnia or about Anki (the scope guard's
+  lexicon).
+- ``redactor``: Things that look private, taken out of a question before anything reads it.
+- ``refusals``: What the pane says when there is no answer, and the notes beside an answer (EN
+  and VI).
+- ``scope_guard``: Is a question about Omnia or Anki? Decided locally, before any model is
+  called.
+- ``support_check``: Does a cited paragraph say what its sources say? A lexical check, after the
+  answer.
 """
 
 from __future__ import annotations

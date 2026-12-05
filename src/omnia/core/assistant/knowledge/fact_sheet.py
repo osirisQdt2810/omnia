@@ -6,7 +6,7 @@ FACTS, cited ``[F]``, always in its context.
 
 * **Static, from the registry**: each registered plugin's id, name, category, what it does
   (English), its guide, the AI work it does, and whether it is always on or a setting rather
-  than a feature. Read from class attributes only (``core`` never imports a plugin).
+  than a feature. Read from the classes alone (``core`` never imports a plugin).
 * **Live, only when the learner shares their collection**: which features are switched on, and the
   graders registered right now in the order they decide (``PluginManager.grader_order()``).
 
@@ -22,6 +22,8 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
+
+from omnia.core.sections import SectionSetting
 
 if TYPE_CHECKING:
     from omnia.core.reviewer.ease_pipeline import GraderSlot
@@ -109,11 +111,11 @@ class FactSheet:
         kinds = sorted({str(need.kind) for need in getattr(cls, "ai_needs", ())})
         if kinds:
             notes.append(f"uses AI: {', '.join(kinds)}")
-        if getattr(cls, "settings_section", False):
+        if issubclass(cls, SectionSetting):
             notes.append(
                 "a setting of its category (no switch), in the category's settings"
             )
-        elif getattr(cls, "always_on", False):
+        elif not getattr(cls, "switchable", True):
             notes.append("always on (no switch)")
         description = " ".join(str(getattr(cls, "description", "") or "").split())
         return (

@@ -62,14 +62,13 @@ for _path in (_REPO_ROOT / "src", _REPO_ROOT / "vendor" / "universal"):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-# ``scripts/`` is on sys.path automatically only for a script that LIVES there.
-sys.path.insert(0, str(_REPO_ROOT / "scripts"))
+sys.path.insert(0, str(_REPO_ROOT))  # the repo root: ``scripts`` is a package
 
-from common import enable_utf8_output  # noqa: E402
+from scripts.console import Utf8Console  # noqa: E402
 
 # This prints a results table with box characters and a "→"; on a Windows console that is
 # cp1252 and one of them takes the whole run down AFTER the measuring is finished.
-enable_utf8_output()
+Utf8Console.enable()
 
 from fakes import (  # noqa: E402
     BenchHub,

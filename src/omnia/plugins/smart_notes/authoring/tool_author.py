@@ -29,7 +29,7 @@ from omnia.plugins.smart_notes.engine.tools import GENERATION_KINDS
 from omnia.plugins.smart_notes.engine.tools.base import INPUT_KINDS
 from omnia.plugins.smart_notes.engine.tools.user.guard import ImportGuard
 from omnia.plugins.smart_notes.engine.tools.user.naming import user_tool_name
-from omnia.plugins.smart_notes.engine.tools.user.tester import SAMPLE_FIELD
+from omnia.plugins.smart_notes.engine.tools.user.trial.tester import SAMPLE_FIELD
 
 if TYPE_CHECKING:
     from omnia.core.providers.llm.base import LLMProvider

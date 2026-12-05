@@ -20,8 +20,8 @@ from omnia.gui.assets import read_asset  # noqa: E402
 from omnia.gui.cultivation import html as html_module  # noqa: E402
 from omnia.gui.cultivation.page import CultivationPage  # noqa: E402
 from omnia.gui.embedded import FrameHost  # noqa: E402
-from omnia.plugins.cultivation import CultivationPlugin  # noqa: E402
-from omnia.plugins.cultivation.config import CultivationSettings  # noqa: E402
+from omnia.plugins.progress.cultivation import CultivationPlugin  # noqa: E402
+from omnia.plugins.progress.cultivation.config import CultivationSettings  # noqa: E402
 
 
 class _Plugin:

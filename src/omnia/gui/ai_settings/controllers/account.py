@@ -1,9 +1,10 @@
-"""The AI settings usage + keys controller: Usage, Keys, the playground, defaults, voices.
+"""The AI settings usage + keys controller: Usage, Keys and the playground.
 
 Reads the models-in-use + recorded usage tables (synchronous, no network), fetches provider
-credit/quota off-thread, runs the one-off playground generation, manages the central default
-provider/model per kind + the Auto-detect voice map, persists provider keys/secrets, refreshes
-the voice catalog, and the small browse-file / open-url / replay-audio actions.
+credit/quota off-thread, runs the one-off playground generation, persists provider keys/secrets,
+and the small browse-file / open-url / replay-audio actions. The defaults and voices are
+:class:`~.defaults.DefaultsController`'s; the learner's endpoints
+:class:`~.endpoints.EndpointController`'s.
 
 Every network/LLM/TTS action runs off the Qt main thread and pushes its result back through a
 page hook ONLY from the ``run_in_background`` success/failure callback. The shared
@@ -21,11 +22,10 @@ from omnia.core import anki_compat
 from omnia.core.i18n import message_of, t
 from omnia.core.logging import get_logger
 from omnia.core.providers.views.accounts import credit_note
-from omnia.gui.ai_settings.context import AiSettingsContext
+from omnia.gui.ai_settings.context import AiSettingsContext, save_failed_message
+from omnia.gui.ai_settings.controllers.defaults import DefaultsController
 
 if TYPE_CHECKING:
-    from omnia.core.network.http import HttpClient
-    from omnia.core.providers.endpoints.server_control import ServerControl
     from omnia.core.providers.views.accounts import Row
     from omnia.plugins.smart_notes.engine import GenerationResult
 
@@ -33,7 +33,7 @@ logger = get_logger("ai_settings")
 
 
 class AccountController:
-    """Usage / Keys / playground / defaults / voices ops."""
+    """Usage / Keys / playground ops."""
 
     def __init__(self, ctx: AiSettingsContext) -> None:
         self._ctx = ctx
@@ -45,15 +45,7 @@ class AccountController:
             "account_credit": self.on_account_credit,
             "account_test": self.on_account_test,
             "account_keys": self.on_account_keys,
-            "add_endpoint": self.on_add_endpoint,
-            "remove_endpoint": self.on_remove_endpoint,
             "account_keys_credit": self.on_account_keys_credit,
-            "list_endpoint_models": self.on_list_endpoint_models,
-            "endpoint_server_settings": self.on_endpoint_server_settings,
-            "endpoint_stop_gpu": self.on_endpoint_stop_gpu,
-            "set_default_model": self.on_set_default_model,
-            "set_auto_voice": self.on_set_auto_voice,
-            "refresh_voices": self.on_refresh_voices,
             "set_secrets": self.on_set_secrets,
             "browse_file": self.on_browse_file,
             "open_url": self.on_open_url,
@@ -77,7 +69,7 @@ class AccountController:
                 kind: merge_usage(models[kind], rows, kind)
                 for kind in ("text", "image", "sound")
             },
-            "defaults": self._defaults_payload(),
+            "defaults": DefaultsController.payload(self._ctx.repo),
             "auto_voices": dict(self._ctx.repo.tts_settings().auto_voices),
         }
 
@@ -198,191 +190,11 @@ class AccountController:
             label=t("Omnia: account test…", "Omnia: đang chạy thử…"),
         )
 
-    # --- default-model picker + key management --------------------------------------
-    def on_set_default_model(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Set the central default provider+model for a kind.
-
-        text/image → ``[llm]``, sound → ``[tts]``, stt → ``[stt]``. These central defaults are
-        Omnia's default: what every AI feature reaches unless its own pane's Model section
-        names another. Persists to providers.toml and returns the refreshed defaults so the
-        picker reflects the saved state.
-        """
-        kind = str(data.get("kind", "text"))
-        provider = str(data.get("provider", "")).strip()
-        model = str(data.get("model", ""))
-        if not provider:
-            return {"defaults": self._defaults_payload()}
-        try:
-            if kind == "sound":
-                self._ctx.repo.set_active_tts(provider, voice=model or None)
-            elif kind == "stt":
-                self._ctx.repo.set_active_stt(provider, model=model or None)
-            elif kind == "image":
-                self._ctx.repo.set_active_llm(provider, image_model=model or None)
-            else:
-                self._ctx.repo.set_active_llm(provider, text_model=model or None)
-        except Exception:  # boundary: a bad write must not crash the dialog
-            logger.exception("ai_settings: failed to set default model")
-            return {
-                "error": t(
-                    "Could not update the default model — see logs.",
-                    "Không cập nhật được model mặc định — xem log.",
-                )
-            }
-        return {"defaults": self._defaults_payload()}
-
-    def _defaults_payload(self) -> dict[str, Any]:
-        """The central default (provider, model) per kind for the Account default picker."""
-        from omnia.core.providers.views.accounts import default_models
-
-        return default_models(
-            self._ctx.repo.llm_settings(),
-            self._ctx.repo.tts_settings(),
-            self._ctx.repo.stt_settings(),
-        )
-
-    def on_set_auto_voice(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Set (or clear) one language's global Auto-detect voice; return the refreshed map.
-
-        The ``[tts.auto_voices]`` map is the source of truth for Auto-detect generation: this
-        only writes the ``lang → "provider:voice"`` entry (an empty value clears it) and never
-        validates it against the catalog — a stale mapping surfaces at generation time.
-        """
-        lang = str(data.get("lang", "")).strip()
-        value = str(data.get("value", ""))
-        if not lang:
-            return {"auto_voices": dict(self._ctx.repo.tts_settings().auto_voices)}
-        try:
-            self._ctx.repo.set_auto_voice(lang, value)
-        except Exception:  # boundary: a bad write must not crash the dialog
-            logger.exception("ai_settings: failed to set auto voice")
-            return {
-                "error": t(
-                    "Could not update the Auto-detect voice — see logs.",
-                    "Không cập nhật được giọng tự nhận diện — xem log.",
-                )
-            }
-        return {"auto_voices": dict(self._ctx.repo.tts_settings().auto_voices)}
-
-    def on_refresh_voices(self, _data: dict[str, Any]) -> None:
-        """Refresh the voice catalog off-thread (provider-agnostic), cache it, push the options.
-
-        Calls the generic :func:`omnia.core.providers.tts.refresh_voices` — each provider decides
-        whether it can fetch a live list (only edge_tts does this pass; google_cloud needs auth);
-        no concrete provider is named here. Enriches ONLY the dropdown options (the fetched voices
-        merged over the curated seed); it never touches the saved ``[tts.auto_voices]`` map.
-        Pushed back through ``window.__snVoicesRefreshed`` with the rebuilt ``auto_voice_options``
-        AND the refreshed per-provider ``voices`` map, so the Default/row voice pickers (which read
-        ``CATALOG.voices``) also reflect the fetched voices.
-
-        The cache write happens in ``on_success`` (the Qt main thread) — the collection-backed
-        cache uses ``col.set_config``, which must never be touched from the background worker.
-        """
-
-        def fetch() -> dict[str, Any]:
-            from omnia.core.providers import tts
-            from omnia.core.providers.views.catalog import catalog_payload
-
-            voices = tts.refresh_voices()
-            payload = catalog_payload(voices)
-            return {
-                "voices": voices,  # the raw fetched map, saved on the main thread
-                "options": {
-                    "auto_voice_options": payload["auto_voice_options"],
-                    "voices": payload["voices"],
-                },
-            }
-
-        def on_success(res: dict[str, Any]) -> None:
-            # QueryOp's success callback runs on the Qt main thread, the only safe place to
-            # write the collection-backed voice cache.
-            self._ctx.voice_cache().save(res["voices"])
-            self._push_voices_refreshed(options=res["options"])
-
-        anki_compat.run_in_background(
-            fetch,
-            on_success=on_success,
-            on_failure=lambda exc: self._push_voices_refreshed(
-                error=self._ctx.friendly(
-                    exc, t("Refresh voices failed", "Không làm mới được giọng")
-                )
-            ),
-            label=t("Omnia: refreshing voices…", "Omnia: đang làm mới giọng…"),
-        )
-
-    def _push_voices_refreshed(
-        self, *, options: Optional[dict[str, Any]] = None, error: str = ""
-    ) -> None:
-        """Send the refreshed Auto-detect options to ``window.__snVoicesRefreshed``."""
-        payload: dict[str, Any] = {"error": error} if error else (options or {})
-        self._ctx.eval_js(f"window.__snVoicesRefreshed({json.dumps(payload)});")
-
     def on_account_keys(self, _data: dict[str, Any]) -> dict[str, Any]:
         """The Keys subtab cards: each managed provider's credential fields + state."""
         from omnia.core.providers.views.accounts import key_cards
 
         return {"providers": key_cards(self._ctx.repo.llm_settings())}
-
-    def on_add_endpoint(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Create one of the user's own endpoints and hand back the refreshed card list.
-
-        The cards come back in the SAME reply rather than the page refetching them, so the new
-        card is on screen as part of the click that made it. A second round trip is a window in
-        which the page and the config disagree about what exists.
-        """
-
-        try:
-            provider = self._ctx.repo.add_custom_provider(
-                "llm", str(data.get("label", ""))
-            )
-        except ValueError as exc:
-            # The user's own mistake — a blank or duplicate name — said back plainly.
-            return {"error": message_of(exc)}
-        except Exception:  # boundary: a bad write must not take the dialog down
-            logger.exception("ai_settings: failed to add an endpoint")
-            return {"error": _save_failed()}
-        return {"ok": True, "provider": provider, **self._endpoints_payload()}
-
-    def on_remove_endpoint(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Delete one of the user's endpoints, its stored secrets included."""
-
-        provider = str(data.get("provider", ""))
-        try:
-            self._ctx.repo.remove_custom_provider("llm", provider)
-        except ValueError as exc:
-            return {"error": message_of(exc)}
-        except Exception:  # boundary: as above
-            logger.exception("ai_settings: failed to remove %s", provider)
-            return {
-                "error": t("Could not remove — see logs.", "Không gỡ được — xem log.")
-            }
-        return {"ok": True, **self._endpoints_payload()}
-
-    def _endpoints_payload(self) -> dict[str, Any]:
-        """Everything on screen that adding or removing an endpoint invalidates.
-
-        Three things, in the same reply as the click that changed them, because a second round
-        trip is a window in which the page and the config disagree about what exists:
-
-        * the Keys cards, so the endpoint appears or goes;
-        * the LLM provider list and the model ids per provider, baked into the catalog when the
-          dialog opened — rebuilt through the same reader the bake uses, so the two cannot
-          derive a different answer. A removed
-          endpoint stayed in the Account default picker, and choosing a model for it wrote a
-          section back — so an endpoint whose key had already been shredded reappeared in Keys
-          with no URL and no key. A new one, conversely, could not be picked as a default until
-          the dialog was reopened;
-        * the central defaults, since removing the active endpoint resets the domain's provider
-          and the panel would otherwise go on showing the one that is gone.
-        """
-        from omnia.core.providers.views.accounts import key_cards
-        from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
-
-        return {
-            "providers": key_cards(self._ctx.repo.llm_settings()),
-            "defaults": self._defaults_payload(),
-            **CatalogInputs.read(self._ctx).llm_catalog(),
-        }
 
     def on_set_secrets(self, data: dict[str, Any]) -> dict[str, Any]:
         """Persist a provider card's editable fields in one write (one Save per card).
@@ -408,7 +220,7 @@ class AccountController:
             return {"error": message_of(exc)}
         except Exception:  # boundary: surface a bad write instead of crashing
             logger.exception("ai_settings: failed to save secrets for %s", provider)
-            return {"error": _save_failed()}
+            return {"error": save_failed_message()}
         return {"ok": True}
 
     def on_browse_file(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -458,264 +270,6 @@ class AccountController:
         """Replay the last sound preview/test clip (the playground "Play again" button)."""
         if self._ctx.last_audio_path:
             anki_compat.replay_audio_file(self._ctx.last_audio_path)
-
-    def on_list_endpoint_models(self, data: dict[str, Any]) -> None:
-        """Ask an OpenAI-compatible endpoint which models it serves (off-thread; pushed back).
-
-        So the Text / Image model boxes offer what the server actually has instead of asking
-        the user to type an id they would have to look up. Uses what is IN the card — a URL
-        and key typed a moment ago, not yet saved — falling back to the saved values, so the
-        list can be checked before pressing Save. Pushed via ``window.__snEndpointModels``.
-        """
-        provider = str(data.get("provider", ""))
-        base_url, api_key, missing = self._endpoint_address(provider, data)
-        if missing:
-            self._push_endpoint_models(provider, error=missing)
-            return
-
-        auto = bool(data.get("auto"))
-
-        def fetch() -> tuple[list[Any], str]:
-            from omnia.core.providers.endpoints.openai_family import with_api_path
-            from omnia.core.providers.errors import ProviderError
-            from omnia.core.providers.llm.openai_compatible import (
-                OpenAICompatibleProvider,
-            )
-
-            http = self._endpoint_http(auto)
-
-            def listing(url: str) -> list[Any]:
-                return OpenAICompatibleProvider(
-                    api_key=api_key, base_url=url, http=http
-                ).list_models()
-
-            try:
-                return listing(base_url), ""
-            except ProviderError as exc:
-                # "HTTP 404 from https://host/models" does not tell anyone that the API is one
-                # level down. Try that once; on success, hand the page the corrected address
-                # to put in the box, so the fix is visible and saved rather than guessed again.
-                corrected = with_api_path(base_url)
-                if exc.status_code != 404 or not corrected:
-                    raise
-                try:
-                    return listing(corrected), corrected
-                except ProviderError:
-                    raise exc from None  # the address the user typed is the one to explain
-
-        anki_compat.run_in_background(
-            fetch,
-            on_success=lambda result: self._push_endpoint_models(
-                provider, models=result[0], base_url=result[1]
-            ),
-            on_failure=lambda exc: self._push_endpoint_models(
-                provider,
-                error=self._ctx.friendly(
-                    exc, t("Could not list models", "Không lấy được danh sách model")
-                ),
-            ),
-            label=t(
-                "Omnia: listing the endpoint's models…",
-                "Omnia: đang lấy danh sách model của endpoint…",
-            ),
-            # Network only: off the single collection thread every review and sync queues on.
-            uses_collection=False,
-        )
-
-    def _endpoint_address(
-        self, provider: str, data: dict[str, Any]
-    ) -> tuple[str, str, str]:
-        """``(base_url, api_key, missing)`` for an endpoint card's op.
-
-        What is IN the card wins — a URL and key typed a moment ago, not yet saved — and the
-        saved subsection fills what is blank. ``missing`` is the plain sentence to show when
-        either is still empty, else ``""``.
-        """
-        sub = self._ctx.repo.llm_settings().subsection(provider)
-        base_url = str(
-            data.get("base_url") or getattr(sub, "base_url", "") or ""
-        ).strip()
-        api_key = str(data.get("api_key") or getattr(sub, "api_key", "") or "").strip()
-        if not base_url:
-            return (
-                base_url,
-                api_key,
-                t("Fill in the Base URL first.", "Hãy điền Base URL trước."),
-            )
-        if not api_key:
-            return (
-                base_url,
-                api_key,
-                t(
-                    "Fill in the API key (any text, if your server needs none).",
-                    "Hãy điền API key (gõ gì cũng được nếu server của bạn không cần).",
-                ),
-            )
-        return base_url, api_key, ""
-
-    @staticmethod
-    def _endpoint_http(auto: bool) -> HttpClient:
-        """The HTTP client for an endpoint card's request (built off-thread, in the op).
-
-        An automatic load (the card just rendered) gives up in seconds and does not retry:
-        opening a tab must never wait out a dead tunnel. A click is patient, because the user
-        asked and the server may be waking up.
-        """
-        from omnia.core.network.http import RetryPolicy, UrllibHttpClient
-
-        if auto:
-            return UrllibHttpClient(timeout=8, retry=RetryPolicy(max_attempts=1))
-        return UrllibHttpClient(timeout=30, retry=RetryPolicy(max_attempts=2))
-
-    def on_endpoint_server_settings(self, data: dict[str, Any]) -> None:
-        """Read the server's idle timeout, or set it when ``minutes`` is given (off-thread).
-
-        For a self-hosted server that frees its GPU after a model sits idle (omnia-infer). Read
-        automatically when the card renders; set by its Apply button. Pushed via
-        ``window.__snEndpointServer`` — the settings (with ``saved`` after a set),
-        ``{unsupported}`` for a server without remote control, or ``{error}``.
-        """
-        provider = str(data.get("provider", ""))
-        minutes: Optional[int] = None
-        if "minutes" in data:
-            try:
-                minutes = int(str(data["minutes"]).strip())
-            except ValueError:
-                self._push_endpoint_server(
-                    provider,
-                    {
-                        "error": t(
-                            "Enter the minutes as a whole number.",
-                            "Hãy nhập số phút là một số nguyên.",
-                        )
-                    },
-                )
-                return
-
-        def apply(control: ServerControl) -> dict[str, Any]:
-            if minutes is None:
-                return control.settings().to_payload()
-            return {**control.set_idle_timeout(minutes).to_payload(), "saved": True}
-
-        self._run_server_control(
-            provider,
-            data,
-            apply,
-            failed=(
-                t(
-                    "Could not read the server's settings",
-                    "Không đọc được cài đặt của server",
-                )
-                if minutes is None
-                else t(
-                    "Could not change the idle timeout",
-                    "Không đổi được thời gian chờ",
-                )
-            ),
-            label=t(
-                "Omnia: asking the endpoint for its settings…",
-                "Omnia: đang hỏi cài đặt của endpoint…",
-            ),
-        )
-
-    def on_endpoint_stop_gpu(self, data: dict[str, Any]) -> None:
-        """Stop the server's running models now, freeing its GPU (off-thread; pushed back)."""
-
-        def stop(control: ServerControl) -> dict[str, Any]:
-            control.stop()
-            return {"stopped": True}
-
-        self._run_server_control(
-            str(data.get("provider", "")),
-            data,
-            stop,
-            failed=t(
-                "Could not stop the server's models",
-                "Không dừng được các model của server",
-            ),
-            label=t(
-                "Omnia: stopping the endpoint's models…",
-                "Omnia: đang dừng các model của endpoint…",
-            ),
-        )
-
-    def _run_server_control(
-        self,
-        provider: str,
-        data: dict[str, Any],
-        action: Callable[[ServerControl], dict[str, Any]],
-        *,
-        failed: str,
-        label: str,
-    ) -> None:
-        """Run ``action(ServerControl)`` off the collection thread and push its payload.
-
-        A 404 is ``{unsupported: true}`` — a server without remote control, not a failure.
-        Never logs the address or key: both belong to the user's own server.
-        """
-        base_url, api_key, missing = self._endpoint_address(provider, data)
-        if missing:
-            self._push_endpoint_server(provider, {"error": missing})
-            return
-        auto = bool(data.get("auto"))
-
-        def work() -> dict[str, Any]:
-            from omnia.core.providers.endpoints.server_control import ServerControl
-
-            return action(ServerControl(base_url, api_key, self._endpoint_http(auto)))
-
-        def on_failure(exc: Exception) -> None:
-            from omnia.core.providers.endpoints.server_control import (
-                RemoteControlUnsupportedError,
-            )
-
-            if isinstance(exc, RemoteControlUnsupportedError):
-                self._push_endpoint_server(provider, {"unsupported": True})
-            else:
-                self._push_endpoint_server(
-                    provider, {"error": self._ctx.friendly(exc, failed)}
-                )
-
-        anki_compat.run_in_background(
-            work,
-            on_success=lambda payload: self._push_endpoint_server(provider, payload),
-            on_failure=on_failure,
-            label=label,
-            # Network only: off the single collection thread every review and sync queues on.
-            uses_collection=False,
-        )
-
-    def _push_endpoint_server(self, provider: str, payload: dict[str, Any]) -> None:
-        """Send a remote-control result to the endpoint's Keys card."""
-        self._ctx.eval_js(
-            f"window.__snEndpointServer({json.dumps(provider)}, {json.dumps(payload)});"
-        )
-
-    def _push_endpoint_models(
-        self,
-        provider: str,
-        *,
-        models: Optional[list[Any]] = None,
-        base_url: str = "",
-        error: str = "",
-    ) -> None:
-        """Send ``{text: [ids], image: [ids], stt: [ids]}`` (or ``{error}``) to the Keys card.
-
-        ``base_url`` rides along only when the listing worked at a corrected address, which
-        the card then writes into its Base URL box.
-        """
-        if error:
-            payload: dict[str, Any] = {"error": error}
-        else:
-            payload = {
-                kind: [m.id for m in (models or []) if m.kind == kind]
-                for kind in ("text", "image", "stt")
-            }
-            if base_url:
-                payload["base_url"] = base_url
-        self._ctx.eval_js(
-            f"window.__snEndpointModels({json.dumps(provider)}, {json.dumps(payload)});"
-        )
 
     def on_account_keys_credit(self, _data: dict[str, Any]) -> None:
         """Fetch the OpenRouter balance from its configured key (off-thread) for the Keys subtab.
@@ -828,8 +382,3 @@ def _config_error() -> str:
     return t(
         "Provider config error — see logs.", "Lỗi cấu hình nhà cung cấp — xem log."
     )
-
-
-def _save_failed() -> str:
-    """The sentence for a write that failed (the caller logged why)."""
-    return t("Could not save — see logs.", "Không lưu được — xem log.")

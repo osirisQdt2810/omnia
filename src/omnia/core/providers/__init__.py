@@ -11,7 +11,23 @@ the ``PluginContext``.
 * :mod:`.views` — the provider data shaped for the settings pages (the catalog, the accounts);
 * :mod:`.endpoints` — talking to an endpoint: the OpenAI-family base URLs, a self-hosted
   server's remote control, and the Vertex token sources;
-* :mod:`.usage`, :mod:`.embedding` — the usage recorder, and the embedder interface.
+* :mod:`.usage`, :mod:`.embedding` — the usage stores, recorders and recording wrappers, and the
+  embedder interface;
+* :mod:`.presets` — the AI presets: the kinds of AI work a feature declares, Omnia's own AI
+  consumers, and the model choices stored per feature (ADR-034, ADR-048).
+
+Modules:
+
+- ``base``: Kind-agnostic provider interface — what an LLM, a TTS engine (and a future kind)
+  share.
+- ``embedding``: Sentence vectors: the one interface a feature needs to compare texts by
+  meaning.
+- ``errors``: Provider error type.
+- ``hub``: The provider hub: builds the configured LLM/TTS/STT providers from config, and caches
+  them.
+- ``presets``: Per-feature AI presets: which provider and model one feature uses for one kind of
+  AI work.
+- ``registry``: One generic provider registry, bound once per provider kind (ADR-014).
 """
 
 from __future__ import annotations

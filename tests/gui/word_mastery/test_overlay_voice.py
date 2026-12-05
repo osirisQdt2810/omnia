@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 
-from omnia.plugins.word_mastery.integration.answer_overlay import OVERLAY_LIB_JS
+from omnia.plugins.reviewing.word_mastery.integration.answer_overlay import (
+    OVERLAY_LIB_JS,
+)
 
 #: What the panel needs beyond the fake DOM: focus, and timers a test runs by hand.
 _PAGE = """

@@ -1,49 +1,70 @@
-"""Which categories have settings sections, and what each tab holds (ADR-041)."""
+"""Which categories have settings tabs, and what each tab holds (ADR-041, ADR-063)."""
 
 from __future__ import annotations
 
 import pytest
 
 import omnia.plugins  # noqa: F401  (runs every @register)
-from omnia.core.plugin import FeaturePlugin
+from omnia.core.plugin import Component
 from omnia.core.registry import get_registered
+from omnia.core.sections import Section, SectionSetting, registered_sections
 from omnia.gui.settings.category_settings.sections import CategorySettings
-from omnia.plugins.display_interval import DisplayIntervalPlugin
-from omnia.plugins.grading_status import GradingStatusPlugin
+from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
+from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
 
 
-def _plugin(plugin_id: str, group: str, order: int, section: bool) -> FeaturePlugin:
-    plugin = FeaturePlugin()
-    plugin.id, plugin.name, plugin.group = plugin_id, plugin_id.title(), group
-    plugin.order, plugin.settings_section = order, section
-    return plugin
+def _setting(setting_id: str, group: str) -> SectionSetting:
+    setting = SectionSetting()
+    setting.id, setting.name, setting.group = setting_id, setting_id.title(), group
+    return setting
+
+
+def _section(group: str, settings: tuple[str, ...]) -> type[Section]:
+    return type(f"{group}Section", (Section,), {"group": group, "settings": settings})
 
 
 @pytest.fixture(scope="module")
-def registered() -> list[FeaturePlugin]:
-    return [cls() for cls in get_registered().values()]
+def registered() -> dict[str, Component]:
+    return {pid: cls() for pid, cls in get_registered().items()}
 
 
-class TestWhichPluginsAreTabs:
-    def test_only_sections_count_grouped_by_category_in_card_order(self):
+class TestWhichComponentsAreTabs:
+    def test_each_section_lists_its_settings_in_its_own_order(self):
+        components = {
+            c.id: c
+            for c in (
+                _setting("late", "Grading"),
+                _setting("early", "Grading"),
+                _setting("other", "Editing"),
+            )
+        }
         settings = CategorySettings.of(
-            [
-                _plugin("late", "Grading", 50, True),
-                _plugin("early", "Grading", 10, True),
-                _plugin("feature", "Grading", 1, False),
-                _plugin("other", "Editing", 5, True),
-            ]
+            {
+                "Grading": _section("Grading", ("early", "late")),
+                "Editing": _section("Editing", ("other",)),
+                "Reviewing": _section("Reviewing", ()),
+            },
+            components,
         )
 
         assert settings.categories() == {"Grading", "Editing"}
         assert [p.id for p in settings.tabs("Grading")] == ["early", "late"]
 
+    def test_a_named_setting_that_is_not_hosted_is_left_out(self):
+        settings = CategorySettings.of(
+            {"Grading": _section("Grading", ("gone", "here"))},
+            {"here": _setting("here", "Grading")},
+        )
+
+        assert [p.id for p in settings.tabs("Grading")] == ["here"]
+
     def test_the_page_gets_each_categorys_tabs_in_order_with_their_guides(self):
         settings = CategorySettings.of(
-            [
-                _plugin("late", "Grading", 50, True),
-                _plugin("early", "Grading", 10, True),
-            ]
+            {"Grading": _section("Grading", ("early", "late"))},
+            {
+                "late": _setting("late", "Grading"),
+                "early": _setting("early", "Grading"),
+            },
         )
 
         tabs = settings.section_tabs(has_guide=lambda plugin: plugin.id == "late")
@@ -54,12 +75,12 @@ class TestWhichPluginsAreTabs:
         ]
 
     def test_a_category_without_sections_has_no_tabs(self):
-        assert CategorySettings.of([]).tabs("Grading") == ()
+        assert CategorySettings.of({}, {}).tabs("Grading") == ()
 
-    def test_the_shipped_grading_settings_hold_grading_status_and_display_interval(
+    def test_the_shipped_grading_settings_hold_display_interval_then_grading_status(
         self, registered
     ):
-        settings = CategorySettings.of(registered)
+        settings = CategorySettings.of(registered_sections(), registered)
 
         assert settings.categories() == {"Grading"}
         assert [p.id for p in settings.tabs("Grading")] == [
@@ -67,19 +88,26 @@ class TestWhichPluginsAreTabs:
             "grading_status",
         ]
 
+    def test_the_tab_order_is_the_order_the_cards_had(self, registered):
+        # Before sections were declared, the tabs were the Grading plugins marked as settings,
+        # sorted as cards are: (order, name). The declared order keeps that.
+        grading = [registered[pid] for pid in registered_sections()["Grading"].settings]
+
+        assert grading == sorted(grading, key=lambda p: (p.order, p.name))
+
 
 class TestEveryShippedSection:
-    """The rules a section has to keep for its tab to work (registry-wide)."""
+    """The rules a section setting has to keep for its tab to work (registry-wide)."""
 
-    def test_is_always_on_with_settings_and_its_old_switch_named(self, registered):
+    def test_names_its_old_switch_in_its_own_model(self, registered):
         wrong = [
-            plugin.id
-            for plugin in registered
-            if plugin.settings_section
+            setting.id
+            for setting in registered.values()
+            if isinstance(setting, SectionSetting)
+            and setting.switch_setting
             and not (
-                plugin.always_on
-                and plugin.config_model is not None
-                and plugin.switch_setting in plugin.config_model.__fields__
+                setting.config_model is not None
+                and setting.switch_setting in setting.config_model.__fields__
             )
         ]
 
@@ -89,11 +117,11 @@ class TestEveryShippedSection:
 class TestATabsPayload:
     def test_it_is_the_plugins_panel_plus_its_words(self):
         tab = CategorySettings.tab_payload(
-            GradingStatusPlugin(), {"show_label": False}, has_guide=True
+            GradingStatusSetting(), {"show_label": False}, has_guide=True
         )
 
         assert tab["id"] == "grading_status"
-        assert tab["description"] == str(GradingStatusPlugin.description)
+        assert tab["description"] == str(GradingStatusSetting.description)
         assert tab["guide"] is True
         assert [f["key"] for f in tab["fields"]] == [
             "show_label",
@@ -103,7 +131,7 @@ class TestATabsPayload:
         assert tab["fields"][0]["value"] is False
 
     def test_display_intervals_tab_leads_with_its_switch_and_greys_the_rest(self):
-        tab = CategorySettings.tab_payload(DisplayIntervalPlugin(), {})
+        tab = CategorySettings.tab_payload(DisplayIntervalSetting(), {})
         rows = {f["key"]: f for f in tab["fields"]}
 
         assert list(rows) == ["show_interval", "text_color", "expose_to_templates"]
@@ -116,7 +144,7 @@ class TestATabsPayload:
 
         i18n.set_language("vi")
 
-        tab = CategorySettings.tab_payload(DisplayIntervalPlugin(), {})
+        tab = CategorySettings.tab_payload(DisplayIntervalSetting(), {})
 
-        assert tab["description"] == DisplayIntervalPlugin.description.vi
+        assert tab["description"] == DisplayIntervalSetting.description.vi
         assert tab["fields"][0]["label"] == "Hiện interval"

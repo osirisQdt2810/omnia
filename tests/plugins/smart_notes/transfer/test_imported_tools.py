@@ -21,12 +21,12 @@ from omnia.plugins.smart_notes.config import (
     SmartNotesNoteTypeConfig,
 )
 from omnia.plugins.smart_notes.engine.tools.base import Tool
-from omnia.plugins.smart_notes.transfer.collection import (
+from omnia.plugins.smart_notes.transfer import (
     MODE_OVERWRITE,
     SMART_NOTES_KEY,
-    apply_bundle,
-    build_bundle,
-    plan_import,
+    BundleExporter,
+    BundleImporter,
+    ImportPlanner,
 )
 from tests.plugins.smart_notes.transfer.transfer_fakes import (
     FakeCollection,
@@ -90,7 +90,9 @@ def _source_collection(col):
         ],
     )
     col.set_config(SMART_NOTES_KEY, {"note_types": [config.dict()]})
-    return build_bundle(col, "Vocab", tool_store=FakeToolStore({SLUG: "# the tool"}))
+    return BundleExporter(col).export(
+        "Vocab", tool_store=FakeToolStore({SLUG: "# the tool"})
+    )
 
 
 class TestImportingAChainThatUsesACarriedTool:
@@ -105,8 +107,7 @@ class TestImportingAChainThatUsesACarriedTool:
         target.models.add_note_type("Vocab", ["Term", "Example", "Gloss"])
         renames = {"Word": "Term", "Sentence": "Example", "Meaning": "Gloss"}
 
-        plan = plan_import(
-            target,
+        plan = ImportPlanner(target).plan(
             bundle,
             mode=MODE_OVERWRITE,
             target_name="Vocab",
@@ -114,7 +115,9 @@ class TestImportingAChainThatUsesACarriedTool:
             tool_loader=registered_on_load,
             approved_tools=[TOOL],
         )
-        result = apply_bundle(target, bundle, plan, tool_loader=registered_on_load)
+        result = BundleImporter(target).apply(
+            bundle, plan, tool_loader=registered_on_load
+        )
 
         entry = target.get_config(SMART_NOTES_KEY)["note_types"][0]
         rule = entry["fields"][0]
@@ -134,8 +137,7 @@ class TestImportingAChainThatUsesACarriedTool:
         target = FakeCollection()
         target.models.add_note_type("Vocab", ["Term", "Example", "Gloss"])
 
-        plan = plan_import(
-            target,
+        plan = ImportPlanner(target).plan(
             bundle,
             mode=MODE_OVERWRITE,
             target_name="Vocab",
@@ -143,7 +145,7 @@ class TestImportingAChainThatUsesACarriedTool:
             tool_loader=registered_on_load,
             approved_tools=[TOOL],
         )
-        apply_bundle(target, bundle, plan, tool_loader=registered_on_load)
+        BundleImporter(target).apply(bundle, plan, tool_loader=registered_on_load)
 
         rule = target.get_config(SMART_NOTES_KEY)["note_types"][0]["fields"][0]
         edges = [dep["field"] for dep in rule["depends_on"]]
@@ -155,10 +157,12 @@ class TestImportingAChainThatUsesACarriedTool:
         target = FakeCollection()
         target.models.add_note_type("Vocab", ["Word", "Sentence", "Meaning"])
 
-        plan = plan_import(
-            target, bundle, tool_loader=registered_on_load, approved_tools=[TOOL]
+        plan = ImportPlanner(target).plan(
+            bundle, tool_loader=registered_on_load, approved_tools=[TOOL]
         )
-        result = apply_bundle(target, bundle, plan, tool_loader=registered_on_load)
+        result = BundleImporter(target).apply(
+            bundle, plan, tool_loader=registered_on_load
+        )
 
         # ``UserToolSource.render`` prepends the tool's metadata header, so the file is
         # the source PLUS that line rather than a byte-for-byte copy.
@@ -174,10 +178,10 @@ class TestImportingAChainThatUsesACarriedTool:
         target = FakeCollection()
         target.models.add_note_type("Vocab", ["Word", "Sentence", "Meaning"])
 
-        plan = plan_import(
-            target, bundle, tool_loader=registered_on_load, approved_tools=[TOOL]
+        plan = ImportPlanner(target).plan(
+            bundle, tool_loader=registered_on_load, approved_tools=[TOOL]
         )
-        apply_bundle(target, bundle, plan, tool_loader=registered_on_load)
+        BundleImporter(target).apply(bundle, plan, tool_loader=registered_on_load)
 
         assert registered_on_load.store.files[SLUG] == "# MY version"
 
@@ -191,8 +195,10 @@ class TestImportingAChainThatUsesACarriedTool:
         target = FakeCollection()
         target.models.add_note_type("Vocab", ["Word", "Sentence", "Meaning"])
 
-        plan = plan_import(target, bundle, tool_loader=loader, approved_tools=[TOOL])
-        result = apply_bundle(target, bundle, plan, tool_loader=loader)
+        plan = ImportPlanner(target).plan(
+            bundle, tool_loader=loader, approved_tools=[TOOL]
+        )
+        result = BundleImporter(target).apply(bundle, plan, tool_loader=loader)
 
         assert any(SLUG in failure for failure in result.tools_failed)
         assert registry is not None  # the import completed rather than raising
@@ -215,8 +221,8 @@ class TestACarriedToolIsNotRunWithoutConsent:
         target = FakeCollection()
         target.models.add_note_type("Vocab", ["Word", "Sentence", "Meaning"])
 
-        plan = plan_import(target, bundle, tool_loader=loader)
-        result = apply_bundle(target, bundle, plan, tool_loader=loader)
+        plan = ImportPlanner(target).plan(bundle, tool_loader=loader)
+        result = BundleImporter(target).apply(bundle, plan, tool_loader=loader)
 
         assert plan.tools_to_install == []
         assert plan.unapproved_tools == [TOOL]
@@ -230,7 +236,9 @@ class TestACarriedToolIsNotRunWithoutConsent:
         target = FakeCollection()
         target.models.add_note_type("Vocab", ["Word", "Sentence", "Meaning"])
 
-        plan = plan_import(target, bundle, tool_loader=FakeToolLoader(FakeToolStore()))
+        plan = ImportPlanner(target).plan(
+            bundle, tool_loader=FakeToolLoader(FakeToolStore())
+        )
 
         assert any("read them" in warning for warning in plan.warnings)
 
@@ -241,8 +249,10 @@ class TestACarriedToolIsNotRunWithoutConsent:
         target = FakeCollection()
         target.models.add_note_type("Vocab", ["Word", "Sentence", "Meaning"])
 
-        plan = plan_import(target, bundle, tool_loader=loader, approved_tools=[TOOL])
-        result = apply_bundle(target, bundle, plan, tool_loader=loader)
+        plan = ImportPlanner(target).plan(
+            bundle, tool_loader=loader, approved_tools=[TOOL]
+        )
+        result = BundleImporter(target).apply(bundle, plan, tool_loader=loader)
 
         assert plan.tools_to_install == [TOOL]
         assert plan.unapproved_tools == []
@@ -257,8 +267,8 @@ class TestACarriedToolIsNotRunWithoutConsent:
         target = FakeCollection()
         target.models.add_note_type("Vocab", ["Word", "Sentence", "Meaning"])
 
-        plan = plan_import(
-            target, bundle, tool_loader=loader, approved_tools=["user:not_in_here"]
+        plan = ImportPlanner(target).plan(
+            bundle, tool_loader=loader, approved_tools=["user:not_in_here"]
         )
 
         assert plan.tools_to_install == []

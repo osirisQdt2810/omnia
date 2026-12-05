@@ -86,7 +86,7 @@ from omnia.plugins.smart_notes.engine.tools.user.naming import (
 )
 from omnia.plugins.smart_notes.engine.tools.user.source import UserToolSource
 from omnia.plugins.smart_notes.engine.tools.user.store import UserToolStore
-from omnia.plugins.smart_notes.engine.tools.user.tester import (
+from omnia.plugins.smart_notes.engine.tools.user.trial.tester import (
     GENERATION_KINDS,
     SAMPLE_FIELD,
     ReviewGate,

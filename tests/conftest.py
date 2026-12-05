@@ -313,7 +313,7 @@ def _clean_service_registry():
     Captures the module OBJECT before yielding, so a test that swaps ``sys.modules`` entry for a
     stub (``publish_regeneration`` / ``hide_regeneration``) still gets the real dict restored.
     """
-    from omnia.core import services
+    from omnia.core.services import registry as services
 
     before = dict(services._SERVICES)
     yield
@@ -428,6 +428,36 @@ class FakeHttpClient:
         else:
             body = self._data
         return iter(body.splitlines())
+
+
+class FakeHost(types.SimpleNamespace):
+    """A stand-in for ``PluginManager`` in settings-window tests: hosts a list of components.
+
+    ``components`` is the list, or a callable that builds it on every ask (fresh instances).
+    ``plugins()`` returns the features among them — a test's own plain stand-in counts as one —
+    in the order given; ``components()`` all of them and ``component(id)`` one, as the real
+    manager answers. Anything else the window reads (``config``, ``reload``…) is a keyword.
+    """
+
+    def __init__(self, components=(), **attrs) -> None:
+        super().__init__(**attrs)
+        self._components = components
+
+    def components(self) -> list:
+        items = self._components() if callable(self._components) else self._components
+        return list(items)
+
+    def plugins(self) -> list:
+        from omnia.core.plugin import Component, FeaturePlugin
+
+        return [
+            c
+            for c in self.components()
+            if isinstance(c, FeaturePlugin) or not isinstance(c, Component)
+        ]
+
+    def component(self, component_id: str):
+        return next((c for c in self.components() if c.id == component_id), None)
 
 
 class FakeCard:
