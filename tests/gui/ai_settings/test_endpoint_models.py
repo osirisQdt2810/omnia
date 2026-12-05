@@ -95,7 +95,7 @@ class TestTheKeysCardOp:
         from omnia.core import anki_compat
         from omnia.core.config.repository import ConfigRepository
         from omnia.core.config.storage.loader import ConfigLoader
-        from omnia.gui.ai_settings.controllers.account import AccountController
+        from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         def run_now(
             fn, on_success=None, on_failure=None, label="", uses_collection=True
@@ -130,7 +130,7 @@ class TestTheKeysCardOp:
             eval_js=evals.append,
             friendly=lambda exc, prefix: f"{prefix}: {exc}",
         )
-        return AccountController(ctx), evals, seen
+        return keys_controllers(ctx), evals, seen
 
     @staticmethod
     def _pushed(evals):

@@ -25,6 +25,8 @@ from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 from omnia.gui.ai_settings.context import AiSettingsContext
 from omnia.gui.ai_settings.controllers import (
     AccountController,
+    DefaultsController,
+    EndpointController,
     EndpointSetupController,
     NativeRuntimeController,
     OmniaInferController,
@@ -61,6 +63,8 @@ class AiSettingsPage(EmbeddedPage):
             voice_cache=active_voice_cache(),
         )
         self._account = AccountController(self._ctx)
+        self._defaults = DefaultsController(self._ctx)
+        self._endpoints = EndpointController(self._ctx)
         self._native = NativeRuntimeController(self._ctx)
         self._omnia_infer = OmniaInferController(self._ctx)
         self._endpoint_setup = EndpointSetupController(self._ctx)
@@ -68,9 +72,11 @@ class AiSettingsPage(EmbeddedPage):
         self._tab = tab
 
     def ops(self) -> Mapping[str, PageOp]:
-        """The ops of the five controllers."""
+        """The ops of the seven controllers."""
         return {
             **self._account.ops(),
+            **self._defaults.ops(),
+            **self._endpoints.ops(),
             **self._native.ops(),
             **self._omnia_infer.ops(),
             **self._endpoint_setup.ops(),

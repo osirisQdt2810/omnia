@@ -36,7 +36,7 @@ class TestTheControllerOps:
         from omnia.core import anki_compat
         from omnia.core.config.repository import ConfigRepository
         from omnia.core.config.storage.loader import ConfigLoader
-        from omnia.gui.ai_settings.controllers.account import AccountController
+        from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         runs: list[dict] = []
         seen: dict = {}
@@ -74,7 +74,7 @@ class TestTheControllerOps:
             friendly=lambda exc, prefix: f"{prefix}: {exc}",
         )
         self.runs, self.seen = runs, seen
-        return AccountController(ctx), evals
+        return keys_controllers(ctx), evals
 
     @staticmethod
     def _pushed(evals):

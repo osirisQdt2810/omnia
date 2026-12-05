@@ -24,7 +24,6 @@ LONG_MODULES = {
     "gui/settings/dialog.py": 1216,
     "plugins/smart_notes/engine/tools/builtin/cloze_audio.py": 929,
     "core/runtime/speech/server/speech_server.py": 874,
-    "gui/ai_settings/controllers/account.py": 835,
     "plugins/smart_notes/engine/execution/batching.py": 810,
     "core/runtime/omnia_infer/service.py": 798,
     "plugins/smart_notes/engine/tools/builtin/cloze.py": 782,

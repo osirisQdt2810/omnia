@@ -139,3 +139,8 @@ class AiSettingsContext:
             "message": t("Audio preview played.", "Đã phát bản nghe thử."),
             "can_replay": True,
         }
+
+
+def save_failed_message() -> str:
+    """The sentence for a write that failed (the caller logged why), shared by the controllers."""
+    return t("Could not save — see logs.", "Không lưu được — xem log.")

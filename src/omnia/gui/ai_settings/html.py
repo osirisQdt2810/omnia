@@ -7,7 +7,7 @@ Everything is inlined into one document (no external <link>/<script src>) becaus
 :class:`~omnia.gui.web_dialog.WebDialog` applies a strict CSP.
 
 The page talks back through the WebDialog bridge with the ``ai_settings`` envelope; the ops are
-the two controllers' (``controllers/account.py``, ``controllers/native_runtime.py``). Results
+the controllers' (``controllers/``, merged by ``page.AiSettingsPage``). Results
 computed off the Qt thread come back through the ``window.__sn*`` hooks, named for the Smart
 Notes page this code was moved out of.
 
