@@ -29,9 +29,9 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import ValidationError
 
+from omnia.core.config.fields import ConfigField
 from omnia.core.config.schema import schema_from_model
 from omnia.core.i18n import Text, t, tr
-from omnia.core.plugin import ConfigField
 from omnia.gui.settings.config_panel import (
     ShortcutDescriber,
     field_payload,

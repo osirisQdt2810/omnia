@@ -15,8 +15,8 @@ import json
 import pytest
 
 from omnia.core import i18n
+from omnia.core.config.fields import Band, Bands, ConfigField
 from omnia.core.i18n import Text
-from omnia.core.plugin import Band, Bands, ConfigField
 from omnia.gui.settings.config_panel import (
     CONTROLS,
     MAX_SLIDER_STEPS,
@@ -85,7 +85,7 @@ class TestWhichControl:
     def test_every_kind_produces_a_control_the_page_knows(self):
         # A control with no renderer draws as nothing, and a settings row that is simply absent
         # is the hardest kind of missing to notice.
-        from omnia.core.plugin import FIELD_KINDS
+        from omnia.core.config.fields import FIELD_KINDS
 
         for kind in FIELD_KINDS:
             assert control_for(_field(kind=kind)) in CONTROLS, kind

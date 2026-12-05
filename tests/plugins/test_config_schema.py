@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.plugin import FIELD_KINDS
+from omnia.core.config.fields import FIELD_KINDS
 from omnia.plugins.auto_flip import AutoFlipPlugin
 from omnia.plugins.auto_flip.config import AutoFlipSettings
 from omnia.plugins.overdue_guard import OverdueGuardPlugin

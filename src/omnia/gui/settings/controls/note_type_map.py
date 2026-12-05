@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.gui.settings.controls.field_choices import FieldChoices
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.plugin import ConfigField
+    from omnia.core.config.fields import ConfigField
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
 
 #: Builds one entry's form: ``(entry values, the note type's fields) -> field payloads``. The

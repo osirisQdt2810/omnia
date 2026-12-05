@@ -8,7 +8,7 @@ import shutil
 
 import pytest
 
-from omnia.core.plugin import Band, Bands, ConfigField
+from omnia.core.config.fields import Band, Bands, ConfigField
 from omnia.gui.settings.categories import FEATURE_STYLES
 from omnia.gui.settings.html import build_settings_html
 from omnia.gui.settings.page import SampleModel

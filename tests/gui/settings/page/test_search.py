@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from omnia.core.config.fields import Band, Bands, ConfigField
 from omnia.core.i18n import Text
-from omnia.core.plugin import Band, Bands, ConfigField
 from omnia.gui.settings.page import SampleModel, SearchIndex, category_models
 from tests.gui.settings.page.fixtures import (
     feature,

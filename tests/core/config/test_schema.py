@@ -13,8 +13,8 @@ from typing import Literal, Optional
 import pytest
 from pydantic import BaseModel, Field
 
+from omnia.core.config.fields import Band, Bands
 from omnia.core.config.schema import schema_from_model
-from omnia.core.plugin import Band, Bands
 
 
 class _Color(enum.Enum):
@@ -440,7 +440,7 @@ class TestUiHints:
 
 class TestAFormatOfOurOwnThatIsWrong:
     def test_a_hand_written_field_with_an_unknown_format_is_refused(self):
-        from omnia.core.plugin import ConfigField
+        from omnia.core.config.fields import ConfigField
 
         with pytest.raises(ValueError, match="number format"):
             ConfigField("x", "X", "float", 1.0, format="fraction")
@@ -489,7 +489,7 @@ class TestAModelChoice:
             schema_from_model(_Half)
 
     def test_a_kind_the_control_cannot_offer_is_refused(self):
-        from omnia.core.plugin import ConfigField
+        from omnia.core.config.fields import ConfigField
 
         with pytest.raises(ValueError, match="model_kind"):
             ConfigField("m", "M", "model_source", model_kind="video", provider_key="p")
