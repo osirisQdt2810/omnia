@@ -1,48 +1,4 @@
-"""What the settings page draws for one plugin's options — decided here, in plain Python.
-
-The settings grid is a webview, and until now pressing *Configure…* on a plugin opened a second
-window built out of raw Qt widgets: a ``QFormLayout`` of spin boxes and combos, next to a page
-made of gradients and animated switches. Two different products, one button apart.
-
-So the form moved into the page. This module is the half of that worth testing: given a
-plugin's declared :class:`~omnia.core.config.fields.ConfigField` list and its current values, it
-produces the JSON the page renders — including **which control** each field gets, which is a
-judgement rather than a lookup:
-
-* a ``choice`` of two or three options is a segmented control, not a dropdown. Both registers of
-  Phrase Check are visible at once that way, and picking one is a single click instead of a
-  click, a scan and a second click;
-* a ``choice`` of more is a dropdown, because a segmented control of eight model ids is a wall;
-* a number with BOTH bounds is a slider with a live readout — the bounds are the useful part of
-  such a setting and a spin box hides them;
-* a number with an open end is a stepper, because a slider needs somewhere to end;
-* a number says what it counts and how it reads, inside its control (``unit``, ``format``:
-  "3.0 s", "70%", "0.8×"), and one whose 0 means "never" is a switch with the number beside it
-  (``off_label``);
-* a choice whose options each carry a sentence (``choice_help``) is drawn as cards, each
-  option with what picking it does;
-* several cutoffs a model declares as one :class:`~omnia.core.config.fields.Bands` track are one
-  control: handles on a single track, with each band between them a toggle;
-* a key combination is recorded by pressing it, never typed: the page shows it the way this
-  platform writes it and asks the Qt side to record a new one (ADR-042);
-* a deck or a note type is picked from the collection's own names, which the host reads and
-  hands in (:class:`~omnia.gui.settings.controls.collection_choices.CollectionChoices`);
-* a setting kept per note type is a master–detail list of note types, each with its own form
-  (:class:`~omnia.gui.settings.controls.note_type_map.NoteTypeMap`), where a field is picked
-  from that note type's fields, one (``field_picker``) or several in order (``fields_picker``);
-* a model is chosen in the shared two-source control (``model_source``): Builtin or Remote,
-  then a provider, then its model, from what the host hands in
-  (:class:`~omnia.gui.settings.controls.model_choices.ModelChoices`); the provider and the
-  model are one choice, saved under two keys.
-
-No Qt and no ``aqt`` import: the rules above are decided without a QApplication and are checked
-without one. The page only draws what it is told — in the current language: every label, help
-text, band label and choice label is resolved here with ``tr()``, so the page receives words,
-never pairs.
-
-The pages that keep settings of their own (Note Maintenance's tasks) draw each option from
-:func:`field_payload` too, so a declared ``ConfigField`` reads the same wherever it is drawn.
-"""
+"""The payload of one settings field, of a group of bands, and of a whole form's fields."""
 
 from __future__ import annotations
 
@@ -51,141 +7,24 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.i18n import tr
-from omnia.core.logging import get_logger
 from omnia.gui.settings.controls.field_choices import FieldChoice, FieldChoices
 from omnia.gui.settings.controls.model_choices import ModelChoices
 from omnia.gui.settings.controls.note_type_map import NoteTypeMap
+from omnia.gui.settings.form.config_panel.controls import (
+    control_for,
+    is_draggable,
+    step,
+)
+from omnia.gui.settings.form.config_panel.values import as_json, on_value
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.config import ConfigRepository
     from omnia.core.config.fields import ConfigField
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
 
-#: Up to this many options, a ``choice`` is drawn as a segmented control rather than a dropdown.
-#: Three fits one row at the dialog's width; four starts wrapping, and a wrapped segmented
-#: control reads as two groups of unrelated buttons.
-SEGMENTED_MAX = 3
-
-#: The most steps a slider may span before it stops being a control and becomes a lottery.
-#:
-#: Bounds alone are not the question — the GRID is. The dialog is 720px wide, so a slider's track
-#: is roughly 500; ``overdue_guard.force_again_after_days`` is 0–3650 in steps of one, which is
-#: about seven days per pixel. Its default of 7 sits inside the first two pixels with 0 and 13,
-#: so nudging it off 7 means never getting back. ``word_lookup.port`` is worse: 64,511 steps.
-#:
-#: At this ceiling a step is about four pixels, which is a target a hand can actually hit.
-#: Anything wider is a number field, where the value is typed and exact.
-MAX_SLIDER_STEPS = 120
-
-#: The control names the page knows how to draw. Kept here so a typo is a failing test rather
-#: than a field that silently renders as nothing.
-CONTROLS = (
-    "switch",
-    "segmented",
-    "dropdown",
-    "slider",
-    "number",
-    "bands",
-    "text",
-    "secret",
-    "color",
-    "shortcut",
-    "picker",
-    "field_picker",
-    "fields_picker",
-    "note_type_map",
-    "model_source",
-    # A feature's own model for one kind of AI work, placed among its rows by
-    # ``FeatureModels.place`` (never from a field: it is stored in ``[ai_presets]``).
-    "ai_model",
-)
-
-logger = get_logger()
 
 #: How a stored shortcut reads on screen, when the host has no better way (and in tests): as
 #: stored. The settings dialog passes Qt's, which writes ⇧⌘R on macOS.
 ShortcutDescriber = Callable[[str], str]
-
-
-def control_for(field: ConfigField) -> str:
-    """Which control the page should draw for ``field``.
-
-    Args:
-        field: The declared option.
-
-    Returns:
-        One of :data:`CONTROLS`.
-    """
-    kind = field.kind
-    if kind == "bool":
-        return "switch"
-    if kind == "choice":
-        return "segmented" if len(field.choices) <= SEGMENTED_MAX else "dropdown"
-    if kind in ("int", "float"):
-        if not _is_draggable(field):
-            return "number"
-        # Several cutoffs on one axis are one decision. Drawn as one track, the bands between
-        # them — which is the whole content of the setting — are visible without reading any
-        # number.
-        return "bands" if field.bands else "slider"
-    if kind == "color":
-        return "color"
-    if kind == "secret":
-        return "secret"
-    if kind == "shortcut":
-        return "shortcut"
-    if kind in ("deck", "note_type"):
-        return "picker"
-    # A field is picked from ONE note type's fields, so these are drawn inside a note-type map's
-    # entry, which says whose fields they are.
-    if kind == "note_field":
-        return "field_picker"
-    if kind == "note_fields":
-        return "fields_picker"
-    if kind == "note_type_map":
-        return "note_type_map"
-    if kind == "model_source":
-        return "model_source"
-    # ``field_map`` is drawn by Note Maintenance's page, whose form builds its payload itself.
-    return "text"
-
-
-def _is_draggable(field: ConfigField) -> bool:
-    """Whether a number is better dragged than typed.
-
-    Two conditions, and the second is the one that was missing. A slider needs somewhere to stop
-    (both bounds), AND few enough stops between them that a particular value can be reached —
-    see :data:`MAX_SLIDER_STEPS`.
-    """
-    if field.minimum is None or field.maximum is None:
-        return False
-    span = float(field.maximum) - float(field.minimum)
-    if span <= 0:
-        return False
-    return span / _step(field) <= MAX_SLIDER_STEPS
-
-
-#: A float bounded to 0..1 is a FRACTION — an accuracy ratio, a share of a card — and reads as
-#: a percentage. Tenths are too coarse for one: "95% correct" is a setting people actually want
-#: and 0.1 cannot express it. Twenty steps is still a comfortable drag.
-_FRACTION_STEP = 0.05
-
-
-def _step(field: ConfigField) -> float:
-    """How far one nudge of a slider moves.
-
-    A step the field declares wins: it is there because the kind's own grid cannot reach a
-    value the setting needs. Otherwise an int steps by one, because half a card is not a thing.
-    A float is a rate or a delay, where tenths are what people set — unless it is bounded to
-    0..1, which makes it a fraction and tenths too blunt to place a threshold with.
-    """
-    if field.step is not None:
-        return field.step
-    if field.kind == "int":
-        return 1
-    if field.minimum == 0.0 and field.maximum == 1.0:
-        return _FRACTION_STEP
-    return 0.1
 
 
 def field_payload(
@@ -233,7 +72,7 @@ def field_payload(
         "kind": field.kind,
         "control": control,
         "help": tr(field.help),
-        "value": _as_json(current, field),
+        "value": as_json(current, field),
         "section": tr(field.section),
     }
     if control in ("segmented", "dropdown"):
@@ -244,12 +83,12 @@ def field_payload(
     if control in ("slider", "number", "bands"):
         payload["min"] = field.minimum
         payload["max"] = field.maximum
-        payload["step"] = _step(field)
+        payload["step"] = step(field)
         payload["unit"] = tr(field.unit)
         payload["format"] = field.format
     if control == "number" and field.off_label:
         payload["offLabel"] = tr(field.off_label)
-        payload["onValue"] = _on_value(field)
+        payload["onValue"] = on_value(field)
     if control == "shortcut":
         payload["display"] = (
             describe_shortcut(payload["value"]) if payload["value"] else ""
@@ -282,7 +121,7 @@ def field_payload(
         def entry_form(
             values: Mapping[str, Any], fields_of_note_type: Sequence[str]
         ) -> list[dict[str, Any]]:
-            return _field_payloads(
+            return field_payloads(
                 list(field.entry_fields),
                 dict(values),
                 describe_shortcut,
@@ -336,7 +175,7 @@ def bands_payload(
 
     def current(field: ConfigField) -> Any:
         value = values.get(field.key, field.default)
-        return _as_json(getattr(value, "value", value), field)
+        return as_json(getattr(value, "value", value), field)
 
     payload["cutoffs"] = [
         {
@@ -393,120 +232,6 @@ def _choice_help(field: ConfigField, choices: list[str]) -> list[str]:
     return [tr(help_of[choice]) if choice in help_of else "" for choice in choices]
 
 
-def _on_value(field: ConfigField) -> Any:
-    """What a number whose 0 means "never" becomes when its switch is turned on from 0.
-
-    Its default when that is not 0 (the value a learner who never touched it had), else the
-    smallest step above 0 the field allows.
-    """
-    default = _as_json(field.default, field)
-    if default:
-        return default
-    low = float(field.minimum or 0)
-    return _as_json(max(low, _step(field)), field)
-
-
-def _as_json(value: Any, field: ConfigField) -> Any:
-    """``value`` in a shape ``json.dumps`` accepts and the page can compare against.
-
-    A stored value that will not coerce falls back to the field's DEFAULT rather than raising.
-    It is reached with a raw, unvalidated section — that is the point of the caller's fallback,
-    which exists so a section the settings model refuses can still be opened and corrected —
-    and a number box has no way to hold ``"soon"``. Raising here would put the panel back
-    exactly where it could not be opened, one layer down.
-
-    ``_choices_with`` keeps an unrecognised value instead, and the difference is what the
-    control can represent: a dropdown can carry one more option, a number input cannot carry a
-    word. Neither DESTROYS anything on its own — nothing is written until the reader saves.
-    """
-    try:
-        if field.kind == "bool":
-            return bool(value)
-        if field.kind == "int":
-            return int(value or 0)
-        if field.kind == "float":
-            return float(value or 0.0)
-    except (TypeError, ValueError):
-        return _fallback(field)
-    return "" if value is None else str(value)
-
-
-def _fallback(field: ConfigField) -> Any:
-    """Something of the field's own kind, for when the stored value is not.
-
-    The declared default first, since that is what the plugin considers reasonable; a blank of
-    the right type if even that will not coerce (a hand-written ``ConfigField``, not a shape
-    this add-on ships). Deliberately not recursive into :func:`_as_json` — a bad default would
-    then bounce between the two.
-    """
-    try:
-        if field.kind == "bool":
-            return bool(field.default)
-        if field.kind == "int":
-            return int(field.default or 0)
-        if field.kind == "float":
-            return float(field.default or 0.0)
-    except (TypeError, ValueError):
-        pass
-    return {"bool": False, "int": 0, "float": 0.0}.get(field.kind, "")
-
-
-def stored_values(repo: ConfigRepository, plugin_id: str) -> dict[str, Any]:
-    """What a plugin's settings form starts from: its typed settings, or the raw section.
-
-    An unparseable section — written by an older build, hand-edited, or carried in by sync —
-    makes ``feature_settings`` raise for the WHOLE section. Refusing to open the form then is
-    what turns that into a dead button with no message and no way back, so the stored values
-    are shown raw instead, and the offending field can be corrected in the form that will then
-    refuse to save it wrong again.
-    """
-    try:
-        settings = repo.feature_settings(plugin_id)
-    except Exception:
-        logger.exception("settings: %s has an unreadable section", plugin_id)
-        return repo.raw_section(plugin_id)
-    return settings.dict() if settings is not None else {}
-
-
-def panel_payload(
-    *,
-    plugin_id: str,
-    name: str,
-    fields: list[ConfigField],
-    values: dict[str, Any],
-    describe_shortcut: ShortcutDescriber = str,
-    choices: Optional[CollectionChoices] = None,
-    models: Optional[ModelChoices] = None,
-) -> dict[str, Any]:
-    """Everything the page needs to draw one plugin's settings.
-
-    Args:
-        plugin_id: The plugin's id, echoed back with the save so the page cannot save into the
-            wrong namespace.
-        name: The heading.
-        fields: The plugin's declared options, in order.
-        values: Its current settings. A key the settings do not carry falls back to the field's
-            own default rather than to an empty control.
-        describe_shortcut: How a stored shortcut reads on this platform. Supplied by the
-            host, which has Qt; the default shows it as stored.
-        choices: The collection's decks and note types, for the pickers. Supplied by the
-            host, which has the collection; without it a picker offers only its stored name.
-        models: This computer's endpoints and Omnia's defaults, for the model fields.
-            Supplied by the host, which has the settings; without it a model field offers
-            the shipped providers only.
-
-    Returns:
-        A JSON-serializable dict.
-    """
-    return {
-        "id": plugin_id,
-        "name": name,
-        "fields": _field_payloads(
-            fields, values, describe_shortcut, choices, models=models
-        ),
-    }
-
-
 def _bands_members(
     field: ConfigField, by_key: dict[str, ConfigField]
 ) -> Optional[dict[str, ConfigField]]:
@@ -529,7 +254,7 @@ def _bands_members(
     user as a dialog that will not open: every option is still on screen and still settable.
     """
     spec = field.bands
-    if spec is None or field.key not in spec.cutoffs or not _is_draggable(field):
+    if spec is None or field.key not in spec.cutoffs or not is_draggable(field):
         return None
     members: dict[str, ConfigField] = {}
     for key in spec.cutoffs:
@@ -549,7 +274,7 @@ def _bands_members(
     return members
 
 
-def _field_payloads(
+def field_payloads(
     fields: list[ConfigField],
     values: dict[str, Any],
     describe_shortcut: ShortcutDescriber = str,
