@@ -564,9 +564,9 @@ def _check_auto_flip_surfaces(smoke: OmniaSmoke) -> None:
     plugin = smoke.plugin("auto_flip")
     handled, _ = smoke.bridge("auto_flip", "media_busy", {})
     assert handled, "the media_busy pycmd route is not registered"
-    assert plugin._media_busy is True, "media_busy did not hold the countdown"
+    assert plugin._audio.media_busy is True, "media_busy did not hold the countdown"
     smoke.bridge("auto_flip", "media_idle", {})
-    assert plugin._media_busy is False, "media_idle did not release the countdown"
+    assert plugin._audio.media_busy is False, "media_idle did not release the countdown"
 
 
 def _check_note_maintenance_plans_a_change(smoke: OmniaSmoke) -> None:
