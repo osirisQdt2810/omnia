@@ -58,7 +58,7 @@ class ServiceAccountSigner:
         except ImportError as exc:  # pragma: no cover - only without the vendored dep
             raise ProviderError(  # i18n: keep (a packaging fault for the developer)
                 "Service-account auth needs the vendored 'rsa' package. Add 'rsa' + 'pyasn1' "
-                "to requirements-vendor.txt and run scripts/vendor_deps.py, or paste an "
+                "to requirements-vendor.txt and run scripts/packaging/vendor_deps.py, or paste an "
                 "'access_token' instead."
             ) from exc
         return rsa.sign(message, self._load_key(private_key_pem), "SHA-256")

@@ -5,9 +5,9 @@
 # to main, which is what the README badge reports) — and a deselect list copied into both
 # drifts the moment a fourth live-endpoint test is added to one of them.
 #
-# Usage: scripts/run_tests.sh [extra pytest args...]
-#   scripts/run_tests.sh                      # plain run
-#   scripts/run_tests.sh --cov=src/omnia ...  # with coverage
+# Usage: scripts/dev/run_tests.sh [extra pytest args...]
+#   scripts/dev/run_tests.sh                      # plain run
+#   scripts/dev/run_tests.sh --cov=src/omnia ...  # with coverage
 set -euo pipefail
 
 # Tests that reach a live third-party endpoint (Google Translate TTS / Edge TTS) are skipped:

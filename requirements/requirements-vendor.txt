@@ -9,7 +9,7 @@
 # --- Typed config (Pydantic v1 + TOML) ------------------------------------------------
 # Pydantic v1, not v2: v2 depends on the compiled (Rust) `pydantic_core` wheel, which is
 # not pure-Python and cannot ship in one cross-platform .ankiaddon. v1 has a pure-Python
-# core, so `scripts/vendor_deps.py` installs it with `--no-binary pydantic` to force the
+# core, so `scripts/packaging/vendor_deps.py` installs it with `--no-binary pydantic` to force the
 # pure-Python build.
 pydantic>=1.10,<2     # typed/validated config models (pure-Python)
 tomli-w>=1.0          # write config TOML (reading uses stdlib tomllib on 3.11+)
@@ -23,4 +23,4 @@ pyasn1>=0.6            # unwrap the PKCS#8 service-account private key to PKCS#1
 # (Only needed for gemini_vertex with credentials_path/credentials_json; the access_token
 #  strategy needs nothing vendored.)
 #
-# After editing this file run:  python scripts/vendor_deps.py
+# After editing this file run:  python -m scripts.packaging.vendor_deps

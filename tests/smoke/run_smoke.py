@@ -70,14 +70,13 @@ _REPO = Path(__file__).resolve().parents[2]
 # plugin import dies on ``No module named 'pydantic'``. Mirrors tests/conftest.py.
 sys.path.insert(0, str(_REPO / "src"))
 sys.path.append(str(_REPO / "vendor" / "universal"))
-# ``scripts/`` is on sys.path automatically for a script that LIVES there; from here it is not.
-sys.path.insert(0, str(_REPO / "scripts"))
+sys.path.insert(0, str(_REPO))  # the repo root: ``scripts`` is a package
 
-from common import enable_utf8_output  # noqa: E402
+from scripts.console import Utf8Console  # noqa: E402
 
 # Step labels carry non-ASCII, and Windows sizes stdout to the ANSI codepage — arm the console
 # before the first print, or the run does all its work and then dies reporting it.
-enable_utf8_output()
+Utf8Console.enable()
 
 import aqt  # noqa: E402
 from anki.collection import Collection  # noqa: E402

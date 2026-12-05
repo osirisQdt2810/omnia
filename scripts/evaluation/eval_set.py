@@ -1,0 +1,29 @@
+"""The evaluation set: the synthetic questions and the outcome each should get (:class:`EvalItem`)."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from scripts import REPO_ROOT
+
+EVAL_SET = REPO_ROOT / "tests" / "core" / "assistant" / "guard" / "eval_set.json"
+
+
+@dataclass(frozen=True)
+class EvalItem:
+    """One question of the set, and what it should get."""
+
+    id: str
+    group: str
+    lang: str
+    question: str
+    local: str
+    final: str
+
+    @classmethod
+    def load_all(cls, path: Path = EVAL_SET) -> list[EvalItem]:
+        """The evaluation set's items."""
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return [cls(**item) for item in data["items"]]

@@ -5,7 +5,7 @@
 # ankiweb.yml, which fires on a `v*` tag and updates the public listing; keeping the two tag
 # namespaces apart is what stops a merge from ever looking like a release.
 #
-# The artifact is the same one `scripts/build_addon.py` produces locally — source package +
+# The artifact is the same one `scripts/packaging/build_addon.py` produces locally — source package +
 # vendor + config templates, minus the TTS weights — so what a machine installs is what this
 # repo builds, not a hand-assembled folder someone copied over.
 #
@@ -129,7 +129,7 @@ jobs:
           # Stamped into the shipped manifest as `human_version`, which is what Anki shows beside
           # the add-on — the only way someone at another machine can tell which build they have.
           OMNIA_BUILD_VERSION: ${{ steps.name.outputs.tag }}
-        run: python scripts/build_addon.py
+        run: python -m scripts.packaging.build_addon
 
       - name: Publish the release
         if: steps.scope.outputs.ship == 'true'
