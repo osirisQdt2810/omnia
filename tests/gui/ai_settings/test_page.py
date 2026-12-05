@@ -14,6 +14,8 @@ import pytest
 
 from omnia.gui.ai_settings.controllers import (
     AccountController,
+    DefaultsController,
+    EndpointController,
     EndpointSetupController,
     NativeRuntimeController,
     OmniaInferController,
@@ -241,6 +243,8 @@ class TestAiSettingsOps:
         keys: list[str] = []
         for controller in (
             AccountController(ctx),
+            DefaultsController(ctx),
+            EndpointController(ctx),
             NativeRuntimeController(ctx),
             OmniaInferController(ctx),
             EndpointSetupController(ctx),
@@ -249,7 +253,7 @@ class TestAiSettingsOps:
             keys.extend(controller.ops())
         return keys
 
-    def test_the_five_controllers_cover_exactly_the_32_ops(self):
+    def test_the_seven_controllers_cover_exactly_the_32_ops(self):
         keys = self._ops()
 
         assert len(keys) == len(set(keys)), "an op is registered by two controllers"
