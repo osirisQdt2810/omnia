@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.plugins.editing.note_maintenance.tasks.base import NoteView
-from omnia.plugins.editing.note_maintenance.tasks.reformat_synonyms import (
+from omnia.plugins.editing.note_maintenance.tasks.builtin.reformat_synonyms import (
     ReformatSynonymsConfig,
     ReformatSynonymsTask,
 )
