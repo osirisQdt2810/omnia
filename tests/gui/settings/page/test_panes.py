@@ -6,8 +6,13 @@ from __future__ import annotations
 import re
 
 from omnia.core import i18n
-from omnia.gui.settings.page import Panes, category_models
-from tests.gui.settings.page.fixtures import feature, sample, section_tab
+from omnia.gui.settings.page import Panes, SampleAction, category_models
+from tests.gui.settings.page.fixtures import (
+    feature,
+    sample,
+    sample_feature,
+    section_tab,
+)
 
 
 def _panes(*features, shown: str = "") -> str:
@@ -258,3 +263,81 @@ class TestTheSamplePanes:
 
     def test_a_sample_without_a_guide_offers_none(self):
         assert "omnia-guide" not in _pane(self._html(), "sample:quiz")
+
+
+class TestTheSamplesCategorysPanes:
+    """Samples (a row per sample) and the Features pane (a tab per sample feature)."""
+
+    def _html(self, shown: str = "", features=True) -> str:
+        categories = category_models(
+            [],
+            order=("Samples & study",),
+            samples=[
+                sample(
+                    "vocab",
+                    title="AnkiVocabulary",
+                    action=SampleAction(op="install", label="Install"),
+                ),
+                sample("quiz", title="Learning Quiz", status="Installed", tone="green"),
+                sample("draft", title="Draft", hidden=True),
+            ],
+            sample_features=[sample_feature()] if features else [],
+        )
+        return Panes(categories).html(shown=shown)
+
+    def test_samples_lists_each_listed_sample_as_a_row(self):
+        pane = _pane(self._html(shown="samples:library"), "samples:library")
+
+        assert 'data-kind="samples"' in pane
+        assert not pane.split(">", 1)[0].endswith(" hidden")
+        assert ">Samples</h1>" in pane and ">Samples &amp; study<" in pane
+        rows = re.findall(
+            r'class="omnia-frow omnia-frow-sample" data-sample="(\w+)"', pane
+        )
+        assert rows == ["vocab", "quiz"]  # the one being prepared is search's
+        assert 'data-pane="sample:vocab"' in pane
+
+    def test_a_row_says_its_summary_and_status(self):
+        pane = _pane(self._html(), "samples:library")
+        quiz = pane[pane.index('data-sample="quiz"') :]
+
+        assert (
+            '<span class="omnia-frow-line omnia-frow-summary">Summary.</span>' in quiz
+        )
+        assert '<span class="omnia-tone-dot" data-hue="green"' in quiz
+        assert '<span class="omnia-frow-status-text">Installed</span>' in quiz
+
+    def test_a_row_carries_the_button_its_status_points_at(self):
+        pane = _pane(self._html(), "samples:library")
+        vocab = pane[
+            pane.index('data-sample="vocab"') : pane.index('data-sample="quiz"')
+        ]
+
+        assert (
+            '<button type="button" class="omnia-btn omnia-frow-action" '
+            'data-sample-id="vocab" data-op="install">Install</button>'
+        ) in vocab
+        assert "omnia-frow-action" not in pane[pane.index('data-sample="quiz"') :]
+
+    def test_the_features_pane_is_a_tab_per_sample_feature(self):
+        pane = _pane(self._html(shown="samples:features"), "samples:features")
+
+        assert 'data-kind="sample-features"' in pane
+        assert ">Note type features</h1>" in pane
+        assert 'id="omnia-tab-thread_view" data-tab="thread_view"' in pane
+        assert (
+            '<div class="omnia-config-fields" data-fields="thread_view"></div>' in pane
+        )
+        assert 'class="omnia-guide" data-id="thread_view"' in pane
+        assert "omnia-pane-refused" in pane
+
+    def test_no_features_pane_without_a_sample_feature(self):
+        assert 'data-pane="samples:features"' not in self._html(features=False)
+
+    def test_no_button_inside_a_button_and_it_reads_vietnamese(self):
+        i18n.set_language("vi")
+        html = self._html()
+
+        for item in re.findall(r"<button.*?</button>", html, re.S):
+            assert "<button" not in item[len("<button") :]
+        assert ">Mẫu</h1>" in html and ">Tính năng của note type</h1>" in html

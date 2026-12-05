@@ -586,3 +586,36 @@ class TestASecondComputer:
         assert report.tools.kept == ["say-it"]
         assert library_b.installed_as(sample) == "Vocab"
         assert library_b.conflicts(library_b.tool_plan(sample)) == ["say-it"]
+
+
+class TestInstalledNoteTypes:
+    """The note types the Features pane may add a sample feature to: installed samples'."""
+
+    def _library(self, catalog, sections, tmp_path) -> SampleLibrary:
+        return SampleLibrary.build(
+            FakeRepo(sections), catalog, UserToolFolder(tmp_path / "tools")
+        )
+
+    def _record(self, note_type: str) -> dict:
+        record = {"version": "1.0.0", "note_type": note_type, "tools": {}}
+        return {"sample_library": {"installed": {"vocab": record}}}
+
+    def test_the_note_type_the_record_names_when_the_collection_has_it(
+        self, catalog, sample, tmp_path
+    ):
+        library = self._library(catalog, self._record("Vocab copy"), tmp_path)
+
+        assert library.installed_note_types(["Vocab copy", "Basic"]) == {
+            "Vocab copy": sample
+        }
+
+    def test_a_recorded_note_type_that_was_deleted_is_not(self, catalog, tmp_path):
+        library = self._library(catalog, self._record("Gone"), tmp_path)
+
+        assert library.installed_note_types(["Vocab"]) == {}
+
+    def test_a_sample_only_in_the_collection_is_not_installed(self, catalog, tmp_path):
+        # "In your collection": a note type of its name, but the library never installed it.
+        library = self._library(catalog, {}, tmp_path)
+
+        assert library.installed_note_types(["Vocab"]) == {}

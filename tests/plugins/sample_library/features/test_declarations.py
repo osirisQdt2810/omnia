@@ -118,3 +118,26 @@ class TestTheResolver:
         assert scope.settings.prefix == "x::"
         # The old switch was stored off: the sample's own note type is off by default.
         assert (scope.applies_to("Vocab"), scope.applies_to("Basic")) == (False, True)
+
+
+class TestWhichFeaturesAreOnANoteType:
+    """``features_on``: the stored association a sample's pane and the Features pane share."""
+
+    def test_a_stored_entry_adds_the_feature_to_its_note_type(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Plain": {"enabled": True}}}})
+
+        found = FeatureDeclarations(catalog, repo, ["Plain"]).features_on("Plain")
+
+        assert found == [ConversationViewFeature]
+
+    def test_an_entry_switched_off_is_still_added(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Plain": {"enabled": False}}}})
+
+        assert FeatureDeclarations(catalog, repo, ["Plain"]).features_on("Plain") == [
+            ConversationViewFeature
+        ]
+
+    def test_a_note_type_without_an_entry_has_none(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Other": {"enabled": True}}}})
+
+        assert FeatureDeclarations(catalog, repo, ["Plain"]).features_on("Plain") == []

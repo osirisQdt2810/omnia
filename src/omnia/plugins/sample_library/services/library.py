@@ -185,6 +185,23 @@ class SampleLibrary:
         record = self._ledger.record(sample.id)
         return record.note_type if record else None
 
+    def installed_note_types(
+        self, note_type_names: Collection[str]
+    ) -> dict[str, Sample]:
+        """``{note type: sample}`` for every sample installed in this collection.
+
+        Installed as the status says it (Installed, Update available, Tools missing on this
+        computer): the install record names a note type the collection has. A sample that is
+        only *In your collection* is not: the library did not install it. Samples still being
+        prepared count too: one can be installed all the same.
+        """
+        found: dict[str, Sample] = {}
+        for sample in self.samples(include_hidden=True):
+            record = self._ledger.record(sample.id)
+            if record is not None and record.note_type in note_type_names:
+                found.setdefault(record.note_type, sample)
+        return found
+
     @staticmethod
     def installer(sample: Sample) -> SampleInstaller:
         """The collection-side installer for ``sample``."""

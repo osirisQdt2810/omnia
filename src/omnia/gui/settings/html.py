@@ -42,6 +42,8 @@ from omnia.gui.assets import (
 from omnia.gui.settings.categories import category_order
 from omnia.gui.settings.page import (
     OMNIA_PANES,
+    SAMPLE_FEATURES_PANE,
+    SAMPLES_PANE,
     FeatureModel,
     Overview,
     Panes,
@@ -83,6 +85,7 @@ _PAGE_JS_PARTS = [
     "06-embed.js",
     "06-guide.js",
     "06-samples.js",
+    "06-sample-features.js",
     "07-panel.js",
 ]
 
@@ -95,6 +98,8 @@ def build_settings_html(
     settings_tabs: Optional[Mapping[str, Sequence[SectionTab]]] = None,
     fields: Optional[Mapping[str, Sequence[ConfigField]]] = None,
     samples: Sequence[SampleModel] = (),
+    sample_features: Sequence[SectionTab] = (),
+    open_sample: str = "",
 ) -> str:
     """Build the full settings page HTML, in Omnia's current language.
 
@@ -107,18 +112,30 @@ def build_settings_html(
         settings_tabs: Each category's settings sections, in tab order (ADR-041).
         fields: Each feature's and settings section's declared settings by plugin id, for
             search.
-        samples: The samples, each an item of the Samples category with a pane of its own.
+        samples: The samples, each with a pane of its own, listed by the Samples pane.
+        sample_features: The sample features, one tab each of the Features pane.
+        open_sample: The sample nested under Samples in the sidebar (its pane id) when
+            ``view`` is not a sample: the one last opened before the page was drawn again.
 
     Returns:
         A complete, self-contained HTML document string.
     """
     categories = category_models(
-        groups, order=category_order(), settings_tabs=settings_tabs, samples=samples
+        groups,
+        order=category_order(),
+        settings_tabs=settings_tabs,
+        samples=samples,
+        sample_features=sample_features,
     )
     listed = {feature.id for category in categories for feature in category.features}
     listed |= {sample.pane_id for category in categories for sample in category.samples}
     listed |= {c.settings.id for c in categories if c.settings is not None}
     listed |= {pane.id for pane in OMNIA_PANES}
+    for category in categories:
+        if category.listed_samples:
+            listed.add(SAMPLES_PANE.id)
+            if category.sample_features:
+                listed.add(SAMPLE_FEATURES_PANE.id)
     shown = view if view in listed else ""
     index = SearchIndex.build(categories, fields or {})
     script = (
@@ -135,7 +152,7 @@ def build_settings_html(
         css=with_tokens(
             read_asset(__file__, "web", "settings.css") + "\n" + Previews.css()
         ),
-        sidebar=Sidebar(categories, current=shown).html(),
+        sidebar=Sidebar(categories, current=shown, open_sample=open_sample).html(),
         overview=Overview(categories).html(hidden=bool(shown)),
         panes=Panes(categories).html(shown=shown),
         js=with_i18n(script),
