@@ -218,12 +218,17 @@ class EndpointSetupController:
         if status.state == "done":
             # The server serves other models now: every picker asks it again.
             EndpointModelLister.forget()
-        asked = type(self)._asked.pop(provider, None)
-        if asked is None or status.state != "done":
+        asked = type(self)._asked.get(provider)
+        if asked is None:
             return payload
         job_id, kinds = asked
         if job_id and status.job_id and job_id != status.job_id:
-            return payload  # another job ended: not the learner's pick
+            # Another job's end (an earlier one, read by a poll still on its way): the
+            # learner's pick is still pending.
+            return payload
+        del type(self)._asked[provider]
+        if status.state != "done":
+            return payload
         # Only a selection the server actually sent: a malformed "done" must not clear the
         # card's models.
         sent = answer.get("selection")

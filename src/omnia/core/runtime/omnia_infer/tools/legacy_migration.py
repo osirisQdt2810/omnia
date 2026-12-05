@@ -173,8 +173,9 @@ class LegacyOmniaLlmMigration:
             # kept (a reinstall's ``venv --clear`` would delete the home), and the next run
             # merges the rest into it.
             raise
-        self._breadcrumb().unlink(missing_ok=True)
         left = self._remover.remove(self.legacy_dir())
+        # Last: killed while the old venv is removed, the next run finishes removing it.
+        self._breadcrumb().unlink(missing_ok=True)
         _logger.info(
             "omnia_infer: moved omnia-llm's install (%d folder(s)); %s",
             len(moved),

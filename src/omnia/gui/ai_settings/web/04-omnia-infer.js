@@ -845,8 +845,17 @@
         pollSetup(provider, el, 500);
         return;
       }
+      const wasFollowing = !!setupFollowing[provider];
       delete setupFollowing[provider];
       delete setupMisses[provider];
+      delete setupForeign[provider];
+      if (wasFollowing) {
+        // The pick was refused (disk full, an unknown model…) or the server stopped
+        // answering: nothing runs, so the row is drawn again from a fresh report, its
+        // pickers usable (or locked with their reason), the refusal said under it.
+        setupSaid[provider] = {text: res.error, isErr: true};
+        loadEndpointCapabilities(provider, el, true);
+      }
       return;
     }
     delete setupMisses[provider];
