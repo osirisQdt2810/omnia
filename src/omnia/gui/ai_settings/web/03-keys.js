@@ -23,7 +23,7 @@
    */
   function applyEndpointChange(res) {
     // An endpoint added or removed: the model pickers ask the endpoints anew.
-    window.__omniaModelLists = {};
+    if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
     applyLlmCatalog(res);
     if (res && res.defaults) {
       acctDefaults = res.defaults;
@@ -612,7 +612,7 @@
         status.className = "sn-key-status sn-key-ok";
         status.textContent = t("✓ Saved", "✓ Đã lưu");
         // A key or an address changed: the model pickers ask the endpoints anew.
-        window.__omniaModelLists = {};
+        if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
         if (card.credit === "live") {
           send("account_keys_credit", {}, null);
         }

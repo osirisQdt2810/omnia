@@ -61,6 +61,9 @@ class _Installer:
         (self.manager.root / "omnia_infer").mkdir(parents=True, exist_ok=True)
 
     def replace_token(self, token: str) -> None:
+        store = self.manager.root / "omnia_infer" / "home" / _TOKENS
+        if store.is_file():  # revoke, as the real one does, before the adopt
+            store.write_text("revoked", encoding="utf-8")
         if self.fail_token:
             raise ProviderError("token adopt: refused")
         self.tokens.append(token)
@@ -248,6 +251,28 @@ class TestFailures:
             world.run(cancelled=lambda: next(presses, True))
 
         assert (world.old_home / _MODEL_FILE).is_file()
+
+    def test_a_failed_adopt_puts_the_key_back_as_it_was(self, world):
+        # The revoke went through, the adopt did not: omnia-llm's key must still be there.
+        world.legacy()
+        world.installer.fail_token = True
+
+        with pytest.raises(ProviderError):
+            world.run()
+
+        assert (world.old_home / _TOKENS).read_text(encoding="utf-8") == "tokens.json"
+
+    def test_a_cancel_after_the_key_step_puts_the_key_back(self, world):
+        world.legacy()
+        presses = iter(
+            [False, False, True]
+        )  # setup and init pass; pressed after the key
+
+        with pytest.raises(InstallCancelledError):
+            world.run(cancelled=lambda: next(presses, True))
+
+        assert len(world.installer.tokens) == 1  # the key step did run
+        assert (world.old_home / _TOKENS).read_text(encoding="utf-8") == "tokens.json"
 
     def test_a_merge_that_stops_half_way_is_put_back_before_the_venv_goes(
         self, world, monkeypatch

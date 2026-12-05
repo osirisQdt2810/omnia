@@ -158,9 +158,9 @@ class EndpointModelLister:
             woken = self._wake(runtime)
             if woken is not None:
                 return woken
-        found = self._ask(base_url, control, use_key, kind)
-        if found.error and runtime and not refresh:
-            found = ModelList(error=found.error, hint=_START_IT)
+        # This computer's runtime, merely drawn: if it does not answer, Retry starts it.
+        hint = _START_IT if runtime and not refresh else _NONE
+        found = self._ask(base_url, control, use_key, kind, hint)
         if not found.error:  # a failure is asked again next time, never kept
             with cache.lock:
                 cache.lists[key] = found
@@ -186,16 +186,26 @@ class EndpointModelLister:
         with cls._cache.lock:
             cls._cache.lists.clear()
 
-    def _ask(self, base_url: str, control: str, token: str, kind: str) -> ModelList:
+    def _ask(
+        self, base_url: str, control: str, token: str, kind: str, hint: Text = _NONE
+    ) -> ModelList:
+        """Ask the endpoint; ``hint`` goes with an unreachable one."""
         http = self._http()
         try:
-            report = ServerControl(base_url, control, http).capabilities()
+            try:
+                report = ServerControl(base_url, control, http).capabilities()
+            except ProviderError as exc:
+                if control == token or exc.status_code not in (401, 403):
+                    raise
+                # The optional admin key was refused (rotated, mistyped): the list is still
+                # the endpoint's to give with the key it is used with.
+                report = ServerControl(base_url, token, http).capabilities()
             if isinstance(report, dict) and kind in _dict(report.get("models")):
                 return self._from_catalog(report, kind)
             return self._from_listing(base_url, token, kind, http)
         except ProviderError as exc:
             _logger.info("providers: could not list %s models: %s", kind, exc)
-            return ModelList(error=_UNREACHABLE.format(reason=exc))
+            return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
 
     @staticmethod
     def _from_catalog(report: Mapping[str, Any], kind: str) -> ModelList:

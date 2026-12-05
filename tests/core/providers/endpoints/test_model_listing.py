@@ -145,8 +145,41 @@ class TestOmniaInfer:
             {"Authorization": "Bearer use"},
         ]
 
+    def test_a_refused_admin_key_still_lists_with_the_endpoints_key(self):
+        class _Picky(_Http):
+            def get_json(self, url, *, params=None, headers=None):
+                if headers == {"Authorization": "Bearer stale"}:
+                    self.asked.append((url, headers))
+                    raise ProviderError(f"HTTP 401 from {url}: {{}}", status_code=401)
+                return super().get_json(url, params=params, headers=headers)
+
+        http = _Picky({"/capabilities": _CAPABILITIES})
+
+        found = _lister(http, admin_token="stale").fetch("custom:gpu", "text")
+
+        assert found.models and not str(found.error)
+        assert http.asked[-1][1] == {"Authorization": "Bearer use"}
+
+    def test_a_running_runtime_with_nothing_picked_says_where_to_pick(self):
+        report = {**_CAPABILITIES, "selection": {"mode": "cpu", "text": "", "stt": []}}
+
+        found = _lister(_Http({"/capabilities": report}), runtime="omnia_infer").fetch(
+            "custom:gpu", "stt"
+        )
+
+        assert "Models & mode" in str(found.hint)
+
 
 class TestAnOpenAiListing:
+    def test_a_voice_the_server_labels_goes_to_the_voice_picker(self):
+        listing = {"data": [{"id": "my-speaker", "kind": "tts"}, {"id": "q"}]}
+        http = _Http({"/models": listing})
+
+        assert _lister(http).fetch("custom:gpu", "tts").models == (
+            ("my-speaker", "my-speaker"),
+        )
+        assert _lister(http).fetch("custom:gpu", "text").models == (("q", "q"),)
+
     def test_a_server_that_names_kinds_is_filtered_by_them(self):
         listing = {
             "data": [

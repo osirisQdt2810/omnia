@@ -807,7 +807,7 @@
       // only the kinds it named): a later Save must not put the old model back. The pickers'
       // lists of this server's models are asked anew whatever job it was.
       fillModelBoxes(el, res.remembered || {});
-      window.__omniaModelLists = {};
+      if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
     }
     const missed = res.error && !res.state && !res.error_code;
     if (missed && setupFollowing[provider] && (setupMisses[provider] || 0) < SETUP_MISSES_MAX) {

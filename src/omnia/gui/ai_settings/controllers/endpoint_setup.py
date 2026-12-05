@@ -12,10 +12,11 @@ its door to the server — for this computer's managed omnia-infer and for a rem
   (:class:`~omnia.core.providers.views.ModelListRequest`, pushed to ``omniaModelSourceLoaded``);
 * ``endpoint_setup`` asks for a mode or a model, ``endpoint_setup_status`` follows the job (the
   card asks about once a second) and ``endpoint_setup_cancel`` cancels its download; each pushes
-  the job to ``window.__snEndpointSetup``. When a job asked for from this Anki session ends, its
-  models are written onto the card (``text_model`` / ``stt_model``), so every feature using the
-  endpoint uses them; the payload's ``remembered`` says which (the card's boxes follow it). A
-  finished job read merely by opening the card changes nothing: a model typed by hand stays.
+  the job to ``window.__snEndpointSetup``. When a job a pick in this Anki session started ends,
+  the models of the kinds it asked for are written onto the card (``text_model`` /
+  ``stt_model``), so every feature using the endpoint uses them; the payload's ``remembered``
+  says which (the card's boxes follow it). A finished job read merely by opening the card
+  changes nothing: a model typed by hand stays.
 
 The key: a remote card's optional admin key (``admin_token``) when it has one, else its API key;
 the managed endpoint's own key is already an admin one. Every refusal shows its code's words
@@ -59,9 +60,11 @@ class EndpointSetupController:
             tests.
     """
 
-    #: ``(provider, job id)`` of every job a pick in this Anki session started; only those
-    #: write their models onto the card when they end (a reopened window still finishes them).
-    _asked: ClassVar[set[tuple[str, str]]] = set()
+    #: Per provider, the job a pick in this Anki session started: its id (``""`` when the
+    #: server sends none) and the kinds the pick asked for (``text``, ``stt``). Only that job
+    #: writes onto the card, only those kinds, once; any end of it (done, failed, cancelled)
+    #: forgets it. A reopened window still finishes it.
+    _asked: ClassVar[dict[str, tuple[str, frozenset[str]]]] = {}
 
     def __init__(
         self,
@@ -155,7 +158,12 @@ class EndpointSetupController:
             if isinstance(answer, dict):
                 job = answer.get("job")
                 job_id = job.get("id") if isinstance(job, dict) else ""
-                type(self)._asked.add((provider, str(job_id or "")))
+                kinds = frozenset(
+                    kind
+                    for kind, value in (("text", text), ("stt", stt))
+                    if value is not None
+                )
+                type(self)._asked[provider] = (str(job_id or ""), kinds)
             return self._job(provider, answer)
 
         self._run(provider, request)
@@ -205,27 +213,36 @@ class EndpointSetupController:
 
         status = SetupJobStatus.parse(answer)
         payload = status.payload()
-        if status.state != "done":
+        if status.running:
             return payload
-        # The server serves other models now: every picker asks it again.
-        EndpointModelLister.forget()
-        asked = (provider, status.job_id)
+        if status.state == "done":
+            # The server serves other models now: every picker asks it again.
+            EndpointModelLister.forget()
+        asked = type(self)._asked.pop(provider, None)
+        if asked is None or status.state != "done":
+            return payload
+        job_id, kinds = asked
+        if job_id and status.job_id and job_id != status.job_id:
+            return payload  # another job ended: not the learner's pick
         # Only a selection the server actually sent: a malformed "done" must not clear the
         # card's models.
         sent = answer.get("selection")
-        if asked in type(self)._asked and isinstance(sent, dict) and sent:
-            type(self)._asked.discard(asked)
-            payload["remembered"] = self._remember(provider, sent)
+        if isinstance(sent, dict) and sent:
+            payload["remembered"] = self._remember(provider, sent, kinds)
         return payload
 
-    def _remember(self, provider: str, selection: dict[str, Any]) -> dict[str, str]:
+    def _remember(
+        self, provider: str, selection: dict[str, Any], kinds: frozenset[str]
+    ) -> dict[str, str]:
         """Point the card's text and speech model at what the server serves now — only the
-        kinds its answer names (a server leaving one out keeps the card's); the fields set.
+        kinds the pick asked for, and the server's answer names (the server's whole selection
+        is sent: a speech model it serves from its own config never clears the card's); the
+        fields set.
         """
         wanted: dict[str, str] = {}
-        if "text" in selection:
+        if "text" in kinds and "text" in selection:
             wanted["text_model"] = str(selection.get("text") or "")
-        if "stt" in selection:
+        if "stt" in kinds and "stt" in selection:
             stt = selection.get("stt")
             first = stt[0] if isinstance(stt, list) and stt else ""
             wanted["stt_model"] = str(first)

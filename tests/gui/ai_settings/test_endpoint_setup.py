@@ -114,7 +114,7 @@ def setup(config_dir, monkeypatch):
     ctx = types.SimpleNamespace(
         repo=repo, eval_js=evals.append, friendly=lambda exc, prefix: f"{prefix}: {exc}"
     )
-    monkeypatch.setattr(EndpointSetupController, "_asked", set())
+    monkeypatch.setattr(EndpointSetupController, "_asked", {})
     controller = EndpointSetupController(
         ctx,  # type: ignore[arg-type]
         runtime=lambda: runtime,  # type: ignore[arg-type,return-value]
@@ -276,15 +276,19 @@ class TestChangingIt:
         assert setup.runtime.wakes == 1
 
 
-def _picked(setup, provider: str, job_id: str = "j1") -> None:
-    """A pick on the card started job ``job_id`` (still downloading)."""
+def _picked(setup, provider: str, job_id: str = "j1", **change) -> None:
+    """A pick on the card (a text model unless ``change`` says) started job ``job_id``."""
     setup.server.job = _job("fetching", id=job_id)
-    setup.controller.on_endpoint_setup({"provider": provider, "text": "q"})
+    if not job_id:
+        del setup.server.job["job"]["id"]
+    setup.controller.on_endpoint_setup(
+        {"provider": provider, **(change or {"text": "q"})}
+    )
 
 
 class TestFollowingTheJob:
     def test_a_finished_job_points_the_card_at_the_served_models(self, setup):
-        _picked(setup, setup.managed)
+        _picked(setup, setup.managed, text="q", stt=["whisper-small.en"])
         setup.server.job = _job(
             "done",
             selection={
@@ -306,6 +310,59 @@ class TestFollowingTheJob:
             "text_model": "qwen3-1.7b-q4_k_m",
             "stt_model": "whisper-small.en",
         }
+
+    def test_a_text_pick_never_clears_the_speech_model(self, setup):
+        # The server sends its whole selection: no speech model of its own (a remote one
+        # serving Whisper from its config) must not empty the card's.
+        setup.repo.set_provider_fields(
+            "llm", setup.managed, [("stt_model", "text", "whisper-small.en")]
+        )
+        _picked(setup, setup.managed, text="q")
+        setup.server.job = _job(
+            "done", selection={"mode": "cpu", "text": "q", "stt": []}
+        )
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "whisper-small.en")
+
+    def test_a_mode_pick_writes_no_model(self, setup):
+        setup.repo.set_provider_fields(
+            "llm", setup.managed, [("text_model", "text", "typed")]
+        )
+        _picked(setup, setup.managed, mode="gpu")
+        setup.server.job = _job(
+            "done", selection={"mode": "gpu", "text": "", "stt": []}
+        )
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("typed", "")
+
+    def test_a_pick_that_failed_is_forgotten(self, setup):
+        # A server that sends no job id: the failed pick must not claim a later job.
+        setup.repo.set_provider_fields(
+            "llm", setup.managed, [("text_model", "text", "typed")]
+        )
+        _picked(setup, setup.managed, job_id="")
+        setup.server.job = {"job": {"state": "failed", "error": "bad"}}
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+        setup.server.job = {"selection": {"text": "other"}, "job": {"state": "done"}}
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("typed", "")
+
+    def test_a_server_without_job_ids_still_finishes_the_pick(self, setup):
+        _picked(setup, setup.managed, job_id="")
+        setup.server.job = {
+            "selection": {"text": "q", "stt": []},
+            "job": {"state": "done"},
+        }
+
+        setup.controller.on_endpoint_setup_status({"provider": setup.managed})
+
+        assert OmniaInferEndpointLink(setup.repo).models() == ("q", "")
 
     def test_a_job_this_session_did_not_ask_for_leaves_the_card_alone(self, setup):
         # Opening Keys reads the server's last job: a model typed by hand stays.

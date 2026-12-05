@@ -446,6 +446,19 @@ class TestAnEndpointsOwnModels:
             "refresh": 1,
         }
 
+    def test_forgetting_the_lists_makes_the_next_draw_ask_again(self, run_in_page):
+        (state,) = self._run(
+            run_in_page,
+            "const lists = window.__omniaModelLists;"
+            "draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            "answer(0, {models: [{value: 'a', label: 'a'}], error: '', hint: ''});"
+            "omniaForgetModelLists();"
+            "draw(LIVE, {provider: 'custom:gpu', model: ''});"
+            # Cleared in place: a picker already drawn holds this very object.
+            "out.push({asked: asked.length, same: lists === window.__omniaModelLists});",
+        )
+        assert state == {"asked": 2, "same": True}
+
     def test_refresh_asks_again(self, run_in_page):
         (state,) = self._run(
             run_in_page,
