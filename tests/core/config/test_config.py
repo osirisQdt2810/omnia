@@ -18,7 +18,7 @@ import omnia.plugins  # noqa: F401 — registers plugins so feature_settings res
 from omnia.core.config import ConfigLoader, ConfigRepository
 from omnia.core.config.models import OmniaConfig
 from omnia.core.config.storage.loader import deep_merge
-from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
 
 @pytest.fixture
@@ -131,7 +131,7 @@ class TestConfigRepository:
 
     def test_feature_settings_returns_typed_model_from_namespace(self, config_dir):
         # The plugin's OWN config_model parses its raw [plugin] namespace from the merged dict.
-        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
         tmp_cfg = config_dir
         repo = ConfigRepository(ConfigLoader(tmp_cfg))

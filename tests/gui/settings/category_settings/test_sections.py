@@ -8,8 +8,8 @@ import omnia.plugins  # noqa: F401  (runs every @register)
 from omnia.core.plugin import FeaturePlugin
 from omnia.core.registry import get_registered
 from omnia.gui.settings.category_settings.sections import CategorySettings
-from omnia.plugins.display_interval import DisplayIntervalPlugin
-from omnia.plugins.grading_status import GradingStatusPlugin
+from omnia.plugins.grading.settings.display_interval import DisplayIntervalPlugin
+from omnia.plugins.grading.settings.grading_status import GradingStatusPlugin
 
 
 def _plugin(plugin_id: str, group: str, order: int, section: bool) -> FeaturePlugin:

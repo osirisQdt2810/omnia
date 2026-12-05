@@ -920,7 +920,7 @@ _LIVE = {"again_threshold": 0.4, "threshold": 0.9, "high_threshold": 1.0}
 def _typed_accuracy_rows(values):
     from omnia.core.config.schema import schema_from_model
     from omnia.gui.settings.config_panel import _field_payloads
-    from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+    from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
     return _field_payloads(schema_from_model(TypedAccuracySettings), values)
 

@@ -2,7 +2,7 @@
 
 The shared page of the reviewer scripts' tests (``tests/fake_dom.js``, fixture ``run_in_page``),
 a ``pycmd`` that keeps its callbacks, and snapshots of what a learner would see. The reply it
-draws is built by the real :class:`~omnia.plugins.sample_library.features.thread_view.domain.Conversation`, so the script
+draws is built by the real :class:`~omnia.plugins.samples.sample_library.features.thread_view.domain.Conversation`, so the script
 and the payload are tested together.
 """
 
@@ -11,12 +11,12 @@ from __future__ import annotations
 import json
 
 from omnia.core.reviewer.side import ANSWER, QUESTION
-from omnia.plugins.sample_library.features.thread_view.domain import (
+from omnia.plugins.samples.sample_library.features.thread_view.domain import (
     Conversation,
     ThreadButton,
     ThreadSpec,
 )
-from omnia.plugins.sample_library.features.thread_view.integration import (
+from omnia.plugins.samples.sample_library.features.thread_view.integration import (
     thread_reviewer,
 )
 

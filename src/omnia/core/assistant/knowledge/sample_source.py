@@ -4,7 +4,7 @@
 read. The library publishes ``"sample_library.guides"`` (an object whose ``guides()`` returns
 :class:`~omnia.core.guides.TitledGuide` pages) while it runs; this asks for it by name on every
 read, and reads nothing when nobody offers it. The name is pinned by a test on each side
-(``plugins/sample_library/services/guide_shelf.py`` is the other).
+(``plugins/samples/sample_library/services/guide_shelf.py`` is the other).
 """
 
 from __future__ import annotations

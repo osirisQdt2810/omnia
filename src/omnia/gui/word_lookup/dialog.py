@@ -39,7 +39,7 @@ from omnia.core.i18n import t
 from omnia.core.logging import get_logger
 from omnia.gui.note_type_picker import NoteTypePicker
 from omnia.gui.widgets import hint_with_details, localize_buttons, rich_tooltip
-from omnia.plugins.word_lookup.config import (
+from omnia.plugins.general.word_lookup.config import (
     LookupProfile,
     WordLookupSettings,
     store_profile,

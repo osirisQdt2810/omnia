@@ -16,8 +16,8 @@ import pytest
 from omnia.gui.assets import with_i18n
 from omnia.gui.settings import html as settings_html
 from omnia.gui.settings.category_settings import CategorySettings
-from omnia.plugins.display_interval import DisplayIntervalPlugin
-from omnia.plugins.grading_status import GradingStatusPlugin
+from omnia.plugins.grading.settings.display_interval import DisplayIntervalPlugin
+from omnia.plugins.grading.settings.grading_status import GradingStatusPlugin
 
 _IDS = ["display_interval", "grading_status"]
 

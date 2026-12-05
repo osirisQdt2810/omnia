@@ -12,8 +12,8 @@ import pytest
 from omnia.core.i18n import tr
 from omnia.core.plugin import FeaturePlugin
 from omnia.gui.settings.page import StatusLines
-from omnia.plugins.auto_flip import AutoFlipPlugin
-from omnia.plugins.voice_answer import VoiceAnswerPlugin
+from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
+from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 
 
 class _Silent(FeaturePlugin):

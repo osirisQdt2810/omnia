@@ -98,7 +98,7 @@ class TestLegacyKeysMatchTheirOwners:
     """ADR-027: :data:`UiLanguage.LEGACY` restates two plugins' keys as raw JSON."""
 
     def test_word_mastery_help_language(self):
-        from omnia.plugins.word_mastery.config import WordMasterySettings
+        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 
         assert ("word_mastery", "help_language") in UiLanguage.LEGACY
         assert (
@@ -106,7 +106,7 @@ class TestLegacyKeysMatchTheirOwners:
         )
 
     def test_sample_library_guide_language(self):
-        from omnia.plugins.sample_library.config import SampleLibrarySettings
+        from omnia.plugins.samples.sample_library.config import SampleLibrarySettings
 
         assert ("sample_library", "guide_language") in UiLanguage.LEGACY
         assert (

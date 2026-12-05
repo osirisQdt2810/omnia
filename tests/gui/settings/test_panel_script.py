@@ -22,8 +22,8 @@ from omnia.gui.assets import (
 from omnia.gui.settings import html as settings_html
 from omnia.gui.settings.config_panel import panel_payload
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
-from omnia.plugins.audio_speed import AudioSpeedPlugin
-from omnia.plugins.voice_answer import VoiceAnswerPlugin
+from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
+from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 
 #: What the page script needs of the document and the window to load and open a pane, beyond
 #: what the fake DOM gives: the skeleton of ``settings.html`` with one feature's pane, its
@@ -1260,7 +1260,7 @@ class TestTheModelRows:
     def test_a_feature_with_one_always_used_need_has_one_model_row(
         self, run_in_page, config_dir
     ):
-        from omnia.plugins.phrase_check import PhraseCheckPlugin
+        from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin
 
         plugin = PhraseCheckPlugin()
         payload = _placed(

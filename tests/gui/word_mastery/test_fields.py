@@ -10,7 +10,7 @@ import math
 
 from omnia.core.config.schema import schema_from_model
 from omnia.gui.word_mastery.fields import NOT_IN_SECTIONS, SECTIONS, ShownValue, Unit
-from omnia.plugins.word_mastery.config import WordMasterySettings
+from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 
 _DRAWN = [key for section in SECTIONS for key in section.keys]
 _FIELDS = {field.key: field for field in schema_from_model(WordMasterySettings)}

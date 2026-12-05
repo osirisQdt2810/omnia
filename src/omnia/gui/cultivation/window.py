@@ -14,7 +14,7 @@ from omnia.gui.embedded import FrameHost
 from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
-    from omnia.plugins.cultivation import CultivationPlugin
+    from omnia.plugins.progress.cultivation import CultivationPlugin
 
 
 class CultivationWindow(WebDialog):

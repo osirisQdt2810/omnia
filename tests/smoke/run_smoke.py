@@ -574,7 +574,9 @@ def _check_note_maintenance_plans_a_change(smoke: OmniaSmoke) -> None:
     The plan is a proposal — nothing is written — so the note keeps the text the later
     word_lookup step searches for.
     """
-    from omnia.plugins.note_maintenance.integration.note_reader import note_views
+    from omnia.plugins.editing.note_maintenance.integration.note_reader import (
+        note_views,
+    )
 
     labels = smoke.menu_labels(
         lambda menu: gui_hooks.browser_will_show_context_menu(
@@ -1118,12 +1120,12 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     """
     from omnia.core import anki_compat
     from omnia.gui.sample_library.feature_settings import FeatureSettings
-    from omnia.plugins.sample_library.domain.catalog import SampleCatalog
-    from omnia.plugins.sample_library.features import (
+    from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+    from omnia.plugins.samples.sample_library.features import (
         ConversationViewFeature,
         FeatureDeclarations,
     )
-    from omnia.plugins.sample_library.services.installer import (
+    from omnia.plugins.samples.sample_library.services.installer import (
         InstallMode,
         SampleInstaller,
     )

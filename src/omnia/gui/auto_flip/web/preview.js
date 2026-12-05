@@ -2,7 +2,7 @@
    * Auto Flip's live preview on its settings page: one card's life on a timeline (UI_DESIGN
    * §5.2). The audio it waits for, the question for its delay, the flip, the answer for its
    * delay, then Good; beside it the countdown ring as the reviewer draws it (a 48px box, radius
-   * 18, a 4px stroke: plugins/auto_flip/countdown.py). The segments are as wide as their delays.
+   * 18, a 4px stroke: plugins/reviewing/auto_flip/countdown.py). The segments are as wide as their delays.
    *
    * A fragment of the settings page's script (gui/settings/previews.py): it registers itself
    * with the form's preview piece (05-preview) and reads only the values it is handed. Every

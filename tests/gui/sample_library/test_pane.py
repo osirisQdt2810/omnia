@@ -12,11 +12,11 @@ import pytest
 from omnia.core.guides import GuideCatalog
 from omnia.gui.sample_library.pane import TONES, SamplePanes
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
-from omnia.plugins.sample_library.domain.catalog import Sample, SampleCatalog
-from omnia.plugins.sample_library.domain.note_type import NoteTypeNames
-from omnia.plugins.sample_library.services.ledger import SampleStatus
+from omnia.plugins.samples.sample_library.domain.catalog import Sample, SampleCatalog
+from omnia.plugins.samples.sample_library.domain.note_type import NoteTypeNames
+from omnia.plugins.samples.sample_library.services.ledger import SampleStatus
 from tests.conftest import REPO_ROOT
-from tests.plugins.sample_library.library_fakes import FakeRepo
+from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 
 _INTERVIEW = "Interview Speaking"
 _HEADING = re.compile(r"^## (.+)$", re.MULTILINE)
@@ -377,7 +377,9 @@ class TestUndoThatFails:
 
 class TestItsFeatureLookup:
     def test_every_registered_sample_feature_has_a_form(self, catalog, tmp_path):
-        from omnia.plugins.sample_library.features import ConversationViewFeature
+        from omnia.plugins.samples.sample_library.features import (
+            ConversationViewFeature,
+        )
 
         panes = _panes(catalog, tmp_path)
 

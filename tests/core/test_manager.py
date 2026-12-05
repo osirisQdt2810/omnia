@@ -181,7 +181,7 @@ class TestPluginManager:
             mgr.teardown()
 
     def test_typed_settings_reach_the_plugin(self, make_manager):
-        from omnia.plugins.auto_flip.config import AutoFlipSettings
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
         seen = {}
 
@@ -208,7 +208,7 @@ class TestPluginManager:
     def test_config_change_between_disable_and_enable_is_reflected(self, make_manager):
         # Regression (L1): disabling must evict the cached PluginContext so a config edit made
         # while the plugin is off is picked up on re-enable (not the stale prior snapshot).
-        from omnia.plugins.auto_flip.config import AutoFlipSettings
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
         seen: list[float] = []
 
@@ -238,7 +238,7 @@ class TestPluginManager:
         # features.toml syncs (ADR-006/ADR-008), so another device's NEWER Omnia can add a key
         # this version never heard of. feature_settings() runs inside _activate's try-block, so
         # a strict model would turn that key into "feature silently never enables".
-        from omnia.plugins.auto_flip.config import AutoFlipSettings
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
         seen: list[float] = []
 
