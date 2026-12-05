@@ -41,6 +41,26 @@ class TestTheSidebar:
         assert 'aria-current="page"' in item and ">AnkiVocabulary<" in item
         assert "omnia-nav-state" not in item  # no switch, so no dot
 
+    def test_a_sample_being_prepared_is_not_an_item(self):
+        categories = category_models(
+            [("Reviewing", [feature("auto_flip", name="Auto Flip")])],
+            order=("Reviewing", "Samples & study"),
+            samples=[sample("vocab"), sample("draft", hidden=True)],
+        )
+        html = Sidebar(categories).html()
+
+        assert "sample:vocab" in html and "sample:draft" not in html
+
+    def test_a_category_of_samples_being_prepared_only_is_not_drawn(self):
+        categories = category_models(
+            [("Reviewing", [feature("auto_flip", name="Auto Flip")])],
+            order=("Reviewing", "Samples & study"),
+            samples=[sample("draft", hidden=True)],
+        )
+        html = Sidebar(categories).html()
+
+        assert "Samples &amp; study" not in html and "sample:draft" not in html
+
     def test_overview_comes_first_then_every_feature_grouped(self):
         html = _sidebar()
         order = re.findall(r'class="omnia-nav"[^>]*data-pane="([^"]*)"', html)

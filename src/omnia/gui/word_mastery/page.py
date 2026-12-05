@@ -64,10 +64,19 @@ class MemoryStagesPage(EmbeddedPage):
 
     def html(self) -> str:
         """The page, as stored now, in Omnia's language and Anki's theme."""
+        return self._document(saved=False)
+
+    def _document(self, *, saved: bool) -> str:
+        """The page as stored now; ``saved`` when it is drawn because a save wrote it.
+
+        A save draws the page anew, so the word that it was saved must be in the new document:
+        one written into the old document by the save's callback is gone with it.
+        """
         from aqt.theme import theme_manager
 
         return build_memory_stages_html(
-            self._form.payload(i18n.language()), dark=theme_manager.night_mode
+            {**self._form.payload(i18n.language()), "saved": saved},
+            dark=theme_manager.night_mode,
         )
 
     def ops(self) -> Mapping[str, PageOp]:
@@ -110,7 +119,7 @@ class MemoryStagesPage(EmbeddedPage):
         if result.get("saved"):
             self._form = self._read()
             self._on_saved()
-            self._host.set_html(self.html())
+            self._host.set_html(self._document(saved=True))
         return result
 
     def _on_revert(self, _data: dict[str, Any]) -> dict[str, Any]:

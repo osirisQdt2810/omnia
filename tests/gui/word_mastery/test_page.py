@@ -50,6 +50,12 @@ class _Form:
         return self.saved
 
 
+def _baked(document: str) -> dict:
+    """The payload a drawn document carries."""
+    baked = document.split("window.__MS = ", 1)[1].split(";\n", 1)[0]
+    return json.loads(baked.replace("<\\/", "</"))
+
+
 @pytest.fixture
 def built(monkeypatch):
     """The page, its host's redraws, its save callbacks, and the forms it read."""
@@ -104,6 +110,12 @@ class TestItsOps:
         assert built.forms[0].asked == [("save", {"chosen": []}, True)]
         assert len(built.forms) == 2 and built.saved == [True]
         assert len(built.drawn) == 1 and "window.__MS" in built.drawn[0]
+
+    def test_the_page_a_save_draws_says_it_was_saved(self, built):
+        built.page.ops()["save"]({"edit": {}})
+        built.page.ops()["revert"]({})
+
+        assert [_baked(document)["saved"] for document in built.drawn] == [True, False]
 
     def test_a_save_that_asks_first_changes_nothing(self, built):
         built.answers["save"] = {"confirm": {"lines": ["x"]}}
