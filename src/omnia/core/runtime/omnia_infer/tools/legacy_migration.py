@@ -1,0 +1,151 @@
+"""Moving an omnia-llm 0.3 install to omnia-infer 0.4, once (ADR-010).
+
+omnia-llm 0.3 lived in ``native_envs/omnia_llm``; omnia-infer lives in ``native_envs/omnia_infer``.
+A venv is never relocated (its interpreter paths are absolute), so the move builds the new venv
+with the pinned omnia-infer, then carries over what the old one fetched and kept — the model
+cache, the llama.cpp builds, the token store and logs (``home/{.model-cache,bin,state}``) — and
+lets omnia-infer's own ``init`` write the home's config again for the mode the learner had. The
+model is kept selected when its file came across whole; a half-finished 0.3 install (no model)
+moves what it has and starts with no model. The key the endpoint holds is adopted again with
+the admin scope; the old venv is deleted last.
+
+**Safe at every step.** Until the old venv is deleted nothing is lost: a failure after the data
+moved puts it back and removes the half-built new venv, so the next Install tries the move again
+from the start. The old gateway must not be running (the files would be in use): the facade
+checks the port first and postpones the move while another Anki's old gateway answers.
+
+Pure, apart from the manager and CLI it is handed: no ``aqt``/``anki``.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import os
+from collections.abc import Callable
+from pathlib import Path
+
+from omnia.core.logging import get_logger
+from omnia.core.runtime.folder_remover import FolderRemover
+from omnia.core.runtime.native_runtime import NativeRuntimeManager
+from omnia.core.runtime.omnia_infer.spec import LEGACY_NAME, SPEC
+from omnia.core.runtime.omnia_infer.tools.cli import InitReport, OmniaInferCli
+from omnia.core.runtime.omnia_infer.tools.installer import (
+    FIRST_MODE,
+    Feedback,
+    InstallProgress,
+    OmniaInferInstaller,
+)
+
+_logger = get_logger("omnia_infer")
+
+#: What the old home kept that the new one reuses: downloads, builds, tokens and logs. Its
+#: ``config.toml`` stays behind: its paths point into the old venv, and ``init`` writes a new one.
+_DATA = (".model-cache", "bin", "state")
+
+
+class LegacyOmniaLlmMigration:
+    """Moves omnia-llm 0.3's install (``native_envs/omnia_llm``) to omnia-infer's, once.
+
+    Args:
+        manager: The native-runtime manager (venvs and homes).
+        installer: Builds the new venv and adopts the key.
+        cli: Runs ``capabilities`` and ``init`` in the new venv.
+        remover: Deletes the old venv (retrying on Windows while files are released).
+    """
+
+    def __init__(
+        self,
+        manager: NativeRuntimeManager,
+        installer: OmniaInferInstaller,
+        cli: OmniaInferCli,
+        remover: FolderRemover | None = None,
+    ) -> None:
+        self._manager = manager
+        self._installer = installer
+        self._cli = cli
+        self._remover = remover or FolderRemover()
+
+    def legacy_dir(self) -> Path:
+        """Where omnia-llm 0.3's venv is: beside the new one, under its old name."""
+        return self._manager.venv_dir(SPEC).with_name(LEGACY_NAME)
+
+    def needed(self) -> bool:
+        """Whether an old venv is there and the new one is not installed yet."""
+        return self.legacy_dir().is_dir() and not self._manager.is_installed(SPEC)
+
+    def run(
+        self,
+        *,
+        token: str,
+        port: int,
+        mode: str,
+        model: str,
+        feedback: Feedback,
+        cancelled: Callable[[], bool],
+    ) -> tuple[InitReport, list[Path]]:
+        """Build the new venv, carry the old data over, set the home up, adopt ``token``.
+
+        Args:
+            token: The key to keep (the endpoint's), or a new one.
+            port: The gateway's port.
+            mode: The mode omnia-llm ran in (``[omnia_llm].mode``).
+            model: Its text model (``[omnia_llm].model``), kept when its file came across.
+            feedback: Progress for the row.
+            cancelled: Honoured while the new venv is built, never once data has moved.
+
+        Returns:
+            What ``init`` wrote, and what of the old venv could not be deleted (a process on
+            Windows still held it; reported under the row, removed by a later uninstall).
+
+        Raises:
+            InstallCancelledError: Cancel was pressed before any data moved.
+            ProviderError: A step failed; the old venv is as it was.
+        """
+        self._installer.setup(feedback, cancelled)
+        feedback(InstallProgress("moving"))
+        moved: list[tuple[Path, Path]] = []
+        try:
+            old_home = self.legacy_dir() / "home"
+            new_home = self._manager.home_dir(SPEC)
+            new_home.mkdir(parents=True, exist_ok=True)
+            for name in _DATA:
+                if (old_home / name).exists():
+                    _merge_move(old_home / name, new_home / name)
+                    moved.append((new_home / name, old_home / name))
+            present = self._cli.capabilities().models_present if model else frozenset()
+            report = self._cli.init(
+                mode=mode or FIRST_MODE,
+                text=model if model in present else "",
+                port=port,
+            )
+            feedback(InstallProgress("token"))
+            self._installer.replace_token(token)
+        except BaseException:
+            for source, target in reversed(moved):
+                _merge_move(source, target)
+            self._manager.uninstall(SPEC)
+            raise
+        left = self._remover.remove(self.legacy_dir())
+        _logger.info(
+            "omnia_infer: moved omnia-llm's install (%d folder(s)); %s",
+            len(moved),
+            "its venv is removed" if not left else f"{len(left)} path(s) were left",
+        )
+        return report, left
+
+
+def _merge_move(source: Path, target: Path) -> None:
+    """Move ``source`` to ``target``; into it, child by child, when ``target`` exists already.
+
+    A rename within one ``native_envs`` folder: no copy, so a model of gigabytes moves at once.
+    A file ``target`` already has is kept and the source's copy left where it was.
+    """
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(source, target)
+        return
+    if source.is_dir() and target.is_dir():
+        for child in list(source.iterdir()):
+            _merge_move(child, target / child.name)
+        with contextlib.suppress(OSError):  # a file both had stays behind in it
+            source.rmdir()
