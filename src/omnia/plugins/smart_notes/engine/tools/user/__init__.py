@@ -17,8 +17,9 @@ headless.
 * :mod:`.guard` — :class:`ImportGuard` and :func:`risky_operations`, read from the source;
 * :mod:`.store` — :class:`UserToolStore`, ``user_files/tools/``;
 * :mod:`.loader` — :class:`UserToolLoader`, which registers each file's tool;
-* :mod:`.tester` — the Try-it form's inputs, :class:`UserToolTester` and :class:`ReviewGate`;
-* :mod:`.media_sample` — the media a Try-it run uses, staged outside the collection.
+* :mod:`.trial` — the Try-it harness: the form's inputs, :class:`UserToolTester` and
+  :class:`ReviewGate` (``trial.tester``), and the media a run uses, staged outside the
+  collection (``trial.media_sample``).
 
 :mod:`omnia.plugins.smart_notes.engine.tools` re-exports what callers use from here.
 
@@ -73,6 +74,18 @@ generated tool that reaches for ``os.path`` or ``urllib.request`` because the mo
 instructions — and it makes the source the user reads match what the tool actually does. It
 stops nobody who is trying: ``__import__("os")`` spelled through ``getattr`` on a module the
 allowlist permits defeats it in one line. Treat it as a lint, never as a security control.
+
+Modules:
+
+- ``guard``: What a user tool's source may import and call, and what it reaches for, read
+  without running it.
+- ``loader``: Loading the user's tool files so each one registers ``user:<slug>`` — one at a
+  time, safely.
+- ``naming``: What a user tool is called: the ``user:`` namespace, slugs, and the error this
+  package raises.
+- ``source``: One user tool as it lives on disk: its slug, its Python, and the prompt that wrote
+  it.
+- ``store``: ``user_files/tools/``: the on-disk home of every user-authored tool.
 """
 
 from __future__ import annotations
@@ -84,12 +97,6 @@ from omnia.plugins.smart_notes.engine.tools.user.guard import (
 from omnia.plugins.smart_notes.engine.tools.user.loader import (
     UserToolLoad,
     UserToolLoader,
-)
-from omnia.plugins.smart_notes.engine.tools.user.media_sample import (
-    MediaSampleStage,
-    image_data_uri,
-    media_family,
-    media_reference,
 )
 from omnia.plugins.smart_notes.engine.tools.user.naming import (
     SLUG_RE,
@@ -106,7 +113,13 @@ from omnia.plugins.smart_notes.engine.tools.user.source import (
     source_fingerprint,
 )
 from omnia.plugins.smart_notes.engine.tools.user.store import UserToolStore
-from omnia.plugins.smart_notes.engine.tools.user.tester import (
+from omnia.plugins.smart_notes.engine.tools.user.trial.media_sample import (
+    MediaSampleStage,
+    image_data_uri,
+    media_family,
+    media_reference,
+)
+from omnia.plugins.smart_notes.engine.tools.user.trial.tester import (
     GENERATION_KINDS,
     SAMPLE_FIELD,
     ReviewGate,

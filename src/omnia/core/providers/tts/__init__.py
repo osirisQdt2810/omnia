@@ -14,6 +14,15 @@ way).
   OpenAI-compatible);
 * :mod:`.local` — engines that run on this computer (Kokoro, Piper, VietTTS), the managed server
   they share and Piper's voice store.
+
+Modules:
+
+- ``base``: TTS provider interface.
+- ``registry``: The TTS binding of the generic provider registry.
+- ``speed``: How fast the generated voice speaks, and what each engine calls that.
+- ``voice_cache``: Cache of fetched TTS voices (the Refresh result), behind a swappable backend.
+- ``voices``: The TTS voice catalog: the languages, the engines offered, and every engine's
+  voices.
 """
 
 from __future__ import annotations

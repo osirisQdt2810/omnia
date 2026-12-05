@@ -7,6 +7,19 @@
 * :mod:`.spoken_number`, :mod:`.spoken_position`, :mod:`.spoken_choice`, :mod:`.spoken_order`
   — the pure readers, in English and Vietnamese: a number, a position in a list, an option
   picked, an order said.
+
+Modules:
+
+- ``expectation``: What a card on screen asks to be answered with, and a spoken answer read
+  against it (pure).
+- ``spoken_choice``: Which option was picked, said aloud: its number, its letter, or its own
+  words (pure).
+- ``spoken_number``: A number said aloud, read back as a number: English and Vietnamese (pure).
+- ``spoken_order``: An order said aloud: "three, one, two", "C A B", "ba một hai", "312" (pure).
+- ``spoken_position``: Which item of a list was meant, said aloud: "two", "B", "the second",
+  "câu ba" (pure).
+- ``voice_input``: Spoken answers to the card on screen: :class:`VoiceInput`, the seam between a
+  voice and a card.
 """
 
 from __future__ import annotations

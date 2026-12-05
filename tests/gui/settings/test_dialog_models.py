@@ -18,9 +18,10 @@ install_gui_stubs()
 
 from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
-from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
-from omnia.plugins.auto_flip import AutoFlipPlugin  # noqa: E402
-from omnia.plugins.phrase_check import PhraseCheckPlugin  # noqa: E402
+from omnia.gui.settings.form.undo import SettingsUndo  # noqa: E402
+from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin  # noqa: E402
+from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin  # noqa: E402
+from tests.conftest import FakeHost  # noqa: E402
 
 
 @pytest.fixture
@@ -37,9 +38,9 @@ def dialog(repo, monkeypatch):
     )
     reloaded: list[str] = []
     window = SettingsDialog.__new__(SettingsDialog)
-    window._manager = types.SimpleNamespace(
+    window._manager = FakeHost(
+        lambda: [AutoFlipPlugin(), PhraseCheckPlugin()],
         config=repo,
-        plugins=lambda: [AutoFlipPlugin(), PhraseCheckPlugin()],
         reload=reloaded.append,
         provider_view=lambda _id: None,
     )
@@ -61,7 +62,7 @@ class TestTheFeaturesPane:
     def test_a_feature_that_does_ai_work_carries_its_model_row_in_its_form(
         self, dialog
     ):
-        payload = dialog._panel_payload(dialog._plugin("phrase_check"))
+        payload = dialog._config_ops.panel_payload(dialog._plugin("phrase_check"))
 
         keys = [field["key"] for field in payload["fields"]]
         (row,) = [f for f in payload["fields"] if f["control"] == "ai_model"]
@@ -76,7 +77,7 @@ class TestTheFeaturesPane:
         assert "aiModels" not in payload
 
     def test_a_feature_without_ai_work_has_none(self, dialog):
-        payload = dialog._panel_payload(dialog._plugin("auto_flip"))
+        payload = dialog._config_ops.panel_payload(dialog._plugin("auto_flip"))
 
         assert "ai_model" not in [field["control"] for field in payload["fields"]]
 

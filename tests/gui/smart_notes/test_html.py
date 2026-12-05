@@ -7,18 +7,9 @@ import shutil
 
 import pytest
 
-from omnia.gui.smart_notes.html import (
-    build_smart_notes_html,
-    cycle_error_for_config,
-    field_configs_from_payload,
-    graph_payload,
-    load_payload,
-    merge_note_type_into,
-    note_type_config_from_payload,
-    resolve_base_field,
-    row_to_payload,
-    rows_for_note_type,
-)
+from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
+from omnia.gui.smart_notes.html import build_smart_notes_html
+from omnia.gui.smart_notes.payload import FieldRowCodec, PagePayload
 from omnia.plugins.smart_notes.authoring import AutoSmartField, apply_auto_smart
 from omnia.plugins.smart_notes.config import (
     MAX_NOTES_PER_CALL,
@@ -74,7 +65,7 @@ class TestGraphPayload:
                 )
             ],
         )
-        gp = graph_payload(cfg)
+        gp = DependencyGraphPayload.graph_payload(cfg)
         names = {n["name"] for n in gp["nodes"]}
         assert {"Word", "Definition"} <= names
         base = next(n for n in gp["nodes"] if n["name"] == "Word")
@@ -118,7 +109,7 @@ class TestGraphPayload:
         )
         edge = next(
             e
-            for e in graph_payload(cfg)["edges"]
+            for e in DependencyGraphPayload.graph_payload(cfg)["edges"]
             if e["dst"] == "Definition" and e["src"] == "Word"
         )
         assert edge["kind"] == "soft"
@@ -144,7 +135,7 @@ class TestGraphPayload:
                 ),
             ],
         )
-        gp = graph_payload(cfg)  # no raise
+        gp = DependencyGraphPayload.graph_payload(cfg)  # no raise
         assert gp["has_cycle"] is True
         cyclic = {(e["src"], e["dst"]) for e in gp["edges"] if e["cycle"]}
         assert ("Definition", "POS") in cyclic
@@ -154,7 +145,7 @@ class TestGraphPayload:
         # every node is still placed (the whole graph renders)
         assert {"Word", "POS", "Definition"} <= {n["name"] for n in gp["nodes"]}
         # these derived refs default to HARD, so it IS a real (blocking) cycle — save is rejected.
-        assert cycle_error_for_config(cfg) != ""
+        assert DependencyGraphPayload.cycle_error_for_config(cfg) != ""
 
     def test_soft_cycle_is_not_flagged_or_blocked(self):
         # POS and Definition SOFTLY reference each other (the classifier labelled the mutual refs
@@ -179,14 +170,14 @@ class TestGraphPayload:
                 ),
             ],
         )
-        gp = graph_payload(cfg)
+        gp = DependencyGraphPayload.graph_payload(cfg)
         assert gp["has_cycle"] is False
         assert all(not e["cycle"] for e in gp["edges"])
         kinds = {(e["src"], e["dst"]): e["kind"] for e in gp["edges"]}
         assert kinds.get(("Definition", "POS")) == "soft"
         assert kinds.get(("POS", "Definition")) == "soft"
         # the hard Word -> POS / Word -> Definition edges keep it a valid DAG → save allowed.
-        assert cycle_error_for_config(cfg) == ""
+        assert DependencyGraphPayload.cycle_error_for_config(cfg) == ""
 
     def test_acyclic_config_has_no_cycle_flag(self):
         cfg = _config(
@@ -200,7 +191,7 @@ class TestGraphPayload:
                 )
             ],
         )
-        gp = graph_payload(cfg)
+        gp = DependencyGraphPayload.graph_payload(cfg)
         assert gp["has_cycle"] is False
         assert all(e["cycle"] is False for e in gp["edges"])
 
@@ -213,11 +204,11 @@ class TestGraphPayload:
                 depends_on=[{"field": "Word", "kind": "soft"}],
             )
         ]
-        cfg = note_type_config_from_payload("Vocab", "Word", rows)
+        cfg = FieldRowCodec.note_type_config_from_payload("Vocab", "Word", rows)
         field = cfg.fields[0]
         assert [(d.field, d.kind) for d in field.depends_on] == [("Word", "soft")]
         # auto defaults to False (a user/explicit edge) and round-trips through the payload.
-        assert row_to_payload(field)["depends_on"] == [
+        assert FieldRowCodec.row_to_payload(field)["depends_on"] == [
             {"field": "Word", "kind": "soft", "auto": False}
         ]
 
@@ -241,7 +232,9 @@ class TestGraphPayload:
                 ),
             ],
         )
-        by_name = {n["name"]: n for n in graph_payload(cfg)["nodes"]}
+        by_name = {
+            n["name"]: n for n in DependencyGraphPayload.graph_payload(cfg)["nodes"]
+        }
         assert by_name["Definition"]["locked"] is True
         assert by_name["Example"]["locked"] is False
         assert by_name["Word"]["locked"] is False
@@ -260,7 +253,7 @@ class TestGraphPayload:
                 )
             ],
         ).copy(update={"node_positions": {"Definition": [500.0, 300.0]}})
-        gp = graph_payload(cfg)
+        gp = DependencyGraphPayload.graph_payload(cfg)
         node = next(n for n in gp["nodes"] if n["name"] == "Definition")
         assert node["x"] == 500.0 and node["y"] == 300.0
         assert gp["node_positions"] == {"Definition": [500.0, 300.0]}
@@ -279,10 +272,10 @@ class TestGraphPayload:
                 depends_on=[{"field": "Word", "kind": "hard", "auto": True}],
             )
         ]
-        cfg = note_type_config_from_payload("Vocab", "Word", rows)
+        cfg = FieldRowCodec.note_type_config_from_payload("Vocab", "Word", rows)
         dep = cfg.fields[0].depends_on[0]
         assert (dep.field, dep.kind, dep.auto) == ("Word", "hard", True)
-        assert row_to_payload(cfg.fields[0])["depends_on"] == [
+        assert FieldRowCodec.row_to_payload(cfg.fields[0])["depends_on"] == [
             {"field": "Word", "kind": "hard", "auto": True}
         ]
 
@@ -291,7 +284,7 @@ class TestCycleErrorForConfig:
     """The save-path persistence backstop (W2): reject a config whose deps form a cycle."""
 
     def test_acyclic_config_has_no_error(self):
-        cfg = note_type_config_from_payload(
+        cfg = FieldRowCodec.note_type_config_from_payload(
             "Vocab",
             "Word",
             [
@@ -307,11 +300,11 @@ class TestCycleErrorForConfig:
                 ),
             ],
         )
-        assert cycle_error_for_config(cfg) == ""
+        assert DependencyGraphPayload.cycle_error_for_config(cfg) == ""
 
     def test_cyclic_config_is_rejected(self):
         # A <-> B via explicit deps forms a cycle the save path must refuse to persist.
-        cfg = note_type_config_from_payload(
+        cfg = FieldRowCodec.note_type_config_from_payload(
             "Vocab",
             "Word",
             [
@@ -327,25 +320,29 @@ class TestCycleErrorForConfig:
                 ),
             ],
         )
-        msg = cycle_error_for_config(cfg)
+        msg = DependencyGraphPayload.cycle_error_for_config(cfg)
         assert msg and "cycle" in msg.lower()
 
     def test_self_loop_is_rejected(self):
-        cfg = note_type_config_from_payload(
+        cfg = FieldRowCodec.note_type_config_from_payload(
             "Vocab",
             "Word",
             [_row("A", enabled=True, prompt="Use {{A}}")],
         )
-        assert cycle_error_for_config(cfg)
+        assert DependencyGraphPayload.cycle_error_for_config(cfg)
 
 
 class TestRowsForNoteType:
     def test_excludes_base_field(self):
-        rows = rows_for_note_type(_config("Word"), ["Word", "Meaning", "IPA"], "Word")
+        rows = FieldRowCodec.rows_for_note_type(
+            _config("Word"), ["Word", "Meaning", "IPA"], "Word"
+        )
         assert [r.field for r in rows] == ["Meaning", "IPA"]
 
     def test_new_field_gets_defaults(self):
-        rows = rows_for_note_type(_config("Word"), ["Word", "Meaning"], "Word")
+        rows = FieldRowCodec.rows_for_note_type(
+            _config("Word"), ["Word", "Meaning"], "Word"
+        )
         meaning = rows[0]
         assert meaning.field == "Meaning"
         assert meaning.enabled is False
@@ -356,14 +353,18 @@ class TestRowsForNoteType:
         saved = SmartNotesFieldConfig(
             field="Meaning", enabled=True, prompt="Define {{Word}}", prompt_locked=True
         )
-        rows = rows_for_note_type(_config("Word", [saved]), ["Word", "Meaning"], "Word")
+        rows = FieldRowCodec.rows_for_note_type(
+            _config("Word", [saved]), ["Word", "Meaning"], "Word"
+        )
         assert rows[0].enabled is True
         assert rows[0].prompt == "Define {{Word}}"
         assert rows[0].prompt_locked is True
 
     def test_saved_row_for_missing_field_is_dropped(self):
         saved = SmartNotesFieldConfig(field="Gone", enabled=True)
-        rows = rows_for_note_type(_config("Word", [saved]), ["Word", "Meaning"], "Word")
+        rows = FieldRowCodec.rows_for_note_type(
+            _config("Word", [saved]), ["Word", "Meaning"], "Word"
+        )
         assert [r.field for r in rows] == ["Meaning"]
 
     def test_order_follows_live_fields(self):
@@ -371,17 +372,17 @@ class TestRowsForNoteType:
             SmartNotesFieldConfig(field="IPA"),
             SmartNotesFieldConfig(field="Meaning"),
         ]
-        rows = rows_for_note_type(
+        rows = FieldRowCodec.rows_for_note_type(
             _config("Word", saved), ["Word", "Meaning", "IPA"], "Word"
         )
         assert [r.field for r in rows] == ["Meaning", "IPA"]
 
     def test_no_saved_config(self):
-        rows = rows_for_note_type(None, ["Word", "Meaning"], "Word")
+        rows = FieldRowCodec.rows_for_note_type(None, ["Word", "Meaning"], "Word")
         assert [r.field for r in rows] == ["Meaning"]
 
     def test_base_change_excludes_new_base(self):
-        rows = rows_for_note_type(
+        rows = FieldRowCodec.rows_for_note_type(
             _config("Word"), ["Word", "Meaning", "IPA"], "Meaning"
         )
         assert [r.field for r in rows] == ["Word", "IPA"]
@@ -389,21 +390,27 @@ class TestRowsForNoteType:
 
 class TestResolveBaseField:
     def test_saved_base_kept_when_present(self):
-        assert resolve_base_field(_config("Word"), ["Word", "Meaning"]) == "Word"
+        assert (
+            FieldRowCodec.resolve_base_field(_config("Word"), ["Word", "Meaning"])
+            == "Word"
+        )
 
     def test_falls_back_to_first_field_when_saved_missing(self):
-        assert resolve_base_field(_config("Gone"), ["Front", "Back"]) == "Front"
+        assert (
+            FieldRowCodec.resolve_base_field(_config("Gone"), ["Front", "Back"])
+            == "Front"
+        )
 
     def test_first_field_when_no_config(self):
-        assert resolve_base_field(None, ["Front", "Back"]) == "Front"
+        assert FieldRowCodec.resolve_base_field(None, ["Front", "Back"]) == "Front"
 
     def test_empty_when_no_fields(self):
-        assert resolve_base_field(None, []) == ""
+        assert FieldRowCodec.resolve_base_field(None, []) == ""
 
 
 class TestFieldConfigsFromPayload:
     def test_maps_every_field(self):
-        configs = field_configs_from_payload(
+        configs = FieldRowCodec.field_configs_from_payload(
             [_row("Meaning", enabled=True, prompt="Define {{Word}}")]
         )
         assert len(configs) == 1
@@ -412,15 +419,15 @@ class TestFieldConfigsFromPayload:
         assert configs[0].prompt == "Define {{Word}}"
 
     def test_skips_rows_without_a_field_name(self):
-        configs = field_configs_from_payload([_row(""), _row("Meaning")])
+        configs = FieldRowCodec.field_configs_from_payload([_row(""), _row("Meaning")])
         assert [c.field for c in configs] == ["Meaning"]
 
     def test_invalid_type_falls_back_to_text(self):
-        configs = field_configs_from_payload([_row("X", type="bogus")])
+        configs = FieldRowCodec.field_configs_from_payload([_row("X", type="bogus")])
         assert configs[0].type == "text"
 
     def test_preserves_overrides_and_flags(self):
-        configs = field_configs_from_payload(
+        configs = FieldRowCodec.field_configs_from_payload(
             [
                 _row(
                     "Audio",
@@ -465,7 +472,9 @@ class TestUnrenderedRowStateSurvivesASave:
     def test_a_stored_chain_survives_a_payload_that_never_mentions_it(self):
         stored = self._stored_row()
 
-        rebuilt = field_configs_from_payload([row_to_payload(stored)], [stored])
+        rebuilt = FieldRowCodec.field_configs_from_payload(
+            [FieldRowCodec.row_to_payload(stored)], [stored]
+        )
 
         assert [t.tool for t in rebuilt[0].tools] == ["cloze", "ai"]
         assert rebuilt[0].tools[0].params == {"sentence_field": "Sentence"}
@@ -473,17 +482,17 @@ class TestUnrenderedRowStateSurvivesASave:
     def test_note_type_config_from_payload_threads_the_stored_rows(self):
         stored_config = _config("Word", [self._stored_row()])
 
-        rebuilt = note_type_config_from_payload(
+        rebuilt = FieldRowCodec.note_type_config_from_payload(
             "Vocab",
             "Word",
-            [row_to_payload(row) for row in stored_config.fields],
+            [FieldRowCodec.row_to_payload(row) for row in stored_config.fields],
             stored=stored_config,
         )
 
         assert [t.tool for t in rebuilt.fields[0].tools] == ["cloze", "ai"]
 
     def test_a_row_with_no_stored_counterpart_keeps_the_default_empty_chain(self):
-        rebuilt = note_type_config_from_payload(
+        rebuilt = FieldRowCodec.note_type_config_from_payload(
             "Vocab", "Word", [_row("Brand New", enabled=True)], stored=_config("Word")
         )
 
@@ -491,14 +500,16 @@ class TestUnrenderedRowStateSurvivesASave:
 
     def test_without_stored_rows_nothing_is_invented(self):
         # The graph/preview callers pass no stored config; they must still build cleanly.
-        rebuilt = note_type_config_from_payload("Vocab", "Word", [_row("Meaning")])
+        rebuilt = FieldRowCodec.note_type_config_from_payload(
+            "Vocab", "Word", [_row("Meaning")]
+        )
 
         assert rebuilt.fields[0].tools == []
 
 
 class TestNoteTypeConfigFromPayload:
     def test_assembles_full_config(self):
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             "Vocab", "Word", [_row("Meaning", enabled=True)]
         )
         assert config.note_type == "Vocab"
@@ -506,7 +517,7 @@ class TestNoteTypeConfigFromPayload:
         assert [f.field for f in config.fields] == ["Meaning"]
 
     def test_generatable_excludes_base_and_disabled(self):
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             "Vocab",
             "Word",
             [_row("Meaning", enabled=True), _row("IPA", enabled=False)],
@@ -520,8 +531,8 @@ class TestRoundTrip:
             _row("Meaning", enabled=True, prompt="Define {{Word}}", overwrite=True),
             _row("Audio", type="tts", provider="gemini"),
         ]
-        config = note_type_config_from_payload("Vocab", "Word", rows)
-        round_tripped = [row_to_payload(f) for f in config.fields]
+        config = FieldRowCodec.note_type_config_from_payload("Vocab", "Word", rows)
+        round_tripped = [FieldRowCodec.row_to_payload(f) for f in config.fields]
         # Every posted key comes back as posted; `reads_prompt` is derived, display only.
         assert round_tripped == [dict(row, reads_prompt=True) for row in rows]
 
@@ -529,10 +540,10 @@ class TestRoundTrip:
         saved = SmartNotesFieldConfig(
             field="Meaning", enabled=True, prompt="Define {{Word}}"
         )
-        payload = load_payload(
+        payload = PagePayload.load_payload(
             "Vocab", _config("Word", [saved]), ["Word", "Meaning"], ["gemini"]
         )
-        rebuilt = note_type_config_from_payload(
+        rebuilt = FieldRowCodec.note_type_config_from_payload(
             payload["note_type"], payload["base_field"], payload["rows"]
         )
         assert rebuilt.base_field == "Word"
@@ -541,7 +552,7 @@ class TestRoundTrip:
 
 class TestLoadPayload:
     def test_includes_providers_and_base(self):
-        payload = load_payload(
+        payload = PagePayload.load_payload(
             "Vocab", _config("Word"), ["Word", "Meaning"], ["gemini", "openai"]
         )
         assert payload["providers"] == ["gemini", "openai"]
@@ -551,7 +562,7 @@ class TestLoadPayload:
 
     def test_includes_decks_and_all_decks(self):
         config = _config("Word").copy(update={"decks": [1, 2]})
-        payload = load_payload(
+        payload = PagePayload.load_payload(
             "Vocab",
             config,
             ["Word", "Meaning"],
@@ -562,20 +573,22 @@ class TestLoadPayload:
         assert payload["all_decks"] == [{"id": 1, "name": "Default"}]
 
     def test_decks_and_all_decks_default_empty(self):
-        payload = load_payload("Vocab", None, ["Word", "Meaning"], ["gemini"])
+        payload = PagePayload.load_payload(
+            "Vocab", None, ["Word", "Meaning"], ["gemini"]
+        )
         assert payload["decks"] == []
         assert payload["all_decks"] == []
 
 
 class TestNoteTypeConfigDecks:
     def test_decks_passed_through(self):
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             "Vocab", "Word", [_row("Meaning", enabled=True)], [1, 2]
         )
         assert config.decks == [1, 2]
 
     def test_decks_default_empty(self):
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             "Vocab", "Word", [_row("Meaning", enabled=True)]
         )
         assert config.decks == []
@@ -583,7 +596,7 @@ class TestNoteTypeConfigDecks:
 
 class TestNoteTypeConfigPositions:
     def test_positions_passed_through_as_floats(self):
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             "Vocab",
             "Word",
             [_row("Meaning", enabled=True)],
@@ -592,7 +605,7 @@ class TestNoteTypeConfigPositions:
         assert config.node_positions == {"X": [1.0, 2.0]}
 
     def test_malformed_positions_dropped(self):
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             "Vocab",
             "Word",
             [_row("Meaning", enabled=True)],
@@ -606,7 +619,7 @@ class TestNoteTypeConfigPositions:
         assert config.node_positions == {"Ok": [3.0, 4.0]}
 
     def test_positions_default_empty(self):
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             "Vocab", "Word", [_row("Meaning", enabled=True)]
         )
         assert config.node_positions == {}
@@ -619,14 +632,14 @@ class TestMergeNoteTypeInto:
             _config("Word").copy(update={"note_type": "Other"}),
         ]
         updated = _config("Word").copy(update={"note_type": "Vocab", "base_field": "B"})
-        merged = merge_note_type_into(existing, updated)
+        merged = FieldRowCodec.merge_note_type_into(existing, updated)
         by_name = {nt.note_type: nt for nt in merged}
         assert len(merged) == 2
         assert by_name["Vocab"].base_field == "B"
         assert "Other" in by_name
 
     def test_appends_new_name(self):
-        merged = merge_note_type_into([], _config("Word"))
+        merged = FieldRowCodec.merge_note_type_into([], _config("Word"))
         assert [nt.note_type for nt in merged] == ["Vocab"]
 
 
@@ -638,7 +651,7 @@ class TestAutoSmartRowRoundTrip:
             _row("IPA", enabled=True, prompt_locked=True, prompt="keep me"),
             _row("Notes", enabled=False),
         ]
-        config = note_type_config_from_payload("Vocab", "Word", rows)
+        config = FieldRowCodec.note_type_config_from_payload("Vocab", "Word", rows)
         suggestions = {
             "Meaning": AutoSmartField(type="text", prompt="Define {{Word}}"),
             "IPA": AutoSmartField(type="text", prompt="overwrite?"),
@@ -651,13 +664,13 @@ class TestAutoSmartRowRoundTrip:
         assert by_field["Notes"].prompt == ""  # disabled -> untouched
 
     def test_updated_config_serializes_back_to_rows(self):
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             "Vocab", "Word", [_row("Meaning", enabled=True)]
         )
         updated = apply_auto_smart(
             config, {"Meaning": AutoSmartField(type="tts", prompt="Say {{Word}}")}
         )
-        payload = [row_to_payload(f) for f in updated.fields]
+        payload = [FieldRowCodec.row_to_payload(f) for f in updated.fields]
         assert payload[0]["type"] == "tts"
         assert payload[0]["prompt"] == "Say {{Word}}"
 
@@ -1094,18 +1107,22 @@ class TestHowFastAFieldsVoiceSpeaks:
         return [SmartNotesFieldConfig(field="Audio", type="tts", speed=speed)]
 
     def test_a_posted_pace_is_kept(self):
-        configs = field_configs_from_payload(self._rows(speed=0.8))
+        configs = FieldRowCodec.field_configs_from_payload(self._rows(speed=0.8))
 
         assert configs[0].speed == 0.8
 
     def test_a_posted_zero_really_means_inherit(self):
         # The page DID render the picker, so zero is the user choosing inherit — persist it.
-        configs = field_configs_from_payload(self._rows(speed=0), self._stored(1.25))
+        configs = FieldRowCodec.field_configs_from_payload(
+            self._rows(speed=0), self._stored(1.25)
+        )
 
         assert configs[0].speed == 0.0
 
     def test_a_payload_without_the_key_keeps_the_stored_pace(self):
-        configs = field_configs_from_payload(self._rows(), self._stored(1.25))
+        configs = FieldRowCodec.field_configs_from_payload(
+            self._rows(), self._stored(1.25)
+        )
 
         assert (
             configs[0].speed == 1.25
@@ -1113,14 +1130,14 @@ class TestHowFastAFieldsVoiceSpeaks:
 
     def test_a_malformed_pace_keeps_the_stored_one(self):
         # A payload that will not parse is not a user asking for the default.
-        configs = field_configs_from_payload(
+        configs = FieldRowCodec.field_configs_from_payload(
             self._rows(speed="quickly"), self._stored(1.25)
         )
 
         assert configs[0].speed == 1.25
 
     def test_a_negative_pace_cannot_be_stored(self):
-        configs = field_configs_from_payload(self._rows(speed=-2))
+        configs = FieldRowCodec.field_configs_from_payload(self._rows(speed=-2))
 
         assert configs[0].speed == 0.0
 
@@ -1145,12 +1162,14 @@ class TestAPaceSurvivesTheRoundTrip:
         )
 
     def test_a_saved_pace_reaches_the_page(self):
-        assert row_to_payload(self._stored(1.25))["speed"] == 1.25
+        assert FieldRowCodec.row_to_payload(self._stored(1.25))["speed"] == 1.25
 
     def test_it_survives_a_resave_that_touched_nothing(self):
         stored = self._stored(1.25)
 
-        again = field_configs_from_payload([row_to_payload(stored)], [stored])
+        again = FieldRowCodec.field_configs_from_payload(
+            [FieldRowCodec.row_to_payload(stored)], [stored]
+        )
 
         assert (
             again[0].speed == 1.25
@@ -1159,8 +1178,8 @@ class TestAPaceSurvivesTheRoundTrip:
     def test_inherit_still_round_trips_as_inherit(self):
         stored = self._stored(0.0)
 
-        payload = row_to_payload(stored)
-        again = field_configs_from_payload([payload], [stored])
+        payload = FieldRowCodec.row_to_payload(stored)
+        again = FieldRowCodec.field_configs_from_payload([payload], [stored])
 
         assert payload["speed"] == 0.0
         assert again[0].speed == 0.0
@@ -1168,10 +1187,13 @@ class TestAPaceSurvivesTheRoundTrip:
     def test_changing_the_pace_on_the_page_wins(self):
         # The stored value must not outrank what the user just chose.
         stored = self._stored(1.25)
-        payload = row_to_payload(stored)
+        payload = FieldRowCodec.row_to_payload(stored)
         payload["speed"] = 0.8
 
-        assert field_configs_from_payload([payload], [stored])[0].speed == 0.8
+        assert (
+            FieldRowCodec.field_configs_from_payload([payload], [stored])[0].speed
+            == 0.8
+        )
 
 
 @pytest.mark.skipif(
@@ -1222,7 +1244,7 @@ class TestEveryOfferedPaceComesBackSelected:
 
         payload = json.dumps(
             [
-                row_to_payload(
+                FieldRowCodec.row_to_payload(
                     SmartNotesFieldConfig(field="Audio", type="tts", speed=speed)
                 )
                 for speed in stored_speeds
@@ -1389,7 +1411,7 @@ class TestAnEdgeKnowsWhetherItActuallyBlocks:
     """
 
     def _edges(self, depends_on=(), prompt="Define {{Word}}"):
-        from omnia.gui.smart_notes.html import graph_payload
+        from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
         from omnia.plugins.smart_notes.config import (
             SmartNotesFieldConfig,
             SmartNotesNoteTypeConfig,
@@ -1409,7 +1431,10 @@ class TestAnEdgeKnowsWhetherItActuallyBlocks:
                 SmartNotesFieldConfig(field="Notes", enabled=False, type="text"),
             ],
         )
-        return {(e["src"], e["dst"]): e for e in graph_payload(config)["edges"]}
+        return {
+            (e["src"], e["dst"]): e
+            for e in DependencyGraphPayload.graph_payload(config)["edges"]
+        }
 
     def test_an_edge_the_chain_reads_blocks(self):
         edges = self._edges()
@@ -1522,9 +1547,9 @@ class TestRandomVoicesReachTheCatalog:
 
     def test_edge_offers_random_vietnamese(self):
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
-        from omnia.gui.smart_notes.html import smart_notes_catalog
+        from omnia.gui.smart_notes.payload import PagePayload
 
-        payload = smart_notes_catalog(CatalogInputs([], {}, {}).catalog())
+        payload = PagePayload.smart_notes_catalog(CatalogInputs([], {}, {}).catalog())
 
         values = [e["value"] for e in payload["random_voices"]["edge_tts"]]
         assert "random:vi" in values
@@ -1533,7 +1558,7 @@ class TestRandomVoicesReachTheCatalog:
         # Generation picks among the curated seed only, so the picker must list just those.
         from omnia.core.providers.tts import TTSVoice
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
-        from omnia.gui.smart_notes.html import smart_notes_catalog
+        from omnia.gui.smart_notes.payload import PagePayload
 
         fetched = {
             "edge_tts": [
@@ -1542,7 +1567,9 @@ class TestRandomVoicesReachTheCatalog:
                 )
             ]
         }
-        payload = smart_notes_catalog(CatalogInputs([], {}, {}).catalog(fetched))
+        payload = PagePayload.smart_notes_catalog(
+            CatalogInputs([], {}, {}).catalog(fetched)
+        )
 
         vi = next(
             e for e in payload["random_voices"]["edge_tts"] if e["value"] == "random:vi"

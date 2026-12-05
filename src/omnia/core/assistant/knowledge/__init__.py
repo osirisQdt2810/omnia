@@ -11,6 +11,18 @@ The index built over the passages is ``core/assistant/knowledge_base.py``, besid
 it needs retrieval, which needs the passages defined here.
 
 Pure: no ``aqt``/``anki``.
+
+Modules:
+
+- ``fact_sheet``: The facts sheet: what Omnia has, read from the registry, and (when shared) how
+  it is set up.
+- ``guide_source``: The bundled guides (``guidance/``) as passages: one per section, in every
+  language they have.
+- ``manual_links``: Pages of Anki's own manual, as links only: titles, addresses and the words
+  that lead to them.
+- ``passage``: A passage: the piece of a guide the Assistant finds, shows the model and cites.
+- ``sample_source``: The samples' study guides as passages, through the Sample Library's
+  capability (ADR-019).
 """
 
 from __future__ import annotations

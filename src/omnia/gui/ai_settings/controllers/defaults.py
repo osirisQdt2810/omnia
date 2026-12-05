@@ -1,0 +1,149 @@
+"""The AI settings defaults: Omnia's default model per kind, and the Auto-detect voices."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Optional
+
+from omnia.core import anki_compat
+from omnia.core.i18n import t
+from omnia.core.logging import get_logger
+from omnia.gui.ai_settings.context import AiSettingsContext
+
+if TYPE_CHECKING:
+    from omnia.core.config import ConfigRepository
+
+logger = get_logger("ai_settings")
+
+
+class DefaultsController:
+    """The default-model picker, the Auto-detect voice map, and the voice catalog refresh."""
+
+    def __init__(self, ctx: AiSettingsContext) -> None:
+        self._ctx = ctx
+
+    def ops(self) -> dict[str, Callable[..., Any]]:
+        """The ``{op_name: handler}`` map this controller owns."""
+        return {
+            "set_default_model": self.on_set_default_model,
+            "set_auto_voice": self.on_set_auto_voice,
+            "refresh_voices": self.on_refresh_voices,
+        }
+
+    def on_set_default_model(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Set the central default provider+model for a kind.
+
+        text/image → ``[llm]``, sound → ``[tts]``, stt → ``[stt]``. These central defaults are
+        Omnia's default: what every AI feature reaches unless its own pane's Model section
+        names another. Persists to providers.toml and returns the refreshed defaults so the
+        picker reflects the saved state.
+        """
+        kind = str(data.get("kind", "text"))
+        provider = str(data.get("provider", "")).strip()
+        model = str(data.get("model", ""))
+        if not provider:
+            return {"defaults": self.payload(self._ctx.repo)}
+        try:
+            if kind == "sound":
+                self._ctx.repo.set_active_tts(provider, voice=model or None)
+            elif kind == "stt":
+                self._ctx.repo.set_active_stt(provider, model=model or None)
+            elif kind == "image":
+                self._ctx.repo.set_active_llm(provider, image_model=model or None)
+            else:
+                self._ctx.repo.set_active_llm(provider, text_model=model or None)
+        except Exception:  # boundary: a bad write must not crash the dialog
+            logger.exception("ai_settings: failed to set default model")
+            return {
+                "error": t(
+                    "Could not update the default model — see logs.",
+                    "Không cập nhật được model mặc định — xem log.",
+                )
+            }
+        return {"defaults": self.payload(self._ctx.repo)}
+
+    @staticmethod
+    def payload(repo: ConfigRepository) -> dict[str, Any]:
+        """The central default (provider, model) per kind for the Account default picker."""
+        from omnia.core.providers.views.accounts import default_models
+
+        return default_models(
+            repo.llm_settings(), repo.tts_settings(), repo.stt_settings()
+        )
+
+    def on_set_auto_voice(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Set (or clear) one language's global Auto-detect voice; return the refreshed map.
+
+        The ``[tts.auto_voices]`` map is the source of truth for Auto-detect generation: this
+        only writes the ``lang → "provider:voice"`` entry (an empty value clears it) and never
+        validates it against the catalog — a stale mapping surfaces at generation time.
+        """
+        lang = str(data.get("lang", "")).strip()
+        value = str(data.get("value", ""))
+        if not lang:
+            return {"auto_voices": dict(self._ctx.repo.tts_settings().auto_voices)}
+        try:
+            self._ctx.repo.set_auto_voice(lang, value)
+        except Exception:  # boundary: a bad write must not crash the dialog
+            logger.exception("ai_settings: failed to set auto voice")
+            return {
+                "error": t(
+                    "Could not update the Auto-detect voice — see logs.",
+                    "Không cập nhật được giọng tự nhận diện — xem log.",
+                )
+            }
+        return {"auto_voices": dict(self._ctx.repo.tts_settings().auto_voices)}
+
+    def on_refresh_voices(self, _data: dict[str, Any]) -> None:
+        """Refresh the voice catalog off-thread (provider-agnostic), cache it, push the options.
+
+        Calls the generic :func:`omnia.core.providers.tts.refresh_voices` — each provider decides
+        whether it can fetch a live list (only edge_tts does this pass; google_cloud needs auth);
+        no concrete provider is named here. Enriches ONLY the dropdown options (the fetched voices
+        merged over the curated seed); it never touches the saved ``[tts.auto_voices]`` map.
+        Pushed back through ``window.__snVoicesRefreshed`` with the rebuilt ``auto_voice_options``
+        AND the refreshed per-provider ``voices`` map, so the Default/row voice pickers (which read
+        ``CATALOG.voices``) also reflect the fetched voices.
+
+        The cache write happens in ``on_success`` (the Qt main thread) — the collection-backed
+        cache uses ``col.set_config``, which must never be touched from the background worker.
+        """
+
+        def fetch() -> dict[str, Any]:
+            from omnia.core.providers import tts
+            from omnia.core.providers.views.catalog import catalog_payload
+
+            voices = tts.refresh_voices()
+            payload = catalog_payload(voices)
+            return {
+                "voices": voices,  # the raw fetched map, saved on the main thread
+                "options": {
+                    "auto_voice_options": payload["auto_voice_options"],
+                    "voices": payload["voices"],
+                },
+            }
+
+        def on_success(res: dict[str, Any]) -> None:
+            # QueryOp's success callback runs on the Qt main thread, the only safe place to
+            # write the collection-backed voice cache.
+            self._ctx.voice_cache().save(res["voices"])
+            self._push_voices_refreshed(options=res["options"])
+
+        anki_compat.run_in_background(
+            fetch,
+            on_success=on_success,
+            on_failure=lambda exc: self._push_voices_refreshed(
+                error=self._ctx.friendly(
+                    exc, t("Refresh voices failed", "Không làm mới được giọng")
+                )
+            ),
+            label=t("Omnia: refreshing voices…", "Omnia: đang làm mới giọng…"),
+        )
+
+    def _push_voices_refreshed(
+        self, *, options: Optional[dict[str, Any]] = None, error: str = ""
+    ) -> None:
+        """Send the refreshed Auto-detect options to ``window.__snVoicesRefreshed``."""
+        payload: dict[str, Any] = {"error": error} if error else (options or {})
+        self._ctx.eval_js(f"window.__snVoicesRefreshed({json.dumps(payload)});")

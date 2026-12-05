@@ -19,6 +19,7 @@ from omnia.core.assistant.collection import (
     TemplateRow,
 )
 from omnia.core.plugin import FeaturePlugin, FeatureTarget
+from omnia.core.sections import SectionFacility, SectionSetting
 
 LONGMAN = DeckRow(10, "Longman Picture", new=10, learning=3, review=45, cards=1200)
 UNIT = DeckRow(11, "Longman Picture::Unit 1", new=5, learning=1, review=20, cards=300)
@@ -190,12 +191,11 @@ class Plain(FeaturePlugin):
     name = "Plain"
 
 
-class Library(FeaturePlugin):
-    """An always-on feature that speaks only about the note types it installed."""
+class Library(SectionFacility):
+    """An always-on facility that speaks only about the note types it installed."""
 
     id = "library"
     name = "Library"
-    always_on = True
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
         if target.note_type == "Longman Picture":
@@ -203,13 +203,11 @@ class Library(FeaturePlugin):
         return ""
 
 
-class Setting(FeaturePlugin):
+class Setting(SectionSetting):
     """A setting of its category (never a feature acting on a deck)."""
 
     id = "setting"
     name = "Setting"
-    always_on = True
-    settings_section = True
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
         return "should never be asked"

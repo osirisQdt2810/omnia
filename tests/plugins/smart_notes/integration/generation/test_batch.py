@@ -22,6 +22,9 @@ from omnia.plugins.smart_notes.engine import GenerationService
 from omnia.plugins.smart_notes.integration.generation.batch import (
     BatchGenerator,
     BatchSummary,
+    BatchWriteBack,
+)
+from omnia.plugins.smart_notes.integration.generation.batch.write_back import (
     _PreparedNote,
 )
 from tests.conftest import FakeLLMProvider
@@ -222,7 +225,9 @@ def _no_write_backs_leak_between_tests():
     notes a second time. That is a test artefact, not a product one, but it fails loudly and
     confusingly, so it is cut here.
     """
-    from omnia.plugins.smart_notes.integration.generation.batch import _PENDING_WRITES
+    from omnia.plugins.smart_notes.integration.generation.batch.write_back import (
+        _PENDING_WRITES,
+    )
 
     _PENDING_WRITES.clear()
     yield
@@ -249,7 +254,7 @@ def _patch_compat(monkeypatch, fake: _FakeCompat) -> None:
         "reviewing",
         "single_shot",
     ):
-        monkeypatch.setattr(batch.anki_compat, name, getattr(fake, name))
+        monkeypatch.setattr(batch.write_back.anki_compat, name, getattr(fake, name))
 
 
 def _generator(settings: SmartNotesSettings) -> GenerationService:
@@ -257,21 +262,23 @@ def _generator(settings: SmartNotesSettings) -> GenerationService:
 
 
 def _bare_generator() -> BatchGenerator:
-    """A generator with no providers behind it, for tests that drive ``_apply`` directly."""
+    """A generator with no providers behind it, for tests that drive ``BatchWriteBack.apply`` directly."""
     return BatchGenerator(_CannedService(), SmartNotesSettings())
 
 
 def _outcome_of(nid, *, blocked=0, field_failures=0, failed=False, **kw):
-    """A ``_NoteOutcome`` whose verdict is built from counts (fields named B0…, F0…)."""
+    """A ``NoteOutcome`` whose verdict is built from counts (fields named B0…, F0…)."""
     from omnia.plugins.smart_notes.gen_status import GenerationStatus
-    from omnia.plugins.smart_notes.integration.generation.batch import _NoteOutcome
+    from omnia.plugins.smart_notes.integration.generation.batch.live_note import (
+        NoteOutcome,
+    )
 
     status = GenerationStatus(
         failed_fields=tuple(f"F{i}" for i in range(field_failures)),
         blocked_fields=tuple(f"B{i}" for i in range(blocked)),
         broken=failed,
     )
-    return _NoteOutcome(nid, status=status, **kw)
+    return NoteOutcome(nid, status=status, **kw)
 
 
 class _CannedRun:
@@ -291,7 +298,7 @@ class _CannedRun:
 class _CannedService:
     """A GenerationService stand-in: every note resolves at once to one canned triple.
 
-    Lets a test drive the REAL cohort runner (gates, commit, outcome building, `_apply`)
+    Lets a test drive the REAL cohort runner (gates, commit, outcome building, `BatchWriteBack.apply`)
     against an exact ``(results, blocked, failed)`` without standing up providers.
     """
 
@@ -469,7 +476,7 @@ class TestWritingBackDoesNotHogTheMainThread:
             batch as batch_module,
         )
 
-        monkeypatch.setattr(batch_module, "_WRITE_SLICE", slice_size)
+        monkeypatch.setattr(batch_module.write_back, "_WRITE_SLICE", slice_size)
         notes = {
             nid: _FakeNote(nid, "Basic", {"Word": f"w{nid}", "Def": ""})
             for nid in range(1, count + 1)
@@ -549,7 +556,7 @@ class TestWritingBackDoesNotHogTheMainThread:
         import omnia.plugins.smart_notes.integration.generation.batch as batch_module
 
         monkeypatch.setattr(
-            batch_module.anki_compat,
+            batch_module.write_back.anki_compat,
             "update_notes",
             lambda notes, col=None: batches.append(len(notes)),
         )
@@ -573,7 +580,7 @@ class TestWritingBackDoesNotHogTheMainThread:
         def refuse(notes, col=None):
             raise RuntimeError("collection is locked")
 
-        monkeypatch.setattr(batch_module.anki_compat, "update_notes", refuse)
+        monkeypatch.setattr(batch_module.write_back.anki_compat, "update_notes", refuse)
         summaries: list = []
 
         BatchGenerator(_generator(settings), settings).run(
@@ -613,7 +620,7 @@ class TestWritingBackDoesNotHogTheMainThread:
         settings = self._settings()
         gen = BatchGenerator(_generator(settings), settings)
         calls = {"n": 0}
-        real = gen._apply
+        real = gen._writes.apply
 
         def boom(outcomes, summary=None):
             calls["n"] += 1
@@ -621,7 +628,7 @@ class TestWritingBackDoesNotHogTheMainThread:
                 raise RuntimeError("disk on fire")
             return real(outcomes, summary)
 
-        monkeypatch.setattr(gen, "_apply", boom)
+        monkeypatch.setattr(gen._writes, "apply", boom)
         summaries: list = []
 
         gen.run(nids, summaries.append)
@@ -832,18 +839,18 @@ class TestWritingWaitsForTheReviewer:
             batch as batch_module,
         )
 
-        monkeypatch.setattr(batch_module, "_WRITE_SLICE", 2)
+        monkeypatch.setattr(batch_module.write_back, "_WRITE_SLICE", 2)
         fake, nids = self._running(monkeypatch, count=6, reviewing=False)
         settings = self._settings()
         gen = BatchGenerator(_generator(settings), settings)
-        real = gen._apply
+        real = gen._writes.apply
 
         def start_reviewing(outcomes, summary=None):
             result = real(outcomes, summary)
             fake.in_review = True  # they open the reviewer after the first slice lands
             return result
 
-        monkeypatch.setattr(gen, "_apply", start_reviewing)
+        monkeypatch.setattr(gen._writes, "apply", start_reviewing)
 
         gen.run(nids, lambda _s: None, surface=self._surface())
 
@@ -869,7 +876,7 @@ class TestAFailedWriteRollsBackOnlyWhatItCounted:
     def _apply(self, outcomes, *, write_fails: bool):
         """Count these outcomes, with the batched write either landing or raising."""
         gen = _bare_generator()
-        gen._prepare_note = (  # type: ignore[method-assign]
+        gen._writes._prepare_note = (  # type: ignore[method-assign]
             lambda outcome, *, counted_as_processed: _PreparedNote(
                 _FakeNote(outcome.nid, "Basic", {}), counted_as_processed
             )
@@ -883,12 +890,12 @@ class TestAFailedWriteRollsBackOnlyWhatItCounted:
             if write_fails:
                 raise RuntimeError("collection is locked")
 
-        original = batch_module.anki_compat.update_notes
-        batch_module.anki_compat.update_notes = update_notes
+        original = batch_module.write_back.anki_compat.update_notes
+        batch_module.write_back.anki_compat.update_notes = update_notes
         try:
-            return gen._apply(outcomes)
+            return gen._writes.apply(outcomes)
         finally:
-            batch_module.anki_compat.update_notes = original
+            batch_module.write_back.anki_compat.update_notes = original
 
     def _outcomes(self):
         return [
@@ -1059,7 +1066,7 @@ class TestQuittingWhileAWriteIsWaiting:
             batch as batch_module,
         )
 
-        monkeypatch.setattr(batch_module, "_WRITE_SLICE", 2)
+        monkeypatch.setattr(batch_module.write_back, "_WRITE_SLICE", 2)
         notes = {
             nid: _FakeNote(nid, "Basic", {"Word": f"w{nid}", "Def": ""})
             for nid in range(1, count + 1)
@@ -1134,8 +1141,10 @@ class TestQuittingWhileAWriteIsWaiting:
     def test_a_finished_batch_leaves_nothing_registered(self, monkeypatch):
         # Otherwise every completed batch of the session is re-run at close.
         from omnia.plugins.smart_notes.integration.generation.batch import (
-            _PENDING_WRITES,
             flush_pending_writes,
+        )
+        from omnia.plugins.smart_notes.integration.generation.batch.write_back import (
+            _PENDING_WRITES,
         )
 
         fake, nids, _ = self._waiting(monkeypatch)
@@ -1370,13 +1379,13 @@ class TestRegeneratingAFieldDoesNotLeaveTheOldFile:
         )
 
         rule = SmartNotesFieldRule(target_field="Def", kind="tts")
-        outcome = batch_module._NoteOutcome(
+        outcome = batch_module.live_note.NoteOutcome(
             1,
             materialize=batch_module.note_materializer(1),
             results=[(rule, GenerationResult("tts", data=b"same", ext="mp3"))],
         )
         settings = self._settings()
-        BatchGenerator(_generator(settings), settings)._apply([outcome])
+        BatchGenerator(_generator(settings), settings)._writes.apply([outcome])
 
         assert (
             note["Def"] == "[sound:omnia-1-Def.mp3]"
@@ -1409,7 +1418,7 @@ class TestRegeneratingAFieldDoesNotLeaveTheOldFile:
         }
         fake = _FakeCompat(notes)
         _patch_compat(monkeypatch, fake)
-        monkeypatch.setattr(batch_module.anki_compat, "update_notes", refuse)
+        monkeypatch.setattr(batch_module.write_back.anki_compat, "update_notes", refuse)
         settings = self._settings()
 
         BatchGenerator(_generator(settings), settings).run([1], lambda _s: None)
@@ -1426,7 +1435,7 @@ class TestRegeneratingAFieldDoesNotLeaveTheOldFile:
         fake = _FakeCompat(notes)
         _patch_compat(monkeypatch, fake)
         monkeypatch.setattr(
-            batch_module.anki_compat,
+            batch_module.write_back.anki_compat,
             "trash_media_files",
             lambda names, col=None: (_ for _ in ()).throw(OSError("read-only")),
         )
@@ -1449,7 +1458,7 @@ class TestTheProgressThrottle:
     """
 
     def _reporter(self, total: int):
-        from omnia.plugins.smart_notes.integration.generation.batch import (
+        from omnia.plugins.smart_notes.integration.generation.batch.generator import (
             _ProgressReporter,
         )
         from omnia.plugins.smart_notes.integration.generation.progress import (
@@ -1471,8 +1480,10 @@ class TestTheProgressThrottle:
             batch as batch_module,
         )
 
-        monkeypatch.setattr(batch_module.time, "monotonic", lambda: 3.5)
-        monkeypatch.setattr(batch_module, "_PROGRESS_INTERVAL_SECONDS", 3600.0)
+        monkeypatch.setattr(batch_module.generator.time, "monotonic", lambda: 3.5)
+        monkeypatch.setattr(
+            batch_module.generator, "_PROGRESS_INTERVAL_SECONDS", 3600.0
+        )
         reporter, surface = self._reporter(10)
 
         reporter.advance(1)  # the first always publishes
@@ -1488,8 +1499,10 @@ class TestTheProgressThrottle:
             batch as batch_module,
         )
 
-        monkeypatch.setattr(batch_module.time, "monotonic", lambda: 3.5)
-        monkeypatch.setattr(batch_module, "_PROGRESS_INTERVAL_SECONDS", 3600.0)
+        monkeypatch.setattr(batch_module.generator.time, "monotonic", lambda: 3.5)
+        monkeypatch.setattr(
+            batch_module.generator, "_PROGRESS_INTERVAL_SECONDS", 3600.0
+        )
         reporter, surface = self._reporter(3)
         reporter.advance(1)
 
@@ -1512,8 +1525,10 @@ class TestTheProgressThrottle:
             batch as batch_module,
         )
 
-        monkeypatch.setattr(batch_module.time, "monotonic", lambda: 3.5)
-        monkeypatch.setattr(batch_module, "_PROGRESS_INTERVAL_SECONDS", 3600.0)
+        monkeypatch.setattr(batch_module.generator.time, "monotonic", lambda: 3.5)
+        monkeypatch.setattr(
+            batch_module.generator, "_PROGRESS_INTERVAL_SECONDS", 3600.0
+        )
         reporter, surface = self._reporter(10)
 
         reporter.advance(1)
@@ -1633,7 +1648,9 @@ class TestTheBatchReportsToWhicheverSurfaceItWasGiven:
 
         seen: list = []
         monkeypatch.setattr(
-            batch_module, "ModalDialog", lambda: seen.append(1) or ModalDialog()
+            batch_module.generator,
+            "ModalDialog",
+            lambda: seen.append(1) or ModalDialog(),
         )
         notes = {1: _FakeNote(1, "Basic", {"Word": "cat", "Def": ""})}
         _patch_compat(monkeypatch, _FakeCompat(notes))
@@ -1749,8 +1766,8 @@ class TestEmptyNoteTracking:
         of what is being counted.
         """
         gen = _bare_generator()
-        gen._persist = lambda prepared, summary: None  # type: ignore[method-assign]
-        return gen._apply(outcomes)
+        gen._writes._persist = lambda prepared, summary: None  # type: ignore[method-assign]
+        return gen._writes.apply(outcomes)
 
     def test_a_note_with_no_results_is_recorded(self):
         summary = self._apply([self._outcome(11, blocked=2)])
@@ -1758,7 +1775,7 @@ class TestEmptyNoteTracking:
 
     def test_a_note_that_generated_something_is_not_recorded(self, monkeypatch):
         monkeypatch.setattr(
-            BatchGenerator,
+            BatchWriteBack,
             "_prepare_note",
             lambda self, o, **kw: _PreparedNote(_FakeNote(o.nid, "Basic", {}), True),
         )
@@ -1798,8 +1815,8 @@ class TestErroredNotesAreKeptForRetry:
         of what is being counted.
         """
         gen = _bare_generator()
-        gen._persist = lambda prepared, summary: None  # type: ignore[method-assign]
-        return gen._apply(outcomes)
+        gen._writes._persist = lambda prepared, summary: None  # type: ignore[method-assign]
+        return gen._writes.apply(outcomes)
 
     def test_an_all_errored_note_is_kept_not_discarded(self):
         summary = self._apply([self._outcome(21, field_failures=2)])
@@ -1829,7 +1846,7 @@ class TestErroredNotesAreKeptForRetry:
 
     def test_a_clean_run_says_nothing_about_retries(self, monkeypatch):
         monkeypatch.setattr(
-            BatchGenerator,
+            BatchWriteBack,
             "_prepare_note",
             lambda self, o, **kw: _PreparedNote(_FakeNote(o.nid, "Basic", {}), True),
         )
@@ -1856,8 +1873,8 @@ class TestToolChainCounters:
         of what is being counted.
         """
         gen = _bare_generator()
-        gen._persist = lambda prepared, summary: None  # type: ignore[method-assign]
-        return gen._apply(outcomes)
+        gen._writes._persist = lambda prepared, summary: None  # type: ignore[method-assign]
+        return gen._writes.apply(outcomes)
 
     def _outcome(self, nid, **kw):
         return _outcome_of(nid, **kw)
@@ -1880,13 +1897,15 @@ class TestToolChainCounters:
 
     def _generate_one(self, results, failed):
         """Run one note through the real cohort runner against a canned per-field outcome."""
-        from omnia.plugins.smart_notes.integration.generation.batch import _NotePlan
+        from omnia.plugins.smart_notes.integration.generation.batch.live_note import (
+            NotePlan,
+        )
 
         gen = BatchGenerator(
             _CannedService(results, failed=failed), SmartNotesSettings()
         )
         outcomes = gen._run_cohort(
-            [_NotePlan(1, _note_type_config(), {})], force_overwrite=False
+            [NotePlan(1, _note_type_config(), {})], force_overwrite=False
         )
         return outcomes[0]
 
@@ -1992,7 +2011,7 @@ class TestToolChainCounters:
 
     def test_a_later_tool_producing_counts_as_a_fallback(self, monkeypatch):
         monkeypatch.setattr(
-            BatchGenerator,
+            BatchWriteBack,
             "_prepare_note",
             lambda self, o, **kw: _PreparedNote(_FakeNote(o.nid, "Basic", {}), True),
         )
@@ -2008,7 +2027,7 @@ class TestToolChainCounters:
 
     def test_the_first_tool_producing_is_not_a_fallback(self, monkeypatch):
         monkeypatch.setattr(
-            BatchGenerator,
+            BatchWriteBack,
             "_prepare_note",
             lambda self, o, **kw: _PreparedNote(_FakeNote(o.nid, "Basic", {}), True),
         )
@@ -2023,7 +2042,7 @@ class TestToolChainCounters:
     def test_an_unstamped_result_never_counts(self, monkeypatch):
         # Nothing in the legacy path stamps a tool; the counter must stay silent, not guess.
         monkeypatch.setattr(
-            BatchGenerator,
+            BatchWriteBack,
             "_prepare_note",
             lambda self, o, **kw: _PreparedNote(_FakeNote(o.nid, "Basic", {}), True),
         )
@@ -2112,7 +2131,7 @@ class TestNoteMaterializer:
         service = _CannedService()
         settings = SmartNotesSettings(note_types=[])
         generator = BatchGenerator(service, settings)
-        plan = batch_module._NotePlan(
+        plan = batch_module.live_note.NotePlan(
             nid=7,
             config=SmartNotesNoteTypeConfig(note_type="T", base_field="Front"),
             fields={"Front": "x"},
@@ -2152,11 +2171,11 @@ class TestNoteMaterializer:
         result = GenerationResult("tts", data=b"aa", ext="mp3")
         during_generation = materialize_once(rule, result)  # what the chain saw
 
-        outcome = batch_module._NoteOutcome(
+        outcome = batch_module.live_note.NoteOutcome(
             7, materialize=materialize_once, results=[(rule, result)]
         )
         settings = SmartNotesSettings(note_types=[])
-        BatchGenerator(object(), settings)._prepare_note(
+        BatchGenerator(object(), settings)._writes._prepare_note(
             outcome, counted_as_processed=True
         )
 
@@ -2175,7 +2194,7 @@ class TestNoteMaterializer:
         this change set out to remove, one layer down.
         """
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
-        from omnia.plugins.smart_notes.integration.generation.batch import (
+        from omnia.plugins.smart_notes.integration.generation.batch.live_note import (
             _unmaterialized,
         )
 
@@ -2190,7 +2209,7 @@ class TestNoteMaterializer:
         import pytest as _pytest
 
         from omnia.plugins.smart_notes.engine.generators import GenerationResult
-        from omnia.plugins.smart_notes.integration.generation.batch import (
+        from omnia.plugins.smart_notes.integration.generation.batch.live_note import (
             _unmaterialized,
         )
 
@@ -2210,7 +2229,7 @@ class TestGenerationStatusTags:
         settings = SmartNotesSettings(note_types=[_note_type_config()], **settings_kw)
         gen = BatchGenerator(_CannedService(results, blocked, failed), settings)
         plans, _skipped = gen._build_plans([note.id for note in notes])
-        gen._apply(gen._run_cohort(plans, force_overwrite=False))
+        gen._writes.apply(gen._run_cohort(plans, force_overwrite=False))
         return fake
 
     def _note(self, nid, tags=(), **fields):
@@ -2352,7 +2371,7 @@ class TestGenerationStatusOnTheEdges:
 
         gen = BatchGenerator(_Unplannable(), self._settings())
         plans, _ = gen._build_plans([1])
-        summary = gen._apply(gen._run_cohort(plans, force_overwrite=False))
+        summary = gen._writes.apply(gen._run_cohort(plans, force_overwrite=False))
 
         assert summary.failed == 1
         assert sorted(note.tags) == ["omnia::gen::blocked", "omnia::gen::failed"]
@@ -2381,7 +2400,7 @@ class TestGenerationStatusOnTheEdges:
 
         gen = BatchGenerator(_CannedService(results), self._settings())
         plans, _ = gen._build_plans([2])
-        summary = gen._apply(gen._run_cohort(plans, force_overwrite=False))
+        summary = gen._writes.apply(gen._run_cohort(plans, force_overwrite=False))
 
         assert summary.processed == 1
         assert fake.updated == [2]
@@ -2400,16 +2419,16 @@ class TestGenerationStatusOnTheEdges:
         notes = {3: self._note(3), 4: self._note(4)}
         fake = _FakeCompat(notes)
         _patch_compat(monkeypatch, fake)
-        monkeypatch.setattr(batch_module.anki_compat, "update_notes", refuse)
+        monkeypatch.setattr(batch_module.write_back.anki_compat, "update_notes", refuse)
         gen = _bare_generator()
         monkeypatch.setattr(
-            gen,
+            gen._writes,
             "_prepare_note",
             lambda outcome, *, counted_as_processed: _PreparedNote(
                 notes[outcome.nid], counted_as_processed
             ),
         )
 
-        summary = gen._apply([status_only, with_content])
+        summary = gen._writes.apply([status_only, with_content])
 
         assert (summary.processed, summary.failed, summary.blocked) == (0, 1, 1)

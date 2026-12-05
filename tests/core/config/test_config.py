@@ -17,20 +17,21 @@ from pydantic import ValidationError
 import omnia.plugins  # noqa: F401 — registers plugins so feature_settings resolves config_model
 from omnia.core.config import ConfigLoader, ConfigRepository
 from omnia.core.config.models import OmniaConfig
+from omnia.core.config.repository import SecretResolver
 from omnia.core.config.storage.loader import deep_merge
-from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
 
 @pytest.fixture
 def default_on(monkeypatch) -> str:
     """A registered plugin that is on until switched off (no shipped plugin is, today)."""
     from omnia.core.plugin import FeaturePlugin
-    from omnia.core.registry import FEATURE_REGISTRY
+    from omnia.core.registry import COMPONENT_REGISTRY
 
     class _DefaultOn(FeaturePlugin):
         enabled_by_default = True
 
-    monkeypatch.setitem(FEATURE_REGISTRY, "default_on", _DefaultOn)
+    monkeypatch.setitem(COMPONENT_REGISTRY, "default_on", _DefaultOn)
     return "default_on"
 
 
@@ -131,7 +132,7 @@ class TestConfigRepository:
 
     def test_feature_settings_returns_typed_model_from_namespace(self, config_dir):
         # The plugin's OWN config_model parses its raw [plugin] namespace from the merged dict.
-        from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
         tmp_cfg = config_dir
         repo = ConfigRepository(ConfigLoader(tmp_cfg))
@@ -204,27 +205,26 @@ class TestRawSection:
 
 
 class TestASettingThatReplacedASwitch:
-    """``FeaturePlugin.switch_setting``: until it is stored, it reads the old ``enabled`` flag."""
+    """``SectionSetting.switch_setting``: until it is stored, it reads the old ``enabled`` flag."""
 
     @pytest.fixture(autouse=True)
     def former_card(self):
         from omnia.core import registry
         from omnia.core.config.base import PersistedModel
-        from omnia.core.plugin import FeaturePlugin
+        from omnia.core.sections import SectionSetting
 
         class _Settings(PersistedModel):
             visible: bool = True
             corner: str = "top"
 
-        class _FormerCard(FeaturePlugin):
-            always_on = True
+        class _FormerCard(SectionSetting):
             switch_setting = "visible"
             config_model = _Settings
 
-        registry.FEATURE_REGISTRY["former_card"] = _FormerCard
+        registry.COMPONENT_REGISTRY["former_card"] = _FormerCard
         _FormerCard.id = "former_card"
         yield
-        registry.FEATURE_REGISTRY.pop("former_card", None)
+        registry.COMPONENT_REGISTRY.pop("former_card", None)
 
     @staticmethod
     def _repo(config_dir, omnia: str = "", features: str = "") -> ConfigRepository:
@@ -440,13 +440,13 @@ class TestSecretsOutOfConfig:
         repo, _tmp_cfg = self._repo(config_dir, tmp_path)
         repo.set_provider_fields("llm", "gemini", [("api_key", "secret", "AIza-XYZ")])
         seen_while_resolving: list = []
-        resolve = ConfigRepository._resolve_secrets
+        resolve = SecretResolver.resolve_secrets
 
         def spy(self, config):
-            seen_while_resolving.append(self.config.llm.gemini.api_key)
+            seen_while_resolving.append(repo.config.llm.gemini.api_key)
             resolve(self, config)
 
-        monkeypatch.setattr(ConfigRepository, "_resolve_secrets", spy)
+        monkeypatch.setattr(SecretResolver, "resolve_secrets", spy)
 
         repo.update_section("stt", {"provider": "openai"})
 

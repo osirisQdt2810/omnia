@@ -1,5 +1,5 @@
 # Omnia — pluginized Anki add-on. Tooling config only (the add-on is not pip-packaged;
-# it ships as a folder / .ankiaddon built by scripts/build_addon.py).
+# it ships as a folder / .ankiaddon built by scripts/packaging/build_addon.py).
 
 # Both tools target the OLDEST Python this add-on has to run on, not the newest it is developed
 # on. Anki 25.09+/26.x bundles CPython 3.13, but the minimum supported is 3.10 and the add-on has

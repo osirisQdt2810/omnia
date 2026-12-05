@@ -36,11 +36,11 @@ from typing import Any
 _REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_REPO / "src"))
 sys.path.append(str(_REPO / "vendor" / "universal"))
-sys.path.insert(0, str(_REPO / "scripts"))
+sys.path.insert(0, str(_REPO))  # the repo root: ``scripts`` is a package
 
-from common import enable_utf8_output  # noqa: E402
+from scripts.console import Utf8Console  # noqa: E402
 
-enable_utf8_output()
+Utf8Console.enable()
 
 import aqt  # noqa: E402
 from anki.collection import Collection  # noqa: E402
@@ -61,12 +61,12 @@ from omnia.plugins.smart_notes.engine.tools.user.loader import (  # noqa: E402
 from omnia.plugins.smart_notes.engine.tools.user.store import (  # noqa: E402
     UserToolStore,
 )
-from omnia.plugins.smart_notes.transfer.bundle import parse_bundle  # noqa: E402
-from omnia.plugins.smart_notes.transfer.collection import (  # noqa: E402
+from omnia.plugins.smart_notes.transfer import (  # noqa: E402
     SMART_NOTES_KEY,
-    apply_bundle,
-    plan_import,
+    BundleImporter,
+    ImportPlanner,
 )
+from omnia.plugins.smart_notes.transfer.bundle import parse_bundle  # noqa: E402
 
 SOURCE = "OmniaTransferSource"
 TARGET = "OmniaTransferTarget"
@@ -490,11 +490,11 @@ def _remap(col: Any, bundle_path: Path, workdir: Path) -> str:
     """Import onto the DIFFERENTLY-named note type and check all six rewrites."""
     bundle = parse_bundle(bundle_path.read_text(encoding="utf-8"))
     renames = dict(zip(SOURCE_FIELDS, TARGET_FIELDS, strict=True))
-    plan = plan_import(
-        col, bundle, mode="overwrite", target_name=TARGET, renames=renames
+    plan = ImportPlanner(col).plan(
+        bundle, mode="overwrite", target_name=TARGET, renames=renames
     )
-    apply_bundle(
-        col, bundle, plan, tool_loader=UserToolLoader(UserToolStore(workdir / "tools"))
+    BundleImporter(col).apply(
+        bundle, plan, tool_loader=UserToolLoader(UserToolStore(workdir / "tools"))
     )
 
     entry = config_entry(col, TARGET)
@@ -530,7 +530,7 @@ def _remap(col: Any, bundle_path: Path, workdir: Path) -> str:
 def _preview_warns(page: Page) -> str:
     """The plan's warnings must be on screen while the user can still press Cancel.
 
-    ``plan_import`` computes "this note type already has a configuration; the fields you map
+    ``ImportPlanner.plan`` computes "this note type already has a configuration; the fields you map
     have their rules replaced" — which is only useful before the write. The page asks for it
     through ``preview_import``, the same call the apply makes, so what is shown here is what
     will happen rather than a second description of it that can drift.

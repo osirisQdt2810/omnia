@@ -14,12 +14,12 @@ from typing import TYPE_CHECKING, Any, Optional, TypeVar, cast
 
 from pydantic import BaseModel
 
-from omnia.core.ai_presets import AIChoice, AIPreset
 from omnia.core.i18n import Text
 from omnia.core.providers.endpoints.waking import RuntimeWakingLLMProvider
 from omnia.core.providers.endpoints.waking_stt import RuntimeWakingSTTProvider
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.llm import LLMProvider, create_llm_provider
+from omnia.core.providers.presets import AIChoice, AIPreset
 from omnia.core.providers.stt import STTProvider, create_stt_provider
 from omnia.core.providers.tts import TTSProvider, create_tts_provider
 from omnia.core.providers.tts import speed as tts_speed_module

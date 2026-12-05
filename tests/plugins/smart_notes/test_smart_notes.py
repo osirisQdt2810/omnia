@@ -19,11 +19,10 @@ from omnia.core.providers import ProviderError, ProviderHub
 from omnia.plugins.smart_notes.authoring import (
     AutoSmartDep,
     AutoSmartField,
+    AutoSmartPrompt,
     PromptAuthor,
     apply_auto_smart,
-    build_auto_smart_prompt,
     candidate_fields,
-    parse_auto_smart_response,
 )
 from omnia.plugins.smart_notes.config import (
     FieldDep,
@@ -1396,7 +1395,7 @@ class TestPerFieldOverrides:
 
 class TestAutoSmartPromptBuild:
     def test_prompt_carries_persona_base_field_and_targets(self):
-        prompt = build_auto_smart_prompt("Basic", "Word", ["Meaning", "Audio"])
+        prompt = AutoSmartPrompt().message("Basic", "Word", ["Meaning", "Audio"])
         assert "senior language master" in prompt
         assert "{{Word}}" in prompt
         assert "Meaning" in prompt and "Audio" in prompt
@@ -1404,14 +1403,14 @@ class TestAutoSmartPromptBuild:
         assert "JSON" in prompt
 
     def test_prompt_asks_for_depends_on(self):
-        prompt = build_auto_smart_prompt("Basic", "Word", ["Meaning"])
+        prompt = AutoSmartPrompt().message("Basic", "Word", ["Meaning"])
         assert "depends_on" in prompt
         assert "hard" in prompt and "soft" in prompt
         # No existing edges → no KEEP-these block is emitted.
         assert "ALREADY" not in prompt
 
     def test_prompt_serializes_an_existing_edge_when_graph_non_empty(self):
-        prompt = build_auto_smart_prompt(
+        prompt = AutoSmartPrompt().message(
             "Basic",
             "Word",
             ["Meaning", "Audio"],
@@ -1425,7 +1424,7 @@ class TestAutoSmartPromptBuild:
 class TestAutoSmartParse:
     def test_parses_a_clean_json_object(self):
         raw = '{"Meaning": {"type": "text", "prompt": "Define {{Word}}"}}'
-        out = parse_auto_smart_response(raw)
+        out = AutoSmartPrompt().parse(raw)
         assert out == {"Meaning": AutoSmartField(type="text", prompt="Define {{Word}}")}
 
     def test_tolerates_code_fences_and_prose(self):
@@ -1433,35 +1432,35 @@ class TestAutoSmartParse:
             "Sure! Here you go:\n```json\n"
             '{"Audio": {"type": "tts", "prompt": "{{Word}}"}}\n```\nHope that helps.'
         )
-        out = parse_auto_smart_response(raw)
+        out = AutoSmartPrompt().parse(raw)
         assert out["Audio"] == AutoSmartField(type="tts", prompt="{{Word}}")
 
     def test_invalid_type_falls_back_to_text(self):
-        out = parse_auto_smart_response('{"X": {"type": "video", "prompt": "p"}}')
+        out = AutoSmartPrompt().parse('{"X": {"type": "video", "prompt": "p"}}')
         assert out["X"].type == "text"
 
     def test_missing_prompt_defaults_to_empty(self):
-        out = parse_auto_smart_response('{"X": {"type": "text"}}')
+        out = AutoSmartPrompt().parse('{"X": {"type": "text"}}')
         assert out["X"].prompt == ""
 
     def test_non_object_value_is_ignored(self):
-        out = parse_auto_smart_response('{"X": "nope", "Y": {"type": "text"}}')
+        out = AutoSmartPrompt().parse('{"X": "nope", "Y": {"type": "text"}}')
         assert "X" not in out and "Y" in out
 
     def test_no_json_raises(self):
         with pytest.raises(ProviderError):
-            parse_auto_smart_response("I cannot help with that.")
+            AutoSmartPrompt().parse("I cannot help with that.")
 
     def test_malformed_json_raises(self):
         with pytest.raises(ProviderError):
-            parse_auto_smart_response("{not valid json}")
+            AutoSmartPrompt().parse("{not valid json}")
 
     def test_reads_depends_on_with_kind_default_hard(self):
         raw = (
             '{"Example": {"type": "text", "prompt": "p", '
             '"depends_on": [{"field": "Meaning"}, {"field": "IPA", "kind": "soft"}]}}'
         )
-        out = parse_auto_smart_response(raw)
+        out = AutoSmartPrompt().parse(raw)
         assert out["Example"].depends_on == (
             AutoSmartDep(field="Meaning", kind="hard"),
             AutoSmartDep(field="IPA", kind="soft"),
@@ -1469,23 +1468,23 @@ class TestAutoSmartParse:
 
     def test_unknown_kind_becomes_hard(self):
         raw = '{"X": {"type": "text", "depends_on": [{"field": "Y", "kind": "weird"}]}}'
-        out = parse_auto_smart_response(raw)
+        out = AutoSmartPrompt().parse(raw)
         assert out["X"].depends_on == (AutoSmartDep(field="Y", kind="hard"),)
 
     def test_entry_without_field_is_dropped(self):
         raw = (
             '{"X": {"type": "text", "depends_on": [{"kind": "hard"}, {"field": "Y"}]}}'
         )
-        out = parse_auto_smart_response(raw)
+        out = AutoSmartPrompt().parse(raw)
         assert out["X"].depends_on == (AutoSmartDep(field="Y", kind="hard"),)
 
     def test_self_reference_is_ignored(self):
         raw = '{"X": {"type": "text", "depends_on": [{"field": "x"}, {"field": "Y"}]}}'
-        out = parse_auto_smart_response(raw)
+        out = AutoSmartPrompt().parse(raw)
         assert out["X"].depends_on == (AutoSmartDep(field="Y", kind="hard"),)
 
     def test_absent_depends_on_is_empty_tuple(self):
-        out = parse_auto_smart_response('{"X": {"type": "text", "prompt": "p"}}')
+        out = AutoSmartPrompt().parse('{"X": {"type": "text", "prompt": "p"}}')
         assert out["X"].depends_on == ()
 
 

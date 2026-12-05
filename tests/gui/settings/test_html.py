@@ -8,7 +8,7 @@ import shutil
 
 import pytest
 
-from omnia.core.plugin import Band, Bands, ConfigField
+from omnia.core.config.fields import Band, Bands, ConfigField
 from omnia.gui.settings.categories import FEATURE_STYLES
 from omnia.gui.settings.html import build_settings_html
 from omnia.gui.settings.page import SampleModel
@@ -229,9 +229,9 @@ class TestEveryPluginTooltipIsStructured:
     @pytest.fixture(scope="class")
     def plugins(self) -> list:
         import omnia.plugins  # noqa: F401 - the import is what runs every @register
-        from omnia.core.registry import FEATURE_REGISTRY
+        from omnia.core.registry import registered_features
 
-        return [cls() for cls in FEATURE_REGISTRY.values()]
+        return [cls() for cls in registered_features().values()]
 
     def test_every_plugin_has_a_tooltip(self, plugins):
         missing = [plugin.id for plugin in plugins if not plugin.tooltip.strip()]
@@ -493,7 +493,7 @@ class TestTheDialogAnswersThePage:
     def test_the_js_renders_every_control_the_payload_can_ask_for(self):
         # Python decides which control a field gets; a name it can produce and this page cannot
         # draw is a settings row that silently is not there.
-        from omnia.gui.settings.config_panel import CONTROLS
+        from omnia.gui.settings.form.config_panel import CONTROLS
 
         js = _page_js(build_settings_html(_groups(), dark=False))
         for control in CONTROLS:
@@ -546,10 +546,10 @@ class TestTheGradingCategory:
     def test_it_lists_only_its_features_never_its_settings(self):
         import omnia.plugins  # noqa: F401  (runs every @register)
         from omnia.core.manager import group_plugins
-        from omnia.core.registry import get_registered
+        from omnia.core.registry import registered_features
         from omnia.gui.settings.categories import category_order
 
-        plugins = [cls() for cls in get_registered().values()]
+        plugins = [cls() for cls in registered_features().values()]
         grouped = group_plugins(plugins, order=category_order())
         html = build_settings_html(
             [(name, [feature(p.id) for p in members]) for name, members in grouped],
@@ -558,7 +558,7 @@ class TestTheGradingCategory:
         panes = set(
             re.findall(r'<section class="omnia-pane[^"]*" data-pane="([^"]+)"', html)
         )
-        real = {p.id for p in plugins if p.group == "Grading" and not p.always_on}
+        real = {p.id for p in plugins if p.group == "Grading"}
 
         assert "grading_status" not in panes and "display_interval" not in panes
         assert real and real <= panes
@@ -585,9 +585,9 @@ class TestEachSampleIsAPane:
     def test_the_grid_has_no_samples_feature_left(self):
         import omnia.plugins  # noqa: F401 - registers every plugin
         from omnia.core.manager import group_plugins
-        from omnia.core.registry import FEATURE_REGISTRY
+        from omnia.core.registry import registered_features
 
-        groups = group_plugins([cls() for cls in FEATURE_REGISTRY.values()])
+        groups = group_plugins([cls() for cls in registered_features().values()])
         assert "Samples & study" not in [name for name, _ in groups]
 
     def test_its_pane_has_its_guide_its_summary_and_a_body_drawn_when_it_opens(self):
@@ -808,7 +808,7 @@ class TestBandsPayload:
     """Python decides whether a declared track can be drawn, and what it carries."""
 
     def _payloads(self, fields, values=None):
-        from omnia.gui.settings.config_panel import _field_payloads
+        from omnia.gui.settings.form.config_panel import _field_payloads
 
         return _field_payloads(fields, values or {})
 
@@ -919,8 +919,8 @@ _LIVE = {"again_threshold": 0.4, "threshold": 0.9, "high_threshold": 1.0}
 
 def _typed_accuracy_rows(values):
     from omnia.core.config.schema import schema_from_model
-    from omnia.gui.settings.config_panel import _field_payloads
-    from omnia.plugins.typed_accuracy.config import TypedAccuracySettings
+    from omnia.gui.settings.form.config_panel import _field_payloads
+    from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
     return _field_payloads(schema_from_model(TypedAccuracySettings), values)
 

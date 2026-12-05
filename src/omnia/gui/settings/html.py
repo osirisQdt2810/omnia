@@ -31,7 +31,7 @@ from collections.abc import Mapping, Sequence
 from typing import Optional
 
 from omnia.core import i18n
-from omnia.core.plugin import ConfigField
+from omnia.core.config.fields import ConfigField
 from omnia.gui.assets import (
     model_source,
     read_asset,
@@ -43,6 +43,7 @@ from omnia.gui.assets import (
 )
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.settings.categories import category_order
+from omnia.gui.settings.form.previews import Previews
 from omnia.gui.settings.page import (
     OMNIA_PANES,
     SAMPLE_FEATURES_PANE,
@@ -56,7 +57,6 @@ from omnia.gui.settings.page import (
     Sidebar,
     category_models,
 )
-from omnia.gui.settings.previews import Previews
 
 #: The settings FORM's script: the controls and the rows they sit in, drawn from a feature's
 #: declared fields, the saving of a form as it changes (with its toast and Undo), and the live

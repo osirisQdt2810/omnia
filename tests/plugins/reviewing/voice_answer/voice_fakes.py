@@ -1,0 +1,312 @@
+"""Fakes for Voice Answer's collaborators: the reviewer bridge, the recorder, a provider, and
+hands-free's listener, audio gate and live microphone."""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from omnia.core.providers.stt import Transcript
+from omnia.core.providers.stt.base import DetailedTranscript
+from omnia.plugins.reviewing.voice_answer.domain.answer_source import CardView
+
+
+class FakeNote:
+    def __init__(self, fields: dict[str, str]) -> None:
+        self._fields = fields
+
+    def items(self):
+        return list(self._fields.items())
+
+
+class FakeCard:
+    def __init__(
+        self,
+        cid: int = 7,
+        fields: Optional[dict[str, str]] = None,
+        *,
+        front: str = "",
+        back: str = "",
+        ord: int = 0,
+    ) -> None:
+        self.id = cid
+        self.ord = ord
+        self.front = front
+        self.back = back
+        self._note = FakeNote(
+            fields
+            if fields is not None
+            else {
+                "Front": "Why train staff?",
+                "Back": "Training pays off in the long run.",
+                "KeyPhrases": "pay off || in the long run",
+            }
+        )
+
+    def note(self):
+        return self._note
+
+
+class FakeBridge:
+    """Records every reviewer effect; background work runs inline unless ``defer`` is set."""
+
+    def __init__(self, card: Any = None, *, side: str = "question", box=False) -> None:
+        self.card = card if card is not None else FakeCard()
+        self.side_value = side
+        self.box = box
+        self.evals: list[str] = []
+        self.tooltips: list[str] = []
+        self.answers_shown = 0
+        self.labels: list[Optional[str]] = []
+        self.timers: list[tuple[int, Any]] = []
+        self.defer = False
+        self.deferred: list[tuple[Any, Any, Any]] = []
+        self.holds: list[int] = []
+        self.note_type_name = "Interview"
+        self.expected_typed = ""
+
+    # --- the ReviewerBridge surface ---
+    def current_card(self):
+        return self.card
+
+    def side(self):
+        return self.side_value
+
+    def eval(self, js: str) -> None:
+        self.evals.append(js)
+
+    def show_answer(self) -> None:
+        self.answers_shown += 1
+        self.side_value = "answer"
+
+    def tooltip(self, text: str, period_ms=None) -> None:
+        self.tooltips.append(text)
+
+    def run_in_background(self, op, on_success, on_failure, label=None) -> None:
+        self.labels.append(label)
+        if self.defer:
+            self.deferred.append((op, on_success, on_failure))
+            return
+        _run(op, on_success, on_failure)
+
+    def single_shot(self, milliseconds: int, callback) -> None:
+        self.timers.append((milliseconds, callback))
+
+    def run_on_main(self, callback) -> None:
+        callback()
+
+    def hold_auto_flip(self, card_id: int) -> None:
+        self.holds.append(card_id)
+
+    def has_typing_box(self, card) -> bool:
+        return self.box
+
+    def typed_answer(self, card) -> str:
+        return self.expected_typed
+
+    def note_type(self, card) -> str:
+        return self.note_type_name
+
+    def note_fields(self, card) -> dict[str, str]:
+        return dict(card.note().items())
+
+    def card_view(self, card) -> CardView:
+        return CardView(
+            note_type=self.note_type(card),
+            front=card.front,
+            back=card.back,
+            fields=self.note_fields(card),
+            ordinal=card.ord,
+        )
+
+    def question_text(self, card) -> str:
+        return "Why train staff?"
+
+    # --- helpers for tests ---
+    def run_deferred(self) -> None:
+        pending, self.deferred = self.deferred, []
+        for op, on_success, on_failure in pending:
+            _run(op, on_success, on_failure)
+
+    def fire_timers(self, milliseconds: int) -> None:
+        for ms, callback in list(self.timers):
+            if ms == milliseconds:
+                callback()
+
+    def fire_all_timers(self) -> None:
+        """Every timer set so far, in the order it was set (later ones wait for a next call)."""
+        pending, self.timers = self.timers, []
+        for _ms, callback in pending:
+            callback()
+
+
+def _run(op, on_success, on_failure) -> None:
+    try:
+        result = op()
+    except Exception as exc:
+        on_failure(exc)
+        return
+    on_success(result)
+
+
+class FakeRecorder:
+    """``stop`` answers at once with ``audio``/``error`` unless ``hold`` keeps the callback."""
+
+    def __init__(self, audio: bytes = b"RIFF-audio", error: str = "") -> None:
+        self.audio = audio
+        self.error = error
+        self.recording = False
+        self.fail_start: Optional[Exception] = None
+        self.hold = False
+        self.held: list[Any] = []
+        self.starts = 0
+        self.stops = 0
+
+    def start(self) -> None:
+        if self.fail_start is not None:
+            raise self.fail_start
+        self.starts += 1
+        self.recording = True
+
+    def stop(self, on_done) -> None:
+        self.stops += 1
+        self.recording = False
+        if self.hold:
+            self.held.append(on_done)
+        else:
+            on_done(self.audio, self.error)
+
+
+class FakeSTT:
+    name = "faster_whisper"
+    model = "small.en"
+
+    def __init__(
+        self,
+        text: str = "It will pay off.",
+        *,
+        pending: str = "",
+        error=None,
+        language: str = "",
+    ) -> None:
+        self.text = text
+        self.detected = language
+        self.pending = pending
+        self.error = error
+        self.calls: list[tuple[bytes, dict]] = []
+
+    def pending_download(self) -> str:
+        return self.pending
+
+    def transcribe(self, audio: bytes, *, mime="audio/wav", language=""):
+        self.calls.append((audio, {"mime": mime, "language": language}))
+        if self.error is not None:
+            raise self.error
+        return Transcript(self.text, 0.9, language or self.detected)
+
+
+class FakeListener:
+    """The turn listener: ``emit`` plays what the detector would post on the main thread."""
+
+    def __init__(self) -> None:
+        self.starts = 0
+        self.stops = 0
+        self.listening = False
+        self.heard_ms = 0
+        self.fail_start: Optional[Exception] = None
+        self.endpointing: Any = None
+        self._on_event: Any = None
+        self._on_error: Any = None
+
+    def start(self, endpointing, on_event, on_error) -> None:
+        if self.fail_start is not None:
+            raise self.fail_start
+        self.starts += 1
+        self.listening = True
+        self.endpointing = endpointing
+        self._on_event, self._on_error = on_event, on_error
+
+    def stop(self) -> None:
+        if self.listening:
+            self.stops += 1
+        self.listening = False
+
+    def emit(self, kind: str, at_ms: int = 0, reason: str = "") -> None:
+        from omnia.core.speech_input.turn_detector import TurnEvent
+
+        self.heard_ms = max(self.heard_ms, at_ms)
+        self._on_event(TurnEvent(kind, at_ms, reason))
+
+    def fail(self, error: Exception) -> None:
+        self._on_error(error)
+
+
+class FakeGate:
+    """The question-audio gate: a test says when the card's own audio starts and ends."""
+
+    def __init__(self, *, quiet: bool = True) -> None:
+        self.quiet = quiet
+        self._on_quiet: Any = None
+        self._on_busy: Any = None
+
+    def subscribe(self, on_quiet, on_busy) -> None:
+        self._on_quiet, self._on_busy = on_quiet, on_busy
+
+    def audio_starts(self) -> None:
+        self.quiet = False
+        self._on_busy()
+
+    def audio_ends(self) -> None:
+        self.quiet = True
+        self._on_quiet()
+
+
+class FakeLiveInput:
+    """The live microphone: ``send`` delivers a chunk as Qt's ``readyRead`` would."""
+
+    def __init__(self, pcm: Any = None) -> None:
+        from omnia.core.audio.pcm_format import PcmFormat
+
+        self.pcm = pcm or PcmFormat(16000, 1)
+        self.active = False
+        self.starts = 0
+        self.stops = 0
+        self.fail_start: Optional[Exception] = None
+        self._on_chunk: Any = None
+
+    def start(self, on_chunk):
+        if self.fail_start is not None:
+            raise self.fail_start
+        self.starts += 1
+        self.active = True
+        self._on_chunk = on_chunk
+        return self.pcm
+
+    def stop(self) -> None:
+        if self.active:
+            self.stops += 1
+        self.active = False
+
+    def send(self, chunk: bytes) -> None:
+        self._on_chunk(chunk)
+
+
+class FakeVoiceInput:
+    """The voice input seam: ``expect`` a kind for card 7, and see what was published."""
+
+    def __init__(self) -> None:
+        self.published: list[tuple[int, str, str]] = []
+        self._expected: dict[int, Any] = {}
+
+    def expect(self, card_id: int, expectation) -> None:
+        self._expected[card_id] = expectation
+
+    def publish(self, card_id: int, text: str, *, language: str = ""):
+        self.published.append((card_id, text, language))
+        expectation = self._expected.get(card_id)
+        return expectation.resolve(text, language) if expectation else None
+
+    def transcribe_detailed(self, audio: bytes, *, mime="audio/wav", language=""):
+        """The STTProvider default: the transcript, split into words."""
+        return DetailedTranscript.from_transcript(
+            self.transcribe(audio, mime=mime, language=language), self.model
+        )

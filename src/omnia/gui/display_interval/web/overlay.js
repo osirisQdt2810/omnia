@@ -1,5 +1,5 @@
 // Display Interval grading-bar label. Three self-contained, CSP-safe snippets, one per
-// ``// ===NAME===`` section. The Python loader (``plugins/display_interval/__init__.py``)
+// ``// ===NAME===`` section. The Python loader (``plugins/grading/settings/display_interval/__init__.py``)
 // slices out a section and, for RENDER, replaces the ``__TEXT__`` placeholder with the
 // JSON-encoded label and ``__COLOR__`` with the JSON-encoded hex colour (so the dynamic
 // values stay in Python while the JS body lives here).

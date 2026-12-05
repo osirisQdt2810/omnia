@@ -1,0 +1,408 @@
+"""Voice Answer's settings form: the language dropdown, its groups and its dependent fields.
+
+What the learner sees is decided by the model's declarations (``Field(choices=, section=,
+requires=, step=)``) and drawn by the generic panel, so it is checked through the same path the
+settings page takes: the plugin's schema, then the panel payload.
+"""
+
+from __future__ import annotations
+
+from itertools import groupby
+
+from omnia.core import i18n
+from omnia.core.config.base import PersistedModel
+from omnia.gui.settings.controls.note_type_map import NoteTypeMap
+from omnia.gui.settings.form.config_panel import panel_payload
+from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+
+
+def _rows(**values: object) -> dict[str, dict]:
+    plugin = VoiceAnswerPlugin()
+    payload = panel_payload(
+        plugin_id=plugin.id,
+        name=plugin.name,
+        fields=plugin.config_schema(),
+        values={**VoiceAnswerSettings().dict(), **values},
+    )
+    return {row["key"]: row for row in payload["fields"]}
+
+
+class TestTheLanguageIsADropdown:
+    def test_it_offers_detect_first_then_the_languages(self):
+        row = _rows()["language"]
+
+        assert row["control"] == "dropdown"
+        assert row["choices"][0] == ""
+        assert row["choiceLabels"][0] == "Detect automatically"
+        assert row["choiceLabels"][row["choices"].index("en")] == "English"
+
+    def test_the_stored_code_is_what_is_selected(self):
+        assert _rows(language="vi")["language"]["value"] == "vi"
+
+    def test_a_code_it_does_not_offer_is_kept_and_shown_as_itself(self):
+        row = _rows(language="yue")["language"]
+
+        assert row["value"] == "yue"
+        assert row["choices"][-1] == "yue"
+        assert row["choiceLabels"][-1] == "yue"
+
+    def test_such_a_code_still_loads(self):
+        # ADR-010: the dropdown is presentation; another build's value is never refused.
+        assert VoiceAnswerSettings(language="yue").language == "yue"
+
+    def test_the_names_follow_the_language(self):
+        i18n.set_language("vi")
+
+        row = _rows()["language"]
+
+        assert row["choiceLabels"][0] == "Tự nhận ra"
+        assert row["choiceLabels"][row["choices"].index("en")] == "Tiếng Anh"
+
+
+class TestTheForm:
+    def test_the_fields_are_grouped_in_order(self):
+        sections = [row["section"] for row in _rows().values()]
+
+        assert [name for name, _ in groupby(sections)] == [
+            "Recording",
+            "Note types",
+            "Checking",
+            "Grading",
+        ]
+
+    def test_the_answer_fields_every_note_type_shared_are_off_the_form(self):
+        assert not set(_rows()) & {"answer_fields", "key_phrases_field"}
+
+    def test_each_dependent_field_names_its_switch(self):
+        rows = _rows()
+
+        assert {
+            key: (row["requires"], row.get("requiresValue", ""))
+            for key, row in rows.items()
+            if "requires" in row
+        } == {
+            "start_timeout_seconds": ("mode", "auto"),
+            "end_silence_seconds": ("mode", "auto"),
+            "max_duration_seconds": ("mode", "auto"),
+            "sensitivity": ("mode", "auto"),
+            "position": ("show_button", ""),
+            "semantic_threshold": ("semantic_check", ""),
+            "good_from": ("grade_from_coverage", ""),
+            "hard_from": ("grade_from_coverage", ""),
+        }
+
+    def test_the_top_of_the_meaning_scale_is_on_the_grid(self):
+        # Tenths stop at 0.9 on a 0.3–0.95 scale; twentieths land on 0.95 exactly.
+        row = _rows()["semantic_threshold"]
+
+        assert row["step"] == 0.05
+        assert round(row["max"] / row["step"], 9) == 19
+
+
+class TestTheNoteTypeMap:
+    def test_it_opens_the_note_types_group_with_the_default_language_under_it(self):
+        rows = _rows()
+        keys = list(rows)
+
+        assert rows["note_types"]["control"] == "note_type_map"
+        assert rows["note_types"]["section"] == "Note types"
+        assert keys.index("language") == keys.index("note_types") + 1
+        assert rows["language"]["label"] == "Default language"
+
+    def test_an_entry_picks_its_fields_and_its_language(self):
+        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+
+        assert [(f.key, f.kind) for f in entry.entry_fields] == [
+            ("answer_fields", "note_fields"),
+            ("key_phrases_field", "note_field"),
+            ("language", "choice"),
+            ("mode", "choice"),
+        ]
+
+    def test_an_entrys_blanks_say_what_they_mean(self):
+        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        fields = {f.key: f for f in entry.entry_fields}
+
+        assert fields["answer_fields"].blank_label == "Detect from the card"
+        assert fields["key_phrases_field"].blank_label == "(none)"
+        assert fields["language"].choice_labels[""] == "Default language"
+
+    def test_an_entry_it_cannot_read_does_not_refuse_the_section(self):
+        # The map was once typed with its entry model, so one entry in another shape made the
+        # WHOLE section fail, and Voice Answer then never switched on (ADR-010).
+        settings = VoiceAnswerSettings.parse_obj(
+            {
+                "note_types": {
+                    "Odd": "x",
+                    "Listy": ["Back"],
+                    "IV": {"answer_fields": "Say"},
+                }
+            }
+        )
+
+        assert settings.note_types["Odd"] == "x"
+
+
+class _OldNoteTypeFields(PersistedModel):
+    """A frozen copy of the entry model every earlier build reads entries with."""
+
+    answer_fields: str = "Back, Say"
+    key_phrases_field: str = "KeyPhrases"
+
+
+class _OldSettings(PersistedModel):
+    """The map as earlier builds type it: every entry parsed as the frozen copy above."""
+
+    note_types: dict[str, _OldNoteTypeFields] = {}
+
+
+class TestWhatAnOlderBuildReads:
+    """Entries written through the map must parse on a device that has not upgraded."""
+
+    def test_every_entry_the_map_writes_parses_with_the_old_entry_model(self):
+        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        written = NoteTypeMap(field).merged(
+            {},
+            {
+                "entries": {
+                    "Basic": {"answer_fields": "Back", "key_phrases_field": ""},
+                    "Cloze": {"answer_fields": "", "language": "fr"},
+                    "IV": {"answer_fields": "Back, Say", "language": ""},
+                }
+            },
+        )
+
+        old = _OldSettings.parse_obj({"note_types": written})
+
+        assert old.note_types["Basic"].answer_fields == "Back"
+        assert old.note_types["Basic"].key_phrases_field == ""
+        assert old.note_types["IV"].answer_fields == "Back, Say"
+
+    def test_a_blank_answer_is_left_out_so_an_older_build_reads_its_own_default(self):
+        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        written = NoteTypeMap(field).merged(
+            {}, {"entries": {"Cloze": {"answer_fields": "", "language": ""}}}
+        )
+
+        assert written == {"Cloze": {}}
+        assert (
+            _OldSettings.parse_obj({"note_types": written})
+            .note_types["Cloze"]
+            .answer_fields
+            == "Back, Say"
+        )
+
+
+class TestHandsFree:
+    """Auto mode's settings: one choice, four settings that only act under it."""
+
+    def test_manual_is_the_default_and_today_s_behaviour(self):
+        settings = VoiceAnswerSettings()
+
+        assert settings.mode == "manual"
+        assert (
+            settings.start_timeout_seconds,
+            settings.end_silence_seconds,
+            settings.max_duration_seconds,
+            settings.sensitivity,
+        ) == (6.0, 1.2, 60.0, "medium")
+
+    def test_the_mode_is_two_cards_that_say_what_they_do(self):
+        row = _rows()["mode"]
+
+        assert row["choices"] == ["manual", "auto"]
+        assert row["choiceLabels"] == ["Manual", "Auto (hands-free)"]
+        assert all(row["choiceHelp"])
+        assert row["section"] == "Recording"
+
+    def test_the_timings_are_numbers_with_a_unit_in_their_ranges(self):
+        rows = _rows()
+
+        assert {
+            key: (
+                rows[key]["control"],
+                rows[key]["unit"],
+                rows[key]["min"],
+                rows[key]["max"],
+            )
+            for key in (
+                "start_timeout_seconds",
+                "end_silence_seconds",
+                "max_duration_seconds",
+            )
+        } == {
+            "start_timeout_seconds": ("number", "s", 2.0, 30.0),
+            "end_silence_seconds": ("slider", "s", 0.5, 3.0),
+            "max_duration_seconds": ("number", "s", 10.0, 90.0),
+        }
+
+    def test_sensitivity_is_three_words(self):
+        row = _rows()["sensitivity"]
+
+        assert row["control"] == "segmented"
+        assert row["choiceLabels"] == ["Low", "Medium", "High"]
+
+    def test_a_take_stays_within_the_manual_recording_cap(self):
+        # The longest wait plus the longest answer: no longer than a manual recording may run.
+        from omnia.plugins.reviewing.voice_answer.services.controller import (
+            MAX_RECORDING_MS,
+        )
+
+        fields = VoiceAnswerSettings.__fields__
+        longest = (
+            fields["start_timeout_seconds"].field_info.le
+            + fields["max_duration_seconds"].field_info.le
+        )
+
+        assert longest * 1000 <= MAX_RECORDING_MS
+
+    def test_a_note_type_can_follow_the_mode_or_choose_its_own(self):
+        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        mode = {f.key: f for f in entry.entry_fields}["mode"]
+
+        assert mode.choices == ("", "manual", "auto")
+        assert mode.choice_labels[""] == "As set above"
+
+
+class TestHandsFreeAndOlderBuilds:
+    """ADR-010: new keys only; what one build writes, another still reads."""
+
+    def test_the_new_keys_are_new(self):
+        new = {
+            "mode",
+            "start_timeout_seconds",
+            "end_silence_seconds",
+            "max_duration_seconds",
+            "sensitivity",
+        }
+
+        assert new <= set(VoiceAnswerSettings.__fields__)
+        # Every key an earlier build stored is still there, under its old name.
+        assert {
+            "shortcut",
+            "submit_after_transcribing",
+            "show_button",
+            "position",
+            "note_types",
+            "language",
+            "answer_fields",
+            "key_phrases_field",
+            "speech_provider",
+            "local_model",
+        } <= set(VoiceAnswerSettings.__fields__)
+
+    def test_a_section_without_them_reads_as_manual(self):
+        assert VoiceAnswerSettings.parse_obj({"shortcut": "F9"}).mode == "manual"
+
+    def test_a_mode_or_sensitivity_from_a_newer_build_still_loads(self):
+        settings = VoiceAnswerSettings.parse_obj(
+            {"mode": "push_to_talk", "sensitivity": "adaptive"}
+        )
+
+        assert (settings.mode, settings.sensitivity) == ("push_to_talk", "adaptive")
+
+    def test_an_older_build_reads_a_section_written_now(self):
+        written = VoiceAnswerSettings(mode="auto", sensitivity="high").dict()
+
+        assert _OldSettings.parse_obj(written).note_types == {}
+
+    def test_a_note_type_s_mode_parses_with_the_old_entry_model(self):
+        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        written = NoteTypeMap(field).merged(
+            {}, {"entries": {"IV": {"answer_fields": "Say", "mode": "auto"}}}
+        )
+
+        assert written == {"IV": {"answer_fields": "Say", "mode": "auto"}}
+        assert _OldSettings.parse_obj({"note_types": written}).note_types["IV"]
+
+    def test_a_note_type_that_follows_the_mode_stores_nothing_for_it(self):
+        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+
+        written = NoteTypeMap(field).merged({}, {"entries": {"IV": {"mode": ""}}})
+
+        assert written == {"IV": {}}
+
+
+class _Hub:
+    """Voice Answer's provider view: this computer runs ``model``."""
+
+    def __init__(self, model: str = "small.en") -> None:
+        self.model = model
+
+    def stt(self, *, provider="", model=""):
+        return type("_Stt", (), {"model": self.model})()
+
+
+class TestTheReCheckModel:
+    """One model choice, Builtin or Remote; never "the next size up" (two keys, ADR-010)."""
+
+    def test_it_is_the_two_source_control_saving_its_provider_beside_it(self):
+        rows = _rows(recheck_provider="custom:infer", recheck_model="whisper-large-v3")
+        row = rows["recheck_model"]
+
+        assert row["control"] == "model_source"
+        assert (row["providerKey"], row["provider"], row["value"]) == (
+            "recheck_provider",
+            "custom:infer",
+            "whisper-large-v3",
+        )
+        assert "recheck_provider" not in rows
+        assert "inherit" not in row["sources"]
+
+    def test_an_old_next_size_up_is_shown_as_the_builtin_model_it_means(self):
+        values = VoiceAnswerPlugin().form_values(
+            {"recheck_model": ""}, _Hub("small.en")
+        )
+
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "faster_whisper",
+            "medium.en",
+        )
+
+    def test_an_old_builtin_size_stays_that_model(self):
+        values = VoiceAnswerPlugin().form_values(
+            {"recheck_model": "large-v3"}, _Hub("small.en")
+        )
+
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "faster_whisper",
+            "large-v3",
+        )
+
+    def test_a_chosen_remote_model_is_left_as_it_is(self):
+        stored = {"recheck_provider": "openai", "recheck_model": "whisper-1", "x": 1}
+
+        assert VoiceAnswerPlugin().form_values(stored, _Hub()) == stored
+
+    def test_the_rest_of_the_section_is_untouched(self):
+        values = VoiceAnswerPlugin().form_values(
+            {"recheck_model": "", "language": "vi"}, None
+        )
+
+        assert values["language"] == "vi"
+        # Without a hub this computer's size is unknown: one up from the engine's default.
+        assert (values["recheck_provider"], values["recheck_model"]) == (
+            "faster_whisper",
+            "medium.en",
+        )
+
+    def test_an_older_build_still_reads_a_builtin_choice_as_its_size(self):
+        class _Before(PersistedModel):
+            """The re-check setting as the build before this control typed it."""
+
+            recheck_model: str = ""
+
+        settings = VoiceAnswerSettings(
+            recheck_provider="faster_whisper", recheck_model="medium"
+        )
+
+        assert _Before.parse_obj(settings.dict()).recheck_model == "medium"
+
+    def test_the_words_follow_the_language(self):
+        i18n.set_language("vi")
+
+        row = _rows()["recheck_model"]
+
+        assert row["label"] == "Kiểm tra lại bằng"
+        assert row["labels"]["builtin"] == "Builtin (trên máy này)"

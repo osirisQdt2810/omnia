@@ -17,20 +17,12 @@ from omnia.core import anki_compat
 from omnia.core.i18n import message_of, t, tr
 from omnia.core.logging import get_logger
 from omnia.core.providers import available_llm_providers
+from omnia.gui.smart_notes.dependency_graph import DependencyGraphPayload
 from omnia.gui.smart_notes.dialogs.context import (
     SmartNotesContext,
     smart_note_type_fields,
 )
-from omnia.gui.smart_notes.html import (
-    chain_reads_prompt_payload,
-    cycle_error_for_config,
-    graph_payload,
-    load_payload,
-    merge_note_type_into,
-    note_type_config_from_payload,
-    row_to_payload,
-    rows_for_note_type,
-)
+from omnia.gui.smart_notes.payload import FieldRowCodec, PagePayload
 from omnia.plugins.smart_notes.config import (
     MAX_NOTES_PER_CALL,
     MAX_WORKERS,
@@ -114,7 +106,7 @@ class ConfigController:
         Shared by the shell's initial-state bake and the ``load`` op so the first paint and a
         later note-type switch produce an identical shape.
         """
-        payload = load_payload(
+        payload = PagePayload.load_payload(
             note_type,
             self._stored_config(note_type),
             smart_note_type_fields(note_type),
@@ -153,8 +145,8 @@ class ConfigController:
         base_field = str(data.get("base_field", ""))
         config = self._stored_config(note_type)
         all_fields = smart_note_type_fields(note_type)
-        rows = rows_for_note_type(config, all_fields, base_field)
-        row_payloads = [row_to_payload(row) for row in rows]
+        rows = FieldRowCodec.rows_for_note_type(config, all_fields, base_field)
+        row_payloads = [FieldRowCodec.row_to_payload(row) for row in rows]
         return {
             "note_type": note_type,
             "base_field": base_field,
@@ -164,8 +156,8 @@ class ConfigController:
             "decks": list(config.decks) if config else [],
             "all_decks": self._ctx.all_decks(),
             "options": self._options_payload(),
-            "graph": graph_payload(
-                note_type_config_from_payload(
+            "graph": DependencyGraphPayload.graph_payload(
+                FieldRowCodec.note_type_config_from_payload(
                     note_type,
                     base_field,
                     row_payloads,
@@ -208,7 +200,7 @@ class ConfigController:
         settings = self._ctx.store.load()
         note_type = str(data.get("note_type", ""))
         stored = settings.note_type_config(note_type)
-        config = note_type_config_from_payload(
+        config = FieldRowCodec.note_type_config_from_payload(
             note_type,
             str(data.get("base_field", "")),
             list(data.get("rows", [])),
@@ -229,10 +221,10 @@ class ConfigController:
         # Persistence backstop (W2): never save a config whose field dependencies form a cycle
         # (the client cycle-precheck is complete given a fresh graph, but a stale graph / bug
         # must not slip a cyclic prompt+deps into a row).
-        cycle = cycle_error_for_config(config)
+        cycle = DependencyGraphPayload.cycle_error_for_config(config)
         if cycle:
             return {"error": cycle}
-        merged = merge_note_type_into(list(settings.note_types), config)
+        merged = FieldRowCodec.merge_note_type_into(list(settings.note_types), config)
         opts = dict(data.get("options", {}))
         self._ctx.store.save(
             settings.copy(
@@ -406,7 +398,9 @@ class ConfigController:
         Asked after every Tools-picker edit: the answer is a tool's own ``reads_prompt``, which
         only Python can evaluate (see :func:`chain_reads_prompt_payload`).
         """
-        return {"reads_prompt": chain_reads_prompt_payload(data.get("tools"))}
+        return {
+            "reads_prompt": FieldRowCodec.chain_reads_prompt_payload(data.get("tools"))
+        }
 
     # -- One-click integration install (Integrations tab) -------------------------------------
 

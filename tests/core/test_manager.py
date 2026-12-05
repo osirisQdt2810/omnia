@@ -5,19 +5,20 @@ from __future__ import annotations
 import pytest
 
 from omnia.core import registry
-from omnia.core.ai_presets import AIChoice, AINeed
 from omnia.core.config import ConfigLoader, ConfigRepository
-from omnia.core.manager import PluginManager, group_plugins, grouped_plugins
+from omnia.core.manager import PluginManager, grouped_plugins
 from omnia.core.plugin import AddonPaths, FeaturePlugin
+from omnia.core.providers.presets import AIChoice, AINeed
+from omnia.core.sections import SectionFacility, SectionSetting
 
 
 @pytest.fixture(autouse=True)
 def clean_registry():
-    snapshot = dict(registry.FEATURE_REGISTRY)
-    registry.FEATURE_REGISTRY.clear()
+    snapshot = dict(registry.COMPONENT_REGISTRY)
+    registry.COMPONENT_REGISTRY.clear()
     yield
-    registry.FEATURE_REGISTRY.clear()
-    registry.FEATURE_REGISTRY.update(snapshot)
+    registry.COMPONENT_REGISTRY.clear()
+    registry.COMPONENT_REGISTRY.update(snapshot)
 
 
 @pytest.fixture
@@ -181,7 +182,7 @@ class TestPluginManager:
             mgr.teardown()
 
     def test_typed_settings_reach_the_plugin(self, make_manager):
-        from omnia.plugins.auto_flip.config import AutoFlipSettings
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
         seen = {}
 
@@ -208,7 +209,7 @@ class TestPluginManager:
     def test_config_change_between_disable_and_enable_is_reflected(self, make_manager):
         # Regression (L1): disabling must evict the cached PluginContext so a config edit made
         # while the plugin is off is picked up on re-enable (not the stale prior snapshot).
-        from omnia.plugins.auto_flip.config import AutoFlipSettings
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
         seen: list[float] = []
 
@@ -238,7 +239,7 @@ class TestPluginManager:
         # features.toml syncs (ADR-006/ADR-008), so another device's NEWER Omnia can add a key
         # this version never heard of. feature_settings() runs inside _activate's try-block, so
         # a strict model would turn that key into "feature silently never enables".
-        from omnia.plugins.auto_flip.config import AutoFlipSettings
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
         seen: list[float] = []
 
@@ -276,20 +277,20 @@ class TestPluginManager:
             mgr.teardown()
 
 
-class TestAPluginThatIsNotAChoice:
-    """``always_on``: it runs whenever Anki does, and never appears in the grid.
+class TestAComponentThatIsNotAChoice:
+    """A section facility or setting runs whenever Anki does, and never appears in the grid.
 
-    For a feature another program depends on — ``word_lookup`` serves the clippers — where a card
+    For something another program depends on — ``word_lookup`` serves the clippers — where a card
     would be a switch whose only effect is to break something else, and a user who found it off
-    would experience it as the clippers being broken rather than as a setting they changed.
+    would experience it as the clippers being broken rather than as a setting they changed
+    (ADR-063).
     """
 
     @pytest.fixture
     def plugins(self):
         @registry.register("service")
-        class Service(FeaturePlugin):
+        class Service(SectionFacility):
             name = "A Service"
-            always_on = True
 
             def on_enable(self, ctx):
                 pass
@@ -308,7 +309,18 @@ class TestAPluginThatIsNotAChoice:
             def on_disable(self, ctx):
                 pass
 
-        return Service, Ordinary
+        @registry.register("a_setting")
+        class ASetting(SectionSetting):
+            name = "A Setting"
+            group = "Reviewing"
+
+            def on_enable(self, ctx):
+                pass
+
+            def on_disable(self, ctx):
+                pass
+
+        return Service, Ordinary, ASetting
 
     def test_it_is_activated_without_ever_being_enabled(self, make_manager, plugins):
         # The enable map has no entry for it and must not be consulted: a stale ``enabled =
@@ -318,8 +330,19 @@ class TestAPluginThatIsNotAChoice:
         mgr.setup()
         try:
             assert mgr.is_active("service") is True
+            assert mgr.is_active("a_setting") is True
             assert repo.is_enabled("service") is False, "it wrote a flag nothing reads"
             assert mgr.is_active("ordinary") is False
+        finally:
+            mgr.teardown()
+
+    def test_a_stored_switch_does_not_stop_it(self, make_manager, plugins):
+        mgr, repo = make_manager()
+        repo.set_enabled("service", False)
+
+        mgr.setup()
+        try:
+            assert mgr.is_active("service") is True
         finally:
             mgr.teardown()
 
@@ -335,11 +358,13 @@ class TestAPluginThatIsNotAChoice:
         shown = {p.id for _name, members in groups for p in members}
         assert shown == {"ordinary"}
 
-    def test_a_group_holding_only_always_on_plugins_does_not_render(self, plugins):
-        # Not an empty tile with a zero count — the section simply is not there.
-        service, _ordinary = plugins
-
-        assert group_plugins([service()]) == []
+    def test_plugins_are_the_features_only(self, make_manager, plugins):
+        mgr, _repo = make_manager()
+        mgr.setup()
+        try:
+            assert {p.id for p in mgr.plugins()} == {"ordinary"}
+        finally:
+            mgr.teardown()
 
     def test_it_can_still_be_found_by_id(self, make_manager, plugins):
         # Hiding it from the GRID must not hide it from the code that looks one up to reload or
@@ -347,7 +372,10 @@ class TestAPluginThatIsNotAChoice:
         mgr, _repo = make_manager()
         mgr.setup()
         try:
-            assert {p.id for p in mgr.plugins()} == {"service", "ordinary"}
+            assert mgr.component("service").name == "A Service"
+            assert mgr.component("nope") is None
+            ids = [c.id for c in mgr.components()]
+            assert ids[-3:] == ["service", "ordinary", "a_setting"], "registry order"
         finally:
             mgr.teardown()
 
@@ -359,10 +387,11 @@ class TestAPluginThatIsNotAChoice:
         mgr, repo = make_manager()
         mgr.setup()
         try:
-            still_active = mgr.set_enabled("service", False)
+            for component_id in ("service", "a_setting"):
+                still_active = mgr.set_enabled(component_id, False)
 
-            assert still_active is True
-            assert mgr.is_active("service") is True
-            assert repo.is_enabled("service") is False
+                assert still_active is True
+                assert mgr.is_active(component_id) is True
+                assert repo.stored_enabled(component_id) is None
         finally:
             mgr.teardown()

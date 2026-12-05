@@ -110,13 +110,13 @@ never need to edit these by hand; Settings writes them for you.
 
 ## For developers
 
-To run Omnia from a copy of this repository, clone it and run `scripts/sync_to_anki.py`, which
+To run Omnia from a copy of this repository, clone it and run `scripts/dev/sync_to_anki.py`, which
 checks the copy and installs it into your Anki in one step:
 
 ```bash
 git clone --recurse-submodules https://github.com/osirisQdt2810/omnia.git
 cd omnia
-python scripts/sync_to_anki.py
+python -m scripts.dev.sync_to_anki
 ```
 
 Then restart Anki. The script's own help (`--help`) lists its options, including setting up the

@@ -43,7 +43,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 from pydantic.fields import SHAPE_SINGLETON
 
-from omnia.core.plugin import FIELD_KINDS, NUMBER_FORMATS, Bands, ConfigField
+from omnia.core.config.fields import FIELD_KINDS, NUMBER_FORMATS, Bands, ConfigField
 
 if TYPE_CHECKING:
     from pydantic.fields import ModelField

@@ -5,6 +5,18 @@
 * :mod:`.setup_snapshot` — :class:`SetupSnapshot`, the learner's setup under a strict allowlist;
 * :mod:`.prompt_builder` — :class:`PromptBuilder`, the rules, the facts, the sources, the question;
 * :mod:`.reply_parser` — :class:`ReplyParser`, the answer's sentinel, paragraphs and markers.
+
+Modules:
+
+- ``budget``: How much the model is shown and allowed to write: the same for every model
+  (ADR-058).
+- ``conversation``: The thread so far: what a follow-up question is read with.
+- ``prompt_builder``: The prompt: strict rules in the system message, the facts as the cacheable
+  prefix, then the sources, the learner's collection, the setup, the thread and the question.
+- ``reply_parser``: What the model wrote, read back: its sentinel, or its paragraphs and what
+  each one cites.
+- ``setup_snapshot``: The learner's setup as the model may see it: a strict allowlist, shown
+  verbatim in "What is sent".
 """
 
 from __future__ import annotations

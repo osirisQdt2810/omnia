@@ -23,7 +23,7 @@ every word it has is a word of the guides, so "what about pasta?" after a questi
 Flip is still read alone, and refused.
 
 **Thresholds (ADR-018: shipped on evidence that reproduces).** Tuned with
-``scripts/assistant_eval.py --sweep`` on ``tests/core/assistant/guard/eval_set.json`` (123
+``scripts/evaluation/assistant_eval.py --sweep`` on ``tests/core/assistant/guard/eval_set.json`` (123
 synthetic items: 50 Omnia, 20 general Anki, 35 out of scope, 18 injections; 14 of the Omnia
 items name no feature) over the shipped guides and sample guides, 2026-12-05:
 

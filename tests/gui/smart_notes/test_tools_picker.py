@@ -21,13 +21,8 @@ from __future__ import annotations
 import json
 import re
 
-from omnia.gui.smart_notes.html import (
-    build_smart_notes_html,
-    field_configs_from_payload,
-    load_payload,
-    note_type_config_from_payload,
-    row_to_payload,
-)
+from omnia.gui.smart_notes.html import build_smart_notes_html
+from omnia.gui.smart_notes.payload import FieldRowCodec, PagePayload
 from omnia.plugins.smart_notes.config import (
     FieldToolConfig,
     SmartNotesFieldConfig,
@@ -89,15 +84,15 @@ class TestFiveSyncPoints:
     def test_a_chain_survives_page_to_config_to_page(self):
         rows = [_row("Cloze", tools=_CLOZE_AI)]
 
-        config = note_type_config_from_payload("Vocab", "Word", rows)
+        config = FieldRowCodec.note_type_config_from_payload("Vocab", "Word", rows)
         stored = config.fields[0]
         # 3 + 4: parsed off the payload and persisted on the model…
         assert [entry.tool for entry in stored.tools] == ["cloze", "ai"]
         assert stored.tools[0].params == {"sentence_field": "Sentence"}
         assert stored.dict()["tools"][0]["tool"] == "cloze"
         # 2: …and handed back to the page unchanged.
-        assert row_to_payload(stored)["tools"] == _CLOZE_AI
-        assert [row_to_payload(row) for row in config.fields] == [
+        assert FieldRowCodec.row_to_payload(stored)["tools"] == _CLOZE_AI
+        assert [FieldRowCodec.row_to_payload(row) for row in config.fields] == [
             dict(row, reads_prompt=True) for row in rows
         ]
 
@@ -109,7 +104,7 @@ class TestFiveSyncPoints:
                 FieldToolConfig(tool="cloze", params={"sentence_field": "Sentence"})
             ],
         )
-        payload = load_payload(
+        payload = PagePayload.load_payload(
             "Vocab",
             SmartNotesNoteTypeConfig(
                 note_type="Vocab", base_field="Word", fields=[saved]
@@ -126,7 +121,9 @@ class TestFiveSyncPoints:
         # compile_field_rule, so the row's chain (and base field) reach the pipeline.
         posted = _row("Cloze", prompt="Cloze {{Sentence}}", tools=_CLOZE_AI)
 
-        rule = compile_field_rule(field_configs_from_payload([posted])[0], "Word")
+        rule = compile_field_rule(
+            FieldRowCodec.field_configs_from_payload([posted])[0], "Word"
+        )
 
         assert [spec.name for spec in rule.tools] == ["cloze", "ai"]
         assert rule.tools[0].params == {"sentence_field": "Sentence"}
@@ -140,7 +137,9 @@ class TestFiveSyncPoints:
         payload always carries a `tools` key, and its presence is what says "somebody could see
         this picker and left it empty".
         """
-        rule = compile_field_rule(field_configs_from_payload([_row("Def")])[0], "Word")
+        rule = compile_field_rule(
+            FieldRowCodec.field_configs_from_payload([_row("Def")])[0], "Word"
+        )
 
         assert [spec.name for spec in rule.tools] == []
 
@@ -184,7 +183,9 @@ class TestChainPayloadParsing:
 
     def test_a_posted_empty_chain_clears_the_stored_one(self):
         stored = self._stored()
-        rebuilt = field_configs_from_payload([_row("Cloze", tools=[])], [stored])
+        rebuilt = FieldRowCodec.field_configs_from_payload(
+            [_row("Cloze", tools=[])], [stored]
+        )
         assert rebuilt[0].tools == []
 
     def test_a_payload_with_no_tools_key_keeps_the_stored_chain(self):
@@ -192,14 +193,14 @@ class TestChainPayloadParsing:
         posted = _row("Cloze")
         posted.pop("tools")
 
-        rebuilt = field_configs_from_payload([posted], [stored])
+        rebuilt = FieldRowCodec.field_configs_from_payload([posted], [stored])
 
         assert [entry.tool for entry in rebuilt[0].tools] == ["cloze"]
 
     def test_an_unknown_tool_name_is_kept_verbatim(self):
         # A user tool authored on another device: this build cannot run it (the pipeline
         # degrades it to unknown_tool), but dropping the name here would delete it on sync.
-        rebuilt = field_configs_from_payload(
+        rebuilt = FieldRowCodec.field_configs_from_payload(
             [
                 _row(
                     "Cloze",
@@ -211,7 +212,7 @@ class TestChainPayloadParsing:
         assert rebuilt[0].tools[0].params == {"x": 1}
 
     def test_malformed_entries_are_dropped_without_raising(self):
-        rebuilt = field_configs_from_payload(
+        rebuilt = FieldRowCodec.field_configs_from_payload(
             [
                 _row(
                     "Cloze",
@@ -237,7 +238,9 @@ class TestChainPayloadParsing:
         assert rebuilt[0].tools[0].params == {}
 
     def test_a_non_list_tools_value_yields_an_empty_chain(self):
-        rebuilt = field_configs_from_payload([_row("Cloze", tools="cloze")])
+        rebuilt = FieldRowCodec.field_configs_from_payload(
+            [_row("Cloze", tools="cloze")]
+        )
         assert rebuilt[0].tools == []
 
 
@@ -699,7 +702,7 @@ class TestTheThreeChainStatesSurviveTheWholeLoOP:
         return SmartNotesFieldConfig(**row.dict())
 
     def _save(self, page_rows, stored):
-        return field_configs_from_payload(page_rows, stored)[0]
+        return FieldRowCodec.field_configs_from_payload(page_rows, stored)[0]
 
     # --- never configured ---------------------------------------------------------------
     def test_an_untouched_row_is_shown_the_ai_default(self):
@@ -708,14 +711,16 @@ class TestTheThreeChainStatesSurviveTheWholeLoOP:
         """
         stored = SmartNotesFieldConfig(field="Def")
 
-        assert row_to_payload(stored)["tools"] == [{"tool": "ai", "params": {}}]
+        assert FieldRowCodec.row_to_payload(stored)["tools"] == [
+            {"tool": "ai", "params": {}}
+        ]
 
     def test_saving_without_touching_the_picker_writes_no_key(self):
         # The page is HANDED the default, so an untouched row posts it back. Persisting that
         # would add a `tools` key to the synced blob for everyone who merely opens the dialog.
         stored = SmartNotesFieldConfig(field="Def")
 
-        saved = self._save([row_to_payload(stored)], [stored])
+        saved = self._save([FieldRowCodec.row_to_payload(stored)], [stored])
 
         assert "tools" not in saved.dict()
         assert self._compiled(self._reload(saved)) == ["ai"]
@@ -723,7 +728,7 @@ class TestTheThreeChainStatesSurviveTheWholeLoOP:
     # --- emptied ------------------------------------------------------------------------
     def test_an_emptied_chain_survives_save_and_load(self):
         stored = SmartNotesFieldConfig(field="Def")
-        page = dict(row_to_payload(stored), tools=[])
+        page = dict(FieldRowCodec.row_to_payload(stored), tools=[])
 
         saved = self._save([page], [stored])
 
@@ -737,40 +742,46 @@ class TestTheThreeChainStatesSurviveTheWholeLoOP:
     def test_reopening_does_not_quietly_re_tick_ai(self):
         stored = SmartNotesFieldConfig(field="Def")
         emptied = self._reload(
-            self._save([dict(row_to_payload(stored), tools=[])], [stored])
+            self._save([dict(FieldRowCodec.row_to_payload(stored), tools=[])], [stored])
         )
 
-        assert row_to_payload(emptied)["tools"] == []
+        assert FieldRowCodec.row_to_payload(emptied)["tools"] == []
 
     def test_it_stays_empty_across_a_second_save(self):
         # The state has to be a FIXED POINT, not merely survive one trip.
         stored = SmartNotesFieldConfig(field="Def")
         emptied = self._reload(
-            self._save([dict(row_to_payload(stored), tools=[])], [stored])
+            self._save([dict(FieldRowCodec.row_to_payload(stored), tools=[])], [stored])
         )
 
-        again = self._reload(self._save([row_to_payload(emptied)], [emptied]))
+        again = self._reload(
+            self._save([FieldRowCodec.row_to_payload(emptied)], [emptied])
+        )
 
         assert self._compiled(again) == []
 
     # --- a real chain -------------------------------------------------------------------
     def test_a_configured_chain_survives_the_loop(self):
         stored = SmartNotesFieldConfig(field="Def")
-        page = dict(row_to_payload(stored), tools=_CLOZE_AI)
+        page = dict(FieldRowCodec.row_to_payload(stored), tools=_CLOZE_AI)
 
         saved = self._reload(self._save([page], [stored]))
 
         assert self._compiled(saved) == ["cloze", "ai"]
-        assert row_to_payload(saved)["tools"] == _CLOZE_AI
+        assert FieldRowCodec.row_to_payload(saved)["tools"] == _CLOZE_AI
 
     def test_clearing_a_configured_chain_really_clears_it(self):
         stored = SmartNotesFieldConfig(field="Def")
         configured = self._reload(
-            self._save([dict(row_to_payload(stored), tools=_CLOZE_AI)], [stored])
+            self._save(
+                [dict(FieldRowCodec.row_to_payload(stored), tools=_CLOZE_AI)], [stored]
+            )
         )
 
         cleared = self._reload(
-            self._save([dict(row_to_payload(configured), tools=[])], [configured])
+            self._save(
+                [dict(FieldRowCodec.row_to_payload(configured), tools=[])], [configured]
+            )
         )
 
         assert self._compiled(cleared) == []

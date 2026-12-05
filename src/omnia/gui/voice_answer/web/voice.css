@@ -1,6 +1,6 @@
 /* Voice Answer: the microphone button when it sits in a corner of the card (outside #qa so the
  * card never moves), and the answer-side panel (inside #qa, so the next card's render removes
- * it). The corner's offsets are core/reviewer/corner.py's corner_css, prepended to this sheet;
+ * it). The corner's offsets are core/reviewer/placement/corner.py's corner_css, prepended to this sheet;
  * in Anki's bottom bar the button is the bar's own and nothing here applies to it. */
 #omnia-voice-btn {
   z-index: 9998;

@@ -1,0 +1,352 @@
+"""A card's scheduling facts (interval, stability, queue), its template and its custom data."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any, Optional
+
+from omnia.core import anki_compat
+
+
+def next_interval_seconds(
+    card: Any, ease: int, col: Optional[Any] = None
+) -> Optional[int]:
+    """Return the next interval (seconds) if ``card`` were answered at ``ease``.
+
+    Handles the scheduler method renamed across Anki versions (``nextIvl`` →
+    ``next_ivl``). Returns None if neither is available.
+
+    Args:
+        card: The card to predict for.
+        ease: Ease button (1=Again .. 4=Easy).
+        col: The collection; defaults to ``mw.col``.
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    sched = col.sched
+    for attr in ("nextIvl", "next_ivl"):
+        method = getattr(sched, attr, None)
+        if callable(method):
+            return int(method(card, ease))
+    return None
+
+
+def card_last_review_ms(card: Any, col: Optional[Any] = None) -> Optional[int]:
+    """Return the epoch-ms timestamp of the card's most recent review, or None.
+
+    Reads the newest ``revlog`` row for the card; falls back to ``card.mod`` (seconds).
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    row = col.db.scalar("select max(id) from revlog where cid = ?", card.id)
+    if row:
+        return int(row)  # a revlog id IS the review epoch in milliseconds
+    mod = getattr(card, "mod", None)
+    return int(mod) * 1000 if mod else None
+
+
+# --- card memory, queue and custom data ------------------------------------------------
+_SECS_PER_DAY = 86_400
+
+
+# card.type / card.queue values (stable across Anki versions).
+_TYPE_REVIEW = 2
+
+
+_QUEUE_SUSPENDED = -1
+
+
+_QUEUES_BURIED = (-2, -3)
+
+
+# Shown today whenever present: new, (intraday) learning, preview. Day-learning (3) is due on a
+# day number, like a review.
+_QUEUES_ALWAYS_DUE = (0, 1, 4)
+
+
+_QUEUES_DUE_BY_DAY = (2, 3)
+
+
+#: The backend refuses a card whose serialized custom data reaches this many bytes.
+CUSTOM_DATA_MAX_BYTES = 100
+
+
+def fsrs_enabled(col: Optional[Any] = None) -> bool:
+    """Whether the collection schedules with FSRS (the global ``fsrs`` config flag).
+
+    Asked before trusting a card's memory state: with FSRS switched off, Anki stops updating
+    the states cards already carry, so they go stale rather than missing.
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    return bool(col.get_config("fsrs", False))
+
+
+def card_stability_days(card: Any) -> Optional[float]:
+    """The card's FSRS stability in days, or None when it has no memory state."""
+    state = getattr(card, "memory_state", None)
+    stability = getattr(state, "stability", None) if state is not None else None
+    return float(stability) if stability else None
+
+
+def card_decay(card: Any) -> Optional[float]:
+    """The card's FSRS-6 decay (``card.decay``, Anki 25.07+), or None."""
+    decay = getattr(card, "decay", None)
+    return float(decay) if decay else None
+
+
+def card_elapsed_days(
+    card: Any, col: Optional[Any] = None, now_secs: Optional[float] = None
+) -> Optional[float]:
+    """Days since the card was last reviewed, or None when that cannot be told cheaply.
+
+    ``card.last_review_time`` (Anki 25.07+) when the card carries it. Otherwise, for a review
+    card, the day it was last reviewed is its due day minus its interval (``odue`` in a filtered
+    deck) — the scheduler's own arithmetic, with no revlog query, so it is cheap enough for a
+    whole-collection sweep. New and learning cards without the timestamp give None.
+    """
+    import time
+
+    last = getattr(card, "last_review_time", None)
+    if last:
+        now = time.time() if now_secs is None else now_secs
+        return max(0.0, (now - float(last)) / _SECS_PER_DAY)
+    if int(getattr(card, "type", 0)) != _TYPE_REVIEW:
+        return None
+    if col is None:
+        col = anki_compat.main_window().col
+    due = card.odue if getattr(card, "odid", 0) else card.due
+    return float(max(0, int(col.sched.today) - (int(due) - int(card.ivl))))
+
+
+def card_is_suspended(card: Any) -> bool:
+    """``queue == -1``."""
+    return int(getattr(card, "queue", 0)) == _QUEUE_SUSPENDED
+
+
+def card_is_buried(card: Any) -> bool:
+    """Buried by the scheduler (siblings) or by the user."""
+    return int(getattr(card, "queue", 0)) in _QUEUES_BURIED
+
+
+def card_due_today(card: Any, col: Optional[Any] = None) -> bool:
+    """Whether the card would be shown in today's queue.
+
+    New and intraday-learning cards always are (the daily limits decide WHICH new cards, not
+    whether one may appear); a review or day-learning card is when its due day has come.
+    Suspended and buried cards never are. In a filtered deck a review card's ``due`` is a sort
+    position below today, so it counts as due, which is what studying that deck means.
+    """
+    queue = int(getattr(card, "queue", 0))
+    if queue in _QUEUES_ALWAYS_DUE:
+        return True
+    if queue not in _QUEUES_DUE_BY_DAY:
+        return False
+    if col is None:
+        col = anki_compat.main_window().col
+    return int(card.due) <= int(col.sched.today)
+
+
+def undo_last_step(col: Optional[Any] = None) -> int:
+    """The id of the step on top of the undo stack (0 when empty), to join a follow-up write to.
+
+    Read it at the moment of the action being followed up — on the main thread, right after it —
+    and hand it to :func:`apply_card_changes` later.
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    return int(col.undo_status().last_step or 0)
+
+
+def collection_today(col: Optional[Any] = None) -> int:
+    """The collection's day number (``sched.today``) — what "today" means to the scheduler."""
+    if col is None:
+        col = anki_compat.main_window().col
+    return int(col.sched.today)
+
+
+def card_template_name(card: Any) -> str:
+    """The name of the card template ``card`` was generated from."""
+    return str(card.template()["name"])
+
+
+def answer_button_count(card: Any) -> int:
+    """How many answer buttons ``card`` shows: 3 while (re)learning, 4 in review.
+
+    Falls back to 4 when the scheduler is unreachable (not reviewing, or in tests).
+    """
+    try:
+        return int(anki_compat.main_window().col.sched.answerButtons(card))
+    except (AttributeError, TypeError, ValueError):
+        return 4
+
+
+def card_template_sources(card: Any) -> tuple[str, str]:
+    """The front and back template source ``card`` was rendered from (``("", "")`` if unknown).
+
+    The SOURCE, not the rendered HTML: a ``{{type:Field}}`` or a ``pycmd`` call in template
+    script reads there verbatim, whatever the note's fields hold.
+    """
+    try:
+        template = card.template()
+    except (AttributeError, KeyError, TypeError):
+        return ("", "")
+    return (str(template.get("qfmt", "") or ""), str(template.get("afmt", "") or ""))
+
+
+def card_has_typing_box(card: Any) -> bool:
+    """Whether ``card``'s front template asks for a typed answer (``{{type:…}}``).
+
+    Read from the template SOURCE, so it is the same answer on either side of the card.
+    """
+    front, _back = anki_compat.card_template_sources(card)
+    return "{{type:" in front
+
+
+def card_note_type_name(card: Any) -> str:
+    """The name of ``card``'s note type."""
+    return str(card.note_type()["name"])
+
+
+def note_note_type_name(note: Any) -> str:
+    """The name of ``note``'s note type."""
+    return str(note.note_type()["name"])
+
+
+def sibling_cards(card: Any) -> list[Any]:
+    """Every card of ``card``'s note, ``card`` itself included (freshly loaded)."""
+    return list(card.note().cards())
+
+
+def card_custom_data(card: Any) -> dict[str, Any]:
+    """The card's custom data as a dict (``{}`` when empty or unreadable).
+
+    Anki keeps it as a JSON object string; the v3 scheduler's custom scheduling code reads and
+    writes the same object, so callers own one key each and must keep the others.
+    """
+    import json
+
+    raw = getattr(card, "custom_data", "") or ""
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def set_card_custom_data(card: Any, data: dict[str, Any]) -> bool:
+    """Set ``card.custom_data`` from ``data`` in memory; the caller saves the card.
+
+    Returns:
+        False, changing nothing, when the serialized object would reach
+        :data:`CUSTOM_DATA_MAX_BYTES` — the backend rejects such a card, and inside a batch
+        ``update_cards`` that one card would fail every other card's write with it.
+    """
+    import json
+
+    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False) if data else ""
+    if len(text.encode("utf-8")) >= anki_compat.CUSTOM_DATA_MAX_BYTES:
+        return False
+    card.custom_data = text
+    return True
+
+
+def apply_card_changes(
+    col: Any,
+    *,
+    undo_label: str,
+    updated: Sequence[Any] = (),
+    suspend: Sequence[int] = (),
+    unsuspend: Sequence[int] = (),
+    bury: Sequence[int] = (),
+    to_front: Sequence[int] = (),
+    join_step: Optional[int] = None,
+) -> Any:
+    """Write a batch of card changes as ONE undo step, or as nothing at all when empty.
+
+    Each backend call below would otherwise be its own undo entry, and a background job that
+    writes four of them after every answer buries the user's own last action under steps they
+    never took. Merging into one named custom entry keeps Ctrl+Z honest: one press undoes the
+    whole batch. An empty batch returns an empty ``OpChanges`` without opening an entry.
+
+    ``join_step`` merges the batch into that undo step instead — for a write that is a
+    CONSEQUENCE of it (cards an answer unlocked or held back): a separate entry on top would
+    make the user's next Ctrl+Z silently undo Omnia's follow-up instead of the answer they
+    meant. Only while that step is still on top of the stack: if anything happened since, the
+    batch gets its own named entry rather than being folded into someone else's action.
+
+    ``updated`` (cards whose fields were changed in memory) is saved FIRST: the queue changes
+    that follow are made by id in the backend, and saving a card object loaded before them
+    would write its old queue back over them.
+
+    ``to_front`` moves NEW cards to the front of the new-card queue: positions 0, 1, 2, … in
+    the order given, and no other card is shifted (shifting would rewrite, and re-sync, every
+    new card behind them). The backend leaves a card that is not new where it is but still
+    gives it a slot, so pass new cards only, or the positions get gaps.
+
+    Returns:
+        The ``OpChanges`` of the merged step, for a ``CollectionOp``.
+    """
+    if not (updated or suspend or unsuspend or bury or to_front):
+        from anki.collection import OpChanges
+
+        return OpChanges()
+    entry = 0
+    if join_step and int(col.undo_status().last_step or 0) == int(join_step):
+        entry = int(join_step)
+    if not entry:
+        entry = col.add_custom_undo_entry(undo_label)
+    if updated:
+        col.update_cards(list(updated))
+    if suspend:
+        col.sched.suspend_cards(list(suspend))
+    if unsuspend:
+        col.sched.unsuspend_cards(list(unsuspend))
+    if to_front:
+        col.sched.reposition_new_cards(
+            list(to_front),
+            starting_from=0,
+            step_size=1,
+            randomize=False,
+            shift_existing=False,
+        )
+    if bury:
+        col.sched.bury_cards(list(bury), manual=True)
+    return col.merge_undo_entries(entry)
+
+
+def effective_deck_id(card: Any) -> Optional[int]:
+    """Return the deck whose options apply to ``card`` (``card.odid or card.did``).
+
+    For cards pulled into a filtered/cram deck, ``did`` is the temporary filtered deck and
+    ``odid`` is the card's *original* (home) deck — whose options the user actually
+    configured. Anki resolves per-deck config the same way (see
+    ``decks.config_dict_for_deck_id``), so per-deck overrides must key off the home deck.
+    """
+    odid = getattr(card, "odid", 0)
+    return odid or getattr(card, "did", None)
+
+
+def card_side_av_text(card: Any, side: str) -> str:
+    """Return the rendered text of ``card``'s ``side`` ('question' | 'answer'), or ''.
+
+    The reference auto-flip add-on scans the rendered question/answer HTML for its external
+    "myview.mpv" clip-player command (which carries a ``--range=`` clip duration). We
+    replicate that by returning the rendered side text; the pure
+    :func:`~omnia.plugins.reviewing.auto_flip.logic.parse_mpv_range_extra_seconds` parses it.
+    """
+    method = getattr(card, side, None)  # card.question() / card.answer()
+    if not callable(method):
+        return ""
+    try:
+        return str(method())
+    except Exception:
+        from omnia.core.logging import get_logger
+
+        get_logger().exception("card_side_av_text: failed to render %s", side)
+        return ""
+
+
+def card_note_fields(card: Any) -> dict[str, str]:
+    """The fields of ``card``'s note, by name (stored values, markup included)."""
+    return {str(name): str(value) for name, value in card.note().items()}

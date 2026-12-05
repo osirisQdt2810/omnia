@@ -7,7 +7,7 @@ fail when the dialog would have written the wrong thing.
 
 from __future__ import annotations
 
-from omnia.plugins.word_lookup.config import (
+from omnia.plugins.general.word_lookup.config import (
     DESKTOP_CLIPPER,
     WEB_CLIPPER,
     LookupProfile,

@@ -11,7 +11,7 @@ from __future__ import annotations
 import types
 from typing import Any
 
-from omnia.gui.ai_settings.controllers.account import AccountController
+from tests.gui.ai_settings.merged_controllers import keys_controllers
 
 
 def _fake_ctx(**overrides: Any) -> types.SimpleNamespace:
@@ -38,11 +38,11 @@ class TestAddingAnEndpointFromThePage:
     def _controller(self, config_dir):
         from omnia.core.config.repository import ConfigRepository
         from omnia.core.config.storage.loader import ConfigLoader
-        from omnia.gui.ai_settings.controllers.account import AccountController
+        from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
-        return AccountController(ctx)
+        return keys_controllers(ctx)
 
     def test_adding_one_returns_the_refreshed_cards(self, config_dir):
         controller = self._controller(config_dir)
@@ -144,11 +144,11 @@ class TestAnEndpointChangeRefreshesEverythingItInvalidates:
     def _controller(self, config_dir):
         from omnia.core.config.repository import ConfigRepository
         from omnia.core.config.storage.loader import ConfigLoader
-        from omnia.gui.ai_settings.controllers.account import AccountController
+        from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
-        return AccountController(ctx)
+        return keys_controllers(ctx)
 
     def test_a_new_endpoint_is_immediately_selectable_as_a_default(self, config_dir):
         controller = self._controller(config_dir)
@@ -298,10 +298,10 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
     def test_the_rebuild_and_the_bake_agree(self, config_dir):
         """One reader, so the Keys reply and the window's bake cannot disagree."""
         from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
-        from omnia.gui.ai_settings.controllers.account import AccountController
+        from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         ctx = self._ctx(config_dir)
-        res = AccountController(ctx).on_add_endpoint({"label": "gpu"})
+        res = keys_controllers(ctx).on_add_endpoint({"label": "gpu"})
 
         baked = CatalogInputs.read(ctx).catalog()
         assert res["llm_providers"] == baked["llm_providers"]
@@ -320,11 +320,11 @@ class TestSavingACardForAnEndpointThatIsGone:
     def _controller(self, config_dir):
         from omnia.core.config.repository import ConfigRepository
         from omnia.core.config.storage.loader import ConfigLoader
-        from omnia.gui.ai_settings.controllers.account import AccountController
+        from tests.gui.ai_settings.merged_controllers import keys_controllers
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
-        return AccountController(ctx)
+        return keys_controllers(ctx)
 
     def test_the_message_names_the_endpoint(self, config_dir):
         controller = self._controller(config_dir)
@@ -381,7 +381,7 @@ class TestTheUsageTablesOpenWithoutSmartNotes:
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
-        return AccountController(ctx)
+        return keys_controllers(ctx)
 
     def test_an_unreadable_rules_store_falls_back_to_the_central_defaults(
         self, config_dir, monkeypatch
@@ -442,7 +442,7 @@ class TestThePlaygroundAlwaysAnswers:
         # A `None` entry makes the import raise, as a broken or absent module would.
         monkeypatch.setitem(sys.modules, "omnia.plugins.smart_notes.engine", None)
         evals: list[str] = []
-        controller = AccountController(_fake_ctx(eval_js=evals.append))
+        controller = keys_controllers(_fake_ctx(eval_js=evals.append))
 
         controller.on_account_test({"kind": "text", "input": "hello"})
 
@@ -455,7 +455,7 @@ class TestThePlaygroundAlwaysAnswers:
 
         monkeypatch.setitem(sys.modules, "omnia.plugins.smart_notes.engine", None)
         evals: list[str] = []
-        controller = AccountController(_fake_ctx(eval_js=evals.append))
+        controller = keys_controllers(_fake_ctx(eval_js=evals.append))
 
         controller.on_account_test({"kind": "text", "input": "  "})
 
@@ -478,7 +478,7 @@ class TestTheCreditFetch:
             ),
         )
 
-        AccountController(ctx).on_account_credit({})
+        keys_controllers(ctx).on_account_credit({})
 
         assert calls and calls[0]["uses_collection"] is False
 
@@ -492,7 +492,7 @@ class TestTheSpeechRecognitionDefault:
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
-        return AccountController(ctx)
+        return keys_controllers(ctx)
 
     def test_it_is_one_of_the_defaults(self, config_dir):
         res = self._controller(config_dir).on_account_data({})

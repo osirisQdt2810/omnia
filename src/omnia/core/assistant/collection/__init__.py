@@ -18,6 +18,22 @@ write.
 Seven modules: at the package limit.
 
 Pure: no ``aqt``/``anki`` at import.
+
+Modules:
+
+- ``anki_view``: The Assistant's read port over a real Anki collection, through ``anki_compat``.
+- ``applicability``: Which of Omnia's switched-on features act on a deck or a note type, and
+  how.
+- ``collection_context``: The learner's collection, as one question may read it: read-only, on
+  the collection thread.
+- ``collection_view``: What the Assistant may read from the learner's collection: a narrow,
+  read-only port.
+- ``name_resolver``: Which of the learner's decks and note types a question names, however it is
+  typed.
+- ``snapshot``: The collection facts one question is answered with: what the model reads,
+  verbatim.
+- ``snapshot_builder``: Builds the collection facts for one question, within a size: targeted
+  first, then an overview.
 """
 
 from __future__ import annotations

@@ -17,12 +17,12 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core import anki_compat, services
-from omnia.core.ai_presets import AINeed
 from omnia.core.concurrency.pool import pooled_dispatch
 from omnia.core.concurrency.progress import JobTracker, progress_service
 from omnia.core.i18n import Text, message_of, t
 from omnia.core.logging import get_logger
 from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.providers.presets import AINeed
 from omnia.core.registry import register
 from omnia.plugins.smart_notes.config import SmartNotesSettings
 from omnia.plugins.smart_notes.engine import (
@@ -58,7 +58,11 @@ from omnia.plugins.smart_notes.integration.generation.regen import (
     REGENERATION_SERVICE,
     RegenerationService,
 )
-from omnia.plugins.smart_notes.integration.notes import GeneratedNoteWriter, NoteLocks
+from omnia.plugins.smart_notes.integration.notes import (
+    GeneratedNoteWriter,
+    NoteLocks,
+    note_type_name,
+)
 
 logger = get_logger("smart_notes")
 
@@ -531,7 +535,7 @@ class SmartNotesPlugin(FeaturePlugin):
         settings = self._settings()
         if note is None or settings is None:
             return None
-        return settings.note_type_config(_note_type_name(note))
+        return settings.note_type_config(note_type_name(note))
 
     @staticmethod
     def _reload_editor(editor: Any) -> None:
@@ -541,14 +545,3 @@ class SmartNotesPlugin(FeaturePlugin):
             if callable(reload_view):
                 reload_view()
                 return
-
-
-def _note_type_name(note: Any) -> str:
-    """Return the note's note-type name across Anki versions (``note_type`` / ``model``)."""
-    for attr in ("note_type", "model"):
-        getter = getattr(note, attr, None)
-        if callable(getter):
-            data = getter()
-            if isinstance(data, dict):
-                return str(data.get("name", ""))
-    return ""

@@ -44,6 +44,12 @@ class _Manager:
     def plugins(self):
         return [self._plugin]
 
+    def components(self):
+        return [self._plugin]
+
+    def component(self, component_id: str):
+        return self._plugin if self._plugin.id == component_id else None
+
     def reload(self, plugin_id: str) -> None:
         self.reloaded.append(plugin_id)
 
@@ -57,7 +63,7 @@ def _dialog(manager):
 
     install_gui_stubs()
     from omnia.gui.settings.dialog import SettingsDialog
-    from omnia.gui.settings.undo import SettingsUndo
+    from omnia.gui.settings.form.undo import SettingsUndo
 
     class _Dialog(SettingsDialog):
         def __init__(self) -> None:  # deliberately NOT SettingsDialog's
@@ -112,7 +118,7 @@ class TestASaveTheModelWouldRefuse:
 
         dialog._on_save_config({"id": "word_lookup", "values": {"port": 80}})
 
-        assert dialog._panel_payload(plugin)["fields"]
+        assert dialog._config_ops.panel_payload(plugin)["fields"]
 
     def test_the_feature_is_not_reloaded(self, repo):
         # Nothing changed, so re-applying would only risk tearing a working feature down.
@@ -144,7 +150,7 @@ class TestASectionThatIsAlreadyUnreadable:
         repo.update_section("overdue_guard", {"min_days": "soon"})
         dialog = _dialog(_Manager(repo, plugin))
 
-        payload = dialog._panel_payload(plugin)
+        payload = dialog._config_ops.panel_payload(plugin)
 
         assert payload["fields"], "the panel refused to open, so there is no way back"
 
@@ -157,7 +163,7 @@ class TestASectionThatIsAlreadyUnreadable:
         repo.update_section("overdue_guard", {"min_days": "soon"})
         dialog = _dialog(_Manager(repo, plugin))
 
-        payload = dialog._panel_payload(plugin)
+        payload = dialog._config_ops.panel_payload(plugin)
         shown = {field["key"]: field["value"] for field in payload["fields"]}
 
         assert isinstance(shown["min_days"], int)
@@ -169,7 +175,7 @@ class TestASectionThatIsAlreadyUnreadable:
         repo.update_section("overdue_guard", {"min_days": "soon", "ratio": 0.55})
         dialog = _dialog(_Manager(repo, plugin))
 
-        payload = dialog._panel_payload(plugin)
+        payload = dialog._config_ops.panel_payload(plugin)
         shown = {field["key"]: field["value"] for field in payload["fields"]}
 
         assert shown["ratio"] == 0.55

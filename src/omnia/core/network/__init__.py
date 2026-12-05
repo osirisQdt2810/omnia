@@ -15,6 +15,14 @@ made ``import omnia.core.network.limiter`` — a module with no dependencies at 
 still half-built: a plain ``ImportError`` for whichever module happened to be imported first.
 Nothing about the public surface changes; ``from omnia.core.network import HttpClient`` still
 works, and now costs only the submodule it actually needs.
+
+Also in this package:
+
+- ``limiter``: A process-wide bound on how many provider requests may be in flight at once.
+- ``progress_feedback``: A pinned download's conversation with the progress dialog it runs
+  under.
+- ``websocket``: A minimal RFC 6455 WebSocket client over a (TLS) socket — standard library
+  only.
 """
 
 from __future__ import annotations

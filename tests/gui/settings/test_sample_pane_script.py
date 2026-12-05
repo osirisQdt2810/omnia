@@ -146,9 +146,9 @@ def _shipped(tmp_path) -> dict:
     from omnia.core.guides import GuideCatalog
     from omnia.gui.sample_library.pane import SamplePanes
     from omnia.gui.settings.controls.collection_choices import CollectionChoices
-    from omnia.plugins.sample_library.domain.catalog import SampleCatalog
+    from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
     from tests.conftest import REPO_ROOT
-    from tests.plugins.sample_library.library_fakes import FakeRepo
+    from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 
     class _Reader:
         note_types = staticmethod(lambda: ["Interview Speaking", "Basic"])

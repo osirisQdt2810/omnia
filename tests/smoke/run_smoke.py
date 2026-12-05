@@ -70,14 +70,13 @@ _REPO = Path(__file__).resolve().parents[2]
 # plugin import dies on ``No module named 'pydantic'``. Mirrors tests/conftest.py.
 sys.path.insert(0, str(_REPO / "src"))
 sys.path.append(str(_REPO / "vendor" / "universal"))
-# ``scripts/`` is on sys.path automatically for a script that LIVES there; from here it is not.
-sys.path.insert(0, str(_REPO / "scripts"))
+sys.path.insert(0, str(_REPO))  # the repo root: ``scripts`` is a package
 
-from common import enable_utf8_output  # noqa: E402
+from scripts.console import Utf8Console  # noqa: E402
 
 # Step labels carry non-ASCII, and Windows sizes stdout to the ANSI codepage — arm the console
 # before the first print, or the run does all its work and then dies reporting it.
-enable_utf8_output()
+Utf8Console.enable()
 
 import aqt  # noqa: E402
 from anki.collection import Collection  # noqa: E402
@@ -372,8 +371,10 @@ class OmniaSmoke:
         return {pid for pid in self.plugin_ids() if self.manager.is_active(pid)}
 
     def plugin(self, plugin_id: str) -> Any:
-        """The live plugin instance for ``plugin_id``."""
-        return next(p for p in self.manager.plugins() if p.id == plugin_id)
+        """The live component for ``plugin_id``: a feature, or a section's setting or facility."""
+        component = self.manager.component(plugin_id)
+        assert component is not None, f"no component is hosted as {plugin_id!r}"
+        return component
 
     def show(self, side: str) -> str:
         """Fire the reviewer show-``side`` hook; return the JS that reached the CARD webview.
@@ -574,7 +575,9 @@ def _check_note_maintenance_plans_a_change(smoke: OmniaSmoke) -> None:
     The plan is a proposal — nothing is written — so the note keeps the text the later
     word_lookup step searches for.
     """
-    from omnia.plugins.note_maintenance.integration.note_reader import note_views
+    from omnia.plugins.editing.note_maintenance.integration.note_reader import (
+        note_views,
+    )
 
     labels = smoke.menu_labels(
         lambda menu: gui_hooks.browser_will_show_context_menu(
@@ -853,7 +856,7 @@ def _check_every_configure_dialog(smoke: OmniaSmoke) -> None:
     covered the day it is registered — a hard-coded tuple of three is exactly how "constructs
     every dialog" quietly stopped being true.
     """
-    from omnia.gui.settings.config_panel import CONTROLS, panel_payload
+    from omnia.gui.settings.form.config_panel import CONTROLS, panel_payload
 
     built: dict[str, str] = {}
     for plugin in smoke.manager.plugins():
@@ -1118,12 +1121,12 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     """
     from omnia.core import anki_compat
     from omnia.gui.sample_library.feature_settings import FeatureSettings
-    from omnia.plugins.sample_library.domain.catalog import SampleCatalog
-    from omnia.plugins.sample_library.features import (
+    from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
+    from omnia.plugins.samples.sample_library.features import (
         ConversationViewFeature,
         FeatureDeclarations,
     )
-    from omnia.plugins.sample_library.services.installer import (
+    from omnia.plugins.samples.sample_library.services.installer import (
         InstallMode,
         SampleInstaller,
     )

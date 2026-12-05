@@ -79,7 +79,7 @@ class SetupSnapshot:
         return "\n".join(lines)
 
     def _is_on(self, plugin_id: str, cls: type[Any]) -> bool:
-        if getattr(cls, "always_on", False):
+        if not getattr(cls, "switchable", True):
             return True
         try:
             return bool(self._repo.is_enabled(plugin_id))
