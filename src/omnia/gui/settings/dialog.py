@@ -8,7 +8,9 @@ last on. A category's settings are a pane too: Grading's settings sections, one 
 (ADR-041), and the AI settings, a page of their own drawn in the pane's frame and answered
 through ``embed`` (``gui/embedded``). Each sample is a pane as well (``sample:<id>``), drawn
 and answered by :class:`~omnia.gui.sample_library.pane.SamplePanes`; its buttons ask their
-questions in Qt dialogs (:class:`~omnia.gui.sample_library.actions.SampleActions`). Only loaded
+questions in Qt dialogs (:class:`~omnia.gui.sample_library.actions.SampleActions`). So are the
+Samples category's own two: the list of samples, and the Features pane, every sample feature
+one tab each (:class:`~omnia.gui.sample_library.features_pane.FeaturesPane`). Only loaded
 inside Anki.
 """
 
@@ -44,6 +46,9 @@ from omnia.gui.settings.html import SAVE_BEFORE_CLOSE, build_settings_html
 from omnia.gui.settings.page import (
     EMBEDDED_SETTINGS,
     OMNIA_PANES,
+    SAMPLE_FEATURES_PANE,
+    SAMPLE_PANE_PREFIX,
+    SAMPLES_PANE,
     SECTIONS,
     SETTINGS_PANE_PREFIX,
     SYNC,
@@ -244,7 +249,7 @@ class SettingsDialog(WebDialog):
 
     def _window_title(self) -> str:
         """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
-        omnia = _omnia_pane(self._pane)
+        omnia = _omnia_pane(self._pane) or _samples_category_pane(self._pane)
         if omnia is not None:
             return t("Omnia — {name}", "Omnia — {name}", name=i18n.tr(omnia.label))
         sample = self._samples.sample_of_pane(self._pane)
@@ -264,8 +269,12 @@ class SettingsDialog(WebDialog):
             return t("Omnia — All-in-One Toolkit", "Omnia — Bộ công cụ đa năng")
         return t("Omnia — {name}", "Omnia — {name}", name=plugin.name or plugin.id)
 
-    def _render(self, view: str = "") -> str:
-        """The page in the current language, opened on pane ``view`` (or the overview)."""
+    def _render(self, view: str = "", open_sample: str = "") -> str:
+        """The page in the current language, opened on pane ``view`` (or the overview).
+
+        ``open_sample`` is the sample nested under Samples in the sidebar when ``view`` is not
+        a sample: the one the page had open before it was drawn again.
+        """
         grouped = grouped_plugins(self._manager, order=category_order())
         groups = [
             (name, [self._feature(plugin) for plugin in plugins])
@@ -289,6 +298,8 @@ class SettingsDialog(WebDialog):
                 if not plugin.has_custom_config_dialog()
             },
             samples=self._samples.models(),
+            sample_features=self._samples.features_pane.tabs(),
+            open_sample=open_sample,
         )
 
     def _sections(self) -> CategorySettings:
@@ -351,22 +362,31 @@ class SettingsDialog(WebDialog):
 
         Answers a feature with declared settings with the payload its pane's form draws; a
         category's settings sections with one payload per tab (``tabs``); a sample with its
-        state, buttons and features (``sample``); a settings pane that draws a page of its own
-        with that page (``embed``), the first time only — its frame keeps it; and anything else (the overview, a feature whose settings are a window of its
+        state, buttons and features (``sample``); the Features pane with every sample feature's
+        form (``sampleFeatures``); a settings pane that draws a page of its own
+        with that page (``embed``), the first time only — its frame keeps it; and anything else
+        (the overview, the Samples list, a feature whose settings are a window of its
         own, an id this build does not have) with ``{}``. Opening never opens that window: its
         pane's own button does (``configure``).
         """
         pane_id = str(data.get("id", ""))
         omnia = _omnia_pane(pane_id)
+        samples_pane = _samples_category_pane(pane_id)
         sample = self._samples.sample_of_pane(pane_id)
         category = self._settings_category(pane_id)
         plugin = self._plugin(pane_id)
-        known = any(pane is not None for pane in (omnia, sample, category, plugin))
+        known = any(
+            pane is not None for pane in (omnia, samples_pane, sample, category, plugin)
+        )
         self._pane = pane_id if known else ""
         _remember_pane(self._pane)
         self.setWindowTitle(self._window_title())
         if omnia is not None:
             return self._embed_payload(omnia.id)
+        if samples_pane is SAMPLE_FEATURES_PANE:
+            return {"sampleFeatures": self._features_payload()}
+        if samples_pane is not None:
+            return {}
         if sample is not None:
             return {"sample": self._sample_payload(sample)}
         if category is not None:
@@ -844,6 +864,14 @@ class SettingsDialog(WebDialog):
             describe_shortcut=describe_shortcut,
         )
 
+    def _features_payload(self) -> dict[str, Any]:
+        """What the Features pane draws, as it stands now."""
+        return self._samples.features_pane.payload(
+            # Read once per pane, on the main thread (it is cheap), for the pickers.
+            choices=CollectionChoices.read(),
+            describe_shortcut=describe_shortcut,
+        )
+
     def _on_sample_action(self, data: dict[str, Any]) -> None:
         """Run one of a sample's buttons (``install``, ``update``, ``tools``, ``mark``).
 
@@ -877,8 +905,9 @@ class SettingsDialog(WebDialog):
     def _on_save_sample_feature(self, data: dict[str, Any]) -> dict[str, Any]:
         """Keep a sample feature's form as it changes, and restart the sample features.
 
-        Sent by a feature's form in a sample's pane half a second after the last change; what it
-        replaces is remembered for the toast's Undo (``undo-sample-feature``).
+        Sent by a feature's form — in a sample's pane, or on its tab of the Features pane — half
+        a second after the last change; what it replaces is remembered for the toast's Undo
+        (``undo-sample-feature``).
 
         Returns:
             ``{}``, or ``{"error": ...}`` when nothing was written.
@@ -903,10 +932,11 @@ class SettingsDialog(WebDialog):
         return {}
 
     def _on_undo_sample_feature(self, _data: dict[str, Any]) -> dict[str, Any]:
-        """Take the last feature save back, and answer the sample's pane as it now stands.
+        """Take the last feature save back, and answer the pane on screen as it now stands.
 
         Returns:
-            ``{"sample": payload}`` for the sample pane on screen, or ``{"error": ...}``.
+            ``{"sample": payload}`` for a sample's pane, ``{"sampleFeatures": payload}`` for
+            the Features pane, or ``{"error": ...}``.
         """
         try:
             undone = self._samples.undo_feature()
@@ -916,6 +946,8 @@ class SettingsDialog(WebDialog):
         if undone is None:
             return {"error": t("Nothing to undo.", "Không có gì để hoàn tác.")}
         self._restart_sample_features()
+        if self._pane == SAMPLE_FEATURES_PANE.id:
+            return {"sampleFeatures": self._features_payload()}
         sample = self._samples.sample_of_pane(self._pane)
         return {"sample": self._sample_payload(sample)} if sample is not None else {}
 
@@ -1012,9 +1044,13 @@ class SettingsDialog(WebDialog):
         from aqt.qt import QTimer
 
         view = str(data.get("view", ""))
-        QTimer.singleShot(0, lambda: self._relanguage(view))
+        # The sample nested under Samples stays there, whichever pane is on screen.
+        sample = str(data.get("sample", ""))
+        if not sample.startswith(SAMPLE_PANE_PREFIX):
+            sample = ""
+        QTimer.singleShot(0, lambda: self._relanguage(view, sample))
 
-    def _relanguage(self, view: str = "") -> None:
+    def _relanguage(self, view: str = "", open_sample: str = "") -> None:
         """Redraw everything this window owns in the current language."""
         self.setWindowTitle(self._window_title())
         # The page is new: what was pushed into the old one has to be pushed again, and the
@@ -1024,7 +1060,7 @@ class SettingsDialog(WebDialog):
         self._frames.close_all()
         # A script left for a pane's page was for the page that is gone.
         self._pane_scripts.clear()
-        self.set_html(self._render(view=view))
+        self.set_html(self._render(view=view, open_sample=open_sample))
         from aqt.qt import QDialog
 
         for child in self.findChildren(QDialog):
@@ -1079,6 +1115,14 @@ class SettingsDialog(WebDialog):
 def _omnia_pane(pane_id: str) -> Optional[OmniaPane]:
     """The pane of the whole add-on ``pane_id`` names (Sync), or None."""
     return next((pane for pane in OMNIA_PANES if pane.id == pane_id), None)
+
+
+def _samples_category_pane(pane_id: str) -> Optional[OmniaPane]:
+    """The Samples category's own pane ``pane_id`` names (Samples, Features), or None."""
+    return next(
+        (pane for pane in (SAMPLES_PANE, SAMPLE_FEATURES_PANE) if pane.id == pane_id),
+        None,
+    )
 
 
 def _remembered_pane() -> str:

@@ -14,7 +14,13 @@ from dataclasses import asdict, dataclass, replace
 
 from omnia.core.i18n import Text, tr
 from omnia.core.plugin import ConfigField
-from omnia.gui.settings.page.entries import OMNIA_PANES, CategoryModel, SettingsPane
+from omnia.gui.settings.page.entries import (
+    OMNIA_PANES,
+    SAMPLE_FEATURES_PANE,
+    SAMPLES_PANE,
+    CategoryModel,
+    SettingsPane,
+)
 
 #: Where a setting lives, as a search result says it: "Voice Answer › Recording".
 _IN_SECTION = Text("{feature} › {section}", "{feature} › {section}")
@@ -71,6 +77,7 @@ class SearchIndex:
                     )
                 )
                 entries.extend(cls._settings(feature.id, feature.name, fields))
+            entries.extend(cls._samples_panes(category))
             entries.extend(
                 SearchEntry(
                     label=sample.title,
@@ -90,6 +97,26 @@ class SearchIndex:
             for pane in OMNIA_PANES
         )
         return cls(entries)
+
+    @staticmethod
+    def _samples_panes(category: CategoryModel) -> list[SearchEntry]:
+        """Samples, and the Features pane with each sample feature on its tab."""
+        if not category.listed_samples:
+            return []
+        entries = [
+            SearchEntry(
+                label=tr(SAMPLES_PANE.label), where=category.title, pane=SAMPLES_PANE.id
+            )
+        ]
+        if category.sample_features:
+            title = tr(SAMPLE_FEATURES_PANE.label)
+            pane = SAMPLE_FEATURES_PANE.id
+            entries.append(SearchEntry(label=title, where=category.title, pane=pane))
+            entries.extend(
+                SearchEntry(label=tab.name, where=title, pane=pane, tab=tab.id)
+                for tab in category.sample_features
+            )
+        return entries
 
     @classmethod
     def _settings_pane(

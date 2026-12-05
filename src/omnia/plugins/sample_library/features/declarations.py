@@ -95,6 +95,20 @@ class FeatureDeclarations:
                 found.setdefault(name, _checked(feature, sample, decl))
         return found
 
+    def features_on(self, note_type: str) -> list[type[SampleFeature]]:
+        """Every feature added to ``note_type``, in registration order.
+
+        Added means listed for it: a sample declaring the feature is installed as it, or the
+        feature's ``note_types`` holds an entry for it (on or off). That table is where the
+        library has always kept "this feature on this note type", so a feature added from the
+        Features pane and one a sample's pane listed are the same stored entry.
+        """
+        return [
+            feature
+            for feature in registered_sample_features().values()
+            if note_type in self.resolver(feature).rows()
+        ]
+
     @staticmethod
     def offered(sample: Sample) -> list[tuple[type[SampleFeature], SampleFeatureDecl]]:
         """The features ``sample`` declares that this build has, in declaration order.
