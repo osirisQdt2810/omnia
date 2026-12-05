@@ -97,7 +97,7 @@ class TestAllowlist:
             history=[],
             language="en",
             general_anki=False,
-            budget=ContextBudget.for_endpoint(local=False),
+            budget=ContextBudget(),
             canary="omnia-canary",
         )
         sent = prompt.text() + "Why does Fake Feature wait?"
@@ -115,7 +115,7 @@ class TestAllowlist:
             history=[],
             language="en",
             general_anki=False,
-            budget=ContextBudget.for_endpoint(local=True),
+            budget=ContextBudget(),
             canary="c",
         )
 

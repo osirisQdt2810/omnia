@@ -1,4 +1,4 @@
-"""The Omnia Assistant's logic: answers about Omnia and Anki, grounded in the bundled guides.
+"""The Omnia Assistant's logic: answers about Omnia and Anki, from the guides and the collection.
 
 Pure logic and services (ADR-047); the pane is ``gui/assistant``. Nothing here imports
 ``aqt``/``anki``, nor a plugin: plugin facts come from the registry, sample guides through a
@@ -7,10 +7,12 @@ Pure logic and services (ADR-047); the pane is ``gui/assistant``. Nothing here i
 * :mod:`.knowledge` — the guides as passages, the facts sheet, the Anki manual's links;
 * :mod:`.retrieval` — finding the passages a question is about (BM25);
 * :mod:`.knowledge_base` — :class:`KnowledgeBase`, the index, rebuilt when a guide changes;
+* :mod:`.collection` — the learner's own collection as read-only, size-bounded facts (ADR-057);
 * :mod:`.guard` — the guardrails before, during and after the model call;
 * :mod:`.prompting` — the budget, the thread, the setup, the prompt, the answer read back;
 * :mod:`.model_chooser` — :class:`AssistantModelChooser`, which model answers;
-* :mod:`.settings` — :class:`AssistantSettings`, ``[assistant]`` ("Use my setup");
+* :mod:`.settings` — :class:`AssistantSettings`, ``[assistant]`` ("Use my collection", "Include
+  card contents");
 * :mod:`.reply` — :class:`AssistantReply` and the streamed events;
 * :mod:`.service` — :class:`AssistantService`, one question → one guarded, cited answer.
 """
@@ -35,10 +37,11 @@ from omnia.core.assistant.reply import (
     Final,
     ReplyKind,
 )
-from omnia.core.assistant.service import FACTS_REF, AssistantService
+from omnia.core.assistant.service import COLLECTION_REF, FACTS_REF, AssistantService
 from omnia.core.assistant.settings import AssistantSettings
 
 __all__ = [
+    "COLLECTION_REF",
     "CONSUMER",
     "FACTS_REF",
     "NEEDS_SETUP",

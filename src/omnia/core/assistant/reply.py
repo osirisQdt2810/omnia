@@ -45,7 +45,8 @@ class Citation:
     """A source the model was shown, under the marker it may cite it by.
 
     Attributes:
-        marker: ``S1``… for a guide section, ``F`` for the facts sheet.
+        marker: ``S1``… for a guide section, ``F`` for the facts sheet, ``C`` for the
+            learner's collection.
         ref: The section.
         language: The language of the passage the model read (the reader falls back to it when
             the guide's translation has other sections).
@@ -73,6 +74,9 @@ class AssistantReply:
         trimmed: The audit removed part of what the model wrote.
         redacted: Something that looked private was removed from the question first.
         detail: Why it failed, for :attr:`ReplyKind.OFFLINE` (in the current language).
+        collection: The collection facts sent with the question, exactly as sent (``""``:
+            none were). The ``[C]`` source and "What is sent" show it.
+        collection_decks: The decks those facts describe (the source offers to browse them).
     """
 
     kind: ReplyKind
@@ -86,6 +90,8 @@ class AssistantReply:
     trimmed: bool = False
     redacted: bool = False
     detail: str = ""
+    collection: str = ""
+    collection_decks: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

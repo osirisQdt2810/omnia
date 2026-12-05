@@ -1029,3 +1029,86 @@ class TestNoteTypeReads:
         note = types.SimpleNamespace(items=lambda: [("Phrasal", "give up")])
         card = types.SimpleNamespace(note=lambda: note)
         assert card_note_fields(card) == {"Phrasal": "give up"}
+
+
+class TestQueryCollectionAndWait:
+    """A worker's read goes through QueryOp on the collection thread, and waits for it."""
+
+    def _window(self, *, in_main: bool):
+        posted: list = []
+        window = types.SimpleNamespace(
+            col="the collection",
+            inMainThread=lambda: in_main,
+            taskman=types.SimpleNamespace(run_on_main=posted.append),
+        )
+        return window, posted
+
+    def test_from_a_worker_it_runs_as_a_query_op_and_returns(self, monkeypatch):
+        from omnia.core import anki_compat
+
+        window, posted = self._window(in_main=False)
+        ops: list = []
+
+        def run_in_background(op, *, on_success, on_failure, **_kwargs):
+            ops.append(op)
+            on_success(op())
+
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+        monkeypatch.setattr(anki_compat, "run_in_background", run_in_background)
+
+        import threading
+
+        result: list = []
+        worker = threading.Thread(
+            target=lambda: result.append(
+                anki_compat.query_collection_and_wait(lambda col: f"read {col}", 5)
+            )
+        )
+        worker.start()
+        for _ in range(500):
+            if posted:
+                break
+            threading.Event().wait(0.01)
+        posted.pop(0)()
+        worker.join(5)
+
+        assert result == ["read the collection"] and len(ops) == 1
+
+    def test_a_failed_read_raises_in_the_worker(self, monkeypatch):
+        import pytest
+
+        from omnia.core import anki_compat
+
+        window, _posted = self._window(in_main=False)
+        window.taskman.run_on_main = lambda closure: closure()
+
+        def run_in_background(op, *, on_success, on_failure, **_kwargs):
+            on_failure(RuntimeError("collection closed"))
+
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+        monkeypatch.setattr(anki_compat, "run_in_background", run_in_background)
+
+        with pytest.raises(RuntimeError, match="collection closed"):
+            anki_compat.query_collection_and_wait(lambda col: col, 1)
+
+    def test_a_read_that_never_ends_times_out(self, monkeypatch):
+        import pytest
+
+        from omnia.core import anki_compat
+
+        window, _posted = self._window(in_main=False)
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+
+        with pytest.raises(TimeoutError):
+            anki_compat.query_collection_and_wait(lambda col: col, 0.05)
+
+    def test_on_the_main_thread_it_just_reads(self, monkeypatch):
+        from omnia.core import anki_compat
+
+        window, posted = self._window(in_main=True)
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+
+        assert (
+            anki_compat.query_collection_and_wait(lambda col: col) == "the collection"
+        )
+        assert posted == []

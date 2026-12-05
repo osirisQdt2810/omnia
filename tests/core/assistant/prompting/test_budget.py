@@ -1,4 +1,4 @@
-"""A smaller budget for a local model than for a cloud one; what counts as local."""
+"""One budget for every model (ADR-057); what counts as a local endpoint (for the pane)."""
 
 from __future__ import annotations
 
@@ -7,28 +7,22 @@ import pytest
 from omnia.core.assistant.prompting import ContextBudget
 
 
-class TestBudgets:
-    def test_local_is_small_and_has_no_general_anki(self):
-        budget = ContextBudget.for_endpoint(local=True)
+class TestTheBudget:
+    def test_one_budget_for_every_model(self):
+        budget = ContextBudget()
 
         assert (budget.passages, budget.passage_chars, budget.history_turns) == (
-            3,
-            800,
-            1,
-        )
-        assert (budget.input_tokens, budget.max_tokens) == (1600, 300)
-        assert budget.temperature == 0.2 and not budget.general_anki and budget.local
-
-    def test_cloud_is_larger_and_may_add_general_anki(self):
-        budget = ContextBudget.for_endpoint(local=False)
-
-        assert (budget.passages, budget.passage_chars, budget.history_turns) == (
-            6,
-            1200,
+            4,
+            1000,
             2,
         )
-        assert (budget.input_tokens, budget.max_tokens) == (5000, 700)
-        assert budget.general_anki and not budget.local
+        assert (budget.input_tokens, budget.max_tokens) == (3600, 500)
+        assert budget.collection_chars == 2000 and budget.temperature == 0.2
+
+    def test_it_says_nothing_about_where_the_model_runs(self):
+        fields = set(ContextBudget.__dataclass_fields__)
+
+        assert not fields & {"local", "general_anki"}
 
 
 class TestLocal:

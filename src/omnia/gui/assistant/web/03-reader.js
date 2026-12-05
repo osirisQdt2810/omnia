@@ -29,7 +29,7 @@
     byId("as-reader-note").hidden = !page.fallback;
     readerPane.hidden = !page.pane;
     readerBody.textContent = "";
-    OmniaGuideTabs.draw(readerBody, page, {
+    const drawn = OmniaGuideTabs.draw(readerBody, page, {
       initialTab: page.initialTab || 0,
       stem: "as-reader",
       onPick: function () { readerBody.scrollTop = 0; },
@@ -41,7 +41,39 @@
         });
       },
     });
+    drawBrowse(page.decks || [], drawn);
     byId("as-reader-close").focus();
+  }
+
+  /**
+   * The collection facts an answer was sent with, in the reader (Python drew the page).
+   * @param {?Object} page answer_view.AnswerView.collection_page, or null before the answer ends.
+   */
+  function openCollection(page) {
+    if (page) {
+      openReader(page);
+    }
+  }
+
+  /**
+   * A Browse button per deck the collection facts describe, under the facts: Anki's Browse
+   * window opens on the deck (Python checks the deck was one an answer named).
+   * @param {!Array<string>} decks
+   * @param {!Object} drawn What OmniaGuideTabs.draw returned.
+   */
+  function drawBrowse(decks, drawn) {
+    if (!decks.length || !drawn.panels.length) {
+      return;
+    }
+    const actions = el("div", "as-reader-actions");
+    decks.forEach(function (deck) {
+      const button = el("button", "as-btn as-browse",
+                        t("Browse {deck}", "Xem {deck} trong Browse", {deck: deck}));
+      button.type = "button";
+      button.addEventListener("click", function () { send("browse-deck", {deck: deck}); });
+      actions.appendChild(button);
+    });
+    drawn.panels[0].appendChild(actions);
   }
 
   function closeReader() {
@@ -75,7 +107,9 @@
       const found = ((answer && answer._citations) || []).filter(function (c) {
         return c.marker === marker;
       })[0];
-      if (found) {
+      if (found && found.collection) {
+        openCollection(answer._collection);
+      } else if (found) {
         openSource(found);
       }
       return;

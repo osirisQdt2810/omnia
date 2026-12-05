@@ -48,6 +48,8 @@ html, body { height: 100%; }
   margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap;
   font: 11.5px/1.5 var(--mono);
 }
+.as-sent-sub { margin: var(--s3) 0 var(--s2); font-size: var(--t-help); font-weight: 650; }
+.as-share input:disabled + span { color: var(--fg-muted); }
 
 .as-thread {
   flex: 1; min-height: 0; overflow-y: auto; padding: var(--s2) 2px;
@@ -98,6 +100,9 @@ html, body { height: 100%; }
   border: 0; border-radius: 999px;
 }
 .as-cite-facts { cursor: default; color: var(--fg-muted); background: var(--surface-2); }
+.as-cite-collection { color: var(--fg); background: var(--surface-2); }
+.as-collection-text { white-space: pre-wrap; font: 11.5px/1.5 var(--mono); }
+.as-reader-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 0; }
 .as-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s2) 0 0; padding: 0; list-style: none; }
 .as-chip {
   padding: 3px 9px; font: inherit; font-size: var(--t-cap); cursor: pointer; color: var(--fg);

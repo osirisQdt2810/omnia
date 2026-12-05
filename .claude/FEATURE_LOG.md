@@ -21,6 +21,51 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — The Assistant reads the learner's collection; one behaviour for every model (ADR-057, amends ADR-047)
+
+**What:** With "Use my collection" on (the old "Use my setup" switch, key `share_setup` kept), a
+question is answered with read-only, size-bounded facts from the learner's own collection: the
+decks and note types it names (fuzzy, accents folded) or the selected deck, today's due counts,
+cards by state, the options preset's basics (limits, steps, FSRS, desired retention), a note
+type's fields and templates (which ask `{{type:}}`), the card under review, and which switched-on
+features act there and how. Features say how through a new pure seam method,
+`FeaturePlugin.describe_target(repo, FeatureTarget)`: Auto Flip its per-deck row, Typing Accuracy
+the typing templates, Memory Stages its roles, Voice Answer its note-type entry (the base class
+reads any `note_type_map` generically), the Sample Library the sample a note type came from and
+its sample features. The grading order comes from `PluginManager.grader_order()`. Card field
+contents only with the new "Include card contents" switch (`include_cards`, default off) AND a
+question about a card's contents; pictures and sounds become words, never files. The facts are a
+`<collection>` data block, cited `[C]`, drawn as a chip that opens them in the reader with a
+Browse button per deck; "What is sent" shows exactly the facts the last question was sent with.
+Every name and card text is JSON-quoted and withheld when `InjectionDetector` flags it. The
+local/cloud split is gone: one `ContextBudget` and the same rules (general-Anki `[ANKI]`
+paragraphs included) for every model; `ModelPick.local` only drives the pane's "starting the
+local model" line.
+**Why:** Learners ask about their own decks ("my Longman Picture deck with Typing Accuracy and
+Overdue Guard on — what happens?") and the Assistant could only answer from the guides; and a
+local model was barred from general Anki knowledge, so the same question got a different kind
+of answer depending on where the model ran.
+**Files:** `core/assistant/collection/` (new: `collection_view`, `anki_view`, `name_resolver`,
+`applicability`, `snapshot`, `snapshot_builder`, `collection_context`), `core/anki_compat.py`
+(deck tree, presets, card states, note type rows, `query_collection_and_wait`, `open_browser`),
+`core/plugin.py` (`FeatureTarget`, `describe_target`), `core/assistant/{service,reply,settings}.py`,
+`core/assistant/prompting/{budget,prompt_builder,reply_parser}.py`,
+`core/assistant/guard/{scope_guard,answer_audit}.py`, `gui/assistant/{session,page,answer_view}.py`
++ `web/`, `plugins/{auto_flip,typed_accuracy,word_mastery,sample_library}`,
+`scripts/assistant_eval.py` (`--collection`: a synthetic throwaway collection),
+`tests/core/assistant/guard/eval_set.json` (156 items), `docs/guidance/assistant/` (EN + VI).
+**How to verify:** `pytest tests/core/assistant tests/gui/assistant tests/plugins -q`;
+`python scripts/assistant_eval.py` (guard gates, exit 0); with Anki's own interpreter
+`scripts/assistant_eval.py --collection [--json]` prints the facts each question is sent, from a
+synthetic collection built in a temporary folder.
+**Notes / rollback:** Reads go through `QueryOp` on the collection thread from the answer's
+worker (15 s timeout; a failure costs the facts, not the answer). Smart Notes, Phrase Check and
+other plugins without a `describe_target` are listed by id only. Also fixes two tests broken by
+the #242/#243 merge race (`test_language_switch_panes`: moved `GuideCatalog`, shared sender).
+Rollback: revert the PR; `[assistant] include_cards` is then an unknown key, kept (ADR-010).
+
+---
+
 ## 2026-12-05 — The Omnia Assistant: a guarded, cited helper beside Sync, with voice questions (ADR-047, ADR-048, ADR-050)
 
 **What:** A pane of the whole add-on (`omnia:assistant`), opened from a button on the sidebar's

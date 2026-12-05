@@ -14,6 +14,7 @@ Pure: the collection's note type names are handed in.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Collection
 from typing import Any, Optional, Protocol
 
@@ -108,6 +109,35 @@ class FeatureDeclarations:
             for feature in registered_sample_features().values()
             if note_type in self.resolver(feature).rows()
         ]
+
+    def sample_of(self, note_type: str) -> Optional[Sample]:
+        """The sample ``note_type`` was installed from, or None."""
+        return next(
+            (
+                sample
+                for sample in self._catalog.samples(include_hidden=True)
+                if self._installed_note_type(sample) == note_type
+            ),
+            None,
+        )
+
+    def describe(self, note_type: str) -> str:
+        """``note_type``'s sample and sample features, in English, for the Assistant (ADR-057).
+
+        ``""`` for a note type no sample installed and no sample feature was added to.
+        """
+        parts = []
+        sample = self.sample_of(note_type)
+        if sample is not None:
+            title = json.dumps(sample.title, ensure_ascii=False)
+            parts.append(f"installed from the Omnia sample {title} ({sample.id})")
+        for feature in self.features_on(note_type):
+            on = self.resolver(feature).scope().applies_to(note_type)
+            state = "on" if on else "off"
+            parts.append(
+                f"sample feature {feature.name} ({feature.id}) is {state} for it"
+            )
+        return "; ".join(parts)
 
     @staticmethod
     def offered(sample: Sample) -> list[tuple[type[SampleFeature], SampleFeatureDecl]]:

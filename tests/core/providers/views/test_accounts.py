@@ -233,8 +233,8 @@ class TestFeaturePresetCards:
         assert card["needs"] == [
             {
                 "kind": "text",
-                "purpose": "Answers your questions about Omnia and Anki from the "
-                "bundled guides.",
+                "purpose": "Answers your questions about Omnia, Anki and your own "
+                "decks, from Omnia's guides and your collection.",
                 "provider": "custom:home",
                 "model": "qwen",
             },

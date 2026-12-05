@@ -228,6 +228,32 @@ class AddonPaths:
 
 
 @dataclass(frozen=True)
+class FeatureTarget:
+    """A deck or a note type the Assistant asks a feature about (``describe_target``).
+
+    Attributes:
+        deck_id: The deck's id, or None when the question is about a note type.
+        deck: The deck's full name (``"Spanish::Verbs"``); ``""`` with no deck.
+        note_type: The note type's name; ``""`` with none.
+        typing_templates: The note type's card templates whose front asks to type the answer
+            (``{{type:…}}``), in order: read from the collection by the caller, because
+            :meth:`FeaturePlugin.describe_target` reads config only.
+    """
+
+    deck_id: Optional[int] = None
+    deck: str = ""
+    note_type: str = ""
+    typing_templates: tuple[str, ...] = ()
+
+
+#: The entry value kinds :meth:`FeaturePlugin.describe_target` repeats: what a learner set by
+#: picking, never text they wrote (a prompt) or a key.
+_TARGET_KINDS = frozenset(
+    {"bool", "int", "float", "choice", "shortcut", "color", "note_field", "note_fields"}
+)
+
+
+@dataclass(frozen=True)
 class PluginContext:
     """Everything a plugin needs, injected on enable. No globals; no reaching into ``mw``.
 
@@ -394,6 +420,51 @@ class FeaturePlugin:
         from omnia.core.config.schema import schema_from_model
 
         return schema_from_model(self.config_model)
+
+    def describe_target(self, repo: Any, target: FeatureTarget) -> str:
+        """How this feature acts on one deck or note type, in one line, for the Assistant.
+
+        "When I study my Spanish deck with Auto Flip on, what happens?" is answered from facts:
+        the Assistant asks every switched-on feature about the deck or note type the question
+        names (ADR-057). The line is English, because a model reads it and a learner never does
+        (ADR-032), and it is sent only while the learner shares their collection.
+
+        Must be pure and cheap, and read config only (``repo``), never the collection: what the
+        collection says about the target is already in ``target``. A value the learner typed
+        (a prompt, a key) is never repeated; names of decks, note types, fields and templates
+        may be.
+
+        The default reads every ``note_type_map`` the schema declares: the note type's own
+        entry, with its values of a kind picked rather than typed, or that it has none. A
+        feature with another per-deck or per-note-type shape overrides this.
+
+        Returns:
+            One line, or ``""`` when the feature acts there with its feature-wide settings.
+        """
+        if not target.note_type:
+            return ""
+        section = repo.raw_section(self.id)
+        parts = []
+        for field in self.config_schema(repo):
+            if field.kind != "note_type_map":
+                continue
+            stored = section.get(field.key)
+            entry = stored.get(target.note_type) if isinstance(stored, dict) else None
+            if not isinstance(entry, dict):
+                parts.append(
+                    f"{field.key}: no entry for this note type (defaults apply)"
+                )
+                continue
+            values = [
+                f"{inner.key}={str(entry[inner.key])[:60]}"
+                for inner in field.entry_fields
+                if inner.kind in _TARGET_KINDS and inner.key in entry
+            ]
+            parts.append(
+                f"{field.key}: its own entry for this note type"
+                + (f" ({'; '.join(values)})" if values else "")
+            )
+        return "; ".join(parts)
 
     def custom_config_dialog(
         self, repo: ConfigRepository, parent: Any

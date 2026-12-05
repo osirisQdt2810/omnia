@@ -64,6 +64,29 @@ def effective_delays(
     )
 
 
+def describe_deck(settings: AutoFlipSettings, deck_id: int) -> str:
+    """How Auto Flip acts on one deck, in English, for the Assistant (ADR-057).
+
+    Read the way :func:`effective_delays` reads it, so the Assistant and the reviewer cannot
+    disagree: a deck's own row, or the global delays. Semi-auto mode never flips the question.
+    """
+    enabled, question_ms, answer_ms = effective_delays(settings, deck_id)
+    row = settings.per_deck.get(str(deck_id))
+    if not enabled:
+        return "off on this deck: its per-deck row switches it off"
+    question = (
+        f"question {question_ms / 1000:g} s, "
+        if settings.flips_question
+        else "question revealed by you (semi-auto mode), "
+    )
+    delays = f"{question}answer {answer_ms / 1000:g} s, then Good"
+    if row is None:
+        return f"no per-deck row: the global delays apply ({delays})"
+    if row.use_global:
+        return f"its per-deck row uses the global delays ({delays})"
+    return f"its per-deck row sets its own delays ({delays})"
+
+
 # SRT-style timestamp: HH:MM:SS,mmm or HH:MM:SS.mmm (comma or dot before milliseconds).
 _SRT_TIMESTAMP_RE = re.compile(r"\d{2}:\d{2}:\d{2}[.,]\d{3}")
 # The reference's "myview.mpv" clip player passes the clip bounds as --range=START-END.
