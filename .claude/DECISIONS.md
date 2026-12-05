@@ -3965,3 +3965,32 @@ Tailscale already does rendezvous, hole punching and relays; one sign-in per com
 - **A relay server run by the maintainer**: deferred; needs a public host, bandwidth, and an E2E layer.
 - **Checked-in installer pins**: rejected; they would go stale with every Tailscale release.
 - **Silent install**: impossible; both OSes require the user's approval.
+
+---
+
+## ADR-053: Omnia's other windows are drawn inside the settings window, each page in a frame of its pane
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+Maintainer decision: every part of Omnia opens inside the main Omnia window. The windows to fold in were of two kinds: **web pages** (AI settings, Sync, Cultivation, Smart Notes), each with its own sheet, its own script and `window.__sn*` / `window.cultivation` hooks (Smart Notes and AI settings share several hook names), its own `pycmd` ops, and pushes from off-thread work through `eval_js`; and **Qt dialogs** (Sample Library, Memory Stages, Note Maintenance).
+
+### Decision
+- Each web page is drawn as it is, in a same-origin `<iframe srcdoc>` inside its pane. `gui/settings/embedded` builds a page when its pane first opens (`EmbeddedPage.html()`) and gives its document a first script.
+- That script points `pycmd` at the settings page (Anki injects its bridge into the top frame only). The settings page forwards the untouched envelope as the `embed` op with the pane's id; `EmbeddedFrames.answer` routes it to the page's own ops, exactly as its window did.
+- The page's pushes run inside its frame (`omniaEmbed.run`, held until the frame has loaded); answers are copied into the frame's own objects so a cross-document `instanceof Array` cannot fail.
+- A page is kept while the window is open and let go (`close()`) when the window closes or the settings page is redrawn.
+- The Qt dialogs became web pages (Memory Stages, Note Maintenance, each sample's pane); the Sample Library dialog, its Qt features panel and the Qt note-type map editor were removed. Nothing in the settings opens a window; `TestNoPaneOpensAWindow` pins it.
+
+### Rationale
+Each page keeps its document, ops and stored values, so behaviour can be checked page by page and nothing persisted is renamed.
+
+### Consequences
+- (+) One window, one sidebar; a page is built only when its pane opens; the seam is pure and tested headless.
+- (+) No stored key changed (ADR-010); window-only ops were removed, new ops added (`sample-action`, `save-sample-feature`, `undo-sample-feature`, Sync's `back`).
+- (−) Each framed page carries its own copy of the tokens and `i18n.js`.
+- (−) A framed page's keyboard shortcuts work only while the focus is inside it.
+
+### Alternatives considered
+- **Merging each page into the settings document**: rejected; every sheet and hook would need renaming or scoping (Smart Notes alone has 12 scripts), and the settings page would bake every page's data up front.
+- **A Qt stacked area beside the page**: rejected; geometry kept in step from JavaScript, focus moving between two views, overlays drawn over a native widget.

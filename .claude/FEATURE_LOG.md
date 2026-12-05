@@ -21,6 +21,33 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — Everything opens inside the Omnia window: embedded panes, sample panes, web Memory Stages / Note Maintenance (ADR-053)
+
+**What:** The settings window is responsive and nothing in it opens another window. AI settings, Sync,
+Cultivation and Smart Notes are drawn in a same-origin frame of their pane (`gui/settings/embedded`,
+the `embed` op relay); guides read as tabs inside their pane with one EN | VI switch; each sample is
+its own sidebar item under Samples & study with a pane (status + Install/Update/Install tools, its
+note-type features with Undo, its guide as tabs); Memory Stages and Note Maintenance moved from Qt
+dialogs to web pages in their panes with an explicit Save bar. The ↗ window markers and the
+window plumbing (`WindowAction`, `CATEGORY_ACTIONS`, `data-action`) are gone; the Sample Library
+dialog, its Qt features panel, the Qt note-type map editor, `config_form` and `field_combos` were
+removed with their last users.
+**Why:** One window and one sidebar (maintainer decisions 8–15): the learner never hunts for a
+second window, and the layout fits any window size.
+**Files:** `src/omnia/gui/settings/**` (shell, `embedded/`, `page/entries.py`, dialog panes),
+`src/omnia/gui/sync/**`, `gui/cultivation/**`, `gui/smart_notes/**`, `gui/samples/**` (sample panes),
+`gui/word_mastery/**`, `gui/note_maintenance/**`, guides EN + VI and their pictures. PRs #207, #211,
+#213, #215, #217, #219, #222, #232, #235.
+**How to verify:** `pytest tests/gui -q` (incl. `TestNoPaneOpensAWindow`, the embedded frame tests,
+the page-script tests in node); the isolated real-Qt smoke `tests/smoke/run_smoke.py` on a throwaway
+collection. By hand: Tools → Omnia, open every sidebar item at 760 px and full width.
+**Notes / rollback:** No stored key changed (ADR-010); save rules of Memory Stages / Note
+Maintenance were ported test for test so untouched values are written back as stored. Open review
+notes were collected into a follow-up fix PR. `recommended` is still parsed from sample manifests
+but nothing reads it (the guide's Grading section holds those facts).
+
+---
+
 ## 2026-12-05 — omnia-llm as Omnia's managed local model runtime (ADR-049)
 
 **What:** AI settings → Native runtimes gets an **omnia-llm (local)** row. **Install** (no question
