@@ -335,11 +335,24 @@
 
   /**
    * Ask Python to re-render the page in `lang`, on the view on screen, with the same sample nested
-   * under Samples. A change still waiting to be saved is saved first: the re-render draws the page
-   * anew from what is stored.
+   * under Samples. The re-render draws every page anew from what is stored. A form's change still
+   * waiting to be saved is saved first. A page with a Save bar of its own (06-embed) that holds
+   * unsaved changes is not drawn over: its pane is put on screen, and it says to save or revert
+   * them first.
    * @param {string} lang The language code.
    */
   function setLanguage(lang) {
+    const unsaved = unsavedPane();
+    if (unsaved) {
+      goTo(unsaved, "");
+      const heading = paneOf(unsaved) ? paneOf(unsaved).querySelector("h1") : null;
+      toast(t(
+        "{name} has unsaved changes. Save or revert them, then switch the language.",
+        "{name} có thay đổi chưa lưu. Hãy lưu hoặc hoàn lại, rồi đổi ngôn ngữ.",
+        {name: heading ? heading.textContent.trim() : ""}
+      ));
+      return;
+    }
     flushAll(function () {
       send("set-language", {language: lang, view: current, sample: openedSample}, null);
     });

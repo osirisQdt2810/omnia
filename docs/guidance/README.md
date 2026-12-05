@@ -10,7 +10,10 @@ the settings back.
 ![Auto Flip's guide read on its page: one tab per section, and the way back to its settings](images/guide-pane.png)
 
 Every guide can be read in English or Vietnamese. The **EN | VI** switch at the bottom of the
-sidebar in Omnia's settings changes Omnia's language everywhere, these guides included.
+sidebar in Omnia's settings changes Omnia's language everywhere, these guides included. A page
+with a **Save** button of its own (Note Maintenance, Memory Stages, Smart Notes, a default model in
+the AI settings) keeps its unsaved changes: while it has some, the switch takes you to that page
+and asks you to save or revert them first.
 
 ## Features
 

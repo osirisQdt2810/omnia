@@ -29,7 +29,8 @@ mạng, không cần API key.
    - Chọn một tác vụ để xem tùy chọn của nó; các ô field liệt kê field của note type đó.
    - Dùng **▲** / **▼** để đổi thứ tự chạy của các tác vụ.
 3. Nhấn **Lưu** ở dưới cùng trang (chưa có gì được giữ cho tới khi bạn nhấn; **Hoàn lại** bỏ các
-   thay đổi của bạn).
+   thay đổi của bạn). Khi còn thay đổi chưa lưu, công tắc **EN | VI** đưa bạn quay lại đây thay
+   vì đổi ngôn ngữ: hãy lưu hoặc hoàn lại trước.
 4. Trong **Browse**, chọn các note cần dọn (lẫn nhiều note type cũng được), chuột phải →
    **🧹 Omnia · Dọn dẹp note…**.
 5. Cửa sổ **Omnia — dọn dẹp note** liệt kê từng note sẽ thay đổi, và bên dưới là từng field, với

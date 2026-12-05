@@ -200,6 +200,21 @@ class TestTheSaveBar:
 
         assert (saved, undone) == (True, True)
 
+    def test_it_tells_the_settings_window_whether_anything_waits_to_be_saved(
+        self, run_in_page
+    ):
+        # Asked before a language switch, which would draw the page anew over the edit.
+        unloaded, loaded, edited = run_in_page(
+            _STAGE,
+            _chunk(
+                {},
+                "out.push(window.omniaUnsaved()); markSaved(); out.push(window.omniaUnsaved());"
+                "rows = [{field: 'IPA', prompt: 'Say it'}]; out.push(window.omniaUnsaved());",
+            ),
+        )
+
+        assert (unloaded, loaded, edited) == (False, False, True)
+
     def test_ctrl_s_saves(self, run_in_page):
         (count,) = run_in_page(
             _STAGE,

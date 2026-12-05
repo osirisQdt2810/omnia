@@ -342,6 +342,20 @@ class TestSaving:
 
         assert status == "Unsaved changes"
 
+    def test_it_tells_the_settings_window_whether_anything_waits_to_be_saved(
+        self, run_in_page, payloads
+    ):
+        # Asked before a language switch, which would draw the page anew over the edit.
+        clean, edited = _run(
+            run_in_page,
+            payloads,
+            "out.push(window.omniaUnsaved());"
+            "const role = roleSelects()[0]; role.value = 'core'; fire(role, 'change');"
+            "out.push(window.omniaUnsaved());",
+        )
+
+        assert (clean, edited) == (False, True)
+
 
 class TestTheNoteTypeOnScreen:
     """Save and Revert draw the page anew: on the note type that was on screen."""
