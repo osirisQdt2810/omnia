@@ -83,11 +83,11 @@ class TestAnswers:
     def test_a_link_that_is_not_the_manual_becomes_its_words(self):
         reply = _audit(
             "Pause the timer with Ctrl+J, see [here](https://evil.example) and "
-            "[the manual](https://docs.ankiweb.net/studying.html). [S1]"
+            "[the manual](https://docs.ankiweb.net/manual/studying). [S1]"
         )
 
         assert "evil.example" not in reply.markdown and "here" in reply.markdown
-        assert "(https://docs.ankiweb.net/studying.html)" in reply.markdown
+        assert "(https://docs.ankiweb.net/manual/studying)" in reply.markdown
 
 
 class TestRefusals:

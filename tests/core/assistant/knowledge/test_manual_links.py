@@ -18,20 +18,20 @@ class TestMatches:
             tokenizer.words("How does FSRS desired retention work?")
         )
 
-        assert found[0].url.endswith("deck-options.html#fsrs")
+        assert found[0].url.endswith("deck-options#fsrs")
 
     def test_a_vietnamese_word_leads_there_too(self):
         tokenizer = Tokenizer()
 
         found = _links().matches(tokenizer.words("cách sao lưu bộ thẻ"))
 
-        assert any(link.url.endswith("backups.html") for link in found)
+        assert any(link.url.endswith("backups") for link in found)
 
     def test_a_pair_keyword_needs_both_words(self):
         tokenizer = Tokenizer()
 
         assert not any(
-            link.url.endswith("filtered-decks.html")
+            link.url.endswith("filtered-decks")
             for link in _links().matches(tokenizer.words("a filtered list"))
         )
 
