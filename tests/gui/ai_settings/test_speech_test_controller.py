@@ -153,6 +153,37 @@ class TestTheTake:
         monkeypatch.setattr(anki_compat, "pick_file", lambda **_k: "")
         assert _Page(tmp_path).controller.on_pick({}) == {"ok": False}
 
+    def test_a_take_written_after_the_page_closed_is_dropped(self, tmp_path):
+        class Late(_Recorder):
+            """Anki's recorder: Stop forgets at once, the file arrives a moment later."""
+
+            def stop(self, on_done) -> None:
+                self.recording = False
+                self.late = on_done
+
+        recorder = Late(_wav())
+        page = _Page(tmp_path, recorder=recorder)
+        page.controller.on_record({"action": "start"})
+        page.controller.on_record({"action": "stop"})
+        page.controller.close()
+
+        recorder.late(_wav(), "")
+
+        assert page.take.path == ""
+        assert list(tmp_path.glob("omnia-take-test-*")) == []
+        assert page.pushed == []
+
+    def test_a_file_over_the_cap_is_refused(self, tmp_path, monkeypatch):
+        from omnia.core import anki_compat
+        from omnia.gui.ai_settings.controllers import speech_test
+
+        big = tmp_path / "long.wav"
+        big.write_bytes(b"x" * 11)
+        monkeypatch.setattr(speech_test, "MAX_FILE_BYTES", 10)
+        monkeypatch.setattr(anki_compat, "pick_file", lambda **_k: str(big))
+        reply = _Page(tmp_path).controller.on_pick({})
+        assert reply["ok"] is False and "100 MB" in reply["error"]
+
     def test_close_stops_recording_and_deletes_the_take(self, tmp_path):
         page = _Page(tmp_path)
         page.controller.on_record({"action": "start"})

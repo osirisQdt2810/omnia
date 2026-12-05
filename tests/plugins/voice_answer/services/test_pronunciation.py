@@ -264,6 +264,42 @@ class TestTheSteps:
         assert len(env.bridge.deferred) == 1
         assert env.payload()["busy"] == "open"
 
+    def test_a_failed_hear_it_leaves_a_running_recheck_busy(self, env):
+        env.check.open()
+        env.bridge.defer = True
+        env.check.recheck("medium.en")
+
+        def no_voice(**_kwargs):
+            raise ProviderError("no voice set up")
+
+        env.hub.tts = no_voice
+        env.check.say("thought")
+        op, ok, failed = env.bridge.deferred.pop()  # the 🔊, failing first
+        try:
+            ok(op())
+        except ProviderError as exc:
+            failed(exc)
+
+        payload = env.payload()
+        assert payload["busy"] == "recheck"
+        assert payload["status"] == "Re-checking with medium.en…"
+        assert payload["error"] == "no voice set up"
+        env.check.recheck("large-v3")  # still busy: no second re-check races the first
+        assert len(env.bridge.deferred) == 1
+
+    def test_a_recheck_result_is_named_by_the_model_that_made_it(self, env):
+        env.check.open()
+        env.check.recheck("small")
+        env.bridge.defer = True
+        env.check.recheck("medium.en")  # still running
+
+        payload = env.payload()
+        assert payload["recheck"]["selected"] == "medium.en"
+        assert payload["recheck"]["title"] == "What small heard:"
+        (verdict,) = payload["verdicts"]
+        assert "small hears it right" in verdict["line"]
+        assert "medium.en" not in verdict["line"]
+
     def test_a_late_result_for_a_forgotten_take_is_dropped(self, env):
         env.bridge.defer = True
         env.check.open()

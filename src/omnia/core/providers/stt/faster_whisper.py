@@ -170,11 +170,13 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
 
 def _seconds(value: Any) -> Optional[float]:
     """A time in seconds from the reply, or None when it is not a number."""
-    return float(value) if isinstance(value, (int, float)) and value >= 0 else None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if value >= 0 else None
 
 
 def _probability(value: Any) -> Optional[float]:
     """A probability from the reply, held to 0-1, or None when it is not a number."""
-    if not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return min(1.0, max(0.0, float(value)))

@@ -77,6 +77,9 @@ class SpeechTestController:
         self._main: Optional[DetailedTranscript] = None
         # Bumped by every new take: a transcription of the previous one is dropped on arrival.
         self._generation = 0
+        # Set once the page is let go: a recording Qt finishes writing afterwards is dropped,
+        # never kept, and nothing is pushed to the webview being torn down.
+        self._closed = False
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
@@ -88,7 +91,13 @@ class SpeechTestController:
         }
 
     def close(self) -> None:
-        """The page is let go: stop a recording and delete the take."""
+        """The page is let go: stop a recording and delete the take, now and for good.
+
+        Anki's recorder forgets it is recording the moment Stop is pressed, but writes the file
+        a moment later: a take still being written arrives after this, and is dropped there.
+        """
+        self._closed = True
+        self._generation += 1
         if self._recorder.recording:
             self._recorder.stop(lambda _data, _error: None)
         self._take.discard()
@@ -124,6 +133,8 @@ class SpeechTestController:
         return {"ok": True, "recording": True}
 
     def _recorded(self, audio: bytes, error: str) -> None:
+        if self._closed:
+            return
         if error or not audio:
             self._push_take(
                 {"error": error or t("Nothing was recorded.", "Không ghi âm được gì.")}
@@ -152,15 +163,9 @@ class SpeechTestController:
             return {"ok": False}
         file = Path(path)
         try:
-            if file.stat().st_size > MAX_FILE_BYTES:
-                return {
-                    "ok": False,
-                    "error": t(
-                        "That file is over 100 MB; pick a shorter one.",
-                        "Tệp này lớn hơn 100 MB; hãy chọn tệp ngắn hơn.",
-                    ),
-                }
-            audio = file.read_bytes()
+            # One byte past the cap is enough to know it is over, whatever the file does next.
+            with file.open("rb") as handle:
+                audio = handle.read(MAX_FILE_BYTES + 1)
         except OSError as exc:
             return {
                 "ok": False,
@@ -170,11 +175,21 @@ class SpeechTestController:
                     error=exc,
                 ),
             }
+        if len(audio) > MAX_FILE_BYTES:
+            return {
+                "ok": False,
+                "error": t(
+                    "That file is over 100 MB; pick a shorter one.",
+                    "Tệp này lớn hơn 100 MB; hãy chọn tệp ngắn hơn.",
+                ),
+            }
         ext = file.suffix.lstrip(".").lower()
         known = set(AUDIO_EXTENSIONS.values())
         return self._keep(audio, ext if ext in known else "wav", file.name)
 
     def _keep(self, audio: bytes, ext: str, label: str) -> dict[str, Any]:
+        if self._closed:
+            return {"ok": False}
         try:
             self._take.keep(audio, ext=ext)
         except OSError as exc:

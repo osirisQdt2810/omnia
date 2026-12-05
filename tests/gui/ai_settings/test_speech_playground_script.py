@@ -174,3 +174,21 @@ class TestTheSpeechPlayground:
             "out.push([msg.className, msg.textContent]);",
         )
         assert said == ["sn-msg sn-err", "Transcription failed: no runtime"]
+
+    def test_a_comparison_dropped_by_a_new_take_leaves_compare_usable(
+        self, run_in_page, script
+    ):
+        (state,) = _run(
+            run_in_page,
+            script,
+            "window.__sttTake({ok: true, label: 'x'});"
+            f"window.__sttResult({json.dumps(_RESULT)});"
+            "const cmp = document.getElementById('sn-stt-compare');"
+            "reply = {ok: true}; fire(cmp, 'click');"
+            "const during = [cmp.disabled, document.getElementById('sn-stt-run').disabled];"
+            # A new take: Python drops the comparison, so its result never arrives.
+            "window.__sttTake({ok: true, label: 'y'});"
+            f"window.__sttResult({json.dumps(_RESULT)});"
+            "out.push({during: during, after: cmp.disabled});",
+        )
+        assert state == {"during": [True, True], "after": False}
