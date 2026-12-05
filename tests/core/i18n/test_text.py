@@ -8,8 +8,6 @@ import logging
 import pickle
 import shutil
 import subprocess
-import sys
-import types
 
 import pytest
 
@@ -163,27 +161,6 @@ class TestPydanticKeepsTheVietnamese:
 
         assert isinstance(field.label, Text) and field.label.vi == "Tỉ lệ"
         assert isinstance(field.help, Text) and field.help.vi == "Bao nhiêu."
-
-
-class TestAnkisLanguage:
-    def test_headless_it_is_unknown(self):
-        from omnia.core import anki_compat
-
-        assert anki_compat.anki_ui_language() == ""
-
-    def test_it_reads_the_current_value(self, monkeypatch):
-        from omnia.core import anki_compat
-
-        lang = types.ModuleType("anki.lang")
-        lang.current_lang = "vi_VN"
-        anki = types.ModuleType("anki")
-        anki.__path__ = []  # a package, so "anki.lang" resolves to the module below
-        monkeypatch.setitem(sys.modules, "anki", anki)
-        monkeypatch.setitem(sys.modules, "anki.lang", lang)
-
-        assert anki_compat.anki_ui_language() == "vi_VN"
-        lang.current_lang = "en"
-        assert anki_compat.anki_ui_language() == "en"
 
 
 class TestPagesGetTheLanguage:
