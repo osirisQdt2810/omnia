@@ -35,7 +35,7 @@ from typing import Any, Optional
 
 from omnia.core import anki_compat, i18n, services
 from omnia.core.i18n import Text
-from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 from omnia.core.reviewer.web_injector import WebAsset
@@ -47,6 +47,7 @@ from omnia.plugins.auto_flip.countdown import (
 )
 from omnia.plugins.auto_flip.logic import (
     FlipState,
+    describe_deck,
     effective_delays,
     parse_mpv_range_extra_seconds,
 )
@@ -207,6 +208,13 @@ class AutoFlipPlugin(FeaturePlugin):
         if settings.wait_for_audio:
             parts.append(_SUMMARY_WAITS)
         return i18n.join(" · ", parts)
+
+    def describe_target(self, repo: Any, target: FeatureTarget) -> str:
+        """For the Assistant: this deck's per-deck row, or the global delays it gets."""
+        if target.deck_id is None:
+            return ""
+        settings = AutoFlipSettings.parse_obj(repo.raw_section(self.id))
+        return describe_deck(settings, target.deck_id)
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings

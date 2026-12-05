@@ -1019,6 +1019,208 @@ def deck_names(col: Optional[Any] = None) -> list[tuple[int, str]]:
     return [(int(deck.id), deck.name) for deck in col.decks.all_names_and_ids()]
 
 
+# --- read-only collection facts (the Assistant's collection context, ADR-058) -----------
+def deck_tree_rows(col: Optional[Any] = None) -> list[dict[str, Any]]:
+    """Every deck with what is due in it today, flattened from the scheduler's deck tree.
+
+    One row per deck, parents before their children: ``{id, name, new, learning, review,
+    cards, filtered}``. ``name`` is the full ``Parent::Child`` name, ``new``/``learning``/
+    ``review`` are today's counts as the deck list shows them (limits applied, children
+    included), ``cards`` the cards in the deck and its subdecks.
+    """
+    if col is None:
+        col = main_window().col
+    rows: list[dict[str, Any]] = []
+
+    def walk(node: Any, prefix: str) -> None:
+        for child in node.children:
+            name = f"{prefix}::{child.name}" if prefix else str(child.name)
+            rows.append(
+                {
+                    "id": int(child.deck_id),
+                    "name": name,
+                    "new": int(child.new_count),
+                    "learning": int(child.learn_count),
+                    "review": int(child.review_count),
+                    "cards": int(child.total_including_children),
+                    "filtered": bool(child.filtered),
+                }
+            )
+            walk(child, name)
+
+    walk(col.sched.deck_due_tree(), "")
+    return rows
+
+
+def deck_option_basics(deck_id: int, col: Optional[Any] = None) -> dict[str, Any]:
+    """The basics of the options preset ``deck_id`` uses (``{"filtered": True}`` for a filtered
+    deck, which has no preset).
+
+    ``{preset, new_per_day, reviews_per_day, learning_steps, relearning_steps,
+    desired_retention, maximum_interval}``; steps in minutes, as Anki stores them.
+    """
+    if col is None:
+        col = main_window().col
+    conf = col.decks.config_dict_for_deck_id(deck_id)
+    if conf.get("dyn"):
+        return {"filtered": True}
+    new, rev, lapse = conf.get("new", {}), conf.get("rev", {}), conf.get("lapse", {})
+    return {
+        "preset": str(conf.get("name", "")),
+        "new_per_day": int(new.get("perDay", 0)),
+        "reviews_per_day": int(rev.get("perDay", 0)),
+        "learning_steps": [float(step) for step in new.get("delays", [])],
+        "relearning_steps": [float(step) for step in lapse.get("delays", [])],
+        "desired_retention": float(conf.get("desiredRetention", 0) or 0),
+        "maximum_interval": int(rev.get("maxIvl", 0) or 0),
+    }
+
+
+def card_state_counts(
+    deck_ids: Sequence[int], col: Optional[Any] = None
+) -> dict[str, int]:
+    """How many cards of the decks ``deck_ids`` are in each state (home decks, so a card
+    pulled into a filtered deck still counts for its own).
+
+    ``{new, learning, review, relearning, suspended, buried}``: aggregate counts only.
+    """
+    if col is None:
+        col = main_window().col
+    counts = dict.fromkeys(
+        ("new", "learning", "review", "relearning", "suspended", "buried"), 0
+    )
+    ids = ",".join(str(int(deck_id)) for deck_id in deck_ids)
+    if not ids:
+        return counts
+    by_type = {0: "new", 1: "learning", 2: "review", 3: "relearning"}
+    rows = col.db.all(
+        f"select queue, type, count() from cards where did in ({ids}) "
+        f"or odid in ({ids}) group by queue, type"
+    )
+    for queue, kind, count in rows:
+        if queue == -1:
+            state = "suspended"
+        elif queue in (-2, -3):
+            state = "buried"
+        else:
+            state = by_type.get(int(kind), "")
+        if state:
+            counts[state] += int(count)
+    return counts
+
+
+def deck_note_type_names(
+    deck_ids: Sequence[int], col: Optional[Any] = None
+) -> list[str]:
+    """The note types of the cards in the decks ``deck_ids``, the most used first."""
+    if col is None:
+        col = main_window().col
+    ids = ",".join(str(int(deck_id)) for deck_id in deck_ids)
+    if not ids:
+        return []
+    rows = col.db.all(
+        "select n.mid, count() from cards c join notes n on c.nid = n.id "
+        f"where c.did in ({ids}) or c.odid in ({ids}) group by n.mid "
+        "order by count() desc"
+    )
+    names = []
+    for mid, _count in rows:
+        model = col.models.get(mid)
+        if model is not None:
+            names.append(str(model["name"]))
+    return names
+
+
+def note_type_rows(col: Optional[Any] = None) -> list[dict[str, Any]]:
+    """Every note type: ``{name, fields, templates: [(name, asks typing)], cloze, notes}``."""
+    if col is None:
+        col = main_window().col
+    from omnia.core.lang.card_template import asks_typing
+
+    counts = {
+        int(mid): int(n)
+        for mid, n in col.db.all("select mid, count() from notes group by mid")
+    }
+    return [
+        {
+            "name": str(model["name"]),
+            "fields": [str(field["name"]) for field in model["flds"]],
+            "templates": [
+                (str(t["name"]), asks_typing(str(t.get("qfmt", "") or "")))
+                for t in model["tmpls"]
+            ],
+            "cloze": model.get("type") == 1,
+            "notes": counts.get(int(model["id"]), 0),
+        }
+        for model in col.models.all()
+    ]
+
+
+def selected_deck_id(col: Optional[Any] = None) -> int:
+    """The deck selected in Anki's deck list (the one Study opens)."""
+    if col is None:
+        col = main_window().col
+    return int(col.decks.get_current_id())
+
+
+def deck_name(deck_id: int, col: Optional[Any] = None) -> str:
+    """The full name of deck ``deck_id`` (``""`` when it is gone)."""
+    if col is None:
+        col = main_window().col
+    return str(col.decks.name_if_exists(deck_id) or "")
+
+
+def query_collection_and_wait(op: Callable[[Any], T], timeout: float = 15.0) -> T:
+    """Run a read-only ``op(col)`` on the collection thread from a worker, and wait for it.
+
+    For a worker that is not a collection operation (the Assistant's answer runs on a thread of
+    its own) but needs a short read: the read goes through ``QueryOp`` on Anki's ONE collection
+    thread, like every other collection operation, and the Qt main thread only starts it — it
+    never runs the query. Called on the main thread it runs ``op`` there directly (waiting for
+    the main thread from the main thread would deadlock).
+
+    Raises:
+        TimeoutError: The read did not finish within ``timeout`` seconds.
+        Exception: Whatever ``op`` raised.
+    """
+    window = main_window()
+    if window is None or window.inMainThread():
+        return op(window.col if window is not None else None)
+
+    import threading
+
+    box: dict[str, Any] = {}
+    done = threading.Event()
+
+    def finish(key: str, value: Any) -> None:
+        box[key] = value
+        done.set()
+
+    def start() -> None:
+        try:
+            run_in_background(
+                lambda: op(main_window().col),
+                on_success=lambda value: finish("value", value),
+                on_failure=lambda exc: finish("error", exc),
+            )
+        except BaseException as exc:  # carried back to the waiting worker
+            finish("error", exc)
+
+    window.taskman.run_on_main(start)
+    if not done.wait(timeout):
+        raise TimeoutError("the collection read did not finish in time")
+    if "error" in box:
+        raise box["error"]
+    return box["value"]  # type: ignore[no-any-return]
+
+
+def open_browser(search: str) -> None:
+    """Open Anki's Browse window on ``search`` (a read-only view of the cards it finds)."""
+    from aqt import dialogs
+
+    dialogs.open("Browser", main_window(), search=(search,))
+
+
 def find_note_ids(query: str, col: Optional[Any] = None) -> list[int]:
     """Return the note ids matching a search ``query`` (e.g. ``'note:"Basic"'``)."""
     if col is None:

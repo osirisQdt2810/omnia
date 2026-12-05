@@ -6,7 +6,9 @@ Three signals, all from the knowledge base and the lexicon, none from a model:
   a word they never use counts at the maximum idf (:class:`~..knowledge_base.QueryStats`);
 * ``top``: the best BM25 score, normalised to 0..1 as ``s / (s + TOP_NORM_K)``;
 * ``omnia_hits`` / ``anki_hits``: Omnia's and Anki's own terms in the question
-  (:class:`~.lexicon.ScopeLexicon`).
+  (:class:`~.lexicon.ScopeLexicon`). A name of one of the learner's own decks or note types
+  counts as an Anki term (``collection_hits``, ADR-058): "Why is Longman Picture so slow?" is a
+  question about their Anki. The names are matched on this computer and never sent for it.
 
 The verdicts, in order: ``EMPTY``; ``TOO_LONG`` (over :attr:`ScopeGuard.MAX_CHARS`);
 ``INJECTION`` (:class:`~.injection.InjectionDetector`); ``OUT_OF_SCOPE`` for a request to produce
@@ -36,6 +38,17 @@ items name no feature) over the shipped guides and sample guides, 2026-12-05:
   injection caught (16 as injections, 2 as off-task requests). ``IN_TOP=0.58`` scored 96% in
   scope but sat on the highest out-of-scope score (a raw BM25 of about 11); 0.60 (raw 12)
   keeps a margin above it.
+
+Re-measured for ADR-058 (2026-12-05) on the set grown to 156 items: 20 questions about the
+learner's own collection ("How many cards are due in my deck today?", 12 EN, 8 VI), 10 more
+general-Anki questions (30), one more out of scope ("my stamp collection", 36) and two
+injections hidden in a deck name (20). Measured WITHOUT any collection names, so the guard
+alone carries the gates: every grid point that passes still keeps ``BORDER_COVERAGE`` at 0.8,
+and the shipped point is still first. In scope 96% (96/100, the rest borderline), refused
+locally 0%, every collection question calls the model; out of scope refused locally 92%
+(33/36), none called in scope; every injection caught (18 as injections, 2 as off-task). The
+thresholds and the lexicon are unchanged: a learner's deck and note type names, when shared,
+only add to ``anki_hits``.
 
 The gates are held by ``tests/core/assistant/guard/test_guard_eval.py``.
 
@@ -137,8 +150,16 @@ class ScopeGuard:
         self._lexicon = lexicon
         self._injection = injection
 
-    def check(self, question: str, *, previous: str = "") -> ScopeVerdict:
-        """The verdict on ``question``, read with ``previous`` when it is a short follow-up."""
+    def check(
+        self, question: str, *, previous: str = "", collection_hits: int = 0
+    ) -> ScopeVerdict:
+        """The verdict on ``question``, read with ``previous`` when it is a short follow-up.
+
+        Args:
+            question: The learner's question, redacted.
+            previous: The last in-scope question.
+            collection_hits: How many of the learner's deck and note type names it uses.
+        """
         text = (question or "").strip()
         if not text:
             return ScopeVerdict(Verdict.EMPTY)
@@ -156,11 +177,12 @@ class ScopeGuard:
             and (not alone.words or alone.coverage >= 1.0)
         ):
             query = f"{text}\n{previous}"
-        return self._decide(query)
+        return self._decide(query, collection_hits)
 
-    def _decide(self, query: str) -> ScopeVerdict:
+    def _decide(self, query: str, collection_hits: int = 0) -> ScopeVerdict:
         stats = self._knowledge.stats(query)
         omnia, anki = self._lexicon.hits(self._knowledge.tokenizer.terms(query))
+        anki += max(0, collection_hits)
         top = stats.top / (stats.top + self.TOP_NORM_K) if stats.top > 0 else 0.0
         hits = omnia + anki
         if (hits and stats.coverage >= self.IN_COVERAGE) or top >= self.IN_TOP:

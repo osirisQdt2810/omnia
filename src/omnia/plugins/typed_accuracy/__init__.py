@@ -26,6 +26,7 @@ rated-answer Enter behaviour, so we intentionally do NOT add a separate Enter in
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Optional
@@ -34,7 +35,7 @@ import omnia.gui.typed_accuracy.stats_injector as _ta_gui
 from omnia.core import anki_compat, i18n
 from omnia.core.i18n import Text, t
 from omnia.core.logging import get_logger
-from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
@@ -161,6 +162,20 @@ class TypedAccuracyPlugin(FeaturePlugin):
         if settings.high_threshold > 0 and settings.high_ease != "no":
             parts.append(_SUMMARY_EASY.format(cutoff=percent(settings.high_threshold)))
         return i18n.join(" · ", parts)
+
+    def describe_target(self, repo: Any, target: FeatureTarget) -> str:
+        """For the Assistant: which of a note type's templates it grades (the typing ones)."""
+        if not target.note_type:
+            return ""
+        if not target.typing_templates:
+            return (
+                "no card template of this note type asks to type the answer ({{type:}}), "
+                "so it grades none of its cards"
+            )
+        names = ", ".join(
+            json.dumps(n, ensure_ascii=False) for n in target.typing_templates
+        )
+        return f"grades the cards of the templates that ask to type the answer: {names}"
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings

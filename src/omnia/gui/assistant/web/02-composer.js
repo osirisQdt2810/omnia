@@ -9,6 +9,7 @@
   const sendButton = byId("as-send");
   const mic = byId("as-mic");
   const share = byId("as-share");
+  const cards = byId("as-cards");
   const sentButton = byId("as-sent");
   const sentBox = byId("as-sent-box");
 
@@ -144,18 +145,28 @@
 
   share.addEventListener("change", function () {
     send("share-setup", {on: !!share.checked});
+    cards.disabled = !share.checked;
     if (!sentBox.hidden) {
       showSent();
     }
   });
 
-  /** Fill "What is sent" with exactly what a question carries now. */
+  cards.addEventListener("change", function () {
+    send("include-cards", {on: !!cards.checked});
+  });
+
+  /**
+   * Fill "What is sent": the setup a question carries now, and the collection facts the last
+   * question was actually sent with.
+   */
   function showSent() {
     send("sent-preview", {}, function (res) {
-      byId("as-sent-text").textContent = share.checked
-        ? (res && res.text) || ""
-        : t("Nothing about your setup is sent while Use my setup is off.",
-            "Khi tắt Dùng thiết lập của tôi, không gửi gì về thiết lập của bạn.");
+      const off = t("Nothing about your setup or your collection is sent while Use my collection is off.",
+                    "Khi tắt Dùng bộ sưu tập của tôi, không gửi gì về thiết lập hay bộ sưu tập của bạn.");
+      byId("as-sent-text").textContent = share.checked ? (res && res.text) || "" : off;
+      byId("as-sent-collection").textContent = share.checked
+        ? (res && (res.collection || res.collection_note)) || ""
+        : "";
     });
   }
 

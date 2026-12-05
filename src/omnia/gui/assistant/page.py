@@ -8,8 +8,10 @@ the page's ops and pushes the session's events into it.
 
 The ops: ``ask``, ``stop``, ``clear``, ``source`` (a cited section, for the reader),
 ``source-link`` (a link in the reader), ``open-in-pane``, ``open-guide`` (the Assistant's own
-guide), ``open-ai-settings``, ``share-setup``, ``sent-preview``, ``manual-link`` (a link in an
-answer: only Anki's manual opens), ``mic`` and ``mic-cancel`` (a spoken question). Only loaded
+guide), ``open-ai-settings``, ``share-setup`` ("Use my collection"), ``include-cards``
+("Include card contents"), ``sent-preview``, ``browse-deck`` (a deck an answer's collection facts
+describe, in Anki's Browse window), ``manual-link`` (a link in an answer: only Anki's manual
+opens), ``mic`` and ``mic-cancel`` (a spoken question). Only loaded
 inside Anki; Qt is touched only through the host and lazily.
 """
 
@@ -86,7 +88,9 @@ class AssistantPage(EmbeddedPage):
             "open-guide": self._on_open_guide,
             "open-ai-settings": self._on_open_ai_settings,
             "share-setup": self._on_share_setup,
-            "sent-preview": lambda _data: {"text": self._session.sent_preview()},
+            "include-cards": self._on_include_cards,
+            "sent-preview": lambda _data: self._session.sent_preview(),
+            "browse-deck": self._on_browse_deck,
             "manual-link": self._on_manual_link,
             "mic": lambda _data: self._mic.press(),
             "mic-cancel": lambda _data: self._mic.cancel(),
@@ -144,6 +148,12 @@ class AssistantPage(EmbeddedPage):
 
     def _on_share_setup(self, data: dict[str, Any]) -> None:
         self._session.settings.set_share_setup(bool(data.get("on")))
+
+    def _on_include_cards(self, data: dict[str, Any]) -> None:
+        self._session.settings.set_include_cards(bool(data.get("on")))
+
+    def _on_browse_deck(self, data: dict[str, Any]) -> None:
+        self._session.browse(str(data.get("deck", ""))[:500])
 
     def _on_manual_link(self, data: dict[str, Any]) -> None:
         href = str(data.get("href", ""))

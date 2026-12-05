@@ -1,6 +1,6 @@
 """What the model is sent, and how its answer is read back (pure).
 
-* :mod:`.budget` — :class:`ContextBudget`, how much a local or a cloud model is shown;
+* :mod:`.budget` — :class:`ContextBudget`, how much every model is shown;
 * :mod:`.conversation` — :class:`Conversation` and :class:`Turn`, the thread a follow-up leans on;
 * :mod:`.setup_snapshot` — :class:`SetupSnapshot`, the learner's setup under a strict allowlist;
 * :mod:`.prompt_builder` — :class:`PromptBuilder`, the rules, the facts, the sources, the question;
