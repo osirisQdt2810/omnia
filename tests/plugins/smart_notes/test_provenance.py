@@ -300,7 +300,7 @@ class TestEveryPathThatWritesGeneratedTextMarksIt:
         ),
         (
             "the clipper regeneration",
-            "src/omnia/plugins/smart_notes/integration/generation/regen.py",
+            "src/omnia/plugins/smart_notes/integration/generation/regen/service.py",
         ),
         # The custom-prompt dialog, not the `on_save` callback that stores what it hands over:
         # the kind is only in hand on this side, and marking here covers every caller of the
