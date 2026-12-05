@@ -182,8 +182,25 @@
   }
 
   // ---------------------------------------------------------------------------------------
-  // "How it counts" tab: the start day, Start over, and what moves the score. Nothing to set up.
+  // "How it counts" tab: what Cultivation declares in its settings (the start day, the suspended
+  // cards), each a control saved as it changes; Start over; and what moves the score. Drawn
+  // once, from what Python baked in (`window.__CV`, CultivationPage.settings_payload), so a card
+  // arriving never redraws a control being used.
   // ---------------------------------------------------------------------------------------
+  const settings = window.__CV || {today: "", fields: []};
+  // How long a day typed into the date box rests before it is saved: typing a year digit by
+  // digit passes through days (0002, 0020, 0202) nobody means to count from.
+  const SETTLE_MS = 700;
+  // Each setting's control, by key: its element, and (the start day) how a card updates it.
+  const controls = {};
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = String(text);
+    return node;
+  }
+
   function row(what, effect) {
     return "<tr><td>" + esc(what) + "</td><td>" + esc(effect) + "</td></tr>";
   }
@@ -193,15 +210,109 @@
       rows.join("") + "</table>";
   }
 
-  function renderAbout(card) {
-    $("cv-setup").innerHTML =
-      '<div class="cv-box"><h2>' + esc(t("Counting since {day}", "Tính từ {day}", {day: card.start})) + "</h2>" +
-      textLine(t(
-        "Only reviews from this day on count. Starting over forgets the recorded days and counts from today; your cards are not touched.",
-        "Chỉ các lượt ôn từ ngày này trở đi được tính. Bắt đầu lại sẽ quên các ngày đã ghi và tính từ hôm nay; thẻ của bạn không bị động tới.")) +
-      '<div class="cv-setup-foot"><button class="cv-btn cv-btn-quiet" id="cv-start-over">' +
-      esc(startOverLabel()) + "</button></div></div>" +
-      '<div class="cv-box"><h2>' +
+  /**
+   * Save one setting (the op named as its key); the toast says how it went.
+   * @param {string} key
+   * @param {*} value
+   * @param {function(*)} kept Called with the value now stored: the asked one, or the old one.
+   * @param {*} old
+   */
+  function saveSetting(key, value, kept, old) {
+    send(key, {value: value}, (res) => {
+      if (res && res.saved) {
+        kept(res.value);
+        toast(t("Saved", "Đã lưu"));
+        return;
+      }
+      kept(old);
+      if (res && res.error) toast(res.error);
+    });
+  }
+
+  /** The start day: a date box, no later than today, saved once a day rests in it. */
+  function dateControl(field) {
+    const box = el("input", "cv-date");
+    box.type = "date";
+    box.id = "cv-set-" + field.key;
+    box.max = settings.today;
+    box.value = field.value;
+    box.setAttribute("aria-label", field.label);
+    let stored = field.value;
+    let timer = 0;
+    const save = () => {
+      clearTimeout(timer);
+      timer = 0;
+      if (!box.value || box.value === stored) {
+        box.value = stored;
+        return;
+      }
+      saveSetting(field.key, box.value, (value) => { stored = value; box.value = value; }, stored);
+    };
+    box.addEventListener("change", () => {
+      clearTimeout(timer);
+      timer = setTimeout(save, SETTLE_MS);
+    });
+    box.addEventListener("blur", () => { if (timer) save(); });
+    return {
+      node: box,
+      // A card pushed after Start over (or a save) carries the start day it counted from.
+      showStored: (value) => {
+        stored = value;
+        if (document.activeElement !== box && !timer) box.value = value;
+      },
+    };
+  }
+
+  /** A setting that is on or off: a switch, saved as it is flipped. */
+  function switchControl(field) {
+    const wrap = el("label", "cv-switch");
+    const box = el("input");
+    box.type = "checkbox";
+    box.id = "cv-set-" + field.key;
+    box.checked = !!field.value;
+    box.setAttribute("aria-label", field.label);
+    box.addEventListener("change", () => {
+      saveSetting(field.key, box.checked, (value) => { box.checked = !!value; }, !box.checked);
+    });
+    wrap.appendChild(box);
+    wrap.appendChild(el("span", "cv-slider"));
+    return {node: wrap};
+  }
+
+  /** One setting's row: its label and help on the left, its control on the right. */
+  function settingRow(field) {
+    const line = el("div", "cv-field");
+    line.setAttribute("data-key", field.key);
+    const words = el("div", "cv-field-words");
+    const label = el("label", "cv-field-label", field.label);
+    label.setAttribute("for", "cv-set-" + field.key);
+    words.appendChild(label);
+    if (field.help) words.appendChild(el("div", "cv-field-help", field.help));
+    line.appendChild(words);
+    const control = field.control === "date" ? dateControl(field) : switchControl(field);
+    controls[field.key] = control;
+    line.appendChild(control.node);
+    return line;
+  }
+
+  function drawSetup() {
+    const setup = $("cv-setup");
+    setup.textContent = "";
+    const box = el("div", "cv-box");
+    box.appendChild(el("h2", null, t("What counts", "Những gì được tính")));
+    settings.fields.forEach((field) => box.appendChild(settingRow(field)));
+    box.appendChild(el("div", "cv-line", t(
+      "Starting over forgets the recorded days and counts from today; your cards are not touched.",
+      "Bắt đầu lại sẽ quên các ngày đã ghi và tính từ hôm nay; thẻ của bạn không bị động tới.")));
+    const foot = el("div", "cv-setup-foot");
+    const again = el("button", "cv-btn cv-btn-quiet", startOverLabel());
+    again.id = "cv-start-over";
+    again.addEventListener("click", startOver);
+    foot.appendChild(again);
+    box.appendChild(foot);
+    setup.appendChild(box);
+    const rules = el("div", "cv-box");
+    rules.innerHTML = "<h2>" +
       esc(t("📘 Vocabulary — what raises it", "📘 Từ vựng — điều gì làm nó tăng")) + "</h2>" +
       effectTable([
         row(t("Learn a new card", "Học một thẻ mới"), t("+ up to 1 word, right away", "+ tối đa 1 từ, ngay lập tức")),
@@ -212,9 +323,19 @@
       ]) +
       textLine(t(
         "Every deck counts. A card where you type the word counts fully (1.0), recalling the word 0.9, recalling the meaning 0.8, picking among options 0.6.",
-        "Deck nào cũng được tính. Thẻ bạn gõ từ được tính đủ (1.0), nhớ ra từ 0.9, nhớ ra nghĩa 0.8, chọn trong các phương án 0.6.")) +
-      "</div>";
-    $("cv-start-over").addEventListener("click", startOver);
+        "Deck nào cũng được tính. Thẻ bạn gõ từ được tính đủ (1.0), nhớ ra từ 0.9, nhớ ra nghĩa 0.8, chọn trong các phương án 0.6."));
+    setup.appendChild(rules);
+  }
+
+  /** A card arrived: the start day it counted from is the stored one; Start over is ready again. */
+  function showStart(day) {
+    if (controls.start_date) controls.start_date.showStored(day);
+    const btn = $("cv-start-over");
+    if (btn && btn.disabled) {
+      btn.disabled = false;
+      btn.dataset.armed = "";
+      btn.textContent = startOverLabel();
+    }
   }
 
   function startOverLabel() {
@@ -236,13 +357,15 @@
     send("start_over", {}, () => toast(t("Counting from today", "Tính từ hôm nay")));
   }
 
+  drawSetup();
+
   // ---------------------------------------------------------------------------------------
   // Entry points for Python
   // ---------------------------------------------------------------------------------------
   window.cultivation = {
     update: function (domain, card) {
       if (domain === "anki") renderAnki(card);
-      if (card.start) renderAbout(card);
+      if (card.start) showStart(card.start);
     },
   };
 

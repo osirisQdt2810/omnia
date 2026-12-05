@@ -139,7 +139,7 @@ class TestEveryWindowIsDrawnOnTheTokens:
             build_smart_notes_html(dark=False),
             build_ai_settings_html(dark=True),
             build_sync_html(PanelState(), dark=False),
-            build_cultivation_html(dark=True),
+            build_cultivation_html(dark=True, settings={}),
         ):
             css = page.split("<style>", 1)[1]
             assert css.index("--canvas:") < css.index("</style>")

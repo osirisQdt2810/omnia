@@ -24,7 +24,8 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Mapping
-from typing import Any, Optional
+from dataclasses import dataclass
+from typing import Any, Optional, Union
 
 from omnia.core.logging import get_logger
 from omnia.core.reviewer.web_injector import parse_message
@@ -32,9 +33,28 @@ from omnia.gui.embedded.page import EmbeddedPage, FrameHost
 
 logger = get_logger()
 
-#: Builds the page a pane shows, from the host it is given; None when there is nothing to show
-#: yet (a feature that is switched off), and the next opening asks again.
-PageFactory = Callable[[FrameHost], Optional[EmbeddedPage]]
+
+@dataclass(frozen=True)
+class Declined:
+    """What a page builder answers when it builds nothing yet; the next opening asks again.
+
+    The builder says why, so the window reads its reason rather than the page's absence: a
+    builder that declines for any other reason is never taken for a page that follows its
+    feature.
+
+    Attributes:
+        follows_feature: Whether it declined because the page shows what its running feature
+            computes and the feature is off (Cultivation's levels): the page then comes with
+            the feature's switch, as :attr:`EmbeddedPage.follows_feature` says of a page that
+            was built. False for any other reason: switching the feature on asks for nothing.
+    """
+
+    follows_feature: bool
+
+
+#: Builds the page a pane shows, from the host it is given; or says why there is nothing to
+#: show yet (:class:`Declined`), and the next opening asks again.
+PageFactory = Callable[[FrameHost], Union[EmbeddedPage, Declined]]
 
 #: The first thing a framed document runs. Its ``pycmd`` is the settings page's relay, with the
 #: answer copied into the frame's own objects: an object made in another document fails that
@@ -91,7 +111,7 @@ class EmbeddedFrames:
         self._open_pane = open_pane
         self._pages: dict[str, EmbeddedPage] = {}
         #: The panes whose page comes and goes with its feature: one that declared it, or one
-        #: whose factory declined to build it (its feature was off).
+        #: whose factory declined to build it because its feature was off.
         self._following: set[str] = set()
 
     def has(self, pane_id: str) -> bool:
@@ -103,7 +123,8 @@ class EmbeddedFrames:
 
         None when the pane shows no page, when its frame already holds it (the pane was left
         and opened again: drawing it anew would throw away what is on it, so the page is only
-        told it is shown again), or when its page declines to be built yet (its feature is off).
+        told it is shown again), or when its builder declines to build it yet (:class:`Declined`:
+        its feature is off, say).
         """
         factory = self._factories.get(pane_id)
         if factory is None:
@@ -112,8 +133,9 @@ class EmbeddedFrames:
             self._pages[pane_id].shown()
             return None
         page = factory(self._host(pane_id))
-        if page is None:
-            self._following.add(pane_id)
+        if isinstance(page, Declined):
+            if page.follows_feature:
+                self._following.add(pane_id)
             return None
         if page.follows_feature:
             self._following.add(pane_id)
@@ -123,9 +145,20 @@ class EmbeddedFrames:
     def follows_feature(self, pane_id: str) -> bool:
         """Whether pane ``pane_id``'s page comes and goes with its feature's switch.
 
+        The window asks when the feature is switched: a page that follows is let go when the
+        feature stops, and asked for again when it runs.
+
         Known once the pane has been opened: its page said so
-        (:attr:`EmbeddedPage.follows_feature`), or its factory declined to build it while its
-        feature was off. A pane never opened has no page to let go and none to ask for again.
+        (:attr:`EmbeddedPage.follows_feature`), or its builder declined to build it because its
+        feature was off (:attr:`Declined.follows_feature`). A builder that declined for another
+        reason does not make it follow. A pane never opened has no page to let go and none to
+        ask for again.
+
+        Args:
+            pane_id: The pane's id (a feature's own pane is its plugin id).
+
+        Returns:
+            True when the pane's page comes and goes with its feature's switch.
         """
         return pane_id in self._following
 
