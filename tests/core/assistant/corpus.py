@@ -53,7 +53,8 @@ def write_guides(root: Path) -> GuideCatalog:
     return GuideCatalog(root)
 
 
-def _shelf_lookup():
+def shelf_lookup():
+    """``core.services.lookup`` as the running Sample Library answers it."""
     from omnia.plugins.sample_library.domain.catalog import SampleCatalog
     from omnia.plugins.sample_library.services import SampleGuideShelf
 
@@ -63,7 +64,7 @@ def _shelf_lookup():
 
 def shipped_samples() -> SampleGuideSource:
     """The samples' study guides, as the running Sample Library offers them."""
-    return SampleGuideSource(_shelf_lookup())
+    return SampleGuideSource(shelf_lookup())
 
 
 @lru_cache(maxsize=1)
@@ -75,7 +76,7 @@ def shipped_service():
 
     service = AssistantService.create(
         registry=get_registered(),
-        lookup=_shelf_lookup(),
+        lookup=shelf_lookup(),
         chooser=None,  # type: ignore[arg-type]
         hub=lambda: None,
     )
