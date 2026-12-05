@@ -120,3 +120,12 @@ class TestFeatureStyles:
 
         assert style.icon == CATEGORY_STYLES["AI"].icon
         assert style.hue == FALLBACK_HUE
+
+
+class TestEverySectionIsACategory:
+    """The sections ``plugins/`` declares and the categories the page styles are one list."""
+
+    def test_the_declared_sections_are_the_styled_categories(self):
+        from omnia.core.sections import registered_sections
+
+        assert set(registered_sections()) == set(CATEGORY_STYLES)
