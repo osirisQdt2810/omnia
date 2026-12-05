@@ -213,14 +213,14 @@ class TestTheCall:
     def test_a_local_model_gets_the_local_budget(self, tmp_path):
         provider = _Stream([_GOOD])
         service, hub = _service(
-            tmp_path, provider, ModelPick("custom:omnia-llm (local)", True, READY)
+            tmp_path, provider, ModelPick("custom:omnia-infer (local)", True, READY)
         )
 
         _events(service, "How do I pause Auto Flip?")
 
         assert provider.calls[0]["max_tokens"] == 300
         assert provider.calls[0]["temperature"] == 0.2
-        assert hub.asked == [{"provider": "custom:omnia-llm (local)"}]
+        assert hub.asked == [{"provider": "custom:omnia-infer (local)"}]
 
     def test_a_cloud_model_follows_the_preset_unpinned(self, tmp_path):
         provider = _Stream([_GOOD])

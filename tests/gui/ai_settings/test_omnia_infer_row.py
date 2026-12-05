@@ -1,8 +1,8 @@
-"""The omnia-llm row on Native runtimes: the controller's ops, and the row the page draws.
+"""The omnia-infer row on Native runtimes: the controller's ops, and the row the page draws.
 
 The controller half runs over a fake runtime (the real one is tested in
-``tests/core/runtime/omnia_llm``); the page half runs the assembled page script in node over the
-fake DOM, answering ``omnia_llm_status`` with a scripted payload.
+``tests/core/runtime/omnia_infer``); the page half runs the assembled page script in node over the
+fake DOM, answering ``omnia_infer_status`` with a scripted payload.
 """
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ import types
 import pytest
 
 from omnia.core.i18n import Text
-from omnia.core.runtime.omnia_llm import RuntimeStatus, SetupState
-from omnia.core.runtime.omnia_llm.setup_state import Failure
+from omnia.core.runtime.omnia_infer import RuntimeStatus, SetupState
+from omnia.core.runtime.omnia_infer.setup_state import Failure
 from omnia.gui.ai_settings.html import (
     OWN_ROWS,
     build_ai_settings_html,
@@ -78,8 +78,8 @@ class _Runtime:
 
 @pytest.fixture
 def controller(monkeypatch):
-    from omnia.core.runtime.omnia_llm import service
-    from omnia.gui.ai_settings.controllers.omnia_llm import OmniaLlmController
+    from omnia.core.runtime.omnia_infer import service
+    from omnia.gui.ai_settings.controllers.omnia_infer import OmniaInferController
 
     ran: list[str] = []
 
@@ -88,12 +88,12 @@ def controller(monkeypatch):
         action()
 
     monkeypatch.setattr(service, "in_background", run_now)
-    import omnia.core.runtime.omnia_llm as package
+    import omnia.core.runtime.omnia_infer as package
 
     monkeypatch.setattr(package, "in_background", run_now)
     runtime = _Runtime()
     ctx = types.SimpleNamespace(repo=None, eval_js=lambda js: None)
-    made = OmniaLlmController(ctx, runtime=lambda: runtime)  # type: ignore[arg-type]
+    made = OmniaInferController(ctx, runtime=lambda: runtime)  # type: ignore[arg-type]
     made.runtime = runtime  # type: ignore[attr-defined]
     made.ran = ran  # type: ignore[attr-defined]
     return made
@@ -111,7 +111,7 @@ class TestTheOps:
         controller.on_action({"action": action})
 
         assert controller.runtime.calls == [(action,)]
-        assert controller.ran == [f"omnia-llm {action}"]
+        assert controller.ran == [f"omnia-infer {action}"]
 
     def test_an_action_the_row_does_not_offer_is_refused(self, controller):
         payload = controller.on_action({"action": "install"})
@@ -161,8 +161,8 @@ class TestTheOps:
 
 
 class TestTheGenericListLeavesItOut:
-    def test_the_omnia_llm_row_is_not_a_generic_switch(self):
-        import omnia.core.runtime.omnia_llm  # noqa: F401  (registers the runtime)
+    def test_the_omnia_infer_row_is_not_a_generic_switch(self):
+        import omnia.core.runtime.omnia_infer  # noqa: F401  (registers the runtime)
 
         class _Manager:
             def is_installed(self, spec):
@@ -174,17 +174,17 @@ class TestTheGenericListLeavesItOut:
             for row in section["runtimes"]
         }
 
-        assert "omnia_llm" in OWN_ROWS
-        assert "omnia_llm" not in names
+        assert "omnia_infer" in OWN_ROWS
+        assert "omnia_infer" not in names
 
     def test_the_generic_switch_cannot_install_it(self):
-        import omnia.core.runtime.omnia_llm  # noqa: F401
+        import omnia.core.runtime.omnia_infer  # noqa: F401
 
         done: list[tuple] = []
 
         set_native_runtime(
             object(),  # type: ignore[arg-type]
-            "omnia_llm",
+            "omnia_infer",
             True,
             run_async=lambda *a: pytest.fail("nothing may run"),
             push_progress=lambda *a: None,
@@ -216,9 +216,9 @@ document.createElement = function (tag) {{
   node.dataset = {{}};
   return node;
 }};
-const replies = {{omnia_llm_status: {json.dumps(status)}, native_runtimes: {{sections: []}},
-  omnia_llm_log: {{text: "== gateway ==\\nready"}}, omnia_llm_action: {json.dumps(status)},
-  omnia_llm_copy: {{ok: true}}}};
+const replies = {{omnia_infer_status: {json.dumps(status)}, native_runtimes: {{sections: []}},
+  omnia_infer_log: {{text: "== gateway ==\\nready"}}, omnia_infer_action: {json.dumps(status)},
+  omnia_infer_copy: {{ok: true}}}};
 pycmd = function (msg, cb) {{
   calls.push(msg);
   const e = JSON.parse(msg.slice("omnia:".length));
@@ -228,7 +228,7 @@ const timers = [];
 setTimeout = function (fn) {{ timers.push(fn); return timers.length; }};
 clearTimeout = function () {{}};
 window.confirm = function () {{ return true; }};
-const row = () => document.getElementById("sn-omnia-llm");
+const row = () => document.getElementById("sn-omnia-infer");
 const buttons = () => row().querySelectorAll("button")
   .filter(function (b) {{ return b.dataset && b.dataset.action; }})
   .map(function (b) {{ return b.dataset.action; }});
@@ -281,9 +281,9 @@ class TestTheRow:
             run_in_page,
             script,
             _RUNNING,
-            "const value = () => row().querySelectorAll('.sn-ollm-value')[1].textContent;"
+            "const value = () => row().querySelectorAll('.sn-oinf-value')[1].textContent;"
             "out.push(value());"
-            "fire(row().querySelector('.sn-ollm-show'), 'click');"
+            "fire(row().querySelector('.sn-oinf-show'), 'click');"
             "out.push(value());",
         )
 
@@ -295,10 +295,10 @@ class TestTheRow:
             run_in_page,
             script,
             _RUNNING,
-            "out.push(row().querySelectorAll('.sn-ollm-value')[0].textContent);"
-            "fire(row().querySelectorAll('.sn-ollm-copy-btn')[0], 'click');"
+            "out.push(row().querySelectorAll('.sn-oinf-value')[0].textContent);"
+            "fire(row().querySelectorAll('.sn-oinf-copy-btn')[0], 'click');"
             "out.push(calls.map(function (m) { return JSON.parse(m.slice(6)); })"
-            ".filter(function (e) { return e.op === 'omnia_llm_copy'; })"
+            ".filter(function (e) { return e.op === 'omnia_infer_copy'; })"
             ".map(function (e) { return e.data; }));",
         )
 
@@ -312,13 +312,13 @@ class TestTheRow:
             run_in_page,
             script,
             status,
-            "out.push(row().querySelectorAll('.sn-ollm-value').length);",
+            "out.push(row().querySelectorAll('.sn-oinf-value').length);",
         )
 
         assert count == 0
 
     def test_progress_shows_the_step_and_cancel(self, run_in_page, script):
-        from omnia.core.runtime.omnia_llm.tools import InstallProgress
+        from omnia.core.runtime.omnia_infer.tools import InstallProgress
 
         status = _status(
             SetupState.INSTALLING,
@@ -331,7 +331,7 @@ class TestTheRow:
             script,
             status,
             "out.push(row().textContent);"
-            "out.push(row().querySelector('.sn-ollm-bar-fill').style.width);"
+            "out.push(row().querySelector('.sn-oinf-bar-fill').style.width);"
             "out.push(buttons());"
             "out.push(timers.length);",
         )
@@ -351,9 +351,9 @@ class TestTheRow:
             run_in_page,
             script,
             _RUNNING,
-            "fire(row().querySelector('.sn-ollm-stop'), 'click');"
+            "fire(row().querySelector('.sn-oinf-stop'), 'click');"
             "out.push(calls.map(function (m) { return JSON.parse(m.slice(6)); })"
-            ".filter(function (e) { return e.op === 'omnia_llm_action'; })"
+            ".filter(function (e) { return e.op === 'omnia_infer_action'; })"
             ".map(function (e) { return e.data; }));",
         )
 
@@ -365,7 +365,7 @@ class TestTheRow:
             run_in_page,
             script,
             _RUNNING,
-            "fire(row().querySelector('.sn-ollm-stop'), 'click');"
+            "fire(row().querySelector('.sn-oinf-stop'), 'click');"
             "out.push(timers.length);",
         )
 
@@ -376,9 +376,9 @@ class TestTheRow:
             run_in_page,
             script,
             _RUNNING,
-            "fire(row().querySelector('.sn-ollm-show-log'), 'click');"
-            "out.push(document.getElementById('sn-ollm-log-modal').hidden);"
-            "out.push(document.getElementById('sn-ollm-log-text').textContent);",
+            "fire(row().querySelector('.sn-oinf-show-log'), 'click');"
+            "out.push(document.getElementById('sn-oinf-log-modal').hidden);"
+            "out.push(document.getElementById('sn-oinf-log-text').textContent);",
         )
 
         assert shown is False

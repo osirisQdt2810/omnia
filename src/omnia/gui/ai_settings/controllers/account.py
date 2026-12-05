@@ -570,7 +570,7 @@ class AccountController:
     def on_endpoint_server_settings(self, data: dict[str, Any]) -> None:
         """Read the server's idle timeout, or set it when ``minutes`` is given (off-thread).
 
-        For a self-hosted server that frees its GPU after a model sits idle (omnia-llm). Read
+        For a self-hosted server that frees its GPU after a model sits idle (omnia-infer). Read
         automatically when the card renders; set by its Apply button. Pushed via
         ``window.__snEndpointServer`` — the settings (with ``saved`` after a set),
         ``{unsupported}`` for a server without remote control, or ``{error}``.

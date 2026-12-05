@@ -6,15 +6,15 @@ import pytest
 
 from omnia.core.i18n import tr
 from omnia.core.providers.errors import ProviderError
-from omnia.core.runtime.omnia_llm.capabilities import ServerCapabilities
-from omnia.core.runtime.omnia_llm.tools.cli import (
+from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
+from omnia.core.runtime.omnia_infer.tools.cli import (
     Download,
     InitReport,
     InstallCancelledError,
 )
-from omnia.core.runtime.omnia_llm.tools.installer import (
+from omnia.core.runtime.omnia_infer.tools.installer import (
     InstallProgress,
-    OmniaLlmInstaller,
+    OmniaInferInstaller,
 )
 
 _CPU_ONLY = {
@@ -85,7 +85,7 @@ class _Cli:
 def _install(cli: _Cli, cancelled=lambda: False):
     progress: list[InstallProgress] = []
     manager = _Manager()
-    report = OmniaLlmInstaller(manager, cli).install(  # type: ignore[arg-type]
+    report = OmniaInferInstaller(manager, cli).install(  # type: ignore[arg-type]
         token="k" * 43, port=8771, feedback=progress.append, cancelled=cancelled
     )
     return report, progress, manager
@@ -147,7 +147,7 @@ class TestSwitch:
     def _switch(self, report, mode, model=""):
         cli = _Cli(report)
         progress: list[InstallProgress] = []
-        result = OmniaLlmInstaller(_Manager(), cli).switch(  # type: ignore[arg-type]
+        result = OmniaInferInstaller(_Manager(), cli).switch(  # type: ignore[arg-type]
             mode=mode, model=model, port=8771, feedback=progress.append
         )
         return result, cli
@@ -181,6 +181,6 @@ class TestToken:
     def test_replacing_revokes_then_adopts(self):
         cli = _Cli(_CPU_ONLY)
 
-        OmniaLlmInstaller(_Manager(), cli).replace_token("n" * 43)  # type: ignore[arg-type]
+        OmniaInferInstaller(_Manager(), cli).replace_token("n" * 43)  # type: ignore[arg-type]
 
         assert cli.calls == [("revoke",), ("adopt", "n" * 43)]

@@ -2,7 +2,7 @@
 
 What a model server has to do to work with Omnia. Stock OpenAI-compatible servers (vLLM,
 Ollama, LM Studio, llama.cpp's server) already do the required part. The model `kind` is
-Omnia's only addition. [omnia-llm](https://github.com/osirisQdt2810/omnia-llm) implements all
+Omnia's only addition. [omnia-infer](https://github.com/osirisQdt2810/omnia-infer) implements all
 of it.
 
 `BASE` below is what the user types as **Base URL**, for example

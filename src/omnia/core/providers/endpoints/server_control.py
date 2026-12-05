@@ -1,6 +1,6 @@
 """Remote control of a self-hosted endpoint: free its GPU now, set how long a model stays.
 
-A server of the user's own (omnia-llm) loads a model onto the GPU on first use and stops it
+A server of the user's own (omnia-infer) loads a model onto the GPU on first use and stops it
 after it has sat idle for a while. Three optional endpoints let Omnia steer that from the Keys
 card, all at the server ROOT rather than under the OpenAI API path:
 
@@ -108,11 +108,11 @@ class ServerControl:
         )
 
     def capabilities(self) -> dict[str, Any] | None:
-        """What the server's machine can run (omnia-llm 0.3+), or None for an older server.
+        """What the server's machine can run (omnia-infer 0.3+), or None for an older server.
 
         ``GET {root}/capabilities``: the modes (CPU, GPU) with their backend or the reason one
         cannot run, and the recommended models per mode. A server without it answers 404, which
-        is an older omnia-llm or another server, not a failure: None.
+        is an older omnia-infer or another server, not a failure: None.
 
         Raises:
             ProviderError: The server refused (a wrong key) or could not be reached.

@@ -1,7 +1,7 @@
 """Mode (CPU | GPU) and the recommended models on an endpoint card's GPU row.
 
 The controller half asks the card's server for ``/capabilities`` (replaced here) and decides
-whether the learner may switch: only on this machine's managed omnia-llm. The page half runs the
+whether the learner may switch: only on this machine's managed omnia-infer. The page half runs the
 shipped receiver in node over the fake DOM.
 """
 
@@ -14,8 +14,8 @@ import pytest
 
 from omnia.core.providers.endpoints.server_control import ServerControl
 from omnia.core.providers.errors import ProviderError
-from omnia.core.runtime.omnia_llm import (
-    OmniaLlmEndpointLink,
+from omnia.core.runtime.omnia_infer import (
+    OmniaInferEndpointLink,
     RuntimeStatus,
     ServerCapabilities,
     SetupState,
@@ -74,7 +74,7 @@ def setup(config_dir, monkeypatch):
     from omnia.core import anki_compat
     from omnia.core.config.repository import ConfigRepository
     from omnia.core.config.storage.loader import ConfigLoader
-    from omnia.gui.ai_settings.controllers.omnia_llm import OmniaLlmController
+    from omnia.gui.ai_settings.controllers.omnia_infer import OmniaInferController
 
     def run_now(fn, on_success=None, on_failure=None, label="", uses_collection=True):
         try:
@@ -86,7 +86,7 @@ def setup(config_dir, monkeypatch):
 
     monkeypatch.setattr(anki_compat, "run_in_background", run_now)
     repo = ConfigRepository(ConfigLoader(config_dir))
-    managed = OmniaLlmEndpointLink(repo).link(
+    managed = OmniaInferEndpointLink(repo).link(
         base_url="http://127.0.0.1:8771/v1", token="t" * 43, model="m"
     )
     repo.add_custom_provider("llm", "remote")
@@ -100,7 +100,7 @@ def setup(config_dir, monkeypatch):
     ctx = types.SimpleNamespace(
         repo=repo, eval_js=evals.append, friendly=lambda exc, prefix: f"{prefix}: {exc}"
     )
-    controller = OmniaLlmController(ctx, runtime=lambda: runtime)  # type: ignore[arg-type]
+    controller = OmniaInferController(ctx, runtime=lambda: runtime)  # type: ignore[arg-type]
     return types.SimpleNamespace(
         controller=controller, evals=evals, runtime=runtime, managed=managed
     )
@@ -213,7 +213,7 @@ document.createElement = function (tag) {
 };
 window.confirm = function () { return true; };
 const card = make(document.body, "div", {class: "sn-key-card"});
-card.dataset = {provider: "custom:omnia-llm (local)"};
+card.dataset = {provider: "custom:omnia-infer (local)"};
 const modeRowEl = make(card, "div", {class: "sn-key-field sn-key-mode"});
 make(modeRowEl, "div", {class: "sn-key-controls sn-key-mode-controls"});
 function radios() {
@@ -234,7 +234,7 @@ def _receive(run_in_page, script: str, payload: dict, *checks: str) -> list:
         _PAGE,
         script,
         _CARD,
-        "window.__snEndpointCapabilities('custom:omnia-llm (local)', "
+        "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
         f"{json.dumps(payload)});",
         *checks,
     )
@@ -282,7 +282,7 @@ class TestTheRowDrawsIt:
             _managed(),
             "fire(card.querySelectorAll('.sn-key-mode-model')[1], 'click');"
             "out.push(calls.map(function (m) { return JSON.parse(m.slice(6)); })"
-            ".filter(function (e) { return e.op === 'omnia_llm_switch'; })"
+            ".filter(function (e) { return e.op === 'omnia_infer_switch'; })"
             ".map(function (e) { return e.data; }));",
         )
 

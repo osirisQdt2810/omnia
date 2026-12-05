@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import socket
 
-from omnia.core.runtime.omnia_llm.tools.ports import LoopbackPorts
+from omnia.core.runtime.omnia_infer.tools.ports import LoopbackPorts
 
 
 class TestPorts:

@@ -1,13 +1,13 @@
-"""The omnia-llm row's state machine: every row of its table, and the buttons per state."""
+"""The omnia-infer row's state machine: every row of its table, and the buttons per state."""
 
 from __future__ import annotations
 
 import pytest
 
 from omnia.core.i18n import Text
-from omnia.core.runtime.omnia_llm.setup_state import (
+from omnia.core.runtime.omnia_infer.setup_state import (
     InvalidTransition,
-    OmniaLlmSetup,
+    OmniaInferSetup,
     SetupState,
 )
 
@@ -29,8 +29,8 @@ _PATHS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _at(name: str, start: SetupState = S.NOT_INSTALLED) -> OmniaLlmSetup:
-    setup = OmniaLlmSetup(start)
+def _at(name: str, start: SetupState = S.NOT_INSTALLED) -> OmniaInferSetup:
+    setup = OmniaInferSetup(start)
     for event in _PATHS.get(name, ()):
         setup.apply(event, step="model", reason=Text("why", "vì sao"))
     return setup
@@ -81,9 +81,9 @@ _TABLE = [
 _EVENTS = sorted({event for _, event, _ in _TABLE})
 
 
-def _setup_for(name: str) -> OmniaLlmSetup:
+def _setup_for(name: str) -> OmniaInferSetup:
     if name == "idle":
-        return OmniaLlmSetup(S.IDLE)
+        return OmniaInferSetup(S.IDLE)
     return _at(name)
 
 

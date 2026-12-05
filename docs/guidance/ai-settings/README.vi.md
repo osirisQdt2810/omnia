@@ -13,7 +13,7 @@ lập chúng, ngay trong cài đặt của Omnia.
 - **Model riêng cho từng tính năng:** cho một tính năng nhà cung cấp và model riêng; mọi tính năng
   khác vẫn theo mặc định của Omnia.
 - **Engine chạy trên máy (không bắt buộc):** cài các engine chạy ngay trên máy tính của bạn, như giọng
-  đọc không cần mạng, nhận dạng giọng nói và **omnia-llm**, một model ngôn ngữ không cần tài khoản
+  đọc không cần mạng, nhận dạng giọng nói và **omnia-infer**, một model ngôn ngữ không cần tài khoản
   trên mạng.
 - **Dùng được độc lập:** trang này dùng được dù đang bật hay tắt tính năng AI nào, nên bạn có thể thiết
   lập nhà cung cấp trước khi bật tính năng cần đến nó.
@@ -122,7 +122,7 @@ của Omnia, còn Voice Answer vẫn nhận dạng giọng nói ngay trên máy 
 | **Nhận dạng giọng nói** | Engine nhận dạng giọng nói và model mặc định của máy tính này: engine chạy trên máy với một cỡ model, hoặc một dịch vụ trên mạng hay máy chủ riêng được thiết lập trong mục `[stt]` của `providers.toml`; và một khu chạy thử cho thấy model nghe được gì, từng từ một |
 | **Theo tính năng** | Mỗi tính năng AI một thẻ, với nhà cung cấp và model riêng cho từng loại việc nó làm |
 | **🔑 Key** | Mỗi nhà cung cấp một thẻ, với các ô cần điền, đường dẫn tới trang quản lý của nó, và với OpenRouter là thanh credit trực tiếp. Endpoint bạn thêm còn có **↻ Tải danh sách model** và, khi máy chủ hỗ trợ, một dòng **GPU** để dừng các model hoặc đặt thời gian chúng được giữ trong bộ nhớ |
-| **Runtime cục bộ** | Các engine chạy trên máy tính này (không bắt buộc): **omnia-llm (chạy trên máy)**, một model ngôn ngữ, ở trên cùng; giọng đọc không cần mạng như Piper và VietTTS; và bộ mã hóa âm thanh giúp cloze audio cắt được giọng MP3. Bật một runtime để cài; tắt để gỡ (omnia-llm thì có các nút, xem bên dưới) |
+| **Runtime cục bộ** | Các engine chạy trên máy tính này (không bắt buộc): **omnia-infer (chạy trên máy)**, một model ngôn ngữ, ở trên cùng; giọng đọc không cần mạng như Piper và VietTTS; và bộ mã hóa âm thanh giúp cloze audio cắt được giọng MP3. Bật một runtime để cài; tắt để gỡ (omnia-infer thì có các nút, xem bên dưới) |
 
 Bảng mức dùng liệt kê các mặc định, mọi model mà một field của Smart Notes được đặt để dùng, và bất
 cứ thứ gì khác đã được gọi, nên một lần chạy thử cũng hiện ra.
@@ -140,19 +140,19 @@ cứ thứ gì khác đã được gọi, nên một lần chạy thử cũng hi
 - Nếu máy tính chưa có Python phù hợp với runtime, lần cài đầu cũng tải một bản Python riêng của
   Omnia (25–70 MB, chỉ một lần); mọi runtime sau đó đều dùng bản này.
 - Khi một tính năng cần một runtime bạn chưa cài, thông báo của nó sẽ nhắc tới tab này.
-- **omnia-llm (chạy trên máy)** có các nút thay cho công tắc: xem mục tiếp theo.
+- **omnia-infer (chạy trên máy)** có các nút thay cho công tắc: xem mục tiếp theo.
 
-## omnia-llm (chạy trên máy): một model ngôn ngữ trên máy tính này
+## omnia-infer (chạy trên máy): một model ngôn ngữ trên máy tính này
 
-**omnia-llm (chạy trên máy)** là dòng đầu tiên trong **Runtime cục bộ**. Nó chạy một model ngôn ngữ
+**omnia-infer (chạy trên máy)** là dòng đầu tiên trong **Runtime cục bộ**. Nó chạy một model ngôn ngữ
 nhỏ ngay trên máy tính này, nên các tính năng AI dùng được mà không cần tài khoản trên mạng hay key.
 
-1. Nhấn **Cài**. Không có câu hỏi nào: Omnia cài omnia-llm, chọn model được khuyên dùng cho dung lượng
+1. Nhấn **Cài**. Không có câu hỏi nào: Omnia cài omnia-infer, chọn model được khuyên dùng cho dung lượng
    bộ nhớ của máy, tải model đó (khoảng 1,1 GB) cùng engine chạy nó, tạo một key, rồi khởi động nó.
    Dòng này hiện từng bước kèm tiến trình. **Hủy** dừng việc cài và xóa những gì đã tải.
 2. Khi dòng này báo **Đang chạy**, nó hiện **Địa chỉ** và **API key**, mỗi thứ có nút **Sao chép**;
-   key được che cho tới khi bạn nhấn **Hiện**. **🔑 Key** giờ có một endpoint tên **omnia-llm (local)**.
-3. Để dùng, chọn **omnia-llm (local)** làm **Mặc định của Omnia** ở **Văn bản**, hoặc cho một tính năng
+   key được che cho tới khi bạn nhấn **Hiện**. **🔑 Key** giờ có một endpoint tên **omnia-infer (local)**.
+3. Để dùng, chọn **omnia-infer (local)** làm **Mặc định của Omnia** ở **Văn bản**, hoặc cho một tính năng
    ở **Theo tính năng**. Nhấn **Chạy thử** để thử: câu trả lời đầu tiên mất vài giây trong lúc model
    được nạp.
 
@@ -161,10 +161,10 @@ Các chương trình khác trên máy tính này cũng dùng được nó: sao c
 | Nút | Tác dụng |
 |---|---|
 | **Khởi động lại** | Khởi động lại nó, hoặc khởi động nó sau khi đã Dừng |
-| **Dừng** | Dừng nó và giữ ở trạng thái dừng, kể cả khi Anki mở lại, cho tới khi bạn nhấn **Khởi động lại**. Trong lúc đó, tính năng nào dùng nó sẽ báo "omnia-llm đang dừng — hãy bấm Khởi động lại" |
+| **Dừng** | Dừng nó và giữ ở trạng thái dừng, kể cả khi Anki mở lại, cho tới khi bạn nhấn **Khởi động lại**. Trong lúc đó, tính năng nào dùng nó sẽ báo "omnia-infer đang dừng — hãy bấm Khởi động lại" |
 | **Key mới** | Tạo một key mới. Chương trình nào đang dùng key cũ sẽ cần key mới |
 | **Xem log** | Những dòng cuối trong log của nó, với key được che đi |
-| **Gỡ cài đặt** | Xóa omnia-llm, engine và model của nó khỏi máy tính này. Endpoint vẫn còn trong **🔑 Key** và báo "chưa được cài" cho tới khi bạn cài lại |
+| **Gỡ cài đặt** | Xóa omnia-infer, engine và model của nó khỏi máy tính này. Endpoint vẫn còn trong **🔑 Key** và báo "chưa được cài" cho tới khi bạn cài lại |
 
 - Mở Cài đặt không bao giờ khởi động hay dừng nó. Trừ khi bạn đã nhấn **Dừng**, nó tự khởi động ngầm
   khi Anki mở, và dừng khi Anki đóng.
@@ -172,18 +172,18 @@ Các chương trình khác trên máy tính này cũng dùng được nó: sao c
 
 ### CPU hay GPU
 
-omnia-llm bắt đầu chạy bằng bộ xử lý (CPU), cách này dùng được trên mọi máy tính. Để dùng GPU, mở
-**🔑 Key** → thẻ **omnia-llm (local)** → dòng **Chế độ** bên dưới **GPU**:
+omnia-infer bắt đầu chạy bằng bộ xử lý (CPU), cách này dùng được trên mọi máy tính. Để dùng GPU, mở
+**🔑 Key** → thẻ **omnia-infer (local)** → dòng **Chế độ** bên dưới **GPU**:
 
 - **CPU** hoặc **GPU**. GPU bị làm mờ, kèm lý do, khi máy tính này không dùng được nó: không có GPU,
   thiếu driver hoặc driver quá cũ, Mac chip Intel, v.v.
 - Bên dưới là các model được khuyên dùng cho chế độ đó, kèm dung lượng và cho biết đã tải về chưa.
-  Nhấn một model để chuyển: omnia-llm tải những gì còn thiếu rồi khởi động lại ở chế độ đó. Theo dõi
+  Nhấn một model để chuyển: omnia-infer tải những gì còn thiếu rồi khởi động lại ở chế độ đó. Theo dõi
   trong **Runtime cục bộ**.
 - Nếu chế độ GPU không khởi động được, dòng trong **Runtime cục bộ** cho biết lý do; chọn một model CPU
   trên cùng dòng **Chế độ** để quay lại.
 
-Trên thẻ của một omnia-llm chạy ở máy khác, dòng **Chế độ** chỉ cho xem máy đó chạy được gì.
+Trên thẻ của một omnia-infer chạy ở máy khác, dòng **Chế độ** chỉ cho xem máy đó chạy được gì.
 
 ## Khi có gì đó không ổn
 
@@ -194,11 +194,11 @@ Trên thẻ của một omnia-llm chạy ở máy khác, dòng **Chế độ** c
 | Endpoint vừa thêm không có trong các ô chọn của Smart Notes | Đóng Cài đặt: Smart Notes làm mới các ô chọn khi cửa sổ đóng lại |
 | Giọng tải bằng **↻ Làm mới giọng** không có trong các ô chọn của Smart Notes | Cửa sổ đã đóng trước khi việc làm mới xong. Đóng rồi mở lại Smart Notes; các giọng vẫn được giữ nên lúc đó sẽ hiện ra |
 | "… chưa được cài — hãy bật nó trong … Runtime cục bộ" | Bật runtime đó trong **Runtime cục bộ** |
-| "omnia-llm đang dừng — hãy bấm Khởi động lại …" | Bạn đã nhấn **Dừng**. Nhấn **Khởi động lại** ở dòng của nó trong **Runtime cục bộ** |
-| "omnia-llm chưa được cài — hãy cài …" | Nó đã bị gỡ. **Cài** lại, hoặc chọn nhà cung cấp khác |
-| "Đã gỡ, nhưng không xóa được … trong … vì vẫn đang được dùng" | Lúc xóa vẫn có chương trình đang mở chúng (trên Windows thường là engine của runtime, ngay sau khi nó dừng). Đóng Anki rồi xóa thư mục được nêu trong thông báo, hoặc cài lại runtime đó (**Cài** ở dòng omnia-llm, công tắc ở các dòng khác), lần cài này bắt đầu từ một thư mục sạch |
-| Dòng omnia-llm báo **Lỗi** | **Xem log** để biết lý do. Trên Windows, phần mềm diệt virus có thể đã chặn engine: cho phép nó, rồi nhấn **Khởi động lại**. Nếu lỗi ở chế độ GPU, chọn một model CPU trên thẻ của nó trong **🔑 Key** |
-| Việc cài omnia-llm dừng lại với một lỗi | Dòng này cho biết bước nào và lý do. Bảo đảm máy tính có mạng và còn trống khoảng 2 GB, rồi nhấn **Cài** lại |
+| "omnia-infer đang dừng — hãy bấm Khởi động lại …" | Bạn đã nhấn **Dừng**. Nhấn **Khởi động lại** ở dòng của nó trong **Runtime cục bộ** |
+| "omnia-infer chưa được cài — hãy cài …" | Nó đã bị gỡ. **Cài** lại, hoặc chọn nhà cung cấp khác |
+| "Đã gỡ, nhưng không xóa được … trong … vì vẫn đang được dùng" | Lúc xóa vẫn có chương trình đang mở chúng (trên Windows thường là engine của runtime, ngay sau khi nó dừng). Đóng Anki rồi xóa thư mục được nêu trong thông báo, hoặc cài lại runtime đó (**Cài** ở dòng omnia-infer, công tắc ở các dòng khác), lần cài này bắt đầu từ một thư mục sạch |
+| Dòng omnia-infer báo **Lỗi** | **Xem log** để biết lý do. Trên Windows, phần mềm diệt virus có thể đã chặn engine: cho phép nó, rồi nhấn **Khởi động lại**. Nếu lỗi ở chế độ GPU, chọn một model CPU trên thẻ của nó trong **🔑 Key** |
+| Việc cài omnia-infer dừng lại với một lỗi | Dòng này cho biết bước nào và lý do. Bảo đảm máy tính có mạng và còn trống khoảng 2 GB, rồi nhấn **Cài** lại |
 | Một chương trình khác ngừng chạy sau khi nhấn **Key mới** | Đưa key mới cho chương trình đó |
 | Việc cài kết thúc bằng một lỗi | Bảo đảm máy tính có mạng, rồi bật lại. Nếu lỗi yêu cầu một phiên bản Python, hãy cài đúng bản đó từ python.org trước |
 | Bảng mức dùng chỉ có các mặc định | Chưa có gì khác được dùng. Các dòng hiện ra sau lần gọi đầu tiên |

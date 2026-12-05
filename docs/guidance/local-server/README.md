@@ -21,10 +21,10 @@ flowchart LR
 4. After a stretch with no requests (30 minutes by default) the server stops the model and gives
    its GPU or memory back.
 
-## The easy way: omnia-llm on this computer
+## The easy way: omnia-infer on this computer
 
-Omnia can install a ready-made server, omnia-llm, on the computer that runs Anki, start it, give
-it a key and add its endpoint for you: **AI settings → Native runtimes → omnia-llm (local) →
+Omnia can install a ready-made server, omnia-infer, on the computer that runs Anki, start it, give
+it a key and add its endpoint for you: **AI settings → Native runtimes → omnia-infer (local) →
 Install**. It runs a small model on the processor (or the GPU, if you choose it), needs no cloud
 account, and stops when Anki closes. See [AI settings](../ai-settings/README.md) for its buttons
 and for switching between CPU and GPU.
@@ -64,10 +64,10 @@ Below the model boxes, the **GPU** row talks to the server itself:
   stops it (the server's default is usually 30 minutes; at most a day). Type the minutes and press
   **Apply**. The card shows the value in force each time it opens.
 
-These need a server that supports them; omnia-llm does. With any other server the row says it
+These need a server that supports them; omnia-infer does. With any other server the row says it
 does not support remote GPU control, and everything else on the card works as before.
 
-An omnia-llm of version 0.3 or later also says what its machine can run: a **Mode** line shows
+An omnia-infer of version 0.3 or later also says what its machine can run: a **Mode** line shows
 CPU and GPU (GPU greyed out, with the reason, where it cannot run) and the models recommended for
 each. For a server on another machine this is for reading only; switching the mode is done on
 the machine that runs it.
@@ -92,16 +92,16 @@ endpoint: add one as above, then pick it for that field or as the default model.
 
 ## Run your own server
 
-[omnia-llm](https://github.com/osirisQdt2810/omnia-llm) is a ready-made server for Omnia. Pick
+[omnia-infer](https://github.com/osirisQdt2810/omnia-infer) is a ready-made server for Omnia. Pick
 the guide for the machine it will run on:
 
 | Machine | Guide | What you get |
 |---|---|---|
 | This computer, installed from Omnia | [AI settings](../ai-settings/README.md) | A small text model, on the CPU or the GPU |
-| Mac with Apple Silicon | [Mac](https://github.com/osirisQdt2810/omnia-llm/blob/main/docs/guidance/apple.md) | A small text model |
-| Linux with an NVIDIA GPU | [NVIDIA](https://github.com/osirisQdt2810/omnia-llm/blob/main/docs/guidance/nvidia.md) | A text model and an image model sharing one 24 GB GPU |
-| Linux with an AMD GPU | [AMD](https://github.com/osirisQdt2810/omnia-llm/blob/main/docs/guidance/rocm.md) | Preview, not yet tried on AMD hardware |
-| Any computer | [CPU](https://github.com/osirisQdt2810/omnia-llm/blob/main/docs/guidance/cpu.md) | A small text model |
+| Mac with Apple Silicon | [Mac](https://github.com/osirisQdt2810/omnia-infer/blob/main/docs/guidance/apple.md) | A small text model |
+| Linux with an NVIDIA GPU | [NVIDIA](https://github.com/osirisQdt2810/omnia-infer/blob/main/docs/guidance/nvidia.md) | A text model and an image model sharing one 24 GB GPU |
+| Linux with an AMD GPU | [AMD](https://github.com/osirisQdt2810/omnia-infer/blob/main/docs/guidance/rocm.md) | Preview, not yet tried on AMD hardware |
+| Any computer | [CPU](https://github.com/osirisQdt2810/omnia-infer/blob/main/docs/guidance/cpu.md) | A small text model |
 
 Each guide ends with the Base URL, token and model names to enter above.
 
@@ -113,15 +113,15 @@ API key. **↻ Load models** lists its models in the same way.
 
 To change models, or to work on the server itself, run it on the computer you develop on:
 
-1. Start omnia-llm there (the Mac and CPU guides take a few minutes).
+1. Start omnia-infer there (the Mac and CPU guides take a few minutes).
 2. Add an endpoint for it in Omnia as above, with its local address, for example
    `http://127.0.0.1:8731/v1` for the Mac setup.
-3. After each change, restart omnia-llm, then press **↻ Load models** and **Run test** in Omnia.
+3. After each change, restart omnia-infer, then press **↻ Load models** and **Run test** in Omnia.
 
 Omnia needs no change, no restart and no new code for any of this: it only knows the address,
 the token and the model names.
 
-- **Change or add models:** [omnia-llm's models guide](https://github.com/osirisQdt2810/omnia-llm/blob/main/docs/guidance/models.md).
+- **Change or add models:** [omnia-infer's models guide](https://github.com/osirisQdt2810/omnia-infer/blob/main/docs/guidance/models.md).
   A model you add shows up in **↻ Load models** under the name you gave it.
 - **Build your own server:** [the server contract](server-contract.md) lists every request Omnia
   makes and what it expects back.

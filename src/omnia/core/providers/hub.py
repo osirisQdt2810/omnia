@@ -594,7 +594,7 @@ class ProviderHub:
     def _woken(provider: LLMProvider, config: dict[str, Any]) -> LLMProvider:
         """``provider``, woken before each call when its endpoint is served by a local runtime.
 
-        An endpoint names its runtime in ``runtime`` (omnia-llm writes ``"omnia_llm"`` on the
+        An endpoint names its runtime in ``runtime`` (omnia-infer writes ``"omnia_infer"`` on the
         endpoint it registers, ADR-049). The runtime's registered waker then decides, per call,
         whether the server may be started — the hub only asks. With no waker registered for
         that name, the endpoint is used as it is.

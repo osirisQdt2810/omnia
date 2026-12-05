@@ -4,7 +4,7 @@ In order (ADR-047, decision 12):
 
 1. **The stored Per feature choice** for the ``assistant`` consumer (AI settings → Per feature).
    A stored blank choice is "Omnia's default", chosen on purpose: it goes to step 3.
-2. **The managed omnia-llm endpoint**, when the runtime is installed and the learner left it
+2. **The managed omnia-infer endpoint**, when the runtime is installed and the learner left it
    running (``desired = running``) — even if its process is not up yet: the hub's waker starts
    it on the first request. Stopped by the learner, it is ``stopped``: the pane says to press
    Restart, and nothing wakes it (ADR-049's lifecycle rule).
@@ -36,7 +36,7 @@ PickState = Literal["ready", "stopped", "needs_setup"]
 READY: Final = "ready"
 STOPPED: Final = "stopped"
 NEEDS_SETUP: Final = "needs_setup"
-#: omnia-llm's ``desired`` once the learner installed or restarted it (``"stopped"`` after Stop).
+#: omnia-infer's ``desired`` once the learner installed or restarted it (``"stopped"`` after Stop).
 RUNNING = "running"
 
 
@@ -48,7 +48,7 @@ class ModelPick:
         provider: The provider id to pin, or ``""`` to follow the consumer's preset (the stored
             choice, else Omnia's default).
         local: It runs on this computer (the smaller budget, no general-Anki text).
-        state: ``ready``, ``stopped`` (omnia-llm stopped by the learner) or ``needs_setup``.
+        state: ``ready``, ``stopped`` (omnia-infer stopped by the learner) or ``needs_setup``.
         label: The provider as the footer names it.
         model: The model as the footer names it.
     """
@@ -65,7 +65,7 @@ class AssistantModelChooser:
 
     Args:
         repo: The config repository (the preset, the providers' settings).
-        runtime: The omnia-llm runtime (``status()`` and the endpoint's id), or None where it
+        runtime: The omnia-infer runtime (``status()`` and the endpoint's id), or None where it
             is not available.
     """
 
@@ -111,7 +111,7 @@ class AssistantModelChooser:
             provider = self._endpoint_id()
         # Boundary: a runtime that cannot say where it stands is not chosen; the default may be.
         except Exception:
-            logger.exception("assistant: could not read omnia-llm's status")
+            logger.exception("assistant: could not read omnia-infer's status")
             return None
         if not provider or status.desired not in (RUNNING, STOPPED):
             return None
@@ -147,14 +147,14 @@ class AssistantModelChooser:
 
     # --- helpers ------------------------------------------------------------------------
     def _endpoint_id(self) -> str:
-        from omnia.core.runtime.omnia_llm import OmniaLlmEndpointLink
+        from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink
 
-        return OmniaLlmEndpointLink(self._repo).find()
+        return OmniaInferEndpointLink(self._repo).find()
 
     def _desired(self) -> str:
-        from omnia.core.runtime.omnia_llm import OmniaLlmSettings
+        from omnia.core.runtime.omnia_infer import OmniaInferSettings
 
-        return OmniaLlmSettings(self._repo).read().desired
+        return OmniaInferSettings(self._repo).read().desired
 
     @staticmethod
     def _can_answer(provider: str, settings: Any) -> bool:

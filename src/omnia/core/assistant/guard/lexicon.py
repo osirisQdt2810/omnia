@@ -23,6 +23,8 @@ from omnia.core.assistant.retrieval.tokenizer import Tokenizer
 #: Omnia's own names beyond the registry: the add-on, its windows and its companions.
 _OMNIA_PHRASES = (
     "omnia",
+    "omnia-infer",
+    # Its name before 0.4: a learner may still ask about it by that name.
     "omnia-llm",
     "sync",
     "đồng bộ",

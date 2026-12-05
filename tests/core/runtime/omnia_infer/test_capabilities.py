@@ -1,4 +1,4 @@
-"""Reading omnia-llm's capability report (``capabilities --json`` and ``GET /capabilities``)."""
+"""Reading omnia-infer's capability report (``capabilities --json`` and ``GET /capabilities``)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import pytest
 
 from omnia.core import i18n
 from omnia.core.i18n import tr
-from omnia.core.runtime.omnia_llm.capabilities import ServerCapabilities
+from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
 
 _REPORT = {
     "version": "0.3.0",
@@ -93,14 +93,14 @@ class TestParsing:
 
 
 class TestReasons:
-    def test_a_known_code_keeps_omnia_llms_detail_in_both_languages(self, vietnamese):
+    def test_a_known_code_keeps_omnia_infers_detail_in_both_languages(self, vietnamese):
         reason = ServerCapabilities.parse(_REPORT).mode("gpu").reason
 
         assert "12.4 or newer" in str(reason)
         assert tr(reason).startswith("Driver của GPU đã cũ")
         assert "12.4 or newer" in tr(reason)
 
-    def test_an_unknown_code_shows_omnia_llms_english(self, vietnamese):
+    def test_an_unknown_code_shows_omnia_infers_english(self, vietnamese):
         report = {
             "modes": {
                 "gpu": {

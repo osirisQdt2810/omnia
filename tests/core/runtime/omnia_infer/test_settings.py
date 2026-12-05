@@ -1,4 +1,4 @@
-"""omnia-llm's per-machine settings, ``machine.toml [omnia_llm]``, on a real repository."""
+"""omnia-infer's per-machine settings, ``machine.toml [omnia_infer]``, on a real repository."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ import pytest
 
 from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.storage.loader import CollectionConfigLoader, TomlConfigLoader
-from omnia.core.runtime.omnia_llm.settings import (
-    OmniaLlmChoice,
-    OmniaLlmSettings,
+from omnia.core.runtime.omnia_infer.settings import (
+    OmniaInferChoice,
+    OmniaInferSettings,
 )
 
 
@@ -35,50 +35,50 @@ def repo(request, tmp_path) -> ConfigRepository:
 
 class TestWhereItIsKept:
     def test_the_section_is_per_machine(self):
-        assert ConfigRepository._file_for("omnia_llm") == "machine.toml"
+        assert ConfigRepository._file_for("omnia_infer") == "machine.toml"
 
     def test_a_write_lands_in_machine_toml_and_reads_back(self, repo, tmp_path):
-        settings = OmniaLlmSettings(repo)
+        settings = OmniaInferSettings(repo)
 
         settings.remember(port=8771, mode="gpu", model="m")
         settings.set_desired("running")
 
-        assert settings.read() == OmniaLlmChoice(
+        assert settings.read() == OmniaInferChoice(
             port=8771, mode="gpu", model="m", desired="running"
         )
-        assert "omnia_llm" in (tmp_path / "machine.toml").read_text(encoding="utf-8")
+        assert "omnia_infer" in (tmp_path / "machine.toml").read_text(encoding="utf-8")
 
 
 class TestReading:
     def test_nothing_stored_reads_as_not_set_up(self, repo):
-        assert OmniaLlmSettings(repo).read() == OmniaLlmChoice()
+        assert OmniaInferSettings(repo).read() == OmniaInferChoice()
 
     @pytest.mark.parametrize(
         ("raw", "expected"),
         [
-            ({"port": "nope"}, OmniaLlmChoice()),
-            ({"port": 70000}, OmniaLlmChoice()),
-            ({"port": True}, OmniaLlmChoice()),
-            ({"mode": "tpu"}, OmniaLlmChoice()),
-            ({"desired": "sleeping"}, OmniaLlmChoice()),
+            ({"port": "nope"}, OmniaInferChoice()),
+            ({"port": 70000}, OmniaInferChoice()),
+            ({"port": True}, OmniaInferChoice()),
+            ({"mode": "tpu"}, OmniaInferChoice()),
+            ({"desired": "sleeping"}, OmniaInferChoice()),
         ],
     )
     def test_a_hand_edited_value_reads_as_its_default(self, repo, raw, expected):
-        repo.update_section("omnia_llm", raw)
+        repo.update_section("omnia_infer", raw)
 
-        assert OmniaLlmSettings(repo).read() == expected
+        assert OmniaInferSettings(repo).read() == expected
 
     def test_a_key_a_newer_build_added_survives_a_write(self, repo):
-        repo.update_section("omnia_llm", {"future": "kept"})
+        repo.update_section("omnia_infer", {"future": "kept"})
 
-        OmniaLlmSettings(repo).set_desired("stopped")
+        OmniaInferSettings(repo).set_desired("stopped")
 
-        assert repo.raw_section("omnia_llm")["future"] == "kept"
+        assert repo.raw_section("omnia_infer")["future"] == "kept"
 
 
 class TestWriting:
     def test_only_the_given_values_change(self, repo):
-        settings = OmniaLlmSettings(repo)
+        settings = OmniaInferSettings(repo)
         settings.remember(port=9000, mode="cpu", model="a")
 
         settings.remember(model="b")
@@ -88,8 +88,8 @@ class TestWriting:
 
     def test_an_unknown_desired_value_is_refused(self, repo):
         with pytest.raises(ValueError, match="desired"):
-            OmniaLlmSettings(repo).set_desired("paused")
+            OmniaInferSettings(repo).set_desired("paused")
 
     def test_an_unknown_mode_is_refused(self, repo):
         with pytest.raises(ValueError, match="mode"):
-            OmniaLlmSettings(repo).remember(mode="tpu")
+            OmniaInferSettings(repo).remember(mode="tpu")

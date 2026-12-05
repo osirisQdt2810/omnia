@@ -1,4 +1,4 @@
-"""omnia-llm's command line through the runtime manager (fake runner: no process runs)."""
+"""omnia-infer's command line through the runtime manager (fake runner: no process runs)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ import pytest
 
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime import NativeRuntimeManager
-from omnia.core.runtime.omnia_llm.spec import SPEC
-from omnia.core.runtime.omnia_llm.tools.cli import (
+from omnia.core.runtime.omnia_infer.spec import SPEC
+from omnia.core.runtime.omnia_infer.tools.cli import (
     Download,
     InstallCancelledError,
-    OmniaLlmCli,
+    OmniaInferCli,
 )
 from tests.core.runtime.test_native_runtime import _FakeProcessRunner, _mark_installed
 
@@ -22,11 +22,11 @@ def setup(tmp_path):
     runner = _FakeProcessRunner()
     manager = NativeRuntimeManager(tmp_path, runner)
     _mark_installed(manager, SPEC)
-    return OmniaLlmCli(manager), runner, manager
+    return OmniaInferCli(manager), runner, manager
 
 
 def _tail(argv: list[str]) -> list[str]:
-    """The command after ``{python} -m omnia_llm``."""
+    """The command after ``{python} -m omnia_infer``."""
     return argv[3:]
 
 
@@ -37,7 +37,7 @@ class TestCommands:
         cli.revoke_token()
 
         argv = runner.streaming_calls[0]
-        assert argv[:3] == [str(manager.venv_python(SPEC)), "-m", "omnia_llm"]
+        assert argv[:3] == [str(manager.venv_python(SPEC)), "-m", "omnia_infer"]
         assert argv[-2:] == ["--home", str(manager.home_dir(SPEC))]
 
     def test_capabilities_reads_the_indented_report(self, setup):
@@ -146,7 +146,7 @@ class TestFailures:
         runner.streaming_code = 1
         runner.streaming_output = (
             b'{"event": "error", "message": "size mismatch for model.gguf"}\n'
-            b"omnia-llm: size mismatch for model.gguf\n"
+            b"omnia-infer: size mismatch for model.gguf\n"
         )
 
         with pytest.raises(ProviderError, match=r"size mismatch for model\.gguf"):
@@ -156,7 +156,7 @@ class TestFailures:
         cli, runner, _ = setup
         runner.streaming_code = 1
         runner.streaming_output = (
-            b"Traceback noise\nomnia-llm: gpu mode cannot run here: no GPU [no_gpu]\n"
+            b"Traceback noise\nomnia-infer: gpu mode cannot run here: no GPU [no_gpu]\n"
         )
 
         with pytest.raises(ProviderError, match=r"gpu mode cannot run here"):

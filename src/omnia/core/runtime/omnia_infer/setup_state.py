@@ -1,9 +1,9 @@
-"""The omnia-llm row's state machine: which state it is in, and which buttons it shows.
+"""The omnia-infer row's state machine: which state it is in, and which buttons it shows.
 
-Pure and synchronous: :class:`OmniaLlmSetup` knows nothing of processes, threads or the page.
+Pure and synchronous: :class:`OmniaInferSetup` knows nothing of processes, threads or the page.
 The runtime facade applies an event for each thing that happened (the learner clicked Install,
 the install finished, the gateway answered its health check, it crashed); the row draws the
-state and offers exactly the buttons :meth:`OmniaLlmSetup.allowed` lists. An event a state does
+state and offers exactly the buttons :meth:`OmniaInferSetup.allowed` lists. An event a state does
 not take raises :class:`InvalidTransition`, which is how a double click or a stale page can
 never start a second install or stop a server that is mid-switch.
 
@@ -46,7 +46,7 @@ NO_TEXT = Text("", "")  # i18n: keep (empty)
 
 
 class SetupState(Enum):
-    """Where the omnia-llm row is."""
+    """Where the omnia-infer row is."""
 
     NOT_INSTALLED = "not_installed"
     INSTALLING = "installing"
@@ -147,7 +147,7 @@ _FAILED_BUTTONS = {
 }
 
 
-class OmniaLlmSetup:
+class OmniaInferSetup:
     """The row's state, moved only by :meth:`apply`. Not thread-safe: its owner holds a lock."""
 
     def __init__(self, state: SetupState = SetupState.NOT_INSTALLED) -> None:

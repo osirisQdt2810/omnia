@@ -1,6 +1,6 @@
 """Tests for the endpoint's remote control (``core/providers/endpoints/server_control.py``).
 
-A server of the user's own (omnia-llm) keeps a model on the GPU until it has sat idle for a
+A server of the user's own (omnia-infer) keeps a model on the GPU until it has sat idle for a
 while. These endpoints let the Keys card free the GPU at once and change how long "a while" is.
 They are an extension: a stock OpenAI-compatible server answers 404, which is a fact to show
 quietly, not an error.

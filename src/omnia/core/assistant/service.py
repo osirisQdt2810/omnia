@@ -11,7 +11,7 @@ The flow (ADR-047):
 1. Something private-looking is taken out of the question (:class:`QuestionRedactor`).
 2. The scope guard decides locally: empty, too long, an injection, out of scope — each a
    ``Final`` with no model call and no cost.
-3. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-llm stopped by
+3. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-infer stopped by
    the learner, is a ``Final`` too, with the sections retrieval found.
 4. The budget follows the endpoint (local or cloud); the passages are retrieved and the prompt
    built (facts, sources, setup, history, question).

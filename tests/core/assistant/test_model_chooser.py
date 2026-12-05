@@ -18,7 +18,7 @@ from omnia.core.assistant import (
 )
 from omnia.core.config.repository import ConfigRepository
 from omnia.core.config.storage.loader import TomlConfigLoader
-from omnia.core.runtime.omnia_llm import OmniaLlmEndpointLink, SetupState
+from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink, SetupState
 
 
 @pytest.fixture
@@ -37,10 +37,10 @@ class _Runtime:
 
 
 def _managed(repo, *, desired="running") -> str:
-    provider = OmniaLlmEndpointLink(repo).link(
+    provider = OmniaInferEndpointLink(repo).link(
         base_url="http://127.0.0.1:8771/v1", token="t" * 43, model="qwen3"
     )
-    repo.update_section("omnia_llm", {"desired": desired})
+    repo.update_section("omnia_infer", {"desired": desired})
     return provider
 
 
@@ -66,7 +66,7 @@ class TestOrder:
         pick = AssistantModelChooser(repo, _Runtime(state=SetupState.IDLE)).pick()
 
         assert (pick.provider, pick.state, pick.local) == (provider, READY, True)
-        assert pick.label == "omnia-llm (local)" and pick.model == "qwen3"
+        assert pick.label == "omnia-infer (local)" and pick.model == "qwen3"
 
     def test_a_runtime_the_learner_stopped_is_stopped(self, repo):
         _managed(repo, desired="stopped")

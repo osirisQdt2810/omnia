@@ -1,6 +1,6 @@
 """An engine a dead gateway left behind on macOS/Linux, found and cleared before the next start.
 
-omnia-llm starts each model's ``llama-server`` in a process group of its own. When the gateway
+omnia-infer starts each model's ``llama-server`` in a process group of its own. When the gateway
 stops normally — Stop, Restart, Anki quitting (stdin closes) — it stops them first. When it is
 killed outright (SIGKILL, a crash), the engine keeps running, holding the model's memory and its
 engine port, and the next gateway refuses to start a model there: "port E is in use (a leftover
@@ -32,7 +32,7 @@ from omnia.core.config.storage.loader import read_toml
 from omnia.core.logging import get_logger
 from omnia.core.runtime.native_runtime import ProcessRunner
 
-_logger = get_logger("omnia_llm")
+_logger = get_logger("omnia_infer")
 
 _HOST = "127.0.0.1"
 #: How long a leftover gets to exit on SIGTERM before it is killed, and the poll in between.
@@ -41,7 +41,7 @@ _POLL_SECONDS = 0.1
 
 
 class LeftoverEngine:
-    """The engine port of one omnia-llm home, and whatever a dead gateway left on it."""
+    """The engine port of one omnia-infer home, and whatever a dead gateway left on it."""
 
     def __init__(
         self,
@@ -98,7 +98,7 @@ class LeftoverEngine:
         ours = [pid for pid in self._listeners(port) if self._is_ours(pid)]
         if not ours:
             return False
-        _logger.info("omnia_llm: stopping a leftover engine on port %s", port)
+        _logger.info("omnia_infer: stopping a leftover engine on port %s", port)
         for sig in (signal.SIGTERM, getattr(signal, "SIGKILL", signal.SIGTERM)):
             for pid in ours:
                 try:

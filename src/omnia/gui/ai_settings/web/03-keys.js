@@ -191,9 +191,9 @@
     // cannot list is still usable, and so is a model it does not list.
     if ((card.fields || []).some(function (f) { return f.type === "model"; })) {
       el.appendChild(modelsRow(card, el));
-      // The same server may free its GPU on request (omnia-llm does): the row asks it.
+      // The same server may free its GPU on request (omnia-infer does): the row asks it.
       el.appendChild(serverRow(card, el));
-      // omnia-llm 0.3+ also says what its machine can run: Mode + models (04-omnia-llm.js).
+      // omnia-infer 0.3+ also says what its machine can run: Mode + models (04-omnia-infer.js).
       el.appendChild(modeRow());
       const url = (card.fields || []).filter(function (f) { return f.key === "base_url"; })[0];
       const key = (card.fields || []).filter(function (f) { return f.key === "api_key"; })[0];
