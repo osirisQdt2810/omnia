@@ -329,9 +329,9 @@ class HandsFreeController(VoiceController):
     def _accepts_empty(self) -> bool:
         return self._hands_free
 
-    def _not_understood(self, kind: str) -> None:
+    def _not_understood(self, kind: str, text: str = "") -> None:
         """Say how to answer, then listen again: the learner only has to say it once more."""
-        super()._not_understood(kind)
+        super()._not_understood(kind, text)
         if self._hands_free and self._retries < MAX_RETRIES:
             self._retries += 1
             self._listen()
