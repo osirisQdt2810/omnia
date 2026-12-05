@@ -25,7 +25,7 @@ Trước lần kiểm tra đầu tiên, bạn cần:
 
 - một model văn bản: *Tools → Omnia* → nút ⚙ bên trái mục **AI** ở thanh bên (**Cài đặt: AI**) (xem
   [Cài đặt: AI](../ai-settings/README.md)). Phrase Check dùng model văn bản mặc định của Omnia, trừ
-  khi bạn cho nó model riêng ở mục **Model** trên trang của Phrase Check;
+  khi bạn cho nó model riêng ở dòng **Model** trên trang của Phrase Check;
 - một clipper: *Tools → Omnia* → **Smart Notes** → **⚙ Tùy chọn** →
   **Tích hợp**;
 - bật tra từ (word lookup) trong clipper: cây đũa thần nằm cạnh kính lúp của nó.
@@ -77,14 +77,11 @@ từ đã sửa ở mặt sau.
 |---|---|
 | **Sửa sang (ngôn ngữ)** | Ngôn ngữ của cụm từ sau khi sửa. Cụm từ viết bằng ngôn ngữ khác sẽ được dịch sang ngôn ngữ này. |
 | **Giải thích bằng (ngôn ngữ)** | Chỉ là ngôn ngữ của các lý do sau nút **Why?**. |
+| **Model** | Model văn bản Phrase Check dùng: **Mặc định của Omnia — …** (cho biết mặc định hiện là gì), hoặc một dịch vụ hay endpoint remote, với tên model gõ vào ô bên cạnh danh sách, khi bạn muốn một model rẻ hơn hoặc mạnh hơn chỉ cho riêng nó. Được lưu ngay khi bạn chọn. |
 | **Kiểm tra theo** | Khung mở ra ở *văn viết* hay *văn nói*. Bạn đổi được cho từng cụm từ. |
 | **Hiện tối đa** | Khung liệt kê bao nhiêu chỗ sửa cùng lúc (mặc định 5), quan trọng nhất trước. Cụm từ đã sửa và note đã lưu vẫn giữ mọi chỗ sửa. |
 | **Lưu vào deck** | Nơi lưu các bản sửa (mặc định **Omnia::Phrase Check**). Chọn một deck của bạn, hoặc gõ tên mới rồi nhấn Enter; deck chưa có sẽ được tạo ở lần lưu đầu tiên. |
 | **Note type** | Note type cho các bản sửa đã lưu (mặc định **Omnia Phrase Check**). Chọn một note type, hoặc gõ tên mới; nó được tạo ở lần lưu đầu tiên. |
-
-**Model**, ở cuối trang của nó, là model văn bản Phrase Check dùng: **Mặc định của Omnia**, hoặc một
-engine hay endpoint cùng model của nó, khi bạn muốn một model rẻ hơn hoặc mạnh hơn chỉ cho riêng nó.
-Lựa chọn được lưu ngay khi bạn chọn.
 
 ## Khi có gì đó không đúng
 
@@ -94,6 +91,6 @@ Lựa chọn được lưu ngay khi bạn chọn.
 | *Phrase Check is switched off in Omnia — turn it on to correct a phrase* | Bật Phrase Check trong *Tools → Omnia*. Anki phải đang chạy. |
 | *Đoạn này quá dài để kiểm tra một lần* | Chỉ bôi đen một hai câu. |
 | *Có lỗi khi hỏi model — xem log của Omnia.* | Kiểm tra key và model văn bản trong **AI → Cài đặt**; thử lại. |
-| Khung báo *Omnia did not return a correction for that phrase.* | Thử lại, hoặc cho Phrase Check một model khác ở mục **Model** trên trang của nó. |
+| Khung báo *Omnia did not return a correction for that phrase.* | Thử lại, hoặc cho Phrase Check một model khác ở dòng **Model** trên trang của nó. |
 | Một câu bạn nghĩ là đúng lại bị sửa | Nó đang được xét theo kiểu còn lại: chuyển giữa **Writing** và **Speaking**. |
 | Note đã lưu không nằm ở chỗ bạn nghĩ | Kiểm tra **Lưu vào deck** trên trang của Phrase Check. |

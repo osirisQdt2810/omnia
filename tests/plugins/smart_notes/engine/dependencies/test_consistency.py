@@ -8,6 +8,8 @@ B3 empty-prompt rule, kind overrides, dropped + self edges, explicit-only edges)
 
 from __future__ import annotations
 
+import json
+
 from omnia.plugins.smart_notes.config import (
     FieldDep,
     SmartNotesFieldConfig,
@@ -18,6 +20,8 @@ from omnia.plugins.smart_notes.engine import (
     NodeEdgeSet,
     validate_prompt_syntax,
 )
+from omnia.plugins.smart_notes.engine.interpolation import interpolate
+from tests.conftest import REPO_ROOT
 
 _KNOWN = ["Word", "Definition", "Note", "Audio"]
 
@@ -111,8 +115,27 @@ class TestValidatePromptSyntax:
     def test_unclosed_open_braces_error(self):
         assert validate_prompt_syntax("{{FIELD") != []
 
-    def test_unopened_close_braces_error(self):
-        assert validate_prompt_syntax("FIELD}}") != []
+    def test_a_placeholder_missing_one_closing_brace_errors(self):
+        assert validate_prompt_syntax("Define {{Word} now") != []
+
+    def test_stray_closing_braces_from_literal_json_are_valid(self):
+        # A prompt may show the model a JSON example; nested objects end in "}}".
+        assert validate_prompt_syntax('Return {"a": {"b": "{{Word}}"}}') == []
+        assert validate_prompt_syntax("FIELD}}") == []
+
+    def test_an_unclosed_cloze_marker_errors(self):
+        assert validate_prompt_syntax("{{c1::x") != []
+
+    def test_every_bundled_sample_prompt_is_valid(self):
+        for path in sorted((REPO_ROOT / "docs" / "samples").glob("*/smart_notes.json")):
+            document = json.loads(path.read_text(encoding="utf-8"))
+            for rule in document["fields"]:
+                prompt = rule.get("prompt") or ""
+                assert validate_prompt_syntax(prompt) == [], (path, rule["field"])
+
+    def test_rendering_leaves_json_braces_intact(self):
+        rendered = interpolate('{"usage": {"answer": "{{Word}}"}}', {"Word": "cat"})
+        assert rendered == '{"usage": {"answer": "cat"}}'
 
     def test_empty_placeholder_errors(self):
         assert validate_prompt_syntax("{{}}") != []

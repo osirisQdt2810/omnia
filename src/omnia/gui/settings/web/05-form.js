@@ -143,10 +143,11 @@
   }
 
   /**
-   * A model choice, in the shared two-source control (gui/web/model-source.js): Builtin or
-   * Remote, a provider, its model; or Omnia's default where the field offers it. The field
-   * stores the model; the provider is the other half of the same choice, stored under
-   * `providerKey` and read through `extra`, so the two are always saved together.
+   * A model choice, in the shared two-source control (gui/web/model-source.js), compact so it
+   * sits on the row's line: one select of Omnia's default (where the field offers it), the
+   * builtin engines' models and the remote providers. The field stores the model; the provider
+   * is the other half of the same choice, stored under `providerKey` and read through `extra`,
+   * so the two are always saved together.
    * @param {!Object} field The field payload (`sources`, `labels`, `provider`, `providerKey`).
    * @return {{node: !Element, read: function(): *, extra: !Object}}
    */
@@ -154,7 +155,7 @@
     const picker = omniaModelSource(field.sources, {
       provider: String(field.provider || ""),
       model: String(field.value || ""),
-    }, field.labels || {});
+    }, field.labels || {}, null, {compact: true});
     const extra = {};
     extra[field.providerKey] = function () { return picker.value().provider; };
     return {
@@ -162,6 +163,41 @@
       read: function () { return picker.value().model; },
       extra: extra,
     };
+  }
+
+  /**
+   * A feature's own model for one kind of AI work (`FeatureModels.place`), in the same compact
+   * control. Not one of the form's settings: it has no reader, and each choice is stored at
+   * once in the feature's AI choices (`save-ai-choice`, `[ai_presets]`), apart from the form
+   * and its Undo. A refused choice is said, and the control goes back to what is stored.
+   * @param {!Object} field The row payload (`owner`, `kind`, `value`, `sources`, `labels`).
+   * @return {{node: !Element, read: null}}
+   */
+  function aiModelControl(field) {
+    const wrap = el("div", "omnia-ai-model");
+    const draw = function (value, sources) {
+      wrap.textContent = "";
+      const picker = omniaModelSource(sources, value, field.labels || {}, function (next) {
+        // Remote with no endpoint yet is a blank pair too, and not a choice of Omnia's default.
+        if (!next.provider && picker.source() !== "inherit") { return; }
+        send("save-ai-choice", {
+          id: field.owner, kind: field.kind, provider: next.provider, model: next.model,
+        }, function (answer) {
+          if (answer && answer.error) {
+            const stored = ((answer.models && answer.models.needs) || []).filter(function (need) {
+              return need.kind === field.kind;
+            })[0];
+            if (stored) { draw(stored.value, stored.sources); }
+            toast(answer.error);
+            return;
+          }
+          toast(t("Saved", "Đã lưu"));
+        });
+      }, {compact: true});
+      wrap.appendChild(picker.element);
+    };
+    draw(field.value || {}, field.sources);
+    return {node: wrap, read: null};
   }
 
   const CONTROLS = {
@@ -180,6 +216,7 @@
     fields_picker: fieldsPickerControl,
     note_type_map: noteTypeMapControl,
     model_source: modelSourceControl,
+    ai_model: aiModelControl,
   };
 
   /**
@@ -226,9 +263,12 @@
       appendHelp(row, field.help || "");
     }
     // Only set when Python found the switch this field depends on (`linkRequires` drives it).
+    // A row hidden rather than greyed while it is off (`requiresHides`) needs no reason.
     let reason = null;
     if (field.requires) {
       row.setAttribute("data-requires", field.requires);
+    }
+    if (field.requires && !field.requiresHides) {
       reason = el("div", "omnia-field-reason", field.requiresValue === undefined ? t(
         "Turn on \u201c{name}\u201d to use this.",
         "Bật \u201c{name}\u201d để dùng mục này.",
@@ -252,13 +292,33 @@
       set: control.set || null,
       warn: control.warn || null,
       // Greyed, not hidden, and still read on save: the value is kept as it is, and the row
-      // says which switch brings it back.
+      // says which switch brings it back. A row that `requiresHides` is hidden instead.
       setAvailable: function (on) {
+        if (field.requiresHides) {
+          hideRow(row, !on);
+          return;
+        }
         row.setAttribute("aria-disabled", String(!on));
         holder.inert = !on;
         if (reason) { reason.hidden = on; }
       },
     };
+  }
+
+  /**
+   * Hide or show a dependent row. The last row of a group, hidden, would leave the row above it
+   * open at its foot: that row closes the group's frame while it is.
+   * @param {!Element} row
+   * @param {boolean} hidden
+   */
+  function hideRow(row, hidden) {
+    row.hidden = hidden;
+    const siblings = row.parentNode ? row.parentNode.children : [];
+    const index = Array.prototype.indexOf.call(siblings, row);
+    const above = index > 0 ? siblings[index - 1] : null;
+    if (above && index === siblings.length - 1 && above.classList.contains("omnia-field")) {
+      above.classList.toggle("omnia-field-end", hidden);
+    }
   }
 
   /**
@@ -268,7 +328,7 @@
    * @return {boolean}
    */
   function isWide(field) {
-    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map", "model_source"]
+    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map"]
       .indexOf(field.control) >= 0;
   }
 
@@ -438,7 +498,10 @@
     container.textContent = "";
     fields.forEach(function (field, index) {
       const built = fieldRow(field, index, form);
-      form.readers[field.key] = built.read;
+      // A row with no reader (an AI feature's model) saves itself: not one of the form's values.
+      if (built.read) {
+        form.readers[field.key] = built.read;
+      }
       rows[field.key] = built;
       if (field.control === "shortcut" && built.set) {
         form.shortcuts[field.key] = {

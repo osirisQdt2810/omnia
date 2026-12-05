@@ -1,7 +1,9 @@
-"""The Model section of an AI feature's pane, over a real config repository (ADR-034, ADR-048).
+"""An AI feature's model choices in its pane, over a real config repository (ADR-034, ADR-048).
 
 One model choice per kind of AI work a feature declares, stored where the choice always was:
 ``[ai_presets].<owner>.<kind>`` = ``{provider, model}``, the blank pair being Omnia's default.
+On a settings form each is a row beside the setting that uses it (``place``); a page that draws
+itself shows them as one section (``payload``).
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ import pytest
 
 import omnia.plugins  # noqa: F401  (registration side effect)
 from omnia.core.ai_presets import AIChoice
+from omnia.core.i18n import Text
 from omnia.gui.settings.controls.feature_models import FeatureModels
 
 
@@ -203,6 +206,172 @@ class TestSavingAChoice:
                 "stt": {"provider": "openai", "model": ""},
             },
         }
+
+
+def _form(fields: list) -> list[dict]:
+    from omnia.gui.settings.config_panel import panel_payload
+
+    return panel_payload(plugin_id="x", name="X", fields=fields, values={})["fields"]
+
+
+def _bool(key: str, section: str = "") -> object:
+    from omnia.core.plugin import ConfigField
+
+    return ConfigField(
+        key=key, label=key.title(), kind="bool", default=False, section=section
+    )
+
+
+def _text(key: str, section: str = "") -> object:
+    from omnia.core.plugin import ConfigField
+
+    return ConfigField(
+        key=key, label=key.title(), kind="text", default="", section=section
+    )
+
+
+class TestPlacingTheRowsInAForm:
+    """Each need's model is a row of the form, beside what uses it: no section of its own."""
+
+    def _place(self, repo, needs, fields) -> list[dict]:
+        return FeatureModels("x", needs).place(_form(fields), repo)
+
+    def test_a_need_under_a_switch_is_its_dependent_row_hidden_while_off(self, repo):
+        from omnia.core.ai_presets import AINeed
+
+        rows = self._place(
+            repo,
+            (AINeed("text", "Writes.", requires="feedback"),),
+            [_bool("feedback", "Checking"), _text("after", "Checking")],
+        )
+
+        assert [row["key"] for row in rows] == ["feedback", "ai_presets.text", "after"]
+        row = rows[1]
+        assert row["control"] == "ai_model"
+        assert (row["requires"], row["requiresLabel"], row["requiresHides"]) == (
+            "feedback",
+            "Feedback",
+            True,
+        )
+        assert row["section"] == "Checking"
+
+    def test_an_always_used_need_follows_its_field_in_that_fields_group(self, repo):
+        from omnia.core.ai_presets import AINeed
+
+        rows = self._place(
+            repo,
+            (AINeed("stt", "Hears.", after="shortcut"),),
+            [_text("shortcut", "Recording"), _bool("mode", "Recording")],
+        )
+
+        assert [row["key"] for row in rows] == ["shortcut", "ai_presets.stt", "mode"]
+        assert rows[1]["section"] == "Recording"
+        assert "requires" not in rows[1]
+
+    def test_a_requires_that_is_not_a_switch_places_but_never_hides(self, repo):
+        from omnia.core.ai_presets import AINeed
+
+        rows = self._place(
+            repo,
+            (AINeed("text", "Writes.", requires="name"),),
+            [_text("name")],
+        )
+
+        assert rows[1]["key"] == "ai_presets.text"
+        assert "requires" not in rows[1] and "requiresHides" not in rows[1]
+
+    def test_two_needs_after_one_field_keep_their_order(self, repo):
+        from omnia.core.ai_presets import AINeed
+
+        rows = self._place(
+            repo,
+            (AINeed("text", "a", after="a"), AINeed("image", "b", after="a")),
+            [_text("a"), _text("b")],
+        )
+
+        assert [row["key"] for row in rows] == [
+            "a",
+            "ai_presets.text",
+            "ai_presets.image",
+            "b",
+        ]
+
+    def test_a_field_the_form_does_not_draw_costs_the_place_not_the_choice(self, repo):
+        from omnia.core.ai_presets import AINeed
+
+        rows = self._place(
+            repo,
+            (AINeed("text", "a", after="gone"), AINeed("image", "b")),
+            [_text("a")],
+        )
+
+        assert [row["key"] for row in rows] == [
+            "a",
+            "ai_presets.text",
+            "ai_presets.image",
+        ]
+
+    def test_a_row_carries_its_choice_words_and_both_sources(self, repo):
+        from omnia.core.ai_presets import AINeed
+
+        repo.set_ai_choice("phrase_check", "text", AIChoice("gemini", "flash"))
+        section = FeatureModels(
+            "phrase_check", (AINeed("text", Text("Corrects.", "Sửa.")),)
+        )
+        (row,) = section.place([], repo)
+
+        assert row["owner"] == "phrase_check"
+        assert row["kind"] == "text"
+        assert row["label"] == "Model"  # its only need: nothing else is meant
+        assert row["value"] == {"provider": "gemini", "model": "flash"}
+        assert row["help"].startswith("Corrects.\n")
+        assert "AI → Settings" in row["help"]
+        assert "inherit" in row["sources"]
+        assert row["labels"]["inherit"] == "Omnia’s default"
+
+    def test_a_feature_with_several_needs_names_each_by_its_kind(self, repo):
+        rows = _section("voice_answer").place([], repo)
+
+        assert [row["label"] for row in rows] == [
+            "Speech recognition model",
+            "Text model",
+        ]
+
+    def test_the_rows_speak_omnias_language(self, repo):
+        from omnia.core import i18n
+
+        i18n.set_language("vi")
+
+        rows = _section("voice_answer").place([], repo)
+
+        assert [row["label"] for row in rows] == [
+            "Model nhận dạng giọng nói",
+            "Model văn bản",
+        ]
+        assert "Mặc định của Omnia" in rows[0]["help"]
+
+    def test_the_form_it_was_given_is_left_as_it_was(self, repo):
+        fields = _form([_text("a")])
+
+        _section("voice_answer").place(fields, repo)
+
+        assert [row["key"] for row in fields] == ["a"]
+
+    def test_voice_answer_places_speech_under_the_shortcut_and_text_under_feedback(
+        self, repo
+    ):
+        from omnia.plugins.voice_answer import VoiceAnswerPlugin
+
+        rows = _section("voice_answer").place(
+            _form(VoiceAnswerPlugin().config_schema()), repo
+        )
+        keys = [row["key"] for row in rows]
+
+        assert keys[keys.index("shortcut") + 1] == "ai_presets.stt"
+        assert keys[keys.index("llm_feedback") + 1] == "ai_presets.text"
+        assert keys[keys.index("ai_presets.text") + 1] == "recheck_model"
+        text = rows[keys.index("ai_presets.text")]
+        assert (text["requires"], text["requiresHides"]) == ("llm_feedback", True)
 
 
 class TestARenamedEndpoint:

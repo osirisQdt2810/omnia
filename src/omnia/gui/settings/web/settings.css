@@ -766,6 +766,8 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field[aria-disabled="true"] .omnia-field-help { opacity: .45; }
 .omnia-field-reason { margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-field-reason[hidden] { display: none; }
+/* A dependent row hidden while its switch is off (an AI feature's model, `requiresHides`). */
+.omnia-field[hidden] { display: none; }
 
 /* -- text / secret / number ----------------------------------------------------------- */
 .omnia-input {
@@ -921,15 +923,14 @@ body[data-kind="embedded"] .omnia-content {
 }
 .omnia-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
-/* -- a model choice: Source, provider and model side by side (gui/web/model-source.js) ---- */
-.omnia-field[data-control="model_source"] .omnia-field-control {
-  grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
-}
-/* Drawn like the page's text boxes (.omnia-input). */
-.omnia-ctl--model_source select, .omnia-ctl--model_source input {
-  height: 30px; padding: 0 8px; font: inherit; color: var(--fg);
-  border-radius: var(--r-ctl); border: 1px solid var(--control-border);
-  background: var(--control-bg); box-shadow: var(--control-shadow);
+/* -- a model choice (gui/web/model-source.js, compact): on the row's line, at the right like
+   every other control; under the label and its help only where the window is too narrow. The
+   selects look like the page's own through model-source.css. */
+@media (max-width: 760px) {
+  .omnia-field[data-control="model_source"] .omnia-field-control,
+  .omnia-field[data-control="ai_model"] .omnia-field-control {
+    grid-column: 1 / -1; grid-row: auto; order: 1; justify-self: stretch; margin: 8px 0 2px;
+  }
 }
 .omnia-fields-chips { display: contents; }
 .omnia-fields-blank { color: var(--fg-faint); }
