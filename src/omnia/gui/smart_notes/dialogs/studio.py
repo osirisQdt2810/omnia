@@ -33,7 +33,7 @@ class SmartNotesDialog(WebDialog):
                 set_html=lambda html: self.set_html(html),
                 parent_widget=lambda: self,
             ),
-            on_cancel=lambda: self.reject(),
+            on_cancel=lambda _note_type: self.reject(),
         )
         super().__init__(
             parent,
