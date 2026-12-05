@@ -10,7 +10,8 @@ side-by-side in ONE folder, so this script *assembles* that folder by:
   Anki restart, no rebuild;
 * symlinking the repo-root sibling data dirs (``vendor``, ``models``, ``config`` — the
   shipped ``*.example.toml`` templates — ``samples``, the Sample Library's note types and
-  study guides, and ``guidance``, the user guides from ``docs/guidance``) into the target;
+  study guides from ``docs/samples``, and ``guidance``, the user guides from
+  ``docs/guidance``) into the target;
 * creating the runtime dir ``user_files`` (with its live ``config`` + ``config/.secrets``
   subdirs) as REAL directories in the target, only if absent (never clobbering user data on
   re-run); and
@@ -59,7 +60,7 @@ SIBLING_LINKS = {
     "vendor": REPO_ROOT / "vendor",
     "models": REPO_ROOT / "models",
     "config": REPO_ROOT / "config",
-    "samples": REPO_ROOT / "samples",
+    "samples": REPO_ROOT / "docs" / "samples",
     "guidance": REPO_ROOT / "docs" / "guidance",
 }
 # Runtime dirs created as REAL dirs in the target, only if absent (hold user data preserved

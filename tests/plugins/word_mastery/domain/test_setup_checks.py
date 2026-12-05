@@ -121,7 +121,7 @@ class TestRelationCards:
         assert _checks(model=model, roles=roles, spec=OverlaySpec()).run() == []
 
     def test_the_ankivocabulary_sample_is_not_flagged(self):
-        sample = REPO_ROOT / "samples" / "ankivocabulary"
+        sample = REPO_ROOT / "docs" / "samples" / "ankivocabulary"
         document = SampleDocument.read(sample / DOCUMENT_FILE)
         data, roles = document.note_type, document.manifest
         model = NoteTypeModel(

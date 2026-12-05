@@ -25,7 +25,7 @@ from typing import Any
 from omnia.plugins.sample_library.domain.document import DOCUMENT_FILE, SampleDocument
 from tests.conftest import REPO_ROOT
 
-SAMPLE_DIR = REPO_ROOT / "samples" / "learning-quiz"
+SAMPLE_DIR = REPO_ROOT / "docs" / "samples" / "learning-quiz"
 
 _TAG = re.compile(r"\{\{(.*?)\}\}", re.S)
 _EMPTY_HTML = re.compile(r"<br\s*/?>|<div>|</div>|&nbsp;|\s", re.I)

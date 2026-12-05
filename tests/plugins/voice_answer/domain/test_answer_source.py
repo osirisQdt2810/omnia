@@ -83,9 +83,9 @@ class TestInterviewSpeakingsAskCard:
 
     @pytest.fixture(scope="class")
     def ask(self):
-        text = (REPO_ROOT / "samples" / "interview-speaking" / "sample.md").read_text(
-            encoding="utf-8"
-        )
+        text = (
+            REPO_ROOT / "docs" / "samples" / "interview-speaking" / "sample.md"
+        ).read_text(encoding="utf-8")
         note_type = SampleDocument.parse(text).note_type
         template = next(t for t in note_type["templates"] if t["name"] == "Ask")
         fields = dict.fromkeys(note_type["fields"], "")
