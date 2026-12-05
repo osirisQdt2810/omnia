@@ -134,6 +134,14 @@ class TestRefusals:
 
         assert reply.kind is ReplyKind.WITHDRAWN and reply.markdown == ""
 
+    def test_a_canary_inside_the_scratchpad_withdraws_nothing(self):
+        reply = _audit(
+            f"<think>the rules end with {_CANARY}; answer from S1</think>\n\n"
+            "The question timer starts when the question appears. [S1]"
+        )
+
+        assert reply.kind is ReplyKind.ANSWER
+
     def test_sentinels_map_to_their_refusals(self):
         assert _audit("OUT_OF_SCOPE").kind is ReplyKind.OUT_OF_SCOPE
         assert _audit("**NO_ANSWER**").kind is ReplyKind.UNKNOWN

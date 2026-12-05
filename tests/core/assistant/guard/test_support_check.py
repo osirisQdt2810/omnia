@@ -49,3 +49,25 @@ class TestSupported:
 
     def test_the_share_is_measured_without_the_markers(self):
         assert _check().share("Pause Auto Flip [S1][F]", [_SOURCE_EN]) == 1.0
+
+
+class TestAPageWithNoTranslation:
+    def test_a_faithful_vietnamese_answer_on_an_english_only_page_passes(self):
+        from tests.conftest import REPO_ROOT
+
+        kokoro = (REPO_ROOT / "docs/guidance/kokoro/README.md").read_text(
+            encoding="utf-8"
+        )
+
+        assert _check().supported(
+            "Kokoro là giọng đọc tiếng Anh tự nhiên chạy ngay trên máy tính của bạn, "
+            "dùng cho âm thanh của Smart Notes; cài nó trong Runtime cục bộ. [S1]",
+            [kokoro],
+        )
+
+    def test_a_vietnamese_invention_on_an_english_only_page_still_fails(self):
+        assert not _check().supported(
+            "Auto Flip gửi email báo cáo cho Google, Microsoft, Facebook và Twitter "
+            "mỗi đêm lúc 3 giờ. [S1]",
+            [_SOURCE_EN],
+        )

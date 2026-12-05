@@ -250,3 +250,36 @@ class TestTheCall:
         assert (
             provider.calls[0]["parts"].suffix.rstrip().endswith("Answer in Vietnamese.")
         )
+
+
+class TestNeverRaises:
+    def test_a_guide_source_that_breaks_costs_only_its_guides(self, tmp_path):
+        from omnia.core.assistant.knowledge import GuideSource
+        from omnia.core.assistant.knowledge_base import KnowledgeBase
+        from omnia.core.assistant.retrieval import Tokenizer
+
+        class _Broken:
+            def passages(self):
+                raise OSError("permission denied: guides/auto-flip/README.md")
+
+            def fingerprint(self):
+                return "x"
+
+        knowledge = KnowledgeBase(
+            [_Broken(), GuideSource(write_guides(tmp_path / "g"))], Tokenizer()
+        )
+
+        assert knowledge.ensure_built() is True
+        assert knowledge.search("Overdue Guard", k=1)
+
+    def test_anything_unexpected_is_a_final_that_names_no_path(self, tmp_path):
+        service, _hub = _service(tmp_path, _Stream([_GOOD]))
+
+        def broken(*_a, **_k):
+            raise OSError("permission denied: /Users/someone/guides/x.md")
+
+        service._guard.check = broken  # type: ignore[method-assign]
+
+        [final] = _events(service, "How do I pause Auto Flip?")
+
+        assert final.reply.kind is ReplyKind.FAILED and final.reply.detail == ""

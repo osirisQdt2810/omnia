@@ -156,6 +156,28 @@ class TestTheComposer:
         assert (label, vi) == ("Stop", "Dừng")
 
 
+class TestAQuestionNotTaken:
+    def test_no_reply_at_all_opens_the_box_again_with_the_question(self, run_in_page):
+        disabled, box, turns_left, status = _run(
+            run_in_page,
+            "replies['ask'] = null;" + _ask(),
+            "out.push(input.disabled); out.push(input.value); out.push(turns().length);"
+            "out.push(statusLine.textContent);",
+        )
+
+        assert disabled is False and box == "How do I pause Auto Flip?"
+        assert turns_left == 0 and status.startswith("The question could not be asked")
+
+    def test_an_error_reply_says_why(self, run_in_page):
+        (status,) = _run(
+            run_in_page,
+            "replies['ask'] = {error: 'Wait for the answer, or press Stop.'};" + _ask(),
+            "out.push(statusLine.textContent);",
+        )
+
+        assert status == "Wait for the answer, or press Stop."
+
+
 class TestTheStream:
     def test_chunks_append_and_chips_appear_as_markers_arrive(self, run_in_page):
         streamed, before, after = _run(
@@ -186,6 +208,19 @@ class TestTheStream:
 
         assert body == "<p>Pause it.</p>" and kind == "answer"
         assert disabled is False and footer == "openai · gpt"
+
+    def test_stop_keeps_what_streamed_and_says_stopped(self, run_in_page):
+        kept, message = _run(
+            run_in_page,
+            _ask(),
+            "window.omniaAssistant.chunk({request: 1, text: 'Press Ctrl+J'});"
+            "window.omniaAssistant.final({request: 1, reply: Object.assign({}, ANSWER,"
+            " {kind: 'cancelled', html: '', citations: [], message: 'Stopped.'})});"
+            "out.push(lastAnswer().querySelector('.as-streaming').textContent);"
+            "out.push(lastAnswer().querySelector('.as-a-msg').textContent);",
+        )
+
+        assert kept == "Press Ctrl+J" and message == "Stopped."
 
     def test_a_stale_reply_is_ignored(self, run_in_page):
         (body,) = _run(

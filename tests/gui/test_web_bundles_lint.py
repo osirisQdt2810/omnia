@@ -70,6 +70,7 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.smart_notes.html as sn_html
     import omnia.gui.typed_accuracy.stats_injector as ta_stats
     from omnia.gui.assets import read_asset, read_assets, with_i18n, with_sender
+    from omnia.gui.assistant.html import AssistantHtml
 
     # By path: these packages import their Qt windows on import, which the stubs lack.
     gui = Path(omnia.gui.__file__).parent
@@ -94,6 +95,11 @@ def _bundles() -> dict[str, str]:
         ),
         "sync.js": with_i18n(read_asset(sync_html, "web", "sync.js")),
         "offer.js": with_i18n(read_asset(offer_html, "web", "offer.js")),
+        "assistant.js": with_i18n(
+            AssistantHtml.script(
+                {"thread": [], "pending": None, "share": True, "suggestions": []}
+            )
+        ),
         "cultivation.js": with_i18n(
             with_sender(read_asset(cultivation_html, "web", "cultivation.js"))
         ),

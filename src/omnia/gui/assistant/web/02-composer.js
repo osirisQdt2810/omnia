@@ -31,16 +31,24 @@
     input.value = "";
     startPending(text, null);
     send("ask", {text: text}, function (res) {
-      if (res && res.error && pending) {
-        // Not taken: the question goes back in the box, with why.
-        pending.answer.parentNode.parentNode.removeChild(pending.answer.parentNode);
-        pending = null;
-        composerBusy(false);
-        input.value = text;
-        setStatus(res.error);
-      } else if (res && res.request && pending && pending.request === null) {
-        pending.request = res.request;
+      if (res && res.request) {
+        if (pending && pending.request === null) {
+          pending.request = res.request;
+        }
+        return;
       }
+      // Not taken (an error, or no answer at all when the op failed): the question goes back in
+      // the box, with why, and the box opens again; nothing is left waiting.
+      if (pending) {
+        const turn = pending.answer.parentNode;
+        turn.parentNode.removeChild(turn);
+        pending = null;
+      }
+      composerBusy(false);
+      input.value = text;
+      intro.hidden = !!thread.querySelector(".as-turn");
+      setStatus((res && res.error) || t("The question could not be asked — see the Omnia log.",
+                                        "Không gửi được câu hỏi — xem log của Omnia."));
     });
   }
 

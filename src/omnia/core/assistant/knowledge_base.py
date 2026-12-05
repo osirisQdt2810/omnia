@@ -87,27 +87,44 @@ class KnowledgeBase:
     def ensure_built(self) -> bool:
         """Build the index, or rebuild it if a source changed. Off the main thread.
 
+        A source that cannot be read (a guide the system refuses, a capability that fails)
+        contributes nothing and is logged; the others are still indexed. Never raises.
+
         Returns:
             True when it was (re)built, False when the index was already current.
         """
         with self._lock:
-            fingerprint = "|".join(source.fingerprint() for source in self._sources)
+            fingerprint = "|".join(
+                self._fingerprint(source) for source in self._sources
+            )
             if self._built is not None and self._built.fingerprint == fingerprint:
                 return False
-            passages = [p for source in self._sources for p in source.passages()]
-            self._built = _Built(
-                fingerprint=fingerprint,
-                retriever=LexicalRetriever(passages, self._tokenizer),
-                passages={passage.id: passage for passage in passages},
-                sections=_by_section(passages),
-                guides=len({p.ref.path for p in passages}),
-            )
+            passages = [p for source in self._sources for p in self._passages(source)]
+            self._built = _built(fingerprint, passages, self._tokenizer)
             logger.info(
                 "assistant: indexed %d passages from %d pages",
                 len(passages),
                 self._built.guides,
             )
             return True
+
+    @staticmethod
+    def _fingerprint(source: KnowledgeSource) -> str:
+        try:
+            return source.fingerprint()
+        # Boundary: an unreadable source has no fingerprint; it is read again next time.
+        except Exception:
+            logger.exception("assistant: a guide source cannot be read")
+            return "unreadable"
+
+    @staticmethod
+    def _passages(source: KnowledgeSource) -> list[Passage]:
+        try:
+            return source.passages()
+        # Boundary: one broken source must not cost the Assistant every other guide.
+        except Exception:
+            logger.exception("assistant: a guide source cannot be read")
+            return []
 
     @property
     def empty(self) -> bool:
@@ -144,12 +161,20 @@ class KnowledgeBase:
         return list(self._state().sections.get((ref.kind, ref.path, ref.section), []))
 
     def _state(self) -> _Built:
-        built = self._built
-        if built is None:
+        """The built index, building it on first use (an empty one if nothing can be read)."""
+        if self._built is None:
             self.ensure_built()
-            built = self._built
-        assert built is not None
-        return built
+        return self._built if self._built is not None else _EMPTY
+
+
+def _built(fingerprint: str, passages: list[Passage], tokenizer: Tokenizer) -> _Built:
+    return _Built(
+        fingerprint=fingerprint,
+        retriever=LexicalRetriever(passages, tokenizer),
+        passages={passage.id: passage for passage in passages},
+        sections=_by_section(passages),
+        guides=len({p.ref.path for p in passages}),
+    )
 
 
 def _by_section(
@@ -160,3 +185,7 @@ def _by_section(
         key = (passage.ref.kind, passage.ref.path, passage.ref.section)
         sections.setdefault(key, []).append(passage)
     return sections
+
+
+#: What a knowledge base answers before anything could be indexed.
+_EMPTY = _built("", [], Tokenizer())

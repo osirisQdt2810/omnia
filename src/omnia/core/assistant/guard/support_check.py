@@ -6,10 +6,14 @@ the passages it cites. At least :attr:`SupportCheck.MIN_SHARE` of them (30%), or
 
 It compares against every language of a cited section (the caller passes them all), because a
 Vietnamese answer citing an English passage shares little with it but its protected terms,
-while the section's Vietnamese translation shares the rest.
+while the section's Vietnamese translation shares the rest. Some pages have no translation
+(the Kokoro and local-server guides): a Vietnamese paragraph citing only English text is then
+measured on what the two languages share, the words written the same in both — feature, model
+and button names, numbers, shortcuts — and not on every word, which would drop a faithful
+answer for being in Vietnamese.
 
-A paragraph of fewer than :attr:`SupportCheck.MIN_WORDS` content words has too little to
-measure ("Yes, it does [S1].") and passes on its citation alone.
+A paragraph of fewer than :attr:`SupportCheck.MIN_WORDS` content words (of the kind measured)
+has too little to measure ("Yes, it does [S1].") and passes on its citation alone.
 
 Pure: stdlib only.
 """
@@ -20,9 +24,9 @@ import re
 from collections.abc import Sequence
 from typing import ClassVar
 
-from omnia.core.assistant.retrieval.tokenizer import Tokenizer
+from omnia.core.assistant.prompting.reply_parser import ReplyParser
+from omnia.core.assistant.retrieval.tokenizer import Tokenizer, fold
 
-_MARKER = re.compile(r"\[(?:S\d+|F|ANKI)(?:\s*[,;]\s*(?:S\d+|F))*\]")
 #: A link's address says nothing about the claim; its words do.
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _URL = re.compile(r"https?://\S+")
@@ -42,8 +46,8 @@ class SupportCheck:
         self._tokenizer = tokenizer
 
     def share(self, paragraph: str, cited: Sequence[str]) -> float:
-        """The share of the paragraph's distinct content words found in ``cited`` (0..1)."""
-        words = self._words(paragraph)
+        """The share of the paragraph's measured words found in ``cited`` (0..1)."""
+        words = self._measured(paragraph, cited)
         if not words:
             return 1.0
         source = set()
@@ -53,14 +57,27 @@ class SupportCheck:
 
     def supported(self, paragraph: str, cited: Sequence[str]) -> bool:
         """True when ``paragraph`` shares enough of its words with ``cited``."""
-        if len(self._words(paragraph)) < self.MIN_WORDS:
+        if len(self._measured(paragraph, cited)) < self.MIN_WORDS:
             return True
         return self.share(paragraph, cited) >= self.MIN_SHARE
 
     def words(self, paragraph: str) -> set[str]:
         """The paragraph's distinct content words, markers and link addresses left out."""
-        return self._words(paragraph)
-
-    def _words(self, paragraph: str) -> set[str]:
-        text = _URL.sub(" ", _LINK.sub(r"\1", _MARKER.sub(" ", paragraph)))
+        text = ReplyParser.rewrite_markers(paragraph, set())
+        text = _URL.sub(" ", _LINK.sub(r"\1", text.replace("[ANKI]", " ")))
         return set(self._tokenizer.words(text))
+
+    def _measured(self, paragraph: str, cited: Sequence[str]) -> set[str]:
+        """The words measured: all of them, or only those written alike in both languages.
+
+        Only alike ones when the paragraph is Vietnamese (accented) and no cited text is.
+        """
+        words = self.words(paragraph)
+        if not _accented(paragraph) or any(_accented(text) for text in cited):
+            return words
+        return {word for word in words if word == fold(word)}
+
+
+def _accented(text: str) -> bool:
+    """Whether ``text`` carries accents (Vietnamese, in Omnia's two languages)."""
+    return fold(text) != text

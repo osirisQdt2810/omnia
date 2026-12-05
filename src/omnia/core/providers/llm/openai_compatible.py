@@ -420,11 +420,14 @@ class OpenAICompatibleProvider(LLMProvider):
         """
         url = f"{require_base_url(self._base_url)}/chat/completions"
         headers = {**self._headers(), "Accept": "text/event-stream"}
-        lines = iter(self._http.post_json_lines(url, payload, headers=headers))
         try:
+            # Inside the try: a client that does not stream answers (and fails) here.
+            lines = iter(self._http.post_json_lines(url, payload, headers=headers))
             return lines, list(itertools.islice(lines, 1))
         except ProviderError as exc:
-            if exc.status_code != 400 or "stream_options" not in payload:
+            # Any 400 before a line, as a server's message for an unknown key is its own: a
+            # bad request costs one more round trip, a strict server keeps streaming.
+            if exc.status_code != 400:
                 raise
         retry = {k: v for k, v in payload.items() if k != "stream_options"}
         lines = iter(self._http.post_json_lines(url, retry, headers=headers))

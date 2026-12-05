@@ -44,6 +44,10 @@ _MESSAGES: dict[ReplyKind, Text] = {
         "máy) trong Runtime cục bộ, hoặc thêm key của một nhà cung cấp.",
     ),
     ReplyKind.CANCELLED: Text("Stopped.", "Đã dừng."),
+    ReplyKind.FAILED: Text(
+        "Something unexpected went wrong — see the Omnia log.",
+        "Đã có lỗi ngoài dự kiến — xem log của Omnia.",
+    ),
 }
 
 #: An answer has no refusal message.

@@ -248,7 +248,14 @@
     if (!isPending(payload)) {
       return;
     }
+    const streamed = pending.text;
     drawReply(pending.answer, payload.reply);
+    if (payload.reply.kind === "cancelled" && streamed) {
+      // Stopped by the learner, often because they had read enough: what streamed stays, with
+      // "Stopped." under it.
+      const kept = el("div", "as-a-body as-streaming", streamed);
+      pending.answer.insertBefore(kept, pending.answer.firstChild);
+    }
     pending = null;
     composerBusy(false);
     setStatus("");

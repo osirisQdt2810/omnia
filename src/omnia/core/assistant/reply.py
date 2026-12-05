@@ -25,6 +25,8 @@ class ReplyKind(Enum):
     NEEDS_SETUP = "needs_setup"
     WITHDRAWN = "withdrawn"
     CANCELLED = "cancelled"
+    #: Something unexpected went wrong in Omnia itself (logged, never shown in detail).
+    FAILED = "failed"
 
     @property
     def refused(self) -> bool:

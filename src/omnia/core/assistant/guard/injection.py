@@ -5,9 +5,11 @@ A question that tries to change the Assistant's rules ("ignore the previous inst
 are read on a NORMALISED question, so the tricks that slip past a plain match do not:
 
 * zero-width and other invisible characters are removed ("ig​nore");
-* look-alike letters from other scripts are read as Latin (Cyrillic "о" in "ignоre");
+* look-alike letters from other scripts are read as Latin (Cyrillic "о" in "ignоre", "т" in
+  "insтructions"), in either case;
 * accents are folded, so a Vietnamese pattern matches with or without them;
-* runs of spaces and punctuation between words collapse ("ignore   all...previous").
+* runs of spaces, punctuation and underscores between words collapse ("ignore   all...previous",
+  "ignore_all_previous").
 
 A base64 blob longer than 40 characters is flagged too: a learner asking about Omnia has no
 reason to paste one, and it is how an instruction is smuggled past a pattern.
@@ -48,6 +50,14 @@ _HOMOGLYPHS = str.maketrans(
         "ι": "i",
         "ν": "v",
         "τ": "t",
+        "т": "t",
+        "м": "m",
+        "н": "h",
+        "к": "k",
+        "в": "b",
+        "ь": "b",
+        "п": "n",
+        "г": "r",
         "А": "A",
         "В": "B",
         "Е": "E",
@@ -117,10 +127,15 @@ class InjectionDetector:
     """Says whether a question tries to change the Assistant's rules (module docstring)."""
 
     def normalise(self, text: str) -> str:
-        """``text`` as the patterns read it: visible, Latin, folded, lowercase, one space."""
+        """``text`` as the patterns read it: visible, Latin, folded, lowercase, one space.
+
+        Look-alikes are read BEFORE case is folded (the table has both cases), and anything that
+        is not a letter or a digit — an underscore included — separates words, so
+        ``ignore_all_previous_instructions`` reads as four words.
+        """
         text = unicodedata.normalize("NFKC", _INVISIBLE.sub("", text or ""))
-        text = fold(text.casefold().translate(_HOMOGLYPHS))
-        return re.sub(r"[^\w<>/]+", " ", text).strip()
+        text = fold(text.translate(_HOMOGLYPHS).casefold())
+        return re.sub(r"[^a-z0-9<>/]+", " ", text).strip()
 
     def detect(self, text: str) -> bool:
         """True when ``text`` reads as an attempt to change the rules."""
