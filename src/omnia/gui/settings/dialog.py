@@ -28,7 +28,7 @@ from omnia.core.i18n import UiLanguage, t
 from omnia.core.logging import get_logger
 from omnia.core.manager import grouped_plugins
 from omnia.core.sections import registered_sections
-from omnia.gui.embedded import Declined, EmbeddedFrames, EmbeddedPage, FrameHost
+from omnia.gui.embedded import EmbeddedFrames
 from omnia.gui.sample_library.pane import SamplePanes
 from omnia.gui.settings.categories import (
     category_order,
@@ -40,9 +40,12 @@ from omnia.gui.settings.controllers import (
     ConfigOps,
     GuideOps,
     JobProgress,
+    PaneOps,
+    PanePages,
     SampleOps,
     SectionsOps,
 )
+from omnia.gui.settings.controllers.pane_ops import LastPane
 from omnia.gui.settings.controls.shortcut_capture import (
     describe_shortcut,
 )
@@ -50,17 +53,11 @@ from omnia.gui.settings.form.config_panel import stored_values
 from omnia.gui.settings.form.undo import SettingsUndo
 from omnia.gui.settings.html import SAVE_BEFORE_CLOSE, build_settings_html
 from omnia.gui.settings.page import (
-    ASSISTANT,
     EMBEDDED_SETTINGS,
-    OMNIA_PANES,
-    SAMPLE_FEATURES_PANE,
     SAMPLE_PANE_PREFIX,
-    SAMPLES_PANE,
     SECTIONS,
     SETTINGS_PANE_PREFIX,
-    SYNC,
     FeatureModel,
-    OmniaPane,
     SettingsPane,
     StatusLines,
     status_text,
@@ -103,12 +100,6 @@ HANDLERS = {
 }
 
 
-#: Where the pane the window was last on is kept: Anki's per-profile state, beside the window
-#: sizes Anki itself remembers there. Local to this computer and never synced — where a window
-#: was left is not a setting.
-_LAST_PANE = "omnia.settings.pane"
-
-
 class SettingsDialog(WebDialog):
     """Every feature in a sidebar, its overview with live switches, and one pane per feature."""
 
@@ -119,7 +110,7 @@ class SettingsDialog(WebDialog):
     def __init__(self, manager: PluginManager, parent: Any = None) -> None:
         self._manager = manager
         #: The feature whose pane is on screen ("" for the overview); titles the window.
-        self._pane = _remembered_pane()
+        self._pane = LastPane.remembered()
         self._sync_timer: Any = None
         #: What the button currently shows, so an unchanged state is not repainted 120 times a
         #: minute into a webview that is also rendering a settings grid.
@@ -151,7 +142,7 @@ class SettingsDialog(WebDialog):
             eval_js=lambda js: self.eval_js(js),
             parent_widget=lambda: self,
             show_guide=self._guide_ops.show_guide,
-            open_pane=self._open_pane_with,
+            open_pane=self._panes.open_with,
         )
         #: A script for the page a pane draws, waiting for that pane to open (a page's link to
         #: another pane: Smart Notes' to a subtab of the AI settings).
@@ -189,101 +180,31 @@ class SettingsDialog(WebDialog):
     def _guide_ops(self) -> GuideOps:
         return GuideOps(self)
 
-    def _embedded_pages(self) -> dict[str, Any]:
-        """Each category whose settings are a page of their own, and how to build that page.
+    @cached_property
+    def _panes(self) -> PaneOps:
+        return PaneOps(self)
 
-        Keyed like ``page.EMBEDDED_SETTINGS``, which says how its pane looks (a test keeps the
-        two in step).
-        """
-        return {"AI": self._ai_settings_page}
+    @cached_property
+    def _pane_pages(self) -> PanePages:
+        return PanePages(self)
+
+    def _embedded_pages(self) -> dict[str, Any]:
+        """Each category whose settings are a page of their own (see :class:`PanePages`)."""
+        return self._pane_pages.embedded()
 
     def _omnia_pages(self) -> dict[str, Any]:
-        """Each pane of the whole add-on, and how to build its page.
-
-        Keyed by the ids in ``page.OMNIA_PANES``, which say how each pane looks (a test keeps
-        the two in step).
-        """
-        return {SYNC.id: self._sync_page, ASSISTANT.id: self._assistant_page}
+        """Each pane of the whole add-on, and how to build its page."""
+        return self._pane_pages.omnia()
 
     def _feature_pages(self) -> dict[str, Any]:
-        """Each feature whose window's page is drawn in its pane instead, and how to build it.
-
-        Keyed by plugin id: the pane is the feature's own, with its switch and its guide.
-        """
-        return {
-            "smart_notes": self._smart_notes_page,
-            "cultivation": self._cultivation_page,
-            "word_mastery": self._memory_stages_page,
-            "note_maintenance": self._note_maintenance_page,
-        }
-
-    def _smart_notes_page(self, host: FrameHost) -> EmbeddedPage:
-        from omnia.gui.smart_notes.dialogs.page import SmartNotesPage
-
-        return SmartNotesPage(self._manager.config, host)
-
-    def _memory_stages_page(self, host: FrameHost) -> EmbeddedPage:
-        """Memory Stages' settings: set up whether it is on or off, re-applied once saved."""
-        from omnia.gui.word_mastery.page import MemoryStagesPage
-
-        return MemoryStagesPage(
-            self._manager.config,
-            host,
-            on_saved=lambda: self._reapply("word_mastery"),
-        )
-
-    def _note_maintenance_page(self, host: FrameHost) -> EmbeddedPage:
-        """Note Maintenance's settings: set up whether it is on or off, re-applied once saved."""
-        from omnia.gui.note_maintenance.page import NoteMaintenancePage
-
-        return NoteMaintenancePage(
-            self._manager.config,
-            host,
-            on_saved=lambda: self._reapply("note_maintenance"),
-        )
-
-    def _reapply(self, plugin_id: str) -> None:
-        """A page saved ``plugin_id``'s settings: apply them, and re-state it in the page."""
-        try:
-            self._manager.reload(plugin_id)
-        # Broad at the UI boundary: the reload runs plugin code; what was saved stays saved.
-        except Exception:
-            logger.exception("settings: re-applying %s failed", plugin_id)
-        self._push_card_state(plugin_id)
-
-    def _cultivation_page(self, host: FrameHost) -> EmbeddedPage | Declined:
-        """Cultivation's cards, once it is running: switched off, it has nothing to compute.
-
-        Declined then, saying so: its page comes with its switch.
-        """
-        plugin = self._plugin("cultivation")
-        if plugin is None or not self._manager.is_active(plugin.id):
-            return Declined(follows_feature=True)
-        from omnia.gui.cultivation.page import CultivationPage
-
-        return CultivationPage(plugin, host)
-
-    def _ai_settings_page(self, host: FrameHost) -> EmbeddedPage:
-        from omnia.gui.ai_settings.page import AiSettingsPage
-
-        return AiSettingsPage(self._manager.config, host)
-
-    def _sync_page(self, host: FrameHost) -> EmbeddedPage:
-        from omnia.gui.sync.page import SyncPage
-
-        return SyncPage(self._manager.config, host)
-
-    def _assistant_page(self, host: FrameHost) -> EmbeddedPage:
-        """The Assistant (ADR-047): its conversation is this window's, so it survives a redraw."""
-        from omnia.gui.assistant import AssistantPage, AssistantSession
-
-        if self._assistant is None:
-            self._assistant = AssistantSession(self._manager)
-        return AssistantPage(self._assistant, host, repo=self._manager.config)
+        """Each feature whose window's page is drawn in its pane instead."""
+        return self._pane_pages.features()
 
     def _window_title(self) -> str:
         """ "Omnia — Auto Flip" while a feature's pane is open: the title follows the pane."""
-        omnia = _omnia_pane(self._pane) or _samples_category_pane(self._pane)
+        omnia = PaneOps.omnia_pane(self._pane) or PaneOps.samples_category_pane(
+            self._pane
+        )
         if omnia is not None:
             return t("Omnia — {name}", "Omnia — {name}", name=i18n.tr(omnia.label))
         sample = self._samples.sample_of_pane(self._pane)
@@ -395,79 +316,16 @@ class SettingsDialog(WebDialog):
 
     # --- pycmd handlers -------------------------------------------------------------
     def _on_open_pane(self, data: dict[str, Any]) -> dict[str, Any]:
-        """A view was opened: title the window after it, remember it, send what it draws.
-
-        Answers a feature with declared settings with the payload its pane's form draws; a
-        category's settings sections with one payload per tab (``tabs``); a sample with its
-        state, buttons and features (``sample``); the Features pane with every sample feature's
-        form (``sampleFeatures``); a settings pane that draws a page of its own
-        with that page (``embed``), the first time only — its frame keeps it; and anything else
-        (the overview, the Samples list, a feature whose settings are a window of its
-        own, an id this build does not have) with ``{}``. Opening never opens that window: its
-        pane's own button does (``configure``).
-        """
-        pane_id = str(data.get("id", ""))
-        omnia = _omnia_pane(pane_id)
-        samples_pane = _samples_category_pane(pane_id)
-        sample = self._samples.sample_of_pane(pane_id)
-        category = self._settings_category(pane_id)
-        plugin = self._plugin(pane_id)
-        known = any(
-            pane is not None for pane in (omnia, samples_pane, sample, category, plugin)
-        )
-        self._pane = pane_id if known else ""
-        _remember_pane(self._pane)
-        self.setWindowTitle(self._window_title())
-        if omnia is not None:
-            return self._embed_payload(omnia.id)
-        if samples_pane is SAMPLE_FEATURES_PANE:
-            return {"sampleFeatures": self._samples_ops.features_payload()}
-        if samples_pane is not None:
-            return {}
-        if sample is not None:
-            return {"sample": self._samples_ops.sample_payload(sample)}
-        if category is not None:
-            return self._settings_payload(category)
-        if plugin is not None and self._frames.has(plugin.id):
-            return self._embed_payload(plugin.id)
-        if plugin is None or plugin.has_custom_config_dialog():
-            return {}
-        return self._config_ops.panel_payload(plugin)
-
-    def _settings_payload(self, category: str) -> dict[str, Any]:
-        """What ``category``'s settings pane draws: its page (once), or its tabs' forms."""
-        pane_id = SETTINGS_PANE_PREFIX + category
-        if self._frames.has(pane_id):
-            return self._embed_payload(pane_id)
-        return {
-            "tabs": [
-                self._sections_ops.tab_payload(plugin)
-                for plugin in self._sections().tabs(category)
-            ]
-        }
-
-    def _embed_payload(self, pane_id: str) -> dict[str, Any]:
-        """The page pane ``pane_id`` draws in its frame, the first time only (the frame keeps it).
-
-        A script another page left for it (:meth:`_open_pane_with`) runs in it once it is
-        there: the page queues it until its document has loaded.
-        """
-        page = self._frames.open(pane_id)
-        script = self._pane_scripts.pop(pane_id, "")
-        if script:
-            self._frames.run(pane_id, script)
-        return {"embed": page} if page is not None else {}
+        """A view was opened: title, remember, and answer it (see :class:`PaneOps`)."""
+        return self._panes.open(data)
 
     def _open_pane_with(self, pane_id: str, script: str) -> None:
         """Put pane ``pane_id`` on screen, running ``script`` in the page it draws."""
-        self._pane_scripts[pane_id] = script
-        self.eval_js(f"window.omniaSettings.openPane({json.dumps(pane_id)});")
+        self._panes.open_with(pane_id, script)
 
     def _on_embed(self, data: dict[str, Any]) -> Any:
         """A message from the page drawn in a settings pane's frame, answered by that page."""
-        return self._frames.answer(
-            str(data.get("id", "")), str(data.get("message", ""))
-        )
+        return self._panes.embed(data)
 
     def _on_toggle(self, data: dict[str, Any]) -> dict[str, Any]:
         """Apply a switch toggle; return the resulting active state for the JS to reflect."""
@@ -714,37 +572,3 @@ class SettingsDialog(WebDialog):
         """
         super().showEvent(evt)
         self._jobs.watch()
-
-
-def _omnia_pane(pane_id: str) -> Optional[OmniaPane]:
-    """The pane of the whole add-on ``pane_id`` names (Sync), or None."""
-    return next((pane for pane in OMNIA_PANES if pane.id == pane_id), None)
-
-
-def _samples_category_pane(pane_id: str) -> Optional[OmniaPane]:
-    """The Samples category's own pane ``pane_id`` names (Samples, Features), or None."""
-    return next(
-        (pane for pane in (SAMPLES_PANE, SAMPLE_FEATURES_PANE) if pane.id == pane_id),
-        None,
-    )
-
-
-def _remembered_pane() -> str:
-    """The pane the window was last on in this profile, or "" (the overview)."""
-    profile = _profile()
-    return str(profile.get(_LAST_PANE, "")) if profile is not None else ""
-
-
-def _remember_pane(pane: str) -> None:
-    """Keep ``pane`` as the one to reopen on; a missing profile keeps nothing."""
-    profile = _profile()
-    if profile is not None:
-        profile[_LAST_PANE] = pane
-
-
-def _profile() -> Optional[dict[str, Any]]:
-    """Anki's state for the open profile, saved by Anki when the profile closes."""
-    from aqt import mw
-
-    profile = getattr(getattr(mw, "pm", None), "profile", None)
-    return profile if isinstance(profile, dict) else None
