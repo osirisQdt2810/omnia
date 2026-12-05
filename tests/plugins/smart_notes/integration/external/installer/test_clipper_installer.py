@@ -874,7 +874,9 @@ class TestUpgradingWhileTheAppIsRunning:
         """rmtree fails the way Windows fails it; the install must still finish."""
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration.external import installer as module
+        from omnia.plugins.smart_notes.integration.external.installer import (
+            desktop as module,
+        )
 
         installed = tmp_path / "apps" / "Omnia Desktop Clipper"
         real_rmtree = shutil_module.rmtree
@@ -904,7 +906,9 @@ class TestUpgradingWhileTheAppIsRunning:
         """
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration.external import installer as module
+        from omnia.plugins.smart_notes.integration.external.installer import (
+            desktop as module,
+        )
 
         installed = tmp_path / "apps" / "Omnia Desktop Clipper"
         real_rmtree = shutil_module.rmtree
@@ -941,7 +945,9 @@ class TestUpgradingWhileTheAppIsRunning:
         """Sweeping is best-effort: one still in use waits for the install after this."""
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration.external import installer as module
+        from omnia.plugins.smart_notes.integration.external.installer import (
+            desktop as module,
+        )
 
         runner = _FakeRunner()
         installer = _installer(tmp_path, runner, platform="win32")
@@ -995,7 +1001,9 @@ class TestTheRunningAppIsNeverPartiallyDeleted:
         """Install once, then again with the app reporting `running`, recording rmtree calls."""
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration.external import installer as module
+        from omnia.plugins.smart_notes.integration.external.installer import (
+            desktop as module,
+        )
 
         runner = _FakeRunner()
         obj = _installer(tmp_path, runner, platform="win32")
@@ -1011,7 +1019,7 @@ class TestTheRunningAppIsNeverPartiallyDeleted:
 
         monkeypatch.setattr(module.shutil, "rmtree", recording)
         monkeypatch.setattr(
-            module.ClipperInstaller, "_app_is_running", lambda self, dest: running
+            module.DesktopAppInstaller, "_app_is_running", lambda self, dest: running
         )
         obj.install(DESKTOP, lambda _m: None)
         return obj, deleted, tmp_path / "apps" / "Omnia Desktop Clipper"
@@ -1063,7 +1071,9 @@ class TestTwoUpgradesInOneAnkiSession:
     """
 
     def test_the_second_upgrade_of_a_session_also_succeeds(self, tmp_path, monkeypatch):
-        from omnia.plugins.smart_notes.integration.external import installer as module
+        from omnia.plugins.smart_notes.integration.external.installer import (
+            desktop as module,
+        )
 
         runner = _FakeRunner()
         obj = _installer(tmp_path, runner, platform="win32")
@@ -1071,7 +1081,7 @@ class TestTwoUpgradesInOneAnkiSession:
         obj.install(DESKTOP, lambda _m: None)
         # The app stays open across both upgrades, and the pid never changes.
         monkeypatch.setattr(
-            module.ClipperInstaller, "_app_is_running", lambda self, dest: True
+            module.DesktopAppInstaller, "_app_is_running", lambda self, dest: True
         )
         monkeypatch.setattr(module.os, "getpid", lambda: 8504)
 
@@ -1093,7 +1103,9 @@ class TestTwoUpgradesInOneAnkiSession:
         """
         import shutil as shutil_module
 
-        from omnia.plugins.smart_notes.integration.external import installer as module
+        from omnia.plugins.smart_notes.integration.external.installer import (
+            desktop as module,
+        )
 
         runner = _FakeRunner()
         obj = _installer(tmp_path, runner, platform="win32")
@@ -1109,7 +1121,7 @@ class TestTwoUpgradesInOneAnkiSession:
 
         monkeypatch.setattr(module.shutil, "rmtree", refuse_retired)
         monkeypatch.setattr(
-            module.ClipperInstaller, "_app_is_running", lambda self, dest: True
+            module.DesktopAppInstaller, "_app_is_running", lambda self, dest: True
         )
         monkeypatch.setattr(module.os, "getpid", lambda: 8504)
 
@@ -1126,13 +1138,13 @@ class TestTwoUpgradesInOneAnkiSession:
     def test_each_retirement_gets_its_own_name(self, tmp_path):
         """Two names drawn in one process must differ, whatever the pid is."""
         from omnia.plugins.smart_notes.integration.external.installer import (
-            ClipperInstaller,
+            DesktopAppInstaller,
         )
 
         dest = tmp_path / "Omnia Desktop Clipper"
-        first = ClipperInstaller._retired_path(dest)
+        first = DesktopAppInstaller._retired_path(dest)
         first.mkdir(parents=True)
-        second = ClipperInstaller._retired_path(dest)
+        second = DesktopAppInstaller._retired_path(dest)
 
         assert first != second
         assert not second.exists()
@@ -1141,14 +1153,16 @@ class TestTwoUpgradesInOneAnkiSession:
         self, tmp_path, monkeypatch
     ):
         """Sweeping after the copy would delete the directory the live app just moved into."""
-        from omnia.plugins.smart_notes.integration.external import installer as module
+        from omnia.plugins.smart_notes.integration.external.installer import (
+            desktop as module,
+        )
 
         runner = _FakeRunner()
         obj = _installer(tmp_path, runner, platform="win32")
         _seed_build(tmp_path, mac=False)
         obj.install(DESKTOP, lambda _m: None)
         monkeypatch.setattr(
-            module.ClipperInstaller, "_app_is_running", lambda self, dest: True
+            module.DesktopAppInstaller, "_app_is_running", lambda self, dest: True
         )
 
         obj.install(DESKTOP, lambda _m: None)
