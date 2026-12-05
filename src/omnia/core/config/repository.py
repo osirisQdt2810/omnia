@@ -369,8 +369,25 @@ class ConfigRepository:
         Writes ``[stt].provider`` plus, when given, ``model`` on that provider's subsection in
         providers.toml, then reloads. A blank/None ``model`` only switches the provider. Used by
         the AI settings Speech recognition default picker.
+
+        An endpoint of the user's own (``custom:<label>``) has no speech section: its model is
+        ``[stt].endpoint_model``, always written with it (blank: the endpoint's own default), so
+        one endpoint's model never carries over to another.
+
+        Raises:
+            ValueError: for an endpoint that does not exist.
         """
+        from omnia.core.config.models import custom_provider_label
+
         data = self._loader.read_file("providers.toml")
+        if custom_provider_label(provider):
+            self._provider_table(data, "llm", provider)  # refuses a removed endpoint
+            stt = data.setdefault("stt", {})
+            stt["provider"] = provider
+            stt["endpoint_model"] = model or ""
+            self._loader.write_file("providers.toml", data)
+            self._reload()
+            return
         data.setdefault("stt", {})["provider"] = provider
         if model:
             self._provider_table(data, "stt", provider)["model"] = model

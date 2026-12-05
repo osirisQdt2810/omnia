@@ -122,7 +122,7 @@ của Omnia, còn Voice Answer vẫn nhận dạng giọng nói ngay trên máy 
 | Tab | Bạn thấy gì ở đó |
 |---|---|
 | **Văn bản**, **Hình ảnh**, **Âm thanh** | Nhà cung cấp và model mặc định cho loại đó, một bảng mức dùng (số lượt gọi, số ký tự hoặc token vào và ra, lần dùng gần nhất) cho mọi model đang dùng, số dư OpenRouter khi đó là nhà cung cấp của bạn, và khu chạy thử |
-| **Nhận dạng giọng nói** | Engine nhận dạng giọng nói và model mặc định của máy tính này: engine chạy trên máy với một cỡ model, hoặc một dịch vụ trên mạng hay máy chủ riêng được thiết lập trong mục `[stt]` của `providers.toml`; và một khu chạy thử cho thấy model nghe được gì, từng từ một |
+| **Nhận dạng giọng nói** | Engine nhận dạng giọng nói và model mặc định của máy tính này: engine chạy trên máy với một cỡ model, một dịch vụ trên mạng được thiết lập trong mục `[stt]` của `providers.toml`, hoặc một endpoint của riêng bạn trong **🔑 Key** có phục vụ nhận dạng giọng nói (gõ tên model mà nó phục vụ); và một khu chạy thử cho thấy model nghe được gì, từng từ một |
 | **Theo tính năng** | Mỗi tính năng AI một thẻ, với nhà cung cấp và model riêng cho từng loại việc nó làm |
 | **🔑 Key** | Mỗi nhà cung cấp một thẻ, với các ô cần điền, đường dẫn tới trang quản lý của nó, và với OpenRouter là thanh credit trực tiếp. Endpoint bạn thêm còn có **↻ Tải danh sách model** và, khi máy chủ hỗ trợ, một dòng **GPU** để dừng các model hoặc đặt thời gian chúng được giữ trong bộ nhớ |
 | **Runtime cục bộ** | Các engine chạy trên máy tính này (không bắt buộc): **omnia-llm (chạy trên máy)**, một model ngôn ngữ, ở trên cùng; giọng đọc không cần mạng như Piper và VietTTS; và bộ mã hóa âm thanh giúp cloze audio cắt được giọng MP3. Bật một runtime để cài; tắt để gỡ (omnia-llm thì có các nút, xem bên dưới) |

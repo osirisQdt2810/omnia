@@ -11,6 +11,8 @@ until the learner saves the form:
 * no provider, and a builtin size: that builtin size;
 * anything else (``""``, or a size this build does not have): the builtin size one up from the
   one this computer runs now (``small.en`` → ``medium.en``), the largest when none is larger.
+  When this computer's size cannot be read, the engine's own default stands in for it, so a
+  broken provider section never preselects the largest (a ~3 GB download on the next save).
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from typing import Any
 
 from omnia.core.logging import get_logger
 from omnia.core.providers.stt import LOCAL_STT_MODELS, LOCAL_STT_PROVIDER
-from omnia.core.providers.stt.faster_whisper import FasterWhisperSTT
+from omnia.core.providers.stt.faster_whisper import DEFAULT_MODEL, FasterWhisperSTT
 
 logger = get_logger("voice_answer")
 
@@ -49,7 +51,8 @@ class RecheckChoice:
             provider: The stored ``recheck_provider`` (``""`` in a section written before it).
             model: The stored ``recheck_model``.
             machine_model: The size the builtin engine runs on this computer now, for a
-                section that stores no explicit model (``""``: unknown, the largest is used).
+                section that stores no explicit model (``""``: unknown, the engine's default
+                stands in).
         """
         provider = str(provider or "").strip()
         model = str(model or "").strip()[:_MAX_MODEL]
@@ -57,7 +60,7 @@ class RecheckChoice:
             return cls(provider, model)
         if model in LOCAL_STT_MODELS:
             return cls(LOCAL_STT_PROVIDER, model)
-        larger = FasterWhisperSTT.next_size_up(machine_model)
+        larger = FasterWhisperSTT.next_size_up(machine_model or DEFAULT_MODEL)
         return cls(LOCAL_STT_PROVIDER, larger or LOCAL_STT_MODELS[-1])
 
     @classmethod
