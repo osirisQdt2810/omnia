@@ -911,13 +911,13 @@ class TestHtml5MediaWait:
         pending = schedule[-1][2]
 
         # Template JS starts dynPlayer ~right after render -> busy holds the countdown.
-        plugin._on_media_busy({}, None)
+        plugin._audio.on_media_busy({}, None)
         assert pending.stopped is True
         assert any("clearInterval" in js for js in evals)  # ring torn down
 
         # Audio chain finishes -> idle re-arms the SAME side with a fresh full delay.
         mw.reviewer.state = "question"
-        plugin._on_media_idle({}, None)
+        plugin._audio.on_media_idle({}, None)
         assert len(schedule) == 2
         assert schedule[-1][0] == 4000
 
@@ -939,12 +939,12 @@ class TestHtml5MediaWait:
         plugin._active = True
 
         mw.reviewer.state = "answer"
-        plugin._media_busy = True
+        plugin._audio.media_busy = True
         plugin._arm_answer(object())
         assert schedule == []  # deferred, not scheduled
-        assert plugin._pending_side == "answer"
+        assert plugin._timer.pending_side == "answer"
         # ...until the media goes idle.
-        plugin._on_media_idle({}, None)
+        plugin._audio.on_media_idle({}, None)
         assert len(schedule) == 1
         assert schedule[-1][0] == 3000
 
@@ -967,11 +967,11 @@ class TestHtml5MediaWait:
 
         mw.reviewer.state = "question"
         gui_hooks.reviewer_will_play_question_sounds.fire(object(), ["a.mp3"])
-        plugin._on_media_busy({}, None)
+        plugin._audio.on_media_busy({}, None)
 
         # HTML5 media ends but av_player still has a clip queued -> keep waiting.
         aqt.sound.av_player._enqueued = ["a.mp3"]
-        plugin._on_media_idle({}, None)
+        plugin._audio.on_media_idle({}, None)
         assert schedule == []
         # av_player drains -> now arm.
         aqt.sound.av_player._enqueued = []
@@ -996,12 +996,12 @@ class TestHtml5MediaWait:
         plugin._active = True
 
         gui_hooks.reviewer_will_play_question_sounds.fire(object(), ["a.mp3"])
-        plugin._on_media_busy({}, None)
+        plugin._audio.on_media_busy({}, None)
         # av_player drains but the template's HTML5 audio is still playing -> hold.
         aqt.sound.av_player._enqueued = []
         gui_hooks.av_player_did_end_playing.fire(object())
         assert schedule == []
-        plugin._on_media_idle({}, None)
+        plugin._audio.on_media_idle({}, None)
         assert len(schedule) == 1
 
         plugin.on_disable(ctx)
@@ -1024,12 +1024,12 @@ class TestHtml5MediaWait:
         gui_hooks.reviewer_will_play_question_sounds.fire(object(), [])
         assert len(schedule) == 1
         # First Enter cancels the pending flip...
-        plugin._on_enter_key(None, lambda: calls.append("enter"))
+        plugin._controls.on_enter_key(None, lambda: calls.append("enter"))
         assert "enter" not in calls
         # ...and a later busy->idle cycle must NOT resurrect it.
-        plugin._on_media_busy({}, None)
+        plugin._audio.on_media_busy({}, None)
         mw.reviewer.state = "question"
-        plugin._on_media_idle({}, None)
+        plugin._audio.on_media_idle({}, None)
         assert len(schedule) == 1  # nothing new scheduled
 
         plugin.on_disable(ctx)
@@ -1049,7 +1049,7 @@ class TestHtml5MediaWait:
 
         # Old side's media was "busy" when the card advanced (detached players can't
         # emit events we can see) -> the new side must not stay held forever.
-        plugin._on_media_busy({}, None)
+        plugin._audio.on_media_busy({}, None)
         gui_hooks.reviewer_will_play_question_sounds.fire(object(), [])
         assert (
             len(schedule) == 1
@@ -1129,7 +1129,7 @@ class TestSemiAutoMode:
         )
         plugin._on_toggle(True)
         gui_hooks.reviewer_did_show_question.fire(object())
-        plugin._on_enter_key(None, lambda: calls.append("enter"))
+        plugin._controls.on_enter_key(None, lambda: calls.append("enter"))
         assert calls[-1] == "enter"
         plugin.on_disable(ctx)
 
@@ -1234,7 +1234,7 @@ class TestQuestionHold:
 
         runtime.hold_question(7)
 
-        assert armed.stopped and plugin._timer is None
+        assert armed.stopped and plugin._timer.timer is None
         assert "show_answer" not in calls
         plugin.on_disable(ctx)
 
@@ -1245,7 +1245,7 @@ class TestQuestionHold:
             7
         )  # (Ctrl+J armed the card on screen; the hold stopped it)
         gui_hooks.reviewer_did_show_question.fire(card)
-        assert plugin._timer is None
+        assert plugin._timer.timer is None
         assert all(timer.stopped for _ms, _action, timer in schedule)
         plugin.on_disable(ctx)
 

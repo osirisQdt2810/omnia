@@ -35,6 +35,8 @@ Also in this package:
   (``core/reviewer/media_watch.py``).
 - ``runtime``: What Auto Flip offers other plugins while it runs (:class:`AutoFlipRuntime`,
   ADR-019).
+- ``integration``: the pending step's timer (:class:`FlipTimer`), the audio wait
+  (:class:`AudioWait`) and the reviewer controls (:class:`FlipControls`) the plugin wires.
 """
 
 from __future__ import annotations
@@ -49,11 +51,12 @@ from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
-from omnia.plugins.reviewing.auto_flip.countdown import (
-    build_countdown_js,
-    clear_countdown_js,
-    mark_countdown_cancelled_js,
+from omnia.plugins.reviewing.auto_flip.integration.audio_wait import AudioWait
+from omnia.plugins.reviewing.auto_flip.integration.controls import (
+    DECK_MENU_HOOK,
+    FlipControls,
 )
+from omnia.plugins.reviewing.auto_flip.integration.flip_timer import FlipTimer
 from omnia.plugins.reviewing.auto_flip.logic import (
     FlipState,
     describe_deck,
@@ -64,9 +67,6 @@ from omnia.plugins.reviewing.auto_flip.media_watch import build_media_watch_js
 from omnia.plugins.reviewing.auto_flip.runtime import RUNTIME_SERVICE, AutoFlipRuntime
 
 _EASE_GOOD = 3
-_DECK_MENU_HOOK = "deck_browser_will_show_options_menu"
-_TOOLS_ACTION_LABEL = "Omnia · Auto-Flip (Ctrl+J)"
-_TOOLS_ACTION_SHORTCUT = "Ctrl+J"
 # Listed before every ease transformer: the Good it presses is what they then rewrite.
 _DESCRIBER_PRIORITY = 0
 
@@ -140,23 +140,22 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
-        self._timer: Optional[Any] = None
-        self._action: Optional[Callable[[], None]] = None
-        self._delay: int = 0
         self._subs: list[tuple[str, Callable[..., Any]]] = []
         self._wait_for_audio = False
-        self._show_timer = True
         # Runtime suspend/resume (Ctrl+J), independent of the plugin being enabled. Starts OFF
         # each session (set again in on_enable) so a fresh launch never auto-flips until Ctrl+J.
         self._active = False
-        self._tools_action: Optional[Any] = None
-        # Which side is currently armed/awaiting audio ("question" | "answer" | None).
-        self._pending_side: Optional[str] = None
-        # First Enter while a timer is pending cancels it; the second Enter acts for real.
-        self._enter_cancelled = False
-        # True while the reviewer webview reports HTML5 <audio>/<video> playing (template-JS
-        # audio av_player can't see). Set/cleared by the media_busy/media_idle pycmd ops.
-        self._media_busy = False
+        # The pending flip/grade, the audio wait that arms it, and the learner's controls.
+        self._timer = FlipTimer()
+        self._audio = AudioWait(
+            self._timer, {"question": self._arm_question, "answer": self._arm_answer}
+        )
+        self._controls = FlipControls(
+            self._timer,
+            is_active=lambda: self._active,
+            announce=self._announce_status,
+            context=lambda: self._ctx,
+        )
         # A card whose question must not be flipped by timer (``hold_question``), until it is
         # answered.
         self._held_question: Optional[int] = None
@@ -191,23 +190,25 @@ class AutoFlipPlugin(FeaturePlugin):
         settings = ctx.settings
         self._ctx = ctx
         self._wait_for_audio = settings.wait_for_audio
-        self._show_timer = settings.show_timer
+        self._timer.show_ring = settings.show_timer
         # Start every session SUSPENDED: even with the plugin enabled, auto-flip does nothing
         # until the user turns it on with Ctrl+J (the Tools-menu toggle). This is deliberate —
         # auto-advancing cards you didn't ask for is surprising, so a fresh Anki launch never
         # auto-flips; the runtime toggle opts in per session and is not persisted.
         self._active = False
         self._subscribe("reviewer_will_answer_card", self._on_will_answer)
-        self._subscribe(_DECK_MENU_HOOK, self._on_deck_menu)
+        self._subscribe(DECK_MENU_HOOK, self._controls.on_deck_menu)
         self._subscribe("state_did_change", self._on_state_change)
-        self._media_busy = False
+        self._audio.media_busy = False
         if self._wait_for_audio:
             # Arm off the audio hooks so a card with sound never flips before it finishes.
             self._subscribe(
-                "reviewer_will_play_question_sounds", self._on_question_sounds
+                "reviewer_will_play_question_sounds", self._audio.on_question_sounds
             )
-            self._subscribe("reviewer_will_play_answer_sounds", self._on_answer_sounds)
-            self._subscribe("av_player_did_end_playing", self._on_audio_end)
+            self._subscribe(
+                "reviewer_will_play_answer_sounds", self._audio.on_answer_sounds
+            )
+            self._subscribe("av_player_did_end_playing", self._audio.on_audio_end)
             # Also watch HTML5 <audio>/<video> the template plays itself (no [sound:] AV
             # tags -> invisible to av_player): inject the watcher on both sides and hold /
             # re-arm the countdown off its media_busy/media_idle pycmd reports.
@@ -217,19 +218,12 @@ class AutoFlipPlugin(FeaturePlugin):
                 web.add_asset(
                     self.id, WebAsset(question_js=watcher_js, answer_js=watcher_js)
                 )
-                web.add_handler(self.id, "media_busy", self._on_media_busy)
-                web.add_handler(self.id, "media_idle", self._on_media_idle)
+                web.add_handler(self.id, "media_busy", self._audio.on_media_busy)
+                web.add_handler(self.id, "media_idle", self._audio.on_media_idle)
         else:
             self._subscribe("reviewer_did_show_question", self._on_question)
             self._subscribe("reviewer_did_show_answer", self._on_answer)
-        self._tools_action = anki_compat.add_tools_menu_action(
-            _TOOLS_ACTION_LABEL,
-            self._on_toggle,
-            checkable=True,
-            checked=self._active,
-            shortcut=_TOOLS_ACTION_SHORTCUT,
-        )
-        anki_compat.wrap_reviewer_enter_key(self._on_enter_key)
+        self._controls.install(self._on_toggle, active=self._active)
         services.provide(
             RUNTIME_SERVICE,
             AutoFlipRuntime(
@@ -241,15 +235,13 @@ class AutoFlipPlugin(FeaturePlugin):
     def on_disable(self, ctx: PluginContext) -> None:
         services.revoke(RUNTIME_SERVICE)
         ctx.ease.remove_describer(self.id)
-        self._cancel()
+        self._timer.cancel()
         web = getattr(ctx, "web", None)
         if web is not None:
             web.remove(self.id)  # drop the media watcher asset + pycmd handlers
-        self._media_busy = False
+        self._audio.media_busy = False
         self._held_question = None
-        anki_compat.restore_reviewer_enter_key()
-        anki_compat.remove_tools_menu_action(self._tools_action)
-        self._tools_action = None
+        self._controls.remove()
         for hook_name, callback in self._subs:
             anki_compat.unsubscribe_hook(hook_name, callback)
         self._subs.clear()
@@ -260,83 +252,12 @@ class AutoFlipPlugin(FeaturePlugin):
         anki_compat.subscribe_hook(hook_name, callback)
         self._subs.append((hook_name, callback))
 
-    def _cancel(self) -> None:
-        if self._timer is not None:
-            self._timer.stop()
-            self._timer = None
-        self._action = None
-        self._pending_side = None
-        self._enter_cancelled = False
-        # No-op when not reviewing; tears down any visible countdown ring.
-        anki_compat.reviewer_eval(clear_countdown_js())
-
-    def _schedule(self, ms: int, action: Callable[[], None]) -> None:
-        self._cancel()
-        self._action, self._delay = action, ms
-        if ms <= 0:
-            action()
-        else:
-            self._timer = anki_compat.run_after(ms, action)
-            if self._show_timer:
-                anki_compat.reviewer_eval(build_countdown_js(ms / 1000))
-
     # --- reviewer events (no-audio path: arm on show) -------------------------------
     def _on_question(self, card: Any) -> None:
         self._arm_question(card)
 
     def _on_answer(self, card: Any) -> None:
         self._arm_answer(card)
-
-    # --- reviewer events (audio path: arm only once sounds are absent/finished) -----
-    def _on_question_sounds(self, card: Any, sounds: Any) -> None:
-        # A new side is presented — clear any Enter-cancel from the previous side so the
-        # audio path's _on_audio_end isn't left permanently disabled (the sounds path never
-        # goes through _cancel, which is the only other place this flag is reset).
-        self._enter_cancelled = False
-        # The previous side's HTML5 media died with its DOM (detached elements can't reach
-        # our document-level listeners), so a new side always starts "not busy" — the
-        # watcher re-reports busy if this side's template autoplays.
-        self._media_busy = False
-        self._pending_side = "question"
-        # Arm now only when this side plays nothing; otherwise wait for av_player to drain.
-        if not sounds:
-            self._arm_question(card)
-
-    def _on_answer_sounds(self, card: Any, sounds: Any) -> None:
-        self._enter_cancelled = False
-        self._media_busy = False
-        self._pending_side = "answer"
-        if not sounds:
-            self._arm_answer(card)
-
-    def _on_audio_end(self, *_args: Any) -> None:
-        # Audio finished — arm the side we were waiting on (counts the delay from now).
-        if not self._wait_for_audio or self._enter_cancelled:
-            return
-        if self._media_busy or anki_compat.audio_still_playing():
-            return  # more clips queued / HTML5 media playing; arm only when all are done
-        self._arm_pending_side()
-
-    # --- HTML5 media watcher (pycmd ops from media_watch.js) -------------------------
-    def _on_media_busy(self, _data: dict[str, Any], _context: Any) -> None:
-        """Template-JS audio started: hold any pending countdown until it finishes.
-
-        Deliberately NOT ``_cancel()``: ``_enter_cancelled`` must survive (an
-        Enter-cancelled side stays cancelled), and the held side is recorded in
-        ``_pending_side`` so ``media_idle`` knows what to re-arm — scheduling cleared it
-        (``_schedule`` -> ``_cancel``), so it's restored from the shown side here.
-        """
-        self._media_busy = True
-        self._hold_timer()
-
-    def _hold_timer(self) -> None:
-        """Stop the pending countdown but keep the side it was for (unlike ``_cancel``)."""
-        if self._timer is not None:
-            self._timer.stop()
-            self._timer = None
-            self._action = None
-            anki_compat.reviewer_eval(clear_countdown_js())
-            self._pending_side = anki_compat.reviewer_side() or self._pending_side
 
     def _hold_question(self, card_id: int) -> None:
         """``hold_question``: the question of ``card_id`` waits for the learner, not the timer.
@@ -350,7 +271,7 @@ class AutoFlipPlugin(FeaturePlugin):
             self._is_held(anki_compat.current_card())
             and anki_compat.reviewer_side() == "question"
         ):
-            self._hold_timer()
+            self._timer.hold()
 
     def _is_held(self, card: Any) -> bool:
         return (
@@ -358,63 +279,43 @@ class AutoFlipPlugin(FeaturePlugin):
             and getattr(card, "id", None) == self._held_question
         )
 
-    def _on_media_idle(self, _data: dict[str, Any], _context: Any) -> None:
-        """Template-JS audio finished: arm the held side (counts the delay from now)."""
-        self._media_busy = False
-        if self._enter_cancelled or self._timer is not None:
-            return
-        if anki_compat.audio_still_playing():
-            return  # av_player clips still queued; _on_audio_end arms when they drain
-        self._arm_pending_side()
-
-    def _arm_pending_side(self) -> None:
-        """Arm the shown side if it's the one we were waiting on (audio just finished)."""
-        card = anki_compat.current_card()
-        if card is None:
-            return
-        side = anki_compat.reviewer_side()
-        if side == "question" and self._pending_side == "question":
-            self._arm_question(card)
-        elif side == "answer" and self._pending_side == "answer":
-            self._arm_answer(card)
-
     # --- arming helpers -------------------------------------------------------------
     def _arm_question(self, card: Any) -> None:
         if not self._active or not self._flips_question():
             # Semi-auto leaves the question to the user: their own flip arms the answer side.
-            self._cancel()
+            self._timer.cancel()
             return
         enabled, q_delay, _a_delay = self._delays_for(card)
         if not enabled:
-            self._cancel()
+            self._timer.cancel()
             return
-        if self._media_busy:
+        if self._audio.media_busy:
             # Template-JS audio is playing; media_idle re-arms this side when it ends.
-            self._pending_side = "question"
+            self._timer.pending_side = "question"
             return
         if self._is_held(card):
             # A question on the card awaits the learner (hold_question): no timer flips it.
-            self._hold_timer()
-            self._pending_side = "question"
+            self._timer.hold()
+            self._timer.pending_side = "question"
             return
         extra_ms = self._mpv_extra_ms(card, "question")
-        self._pending_side = "question"
-        self._schedule(q_delay + extra_ms, self._flip)
+        self._timer.pending_side = "question"
+        self._timer.schedule(q_delay + extra_ms, self._flip)
 
     def _arm_answer(self, card: Any) -> None:
         if not self._active:
-            self._cancel()
+            self._timer.cancel()
             return
         enabled, _q_delay, a_delay = self._delays_for(card)
         if not enabled:
-            self._cancel()
+            self._timer.cancel()
             return
-        if self._media_busy:
-            self._pending_side = "answer"
+        if self._audio.media_busy:
+            self._timer.pending_side = "answer"
             return
         extra_ms = self._mpv_extra_ms(card, "answer")
-        self._pending_side = "answer"
-        self._schedule(a_delay + extra_ms, self._grade)
+        self._timer.pending_side = "answer"
+        self._timer.schedule(a_delay + extra_ms, self._grade)
 
     def _grades(self, card: Any) -> bool:
         """The runtime toggle is on and ``card``'s deck auto-flips."""
@@ -433,7 +334,7 @@ class AutoFlipPlugin(FeaturePlugin):
             flips_question=self._flips_question(),
             question_ms=q_delay,
             answer_ms=a_delay,
-            cancelled=self._enter_cancelled,
+            cancelled=self._timer.enter_cancelled,
         )
         return state.status(self.id, self.name)
 
@@ -464,7 +365,7 @@ class AutoFlipPlugin(FeaturePlugin):
     def _on_will_answer(self, ease: Any, *_args: Any) -> Any:
         # A manual (or our own) answer fired — drop any pending timer and any question hold.
         # Filter hook: pass the ease through unchanged.
-        self._cancel()
+        self._timer.cancel()
         self._held_question = None
         return ease
 
@@ -472,14 +373,14 @@ class AutoFlipPlugin(FeaturePlugin):
         # Leaving the reviewer (e.g. back to the deck list) — tear down any pending timer
         # and countdown ring so nothing fires against a card that's no longer shown.
         if old_state == "review" and new_state != "review":
-            self._cancel()
+            self._timer.cancel()
 
     # --- Ctrl+J runtime toggle ------------------------------------------------------
     def _on_toggle(self, active: bool) -> None:
         self._active = active
         self._announce_status()
         if not active:
-            self._cancel()
+            self._timer.cancel()
             return
         # Re-arm the current side immediately (the reference resumes the live card).
         card = anki_compat.current_card()
@@ -487,45 +388,15 @@ class AutoFlipPlugin(FeaturePlugin):
             return
         side = anki_compat.reviewer_side()
         # Respect wait_for_audio: if a clip is still playing (av_player queue or template-JS
-        # HTML5 media), don't arm now — record the side and let _on_audio_end /
-        # _on_media_idle arm once everything drains (mirrors the sounds path).
-        if self._wait_for_audio and (
-            self._media_busy or anki_compat.audio_still_playing()
-        ):
-            self._pending_side = side
+        # HTML5 media), don't arm now — record the side and let the audio wait arm it once
+        # everything drains (mirrors the sounds path).
+        if self._wait_for_audio and self._audio.playing():
+            self._timer.pending_side = side
             return
         if side == "question":
             self._arm_question(card)
         elif side == "answer":
             self._arm_answer(card)
-
-    # --- two-stage Enter cancel -----------------------------------------------------
-    def _on_enter_key(self, _reviewer: Any, original: Callable[[], None]) -> None:
-        # No pending timer (or feature suspended) -> behave exactly like Anki's Enter.
-        if not self._active or self._timer is None:
-            original()
-            return
-        if not self._enter_cancelled:
-            # First Enter: cancel the pending auto-flip and mark the ring, but don't act.
-            self._enter_cancelled = True
-            self._timer.stop()
-            self._timer = None
-            self._action = None
-            anki_compat.reviewer_eval(mark_countdown_cancelled_js())
-            self._announce_status()
-            return
-        # Second Enter: perform Anki's real action.
-        original()
-
-    # --- deck-list gear menu --------------------------------------------------------
-    def _on_deck_menu(self, menu: Any, deck_id: int) -> None:
-        # Add the per-deck "Omnia: Auto-Flip…" action to the deck's options menu. The
-        # deck_options module is imported lazily: it subclasses QDialog (needs aqt.qt), so
-        # importing it at module top would break the headless import of this feature.
-        from omnia.gui.auto_flip.deck_options import add_deck_menu_action
-
-        if self._ctx is not None:
-            add_deck_menu_action(menu, deck_id, self._ctx)
 
     # --- actions --------------------------------------------------------------------
     def _flip(self) -> None:
@@ -534,12 +405,12 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def _grade(self) -> None:
         # Answering advances to the NEXT card, which synchronously fires
-        # reviewer_did_show_question -> _arm_question and installs the next card's timer in
-        # self._timer. Only tear down when our fired timer is still the current one (nothing
-        # re-armed); otherwise an unconditional _cancel() would stop the just-armed next
-        # timer and stall the auto-grade chain. Mirrors _flip's re-schedule reasoning.
-        fired = self._timer
+        # reviewer_did_show_question -> _arm_question and installs the next card's timer.
+        # Only tear down when our fired timer is still the current one (nothing re-armed);
+        # otherwise an unconditional cancel would stop the just-armed next timer and stall
+        # the auto-grade chain. Mirrors _flip's re-schedule reasoning.
+        fired = self._timer.timer
         if anki_compat.reviewer_side() == "answer":
             anki_compat.reviewer_answer_card(_EASE_GOOD)
-        if self._timer is fired:
-            self._cancel()
+        if self._timer.timer is fired:
+            self._timer.cancel()

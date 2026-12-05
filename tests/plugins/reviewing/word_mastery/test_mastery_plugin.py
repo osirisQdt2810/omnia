@@ -544,12 +544,12 @@ class TestLifecycle:
             caught_up=False,
         )
 
-        plugin._on_swept(sweeper)
+        plugin._sweeps.on_swept(sweeper)
 
         assert plugin._ctx.config.writes == [
             ("word_mastery", {"unlock_counter": {"day": TODAY, "count": 3}})
         ]
-        assert plugin._budget().remaining(TODAY) == 7
+        assert plugin._sweeps.budget().remaining(TODAY) == 7
 
 
 class TestQuizDescriber:
@@ -667,10 +667,10 @@ def _secure_word_released_earlier(col: FakeCollection, nid: int) -> object:
 class TestReleaseToFront:
     def test_the_first_full_sweep_catches_up_once(self, plugin, col):
         earlier = _secure_word_released_earlier(col, 1)
-        sweeper = plugin._make_sweeper()
+        sweeper = plugin._sweeps.make_sweeper()
 
         sweeper.run(col)
-        plugin._on_swept(sweeper)
+        plugin._sweeps.on_swept(sweeper)
 
         assert earlier.due == 0
         assert plugin._ctx.config.writes == [
@@ -678,7 +678,7 @@ class TestReleaseToFront:
         ]
         later = _secure_word_released_earlier(col, 2)
         col.calls.clear()
-        again = plugin._make_sweeper()
+        again = plugin._sweeps.make_sweeper()
         again.run(col)
         assert later.due == 4200  # the catch-up is once per collection
         assert again.caught_up is False and col.calls == []
@@ -691,10 +691,10 @@ class TestReleaseToFront:
         locked = col.add(
             12, 1, "Synonym", queue=-1, due=4201, custom={MARK_KEY: "locked"}
         )
-        sweeper = instance._make_sweeper()
+        sweeper = instance._sweeps.make_sweeper()
 
         sweeper.run(col)
-        instance._on_swept(sweeper)
+        instance._sweeps.on_swept(sweeper)
 
         assert locked.queue == 0  # still released…
         assert (earlier.due, locked.due) == (4200, 4201)  # …but nothing moved
