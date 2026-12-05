@@ -17,6 +17,8 @@ class TestAWholeOrder:
             "C A B",
             "three then one then two",
             "number three, number one, number two",
+            # As a recogniser writes it: a filler, "two" as "to", a sign-off.
+            "Uh, 3, 1, to. Thank you.",
         ],
     )
     def test_in_english(self, said):
