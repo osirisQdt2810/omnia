@@ -167,8 +167,12 @@
 
   /**
    * Validate the editor's prompt (the guard rail for direct prompt edits): report ``{{Field}}``
-   * references to fields that DON'T exist on this note type, and unbalanced ``{{ }}`` braces.
-   * Cloze markers (``{{c1::…}}``) are not field refs and are ignored.
+   * references to fields that DON'T exist on this note type, and a broken placeholder. Broken
+   * is decided from the placeholders, not by counting braces: once every cloze marker
+   * (``{{c1::…}}``) and every well-formed ``{{name}}`` is taken out, any ``{{`` left over was
+   * opened and never closed (``{{Word``, ``{{Word}``) or names no field (``{{ }}``). A stray
+   * ``}}`` is fine — a prompt may show the model literal JSON, whose nested objects end in
+   * ``}}``. Mirrors ``validate_brace_syntax`` in ``engine/interpolation.py``.
    * @param {string} prompt The prompt text to validate.
    * @return {!Object} ``{unknown: [displayRef, ...], syntaxBad: boolean}``.
    */
@@ -188,9 +192,12 @@
       seen[lc] = true;
       unknown.push("{{" + name + "}}");
     }
-    const opens = (text.match(/\{\{/g) || []).length;
-    const closes = (text.match(/\}\}/g) || []).length;
-    return {unknown: unknown, syntaxBad: opens !== closes};
+    const rest = text
+      .replace(/\{\{c\d+::[\s\S]*?\}\}/g, "")
+      .replace(/\{\{([^{}]*)\}\}/g, function (whole, name) {
+        return name.trim() ? "" : whole;
+      });
+    return {unknown: unknown, syntaxBad: rest.indexOf("{{") !== -1};
   }
 
   /**
@@ -239,7 +246,7 @@
 
   /**
    * Refresh the editor's guard-rail warning band from the current prompt. Returns true ONLY for a
-   * BLOCKING issue (an unknown field ref or unbalanced braces), so Save can refuse. The image-prompt
+   * BLOCKING issue (an unknown field ref or a broken placeholder), so Save can refuse. The image-prompt
    * heuristic is ADVISORY: it still shows its warning band but must NOT block Save (a valid image
    * brief can legitimately contain a flagged style word like "midjourney").
    * @return {boolean}
@@ -253,8 +260,8 @@
     let blocking = false;
     if (issues.syntaxBad) {
       parts.push(t(
-        "Unbalanced <b>{{ }}</b> — check the braces.",
-        "<b>{{ }}</b> không cân — hãy kiểm tra dấu ngoặc."
+        "A <b>{{ }}</b> placeholder is broken — a <b>{{</b> is never closed, or names no field.",
+        "Có chỗ <b>{{ }}</b> bị hỏng — một <b>{{</b> chưa được đóng, hoặc không ghi tên field."
       ));
       blocking = true;
     }
@@ -370,8 +377,9 @@
   });
 
   modalSave.addEventListener("click", function () {
-    // Guard rail: refuse to save a prompt that references a non-existent field or has unbalanced
-    // {{ }} — the warning band says what's wrong; fix it (or remove the ref) and Save again.
+    // Guard rail: refuse to save a prompt that references a non-existent field or has a broken
+    // {{ }} placeholder — the warning band says what's wrong; fix it (or remove the ref) and Save
+    // again.
     if (modalRow && refreshModalWarn()) {
       return;
     }

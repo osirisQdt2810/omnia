@@ -85,6 +85,7 @@ class TestOpRegistryCompleteness:
         "launch_integration",
         "refresh_install_status",
         "configure_lookup",
+        "chain_reads_prompt",
         "graph_recompute",
         "classify_deps",
         "validate_prompt",

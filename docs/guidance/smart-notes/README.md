@@ -86,6 +86,8 @@ The table, its decks and its options are saved together: when something waits to
      itself.
    - **Tools** can fill a field without an AI: a cloze made from another field, or a tool of your
      own from **⚙ Options → Tools**. The default is the AI alone.
+     When none of a row's tools reads the prompt, its Prompt cell is greyed out: the text is
+     kept, but nothing uses it.
    - On a text or image row, **Provider** and **Model** left on *(inherit)* use Smart Notes'
      own model (**Change** at the top), or Omnia's default when it has none.
    - **Preview** tries a row's prompt on a random note.
@@ -266,6 +268,7 @@ To hear more than one speaker across your cards:
 | Nothing happens on ✨ | The note type is not set up in Smart Notes, or no row has **Generate** ticked |
 | Every field of a batch failed | The provider: check it with **Run test** in **AI → Settings** |
 | A field is blocked | The message names the missing field its tool reads. Fill that field, or change the tool |
+| Save refuses a prompt: "A {{ }} placeholder is broken" | A `{{` is never closed (`{{Word` or `{{Word}`) or has no field name in it. Fix the braces. Literal JSON in a prompt, whose objects end in `}}`, is fine |
 | Audio fails with `403 … billing` | The `google_cloud` voices need billing; enable it, or switch the row to `edge_tts` |
 | An image field fails but text works | The provider has no image model. Set **Image model** on its card in **Settings → 🔑 Keys** |
 | A regeneration kept an old value | Neither **Overwrite** nor **Regenerate when batching** is on, or **When overwriting, replace** protects that field |
