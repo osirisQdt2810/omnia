@@ -1,9 +1,9 @@
 """The Model section (gui/web/feature-models.js), run in node on the fake DOM.
 
-One row per kind of AI work, each in the shared two-source control with Omnia's default first;
-each change handed to the page's ``save`` as ``{kind, provider, model}``; a refused change drawn
-again from what is stored, with the reason; Remote with no endpoint yet never mistaken for a
-choice of Omnia's default.
+One row per kind of AI work, its words and its compact picker side by side (one select: Omnia's
+default saying what it resolves to, the builtin engines' models, the remote providers); each change
+handed to the page's ``save`` as ``{kind, provider, model}``; a refused change drawn again from what
+is stored, with the reason; Remote with no endpoint yet shown as the reason, never a choice.
 """
 
 from __future__ import annotations
@@ -81,16 +81,24 @@ function draw(payload) {
 function row(section, kind) {
   return section.element.querySelector('.omnia-fm-need[data-kind="' + kind + '"]');
 }
+// What each select shows (options sit in optgroups too), and a pick by an option's words.
 function shown(node) {
   return node.querySelectorAll("select").map(function (sel) {
-    return sel.children.filter(function (o) { return o.selected; })
+    return sel.querySelectorAll("option").filter(function (o) { return o.selected; })
       .map(function (o) { return o.textContent; })[0];
   });
 }
-function pick(section, kind, index, value) {
-  const sel = row(section, kind).querySelectorAll("select")[index];
-  sel.value = value;
+function pick(section, kind, words) {
+  const sel = row(section, kind).querySelector("select");
+  sel.value = sel.querySelectorAll("option").filter(function (o) {
+    return o.textContent === words;
+  })[0].value;
   fire(sel, "change");
+}
+function type(section, kind, text) {
+  const box = row(section, kind).querySelector("input");
+  box.value = text;
+  fire(box, "change");
 }
 function status(section) {
   const node = section.element.querySelector(".omnia-fm-status");
@@ -115,7 +123,8 @@ class TestWhatItDraws:
             ".map(function (k) { return k.textContent; }),"
             " purpose: row(s, 'stt').querySelector('.omnia-fm-purpose').textContent,"
             " stt: shown(row(s, 'stt')), text: shown(row(s, 'text')),"
-            " inherit: row(s, 'stt').querySelector('.omnia-ms-inherit').textContent});",
+            " model: row(s, 'text').querySelector('input').value,"
+            " compact: row(s, 'stt').querySelector('.omnia-ms-compact') !== null});",
         )
 
         assert drawn == {
@@ -123,10 +132,21 @@ class TestWhatItDraws:
             "intro": "Which model does each kind of AI work here.",
             "kinds": ["Speech recognition", "Text"],
             "purpose": "Turns your spoken answer into text.",
-            "stt": ["Omnia’s default"],
-            "text": ["Remote", "remote::gemini"],
-            "inherit": "Omnia’s default — builtin::faster_whisper · small.en",
+            # One select, Omnia's default saying what it resolves to.
+            "stt": ["Omnia’s default — builtin::faster_whisper · small.en"],
+            "text": ["remote::gemini"],
+            "model": "flash",
+            "compact": True,
         }
+
+    def test_the_words_and_the_picker_sit_on_one_row(self, run_in_page):
+        (parts,) = _run(
+            run_in_page,
+            "const s = draw(PAYLOAD);"
+            "out.push(row(s, 'stt').children.map(function (c) { return c.className; }));",
+        )
+
+        assert parts == ["omnia-fm-text", "omnia-ms omnia-ms-compact"]
 
 
 class TestSaving:
@@ -134,45 +154,50 @@ class TestSaving:
         (result,) = _run(
             run_in_page,
             "const s = draw(PAYLOAD);"
-            "pick(s, 'stt', 0, 'builtin'); pick(s, 'stt', 2, 'medium.en');"
+            "pick(s, 'stt', 'builtin::faster_whisper \u00b7 medium.en');"
+            "pick(s, 'text', 'Omnia’s default — remote::gemini');"
             "out.push({sent: sent, status: status(s)});",
         )
 
         assert result["sent"] == [
-            {"kind": "stt", "provider": "faster_whisper", "model": "small.en"},
             {"kind": "stt", "provider": "faster_whisper", "model": "medium.en"},
+            {"kind": "text", "provider": "", "model": ""},
         ]
         assert result["status"] == ["Saved", "omnia-fm-status"]
 
-    def test_omnias_default_is_saved_as_the_blank_pair(self, run_in_page):
+    def test_a_remote_model_is_named_beside_its_provider(self, run_in_page):
         (result,) = _run(
             run_in_page,
-            "const s = draw(PAYLOAD); pick(s, 'text', 0, 'inherit'); out.push(sent);",
+            "const s = draw(PAYLOAD); type(s, 'text', 'pro'); out.push(sent);",
         )
 
-        assert result == [{"kind": "text", "provider": "", "model": ""}]
+        assert result == [{"kind": "text", "provider": "gemini", "model": "pro"}]
 
-    def test_remote_with_no_endpoint_yet_saves_nothing(self, run_in_page):
-        # A blank pair under Remote is no choice at all, not Omnia's default.
+    def test_remote_with_no_endpoint_yet_offers_the_reason_not_a_choice(
+        self, run_in_page
+    ):
         (result,) = _run(
             run_in_page,
-            "const s = draw(PAYLOAD); pick(s, 'stt', 0, 'remote');"
-            "out.push({sent: sent, engine: shown(row(s, 'stt'))});",
+            "const s = draw(PAYLOAD);"
+            "const none = row(s, 'stt').querySelectorAll('option')"
+            ".filter(function (o) { return o.textContent === 'No endpoint yet'; })[0];"
+            "out.push({disabled: none.disabled, sent: sent});",
         )
 
-        assert result == {"sent": [], "engine": ["Remote", "No endpoint yet"]}
+        assert result == {"disabled": True, "sent": []}
 
     def test_a_refused_choice_is_drawn_again_as_stored_and_says_why(self, run_in_page):
         stored = json.loads(json.dumps(_PAYLOAD))
         (result,) = _run(
             run_in_page,
             f"answer = {{error: 'not on this computer', models: {json.dumps(stored)}}};"
-            "const s = draw(PAYLOAD); pick(s, 'stt', 0, 'builtin');"
+            "const s = draw(PAYLOAD);"
+            "pick(s, 'stt', 'builtin::faster_whisper \u00b7 medium.en');"
             "out.push({stt: shown(row(s, 'stt')), status: status(s)});",
         )
 
         assert result == {
-            "stt": ["Omnia’s default"],
+            "stt": ["Omnia’s default — builtin::faster_whisper · small.en"],
             "status": ["not on this computer", "omnia-fm-status omnia-fm-error"],
         }
 
@@ -182,7 +207,7 @@ class TestSaving:
         (label,) = _run(
             run_in_page,
             f"const s = draw(PAYLOAD); s.update({json.dumps(fresh)});"
-            "out.push(row(s, 'stt').querySelector('.omnia-ms-inherit').textContent);",
+            "out.push(shown(row(s, 'stt')));",
         )
 
-        assert label == "Omnia’s default — remote::x"
+        assert label == ["Omnia’s default — remote::x"]

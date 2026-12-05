@@ -9,6 +9,14 @@
  * tagged `builtin::<name>` or `remote::<name>`, and so do all its words (`labels`). The value it
  * gives back is the plain `{provider, model}` pair the provider hub is asked with; the tags are
  * display only. Omnia's default is the blank pair.
+ *
+ * Two layouts of the same choice. The full one draws Source, then Engine or Endpoint, then
+ * Model, each a select of its own (AI settings, the reviewer's panel). The compact one
+ * (`options.compact`, a settings form's row) is ONE select, small enough to sit on the row's
+ * line: Omnia's default, saying what it resolves to; every builtin engine's models; every remote
+ * provider. A remote provider names its model beside it, as the full layout does. Neither offers
+ * Builtin where there is no builtin engine for the kind: a source with nothing in it is a dead
+ * end.
  */
 
 /**
@@ -24,15 +32,21 @@
  * @param {!Object} labels The control's words: source, builtin, remote, inherit, engine,
  *     endpoint, model, model_default, no_endpoint, kept ("{model} (saved)").
  * @param {?function(!Object)=} onChange Called with the new value after each change made in it.
+ * @param {?Object=} options {compact: true} for the one-select layout.
  * @return {{element: !Element, value: function(): !Object, source: function(): string}}
  *     `source` is the source on screen: "inherit", "builtin" or "remote". A blank pair is
  *     Omnia's default only while it is "inherit"; under Remote it means no endpoint exists yet.
  */
-function omniaModelSource(sources, value, labels, onChange) {
+function omniaModelSource(sources, value, labels, onChange, options) {
   var lists = {builtin: (sources && sources.builtin) || [], remote: (sources && sources.remote) || []};
   var inherit = (sources && sources.inherit) || null;
+  var compact = !!(options && options.compact);
   var start = value || {};
-  var state = {source: "builtin", provider: start.provider || "", model: start.model || ""};
+  var state = {
+    source: lists.builtin.length ? "builtin" : "remote",
+    provider: start.provider || "",
+    model: start.model || "",
+  };
   var listed = function (id) {
     return lists.builtin.concat(lists.remote).some(function (p) { return p.id === id; });
   };
@@ -48,7 +62,7 @@ function omniaModelSource(sources, value, labels, onChange) {
   // The stored model of the provider it was stored for, kept on offer while that is chosen.
   var kept = {provider: state.provider, model: state.model};
   var box = document.createElement("div");
-  box.className = "omnia-ms";
+  box.className = compact ? "omnia-ms omnia-ms-compact" : "omnia-ms";
 
   function find(id) {
     return (lists[state.source] || []).filter(function (p) { return p.id === id; })[0] || null;
@@ -95,10 +109,10 @@ function omniaModelSource(sources, value, labels, onChange) {
   }
 
   function drawSource() {
-    var options = [
-      {value: "builtin", label: labels.builtin},
-      {value: "remote", label: labels.remote},
-    ];
+    var options = [{value: "remote", label: labels.remote}];
+    if (lists.builtin.length) {
+      options.unshift({value: "builtin", label: labels.builtin});
+    }
     if (inherit) {
       options.unshift({value: "inherit", label: labels.inherit});
     }
@@ -140,8 +154,97 @@ function omniaModelSource(sources, value, labels, onChange) {
     }
   }
 
+  /**
+   * The compact layout's one select: Omnia's default, then each builtin engine's models, then
+   * each remote provider, whose model `drawModel` names beside it.
+   */
+  function drawCompact() {
+    var entries = [];
+    var items = [];
+    var node = document.createElement("select");
+    node.setAttribute("aria-label", labels.model || "");
+    function add(parent, entry, label) {
+      var item = document.createElement("option");
+      item.value = String(entries.length);
+      item.textContent = label;
+      entries.push(entry);
+      items.push(item);
+      parent.appendChild(item);
+    }
+    function group(label) {
+      var holder = document.createElement("optgroup");
+      holder.label = label;
+      node.appendChild(holder);
+      return holder;
+    }
+    if (inherit) {
+      add(node, {source: "inherit", provider: "", model: ""}, inherit.label || labels.inherit);
+    }
+    if (lists.builtin.length) {
+      var builtin = group(labels.builtin);
+      lists.builtin.forEach(function (provider) {
+        var models = modelsOf(provider);
+        if (!models.length) {
+          add(builtin, {source: "builtin", provider: provider.id, model: null}, provider.label);
+        }
+        models.forEach(function (m) {
+          add(builtin, {source: "builtin", provider: provider.id, model: m.value},
+            provider.label + " \u00b7 " + m.label);
+        });
+      });
+    }
+    var remote = group(labels.remote);
+    lists.remote.forEach(function (provider) {
+      add(remote, {source: "remote", provider: provider.id, model: null}, provider.label);
+    });
+    if (!lists.remote.length) {
+      var none = document.createElement("option");
+      none.disabled = true;
+      none.textContent = labels.no_endpoint || "";
+      remote.appendChild(none);
+    }
+    // The entry on screen: the stored choice; else that provider's first entry; else the first
+    // one, as the full layout starts on its first engine and model.
+    function same(entry) {
+      return entry.source === state.source && entry.provider === state.provider;
+    }
+    var at = -1;
+    var first = -1;
+    entries.forEach(function (entry, index) {
+      if (!same(entry)) { return; }
+      if (first < 0) { first = index; }
+      if (at < 0 && (entry.model === null || entry.model === state.model)) { at = index; }
+    });
+    if (at < 0) { at = first >= 0 ? first : entries.length ? 0 : -1; }
+    if (at >= 0) {
+      var chosen = entries[at];
+      items[at].selected = true;
+      state.source = chosen.source;
+      state.provider = chosen.provider;
+      if (chosen.model !== null) { state.model = chosen.model; }
+    }
+    node.addEventListener("change", function () {
+      var entry = entries[Number(node.value)];
+      if (!entry) { return; }
+      var moved = entry.provider !== state.provider || entry.source !== state.source;
+      state.source = entry.source;
+      state.provider = entry.provider;
+      state.model = entry.model !== null ? entry.model : moved ? "" : state.model;
+      draw();
+      changed();
+    });
+    box.appendChild(node);
+    var provider = at >= 0 && entries[at].model === null && state.source !== "inherit"
+      ? find(state.provider) : null;
+    if (provider) { drawModel(provider); }
+  }
+
   function draw() {
     box.textContent = "";
+    if (compact) {
+      drawCompact();
+      return;
+    }
     drawSource();
     if (state.source === "inherit") {
       state.provider = "";

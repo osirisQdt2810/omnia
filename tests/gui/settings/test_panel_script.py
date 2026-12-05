@@ -14,7 +14,6 @@ import pytest
 
 from omnia.core.plugin import ConfigField
 from omnia.gui.assets import (
-    feature_models,
     model_source,
     read_assets,
     with_i18n,
@@ -136,8 +135,6 @@ def _script() -> str:
     return with_i18n(
         with_sender(
             model_source()[1]
-            + "\n"
-            + feature_models()[1]
             + "\n"
             + read_assets(
                 settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
@@ -954,7 +951,8 @@ def old_voice_payload() -> dict:
     )
 
 
-#: The re-check row's two-source control: what each of its selects shows.
+#: The re-check row's compact model control: what its one select shows and offers, and a pick
+#: by an option's words.
 _RECHECK = """
 function recheck() {
   return fields.querySelectorAll(".omnia-field").filter(function (row) {
@@ -962,10 +960,14 @@ function recheck() {
   })[0];
 }
 function recheckShown() {
-  return recheck().querySelectorAll("select").map(function (sel) {
-    return sel.children.filter(function (o) { return o.selected; })
-      .map(function (o) { return o.textContent; })[0];
-  });
+  return recheck().querySelectorAll("option").filter(function (o) { return o.selected; })
+    .map(function (o) { return o.textContent; });
+}
+function recheckPick(words) {
+  const sel = recheck().querySelector("select");
+  sel.value = sel.querySelectorAll("option")
+    .filter(function (o) { return o.textContent === words; })[0].value;
+  fire(sel, "change");
 }
 """
 
@@ -981,16 +983,35 @@ class TestTheReCheckModel:
             _RECHECK,
             _open(old_voice_payload),
             "out.push({shown: recheckShown(),"
+            " selects: recheck().querySelectorAll('select').length,"
             " options: recheck().querySelectorAll('option').map(function (o) {"
             "   return o.textContent; })});",
         )
 
-        assert shown["shown"] == [
-            "Builtin (on this computer)",
-            "builtin::faster_whisper",
-            "medium.en",
-        ]
+        # One select, on the row's line: the builtin engine and its model in one entry.
+        assert shown["shown"] == ["builtin::faster_whisper · medium.en"]
+        assert shown["selects"] == 1
         assert "The next size up" not in shown["options"]
+
+    def test_it_sits_on_its_rows_line_not_under_the_label(
+        self, run_in_page, old_voice_payload
+    ):
+        (parts,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _RECHECK,
+            _open(old_voice_payload),
+            "out.push(recheck().children.map(function (c) { return c.className; }));",
+        )
+
+        # The label's line, then the control (drawn in the row's right-hand column), then the
+        # help: the order every control that is not full width has.
+        assert parts[1:4] == [
+            "omnia-field-head",
+            "omnia-field-control",
+            "omnia-field-help",
+        ]
 
     def test_a_remote_endpoint_is_saved_as_its_provider_and_model(
         self, run_in_page, old_voice_payload
@@ -1001,8 +1022,7 @@ class TestTheReCheckModel:
             _READ,
             _RECHECK,
             _open(old_voice_payload),
-            "const source = recheck().querySelectorAll('select')[0];"
-            "source.value = 'remote'; fire(source, 'change');"
+            "recheckPick('remote::openai');"
             "const box = recheck().querySelector('input');"
             "box.value = 'whisper-1'; fire(box, 'change');"
             "saveNow(); out.push(saves()[0]);",
@@ -1048,112 +1068,272 @@ class TestTheReCheckModel:
         )
 
 
-@pytest.fixture
-def modelled_payload(config_dir, voice_payload) -> dict:
-    """Voice Answer's panel as the dialog sends it: its form, and its Model section."""
+def _placed(config_dir, plugin, payload: dict) -> dict:
+    """``payload`` as the dialog sends it: the feature's model rows placed among its fields."""
     import omnia.plugins  # noqa: F401  (registration side effect)
     from omnia.core.config.repository import ConfigRepository
     from omnia.core.config.storage.loader import ConfigLoader
     from omnia.gui.settings.controls.feature_models import FeatureModels
 
     repo = ConfigRepository(ConfigLoader(config_dir))
-    section = FeatureModels.of("voice_answer")
+    section = FeatureModels.of(plugin.id)
     assert section is not None
-    return {**voice_payload, "aiModels": section.payload(repo)}
+    return {**payload, "fields": section.place(payload["fields"], repo)}
 
 
-#: The Model section's rows, and a way to pick in one of its controls.
+@pytest.fixture
+def modelled_payload(config_dir, voice_payload) -> dict:
+    """Voice Answer's panel as the dialog sends it: its form, with its two model rows."""
+    return _placed(config_dir, VoiceAnswerPlugin, voice_payload)
+
+
+#: The model rows, and a way to pick in one of them by an option's words.
 _MODELS = """
-function modelSection() { return fields.querySelector(".omnia-fm"); }
-function needRow(kind) {
-  return modelSection().querySelector('.omnia-fm-need[data-kind="' + kind + '"]');
+function modelRow(kind) {
+  return fields.querySelectorAll(".omnia-field").filter(function (row) {
+    return row.getAttribute("data-key") === "ai_presets." + kind;
+  })[0];
 }
-function pick(kind, index, value) {
-  const sel = needRow(kind).querySelectorAll("select")[index];
-  sel.value = value;
+function pick(kind, words) {
+  const sel = modelRow(kind).querySelector("select");
+  sel.value = sel.querySelectorAll("option")
+    .filter(function (o) { return o.textContent === words; })[0].value;
   fire(sel, "change");
 }
 function aiSaves() {
   return calls.filter(function (m) { return m.indexOf('"save-ai-choice"') >= 0; })
     .map(function (m) { return JSON.parse(m.slice("omnia:".length)).data; });
 }
+function feedbackSwitch() {
+  return fields.querySelectorAll(".omnia-field").filter(function (row) {
+    return row.getAttribute("data-key") === "llm_feedback";
+  })[0].querySelector("input");
+}
+function order() {
+  return fields.querySelectorAll(".omnia-field").map(function (row) {
+    return row.getAttribute("data-key");
+  });
+}
 """
 
 
-class TestTheModelSection:
-    """A feature that does AI work draws its Model section under its form (ADR-034)."""
+class TestTheModelRows:
+    """A feature's model sits beside the setting that uses it; no Model section (ADR-034)."""
 
-    def test_it_is_drawn_after_the_form_with_one_row_per_need(
+    def test_each_is_a_row_beside_what_uses_it_and_no_model_section_remains(
         self, run_in_page, modelled_payload
     ):
         (drawn,) = run_in_page(
             _PAGE,
             _script(),
+            _READ,
             _MODELS,
             _open(modelled_payload),
-            "const section = modelSection();"
-            "out.push({last: fields.children[fields.children.length - 1] === section,"
-            " heading: section.querySelector('h3').textContent,"
-            " kinds: section.querySelectorAll('.omnia-fm-kind')"
-            ".map(function (k) { return k.textContent; }),"
-            " source: needRow('stt').querySelector('select').children"
-            ".filter(function (o) { return o.selected; })[0].textContent});",
+            "const keys = order();"
+            "out.push({afterShortcut: keys[keys.indexOf('shortcut') + 1],"
+            " afterFeedback: keys[keys.indexOf('llm_feedback') + 1],"
+            " sttSection: rows()[keys.indexOf('ai_presets.stt')].section,"
+            " textSection: rows()[keys.indexOf('ai_presets.text')].section,"
+            " headings: fields.querySelectorAll('h3').map(function (h) {"
+            "   return h.textContent; }),"
+            " section: !!fields.querySelector('.omnia-fm'),"
+            " labels: [modelRow('stt'), modelRow('text')].map(function (row) {"
+            "   return row.querySelector('.omnia-field-label').textContent; })});",
         )
 
-        assert drawn == {
-            "last": True,
-            "heading": "Model",
-            "kinds": ["Speech recognition", "Text"],
-            "source": "Omnia’s default",
-        }
+        assert drawn["afterShortcut"] == "ai_presets.stt"
+        assert drawn["afterFeedback"] == "ai_presets.text"
+        assert (drawn["sttSection"], drawn["textSection"]) == ("Recording", "Checking")
+        assert "Model" not in drawn["headings"]
+        assert drawn["section"] is False
+        assert drawn["labels"] == ["Speech recognition model", "Text model"]
 
-    def test_a_choice_is_saved_apart_from_the_form(self, run_in_page, modelled_payload):
+    def test_the_feedback_model_shows_only_while_ai_feedback_is_on(
+        self, run_in_page, modelled_payload
+    ):
+        (seen,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _MODELS,
+            _open(modelled_payload),
+            "const seen = [modelRow('text').hidden];"
+            "const box = feedbackSwitch();"
+            "box.checked = true; fire(box, 'change'); seen.push(modelRow('text').hidden);"
+            "box.checked = false; fire(box, 'change'); seen.push(modelRow('text').hidden);"
+            "seen.push(modelRow('text').getAttribute('data-requires'));"
+            "seen.push(modelRow('text').getAttribute('aria-disabled'));"
+            "seen.push(!!modelRow('text').querySelector('.omnia-field-reason'));"
+            "seen.push(!!modelRow('stt').hidden);"
+            "out.push(seen);",
+        )
+
+        # Hidden (not greyed, no reason) while off; the speech model is always there.
+        assert seen == [True, False, True, "llm_feedback", None, False, False]
+
+    def test_a_choice_is_saved_to_ai_presets_apart_from_the_form(
+        self, run_in_page, modelled_payload
+    ):
         (sent,) = run_in_page(
             _PAGE,
             _script(),
+            _READ,
             _MODELS,
             _open(modelled_payload),
-            "pick('stt', 0, 'builtin'); pick('stt', 2, 'medium.en');"
+            "pick('stt', 'builtin::faster_whisper \u00b7 medium.en');"
             "saveNow(); tick();"
             "out.push({ai: aiSaves(), form: saves().length,"
-            " status: modelSection().querySelector('.omnia-fm-status').textContent});",
+            " toast: document.getElementById('omnia-toast').textContent});",
         )
 
-        assert sent["ai"][-1] == {
-            "id": "va",
-            "kind": "stt",
-            "provider": "faster_whisper",
-            "model": "medium.en",
-        }
+        assert sent["ai"] == [
+            {
+                "id": "voice_answer",
+                "kind": "stt",
+                "provider": "faster_whisper",
+                "model": "medium.en",
+            }
+        ]
         assert sent["form"] == 0
-        assert sent["status"] == "Saved"
+        assert sent["toast"].startswith("Saved")
 
     def test_omnias_default_is_sent_as_the_blank_pair(
         self, run_in_page, modelled_payload
     ):
-        text = next(
-            need
-            for need in modelled_payload["aiModels"]["needs"]
-            if need["kind"] == "text"
+        row = next(
+            field
+            for field in modelled_payload["fields"]
+            if field["key"] == "ai_presets.stt"
         )
-        text["value"] = {"provider": "openrouter", "model": "gpt-x"}
+        row["value"] = {"provider": "faster_whisper", "model": "small.en"}
+        default = row["sources"]["inherit"]["label"]
 
         (sent,) = run_in_page(
             _PAGE,
             _script(),
+            _READ,
             _MODELS,
             _open(modelled_payload),
-            "pick('text', 0, 'inherit'); out.push(aiSaves());",
+            f"pick('stt', {default!r}); out.push(aiSaves());",
         )
 
-        assert sent == [{"id": "va", "kind": "text", "provider": "", "model": ""}]
+        assert sent == [
+            {"id": "voice_answer", "kind": "stt", "provider": "", "model": ""}
+        ]
 
-    def test_a_feature_without_ai_work_draws_none(self, run_in_page, voice_payload):
-        (found,) = run_in_page(
+    def test_a_refused_choice_goes_back_to_what_is_stored_and_says_why(
+        self, run_in_page, modelled_payload
+    ):
+        stored = next(
+            field
+            for field in modelled_payload["fields"]
+            if field["key"] == "ai_presets.stt"
+        )
+        answer = {
+            "error": "Not on this computer.",
+            "models": {
+                "needs": [
+                    {
+                        "kind": "stt",
+                        "value": stored["value"],
+                        "sources": stored["sources"],
+                    }
+                ]
+            },
+        }
+        (seen,) = run_in_page(
             _PAGE,
             _script(),
-            _open(voice_payload),
-            "out.push(!!fields.querySelector('.omnia-fm'));",
+            _READ,
+            _MODELS,
+            _open(modelled_payload),
+            "pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb("
+            + json.dumps(answer)
+            + "); } };"
+            "pick('stt', 'builtin::faster_whisper \u00b7 medium.en');"
+            "out.push({on: modelRow('stt').querySelectorAll('option')"
+            "   .filter(function (o) { return o.selected; })[0].textContent,"
+            " toast: document.getElementById('omnia-toast').textContent});",
         )
 
-        assert found is False
+        assert seen["on"] == stored["sources"]["inherit"]["label"]
+        assert seen["toast"].startswith("Not on this computer.")
+
+    def test_a_feature_with_one_always_used_need_has_one_model_row(
+        self, run_in_page, config_dir
+    ):
+        from omnia.plugins.phrase_check import PhraseCheckPlugin
+
+        plugin = PhraseCheckPlugin()
+        payload = _placed(
+            config_dir,
+            PhraseCheckPlugin,
+            panel_payload(
+                plugin_id=plugin.id,
+                name="Phrase Check",
+                fields=plugin.config_schema(),
+                values={},
+            ),
+        )
+        (drawn,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _MODELS,
+            _open(payload),
+            "const row = modelRow('text');"
+            "out.push({after: order()[order().indexOf('language') + 1],"
+            " label: row.querySelector('.omnia-field-label').textContent,"
+            " selects: row.querySelectorAll('select').length,"
+            " parts: row.children.map(function (c) { return c.className; }).slice(1, 4),"
+            " hidden: !!row.hidden, models: fields.querySelectorAll('.omnia-ms').length});",
+        )
+
+        assert drawn == {
+            "after": "ai_presets.text",
+            "label": "Model",
+            "selects": 1,
+            "parts": ["omnia-field-head", "omnia-field-control", "omnia-field-help"],
+            "hidden": False,
+            "models": 1,
+        }
+
+    def test_a_hidden_last_row_leaves_the_row_above_closing_the_group(
+        self, run_in_page, config_dir
+    ):
+        from omnia.core.ai_presets import AINeed
+        from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
+        from omnia.gui.settings.controls.feature_models import FeatureModels
+
+        form = panel_payload(
+            plugin_id="x",
+            name="X",
+            fields=[
+                ConfigField(
+                    key="on", label="On", kind="bool", default=False, section="S"
+                )
+            ],
+            values={},
+        )
+        needs = (AINeed("text", "Writes.", requires="on"),)
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        payload = {
+            **form,
+            "fields": FeatureModels("x", needs).place(form["fields"], repo),
+        }
+        (ends,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _MODELS,
+            _open(payload),
+            "const above = fields.querySelectorAll('.omnia-field')[0];"
+            "const ends = [above.classList.contains('omnia-field-end')];"
+            "const box = above.querySelector('input');"
+            "box.checked = true; fire(box, 'change');"
+            "ends.push(above.classList.contains('omnia-field-end'));"
+            "out.push(ends);",
+        )
+
+        assert ends == [True, False]
