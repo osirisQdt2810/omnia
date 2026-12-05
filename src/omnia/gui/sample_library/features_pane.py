@@ -23,7 +23,7 @@ from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
 from omnia.gui.sample_library.feature_settings import FeatureSettings
 from omnia.gui.settings.categories import FeatureStyle
-from omnia.gui.settings.config_panel import ShortcutDescriber
+from omnia.gui.settings.form.config_panel import ShortcutDescriber
 from omnia.gui.settings.page.entries import SAMPLE_FEATURES_PANE, SectionTab
 from omnia.plugins.samples.sample_library.domain.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.features import (

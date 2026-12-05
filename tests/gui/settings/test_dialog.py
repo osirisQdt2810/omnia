@@ -311,7 +311,7 @@ class _Written(_Repo):
 
 @pytest.fixture
 def saving(monkeypatch):
-    from omnia.gui.settings.undo import SettingsUndo
+    from omnia.gui.settings.form.undo import SettingsUndo
 
     window = SettingsDialog.__new__(SettingsDialog)
     repo = _Written({"auto_flip": {"delay": 5.0}})

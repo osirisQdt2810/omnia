@@ -20,8 +20,8 @@ from omnia.gui.assets import (
     with_sender,
 )
 from omnia.gui.settings import html as settings_html
-from omnia.gui.settings.config_panel import panel_payload
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
+from omnia.gui.settings.form.config_panel import panel_payload
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 

@@ -41,8 +41,8 @@ from omnia.gui.sample_library.pane import SamplePanes  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings import html as settings_html  # noqa: E402
 from omnia.gui.settings.dialog import SettingsDialog  # noqa: E402
+from omnia.gui.settings.form.undo import SettingsUndo  # noqa: E402
 from omnia.gui.settings.page.status_lines import StatusLines  # noqa: E402
-from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
 from omnia.plugins.samples.sample_library.domain.catalog import (  # noqa: E402
     SampleCatalog,
 )

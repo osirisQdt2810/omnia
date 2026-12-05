@@ -18,7 +18,7 @@ install_gui_stubs()
 
 from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
 from omnia.gui.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
-from omnia.gui.settings.undo import SettingsUndo  # noqa: E402
+from omnia.gui.settings.form.undo import SettingsUndo  # noqa: E402
 from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin  # noqa: E402
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin  # noqa: E402
 from tests.conftest import FakeHost  # noqa: E402

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core.i18n import tr
 from omnia.core.logging import get_logger
 from omnia.gui.settings.categories import feature_style
-from omnia.gui.settings.config_panel import ShortcutDescriber, panel_payload
+from omnia.gui.settings.form.config_panel import ShortcutDescriber, panel_payload
 from omnia.gui.settings.page.entries import SectionTab
 
 if TYPE_CHECKING:  # pragma: no cover - typing only

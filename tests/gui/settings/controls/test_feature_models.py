@@ -209,7 +209,7 @@ class TestSavingAChoice:
 
 
 def _form(fields: list) -> list[dict]:
-    from omnia.gui.settings.config_panel import panel_payload
+    from omnia.gui.settings.form.config_panel import panel_payload
 
     return panel_payload(plugin_id="x", name="X", fields=fields, values={})["fields"]
 

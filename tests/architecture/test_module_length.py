@@ -46,7 +46,7 @@ LONG_MODULES = {
     "plugins/smart_notes/transfer/collection.py": 669,
     "core/providers/hub.py": 660,
     "core/network/http.py": 637,
-    "gui/settings/config_panel.py": 631,
+    "gui/settings/form/config_panel.py": 631,
     "plugins/reviewing/voice_answer/services/controller.py": 626,
     "core/providers/tts/local/kokoro_server.py": 617,
     "plugins/reviewing/word_mastery/domain/overlay/quiz.py": 610,

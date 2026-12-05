@@ -855,7 +855,7 @@ def _check_every_configure_dialog(smoke: OmniaSmoke) -> None:
     covered the day it is registered — a hard-coded tuple of three is exactly how "constructs
     every dialog" quietly stopped being true.
     """
-    from omnia.gui.settings.config_panel import CONTROLS, panel_payload
+    from omnia.gui.settings.form.config_panel import CONTROLS, panel_payload
 
     built: dict[str, str] = {}
     for plugin in smoke.manager.plugins():

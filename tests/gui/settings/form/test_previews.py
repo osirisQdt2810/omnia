@@ -9,7 +9,7 @@ import pytest
 import omnia.plugins  # noqa: F401  (runs every @register so the registry is populated)
 from omnia.core.plugin import FeaturePlugin
 from omnia.core.registry import COMPONENT_REGISTRY
-from omnia.gui.settings.previews import Previews
+from omnia.gui.settings.form.previews import Previews
 
 
 class TestTheTable:

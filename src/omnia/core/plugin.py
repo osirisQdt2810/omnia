@@ -306,7 +306,7 @@ class Component:
     ) -> dict[str, Any]:
         """What this feature's live preview on its settings page draws, from its own rules.
 
-        The page draws a preview of each feature that has one (``gui/settings/previews``),
+        The page draws a preview of each feature that has one (``gui/settings/form/previews``),
         from the values on screen as they change. Most draw from those values alone; one whose
         picture depends on a rule — the grade a late card gets, the words a label says — asks
         for it here (the ``preview`` op), so the preview shows what the reviewer will, and can

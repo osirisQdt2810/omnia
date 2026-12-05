@@ -63,7 +63,7 @@ def _dialog(manager):
 
     install_gui_stubs()
     from omnia.gui.settings.dialog import SettingsDialog
-    from omnia.gui.settings.undo import SettingsUndo
+    from omnia.gui.settings.form.undo import SettingsUndo
 
     class _Dialog(SettingsDialog):
         def __init__(self) -> None:  # deliberately NOT SettingsDialog's

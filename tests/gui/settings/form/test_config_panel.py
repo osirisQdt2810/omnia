@@ -17,7 +17,7 @@ import pytest
 from omnia.core import i18n
 from omnia.core.config.fields import Band, Bands, ConfigField
 from omnia.core.i18n import Text
-from omnia.gui.settings.config_panel import (
+from omnia.gui.settings.form.config_panel import (
     CONTROLS,
     MAX_SLIDER_STEPS,
     SEGMENTED_MAX,
