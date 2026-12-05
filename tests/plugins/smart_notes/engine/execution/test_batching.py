@@ -273,7 +273,7 @@ def _patch_compat(monkeypatch, fake):
         "run_on_main",
         "run_in_background",
     ):
-        monkeypatch.setattr(batch.anki_compat, name, getattr(fake, name))
+        monkeypatch.setattr(batch.write_back.anki_compat, name, getattr(fake, name))
 
 
 def _run_batch(

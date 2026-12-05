@@ -139,7 +139,9 @@ class TestMessagesKeepEnglishUnderneath:
             ToolAttempt,
             summarize_attempts,
         )
-        from omnia.plugins.smart_notes.integration.generation.batch import _example
+        from omnia.plugins.smart_notes.integration.generation.batch.summary import (
+            _example,
+        )
 
         reason = summarize_attempts((ToolAttempt("cloze", "not_applicable"),))
 
