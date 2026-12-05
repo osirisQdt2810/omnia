@@ -8,8 +8,8 @@ import types
 import pytest
 
 from omnia.core import anki_compat
-from omnia.core.ai_presets import AIChoice
 from omnia.core.config.schema import schema_from_model
+from omnia.core.providers.presets import AIChoice
 from omnia.core.registry import FEATURE_REGISTRY
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase

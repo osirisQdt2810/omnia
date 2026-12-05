@@ -5,10 +5,10 @@ from __future__ import annotations
 import pytest
 
 from omnia.core import registry
-from omnia.core.ai_presets import AIChoice, AINeed
 from omnia.core.config import ConfigLoader, ConfigRepository
 from omnia.core.manager import PluginManager, group_plugins, grouped_plugins
 from omnia.core.plugin import AddonPaths, FeaturePlugin
+from omnia.core.providers.presets import AIChoice, AINeed
 
 
 @pytest.fixture(autouse=True)

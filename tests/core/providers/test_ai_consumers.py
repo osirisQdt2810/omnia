@@ -11,17 +11,17 @@ from __future__ import annotations
 import pytest
 
 from omnia.core import registry
-from omnia.core.ai_presets import (
+from omnia.core.config import ConfigLoader, ConfigRepository
+from omnia.core.manager import PluginManager
+from omnia.core.plugin import AddonPaths, FeaturePlugin
+from omnia.core.providers import ProviderHub
+from omnia.core.providers.presets import (
     AI_KINDS,
     OMNIA_AI_CONSUMERS,
     AIChoice,
     AIConsumer,
     AINeed,
 )
-from omnia.core.config import ConfigLoader, ConfigRepository
-from omnia.core.manager import PluginManager
-from omnia.core.plugin import AddonPaths, FeaturePlugin
-from omnia.core.providers import ProviderHub
 
 
 @pytest.fixture(autouse=True)

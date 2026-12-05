@@ -15,11 +15,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import Optional
 
-from omnia.core.ai_presets import AIConsumer
 from omnia.core.config import ConfigRepository
 from omnia.core.logging import get_logger
 from omnia.core.plugin import AddonPaths, FeaturePlugin, PluginContext
 from omnia.core.providers import ProviderHub
+from omnia.core.providers.presets import AIConsumer
 from omnia.core.registry import get_registered
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderSlot
