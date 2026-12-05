@@ -1,0 +1,65 @@
+"""This computer's endpoints and Omnia's defaults, as a settings form's model fields offer them."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+from omnia.core.config.models import LLMSettings, STTSettings, TTSSettings
+from omnia.gui.settings.controls.model_choices import ModelChoices
+
+
+def _repo(**llm) -> SimpleNamespace:
+    return SimpleNamespace(
+        llm_settings=lambda: LLMSettings.parse_obj(llm),
+        tts_settings=TTSSettings,
+        stt_settings=STTSettings,
+    )
+
+
+class TestReadingTheSettings:
+    def test_the_users_endpoints_and_each_kinds_default_are_read(self):
+        choices = ModelChoices.read(_repo(custom={"infer": {"base_url": "http://x"}}))
+
+        assert choices.endpoints == ("custom:infer",)
+        assert choices.defaults["stt"] == {
+            "provider": "faster_whisper",
+            "model": "small.en",
+        }
+        # Text-to-speech is kept as the "sound" default; a field asks for it as "tts".
+        assert choices.defaults["tts"]["provider"] == "google_translate"
+
+    def test_settings_that_cannot_be_read_offer_the_shipped_providers_only(self):
+        def broken():
+            raise ValueError("providers.toml will not parse")
+
+        choices = ModelChoices.read(SimpleNamespace(llm_settings=broken))
+
+        assert choices == ModelChoices()
+
+
+class TestWhatAFieldOffers:
+    def test_each_kind_offers_its_own_providers(self):
+        choices = ModelChoices(endpoints=("custom:infer",))
+
+        stt = choices.sources("stt").payload()
+        tts = choices.sources("tts").payload()
+
+        assert [p["label"] for p in stt["builtin"]] == ["builtin::faster_whisper"]
+        assert "builtin::kokoro" in [p["label"] for p in tts["builtin"]]
+        assert stt["remote"][-1]["label"] == "remote::infer"
+
+    def test_omnias_default_is_offered_only_when_asked_and_says_what_it_is(self):
+        choices = ModelChoices(
+            defaults={"tts": {"provider": "kokoro", "model": "af_heart"}}
+        )
+
+        assert "inherit" not in choices.sources("tts").payload()
+        offered = choices.sources("tts", offers_default=True).payload()
+        assert offered["inherit"] == {
+            "label": "Omnia’s default — builtin::kokoro · af_heart"
+        }
+
+    def test_a_default_not_read_is_offered_in_bare_words(self):
+        offered = ModelChoices().sources("text", offers_default=True).payload()
+
+        assert offered["inherit"] == {"label": "Omnia’s default"}
