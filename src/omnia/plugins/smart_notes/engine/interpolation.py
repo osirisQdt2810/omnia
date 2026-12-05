@@ -19,8 +19,14 @@ from omnia.plugins.smart_notes.provenance import unstamp
 _FIELD_RE = re.compile(r"\{\{(?!c\d+::)([^{}]+?)\}\}")
 
 
-# A cloze deletion opener ({{c1::...) — NOT a field ref, mirroring _FIELD_RE's lookahead.
-_CLOZE_RE = re.compile(r"\{\{c\d+::")
+# A whole cloze deletion ({{c1::...}}) — NOT a field ref, mirroring _FIELD_RE's lookahead.
+_CLOZE_MARKER_RE = re.compile(r"\{\{c\d+::.*?\}\}", re.DOTALL)
+
+# A placeholder with nothing but whitespace between its braces ({{}} / {{ }}).
+_EMPTY_RE = re.compile(r"\{\{\s*\}\}")
+
+# Any brace-free placeholder, empty ones included — what is left after these go is malformed.
+_PLACEHOLDER_RE = re.compile(r"\{\{[^{}]*\}\}")
 
 
 def extract_field_refs(prompt: str) -> list[str]:
@@ -59,7 +65,7 @@ def rename_field_refs(prompt: str, renames: Mapping[str, str]) -> str:
     return _FIELD_RE.sub(_swap, prompt)
 
 
-#: The one sentence for an opener with no closer (reported from two places in the scan).
+#: The one sentence for an opener with no closer.
 _UNCLOSED = Text(
     "Unclosed '{{' — every '{{' needs a matching '}}'.",
     "'{{' chưa đóng — mỗi '{{' cần một '}}' đi cùng.",
@@ -69,81 +75,36 @@ _UNCLOSED = Text(
 def validate_brace_syntax(prompt: str) -> list[str]:
     """Return human-readable errors for malformed ``{{Field}}`` placeholders in ``prompt``.
 
-    A token scan over ``{{`` / ``}}`` markers that reports:
+    Decided from the placeholders, not by counting braces. Every cloze deletion
+    (``{{c1::...}}`` — not a field ref, mirroring :data:`_FIELD_RE`'s lookahead) and every
+    brace-free ``{{...}}`` is taken out; what remains reports:
 
-    * an unclosed ``{{`` (a ``{{`` with no following ``}}``);
-    * a stray ``}}`` (a ``}}`` with no preceding ``{{``);
-    * an empty placeholder (``{{}}`` / ``{{ }}`` — braces with no field name).
+    * an empty placeholder (``{{}}`` / ``{{ }}`` — braces with no field name);
+    * an unclosed ``{{`` (one left over: ``{{Word``, ``{{Word}``, the first of ``{{Wo{{rd}}``).
 
-    Anki cloze deletions (``{{c1::...}}``) are NOT field refs (mirroring the negative lookahead
-    :data:`_FIELD_RE` uses) and are skipped — their braces are never flagged.
+    A stray ``}}`` is NOT an error: a prompt may show the model literal JSON, whose nested
+    objects end in ``}}`` (``...]}}``), and rendering leaves those braces alone. The editor's
+    page script (``promptRefIssues`` in ``gui/smart_notes/web/04-modal.js``) applies the same
+    rule, so the two never disagree about whether a prompt can be saved.
 
     Args:
         prompt: The prompt template to validate.
 
     Returns:
-        A list of error messages (empty when the braces are well-formed).
+        A list of error messages (empty when the placeholders are well-formed).
     """
     errors: list[str] = []
-    index = 0
-    length = len(prompt)
-    while index < length:
-        open_at = prompt.find("{{", index)
-        if open_at == -1:
-            break
-        if _CLOZE_RE.match(prompt, open_at):
-            # A cloze opener: skip to its closing }} (or end) without validating it as a ref.
-            close_at = prompt.find("}}", open_at + 2)
-            index = length if close_at == -1 else close_at + 2
-            continue
-        close_at = prompt.find("}}", open_at + 2)
-        if close_at == -1:
-            errors.append(_UNCLOSED)
-            break
-        # The inner text may itself contain stray '{{' (e.g. "{{Wo{{rd}}"); take the LAST '{{'
-        # before this '}}' as the real opener so the leading stray brace is reported separately.
-        inner_open = prompt.rfind("{{", open_at + 2, close_at)
-        real_open = inner_open if inner_open != -1 else open_at
-        if inner_open != -1:
-            errors.append(_UNCLOSED)
-        if not prompt[real_open + 2 : close_at].strip():
-            errors.append(
-                Text(
-                    "Empty placeholder '{{}}' — name the field inside the braces.",
-                    "Chỗ trống '{{}}' rỗng — hãy ghi tên field vào trong dấu ngoặc.",
-                )
-            )
-        index = close_at + 2
-    # A stray '}}' with no preceding '{{' (scan the parts outside the placeholders we matched).
-    if _has_unopened_close(prompt):
+    rest = _CLOZE_MARKER_RE.sub("", prompt)
+    if _EMPTY_RE.search(rest):
         errors.append(
             Text(
-                "Stray '}}' — a '}}' has no matching '{{'.",
-                "'}}' thừa — một '}}' không có '{{' đi cùng.",
+                "Empty placeholder '{{}}' — name the field inside the braces.",
+                "Chỗ trống '{{}}' rỗng — hãy ghi tên field vào trong dấu ngoặc.",
             )
         )
+    if "{{" in _PLACEHOLDER_RE.sub("", rest):
+        errors.append(_UNCLOSED)
     return errors
-
-
-def _has_unopened_close(prompt: str) -> bool:
-    """Whether ``prompt`` contains a ``}}`` that no preceding ``{{`` opened."""
-    depth = 0
-    index = 0
-    length = len(prompt)
-    while index < length:
-        next_open = prompt.find("{{", index)
-        next_close = prompt.find("}}", index)
-        if next_close == -1:
-            return False
-        if next_open != -1 and next_open < next_close:
-            depth += 1
-            index = next_open + 2
-            continue
-        if depth == 0:
-            return True
-        depth -= 1
-        index = next_close + 2
-    return False
 
 
 def interpolate(prompt: str, fields: dict[str, str]) -> str:

@@ -414,7 +414,7 @@ select:disabled { opacity: 0.7; }
   width: 100%; min-height: 150px; resize: vertical; line-height: 1.5; font-size: 13px;
 }
 .sn-modal-fields { color: var(--fg-muted); font-size: 12px; word-break: break-word; }
-/* Prompt-editor guard rail: warns about {{refs}} to non-existent fields / unbalanced braces
+/* Prompt-editor guard rail: warns about {{refs}} to non-existent fields / broken placeholders
    before Save (Save is blocked while shown). */
 .sn-modal-warn {
   font-size: 12px; line-height: 1.45; color: #ffd7d5; margin: 2px 0;
