@@ -127,6 +127,9 @@ class EndpointSetupController:
         """Ask the server for a mode and/or models; pushes the job it started."""
         provider = str(data.get("provider", ""))
         base_url, key = self._address(provider, data)
+        if not base_url:
+            self._push("__snEndpointSetup", provider, {"unsupported": True})
+            return
         mode = data.get("mode")
         if mode is not None and mode not in _MODES:
             self._push("__snEndpointSetup", provider, self._refusal("bad_request"))

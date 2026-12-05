@@ -183,6 +183,24 @@ class TestTheOmniaLlmEndpoint:
         assert OmniaInferEndpointLink(repo).migrate() == "custom:my mac"
         assert repo.llm_settings().subsection("custom:my mac").runtime == "omnia_infer"
 
+    @pytest.mark.parametrize(
+        ("label", "renamed"),
+        [
+            ("omnia-llm (local) 2", True),
+            ("omnia-llm (local) GPU box", False),
+        ],
+    )
+    def test_only_the_labels_0_3_gave_are_renamed(self, repo, label, renamed):
+        repo.add_custom_provider("llm", label)
+        repo.set_provider_fields(
+            "llm", f"custom:{label}", [("runtime", "text", "omnia_llm")]
+        )
+
+        provider = OmniaInferEndpointLink(repo).migrate()
+
+        assert (provider == "custom:omnia-infer (local)") is renamed
+        assert (provider == f"custom:{label}") is not renamed
+
     def test_a_learners_omnia_infer_endpoint_is_not_taken(self, legacy):
         legacy.add_custom_provider("llm", "omnia-infer (local)")
 

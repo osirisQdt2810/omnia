@@ -666,7 +666,8 @@ class ConfigRepository:
         self._loader.write_file("providers.toml", data)
         for name in stale:
             with contextlib.suppress(Exception):
-                self._secrets.forget(name)
+                # As `remove_custom_provider`: a credential file is stem + extension.
+                self._secrets.forget_all(name)
         self._reload()
         _logger.info("renamed endpoint '%s' to '%s'", old_label, label)
         return renamed

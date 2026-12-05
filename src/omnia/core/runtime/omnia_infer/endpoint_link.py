@@ -29,6 +29,7 @@ Pure, apart from the repository it is handed.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, ClassVar
 
 from omnia.core.config.models import custom_provider_label, label_in_use
@@ -85,7 +86,7 @@ class OmniaInferEndpointLink:
         if not provider:
             return ""
         label = custom_provider_label(provider)
-        if label.startswith(self.LEGACY_LABEL):
+        if re.fullmatch(re.escape(self.LEGACY_LABEL) + r"( \d+)?", label):
             provider = self._repo.rename_custom_provider(
                 "llm", provider, self._free_label()
             )

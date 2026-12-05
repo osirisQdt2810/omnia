@@ -121,7 +121,8 @@ class OpenAICompatibleSTT(STTProvider):
         try:
             response = self._post(audio, mime, language, _WORD_TIMESTAMPS)
         except ProviderError as exc:
-            if exc.status_code != 400:
+            # 400 from most servers, 422 from a FastAPI one that rejects the form's fields.
+            if exc.status_code not in (400, 422):
                 raise
             # A refusal of the format, not of the audio: the plain reply still has the words.
             return super().transcribe_detailed(audio, mime=mime, language=language)

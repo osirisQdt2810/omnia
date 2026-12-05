@@ -625,6 +625,54 @@ class TestTheJobLine:
 
         assert boxes == ["q", "whisper-small.en", 1]  # and the report is asked again
 
+    def test_the_result_survives_the_poll_the_redraw_schedules(
+        self, run_in_page, script
+    ):
+        # The job ends; the row is drawn again (saying it), and its first poll reads the
+        # same finished job: the result line must still be there afterwards.
+        texts = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._RUNNING)});"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._DONE)});"
+            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+            f"{json.dumps(_payload())});"
+            "const said = () => card.querySelector('.sn-key-setup').textContent;"
+            "out.push(said());"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._DONE)});"
+            "out.push(said());",
+        )
+
+        assert texts == ["Done: the server serves what you picked."] * 2
+
+    def test_a_failure_stays_readable_after_the_redraw(self, run_in_page, script):
+        failed = {
+            "state": "failed",
+            "running": False,
+            "error": "A download failed; nothing was changed: sha256 mismatch",
+        }
+
+        (text,) = _receive(
+            run_in_page,
+            script,
+            _payload(),
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(self._RUNNING)});"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(failed)});"
+            "window.__snEndpointCapabilities('custom:omnia-infer (local)', "
+            f"{json.dumps(_payload())});"
+            "window.__snEndpointSetup('custom:omnia-infer (local)', "
+            f"{json.dumps(failed)});"
+            "out.push(card.querySelector('.sn-key-setup').textContent);",
+        )
+
+        assert "sha256 mismatch" in text
+
     def test_a_job_that_ended_before_the_card_opened_changes_nothing(
         self, run_in_page, script
     ):

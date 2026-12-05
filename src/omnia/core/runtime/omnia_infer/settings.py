@@ -87,11 +87,6 @@ class OmniaInferSettings:
         if port is not None:
             self._write({"port": _port(port)})
 
-    def legacy_desired(self) -> str:
-        """``desired`` as omnia-llm 0.3 left it in ``[omnia_llm]`` (``""`` when absent)."""
-        desired = str(self._raw(LEGACY_SECTION).get("desired", "") or "")
-        return desired if desired in _DESIRED else ""
-
     def _write(self, values: dict[str, Any]) -> None:
         """Merge ``values`` into ``[omnia_infer]``, created from ``[omnia_llm]`` the first time."""
         if not self._raw(SECTION):
