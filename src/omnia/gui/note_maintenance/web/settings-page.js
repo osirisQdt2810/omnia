@@ -452,4 +452,7 @@
   window.__nmShownAgain = function () {
     if (saidSaved) { changed(); }
   };
+  // Asked by the settings window before a language switch, which would draw this page anew
+  // from what is stored (gui/settings 06-embed).
+  window.omniaUnsaved = isDirty;
 })();

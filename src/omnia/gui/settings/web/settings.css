@@ -195,8 +195,8 @@
 .omnia-nav:focus-visible .omnia-action-tip { opacity: 1; }
 .omnia-action-tip:empty { display: none; }
 
-/* EN | VI at the foot: Omnia's one interface language. Disabled while the open pane has unsaved
-   edits, where switching would re-render the page over them. */
+/* EN | VI at the foot: Omnia's one interface language. A switch draws the page anew: a page whose
+   Save bar holds unsaved changes is shown instead, saying to save or revert them first. */
 .omnia-side-foot {
   display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 18px 8px 0;
 }

@@ -114,6 +114,20 @@ class TestTheDefaultModelsSaveBar:
 
         assert state == {"sent": 0, "bar": True}
 
+    def test_it_tells_the_settings_window_whether_a_pick_waits_to_be_saved(
+        self, run_in_page, script
+    ):
+        # Asked before a language switch, which would draw the page anew over the pick.
+        clean, picked, reverted = _run(
+            run_in_page,
+            script,
+            "out.push(window.omniaUnsaved()); pick(0, 'openai'); out.push(window.omniaUnsaved());"
+            "fire(bar().querySelector('.sn-savebar-revert'), 'click');"
+            "out.push(window.omniaUnsaved());",
+        )
+
+        assert (clean, picked, reverted) == (False, True, False)
+
     def test_save_writes_the_pair_as_one_change(self, run_in_page, script):
         (envelopes,) = _run(
             run_in_page,

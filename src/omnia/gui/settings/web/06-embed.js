@@ -51,6 +51,32 @@
     }
   }
 
+  /**
+   * The pane whose framed page holds changes not saved yet, or "". A page with a Save bar of its
+   * own (Note Maintenance, Memory Stages, Smart Notes, the AI settings' default pickers) says so
+   * through `window.omniaUnsaved()`. A page that has none, or has not loaded, holds nothing.
+   * @return {string} The pane's id.
+   */
+  function unsavedPane() {
+    const frame = Array.prototype.filter.call(
+      document.querySelectorAll(".omnia-embed-frame"),
+      function (each) {
+        if (each.getAttribute("data-loaded") !== "true") {
+          return false;
+        }
+        const page = each.contentWindow;
+        try {
+          return !!page && typeof page.omniaUnsaved === "function" && !!page.omniaUnsaved();
+        } catch (err) {
+          // The page's own check failed: its console says why, and it does not hold the switch.
+          console.error(err);
+          return false;
+        }
+      }
+    )[0];
+    return frame ? frame.getAttribute("data-embed") : "";
+  }
+
   document.querySelectorAll(".omnia-embed-frame").forEach(function (frame) {
     frame.addEventListener("load", function () {
       // A frame loads an empty document before its page is drawn in it.
