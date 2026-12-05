@@ -23,21 +23,14 @@
   P.roles.forEach(function (role) { roleDefault[role.key] = role.overlay; });
 
   /**
-   * Post an op to Python. Anki defines `pycmd` only once its channel connects, after this
-   * script has run: a send made before is retried shortly, for a bounded time.
+   * Post an op to Python through the shared sender (`omniaSend`, gui/web/bridge.js), which
+   * waits for Anki's bridge.
    * @param {string} op
    * @param {!Object} data
-   * @param {?function(*)} cb
-   * @param {number=} tries
+   * @param {?function(*)=} cb
    */
-  function send(op, data, cb, tries) {
-    if (typeof pycmd !== "function") {
-      if ((tries || 0) < 200) {
-        window.setTimeout(function () { send(op, data, cb, (tries || 0) + 1); }, 50);
-      }
-      return;
-    }
-    pycmd("omnia:" + JSON.stringify({plugin: "word_mastery", op: op, data: data}), cb);
+  function send(op, data, cb) {
+    omniaSend("word_mastery", op, data, cb);
   }
 
   function el(tag, cls, text) {
