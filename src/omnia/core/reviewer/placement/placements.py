@@ -2,8 +2,8 @@
 
 Every reviewer widget has a home of its own (ADR-038): Anki's bottom bar after Edit
 (:data:`omnia.core.reviewer.bottom_bar.BAR_PLACEMENTS`) or the slot its card template keeps for
-it (:data:`omnia.core.reviewer.card_slot.SLOT_PLACEMENTS`). It still offers the four corners of
-:mod:`omnia.core.reviewer.corner` for a learner who prefers them. A widget's ``position`` setting
+it (:data:`omnia.core.reviewer.placement.card_slot.SLOT_PLACEMENTS`). It still offers the four corners of
+:mod:`omnia.core.reviewer.placement.corner` for a learner who prefers them. A widget's ``position`` setting
 is that choice, stored as a plain string (ADR-010).
 
 Pure: only :mod:`omnia.core.i18n` and the corner vocabulary.
@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.i18n import Text
-from omnia.core.reviewer.corner import CORNER_LABELS, CORNERS
+from omnia.core.reviewer.placement.corner import CORNER_LABELS, CORNERS
 
 
 @dataclass(frozen=True)

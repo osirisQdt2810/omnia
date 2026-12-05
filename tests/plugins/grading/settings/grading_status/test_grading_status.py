@@ -225,7 +225,7 @@ class TestPayloadAndScript:
 
     def test_the_stylesheet_starts_with_the_shared_popover_and_corner_rules(self):
         from omnia.core.reviewer.bottom_bar import POPOVER_CSS
-        from omnia.core.reviewer.corner import corner_css
+        from omnia.core.reviewer.placement.corner import corner_css
         from omnia.plugins.grading.settings.grading_status import _CSS
 
         assert _CSS.startswith(

@@ -1,8 +1,8 @@
-"""Tests for ``core/reviewer/corner``: the corners a reviewer widget may sit in."""
+"""Tests for ``core/reviewer/placement/corner``: the corners a reviewer widget may sit in."""
 
 from __future__ import annotations
 
-from omnia.core.reviewer.corner import (
+from omnia.core.reviewer.placement.corner import (
     CORNER_LABELS,
     CORNERS,
     corner_css,

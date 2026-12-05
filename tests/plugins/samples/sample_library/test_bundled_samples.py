@@ -105,7 +105,7 @@ class TestTheShippedLibrary:
 
     def test_every_interview_top_row_ends_with_conversation_views_slot(self, catalog):
         # ADR-038: the 💬 button sits at the right end of the chips row, on both sides.
-        from omnia.core.reviewer.card_slot import CardSlot
+        from omnia.core.reviewer.placement.card_slot import CardSlot
 
         slot = CardSlot("thread_view").html
         sample = catalog.get("interview-speaking")

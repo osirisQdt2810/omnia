@@ -5,7 +5,7 @@
 // Every string reaches the page through ``textContent``: a transcript is whatever the learner
 // said, and a model answer is note content.
 //
-// BUTTON draws the 🎤 button in a corner of the card (``core/reviewer/corner.py`` places it by its
+// BUTTON draws the 🎤 button in a corner of the card (``core/reviewer/placement/corner.py`` places it by its
 // omnia-voice-at-<corner> class). In Anki's bottom bar the button is the bar's own, and BUTTON
 // and STATE are never sent.
 

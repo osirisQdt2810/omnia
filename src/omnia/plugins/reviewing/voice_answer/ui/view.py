@@ -12,7 +12,7 @@ from typing import Any
 
 import omnia.gui.voice_answer as _gui
 from omnia.core.i18n import Text, tr
-from omnia.core.reviewer.corner import corner_css
+from omnia.core.reviewer.placement.corner import corner_css
 from omnia.gui.assets import read_asset
 
 #: The answer panel's headings. Here rather than in the script so all wording stays in Python;

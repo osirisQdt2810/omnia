@@ -3,7 +3,7 @@
  *
  * Appended to <body>, outside Anki's #qa: it floats over the card and never moves it. Anki's
  * answer buttons live in a SEPARATE webview, so nothing here can cover them. Its placement in
- * the chosen corner (position, offsets, stacking) is core/reviewer/corner.py's corner_css,
+ * the chosen corner (position, offsets, stacking) is core/reviewer/placement/corner.py's corner_css,
  * prepended to this sheet. Every rule is scoped under the element's id, so card CSS written
  * against bare tags (div { text-align: center } and the like) does not restyle the label.
  */

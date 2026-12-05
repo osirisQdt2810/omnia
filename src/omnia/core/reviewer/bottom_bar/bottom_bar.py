@@ -41,7 +41,7 @@ from omnia.core.reviewer.bottom_bar.bar_event import (
 )
 from omnia.core.reviewer.bottom_bar.bar_page import BarPage
 from omnia.core.reviewer.bottom_bar.popover import Popover
-from omnia.core.reviewer.placement import Placements
+from omnia.core.reviewer.placement.placements import Placements
 from omnia.core.reviewer.web_injector import PycmdHandler, WebInjector
 
 #: A widget's ``position`` value for the bottom bar.

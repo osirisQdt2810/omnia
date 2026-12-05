@@ -9,7 +9,7 @@ The widget's script prepends :data:`SLOT_JS` (``web/card_slot.js``), which mount
 there when the card shows and keeps it there across Anki's redraws of ``#qa`` (and a template's
 own rebuild of the row the slot is in). A card whose template has no slot gets the widget in a
 corner instead (:data:`FALLBACK_CORNER`, through the corner rules of
-:mod:`omnia.core.reviewer.corner`). Inside a slot the widget is part of the
+:mod:`omnia.core.reviewer.placement.corner`). Inside a slot the widget is part of the
 card's own layout; its stylesheet styles that case (a panel opens below a button there).
 
 A widget's ``position`` setting offers :data:`SLOT_PLACEMENTS`: the slot (the default), then the
@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from omnia.core.i18n import Text
-from omnia.core.reviewer.placement import Placements
+from omnia.core.reviewer.placement.placements import Placements
 
 #: A widget's ``position`` value for the card's slot.
 CARD_SLOT = "card_slot"

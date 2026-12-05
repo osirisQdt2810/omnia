@@ -61,9 +61,9 @@ from omnia.core.providers.presets import AIChoice, AINeed
 from omnia.core.providers.stt import LOCAL_STT_PROVIDER
 from omnia.core.registry import register
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR, BarButton
-from omnia.core.reviewer.corner import CORNERS
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
+from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.runtime.speech.sidecar import SpeechSidecar
 from omnia.core.speech_input import TurnListener

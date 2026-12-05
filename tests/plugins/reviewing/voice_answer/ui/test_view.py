@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 
-from omnia.core.reviewer.corner import corner_css
+from omnia.core.reviewer.placement.corner import corner_css
 from omnia.plugins.reviewing.voice_answer.ui.view import CSS, LABELS, VoiceView
 
 

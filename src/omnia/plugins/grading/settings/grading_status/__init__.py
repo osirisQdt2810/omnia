@@ -46,13 +46,13 @@ from omnia.core.reviewer.bottom_bar import (
     BarButton,
     ButtonLook,
 )
-from omnia.core.reviewer.corner import corner_css
 from omnia.core.reviewer.ease_pipeline import (
     EaseDecision,
     EasePipeline,
     EaseStep,
     GraderStatus,
 )
+from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.sections import SectionSetting
 from omnia.gui.assets import read_asset
