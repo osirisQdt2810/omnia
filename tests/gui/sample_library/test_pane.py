@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 from pathlib import Path
 from typing import Optional
 
@@ -89,6 +90,7 @@ class TestTheList:
         models = _panes(catalog, tmp_path).models()
 
         assert [m.id for m in models] == [s.id for s in catalog.samples()]
+        assert not any(m.hidden for m in models)
         assert all(m.status == SampleStatus.NOT_INSTALLED.label for m in models)
         assert all(m.tone == "indigo" and m.has_guide for m in models)
         assert all(m.pane_id == "sample:" + m.id for m in models)
@@ -100,6 +102,26 @@ class TestTheList:
         assert set(TONES) == set(SampleStatus)
         for tone in TONES.values():
             assert f'[data-hue="{tone}"]' in tokens, tone
+
+    def test_a_sample_being_prepared_has_its_pane_and_says_it_is_hidden(self, tmp_path):
+        root = tmp_path / "samples"
+        shutil.copytree(REPO_ROOT / "samples" / "interview-speaking", root / "draft")
+        document = root / "draft" / "sample.md"
+        manifest = document.read_text(encoding="utf-8")
+        assert '"hidden": false' in manifest
+        document.write_text(
+            manifest.replace('"hidden": false', '"hidden": true', 1).replace(
+                '"id": "interview-speaking"', '"id": "draft"', 1
+            ),
+            encoding="utf-8",
+        )
+        panes = _panes(SampleCatalog(root), tmp_path)
+
+        (model,) = panes.models()
+
+        assert (model.id, model.hidden) == ("draft", True)
+        assert panes.sample_of_pane("sample:draft").id == "draft"
+        assert panes.feature("thread_view").id == "thread_view"
 
     def test_a_pane_id_names_its_sample(self, catalog, tmp_path):
         panes = _panes(catalog, tmp_path)

@@ -60,6 +60,7 @@ def sample(
     status: str = "Not installed",
     tone: str = "indigo",
     has_guide: bool = True,
+    hidden: bool = False,
 ) -> SampleModel:
     """A sample as the Samples category lists it."""
     return SampleModel(
@@ -69,4 +70,5 @@ def sample(
         status=status,
         tone=tone,
         has_guide=has_guide,
+        hidden=hidden,
     )

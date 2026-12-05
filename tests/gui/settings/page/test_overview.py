@@ -122,6 +122,25 @@ class TestTheOverview:
         # A sample is not a feature: it is not counted among them.
         assert '<span class="omnia-ov-total"> / 1</span>' in html
 
+    def test_a_sample_being_prepared_is_not_a_row(self):
+        categories = category_models(
+            [("Reviewing", [feature("a")])],
+            order=("Reviewing", "Samples & study"),
+            samples=[sample("vocab"), sample("draft", hidden=True)],
+        )
+        html = Overview(categories).html()
+
+        assert 'data-sample="vocab"' in html and 'data-sample="draft"' not in html
+
+    def test_a_category_of_samples_being_prepared_only_is_not_a_section(self):
+        categories = category_models(
+            [("Reviewing", [feature("a")])],
+            order=("Reviewing", "Samples & study"),
+            samples=[sample("draft", hidden=True)],
+        )
+
+        assert "Samples &amp; study" not in Overview(categories).html()
+
     def test_with_no_feature_it_says_so(self):
         html = _overview()
 
