@@ -1,9 +1,12 @@
 """Smart Notes where notes are edited: the editor's ✨ button, a field's menu, the Browser's.
 
-* :mod:`.editor` — the ✨ button that generates the open note's fields;
-* :mod:`.field_menu` — a field's right-click menu: generate this field, or with a custom prompt;
-* :mod:`.browser_menu` — the Browser's "generate" action, the notes under a sidebar node, and
-  letting go of the Browser's open note before a batch writes.
+* ``editor`` — the ✨ button itself, added to an editor and enabled or disabled;
+* ``editor_generation`` — what the ✨ button and "Generate this field" do: one note generated
+  off the main thread, then written and the editor reloaded;
+* ``field_menu`` — a field's right-click menu: generate this field, or with a custom prompt;
+* ``browser_menu`` — the Browser's "generate" action, the notes under a sidebar node, and
+  letting go of the Browser's open note before a batch writes;
+* ``browser_batch`` — the batch those actions run, one at a time, and its progress tracker.
 """
 
 from __future__ import annotations

@@ -364,7 +364,7 @@ class TestAFeatureDrawnInItsPane:
             lambda plugin, host: _FollowingPage(host),
         )
         dialog._frames = EmbeddedFrames(
-            {"cultivation": dialog._cultivation_page},
+            {"cultivation": dialog._pane_pages.cultivation},
             eval_js=dialog.eval_js,
             parent_widget=lambda: dialog,
         )
@@ -500,7 +500,7 @@ class TestMemoryStagesInItsPane:
         dialog._push_card_state = pushed.append
 
         assert "word_mastery" in dialog._feature_pages()
-        assert dialog._memory_stages_page("host") == "the page"
+        assert dialog._pane_pages.memory_stages("host") == "the page"
         built["on_saved"]()
 
         assert dialog.reloaded == ["word_mastery"] and pushed == ["word_mastery"]
@@ -529,7 +529,7 @@ class TestNoteMaintenanceInItsPane:
         dialog._push_card_state = pushed.append
 
         assert "note_maintenance" in dialog._feature_pages()
-        assert dialog._note_maintenance_page("host") == "the page"
+        assert dialog._pane_pages.note_maintenance("host") == "the page"
         built["on_saved"]()
 
         assert dialog.reloaded == ["note_maintenance"] and pushed == [
@@ -580,8 +580,8 @@ class TestTheAssistantPane:
             settings_dialog.WebDialog, "done", lambda self, result: None, raising=False
         )
 
-        first = dialog._assistant_page("host 1")
-        second = dialog._assistant_page("host 2")
+        first = dialog._pane_pages.assistant("host 1")
+        second = dialog._pane_pages.assistant("host 2")
         dialog.done(0)
 
         assert first[0] is second[0] and len(sessions) == 1

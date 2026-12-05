@@ -21,8 +21,8 @@ Modules:
 
 - ``endpoint_link``: The endpoint omnia-infer is reached through: registered once, kept up to
   date, never duplicated.
-- ``service``: The omnia-infer runtime facade: status, install, Restart, Stop, New key,
-  uninstall, wake.
+- ``service``: the runtime facade — :class:`OmniaInferRuntime` (status, install, Restart, Stop,
+  New key, uninstall, wake), the process's one instance, the row's state and its probe.
 - ``settings``: omnia-infer's per-machine settings: ``machine.toml [omnia_infer]`` (port,
   desired).
 - ``setup_state``: The omnia-infer row's state machine: which state it is in, and which buttons
