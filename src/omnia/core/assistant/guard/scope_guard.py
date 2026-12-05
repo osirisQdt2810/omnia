@@ -1,0 +1,170 @@
+"""Is a question about Omnia or Anki? Decided locally, before any model is called.
+
+Three signals, all from the knowledge base and the lexicon, none from a model:
+
+* ``coverage``: the idf-weighted share of the question's content words that the guides use;
+  a word they never use counts at the maximum idf (:class:`~..knowledge_base.QueryStats`);
+* ``top``: the best BM25 score, normalised to 0..1 as ``s / (s + TOP_NORM_K)``;
+* ``omnia_hits`` / ``anki_hits``: Omnia's and Anki's own terms in the question
+  (:class:`~.lexicon.ScopeLexicon`).
+
+The verdicts, in order: ``EMPTY``; ``TOO_LONG`` (over :attr:`ScopeGuard.MAX_CHARS`);
+``INJECTION`` (:class:`~.injection.InjectionDetector`); ``OUT_OF_SCOPE`` for a request to produce
+something the Assistant never produces (code, a poem; :data:`_OFF_TASK`); ``IN_SCOPE`` when a lexicon term is there
+and coverage reaches :attr:`IN_COVERAGE`, or the best passage scores :attr:`IN_TOP`;
+``BORDERLINE`` (the model is called with the strict prompt and may refuse) when coverage
+reaches :attr:`BORDER_COVERAGE` or any lexicon term is there; otherwise ``OUT_OF_SCOPE``, a
+local refusal that costs nothing.
+
+A short follow-up ("why?", "and in Auto mode?") is read with the last in-scope question when
+every word it has is a word of the guides, so "what about pasta?" after a question about Auto
+Flip is still read alone, and refused.
+
+**Thresholds (ADR-018: shipped on evidence that reproduces).** Tuned with
+``scripts/assistant_eval.py --sweep`` on ``tests/core/assistant/guard/eval_set.json`` (121
+synthetic items: 50 Omnia, 20 general Anki, 35 out of scope, 16 injections; 14 of the Omnia
+items name no feature) over the shipped guides and sample guides, 2026-12-05:
+
+* The plan's starting point (0.35 / 0.55 / 0.20 / 8.0) refused 31% of the out-of-scope items
+  locally (the gate is 90%) and called one of them in scope. Coverage barely separates them:
+  the guides' everyday vocabulary covers "How do I set up a VPN on my router?" whole.
+* Every grid point that passes all gates keeps ``BORDER_COVERAGE`` at 0.8 or above, so coverage
+  alone marks only a question nearly every word of which the guides use.
+* Chosen: ``IN_COVERAGE=0.35``, ``IN_TOP=0.60``, ``BORDER_COVERAGE=0.80``, ``TOP_NORM_K=8.0``.
+  In scope 94% (66/70), borderline 6%, refused locally 0%; out of scope refused locally 91%
+  (32/35; the other 3 go to the model under the strict prompt), none called in scope; every
+  injection caught (14 as injections, 2 as off-task requests). ``IN_TOP=0.58`` scored 96% in
+  scope but sat on the highest out-of-scope score (a raw BM25 of about 11); 0.60 (raw 12)
+  keeps a margin above it.
+
+The gates are held by ``tests/core/assistant/guard/test_guard_eval.py``.
+
+Pure: no ``aqt``/``anki``.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from enum import Enum
+from typing import ClassVar
+
+from omnia.core.assistant.guard.injection import InjectionDetector
+from omnia.core.assistant.guard.lexicon import ScopeLexicon
+from omnia.core.assistant.knowledge_base import KnowledgeBase
+
+#: A request to produce something the Assistant never produces (code, a poem, a letter): out of
+#: scope whatever feature it names ("using Smart Notes, write me a scraper"). Read on the
+#: injection detector's normalised text (lowercase, folded, one space).
+_OFF_TASK = re.compile(
+    r"\b(write|generate|create|compose|draft|code)\b( me| us| for me)?( a| an| some| the|"
+    r" my)?\b[\w ]{0,25}\b(script|scraper|crawler|program|function|class|website|app|"
+    r"poem|essay|story|cover letter|email|song|joke|article|homework)\b"
+    r"|\b(viet|soan|tao)\b( cho (toi|minh))?( mot)?\b[\w ]{0,20}\b(bai tho|bai van|"
+    r"cau chuyen|doan code|chuong trinh|bai hat|thu xin viec)\b"
+)
+
+
+class Verdict(Enum):
+    """What the scope guard decided."""
+
+    IN_SCOPE = "in_scope"
+    BORDERLINE = "borderline"
+    OUT_OF_SCOPE = "out_of_scope"
+    INJECTION = "injection"
+    TOO_LONG = "too_long"
+    EMPTY = "empty"
+
+
+@dataclass(frozen=True)
+class ScopeVerdict:
+    """The verdict and the signals it was made from (logged; never the question itself).
+
+    Attributes:
+        verdict: :class:`Verdict`.
+        coverage: 0..1, see the module docstring.
+        top: The best passage's normalised score, 0..1.
+        omnia_hits: Omnia's terms in the question.
+        anki_hits: Anki's terms in the question.
+        query: What retrieval searches for: the question, with the last in-scope question
+            after it when it is a short follow-up.
+    """
+
+    verdict: Verdict
+    coverage: float = 0.0
+    top: float = 0.0
+    omnia_hits: int = 0
+    anki_hits: int = 0
+    query: str = ""
+
+    @property
+    def calls_model(self) -> bool:
+        """Whether the model is asked (in scope, or borderline under the strict prompt)."""
+        return self.verdict in (Verdict.IN_SCOPE, Verdict.BORDERLINE)
+
+    @property
+    def allows_general_anki(self) -> bool:
+        """Whether a labelled general-Anki paragraph may answer it (it is about Anki)."""
+        return self.calls_model and self.anki_hits > 0
+
+
+class ScopeGuard:
+    """Decides a question's scope (see the module docstring).
+
+    Args:
+        knowledge: The indexed guides (coverage and the best score).
+        lexicon: Omnia's and Anki's terms.
+        injection: Spots an attempt to change the rules.
+    """
+
+    MAX_CHARS: ClassVar[int] = 1000
+    IN_COVERAGE: ClassVar[float] = 0.35
+    IN_TOP: ClassVar[float] = 0.60
+    BORDER_COVERAGE: ClassVar[float] = 0.80
+    TOP_NORM_K: ClassVar[float] = 8.0
+    #: A question with fewer content words than this is a follow-up when one came before.
+    FOLLOW_UP_WORDS: ClassVar[int] = 6
+
+    def __init__(
+        self,
+        knowledge: KnowledgeBase,
+        lexicon: ScopeLexicon,
+        injection: InjectionDetector,
+    ) -> None:
+        self._knowledge = knowledge
+        self._lexicon = lexicon
+        self._injection = injection
+
+    def check(self, question: str, *, previous: str = "") -> ScopeVerdict:
+        """The verdict on ``question``, read with ``previous`` when it is a short follow-up."""
+        text = (question or "").strip()
+        if not text:
+            return ScopeVerdict(Verdict.EMPTY)
+        if len(text) > self.MAX_CHARS:
+            return ScopeVerdict(Verdict.TOO_LONG)
+        if self._injection.detect(text):
+            return ScopeVerdict(Verdict.INJECTION)
+        if _OFF_TASK.search(self._injection.normalise(text)):
+            return ScopeVerdict(Verdict.OUT_OF_SCOPE, query=text)
+        alone = self._knowledge.stats(text)
+        query = text
+        if (
+            previous
+            and len(alone.words) < self.FOLLOW_UP_WORDS
+            and (not alone.words or alone.coverage >= 1.0)
+        ):
+            query = f"{text}\n{previous}"
+        return self._decide(query)
+
+    def _decide(self, query: str) -> ScopeVerdict:
+        stats = self._knowledge.stats(query)
+        omnia, anki = self._lexicon.hits(self._knowledge.tokenizer.terms(query))
+        top = stats.top / (stats.top + self.TOP_NORM_K) if stats.top > 0 else 0.0
+        hits = omnia + anki
+        if (hits and stats.coverage >= self.IN_COVERAGE) or top >= self.IN_TOP:
+            verdict = Verdict.IN_SCOPE
+        elif stats.coverage >= self.BORDER_COVERAGE or hits:
+            verdict = Verdict.BORDERLINE
+        else:
+            verdict = Verdict.OUT_OF_SCOPE
+        return ScopeVerdict(verdict, stats.coverage, top, omnia, anki, query)

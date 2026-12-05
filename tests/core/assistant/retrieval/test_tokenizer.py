@@ -6,8 +6,12 @@ from omnia.core.assistant.retrieval import Tokenizer, fold
 
 
 class TestWords:
-    def test_accents_are_folded_and_case_is_ignored(self):
-        assert Tokenizer().words("Đồng Bộ") == ["dong", "bo"]
+    def test_a_question_keeps_the_accents_it_was_typed_with(self):
+        tokenizer = Tokenizer()
+
+        assert tokenizer.words("Đồng Bộ") == ["đồng", "bộ"]
+        assert tokenizer.words("dong bo") == ["dong", "bo"]
+        assert tokenizer.folded_words("Đồng Bộ") == ["dong", "bo"]
 
     def test_english_function_words_go(self):
         assert Tokenizer().words("What happens if I use the timer?") == ["timer"]
@@ -15,11 +19,11 @@ class TestWords:
     def test_vietnamese_function_words_go_with_or_without_accents(self):
         tokenizer = Tokenizer()
 
-        assert tokenizer.words("làm sao để bật đồng bộ") == ["bat", "dong", "bo"]
+        assert tokenizer.words("làm sao để bật đồng bộ") == ["bật", "đồng", "bộ"]
         assert tokenizer.words("lam sao de bat dong bo") == ["bat", "dong", "bo"]
 
     def test_a_vietnamese_card_is_not_the_english_stopword(self):
-        assert Tokenizer().words("thẻ") == ["the"]
+        assert Tokenizer().words("thẻ") == ["thẻ"]
 
     def test_ai_and_vi_survive_when_typed_without_accents(self):
         assert Tokenizer().words("AI settings in VI") == ["ai", "setting", "vi"]
@@ -41,6 +45,23 @@ class TestWords:
 
     def test_fold_drops_every_mark(self):
         assert fold("Trợ lý đây") == "Tro ly day"
+
+
+class TestIndexTerms:
+    def test_a_guide_word_is_indexed_folded_and_as_written(self):
+        terms = Tokenizer().index_terms("bộ thẻ")
+
+        assert {"bo", "the", "bo+the", "bộ", "thẻ", "bộ+thẻ"} <= set(terms)
+
+    def test_an_accented_question_meets_only_the_word_it_typed(self):
+        tokenizer = Tokenizer()
+        guide = set(tokenizer.index_terms("căn chỉnh"))
+
+        assert "cân" not in guide and tokenizer.words("cân") == ["cân"]
+        assert "can" in guide  # typed without accents, it still meets the folded form
+
+    def test_english_is_indexed_once(self):
+        assert Tokenizer().index_terms("Auto Flip") == ["auto", "flip", "auto+flip"]
 
 
 class TestTerms:

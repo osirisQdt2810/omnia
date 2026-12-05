@@ -5,9 +5,8 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from omnia.core.assistant.knowledge import GuideSource, SampleGuideSource
+from omnia.core.assistant.knowledge import SampleGuideSource
 from omnia.core.assistant.knowledge_base import KnowledgeBase
-from omnia.core.assistant.retrieval import Tokenizer
 from omnia.core.guides import GuideCatalog
 
 AUTO_FLIP = """# Auto Flip
@@ -54,23 +53,41 @@ def write_guides(root: Path) -> GuideCatalog:
     return GuideCatalog(root)
 
 
-def shipped_samples() -> SampleGuideSource:
-    """The samples' study guides, as the running Sample Library offers them."""
+def _shelf_lookup():
     from omnia.plugins.sample_library.domain.catalog import SampleCatalog
     from omnia.plugins.sample_library.services import SampleGuideShelf
 
     shelf = SampleGuideShelf(lambda: SampleCatalog(SampleCatalog.default_root()))
-    return SampleGuideSource(
-        lambda name: shelf if name == SampleGuideShelf.CAPABILITY else None
-    )
+    return lambda name: shelf if name == SampleGuideShelf.CAPABILITY else None
+
+
+def shipped_samples() -> SampleGuideSource:
+    """The samples' study guides, as the running Sample Library offers them."""
+    return SampleGuideSource(_shelf_lookup())
 
 
 @lru_cache(maxsize=1)
-def shipped_knowledge() -> KnowledgeBase:
-    """The real bundled guides and sample guides, indexed (built once per test run)."""
-    knowledge = KnowledgeBase(
-        [GuideSource(GuideCatalog(GuideCatalog.default_root())), shipped_samples()],
-        Tokenizer(),
+def shipped_service():
+    """The Assistant wired as the add-on wires it, over the shipped guides (built once)."""
+    import omnia.plugins  # noqa: F401  (runs every @register)
+    from omnia.core.assistant import AssistantService
+    from omnia.core.registry import get_registered
+
+    service = AssistantService.create(
+        registry=get_registered(),
+        lookup=_shelf_lookup(),
+        chooser=None,  # type: ignore[arg-type]
+        hub=lambda: None,
     )
-    knowledge.ensure_built()
-    return knowledge
+    service.knowledge.ensure_built()
+    return service
+
+
+def shipped_knowledge() -> KnowledgeBase:
+    """The real bundled guides and sample guides, indexed."""
+    return shipped_service().knowledge
+
+
+def shipped_guard():
+    """The scope guard over the shipped corpus, its lexicon built as the add-on builds it."""
+    return shipped_service().guard

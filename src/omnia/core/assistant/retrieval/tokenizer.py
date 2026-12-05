@@ -1,15 +1,18 @@
 """Text as search terms, the same way for a guide and a question, in English and Vietnamese.
 
 The Assistant finds guide sections by their words (BM25, :mod:`.bm25`), so the guide and the
-question must be cut into the SAME terms, whatever language and however typed:
+question must be cut into terms that meet, whatever language and however typed:
 
 * **NFKC, then casefold**: a full-width letter, a ligature and a capital read as the plain letter.
-* **Stopwords go before accents are folded.** Folding first would make the Vietnamese "thẻ"
-  (card) the English stopword "the", and every Vietnamese question about cards would lose its
-  subject. A word typed without accents is also checked against the folded Vietnamese list, so
-  "lam sao de bat" loses its function words as "làm sao để bật" does.
-* **Accents folded** (``đ`` → ``d``): "thẻ" and "the" (typed without accents) meet; a Vietnamese
-  question finds an English-only page through the protected terms it keeps in English.
+* **Stopwords go first.** Folding first would make the Vietnamese "thẻ" (card) the English
+  stopword "the", and every Vietnamese question about cards would lose its subject. A word typed
+  without accents is also checked against the folded Vietnamese list, so "lam sao de bat" loses
+  its function words as "làm sao để bật" does.
+* **Accents count where they were typed.** A guide's Vietnamese word is indexed twice, as written
+  ("cân") and folded ("can"); a question's word is searched as typed: with its accents when it
+  has them, folded when it was typed without. Folding everything made "giảm cân" (lose weight)
+  meet every "căn", "cạn" and "cần" in the guides, and a question about anything else scored
+  like one about Omnia; typed without accents, a question still finds the folded form.
 * **A plural "s" dropped** from a longer English word, so "cards" finds "card". No other
   stemming: every further rule is a guess, and the guides use few inflections.
 * **Adjacent word pairs** (:meth:`Tokenizer.terms`): "auto flip" scores higher where the two
@@ -76,24 +79,50 @@ class Tokenizer:
     PAIR = "+"
 
     def words(self, text: str) -> list[str]:
-        """The text's content words, folded, in order (no pairs)."""
-        normal = unicodedata.normalize("NFKC", text or "").casefold()
-        found: list[str] = []
-        for word in _WORD.findall(normal):
-            word = word.replace("_", " ").strip()
-            for part in word.split():
-                if self._is_stopword(part):
-                    continue
-                term = self._stem(fold(part))
-                if len(term) > 1 or term.isdigit():
-                    found.append(term)
-        return found
+        """A question's content words, in order: as typed (accents kept), no pairs."""
+        return [typed for typed, _folded in self._split(text)]
 
     def terms(self, text: str) -> list[str]:
-        """The text's content words, then every adjacent pair of them (``auto+flip``)."""
+        """A question's words, then every adjacent pair of them (``auto+flip``)."""
         words = self.words(text)
-        pairs = [f"{a}{self.PAIR}{b}" for a, b in pairwise(words)]
-        return words + pairs
+        return words + self._pairs(words)
+
+    def index_terms(self, text: str) -> list[str]:
+        """A guide's terms: every word folded and, where it has accents, as written; pairs too.
+
+        What a passage is indexed under, so a question finds it whether it was typed with
+        accents or without.
+        """
+        split = self._split(text)
+        folded = [f for _typed, f in split]
+        written = [typed for typed, _f in split]
+        terms = folded + self._pairs(folded)
+        if written != folded:
+            terms += [t for t, f in split if t != f]
+            terms += [pair for pair in self._pairs(written) if fold(pair) != pair]
+        return terms
+
+    def folded_words(self, text: str) -> list[str]:
+        """The content words, every one folded (a comparison that ignores accents)."""
+        return [folded for _typed, folded in self._split(text)]
+
+    def _split(self, text: str) -> list[tuple[str, str]]:
+        """``(as typed, folded)`` for each content word, in order."""
+        normal = unicodedata.normalize("NFKC", text or "").casefold()
+        found: list[tuple[str, str]] = []
+        for word in _WORD.findall(normal):
+            for part in word.replace("_", " ").split():
+                if self._is_stopword(part):
+                    continue
+                folded = self._stem(fold(part))
+                if len(folded) < 2 and not folded.isdigit():
+                    continue
+                typed = folded if part == fold(part) else part
+                found.append((typed, folded))
+        return found
+
+    def _pairs(self, words: list[str]) -> list[str]:
+        return [f"{a}{self.PAIR}{b}" for a, b in pairwise(words)]
 
     @staticmethod
     def _is_stopword(word: str) -> bool:

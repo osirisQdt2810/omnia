@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Optional, Protocol
 
-from omnia.core.assistant.knowledge.passage import Passage
+from omnia.core.assistant.knowledge.passage import Passage, SourceRef
 from omnia.core.assistant.retrieval.lexical import LexicalRetriever
 from omnia.core.assistant.retrieval.retriever import Hit
 from omnia.core.assistant.retrieval.tokenizer import Tokenizer
@@ -59,6 +59,7 @@ class _Built:
     fingerprint: str
     retriever: LexicalRetriever
     passages: dict[str, Passage]
+    sections: dict[tuple[str, str, int], list[Passage]]
     guides: int
 
 
@@ -98,6 +99,7 @@ class KnowledgeBase:
                 fingerprint=fingerprint,
                 retriever=LexicalRetriever(passages, self._tokenizer),
                 passages={passage.id: passage for passage in passages},
+                sections=_by_section(passages),
                 guides=len({p.ref.path for p in passages}),
             )
             logger.info(
@@ -137,6 +139,10 @@ class KnowledgeBase:
         """The passage with ``passage_id``, or None."""
         return self._state().passages.get(passage_id)
 
+    def section(self, ref: SourceRef) -> list[Passage]:
+        """Every passage of ``ref``'s section, in every language (what a citation covers)."""
+        return list(self._state().sections.get((ref.kind, ref.path, ref.section), []))
+
     def _state(self) -> _Built:
         built = self._built
         if built is None:
@@ -144,3 +150,13 @@ class KnowledgeBase:
             built = self._built
         assert built is not None
         return built
+
+
+def _by_section(
+    passages: Sequence[Passage],
+) -> dict[tuple[str, str, int], list[Passage]]:
+    sections: dict[tuple[str, str, int], list[Passage]] = {}
+    for passage in passages:
+        key = (passage.ref.kind, passage.ref.path, passage.ref.section)
+        sections.setdefault(key, []).append(passage)
+    return sections
