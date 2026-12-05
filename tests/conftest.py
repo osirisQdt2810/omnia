@@ -313,7 +313,7 @@ def _clean_service_registry():
     Captures the module OBJECT before yielding, so a test that swaps ``sys.modules`` entry for a
     stub (``publish_regeneration`` / ``hide_regeneration``) still gets the real dict restored.
     """
-    from omnia.core import services
+    from omnia.core.services import registry as services
 
     before = dict(services._SERVICES)
     yield
