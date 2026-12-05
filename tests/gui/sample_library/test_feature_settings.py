@@ -18,7 +18,7 @@ _INTERVIEW = "Interview Speaking"
 
 @pytest.fixture(scope="module")
 def catalog() -> SampleCatalog:
-    return SampleCatalog(REPO_ROOT / "samples")
+    return SampleCatalog(REPO_ROOT / "docs" / "samples")
 
 
 def _settings(catalog, repo: FakeRepo, names=(_INTERVIEW, "Basic")) -> FeatureSettings:

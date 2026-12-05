@@ -49,6 +49,12 @@ class _Page(EmbeddedPage):
         self.closed = True
 
 
+class _FollowingPage(_Page):
+    """A page that shows what its running feature computes, as Cultivation's does."""
+
+    follows_feature = True
+
+
 @pytest.fixture
 def repo(config_dir) -> ConfigRepository:
     return ConfigRepository(ConfigLoader(config_dir))
@@ -346,7 +352,9 @@ class TestAFeatureDrawnInItsPane:
         import omnia.gui.cultivation.page as cultivation_page
 
         monkeypatch.setattr(
-            cultivation_page, "CultivationPage", lambda plugin, host: _Page(host)
+            cultivation_page,
+            "CultivationPage",
+            lambda plugin, host: _FollowingPage(host),
         )
         dialog._frames = EmbeddedFrames(
             {"cultivation": dialog._cultivation_page},
@@ -378,6 +386,28 @@ class TestAFeatureDrawnInItsPane:
 
         assert answer["active"] is False and answer["pageFollows"] is True
         assert page.closed and "cultivation" not in window._frames._pages
+
+    def test_switched_back_on_its_page_is_asked_for_again(self, window, profile):
+        window._on_open_pane({"id": "cultivation"})
+        window._on_toggle({"id": "cultivation", "enabled": False})
+
+        answer = window._on_toggle({"id": "cultivation", "enabled": True})
+
+        assert answer["active"] is True and answer["pageFollows"] is True
+        assert window._on_open_pane({"id": "cultivation"})["embed"]
+
+    def test_opened_while_off_switching_it_on_asks_for_its_page(self, window, profile):
+        window.state["active"] = False
+        window._on_open_pane({"id": "cultivation"})
+
+        answer = window._on_toggle({"id": "cultivation", "enabled": True})
+
+        assert answer["pageFollows"] is True
+
+    def test_the_shipped_page_says_it_follows_its_feature(self):
+        from omnia.gui.cultivation.page import CultivationPage
+
+        assert CultivationPage.follows_feature is True
 
     def test_a_page_that_sets_its_feature_up_stays_when_it_is_switched_off(
         self, window, profile
@@ -469,9 +499,9 @@ class TestMemoryStagesInItsPane:
         assert dialog.reloaded == ["word_mastery"] and pushed == ["word_mastery"]
 
     def test_it_stays_when_memory_stages_is_switched_off(self):
-        from omnia.gui.settings.dialog import _PAGES_WHILE_RUNNING
+        from omnia.gui.word_mastery.page import MemoryStagesPage
 
-        assert "word_mastery" not in _PAGES_WHILE_RUNNING
+        assert MemoryStagesPage.follows_feature is False
 
 
 class TestNoteMaintenanceInItsPane:

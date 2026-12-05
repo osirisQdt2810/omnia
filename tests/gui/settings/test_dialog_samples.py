@@ -61,7 +61,7 @@ def dialog(tmp_path, profile, monkeypatch):
     window._samples = SamplePanes(
         repo,
         guides,
-        catalog=SampleCatalog(REPO_ROOT / "samples"),
+        catalog=SampleCatalog(REPO_ROOT / "docs" / "samples"),
         tools_dir=tmp_path / "tools",
         reader=_Reader(),
     )
