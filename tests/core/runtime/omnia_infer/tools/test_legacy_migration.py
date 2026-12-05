@@ -235,6 +235,20 @@ class TestFailures:
         assert not (world.root / "omnia_infer").exists()
         assert world.migration.needed()  # the next Install tries again
 
+    def test_a_cancel_stays_a_cancel_when_removing_the_venv_fails(self, world):
+        world.legacy()
+        presses = iter([False, True, True])
+
+        def broken(spec) -> list:
+            raise OSError("held")
+
+        world.manager.uninstall = broken  # type: ignore[method-assign]
+
+        with pytest.raises(InstallCancelledError):
+            world.run(cancelled=lambda: next(presses, True))
+
+        assert (world.old_home / _MODEL_FILE).is_file()
+
     def test_a_merge_that_stops_half_way_is_put_back_before_the_venv_goes(
         self, world, monkeypatch
     ):

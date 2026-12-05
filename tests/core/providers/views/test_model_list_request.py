@@ -59,7 +59,6 @@ class TestTheOp:
         "data",
         [
             {},
-            {"token": "t", "provider": "custom:gpu", "kind": "video"},
             {"token": "", "provider": "custom:gpu", "kind": "stt"},
             "nonsense",
         ],
@@ -71,6 +70,23 @@ class TestTheOp:
             "ok": False
         }
         assert pushed == []
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"token": "t", "provider": "custom:gpu", "kind": "video"},
+            {"token": "t", "provider": "", "kind": "stt"},
+        ],
+    )
+    def test_a_picker_asking_wrongly_is_still_answered_with_why(self, now, data):
+        pushed: list[str] = []
+
+        assert ModelListRequest(lambda: None, pushed.append, _Lister)(data) == {
+            "ok": False
+        }
+        token, payload = json.loads(f"[{pushed[0].split('(', 1)[-1].rstrip(');')}]")
+        assert token == "t" and payload["models"] == []
+        assert "cannot ask for this list" in payload["error"]
 
     def test_a_failure_is_pushed_as_the_pickers_error(self, now):
         class _Broken:

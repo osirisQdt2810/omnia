@@ -740,13 +740,13 @@
   /**
    * Put what the server serves into the card's Text model and Speech model boxes.
    * @param {!HTMLElement} el The card element.
-   * @param {!Object} selection {mode, text, stt}.
+   * @param {!Object} remembered {text_model?, stt_model?}: what Python wrote onto the card.
    */
-  function fillModelBoxes(el, selection) {
-    [["text_model", selection.text || ""], ["stt_model", (selection.stt || [])[0] || ""]].forEach(function (pair) {
-      const input = el.querySelector('.sn-key-input[data-key="' + pair[0] + '"]');
+  function fillModelBoxes(el, remembered) {
+    Object.keys(remembered).forEach(function (key) {
+      const input = el.querySelector('.sn-key-input[data-key="' + key + '"]');
       if (input) {
-        input.value = pair[1];
+        input.value = remembered[key];
       }
     });
   }
@@ -803,10 +803,10 @@
     }
     res = res || {};
     if (res.state === "done") {
-      // Whatever job it was, the card's boxes follow what the server serves now (Python has
-      // written it to the card): a later Save must not put the old model back. The pickers'
-      // lists of this server's models are asked anew too.
-      fillModelBoxes(el, res.selection || {});
+      // The boxes follow what Python wrote onto the card (a job asked for from this session;
+      // only the kinds it named): a later Save must not put the old model back. The pickers'
+      // lists of this server's models are asked anew whatever job it was.
+      fillModelBoxes(el, res.remembered || {});
       window.__omniaModelLists = {};
     }
     const missed = res.error && !res.state && !res.error_code;

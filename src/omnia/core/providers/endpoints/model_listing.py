@@ -140,13 +140,12 @@ class EndpointModelLister:
         base_url = str(getattr(settings, "base_url", "") or "").strip()
         if not base_url:
             return ModelList(error=_NO_ADDRESS)
-        token = str(
-            getattr(settings, "admin_token", "")
-            or getattr(settings, "api_key", "")
-            or "none"
-        )
-        # The key is part of what was asked: a corrected key on the card asks anew.
-        secret = hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
+        use_key = str(getattr(settings, "api_key", "") or "none")
+        # /capabilities is asked with the admin key when there is one (it reports what that
+        # key may change); the OpenAI listing with the key the endpoint is used with.
+        control = str(getattr(settings, "admin_token", "") or use_key)
+        # The keys are part of what was asked: a corrected key on the card asks anew.
+        secret = hashlib.sha256(f"{control}\n{use_key}".encode()).hexdigest()[:16]
         key = (self._llm.canonical_provider(provider), base_url, kind, secret)
         cache = type(self)._cache
         with cache.lock:
@@ -159,7 +158,7 @@ class EndpointModelLister:
             woken = self._wake(runtime)
             if woken is not None:
                 return woken
-        found = self._ask(base_url, token, kind)
+        found = self._ask(base_url, control, use_key, kind)
         if found.error and runtime and not refresh:
             found = ModelList(error=found.error, hint=_START_IT)
         if not found.error:  # a failure is asked again next time, never kept
@@ -187,10 +186,10 @@ class EndpointModelLister:
         with cls._cache.lock:
             cls._cache.lists.clear()
 
-    def _ask(self, base_url: str, token: str, kind: str) -> ModelList:
+    def _ask(self, base_url: str, control: str, token: str, kind: str) -> ModelList:
         http = self._http()
         try:
-            report = ServerControl(base_url, token, http).capabilities()
+            report = ServerControl(base_url, control, http).capabilities()
             if isinstance(report, dict) and kind in _dict(report.get("models")):
                 return self._from_catalog(report, kind)
             return self._from_listing(base_url, token, kind, http)
