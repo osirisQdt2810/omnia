@@ -21,6 +21,41 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — Speech diagnostics: word-level transcription, a speech playground, Voice Answer's Pronunciation check
+
+**What:** A new additive STT method, `STTProvider.transcribe_detailed` (ADR-016: a new method,
+not a new keyword), returns the transcript word by word with timing and probability; the local
+faster-whisper server answers `word_timestamps=true` with `words`/`segments`/`duration`/`model`
+(additive keys; the old reply is unchanged), every other provider splits its text. The pure
+`core/pronunciation` package (tokens, a weighted word alignment, confidence bands, the "is it me or
+the model?" judge, worded page rows, the temp-file `TakeFile`) serves two views: a **Test
+playground** on AI settings → Speech recognition (record with Anki's recorder or pick a file,
+words tinted by confidence with markings and tooltips, compare with another local size side by
+side), and Voice Answer's **Pronunciation check** on the answer side (replay the take, the take
+heard word by word, the expected answer aligned against it, re-check with a bigger model, 🔊 hear
+a word or the answer via TTS, and the probe that has TTS read the expected answer to the same
+model). New setting `voice_answer.recheck_model` ("" = the next size up; ADR-010 additive).
+**Why:** A learner answering by voice could not tell whether a word transcribed wrong was his
+pronunciation or the model (`small.en`) being too weak, nor hear his own take or the correct
+pronunciation.
+**Files:** `core/providers/stt/{base,faster_whisper,openai_compatible}.py`,
+`core/runtime/speech/server/speech_server.py`, `core/pronunciation/**`,
+`gui/web/speech-words.{js,css}` (shared word drawing), `gui/ai_settings/controllers/speech_test.py`,
+`gui/ai_settings/web/02-speech-test.js`, `plugins/voice_answer/services/pronunciation.py`,
+`plugins/voice_answer/ui/pronunciation_view.py`, `gui/voice_answer/web/pronunciation.{js,css}`,
+guides `voice-answer` and `ai-settings` (EN + VI).
+**How to verify:** `pytest tests/core/pronunciation tests/core/providers/stt
+tests/core/runtime/speech tests/gui/ai_settings tests/plugins/voice_answer -q`. By hand: AI settings
+→ Speech recognition → Record → Transcribe → Compare with; answer a card by voice → 🗣 Pronunciation
+check on the back.
+**Notes / rollback:** Diagnostic only: grading still calls `transcribe` with no prompt or hotwords,
+and nothing in the check reaches a result or the ease pipeline (a test pins the grade). The take is
+the learner's voice: it lives in the temp folder only, deleted on the next question, review end,
+disable or profile close. Cloud providers give no word probabilities (words show untinted).
+Rollback: revert the PR; `recheck_model` is then an unknown key older builds ignore.
+
+---
+
 ## 2026-12-05 — Everything opens inside the Omnia window: embedded panes, sample panes, web Memory Stages / Note Maintenance (ADR-053)
 
 **What:** The settings window is responsive and nothing in it opens another window. AI settings, Sync,
