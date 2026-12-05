@@ -1,4 +1,4 @@
-"""Tests for the cross-plugin service registry (``core/services.py``).
+"""Tests for the cross-plugin service registry (``core/services``).
 
 The registry's whole reason to exist is that a DISABLED plugin must become un-callable, so the
 tests here are about the lifecycle (publish → look up → withdraw → gone) rather than about
@@ -11,7 +11,7 @@ import threading
 
 import pytest
 
-from omnia.core import services
+from omnia.core.services import registry as services
 
 
 @pytest.fixture(autouse=True)
