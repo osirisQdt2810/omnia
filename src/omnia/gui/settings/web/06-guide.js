@@ -58,51 +58,12 @@
       )));
     }
 
-    const tabs = el("div", "omnia-guide-tabs");
-    tabs.setAttribute("role", "tablist");
-    view.appendChild(tabs);
-    const buttons = [];
-    const panels = [];
     const stem = "omnia-guide-" + (pane.getAttribute("data-pane") || "").replace(/[^\w-]/g, "_");
-    guide.tabs.forEach(function (tab, index) {
-      const button = el("button", "omnia-guide-tab", tab.title);
-      button.type = "button";
-      button.id = stem + "-tab-" + index;
-      button.setAttribute("role", "tab");
-      button.setAttribute("aria-controls", stem + "-panel-" + index);
-      tabs.appendChild(button);
-      buttons.push(button);
-      const panel = el("div", "omnia-guide-panel");
-      panel.id = stem + "-panel-" + index;
-      panel.setAttribute("role", "tabpanel");
-      panel.setAttribute("aria-labelledby", button.id);
-      // Python drew it from the guide's Markdown, every word escaped (gui/guides/markdown.py).
-      panel.innerHTML = tab.html;
-      view.appendChild(panel);
-      panels.push(panel);
-      button.addEventListener("click", function () { pick(index); });
-      button.addEventListener("keydown", function (ev) {
-        const step = {ArrowRight: 1, ArrowLeft: -1}[ev.key];
-        if (step === undefined) {
-          return;
-        }
-        ev.preventDefault();
-        const next = (index + step + buttons.length) % buttons.length;
-        pick(next);
-        buttons[next].focus();
-      });
+    // The tabs are the shared renderer's (gui/guides/web/guide_tabs.js), as in the Assistant.
+    OmniaGuideTabs.draw(view, guide, {
+      stem: stem,
+      onPick: function () { main.scrollTop = 0; },
     });
-
-    /** @param {number} chosen The tab to put on screen. */
-    function pick(chosen) {
-      buttons.forEach(function (button, index) {
-        button.setAttribute("aria-selected", String(index === chosen));
-        button.tabIndex = index === chosen ? 0 : -1;
-      });
-      panels.forEach(function (panel, index) { panel.hidden = index !== chosen; });
-      main.scrollTop = 0;
-    }
-    pick(0);
 
     pane.setAttribute("data-mode", "guide");
     // Pressed only for its own guide: after a feature's Details, the header's Guide opens the

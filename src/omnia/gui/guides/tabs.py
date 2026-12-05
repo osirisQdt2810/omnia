@@ -23,6 +23,7 @@ from typing import Any, Optional
 from omnia.core.guides import IMAGE_TYPES, GuideCatalog, GuideDocument, GuideSections
 from omnia.core.i18n import t
 from omnia.core.logging import get_logger
+from omnia.gui.assets import read_asset
 from omnia.gui.guides.markdown import GuideMarkdown
 
 logger = get_logger()
@@ -39,6 +40,15 @@ class GuideTabs:
     def __init__(self, catalog: GuideCatalog, document: GuideDocument) -> None:
         self._catalog = catalog
         self._document = document
+
+    @staticmethod
+    def script() -> str:
+        """The page script that lays a payload out as tabs (``web/guide_tabs.js``).
+
+        ``OmniaGuideTabs.draw(container, payload, options)``: shared by the settings page's
+        guide reader and the Assistant's source reader, so a guide reads the same in both.
+        """
+        return read_asset(__file__, "web", "guide_tabs.js")
 
     def payload(self, language: str) -> dict[str, Any]:
         """The page in ``language`` (in English when it has no such version), as tabs.

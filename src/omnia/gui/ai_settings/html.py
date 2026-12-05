@@ -27,6 +27,7 @@ from omnia.gui.assets import (
     read_assets,
     script_safe,
     with_i18n,
+    with_sender,
     with_tokens,
 )
 from omnia.gui.settings.page.entries import AI_SETTINGS
@@ -114,7 +115,7 @@ def build_ai_settings_html(
         tab_json=json.dumps(tab if tab in TABS else TABS[0]),
         account_json=script_safe(json.dumps(account)) if account else "null",
         presets_json=script_safe(json.dumps(presets)) if presets else "null",
-        js=with_i18n(read_assets(__file__, "web", names=_PAGE_JS_PARTS)),
+        js=with_i18n(with_sender(read_assets(__file__, "web", names=_PAGE_JS_PARTS))),
     )
 
 

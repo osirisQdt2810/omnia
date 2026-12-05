@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from omnia.gui.assets import read_assets, with_i18n
+from omnia.gui.assets import read_assets, with_i18n, with_sender
 from omnia.gui.settings import html as settings_html
 
 #: Two features (a: off, b: on) in the sidebar, the overview and their panes; Sync; search.
@@ -107,7 +107,11 @@ function ops() { return calls.map(function (c) { return c.op; }); }
 
 def _script() -> str:
     return with_i18n(
-        read_assets(settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS)
+        with_sender(
+            read_assets(
+                settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS
+            )
+        )
     )
 
 
