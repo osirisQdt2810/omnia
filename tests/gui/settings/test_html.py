@@ -493,7 +493,7 @@ class TestTheDialogAnswersThePage:
     def test_the_js_renders_every_control_the_payload_can_ask_for(self):
         # Python decides which control a field gets; a name it can produce and this page cannot
         # draw is a settings row that silently is not there.
-        from omnia.gui.settings.config_panel import CONTROLS
+        from omnia.gui.settings.form.config_panel import CONTROLS
 
         js = _page_js(build_settings_html(_groups(), dark=False))
         for control in CONTROLS:
@@ -808,7 +808,7 @@ class TestBandsPayload:
     """Python decides whether a declared track can be drawn, and what it carries."""
 
     def _payloads(self, fields, values=None):
-        from omnia.gui.settings.config_panel import _field_payloads
+        from omnia.gui.settings.form.config_panel import _field_payloads
 
         return _field_payloads(fields, values or {})
 
@@ -919,7 +919,7 @@ _LIVE = {"again_threshold": 0.4, "threshold": 0.9, "high_threshold": 1.0}
 
 def _typed_accuracy_rows(values):
     from omnia.core.config.schema import schema_from_model
-    from omnia.gui.settings.config_panel import _field_payloads
+    from omnia.gui.settings.form.config_panel import _field_payloads
     from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
     return _field_payloads(schema_from_model(TypedAccuracySettings), values)

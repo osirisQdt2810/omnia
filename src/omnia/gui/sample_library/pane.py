@@ -28,7 +28,7 @@ from omnia.core.logging import get_logger
 from omnia.gui.guides.tabs import GuideTabs
 from omnia.gui.sample_library.feature_settings import FeatureSettings
 from omnia.gui.sample_library.features_pane import FeaturesPane
-from omnia.gui.settings.config_panel import ShortcutDescriber
+from omnia.gui.settings.form.config_panel import ShortcutDescriber
 from omnia.gui.settings.page.entries import (
     SAMPLE_PANE_PREFIX,
     SampleAction,

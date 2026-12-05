@@ -6,7 +6,7 @@ option a dropdown of THAT note type's real fields. This module decides both halv
 
 * what the page draws (:meth:`NoteMaintenanceForm.payload`, :meth:`NoteMaintenanceForm.note_type`):
   each option's control is decided by the settings page's own rules
-  (:func:`~omnia.gui.settings.config_panel.field_payload`), and a ``{source: target}`` field map
+  (:func:`~omnia.gui.settings.form.config_panel.field_payload`), and a ``{source: target}`` field map
   is two columns of field pickers;
 * what Save writes (:meth:`NoteMaintenanceForm.save`).
 
@@ -34,8 +34,8 @@ from typing import Any, Optional, Protocol
 
 from omnia.core.i18n import Text, t, tr
 from omnia.core.logging import get_logger
-from omnia.gui.settings.config_panel import field_payload
 from omnia.gui.settings.controls.field_choices import FieldChoices
+from omnia.gui.settings.form.config_panel import field_payload
 from omnia.plugins.editing.note_maintenance.domain.note_types import NoteTypeScope
 from omnia.plugins.editing.note_maintenance.domain.runner import in_run_order
 from omnia.plugins.editing.note_maintenance.domain.settings_merge import (

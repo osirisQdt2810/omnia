@@ -14,7 +14,7 @@ import pytest
 
 from omnia.gui.assets import with_i18n
 from omnia.gui.settings import html as settings_html
-from omnia.gui.settings.config_panel import panel_payload
+from omnia.gui.settings.form.config_panel import panel_payload
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin

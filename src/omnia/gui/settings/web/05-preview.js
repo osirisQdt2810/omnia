@@ -2,7 +2,7 @@
    * Settings form — a feature's live preview: the picture above its settings of what they do,
    * drawn the way the feature looks in Anki, and redrawn as they change (UI_DESIGN §1). Shared
    * like 03-controls. Each feature's own script (gui/<feature>/web/preview.js, listed in
-   * gui/settings/previews.py) registers its preview here; a page that draws a feature's form
+   * gui/settings/form/previews.py) registers its preview here; a page that draws a feature's form
    * attaches the preview just above it.
    *
    * A preview reads only the values handed to it. One whose picture depends on a rule of its

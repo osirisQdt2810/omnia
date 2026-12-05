@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnia.gui.settings.config_panel import panel_payload
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
+from omnia.gui.settings.form.config_panel import panel_payload
 from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin
 from omnia.plugins.intelligence.phrase_check.config import PhraseCheckSettings
 

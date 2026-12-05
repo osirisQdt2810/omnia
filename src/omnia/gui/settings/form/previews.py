@@ -32,7 +32,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 logger = get_logger()
 
 #: ``omnia/gui``: each feature's GUI package is a folder in it.
-_GUI = Path(__file__).resolve().parents[1]
+_GUI = Path(__file__).resolve().parents[2]
 
 
 class Previews:

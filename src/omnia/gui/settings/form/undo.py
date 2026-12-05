@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any
 
-from omnia.gui.settings.config_panel import stored_values
+from omnia.gui.settings.form.config_panel import stored_values
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.config import ConfigRepository

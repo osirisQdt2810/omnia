@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import types
 
-from omnia.gui.settings.undo import SettingsUndo
+from omnia.gui.settings.form.undo import SettingsUndo
 
 
 class _Repo:

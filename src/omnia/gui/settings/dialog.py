@@ -36,7 +36,6 @@ from omnia.gui.settings.categories import (
     feature_style,
 )
 from omnia.gui.settings.category_settings import CategorySettings
-from omnia.gui.settings.config_panel import panel_payload, stored_values
 from omnia.gui.settings.controls.collection_choices import CollectionChoices
 from omnia.gui.settings.controls.feature_models import FeatureModels
 from omnia.gui.settings.controls.model_choices import ModelChoices
@@ -45,6 +44,9 @@ from omnia.gui.settings.controls.shortcut_capture import (
     ShortcutCaptureDialog,
     describe_shortcut,
 )
+from omnia.gui.settings.form.config_panel import panel_payload, stored_values
+from omnia.gui.settings.form.previews import Previews
+from omnia.gui.settings.form.undo import SettingsUndo
 from omnia.gui.settings.html import SAVE_BEFORE_CLOSE, build_settings_html
 from omnia.gui.settings.page import (
     ASSISTANT,
@@ -62,8 +64,6 @@ from omnia.gui.settings.page import (
     StatusLines,
     status_text,
 )
-from omnia.gui.settings.previews import Previews
-from omnia.gui.settings.undo import SettingsUndo
 from omnia.gui.web_dialog import WebDialog
 
 if TYPE_CHECKING:
