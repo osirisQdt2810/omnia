@@ -317,7 +317,9 @@ class TestTheSamplesCategorysPanes:
             '<button type="button" class="omnia-btn omnia-frow-action" '
             'data-sample-id="vocab" data-op="install">Install</button>'
         ) in vocab
-        assert "omnia-frow-action" not in pane[pane.index('data-sample="quiz"') :]
+        quiz = pane[pane.index('data-sample="quiz"') :]
+        # Drawn hidden, so a later status can show it.
+        assert 'data-sample-id="quiz" data-op="" hidden></button>' in quiz
 
     def test_the_features_pane_is_a_tab_per_sample_feature(self):
         pane = _pane(self._html(shown="samples:features"), "samples:features")

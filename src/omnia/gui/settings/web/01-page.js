@@ -92,8 +92,10 @@
    * sample, Features), and show the sample nested under Samples.
    */
   function markCurrent() {
+    // None while search results are on screen, as no item is marked then: search narrows the
+    // sidebar to what it finds, and the sample open is not one of those unless Samples is.
     document.querySelectorAll(".omnia-nav-child").forEach(function (item) {
-      item.hidden = item.getAttribute("data-pane") !== openedSample;
+      item.hidden = !results.hidden || item.getAttribute("data-pane") !== openedSample;
     });
     allOf([".omnia-nav", ".omnia-side-settings", ".omnia-brand-action",
       ".omnia-side-features"]).forEach(function (item) {
