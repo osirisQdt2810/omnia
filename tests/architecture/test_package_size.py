@@ -7,9 +7,9 @@ follow it down (or go, once the package is within the limit). The restructure em
 package is over the limit, and none may be.
 
 A wide package — :data:`WIDE_PACKAGE` own modules or more — names every one of them in its
-``__init__`` docstring, as an inline literal between double backticks. That is the cohesion
-review made mechanical: a module cannot join a crowded package without a line saying what it
-is for, read beside its siblings'.
+``__init__`` docstring as an inline literal: alone, with ``.py``, or with the name it holds
+(``sidebar.Sidebar``). That is the cohesion review made mechanical: a module cannot join a
+crowded package without a line saying what it is for, read beside its siblings'.
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ class TestWidePackagesListTheirModules:
             missing = [
                 stem
                 for stem in sorted(m.name.rpartition(".")[2] for m in own)
-                if not re.search(rf"``{stem}(\.py)?``", doc)
+                if not re.search(rf"``{stem}(\.py|\.\w+)?``", doc)
             ]
             if missing:
                 unnamed[package.name] = missing
