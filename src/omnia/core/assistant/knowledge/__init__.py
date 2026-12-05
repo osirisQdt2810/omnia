@@ -1,0 +1,39 @@
+"""What the Assistant knows: the guides as passages, the facts sheet, and the Anki manual's links.
+
+* :mod:`.passage` — :class:`Passage` and :class:`SourceRef`, a piece of a guide and where it is;
+* :mod:`.guide_source` — :class:`GuideSource`, the bundled guides, one passage per section;
+* :mod:`.sample_source` — :class:`SampleGuideSource`, the samples' study guides, through the
+  Sample Library's ``"sample_library.guides"`` capability (ADR-019);
+* :mod:`.fact_sheet` — :class:`FactSheet`, the registry's facts and the live setup;
+* :mod:`.manual_links` — :class:`AnkiManualLinks`, pages of Anki's manual as links only.
+
+The index built over the passages is ``core/assistant/knowledge_base.py``, beside this package:
+it needs retrieval, which needs the passages defined here.
+
+Pure: no ``aqt``/``anki``.
+"""
+
+from __future__ import annotations
+
+from omnia.core.assistant.knowledge.fact_sheet import FactSheet, LiveFacts
+from omnia.core.assistant.knowledge.guide_source import GuideSource
+from omnia.core.assistant.knowledge.manual_links import (
+    MANUAL_ROOT,
+    AnkiManualLinks,
+    ManualLink,
+)
+from omnia.core.assistant.knowledge.passage import Passage, SourceKind, SourceRef
+from omnia.core.assistant.knowledge.sample_source import SampleGuideSource
+
+__all__ = [
+    "MANUAL_ROOT",
+    "AnkiManualLinks",
+    "FactSheet",
+    "GuideSource",
+    "LiveFacts",
+    "ManualLink",
+    "Passage",
+    "SampleGuideSource",
+    "SourceKind",
+    "SourceRef",
+]

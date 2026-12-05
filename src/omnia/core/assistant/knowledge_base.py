@@ -1,0 +1,146 @@
+"""The Assistant's index of every passage, rebuilt only when a guide changed.
+
+Each time the pane opens, the sources' fingerprints are compared (a guide's path, size and
+modification time; the sample guides' text); only a change rebuilds the index, off the main
+thread. About 600 KB of guides index in well under a second.
+
+Thread-safe: built and searched from worker threads, the built state swapped in one assignment.
+
+Pure: no ``aqt``/``anki``.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Optional, Protocol
+
+from omnia.core.assistant.knowledge.passage import Passage
+from omnia.core.assistant.retrieval.lexical import LexicalRetriever
+from omnia.core.assistant.retrieval.retriever import Hit
+from omnia.core.assistant.retrieval.tokenizer import Tokenizer
+from omnia.core.logging import get_logger
+
+logger = get_logger("assistant")
+
+
+class KnowledgeSource(Protocol):
+    """Where passages come from (:class:`~.knowledge.GuideSource`, the sample guides)."""
+
+    def passages(self) -> list[Passage]:
+        """Every passage it has now."""
+        ...
+
+    def fingerprint(self) -> str:
+        """What changes when its passages do (cheap to compute)."""
+        ...
+
+
+@dataclass(frozen=True)
+class QueryStats:
+    """How much of a question the guides know about (for the scope guard).
+
+    Attributes:
+        words: The question's content words (folded, no pairs).
+        coverage: The idf-weighted share of those words that the guides hold, 0..1; a word
+            the guides never use weighs the most a word can (so a question about something
+            else entirely is near 0, whatever its common words).
+        top: The best BM25 score any passage got (0 when none matched).
+    """
+
+    words: tuple[str, ...]
+    coverage: float
+    top: float
+
+
+@dataclass(frozen=True)
+class _Built:
+    fingerprint: str
+    retriever: LexicalRetriever
+    passages: dict[str, Passage]
+    guides: int
+
+
+class KnowledgeBase:
+    """Every source's passages, indexed for search.
+
+    Args:
+        sources: The guides, the sample guides.
+        tokenizer: How a passage and a question become terms.
+    """
+
+    def __init__(
+        self, sources: Sequence[KnowledgeSource], tokenizer: Tokenizer
+    ) -> None:
+        self._sources = list(sources)
+        self._tokenizer = tokenizer
+        self._built: Optional[_Built] = None
+        self._lock = threading.Lock()
+
+    @property
+    def tokenizer(self) -> Tokenizer:
+        """How text becomes terms here (the guard and the audit use the same)."""
+        return self._tokenizer
+
+    def ensure_built(self) -> bool:
+        """Build the index, or rebuild it if a source changed. Off the main thread.
+
+        Returns:
+            True when it was (re)built, False when the index was already current.
+        """
+        with self._lock:
+            fingerprint = "|".join(source.fingerprint() for source in self._sources)
+            if self._built is not None and self._built.fingerprint == fingerprint:
+                return False
+            passages = [p for source in self._sources for p in source.passages()]
+            self._built = _Built(
+                fingerprint=fingerprint,
+                retriever=LexicalRetriever(passages, self._tokenizer),
+                passages={passage.id: passage for passage in passages},
+                guides=len({p.ref.path for p in passages}),
+            )
+            logger.info(
+                "assistant: indexed %d passages from %d pages",
+                len(passages),
+                self._built.guides,
+            )
+            return True
+
+    @property
+    def empty(self) -> bool:
+        """Whether no guide was found (the pane then says so)."""
+        return self._state().guides == 0
+
+    def search(self, query: str, *, k: int) -> list[Hit]:
+        """At most ``k`` passages for ``query``, best first, one per section."""
+        return self._state().retriever.search(query, k=k)
+
+    def stats(self, query: str) -> QueryStats:
+        """How much of ``query`` the guides know about (see :class:`QueryStats`)."""
+        state = self._state()
+        index = state.retriever.index
+        words = tuple(self._tokenizer.words(query))
+        unique = list(dict.fromkeys(words))
+        known = sum(index.idf(word) for word in unique if index.has(word))
+        total = sum(
+            index.idf(word) if index.has(word) else index.max_idf for word in unique
+        )
+        scores = index.scores(self._tokenizer.terms(query))
+        return QueryStats(
+            words=words,
+            coverage=(known / total) if total else 0.0,
+            top=scores[0][1] if scores else 0.0,
+        )
+
+    def passage(self, passage_id: str) -> Optional[Passage]:
+        """The passage with ``passage_id``, or None."""
+        return self._state().passages.get(passage_id)
+
+    def _state(self) -> _Built:
+        built = self._built
+        if built is None:
+            self.ensure_built()
+            built = self._built
+        assert built is not None
+        return built
