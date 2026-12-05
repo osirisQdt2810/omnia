@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.plugins.reviewing.word_mastery.domain.memory import MasteryStage, WordMastery
-from omnia.plugins.reviewing.word_mastery.domain.relations import (
+from omnia.plugins.reviewing.word_mastery.domain.relations.relation_gate import (
     RelationAction,
     RelationGate,
 )

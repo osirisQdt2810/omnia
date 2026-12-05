@@ -1,7 +1,7 @@
 """What each of a note type's card templates is for: core, truth or relation.
 
 Pure: no ``aqt``/``anki`` imports. The relation templates are the ones
-:class:`~omnia.plugins.reviewing.word_mastery.domain.relations.RelationGate` locks until the word is secure.
+:class:`~omnia.plugins.reviewing.word_mastery.domain.relations.relation_gate.RelationGate` locks until the word is secure.
 """
 
 from __future__ import annotations

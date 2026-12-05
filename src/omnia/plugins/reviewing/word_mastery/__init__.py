@@ -72,9 +72,14 @@ from omnia.plugins.reviewing.word_mastery.domain.memory import (
     MasteryReport,
     WordMastery,
 )
-from omnia.plugins.reviewing.word_mastery.domain.relations import RelationGate
+from omnia.plugins.reviewing.word_mastery.domain.relations.relation_gate import (
+    RelationGate,
+)
+from omnia.plugins.reviewing.word_mastery.domain.relations.sweep import (
+    SweepPlanner,
+    UnlockBudget,
+)
 from omnia.plugins.reviewing.word_mastery.domain.roles import NoteTypeRoles
-from omnia.plugins.reviewing.word_mastery.domain.sweep import SweepPlanner, UnlockBudget
 from omnia.plugins.reviewing.word_mastery.integration.answer_overlay import (
     CLEAR_JS,
     OVERLAY_CSS,
