@@ -651,7 +651,9 @@ class TestNeverSpeaksTheAnswer:
 
     def test_an_unexpected_bug_still_raises_rather_than_declines(self, monkeypatch):
         # Even a plain programming error must not become "let the next tool speak it".
-        import omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio as module
+        from omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio import (
+            tool as module,
+        )
 
         def _boom(*args, **kwargs):
             raise RuntimeError("unexpected")
