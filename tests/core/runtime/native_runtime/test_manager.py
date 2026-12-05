@@ -20,6 +20,7 @@ import pytest
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime import native_runtime
 from omnia.core.runtime.native_runtime import (
+    BootstrapInterpreter,
     NativeRuntimeManager,
     NativeRuntimeSpec,
     available_native_runtimes,
@@ -113,7 +114,9 @@ class _FakeProcessRunner:
         # is_installed (which checks the python exists) reflects a real install.
         if code == 0 and len(argv) >= 3 and argv[1] == "-m" and argv[2] == "venv":
             venv_python = Path(argv[-1]) / (
-                "Scripts/python.exe" if native_runtime._IS_WINDOWS else "bin/python"
+                "Scripts/python.exe"
+                if native_runtime.manager._IS_WINDOWS
+                else "bin/python"
             )
             venv_python.parent.mkdir(parents=True, exist_ok=True)
             venv_python.write_text("#!python", encoding="utf-8")
@@ -205,7 +208,7 @@ def _mark_installed(manager: NativeRuntimeManager, spec: NativeRuntimeSpec) -> N
     venv_python = manager.venv_python(spec)
     venv_python.parent.mkdir(parents=True, exist_ok=True)
     venv_python.write_text("#!python", encoding="utf-8")
-    (manager.venv_dir(spec) / native_runtime._INSTALL_MARKER).write_text("ok")
+    (manager.venv_dir(spec) / native_runtime.manager._INSTALL_MARKER).write_text("ok")
 
 
 class TestNativeRuntimeSpec:
@@ -297,8 +300,10 @@ class TestHostPython:
     def _no_fs_globs(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # Keep discovery hermetic: no real filesystem globbing. Candidates are driven purely
         # through the fake runner's ``which`` + ``python_version``.
-        monkeypatch.setattr(native_runtime, "_PYTHON_SEARCH_GLOBS", ())
-        monkeypatch.setattr(native_runtime, "_WINDOWS_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(native_runtime.interpreter, "_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(
+            native_runtime.interpreter, "_WINDOWS_PYTHON_SEARCH_GLOBS", ()
+        )
 
     def test_explicit_override_wins(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(which_map={"python3": "/usr/bin/python3"})
@@ -345,7 +350,7 @@ class TestHostPython:
     def test_probes_py_launcher_on_windows(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(native_runtime, "_IS_WINDOWS", True)
+        monkeypatch.setattr(native_runtime.interpreter, "_IS_WINDOWS", True)
         runner = _FakeProcessRunner(
             which_map={"py": r"C:\Windows\py.exe"},
             python_versions={r"C:\Windows\py.exe": (3, 12)},
@@ -419,9 +424,9 @@ class TestHostPython:
     ) -> None:
         # `py` answers with the newest (3.13); the 3.12 is only reachable through the folder
         # the python.org installer uses, which is what a < 3.13 runtime (kokoro) needs.
-        monkeypatch.setattr(native_runtime, "_IS_WINDOWS", True)
+        monkeypatch.setattr(native_runtime.interpreter, "_IS_WINDOWS", True)
         monkeypatch.setattr(
-            native_runtime,
+            native_runtime.interpreter,
             "_WINDOWS_PYTHON_SEARCH_GLOBS",
             (("LOCALAPPDATA", "Programs/Python/Python3*/python.exe"),),
         )
@@ -442,15 +447,15 @@ class TestHostPython:
     def test_windows_globs_skip_an_unset_variable(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(native_runtime, "_IS_WINDOWS", True)
+        monkeypatch.setattr(native_runtime.interpreter, "_IS_WINDOWS", True)
         monkeypatch.setattr(
-            native_runtime,
+            native_runtime.interpreter,
             "_WINDOWS_PYTHON_SEARCH_GLOBS",
             (("OMNIA_TEST_UNSET_DIR", "Python3*/python.exe"),),
         )
         monkeypatch.delenv("OMNIA_TEST_UNSET_DIR", raising=False)
 
-        assert NativeRuntimeManager._glob_python_candidates() == []
+        assert BootstrapInterpreter._glob_python_candidates() == []
 
     def test_returns_none_when_only_too_old_python(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(
@@ -470,7 +475,7 @@ class TestVenvPython:
     def test_posix_layout(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(native_runtime, "_IS_WINDOWS", False)
+        monkeypatch.setattr(native_runtime.manager, "_IS_WINDOWS", False)
         manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
         spec = _server_spec()
         assert manager.venv_python(spec) == tmp_path / "viettts" / "bin" / "python"
@@ -478,7 +483,7 @@ class TestVenvPython:
     def test_windows_layout(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(native_runtime, "_IS_WINDOWS", True)
+        monkeypatch.setattr(native_runtime.manager, "_IS_WINDOWS", True)
         manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
         spec = _server_spec()
         assert (
@@ -490,8 +495,10 @@ class TestEnsureInstalled:
     @pytest.fixture(autouse=True)
     def _no_fs_globs(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # Hermetic: drive host-Python discovery through the fake runner only, no real FS.
-        monkeypatch.setattr(native_runtime, "_PYTHON_SEARCH_GLOBS", ())
-        monkeypatch.setattr(native_runtime, "_WINDOWS_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(native_runtime.interpreter, "_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(
+            native_runtime.interpreter, "_WINDOWS_PYTHON_SEARCH_GLOBS", ()
+        )
 
     def test_idempotent_when_marker_present(self, tmp_path: Path) -> None:
         runner = _FakeProcessRunner(which_map={"python3": "/usr/bin/python3"})
@@ -707,7 +714,7 @@ class TestEnsureRunning:
     def test_raises_on_startup_when_proc_exits(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(native_runtime.time, "sleep", lambda _s: None)
+        monkeypatch.setattr(native_runtime.servers.time, "sleep", lambda _s: None)
         proc = _FakeProc(poll_results=[1])  # exits during startup
         runner = _FakeProcessRunner(listening=[False, False], proc=proc)
         manager = NativeRuntimeManager(tmp_path, runner)
@@ -719,7 +726,7 @@ class TestEnsureRunning:
     def test_raises_on_startup_timeout(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(native_runtime, "_SERVER_STARTUP_TIMEOUT", 0.0)
+        monkeypatch.setattr(native_runtime.servers, "_SERVER_STARTUP_TIMEOUT", 0.0)
         proc = _FakeProc()  # stays running, never listens
         runner = _FakeProcessRunner(listening=[False], proc=proc)
         manager = NativeRuntimeManager(tmp_path, runner)
@@ -919,8 +926,10 @@ class TestInstallLock:
 
     @pytest.fixture(autouse=True)
     def _no_fs_globs(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(native_runtime, "_PYTHON_SEARCH_GLOBS", ())
-        monkeypatch.setattr(native_runtime, "_WINDOWS_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(native_runtime.interpreter, "_PYTHON_SEARCH_GLOBS", ())
+        monkeypatch.setattr(
+            native_runtime.interpreter, "_WINDOWS_PYTHON_SEARCH_GLOBS", ()
+        )
 
     def test_lock_is_per_spec_name(self, tmp_path: Path) -> None:
         manager = NativeRuntimeManager(tmp_path, _FakeProcessRunner())
@@ -972,7 +981,7 @@ class TestDefaultManagerIsOneObject:
     ) -> None:
         import threading
 
-        monkeypatch.setattr(native_runtime, "_default_manager", None)
+        monkeypatch.setattr(native_runtime.manager, "_default_manager", None)
         built: list[NativeRuntimeManager] = []
         gate = threading.Barrier(4)
         real_init = NativeRuntimeManager.__init__
@@ -1019,13 +1028,13 @@ class TestNoWindowFlag:
     )
     def test_no_window_is_noop_off_windows(self) -> None:
         # macOS/Linux subprocess has no CREATE_NO_WINDOW, so the guard defaults it to 0 (no-op).
-        assert native_runtime._NO_WINDOW == 0
+        assert native_runtime.process._NO_WINDOW == 0
 
     @pytest.mark.skipif(
         sys.platform != "win32", reason="CREATE_NO_WINDOW is Windows-only"
     )
     def test_no_window_is_create_no_window_on_windows(self) -> None:
-        assert native_runtime._NO_WINDOW == 0x08000000
+        assert native_runtime.process._NO_WINDOW == 0x08000000
 
     def test_run_passes_creationflags(self, monkeypatch) -> None:
         captured: dict = {}
@@ -1038,9 +1047,9 @@ class TestNoWindowFlag:
             captured.update(kwargs)
             return _Completed()
 
-        monkeypatch.setattr(native_runtime.subprocess, "run", fake_run)
+        monkeypatch.setattr(native_runtime.process.subprocess, "run", fake_run)
         native_runtime.SubprocessRunner().run(["echo", "hi"])
-        assert captured["creationflags"] == native_runtime._NO_WINDOW
+        assert captured["creationflags"] == native_runtime.process._NO_WINDOW
 
     def test_run_capture_passes_creationflags(self, monkeypatch) -> None:
         captured: dict = {}
@@ -1053,9 +1062,9 @@ class TestNoWindowFlag:
             captured.update(kwargs)
             return _Completed()
 
-        monkeypatch.setattr(native_runtime.subprocess, "run", fake_run)
+        monkeypatch.setattr(native_runtime.process.subprocess, "run", fake_run)
         native_runtime.SubprocessRunner().run_capture(["echo", "hi"])
-        assert captured["creationflags"] == native_runtime._NO_WINDOW
+        assert captured["creationflags"] == native_runtime.process._NO_WINDOW
 
     @pytest.mark.parametrize("method", ["run", "run_capture", "popen"])
     def test_children_do_not_inherit_python_steering_env(
@@ -1071,8 +1080,8 @@ class TestNoWindowFlag:
             captured.update(kwargs)
             return _Completed()
 
-        monkeypatch.setattr(native_runtime.subprocess, "run", fake)
-        monkeypatch.setattr(native_runtime.subprocess, "Popen", fake)
+        monkeypatch.setattr(native_runtime.process.subprocess, "run", fake)
+        monkeypatch.setattr(native_runtime.process.subprocess, "Popen", fake)
         monkeypatch.setenv("PYTHONPATH", "/anki/vendor")
         monkeypatch.setenv("PYTHONHOME", "/anki/python")
         monkeypatch.setenv("OMNIA_KEEP_ME", "1")
@@ -1090,10 +1099,10 @@ class TestNoWindowFlag:
             captured.update(kwargs)
             return object()
 
-        monkeypatch.setattr(native_runtime.subprocess, "Popen", fake_popen)
+        monkeypatch.setattr(native_runtime.process.subprocess, "Popen", fake_popen)
         native_runtime.SubprocessRunner().popen(["server"])
         # Closed by the OS when Anki dies: a server watching it exits instead of lingering.
-        assert captured["stdin"] == native_runtime.subprocess.PIPE
+        assert captured["stdin"] == native_runtime.process.subprocess.PIPE
 
     def test_popen_passes_creationflags(self, monkeypatch) -> None:
         captured: dict = {}
@@ -1102,16 +1111,16 @@ class TestNoWindowFlag:
             captured.update(kwargs)
             return object()
 
-        monkeypatch.setattr(native_runtime.subprocess, "Popen", fake_popen)
+        monkeypatch.setattr(native_runtime.process.subprocess, "Popen", fake_popen)
         native_runtime.SubprocessRunner().popen(["server"])
-        assert captured["creationflags"] == native_runtime._NO_WINDOW
+        assert captured["creationflags"] == native_runtime.process._NO_WINDOW
 
 
 class TestRegistry:
     @pytest.fixture(autouse=True)
     def _isolate_registry(self, monkeypatch: pytest.MonkeyPatch):
         # Each test gets a fresh registry so order / the real provider registrations don't leak.
-        monkeypatch.setattr(native_runtime, "NATIVE_RUNTIMES", {})
+        monkeypatch.setattr(native_runtime.spec, "NATIVE_RUNTIMES", {})
 
     def test_register_and_lookup(self) -> None:
         spec = _server_spec()

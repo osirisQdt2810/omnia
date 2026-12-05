@@ -23,7 +23,7 @@ from omnia.core.runtime.native_runtime import (
     NativeRuntimeSpec,
     SubprocessRunner,
 )
-from tests.core.runtime.test_native_runtime import (
+from tests.core.runtime.native_runtime.test_manager import (
     _FakeProc,
     _FakeProcessRunner,
     _mark_installed,

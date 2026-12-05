@@ -21,7 +21,6 @@ MAX_MODULE_LINES = 600
 
 #: ``{path under src/omnia: ceiling}`` of the modules over the limit. Only ever shrinks.
 LONG_MODULES = {
-    "core/runtime/native_runtime.py": 1406,
     "gui/settings/dialog.py": 1216,
     "plugins/smart_notes/integration/generation/batch.py": 1198,
     "plugins/smart_notes/authoring/author.py": 1002,
