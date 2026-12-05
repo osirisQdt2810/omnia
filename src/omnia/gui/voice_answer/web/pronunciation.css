@@ -1,0 +1,33 @@
+/* Voice Answer's Pronunciation check: its button and panel at the end of the card (inside #qa,
+ * so the next card's render removes them). The words inside are web/speech-words.css's. */
+#omnia-pron { margin: 0.8em auto 0; max-width: 42em; text-align: left; font-size: 0.85em; }
+#omnia-pron-open,
+#omnia-pron .omnia-pron-btn {
+  padding: 4px 10px;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  border-radius: 14px;
+  background: rgba(127, 127, 127, 0.12);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#omnia-pron .omnia-pron-btn[disabled] { opacity: 0.5; cursor: default; }
+#omnia-pron-panel {
+  margin-top: 0.6em;
+  padding: 0.8em 1em;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 8px;
+}
+#omnia-pron-panel .omnia-pron-head { display: flex; align-items: center; justify-content: space-between; }
+#omnia-pron-panel .omnia-pron-title { font-weight: 600; }
+#omnia-pron-panel .omnia-pron-head .omnia-pron-btn { border: 0; background: transparent; }
+#omnia-pron-panel .omnia-pron-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0.5em 0; }
+#omnia-pron-panel .omnia-pron-label { opacity: 0.7; margin-top: 0.7em; }
+#omnia-pron-panel .omnia-pron-note { opacity: 0.7; font-size: 0.9em; }
+#omnia-pron-panel .omnia-pron-score { font-weight: 600; margin: 0.2em 0; }
+#omnia-pron-panel .omnia-pron-status { margin: 0.4em 0; font-style: italic; }
+#omnia-pron-panel .omnia-pron-error { margin: 0.4em 0; color: #dc2626; }
+#omnia-pron-panel .omnia-pron-pick { display: inline-flex; align-items: center; gap: 6px; }
+#omnia-pron-panel .omnia-pron-verdicts { margin: 0.2em 0 0.4em; padding-left: 1.2em; }
+#omnia-pron-panel .omnia-pron-verdict { margin: 0.2em 0; }
+#omnia-pron-panel .omnia-pron-verdict .omnia-pron-btn { margin-left: 6px; padding: 0 6px; }

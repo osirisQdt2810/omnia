@@ -141,6 +141,8 @@ class VoiceController:
         button: Where the 🎤 button is drawn; by default a card corner, through the bridge.
         voice_input: The voice input seam (``ctx.voice``): a card whose question declared what
             answers it is answered by its own page. None: every card is answered here.
+        on_take: Called with ``(card_id, audio, language)`` for every recording about to be
+            transcribed: the Pronunciation check keeps it for replay and diagnosis.
     """
 
     def __init__(
@@ -154,6 +156,7 @@ class VoiceController:
         on_change: Callable[[], None] = lambda: None,
         button: Optional[RecordButton] = None,
         voice_input: Optional[VoiceInput] = None,
+        on_take: Callable[[int, bytes, str], None] = lambda *_take: None,
     ) -> None:
         self._settings = settings
         self._answers = ModelAnswerResolver(settings)
@@ -177,6 +180,7 @@ class VoiceController:
         self._busy = False
         self._results: dict[int, VoiceResult] = {}
         self._voice_input = voice_input
+        self._on_take = on_take
 
     # --- what other parts of the plugin read ---------------------------------------------
     @property
@@ -331,6 +335,8 @@ class VoiceController:
         if error or not data:
             self._fail(error or t("Nothing was recorded.", "Không ghi âm được gì."))
             return
+        if self._card_id is not None:
+            self._on_take(self._card_id, data, self._language)
         try:
             provider = self._transcriber()
             pending = provider.pending_download()

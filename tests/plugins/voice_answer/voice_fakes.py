@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core.providers.stt import Transcript
+from omnia.core.providers.stt.base import DetailedTranscript
 from omnia.plugins.voice_answer.domain.answer_source import CardView
 
 
@@ -176,6 +177,9 @@ class FakeRecorder:
 
 
 class FakeSTT:
+    name = "faster_whisper"
+    model = "small.en"
+
     def __init__(
         self,
         text: str = "It will pay off.",
@@ -300,3 +304,9 @@ class FakeVoiceInput:
         self.published.append((card_id, text, language))
         expectation = self._expected.get(card_id)
         return expectation.resolve(text, language) if expectation else None
+
+    def transcribe_detailed(self, audio: bytes, *, mime="audio/wav", language=""):
+        """The STTProvider default: the transcript, split into words."""
+        return DetailedTranscript.from_transcript(
+            self.transcribe(audio, mime=mime, language=language), self.model
+        )

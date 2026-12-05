@@ -310,7 +310,8 @@ def _wav_seconds(audio: bytes) -> Optional[float]:
     """The length of a WAV recording, or None when it is not one ``wave`` can read."""
     try:
         with wave.open(io.BytesIO(audio)) as clip:
-            return clip.getnframes() / float(clip.getframerate())
+            frames, rate = int(clip.getnframes()), float(clip.getframerate())
+        return frames / rate
     except (wave.Error, EOFError, ZeroDivisionError):
         return None
 

@@ -18,6 +18,12 @@ watcher), the microphone is opened, and the turn ends after a pause; nothing sai
 empty answer. Auto Flip's question timer is held meanwhile, through the capability it publishes
 (ADR-019).
 
+After a spoken answer, the answer side offers a **Pronunciation check**
+(:mod:`.services.pronunciation`): the take replayed, heard word by word with the model's
+confidence, lined up against the expected answer, re-checked by a bigger model, and the "is it
+me or the model?" probe. Diagnostic only: it never touches a grade, and the grading
+transcription is never biased with the expected answer.
+
 Grading stays the learner's unless they switch on "grade speaking cards from coverage": then
 the key-phrase score is a MEASURED ease in the shared pipeline (ADR-023), with a describer so
 Grading Status can say why (ADR-028). An empty answer is graded Again there. It does not route through Word Mastery's template-score
@@ -57,6 +63,7 @@ from omnia.core.reviewer.corner import CORNERS
 from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.web_injector import WebAsset
+from omnia.core.runtime.speech.sidecar import SpeechSidecar
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.voice_answer.domain.answer_source import AUTO, ModelAnswerResolver
 from omnia.plugins.voice_answer.domain.check.checker import AnswerChecker
@@ -65,7 +72,12 @@ from omnia.plugins.voice_answer.domain.shortcut import ReviewerShortcut
 from omnia.plugins.voice_answer.integration.audio_gate import QuestionAudioGate
 from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
 from omnia.plugins.voice_answer.services.hands_free import HandsFreeController
+from omnia.plugins.voice_answer.services.pronunciation import PronunciationCheck
 from omnia.plugins.voice_answer.services.turn_listener import TurnListener
+from omnia.plugins.voice_answer.ui.pronunciation_view import CSS as PRONUNCIATION_CSS
+from omnia.plugins.voice_answer.ui.pronunciation_view import (
+    PronunciationView,
+)
 from omnia.plugins.voice_answer.ui.record_button import (
     BarRecordButton,
     CardRecordButton,
@@ -197,6 +209,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._controller: Optional[HandsFreeController] = None
+        self._check: Optional[PronunciationCheck] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
         self._grader = CoverageGrader()
@@ -259,6 +272,15 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._warned_shortcut = False
         grading = settings.grade_from_coverage
         self._gate = QuestionAudioGate()
+        self._check = PronunciationCheck(
+            settings,
+            bridge=self._bridge,
+            providers=lambda: ctx.providers,
+            expected=self._expected_answer,
+            play_file=anki_compat.replay_audio_file,
+            play_audio=anki_compat.play_audio,
+            cached=SpeechSidecar().is_cached,
+        )
         self._controller = HandsFreeController(
             settings,
             bridge=self._bridge,
@@ -276,20 +298,26 @@ class VoiceAnswerPlugin(FeaturePlugin):
             listener=TurnListener(LiveMicInput(), post=self._bridge.run_on_main),
             gate=self._gate,
             voice_input=ctx.voice,
+            on_take=self._check.keep,
         )
         hands_free = ModelAnswerResolver(settings).hands_free_anywhere()
         # The card's own template audio is watched only where a card can listen hands-free.
         question_js = MediaWatch.script(self.id) if hands_free else ""
-        ctx.web.add_asset(self.id, WebAsset(css=CSS, question_js=question_js))
+        ctx.web.add_asset(
+            self.id,
+            WebAsset(css=CSS + PRONUNCIATION_CSS, question_js=question_js),
+        )
         ctx.web.add_dynamic(
             self.id,
             on_question=self._controller.question_js,
-            on_answer=self._controller.answer_js,
+            on_answer=self._answer_js,
         )
         ctx.web.add_handler(self.id, "toggle", self._on_toggle)
         ctx.web.add_handler(self.id, "no_box", self._on_no_box)
         ctx.web.add_handler(self.id, "cancel", self._on_cancel)
         ctx.web.add_handler(self.id, "interact", self._on_interact)
+        for op, handler in self._check_ops().items():
+            ctx.web.add_handler(self.id, op, handler)
         if grading:
             ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
             ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
@@ -339,12 +367,18 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if self._controller is not None:
             self._controller.on_review_end()
         self._controller = None
+        if self._check is not None:
+            # The take is the learner's voice: it goes with the feature (and the profile).
+            self._check.forget()
+        self._check = None
         # The button lives on <body>, outside the card's HTML, so the next render would not
         # take it away; a feature switched off mid-review must leave nothing on screen.
-        anki_compat.reviewer_eval(VoiceView.remove_js())
+        anki_compat.reviewer_eval(VoiceView.remove_js() + PronunciationView.remove_js())
 
     # --- reviewer hooks ---------------------------------------------------------------
     def _on_question(self, card: Any) -> None:
+        if self._check is not None:
+            self._check.forget()
         if self._controller is not None:
             self._controller.on_question(card)
 
@@ -353,8 +387,25 @@ class VoiceAnswerPlugin(FeaturePlugin):
             self._controller.on_answer_shown()
 
     def _on_review_end(self) -> None:
+        if self._check is not None:
+            self._check.forget()
         if self._controller is not None:
             self._controller.on_review_end()
+
+    def _answer_js(self, card: Any) -> str:
+        """The answer side: the result panel, then the Pronunciation check's button."""
+        if self._controller is None:
+            return ""
+        check = self._check.answer_js(card) if self._check is not None else ""
+        return self._controller.answer_js(card) + check
+
+    def _expected_answer(self, card: Any) -> str:
+        """What the check lines a take up against: the typing box's field, or the answer."""
+        if card is None or self._controller is None:
+            return ""
+        if self._bridge.has_typing_box(card):
+            return self._bridge.typed_answer(card)
+        return self._controller.model_answer(card).text
 
     def _on_shortcuts(self, state: str, shortcuts: list[Any]) -> None:
         """Add the record key to the reviewer's keys, unless something already holds it."""
@@ -427,6 +478,32 @@ class VoiceAnswerPlugin(FeaturePlugin):
             return {"ok": False}
         self._controller.take_over()
         return {"ok": True}
+
+    # --- pycmd: the Pronunciation check (diagnostic only; never a grade) --------------
+    def _check_ops(self) -> dict[str, Callable[[dict[str, Any], Any], dict[str, Any]]]:
+        """The panel's ops, each acting only from the reviewer on screen."""
+
+        def guarded(act: Callable[[PronunciationCheck, dict[str, Any]], None]) -> Any:
+            def handler(data: dict[str, Any], context: Any) -> dict[str, Any]:
+                if self._check is None or not self._from_reviewer(context):
+                    return {"ok": False}
+                act(self._check, data if isinstance(data, dict) else {})
+                return {"ok": True}
+
+            return handler
+
+        return {
+            "pron_open": guarded(lambda check, _data: check.open()),
+            "pron_close": guarded(lambda check, _data: check.close()),
+            "pron_play": guarded(lambda check, _data: check.replay()),
+            "pron_say": guarded(
+                lambda check, data: check.say(str(data.get("text", "")))
+            ),
+            "pron_recheck": guarded(
+                lambda check, data: check.recheck(str(data.get("model", "")))
+            ),
+            "pron_probe": guarded(lambda check, _data: check.probe()),
+        }
 
     @staticmethod
     def _from_reviewer(context: Any) -> bool:
