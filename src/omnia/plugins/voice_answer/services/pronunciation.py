@@ -42,7 +42,12 @@ from omnia.core.pronunciation import (
     TakeFile,
 )
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.stt import LOCAL_STT_MODELS, LOCAL_STT_PROVIDER, STT_REGISTRY
+from omnia.core.providers.stt import (
+    CLOUD_STT_MODELS,
+    LOCAL_STT_MODELS,
+    LOCAL_STT_PROVIDER,
+    STT_REGISTRY,
+)
 from omnia.core.providers.stt.base import DetailedTranscript, audio_mime
 from omnia.core.providers.views import ModelSources
 from omnia.core.runtime.speech.sidecar import local_model_size_mb
@@ -470,6 +475,7 @@ class PronunciationCheck:
             cached=self._cached,
             endpoint_models=self._served_speech,
             kind="stt",
+            remote_models=lambda name: CLOUD_STT_MODELS.get(name, ()),
         )
         selected = check.selected
         if not selected:

@@ -107,6 +107,12 @@ _CRASHED = Text(
     "omnia-infer stopped unexpectedly. Show log says why; Restart starts it again.",
     "omnia-infer đã dừng bất ngờ. Xem log để biết lý do; bấm Khởi động lại để chạy lại.",
 )
+_OLD_STILL_RUNNING = Text(
+    "omnia-llm is still running on this computer (another Anki, or one left after a crash): "
+    "close it, then press Install again.",
+    "omnia-llm vẫn đang chạy trên máy tính này (một Anki khác, hoặc còn sót sau khi bị sập): "
+    "hãy đóng nó, rồi bấm Cài lại.",
+)
 #: How long an uninstall waits for the engine to let its port go before deleting its files.
 _ENGINE_EXIT_SECONDS = 10.0
 _NOT_ANSWERING = Text(
@@ -328,6 +334,11 @@ class OmniaInferRuntime:
         with self._op_lock:
             try:
                 report, token, notice = self._install_or_move()
+                # Inside the boundary: a config that cannot be written (a full disk, a locked
+                # machine.toml) fails the install instead of leaving the row installing.
+                settings = self._settings()
+                settings.remember(port=report.port)
+                settings.set_desired(RUNNING if serve else STOPPED)
             except (InstallCancelledError, DownloadCancelledError):
                 # Partial files go with the venv: the next Install starts clean.
                 self._manager.uninstall(SPEC)
@@ -341,14 +352,10 @@ class OmniaInferRuntime:
                 self._fail("install_failed", step, exc)
                 return self.status()
             self._set_progress(None)
-            settings = self._settings()
-            settings.remember(port=report.port)
             self._pending_token = token
             if not serve:
-                settings.set_desired(STOPPED)
                 self._apply("installed_stopped", reason=notice)
                 return self.status()
-            settings.set_desired(RUNNING)
             self._apply("install_ok", reason=notice)
             self._start_locked()
         return self.status()
@@ -367,6 +374,10 @@ class OmniaInferRuntime:
                 cancelled=self._cancel.is_set,
             )
             return report, token, NO_TEXT
+        if self._listening(choice.port):
+            # omnia-llm still serves from those files (another Anki, or one a crash left):
+            # moving them now would pull them out from under it.
+            raise ProviderError(_OLD_STILL_RUNNING)
         # The key the endpoint already holds: other programs given it keep working.
         token = self._link().token() or self._new_token()
         report, left = migration.run(

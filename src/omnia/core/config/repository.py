@@ -645,6 +645,9 @@ class ConfigRepository:
                 ).format(label=label)
             )
         renamed = custom_provider_name(label)
+        if old_label.casefold() == label.casefold():
+            # One file on a case-insensitive disk: moving its secrets would delete them.
+            return provider
         entry = dict(table.pop(old_label))
         stale: list[str] = []
         for field, value in list(entry.items()):

@@ -11,7 +11,8 @@ the admin scope; the old venv is deleted last.
 
 **Safe at every step.** Until the old venv is deleted nothing is lost: a failure after the data
 moved puts it back and removes the half-built new venv, so the next Install tries the move again
-from the start. The old gateway must not be running (the files would be in use): the facade
+from the start. When something cannot be put back (a file still held), the new venv is kept with
+what it holds but reads as not installed, so the next Install merges the rest into it. The old gateway must not be running (the files would be in use): the facade
 checks the port first and postpones the move while another Anki's old gateway answers.
 
 Pure, apart from the manager and CLI it is handed: no ``aqt``/``anki``.
@@ -123,9 +124,12 @@ class LegacyOmniaLlmMigration:
             feedback(InstallProgress("token"))
             self._installer.replace_token(token)
         except BaseException:
-            for source, target in reversed(moved):
-                _merge_move(source, target)
-            self._manager.uninstall(SPEC)
+            if self._put_back(moved):
+                self._manager.uninstall(SPEC)
+            else:
+                # Something stays in the new home: keep it there (deleting the venv would
+                # delete it), but read as not installed, so the next Install merges again.
+                self._manager.forget_install(SPEC)
             raise
         left = self._remover.remove(self.legacy_dir())
         _logger.info(
@@ -134,6 +138,21 @@ class LegacyOmniaLlmMigration:
             "its venv is removed" if not left else f"{len(left)} path(s) were left",
         )
         return report, left
+
+    @staticmethod
+    def _put_back(moved: list[tuple[Path, Path]]) -> bool:
+        """Move every recorded folder back; False when one could not be (a file still held).
+
+        Never raises: the failure that started the rollback is the one to report.
+        """
+        whole = True
+        for source, target in reversed(moved):
+            try:
+                _merge_move(source, target)
+            except OSError:
+                _logger.exception("omnia_infer: could not put %s back", source.name)
+                whole = False
+        return whole
 
 
 def _merge_move(source: Path, target: Path) -> None:

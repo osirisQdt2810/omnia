@@ -39,6 +39,12 @@ from omnia.core.providers.stt.base import (
 from omnia.core.providers.stt.registry import register_stt
 
 _DEFAULT_MODEL = "whisper-1"
+#: OpenAI's own speech-recognition models, offered for the ``openai`` name only: under
+#: ``openai_compatible`` the class speaks to a server whose models are its operator's, and its
+#: configured model must never be swapped for one of these.
+OPENAI_STT_MODELS = ("whisper-1", "gpt-4o-mini-transcribe", "gpt-4o-transcribe")
+#: The models each cloud speech service offers, by registry name.
+CLOUD_STT_MODELS: dict[str, tuple[str, ...]] = {"openai": OPENAI_STT_MODELS}
 #: The protocol's request for words with their timing (OpenAI's ``verbose_json``).
 _WORD_TIMESTAMPS = {
     "response_format": "verbose_json",
@@ -68,9 +74,6 @@ class OpenAICompatibleSTT(STTProvider):
     """Transcribes through any ``/audio/transcriptions`` compatible API."""
 
     name = "openai_compatible"
-    #: OpenAI's own speech-recognition models, which every OpenAI-compatible service accepts
-    #: by name (``whisper-1``) or offers itself; a picker lists them rather than asking.
-    offered_models = ("whisper-1", "gpt-4o-mini-transcribe", "gpt-4o-transcribe")
 
     def __init__(
         self,

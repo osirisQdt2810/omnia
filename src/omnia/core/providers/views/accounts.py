@@ -192,6 +192,7 @@ def stt_options() -> Row:
         "local_device": "CPU", "offered": {engine: [models]}}``.
     """
     from omnia.core.providers.stt import (
+        CLOUD_STT_MODELS,
         LOCAL_STT_MODELS,
         LOCAL_STT_PROVIDER,
         STT_REGISTRY,
@@ -206,12 +207,9 @@ def stt_options() -> Row:
         "local_device": str(
             getattr(STT_REGISTRY.get(LOCAL_STT_PROVIDER), "runs_on", "")
         ),
-        # The models each other engine offers (a cloud service's), so none is typed.
-        "offered": {
-            name: list(getattr(cls, "offered_models", ()))
-            for name, cls in STT_REGISTRY.items()
-            if name != LOCAL_STT_PROVIDER and getattr(cls, "offered_models", ())
-        },
+        # The models a cloud speech service offers, by its name (``openai``); a server of
+        # the user's own (``openai_compatible``) keeps the model configured for it.
+        "offered": {name: list(models) for name, models in CLOUD_STT_MODELS.items()},
     }
 
 

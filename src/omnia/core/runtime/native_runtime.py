@@ -1060,6 +1060,15 @@ class NativeRuntimeManager:
             self.stop(spec)
             return self._remover.remove(self.venv_dir(spec))
 
+    def forget_install(self, spec: NativeRuntimeSpec) -> None:
+        """Make ``spec`` read as not installed while keeping its files.
+
+        For a caller that must not delete what the venv holds (data a migration could not put
+        back) but needs the next install to run: the marker goes, the venv stays.
+        """
+        with self._install_lock(spec):
+            self._marker_path(spec).unlink(missing_ok=True)
+
     def require_installed(self, spec: NativeRuntimeSpec) -> None:
         """Raise an actionable error if ``spec`` is not installed (opt-in model, ADR-005).
 

@@ -140,6 +140,14 @@ class TestFailures:
         setup.apply("restart")
         assert str(setup.notice) == ""
 
+    def test_a_move_whose_first_start_fails_keeps_its_notice(self):
+        setup = _at("installing")
+
+        setup.apply("install_ok", reason="left: x")
+        setup.apply("start_failed", step="starting", reason="port in use")
+
+        assert setup.state() is S.FAILED and str(setup.notice) == "left: x"
+
     def test_a_move_while_stopped_ends_stopped_with_its_notice(self):
         setup = _at("installing")
 

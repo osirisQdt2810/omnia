@@ -1032,3 +1032,10 @@ class TestRenamingOne:
         llm = repo.llm_settings()
         assert llm.subsection("custom:new").former_labels == ["old", "mid"]
         assert llm.canonical_provider("custom:old") == "custom:new"
+
+    def test_a_case_only_rename_changes_nothing(self, repo):
+        assert repo.rename_custom_provider("llm", "custom:old", "OLD") == "custom:old"
+
+        llm = repo.llm_settings()
+        assert list(llm.custom) == ["old"]
+        assert llm.subsection("custom:old").api_key == "k" * 40

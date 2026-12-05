@@ -97,8 +97,12 @@ class ModelChoices:
 
 def _curated(kind: str) -> Any:
     """The models Omnia knows a shipped remote provider has for ``kind``: the curated text and
-    image models; for speech, the provider's own ``offered_models``; None: the class's.
+    image models, a cloud speech service's models; None: the class's own.
     """
+    if kind == "stt":
+        from omnia.core.providers.stt import CLOUD_STT_MODELS
+
+        return lambda provider: CLOUD_STT_MODELS.get(provider, ())
     if kind not in ("text", "image"):
         return None
     from omnia.core.providers.views.catalog import models_for

@@ -27,12 +27,32 @@ class TestModelSources:
             "live": True,  # the control asks the endpoint itself for its models
             "models": [],
         }
-        # A cloud engine lists the models Omnia knows it has: nothing is typed.
-        assert [m["value"] for m in remote[0]["models"]] == [
+        # Without curated lists, no remote engine claims models of its own.
+        assert remote[0]["models"] == [] and remote[1]["models"] == []
+
+    def test_openai_lists_its_models_and_a_server_of_your_own_keeps_none(self):
+        from omnia.core.providers.stt import CLOUD_STT_MODELS
+
+        remote = ModelSources(
+            STT_REGISTRY, remote_models=lambda name: CLOUD_STT_MODELS.get(name, ())
+        ).payload()["remote"]
+        offered = {
+            entry["id"]: [m["value"] for m in entry["models"]] for entry in remote
+        }
+
+        assert offered["openai"] == [
             "whisper-1",
             "gpt-4o-mini-transcribe",
             "gpt-4o-transcribe",
         ]
+        # openai_compatible is a server whose models are its operator's: never swapped
+        # for OpenAI's catalogue (its configured model stays, shown as saved).
+        assert offered["openai_compatible"] == []
+
+    def test_the_speech_options_offer_openais_models_under_openai_only(self):
+        from omnia.core.providers.views.accounts import stt_options
+
+        assert set(stt_options()["offered"]) == {"openai"}
 
     def test_it_says_its_kind_for_the_endpoint_lists(self):
         assert ModelSources(STT_REGISTRY, kind="stt").payload()["kind"] == "stt"

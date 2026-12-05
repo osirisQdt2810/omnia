@@ -13,6 +13,7 @@ from omnia.core.providers.stt.faster_whisper import (
     LOCAL_STT_MODELS,
     LOCAL_STT_PROVIDER,
 )
+from omnia.core.providers.stt.openai_compatible import CLOUD_STT_MODELS
 from omnia.core.providers.stt.registry import (
     STT_REGISTRY,
     available_keyless_stt_providers,
@@ -22,6 +23,7 @@ from omnia.core.providers.stt.registry import (
 )
 
 __all__ = [
+    "CLOUD_STT_MODELS",
     "LOCAL_STT_MODELS",
     "LOCAL_STT_PROVIDER",
     "STT_REGISTRY",
