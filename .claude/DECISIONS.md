@@ -3994,3 +3994,34 @@ Each page keeps its document, ops and stored values, so behaviour can be checked
 ### Alternatives considered
 - **Merging each page into the settings document**: rejected; every sheet and hook would need renaming or scoping (Smart Notes alone has 12 scripts), and the settings page would bake every page's data up front.
 - **A Qt stacked area beside the page**: rejected; geometry kept in step from JavaScript, focus moving between two views, overlays drawn over a native widget.
+
+---
+
+## ADR-054: Sample features have a central Features pane; a sample's pane lists every feature on its installed note type
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+Each sample was its own sidebar item, so the sidebar grew with the library, and a sample feature (ADR-040) could only be edited from the pane of a sample that declared it; there was no place to put a feature on another installed sample's note type.
+
+### Decision
+- "Samples & study" shows one **Samples** item (`samples:library`). The open sample is nested under it in the sidebar and the language switch carries it (`set-language` `sample`, `build_settings_html(open_sample=)`).
+- A **Features** button on the section heading (not the settings gear) opens `samples:features`: one tab per registered sample feature — shared settings, then its note types with Add/Remove and each note type's own settings.
+- "Feature F on note type N" stays `[F].note_types[N]`; no new key. Both panes edit it through `FeatureSettings` and the existing `save-sample-feature` / `undo-sample-feature` ops.
+- A sample's pane lists the features it declares plus those `FeatureDeclarations.features_on(<its installed note type>)` returns.
+- The Features pane offers only note types the library installed (`SampleLibrary.installed_note_types`).
+
+### Rationale
+One stored association, two views: nothing to migrate or keep in sync, and the sidebar length no longer depends on the number of samples.
+
+### Consequences
+- (+) No stored key added or renamed; older builds read the same entries (ADR-010).
+- (+) A feature added to an installed sample's note type shows in that sample's pane too.
+- (−) A note type the sample itself declares the feature for cannot be taken off the list; Remove resets it to the sample's defaults (untick the switch to stop it).
+- (−) An older build does not list a feature added to a non-declaring sample in that sample's pane (it still runs there).
+- (−) The shared note-type map control now reports session-added removals, so other note-type maps may send a no-op merge.
+
+### Alternatives considered
+- **A new `[sample_library] features` map**: rejected; it would duplicate `note_types` and could disagree with it.
+- **Every collection note type in the Features picker**: rejected; the maintainer asked for installed samples' note types only.
+- **Every sample nested under Samples**: rejected; the sidebar must stay short.
