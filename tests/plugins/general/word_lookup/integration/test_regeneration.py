@@ -25,18 +25,20 @@ import pytest
 
 import omnia.core
 from omnia.core import anki_compat
-from omnia.plugins.general.word_lookup import (
-    REGENERATION_SERVICE,
-    STATE_NO_RULE,
-    STATE_UNAVAILABLE,
-    RegenerationGateway,
-    WordLookupFacility,
-)
+from omnia.plugins.general.word_lookup import WordLookupFacility
 from omnia.plugins.general.word_lookup.config import WEB_CLIPPER, WordLookupSettings
-from omnia.plugins.general.word_lookup.service import (
+from omnia.plugins.general.word_lookup.integration import (
+    REGENERATION_SERVICE,
+    RegenerationGateway,
+)
+from omnia.plugins.general.word_lookup.services import (
     LookupService,
     RegenerationDisabledError,
     RegenerationUnavailableError,
+)
+from omnia.plugins.general.word_lookup.services.payloads import (
+    STATE_NO_RULE,
+    STATE_UNAVAILABLE,
 )
 
 _NOTE_ID = 1234
@@ -468,7 +470,7 @@ class TestAFinishedGenerationIsNeverThrownAway:
     def wedged(self, plugin, monkeypatch):
         """The plugin with a real service whose main thread never answers."""
         monkeypatch.setattr(
-            "omnia.plugins.general.word_lookup.service._MAIN_THREAD_TIMEOUT_SECONDS",
+            "omnia.plugins.general.word_lookup.services.lookup_server._MAIN_THREAD_TIMEOUT_SECONDS",
             0.05,
         )
         plugin._service = LookupService(

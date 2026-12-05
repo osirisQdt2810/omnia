@@ -16,7 +16,7 @@ import urllib.request
 
 import pytest
 
-from omnia.plugins.general.word_lookup.service import LookupService
+from omnia.plugins.general.word_lookup.services import LookupService
 
 
 def _free_port() -> int:
@@ -258,13 +258,13 @@ class TestNothingEscapesIntoAnkisErrorDialog:
     def test_an_unexpected_failure_answers_500_instead_of_escaping(
         self, served, monkeypatch
     ) -> None:
-        """Whatever else `_media_bytes` ever raises must not reach socketserver either."""
+        """Whatever else `media_bytes` ever raises must not reach socketserver either."""
         service, _media = served
 
         def explode(_filename):
             raise RuntimeError("something nobody predicted")
 
-        monkeypatch.setattr(service, "_media_bytes", explode)
+        monkeypatch.setattr(service, "media_bytes", explode)
 
         status, _content_type, _body = _get(service, "/media?file=picture.png")
 
