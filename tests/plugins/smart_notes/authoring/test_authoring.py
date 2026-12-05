@@ -13,21 +13,14 @@ from omnia.core.providers import ProviderError
 from omnia.plugins.smart_notes.authoring import (
     AutoSmartDep,
     AutoSmartField,
+    DependencyKindsPrompt,
     EdgeChange,
+    EdgeChangePrompt,
     EdgeKinding,
+    ImprovePrompt,
+    PopoverPrompt,
     PromptAuthor,
     apply_auto_smart,
-)
-from omnia.plugins.smart_notes.authoring.author import (
-    build_classify_deps_batch_message,
-    build_classify_deps_message,
-    build_edge_change_message,
-    build_improve_in_popover_message,
-    build_improve_prompt_message,
-    build_improve_prompts_message,
-    parse_classified_deps,
-    parse_classified_deps_batch,
-    parse_improved_prompts,
 )
 from omnia.plugins.smart_notes.config import FieldDep
 from omnia.plugins.smart_notes.engine.rules import reconcile_field_deps
@@ -67,7 +60,7 @@ class _RaisingLLM(FakeLLMProvider):
 
 class TestImproveMessages:
     def test_single_message_carries_refs_target_and_rough_text(self):
-        msg = build_improve_prompt_message(
+        msg = ImprovePrompt().message(
             "Vocab", "Word", "Example", "vài câu ví dụ", ["Word", "Definition"]
         )
         assert "{{Word}}" in msg and "{{Definition}}" in msg
@@ -75,11 +68,11 @@ class TestImproveMessages:
         assert "vài câu ví dụ" in msg
 
     def test_single_message_handles_no_other_fields(self):
-        msg = build_improve_prompt_message("V", "Word", "Word", "rough", [])
+        msg = ImprovePrompt().message("V", "Word", "Word", "rough", [])
         assert "no other fields" in msg.lower()
 
     def test_batch_message_lists_each_field(self):
-        msg = build_improve_prompts_message(
+        msg = ImprovePrompt().message_many(
             "Vocab",
             "Word",
             [("Example", "ví dụ", "text"), ("IPA", "phiên âm", "text")],
@@ -90,7 +83,7 @@ class TestImproveMessages:
     def test_batch_message_threads_field_kind(self):
         # The batch path must give the same per-type output guidance as the single-field path:
         # an image field gets the direct-visual-description clause, a tts field the spoken one.
-        msg = build_improve_prompts_message(
+        msg = ImprovePrompt().message_many(
             "Vocab",
             "Word",
             [("Pic", "a picture", "image"), ("Audio", "say it", "tts")],
@@ -102,20 +95,20 @@ class TestImproveMessages:
 
 class TestParseImprovedPrompts:
     def test_parses_clean_json(self):
-        out = parse_improved_prompts('{"Example": "Write {{Word}} examples"}')
+        out = ImprovePrompt().parse_many('{"Example": "Write {{Word}} examples"}')
         assert out == {"Example": "Write {{Word}} examples"}
 
     def test_drops_non_strings_and_blanks(self):
-        out = parse_improved_prompts('{"A": "good", "B": 123, "C": "   "}')
+        out = ImprovePrompt().parse_many('{"A": "good", "B": 123, "C": "   "}')
         assert out == {"A": "good"}
 
     def test_tolerates_fences(self):
-        out = parse_improved_prompts('```json\n{"A": "x"}\n```')
+        out = ImprovePrompt().parse_many('```json\n{"A": "x"}\n```')
         assert out == {"A": "x"}
 
     def test_no_json_raises(self):
         with pytest.raises(ProviderError):
-            parse_improved_prompts("I cannot help with that.")
+            ImprovePrompt().parse_many("I cannot help with that.")
 
 
 # ---------------------------------------------------------------------------
@@ -203,19 +196,19 @@ class TestPromptAuthorWithCannedJson:
 
 
 # ---------------------------------------------------------------------------
-# Two-way sync: parse_classified_deps (pure, tolerant).
+# Two-way sync: DependencyKindsPrompt.parse (pure, tolerant).
 # ---------------------------------------------------------------------------
 
 
 class TestParseClassifiedDeps:
     def test_parses_wrapper_key(self):
-        out = parse_classified_deps(
+        out = DependencyKindsPrompt().parse(
             '{"dependencies": [{"field": "Word", "kind": "hard", "reason": "core"}]}'
         )
         assert out == (EdgeKinding(field="Word", kind="hard", reason="core"),)
 
     def test_parses_bare_array_fallback(self):
-        out = parse_classified_deps('[{"field": "Word", "kind": "soft"}]')
+        out = DependencyKindsPrompt().parse('[{"field": "Word", "kind": "soft"}]')
         assert out == (EdgeKinding(field="Word", kind="soft"),)
 
     def test_wrapper_object_with_inner_array_and_fences(self):
@@ -224,22 +217,24 @@ class TestParseClassifiedDeps:
         raw = (
             'Sure:\n```json\n{"dependencies": [{"field": "Word", "kind": "soft"}]}\n```'
         )
-        assert parse_classified_deps(raw) == (EdgeKinding(field="Word", kind="soft"),)
+        assert DependencyKindsPrompt().parse(raw) == (
+            EdgeKinding(field="Word", kind="soft"),
+        )
 
     def test_malformed_kind_defaults_to_hard(self):
-        out = parse_classified_deps(
+        out = DependencyKindsPrompt().parse(
             '{"dependencies": [{"field": "Word", "kind": "??"}]}'
         )
         assert out == (EdgeKinding(field="Word", kind="hard"),)
 
     def test_missing_field_is_dropped(self):
-        out = parse_classified_deps(
+        out = DependencyKindsPrompt().parse(
             '{"dependencies": [{"kind": "hard"}, {"field": "Word", "kind": "soft"}]}'
         )
         assert out == (EdgeKinding(field="Word", kind="soft"),)
 
     def test_case_insensitive_dedup_keeps_first(self):
-        out = parse_classified_deps(
+        out = DependencyKindsPrompt().parse(
             '{"dependencies": [{"field": "Word", "kind": "hard"}, '
             '{"field": "word", "kind": "soft"}]}'
         )
@@ -247,7 +242,7 @@ class TestParseClassifiedDeps:
 
     def test_no_json_raises(self):
         with pytest.raises(ProviderError):
-            parse_classified_deps("sorry, I can't")
+            DependencyKindsPrompt().parse("sorry, I can't")
 
 
 # ---------------------------------------------------------------------------
@@ -288,7 +283,7 @@ class TestClassifyDependencies:
 
 class TestBuildClassifyDepsBatchMessage:
     def test_lists_each_field_its_prompt_and_refs(self):
-        msg = build_classify_deps_batch_message(
+        msg = DependencyKindsPrompt().message_batch(
             "Chemistry",
             "Compound",
             [
@@ -307,7 +302,7 @@ class TestBuildClassifyDepsBatchMessage:
         assert "JSON object" in msg
 
     def test_is_field_name_agnostic(self):
-        msg = build_classify_deps_batch_message(
+        msg = DependencyKindsPrompt().message_batch(
             "Chemistry", "Compound", [("Reaction", "Use {{Compound}}.", ["Compound"])]
         )
         _assert_no_vocab_leak(msg)
@@ -320,7 +315,7 @@ class TestParseClassifiedDepsBatch:
             '{"field": "Catalyst", "kind": "soft"}], '
             '"Hazard": [{"field": "Compound", "kind": "hard"}]}'
         )
-        out = parse_classified_deps_batch(raw)
+        out = DependencyKindsPrompt().parse_batch(raw)
         assert out == {
             "Reaction": (
                 EdgeKinding(field="Compound", kind="hard"),
@@ -332,12 +327,12 @@ class TestParseClassifiedDepsBatch:
     def test_malformed_entries_are_dropped_per_field(self):
         # A missing-field entry and a bad kind: the first is dropped, the second defaults hard.
         raw = '{"Reaction": [{"kind": "hard"}, {"field": "Compound", "kind": "??"}]}'
-        out = parse_classified_deps_batch(raw)
+        out = DependencyKindsPrompt().parse_batch(raw)
         assert out == {"Reaction": (EdgeKinding(field="Compound", kind="hard"),)}
 
     def test_non_list_value_is_dropped(self):
         raw = '{"Reaction": "oops", "Hazard": [{"field": "Compound", "kind": "soft"}]}'
-        out = parse_classified_deps_batch(raw)
+        out = DependencyKindsPrompt().parse_batch(raw)
         assert out == {"Hazard": (EdgeKinding(field="Compound", kind="soft"),)}
 
     def test_case_insensitive_dedup_within_a_field(self):
@@ -345,12 +340,12 @@ class TestParseClassifiedDepsBatch:
             '{"Reaction": [{"field": "Compound", "kind": "hard"}, '
             '{"field": "compound", "kind": "soft"}]}'
         )
-        out = parse_classified_deps_batch(raw)
+        out = DependencyKindsPrompt().parse_batch(raw)
         assert out == {"Reaction": (EdgeKinding(field="Compound", kind="hard"),)}
 
     def test_no_json_raises(self):
         with pytest.raises(ProviderError):
-            parse_classified_deps_batch("nope")
+            DependencyKindsPrompt().parse_batch("nope")
 
 
 class TestClassifyDependenciesBatch:
@@ -572,7 +567,7 @@ def _assert_no_vocab_leak(message: str) -> None:
 
 class TestMessageBuildersAreGeneric:
     def test_classify_message_for_chemistry_note_type(self):
-        msg = build_classify_deps_message(
+        msg = DependencyKindsPrompt().message(
             "Chemistry",
             "Compound",
             "Reaction",
@@ -584,7 +579,7 @@ class TestMessageBuildersAreGeneric:
         _assert_no_vocab_leak(msg)
 
     def test_edge_change_message_for_chemistry_note_type(self):
-        msg = build_edge_change_message(
+        msg = EdgeChangePrompt().message(
             "Chemistry",
             "Compound",
             "Reaction",
@@ -596,7 +591,7 @@ class TestMessageBuildersAreGeneric:
         _assert_no_vocab_leak(msg)
 
     def test_improve_in_popover_message_for_chemistry_note_type(self):
-        msg = build_improve_in_popover_message(
+        msg = PopoverPrompt().message(
             "Chemistry",
             "Compound",
             "Reaction",
