@@ -21,6 +21,20 @@ Applying a bundle is deliberately a two-step: the planner decides what would hap
 it for the user to look at, and the importer carries out a plan. An import can rewrite prompts,
 drop rules and run tool code the file carried — none of which should first become visible after
 the fact.
+
+Modules:
+
+- ``bundle``: The on-disk format for moving ONE note type's Smart Notes setup between
+  collections.
+- ``exporter``: A note type's Smart Notes setup read out of a collection as a bundle
+  (:class:`BundleExporter`).
+- ``import_planner``: What importing a bundle would do, worked out before anything is written
+  (:class:`ImportPlanner`).
+- ``importer``: A reviewed import plan carried out: tools, note type, then configuration
+  (:class:`BundleImporter`).
+- ``remap``: Rewriting a note type's Smart Notes config onto DIFFERENT field names.
+- ``target``: The collection a bundle is exported from or imported into
+  (:class:`TransferTarget`).
 """
 
 from omnia.plugins.smart_notes.transfer.bundle import (

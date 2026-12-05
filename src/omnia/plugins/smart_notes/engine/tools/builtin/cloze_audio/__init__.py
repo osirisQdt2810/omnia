@@ -64,6 +64,19 @@ Pure logic — no ``aqt``/``anki`` imports.
 - masking: :class:`ClozeMaskPlanner` and the :class:`MaskedSpeech` it plans.
 - audio_builder: :class:`MaskedAudioBuilder`, the clip spliced around a measured gap.
 - codecs: :class:`SpeechCodec` and its WAV and audio-runtime implementations.
+
+Modules:
+
+- ``audio_builder``: The masked clip built: the sentence spoken around a gap measured to the
+  hidden word (:class:`MaskedAudioBuilder`).
+- ``codecs``: How spoken audio is opened and saved for splicing: WAV in-process, anything else
+  via the audio runtime.
+- ``masking``: What to hide in a sentence, and what to speak around it
+  (:class:`ClozeMaskPlanner`).
+- ``params``: What a cloze_audio step is configured with (:class:`ClozeAudioParams`), and its
+  choices.
+- ``tool``: The cloze_audio tool itself (:class:`ClozeAudioTool`): params in, a masked clip out,
+  or a failure.
 """
 
 from omnia.plugins.smart_notes.engine.tools.builtin.cloze_audio.audio_builder import (

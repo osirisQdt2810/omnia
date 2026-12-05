@@ -74,6 +74,18 @@ generated tool that reaches for ``os.path`` or ``urllib.request`` because the mo
 instructions — and it makes the source the user reads match what the tool actually does. It
 stops nobody who is trying: ``__import__("os")`` spelled through ``getattr`` on a module the
 allowlist permits defeats it in one line. Treat it as a lint, never as a security control.
+
+Modules:
+
+- ``guard``: What a user tool's source may import and call, and what it reaches for, read
+  without running it.
+- ``loader``: Loading the user's tool files so each one registers ``user:<slug>`` — one at a
+  time, safely.
+- ``naming``: What a user tool is called: the ``user:`` namespace, slugs, and the error this
+  package raises.
+- ``source``: One user tool as it lives on disk: its slug, its Python, and the prompt that wrote
+  it.
+- ``store``: ``user_files/tools/``: the on-disk home of every user-authored tool.
 """
 
 from __future__ import annotations

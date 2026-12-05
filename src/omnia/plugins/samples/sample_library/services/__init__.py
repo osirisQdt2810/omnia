@@ -7,6 +7,19 @@
   via config;
 * :mod:`.exporter` — the developer aid that refreshes a sample from a real collection;
 * :mod:`.guide_shelf` — :class:`SampleGuideShelf`, the study guides offered to the Assistant.
+
+Modules:
+
+- ``exporter``: Writing an existing note type out as a sample folder — a developer aid, not a UI
+  feature.
+- ``guide_shelf``: The samples' study guides, offered to readers outside the library (ADR-019).
+- ``installer``: Installing a sample's note type and Smart Notes entry into the open collection.
+- ``ledger``: What the library remembers, and what it hands to other features — both through
+  config.
+- ``library``: The sample library as the dialog sees it: one object owning the catalog and every
+  writer.
+- ``tools``: Copying a sample's user tools into ``user_files/tools/`` without clobbering the
+  user's.
 """
 
 from __future__ import annotations

@@ -3,6 +3,15 @@
 The provider/model literals the settings catalog offers live HERE (with the providers), not in
 ``core/providers/views/catalog`` — that module is a thin functions-only aggregator over this
 data. Pure module — no Anki imports; never imports ``omnia.core.providers.views.catalog``.
+
+Modules:
+
+- ``base``: LLM provider interface (adapted from vio-ai's ``LLMProvider``).
+- ``gemini``: Google Gemini (AI Studio) LLM provider.
+- ``gemini_vertex``: Gemini via Vertex AI — the provider vio-ai uses in production.
+- ``openai_compatible``: OpenAI-compatible LLM provider (OpenAI, OpenRouter, or any compatible
+  endpoint).
+- ``registry``: The LLM binding of the generic provider registry.
 """
 
 from __future__ import annotations

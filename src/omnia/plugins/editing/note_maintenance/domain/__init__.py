@@ -6,6 +6,18 @@
 * :mod:`.diff` — the plan rendered as an inline HTML diff;
 * :mod:`.settings_merge` — the settings form's rows, merged onto the stored section so nothing
   this build cannot draw is lost.
+
+Modules:
+
+- ``diff``: Render a :class:`~omnia.plugins.editing.note_maintenance.domain.runner.NoteChange`
+  as an inline HTML diff.
+- ``note_types``: Which maintenance settings a note gets: the per-note-type map, resolved and
+  planned.
+- ``preview``: The reviewable selection over a :class:`ChangePlan` — what the preview shows and
+  keeps.
+- ``runner``: Run maintenance tasks over notes and produce a :class:`ChangePlan` — a PURE,
+  read-only step.
+- ``settings_merge``: What a settings save writes back into ``[note_maintenance]``.
 """
 
 from __future__ import annotations

@@ -26,6 +26,15 @@ typed_accuracy / overdue_guard). On top of the plain delay this feature adds:
 
 The countdown overlay (``countdown.py``) and grading-through-the-ease-pipeline are Omnia
 improvements kept over the reference's bottom-bar recolor / ``onEnterKey`` grade.
+
+Also in this package:
+
+- ``config``: Auto-flip settings model (the plugin's own Pydantic v1 config).
+- ``logic``: Pure auto-flip helpers (no Anki imports — unit-testable).
+- ``media_watch``: Auto Flip's HTML5 media watcher: the shared one
+  (``core/reviewer/media_watch.py``).
+- ``runtime``: What Auto Flip offers other plugins while it runs (:class:`AutoFlipRuntime`,
+  ADR-019).
 """
 
 from __future__ import annotations

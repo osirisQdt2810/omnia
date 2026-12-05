@@ -15,6 +15,16 @@ Pure logic and services (ADR-047); the pane is ``gui/assistant``. Nothing here i
   card contents");
 * :mod:`.reply` — :class:`AssistantReply` and the streamed events;
 * :mod:`.service` — :class:`AssistantService`, one question → one guarded, cited answer.
+
+Modules:
+
+- ``knowledge_base``: The Assistant's index of every passage, rebuilt only when a guide changed.
+- ``model_chooser``: Which model answers the Assistant: the learner's choice, the local runtime,
+  the default, or none.
+- ``reply``: What the Assistant answers, and the events an answer arrives in while it streams.
+- ``service``: One question → one guarded, cited answer, streamed as events (the Assistant's
+  service).
+- ``settings``: The Assistant's own settings: ``[assistant]`` in ``features.toml`` (synced).
 """
 
 from __future__ import annotations
