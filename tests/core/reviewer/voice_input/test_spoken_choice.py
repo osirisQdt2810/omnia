@@ -70,6 +70,34 @@ class TestWhatARecogniserWrites:
     def test_a_sign_off_or_a_filler_alone_names_nothing(self, said):
         assert SpokenChoice("en").pick(said, OPTIONS) is None
 
+    @pytest.mark.parametrize(
+        "said",
+        ["Thank you so much", "Thanks you very much", "thank you very much indeed"],
+    )
+    def test_an_option_that_says_thank_you_is_still_read_by_its_words(self, said):
+        options = [
+            "Thank you very much.",
+            "Very much so.",
+            "Not at all.",
+            "See you later.",
+        ]
+
+        assert SpokenChoice("en").pick(said, options) == 0
+
+    def test_a_sound_alike_among_other_words_is_an_ordinary_word(self):
+        options = [
+            "I'm looking for a job.",
+            "It is for you.",
+            "No, thanks.",
+            "I think so.",
+        ]
+
+        assert SpokenChoice("en").pick("It's for you", options) == 1
+
+    @pytest.mark.parametrize("said", ["for you", "thanks to you", "go to bed"])
+    def test_a_sound_alike_is_a_position_only_when_heard_alone(self, said):
+        assert SpokenPosition("en").of_phrase(said, 4) is None
+
     def test_a_long_option_read_aloud_and_misheard_is_still_picked(self):
         options = [
             "Our team ships the mobile app every two weeks and fixes bugs in between.",
