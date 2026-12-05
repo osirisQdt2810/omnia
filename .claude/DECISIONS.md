@@ -4025,3 +4025,47 @@ One stored association, two views: nothing to migrate or keep in sync, and the s
 - **A new `[sample_library] features` map**: rejected; it would duplicate `note_types` and could disagree with it.
 - **Every collection note type in the Features picker**: rejected; the maintainer asked for installed samples' note types only.
 - **Every sample nested under Samples**: rejected; the sidebar must stay short.
+
+---
+
+## ADR-055: Speech input is a core seam (amends where ADR-045 put the code)
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+ADR-045 put the energy VAD in Voice Answer's `domain/listening` and `TurnListener` in its services. The Omnia Assistant needs "spoken question → text" with Voice Answer off, and core/gui may not import a plugin (ADR-019).
+
+### Decision
+- The listening modules (endpointing, frame levels, turn detector) and `TurnListener` move with `git mv` to `core/speech_input/`. Voice Answer imports them from there; its behaviour is unchanged.
+- `SpokenTurn` combines Anki's `MicRecorder`, the listener and the caller's STT provider into one turn: press to start; the turn ends on a pause or a second press; it falls back to press-to-talk when the live input cannot open.
+- The Assistant uses its Per feature `stt` choice (ADR-048). Speech to text only, never spoken replies.
+
+### Consequences
+- (+) One endpointing for both surfaces; works with Voice Answer off.
+- (−) Voice Answer keeps its own controller (it waits for the card's audio, holds Auto Flip, delivers into a card); moving it onto `SpokenTurn` is a follow-up.
+- (−) The listener now logs as `speech_input`.
+
+### Alternatives considered
+- **A capability published by Voice Answer**: rejected; it only works while Voice Answer is on.
+- **A copy in gui**: rejected; two VADs that drift.
+
+---
+
+## ADR-056: An Assistant citation covers its block (amends ADR-047's audit rule)
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+ADR-047 said a paragraph without a citation is dropped. Small local models (qwen3-1.7b) cite once, at the end of a block, so the strict per-paragraph rule cut correct answers down to a lone `[S3]`.
+
+### Decision
+- A citation covers its block: its own paragraph plus the uncited paragraphs just before it. Each paragraph is still support-checked against the sources that citation names. Paragraphs after the last citation are dropped; a citation-only paragraph is not a claim.
+- The canary is checked only in what would be shown (not the reasoning scratchpad), and no rule names it.
+- A Vietnamese paragraph citing an English-only page is measured only on the words both languages write the same.
+
+### Consequences
+- (+) Correct answers from small models survive the audit (local eval: 90% cited, 98% of cited paragraphs pass SupportCheck, 2 of 55 answers cut).
+- (−) The cross-language support check is looser; a follow-up applies the required word count to the shared words instead of skipping short paragraphs.
+
+### Alternatives considered
+- **Keep per-paragraph citations and re-prompt**: rejected; doubles latency on CPU and small models still drift.
