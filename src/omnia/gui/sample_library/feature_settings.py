@@ -2,7 +2,9 @@
 
 A sample's pane in Omnia's settings window lists the features the sample brings, each with a
 form: its note types, each with its own entry, and the settings that are the same on every note
-type. What the form shows comes from the same resolver the reviewer runs on
+type. The Features pane draws the same form for every sample feature, one tab each
+(:meth:`FeatureSettings.pane_payload`), offering only the installed samples' note types to add;
+both read and write the same stored values. What the form shows comes from the same resolver the reviewer runs on
 (:class:`~omnia.plugins.sample_library.features.scope.FeatureScopeResolver`), so the form and the
 cards cannot disagree about where a feature is on. What a save writes follows the config rules
 every settings dialog follows (CONVENTIONS, "Config schema"; ADR-010):
@@ -22,7 +24,7 @@ back as it changes (:meth:`FeatureSettings.save_posted`).
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import ValidationError
@@ -44,6 +46,9 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 #: The heading over the settings that are the same on every note type.
 EVERY_NOTE_TYPE = Text("For every note type", "Cho mọi note type")
+
+#: The heading over the note types a feature is added to, on the Features pane.
+PER_NOTE_TYPE = Text("Per note type", "Theo từng note type")
 
 
 class FeatureSettings:
@@ -125,6 +130,50 @@ class FeatureSettings:
             (:meth:`rows`), then the collection's others, each starting as :meth:`new_row` —
             then the settings shared by every note type, under their own heading.
         """
+        rows, form = self._parts(choices, describe_shortcut)
+        return {
+            **form,
+            "description": tr(self.feature.description),
+            "fields": [rows, *form["fields"]],
+        }
+
+    def pane_payload(
+        self,
+        offer: Collection[str],
+        *,
+        choices: Optional[CollectionChoices] = None,
+        describe_shortcut: ShortcutDescriber = str,
+    ) -> dict[str, Any]:
+        """The feature's form as the Features pane draws it: the same values, the same saves.
+
+        Args:
+            offer: The note types it may be added to there: the installed samples'. Only
+                those are offered by **Add a note type…**; every note type already listed
+                stays listed, whatever it is.
+            choices: As :meth:`payload`.
+            describe_shortcut: As :meth:`payload`.
+
+        Returns:
+            As :meth:`payload`, the settings shared by every note type first, then the note
+            types, under a heading of their own.
+        """
+        rows, form = self._parts(choices, describe_shortcut)
+        listed = [
+            row for row in rows["noteTypes"] if row["stored"] or row["name"] in offer
+        ]
+        rows = {**rows, "noteTypes": listed, "section": tr(PER_NOTE_TYPE)}
+        return {
+            **form,
+            "description": tr(self.feature.description),
+            "fields": [*form["fields"], rows],
+        }
+
+    def _parts(
+        self,
+        choices: Optional[CollectionChoices],
+        describe_shortcut: ShortcutDescriber,
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """The note types' map, and the form of the settings shared by every note type."""
         shared = [
             dataclasses.replace(field, section=EVERY_NOTE_TYPE)
             for field in self.form_fields
@@ -144,11 +193,7 @@ class FeatureSettings:
             describe_shortcut=describe_shortcut,
             choices=choices,
         )
-        return {
-            **form,
-            "description": tr(self.feature.description),
-            "fields": [rows, *form["fields"]],
-        }
+        return rows, form
 
     def save_posted(self, values: Mapping[str, Any]) -> str:
         """Write what the page posted; return why nothing was written, or ``""``.
@@ -191,8 +236,10 @@ class FeatureSettings:
             for name, row in rows.items()
             if (posted := self._posted(name, row))
         }
-        gone = [name for name in removed if name not in rows]
         raw = self._config.raw_section(self.feature.id)
+        # Only a stored entry can be forgotten: the page also names one it added and dropped.
+        stored = NoteTypeMap.entries(raw.get(NOTE_TYPES_KEY))
+        gone = [name for name in removed if name not in rows and name in stored]
         if entries or gone:
             values[NOTE_TYPES_KEY] = NoteTypeMap(self._map).merged(
                 raw.get(NOTE_TYPES_KEY), {"entries": entries, "removed": gone}

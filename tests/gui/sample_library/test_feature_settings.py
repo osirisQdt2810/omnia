@@ -218,3 +218,73 @@ class TestWhatThePagePosts:
         settings.save_posted({"note_types": "garbage", "position": "bottom_left"})
 
         assert repo.writes == [("thread_view", {"position": "bottom_left"})]
+
+
+class TestTheFeaturesPanesForm:
+    """``pane_payload``: the same values, offering only the installed samples' note types."""
+
+    _NAMES = (_INTERVIEW, "Basic", "AnkiVocabulary")
+
+    def _payload(self, catalog, repo, offer) -> dict:
+        from omnia.gui.settings.controls.collection_choices import CollectionChoices
+
+        choices = CollectionChoices(
+            note_types=tuple(sorted(self._NAMES)),
+            fields_by_note_type={
+                _INTERVIEW: ("Prompt", "Answer"),
+                "Basic": ("Front", "Back"),
+                "AnkiVocabulary": ("Word", "Meaning"),
+            },
+        )
+        return _settings(catalog, repo, names=self._NAMES).pane_payload(
+            offer, choices=choices
+        )
+
+    def test_the_shared_settings_come_first_then_the_note_types(self, catalog):
+        payload = self._payload(catalog, FakeRepo(), {"AnkiVocabulary"})
+
+        keys = [f["key"] for f in payload["fields"]]
+        assert keys == [
+            "thread_prefix",
+            "step_prefix",
+            "part_prefix",
+            "position",
+            "show_later_turns",
+            "note_types",
+        ]
+        assert payload["fields"][-1]["section"] == "Per note type"
+        assert payload["fields"][0]["section"] == "For every note type"
+
+    def test_only_an_installed_samples_note_type_can_be_added(self, catalog):
+        rows = self._payload(catalog, FakeRepo(), {"AnkiVocabulary"})["fields"][-1]
+
+        assert [(r["name"], r["stored"]) for r in rows["noteTypes"]] == [
+            (_INTERVIEW, True),
+            ("AnkiVocabulary", False),
+        ]
+
+    def test_a_listed_note_type_stays_listed_whatever_it_is(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})
+
+        rows = self._payload(catalog, repo, set())["fields"][-1]
+
+        assert [r["name"] for r in rows["noteTypes"]] == [_INTERVIEW, "Basic"]
+
+    def test_the_values_are_the_sample_panes(self, catalog):
+        repo = FakeRepo({"thread_view": {"position": "bottom_left"}})
+        settings = _settings(catalog, repo, names=self._NAMES)
+
+        pane = {f["key"]: f["value"] for f in settings.pane_payload(set())["fields"]}
+        sample = {f["key"]: f["value"] for f in settings.payload()["fields"]}
+
+        assert pane == sample and pane["position"] == "bottom_left"
+
+    def test_removing_a_note_type_never_stored_writes_nothing(self, catalog):
+        repo = FakeRepo()
+        settings = _settings(catalog, repo)
+
+        error = settings.save_posted(
+            {"note_types": {"entries": {}, "removed": ["AnkiVocabulary"]}}
+        )
+
+        assert error == "" and repo.writes == []

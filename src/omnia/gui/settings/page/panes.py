@@ -25,6 +25,10 @@ A sample's pane has the same header, with its Guide (its study guide, read in pl
 summary under its title; its body — where it stands, its install buttons and its note type
 features — is drawn by the page from what Python sends when it opens.
 
+The Samples category has two panes of its own, drawn the same way: **Samples**, a row per sample
+(its status, and the button that status points at), and the **Features** pane, a tab per sample
+feature whose forms the page fills when it opens (``save-sample-feature``).
+
 This module imports nothing from ``aqt``/``anki`` so it tests headless.
 """
 
@@ -36,12 +40,15 @@ from collections.abc import Sequence
 from omnia.core.i18n import t, tr
 from omnia.gui.settings.page.entries import (
     OMNIA_PANES,
+    SAMPLE_FEATURES_PANE,
     SAMPLE_LOOK,
+    SAMPLES_PANE,
     CategoryModel,
     FeatureModel,
     OmniaPane,
     PaneLook,
     SampleModel,
+    SectionTab,
     SettingsPane,
 )
 from omnia.gui.settings.page.markup import ICONS, icon_svg, switch_html, tip_html
@@ -71,6 +78,16 @@ class Panes:
                 self._sample_html(sample, category, shown=sample.pane_id == shown)
                 for sample in category.samples
             )
+            if category.listed_samples:
+                panes.append(
+                    self._samples_html(category, shown=SAMPLES_PANE.id == shown)
+                )
+                if category.sample_features:
+                    panes.append(
+                        self._features_html(
+                            category, shown=SAMPLE_FEATURES_PANE.id == shown
+                        )
+                    )
             if category.settings is not None:
                 panes.append(
                     self._settings_html(
@@ -213,7 +230,7 @@ class Panes:
             body=(
                 cls._frame_html(pane.id, title)
                 if pane.embedded
-                else cls._sections_html(pane)
+                else cls._tabs_html(pane.tabs)
             ),
             kind="embedded" if pane.embedded else "sections",
             shown=shown,
@@ -267,6 +284,70 @@ class Panes:
             shown=shown,
         )
 
+    @classmethod
+    def _samples_html(cls, category: CategoryModel, *, shown: bool) -> str:
+        """Samples: a row per listed sample, each opening its pane.
+
+        A row says where its sample stands (re-stated after a button ran, ``showSample``, by
+        ``data-sample``) and carries the button that status points at, if any.
+        """
+        rows = "".join(cls._sample_row_html(s) for s in category.listed_samples)
+        return cls._page_pane_html(
+            SAMPLES_PANE.id,
+            crumb=category.title,
+            title=tr(SAMPLES_PANE.label),
+            look=SAMPLES_PANE.look,
+            body=f'<div class="omnia-group omnia-samples-list">{rows}</div>',
+            kind="samples",
+            shown=shown,
+        )
+
+    @staticmethod
+    def _sample_row_html(sample: SampleModel) -> str:
+        """One sample's row: its title and summary, its status, its button, a chevron."""
+        action = sample.action
+        button = (
+            f'<button type="button" class="omnia-btn omnia-frow-action" '
+            f'data-sample-id="{html.escape(sample.id)}" '
+            f'data-op="{html.escape(action.op)}">{html.escape(action.label)}</button>'
+            if action is not None
+            else ""
+        )
+        return (
+            f'<div class="omnia-frow omnia-frow-sample" data-sample="{html.escape(sample.id)}" '
+            f'data-hue="{html.escape(SAMPLE_LOOK.hue)}">'
+            f'<button type="button" class="omnia-frow-open" '
+            f'data-pane="{html.escape(sample.pane_id)}">'
+            f'<span class="omnia-f-ico">{icon_svg(SAMPLE_LOOK.icon)}</span>'
+            '<span class="omnia-frow-text">'
+            f'<span class="omnia-frow-name">{html.escape(sample.title)}</span>'
+            f'<span class="omnia-frow-line omnia-frow-summary">{html.escape(sample.summary)}'
+            "</span>"
+            '<span class="omnia-frow-line omnia-frow-status">'
+            f'<span class="omnia-tone-dot" data-hue="{html.escape(sample.tone)}" '
+            'aria-hidden="true"></span>'
+            f'<span class="omnia-frow-status-text">{html.escape(tr(sample.status))}</span>'
+            "</span></span>"
+            "</button>"
+            # Outside the row's button: a button inside a button is invalid markup.
+            f"{button}"
+            f'<span class="omnia-chev" aria-hidden="true">{icon_svg(ICONS["chevron"])}</span>'
+            "</div>"
+        )
+
+    @classmethod
+    def _features_html(cls, category: CategoryModel, *, shown: bool) -> str:
+        """The Features pane: a tab per sample feature, each form filled when it opens."""
+        return cls._page_pane_html(
+            SAMPLE_FEATURES_PANE.id,
+            crumb=category.title,
+            title=tr(SAMPLE_FEATURES_PANE.label),
+            look=SAMPLE_FEATURES_PANE.look,
+            body=cls._tabs_html(category.sample_features),
+            kind="sample-features",
+            shown=shown,
+        )
+
     @staticmethod
     def _frame_html(pane_id: str, title: str) -> str:
         """The frame a page of its own is drawn in (``gui/embedded``), named for a reader."""
@@ -314,16 +395,17 @@ class Panes:
         )
 
     @staticmethod
-    def _sections_html(pane: SettingsPane) -> str:
-        """A tab per settings section, each with its line, its guide and an empty form.
+    def _tabs_html(sections: Sequence[SectionTab]) -> str:
+        """A tab per section, each with its line, its guide and an empty form.
 
         The forms are filled from the tabs' payloads when the pane opens (``open-pane``) and
-        saved as they change (``save-sections``); a change Python refuses is said above the
-        tabs, and its tab is put on screen.
+        saved as they change (``save-sections`` for a category's settings,
+        ``save-sample-feature`` for the Features pane); a change Python refuses is said above
+        the tabs, and its tab is put on screen.
         """
         tabs = []
         panels = []
-        for index, tab in enumerate(pane.tabs):
+        for index, tab in enumerate(sections):
             first = index == 0
             tab_id = html.escape(tab.id)
             hue = html.escape(tab.style.hue)

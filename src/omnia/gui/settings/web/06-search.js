@@ -32,19 +32,30 @@
 
   /**
    * Narrow the sidebar to the items `hits` lead to; a group with none left is hidden whole.
-   * Overview stays: it is where you go back to.
+   * Overview stays: it is where you go back to. Samples stays for a hit on any sample
+   * (`data-family`); the sample nested under it is left as it is (markCurrent's), and a group
+   * whose heading button (Features) a hit leads to stays.
    * @param {?Array<!Object>} hits Null shows everything again.
    */
   function narrowSidebar(hits) {
-    document.querySelectorAll(".omnia-nav").forEach(function (item) {
-      const pane = item.getAttribute("data-pane");
-      item.hidden = !!hits && pane !== "" && !hits.some(function (hit) {
-        return !!pane && hit.pane === pane;
+    const hit = function (pane, family) {
+      return hits.some(function (each) {
+        return (!!pane && each.pane === pane) ||
+          (!!family && each.pane.indexOf(family) === 0);
       });
+    };
+    document.querySelectorAll(".omnia-nav").forEach(function (item) {
+      if (item.classList.contains("omnia-nav-child")) {
+        return;
+      }
+      const pane = item.getAttribute("data-pane");
+      item.hidden = !!hits && pane !== "" && !hit(pane, item.getAttribute("data-family"));
     });
     document.querySelectorAll(".omnia-nav-group").forEach(function (group) {
       const shown = Array.prototype.some.call(group.querySelectorAll(".omnia-nav"),
-        function (item) { return !item.hidden; });
+        function (item) { return !item.hidden; }) ||
+        (!!hits && Array.prototype.some.call(group.querySelectorAll(".omnia-side-features"),
+          function (button) { return hit(button.getAttribute("data-pane"), ""); }));
       group.hidden = !shown;
     });
   }
@@ -113,16 +124,16 @@
   /**
    * Point at setting `key`'s row in the open pane: its tab put on screen, scrolled to, and
    * briefly highlighted.
-   * @param {string} key "" points at nothing.
+   * @param {string} key "" points at no row (a tab alone is still put on screen).
    * @param {string=} tab The tab of a settings pane the setting is on.
    */
   function flash(key, tab) {
-    if (!key) {
-      return;
-    }
     const pane = paneOf(current);
     if (tab && pane) {
       showTab(pane, tab);
+    }
+    if (!key) {
+      return;
     }
     const row = withAttr(".omnia-field", "data-key", key).filter(function (node) {
       return !pane || pane.contains(node);
