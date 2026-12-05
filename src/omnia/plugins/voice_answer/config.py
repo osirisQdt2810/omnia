@@ -405,25 +405,34 @@ class VoiceAnswerSettings(PersistedModel):
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
         ).format(window=AI_SETTINGS_WINDOW),
     )
-    # New key only (ADR-010): an older build ignores it. A plain ``str`` with ``choices``; a
-    # size this build does not offer reads as the next size up.
+    # The model the Pronunciation check re-checks with: ONE choice in the shared two-source
+    # control, stored as a provider id and a model id (ADR-010: new keys an older build
+    # ignores). ``recheck_model`` came first, holding a builtin size or "" (the next size up);
+    # an older build still reads it as a size. A section that stores no provider is translated
+    # on read into an explicit builtin model (``domain.recheck_choice.RecheckChoice``).
+    recheck_provider: str = Field(
+        "",
+        title=Text("Re-check provider", "Nhà cung cấp kiểm tra lại"),
+        section=_CHECKING,
+    )
     recheck_model: str = Field(
         "",
         title=Text("Re-check with", "Kiểm tra lại bằng"),
-        choices=("", *LOCAL_STT_MODELS),
-        choice_labels={"": Text("The next size up", "Cỡ lớn hơn kế tiếp")},
+        renders_as="model_source",
+        model_kind="stt",
+        provider_key="recheck_provider",
         section=_CHECKING,
         description=Text(
-            "The local model the Pronunciation check offers first to hear your answer again: "
-            "the next size up from the one that heard it (small.en → medium.en), or one you "
-            "choose.\n"
-            "• A size used for the first time downloads once (medium.en ~1.5 GB, large-v3 "
-            "~3.1 GB).",
-            "Model trên máy mà phần Kiểm tra phát âm đề xuất trước để nghe lại câu trả lời "
-            "của bạn: cỡ lớn hơn kế tiếp so với model đã nghe (small.en → medium.en), hoặc "
-            "một cỡ bạn chọn.\n"
-            "• Cỡ nào dùng lần đầu sẽ được tải về một lần (medium.en ~1,5 GB, large-v3 "
-            "~3,1 GB).",
+            "The model the Pronunciation check offers first to hear your answer again.\n"
+            "• Builtin: a size Omnia runs on this computer; one used for the first time "
+            "downloads once (medium.en ~1.5 GB, large-v3 ~3.1 GB).\n"
+            "• Remote: a cloud service or one of your own endpoints (AI settings → 🔑 Keys), "
+            "and the model it serves.",
+            "Model mà phần Kiểm tra phát âm đề xuất trước để nghe lại câu trả lời của bạn.\n"
+            "• Builtin: một cỡ model Omnia chạy trên máy này; cỡ nào dùng lần đầu sẽ được tải "
+            "về một lần (medium.en ~1,5 GB, large-v3 ~3,1 GB).\n"
+            "• Remote: một dịch vụ trên mạng hoặc một endpoint của riêng bạn (Cài đặt: AI → "
+            "🔑 Key), và model nó cung cấp.",
         ),
     )
     grade_from_coverage: bool = Field(

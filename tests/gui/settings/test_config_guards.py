@@ -47,6 +47,9 @@ class _Manager:
     def reload(self, plugin_id: str) -> None:
         self.reloaded.append(plugin_id)
 
+    def provider_view(self, _plugin_id: str) -> None:
+        return None
+
 
 def _dialog(manager):
     """A SettingsDialog with its fields set directly — no Qt, no webview."""

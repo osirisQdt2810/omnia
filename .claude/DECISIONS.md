@@ -4069,3 +4069,28 @@ ADR-047 said a paragraph without a citation is dropped. Small local models (qwen
 
 ### Alternatives considered
 - **Keep per-paragraph citations and re-prompt**: rejected; doubles latency on CPU and small models still drift.
+
+---
+
+## ADR-057: Every model choice is one `model_source` schema control — Builtin or Remote, an explicit model, labelled `builtin::` / `remote::`
+**Date:** 2026-12-05
+**Status:** Accepted
+
+### Context
+Model choices were drawn per feature (bare provider names, ad-hoc size lists, an automatic "the next size up"). The maintainer wants one way to pick a model everywhere: from Omnia's own builtin engines or from a remote source (a cloud API or any endpoint, omnia-infer included), always an explicit model, with the source visible in the label.
+
+### Decision
+- A schema kind `model_source` (ADR-042): a field stores the model id, its `provider_key` field stores the provider; kinds `text | image | stt | tts`; `offers_default` adds "Omnia's default", which shows what it resolves to now.
+- Providers declare `locality` (`builtin` | `remote`); `ProviderLabels` renders `builtin::<name>` / `remote::<name>`, builtin first. Display only — stored ids never change (ADR-010).
+- Host data comes from `ModelSources` / `ModelChoices.read(repo)`; the page control is `gui/web/model-source.js` `omniaModelSource(...)`.
+- `FeaturePlugin.form_values(values, providers)` translates old stored values when a form opens; they are written back only on Save.
+- AI settings defaults (Text, Image, Sound, Speech recognition) use the control; an endpoint can be the speech default (`[stt].endpoint_model`, per machine).
+- No automatic model choices: an old "next size up" (`""`) becomes an explicit model on read.
+
+### Consequences
+- (+) One control, one label format, everywhere; features stop growing their own pickers.
+- (+) Remote endpoints (omnia-infer) are first-class for every kind.
+- (−) A stored model the provider no longer lists is shown as "{model} (saved)" until changed.
+
+### Alternatives considered
+- **Per-feature pickers with a shared label helper only**: rejected; the pickers kept diverging (the "next size up" case).

@@ -11,7 +11,9 @@ the profile closing; never in the collection, never synced:
 * the **expected answer** lined up against it (missing, extra and substituted words marked);
   for a typing card the ``{{type:}}`` field, else the model answer Voice Answer resolves;
 * **re-check** the same take with a stronger model, chosen in the shared two-source picker:
-  Builtin (the next local size up by default, or another) or Remote (an endpoint and its model);
+  Builtin (a size the local engine runs) or Remote (an endpoint and its model), starting on the
+  model chosen in Voice Answer's settings
+  (:class:`~omnia.plugins.voice_answer.domain.RecheckChoice`);
 * **hear** a word, or the whole expected answer, in the configured TTS voice;
 * **is it me or the model?**: the expected answer spoken by that voice and transcribed by the
   SAME model; :class:`~omnia.core.pronunciation.PronunciationJudge` turns the evidence into a
@@ -42,10 +44,10 @@ from omnia.core.pronunciation import (
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.stt import LOCAL_STT_MODELS, LOCAL_STT_PROVIDER, STT_REGISTRY
 from omnia.core.providers.stt.base import DetailedTranscript, audio_mime
-from omnia.core.providers.stt.faster_whisper import FasterWhisperSTT
 from omnia.core.providers.views import ModelSources
 from omnia.core.runtime.speech.sidecar import local_model_size_mb
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.voice_answer.domain.recheck_choice import RecheckChoice
 from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
 from omnia.plugins.voice_answer.ui.pronunciation_view import PronunciationView
 
@@ -211,17 +213,17 @@ class PronunciationCheck:
 
         Args:
             provider: A provider id from the picker (``""``: the local engine).
-            model: Its model: a local size (anything else is the default size up), or what a
-                remote endpoint names (``""``: its own default).
+            model: Its model: a local size, or what a remote endpoint names (``""``: its own
+                default). A local "size" this build does not have is not guessed at: the
+                choice in the settings is used instead.
         """
         check = self._live()
         if check is None or check.busy:
             return
         provider = str(provider or "").strip() or LOCAL_STT_PROVIDER
-        if provider == LOCAL_STT_PROVIDER:
-            chosen = (
-                model if model in LOCAL_STT_MODELS else self._stronger_default(check)
-            )
+        if provider == LOCAL_STT_PROVIDER and model not in LOCAL_STT_MODELS:
+            stored = self._stored_choice()
+            provider, chosen = stored.provider, stored.model
         else:
             chosen = str(model or "").strip()[:200]
         check.selected = {"provider": provider, "model": chosen}
@@ -461,11 +463,14 @@ class PronunciationCheck:
             size_mb=local_model_size_mb,
             cached=self._cached,
         )
+        selected = check.selected
+        if not selected:
+            stored = self._stored_choice()
+            selected = {"provider": stored.provider, "model": stored.model}
         recheck: dict[str, Any] = {
             "sources": sources.payload(),
             "labels": sources.labels(),
-            "selected": check.selected
-            or {"provider": LOCAL_STT_PROVIDER, "model": self._stronger_default(check)},
+            "selected": selected,
             "words": None,
         }
         heard = check.stronger
@@ -493,11 +498,12 @@ class PronunciationCheck:
             )
             return []
 
-    def _stronger_default(self, check: _Check) -> str:
-        """The setting's model, else the next size up from the take's, else the largest."""
-        if self._settings.recheck_model in LOCAL_STT_MODELS:
-            return self._settings.recheck_model
-        return FasterWhisperSTT.next_size_up(check.model) or LOCAL_STT_MODELS[-1]
+    def _stored_choice(self) -> RecheckChoice:
+        """The re-check model chosen in the settings, made explicit (``RecheckChoice``)."""
+        settings = self._settings
+        return RecheckChoice.stored(
+            settings.recheck_provider, settings.recheck_model, self._providers()
+        )
 
     def _live(self) -> Optional[_Check]:
         """The check of the card on screen, when its take is kept."""

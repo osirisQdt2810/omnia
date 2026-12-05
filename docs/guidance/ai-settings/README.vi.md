@@ -41,7 +41,11 @@ Trang có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm than
 
    Nhấn **Lưu** trên thẻ. Key chỉ được giữ trên máy tính này; chúng không bao giờ được đồng bộ.
 2. Mở **Văn bản** và đặt **Mặc định của Omnia**: nhà cung cấp và model mà mọi tính năng AI dùng, trừ
-   khi bạn cho tính năng đó một lựa chọn riêng ở **Theo tính năng**. Model thuộc về nhà cung cấp của
+   khi bạn cho tính năng đó một lựa chọn riêng ở **Theo tính năng**. Chọn qua ba bước: **Nguồn** là
+   **Builtin (trên máy này)** cho engine Omnia tự chạy, hoặc **Remote (một endpoint)** cho một dịch
+   vụ trên mạng hay một endpoint của riêng bạn; rồi engine hoặc endpoint, hiện dạng `builtin::…` hay
+   `remote::…` (endpoint của riêng bạn, chẳng hạn omnia-infer, nằm cuối phần Remote); rồi model của
+   nó (ở **Âm thanh** là giọng). Model thuộc về nhà cung cấp của
    nó, nên hai thứ được lưu cùng nhau: chọn cả hai, rồi nhấn **Lưu** trên thanh hiện ra bên dưới
    (`Ctrl+S`, `⌘S` trên macOS), hoặc **Hoàn lại** để giữ như đã lưu. Làm tương tự ở **Hình ảnh** nếu
    bạn tạo ảnh, ở **Nhận dạng giọng nói** nếu bạn trả lời thẻ bằng giọng nói, và ở **Âm thanh** cho
@@ -54,15 +58,12 @@ Trang có bảy tab ở trên cùng: **Văn bản**, **Hình ảnh**, **Âm than
 
 **Nhận dạng giọng nói** có **Khu chạy thử** riêng, bên dưới ô chọn mặc định. Dùng nó để xem một
 model hiểu bạn tới đâu trước khi trả lời thẻ bằng model đó, hoặc để so sánh hai cỡ model trên cùng
-một bản ghi.
+một bản ghi. Khu này dùng nhà cung cấp và model đang chọn ở ô phía trên, đã lưu hay chưa: đổi ô đó
+để thử model khác.
 
 1. Nhấn **🎤 Ghi âm**, nói gì đó, rồi nhấn **■ Dừng**. Hoặc nhấn **📂 Chọn tệp…** và chọn một bản
    ghi (WAV, MP3, M4A, OGG, FLAC hoặc WebM, tối đa 100 MB). **▶ Nghe lại** phát bản ghi đó.
-2. Bên dưới bản ghi, chọn model. **Nguồn** là nơi model chạy: **Builtin** (trên máy này, bên trong
-   Omnia: chọn một cỡ của engine chạy trên máy) hoặc **Remote** (qua mạng: một dịch vụ trên mạng,
-   hoặc một endpoint của riêng bạn trong **🔑 Key**, chẳng hạn omnia-infer; gõ tên model mà nó
-   phục vụ). Engine hiện dưới dạng `builtin::…` hoặc `remote::…`. Lựa chọn bắt đầu từ mặc định của
-   máy này và không được lưu. Rồi nhấn **Chép lời**.
+2. Nhấn **Chép lời**. Bản ghi được chép lời bằng nhà cung cấp và model ở ô phía trên.
 3. Đọc kết quả. Mỗi từ được đánh dấu theo mức model chắc chắn về nó:
 
    | Từ trông như | Nghĩa là |
@@ -74,8 +75,10 @@ một bản ghi.
    Rê chuột lên một từ để xem phần trăm và thời điểm nó được nói. Dòng bên dưới cho biết model,
    ngôn ngữ, độ dài bản ghi, độ tin cậy chung và thời gian chép lời. Dịch vụ trên mạng hoặc endpoint
    nào không báo độ tin cậy cho từng từ thì các từ đều trông bình thường.
-4. Để so sánh, chọn một model khác ở **So sánh với** (cỡ builtin lớn hơn kế tiếp đã được chọn sẵn;
-   model remote cũng được) rồi nhấn **So sánh**. Hai kết quả hiện cạnh nhau; từ nào hai model nghe
+4. Để so sánh, chọn một model khác ở **So sánh với**, ô chọn duy nhất của khu chạy thử: **Builtin**
+   (một cỡ của engine chạy trên máy; cỡ lớn hơn kế tiếp đã được chọn sẵn) hoặc **Remote** (một dịch
+   vụ trên mạng, hoặc một endpoint của riêng bạn trong **🔑 Key**, cùng tên model mà nó phục vụ). Rồi
+   nhấn **So sánh**. Hai kết quả hiện cạnh nhau; từ nào hai model nghe
    khác nhau được đóng khung và đánh dấu **≠**.
 
 - Lần đầu dùng một cỡ model, nó được tải về (từ khoảng 80 MB với `tiny` tới khoảng 3,1 GB với
@@ -119,7 +122,7 @@ của Omnia, còn Voice Answer vẫn nhận dạng giọng nói ngay trên máy 
 | Tab | Bạn thấy gì ở đó |
 |---|---|
 | **Văn bản**, **Hình ảnh**, **Âm thanh** | Nhà cung cấp và model mặc định cho loại đó, một bảng mức dùng (số lượt gọi, số ký tự hoặc token vào và ra, lần dùng gần nhất) cho mọi model đang dùng, số dư OpenRouter khi đó là nhà cung cấp của bạn, và khu chạy thử |
-| **Nhận dạng giọng nói** | Engine nhận dạng giọng nói và model mặc định của máy tính này: engine chạy trên máy với một cỡ model, hoặc một dịch vụ trên mạng hay máy chủ riêng được thiết lập trong mục `[stt]` của `providers.toml`; và một khu chạy thử cho thấy model nghe được gì, từng từ một |
+| **Nhận dạng giọng nói** | Engine nhận dạng giọng nói và model mặc định của máy tính này: engine chạy trên máy với một cỡ model, một dịch vụ trên mạng được thiết lập trong mục `[stt]` của `providers.toml`, hoặc một endpoint của riêng bạn trong **🔑 Key** có phục vụ nhận dạng giọng nói (gõ tên model mà nó phục vụ); và một khu chạy thử cho thấy model nghe được gì, từng từ một |
 | **Theo tính năng** | Mỗi tính năng AI một thẻ, với nhà cung cấp và model riêng cho từng loại việc nó làm |
 | **🔑 Key** | Mỗi nhà cung cấp một thẻ, với các ô cần điền, đường dẫn tới trang quản lý của nó, và với OpenRouter là thanh credit trực tiếp. Endpoint bạn thêm còn có **↻ Tải danh sách model** và, khi máy chủ hỗ trợ, một dòng **GPU** để dừng các model hoặc đặt thời gian chúng được giữ trong bộ nhớ |
 | **Runtime cục bộ** | Các engine chạy trên máy tính này (không bắt buộc): **omnia-infer (chạy trên máy)**, một model ngôn ngữ, ở trên cùng; giọng đọc không cần mạng như Piper và VietTTS; và bộ mã hóa âm thanh giúp cloze audio cắt được giọng MP3. Bật một runtime để cài; tắt để gỡ (omnia-infer thì có các nút, xem bên dưới) |

@@ -85,3 +85,32 @@ class TestWhatAnEndpointServes:
         assert ModelSources.served_by(llm, "text")("custom:e") == ["q"]
         assert ModelSources.served_by(llm, "stt")("custom:e") == ["w"]
         assert ModelSources.served_by(llm, "image")("custom:e") == []
+
+
+class TestOmniasDefault:
+    def test_it_is_not_offered_unless_given(self):
+        assert "inherit" not in ModelSources(STT_REGISTRY).payload()
+
+    def test_it_says_the_provider_by_its_tag_and_the_model(self):
+        sources = ModelSources(STT_REGISTRY, inherited=("faster_whisper", "small.en"))
+
+        assert sources.payload()["inherit"] == {
+            "label": "Omnia’s default — builtin::faster_whisper · small.en"
+        }
+
+    def test_a_provider_with_its_own_model_is_said_alone(self):
+        sources = ModelSources(STT_REGISTRY, inherited=("custom:gpu", ""))
+
+        assert sources.inherit_label("custom:gpu", "") == (
+            "Omnia’s default — remote::gpu"
+        )
+
+    def test_it_follows_the_interface_language(self):
+        try:
+            i18n.set_language("vi")
+            label = ModelSources(STT_REGISTRY).inherit_label("faster_whisper", "")
+            words = ModelSources.labels()
+        finally:
+            i18n.set_language("en")
+        assert label == "Mặc định của Omnia — builtin::faster_whisper"
+        assert words["kept"] == "{model} (đã lưu)"

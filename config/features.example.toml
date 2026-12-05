@@ -209,6 +209,12 @@ phrase_threshold = 0.6               # share of a phrase's words that must be sa
 semantic_check = false               # Tier 2: paraphrases count (local model, ~90 MB; English)
 semantic_threshold = 0.6
 llm_feedback = false                 # Tier 3: AI feedback (Smart Notes' model, one request)
+# The model the Pronunciation check re-checks with, chosen in Settings → Voice Answer → Re-check
+# with: Builtin (faster_whisper and a size) or Remote (a cloud provider, or custom:<label> for an
+# endpoint of yours, and the model it serves; "" = its own default). Left empty, the form shows
+# the builtin size one up from the one this computer runs (small.en -> medium.en).
+recheck_provider = ""                # "" | faster_whisper | openai | openai_compatible | custom:<label>
+recheck_model = ""                   # a builtin size (tiny … large-v3), or the remote model id
 grade_from_coverage = false          # off: your own press grades; only notes with key phrases
 good_from = 0.8                      # coverage >= this -> Good
 hard_from = 0.5                      # coverage >= this -> Hard; below -> Again

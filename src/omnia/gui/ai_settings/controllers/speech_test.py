@@ -2,11 +2,11 @@
 
 The test area the other kinds have, for speech: one take (recorded with Anki's own recorder, as
 Voice Answer records, or an audio file), transcribed word by word
-(:meth:`STTProvider.transcribe_detailed`) by a model chosen in the shared two-source picker
-(Builtin: a size the local engine runs; Remote: an endpoint and the model it names), each word
-tinted by how sure the model was (a remote endpoint that gives no word data: untinted).
-"Compare with" runs another choice on the same take and marks the words the two heard
-differently.
+(:meth:`STTProvider.transcribe_detailed`) by the provider and model the Speech recognition tab's
+default picker shows, each word tinted by how sure the model was (a remote endpoint that gives
+no word data: untinted). "Compare with" runs another choice, picked in the shared two-source
+control (Builtin: a size the local engine runs; Remote: an endpoint and the model it names), on
+the same take and marks the words the two heard differently.
 
 The take lives in the temp folder (:class:`~omnia.core.pronunciation.TakeFile`) until the next
 take or until the page is let go; nothing is written to the collection. Transcriptions run off
@@ -218,7 +218,8 @@ class SpeechTestController:
     def on_transcribe(self, data: dict[str, Any]) -> dict[str, Any]:
         """Transcribe the take off the Qt thread; the result arrives at ``__sttResult``.
 
-        ``{"slot": "main", "provider", "model"}`` transcribes with the take's picker;
+        ``{"slot": "main", "provider", "model"}`` transcribes with what the tab's default
+        picker shows;
         ``{"slot": "compare", "provider", "model"}`` runs another choice (Builtin or Remote) on
         the same take, beside the main. Both pairs are the two-source picker's plain ids.
         """

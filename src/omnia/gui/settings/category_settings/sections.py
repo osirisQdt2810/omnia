@@ -18,6 +18,7 @@ from omnia.gui.settings.page.entries import SectionTab
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.config import ConfigRepository
     from omnia.core.plugin import FeaturePlugin
+    from omnia.gui.settings.controls.model_choices import ModelChoices
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,7 @@ class CategorySettings:
         repo: Optional[ConfigRepository] = None,
         has_guide: bool = False,
         describe_shortcut: ShortcutDescriber = str,
+        models: Optional[ModelChoices] = None,
     ) -> dict[str, Any]:
         """One tab as the settings pane draws it: the plugin's panel payload, its words, and
         its icon and hue.
@@ -96,6 +98,7 @@ class CategorySettings:
             fields=plugin.config_schema(repo),
             values=values,
             describe_shortcut=describe_shortcut,
+            models=models,
         )
         payload["description"] = tr(plugin.description)
         payload["guide"] = has_guide

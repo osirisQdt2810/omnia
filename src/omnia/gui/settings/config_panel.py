@@ -29,7 +29,11 @@ judgement rather than a lookup:
   hands in (:class:`~omnia.gui.settings.controls.collection_choices.CollectionChoices`);
 * a setting kept per note type is a master–detail list of note types, each with its own form
   (:class:`~omnia.gui.settings.controls.note_type_map.NoteTypeMap`), where a field is picked
-  from that note type's fields, one (``field_picker``) or several in order (``fields_picker``).
+  from that note type's fields, one (``field_picker``) or several in order (``fields_picker``);
+* a model is chosen in the shared two-source control (``model_source``): Builtin or Remote,
+  then a provider, then its model, from what the host hands in
+  (:class:`~omnia.gui.settings.controls.model_choices.ModelChoices`); the provider and the
+  model are one choice, saved under two keys.
 
 No Qt and no ``aqt`` import: the rules above are decided without a QApplication and are checked
 without one. The page only draws what it is told — in the current language: every label, help
@@ -49,6 +53,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core.i18n import tr
 from omnia.core.logging import get_logger
 from omnia.gui.settings.controls.field_choices import FieldChoice, FieldChoices
+from omnia.gui.settings.controls.model_choices import ModelChoices
 from omnia.gui.settings.controls.note_type_map import NoteTypeMap
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -89,6 +94,7 @@ CONTROLS = (
     "field_picker",
     "fields_picker",
     "note_type_map",
+    "model_source",
 )
 
 logger = get_logger()
@@ -135,6 +141,8 @@ def control_for(field: ConfigField) -> str:
         return "fields_picker"
     if kind == "note_type_map":
         return "note_type_map"
+    if kind == "model_source":
+        return "model_source"
     # ``field_map`` is drawn by Note Maintenance's page, whose form builds its payload itself.
     return "text"
 
@@ -185,6 +193,8 @@ def field_payload(
     choices: Optional[CollectionChoices] = None,
     note_fields: Sequence[str] = (),
     fresh: Optional[Callable[[Sequence[str]], Mapping[str, Any]]] = None,
+    provider: Any = "",
+    models: Optional[ModelChoices] = None,
 ) -> dict[str, Any]:
     """One field, as the page needs it.
 
@@ -206,6 +216,11 @@ def field_payload(
     kept and marked. A note-type map carries its rows (:class:`NoteTypeMap`), each entry's form
     built here with that note type's fields; ``fresh`` is the entry a note type added to it
     starts with (``NoteTypeMap.payload``).
+
+    A model field carries the other half of its choice: ``provider`` (the stored value under its
+    ``provider_key``, which it names as ``providerKey`` so the page saves both), plus
+    ``sources`` and ``labels``, what the shared two-source control offers and says, from
+    ``models`` (the shipped providers alone without it).
     """
     control = control_for(field)
     current = getattr(value, "value", value)
@@ -249,6 +264,14 @@ def field_payload(
         )
         payload["options"] = list(picker.fields)
         payload["blankLabel"] = tr(field.blank_label)
+    if control == "model_source":
+        sources = (models or ModelChoices()).sources(
+            field.model_kind, offers_default=field.offers_default
+        )
+        payload["provider"] = "" if provider is None else str(provider)
+        payload["providerKey"] = field.provider_key
+        payload["sources"] = sources.payload()
+        payload["labels"] = sources.labels()
     if control == "note_type_map":
         # The table travels as its rows; the page reads back an edit, never the whole table.
         payload["value"] = None
@@ -262,6 +285,7 @@ def field_payload(
                 describe_shortcut,
                 choices,
                 fields_of_note_type,
+                models,
             )
 
         payload.update(
@@ -449,6 +473,7 @@ def panel_payload(
     values: dict[str, Any],
     describe_shortcut: ShortcutDescriber = str,
     choices: Optional[CollectionChoices] = None,
+    models: Optional[ModelChoices] = None,
 ) -> dict[str, Any]:
     """Everything the page needs to draw one plugin's settings.
 
@@ -463,6 +488,9 @@ def panel_payload(
             host, which has Qt; the default shows it as stored.
         choices: The collection's decks and note types, for the pickers. Supplied by the
             host, which has the collection; without it a picker offers only its stored name.
+        models: This computer's endpoints and Omnia's defaults, for the model fields.
+            Supplied by the host, which has the settings; without it a model field offers
+            the shipped providers only.
 
     Returns:
         A JSON-serializable dict.
@@ -470,7 +498,9 @@ def panel_payload(
     return {
         "id": plugin_id,
         "name": name,
-        "fields": _field_payloads(fields, values, describe_shortcut, choices),
+        "fields": _field_payloads(
+            fields, values, describe_shortcut, choices, models=models
+        ),
     }
 
 
@@ -522,6 +552,7 @@ def _field_payloads(
     describe_shortcut: ShortcutDescriber = str,
     choices: Optional[CollectionChoices] = None,
     note_fields: Sequence[str] = (),
+    models: Optional[ModelChoices] = None,
 ) -> list[dict[str, Any]]:
     """Every field as the page needs it, with each declared track folded into one control.
 
@@ -559,6 +590,8 @@ def _field_payloads(
                 describe_shortcut=describe_shortcut,
                 choices=choices,
                 note_fields=note_fields,
+                provider=values.get(solo.provider_key, "") if solo.provider_key else "",
+                models=models,
             )
         else:
             payload = bands_payload(field, group, values)

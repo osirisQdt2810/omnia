@@ -33,6 +33,10 @@ def _field(**kw) -> ConfigField:
     if base["kind"] == "note_type_map":
         # A map is refused without the schema of its entries.
         base.setdefault("entry_fields", (ConfigField("f", "F", "note_field"),))
+    if base["kind"] == "model_source":
+        # A model choice is refused without its kind and where its provider is stored.
+        base.setdefault("model_kind", "stt")
+        base.setdefault("provider_key", "k_provider")
     return ConfigField(**base)
 
 
@@ -986,3 +990,75 @@ class TestTheUiHints:
         payload = field_payload(field, 7)
 
         assert (payload["unit"], payload["offLabel"]) == ("ngày", "Không bao giờ")
+
+
+class TestAModelField:
+    """A ``model_source``: the shared two-source control, its provider saved beside its model."""
+
+    _FIELD = ConfigField(
+        "recheck_model",
+        Text("Re-check with", "Kiểm tra lại bằng"),
+        "model_source",
+        "",
+        model_kind="stt",
+        provider_key="recheck_provider",
+    )
+
+    def test_it_is_drawn_by_the_two_source_control(self):
+        assert control_for(self._FIELD) == "model_source"
+
+    def test_it_carries_both_halves_and_what_the_control_offers(self):
+        from omnia.gui.settings.controls.model_choices import ModelChoices
+
+        payload = field_payload(
+            self._FIELD,
+            "whisper-large-v3",
+            provider="custom:infer",
+            models=ModelChoices(endpoints=("custom:infer",)),
+        )
+
+        assert (payload["value"], payload["provider"], payload["providerKey"]) == (
+            "whisper-large-v3",
+            "custom:infer",
+            "recheck_provider",
+        )
+        (builtin,) = payload["sources"]["builtin"]
+        assert builtin["label"] == "builtin::faster_whisper"
+        assert payload["sources"]["remote"][-1]["label"] == "remote::infer"
+        assert "inherit" not in payload["sources"]
+        assert payload["labels"]["builtin"].startswith("Builtin")
+        json.dumps(payload)
+
+    def test_omnias_default_is_offered_only_by_a_field_that_allows_it(self):
+        from dataclasses import replace
+
+        from omnia.gui.settings.controls.model_choices import ModelChoices
+
+        models = ModelChoices(defaults={"stt": {"provider": "openai", "model": ""}})
+        payload = field_payload(
+            replace(self._FIELD, offers_default=True), "", models=models
+        )
+
+        assert payload["sources"]["inherit"] == {
+            "label": "Omnia’s default — remote::openai"
+        }
+
+    def test_the_panel_reads_the_provider_from_its_own_key(self):
+        payload = panel_payload(
+            plugin_id="va",
+            name="Voice Answer",
+            fields=[self._FIELD],
+            values={"recheck_provider": "faster_whisper", "recheck_model": "medium"},
+        )
+
+        (field,) = payload["fields"]
+        assert (field["provider"], field["value"]) == ("faster_whisper", "medium")
+
+    def test_its_words_follow_the_interface_language(self):
+        try:
+            i18n.set_language("vi")
+            payload = field_payload(self._FIELD, "")
+        finally:
+            i18n.set_language("en")
+        assert payload["label"] == "Kiểm tra lại bằng"
+        assert payload["labels"]["inherit"] == "Mặc định của Omnia"

@@ -212,7 +212,10 @@ class TestTheSteps:
         env.bridge.run_deferred()
         assert env.clips == []
 
-    def test_recheck_defaults_to_the_next_size_up_on_the_local_engine(self, env):
+    def test_an_old_section_rechecks_with_the_builtin_size_one_up_from_this_computers(
+        self, env
+    ):
+        # Nothing stored but the old "" ("the next size up"): read as an explicit model.
         env.check.open()
         env.check.recheck("", "")
         assert env.hub.stt_calls[-1] == ("faster_whisper", "medium.en")
@@ -225,6 +228,45 @@ class TestTheSteps:
         (verdict,) = payload["verdicts"]
         assert verdict["kind"] == "bigger_hears"
         assert "medium.en" in verdict["line"]
+
+    def test_the_picker_starts_on_the_model_chosen_in_the_settings(self, tmp_path):
+        environment = _Env(
+            tmp_path,
+            settings=VoiceAnswerSettings(
+                recheck_provider="custom:infer", recheck_model="whisper-large-v3"
+            ),
+        )
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        assert environment.payload()["recheck"]["selected"] == {
+            "provider": "custom:infer",
+            "model": "whisper-large-v3",
+        }
+
+    def test_an_old_builtin_size_is_preselected_as_that_size(self, tmp_path):
+        environment = _Env(
+            tmp_path, settings=VoiceAnswerSettings(recheck_model="large-v3")
+        )
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        assert environment.payload()["recheck"]["selected"] == {
+            "provider": "faster_whisper",
+            "model": "large-v3",
+        }
+
+    def test_a_local_size_this_build_lacks_rechecks_with_the_settings_choice(
+        self, tmp_path
+    ):
+        environment = _Env(
+            tmp_path,
+            settings=VoiceAnswerSettings(
+                recheck_provider="openai", recheck_model="whisper-1"
+            ),
+        )
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        environment.check.recheck("faster_whisper", "not-a-size")
+        assert environment.hub.stt_calls[-1] == ("openai", "whisper-1")
 
     def test_the_setting_chooses_the_recheck_model(self, tmp_path):
         environment = _Env(

@@ -1,9 +1,10 @@
   /**
    * AI settings page — the Speech recognition playground (after part 2 of the page IIFE).
-   * One take, recorded with Anki's recorder or picked from a file, transcribed by a model
-   * chosen in the shared two-source picker (Builtin or Remote; omniaModelSource,
-   * gui/web/model-source.js); each word tinted by how sure the model was (omniaSpeechWords,
-   * gui/web/speech-words.js). "Compare with" runs another model, from either source, on the
+   * One take, recorded with Anki's recorder or picked from a file, transcribed by the provider
+   * and model the tab's default picker shows above it (saved or not: `shownDefault`, part 2);
+   * each word tinted by how sure the model was (omniaSpeechWords, gui/web/speech-words.js).
+   * "Compare with", the playground's only picker (the shared two-source control,
+   * omniaModelSource, gui/web/model-source.js), runs another model, from either source, on the
    * same take and puts the two side by side, the words they heard differently marked.
    */
 
@@ -16,13 +17,10 @@
   const sttMsgEl = document.getElementById("sn-stt-msg");
   const sttOutEl = document.getElementById("sn-stt-out");
   const sttCompareRow = document.getElementById("sn-stt-compare-row");
-  const sttEngineEl = document.getElementById("sn-stt-engine");
   const sttCompareEngineEl = document.getElementById("sn-stt-compare-engine");
-  // What the two pickers offer, and their words (baked by Python: core/providers/views).
+  // What "Compare with" offers, and its words (baked by Python: core/providers/views).
   const STT_SOURCES = CATALOG.stt_sources || {sources: {builtin: [], remote: []}, labels: {}};
-  // The two pickers: the take's model (built when the tab first shows, from this computer's
-  // default), and the one to compare with (built with each result, the next size up).
-  let sttMainPicker = null;
+  // The model to compare with (built with each result, the next size up).
   let sttComparePicker = null;
   const sttCompareBtn = document.getElementById("sn-stt-compare");
   const sttCompareMsg = document.getElementById("sn-stt-compare-msg");
@@ -76,13 +74,6 @@
     host.innerHTML = "";
     host.appendChild(picker.element);
     return picker;
-  }
-
-  /** The take's picker, once, on this computer's default model (Speech recognition's). */
-  function sttEnsurePicker() {
-    if (!sttMainPicker) {
-      sttMainPicker = sttPicker(sttEngineEl, acctDefaults.stt);
-    }
   }
 
   /** "Compare with": a picker on the builtin size up from the one that heard the take. */
@@ -155,8 +146,8 @@
   };
 
   sttRunBtn.addEventListener("click", function () {
-    sttEnsurePicker();
-    const choice = sttMainPicker.value();
+    // The provider and model shown above, as the other kinds' playgrounds test theirs.
+    const choice = shownDefault();
     sttState.running = true;
     sttRefresh();
     sttSay(sttMsgEl, t("Transcribing…", "Đang chép lời…"), false, true);
