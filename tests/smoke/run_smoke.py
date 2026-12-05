@@ -371,8 +371,10 @@ class OmniaSmoke:
         return {pid for pid in self.plugin_ids() if self.manager.is_active(pid)}
 
     def plugin(self, plugin_id: str) -> Any:
-        """The live plugin instance for ``plugin_id``."""
-        return next(p for p in self.manager.plugins() if p.id == plugin_id)
+        """The live component for ``plugin_id``: a feature, or a section's setting or facility."""
+        component = self.manager.component(plugin_id)
+        assert component is not None, f"no component is hosted as {plugin_id!r}"
+        return component
 
     def show(self, side: str) -> str:
         """Fire the reviewer show-``side`` hook; return the JS that reached the CARD webview.
