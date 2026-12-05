@@ -458,8 +458,27 @@ class ProviderHub:
 
         return LocalEmbedder()
 
+    def endpoints(self) -> list[str]:
+        """The provider ids of the user's own endpoints (``custom:<label>``), in their order.
+
+        What a two-source model picker offers as Remote beside a kind's cloud providers: an
+        endpoint speaks the OpenAI protocol for every kind it serves.
+        """
+        settings = self._llm_settings
+        return list(settings.custom_providers()) if settings is not None else []
+
     def _stt_config(self, provider: str = "") -> dict[str, Any]:
-        """Flatten the active (or named ``provider``) ``[stt.<provider>]`` subsection."""
+        """Flatten the active (or named ``provider``) ``[stt.<provider>]`` subsection.
+
+        One of the user's own endpoints (``custom:<label>``) is asked with its address and key
+        from ``[llm.custom.<label>]``: an OpenAI-compatible server may serve
+        ``/audio/transcriptions`` beside its chat models (omnia-infer does), so it needs no
+        speech section of its own.
+        """
+        from omnia.core.config.models import custom_provider_label
+
+        if custom_provider_label(provider):
+            return self._endpoint_stt_config(provider)
         settings = self._stt_settings()
         if settings is None:
             return {"provider": provider} if provider else {}
@@ -469,6 +488,24 @@ class ProviderHub:
         if isinstance(sub, BaseModel):
             config.update(sub.dict())
         return config
+
+    def _endpoint_stt_config(self, provider: str) -> dict[str, Any]:
+        """An endpoint of the user's own as an OpenAI-compatible speech-to-text config.
+
+        An endpoint that no longer exists is left as its own name, which the registry reports
+        as unknown (the same rule :meth:`_llm_config` keeps for a removed endpoint).
+        """
+        settings = self._llm_settings
+        sub = settings.subsection(provider) if settings is not None else None
+        if not isinstance(sub, BaseModel):
+            return {"provider": provider}
+        data = sub.dict()
+        return {
+            "provider": "openai_compatible",
+            "base_url": str(data.get("base_url") or ""),
+            # A server of the user's own may check no key; the protocol still sends one.
+            "api_key": str(data.get("api_key") or "none"),
+        }
 
     def _stt_settings(self) -> Optional[STTSettings]:
         """The STT settings, read fresh from the repo (None for a snapshot hub without them).

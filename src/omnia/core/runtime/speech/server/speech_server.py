@@ -22,7 +22,8 @@ again on the next request.
 Two OpenAI-shaped endpoints, so the add-on reuses its ordinary HTTP providers::
 
     POST /v1/audio/transcriptions   multipart: file, model (a name below), language,
-                                    device, compute_type
+                                    device, compute_type, response_format,
+                                    timestamp_granularities[]
     POST /v1/embeddings             JSON: {"input": [...]} (all-MiniLM-L6-v2)
     GET  /health
 
@@ -35,6 +36,11 @@ in ``<venv>/models``, so unticking the runtime frees them with it. Once every fi
 been verified, a marker under ``<venv>/models/verified/`` records it: later starts check sizes
 only (re-hashing 3 GB on every start would cost seconds), and the add-on reads the marker to know
 whether the next request will download.
+
+A transcription answers ``{text, language, confidence, model}``. Asked the OpenAI way for words
+(``response_format=verbose_json`` with ``timestamp_granularities[]=word``), it also carries
+``words`` (``word``, ``start``, ``end``, and Whisper's ``probability``), ``segments`` and
+``duration``: keys only ever added, so an older add-on reads the reply it always did.
 
 Single-threaded on purpose: one request at a time keeps one model's memory in use at a time, and
 the learner records one answer at a time anyway.
@@ -395,6 +401,27 @@ def mean_confidence(logprobs: list[float]) -> Optional[float]:
     return round(sum(probabilities) / len(probabilities), 3)
 
 
+def word_row(word: Any) -> dict[str, Any]:
+    """One faster-whisper ``Word`` as a reply row (its text without the leading space)."""
+    return {
+        "word": str(word.word).strip(),
+        "start": round(float(word.start), 2),
+        "end": round(float(word.end), 2),
+        "probability": round(min(1.0, max(0.0, float(word.probability))), 3),
+    }
+
+
+def segment_row(segment: Any) -> dict[str, Any]:
+    """One faster-whisper ``Segment`` as a reply row, with its own mean probability."""
+    return {
+        "start": round(float(segment.start), 2),
+        "end": round(float(segment.end), 2),
+        "text": segment.text.strip(),
+        "confidence": mean_confidence([float(segment.avg_logprob)]),
+        "no_speech_prob": round(float(getattr(segment, "no_speech_prob", 0.0)), 3),
+    }
+
+
 def body_length(header: Optional[str]) -> int:
     """The declared body length, refusing what cannot be read safely.
 
@@ -552,22 +579,41 @@ class Transcriber:
             raise RequestError(f"unsupported device/precision {device}/{compute_type}")
         root = self._store.ensure(name, pinned)
         model = self._model(root, device, compute_type)
+        detailed = fields.get(
+            "response_format"
+        ) == "verbose_json" and "word" in fields.get("timestamp_granularities[]", "")
+        options: dict[str, Any] = {"beam_size": 5, "vad_filter": True}
+        if detailed:
+            # Aligned after decoding (cross-attention), so the words are the ones a plain
+            # request would decode; only the timing and probabilities are added.
+            options["word_timestamps"] = True
         segments, info = model.transcribe(
-            io.BytesIO(audio),
-            language=fields.get("language") or None,
-            beam_size=5,
-            vad_filter=True,
+            io.BytesIO(audio), language=fields.get("language") or None, **options
         )
         parts: list[str] = []
         logprobs: list[float] = []
+        spans: list[dict[str, Any]] = []
+        words: list[dict[str, Any]] = []
         for segment in segments:
             parts.append(segment.text.strip())
             logprobs.append(float(segment.avg_logprob))
-        return {
+            if detailed:
+                spans.append(segment_row(segment))
+                words.extend(word_row(word) for word in segment.words or ())
+        reply: dict[str, Any] = {
             "text": " ".join(part for part in parts if part),
             "language": getattr(info, "language", "") or "",
             "confidence": mean_confidence(logprobs),
+            "model": name,
         }
+        if detailed:
+            duration = getattr(info, "duration", None)
+            reply.update(
+                words=words,
+                segments=spans,
+                duration=round(float(duration), 2) if duration is not None else None,
+            )
+        return reply
 
     def _model(self, root: Path, device: str, compute_type: str) -> Any:
         key = (str(root), device, compute_type)

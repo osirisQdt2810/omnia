@@ -405,6 +405,27 @@ class VoiceAnswerSettings(PersistedModel):
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
         ).format(window=AI_SETTINGS_WINDOW),
     )
+    # New key only (ADR-010): an older build ignores it. A plain ``str`` with ``choices``; a
+    # size this build does not offer reads as the next size up.
+    recheck_model: str = Field(
+        "",
+        title=Text("Re-check with", "Kiểm tra lại bằng"),
+        choices=("", *LOCAL_STT_MODELS),
+        choice_labels={"": Text("The next size up", "Cỡ lớn hơn kế tiếp")},
+        section=_CHECKING,
+        description=Text(
+            "The local model the Pronunciation check offers first to hear your answer again: "
+            "the next size up from the one that heard it (small.en → medium.en), or one you "
+            "choose.\n"
+            "• A size used for the first time downloads once (medium.en ~1.5 GB, large-v3 "
+            "~3.1 GB).",
+            "Model trên máy mà phần Kiểm tra phát âm đề xuất trước để nghe lại câu trả lời "
+            "của bạn: cỡ lớn hơn kế tiếp so với model đã nghe (small.en → medium.en), hoặc "
+            "một cỡ bạn chọn.\n"
+            "• Cỡ nào dùng lần đầu sẽ được tải về một lần (medium.en ~1,5 GB, large-v3 "
+            "~3,1 GB).",
+        ),
+    )
     grade_from_coverage: bool = Field(
         False,
         title=Text(
