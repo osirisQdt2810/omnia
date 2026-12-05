@@ -135,7 +135,11 @@ def build_settings_html(
         pane=html.escape(shown),
         lang=i18n.language(),
         css=with_tokens(
-            read_asset(__file__, "web", "settings.css") + "\n" + Previews.css()
+            read_asset(__file__, "web", "settings.css")
+            + "\n"
+            + GuideTabs.css()
+            + "\n"
+            + Previews.css()
         ),
         sidebar=Sidebar(categories, current=shown).html(),
         overview=Overview(categories).html(hidden=bool(shown)),
