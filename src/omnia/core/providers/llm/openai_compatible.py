@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import itertools
 import json
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -361,7 +362,8 @@ class OpenAICompatibleProvider(LLMProvider):
         The same request as :meth:`generate_cached_text` (same messages, same cache marker)
         plus ``stream: true`` and ``stream_options.include_usage``, so the usage arrives in the
         final chunk and is yielded ONCE, after the last piece of text. A server that ignores
-        ``stream_options`` simply reports no usage, as a buffered call without ``usage`` does.
+        ``stream_options`` simply reports no usage, as a buffered call without ``usage`` does;
+        one that rejects it with a 400 is asked once more without it (:meth:`_open_stream`).
 
         Closing this generator closes the connection (and gives back the limiter permit the
         HTTP layer holds for it): that is how a learner's Stop ends the call.
@@ -374,14 +376,10 @@ class OpenAICompatibleProvider(LLMProvider):
         )
         payload["stream"] = True
         payload["stream_options"] = {"include_usage": True}
-        lines = self._http.post_json_lines(
-            f"{require_base_url(self._base_url)}/chat/completions",
-            payload,
-            headers={**self._headers(), "Accept": "text/event-stream"},
-        )
+        lines, first = self._open_stream(payload)
         decoder = _ChatStreamDecoder()
         try:
-            for piece in decoder.texts(lines):
+            for piece in decoder.texts(itertools.chain(first, lines)):
                 yield StreamChunk(text=piece)
         finally:
             close = getattr(lines, "close", None)
@@ -392,6 +390,29 @@ class OpenAICompatibleProvider(LLMProvider):
             self.last_usage = decoder.usage
         if decoder.usage is not None:
             yield StreamChunk(usage=decoder.usage)
+
+    def _open_stream(
+        self, payload: dict[str, Any]
+    ) -> tuple[Iterator[bytes], list[bytes]]:
+        """The stream's lines, and its first line already read (to see whether it opened).
+
+        ``stream_options`` is newer than ``stream``: a strict server that does not know it
+        rejects the request with a 400 before any line, which would turn every streamed answer
+        into a failure on a server that streams perfectly well. Such a 400 is asked again ONCE
+        without it; the answer then simply carries no usage, as on a server that ignores it.
+        Nothing has been shown yet at that point, so nothing is replayed.
+        """
+        url = f"{require_base_url(self._base_url)}/chat/completions"
+        headers = {**self._headers(), "Accept": "text/event-stream"}
+        lines = iter(self._http.post_json_lines(url, payload, headers=headers))
+        try:
+            return lines, list(itertools.islice(lines, 1))
+        except ProviderError as exc:
+            if exc.status_code != 400 or "stream_options" not in payload:
+                raise
+        retry = {k: v for k, v in payload.items() if k != "stream_options"}
+        lines = iter(self._http.post_json_lines(url, retry, headers=headers))
+        return lines, list(itertools.islice(lines, 1))
 
     def generate_text_with_usage(
         self,
