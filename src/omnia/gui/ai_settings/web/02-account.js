@@ -29,7 +29,7 @@
     stt: {provider: "", model: ""}
   };
   // The sub-tabs that show a default picker: one per kind of AI work. Omnia's default for
-  // each is what every feature without a choice of its own under Per feature reaches.
+  // each is what every feature reaches unless its own pane's Model section names another.
   const KIND_PANES = ["text", "image", "sound", "stt"];
   // A kind's default picked but not saved yet, by kind: {provider, model}. A model belongs to
   // the provider it was picked for, so the two are saved together, from the picker's Save bar,
@@ -215,46 +215,6 @@
   }
 
   /**
-   * Fill a cell with the model control for one provider of a kind.
-   *
-   * A select of the ids it knows — an LLM provider's curated and configured models, the local
-   * speech engine's sizes — keeping a saved id it does not list; or, for any other speech
-   * engine, a text box: a cloud or self-hosted server names its own models.
-   * @param {!HTMLElement} cell The cell to (re)fill.
-   * @param {string} kind text | image | stt
-   * @param {string} provider The provider the model belongs to.
-   * @param {string} saved The current model id ("" = the provider's configured one).
-   * @param {boolean} withDefault Lead with "(default)", meaning the provider's configured model.
-   * @param {function(string)} onChange Called with the new model id.
-   */
-  function fillModelCell(cell, kind, provider, saved, withDefault, onChange) {
-    const stt = CATALOG.stt || {};
-    if (kind === "stt" && provider !== stt.local) {
-      const input = document.createElement("input");
-      input.type = "text";
-      input.className = "sn-acct-default-sel";
-      input.value = saved || "";
-      if (withDefault) {
-        input.placeholder = t("(default)", "(mặc định)");
-      }
-      input.addEventListener("change", function () {
-        onChange(input.value.trim());
-      });
-      cell.innerHTML = "";
-      cell.appendChild(input);
-      return;
-    }
-    const ids = kind === "stt" ? (stt.local_models || []).slice() : modelValues(kind, provider);
-    const options = ids.map(function (m) {
-      return {value: m, label: m};
-    });
-    if (withDefault) {
-      options.unshift({value: "", label: t("(default)", "(mặc định)")});
-    }
-    fillCellSelect(cell, "sn-acct-default-sel", options, saved, onChange);
-  }
-
-  /**
    * The tag a provider of `kind` wears in a picker and the source it sits under (baked by
    * Python: ProviderLabels, `provider_labels`); a provider it does not know is remote.
    * @param {string} kind text | image | sound | stt
@@ -357,7 +317,7 @@
   function renderDefaultPicker() {
     if (KIND_PANES.indexOf(acctSubtab) < 0) {
       acctPicker = null;
-      return;  // Per feature / Keys / Native runtimes: no default picker
+      return;  // Keys / Native runtimes: no default picker
     }
     const kind = acctSubtab;
     // What the picker shows: the unsaved pick, else what is saved.
@@ -373,8 +333,8 @@
           "Giọng mặc định — dùng để nhận diện ngôn ngữ, cho ✨ Auto-prompt, ✦ Improve và mọi field để ở “(kế thừa)”."
         )
       : t(
-          "Omnia’s default — used by every AI feature not set otherwise under Per feature.",
-          "Mặc định của Omnia — dùng cho mọi tính năng AI chưa được đặt riêng ở mục Theo tính năng."
+          "Omnia’s default — used by every AI feature whose own Model section is left on “Omnia’s default”.",
+          "Mặc định của Omnia — dùng cho mọi tính năng AI có mục Model riêng để ở “Mặc định của Omnia”."
         );
     acctDefaultEl.appendChild(title);
 

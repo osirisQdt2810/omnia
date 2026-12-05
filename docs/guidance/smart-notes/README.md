@@ -38,10 +38,12 @@ Good to know:
 The page shows one note type at a time:
 
 - at the top, the **models these fields use** for text, speech and images: Smart Notes' own
-  choice under **Settings → Per feature**, or Omnia's default. For speech it is your
-  **Auto-detect voices** (**Settings → Sound**), since a voice left on **Auto-detect** speaks
-  with the one set for the note's language; *(not set)* means none is set yet. **Change in
-  Settings** opens the AI settings on that tab, in the same window;
+  choice, or Omnia's default. **Change** opens Smart Notes' **Model** under them, where you
+  choose its text and image model (**Omnia’s default**, or an engine or endpoint and its model;
+  saved as soon as you pick it). For speech it is your **Auto-detect voices**
+  (**Settings → Sound**), since a voice left on **Auto-detect** speaks with the one set for the
+  note's language; *(not set)* means none is set yet. **Voices in Settings** opens the AI
+  settings on that tab, in the same window;
 - then one sentence saying what is filled: *Fill [note type] notes from their [base field]
   field, in [decks]*, where each bracket is a control;
 - then the **Fields** table (or the **Dependencies** view);
@@ -64,7 +66,7 @@ The table, its decks and its options are saved together: when something waits to
      WaveNet voices) needs a Google Cloud project with **billing enabled**. `kokoro` gives
      natural English voices on your own computer (see [Kokoro voices](../kokoro/README.md)).
    - *A model of its own:* to give Smart Notes a different text or image model from the rest of
-     Omnia, set it on Smart Notes' card under **Settings → Per feature**.
+     Omnia, press **Change** at the top of its page and set it under **Model**.
 2. **A note type.** In *Tools → Omnia*, open **Smart Notes** in the sidebar and switch it on. In
    the sentence at the top of its page, pick the note type and its base field,
    for example `Word`. The decks button (*All decks*) limits generation to some decks; with none
@@ -85,7 +87,7 @@ The table, its decks and its options are saved together: when something waits to
    - **Tools** can fill a field without an AI: a cloze made from another field, or a tool of your
      own from **⚙ Options → Tools**. The default is the AI alone.
    - On a text or image row, **Provider** and **Model** left on *(inherit)* use Smart Notes'
-     choice under **Settings → Per feature**, or Omnia's default when it has none.
+     own model (**Change** at the top), or Omnia's default when it has none.
    - **Preview** tries a row's prompt on a random note.
 4. **Save.**
 

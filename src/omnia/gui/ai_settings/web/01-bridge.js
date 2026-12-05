@@ -1,7 +1,7 @@
 /**
  * @fileoverview AI settings page — part 1 of 6 of the page IIFE.
  * This fragment OPENS the IIFE; load order matters (01-bridge, 02-account, 03-keys,
- * 04-runtimes, 05-features, 06-init are concatenated with "\n" by gui/ai_settings/html.py). It
+ * 04-runtimes, 06-init are concatenated with "\n" by gui/ai_settings/html.py). It
  * declares the element handles, the baked catalog, and the bridge/select helpers used by the
  * later parts.
  *
@@ -34,11 +34,6 @@
   // Keys subtab: provider credential cards (masked key/secret fields, eye reveal, save,
   // file-browse, an honest quota story). Rendered by 03-keys from the account_keys op.
   const keysEl = document.getElementById("sn-keys");
-  // Per feature subtab: each AI feature's own provider and model per kind (ADR-034), rendered
-  // by 05-features.
-  const featuresEl = document.getElementById("sn-features");
-  const featureListEl = document.getElementById("sn-features-list");
-  const featuresMsgEl = document.getElementById("sn-features-msg");
   // Native runtimes subtab: the installable local engines (ADR-005), rendered by 04-runtimes.
   const runtimesEl = document.getElementById("sn-runtimes");
   const nativeListEl = document.getElementById("sn-native-list");

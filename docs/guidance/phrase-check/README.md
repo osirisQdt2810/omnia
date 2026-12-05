@@ -26,7 +26,7 @@ Before the first check you need:
 
 - a text model: *Tools → Omnia* → the ⚙ button at the left of **AI** in the sidebar (**AI settings**) (see
   [AI settings](../ai-settings/README.md)). Phrase Check uses Omnia's default text model, unless
-  you give it its own on its card under **Per feature**;
+  you give it its own under **Model** on Phrase Check's page;
 - a clipper: *Tools → Omnia* → **Smart Notes** → **⚙ Options** →
   **Integrations**;
 - word lookup switched on in the clipper: the wand sits beside its magnifier.
@@ -84,8 +84,9 @@ the corrected phrase on the back.
 | **Save to deck** | Where saved corrections go (default **Omnia::Phrase Check**). Pick one of your decks, or type a new name and press Enter; a deck that does not exist yet is created on the first save. |
 | **Note type** | The note type for saved corrections (default **Omnia Phrase Check**). Pick one, or type a new name; it is created on the first save. |
 
-The model is not set here: Phrase Check uses Omnia's default text model, or the one on its card
-under **Settings → Per feature**, for a cheaper or stronger one only here.
+**Model**, at the end of its page, is the text model Phrase Check uses: **Omnia’s default**, or
+an engine or endpoint and its model, for a cheaper or stronger one only here. It is saved as soon
+as you pick it.
 
 ## When something looks wrong
 
@@ -95,6 +96,6 @@ under **Settings → Per feature**, for a cheaper or stronger one only here.
 | *Phrase Check is switched off in Omnia — turn it on to correct a phrase* | Switch Phrase Check on in *Tools → Omnia*. Anki must be running. |
 | *That is too long to check at once* | Select a sentence or two. |
 | *Something went wrong asking the model — see the Omnia log.* | Check the key and the text model in **AI → Settings**; try again. |
-| The panel says *Omnia did not return a correction for that phrase.* | Try again, or give Phrase Check another model on its card under **Settings → Per feature**. |
+| The panel says *Omnia did not return a correction for that phrase.* | Try again, or give Phrase Check another model under **Model** on its page. |
 | A sentence you expected to pass was corrected | It is being judged as the other register: switch between **Writing** and **Speaking**. |
 | Saved notes are not where you expected | Check **Save to deck** on Phrase Check's page. |

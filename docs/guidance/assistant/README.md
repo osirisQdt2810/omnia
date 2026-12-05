@@ -23,13 +23,14 @@ with Omnia, and says which guide each answer comes from.
 - *Tools → Omnia* → the speech-bubble button next to **Omnia** at the top of the sidebar, beside
   Sync. The window's title becomes *Omnia — Assistant*.
 - The Assistant uses a language model. It picks one in this order:
-  1. the model chosen for the **Omnia Assistant** under *AI settings → Per feature*;
+  1. the model chosen under **Model**, at the top of the Assistant's pane;
   2. **omnia-llm (local)**, if it is installed under *AI settings → Native runtimes* and you
      have not stopped it;
   3. Omnia's default text model, if it has a key;
-  4. otherwise it asks you to set up a model, with a button that opens *AI settings*.
-- Voice questions use the speech recognition chosen for the **Omnia Assistant** under *Per
-  feature*, or Omnia's default speech recognition. Voice Answer does not need to be on.
+  4. otherwise it asks you to set up a model, with **Choose a model** (its **Model**) and
+     **Open AI settings**.
+- Voice questions use the speech recognition chosen under the Assistant's **Model**, or Omnia's
+  default speech recognition. Voice Answer does not need to be on.
 
 ## How to use
 
@@ -77,14 +78,14 @@ Flip.
 |---|---|
 | **Use my setup** | On: a question goes out with the features you have switched on, the grading order, and their settings that are switches, numbers, choices, shortcuts or colours. Never decks, note types, fields, text you wrote, keys, endpoint addresses or card content. Off: nothing about your setup is sent. |
 | **What is sent** | Shows exactly what **Use my setup** adds to a question right now. |
-| *Per feature → Omnia Assistant* (in AI settings) | The text model that answers, and the speech recognition the microphone uses. Left alone, the Assistant picks as described in *Where*. |
+| **Model** | The text model that answers, and the speech recognition the microphone uses: **Omnia’s default**, or an engine or endpoint and its model, saved as soon as you pick it. Left alone, the Assistant picks as described in *Where*. |
 
 ## When something looks wrong
 
 | You see | What to do |
 |---|---|
-| *Set up a model in AI settings* | No model can answer yet. Press **Open AI settings** and install **omnia-llm (local)** under Native runtimes, or add a key for a provider and choose it. |
-| *omnia-llm is stopped — press Restart* | You stopped the local model. Press **Restart** on its row in *AI settings → Native runtimes*, or choose another model for the Assistant under *Per feature*. |
+| *Set up a model in AI settings* | No model can answer yet. Press **Open AI settings** and install **omnia-llm (local)** under Native runtimes, or add a key for a provider; then press **Choose a model** to pick it under **Model**. A model chosen on another computer whose endpoint this one lacks says the same: choose another under **Model**. |
+| *omnia-llm is stopped — press Restart* | You stopped the local model. Press **Restart** on its row in *AI settings → Native runtimes*, or choose another model for the Assistant under **Model**. |
 | *The model could not be reached* | The provider did not answer (no internet, a key that expired, a busy server). The sections the Assistant found are offered below; try again later. |
 | *I can only help with Omnia and Anki* for a real Omnia question | Name the feature in the question ("in Auto Flip, …"), or ask it a little more fully. |
 | *Omnia's guides don't say* | The guides do not cover it. Open the sections offered under the message, or ask about the feature's settings directly. |

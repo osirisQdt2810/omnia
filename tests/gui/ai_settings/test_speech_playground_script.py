@@ -72,7 +72,7 @@ def script() -> str:
     }
     account = {"models": {"text": [], "image": [], "sound": []}, "defaults": _DEFAULTS}
     page = build_ai_settings_html(
-        dark=False, catalog=catalog, tab="stt", account=account, presets={}
+        dark=False, catalog=catalog, tab="stt", account=account
     )
     scripts = page.split("<script>")[1:]
     return "\n".join(chunk.split("</script>", 1)[0] for chunk in scripts)

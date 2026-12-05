@@ -57,7 +57,7 @@ speech into text, then:
    - If your computer has no Python 3.10 or newer, Omnia downloads its own copy of Python during
      this step (25–70 MB, once).
 2. **Switch on Voice Answer** in *Tools → Omnia* → **Reviewing**.
-3. **Pick a model size** if you want another one (in *AI → Settings*, below):
+3. **Pick a model size** if you want another one (in one of the two places below):
 
    | Model | Good for |
    |---|---|
@@ -68,8 +68,8 @@ speech into text, then:
 
    Models ending in `.en` understand English only and are better at it for their size.
    - **This computer's size:** *Settings → Speech recognition*.
-   - **One size for Voice Answer on every computer you sync:** *Settings → Per feature* → on
-     Voice Answer's card, set **Speech recognition** to `faster_whisper` and choose the size.
+   - **One size for Voice Answer on every computer you sync:** on Voice Answer's page, under
+     **Model**, set **Speech recognition** to **Builtin**, `builtin::faster_whisper` and the size.
    - Leave that row on *Omnia's default* to let each computer keep its own, which suits a slow
      laptop next to a fast desktop.
 4. **Speak your first answer.** The first time, the model downloads into the speech runtime's own
@@ -173,8 +173,8 @@ the card turns over, Auto Flip grades it after the answer's delay, and the next 
   `[stt]` section, which has a commented example for OpenAI, Groq and a server of your own).
 - Then choose it in *AI → Settings*:
   - on **Speech recognition**, as this computer's default;
-  - or under **Per feature** on Voice Answer's card, to use it on every computer you sync. Type
-    the service's model name there (for example `whisper-1`).
+  - or under **Model** on Voice Answer's page (**Remote**), to use it on every computer you sync.
+    Type the service's model name there (for example `whisper-1`).
 - With these, your recording is sent to that service.
 
 ### Example
@@ -222,7 +222,8 @@ If a bigger model heard you right too, the verdict adds that you are close.
 - To have the panel offer a particular model first, set **Re-check with** in Voice Answer's
   settings, under *Checking* (see *Choose the re-check model* below).
 - If a bigger model keeps hearing you better, make it the one that grades your answers: in
-  *AI settings → Speech recognition* (this computer) or *Per feature* (every computer you sync).
+  *AI settings → Speech recognition* (this computer) or **Model** on Voice Answer's page (every
+  computer you sync).
   Bigger models take longer to transcribe.
 
 **Choose the re-check model**
@@ -307,7 +308,7 @@ The check comes in three tiers. Only the first is on by default.
 |---|---|---|---|
 | Key phrases | always on | nothing | Each key phrase is ✓ when enough of its words were said (*Phrase match*, default 60%). In English, word forms count: *invest*, *invested*, *investing*. Without key phrases, the panel shows the share of the model answer's words you used. |
 | Meaning | *Also check meaning (local model)* | the speech runtime; a ~90 MB model downloads once; English answers | Counts paraphrases: “over time” can cover “in the long run” (marked *in other words*), and shows how close your answer's meaning is to the model answer. Offline. |
-| AI feedback | *Ask the AI for feedback* | Voice Answer's text model: Omnia's default, unless you choose one under Settings → Per feature | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
+| AI feedback | *Ask the AI for feedback* | Voice Answer's text model: Omnia's default, unless you choose one under **Model** on its page | Lists the points you covered and missed, and one tip for next time. Sends your transcript and the model answer to that AI service; one request per answer. |
 
 ## Grading
 
@@ -374,7 +375,8 @@ the card yourself, as with any other answer.
 
 ## Settings
 
-The settings are grouped under **Recording**, **Note types**, **Checking** and **Grading**. A
+The settings are grouped under **Recording**, **Note types**, **Checking** and **Grading**, with
+**Model** at the end. A
 setting that only matters while a switch is on (**Position**, **Meaning match**, **Good from**,
 **Hard from**) is greyed until you turn that switch on, and the hands-free settings are greyed until
 **Mode** is *Auto (hands-free)*; their values are kept.
@@ -396,6 +398,7 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | **Meaning match** | How close in meaning a missed phrase must be to count as said another way (default 0.6). |
 | **Re-check with** | The model the Pronunciation check offers first to hear your recording again: a **Builtin** size or a **Remote** endpoint and its model (see *Choose the re-check model*). |
 | **Grade speaking cards from coverage** / **Good from** / **Hard from** | Let the key-phrase score grade speaking cards (default 0.8 and 0.5). |
+| **Model** → **Speech recognition** / **Text** | The speech recognition that transcribes your answers, and the text model that writes the AI feedback, on every computer you sync: **Omnia’s default** (what *AI → Settings* says on each computer), or a **Builtin** or **Remote** engine and its model. Saved as soon as you pick it. |
 
 ## When something looks wrong
 

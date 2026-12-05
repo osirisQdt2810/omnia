@@ -14,7 +14,6 @@ import pytest
 
 from omnia.gui.ai_settings.controllers import (
     AccountController,
-    FeaturePresetController,
     NativeRuntimeController,
     OmniaLlmController,
     SpeechTestController,
@@ -64,7 +63,6 @@ class TestTheOpeningTab:
             "Image",
             "Sound",
             "Speech recognition",
-            "Per feature",
             "🔑 Keys",
             "Native runtimes",
         ]
@@ -149,18 +147,13 @@ class TestThePage:
         assert "window.__AI_ACCOUNT = null;" in html
         assert 'send("account_data", {}, renderAccount)' in _page_js(html)
 
-    def test_the_per_feature_cards_are_baked_so_the_first_paint_needs_no_bridge(self):
-        html = _page(presets={"features": [{"id": "x", "name": "</script>"}]})
-
-        assert 'window.__AI_PRESETS = {"features"' in html
-        assert "<\\/script>" in html
-        assert "applyPresets(window.__AI_PRESETS)" in _page_js(html)
-
-    def test_without_baked_cards_the_page_asks_for_them(self):
+    def test_no_feature_is_given_a_model_here(self):
+        # Each feature chooses its own model in its own pane (its Model section).
         html = _page()
 
-        assert "window.__AI_PRESETS = null;" in html
-        assert 'send("presets_data"' in _page_js(html)
+        assert 'data-subtab="features"' not in html
+        assert "__AI_PRESETS" not in html
+        assert "presets_data" not in _page_js(html)
 
     def test_the_script_parts_open_and_close_one_iife(self):
         from omnia.gui.ai_settings.html import _PAGE_JS_PARTS
@@ -204,7 +197,7 @@ def _fake_ctx() -> types.SimpleNamespace:
 
 
 class TestAiSettingsOps:
-    """The five controllers answer exactly what the page sends, and nothing else."""
+    """The four controllers answer exactly what the page sends, and nothing else."""
 
     _EXPECTED_OPS = {
         "account_data",
@@ -226,9 +219,6 @@ class TestAiSettingsOps:
         "replay_audio",
         "native_runtimes",
         "set_native_runtime",
-        "presets_data",
-        "set_preset",
-        "open_feature_guide",
         "omnia_llm_status",
         "omnia_llm_action",
         "omnia_llm_switch",
@@ -248,19 +238,18 @@ class TestAiSettingsOps:
         for controller in (
             AccountController(ctx),
             NativeRuntimeController(ctx),
-            FeaturePresetController(ctx),
             OmniaLlmController(ctx),
             SpeechTestController(ctx, recorder=object(), run_async=lambda *a: None),
         ):
             keys.extend(controller.ops())
         return keys
 
-    def test_the_five_controllers_cover_exactly_the_32_ops(self):
+    def test_the_four_controllers_cover_exactly_the_29_ops(self):
         keys = self._ops()
 
         assert len(keys) == len(set(keys)), "an op is registered by two controllers"
         assert set(keys) == self._EXPECTED_OPS
-        assert len(keys) == 32
+        assert len(keys) == 29
 
     def test_every_op_the_page_sends_has_a_handler(self):
         # WebDialog drops an unrouted op without a word, so a control whose op nothing
@@ -280,3 +269,41 @@ class TestAiSettingsOps:
         sent |= set(re.findall(r'sendEndpointServer\(\s*"([a-z_]+)"', js))
 
         assert set(self._ops()) <= sent, sorted(set(self._ops()) - sent)
+
+
+class TestThePerFeatureTabIsGone:
+    """Each feature chooses its model in its own pane now; nothing may still send a learner to
+    the AI settings' Per feature tab, in a string a page shows or in a guide."""
+
+    #: What only the removed tab ever was: its label in both languages, its id and its ops.
+    _GONE = (
+        "→ Per feature",
+        "**Per feature**",
+        "*Per feature",
+        "Theo tính năng",
+        'data-subtab="features"',
+        "presets_data",
+        "set_preset",
+        "open_feature_guide",
+    )
+
+    @staticmethod
+    def _sources():
+        from tests.conftest import REPO_ROOT, SRC_ROOT
+
+        suffixes = {".py", ".js", ".html", ".css", ".md"}
+        roots = (SRC_ROOT / "omnia", REPO_ROOT / "docs" / "guidance")
+        for root in roots:
+            for path in root.rglob("*"):
+                if path.suffix in suffixes and "vendor" not in path.parts:
+                    yield path
+
+    def test_no_source_or_guide_names_it(self):
+        found = [
+            f"{path.name}: {needle}"
+            for path in self._sources()
+            for needle in self._GONE
+            if needle in path.read_text(encoding="utf-8")
+        ]
+
+        assert not found, found

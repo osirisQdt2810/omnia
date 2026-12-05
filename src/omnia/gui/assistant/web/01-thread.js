@@ -153,6 +153,12 @@
       answer.appendChild(notes);
     }
     if (reply.setup) {
+      // Its own model is chosen here, in its Model section (03-models); keys and the local
+      // runtime are AI settings'.
+      const choose = el("button", "as-btn as-setup", t("Choose a model", "Chọn model"));
+      choose.type = "button";
+      choose.addEventListener("click", function () { showModels(true); });
+      answer.appendChild(choose);
       const button = el("button", "as-btn as-setup", t("Open AI settings", "Mở Cài đặt AI"));
       button.type = "button";
       button.addEventListener("click", function () { send("open-ai-settings", {}); });

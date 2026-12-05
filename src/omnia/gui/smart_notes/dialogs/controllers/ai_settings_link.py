@@ -1,8 +1,10 @@
-"""Smart Notes' way into the AI settings.
+"""Smart Notes' way into the AI settings, and its own Model section.
 
 Providers, keys, usage and native runtimes used to be the Options modal's "Usage & Keys" tab
 and part of its Advanced tab. They are Omnia's now, shared by every AI feature, so Smart Notes
-keeps a link in their place: one op that opens them on the subtab the reader came for.
+keeps a link in their place: one op that opens them on the subtab the reader came for. Which
+model Smart Notes itself uses is chosen on its own page instead, in the Model section under the
+models it shows: ``save_ai_choice`` stores one choice through the shared ``FeatureModels``.
 
 In the settings window that is the AI settings pane, put on screen on that subtab; Smart Notes'
 page rebuilds its catalog when its own pane is shown again (``SmartNotesPage.shown``). Where
@@ -26,7 +28,7 @@ AI_SETTINGS_PANE = SETTINGS_PANE_PREFIX + "AI"
 
 
 class AiSettingsLinkController:
-    """The ``open_ai_settings`` op.
+    """The ``open_ai_settings`` and ``save_ai_choice`` ops.
 
     Args:
         ctx: The page's shared context.
@@ -45,7 +47,20 @@ class AiSettingsLinkController:
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
-        return {"open_ai_settings": self.on_open_ai_settings}
+        return {
+            "open_ai_settings": self.on_open_ai_settings,
+            "save_ai_choice": self.on_save_ai_choice,
+        }
+
+    def on_save_ai_choice(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Store one of Smart Notes' own model choices; answer with what is in use now.
+
+        Returns:
+            ``{"models", "in_use"}`` (the Model section as stored, and what the hero's chips
+            show), plus ``"error"`` when nothing was stored.
+        """
+        answer = self._ctx.model_section().save(self._ctx.repo, data)
+        return {**answer, "in_use": self._ctx.models_in_use()}
 
     def on_open_ai_settings(self, data: dict[str, Any]) -> None:
         """Open the AI settings on ``data["tab"]`` (Keys / Native runtimes).

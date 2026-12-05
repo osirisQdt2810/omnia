@@ -31,6 +31,9 @@ const clear = make(main, "button", {id: "as-clear"});
 const sentBox = make(main, "div", {id: "as-sent-box"});
 sentBox.hidden = true;
 const sentText = make(sentBox, "pre", {id: "as-sent-text"});
+const modelsButton = make(main, "button", {id: "as-models", "aria-expanded": "false"});
+const modelBox = make(main, "div", {id: "as-model-box"});
+modelBox.hidden = true;
 const thread = make(main, "div", {id: "as-thread"});
 const intro = make(thread, "div", {id: "as-intro"});
 const suggestions = make(intro, "div", {id: "as-suggestions"});
@@ -314,17 +317,68 @@ class TestTheOtherControls:
         assert text == "Features switched on: auto_flip (Auto Flip)."
         assert expanded == "true"
 
-    def test_needs_setup_offers_ai_settings(self, run_in_page):
-        (sent,) = _run(
+    def test_model_opens_its_model_section_and_a_choice_is_saved(self, run_in_page):
+        models = {
+            "heading": "Model",
+            "intro": "",
+            "saved": "Saved",
+            "labels": {
+                "inherit": "Omnia’s default",
+                "builtin": "Builtin",
+                "remote": "Remote",
+                "source": "Source",
+                "engine": "Engine",
+                "model": "Model",
+            },
+            "needs": [
+                {
+                    "kind": "text",
+                    "label": "Text",
+                    "purpose": "",
+                    "value": {"provider": "", "model": ""},
+                    "sources": {
+                        "builtin": [],
+                        "remote": [
+                            {"id": "gemini", "label": "remote::gemini", "models": []}
+                        ],
+                        "inherit": {"label": "Omnia’s default"},
+                    },
+                }
+            ],
+        }
+        opened, saved = _run(
+            run_in_page,
+            f"replies.models = {json.dumps(models)};"
+            "fire(modelsButton, 'click');"
+            "out.push([ops(), modelBox.hidden, modelBox.querySelectorAll('.omnia-fm').length]);"
+            "calls.length = 0;"
+            "const sel = modelBox.querySelector('select'); sel.value = 'remote';"
+            "fire(sel, 'change'); out.push(calls.map(function (c) { return [c.op, c.data]; }));",
+        )
+
+        assert opened == [["models"], False, 1]
+        assert saved == [
+            ["save-ai-choice", {"kind": "text", "provider": "gemini", "model": ""}]
+        ]
+
+    def test_needs_setup_offers_its_model_section_and_ai_settings(self, run_in_page):
+        labels, choose, settings = _run(
             run_in_page,
             _ask(),
             "const reply = Object.assign({}, ANSWER, {kind: 'needs_setup', html: '',"
             " citations: [], setup: true, message: 'Set up a model'});"
             "window.omniaAssistant.final({request: 1, reply: reply}); calls.length = 0;"
-            "fire(lastAnswer().querySelector('.as-setup'), 'click'); out.push(ops());",
+            "const buttons = lastAnswer().querySelectorAll('.as-setup');"
+            "out.push(buttons.map(function (b) { return b.textContent; }));"
+            "fire(buttons[0], 'click');"
+            "out.push([ops(), modelBox.hidden, modelsButton.getAttribute('aria-expanded')]);"
+            "calls.length = 0; fire(buttons[1], 'click'); out.push(ops());",
         )
 
-        assert sent == ["open-ai-settings"]
+        assert labels == ["Choose a model", "Open AI settings"]
+        # Its own model is chosen in its pane: Choose a model opens Model, read afresh.
+        assert choose == [["models"], False, "true"]
+        assert settings == ["open-ai-settings"]
 
     def test_the_mic_fills_the_box_with_what_was_said(self, run_in_page):
         pressed, box, status = _run(
