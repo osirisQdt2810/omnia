@@ -280,10 +280,20 @@
       box.addEventListener("input", changed);
       wrap.appendChild(box);
       if (option.unit) { wrap.appendChild(el("span", "nm-unit", option.unit)); }
-      return {node: wrap, read: function () {
+      // What the box stands for: the last number typed in it. An emptied box still holds it,
+      // and shows it again once editing ends — as the settings window's number boxes do.
+      let held = option.value;
+      const read = function () {
         const value = parseFloat(box.value);
-        return isNaN(value) ? null : value;
-      }};
+        if (!isNaN(value)) { held = value; }
+        return held === undefined ? null : held;
+      };
+      box.addEventListener("blur", function () {
+        const value = read();
+        box.value = value === null ? "" : String(value);
+        changed();
+      });
+      return {node: wrap, read: read};
     }
     const text = el("input", "nm-text");
     text.type = "text";
@@ -399,9 +409,8 @@
       if (res && res.error) {
         status.textContent = res.error;
         status.className = "nm-status nm-status-error";
-      } else if (res && res.saved) {
-        status.textContent = t("Saved", "Đã lưu");
       }
+      // Saved, the page is drawn anew and says so itself (P.saved).
       save.disabled = !isDirty();
     });
   }
@@ -418,4 +427,8 @@
   const first = noteTypes.ordered();
   noteTypes.select(first.length ? first[0] : null);
   changed();
+  // Drawn anew by a save: said here, in the document that stays on screen.
+  if (P.saved) {
+    status.textContent = t("Saved", "Đã lưu");
+  }
 })();

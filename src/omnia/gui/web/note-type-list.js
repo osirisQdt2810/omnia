@@ -46,9 +46,12 @@ function noteTypeList(options) {
   input.type = "text";
   input.placeholder = texts.search;
   input.setAttribute("aria-label", texts.search);
-  input.setAttribute("list", "ntl-addable");
+  // Its own id (counted on the function: how many lists this document has drawn), so a second
+  // list on the page never offers this one's suggestions.
+  noteTypeList.drawn = (noteTypeList.drawn || 0) + 1;
   const addable = make("datalist");
-  addable.id = "ntl-addable";
+  addable.id = "ntl-addable-" + noteTypeList.drawn;
+  input.setAttribute("list", addable.id);
   const addButton = make("button", "ntl-btn", texts.add);
   addButton.type = "button";
   adder.appendChild(input);

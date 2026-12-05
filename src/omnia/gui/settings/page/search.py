@@ -19,6 +19,10 @@ from omnia.gui.settings.page.entries import OMNIA_PANES, CategoryModel, Settings
 #: Where a setting lives, as a search result says it: "Voice Answer › Recording".
 _IN_SECTION = Text("{feature} › {section}", "{feature} › {section}")
 
+#: Where a sample still being prepared lives: search is the one place it is listed, and says
+#: so. Searching for the words lists every such sample.
+_IN_PREPARATION = Text("{category} · in preparation", "{category} · đang được chuẩn bị")
+
 
 @dataclass(frozen=True)
 class SearchEntry:
@@ -69,7 +73,13 @@ class SearchIndex:
                 entries.extend(cls._settings(feature.id, feature.name, fields))
             entries.extend(
                 SearchEntry(
-                    label=sample.title, where=category.title, pane=sample.pane_id
+                    label=sample.title,
+                    where=(
+                        tr(_IN_PREPARATION.format(category=category.title))
+                        if sample.hidden
+                        else category.title
+                    ),
+                    pane=sample.pane_id,
                 )
                 for sample in category.samples
             )

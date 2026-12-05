@@ -130,7 +130,11 @@ class SamplePanes:
 
     # --- what the page lists -------------------------------------------------------------
     def models(self) -> list[SampleModel]:
-        """Every sample the library offers, as the sidebar and the overview list it."""
+        """Every sample, as the page draws it: each with a pane, and an item where it is listed.
+
+        A sample still being prepared (``hidden`` in its manifest) has its pane too; the page
+        lists it only in search (:attr:`SampleModel.hidden`).
+        """
         names = self._reader.note_types()
         return [
             SampleModel(
@@ -140,14 +144,18 @@ class SamplePanes:
                 status=status.label,
                 tone=TONES[status],
                 has_guide=bool(sample.guides),
+                hidden=sample.manifest.hidden,
             )
-            for sample in self.library.samples()
+            for sample in self.library.samples(include_hidden=True)
             for status in (self.status(sample, names),)
         ]
 
     def sample(self, sample_id: str) -> Optional[Sample]:
-        """The listed sample ``sample_id``, or None."""
-        return next((s for s in self.library.samples() if s.id == sample_id), None)
+        """The sample ``sample_id`` (one being prepared included: its pane opens), or None."""
+        return next(
+            (s for s in self.library.samples(include_hidden=True) if s.id == sample_id),
+            None,
+        )
 
     def sample_of_pane(self, pane_id: str) -> Optional[Sample]:
         """The sample whose pane ``pane_id`` is (``sample:<id>``), or None."""
@@ -347,11 +355,11 @@ class SamplePanes:
 
     # --- its features' forms -------------------------------------------------------------
     def feature(self, feature_id: str) -> Optional[type[SampleFeature]]:
-        """The feature ``feature_id`` if a listed sample brings it (the only ones a form saves)."""
+        """The feature ``feature_id`` if a sample brings it (the only ones a form saves)."""
         return next(
             (
                 feature
-                for sample in self.library.samples()
+                for sample in self.library.samples(include_hidden=True)
                 for feature, _decl in FeatureDeclarations.offered(sample)
                 if feature.id == feature_id
             ),
