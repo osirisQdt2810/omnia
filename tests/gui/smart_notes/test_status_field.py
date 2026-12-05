@@ -88,7 +88,7 @@ class _Harness:
             settings=self.store.load,
             repo=types.SimpleNamespace(llm_settings=lambda: LLMSettings()),
         )
-        self.controller = ConfigController(ctx, reject=lambda: None)
+        self.controller = ConfigController(ctx, reject=lambda _note_type: None)
 
     def save(self, ticked: bool, note_type: str = "Vocab") -> dict:
         return self.controller.on_save(
