@@ -73,3 +73,4 @@ references/
 
 # Private, local-only material (study decks, drafts, figures, scripts). Never committed or published.
 archive/
+.claude/worktrees/
