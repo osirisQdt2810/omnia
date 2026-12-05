@@ -201,7 +201,7 @@ panel. It works on the recording you just made.
 | **The expected answer, over what was heard** | The card's answer (the typing box's field, or the model answer Voice Answer compares with), word by word, with what was heard under each word. A word heard as another is marked **≠**, a word not heard shows **—**, and an extra word shows **+**. The line above counts how many words were heard as expected. |
 | **🔊** beside a word, **🔊 Hear the expected answer** | That word, or the whole answer, in your default voice (set in *AI settings → Sound*). |
 | **What it means** | One line per word that was not heard as expected: what was heard instead, and, once you have run the checks below, why. |
-| **Re-check with** | Your same recording, heard again by a stronger model. **Builtin** runs a bigger size on this computer (the next size up is chosen for you: `small.en` → `medium.en`); **Remote** sends it to an endpoint (a cloud service, or one of your own from *AI settings → 🔑 Keys*) and the model you type. If the stronger model hears a word right, the first one was the weak link. |
+| **Re-check with** | Your same recording, heard again by a stronger model. **Builtin** runs a bigger size on this computer; **Remote** sends it to an endpoint (a cloud service, or one of your own from *AI settings → 🔑 Keys*) and the model you type. It starts on the model chosen in Voice Answer's settings. If the stronger model hears a word right, the first one was the weak link. |
 | **Is it me or the model?** | A synthetic voice reads the expected answer, and the same model that graded you transcribes it. |
 
 **How "Is it me or the model?" decides, for each word that was heard wrong:**
@@ -219,11 +219,28 @@ If a bigger model heard you right too, the verdict adds that you are close.
   the first time downloads once (`medium.en` about 1.5 GB, `large-v3` about 3.1 GB); the list says
   how much. A remote endpoint downloads nothing here; its words show no confidence unless it sends
   them.
-- To have the panel offer a particular builtin size first, set **Re-check with** in Voice Answer's
-  settings, under *Checking*.
+- To have the panel offer a particular model first, set **Re-check with** in Voice Answer's
+  settings, under *Checking* (see *Choose the re-check model* below).
 - If a bigger model keeps hearing you better, make it the one that grades your answers: in
   *AI settings → Speech recognition* (this computer) or *Per feature* (every computer you sync).
   Bigger models take longer to transcribe.
+
+**Choose the re-check model**
+
+In Voice Answer's settings, under *Checking*, **Re-check with** is always one model, chosen in three
+steps:
+
+1. **Source**: **Builtin (on this computer)** for a model Omnia runs itself, or **Remote (an
+   endpoint)** for a cloud service or one of your own endpoints.
+2. **Engine** (Builtin) or **Endpoint** (Remote): the engines are shown as `builtin::…` and the
+   services as `remote::…`; your own endpoints, added under *AI settings → 🔑 Keys*, are at the end
+   of the Remote list.
+3. **Model**: for Builtin, pick a size (`medium.en`, `large-v3`, …). For Remote, type the model the
+   endpoint serves, or leave it empty for the endpoint's own default.
+
+If you never chose one, the setting shows the builtin size one up from the one this computer uses
+to grade you (`small.en` → `medium.en`), and it is kept once you save the settings. A size you
+chose before stays as it was. The choice follows you to every computer you sync.
 
 **Good to know**
 
@@ -377,7 +394,7 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | **Phrase match** | How much of a key phrase must be said for a ✓ (default 60%). |
 | **Also check meaning (local model)** / **Ask the AI for feedback** | The two optional check tiers. |
 | **Meaning match** | How close in meaning a missed phrase must be to count as said another way (default 0.6). |
-| **Re-check with** | The model the Pronunciation check offers first to hear your recording again: *The next size up* (the default) or a size you choose. |
+| **Re-check with** | The model the Pronunciation check offers first to hear your recording again: a **Builtin** size or a **Remote** endpoint and its model (see *Choose the re-check model*). |
 | **Grade speaking cards from coverage** / **Good from** / **Hard from** | Let the key-phrase score grade speaking cards (default 0.8 and 0.5). |
 
 ## When something looks wrong

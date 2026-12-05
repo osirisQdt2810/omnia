@@ -40,7 +40,11 @@ It has seven tabs along the top: **Text**, **Image**, **Sound**, **Speech recogn
 
    Press **Save** on the card. Keys are kept on this computer only; they are never synced.
 2. Open **Text** and set **Omnia’s default**: the provider and model every AI feature uses
-   unless you give it its own under **Per feature**. A model belongs to its provider, so the two
+   unless you give it its own under **Per feature**. Pick it in three steps: **Source** is
+   **Builtin (on this computer)** for an engine Omnia runs itself, or **Remote (an endpoint)** for
+   a cloud service or one of your own endpoints; then the engine or endpoint, shown as `builtin::…`
+   or `remote::…` (your own endpoints, such as an omnia-infer, come last under Remote); then its
+   model (on **Sound**, its voice). A model belongs to its provider, so the two
    are saved together: pick both, then press **Save** in the bar that appears under them
    (`Ctrl+S`, `⌘S` on macOS), or **Revert** to keep what was saved. Do the same on **Image** if you generate
    pictures, on **Speech recognition** if you answer cards by voice, and on **Sound** for spoken
@@ -54,15 +58,13 @@ It has seven tabs along the top: **Text**, **Image**, **Sound**, **Speech recogn
 
 **Speech recognition** has a **Test playground** of its own, under its default picker. Use it to
 see how well a model understands you before you answer cards with it, or to compare two model
-sizes on the same recording.
+sizes on the same recording. It uses the provider and model chosen in the picker above it, saved
+or not: change the picker to try another one.
 
 1. Press **🎤 Record**, say something, and press **■ Stop**. Or press **📂 Choose a file…** and
    pick a recording (WAV, MP3, M4A, OGG, FLAC or WebM, up to 100 MB). **▶ Play back** plays it.
-2. Under the recording, choose the model. **Source** is where it runs: **Builtin** (on this
-   computer, inside Omnia: pick a size of the local engine) or **Remote** (reached over the network:
-   a cloud service, or one of your own endpoints from **🔑 Keys**, such as an omnia-infer; type the
-   model name it serves). Engines are shown as `builtin::…` or `remote::…`. The choice starts on
-   this computer's default and is not saved. Then press **Transcribe**.
+2. Press **Transcribe**. The recording is transcribed by the provider and model in the picker
+   above.
 3. Read the result. Each word is marked by how sure the model was of it:
 
    | The word looks | It means |
@@ -75,8 +77,10 @@ sizes on the same recording.
    model, the language, the length of the recording, the overall confidence and how long it
    took. A cloud service or an endpoint that reports no confidence per word shows its words all
    plain.
-4. To compare, choose another model under **Compare with** (the next builtin size up is chosen for
-   you; a remote one works too) and press **Compare**. The two results appear side by side; a word
+4. To compare, choose another model under **Compare with**, the playground's only picker:
+   **Builtin** (a size of the local engine; the next size up is chosen for you) or **Remote** (a
+   cloud service, or one of your own endpoints from **🔑 Keys**, and the model name it serves).
+   Then press **Compare**. The two results appear side by side; a word
    the two heard differently is framed and marked **≠**.
 
 - The first time a model size is used, it downloads (from about 80 MB for `tiny` to about

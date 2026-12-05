@@ -6,6 +6,10 @@ cloud provider of the kind, or any endpoint of the user's own, the way Smart Not
 with the model it names typed in. :class:`ModelSources` builds what the shared control
 (``gui/web/model-source.js``) draws, each provider tagged by :class:`ProviderLabels`; the value it
 gives back is a plain ``{provider, model}`` pair, the same ids a hub is asked with.
+
+A choice that may also be left to Omnia (a feature's own choice for one kind of AI work) offers a
+third source, **Omnia's default**: the blank pair, shown with what it resolves to now
+("Omnia's default — builtin::kokoro · af_heart").
 """
 
 from __future__ import annotations
@@ -30,6 +34,11 @@ LABELS = {
         "No endpoint yet: add one under 🔑 Keys",
         "Chưa có endpoint: hãy thêm trong 🔑 Key",
     ),
+    "inherit": Text("Omnia’s default", "Mặc định của Omnia"),
+    # A stored model the provider's list does not offer (a newer build's, or typed by hand):
+    # kept and shown rather than swapped for the first one offered. ``{model}`` is filled by
+    # the control.
+    "kept": Text("{model} (saved)", "{model} (đã lưu)"),
 }
 
 
@@ -41,6 +50,8 @@ class ModelSources:
         endpoints: The user's own endpoint ids (``custom:<label>``), offered as remote.
         size_mb: What a builtin model downloads on first use, in MB (0: nothing to say).
         cached: Whether a builtin model is downloaded already; None: never say.
+        inherited: What Omnia's default for the kind resolves to now, ``(provider, model)``,
+            for a choice that may be left to it; None (the default) offers no such source.
     """
 
     def __init__(
@@ -50,23 +61,26 @@ class ModelSources:
         *,
         size_mb: Callable[[str], int] = lambda _model: 0,
         cached: Optional[Callable[[str], bool]] = None,
+        inherited: Optional[tuple[str, str]] = None,
     ) -> None:
         self._registry = registry
         self._labels = ProviderLabels(registry)
         self._endpoints = list(endpoints)
         self._size_mb = size_mb
         self._cached = cached
+        self._inherited = inherited
 
     @staticmethod
     def labels() -> dict[str, str]:
         """:data:`LABELS` in the interface language, for the control."""
         return {key: tr(text) for key, text in LABELS.items()}
 
-    def payload(self) -> dict[str, list[dict[str, Any]]]:
+    def payload(self) -> dict[str, Any]:
         """``{"builtin": [...], "remote": [...]}``, each ``{id, label, models}``.
 
         ``models`` is ``[{value, label}]`` for a builtin provider and empty for a remote one,
-        whose model is typed (a server names its own).
+        whose model is typed (a server names its own). With ``inherited``, also
+        ``"inherit": {"label"}``: Omnia's default and what it resolves to now.
         """
         builtin: list[dict[str, Any]] = []
         remote: list[dict[str, Any]] = []
@@ -88,7 +102,29 @@ class ModelSources:
             {"id": name, "label": self._labels.label(name), "models": []}
             for name in self._endpoints
         ]
-        return {"builtin": builtin, "remote": remote}
+        payload: dict[str, Any] = {"builtin": builtin, "remote": remote}
+        if self._inherited is not None:
+            payload["inherit"] = {"label": self.inherit_label(*self._inherited)}
+        return payload
+
+    def inherit_label(self, provider: str, model: str) -> str:
+        """``"Omnia’s default — builtin::kokoro · af_heart"``, or the bare words when unknown.
+
+        Provider labels and model ids are names, never translated, so they are joined as they
+        are; only the sentence around them is a pair.
+        """
+        resolved = " · ".join(
+            part
+            for part in (self._labels.label(provider) if provider else "", model)
+            if part
+        )
+        if not resolved:
+            return tr(LABELS["inherit"])
+        return t(
+            "Omnia’s default — {choice}",
+            "Mặc định của Omnia — {choice}",
+            choice=resolved,
+        )
 
     def model_label(self, model: str) -> str:
         """``"medium.en"``, or ``"medium.en · downloads ~1528 MB"`` before its first use."""

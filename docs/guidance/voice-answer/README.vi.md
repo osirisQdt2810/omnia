@@ -201,7 +201,7 @@ kiểm tra. Nó làm việc trên chính bản ghi bạn vừa nói.
 | **Đáp án, bên trên những gì nghe được** | Đáp án của thẻ (field của ô gõ đáp án, hoặc đáp án mẫu mà Voice Answer dùng để so), từng từ một, với điều nghe được ở dưới mỗi từ. Từ bị nghe thành từ khác được đánh dấu **≠**, từ không nghe thấy hiện **—**, từ thừa hiện **+**. Dòng phía trên đếm số từ được nghe đúng. |
 | **🔊** cạnh một từ, **🔊 Nghe đáp án** | Từ đó, hoặc cả đáp án, bằng giọng mặc định của bạn (đặt trong *Cài đặt: AI → Âm thanh*). |
 | **Ý nghĩa** | Mỗi từ không được nghe đúng một dòng: nó bị nghe thành gì, và sau khi bạn chạy các bước kiểm tra bên dưới, vì sao. |
-| **Kiểm tra lại bằng** | Cùng bản ghi của bạn, được một model mạnh hơn nghe lại. **Builtin** chạy một cỡ lớn hơn trên máy này (cỡ lớn hơn kế tiếp đã được chọn sẵn: `small.en` → `medium.en`); **Remote** gửi bản ghi tới một endpoint (dịch vụ trên mạng, hoặc endpoint của riêng bạn trong *Cài đặt: AI → 🔑 Key*) với model bạn gõ. Nếu model mạnh hơn nghe đúng một từ, thì model đầu tiên mới là chỗ yếu. |
+| **Kiểm tra lại bằng** | Cùng bản ghi của bạn, được một model mạnh hơn nghe lại. **Builtin** chạy một cỡ lớn hơn trên máy này; **Remote** gửi bản ghi tới một endpoint (dịch vụ trên mạng, hoặc endpoint của riêng bạn trong *Cài đặt: AI → 🔑 Key*) với model bạn gõ. Bảng bắt đầu ở model đã chọn trong cài đặt của Voice Answer. Nếu model mạnh hơn nghe đúng một từ, thì model đầu tiên mới là chỗ yếu. |
 | **Do tôi hay do model?** | Một giọng đọc tổng hợp đọc đáp án, rồi chính model đã chấm bài của bạn chép lời lại. |
 
 **"Do tôi hay do model?" quyết định thế nào, với mỗi từ bị nghe sai:**
@@ -219,11 +219,27 @@ Nếu một model lớn hơn cũng nghe đúng bạn, kết luận sẽ thêm r�
   lần đầu sẽ được tải về một lần (`medium.en` khoảng 1,5 GB, `large-v3` khoảng 3,1 GB); danh sách
   cho biết dung lượng. Endpoint remote thì không tải gì ở đây; các từ của nó không có độ tin cậy trừ
   khi nó gửi kèm.
-- Muốn bảng đề xuất sẵn một cỡ builtin nhất định, đặt **Kiểm tra lại bằng** trong cài đặt của Voice
-  Answer, ở phần *Kiểm tra*.
+- Muốn bảng đề xuất sẵn một model nhất định, đặt **Kiểm tra lại bằng** trong cài đặt của Voice
+  Answer, ở phần *Kiểm tra* (xem *Chọn model kiểm tra lại* bên dưới).
 - Nếu model lớn hơn luôn nghe bạn tốt hơn, hãy để nó chấm câu trả lời của bạn: trong *Cài đặt: AI →
   Nhận dạng giọng nói* (cho máy này) hoặc *Theo tính năng* (cho mọi máy bạn đồng bộ). Model lớn hơn
   chép lời chậm hơn.
+
+**Chọn model kiểm tra lại**
+
+Trong cài đặt của Voice Answer, ở phần *Kiểm tra*, **Kiểm tra lại bằng** luôn là một model cụ thể,
+chọn qua ba bước:
+
+1. **Nguồn**: **Builtin (trên máy này)** cho model Omnia tự chạy, hoặc **Remote (một endpoint)** cho
+   một dịch vụ trên mạng hay một endpoint của riêng bạn.
+2. **Engine** (Builtin) hoặc **Endpoint** (Remote): engine hiện dạng `builtin::…`, dịch vụ hiện dạng
+   `remote::…`; endpoint của riêng bạn, thêm trong *Cài đặt: AI → 🔑 Key*, nằm cuối danh sách Remote.
+3. **Model**: với Builtin, chọn một cỡ (`medium.en`, `large-v3`, …). Với Remote, gõ tên model mà
+   endpoint cung cấp, hoặc để trống để dùng model mặc định của endpoint.
+
+Nếu bạn chưa từng chọn, mục này hiện cỡ builtin lớn hơn kế tiếp so với cỡ máy này đang dùng để chấm
+bạn (`small.en` → `medium.en`), và được giữ lại khi bạn lưu cài đặt. Cỡ bạn đã chọn trước đây vẫn
+giữ nguyên. Lựa chọn này theo bạn tới mọi máy bạn đồng bộ.
 
 **Nên biết**
 
@@ -378,7 +394,7 @@ mờ đi cho tới khi bạn bật công tắc đó, và các cài đặt rảnh
 | **Khớp cụm từ** | Phải nói được bao nhiêu phần của một cụm từ khóa thì được ✓ (mặc định 60%). |
 | **Kiểm tra cả nghĩa (model trên máy)** / **Nhờ AI nhận xét** | Hai tầng kiểm tra tùy chọn. |
 | **Khớp nghĩa** | Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác (mặc định 0.6). |
-| **Kiểm tra lại bằng** | Model mà phần Kiểm tra phát âm đề xuất trước để nghe lại bản ghi của bạn: *Cỡ lớn hơn kế tiếp* (mặc định) hoặc một cỡ bạn chọn. |
+| **Kiểm tra lại bằng** | Model mà phần Kiểm tra phát âm đề xuất trước để nghe lại bản ghi của bạn: một cỡ **Builtin** hoặc một endpoint **Remote** cùng model của nó (xem *Chọn model kiểm tra lại*). |
 | **Chấm thẻ nói theo độ bao phủ** / **Good từ** / **Hard từ** | Để điểm số cụm từ khóa chấm thẻ luyện nói (mặc định 0.8 và 0.5). |
 
 ## Khi có gì đó không đúng
