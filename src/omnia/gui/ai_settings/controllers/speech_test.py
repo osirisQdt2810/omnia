@@ -1,10 +1,12 @@
 """The Speech recognition playground: record or pick a take, transcribe it, compare two models.
 
 The test area the other kinds have, for speech: one take (recorded with Anki's own recorder, as
-Voice Answer records, or an audio file), transcribed by the engine and model the Speech
-recognition picker shows, word by word (:meth:`STTProvider.transcribe_detailed`), each word
-tinted by how sure the model was. "Compare with…" runs the same take on a local model size and
-marks the words the two heard differently.
+Voice Answer records, or an audio file), transcribed word by word
+(:meth:`STTProvider.transcribe_detailed`) by a model chosen in the shared two-source picker
+(Builtin: a size the local engine runs; Remote: an endpoint and the model it names), each word
+tinted by how sure the model was (a remote endpoint that gives no word data: untinted).
+"Compare with" runs another choice on the same take and marks the words the two heard
+differently.
 
 The take lives in the temp folder (:class:`~omnia.core.pronunciation.TakeFile`) until the next
 take or until the page is let go; nothing is written to the collection. Transcriptions run off
@@ -216,8 +218,9 @@ class SpeechTestController:
     def on_transcribe(self, data: dict[str, Any]) -> dict[str, Any]:
         """Transcribe the take off the Qt thread; the result arrives at ``__sttResult``.
 
-        ``{"slot": "main", "provider", "model"}`` uses the picker's engine and model;
-        ``{"slot": "compare", "model"}`` runs a local size on the same take, beside the main.
+        ``{"slot": "main", "provider", "model"}`` transcribes with the take's picker;
+        ``{"slot": "compare", "provider", "model"}`` runs another choice (Builtin or Remote) on
+        the same take, beside the main. Both pairs are the two-source picker's plain ids.
         """
         slot = COMPARE if data.get("slot") == COMPARE else MAIN
         if not self._take.audio:
@@ -225,9 +228,9 @@ class SpeechTestController:
         main = self._main
         if slot == COMPARE and main is None:
             return {"ok": False, "error": tr(_TRANSCRIBE_FIRST)}
-        provider_name = (
-            LOCAL_STT_PROVIDER if slot == COMPARE else str(data.get("provider", ""))
-        )
+        provider_name = str(data.get("provider", "") or "")
+        if slot == COMPARE and not provider_name:
+            provider_name = LOCAL_STT_PROVIDER
         try:
             stt = self._build_stt(provider_name, str(data.get("model", "")))
             pending = stt.pending_download()

@@ -39,8 +39,8 @@ const IDS = ["sn-acct-autovoices", "sn-acct-credit", "sn-acct-default", "sn-acct
   "sn-features", "sn-keys", "sn-lightbox-img", "sn-lightbox", "sn-native-list", "sn-runtimes",
   "sn-omnia-llm", "sn-ollm-log-modal", "sn-ollm-log-text", "sn-ollm-log-close",
   "sn-stt-test", "sn-stt-record", "sn-stt-pick", "sn-stt-play", "sn-stt-take", "sn-stt-run",
-  "sn-stt-msg", "sn-stt-out", "sn-stt-compare-row", "sn-stt-compare-model", "sn-stt-compare",
-  "sn-stt-compare-msg", "sn-stt-columns"];
+  "sn-stt-msg", "sn-stt-out", "sn-stt-compare-row", "sn-stt-engine", "sn-stt-compare-engine",
+  "sn-stt-compare", "sn-stt-compare-msg", "sn-stt-columns"];
 IDS.forEach(function (id) { make(document.body, "div", {id: id}); });
 ["text", "image", "sound", "stt", "features", "keys", "runtimes"].forEach(function (tab) {
   const button = make(document.body, "button", {class: "sn-subtab"});

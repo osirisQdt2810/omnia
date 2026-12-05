@@ -500,7 +500,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 lambda check, data: check.say(str(data.get("text", "")))
             ),
             "pron_recheck": guarded(
-                lambda check, data: check.recheck(str(data.get("model", "")))
+                lambda check, data: check.recheck(
+                    str(data.get("provider", "")), str(data.get("model", ""))
+                )
             ),
             "pron_probe": guarded(lambda check, _data: check.probe()),
         }

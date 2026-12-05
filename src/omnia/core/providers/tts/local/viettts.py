@@ -25,6 +25,7 @@ from typing import Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient
+from omnia.core.providers.base import BUILTIN
 from omnia.core.providers.tts.base import TTSVoice
 from omnia.core.providers.tts.local.managed_server import ManagedServerTTS
 from omnia.core.providers.tts.registry import register_tts
@@ -75,6 +76,7 @@ class VietTTS(ManagedServerTTS):
     name = "viettts"
     audio_ext = "wav"
     requires_api = False  # local open-source server, no cloud key
+    locality = BUILTIN
     SPEC = SPEC
     SERVER_LABEL = "viet-tts"
     # viet-tts ships many speaker voices that depend on the user's local model pack; this is a

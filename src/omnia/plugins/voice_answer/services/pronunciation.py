@@ -10,7 +10,8 @@ the profile closing; never in the collection, never synced:
   (:meth:`STTProvider.transcribe_detailed`), each word tinted by how sure the model was;
 * the **expected answer** lined up against it (missing, extra and substituted words marked);
   for a typing card the ``{{type:}}`` field, else the model answer Voice Answer resolves;
-* **re-check** the same take with a bigger local model (the next size up, or a chosen one);
+* **re-check** the same take with a stronger model, chosen in the shared two-source picker:
+  Builtin (the next local size up by default, or another) or Remote (an endpoint and its model);
 * **hear** a word, or the whole expected answer, in the configured TTS voice;
 * **is it me or the model?**: the expected answer spoken by that voice and transcribed by the
   SAME model; :class:`~omnia.core.pronunciation.PronunciationJudge` turns the evidence into a
@@ -39,9 +40,10 @@ from omnia.core.pronunciation import (
     TakeFile,
 )
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.stt import LOCAL_STT_MODELS, LOCAL_STT_PROVIDER
+from omnia.core.providers.stt import LOCAL_STT_MODELS, LOCAL_STT_PROVIDER, STT_REGISTRY
 from omnia.core.providers.stt.base import DetailedTranscript, audio_mime
 from omnia.core.providers.stt.faster_whisper import FasterWhisperSTT
+from omnia.core.providers.views import ModelSources
 from omnia.core.runtime.speech.sidecar import local_model_size_mb
 from omnia.plugins.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.voice_answer.integration.reviewer import ReviewerBridge
@@ -83,8 +85,8 @@ class _Check:
     take: Optional[_Heard] = None
     probe: Optional[_Heard] = None
     stronger: Optional[_Heard] = None
-    # The size picked in the re-check list (what it shows), not who heard ``stronger``.
-    selected: str = ""
+    # What the re-check picker shows (``{provider, model}``), not who heard ``stronger``.
+    selected: dict[str, str] = field(default_factory=dict)
     # Synthesised clips by text, for this check only (a word heard twice is synthesised once).
     clips: dict[str, tuple[bytes, str]] = field(default_factory=dict)
 
@@ -204,20 +206,33 @@ class PronunciationCheck:
             lambda: self._clip(text, check), play, lambda exc: self._failed(check, exc)
         )
 
-    def recheck(self, model: str) -> None:
-        """Transcribe the take again with a bigger local model (``""``: the default one)."""
+    def recheck(self, provider: str, model: str) -> None:
+        """Transcribe the take again with the picker's choice: Builtin or Remote.
+
+        Args:
+            provider: A provider id from the picker (``""``: the local engine).
+            model: Its model: a local size (anything else is the default size up), or what a
+                remote endpoint names (``""``: its own default).
+        """
         check = self._live()
         if check is None or check.busy:
             return
-        chosen = model if model in LOCAL_STT_MODELS else self._stronger_default(check)
+        provider = str(provider or "").strip() or LOCAL_STT_PROVIDER
+        if provider == LOCAL_STT_PROVIDER:
+            chosen = (
+                model if model in LOCAL_STT_MODELS else self._stronger_default(check)
+            )
+        else:
+            chosen = str(model or "").strip()[:200]
+        check.selected = {"provider": provider, "model": chosen}
         try:
-            stt = self._providers().stt(provider=LOCAL_STT_PROVIDER, model=chosen)
+            stt = self._providers().stt(provider=provider, model=chosen)
             pending = stt.pending_download()
         # Boundary: a provider that cannot be built is a line in the panel.
         except Exception as exc:
             self._failed(check, exc)
             return
-        check.selected = chosen
+        chosen = chosen or stt.model
         # Read now, on the Qt thread: the take may be let go before the work starts.
         audio, mime = self._take.audio, self._take.mime
         self._start(
@@ -440,13 +455,17 @@ class PronunciationCheck:
         return payload
 
     def _recheck_payload(self, check: _Check, words: SpeechPayload) -> dict[str, Any]:
-        selected = check.selected or self._stronger_default(check)
+        sources = ModelSources(
+            STT_REGISTRY,
+            self._endpoints(),
+            size_mb=local_model_size_mb,
+            cached=self._cached,
+        )
         recheck: dict[str, Any] = {
-            "options": [
-                {"value": name, "label": self._model_label(name)}
-                for name in LOCAL_STT_MODELS
-            ],
-            "selected": selected,
+            "sources": sources.payload(),
+            "labels": sources.labels(),
+            "selected": check.selected
+            or {"provider": LOCAL_STT_PROVIDER, "model": self._stronger_default(check)},
             "words": None,
         }
         heard = check.stronger
@@ -463,16 +482,16 @@ class PronunciationCheck:
             )
         return recheck
 
-    def _model_label(self, name: str) -> str:
-        """``"medium.en"``, or ``"medium.en · downloads ~1528 MB"`` before its first use."""
-        if self._cached(name):
-            return name
-        return t(
-            "{model} · downloads ~{size} MB",
-            "{model} · tải về ~{size} MB",
-            model=name,
-            size=local_model_size_mb(name),
-        )
+    def _endpoints(self) -> list[str]:
+        """The user's own endpoints, offered as Remote (none when the hub cannot say)."""
+        try:
+            return list(self._providers().endpoints())
+        # Boundary: the picker still offers the builtin sizes and the cloud providers.
+        except Exception:
+            logger.exception(
+                "voice_answer: could not list the endpoints for the re-check"
+            )
+            return []
 
     def _stronger_default(self, check: _Check) -> str:
         """The setting's model, else the next size up from the take's, else the largest."""

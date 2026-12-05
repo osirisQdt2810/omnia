@@ -10,9 +10,9 @@ business (ADR-029); this side never sends a repository, a revision or a path.
 
 ``requires_api`` is False: nothing leaves the machine, and there is no key.
 
-:meth:`FasterWhisperSTT.transcribe_detailed` asks the same server for each word's timing and
-probability (``word_timestamps``, a field only our server reads); an older server that ignores
-it answers without words, and the transcript is split on spaces instead.
+Its words with timing and probability come the way any OpenAI-compatible server gives them
+(``verbose_json`` with word timestamps; :meth:`OpenAICompatibleSTT.transcribe_detailed`): our
+server answers that request with each word's probability too.
 """
 
 from __future__ import annotations
@@ -21,8 +21,9 @@ from typing import Any, Optional
 
 from omnia.core.i18n import Text, t
 from omnia.core.network.http import HttpClient
+from omnia.core.providers.base import BUILTIN
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.stt.base import DetailedTranscript, TimedWord, Transcript
+from omnia.core.providers.stt.base import DetailedTranscript, Transcript
 from omnia.core.providers.stt.openai_compatible import OpenAICompatibleSTT
 from omnia.core.providers.stt.registry import register_stt
 from omnia.core.runtime.speech.sidecar import (
@@ -61,6 +62,8 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
 
     name = "faster_whisper"
     requires_api = False
+    locality = BUILTIN
+    offered_models = LOCAL_STT_MODELS
 
     def __init__(
         self,
@@ -121,8 +124,7 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
         self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
     ) -> DetailedTranscript:
         self._start_server()
-        response = self._post(audio, mime, language, {"word_timestamps": "true"})
-        return self._detailed(response, self._parse(response, language), self._model)
+        return super().transcribe_detailed(audio, mime=mime, language=language)
 
     def _start_server(self) -> None:
         """Check the size, then point the request at the running server (started if need be)."""
@@ -137,46 +139,5 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
             )
         self._base_url = self._sidecar.base_url()
 
-    @staticmethod
-    def _detailed(
-        response: dict[str, Any], transcript: Transcript, model: str
-    ) -> DetailedTranscript:
-        """Read the server's ``words``; an older server sends none, and the text is split."""
-        rows = response.get("words")
-        if not isinstance(rows, list):
-            return DetailedTranscript.from_transcript(transcript, model)
-        words = tuple(
-            TimedWord(
-                str(row["word"]).strip(),
-                _seconds(row.get("start")),
-                _seconds(row.get("end")),
-                _probability(row.get("probability")),
-            )
-            for row in rows
-            if isinstance(row, dict) and str(row.get("word") or "").strip()
-        )
-        return DetailedTranscript(
-            text=transcript.text,
-            words=words,
-            confidence=transcript.confidence,
-            language=transcript.language,
-            model=str(response.get("model") or model),
-            duration=_seconds(response.get("duration")),
-        )
-
     def _extra_fields(self) -> dict[str, str]:
         return {"device": self._device, "compute_type": self._compute_type}
-
-
-def _seconds(value: Any) -> Optional[float]:
-    """A time in seconds from the reply, or None when it is not a number."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    return float(value) if value >= 0 else None
-
-
-def _probability(value: Any) -> Optional[float]:
-    """A probability from the reply, held to 0-1, or None when it is not a number."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    return min(1.0, max(0.0, float(value)))

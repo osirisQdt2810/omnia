@@ -201,7 +201,7 @@ kiểm tra. Nó làm việc trên chính bản ghi bạn vừa nói.
 | **Đáp án, bên trên những gì nghe được** | Đáp án của thẻ (field của ô gõ đáp án, hoặc đáp án mẫu mà Voice Answer dùng để so), từng từ một, với điều nghe được ở dưới mỗi từ. Từ bị nghe thành từ khác được đánh dấu **≠**, từ không nghe thấy hiện **—**, từ thừa hiện **+**. Dòng phía trên đếm số từ được nghe đúng. |
 | **🔊** cạnh một từ, **🔊 Nghe đáp án** | Từ đó, hoặc cả đáp án, bằng giọng mặc định của bạn (đặt trong *Cài đặt: AI → Âm thanh*). |
 | **Ý nghĩa** | Mỗi từ không được nghe đúng một dòng: nó bị nghe thành gì, và sau khi bạn chạy các bước kiểm tra bên dưới, vì sao. |
-| **Kiểm tra lại bằng** | Cùng bản ghi của bạn, được một model lớn hơn nghe lại (cỡ lớn hơn kế tiếp đã được chọn sẵn: `small.en` → `medium.en`). Nếu model lớn hơn nghe đúng một từ, thì model nhỏ hơn mới là chỗ yếu. |
+| **Kiểm tra lại bằng** | Cùng bản ghi của bạn, được một model mạnh hơn nghe lại. **Builtin** chạy một cỡ lớn hơn trên máy này (cỡ lớn hơn kế tiếp đã được chọn sẵn: `small.en` → `medium.en`); **Remote** gửi bản ghi tới một endpoint (dịch vụ trên mạng, hoặc endpoint của riêng bạn trong *Cài đặt: AI → 🔑 Key*) với model bạn gõ. Nếu model mạnh hơn nghe đúng một từ, thì model đầu tiên mới là chỗ yếu. |
 | **Do tôi hay do model?** | Một giọng đọc tổng hợp đọc đáp án, rồi chính model đã chấm bài của bạn chép lời lại. |
 
 **"Do tôi hay do model?" quyết định thế nào, với mỗi từ bị nghe sai:**
@@ -215,11 +215,12 @@ Nếu một model lớn hơn cũng nghe đúng bạn, kết luận sẽ thêm r�
 
 **Chọn một model lớn hơn**
 
-- Muốn thử một lần, chọn nó ở **Kiểm tra lại bằng** rồi nhấn **Kiểm tra lại**. Cỡ nào dùng lần đầu
-  sẽ được tải về một lần (`medium.en` khoảng 1,5 GB, `large-v3` khoảng 3,1 GB); danh sách cho biết
-  dung lượng.
-- Muốn bảng đề xuất sẵn một cỡ nhất định, đặt **Kiểm tra lại bằng** trong cài đặt của Voice Answer,
-  ở phần *Kiểm tra*.
+- Muốn thử một lần, chọn nó ở **Kiểm tra lại bằng** rồi nhấn **Kiểm tra lại**. Cỡ builtin nào dùng
+  lần đầu sẽ được tải về một lần (`medium.en` khoảng 1,5 GB, `large-v3` khoảng 3,1 GB); danh sách
+  cho biết dung lượng. Endpoint remote thì không tải gì ở đây; các từ của nó không có độ tin cậy trừ
+  khi nó gửi kèm.
+- Muốn bảng đề xuất sẵn một cỡ builtin nhất định, đặt **Kiểm tra lại bằng** trong cài đặt của Voice
+  Answer, ở phần *Kiểm tra*.
 - Nếu model lớn hơn luôn nghe bạn tốt hơn, hãy để nó chấm câu trả lời của bạn: trong *Cài đặt: AI →
   Nhận dạng giọng nói* (cho máy này) hoặc *Theo tính năng* (cho mọi máy bạn đồng bộ). Model lớn hơn
   chép lời chậm hơn.

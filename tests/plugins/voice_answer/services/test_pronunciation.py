@@ -83,6 +83,9 @@ class _Hub:
     def tts(self, *, provider=""):
         return self.tts_provider
 
+    def endpoints(self):
+        return ["custom:infer"]
+
     def resolve_auto_voice(self, lang, *, reason=""):
         if lang == "en":
             return "edge_tts", "en-US-AriaNeural"
@@ -211,10 +214,13 @@ class TestTheSteps:
 
     def test_recheck_defaults_to_the_next_size_up_on_the_local_engine(self, env):
         env.check.open()
-        env.check.recheck("")
+        env.check.recheck("", "")
         assert env.hub.stt_calls[-1] == ("faster_whisper", "medium.en")
         payload = env.payload()
-        assert payload["recheck"]["selected"] == "medium.en"
+        assert payload["recheck"]["selected"] == {
+            "provider": "faster_whisper",
+            "model": "medium.en",
+        }
         assert [w["text"] for w in payload["recheck"]["words"]][1] == "thought"
         (verdict,) = payload["verdicts"]
         assert verdict["kind"] == "bigger_hears"
@@ -226,14 +232,27 @@ class TestTheSteps:
         )
         environment.check.keep(7, b"RIFF-take", "en")
         environment.check.open()
-        environment.check.recheck("not-a-size")
+        environment.check.recheck("faster_whisper", "not-a-size")
         assert environment.hub.stt_calls[-1] == ("faster_whisper", "large-v3")
 
-    def test_a_size_not_downloaded_says_what_it_downloads(self, env):
+    def test_the_picker_offers_builtin_sizes_and_remote_endpoints(self, env):
         env.check.open()
-        labels = {o["value"]: o["label"] for o in env.payload()["recheck"]["options"]}
+        recheck = env.payload()["recheck"]
+        (builtin,) = recheck["sources"]["builtin"]
+        assert builtin["label"] == "builtin::faster_whisper"
+        labels = {m["value"]: m["label"] for m in builtin["models"]}
         assert labels["small.en"] == "small.en"
         assert labels["medium.en"].startswith("medium.en · downloads ~")
+        remote = [entry["label"] for entry in recheck["sources"]["remote"]]
+        assert "remote::openai" in remote and remote[-1] == "remote::infer"
+        assert recheck["labels"]["builtin"].startswith("Builtin")
+
+    def test_a_remote_endpoint_rechecks_with_the_model_it_names(self, env):
+        env.check.open()
+        env.check.recheck("custom:infer", "  whisper-large-v3 ")
+        assert env.hub.stt_calls[-1] == ("custom:infer", "whisper-large-v3")
+        payload = env.payload()
+        assert payload["recheck"]["title"] == "What whisper-large-v3 heard:"
 
     def test_the_probe_hearing_the_synthetic_voice_right_says_practise(self, env):
         env.check.open()
@@ -259,7 +278,7 @@ class TestTheSteps:
     def test_steps_wait_while_one_runs(self, env):
         env.bridge.defer = True
         env.check.open()
-        env.check.recheck("")
+        env.check.recheck("", "")
         env.check.probe()
         assert len(env.bridge.deferred) == 1
         assert env.payload()["busy"] == "open"
@@ -267,7 +286,7 @@ class TestTheSteps:
     def test_a_failed_hear_it_leaves_a_running_recheck_busy(self, env):
         env.check.open()
         env.bridge.defer = True
-        env.check.recheck("medium.en")
+        env.check.recheck("faster_whisper", "medium.en")
 
         def no_voice(**_kwargs):
             raise ProviderError("no voice set up")
@@ -284,17 +303,22 @@ class TestTheSteps:
         assert payload["busy"] == "recheck"
         assert payload["status"] == "Re-checking with medium.en…"
         assert payload["error"] == "no voice set up"
-        env.check.recheck("large-v3")  # still busy: no second re-check races the first
+        env.check.recheck(
+            "faster_whisper", "large-v3"
+        )  # still busy: no second re-check races the first
         assert len(env.bridge.deferred) == 1
 
     def test_a_recheck_result_is_named_by_the_model_that_made_it(self, env):
         env.check.open()
-        env.check.recheck("small")
+        env.check.recheck("faster_whisper", "small")
         env.bridge.defer = True
-        env.check.recheck("medium.en")  # still running
+        env.check.recheck("faster_whisper", "medium.en")  # still running
 
         payload = env.payload()
-        assert payload["recheck"]["selected"] == "medium.en"
+        assert payload["recheck"]["selected"] == {
+            "provider": "faster_whisper",
+            "model": "medium.en",
+        }
         assert payload["recheck"]["title"] == "What small heard:"
         (verdict,) = payload["verdicts"]
         assert "small hears it right" in verdict["line"]
@@ -312,7 +336,7 @@ class TestTheSteps:
 class TestNeverAGrade:
     def test_the_grading_transcription_is_never_given_the_expected_answer(self, env):
         env.check.open()
-        env.check.recheck("")
+        env.check.recheck("", "")
         env.check.probe()
         # Every transcription is asked with the answer's language and nothing else.
         for stt in [env.hub.grading, *env.hub.bigger.values()]:

@@ -1,12 +1,16 @@
 """The diagnostic twin of ``transcribe``: words with timing and probability (ADR-016).
 
-A new method, never a new keyword: grading keeps calling ``transcribe``. The local engine asks
-its own server for words; every other provider splits its transcript, with no timing and no
-probability. HTTP is the conftest fake; the runtime a scripted manager.
+A new method, never a new keyword: grading keeps calling ``transcribe``. Every OpenAI-compatible
+server is asked the protocol's way (``verbose_json`` + word timestamps), the local one included;
+a server that refuses the format is asked plainly and its text split. HTTP is the conftest fake;
+the runtime a scripted manager.
 """
 
 from __future__ import annotations
 
+import pytest
+
+from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.stt import LOCAL_STT_MODELS
 from omnia.core.providers.stt.base import (
     DetailedTranscript,
@@ -44,24 +48,70 @@ def _local(tmp_path, reply, model="small.en") -> FasterWhisperSTT:
     return FasterWhisperSTT(model=model, sidecar=sidecar)
 
 
-class TestDefaultDetailedTranscript:
-    def test_a_cloud_provider_splits_its_transcript_with_no_timing(self):
-        http = FakeHttpClient(json={"text": "Hello there", "language": "en"})
+class TestRemoteDetailedTranscript:
+    def test_asks_the_protocols_way_for_word_timestamps(self):
+        reply = {
+            "text": "Hello there",
+            "language": "en",
+            "duration": 1.2,
+            "words": [
+                {"word": "Hello", "start": 0.0, "end": 0.4},
+                {"word": "there", "start": 0.4, "end": 0.8},
+            ],
+            "segments": [{"avg_logprob": -0.1}, {"avg_logprob": -0.3}],
+        }
+        http = FakeHttpClient(json=reply)
         provider = OpenAICompatibleSTT(
             "k", "https://h/v1", model="whisper-1", http=http
         )
 
         detailed = provider.transcribe_detailed(b"RIFF", language="en")
 
-        assert detailed == DetailedTranscript(
-            "Hello there",
-            (TimedWord("Hello"), TimedWord("there")),
-            None,
-            "en",
-            "whisper-1",
+        fields = http.calls[0][2]["fields"]
+        assert fields["response_format"] == "verbose_json"
+        assert fields["timestamp_granularities[]"] == "word"
+        # OpenAI sends no probability per word: the words come untinted.
+        assert detailed.words == (
+            TimedWord("Hello", 0.0, 0.4, None),
+            TimedWord("there", 0.4, 0.8, None),
         )
-        # The plain request: a cloud API is never asked for a format it may not offer.
-        assert http.calls[0][2]["fields"]["response_format"] == "json"
+        # No top-level confidence: the segments' mean exp(avg_logprob).
+        assert detailed.confidence == 0.823
+        assert (detailed.model, detailed.duration) == ("whisper-1", 1.2)
+
+    def test_a_server_refusing_the_format_is_asked_plainly(self):
+        class Refusing(FakeHttpClient):
+            def post_multipart(self, url, fields, files, *, headers=None):
+                self.calls.append(("post_multipart", url, {"fields": fields}, headers))
+                if fields["response_format"] == "verbose_json":
+                    raise ProviderError("response_format unsupported", status_code=400)
+                return {"text": "Hello there", "language": "en"}
+
+        http = Refusing()
+        provider = OpenAICompatibleSTT("k", "https://h/v1", model="gpt-x", http=http)
+
+        detailed = provider.transcribe_detailed(b"RIFF")
+
+        assert [c[2]["fields"]["response_format"] for c in http.calls] == [
+            "verbose_json",
+            "json",
+        ]
+        assert detailed == DetailedTranscript(
+            "Hello there", (TimedWord("Hello"), TimedWord("there")), None, "en", "gpt-x"
+        )
+
+    def test_any_other_failure_is_not_retried(self):
+        class Down(FakeHttpClient):
+            def post_multipart(self, url, fields, files, *, headers=None):
+                self.calls.append(fields)
+                raise ProviderError("Network error calling https://h")
+
+        http = Down()
+        with pytest.raises(ProviderError, match="Network error"):
+            OpenAICompatibleSTT("k", "https://h/v1", http=http).transcribe_detailed(
+                b"a"
+            )
+        assert len(http.calls) == 1
 
     def test_from_transcript_keeps_confidence_and_language(self):
         detailed = DetailedTranscript.from_transcript(Transcript("a b", 0.5, "vi"), "m")
@@ -78,13 +128,16 @@ class TestLocalDetailedTranscript:
         provider = _local(tmp_path, _DETAILED_REPLY)
         provider.transcribe_detailed(b"RIFF", language="en")
         fields = provider._sidecar.http.calls[0][2]["fields"]
-        assert fields["word_timestamps"] == "true"
-        assert fields["model"] == "small.en"
+        assert fields["response_format"] == "verbose_json"
+        assert fields["timestamp_granularities[]"] == "word"
+        assert (fields["model"], fields["device"]) == ("small.en", "cpu")
 
     def test_grading_requests_stay_exactly_as_they_were(self, tmp_path):
         provider = _local(tmp_path, _DETAILED_REPLY)
         provider.transcribe(b"RIFF", language="en")
-        assert "word_timestamps" not in provider._sidecar.http.calls[0][2]["fields"]
+        fields = provider._sidecar.http.calls[0][2]["fields"]
+        assert fields["response_format"] == "json"
+        assert "timestamp_granularities[]" not in fields
 
     def test_reads_each_words_timing_and_probability(self, tmp_path):
         detailed = _local(tmp_path, _DETAILED_REPLY).transcribe_detailed(b"RIFF")

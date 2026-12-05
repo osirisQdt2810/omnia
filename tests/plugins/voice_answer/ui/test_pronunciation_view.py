@@ -51,11 +51,24 @@ _PAYLOAD = {
         {"kind": "practise", "word": "thought", "line": "“thought”: practise."}
     ],
     "recheck": {
-        "options": [
-            {"value": "small.en", "label": "small.en"},
-            {"value": "medium.en", "label": "medium.en · downloads ~1528 MB"},
-        ],
-        "selected": "medium.en",
+        "sources": {
+            "builtin": [
+                {
+                    "id": "faster_whisper",
+                    "label": "builtin::faster_whisper",
+                    "models": [
+                        {"value": "small.en", "label": "small.en"},
+                        {
+                            "value": "medium.en",
+                            "label": "medium.en · downloads ~1528 MB",
+                        },
+                    ],
+                }
+            ],
+            "remote": [{"id": "custom:infer", "label": "remote::infer", "models": []}],
+        },
+        "labels": {"source": "Source", "builtin": "Builtin", "remote": "Remote"},
+        "selected": {"provider": "faster_whisper", "model": "medium.en"},
         "words": None,
     },
     "probe": None,
@@ -149,7 +162,8 @@ class TestThePanel:
         (sent,) = self._draw(
             run_in_page,
             "fire(panel.querySelector('.omnia-sw-say'), 'click');"
-            "panel.querySelector('select').value = 'large-v3';"
+            "const pick = panel.querySelector('.omnia-ms').querySelectorAll('select');"
+            "pick[2].value = 'small.en'; fire(pick[2], 'change');"
             "const buttons = panel.querySelectorAll('.omnia-pron-btn');"
             "buttons.forEach(function (b) { fire(b, 'click'); });",
             _envelopes(),
@@ -166,15 +180,19 @@ class TestThePanel:
         ]
         assert sent[0]["data"] == {"text": "thought"}
         assert sent[3]["data"] == {"text": "I thought so"}
-        assert sent[5]["data"] == {"model": "large-v3"}
+        assert sent[5]["data"] == {"provider": "faster_whisper", "model": "small.en"}
 
-    def test_the_recheck_offers_the_chosen_size_first(self, run_in_page):
+    def test_the_recheck_picker_starts_on_the_chosen_model(self, run_in_page):
         (selected,) = self._draw(
             run_in_page,
-            "out.push(panel.querySelectorAll('option').filter(function (o) {"
-            " return o.selected; }).map(function (o) { return o.value; }));",
+            "out.push(panel.querySelector('.omnia-ms').querySelectorAll('option').filter(function (o) {"
+            " return o.selected; }).map(function (o) { return o.textContent; }));",
         )
-        assert selected == ["medium.en"]
+        assert selected == [
+            "Builtin",
+            "builtin::faster_whisper",
+            "medium.en · downloads ~1528 MB",
+        ]
 
     def test_steps_are_disabled_while_one_runs(self, run_in_page):
         busy = {**_PAYLOAD, "busy": "recheck", "status": "Re-checking with medium.en…"}

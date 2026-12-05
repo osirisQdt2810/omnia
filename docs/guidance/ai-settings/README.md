@@ -58,8 +58,11 @@ sizes on the same recording.
 
 1. Press **🎤 Record**, say something, and press **■ Stop**. Or press **📂 Choose a file…** and
    pick a recording (WAV, MP3, M4A, OGG, FLAC or WebM, up to 100 MB). **▶ Play back** plays it.
-2. Pick the engine and model in the picker above (you do not have to save them), then press
-   **Transcribe**.
+2. Under the recording, choose the model. **Source** is where it runs: **Builtin** (on this
+   computer, inside Omnia: pick a size of the local engine) or **Remote** (reached over the network:
+   a cloud service, or one of your own endpoints from **🔑 Keys**, such as an omnia-infer; type the
+   model name it serves). Engines are shown as `builtin::…` or `remote::…`. The choice starts on
+   this computer's default and is not saved. Then press **Transcribe**.
 3. Read the result. Each word is marked by how sure the model was of it:
 
    | The word looks | It means |
@@ -70,10 +73,11 @@ sizes on the same recording.
 
    Hover a word to see its percentage and when it was said. The line under the words gives the
    model, the language, the length of the recording, the overall confidence and how long it
-   took. A cloud service reports no confidence per word, so its words are all plain.
-4. To compare, pick a size in **Compare with** (the next size up is chosen for you) and press
-   **Compare**. The two results appear side by side; a word the two heard differently is framed
-   and marked **≠**.
+   took. A cloud service or an endpoint that reports no confidence per word shows its words all
+   plain.
+4. To compare, choose another model under **Compare with** (the next builtin size up is chosen for
+   you; a remote one works too) and press **Compare**. The two results appear side by side; a word
+   the two heard differently is framed and marked **≠**.
 
 - The first time a model size is used, it downloads (from about 80 MB for `tiny` to about
   3.1 GB for `large-v3`), and a progress window says so.
@@ -204,7 +208,8 @@ machine can run.
 | Another program stopped working after **New key** | Give it the new key |
 | An install ends with an error | Make sure the computer is online, then switch it on again. If the error asks for a Python version, install that one from python.org first |
 | The usage table shows only the defaults | Nothing else has been used yet. Rows appear after the first call |
-| In the speech playground, every word is plain | The engine reports no confidence per word (a cloud or self-hosted service). The local engine does |
+| In the speech playground, every word is plain | The engine reports no confidence per word (a cloud service, or an endpoint that does not send word data). The builtin engine does |
+| A remote endpoint in the speech playground answers with an error | The endpoint may not serve speech recognition, or not the model you typed. Check the model name with whoever runs it |
 | The speech playground says "Could not open the microphone" | Allow Anki to use the microphone in the system's privacy settings, or choose a file instead |
 | A feature fails on one computer only, naming a provider or asking for a key | Its choice under **Per feature** came with the sync, but that computer has no key for the provider. Add the key on that computer's **🔑 Keys**, or set the row back to **Omnia’s default** |
 | A provider in a **Per feature** row reads "(saved)" | That provider is not set up on this computer (an endpoint removed, or added on another computer). Pick another one, or add it under **🔑 Keys** |
