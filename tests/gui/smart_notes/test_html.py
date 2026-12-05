@@ -522,7 +522,8 @@ class TestRoundTrip:
         ]
         config = note_type_config_from_payload("Vocab", "Word", rows)
         round_tripped = [row_to_payload(f) for f in config.fields]
-        assert round_tripped == rows
+        # Every posted key comes back as posted; `reads_prompt` is derived, display only.
+        assert round_tripped == [dict(row, reads_prompt=True) for row in rows]
 
     def test_load_payload_round_trips_saved_config(self):
         saved = SmartNotesFieldConfig(
@@ -1026,7 +1027,7 @@ class TestBuildSmartNotesHtml:
 
     def test_prompt_editor_guard_rail_present(self):
         # Direct prompt-editor guard rail: warns + blocks Save on a {{ref}} to a non-existent
-        # field or unbalanced braces.
+        # field or a broken placeholder.
         html = build_smart_notes_html(dark=False)
         assert "sn-modal-warn" in html
         assert (

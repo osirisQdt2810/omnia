@@ -97,7 +97,9 @@ class TestFiveSyncPoints:
         assert stored.dict()["tools"][0]["tool"] == "cloze"
         # 2: …and handed back to the page unchanged.
         assert row_to_payload(stored)["tools"] == _CLOZE_AI
-        assert [row_to_payload(row) for row in config.fields] == rows
+        assert [row_to_payload(row) for row in config.fields] == [
+            dict(row, reads_prompt=True) for row in rows
+        ]
 
     def test_load_payload_carries_the_saved_chain_to_the_first_paint(self):
         saved = SmartNotesFieldConfig(
@@ -432,12 +434,15 @@ class TestToolsPickerPage:
         assert "Freeze this prompt" in button
         assert "settings" not in button
 
-    def test_the_prompt_fades_when_the_chain_never_reaches_a_provider(self):
-        # The prompt is the instruction handed to a provider. A chain of purely deterministic
-        # tools never reads it, so offering it invites a prompt that changes nothing.
-        state = _js(self._html(), "function applyKindState(", 1400)
+    def test_the_prompt_fades_when_the_chain_never_reads_it(self):
+        # Changed deliberately (was: fades when the chain never reaches a provider). Whether a
+        # chain reads its prompt is the tool's own `reads_prompt`, which the server answers per
+        # row (tests/gui/smart_notes/test_prompt_fade.py runs it). Keyed on `uses_provider`, a
+        # user tool that reads only its params kept its prompt lit although nothing read it.
+        state = _js(self._html(), "function applyKindState(", 2200)
 
-        assert '.sn-prompt-body").classList.toggle("sn-na", !usesAi)' in state
+        assert 'tr.dataset.readsPrompt !== "0"' in state
+        assert '.sn-prompt-body").classList.toggle("sn-na", !readsPrompt)' in state
 
     def test_each_tool_gets_its_own_chip(self):
         # "Cloze audio → AI" as one run-on string could not show which step costs money. Each
@@ -525,7 +530,7 @@ class TestToolsPickerPage:
         `applyLockState` kept Type disabled — the row could not be unlocked from this tab at
         all. The same 'a dead button is worse than a disabled one' as the preview fix.
         """
-        state = _js(self._html(), "function applyKindState(", 1400)
+        state = _js(self._html(), "function applyKindState(", 2200)
 
         assert '.sn-prompt-body").classList.toggle("sn-na"' in state
         assert '.sn-prompt-cell").classList.toggle("sn-na"' not in state
@@ -572,9 +577,12 @@ class TestToolsPickerPage:
         # changed, which is the one event that decides whether the row reaches a provider. A
         # `cloze`-only row kept its faded Provider/Model after `ai` was appended, and `.sn-na`
         # carries `pointer-events: none`, so those cells could not even be clicked.
-        write = _js(self._html(), "function writeTools(", 900)
+        html = self._html()
+        write = _js(html, "function writeTools(", 900)
+        refresh = _js(html, "function refreshReadsPrompt(", 900)
 
-        assert "applyKindState(tr," in write
+        assert "refreshReadsPrompt(tr)" in write
+        assert "applyKindState(tr," in refresh
 
     def test_the_fade_asks_the_catalog_not_a_hardcoded_tool_name(self):
         uses_ai = _js(self._html(), "function chainUsesAi(", 900)

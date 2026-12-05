@@ -53,6 +53,10 @@
     // written down explicitly by `row_to_payload` for a row that never had a chain, so a row
     // that arrives empty here is empty because somebody emptied it.
     tr.dataset.tools = JSON.stringify(row.tools || []);
+    // Whether that chain reads the prompt — the engine's answer, computed server-side because a
+    // tool's `reads_prompt` is Python and depends on its params (see row_to_payload). Anything
+    // but an explicit false keeps the Prompt cell lit, the engine's own safe default.
+    tr.dataset.readsPrompt = row.reads_prompt === false ? "0" : "1";
 
     const tdName = cell("sn-fieldname");
     tdName.textContent = row.field;
@@ -437,7 +441,8 @@
 
   /**
    * Mark the cells that don't apply to a row's kind: Model is n/a for sound; Voice is n/a for
-   * text/image (faded via .sn-na).
+   * text/image; Provider/Model/Voice for a chain that calls no provider; the Prompt for a chain
+   * that never reads it (faded via .sn-na).
    * @param {!HTMLTableRowElement} tr The row.
    * @param {string} kind text | image | tts
    */
@@ -450,13 +455,16 @@
     tr.querySelector(".sn-provider-cell").classList.toggle("sn-na", !usesAi);
     tr.querySelector(".sn-model-cell").classList.toggle("sn-na", sound || !usesAi);
     tr.querySelector(".sn-voice-cell").classList.toggle("sn-na", !sound || !usesAi);
-    // The PROMPT too: it is the instruction handed to a provider, so a chain of purely
-    // deterministic tools (cloze alone, say) never reads it. Leaving it lit invites someone to
-    // write a prompt for a row that will not use one and wonder why nothing changed.
+    // The PROMPT fades on its own question: does any tool in the chain READ it? Not the same
+    // as reaching a provider — a tool can speak a field its params name through the row's
+    // voice and never read the prompt, and a deterministic user tool may read nothing but the
+    // fields its params name. Leaving it lit invites someone to write a prompt for a row that
+    // will not use one and wonder why nothing changed.
     // The BODY, not the cell: `.sn-na` sets `pointer-events: none`, which inherits — fading
     // the cell took the lock badge inside it down too, and a row whose prompt was locked and
-    // whose chain then became AI-free could not be unlocked from this tab at all.
-    tr.querySelector(".sn-prompt-body").classList.toggle("sn-na", !usesAi);
+    // whose chain then stopped reading it could not be unlocked from this tab at all.
+    const readsPrompt = tr.dataset.readsPrompt !== "0";
+    tr.querySelector(".sn-prompt-body").classList.toggle("sn-na", !readsPrompt);
   }
 
   /**
