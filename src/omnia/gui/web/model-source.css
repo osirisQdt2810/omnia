@@ -1,0 +1,5 @@
+/* The two-source model picker (web/model-source.js), on an Omnia page and in the reviewer. */
+.omnia-ms { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
+.omnia-ms-field { display: inline-flex; flex-direction: column; gap: 2px; }
+.omnia-ms-caption { font-size: 0.85em; opacity: 0.7; }
+.omnia-ms select, .omnia-ms input { font: inherit; max-width: 16em; }

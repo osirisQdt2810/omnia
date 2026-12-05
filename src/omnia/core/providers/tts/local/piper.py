@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.i18n import Text
 from omnia.core.network.progress_feedback import AnkiProgressFeedback
+from omnia.core.providers.base import BUILTIN
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts import speed as tts_speed
 from omnia.core.providers.tts.base import TTSProvider, TTSVoice
@@ -247,6 +248,7 @@ class PiperTTS(TTSProvider):
     audio_ext = "wav"
     # offline, open-source; needs the native piper-tts package, not a key
     requires_api = False
+    locality = BUILTIN
     # The voices Omnia offers. Their weights are not packaged — the store fetches them on first
     # use (see voice_models.DOWNLOADABLE_VOICES). A field's voice is the NAME here; another
     # voice can be dropped into the voices dir and typed in the picker.

@@ -88,11 +88,8 @@ def _bundles() -> dict[str, str]:
         "settings.js": with_i18n(settings_html.page_script()),
         # Its helpers are copies of the Smart Notes page's; a helper left uncopied is exactly
         # the undefined name this check exists to catch.
-        "ai_settings.js": with_i18n(
-            with_sender(
-                read_assets(ai_html.__file__, "web", names=ai_html._PAGE_JS_PARTS)
-            )
-        ),
+        # With the shared word drawing (gui/web/speech-words.js) its playground calls.
+        "ai_settings.js": with_i18n(ai_html.page_script()),
         "sync.js": with_i18n(read_asset(sync_html, "web", "sync.js")),
         "offer.js": with_i18n(read_asset(offer_html, "web", "offer.js")),
         "assistant.js": with_i18n(

@@ -184,6 +184,57 @@ Một thẻ luyện nói hỏi *Describe your morning routine.* Field `KeyPhrase
 nói "I wake up around seven, eat breakfast quickly and then I take the bus to work". Mặt sau hiện
 **3/4 cụm từ khóa (75%)**, với *listen to a podcast* được đánh dấu là bỏ sót.
 
+## Kiểm tra phát âm: do bạn hay do model?
+
+Khi một từ bạn nói bị chép sai, hoặc bạn phát âm chưa đúng, hoặc model nhận dạng giọng nói đã nghe
+nhầm (`small.en` mặc định chạy nhanh nhưng không phải chính xác nhất). Phần **Kiểm tra phát âm**
+giúp bạn biết là trường hợp nào.
+
+Sau khi bạn trả lời một thẻ bằng giọng nói, mặt sau của thẻ có nút **🗣 Kiểm tra phát âm**, bên
+dưới những gì bạn đã nói (ở thẻ có ô gõ đáp án thì bên dưới phần so sánh). Nhấn nút để mở bảng
+kiểm tra. Nó làm việc trên chính bản ghi bạn vừa nói.
+
+| Phần của bảng | Cho bạn biết gì |
+|---|---|
+| **▶ Nghe lại câu tôi nói** | Chính bản ghi của bạn, để bạn nghe điều model đã nghe. |
+| **Những gì small.en nghe được** | Câu trả lời của bạn từng từ một, như model chấm bài đã nghe. Từ có gạch chân chấm chấm là từ model chưa chắc; gạch chân lượn sóng kèm dấu **?** nghĩa là model gần như đoán. Rê chuột lên một từ để xem phần trăm. |
+| **Đáp án, bên trên những gì nghe được** | Đáp án của thẻ (field của ô gõ đáp án, hoặc đáp án mẫu mà Voice Answer dùng để so), từng từ một, với điều nghe được ở dưới mỗi từ. Từ bị nghe thành từ khác được đánh dấu **≠**, từ không nghe thấy hiện **—**, từ thừa hiện **+**. Dòng phía trên đếm số từ được nghe đúng. |
+| **🔊** cạnh một từ, **🔊 Nghe đáp án** | Từ đó, hoặc cả đáp án, bằng giọng mặc định của bạn (đặt trong *Cài đặt: AI → Âm thanh*). |
+| **Ý nghĩa** | Mỗi từ không được nghe đúng một dòng: nó bị nghe thành gì, và sau khi bạn chạy các bước kiểm tra bên dưới, vì sao. |
+| **Kiểm tra lại bằng** | Cùng bản ghi của bạn, được một model mạnh hơn nghe lại. **Builtin** chạy một cỡ lớn hơn trên máy này (cỡ lớn hơn kế tiếp đã được chọn sẵn: `small.en` → `medium.en`); **Remote** gửi bản ghi tới một endpoint (dịch vụ trên mạng, hoặc endpoint của riêng bạn trong *Cài đặt: AI → 🔑 Key*) với model bạn gõ. Nếu model mạnh hơn nghe đúng một từ, thì model đầu tiên mới là chỗ yếu. |
+| **Do tôi hay do model?** | Một giọng đọc tổng hợp đọc đáp án, rồi chính model đã chấm bài của bạn chép lời lại. |
+
+**"Do tôi hay do model?" quyết định thế nào, với mỗi từ bị nghe sai:**
+
+| Với giọng đọc tổng hợp, model… | Kết luận |
+|---|---|
+| cũng nghe sai từ đó | Từ này khó với model này, chưa chắc do bạn. Hãy thử model lớn hơn. |
+| nghe đúng từ đó | Model nghe được từ này, nhưng không phải theo cách bạn nói: hãy luyện nó. Nhấn 🔊 để nghe, rồi so với **▶ Nghe lại câu tôi nói**. |
+
+Nếu một model lớn hơn cũng nghe đúng bạn, kết luận sẽ thêm rằng bạn đã gần đúng.
+
+**Chọn một model lớn hơn**
+
+- Muốn thử một lần, chọn nó ở **Kiểm tra lại bằng** rồi nhấn **Kiểm tra lại**. Cỡ builtin nào dùng
+  lần đầu sẽ được tải về một lần (`medium.en` khoảng 1,5 GB, `large-v3` khoảng 3,1 GB); danh sách
+  cho biết dung lượng. Endpoint remote thì không tải gì ở đây; các từ của nó không có độ tin cậy trừ
+  khi nó gửi kèm.
+- Muốn bảng đề xuất sẵn một cỡ builtin nhất định, đặt **Kiểm tra lại bằng** trong cài đặt của Voice
+  Answer, ở phần *Kiểm tra*.
+- Nếu model lớn hơn luôn nghe bạn tốt hơn, hãy để nó chấm câu trả lời của bạn: trong *Cài đặt: AI →
+  Nhận dạng giọng nói* (cho máy này) hoặc *Theo tính năng* (cho mọi máy bạn đồng bộ). Model lớn hơn
+  chép lời chậm hơn.
+
+**Nên biết**
+
+- Phần kiểm tra không bao giờ đổi điểm của thẻ, và không bao giờ giúp model khi chấm: câu trả lời
+  của bạn luôn được chép lời mà không cho model biết đáp án, nên một từ phát âm sai không bị che đi.
+- Bản ghi của bạn chỉ được giữ trong một tệp tạm trên máy này, cho tới thẻ tiếp theo, lúc kết thúc
+  phiên ôn, hoặc khi Anki đóng. Nó không bao giờ được lưu vào bộ sưu tập và không bao giờ được đồng
+  bộ.
+- Với dịch vụ nhận dạng giọng nói trên mạng hoặc máy chủ riêng, phần kiểm tra gửi lại bản ghi (và
+  giọng đọc tổng hợp) tới dịch vụ đó, và các từ không có độ tin cậy.
+
 ## Thẻ luyện nói: kiểm tra những gì
 
 Voice Answer dùng được với mọi note type. Nó đọc hai thứ từ note của thẻ:
@@ -327,6 +378,7 @@ mờ đi cho tới khi bạn bật công tắc đó, và các cài đặt rảnh
 | **Khớp cụm từ** | Phải nói được bao nhiêu phần của một cụm từ khóa thì được ✓ (mặc định 60%). |
 | **Kiểm tra cả nghĩa (model trên máy)** / **Nhờ AI nhận xét** | Hai tầng kiểm tra tùy chọn. |
 | **Khớp nghĩa** | Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác (mặc định 0.6). |
+| **Kiểm tra lại bằng** | Model mà phần Kiểm tra phát âm đề xuất trước để nghe lại bản ghi của bạn: *Cỡ lớn hơn kế tiếp* (mặc định) hoặc một cỡ bạn chọn. |
 | **Chấm thẻ nói theo độ bao phủ** / **Good từ** / **Hard từ** | Để điểm số cụm từ khóa chấm thẻ luyện nói (mặc định 0.8 và 0.5). |
 
 ## Khi có gì đó không đúng
@@ -350,4 +402,8 @@ mờ đi cho tới khi bạn bật công tắc đó, và các cài đặt rảnh
 | Việc nghe dừng khi bạn nhấn vào thẻ | Nhấn một nút hay một ô trên thẻ là trả lời nó theo cách khác. Nhấn phím tắt để trả lời bằng giọng nói. |
 | *“Chưa nghe ra lựa chọn nào”* hoặc *“Hãy nói số của mọi dòng”* | Điều bạn nói không chỉ ra lựa chọn nào, hoặc thiếu một dòng. Hãy nói số hoặc chữ cái của lựa chọn, hoặc mọi số theo thứ tự; ở chế độ Tự động nó tự nghe lại. |
 | Lời bạn nói được so với nhầm nội dung | Voice Answer đã chọn một field khác với field bạn muốn, hoặc đang theo *Field đáp án mẫu* bạn đặt ở phiên bản trước. Thêm note type đó vào **Field theo từng note type**: để *Field đáp án mẫu* ở *Tự nhận ra từ thẻ* để mỗi thẻ tự cho biết (thẻ đảo khi đó dùng đúng mặt của nó), hoặc tự chọn field (xem *Thẻ luyện nói: kiểm tra những gì*). |
-| Một cụm từ khóa bạn đã nói lại bị đánh ✗ | Bộ nhận dạng có thể đã nghe ra một từ khác (xem *Bạn đã nói:*), hoặc *Khớp cụm từ* quá chặt. Hạ nó xuống một chút, hoặc bật phần kiểm tra nghĩa. |
+| Một cụm từ khóa bạn đã nói lại bị đánh ✗ | Bộ nhận dạng có thể đã nghe ra một từ khác (xem *Bạn đã nói:*, hoặc mở **Kiểm tra phát âm**), hoặc *Khớp cụm từ* quá chặt. Hạ nó xuống một chút, hoặc bật phần kiểm tra nghĩa. |
+| Không có nút **Kiểm tra phát âm** | Nút chỉ hiện ở mặt sau của thẻ bạn đã trả lời bằng giọng nói, cho tới thẻ tiếp theo. Hãy trả lời lại thẻ bằng giọng nói. |
+| *"Không còn bản ghi của thẻ này"* | Bản ghi đã bị bỏ khi thẻ đổi hoặc phiên ôn kết thúc. Hãy trả lời lại thẻ bằng giọng nói. |
+| **🔊** hoặc *Do tôi hay do model?* báo lỗi về giọng đọc | Đặt một giọng mặc định trong *Cài đặt: AI → Âm thanh*, rồi nhấn **Chạy thử** ở đó để kiểm tra. |
+| **Kiểm tra lại** hoặc bảng kiểm tra lâu ở lần đầu | Cỡ model đó đang được tải về (cửa sổ tiến trình cho biết). Những lần sau chỉ mất vài giây. |

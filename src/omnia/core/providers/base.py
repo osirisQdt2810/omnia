@@ -10,10 +10,15 @@ Pure module — stdlib only, no Anki imports.
 from __future__ import annotations
 
 from abc import ABC
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 if TYPE_CHECKING:
     from omnia.core.network.http import HttpClient
+
+#: Where a provider's model runs: inside Omnia on this computer (a managed runtime) ...
+BUILTIN = "builtin"
+#: ... or anywhere reached over the network: a cloud API, or an endpoint, even one on localhost.
+REMOTE = "remote"
 
 
 # B024: no abstract methods here on purpose — ``from_config`` must stay concrete (see below).
@@ -31,6 +36,11 @@ class ProviderBase(ABC):  # noqa: B024
     # offline / open-source providers that must run without any secret. The registry
     # partitions on it; the real-provider test markers derive from that partition.
     requires_api: bool = True
+    # :data:`BUILTIN` for a model Omnia runs itself on this computer, :data:`REMOTE` for
+    # everything reached over the network. Display only: pickers tag a provider with it
+    # (``builtin::piper``, ``remote::gemini``; see ``views.provider_labels``), and no stored id
+    # ever carries it.
+    locality: ClassVar[str] = REMOTE
 
     @classmethod
     def from_config(

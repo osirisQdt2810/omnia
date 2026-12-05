@@ -49,7 +49,7 @@ class TestTheShell:
             "set_native_runtime",
             "set_preset",
         } <= set(seen["handlers"])
-        assert len(seen["handlers"]) == 28
+        assert len(seen["handlers"]) == 32
 
     def test_it_bakes_the_speech_engines_into_the_catalog(
         self, monkeypatch, config_dir
@@ -185,3 +185,39 @@ def _module_level_feature_imports(tree, name) -> list[str]:
 
     visit(tree, False)
     return found
+
+
+class TestClosingTheWindow:
+    """The window lets its page go on both doors Qt closes a dialog by (✕ and Esc).
+
+    Otherwise a recording started in the speech playground outlives the window: Anki's recorder
+    is parented to the main window, so nothing else would stop it.
+    """
+
+    def _dialog(self, monkeypatch, config_dir):
+        closed: list[str] = []
+        _build(monkeypatch, config_dir)
+        monkeypatch.setattr(
+            WebDialog, "closeEvent", lambda self, evt: closed.append("qt")
+        )
+        monkeypatch.setattr(WebDialog, "reject", lambda self: closed.append("qt"))
+        monkeypatch.setattr(
+            page_module.AiSettingsPage, "close", lambda self: closed.append("page")
+        )
+        from omnia.core.config.repository import ConfigRepository
+        from omnia.core.config.storage.loader import ConfigLoader
+
+        dialog = dialog_module.AiSettingsDialog(
+            ConfigRepository(ConfigLoader(config_dir)), "parent"
+        )
+        return dialog, closed
+
+    def test_the_close_button_lets_the_page_go_first(self, monkeypatch, config_dir):
+        dialog, closed = self._dialog(monkeypatch, config_dir)
+        dialog.closeEvent(object())
+        assert closed == ["page", "qt"]
+
+    def test_esc_lets_the_page_go_first(self, monkeypatch, config_dir):
+        dialog, closed = self._dialog(monkeypatch, config_dir)
+        dialog.reject()
+        assert closed == ["page", "qt"]

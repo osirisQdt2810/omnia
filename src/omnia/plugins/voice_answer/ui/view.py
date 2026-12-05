@@ -47,8 +47,9 @@ NO_ANSWER = "no_answer"
 DEFAULT_CORNER = "bottom_left"
 
 
-def _sections() -> dict[str, str]:
-    text = read_asset(_gui.__file__, "web", "voice.js")
+def _sections(name: str = "voice.js") -> dict[str, str]:
+    """The ``// ===NAME===`` sections of one script under ``gui/voice_answer/web``."""
+    text = read_asset(_gui.__file__, "web", name)
     sections: dict[str, str] = {}
     for block in text.split("// ===")[1:]:
         header, _, body = block.partition("\n")

@@ -437,3 +437,30 @@ class TestAttempts:
         controller, bridge, *_ = _build()
         js = controller.question_js(bridge.card)
         assert "omnia-voice-btn" in js and '"phase": "idle"' in js
+
+
+class TestTheTakeIsHandedOn:
+    """Every recording about to be transcribed reaches ``on_take`` (the Pronunciation check)."""
+
+    def _controller(self, recorder=None):
+        taken: list[tuple] = []
+        settings = VoiceAnswerSettings()
+        controller = VoiceController(
+            settings,
+            bridge=FakeBridge(FakeCard(42)),
+            recorder=recorder or FakeRecorder(b"RIFF-said"),
+            transcriber=lambda: FakeSTT(),
+            checker=AnswerChecker(settings, embedder=_Vectors, llm=_LLM),
+            on_take=lambda *take: taken.append(take),
+        )
+        return controller, taken
+
+    def test_the_recording_goes_with_its_card_and_language(self):
+        controller, taken = self._controller()
+        _speak(controller)
+        assert taken == [(42, b"RIFF-said", "en")]
+
+    def test_nothing_recorded_hands_nothing_on(self):
+        controller, taken = self._controller(FakeRecorder(b"", "too short"))
+        _speak(controller)
+        assert taken == []

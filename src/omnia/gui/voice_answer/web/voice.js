@@ -143,7 +143,8 @@
   (payload.pending || []).forEach(function (tier) {
     add(panel, "div", "omnia-voice-note", labels["pending_" + tier]);
   });
-  host.appendChild(panel);
+  // Before the Pronunciation check's box, when it is drawn: the panel is what it checks.
+  host.insertBefore(panel, document.getElementById("omnia-pron"));
 })(__PAYLOAD__);
 
 // ===WATCH===
@@ -151,7 +152,8 @@
   // Hands-free listening is stopped from the card itself: Esc cancels it, and answering the
   // card another way (pressing one of its buttons or boxes, typing into a box) takes over from
   // it. Python acts on these only while a hands-free take is open. The 🎤 button's own presses
-  // are the button's, never a takeover. Installed once per page; REMOVE takes it away.
+  // are the button's, never a takeover, and so are those in the Pronunciation check's box.
+  // Installed once per page; REMOVE takes it away.
   if (window.__omniaVoiceWatch) {
     return;
   }
@@ -166,7 +168,7 @@
 
   function answers(node) {
     for (; node && node !== document.body; node = node.parentNode) {
-      if (node.id === "omnia-voice-btn") {
+      if (node.id === "omnia-voice-btn" || node.id === "omnia-pron") {
         return false;
       }
       var role = node.getAttribute ? node.getAttribute("role") : null;
