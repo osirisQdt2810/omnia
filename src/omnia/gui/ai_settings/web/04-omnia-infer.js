@@ -786,8 +786,10 @@
     res = res || {};
     if (res.state === "done") {
       // Whatever job it was, the card's boxes follow what the server serves now (Python has
-      // written it to the card): a later Save must not put the old model back.
+      // written it to the card): a later Save must not put the old model back. The pickers'
+      // lists of this server's models are asked anew too.
       fillModelBoxes(el, res.selection || {});
+      window.__omniaModelLists = {};
     }
     const missed = res.error && !res.state && !res.error_code;
     if (missed && setupFollowing[provider] && (setupMisses[provider] || 0) < SETUP_MISSES_MAX) {
@@ -813,9 +815,16 @@
       return;
     }
     if (res.error && !res.state) {
+      box.appendChild(modeNote(res.error, true));
+      const aboutJob = ["busy", "too_late", "no_job"].indexOf(res.error_code) >= 0;
+      if (aboutJob && setupFollowing[provider]) {
+        // Refused because a job is (or was just) running: that job goes on, so the row
+        // keeps following it — its progress, its Cancel and its end.
+        pollSetup(provider, el, 500);
+        return;
+      }
       delete setupFollowing[provider];
       delete setupMisses[provider];
-      box.appendChild(modeNote(res.error, true));
       return;
     }
     delete setupMisses[provider];

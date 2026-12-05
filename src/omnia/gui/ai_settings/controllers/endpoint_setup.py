@@ -191,21 +191,28 @@ class EndpointSetupController:
 
         if answer is None:
             return {"unsupported": True}
+        from omnia.core.providers.endpoints import EndpointModelLister
+
         status = SetupJobStatus.parse(answer)
         # Only a selection the server actually sent: a malformed "done" must not clear the
         # card's models.
         sent = answer.get("selection")
         if status.state == "done" and isinstance(sent, dict) and sent:
-            self._remember(provider, status.selection)
+            self._remember(provider, sent)
+            # The server serves other models now: every picker asks it again.
+            EndpointModelLister.forget()
         return status.payload()
 
-    def _remember(self, provider: str, selection: Any) -> None:
-        """Point the card's text and speech model at what the server serves now."""
-        stt = selection.get("stt") or []
-        wanted = {
-            "text_model": str(selection.get("text") or ""),
-            "stt_model": str(stt[0]) if stt else "",
-        }
+    def _remember(self, provider: str, selection: dict[str, Any]) -> None:
+        """Point the card's text and speech model at what the server serves now — only the
+        kinds its answer names (a server leaving one out keeps the card's)."""
+        wanted: dict[str, str] = {}
+        if "text" in selection:
+            wanted["text_model"] = str(selection.get("text") or "")
+        if "stt" in selection:
+            stt = selection.get("stt")
+            first = stt[0] if isinstance(stt, list) and stt else ""
+            wanted["stt_model"] = str(first)
         repo = self._ctx.repo
         current = repo.llm_settings().subsection(provider)
         if current is None:
