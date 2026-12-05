@@ -9,6 +9,10 @@ device/precision to run it at. Where the model lives and how it is verified is t
 business (ADR-029); this side never sends a repository, a revision or a path.
 
 ``requires_api`` is False: nothing leaves the machine, and there is no key.
+
+Its words with timing and probability come the way any OpenAI-compatible server gives them
+(``verbose_json`` with word timestamps; :meth:`OpenAICompatibleSTT.transcribe_detailed`): our
+server answers that request with each word's probability too.
 """
 
 from __future__ import annotations
@@ -17,8 +21,9 @@ from typing import Any, Optional
 
 from omnia.core.i18n import Text, t
 from omnia.core.network.http import HttpClient
+from omnia.core.providers.base import BUILTIN
 from omnia.core.providers.errors import ProviderError
-from omnia.core.providers.stt.base import Transcript
+from omnia.core.providers.stt.base import DetailedTranscript, Transcript
 from omnia.core.providers.stt.openai_compatible import OpenAICompatibleSTT
 from omnia.core.providers.stt.registry import register_stt
 from omnia.core.runtime.speech.sidecar import (
@@ -37,6 +42,18 @@ LOCAL_STT_MODELS: tuple[str, ...] = local_model_names()
 #: The engine that runs on this computer, registered under this name: the one provider whose
 #: model is a size picked from :data:`LOCAL_STT_MODELS` (every other one names its own ids).
 LOCAL_STT_PROVIDER = "faster_whisper"
+#: Each local size's next one up, in its own family: an English-only model stays English-only
+#: (better at English for its size) until medium.en, past which no ``.en`` model exists.
+_NEXT_SIZE_UP = {
+    "tiny": "base",
+    "tiny.en": "base.en",
+    "base": "small",
+    "base.en": "small.en",
+    "small": "medium",
+    "small.en": "medium.en",
+    "medium": "large-v3",
+    "medium.en": "large-v3",
+}
 
 
 @register_stt(LOCAL_STT_PROVIDER)
@@ -45,6 +62,8 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
 
     name = "faster_whisper"
     requires_api = False
+    locality = BUILTIN
+    offered_models = LOCAL_STT_MODELS
 
     def __init__(
         self,
@@ -90,9 +109,25 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
             size=size,
         )
 
+    @staticmethod
+    def next_size_up(model: str) -> str:
+        """The local size a re-check should try after ``model`` (``""``: none is larger)."""
+        return _NEXT_SIZE_UP.get(model, "")
+
     def transcribe(
         self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
     ) -> Transcript:
+        self._start_server()
+        return super().transcribe(audio, mime=mime, language=language)
+
+    def transcribe_detailed(
+        self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
+    ) -> DetailedTranscript:
+        self._start_server()
+        return super().transcribe_detailed(audio, mime=mime, language=language)
+
+    def _start_server(self) -> None:
+        """Check the size, then point the request at the running server (started if need be)."""
         if self._model not in local_model_names():
             # Before the server starts: an unknown size is a settings mistake, not a download.
             raise ProviderError(
@@ -103,7 +138,6 @@ class FasterWhisperSTT(OpenAICompatibleSTT):
                 ).format(model=repr(self._model), names=", ".join(local_model_names()))
             )
         self._base_url = self._sidecar.base_url()
-        return super().transcribe(audio, mime=mime, language=language)
 
     def _extra_fields(self) -> dict[str, str]:
         return {"device": self._device, "compute_type": self._compute_type}

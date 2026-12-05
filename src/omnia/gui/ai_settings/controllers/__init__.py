@@ -10,10 +10,12 @@ from omnia.gui.ai_settings.controllers.account import AccountController
 from omnia.gui.ai_settings.controllers.native_runtime import NativeRuntimeController
 from omnia.gui.ai_settings.controllers.omnia_llm import OmniaLlmController
 from omnia.gui.ai_settings.controllers.presets import FeaturePresetController
+from omnia.gui.ai_settings.controllers.speech_test import SpeechTestController
 
 __all__ = [
     "AccountController",
     "FeaturePresetController",
     "NativeRuntimeController",
     "OmniaLlmController",
+    "SpeechTestController",
 ]

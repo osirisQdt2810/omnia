@@ -184,6 +184,57 @@ A speaking card asks *Describe your morning routine.* Its `KeyPhrases` field hol
 say "I wake up around seven, eat breakfast quickly and then I take the bus to work". The back
 shows **3/4 key phrases (75%)**, with *listen to a podcast* marked as missed.
 
+## Pronunciation check: was it you or the model?
+
+When a word you said is transcribed wrong, either you mispronounced it or the speech model did
+not catch it (the default `small.en` is quick but not the most accurate). The **Pronunciation
+check** helps you tell which.
+
+After you answer a card by voice, the back of the card has a **🗣 Pronunciation check** button,
+under what you said (on a card with a typing box, under the comparison). Press it to open the
+panel. It works on the recording you just made.
+
+| Part of the panel | What it tells you |
+|---|---|
+| **▶ Replay what I said** | Your own recording, so you can hear what the model heard. |
+| **What small.en heard** | Your answer word by word, as the model that graded it heard it. A word with a dotted underline was a word the model was unsure of; a wavy underline and a **?** mean it was close to guessing. Hover a word for its percentage. |
+| **The expected answer, over what was heard** | The card's answer (the typing box's field, or the model answer Voice Answer compares with), word by word, with what was heard under each word. A word heard as another is marked **≠**, a word not heard shows **—**, and an extra word shows **+**. The line above counts how many words were heard as expected. |
+| **🔊** beside a word, **🔊 Hear the expected answer** | That word, or the whole answer, in your default voice (set in *AI settings → Sound*). |
+| **What it means** | One line per word that was not heard as expected: what was heard instead, and, once you have run the checks below, why. |
+| **Re-check with** | Your same recording, heard again by a stronger model. **Builtin** runs a bigger size on this computer (the next size up is chosen for you: `small.en` → `medium.en`); **Remote** sends it to an endpoint (a cloud service, or one of your own from *AI settings → 🔑 Keys*) and the model you type. If the stronger model hears a word right, the first one was the weak link. |
+| **Is it me or the model?** | A synthetic voice reads the expected answer, and the same model that graded you transcribes it. |
+
+**How "Is it me or the model?" decides, for each word that was heard wrong:**
+
+| The model, on the synthetic voice… | The verdict |
+|---|---|
+| also hears the word wrong | The word is hard for this model, not necessarily for you. Try a bigger model. |
+| hears the word right | The model can hear this word, but not the way you said it: practise it. Press 🔊 to hear it, then compare with **▶ Replay what I said**. |
+
+If a bigger model heard you right too, the verdict adds that you are close.
+
+**Picking a bigger model**
+
+- To try one once, choose it in **Re-check with** and press **Re-check**. A builtin size used for
+  the first time downloads once (`medium.en` about 1.5 GB, `large-v3` about 3.1 GB); the list says
+  how much. A remote endpoint downloads nothing here; its words show no confidence unless it sends
+  them.
+- To have the panel offer a particular builtin size first, set **Re-check with** in Voice Answer's
+  settings, under *Checking*.
+- If a bigger model keeps hearing you better, make it the one that grades your answers: in
+  *AI settings → Speech recognition* (this computer) or *Per feature* (every computer you sync).
+  Bigger models take longer to transcribe.
+
+**Good to know**
+
+- The check never changes the card's grade, and it never helps the model while grading: your
+  answer is always transcribed without being told the expected answer, so a mispronounced word
+  is not hidden.
+- Your recording is kept only in a temporary file on this computer, until the next card, the end
+  of the review, or Anki closing. It is never saved in your collection and never synced.
+- With a cloud or self-hosted speech service, the check sends the recording (and the synthetic
+  voice) to that service again, and words show no confidence.
+
 ## Speaking cards: what is checked
 
 Voice Answer works on every note type. It reads two things from the card's note:
@@ -326,6 +377,7 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | **Phrase match** | How much of a key phrase must be said for a ✓ (default 60%). |
 | **Also check meaning (local model)** / **Ask the AI for feedback** | The two optional check tiers. |
 | **Meaning match** | How close in meaning a missed phrase must be to count as said another way (default 0.6). |
+| **Re-check with** | The model the Pronunciation check offers first to hear your recording again: *The next size up* (the default) or a size you choose. |
 | **Grade speaking cards from coverage** / **Good from** / **Hard from** | Let the key-phrase score grade speaking cards (default 0.8 and 0.5). |
 
 ## When something looks wrong
@@ -349,4 +401,8 @@ setting that only matters while a switch is on (**Position**, **Meaning match**,
 | Listening stopped when you clicked on the card | Pressing a button or a box on the card answers it another way. Press the shortcut to answer by voice. |
 | *"Didn't catch which one"* or *"Say every line's number"* | What you said named no option, or left out a line. Say the option's number or letter, or every number in order; in Auto mode it listens again by itself. |
 | What you said is compared with the wrong text | Voice Answer picked another field than you meant, or follows the *Model answer fields* you set in an earlier version. Add the note type under **Fields per note type**: leave *Model answer fields* on *Detect from the card* to let each card say (a reversed card then uses its own side), or choose the fields (see *Speaking cards: what is checked*). |
-| A key phrase you said is marked ✗ | The recogniser may have heard a different word (look at *You said:*), or *Phrase match* is too strict. Lower it a little, or turn on the meaning check. |
+| A key phrase you said is marked ✗ | The recogniser may have heard a different word (look at *You said:*, or open the **Pronunciation check**), or *Phrase match* is too strict. Lower it a little, or turn on the meaning check. |
+| No **Pronunciation check** button | It appears only on the back of a card you answered by voice, until the next card. Answer the card by voice again. |
+| *"No recording of this card is kept"* | The recording was let go when the card changed or the review ended. Answer the card by voice again. |
+| **🔊** or *Is it me or the model?* shows an error about a voice | Set up a default voice in *AI settings → Sound*, and press **Run test** there to check it. |
+| **Re-check** or the panel takes long the first time | That model size is downloading (the progress window says so). Later checks take seconds. |
