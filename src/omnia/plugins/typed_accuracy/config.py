@@ -12,8 +12,8 @@ from typing import Any, Literal
 from pydantic import Field, root_validator
 
 from omnia.core.config.base import PersistedModel
+from omnia.core.config.fields import Band, Bands
 from omnia.core.i18n import Text
-from omnia.core.plugin import Band, Bands
 from omnia.plugins.typed_accuracy.logic import BAND_OFF
 
 # Omitted from the serialized form while never set — see TypedAccuracySettings.dict. Listed

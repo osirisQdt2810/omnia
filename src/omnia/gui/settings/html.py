@@ -31,7 +31,7 @@ from collections.abc import Mapping, Sequence
 from typing import Optional
 
 from omnia.core import i18n
-from omnia.core.plugin import ConfigField
+from omnia.core.config.fields import ConfigField
 from omnia.gui.assets import (
     model_source,
     read_asset,

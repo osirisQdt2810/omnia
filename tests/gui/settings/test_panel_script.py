@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from omnia.core.plugin import ConfigField
+from omnia.core.config.fields import ConfigField
 from omnia.gui.assets import (
     model_source,
     read_assets,

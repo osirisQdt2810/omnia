@@ -12,7 +12,7 @@ from omnia.core.assistant.prompting import (
     PromptBuilder,
     SetupSnapshot,
 )
-from omnia.core.plugin import ConfigField
+from omnia.core.config.fields import ConfigField
 
 _PRIVATE = (
     "sk-test-SECRET123",

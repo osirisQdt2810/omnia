@@ -26,8 +26,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.config.fields import ConfigField
 from omnia.core.config.schema import schema_from_model
-from omnia.core.plugin import ConfigField
 from omnia.plugins.note_maintenance.tasks.base import OptionKind, TaskConfigBase
 
 #: Options the task LIST edits, so no per-task form ever renders them: ``enable`` is its tick

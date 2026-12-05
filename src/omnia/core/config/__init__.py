@@ -17,6 +17,8 @@ each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
 * :mod:`.base` — :class:`~.base.PersistedModel`, the base of every stored model (frozen: user
   tools import it, ADR-039);
 * :mod:`.models`, :mod:`.schema` — the core sections' models, and a model's settings-form schema;
+* :mod:`.fields` — what that schema is made of: :class:`~.fields.ConfigField`, and the
+  :class:`~.fields.Bands` track several cutoffs share;
 * :mod:`.repository`, :mod:`.legacy_endpoint` — the read/write facade, and the one-time move of
   the retired self-hosted slot (ADR-022);
 * :mod:`.storage` — where it is stored: the loaders, the secret store and the dispatcher.
@@ -24,6 +26,7 @@ each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
 
 from __future__ import annotations
 
+from omnia.core.config.fields import Band, Bands, ConfigField
 from omnia.core.config.models import (
     LLMSettings,
     OmniaConfig,
@@ -41,8 +44,11 @@ from omnia.core.config.storage.loader import (
 from omnia.core.config.storage.secrets import SecretsStore
 
 __all__ = [
+    "Band",
+    "Bands",
     "BaseConfigLoader",
     "CollectionConfigLoader",
+    "ConfigField",
     "ConfigLoader",
     "ConfigRepository",
     "LLMSettings",
