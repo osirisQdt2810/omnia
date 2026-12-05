@@ -21,7 +21,7 @@ Pure, apart from the repository and the runtime it is handed.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from omnia.core.assistant.prompting.budget import ContextBudget
 from omnia.core.logging import get_logger
@@ -31,9 +31,11 @@ logger = get_logger("assistant")
 #: The consumer id the Assistant's Per feature choice is stored under (ADR-048, persisted).
 CONSUMER = "assistant"
 
-READY = "ready"
-STOPPED = "stopped"
-NEEDS_SETUP = "needs_setup"
+#: What a pick says about whether it can answer.
+PickState = Literal["ready", "stopped", "needs_setup"]
+READY: Final = "ready"
+STOPPED: Final = "stopped"
+NEEDS_SETUP: Final = "needs_setup"
 #: omnia-llm's ``desired`` once the learner installed or restarted it (``"stopped"`` after Stop).
 RUNNING = "running"
 
@@ -53,7 +55,7 @@ class ModelPick:
 
     provider: str
     local: bool
-    state: Literal["ready", "stopped", "needs_setup"]
+    state: PickState
     label: str = ""
     model: str = ""
 
@@ -90,13 +92,13 @@ class AssistantModelChooser:
         if settings is None:
             # The choice synced from a computer that has this endpoint; this one does not.
             return ModelPick(provider, False, NEEDS_SETUP, label=self._label(provider))
-        state = READY
+        state: PickState = READY
         if getattr(settings, "runtime", "") and self._desired() == STOPPED:
             state = STOPPED
         return ModelPick(
             "",
             self._is_local(settings),
-            state,  # type: ignore[arg-type]
+            state,
             label=self._label(provider),
             model=model or str(getattr(settings, "text_model", "") or ""),
         )
@@ -117,11 +119,11 @@ class AssistantModelChooser:
             return None
         settings = self._repo.llm_settings().subsection(provider)
         model = str(getattr(settings, "text_model", "") or status.model)
-        state = STOPPED if status.desired == STOPPED else READY
+        state: PickState = STOPPED if status.desired == STOPPED else READY
         return ModelPick(
             provider,
             True,
-            state,  # type: ignore[arg-type]
+            state,
             label=self._label(provider),
             model=model,
         )
@@ -132,13 +134,13 @@ class AssistantModelChooser:
         active = settings.subsection(provider) if provider else None
         if active is None or not self._can_answer(provider, active):
             return ModelPick("", False, NEEDS_SETUP)
-        state = READY
+        state: PickState = READY
         if getattr(active, "runtime", "") and self._desired() == STOPPED:
             state = STOPPED
         return ModelPick(
             "",
             self._is_local(active),
-            state,  # type: ignore[arg-type]
+            state,
             label=self._label(settings.canonical_provider(provider)),
             model=str(getattr(active, "text_model", "") or ""),
         )
