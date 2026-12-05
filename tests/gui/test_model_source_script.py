@@ -116,6 +116,24 @@ class TestTheTwoSources:
             "value": {"provider": "faster_whisper", "model": "huge-v9"},
         }
 
+    def test_a_remote_engines_configured_model_is_kept_not_swapped(self, run_in_page):
+        # A server of your own (openai_compatible) lists no models: its stored model stays.
+        (state,) = _run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: 'openai', model: "
+            "'Systran/faster-whisper-small'});"
+            "out.push({shown: picked(p), value: p.value(), told: told});",
+        )
+        assert state == {
+            "shown": [
+                "Remote",
+                "remote::openai",
+                "Systran/faster-whisper-small (saved)",
+            ],
+            "value": {"provider": "openai", "model": "Systran/faster-whisper-small"},
+            "told": [],
+        }
+
     def test_an_engine_with_nothing_to_pick_shows_its_note(self, run_in_page):
         (state,) = _run(
             run_in_page,

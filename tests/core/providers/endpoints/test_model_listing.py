@@ -222,3 +222,83 @@ class TestTheCache:
         lister.list("custom:gpu", "text")
 
         assert len(http.asked) == 2
+
+
+class TestWhatIsKept:
+    def test_a_failure_is_asked_again_next_time(self):
+        http = _Http({"/capabilities": ProviderError("refused")})
+        lister = _lister(http)
+
+        lister.list("custom:gpu", "stt")
+        http.answers = {"/capabilities": _CAPABILITIES}
+        found = lister.list("custom:gpu", "stt")
+
+        assert found.models and len(http.asked) == 2
+
+    def test_a_corrected_key_asks_anew(self):
+        http = _Http({"/capabilities": _CAPABILITIES})
+
+        _lister(http, api_key="wrong").list("custom:gpu", "stt")
+        _lister(http, api_key="right").list("custom:gpu", "stt")
+
+        assert len(http.asked) == 2
+
+
+class TestThisComputersRuntime:
+    def test_a_failure_says_retry_starts_it(self):
+        http = _Http({"/capabilities": ProviderError("connection refused")})
+
+        found = _lister(http, runtime="omnia_infer").list("custom:gpu", "stt")
+
+        assert "press Retry to start it" in str(found.hint)
+
+    def test_retry_wakes_it_first(self):
+        from omnia.core.runtime import wakers
+
+        woken: list[int] = []
+
+        class _Waker:
+            def wake(self) -> None:
+                woken.append(1)
+
+        wakers.register_runtime_waker("omnia_infer", _Waker())
+        try:
+            http = _Http({"/capabilities": _CAPABILITIES})
+            found = _lister(http, runtime="omnia_infer").list(
+                "custom:gpu", "stt", refresh=True
+            )
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+
+        assert woken == [1] and found.models
+
+    def test_drawing_a_picker_never_wakes_it(self):
+        from omnia.core.runtime import wakers
+
+        class _Refuse:
+            def wake(self) -> None:
+                raise AssertionError("nothing may start it")
+
+        wakers.register_runtime_waker("omnia_infer", _Refuse())
+        try:
+            http = _Http({"/capabilities": _CAPABILITIES})
+            _lister(http, runtime="omnia_infer").list("custom:gpu", "stt")
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+
+    def test_a_stopped_runtime_says_press_restart(self):
+        from omnia.core.runtime import wakers
+
+        class _Stopped:
+            def wake(self) -> None:
+                raise ProviderError("omnia-infer is stopped — press Restart")
+
+        wakers.register_runtime_waker("omnia_infer", _Stopped())
+        try:
+            found = _lister(_Http({}), runtime="omnia_infer").list(
+                "custom:gpu", "stt", refresh=True
+            )
+        finally:
+            wakers.unregister_runtime_waker("omnia_infer")
+
+        assert "press Restart" in str(found.error)

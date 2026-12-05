@@ -41,6 +41,10 @@ class _Manager:
     def is_installed(self, spec) -> bool:
         return self.installed
 
+    def forget_install(self, spec) -> None:
+        self.forgotten = getattr(self, "forgotten", 0) + 1
+        self.installed = False
+
     def uninstall(self, spec) -> list:
         self.uninstalls += 1
         shutil.rmtree(self.venv_dir(spec), ignore_errors=True)
@@ -263,6 +267,35 @@ class TestFailures:
         assert (world.old_home / _TOKENS).is_file()  # moved, then put back
         assert (world.old_home / "state" / "logs" / "gateway.log").is_file()
         assert (world.old_home / _MODEL_FILE).is_file()
+
+    def test_a_folder_that_cannot_be_put_back_stays_in_a_venv_read_as_not_installed(
+        self, world, monkeypatch
+    ):
+        world.legacy()
+        world.cli.fail_init = True
+        real = legacy_migration._merge_move
+        backs: list[str] = []
+
+        def back(source, target):
+            # Putting state/ back hits a file an antivirus still holds.
+            if (
+                Path(source).parent.parent.name == "omnia_infer"
+                and source.name == "state"
+            ):
+                backs.append(source.name)
+                raise PermissionError("held")
+            real(source, target)
+
+        monkeypatch.setattr(legacy_migration, "_merge_move", back)
+
+        with pytest.raises(ProviderError, match="could not set up its home"):
+            world.run()  # the original failure, not the PermissionError
+
+        assert backs == ["state"]
+        assert (world.new_home / _TOKENS).is_file()  # kept, never deleted
+        assert (world.old_home / _MODEL_FILE).is_file()  # the others went back
+        assert world.manager.uninstalls == 0
+        assert world.migration.needed()  # the next Install merges again
 
     def test_a_cancel_before_anything_moved_leaves_everything(self, world):
         world.legacy()

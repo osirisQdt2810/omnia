@@ -116,9 +116,9 @@ _FAILED_TRANSITIONS["run"] = _FAILED_TRANSITIONS["start"]
 #: Which events leave their ``reason`` as the row's notice (cleared by the next event).
 _NOTICING = frozenset({"install_ok", "installed_stopped", "uninstalled"})
 
-#: Events that leave a notice standing: the start right after a move, so the files it had to
-#: leave behind stay said under the running row.
-_KEEPS_NOTICE = frozenset({"healthy"})
+#: Events that leave a notice standing: the start right after a move (succeeded or failed), so
+#: the files it had to leave behind stay said under the row.
+_KEEPS_NOTICE = frozenset({"healthy", "start_failed"})
 
 #: Which events record a failure, and of which phase.
 _FAILING = {"install_failed": "install", "start_failed": "start", "crashed": "run"}

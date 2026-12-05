@@ -22,6 +22,7 @@ it off the Qt main thread.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import threading
 from collections.abc import Callable, Mapping, Sequence
@@ -73,6 +74,10 @@ _EMPTY = Text(
 _PICK_IN_KEYS = Text(
     "Pick one for it in AI settings → 🔑 Keys → its card → Models & mode.",
     "Hãy chọn một model cho nó trong Cài đặt AI → 🔑 Key → thẻ của nó → Model & chế độ.",
+)
+_START_IT = Text(
+    "If it runs on this computer, press Retry to start it.",
+    "Nếu nó chạy trên máy tính này, hãy bấm Thử lại để khởi động nó.",
 )
 _SERVED = Text("served", "đang phục vụ")
 _DOWNLOADED = Text("downloaded", "đã tải")
@@ -135,20 +140,46 @@ class EndpointModelLister:
         base_url = str(getattr(settings, "base_url", "") or "").strip()
         if not base_url:
             return ModelList(error=_NO_ADDRESS)
-        key = (self._llm.canonical_provider(provider), base_url, kind)
-        cache = type(self)._cache
-        with cache.lock:
-            if not refresh and key in cache.lists:
-                return cache.lists[key]
         token = str(
             getattr(settings, "admin_token", "")
             or getattr(settings, "api_key", "")
             or "none"
         )
-        found = self._ask(base_url, token, kind)
+        # The key is part of what was asked: a corrected key on the card asks anew.
+        secret = hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
+        key = (self._llm.canonical_provider(provider), base_url, kind, secret)
+        cache = type(self)._cache
         with cache.lock:
-            cache.lists[key] = found
+            if not refresh and key in cache.lists:
+                return cache.lists[key]
+        runtime = str(getattr(settings, "runtime", "") or "")
+        if refresh and runtime:
+            # Retry / ↻ on this computer's runtime starts it (when the learner left it
+            # running); merely drawing a picker never does.
+            woken = self._wake(runtime)
+            if woken is not None:
+                return woken
+        found = self._ask(base_url, token, kind)
+        if found.error and runtime and not refresh:
+            found = ModelList(error=found.error, hint=_START_IT)
+        if not found.error:  # a failure is asked again next time, never kept
+            with cache.lock:
+                cache.lists[key] = found
         return found
+
+    @staticmethod
+    def _wake(runtime: str) -> Optional[ModelList]:
+        """Start the runtime behind an endpoint; its refusal as a list, else None."""
+        from omnia.core.runtime.wakers import runtime_waker
+
+        waker = runtime_waker(runtime)
+        if waker is None:
+            return None
+        try:
+            waker.wake()
+        except ProviderError as exc:
+            return ModelList(error=Text(str(exc), str(exc)))  # i18n: keep
+        return None
 
     @classmethod
     def forget(cls) -> None:

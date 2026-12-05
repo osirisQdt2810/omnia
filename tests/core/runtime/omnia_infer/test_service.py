@@ -561,6 +561,30 @@ class TestTheMoveFromOmniaLlm:
         assert status.state is S.RUNNING
         assert "python" in str(status.notice) or status.notice
 
+    def test_install_refuses_to_move_while_the_old_gateway_answers(self, legacy):
+        legacy.ports.foreign.add(50331)
+
+        status = legacy.runtime().install()
+
+        assert status.state is S.FAILED and status.failure.phase == "install"
+        assert "still running" in str(status.failure.reason)
+        assert legacy.migration.runs == []
+
+    def test_a_config_that_cannot_be_written_fails_the_install(
+        self, world, monkeypatch
+    ):
+        from omnia.core.runtime.omnia_infer import settings as settings_module
+
+        def locked(self, **_values):
+            raise OSError("machine.toml is locked")
+
+        monkeypatch.setattr(settings_module.OmniaInferSettings, "remember", locked)
+
+        status = world.runtime().install()
+
+        assert status.state is S.FAILED and status.failure.phase == "install"
+        assert status.allowed == {"install", "show_log", "uninstall"}
+
     def test_profile_open_moves_it_when_the_learner_had_it_running(
         self, legacy, monkeypatch
     ):

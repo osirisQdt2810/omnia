@@ -89,7 +89,7 @@ class CatalogInputs:
         speech-to-text engines and the local model sizes, for the Speech recognition default;
         ``stt_sources`` what the playground's two-source pickers offer.
         """
-        from omnia.core.providers.stt import STT_REGISTRY
+        from omnia.core.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
         from omnia.core.providers.views import ModelSources
         from omnia.core.providers.views.accounts import stt_options
 
@@ -112,6 +112,7 @@ class CatalogInputs:
                     self.custom_providers,
                     endpoint_models=self.served_speech,
                     kind="stt",
+                    remote_models=lambda name: CLOUD_STT_MODELS.get(name, ()),
                 ).payload(),
                 "labels": ModelSources.labels(),
             },
