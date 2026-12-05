@@ -23,9 +23,11 @@ from typing import TYPE_CHECKING, Any
 from omnia.core.i18n import Text, t, tr
 from omnia.core.providers.views.catalog import catalog_payload
 from omnia.gui.assets import (
+    model_source,
     read_asset,
     read_assets,
     script_safe,
+    speech_words,
     with_i18n,
     with_tokens,
 )
@@ -46,6 +48,7 @@ TABS = ("text", "image", "sound", "stt", "features", "keys", "runtimes")
 _PAGE_JS_PARTS = [
     "01-bridge.js",
     "02-account.js",
+    "02-speech-test.js",
     "03-keys.js",
     "04-runtimes.js",
     "04-omnia-llm.js",
@@ -71,6 +74,17 @@ _UNINSTALL = (
     Text("Uninstall failed: {error}", "Không gỡ được: {error}"),
     Text("Uninstall failed — see logs.", "Không gỡ được — xem log."),
 )
+
+
+def page_script() -> str:
+    """The page's script as it runs: the shared drawings, then the parts in order.
+
+    The shared word drawing and the two-source model picker come first, for the speech
+    playground. Without the interface language: :func:`build_ai_settings_html` (and the bundle
+    lint) wrap it with :func:`~omnia.gui.assets.with_i18n`.
+    """
+    shared = [speech_words()[1], model_source()[1]]
+    return "\n".join([*shared, read_assets(__file__, "web", names=_PAGE_JS_PARTS)])
 
 
 def build_ai_settings_html(
@@ -107,14 +121,22 @@ def build_ai_settings_html(
         # The window wears the icon and hue its sidebar entry does (gui/settings/page).
         hue=AI_SETTINGS.hue,
         icon=icon_svg(AI_SETTINGS.icon),
-        css=with_tokens(read_asset(__file__, "web", "page.css")),
+        css=with_tokens(
+            "\n".join(
+                [
+                    read_asset(__file__, "web", "page.css"),
+                    speech_words()[0],
+                    model_source()[0],
+                ]
+            )
+        ),
         catalog_json=script_safe(
             json.dumps(catalog if catalog is not None else catalog_payload())
         ),
         tab_json=json.dumps(tab if tab in TABS else TABS[0]),
         account_json=script_safe(json.dumps(account)) if account else "null",
         presets_json=script_safe(json.dumps(presets)) if presets else "null",
-        js=with_i18n(read_assets(__file__, "web", names=_PAGE_JS_PARTS)),
+        js=with_i18n(page_script()),
     )
 
 

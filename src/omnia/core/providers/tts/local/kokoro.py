@@ -45,6 +45,7 @@ from omnia.core.i18n import Text
 from omnia.core.network.http import HttpClient, RetryPolicy, UrllibHttpClient
 from omnia.core.network.pinned_download import DownloadFeedback
 from omnia.core.network.progress_feedback import AnkiProgressFeedback
+from omnia.core.providers.base import BUILTIN
 from omnia.core.providers.errors import ProviderError
 from omnia.core.providers.tts.base import TTSVoice
 from omnia.core.providers.tts.local.kokoro_server import VOICE_FILES
@@ -181,6 +182,7 @@ class KokoroTTS(ManagedServerTTS):
     name = "kokoro"
     audio_ext = "mp3"
     requires_api = False  # local open-weight model, no cloud key
+    locality = BUILTIN
     SPEC = SPEC
     SERVER_LABEL = "Kokoro"
     REQUEST_GATE = threading.Lock()

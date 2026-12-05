@@ -47,8 +47,12 @@ class _Providers:
 
 
 @pytest.fixture
-def env(monkeypatch, gui_hooks):
+def env(monkeypatch, gui_hooks, tmp_path):
     """An enabled plugin over fakes; ``env.enable(**settings)`` builds it."""
+    import tempfile
+
+    # The Pronunciation check keeps each take in the temp folder: this test's, not the system's.
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     reviewer = object()
     evals: list[str] = []
     tooltips: list[str] = []
@@ -74,6 +78,7 @@ def env(monkeypatch, gui_hooks):
         tooltips=tooltips,
         hooks=gui_hooks,
         listener=listener,
+        tmp_path=tmp_path,
     )
 
     def enable(bridge=None, **settings):
@@ -135,6 +140,7 @@ class TestLifecycle:
         assert env.hooks.reviewer_will_end.count() == 0
         assert env.hooks.state_shortcuts_will_change.count() == 0
         assert "omnia-voice-btn" in env.evals[-1]  # the button is taken off the page
+        assert "omnia-pron" in env.evals[-1]  # and the Pronunciation check's box
 
 
 class TestPlacement:
@@ -645,3 +651,88 @@ class TestGradingAnEmptyAnswer:
         self._say_nothing(env)
 
         assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()
+
+
+class TestPronunciationCheckWiring:
+    """The check offered after a spoken answer: its button, its ops, its take, never a grade."""
+
+    _OPS = (
+        "pron_open",
+        "pron_close",
+        "pron_play",
+        "pron_say",
+        "pron_recheck",
+        "pron_probe",
+    )
+
+    def _speak(self, env) -> None:
+        env.plugin._controller.toggle()
+        env.plugin._controller.toggle()
+
+    def _takes(self, env) -> list:
+        return sorted(env.tmp_path.glob("omnia-take-voice-*"))
+
+    def test_enable_registers_its_ops(self, env):
+        env.enable()
+        for op in self._OPS:
+            assert ("voice_answer", op) in env.ctx.web._router._handlers
+
+    def test_a_spoken_answer_offers_the_check_on_the_answer_side(self, env):
+        env.enable()
+        self._speak(env)
+        assert len(self._takes(env)) == 1
+        js = env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
+        assert js.index("omnia-voice-panel") < js.index("omnia-pron-open")
+
+    def test_a_typing_card_answered_by_voice_offers_it_too(self, env):
+        env.enable(bridge=FakeBridge(box=True))
+        self._speak(env)
+        js = env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
+        assert "omnia-pron-open" in js and "omnia-voice-panel" not in js
+
+    def test_a_card_never_answered_by_voice_offers_nothing(self, env):
+        env.enable()
+        assert "omnia-pron" not in env.ctx.web._dynamic["voice_answer"]["answer"](
+            FakeCard()
+        )
+
+    def test_the_next_question_deletes_the_take(self, env):
+        env.enable()
+        self._speak(env)
+        env.hooks.reviewer_did_show_question.fire(FakeCard(8))
+        assert self._takes(env) == []
+
+    def test_disable_deletes_the_take(self, env):
+        plugin = env.enable()
+        self._speak(env)
+        plugin.on_disable(env.ctx)
+        assert self._takes(env) == []
+
+    def test_open_runs_only_from_the_reviewer(self, env):
+        env.enable(bridge=FakeBridge(side="answer"))
+        self._speak(env)
+        _handled, refused = env.ctx.web._router.dispatch(
+            "omnia:voice_answer:pron_open", object()
+        )
+        assert refused == {"ok": False}
+        _handled, opened = env.ctx.web._router.dispatch(
+            "omnia:voice_answer:pron_open", env.reviewer
+        )
+        assert opened == {"ok": True}
+        assert any("omnia-pron-panel" in js for js in env.bridge.evals)
+
+    def test_the_check_never_changes_the_grade(self, env):
+        env.enable(grade_from_coverage=True, bridge=FakeBridge(side="answer"))
+        self._speak(env)  # "It will pay off": 1 of 2 key phrases -> Hard
+        env.ctx.web._router.dispatch("omnia:voice_answer:pron_open", env.reviewer)
+        preview = env.ctx.ease.decide(env.bridge.card, 3, apply=False, ease_max=4)
+        assert preview.final == 2
+        # The grading transcription ran once, with no expected answer handed to it.
+        (_audio, options), *_detailed = env.stt.calls
+        assert options == {"mime": "audio/wav", "language": "en"}
+
+    def test_the_default_recheck_model_is_the_next_size_up(self):
+        assert VoiceAnswerSettings().recheck_model == ""
+        assert VoiceAnswerSettings.parse_obj(
+            {"recheck_model": "huge"}
+        ).recheck_model == ("huge")

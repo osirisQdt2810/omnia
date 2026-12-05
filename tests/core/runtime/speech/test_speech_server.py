@@ -561,3 +561,77 @@ class TestIsolation:
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
+
+
+def _fake_whisper_with_words(seen: list) -> types.ModuleType:
+    """A stand-in ``faster_whisper`` whose segments carry words when asked for them."""
+    module = types.ModuleType("faster_whisper")
+
+    class WhisperModel:
+        def __init__(self, root, device, compute_type):
+            pass
+
+        def transcribe(self, audio, **kwargs):
+            seen.append(kwargs)
+            words = [
+                types.SimpleNamespace(word=" I", start=0.1, end=0.2, probability=0.981),
+                types.SimpleNamespace(
+                    word=" taught", start=0.2, end=0.61, probability=0.4123
+                ),
+            ]
+            segment = types.SimpleNamespace(
+                text=" I taught ",
+                avg_logprob=-0.2,
+                start=0.1,
+                end=0.61,
+                no_speech_prob=0.01,
+                words=words if kwargs.get("word_timestamps") else None,
+            )
+            return [segment], types.SimpleNamespace(language="en", duration=1.234)
+
+    module.WhisperModel = WhisperModel
+    return module
+
+
+class TestWordTimestamps:
+    """``verbose_json`` with word timestamps adds words; otherwise the reply is as it was."""
+
+    def _transcribe(self, monkeypatch, fields):
+        seen: list = []
+        monkeypatch.setitem(sys.modules, "av", _fake_av(accepts_metadata_errors=True))
+        monkeypatch.setitem(
+            sys.modules, "faster_whisper", _fake_whisper_with_words(seen)
+        )
+        reply = speech_server.Transcriber(_VerifiedStore()).transcribe(fields, b"RIFF")
+        return reply, seen[0]
+
+    def test_a_plain_request_is_decoded_as_before_with_the_model_named(
+        self, monkeypatch
+    ):
+        reply, options = self._transcribe(monkeypatch, {"model": "tiny"})
+        assert options == {"language": None, "beam_size": 5, "vad_filter": True}
+        assert reply == {
+            "text": "I taught",
+            "language": "en",
+            "confidence": speech_server.mean_confidence([-0.2]),
+            "model": "tiny",
+        }
+
+    def test_a_detailed_request_carries_words_segments_and_duration(self, monkeypatch):
+        reply, options = self._transcribe(
+            monkeypatch,
+            {
+                "model": "small.en",
+                "response_format": "verbose_json",
+                "timestamp_granularities[]": "word",
+            },
+        )
+        assert options["word_timestamps"] is True
+        assert reply["words"] == [
+            {"word": "I", "start": 0.1, "end": 0.2, "probability": 0.981},
+            {"word": "taught", "start": 0.2, "end": 0.61, "probability": 0.412},
+        ]
+        assert reply["segments"][0]["text"] == "I taught"
+        assert reply["duration"] == 1.23
+        # The keys an older add-on reads are all still there.
+        assert {"text", "language", "confidence", "model"} <= set(reply)

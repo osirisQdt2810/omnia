@@ -21,6 +21,54 @@ Format for each entry:
 
 ---
 
+## 2026-12-05 — Speech diagnostics: word-level transcription, a speech playground, Voice Answer's Pronunciation check
+
+**What:** A new additive STT method, `STTProvider.transcribe_detailed` (ADR-016: a new method,
+not a new keyword), returns the transcript word by word with timing and probability; the local
+faster-whisper server answers the OpenAI way (`response_format=verbose_json` +
+`timestamp_granularities[]=word`) with `words`/`segments`/`duration`/`model` (additive keys; the
+old reply is unchanged); any OpenAI-compatible endpoint is asked the same, a 400 falls back to the
+plain reply (words, no timing). Every model choice goes through ONE reusable two-source control,
+`gui/web/model-source.js` fed by `core/providers/views.ModelSources`: **Builtin** (a model Omnia
+runs on this computer, its offered sizes) or **Remote** (cloud providers and the user's own
+endpoints, `hub.endpoints()`; `hub.stt(provider="custom:<label>")` builds an OpenAI-compatible
+engine from the endpoint's address/key). Providers are shown `builtin::<name>` / `remote::<name>`
+by one formatter, `ProviderLabels(registry).label(name)` (+ `.locality()`, `.ordered()`), from the
+new class metadata `ProviderBase.locality` (`builtin` on faster-whisper, piper, kokoro, viettts);
+display only, stored ids unchanged. The pure
+`core/pronunciation` package (tokens, a weighted word alignment, confidence bands, the "is it me or
+the model?" judge, worded page rows, the temp-file `TakeFile`) serves two views: a **Test
+playground** on AI settings → Speech recognition (record with Anki's recorder or pick a file,
+words tinted by confidence with markings and tooltips, compare with another local size side by
+side), and Voice Answer's **Pronunciation check** on the answer side (replay the take, the take
+heard word by word, the expected answer aligned against it, re-check with a bigger model, 🔊 hear
+a word or the answer via TTS, and the probe that has TTS read the expected answer to the same
+model). New setting `voice_answer.recheck_model` ("" = the next size up; ADR-010 additive).
+**Why:** A learner answering by voice could not tell whether a word transcribed wrong was his
+pronunciation or the model (`small.en`) being too weak, nor hear his own take or the correct
+pronunciation.
+**Files:** `core/providers/stt/{base,faster_whisper,openai_compatible}.py`,
+`core/runtime/speech/server/speech_server.py`, `core/pronunciation/**`,
+`core/providers/views/{provider_labels,model_sources}.py`, `core/providers/hub.py`,
+`gui/web/speech-words.{js,css}` (shared word drawing), `gui/web/model-source.{js,css}` (the
+two-source control), `gui/ai_settings/controllers/speech_test.py`,
+`gui/ai_settings/web/02-speech-test.js`, `plugins/voice_answer/services/pronunciation.py`,
+`plugins/voice_answer/ui/pronunciation_view.py`, `gui/voice_answer/web/pronunciation.{js,css}`,
+guides `voice-answer` and `ai-settings` (EN + VI).
+**How to verify:** `pytest tests/core/pronunciation tests/core/providers/stt
+tests/core/runtime/speech tests/gui/ai_settings tests/plugins/voice_answer -q`. By hand: AI settings
+→ Speech recognition → Record → Transcribe → Compare with; answer a card by voice → 🗣 Pronunciation
+check on the back.
+**Notes / rollback:** Diagnostic only: grading still calls `transcribe` with no prompt or hotwords,
+and nothing in the check reaches a result or the ease pipeline (a test pins the grade). The take is
+the learner's voice: it lives in the temp folder only, deleted on the next question, review end,
+disable or profile close. Cloud providers give no word probabilities (words show untinted).
+Follow-up: apply `ProviderLabels` and the two-source control to every other provider picker
+(Text, Image, Sound, Speech recognition, Per feature, Smart Notes). Rollback: revert the PR;
+`recheck_model` is then an unknown key older builds ignore.
+
+---
+
 ## 2026-12-05 — Samples: one sidebar item with the open sample nested, and a central Features pane
 
 **What:** The Samples & study section of the settings sidebar lists ONE item, **Samples**, whose

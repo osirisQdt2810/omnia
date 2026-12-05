@@ -17,6 +17,7 @@ from omnia.gui.ai_settings.controllers import (
     FeaturePresetController,
     NativeRuntimeController,
     OmniaLlmController,
+    SpeechTestController,
 )
 from omnia.gui.ai_settings.html import TABS, build_ai_settings_html
 
@@ -196,6 +197,8 @@ class TestThePage:
             "__snNativeRuntimeProgress",
             "__snNativeRuntimeDone",
             "__snEndpointCapabilities",
+            "__sttTake",
+            "__sttResult",
         ],
     )
     def test_every_push_hook_the_controllers_call_is_defined(self, hook):
@@ -207,7 +210,7 @@ def _fake_ctx() -> types.SimpleNamespace:
 
 
 class TestAiSettingsOps:
-    """The four controllers answer exactly what the page sends, and nothing else."""
+    """The five controllers answer exactly what the page sends, and nothing else."""
 
     _EXPECTED_OPS = {
         "account_data",
@@ -238,6 +241,10 @@ class TestAiSettingsOps:
         "omnia_llm_copy",
         "omnia_llm_log",
         "endpoint_capabilities",
+        "stt_record",
+        "stt_pick",
+        "stt_play",
+        "stt_transcribe",
     }
 
     @staticmethod
@@ -249,16 +256,17 @@ class TestAiSettingsOps:
             NativeRuntimeController(ctx),
             FeaturePresetController(ctx),
             OmniaLlmController(ctx),
+            SpeechTestController(ctx, recorder=object(), run_async=lambda *a: None),
         ):
             keys.extend(controller.ops())
         return keys
 
-    def test_the_four_controllers_cover_exactly_the_28_ops(self):
+    def test_the_five_controllers_cover_exactly_the_32_ops(self):
         keys = self._ops()
 
         assert len(keys) == len(set(keys)), "an op is registered by two controllers"
         assert set(keys) == self._EXPECTED_OPS
-        assert len(keys) == 28
+        assert len(keys) == 32
 
     def test_every_op_the_page_sends_has_a_handler(self):
         # WebDialog drops an unrouted op without a word, so a control whose op nothing

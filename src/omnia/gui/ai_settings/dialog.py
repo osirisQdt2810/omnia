@@ -46,6 +46,20 @@ class AiSettingsDialog(WebDialog):
             height=640,
         )
 
+    def closeEvent(self, evt: Any) -> None:  # noqa: N802 (Qt override name)
+        """Let the page go before the window: the playground's recording stops, its take goes.
+
+        The settings window's panes call the page's ``close`` themselves; this window is the
+        other way the page is shown (Smart Notes' links), so it must do the same.
+        """
+        self._page.close()
+        super().closeEvent(evt)
+
+    def reject(self) -> None:
+        """Esc closes the window without a close event: let the page go here too."""
+        self._page.close()
+        super().reject()
+
     def relanguage(self) -> None:
         """Redraw the window in Omnia's current language (the settings window's EN | VI).
 
