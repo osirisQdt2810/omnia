@@ -92,11 +92,41 @@ class VoiceInput:
         """
         expectation = self._expected.get(int(card_id))
         resolution = expectation.resolve(text, language) if expectation else None
+        # One line per answer, so a "didn't catch it" report shows what was heard and why.
+        logger.info(
+            "voice_input: card %s heard %r (%s) -> %s",
+            int(card_id),
+            text,
+            language or "any language",
+            self.outcome(expectation, resolution),
+        )
         detail: dict[str, Any] = {"card_id": int(card_id), "text": text, "final": True}
         if resolution is not None:
             detail.update(resolution.detail())
         anki_compat.reviewer_eval(self.dispatch_js(detail))
         return resolution
+
+    @staticmethod
+    def outcome(
+        expectation: Optional[Expectation], resolution: Optional[Resolution]
+    ) -> str:
+        """How an answer read against ``expectation``, in a few words (for the log)."""
+        if expectation is None or resolution is None:
+            return "no answer declared for this card"
+        kind = expectation.kind
+        if expectation.options:
+            kind = f"{kind} of {len(expectation.options)}"
+        if not resolution.understood:
+            return f"{kind}: not understood"
+        if resolution.dont_know:
+            return f"{kind}: I don't know"
+        if resolution.index is not None:
+            return f"{kind}: index {resolution.index}"
+        if resolution.sequence:
+            return f"{kind}: sequence {list(resolution.sequence)}"
+        if resolution.value is not None:
+            return f"{kind}: value {resolution.value:g}"
+        return f"{kind}: understood"
 
     @staticmethod
     def dispatch_js(detail: dict[str, Any]) -> str:

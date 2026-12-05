@@ -14,8 +14,8 @@ bạn nhìn thấy được lớn lên, gọi tên theo một thang bạn đã q
 - **Chỉ đọc.** Nó đọc toàn bộ bộ sưu tập của bạn. Cultivation không bao giờ thay đổi thẻ, note hay
   deck nào.
 - **Tính từ ngày bắt đầu.** Chỉ những gì diễn ra từ ngày bắt đầu của bạn trở đi mới được tính. Vào
-  ngày đầu tiên cấp độ bắt đầu từ con số không, và **Bắt đầu lại từ hôm nay** đặt lại ngày bắt đầu là
-  hôm nay.
+  ngày đầu tiên cấp độ bắt đầu từ con số không. **Bắt đầu lại từ hôm nay** đặt lại ngày bắt đầu là
+  hôm nay, và **Tính từ ngày** dời nó tới bất kỳ ngày nào cho tới hôm nay.
 
 ## Ở đâu
 
@@ -25,7 +25,7 @@ bạn nhìn thấy được lớn lên, gọi tên theo một thang bạn đã q
 | Thẻ | Hiện gì |
 |---|---|
 | **Tổng quan** | cấp độ của bạn, thay đổi hôm nay, chuỗi ngày, tích lũy và biểu đồ lịch sử |
-| **Cách tính điểm** | ngày bắt đầu cùng nút **Bắt đầu lại từ hôm nay**, và những gì làm điểm tăng hay giảm |
+| **Cách tính điểm** | ngày bắt đầu, có tính thẻ bị tạm hoãn hay không, nút **Bắt đầu lại từ hôm nay**, và những gì làm điểm tăng hay giảm |
 
 ## Cách dùng
 
@@ -98,11 +98,15 @@ mà thẻ đưa ra:
 
 ## Cài đặt
 
+Cả ba đều ở trang Cultivation, thẻ *Cách tính điểm*. Hai mục đầu được lưu ngay khi bạn đổi, và cấp
+độ được tính lại.
+
 | Cài đặt | Tác dụng |
 |---|---|
-| **Bắt đầu lại từ hôm nay** (trang Cultivation, thẻ *Cách tính điểm*) | Đặt ngày bắt đầu là hôm nay và quên các ngày đã ghi. Thẻ của bạn không bị động tới. |
+| **Tính từ ngày** | Ngày bắt đầu, chọn trên lịch. Chỉ các lượt ôn từ ngày này trở đi được tính. Chọn một ngày sớm hơn để tính cả lịch sử cũ hơn; một ngày sau hôm nay sẽ không được nhận. |
+| **Tính cả thẻ bị tạm hoãn và bị ẩn** | Bật sẵn: những thẻ đó vẫn bị quên dần, nên vẫn được tính. Tắt đi để bỏ chúng ra. |
+| **Bắt đầu lại từ hôm nay** | Đặt ngày bắt đầu là hôm nay và quên các ngày đã ghi. Thẻ của bạn không bị động tới. |
 
-Trang không có cài đặt nào khác. Thẻ đang tạm hoãn và bị ẩn cũng được tính, vì chúng vẫn bị quên dần.
 Trọng số của thẻ, khoảng tỉ lệ nhớ và các ngưỡng cấp độ là những lựa chọn theo kinh nghiệm, được lưu
 cùng cài đặt của Omnia; chúng không có nút điều khiển nào trong cửa sổ Omnia.
 
@@ -114,3 +118,4 @@ cùng cài đặt của Omnia; chúng không có nút điều khiển nào trong
 | Từ vựng thay đổi khi bạn học một deck không phải tiếng Anh | Bình thường: mọi deck đều được tính, nên học gì cũng làm nó thay đổi. |
 | Trang hiện "undefined" ngay sau khi cập nhật | Khởi động lại Anki: nó chỉ nạp code của add-on lúc khởi động. |
 | Hôm nay hiện một dấu gạch | Đây là ngày đầu tiên được ghi lại kể từ ngày bắt đầu. Ngày mai nó sẽ có số. |
+| **Tính từ ngày** quay về ngày nó đã hiện | Ngày bạn chọn ở sau hôm nay. Hãy chọn hôm nay hoặc một ngày sớm hơn. |
