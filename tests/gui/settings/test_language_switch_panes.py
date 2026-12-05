@@ -33,10 +33,10 @@ install_gui_stubs()
 
 from omnia.core import i18n  # noqa: E402
 from omnia.core.config import ConfigLoader, ConfigRepository  # noqa: E402
+from omnia.core.guides import GuideCatalog  # noqa: E402
 from omnia.core.registry import FEATURE_REGISTRY  # noqa: E402
-from omnia.gui.assets import read_assets, with_i18n  # noqa: E402
+from omnia.gui.assets import with_i18n  # noqa: E402
 from omnia.gui.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402
-from omnia.gui.guides.catalog import GuideCatalog  # noqa: E402
 from omnia.gui.sample_library.pane import SamplePanes  # noqa: E402
 from omnia.gui.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.settings import html as settings_html  # noqa: E402
@@ -271,9 +271,7 @@ function toastText() {
 
 
 def _script() -> str:
-    return with_i18n(
-        read_assets(settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS)
-    )
+    return with_i18n(settings_html.page_script())
 
 
 def _drawn_on(window, run_in_page, pane: str, lang: str, *checks: str) -> list:

@@ -1,0 +1,164 @@
+"""The shared two-source model picker (gui/web/model-source.js), run in node on the fake DOM.
+
+Builtin or Remote, then a provider wearing its tag, then its model; Omnia's default where the
+choice may be left to it, shown with what it resolves to; a stored model the provider does not
+list kept on offer; a voice-less engine's note instead of a box; whoever drew it told of each
+change, with the plain ``{provider, model}`` pair.
+"""
+
+from __future__ import annotations
+
+import json
+
+from omnia.gui.assets import model_source
+
+_SOURCES = {
+    "builtin": [
+        {
+            "id": "faster_whisper",
+            "label": "builtin::faster_whisper",
+            "models": [
+                {"value": "small", "label": "small"},
+                {"value": "medium", "label": "medium"},
+            ],
+        }
+    ],
+    "remote": [
+        {"id": "openai", "label": "remote::openai", "models": []},
+        {
+            "id": "google_translate",
+            "label": "remote::google_translate",
+            "models": [],
+            "note": "no voice to pick",
+        },
+    ],
+}
+_LABELS = {
+    "source": "Source",
+    "builtin": "Builtin",
+    "remote": "Remote",
+    "inherit": "Omnia’s default",
+    "engine": "Engine",
+    "endpoint": "Endpoint",
+    "model": "Model",
+    "model_default": "(default)",
+    "no_endpoint": "No endpoint yet",
+    "kept": "{model} (saved)",
+}
+
+_PAGE = """
+const told = [];
+function draw(sources, value) {
+  const picker = omniaModelSource(sources, value, LABELS, function (v) { told.push(v); });
+  document.body.appendChild(picker.element);
+  return picker;
+}
+function picked(picker) {
+  return picker.element.querySelectorAll("select").map(function (sel) {
+    return sel.children.filter(function (o) { return o.selected; })
+      .map(function (o) { return o.textContent; })[0];
+  });
+}
+function choose(picker, index, value) {
+  const sel = picker.element.querySelectorAll("select")[index];
+  sel.value = value;
+  fire(sel, "change");
+}
+"""
+_PAGE += (
+    f"const LABELS = {json.dumps(_LABELS)};\nconst SOURCES = {json.dumps(_SOURCES)};\n"
+)
+
+
+def _run(run_in_page, *steps: str) -> list:
+    return run_in_page(_PAGE, model_source()[1], *steps)
+
+
+class TestTheTwoSources:
+    def test_it_starts_on_the_stored_builtin_model(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: 'faster_whisper', model: 'medium'});"
+            "out.push(picked(p));",
+        )
+        assert shown == ["Builtin", "builtin::faster_whisper", "medium"]
+
+    def test_a_remote_provider_takes_a_typed_model(self, run_in_page):
+        (value,) = _run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: 'faster_whisper', model: 'small'});"
+            "choose(p, 0, 'remote');"
+            "const box = p.element.querySelector('input');"
+            "box.value = ' whisper-1 '; fire(box, 'change');"
+            "out.push({value: p.value(), told: told, hint: box.placeholder});",
+        )
+        assert value == {
+            "value": {"provider": "openai", "model": "whisper-1"},
+            "told": [
+                {"provider": "openai", "model": ""},
+                {"provider": "openai", "model": "whisper-1"},
+            ],
+            "hint": "(default)",
+        }
+
+    def test_a_stored_model_the_provider_does_not_list_is_kept(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: 'faster_whisper', model: 'huge-v9'});"
+            "out.push({shown: picked(p), value: p.value()});",
+        )
+        assert shown == {
+            "shown": ["Builtin", "builtin::faster_whisper", "huge-v9 (saved)"],
+            "value": {"provider": "faster_whisper", "model": "huge-v9"},
+        }
+
+    def test_an_engine_with_nothing_to_pick_shows_its_note(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: 'google_translate', model: ''});"
+            "out.push({note: p.element.querySelector('.omnia-ms-note').textContent,"
+            " inputs: p.element.querySelectorAll('input').length});",
+        )
+        assert state == {"note": "no voice to pick", "inputs": 0}
+
+
+class TestOmniasDefault:
+    _WITH = "const WITH = Object.assign({}, SOURCES, {inherit: {label: 'Omnia’s default — builtin::kokoro · af_heart'}});"
+
+    def test_it_is_offered_first_and_chosen_by_the_blank_pair(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            self._WITH,
+            "const p = draw(WITH, {provider: '', model: ''});"
+            "out.push({shown: picked(p), value: p.value(),"
+            " says: p.element.querySelector('.omnia-ms-inherit').textContent,"
+            " sources: p.element.querySelector('select').children"
+            "   .map(function (o) { return o.value; })});",
+        )
+        assert state == {
+            "shown": ["Omnia’s default"],
+            "value": {"provider": "", "model": ""},
+            "says": "Omnia’s default — builtin::kokoro · af_heart",
+            "sources": ["inherit", "builtin", "remote"],
+        }
+
+    def test_choosing_it_gives_back_the_blank_pair(self, run_in_page):
+        (told,) = _run(
+            run_in_page,
+            self._WITH,
+            "const p = draw(WITH, {provider: 'faster_whisper', model: 'small'});"
+            "choose(p, 0, 'inherit'); out.push(told);",
+        )
+        assert told == [{"provider": "", "model": ""}]
+
+    def test_without_it_a_blank_pair_starts_on_an_explicit_model(self, run_in_page):
+        (state,) = _run(
+            run_in_page,
+            "const p = draw(SOURCES, {provider: '', model: ''});"
+            "out.push({value: p.value(), sources: p.element.querySelector('select').children"
+            "   .map(function (o) { return o.value; })});",
+        )
+        assert state == {
+            "value": {"provider": "faster_whisper", "model": "small"},
+            "sources": ["builtin", "remote"],
+        }
