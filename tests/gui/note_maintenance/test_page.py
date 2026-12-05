@@ -69,6 +69,12 @@ def built(monkeypatch):
     return types.SimpleNamespace(page=page, forms=forms, drawn=drawn, saved=saved)
 
 
+def _baked(document: str) -> dict:
+    """The payload a drawn document carries."""
+    baked = document.split("window.__NM = ", 1)[1].split(";\n", 1)[0]
+    return json.loads(baked.replace("<\\/", "</"))
+
+
 class TestItsOps:
     def test_it_answers_its_ops(self, built):
         assert set(built.page.ops()) == {"note_type", "save", "revert"}
@@ -96,6 +102,12 @@ class TestItsOps:
     def test_revert_draws_it_anew(self, built):
         assert built.page.ops()["revert"]({}) == {}
         assert len(built.forms) == 2 and len(built.drawn) == 1
+
+    def test_the_page_a_save_draws_says_it_was_saved(self, built):
+        built.page.ops()["save"]({"edit": {}})
+        built.page.ops()["revert"]({})
+
+        assert [_baked(document)["saved"] for document in built.drawn] == [True, False]
 
 
 class TestItsDocument:

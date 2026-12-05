@@ -92,12 +92,16 @@ class Sidebar:
 
     def _group_html(self, category: CategoryModel) -> str:
         items = "".join(self._feature_html(feature) for feature in category.features)
-        items += "".join(self._sample_html(sample) for sample in category.samples)
+        items += "".join(
+            self._sample_html(sample) for sample in category.listed_samples
+        )
         settings = (
             self._settings_html(category, category.settings)
             if category.settings is not None
             else ""
         )
+        if not items and not settings:
+            return ""  # only samples still being prepared: search finds them
         return (
             '<div class="omnia-nav-group">'
             f'<div class="omnia-side-head">{settings}'

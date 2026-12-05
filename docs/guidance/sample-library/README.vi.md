@@ -33,6 +33,9 @@ một bộ chạy được ngay mà không cần giải thích nó được làm
 - *Tools → Omnia*: mỗi mẫu là một mục ở thanh bên, trong mục **Mẫu & cách học** (**AnkiVocabulary**,
   **Interview Speaking**, **Learning Quiz**). Chọn một mẫu để mở trang của nó.
 - Trang tổng quan cũng liệt kê chúng, mỗi mẫu kèm trạng thái.
+- Mẫu đang được chuẩn bị thì không được liệt kê. Ô tìm kiếm tìm ra nó theo tên, kèm chữ *đang được
+  chuẩn bị*; tìm *đang được chuẩn bị* sẽ liệt kê mọi mẫu như vậy. Đọc được hướng dẫn của nó, nhưng có
+  thể nó chưa cài được.
 - Thư viện luôn có sẵn: nó không có công tắc và không phải một trong các tính năng bạn bật. Nó không
   thêm gì vào menu của Anki.
 - Không gì trong bộ sưu tập của bạn thay đổi cho tới khi bạn nhấn **Cài**, **Cập nhật** hoặc **Đánh

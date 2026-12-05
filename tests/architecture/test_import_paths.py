@@ -62,7 +62,9 @@ _PYTHON_FENCE = re.compile(
     r"^(`{3,})python\b[^\n]*\n(.*?)^\1$", re.MULTILINE | re.DOTALL
 )
 _PYTHON_OPENER = re.compile(r"^`{3,}python\b", re.MULTILINE)
-_SAMPLES = sorted(p.parent.name for p in (REPO_ROOT / "samples").glob("*/sample.md"))
+_SAMPLES = sorted(
+    p.parent.name for p in (REPO_ROOT / "docs" / "samples").glob("*/sample.md")
+)
 
 
 @pytest.fixture(scope="module")
@@ -169,7 +171,7 @@ def _dotted_strings(module: ModuleFile) -> list[tuple[int, str]]:
 
 def _tool_blocks(sample: str) -> list[ModuleFile]:
     """The ``python`` blocks of ``samples/<sample>/sample.md``, each read as a module."""
-    path = REPO_ROOT / "samples" / sample / "sample.md"
+    path = REPO_ROOT / "docs" / "samples" / sample / "sample.md"
     document = path.read_text(encoding="utf-8")
     blocks = [
         ModuleFile("tool", path, m.group(2)) for m in _PYTHON_FENCE.finditer(document)

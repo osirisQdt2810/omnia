@@ -729,6 +729,7 @@
   // concatenated after this file), so hoisting makes them callable here.
   saveBtn.addEventListener("click", beginSaveWithSync);
 
+  // Cancel names the note type on screen: in its pane the page is drawn again, as saved, on it.
   document.getElementById("sn-cancel").addEventListener("click", function () {
-    send("cancel", {}, null);
+    send("cancel", {note_type: noteTypeSel.value}, null);
   });

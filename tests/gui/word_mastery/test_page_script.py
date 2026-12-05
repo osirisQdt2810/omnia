@@ -243,6 +243,39 @@ class TestSaving:
         assert edit["edit"]["thresholds"][first] == 30
         assert set(edit["edit"]["noteTypes"]) == {"Vocab"}
 
+    def test_an_emptied_threshold_keeps_its_value_and_shows_it_again(
+        self, run_in_page, payloads
+    ):
+        first = payloads["page"]["sections"][0]["rows"][0]
+        shown, dirty, sent = _run(
+            run_in_page,
+            payloads,
+            "const number = q('.ms-number'); number.value = ''; fire(number, 'input');"
+            "fire(number, 'blur'); out.push(number.value);"
+            "out.push(button('Save').disabled === false);"
+            "number.value = '30'; fire(number, 'input'); number.value = '';"
+            "fire(number, 'input'); fire(button('Save'), 'click');"
+            "out.push(last('save').data.edit.thresholds);",
+        )
+
+        # Left empty, the box says the value it still holds, and nothing is there to save.
+        assert float(shown) == first["value"] and dirty is False
+        # Emptied after a number was typed, it holds that number.
+        assert sent[first["key"]] == 30
+
+    def test_a_threshold_out_of_range_shows_the_end_it_was_kept_to(
+        self, run_in_page, payloads
+    ):
+        first = payloads["page"]["sections"][0]["rows"][0]
+        (shown,) = _run(
+            run_in_page,
+            payloads,
+            f"const number = q('.ms-number'); number.value = '{first['max'] + 1000}';"
+            "fire(number, 'input'); fire(number, 'blur'); out.push(number.value);",
+        )
+
+        assert float(shown) == first["max"]
+
     def test_a_setup_that_looks_wrong_is_asked_about_before_it_is_saved(
         self, run_in_page, payloads
     ):
@@ -262,6 +295,17 @@ class TestSaving:
         )
 
         assert shown is True and lines == ["Vocab: x"] and forced is True
+
+    def test_the_page_a_save_drew_says_it_was_saved(self, run_in_page, payloads):
+        saved = {**payloads, "page": {**payloads["page"], "saved": True}}
+
+        drawn, fresh = _run(
+            run_in_page,
+            saved,
+            "out.push(q('.ms-status').textContent);",
+        ) + _run(run_in_page, payloads, "out.push(q('.ms-status').textContent);")
+
+        assert (drawn, fresh) == ("Saved", "")
 
     def test_revert_asks_python_to_draw_it_anew(self, run_in_page, payloads):
         (asked,) = _run(
