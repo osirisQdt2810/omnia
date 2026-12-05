@@ -167,6 +167,24 @@ class TestStopAndClear:
         assert rig.pushed[-1][1]["reply"]["kind"] == "cancelled"
         assert rig.session.state()["pending"] is None
 
+    def test_stop_with_nothing_known_to_be_coming_still_ends_the_page_turn(self, rig):
+        rig.session.stop()
+
+        assert rig.pushed[-1][0] == "final"
+        assert rig.pushed[-1][1]["reply"]["kind"] == "cancelled"
+        assert rig.session.state()["thread"] == []
+
+    def test_a_question_that_cannot_start_is_an_error_not_silence(self, rig):
+        def broken():
+            raise OSError("cannot read the samples")
+
+        rig.session._live_facts = broken  # type: ignore[method-assign]
+
+        result = rig.session.ask("How do I pause Auto Flip?")
+
+        assert "error" in result and "log" in result["error"]
+        assert rig.session.state()["pending"] is None
+
     def test_clear_forgets_the_thread(self, rig):
         rig.service.events = _answer()
         rig.session.ask("q")

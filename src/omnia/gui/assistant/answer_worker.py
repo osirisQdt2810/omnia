@@ -26,7 +26,6 @@ from collections.abc import Callable, Iterator
 from typing import Any, ClassVar, Optional
 
 from omnia.core.assistant import AssistantReply, Chunk, Final, ReplyKind
-from omnia.core.i18n import message_of
 from omnia.core.logging import get_logger
 
 logger = get_logger("assistant")
@@ -132,6 +131,7 @@ class AnswerWorker:
             if pending:
                 deliver(Chunk(pending))
         # Boundary: a worker thread has no caller to raise to; the pane says it failed.
-        except Exception as exc:
+        except Exception:
+            # Its message may name a path; the log keeps it, the pane says it failed.
             logger.exception("assistant: the answer failed")
-            deliver(Final(AssistantReply(ReplyKind.OFFLINE, detail=message_of(exc))))
+            deliver(Final(AssistantReply(ReplyKind.FAILED)))

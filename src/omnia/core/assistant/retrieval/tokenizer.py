@@ -57,6 +57,12 @@ _VI_STOP_WORDS = """
 _VI_STOP = frozenset(_VI_STOP_WORDS.split())
 
 
+#: Unaccented words that are English function words or Vietnamese ones, but in Vietnamese typed
+#: without accents most often the SUBJECT: "the" is thẻ (card), "so" số (number), "am" âm
+#: (sound), "tu" từ (word). Kept as terms when the text reads as unaccented Vietnamese, so "bo the
+#: cua toi bi loi" keeps "the"; in English they stay stopwords.
+_HOMOGRAPHS = frozenset({"the", "so", "am", "tu"})
+
 #: Words whose final "s" is not a plural: an acronym the guides and the lexicon name as it is.
 _KEEP_S = frozenset({"fsrs"})
 
@@ -109,20 +115,33 @@ class Tokenizer:
     def _split(self, text: str) -> list[tuple[str, str]]:
         """``(as typed, folded)`` for each content word, in order."""
         normal = unicodedata.normalize("NFKC", text or "").casefold()
+        parts = [
+            p for word in _WORD.findall(normal) for p in word.replace("_", " ").split()
+        ]
+        keep = _HOMOGRAPHS if self._vietnamese_unaccented(parts) else frozenset()
         found: list[tuple[str, str]] = []
-        for word in _WORD.findall(normal):
-            for part in word.replace("_", " ").split():
-                if self._is_stopword(part):
-                    continue
-                folded = self._stem(fold(part))
-                if len(folded) < 2 and not folded.isdigit():
-                    continue
-                typed = folded if part == fold(part) else part
-                found.append((typed, folded))
+        for part in parts:
+            if part not in keep and self._is_stopword(part):
+                continue
+            folded = self._stem(fold(part))
+            if len(folded) < 2 and not folded.isdigit():
+                continue
+            typed = folded if part == fold(part) else part
+            found.append((typed, folded))
         return found
 
     def _pairs(self, words: list[str]) -> list[str]:
         return [f"{a}{self.PAIR}{b}" for a, b in pairwise(words)]
+
+    @staticmethod
+    def _vietnamese_unaccented(parts: list[str]) -> bool:
+        """Whether the words are Vietnamese typed without accents (more of its function words
+        than English ones, and no accent anywhere)."""
+        if any(part != fold(part) for part in parts):
+            return False
+        vietnamese = sum(part in _VI_STOP_FOLDED for part in parts)
+        english = sum(part in _EN_STOP and part not in _HOMOGRAPHS for part in parts)
+        return vietnamese > english
 
     @staticmethod
     def _is_stopword(word: str) -> bool:

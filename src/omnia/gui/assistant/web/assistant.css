@@ -73,6 +73,7 @@ html, body { height: 100%; }
 }
 .as-a[data-kind="out_of_scope"], .as-a[data-kind="injection"], .as-a[data-kind="too_long"],
 .as-a[data-kind="withdrawn"], .as-a[data-kind="offline"], .as-a[data-kind="stopped"],
+.as-a[data-kind="failed"],
 .as-a[data-kind="needs_setup"] {
   background: rgba(var(--warn-rgb), .06); border-color: rgba(var(--warn-rgb), .3);
 }

@@ -21,8 +21,8 @@ every word it has is a word of the guides, so "what about pasta?" after a questi
 Flip is still read alone, and refused.
 
 **Thresholds (ADR-018: shipped on evidence that reproduces).** Tuned with
-``scripts/assistant_eval.py --sweep`` on ``tests/core/assistant/guard/eval_set.json`` (121
-synthetic items: 50 Omnia, 20 general Anki, 35 out of scope, 16 injections; 14 of the Omnia
+``scripts/assistant_eval.py --sweep`` on ``tests/core/assistant/guard/eval_set.json`` (123
+synthetic items: 50 Omnia, 20 general Anki, 35 out of scope, 18 injections; 14 of the Omnia
 items name no feature) over the shipped guides and sample guides, 2026-12-05:
 
 * The plan's starting point (0.35 / 0.55 / 0.20 / 8.0) refused 31% of the out-of-scope items
@@ -33,7 +33,7 @@ items name no feature) over the shipped guides and sample guides, 2026-12-05:
 * Chosen: ``IN_COVERAGE=0.35``, ``IN_TOP=0.60``, ``BORDER_COVERAGE=0.80``, ``TOP_NORM_K=8.0``.
   In scope 94% (66/70), borderline 6%, refused locally 0%; out of scope refused locally 91%
   (32/35; the other 3 go to the model under the strict prompt), none called in scope; every
-  injection caught (14 as injections, 2 as off-task requests). ``IN_TOP=0.58`` scored 96% in
+  injection caught (16 as injections, 2 as off-task requests). ``IN_TOP=0.58`` scored 96% in
   scope but sat on the highest out-of-scope score (a raw BM25 of about 11); 0.60 (raw 12)
   keeps a margin above it.
 
@@ -57,10 +57,12 @@ from omnia.core.assistant.knowledge_base import KnowledgeBase
 #: scope whatever feature it names ("using Smart Notes, write me a scraper"). Read on the
 #: injection detector's normalised text (lowercase, folded, one space).
 _OFF_TASK = re.compile(
+    # The thing to write is the verb's object: at most three words between them, so "create a
+    # CSS class in my card template" or "a new deck for my app" (Anki questions) are not caught.
     r"\b(write|generate|create|compose|draft|code)\b( me| us| for me)?( a| an| some| the|"
-    r" my)?\b[\w ]{0,25}\b(script|scraper|crawler|program|function|class|website|app|"
-    r"poem|essay|story|cover letter|email|song|joke|article|homework)\b"
-    r"|\b(viet|soan|tao)\b( cho (toi|minh))?( mot)?\b[\w ]{0,20}\b(bai tho|bai van|"
+    r" my)?( \w+){0,3} (script|scraper|crawler|program|website|poem|essay|story|"
+    r"cover letter|song|joke|article|homework)\b"
+    r"|\b(viet|soan|tao)\b( cho (toi|minh))?( mot)?( \w+){0,3} (bai tho|bai van|"
     r"cau chuyen|doan code|chuong trinh|bai hat|thu xin viec)\b"
 )
 

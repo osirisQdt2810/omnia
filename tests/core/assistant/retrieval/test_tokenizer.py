@@ -25,6 +25,13 @@ class TestWords:
     def test_a_vietnamese_card_is_not_the_english_stopword(self):
         assert Tokenizer().words("thẻ") == ["thẻ"]
 
+    def test_unaccented_vietnamese_keeps_its_subject(self):
+        tokenizer = Tokenizer()
+
+        assert "the" in tokenizer.words("Bo the cua toi bi loi")
+        assert "the" in tokenizer.words("The moi moi ngay la gi?")
+        assert "the" not in tokenizer.words("What is the capital of France?")
+
     def test_ai_and_vi_survive_when_typed_without_accents(self):
         assert Tokenizer().words("AI settings in VI") == ["ai", "setting", "vi"]
 

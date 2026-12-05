@@ -241,10 +241,33 @@ class AssistantService:
             stop: True once the learner pressed Stop (checked between pieces).
         """
         try:
-            self._knowledge.ensure_built()
-        # Boundary: an index that cannot be built still answers what the guard can.
+            yield from self._stream(
+                question,
+                history=history,
+                setup=setup,
+                live_facts=live_facts,
+                language=language,
+                previous=previous,
+                stop=stop,
+            )
+        # Boundary: the answer's worker has no caller to raise to. Anything unexpected is
+        # one Final that says so (logged with its traceback, never shown: it may hold a path).
         except Exception:
-            logger.exception("assistant: could not index the guides")
+            logger.exception("assistant: answering failed")
+            yield Final(AssistantReply(ReplyKind.FAILED))
+
+    def _stream(
+        self,
+        question: str,
+        *,
+        history: Sequence[Turn],
+        setup: Optional[SetupSnapshot],
+        live_facts: Optional[LiveFacts],
+        language: str,
+        previous: str,
+        stop: Callable[[], bool],
+    ) -> Iterator[AnswerEvent]:
+        self._knowledge.ensure_built()
         text, redacted = self._redactor.redact(question or "")
         verdict = self._guard.check(text, previous=previous)
         logger.info(

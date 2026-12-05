@@ -13,6 +13,7 @@ which post back to it.
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -126,20 +127,26 @@ class AssistantSession:
         self._view = AnswerView()
         self._listener: Optional[Callable[[str, dict[str, Any]], None]] = None
         self._redactor = QuestionRedactor()
+        self._service_lock = threading.Lock()
 
     # --- the service --------------------------------------------------------------------
     @property
     def service(self) -> AssistantService:
-        """The Assistant's service, built on first use (the guides, the facts, the chooser)."""
-        if self._service is None:
-            repo = self._manager.config
-            self._service = AssistantService.create(
-                registry=get_registered(),
-                lookup=services.lookup,
-                chooser=AssistantModelChooser(repo, self._omnia_llm(repo)),
-                hub=lambda: self._manager.provider_view("assistant"),
-            )
-        return self._service
+        """The Assistant's service, built on first use (the guides, the facts, the chooser).
+
+        Under a lock: the warm-up builds it on its own thread, and a question asked at once
+        must get the same one rather than a second.
+        """
+        with self._service_lock:
+            if self._service is None:
+                repo = self._manager.config
+                self._service = AssistantService.create(
+                    registry=get_registered(),
+                    lookup=services.lookup,
+                    chooser=AssistantModelChooser(repo, self._omnia_llm(repo)),
+                    hub=lambda: self._manager.provider_view("assistant"),
+                )
+            return self._service
 
     def speech(self) -> Any:
         """The speech-to-text provider a spoken question is transcribed with.
@@ -167,11 +174,11 @@ class AssistantSession:
         """Index the guides off the main thread, if they changed (the pane just opened)."""
         from omnia.core.runtime.omnia_llm import in_background
 
-        service = self.service
-
         def build() -> None:
             try:
-                service.knowledge.ensure_built()
+                # The service too: building it reads the sample guides from disk, which is no
+                # work for the Qt thread.
+                self.service.knowledge.ensure_built()
             # Boundary: a warm-up that fails leaves the first question to build the index.
             except Exception:
                 logger.exception("assistant: could not index the guides")
@@ -251,14 +258,25 @@ class AssistantSession:
                 )
             }
         text = (question or "").strip()
-        repo = self._manager.config
-        share = self.settings.share_setup()
-        setup = SetupSnapshot(repo, get_registered()) if share else None
-        live = self._live_facts() if share else None
+        try:
+            repo = self._manager.config
+            share = self.settings.share_setup()
+            setup = SetupSnapshot(repo, get_registered()) if share else None
+            live = self._live_facts() if share else None
+            service = self.service
+        # Boundary: the page must get an answer it can act on, never a silent None that
+        # leaves its box closed.
+        except Exception:
+            logger.exception("assistant: could not start answering")
+            return {
+                "error": t(
+                    "The question could not be asked — see the Omnia log.",
+                    "Không gửi được câu hỏi — xem log của Omnia.",
+                )
+            }
         history = self._thread.history(2)
         previous = self._thread.last_question()
         language = i18n.language()
-        service = self.service
 
         def run(stop: Callable[[], bool]) -> Any:
             return service.answer_stream(
@@ -276,16 +294,18 @@ class AssistantSession:
         return {"request": request}
 
     def stop(self) -> None:
-        """The learner pressed Stop: the answer ends, and the thread says it was stopped."""
+        """The learner pressed Stop: the answer ends, and the thread says it was stopped.
+
+        A ``final`` is pushed even when no answer is known to be coming, so a page whose turn
+        never started cannot be left waiting with its box closed.
+        """
         pending, self._pending = self._pending, None
+        request = pending.request if pending is not None else self._worker.request
         self._worker.stop()
-        if pending is None:
-            return
         reply = AssistantReply(ReplyKind.CANCELLED)
-        self._turns.append(_Turn(self._redactor.redact(pending.question)[0], reply))
-        self._push(
-            "final", {"request": pending.request, "reply": self._view.reply(reply)}
-        )
+        if pending is not None:
+            self._turns.append(_Turn(self._redactor.redact(pending.question)[0], reply))
+        self._push("final", {"request": request, "reply": self._view.reply(reply)})
 
     def clear(self) -> None:
         """Forget the thread (an answer still coming is stopped first)."""

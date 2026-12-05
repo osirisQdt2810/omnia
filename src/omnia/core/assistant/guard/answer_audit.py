@@ -2,8 +2,8 @@
 
 In order (ADR-047):
 
-1. The session's canary in the output means the model was led to repeat its rules: the whole
-   answer is ``WITHDRAWN``.
+1. The session's canary in what would be shown (the scratchpad aside) means the model was led to
+   repeat its rules: the whole answer is ``WITHDRAWN``.
 2. A sentinel maps to its refusal: ``OUT_OF_SCOPE``, or ``NO_ANSWER`` → "the guides don't say".
 3. Markers outside the ids the model was given (an invented ``[S9]``) are stripped.
 4. A marker covers its BLOCK: its own paragraph and the uncited paragraphs just before it, back
@@ -87,7 +87,9 @@ class AnswerAuditor:
             suggestions: Sections to offer when there is no answer.
             links: Anki's manual pages the question leads to.
         """
-        if canary and canary in reply.raw:
+        # In what would be SHOWN only: a reasoning model restating its rules in its scratchpad
+        # leaks nothing, and withdrawing a correct answer for it would be a false alarm.
+        if canary and canary in ReplyParser.visible(reply.raw):
             return AssistantReply(ReplyKind.WITHDRAWN)
         if reply.sentinel == OUT_OF_SCOPE:
             return AssistantReply(ReplyKind.OUT_OF_SCOPE)

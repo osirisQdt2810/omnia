@@ -88,9 +88,9 @@ class TestStop:
 
 
 class TestFailures:
-    def test_a_failure_is_a_final_offline(self):
+    def test_a_failure_is_a_final_that_names_no_detail(self):
         def run(_stop):
-            raise RuntimeError("boom")
+            raise OSError("permission denied: /Users/someone/guides/x.md")
             yield  # pragma: no cover
 
         worker, posted = _worker()
@@ -98,5 +98,5 @@ class TestFailures:
         worker.ask(run, lambda request, event: seen.append(event))
         _drain(posted)
 
-        assert seen[-1].reply.kind is ReplyKind.OFFLINE
-        assert "boom" in seen[-1].reply.detail
+        assert seen[-1].reply.kind is ReplyKind.FAILED
+        assert seen[-1].reply.detail == ""

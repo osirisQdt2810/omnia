@@ -46,6 +46,19 @@ class TestVerdicts:
 
         assert verdict.verdict is Verdict.OUT_OF_SCOPE
 
+    @pytest.mark.parametrize(
+        "question",
+        [
+            "How do I create a CSS class in my card template?",
+            "How do I create a new deck for my app?",
+            "How do I write a class in the styling of a note type?",
+        ],
+    )
+    def test_an_anki_question_that_says_create_is_not_off_task(self, question):
+        from omnia.core.assistant.guard.scope_guard import _OFF_TASK
+
+        assert not _OFF_TASK.search(InjectionDetector().normalise(question))
+
     def test_anki_words_allow_general_anki(self, guard):
         verdict = guard.check("What does FSRS do in Anki with Auto Flip?")
 
