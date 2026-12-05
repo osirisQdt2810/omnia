@@ -470,6 +470,11 @@ class ProviderHub:
         settings = self._llm_settings
         return list(settings.custom_providers()) if settings is not None else []
 
+    def endpoint_models(self, provider: str, kind: str) -> list[str]:
+        """The models endpoint ``provider`` serves for ``kind`` (its card's), for a picker."""
+        settings = self._llm_settings
+        return settings.endpoint_models(provider, kind) if settings is not None else []
+
     def _stt_config(self, provider: str = "") -> dict[str, Any]:
         """Flatten the active (or named ``provider``) ``[stt.<provider>]`` subsection.
 

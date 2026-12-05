@@ -140,10 +140,14 @@
 
     const row = document.createElement("div");
     row.className = "sn-acct-default-row";
+    // Each provider wears its builtin:: / remote:: tag (ProviderLabels, as the defaults' pickers
+    // show it), builtin ones first; the stored value stays the plain id.
+    const tagged = kindProviders(need.kind).map(function (p) {
+      return {value: p, label: providerTag(need.kind, p).label, builtin: providerTag(need.kind, p).builtin};
+    });
     const provOpts = [{value: "", label: omniaDefaultLabel(need.kind)}].concat(
-      kindProviders(need.kind).map(function (p) {
-        return {value: p, label: p};
-      })
+      tagged.filter(function (o) { return o.builtin; }),
+      tagged.filter(function (o) { return !o.builtin; })
     );
     const prov = labeledCell(t("Provider", "Nhà cung cấp"));
     fillCellSelect(prov.cell, "sn-acct-default-sel", provOpts, need.provider, function (value) {

@@ -1,9 +1,9 @@
 """The AI settings page: provider choice, keys, usage, the playground and native runtimes.
 
 What used to be the AI settings window's whole body: it builds the shared
-:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the five controllers (Per feature,
-ADR-034, the omnia-infer runtime row, ADR-049, and the speech-recognition playground beside the
-first two), draws the page, and names the ops it answers. Everything that
+:class:`~omnia.gui.ai_settings.context.AiSettingsContext` and the six controllers (Per feature,
+ADR-034, the omnia-infer runtime row, ADR-049, an endpoint card's Models & mode, and the
+speech-recognition playground beside the first two), draws the page, and names the ops it answers. Everything that
 decides anything lives in the controllers and in ``html.py``. Drawn in the AI category's
 settings pane of the settings window (``gui/embedded``), and by
 :class:`~omnia.gui.ai_settings.dialog.AiSettingsDialog` for a caller that still opens it as a
@@ -24,6 +24,7 @@ from omnia.gui.ai_settings.catalog_inputs import CatalogInputs
 from omnia.gui.ai_settings.context import AiSettingsContext
 from omnia.gui.ai_settings.controllers import (
     AccountController,
+    EndpointSetupController,
     FeaturePresetController,
     NativeRuntimeController,
     OmniaInferController,
@@ -68,6 +69,7 @@ class AiSettingsPage(EmbeddedPage):
         )
         self._native = NativeRuntimeController(self._ctx)
         self._omnia_infer = OmniaInferController(self._ctx)
+        self._endpoint_setup = EndpointSetupController(self._ctx)
         self._speech = SpeechTestController(self._ctx)
         self._tab = tab
 
@@ -78,6 +80,7 @@ class AiSettingsPage(EmbeddedPage):
             **self._native.ops(),
             **self._presets.ops(),
             **self._omnia_infer.ops(),
+            **self._endpoint_setup.ops(),
             **self._speech.ops(),
         }
 

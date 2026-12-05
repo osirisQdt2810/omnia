@@ -341,11 +341,19 @@ select:disabled { opacity: 0.7; }
   font-family: var(--mono); background: var(--surface); padding: 10px;
   border-radius: var(--r-group); border: 1px solid var(--group-line);
 }
-/* Mode + models on an endpoint's GPU row (an omnia-infer that reports its capabilities). */
+/* Models & mode on an endpoint's card (an omnia-infer that reports its capabilities). */
 .sn-key-mode-controls { display: flex; flex-direction: column; gap: 6px; }
 .sn-key-modes { display: flex; flex-wrap: wrap; gap: 14px; }
 .sn-key-mode-option { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.sn-key-mode-models { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.sn-key-mode-kind { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sn-key-mode-caption { min-width: 96px; font-size: 12px; color: var(--fg-muted); }
+.sn-key-mode-pick { max-width: 100%; }
+.sn-key-mode-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sn-key-mode-line .sn-key-models-note { margin-left: 0; }
+.sn-key-setup { display: flex; flex-direction: column; gap: 4px; }
+.sn-key-setup:empty { display: none; }
+.sn-key-setup .sn-key-models-note { margin-left: 0; }
+.sn-key-setup-cancel { align-self: flex-start; }
 
 .sn-iconbtn {
   cursor: pointer; border: 1px solid var(--control-border); border-radius: var(--r-ctl);

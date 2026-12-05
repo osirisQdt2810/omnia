@@ -229,7 +229,8 @@
    */
   function fillModelCell(cell, kind, provider, saved, withDefault, onChange) {
     const stt = CATALOG.stt || {};
-    if (kind === "stt" && provider !== stt.local) {
+    const served = (CATALOG.stt_endpoint_models || {})[provider] || [];
+    if (kind === "stt" && provider !== stt.local && !served.length) {
       const input = document.createElement("input");
       input.type = "text";
       input.className = "sn-acct-default-sel";
@@ -244,7 +245,8 @@
       cell.appendChild(input);
       return;
     }
-    const ids = kind === "stt" ? (stt.local_models || []).slice() : modelValues(kind, provider);
+    const ids = kind !== "stt" ? modelValues(kind, provider)
+      : (provider === stt.local ? (stt.local_models || []).slice() : served.slice());
     const options = ids.map(function (m) {
       return {value: m, label: m};
     });
@@ -285,9 +287,12 @@
         return {value: v.voice, label: v.label};
       });
     } else if (kind === "stt") {
-      models = provider === stt.local ? (stt.local_models || []).map(function (m) {
+      // The local engine's sizes; an endpoint's speech model, chosen on its card in Keys.
+      const ids = provider === stt.local ? (stt.local_models || [])
+        : ((CATALOG.stt_endpoint_models || {})[provider] || []);
+      models = ids.map(function (m) {
         return {value: m, label: m};
-      }) : [];
+      });
     } else {
       models = modelValues(kind, provider).map(function (m) {
         return {value: m, label: m};

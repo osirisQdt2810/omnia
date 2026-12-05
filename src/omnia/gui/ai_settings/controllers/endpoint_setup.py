@@ -1,0 +1,286 @@
+"""The AI settings window's endpoint "Models & mode" controller: one path, local or remote.
+
+An omnia-infer server says what it can run (``GET /capabilities``) and lets an admin key change
+it (``PUT /setup``, ``GET /setup``, ``DELETE /setup/job``). The endpoint's card in 🔑 Keys draws
+Mode (CPU | GPU) and a text and a speech model picker from the report, and this controller is
+its door to the server — for this computer's managed omnia-infer and for a remote one alike:
+
+* ``endpoint_capabilities`` reads the report and pushes it to ``window.__snEndpointCapabilities``:
+  the models per kind and mode, whether this key may change them (``control``), and
+  ``{unsupported}`` for a server without ``/capabilities`` (the card keeps today's row);
+* ``endpoint_setup`` asks for a mode or a model, ``endpoint_setup_status`` follows the job (the
+  card asks about once a second) and ``endpoint_setup_cancel`` cancels its download; each pushes
+  the job to ``window.__snEndpointSetup``. A finished job's models are written onto the card
+  (``text_model`` / ``stt_model``), so every feature using the endpoint uses them.
+
+The key: a remote card's optional admin key (``admin_token``) when it has one, else its API key;
+the managed endpoint's own key is already an admin one. Every refusal shows its code's words
+(:func:`~omnia.core.runtime.omnia_infer.report.setup_error_text`), never a bare status.
+
+The managed server may not be running: a learner's pick starts it first (the runtime's waker,
+which refuses with "press Restart" when they stopped it); merely drawing the card never does.
+
+Every call runs off the Qt thread (``uses_collection=False``); results come back by push. Only
+loaded inside Anki.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Optional
+
+from omnia.core import anki_compat
+from omnia.core.i18n import t, tr
+from omnia.core.logging import get_logger
+from omnia.core.providers.errors import ProviderError
+from omnia.gui.ai_settings.context import AiSettingsContext
+
+if TYPE_CHECKING:
+    from omnia.core.providers.endpoints.server_control import ServerControl
+    from omnia.core.runtime.omnia_infer import OmniaInferRuntime
+
+logger = get_logger("ai_settings")
+
+_MODES = ("cpu", "gpu")
+
+
+class EndpointSetupController:
+    """The Models & mode row of an endpoint card: read the server, change it, follow the job.
+
+    Args:
+        ctx: The shared AI settings context (the page push, the repository).
+        runtime: Returns the process-wide omnia-infer runtime; injected by tests.
+        control: Builds a :class:`ServerControl` for ``(base_url, key, auto)``; injected by
+            tests.
+    """
+
+    def __init__(
+        self,
+        ctx: AiSettingsContext,
+        runtime: Optional[Callable[[], OmniaInferRuntime]] = None,
+        control: Optional[Callable[[str, str, bool], ServerControl]] = None,
+    ) -> None:
+        self._ctx = ctx
+        self._runtime_factory = runtime
+        self._control_factory = control
+
+    def ops(self) -> dict[str, Callable[..., Any]]:
+        """The ``{op_name: handler}`` map this controller owns."""
+        return {
+            "endpoint_capabilities": self.on_endpoint_capabilities,
+            "endpoint_setup": self.on_endpoint_setup,
+            "endpoint_setup_status": self.on_endpoint_setup_status,
+            "endpoint_setup_cancel": self.on_endpoint_setup_cancel,
+        }
+
+    # --- reading ---------------------------------------------------------------------------
+    def on_endpoint_capabilities(self, data: dict[str, Any]) -> None:
+        """Ask the card's server what it can run (off-thread; pushed back).
+
+        ``auto`` (the card just drew) gives up fast and never starts the managed server; a
+        click on ↻ starts it when the learner left it running.
+        """
+        provider = str(data.get("provider", ""))
+        base_url, key = self._address(provider, data)
+        if not base_url or not key:
+            self._push("__snEndpointCapabilities", provider, {"unsupported": True})
+            return
+        auto = bool(data.get("auto"))
+        managed = self._is_managed(provider)
+
+        def ask() -> dict[str, Any]:
+            from omnia.core.runtime.omnia_infer import ServerCapabilities
+
+            if managed and not self._woken(start=not auto):
+                return {"managed": True, "not_running": True}
+            report = self._control(base_url, key, auto).capabilities()
+            if report is None:
+                return {"unsupported": True}
+            return {
+                **ServerCapabilities.parse(report).payload(),
+                "managed": managed,
+            }
+
+        anki_compat.run_in_background(
+            ask,
+            on_success=lambda payload: self._push(
+                "__snEndpointCapabilities", provider, payload
+            ),
+            on_failure=lambda exc: self._push(
+                "__snEndpointCapabilities", provider, self._error(exc)
+            ),
+            uses_collection=False,
+        )
+
+    # --- changing --------------------------------------------------------------------------
+    def on_endpoint_setup(self, data: dict[str, Any]) -> None:
+        """Ask the server for a mode and/or models; pushes the job it started."""
+        provider = str(data.get("provider", ""))
+        base_url, key = self._address(provider, data)
+        mode = data.get("mode")
+        if mode is not None and mode not in _MODES:
+            self._push("__snEndpointSetup", provider, self._refusal("bad_request"))
+            return
+        text = data.get("text")
+        stt = data.get("stt")
+        managed = self._is_managed(provider)
+
+        def request() -> dict[str, Any]:
+            if managed:
+                self._woken(start=True)
+            answer = self._control(base_url, key, False).request_setup(
+                mode=mode if isinstance(mode, str) else None,
+                text=str(text) if isinstance(text, str) else None,
+                stt=[str(s) for s in stt if s] if isinstance(stt, list) else None,
+            )
+            return self._job(provider, answer)
+
+        self._run(provider, request)
+
+    def on_endpoint_setup_status(self, data: dict[str, Any]) -> None:
+        """Read the running (or last) job; a finished one's models go onto the card."""
+        provider = str(data.get("provider", ""))
+        base_url, key = self._address(provider, data)
+        self._run(
+            provider,
+            lambda: self._job(
+                provider, self._control(base_url, key, True).setup_status()
+            ),
+        )
+
+    def on_endpoint_setup_cancel(self, data: dict[str, Any]) -> None:
+        """Cancel the job's download; the server keeps what it served."""
+        provider = str(data.get("provider", ""))
+        base_url, key = self._address(provider, data)
+        self._run(
+            provider,
+            lambda: self._job(
+                provider, self._control(base_url, key, False).cancel_setup()
+            ),
+        )
+
+    # --- helpers ---------------------------------------------------------------------------
+    def _run(self, provider: str, action: Callable[[], dict[str, Any]]) -> None:
+        anki_compat.run_in_background(
+            action,
+            on_success=lambda payload: self._push(
+                "__snEndpointSetup", provider, payload
+            ),
+            on_failure=lambda exc: self._push(
+                "__snEndpointSetup", provider, self._error(exc)
+            ),
+            uses_collection=False,
+        )
+
+    def _job(self, provider: str, answer: Optional[dict[str, Any]]) -> dict[str, Any]:
+        """The job as the card draws it; a finished job's models written onto the card."""
+        from omnia.core.runtime.omnia_infer import SetupJobStatus
+
+        if answer is None:
+            return {"unsupported": True}
+        status = SetupJobStatus.parse(answer)
+        if status.state == "done":
+            self._remember(provider, status.selection)
+        return status.payload()
+
+    def _remember(self, provider: str, selection: Any) -> None:
+        """Point the card's text and speech model at what the server serves now."""
+        stt = selection.get("stt") or []
+        wanted = {
+            "text_model": str(selection.get("text") or ""),
+            "stt_model": str(stt[0]) if stt else "",
+        }
+        repo = self._ctx.repo
+        current = repo.llm_settings().subsection(provider)
+        if current is None:
+            return
+        changed = [
+            (key, "text", value)
+            for key, value in wanted.items()
+            if str(getattr(current, key, "") or "") != value
+        ]
+        if not changed:
+            return
+        # On the main thread: a config write reloads what every provider reads.
+        anki_compat.call_on_main_and_wait(
+            lambda: repo.set_provider_fields("llm", provider, changed)
+        )
+
+    def _address(self, provider: str, data: dict[str, Any]) -> tuple[str, str]:
+        """The server's Base URL and the key to change it with: what the card holds now
+        (saved or not), else what is saved; the admin key over the API key."""
+        sub = self._ctx.repo.llm_settings().subsection(provider)
+        base_url = str(data.get("base_url") or getattr(sub, "base_url", "") or "")
+        admin = str(data.get("admin_token") or getattr(sub, "admin_token", "") or "")
+        api_key = str(data.get("api_key") or getattr(sub, "api_key", "") or "")
+        return base_url, admin or api_key
+
+    def _is_managed(self, provider: str) -> bool:
+        from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink
+
+        return (
+            bool(provider) and provider == OmniaInferEndpointLink(self._ctx.repo).find()
+        )
+
+    def _woken(self, *, start: bool) -> bool:
+        """Whether this computer's omnia-infer answers; started first when ``start``.
+
+        Raises:
+            ProviderError: ``start`` and it may not be started (stopped, not installed).
+        """
+        runtime = self._runtime()
+        if runtime.endpoint() is not None:
+            return True
+        if not start:
+            return False
+        runtime.wake()
+        return True
+
+    def _runtime(self) -> OmniaInferRuntime:
+        if self._runtime_factory is not None:
+            return self._runtime_factory()
+        from omnia.core.runtime.omnia_infer import default_runtime
+
+        return default_runtime(self._ctx.repo)
+
+    def _control(self, base_url: str, key: str, auto: bool) -> ServerControl:
+        if self._control_factory is not None:
+            return self._control_factory(base_url, key, auto)
+        from omnia.core.network.http import RetryPolicy, UrllibHttpClient
+        from omnia.core.providers.endpoints.server_control import ServerControl
+
+        http = UrllibHttpClient(
+            timeout=8 if auto else 30, retry=RetryPolicy(max_attempts=1)
+        )
+        return ServerControl(base_url, key, http)
+
+    def _error(self, exc: Exception) -> dict[str, Any]:
+        """A failure as the card shows it: a refusal's code in words, else the reason."""
+        from omnia.core.providers.endpoints.server_control import ServerRefusedError
+        from omnia.core.runtime.omnia_infer import setup_error_text
+
+        if isinstance(exc, ServerRefusedError):
+            logger.info("ai_settings: the server refused [%s]: %s", exc.code, exc)
+            return {
+                "error": tr(setup_error_text(exc.code, str(exc))),
+                "error_code": exc.code,
+            }
+        if not isinstance(exc, ProviderError):
+            logger.exception("ai_settings: the endpoint call failed", exc_info=exc)
+        return {
+            "error": self._ctx.friendly(
+                exc, t("Could not reach the server", "Không kết nối được server")
+            )
+        }
+
+    @staticmethod
+    def _refusal(code: str) -> dict[str, Any]:
+        from omnia.core.runtime.omnia_infer import setup_error_text
+
+        return {"error": tr(setup_error_text(code, "")), "error_code": code}
+
+    def _push(self, hook: str, provider: str, payload: dict[str, Any]) -> None:
+        self._ctx.eval_js(
+            f"window.{hook}({json.dumps(provider)}, {json.dumps(payload)});"
+        )

@@ -140,25 +140,17 @@ class ModelSources:
 
     @staticmethod
     def served_by(llm: Any, kind: str) -> Callable[[str], list[str]]:
-        """The models each of the user's endpoints serves for ``kind``, from its card.
-
-        For ``stt`` that is the speech model chosen on the endpoint's card in Keys (on
-        omnia-infer, picking it there is what made the server download and load it), so a
-        speech picker offers ``remote::omnia-infer (local)`` → ``whisper-small.en`` instead of
-        a box to type an id into.
+        """``endpoint_models`` for ``kind``: what each of the user's endpoints serves, as its
+        card names it (:meth:`LLMSettings.endpoint_models`), so a speech picker offers
+        ``remote::omnia-infer (local)`` → ``whisper-small.en`` instead of a box to type into.
 
         Args:
-            llm: The LLM settings (``LLMSettings``), where the endpoints live.
+            llm: The LLM settings (``LLMSettings``), where the endpoints live; None: none.
             kind: ``text``, ``image`` or ``stt``.
         """
-        field = {"text": "text_model", "image": "image_model", "stt": "stt_model"}[kind]
-
-        def models(endpoint: str) -> list[str]:
-            settings = llm.subsection(endpoint) if llm is not None else None
-            model = str(getattr(settings, field, "") or "")
-            return [model] if model else []
-
-        return models
+        if llm is None:
+            return lambda _endpoint: []
+        return lambda endpoint: llm.endpoint_models(endpoint, kind)
 
     def model_label(self, model: str) -> str:
         """``"medium.en"``, or ``"medium.en · downloads ~1528 MB"`` before its first use."""

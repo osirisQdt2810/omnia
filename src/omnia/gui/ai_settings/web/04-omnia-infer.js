@@ -1,14 +1,15 @@
   /**
    * AI settings page — the omnia-infer part of the page IIFE (after 04-runtimes).
-   * The omnia-infer (local) row on Native runtimes (ADR-049), and Mode + recommended models on an
-   * endpoint card's GPU row in 🔑 Keys.
+   * The omnia-infer (local) row on Native runtimes (ADR-049), and the Models & mode row of an
+   * endpoint card in 🔑 Keys: the one place a server's mode and models are chosen, for this
+   * computer's omnia-infer and a remote one alike.
    */
 
   // --- the omnia-infer row ----------------------------------------------------------------
   // Drawn from `omnia_infer_status`, which only READS: opening the row never starts or stops
   // the server. Its buttons are exactly the state machine's `allowed`, so a stale page cannot
-  // send an action the runtime would refuse. While an operation runs (an install downloads a
-  // gigabyte) the row asks again every second; the outcome arrives the same way.
+  // send an action the runtime would refuse. While an operation runs the row asks again every
+  // second; the outcome arrives the same way.
   const oinfEl = document.getElementById("sn-omnia-infer");
   const oinfLogModal = document.getElementById("sn-oinf-log-modal");
   const oinfLogText = document.getElementById("sn-oinf-log-text");
@@ -18,7 +19,7 @@
   });
 
   // The states in which an operation is in flight: the row polls while it shows one.
-  const OINF_BUSY = ["installing", "starting", "stopping", "restarting", "switching", "uninstalling"];
+  const OINF_BUSY = ["installing", "starting", "stopping", "restarting", "uninstalling"];
   let oinfTimer = null;
   // Whether the learner pressed Show on the key (kept across the one-second redraws).
   let oinfKeyShown = false;
@@ -51,8 +52,6 @@
         return t("Stopped by you", "Đã dừng theo lệnh của bạn");
       case "restarting":
         return t("Restarting…", "Đang khởi động lại…");
-      case "switching":
-        return t("Changing the mode…", "Đang đổi chế độ…");
       case "uninstalling":
         return t("Uninstalling…", "Đang gỡ cài đặt…");
       case "failed":
@@ -97,8 +96,8 @@
     main.appendChild(status);
 
     if (st.state === "not_installed") {
-      main.appendChild(oinfLine(t("This computer: {platform}. Installs omnia-infer, a llama.cpp engine and a small model (~1.1 GB); no question asked, CPU first.",
-        "Máy tính này: {platform}. Sẽ cài omnia-infer, engine llama.cpp và một model nhỏ (~1,1 GB); không hỏi gì thêm, chạy CPU trước.",
+      main.appendChild(oinfLine(t("This computer: {platform}. Installs omnia-infer (~200 MB) and starts it in CPU mode with no model; you then pick its models and mode in 🔑 Keys, and only what you pick is downloaded.",
+        "Máy tính này: {platform}. Sẽ cài omnia-infer (~200 MB) và chạy ở chế độ CPU, chưa có model nào; sau đó bạn chọn model và chế độ trong 🔑 Key, và chỉ tải những gì bạn chọn.",
         {platform: st.platform || "?"})));
     }
     if (st.progress) {
@@ -114,8 +113,8 @@
       main.appendChild(oinfLine(st.notice, "sn-err"));
     }
     if (st.state === "running" || st.state === "idle" || st.state === "stopped") {
-      main.appendChild(oinfLine(t("Mode {mode} · model {model}", "Chế độ {mode} · model {model}",
-        {mode: (st.mode || "cpu").toUpperCase(), model: st.model || "?"})));
+      main.appendChild(oinfLine(t("Its models and mode: 🔑 Keys → its endpoint card → Models & mode.",
+        "Model và chế độ của nó: 🔑 Key → thẻ endpoint của nó → Model & chế độ.")));
     }
     if (st.state === "running" && st.address) {
       main.appendChild(oinfCopyLine(t("Address", "Địa chỉ"), st.address, "address", false));
@@ -275,8 +274,8 @@
       return;
     }
     if (action === "uninstall" && !window.confirm(t(
-      "Uninstall omnia-infer? Its engine, model and key are removed from this computer; the endpoint stays in 🔑 Keys.",
-      "Gỡ cài đặt omnia-infer? Engine, model và key của nó sẽ bị xóa khỏi máy tính này; endpoint vẫn còn trong 🔑 Key."))) {
+      "Uninstall omnia-infer? Its engine, models and key are removed from this computer; the endpoint stays in 🔑 Keys.",
+      "Gỡ cài đặt omnia-infer? Engine, các model và key của nó sẽ bị xóa khỏi máy tính này; endpoint vẫn còn trong 🔑 Key."))) {
       return;
     }
     if (action === "new_key" && !window.confirm(t(
@@ -322,23 +321,30 @@
     }
   }
 
-  // --- Mode + models on an endpoint's GPU row ------------------------------------------
-  // An omnia-infer 0.3+ says what its machine can run (GET /capabilities). The GPU row then shows
-  // Mode (CPU | GPU) — GPU disabled with omnia-infer's reason where it cannot run — and the
-  // recommended models for the chosen mode. Only this machine's managed endpoint can switch;
-  // any other server's is shown read-only. A server without /capabilities keeps today's row.
+
+  // --- Models & mode on an endpoint's card ---------------------------------------------
+  // An omnia-infer server says what it can run (GET /capabilities): its modes, and per kind
+  // (text, speech) every model with its size, whether it fits and is worth running in each
+  // mode, which are recommended and which are downloaded. The row draws Mode (CPU | GPU) and a
+  // picker per kind. A pick asks the server to change (PUT /setup, an admin key): it downloads
+  // what is missing and loads it while the row shows the step, the percent and Cancel. Without
+  // an admin key, or on a server run from a hand-written config, the row is shown read-only
+  // with the reason. A server with no /capabilities keeps the card as it was.
+
+  // The poll of each endpoint's running setup job, by provider id.
+  const setupTimers = {};
 
   /**
-   * The Mode line of an endpoint card, filled when the server answers.
+   * The Models & mode line of an endpoint card, filled when the server answers.
    * @return {!HTMLElement}
    */
-  function modeRow() {
+  function modelsModeRow() {
     const row = document.createElement("div");
     row.className = "sn-key-field sn-key-mode";
     row.hidden = true;
     const label = document.createElement("div");
     label.className = "sn-key-label";
-    label.textContent = t("Mode", "Chế độ");
+    label.textContent = t("Models & mode", "Model & chế độ");
     const controls = document.createElement("div");
     controls.className = "sn-key-controls sn-key-mode-controls";
     row.appendChild(label);
@@ -347,34 +353,82 @@
   }
 
   /**
-   * Ask the card's server what it can run (the reply arrives in __snEndpointCapabilities).
+   * The endpoint card of `provider` on the page, or null.
    * @param {string} provider The card's provider id.
-   * @param {!HTMLElement} el The card element.
-   * @param {boolean} auto Whether the card just rendered (gives up fast).
+   * @return {?HTMLElement}
    */
-  function loadEndpointCapabilities(provider, el, auto) {
+  function endpointCard(provider) {
+    return Array.prototype.filter.call(
+      document.querySelectorAll(".sn-key-card"),
+      function (card) { return card.dataset.provider === provider; })[0] || null;
+  }
+
+  /**
+   * What the card holds now for the server's address and keys (saved or not).
+   * @param {!HTMLElement} el The card element.
+   * @return {!Object} {base_url, api_key, admin_token}.
+   */
+  function endpointAccess(el) {
     const value = function (key) {
       const input = el.querySelector('.sn-key-input[data-key="' + key + '"]');
       return input ? input.value.trim() : "";
     };
-    send("endpoint_capabilities", {provider: provider, base_url: value("base_url"),
-                                   api_key: value("api_key"), auto: !!auto}, null);
+    return {base_url: value("base_url"), api_key: value("api_key"), admin_token: value("admin_token")};
   }
 
   /**
-   * Receive what an endpoint's server can run, and draw Mode + models on its GPU row.
+   * Ask the card's server what it can run (the reply arrives in __snEndpointCapabilities).
    * @param {string} provider The card's provider id.
-   * @param {!Object} res The capability payload {modes, models, managed, can_switch, mode,
-   *     model} | {unsupported} | {error}.
+   * @param {!HTMLElement} el The card element.
+   * @param {boolean} auto Whether the card just rendered (gives up fast, starts nothing).
+   */
+  function loadEndpointCapabilities(provider, el, auto) {
+    const data = endpointAccess(el);
+    data.provider = provider;
+    data.auto = !!auto;
+    send("endpoint_capabilities", data, null);
+  }
+
+  /**
+   * A ↻ that asks the server again (and starts this computer's omnia-infer if it may).
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @return {!HTMLElement}
+   */
+  function refreshModelsButton(provider, el) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sn-btn sn-key-mode-refresh";
+    btn.textContent = "↻";  // i18n: keep (a symbol)
+    btn.title = t("Ask the server again", "Hỏi lại server");
+    btn.addEventListener("click", function () {
+      btn.disabled = true;
+      loadEndpointCapabilities(provider, el, false);
+    });
+    return btn;
+  }
+
+  /**
+   * A muted (or error) line of the row.
+   * @param {string} text Plain text.
+   * @param {boolean=} isErr Whether it is an error.
+   * @return {!HTMLElement}
+   */
+  function modeNote(text, isErr) {
+    const note = document.createElement("span");
+    note.className = "sn-key-models-note sn-key-mode-note" + (isErr ? " sn-err" : "");
+    note.textContent = text;
+    return note;
+  }
+
+  /**
+   * Receive what an endpoint's server can run, and draw its Models & mode row.
+   * @param {string} provider The card's provider id.
+   * @param {!Object} res The capability payload | {unsupported} | {not_running} | {error}.
    */
   window.__snEndpointCapabilities = function (provider, res) {
-    const el = Array.prototype.filter.call(
-      document.querySelectorAll(".sn-key-card"),
-      function (card) { return card.dataset.provider === provider; })[0];
-    if (!el) {
-      return;
-    }
-    const row = el.querySelector(".sn-key-mode");
+    const el = endpointCard(provider);
+    const row = el && el.querySelector(".sn-key-mode");
     if (!row) {
       return;
     }
@@ -382,57 +436,38 @@
     controls.innerHTML = "";
     res = res || {};
     if (res.unsupported) {
-      row.hidden = true;  // an older or a different server: the GPU row stays as it was
+      row.hidden = true;  // a stock server: the card stays as it was
       return;
     }
     row.hidden = false;
-    if (res.error) {
-      const err = document.createElement("span");
-      err.className = "sn-key-models-note sn-err";
-      err.textContent = res.error;
-      controls.appendChild(err);
+    if (res.not_running || res.error) {
+      const line = document.createElement("div");
+      line.className = "sn-key-mode-line";
+      line.appendChild(modeNote(res.error || t(
+        "omnia-infer is not running yet: it starts with its first request, or press ↻ to start it now.",
+        "omnia-infer chưa chạy: nó sẽ chạy khi có yêu cầu đầu tiên, hoặc bấm ↻ để chạy ngay."), !!res.error));
+      line.appendChild(refreshModelsButton(provider, el));
+      controls.appendChild(line);
       return;
     }
-    const current = res.managed ? (res.mode || "cpu") : (res.current_mode || "cpu");
-    const editable = !!(res.managed && res.can_switch);
-    let chosen = current;
+    drawModelsMode(provider, el, controls, res);
+  };
+
+  /**
+   * Draw Mode, a picker per kind, the read-only reason or a GPU fallback, and the job line.
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @param {!HTMLElement} controls Where to draw.
+   * @param {!Object} res The capability payload.
+   */
+  function drawModelsMode(provider, el, controls, res) {
+    const control = res.control;
+    const editable = !!(control && control.can_setup);
+    const selection = res.selection || {};
+    const current = selection.mode || res.current_mode || "cpu";
+
     const modes = document.createElement("span");
     modes.className = "sn-key-modes";
-    const models = document.createElement("div");
-    models.className = "sn-key-mode-models";
-    const note = document.createElement("span");
-    note.className = "sn-key-models-note sn-key-mode-note";
-
-    const drawModels = function () {
-      models.innerHTML = "";
-      const list = (res.models && res.models[chosen]) || [];
-      if (!list.length) {
-        models.textContent = t("No model is offered for this mode.", "Chế độ này không có model nào.");
-        return;
-      }
-      list.forEach(function (m) {
-        const item = document.createElement(editable ? "button" : "span");
-        item.className = (editable ? "sn-btn " : "") + "sn-key-mode-model" +
-          (res.managed && chosen === current && m.id === res.model ? " sn-key-ok" : "");
-        item.dataset.model = m.id;
-        const facts = [m.size_mb ? t("{size} MB", "{size} MB", {size: m.size_mb}) : ""];
-        if (m.recommended) {
-          facts.push(t("recommended", "khuyên dùng"));
-        }
-        if (m.present) {
-          facts.push(t("downloaded", "đã tải"));
-        }
-        item.textContent = m.id + " (" + facts.filter(Boolean).join(", ") + ")";
-        if (editable) {
-          item.title = t("Use this model (omnia-infer restarts)", "Dùng model này (omnia-infer sẽ khởi động lại)");
-          item.addEventListener("click", function () {
-            switchMode(provider, chosen, m.id, note);
-          });
-        }
-        models.appendChild(item);
-      });
-    };
-
     ["cpu", "gpu"].forEach(function (mode) {
       const state = (res.modes && res.modes[mode]) || {};
       const label = document.createElement("label");
@@ -449,53 +484,304 @@
       label.appendChild(text);
       if (!state.supported && state.reason) {
         label.title = state.reason;
-        const why = document.createElement("span");
-        why.className = "sn-key-models-note";
-        why.textContent = state.reason;
-        label.appendChild(why);
+        label.appendChild(modeNote(state.reason));
       }
       radio.addEventListener("change", function () {
-        if (radio.checked) {
-          chosen = mode;
-          drawModels();
-          note.textContent = mode === current ? "" :
-            t("Pick a model to switch to {mode}.", "Chọn một model để chuyển sang {mode}.", {mode: mode.toUpperCase()});
+        if (!radio.checked) {
+          return;
         }
+        const ok = window.confirm(t(
+          "Switch the server to {mode}? Its models reload in that mode, and what that mode needs is downloaded first.",
+          "Chuyển server sang {mode}? Các model sẽ nạp lại ở chế độ đó, và những gì chế độ đó cần sẽ được tải trước.",
+          {mode: mode.toUpperCase()}));
+        if (!ok) {
+          radio.checked = false;
+          const back = controls.querySelector('input[value="' + current + '"]');
+          if (back) {
+            back.checked = true;
+          }
+          return;
+        }
+        startSetup(provider, el, {mode: mode});
       });
       modes.appendChild(label);
     });
     controls.appendChild(modes);
-    controls.appendChild(models);
-    if (!res.managed) {
-      note.textContent = t("Shown only: this server is not the one installed on this computer.",
-        "Chỉ để xem: server này không phải bản đã cài trên máy tính này.");
-    } else if (!res.can_switch) {
-      note.textContent = t("The mode can be changed while omnia-infer is running or failed to start.",
-        "Chỉ đổi được chế độ khi omnia-infer đang chạy hoặc khởi động lỗi.");
+
+    (res.kinds && res.kinds.length ? res.kinds : ["text"]).forEach(function (kind) {
+      controls.appendChild(modelPicker(provider, el, res, kind, current, editable));
+    });
+
+    const job = document.createElement("div");
+    job.className = "sn-key-setup";
+    controls.appendChild(job);
+
+    const notes = document.createElement("div");
+    notes.className = "sn-key-mode-line";
+    if (!control) {
+      notes.appendChild(modeNote(t("Shown only: this server's version cannot be changed from Omnia.",
+        "Chỉ để xem: phiên bản server này không đổi được từ Omnia.")));
+    } else if (!control.can_setup) {
+      notes.appendChild(modeNote(control.reason));
     }
-    controls.appendChild(note);
-    drawModels();
-  };
+    if (res.mode_error) {
+      notes.appendChild(modeNote(res.mode_error, true));
+    }
+    if ((res.kinds || []).indexOf("stt") >= 0 && !res.speech_installed) {
+      notes.appendChild(modeNote(t("Speech recognition is not installed on this server.",
+        "Server này chưa cài phần nhận dạng giọng nói.")));
+    }
+    notes.appendChild(refreshModelsButton(provider, el));
+    controls.appendChild(notes);
+    if (editable) {
+      // A job started earlier (another window, before a reload) is followed, not hidden.
+      pollSetup(provider, el, 0);
+    }
+  }
 
   /**
-   * Switch this machine's omnia-infer to `mode` with `model` (a learner action: it restarts).
+   * One kind's model picker: Recommended first, then what also runs here (slow, or may not
+   * fit), each with its size and whether it is downloaded; "(none)" serves no model.
    * @param {string} provider The card's provider id.
-   * @param {string} mode cpu | gpu.
-   * @param {string} model The model id.
-   * @param {!HTMLElement} note Where to say what happens.
+   * @param {!HTMLElement} el The card element.
+   * @param {!Object} res The capability payload.
+   * @param {string} kind text | stt
+   * @param {string} mode The mode the server is in.
+   * @param {boolean} editable Whether this key may change the server.
+   * @return {!HTMLElement}
    */
-  function switchMode(provider, mode, model, note) {
-    if (!window.confirm(t("Switch omnia-infer to {mode} with {model}? It restarts, and downloads what is missing first.",
-      "Chuyển omnia-infer sang {mode} với {model}? Nó sẽ khởi động lại, và tải trước những gì còn thiếu.",
-      {mode: mode.toUpperCase(), model: model}))) {
+  function modelPicker(provider, el, res, kind, mode, editable) {
+    const wrap = document.createElement("label");
+    wrap.className = "sn-key-mode-kind";
+    const caption = document.createElement("span");
+    caption.className = "sn-key-mode-caption";
+    const speech = kind === "stt";
+    caption.textContent = speech ? t("Speech model", "Model giọng nói") : t("Text model", "Model văn bản");
+    wrap.appendChild(caption);
+    const models = ((res.models || {})[kind] || {})[mode] || [];
+    const selection = res.selection || {};
+    const chosen = kind === "stt" ? ((selection.stt || [])[0] || "") : (selection.text || "");
+    const pick = document.createElement("select");
+    pick.className = "sn-select sn-key-mode-pick";
+    pick.dataset.kind = kind;
+    pick.disabled = !editable;
+    const none = document.createElement("option");
+    none.value = "";
+    none.textContent = t("(none)", "(không có)");
+    pick.appendChild(none);
+    const groups = [
+      [t("Recommended", "Khuyên dùng"), models.filter(function (m) { return m.recommended; })],
+      [t("Also runs here (slow, or may not fit)", "Cũng chạy được (chậm, hoặc có thể không đủ bộ nhớ)"),
+        models.filter(function (m) { return !m.recommended; })],
+    ];
+    groups.forEach(function (group) {
+      if (!group[1].length) {
+        return;
+      }
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group[0];
+      group[1].forEach(function (m) {
+        const option = document.createElement("option");
+        option.value = m.id;
+        option.textContent = modelLabel(m, mode);
+        optgroup.appendChild(option);
+      });
+      pick.appendChild(optgroup);
+    });
+    if (chosen && !models.some(function (m) { return m.id === chosen; })) {
+      // A model the server serves from its own config: shown as it is.
+      const served = document.createElement("option");
+      served.value = chosen;
+      served.textContent = t("{model} (served)", "{model} (đang phục vụ)", {model: chosen});
+      pick.appendChild(served);
+    }
+    pick.value = chosen;
+    pick.addEventListener("change", function () {
+      const value = pick.value;
+      const entry = models.filter(function (m) { return m.id === value; })[0];
+      if (!window.confirm(pickQuestion(kind, entry, value, mode))) {
+        pick.value = chosen;
+        return;
+      }
+      startSetup(provider, el, kind === "stt" ? {stt: value ? [value] : []} : {text: value});
+    });
+    wrap.appendChild(pick);
+    return wrap;
+  }
+
+  /**
+   * "qwen3-1.7b-q4_k_m — 1107 MB · recommended · downloaded".
+   * @param {!Object} m A model entry.
+   * @param {string} mode The mode it is listed for.
+   * @return {string}
+   */
+  function modelLabel(m, mode) {
+    const facts = [];
+    if (m.size_mb) {
+      facts.push(t("{size} MB", "{size} MB", {size: m.size_mb}));
+    }
+    if (m.default) {
+      facts.push(t("the default", "mặc định"));
+    }
+    if (m.present) {
+      facts.push(t("downloaded", "đã tải"));
+    }
+    if (mode === "gpu" && m.runs_on === "cpu") {
+      facts.push(t("runs on the CPU", "chạy trên CPU"));
+    }
+    if (!m.viable && mode === "cpu") {
+      facts.push(t("not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"));
+    } else if (!m.viable) {
+      facts.push(t("slow here", "chậm trên máy này"));
+    }
+    if (m.fits === false) {
+      facts.push(t("may not fit", "có thể không đủ bộ nhớ"));
+    }
+    return facts.length ? m.id + " — " + facts.join(" · ") : m.id;
+  }
+
+  /**
+   * What to ask before a pick: what is downloaded, and any warning the server gave.
+   * @param {string} kind text | stt
+   * @param {?Object} entry The model picked ("(none)": null).
+   * @param {string} value Its id.
+   * @param {string} mode The mode.
+   * @return {string}
+   */
+  function pickQuestion(kind, entry, value, mode) {
+    if (!value) {
+      return kind === "stt"
+        ? t("Stop serving a speech model?", "Ngừng phục vụ model giọng nói?")
+        : t("Stop serving a text model?", "Ngừng phục vụ model văn bản?");
+    }
+    let question = entry && !entry.present && entry.size_mb
+      ? t("Download {model} (~{size} MB) and use it?", "Tải {model} (~{size} MB) và dùng nó?",
+        {model: value, size: entry.size_mb})
+      : t("Use {model}?", "Dùng {model}?", {model: value});
+    if (entry && !entry.viable && mode === "cpu") {
+      question += " " + t("It is slow on the CPU.", "Nó chạy chậm trên CPU.");
+    }
+    if (entry && entry.fits === false) {
+      question += " " + t("It may not fit in this computer's memory.", "Nó có thể không đủ bộ nhớ của máy này.");
+    }
+    return question;
+  }
+
+  /**
+   * Ask the server for a change, and follow the job it starts.
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @param {!Object} change {mode} | {text} | {stt}.
+   */
+  function startSetup(provider, el, change) {
+    window.__snEndpointSetup(provider, {running: true, step_label: t("Asking the server…", "Đang hỏi server…"), percent: -1});
+    const data = endpointAccess(el);
+    data.provider = provider;
+    Object.keys(change).forEach(function (key) {
+      data[key] = change[key];
+    });
+    send("endpoint_setup", data, null);
+  }
+
+  /**
+   * Ask for the job's state in `delay` ms (one poll pending per endpoint).
+   * @param {string} provider The card's provider id.
+   * @param {!HTMLElement} el The card element.
+   * @param {number} delay Milliseconds.
+   */
+  function pollSetup(provider, el, delay) {
+    if (setupTimers[provider]) {
       return;
     }
-    note.className = "sn-key-models-note sn-key-mode-note";
-    note.textContent = t("Switching — follow it in Native runtimes.", "Đang chuyển — theo dõi trong Runtime cục bộ.");
-    send("omnia_infer_switch", {mode: mode, model: model}, function (res) {
-      if (res && res.error) {
-        note.className = "sn-key-models-note sn-key-mode-note sn-err";
-        note.textContent = res.error;
+    setupTimers[provider] = setTimeout(function () {
+      delete setupTimers[provider];
+      if (!el.isConnected) {
+        return;  // the card was redrawn or the page left Keys
       }
-    });
+      const data = endpointAccess(el);
+      data.provider = provider;
+      send("endpoint_setup_status", data, null);
+    }, delay);
   }
+
+  /**
+   * Receive a setup job's state: draw the step, percent and Cancel; poll again while it runs;
+   * at the end write the served models into the card's boxes and ask for the report again.
+   * @param {string} provider The card's provider id.
+   * @param {!Object} res The job payload | {unsupported} | {error, error_code}.
+   */
+  window.__snEndpointSetup = function (provider, res) {
+    const el = endpointCard(provider);
+    const box = el && el.querySelector(".sn-key-setup");
+    if (!box) {
+      return;
+    }
+    res = res || {};
+    box.innerHTML = "";
+    if (res.unsupported) {
+      return;
+    }
+    if (res.error && !res.state) {
+      box.appendChild(modeNote(res.error, true));
+      return;
+    }
+    if (res.running) {
+      const head = document.createElement("div");
+      head.className = "sn-key-models-note";
+      head.textContent = res.percent >= 0
+        ? t("{step} — {percent}%", "{step} — {percent}%", {step: res.step_label, percent: res.percent})
+        : res.step_label;
+      box.appendChild(head);
+      if (res.percent >= 0) {
+        const bar = document.createElement("div");
+        bar.className = "sn-oinf-bar";
+        const fill = document.createElement("div");
+        fill.className = "sn-oinf-bar-fill";
+        fill.style.width = Math.max(0, Math.min(100, res.percent)) + "%";
+        bar.appendChild(fill);
+        box.appendChild(bar);
+      }
+      if (res.name) {
+        box.appendChild(modeNote(res.total_mb
+          ? t("{name} — {done} of {total} MB", "{name} — {done}/{total} MB", {name: res.name, done: res.done_mb, total: res.total_mb})
+          : res.name));
+      }
+      if (res.cancellable) {
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "sn-btn sn-key-setup-cancel";
+        cancel.textContent = t("Cancel", "Hủy");
+        cancel.addEventListener("click", function () {
+          cancel.disabled = true;
+          const data = endpointAccess(el);
+          data.provider = provider;
+          send("endpoint_setup_cancel", data, null);
+        });
+        box.appendChild(cancel);
+      }
+      if (res.state) {
+        pollSetup(provider, el, 1000);
+      }
+      return;
+    }
+    if (res.state === "done" || res.state === "failed" || res.state === "cancelled") {
+      if (res.state === "done") {
+        const selection = res.selection || {};
+        [["text_model", selection.text || ""], ["stt_model", (selection.stt || [])[0] || ""]].forEach(function (pair) {
+          const input = el.querySelector('.sn-key-input[data-key="' + pair[0] + '"]');
+          if (input) {
+            input.value = pair[1];
+          }
+        });
+      }
+      const said = res.state === "done" ? t("Done: the server serves what you picked.", "Xong: server đang phục vụ model bạn đã chọn.") : res.error;
+      // Drawn again from a fresh report, then said under it.
+      loadEndpointCapabilities(provider, el, true);
+      setTimeout(function () {
+        const again = el.querySelector(".sn-key-setup");
+        if (again && said) {
+          again.appendChild(modeNote(said, res.state === "failed"));
+        }
+      }, 400);
+    }
+  };
