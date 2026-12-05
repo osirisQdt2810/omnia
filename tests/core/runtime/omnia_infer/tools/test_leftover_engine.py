@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import signal
 
-from omnia.core.runtime.omnia_llm.tools.leftover_engine import LeftoverEngine
+from omnia.core.runtime.omnia_infer.tools.leftover_engine import LeftoverEngine
 
 
 class _Runner:

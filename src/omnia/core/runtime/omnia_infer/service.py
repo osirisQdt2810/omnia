@@ -1,6 +1,6 @@
-"""The omnia-llm runtime facade: status, install, Restart, Stop, switch, New key, uninstall, wake.
+"""The omnia-infer runtime facade: status, install, Restart, Stop, switch, New key, uninstall, wake.
 
-One :class:`OmniaLlmRuntime` per Anki process (:func:`default_runtime`), shared by the AI
+One :class:`OmniaInferRuntime` per Anki process (:func:`default_runtime`), shared by the AI
 settings row, the GPU row, the provider hub's waker and the profile-open hook, so an install in
 flight, the row's state and a request's start are one story, not four.
 
@@ -22,7 +22,7 @@ as long as it takes (an install downloads a gigabyte), so callers run them off t
 an instant, so :meth:`status` never waits; ``_op_lock`` serialises everything that touches the
 process or the home, so a request's start waits for an install's start instead of racing it.
 
-**The key.** Generated here (``secrets.token_urlsafe``), handed to omnia-llm on stdin only, and
+**The key.** Generated here (``secrets.token_urlsafe``), handed to omnia-infer on stdin only, and
 stored only in the secrets store, as the registered endpoint's key. It is never logged, never
 on a command line, and masked in the log the row shows.
 
@@ -50,30 +50,30 @@ from omnia.core.runtime.native_runtime import (
     SubprocessRunner,
     default_manager,
 )
-from omnia.core.runtime.omnia_llm.capabilities import ServerCapabilities
-from omnia.core.runtime.omnia_llm.endpoint_link import OmniaLlmEndpointLink
-from omnia.core.runtime.omnia_llm.settings import (
+from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
+from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
+from omnia.core.runtime.omnia_infer.settings import (
     RUNNING,
     STOPPED,
-    OmniaLlmChoice,
-    OmniaLlmSettings,
+    OmniaInferChoice,
+    OmniaInferSettings,
 )
-from omnia.core.runtime.omnia_llm.setup_state import (
+from omnia.core.runtime.omnia_infer.setup_state import (
     NO_TEXT,
     Failure,
     InvalidTransition,
-    OmniaLlmSetup,
+    OmniaInferSetup,
     SetupState,
 )
-from omnia.core.runtime.omnia_llm.spec import NAME, SPEC
-from omnia.core.runtime.omnia_llm.tools import (
+from omnia.core.runtime.omnia_infer.spec import NAME, SPEC
+from omnia.core.runtime.omnia_infer.tools import (
     STEP_LABELS,
     InstallCancelledError,
     InstallProgress,
     LeftoverEngine,
     LoopbackPorts,
-    OmniaLlmCli,
-    OmniaLlmInstaller,
+    OmniaInferCli,
+    OmniaInferInstaller,
 )
 from omnia.core.runtime.runtime_log import RuntimeLog
 from omnia.core.runtime.wakers import register_runtime_waker
@@ -81,27 +81,27 @@ from omnia.core.runtime.wakers import register_runtime_waker
 if TYPE_CHECKING:
     from omnia.core.config.repository import ConfigRepository
 
-_logger = get_logger("omnia_llm")
+_logger = get_logger("omnia_infer")
 
 #: What a request to a runtime the learner stopped is told (ADR-049).
 STOPPED_MESSAGE = Text(
-    "omnia-llm is stopped — press Restart in AI settings → Native runtimes.",
-    "omnia-llm đang dừng — hãy bấm Khởi động lại trong Cài đặt AI → Runtime cục bộ.",
+    "omnia-infer is stopped — press Restart in AI settings → Native runtimes.",
+    "omnia-infer đang dừng — hãy bấm Khởi động lại trong Cài đặt AI → Runtime cục bộ.",
 )
 #: What a request to the endpoint of a runtime that is not (or no longer) installed is told.
 NOT_INSTALLED_MESSAGE = Text(
-    "omnia-llm is not installed — install it in AI settings → Native runtimes.",
-    "omnia-llm chưa được cài — hãy cài trong Cài đặt AI → Runtime cục bộ.",
+    "omnia-infer is not installed — install it in AI settings → Native runtimes.",
+    "omnia-infer chưa được cài — hãy cài trong Cài đặt AI → Runtime cục bộ.",
 )
 _CRASHED = Text(
-    "omnia-llm stopped unexpectedly. Show log says why; Restart starts it again.",
-    "omnia-llm đã dừng bất ngờ. Xem log để biết lý do; bấm Khởi động lại để chạy lại.",
+    "omnia-infer stopped unexpectedly. Show log says why; Restart starts it again.",
+    "omnia-infer đã dừng bất ngờ. Xem log để biết lý do; bấm Khởi động lại để chạy lại.",
 )
 #: How long an uninstall waits for the engine to let its port go before deleting its files.
 _ENGINE_EXIT_SECONDS = 10.0
 _NOT_ANSWERING = Text(
-    "omnia-llm started but does not answer with its key. Show log says why.",
-    "omnia-llm đã khởi động nhưng không trả lời với key của nó. Xem log để biết lý do.",
+    "omnia-infer started but does not answer with its key. Show log says why.",
+    "omnia-infer đã khởi động nhưng không trả lời với key của nó. Xem log để biết lý do.",
 )
 _UNEXPECTED = Text(
     "Something unexpected went wrong — see the Omnia log.",
@@ -173,8 +173,8 @@ class RuntimeStatus:
         }
 
 
-class OmniaLlmRuntime:
-    """omnia-llm as Omnia's managed local runtime (ADR-049); also its :class:`RuntimeWaker`."""
+class OmniaInferRuntime:
+    """omnia-infer as Omnia's managed local runtime (ADR-049); also its :class:`RuntimeWaker`."""
 
     def __init__(
         self,
@@ -183,8 +183,8 @@ class OmniaLlmRuntime:
         *,
         http: HttpClient | None = None,
         ports: LoopbackPorts | None = None,
-        cli: OmniaLlmCli | None = None,
-        installer: OmniaLlmInstaller | None = None,
+        cli: OmniaInferCli | None = None,
+        installer: OmniaInferInstaller | None = None,
         leftover: LeftoverEngine | None = None,
         new_token: Callable[[], str] | None = None,
     ) -> None:
@@ -210,10 +210,10 @@ class OmniaLlmRuntime:
         self._new_token = new_token or (lambda: secrets.token_urlsafe(32))
         self._state_lock = threading.Lock()
         self._op_lock = threading.Lock()
-        self._setup: OmniaLlmSetup | None = None
+        self._setup: OmniaInferSetup | None = None
         self._progress: InstallProgress | None = None
         self._cancel = threading.Event()
-        # A key adopted by omnia-llm but not yet in the secrets store: the start that would have
+        # A key adopted by omnia-infer but not yet in the secrets store: the start that would have
         # registered it failed. Kept for this session only, so a retry does not rotate the key.
         self._pending_token = ""
 
@@ -227,12 +227,12 @@ class OmniaLlmRuntime:
         return self._manager_override or default_manager()
 
     @property
-    def _cli(self) -> OmniaLlmCli:
-        return self._cli_override or OmniaLlmCli(self._manager)
+    def _cli(self) -> OmniaInferCli:
+        return self._cli_override or OmniaInferCli(self._manager)
 
     @property
-    def _installer(self) -> OmniaLlmInstaller:
-        return self._installer_override or OmniaLlmInstaller(self._manager, self._cli)
+    def _installer(self) -> OmniaInferInstaller:
+        return self._installer_override or OmniaInferInstaller(self._manager, self._cli)
 
     @property
     def _leftover(self) -> LeftoverEngine:
@@ -240,11 +240,11 @@ class OmniaLlmRuntime:
             self._manager.home_dir(SPEC), SubprocessRunner()
         )
 
-    def _settings(self) -> OmniaLlmSettings:
-        return OmniaLlmSettings(self._repo)
+    def _settings(self) -> OmniaInferSettings:
+        return OmniaInferSettings(self._repo)
 
-    def _link(self) -> OmniaLlmEndpointLink:
-        return OmniaLlmEndpointLink(self._repo)
+    def _link(self) -> OmniaInferEndpointLink:
+        return OmniaInferEndpointLink(self._repo)
 
     # --- reading ----------------------------------------------------------------------
     def status(self) -> RuntimeStatus:
@@ -307,8 +307,8 @@ class OmniaLlmRuntime:
         if not self._op_lock.acquire(blocking=False):
             raise ProviderError(
                 Text(
-                    "omnia-llm is busy — try again in a moment.",
-                    "omnia-llm đang bận — hãy thử lại sau giây lát.",
+                    "omnia-infer is busy — try again in a moment.",
+                    "omnia-infer đang bận — hãy thử lại sau giây lát.",
                 )
             )
         try:
@@ -414,11 +414,11 @@ class OmniaLlmRuntime:
 
         Raises:
             InvalidTransition: The gateway is not running.
-            ProviderError: omnia-llm refused the new key.
+            ProviderError: omnia-infer refused the new key.
         """
         with self._state_lock:
             if "new_key" not in self._ensure_setup().allowed():
-                raise InvalidTransition("a new key needs a running omnia-llm")
+                raise InvalidTransition("a new key needs a running omnia-infer")
         with self._op_lock:
             token = self._new_token()
             self._installer.replace_token(token)
@@ -442,7 +442,7 @@ class OmniaLlmRuntime:
             self._manager.stop(SPEC)
             if not self._leftover.released(within=_ENGINE_EXIT_SECONDS):
                 _logger.warning(
-                    "omnia_llm: the engine port is still held; deleting anyway"
+                    "omnia_infer: the engine port is still held; deleting anyway"
                 )
             left = self._manager.uninstall(SPEC)
             self._settings().set_desired("")
@@ -478,8 +478,8 @@ class OmniaLlmRuntime:
                 if not setup.can("wake"):
                     raise ProviderError(
                         Text(
-                            "omnia-llm is busy ({state}) — try again in a moment.",
-                            "omnia-llm đang bận ({state}) — hãy thử lại sau giây lát.",
+                            "omnia-infer is busy ({state}) — try again in a moment.",
+                            "omnia-infer đang bận ({state}) — hãy thử lại sau giây lát.",
                         ).format(state=setup.state().value)
                     )
                 setup.apply("wake")
@@ -497,16 +497,16 @@ class OmniaLlmRuntime:
             or self._listening(choice.port)
         ):
             return
-        in_background(self._wake_quietly, "omnia-llm start")
+        in_background(self._wake_quietly, "omnia-infer start")
 
     def _wake_quietly(self) -> None:
         try:
             self.wake()
         except ProviderError:
-            _logger.info("omnia_llm: the start at profile open did not succeed")
+            _logger.info("omnia_infer: the start at profile open did not succeed")
 
     # --- internals --------------------------------------------------------------------
-    def _require_wakeable(self, choice: OmniaLlmChoice) -> None:
+    def _require_wakeable(self, choice: OmniaInferChoice) -> None:
         if not choice.desired or not self._manager.is_installed(SPEC):
             raise ProviderError(NOT_INSTALLED_MESSAGE)
         if choice.desired == STOPPED:
@@ -557,11 +557,11 @@ class OmniaLlmRuntime:
         self._register(port, token, choice.model)
 
     def _answers(self, port: int, token: str) -> bool:
-        """Whether the gateway on ``port`` is omnia-llm and takes ``token``.
+        """Whether the gateway on ``port`` is omnia-infer and takes ``token``.
 
         A 401 means it does not hold our key (a home re-created, a key revoked by hand): the
         key is adopted again and asked once more. Two failed attempts at most, far below
-        omnia-llm's lockout of ten.
+        omnia-infer's lockout of ten.
         """
         verdict = self._health(port, token)
         if verdict == _UNAUTHORIZED:
@@ -609,9 +609,9 @@ class OmniaLlmRuntime:
             reason = text_of(exc)
             if isinstance(reason, Text):
                 return reason
-            # omnia-llm's or the manager's own words, passed on as they are.
+            # omnia-infer's or the manager's own words, passed on as they are.
             return Text(reason, reason)  # i18n: keep
-        _logger.exception("omnia_llm: unexpected failure")
+        _logger.exception("omnia_infer: unexpected failure")
         return _UNEXPECTED
 
     def _set_progress(self, progress: InstallProgress | None) -> None:
@@ -622,23 +622,23 @@ class OmniaLlmRuntime:
         with self._state_lock:
             return self._progress.step if self._progress else ""
 
-    def _ensure_setup(self) -> OmniaLlmSetup:
+    def _ensure_setup(self) -> OmniaInferSetup:
         """The state machine, resolved from disk the first time (``_state_lock`` held)."""
         if self._setup is None:
             choice = self._settings().read()
-            self._setup = OmniaLlmSetup(
+            self._setup = OmniaInferSetup(
                 self._resolved(choice, self._listening(choice.port))
             )
         return self._setup
 
-    def _reconciled(self, choice: OmniaLlmChoice, listening: bool) -> OmniaLlmSetup:
+    def _reconciled(self, choice: OmniaInferChoice, listening: bool) -> OmniaInferSetup:
         """The state machine, brought in line with what is on disk and on the port.
 
         Read-only towards the process: a gateway that died is recorded as crashed, one another
         Anki started is recorded as running, and nothing is started or stopped.
         """
         if self._setup is None:
-            self._setup = OmniaLlmSetup(self._resolved(choice, listening))
+            self._setup = OmniaInferSetup(self._resolved(choice, listening))
             return self._setup
         setup = self._setup
         state = setup.state()
@@ -651,14 +651,14 @@ class OmniaLlmRuntime:
             and state is not SetupState.NOT_INSTALLED
             and not failed_install
         ):
-            self._setup = OmniaLlmSetup(self._resolved(choice, listening))
+            self._setup = OmniaInferSetup(self._resolved(choice, listening))
         elif state is SetupState.RUNNING and not listening:
             setup.apply("crashed", step="run", reason=_CRASHED)
         elif listening and setup.can("found_running"):
             setup.apply("found_running")
         return self._setup
 
-    def _resolved(self, choice: OmniaLlmChoice, listening: bool) -> SetupState:
+    def _resolved(self, choice: OmniaInferChoice, listening: bool) -> SetupState:
         """The state a fresh Anki finds the runtime in."""
         if not choice.desired or not self._manager.is_installed(SPEC):
             return SetupState.NOT_INSTALLED
@@ -678,11 +678,11 @@ def in_background(action: Callable[[], object], name: str) -> threading.Thread:
     return thread
 
 
-_runtime: OmniaLlmRuntime | None = None
+_runtime: OmniaInferRuntime | None = None
 _runtime_guard = threading.Lock()
 
 
-def default_runtime(repo: ConfigRepository) -> OmniaLlmRuntime:
+def default_runtime(repo: ConfigRepository) -> OmniaInferRuntime:
     """The process-wide runtime, bound to ``repo`` (the open profile's repository).
 
     One per process for the same reason as ``default_manager``: two would each own a state
@@ -692,13 +692,13 @@ def default_runtime(repo: ConfigRepository) -> OmniaLlmRuntime:
     global _runtime
     with _runtime_guard:
         if _runtime is None:
-            _runtime = OmniaLlmRuntime(repo)
+            _runtime = OmniaInferRuntime(repo)
         else:
             _runtime.bind(repo)
         return _runtime
 
 
-def activate(repo: ConfigRepository) -> OmniaLlmRuntime:
+def activate(repo: ConfigRepository) -> OmniaInferRuntime:
     """At profile open: bind the runtime, make it the endpoint's waker, start it if meant to."""
     runtime = default_runtime(repo)
     register_runtime_waker(NAME, runtime)

@@ -1,6 +1,6 @@
-"""The omnia-llm runtime's declaration: its pinned release, how it serves, and its token name.
+"""The omnia-infer runtime's declaration: its pinned release, how it serves, and its token name.
 
-omnia-llm is the maintainer's own OpenAI-compatible gateway (``3rdparty/omnia-llm``), installed
+omnia-infer is the maintainer's own OpenAI-compatible gateway (``3rdparty/omnia-infer``), installed
 as an ADR-005 venv runtime and run in its managed mode (ADR-049): everything it fetches — the
 llama.cpp build, the model, its token store and logs — lives under ``{home}``, inside the venv,
 so uninstalling frees it all (ADR-029).
@@ -8,7 +8,7 @@ so uninstalling frees it all (ADR-029).
 The release is pinned by URL AND digest: pip refuses an archive whose SHA-256 differs from the
 ``#sha256=`` fragment, so a re-tagged or tampered release cannot be installed under this name.
 GitHub's source archives are byte-stable in practice but not by promise; a hash mismatch means
-re-downloading and re-pinning, never dropping the digest. The ``3rdparty/omnia-llm`` submodule
+re-downloading and re-pinning, never dropping the digest. The ``3rdparty/omnia-infer`` submodule
 points at the same tag, for reading the contract this code is written against.
 """
 
@@ -20,37 +20,37 @@ from omnia.core.runtime.native_runtime import (
     register_native_runtime,
 )
 
-#: The omnia-llm release this build drives. Its CLI contract (``init``, ``engines fetch``,
-#: ``models fetch``, ``token adopt --stdin``, ``serve --mode --exit-with-stdin``) is 0.3.0's;
-#: 0.3.1 keeps it, and on Windows ends a model's processes at once when the gateway, started
-#: without a console, stops.
-VERSION = "0.3.1"
-_ARCHIVE = f"https://github.com/osirisQdt2810/omnia-llm/archive/v{VERSION}.zip"
-_SHA256 = "9a134920c994de896b42577e5094e3e98e4f7ba5c393b901d3c6a8a41e5fb7e6"
+#: The omnia-infer release this build drives (renamed from omnia-llm in 0.4.0). Its CLI contract:
+#: ``init --home H [--mode] [--text] [--stt]...`` (a home with no model is valid; a 0.3 home is
+#: upgraded in place), ``token adopt <name> --stdin [--admin]``, ``serve --home H
+#: --exit-with-stdin``; every failure prints ``{"event": "error", "code", "message"}``.
+VERSION = "0.4.0"
+_ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
+_SHA256 = "4b7ebf0b3f055fd3a2e6f4abd922bc52fbaf43b3937f2ee82453ff4e6eeac2cd"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
-PACKAGE = f"omnia-llm @ {_ARCHIVE}#sha256={_SHA256}"
+PACKAGE = f"omnia-infer[stt] @ {_ARCHIVE}#sha256={_SHA256}"
 
-#: The name of the one token Omnia adopts into omnia-llm's store (a persisted name, ADR-010).
+#: The name of the one token Omnia adopts into omnia-infer's store (a persisted name, ADR-010).
 TOKEN_NAME = "omnia"
 
 #: The runtime's registered name: the venv folder, the ``runtime`` value on its endpoint, the
-#: waker's key and the ``[omnia_llm]`` section in ``machine.toml`` (persisted, ADR-010).
-NAME = "omnia_llm"
+#: waker's key and the ``[omnia_infer]`` section in ``machine.toml`` (persisted, ADR-010).
+NAME = "omnia_infer"
 
 SPEC: NativeRuntimeSpec = register_native_runtime(
     NativeRuntimeSpec(
         name=NAME,
         section="llm",
-        label=Text("omnia-llm (local)", "omnia-llm (chạy trên máy)"),
+        label=Text("omnia-infer (local)", "omnia-infer (chạy trên máy)"),
         pip_packages=(PACKAGE,),
         mode="server",
-        # omnia-llm declares requires-python >= 3.10.
+        # omnia-infer declares requires-python >= 3.10.
         min_python=(3, 10),
         size_hint=Text("~60 MB + a model (~1.1 GB)", "~60 MB + một model (~1,1 GB)"),
         server_argv=(
             "{python}",
             "-m",
-            "omnia_llm",
+            "omnia_infer",
             "serve",
             "--home",
             "{home}",

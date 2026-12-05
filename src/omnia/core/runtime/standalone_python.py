@@ -55,7 +55,7 @@ _logger = get_logger("standalone_python")
 # Source: https://github.com/astral-sh/python-build-standalone/releases/tag/20261201 — byte
 # counts from the GitHub release API, SHA-256 digests cross-checked against that release's own
 # SHA256SUMS file. 3.12 rather than 3.13 because it is the one minor every registered runtime
-# accepts (kokoro caps the interpreter below 3.13; viet-tts and omnia-llm need 3.10+), and the
+# accepts (kokoro caps the interpreter below 3.13; viet-tts and omnia-infer need 3.10+), and the
 # native wheels those runtimes pull (PyTorch, onnxruntime) all ship for it. Bumping the pin means
 # replacing all three values below and every row of the table.
 _RELEASE = "20261201"

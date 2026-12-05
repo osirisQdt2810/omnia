@@ -58,7 +58,7 @@ PINNED_STT = ["openai", "openai_compatible", "faster_whisper"]
 #: Sorted by the registry itself; pinned for membership.
 PINNED_NATIVE_RUNTIMES = {
     "audio": ["audio"],
-    "llm": ["omnia_llm"],
+    "llm": ["omnia_infer"],
     "stt": ["speech"],
     "tts": ["kokoro", "piper", "viettts"],
 }
@@ -79,7 +79,7 @@ import tests.conftest  # the Anki stubs, before omnia is imported
 import omnia.plugins
 import omnia.core.providers.llm
 import omnia.core.providers.stt
-import omnia.core.runtime.omnia_llm  # the profile-open hook imports it (_restore_omnia_llm)
+import omnia.core.runtime.omnia_infer  # the profile-open hook imports it (_restore_omnia_infer)
 import omnia.core.providers.tts
 from omnia.core.registry import FEATURE_REGISTRY
 from omnia.core.providers.llm.registry import LLM_REGISTRY

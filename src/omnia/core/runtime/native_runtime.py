@@ -614,7 +614,7 @@ class _ProgressFeedback(DownloadFeedback):
     """Forwards a bootstrap download's progress lines to ``ensure_installed``'s callback.
 
     Cancels when the install it belongs to was given a ``cancelled`` check that says so (the
-    omnia-llm row's Cancel); without one it never does, and a download nobody can stop is still
+    omnia-infer row's Cancel); without one it never does, and a download nobody can stop is still
     bounded by its pinned size.
     """
 
@@ -1108,7 +1108,7 @@ class NativeRuntimeManager:
             extra: More placeholders for this launch, keyed WITHOUT braces —
                 ``{"mode": "cpu"}`` fills ``{mode}``. They never override the built-in ones.
             port: The port for this launch, over ``spec.port``: for a runtime whose port is
-                chosen per machine and kept in its settings (omnia-llm) rather than fixed in
+                chosen per machine and kept in its settings (omnia-infer) rather than fixed in
                 its spec.
 
         Returns:
@@ -1260,7 +1260,7 @@ class NativeRuntimeManager:
     ) -> tuple[int, bytes]:
         """Run one admin command of an installed runtime, whatever its mode.
 
-        For what a server runtime needs done besides serving — omnia-llm's ``init``,
+        For what a server runtime needs done besides serving — omnia-infer's ``init``,
         ``engines fetch``, ``token adopt`` — which ``cli_argv`` (one fixed command) cannot
         express. ``argv`` is the whole command and may use ``{python}``, ``{bin}`` and
         ``{home}``. A secret goes through ``stdin``, never ``argv``: an argument is visible to
@@ -1277,7 +1277,7 @@ class NativeRuntimeManager:
                 answers True the command is killed and its exit code returned. The caller asks
                 it again to tell a cancel from a failure.
 
-        The runtime's ``{home}`` is created first: a command that only reads it (omnia-llm's
+        The runtime's ``{home}`` is created first: a command that only reads it (omnia-infer's
         ``capabilities``) would otherwise be the first to need it and fail on its absence.
 
         This does not take the install lock — a command can run for many minutes (a model

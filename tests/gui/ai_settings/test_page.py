@@ -16,7 +16,7 @@ from omnia.gui.ai_settings.controllers import (
     AccountController,
     FeaturePresetController,
     NativeRuntimeController,
-    OmniaLlmController,
+    OmniaInferController,
     SpeechTestController,
 )
 from omnia.gui.ai_settings.html import TABS, build_ai_settings_html
@@ -229,11 +229,11 @@ class TestAiSettingsOps:
         "presets_data",
         "set_preset",
         "open_feature_guide",
-        "omnia_llm_status",
-        "omnia_llm_action",
-        "omnia_llm_switch",
-        "omnia_llm_copy",
-        "omnia_llm_log",
+        "omnia_infer_status",
+        "omnia_infer_action",
+        "omnia_infer_switch",
+        "omnia_infer_copy",
+        "omnia_infer_log",
         "endpoint_capabilities",
         "stt_record",
         "stt_pick",
@@ -249,7 +249,7 @@ class TestAiSettingsOps:
             AccountController(ctx),
             NativeRuntimeController(ctx),
             FeaturePresetController(ctx),
-            OmniaLlmController(ctx),
+            OmniaInferController(ctx),
             SpeechTestController(ctx, recorder=object(), run_async=lambda *a: None),
         ):
             keys.extend(controller.ops())

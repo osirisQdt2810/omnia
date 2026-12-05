@@ -1,4 +1,4 @@
-"""The omnia-llm runtime facade: the lifecycle rule of ADR-049, over fakes and a real repository.
+"""The omnia-infer runtime facade: the lifecycle rule of ADR-049, over fakes and a real repository.
 
 The fakes stand for what would be a process and a socket: the manager records starts and stops
 and marks the port up; the HTTP fake answers ``/health`` and a token-checked ``/v1/models`` only
@@ -16,16 +16,16 @@ from omnia.core.config.storage.loader import TomlConfigLoader
 from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime import wakers
-from omnia.core.runtime.omnia_llm import service as service_module
-from omnia.core.runtime.omnia_llm.endpoint_link import OmniaLlmEndpointLink
-from omnia.core.runtime.omnia_llm.service import (
+from omnia.core.runtime.omnia_infer import service as service_module
+from omnia.core.runtime.omnia_infer.endpoint_link import OmniaInferEndpointLink
+from omnia.core.runtime.omnia_infer.service import (
     NOT_INSTALLED_MESSAGE,
     STOPPED_MESSAGE,
-    OmniaLlmRuntime,
+    OmniaInferRuntime,
 )
-from omnia.core.runtime.omnia_llm.settings import OmniaLlmSettings
-from omnia.core.runtime.omnia_llm.setup_state import InvalidTransition, SetupState
-from omnia.core.runtime.omnia_llm.tools.cli import InitReport, InstallCancelledError
+from omnia.core.runtime.omnia_infer.settings import OmniaInferSettings
+from omnia.core.runtime.omnia_infer.setup_state import InvalidTransition, SetupState
+from omnia.core.runtime.omnia_infer.tools.cli import InitReport, InstallCancelledError
 from omnia.core.runtime.runtime_log import RuntimeLog
 
 S = SetupState
@@ -34,7 +34,7 @@ S = SetupState
 class _Ports:
     def __init__(self) -> None:
         self.up: set[int] = set()
-        self.foreign: set[int] = set()  # held by a program that is not omnia-llm
+        self.foreign: set[int] = set()  # held by a program that is not omnia-infer
 
     def listening(self, port: int) -> bool:
         return port in self.up or port in self.foreign
@@ -80,7 +80,7 @@ class _Manager:
         return list(self.left_behind)
 
     def venv_dir(self, spec):
-        return self._tmp / "omnia_llm"
+        return self._tmp / "omnia_infer"
 
     def log(self, spec):
         return RuntimeLog(self._tmp / "logs" / "gateway.log")
@@ -170,8 +170,8 @@ class _World:
         self.leftover = _Leftover(self.manager.calls)
         self._tokens = iter(f"token-{n:02d}-" + "x" * 30 for n in range(100))
 
-    def runtime(self) -> OmniaLlmRuntime:
-        return OmniaLlmRuntime(
+    def runtime(self) -> OmniaInferRuntime:
+        return OmniaInferRuntime(
             self.repo,
             self.manager,  # type: ignore[arg-type]
             http=self.http,  # type: ignore[arg-type]
@@ -182,7 +182,7 @@ class _World:
         )
 
     def desired(self) -> str:
-        return OmniaLlmSettings(self.repo).read().desired
+        return OmniaInferSettings(self.repo).read().desired
 
     def files(self) -> str:
         """Everything Omnia wrote outside the secrets store."""
@@ -198,7 +198,7 @@ def world(tmp_path) -> _World:
 
 
 @pytest.fixture
-def running(world) -> OmniaLlmRuntime:
+def running(world) -> OmniaInferRuntime:
     runtime = world.runtime()
     runtime.install()
     assert runtime.status().state is S.RUNNING
@@ -217,13 +217,13 @@ class TestInstall:
 
         assert status.state is S.RUNNING
         assert world.desired() == "running"
-        port = OmniaLlmSettings(world.repo).read().port
+        port = OmniaInferSettings(world.repo).read().port
         assert world.manager.process_calls() == [
             ("ensure_running", {"mode": "cpu"}, port)
         ]
         assert status.address == f"http://127.0.0.1:{port}/v1"
-        link = OmniaLlmEndpointLink(world.repo)
-        assert link.find() == "custom:omnia-llm (local)"
+        link = OmniaInferEndpointLink(world.repo)
+        assert link.find() == "custom:omnia-infer (local)"
         assert link.token() == status.key == world.installer.adopted[-1]
 
     def test_the_key_is_only_in_the_secrets_store(self, world):
@@ -240,7 +240,7 @@ class TestInstall:
         assert status.state is S.FAILED
         assert status.failure.phase == "install"
         assert str(status.failure.reason) == "pip failed"
-        assert OmniaLlmEndpointLink(world.repo).find() == ""
+        assert OmniaInferEndpointLink(world.repo).find() == ""
         assert world.desired() == ""
         assert status.allowed == {"install", "show_log", "uninstall"}
 
@@ -308,7 +308,7 @@ class TestRestartAndStop:
 
         assert status.state is S.RUNNING
         assert world.desired() == "running"
-        assert status.key == OmniaLlmEndpointLink(world.repo).token()
+        assert status.key == OmniaInferEndpointLink(world.repo).token()
 
     def test_restart_while_running_stops_then_starts(self, world, running):
         world.manager.calls.clear()
@@ -418,14 +418,14 @@ class TestWaking:
         try:
             runtime = service_module.activate(world.repo)
 
-            assert wakers.runtime_waker("omnia_llm") is runtime
+            assert wakers.runtime_waker("omnia_infer") is runtime
         finally:
-            wakers.unregister_runtime_waker("omnia_llm")
+            wakers.unregister_runtime_waker("omnia_infer")
 
 
 class TestPortsAndLeftovers:
     def test_a_port_another_program_took_moves_the_gateway(self, world, running):
-        old = OmniaLlmSettings(world.repo).read().port
+        old = OmniaInferSettings(world.repo).read().port
         running.stop()
         world.ports.foreign.add(old)
 
@@ -433,10 +433,10 @@ class TestPortsAndLeftovers:
 
         assert status.state is S.RUNNING
         assert status.port != old
-        assert OmniaLlmSettings(world.repo).read().port == status.port
+        assert OmniaInferSettings(world.repo).read().port == status.port
         base_url = (
             world.repo.llm_settings()
-            .subsection(OmniaLlmEndpointLink(world.repo).find())
+            .subsection(OmniaInferEndpointLink(world.repo).find())
             .base_url
         )
         assert base_url == f"http://127.0.0.1:{status.port}/v1"
@@ -481,7 +481,7 @@ class TestSwitch:
         assert (status.mode, status.model) == ("gpu", "qwen3-4b")
         assert world.manager.calls[-1][1] == {"mode": "gpu"}
         settings = world.repo.llm_settings().subsection(
-            OmniaLlmEndpointLink(world.repo).find()
+            OmniaInferEndpointLink(world.repo).find()
         )
         assert settings.text_model == "qwen3-4b"
 
@@ -507,7 +507,7 @@ class TestKeys:
 
         assert status.key != old
         assert world.http.accepted == {status.key}
-        assert OmniaLlmEndpointLink(world.repo).token() == status.key
+        assert OmniaInferEndpointLink(world.repo).token() == status.key
 
     def test_new_key_needs_a_running_server(self, world, running):
         running.stop()
@@ -536,13 +536,13 @@ class TestReviewNotes:
 
         assert status.key != old
         assert status.key == world.installer.adopted[-1]
-        assert OmniaLlmEndpointLink(world.repo).token() == status.key
+        assert OmniaInferEndpointLink(world.repo).token() == status.key
 
     def test_a_stopped_state_says_press_restart_even_if_desired_disagrees(
         self, world, running
     ):
         running.stop()
-        OmniaLlmSettings(world.repo).set_desired("running")  # a hand-edited file
+        OmniaInferSettings(world.repo).set_desired("running")  # a hand-edited file
 
         with pytest.raises(ProviderError) as caught:
             running.wake()
@@ -567,7 +567,7 @@ class TestUninstall:
         assert status.state is S.NOT_INSTALLED
         assert ("uninstall",) in world.manager.calls
         assert world.desired() == ""
-        assert OmniaLlmEndpointLink(world.repo).find() == "custom:omnia-llm (local)"
+        assert OmniaInferEndpointLink(world.repo).find() == "custom:omnia-infer (local)"
 
     def test_it_waits_for_the_engine_between_the_stop_and_the_delete(
         self, world, running
@@ -590,18 +590,18 @@ class TestUninstall:
     def test_files_left_behind_are_named_under_the_row(self, world, running):
         """Not a silent "not installed" with 28 MB of llama.cpp still on disk."""
         world.manager.left_behind = [
-            world.tmp / "omnia_llm" / "home" / "llama-server.exe"
+            world.tmp / "omnia_infer" / "home" / "llama-server.exe"
         ]
 
         status = running.uninstall()
 
         assert status.state is S.NOT_INSTALLED
         assert "1 file in" in status.notice
-        assert str(world.tmp / "omnia_llm") in status.notice
+        assert str(world.tmp / "omnia_infer") in status.notice
         assert status.payload()["notice"] == str(status.notice)
 
     def test_the_next_install_clears_that_notice(self, world, running):
-        world.manager.left_behind = [world.tmp / "omnia_llm" / "x.dll"]
+        world.manager.left_behind = [world.tmp / "omnia_infer" / "x.dll"]
         running.uninstall()
         world.manager.left_behind = []
 

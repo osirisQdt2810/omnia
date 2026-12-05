@@ -26,7 +26,7 @@ và cho biết mỗi câu trả lời lấy từ hướng dẫn nào.
   Tiêu đề cửa sổ đổi thành *Omnia — Trợ lý*.
 - Trợ lý dùng một model ngôn ngữ, chọn theo thứ tự:
   1. model đã chọn cho **Trợ lý Omnia** trong *Cài đặt AI → Theo tính năng*;
-  2. **omnia-llm (chạy trên máy)**, nếu đã cài trong *Cài đặt AI → Runtime cục bộ* và bạn chưa
+  2. **omnia-infer (chạy trên máy)**, nếu đã cài trong *Cài đặt AI → Runtime cục bộ* và bạn chưa
      dừng nó;
   3. model văn bản mặc định của Omnia, nếu đã có key;
   4. nếu không có, Trợ lý nhắc bạn thiết lập model, kèm nút mở *Cài đặt AI*.
@@ -64,7 +64,7 @@ mở hướng dẫn Memory Stages ở tab *Lưu ý*, đúng phần nói về Aut
 > - Phần nào của câu trả lời không có nguồn sẽ bị bỏ trước khi bạn thấy. Có lúc chữ hiện ra rồi
 >   biến mất khi câu trả lời kết thúc: dòng *Những phần không có nguồn đã được bỏ đi* cho biết điều
 >   đó.
-> - Với model chạy trên máy (omnia-llm), Trợ lý chỉ trả lời từ hướng dẫn. Với model đám mây, câu hỏi
+> - Với model chạy trên máy (omnia-infer), Trợ lý chỉ trả lời từ hướng dẫn. Với model đám mây, câu hỏi
 >   về chính Anki có thể có thêm một đoạn ghi *Kiến thức chung về Anki — không lấy từ hướng dẫn của
 >   Omnia*. Dù dùng model nào, câu hỏi về Anki đều có link tới hướng dẫn của chính Anki.
 > - Key, địa chỉ email hay dãy số dài dán vào câu hỏi được bỏ đi trước khi câu hỏi được đọc, và câu
@@ -83,11 +83,11 @@ mở hướng dẫn Memory Stages ở tab *Lưu ý*, đúng phần nói về Aut
 
 | Bạn thấy | Nên làm |
 |---|---|
-| *Hãy thiết lập một model trong Cài đặt AI* | Chưa có model nào trả lời được. Bấm **Mở Cài đặt AI** rồi cài **omnia-llm (chạy trên máy)** trong Runtime cục bộ, hoặc thêm key của một nhà cung cấp và chọn nó. |
-| *omnia-llm đang dừng — hãy bấm Khởi động lại* | Bạn đã dừng model chạy trên máy. Bấm **Khởi động lại** ở dòng của nó trong *Cài đặt AI → Runtime cục bộ*, hoặc chọn model khác cho Trợ lý trong *Theo tính năng*. |
+| *Hãy thiết lập một model trong Cài đặt AI* | Chưa có model nào trả lời được. Bấm **Mở Cài đặt AI** rồi cài **omnia-infer (chạy trên máy)** trong Runtime cục bộ, hoặc thêm key của một nhà cung cấp và chọn nó. |
+| *omnia-infer đang dừng — hãy bấm Khởi động lại* | Bạn đã dừng model chạy trên máy. Bấm **Khởi động lại** ở dòng của nó trong *Cài đặt AI → Runtime cục bộ*, hoặc chọn model khác cho Trợ lý trong *Theo tính năng*. |
 | *Không kết nối được tới model* | Nhà cung cấp không trả lời (mất mạng, key hết hạn, server bận). Các phần Trợ lý tìm được hiện bên dưới; hãy thử lại sau. |
 | *Mình chỉ giúp được về Omnia và Anki* cho một câu hỏi thật về Omnia | Nêu tên tính năng trong câu hỏi ("trong Auto Flip, …"), hoặc hỏi đầy đủ hơn một chút. |
 | *Hướng dẫn của Omnia không nói về điều này* | Hướng dẫn không đề cập. Mở các phần gợi ý bên dưới, hoặc hỏi thẳng về cài đặt của tính năng. |
-| Câu trả lời đầu tiên của model trên máy chậm | omnia-llm nạp model ở câu hỏi đầu tiên sau khi khởi động. Các câu sau nhanh hơn. |
+| Câu trả lời đầu tiên của model trên máy chậm | omnia-infer nạp model ở câu hỏi đầu tiên sau khi khởi động. Các câu sau nhanh hơn. |
 | Micro báo không mở được | Kiểm tra micro đã được cắm và Anki được phép dùng nó (trên macOS: *System Settings → Privacy & Security → Microphone*). |
 | Câu hỏi nói ra bị nhận sai | Nói gần micro hơn một chút, rồi sửa chữ trong ô nhập trước khi gửi. |

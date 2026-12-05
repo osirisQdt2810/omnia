@@ -1,10 +1,10 @@
-"""omnia-llm's command line, run in its venv: one method per command Omnia uses.
+"""omnia-infer's command line, run in its venv: one method per command Omnia uses.
 
-Every command is ``{python} -m omnia_llm <command> … --home {home}`` through
+Every command is ``{python} -m omnia_infer <command> … --home {home}`` through
 :meth:`NativeRuntimeManager.run_tool`, which streams the output lines and can kill a command the
-learner cancelled. The contract is omnia-llm 0.3.0's:
+learner cancelled. The contract is omnia-infer 0.3.0's:
 
-* exit 0 done; 1 refused or failed (the reason on stderr as ``omnia-llm: …``, and for the
+* exit 0 done; 1 refused or failed (the reason on stderr as ``omnia-infer: …``, and for the
   fetch commands also a JSON ``{"event": "error", "message"}`` line); 2 a usage mistake;
 * ``engines fetch`` / ``models fetch`` print ``{"event": "download", "name", "done", "total"}``
   at most every 0.25 s and at the end of each file, then ``{"event": "ready", "path"}``;
@@ -27,13 +27,13 @@ from omnia.core.i18n import Text
 from omnia.core.logging import get_logger
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime import NativeRuntimeManager, NativeRuntimeSpec
-from omnia.core.runtime.omnia_llm.capabilities import ServerCapabilities
-from omnia.core.runtime.omnia_llm.spec import SPEC, TOKEN_NAME
+from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
+from omnia.core.runtime.omnia_infer.spec import SPEC, TOKEN_NAME
 
-_logger = get_logger("omnia_llm")
+_logger = get_logger("omnia_infer")
 
-#: The prefix omnia-llm puts on the line that says why a command failed.
-_REFUSAL = "omnia-llm: "
+#: The prefix omnia-infer puts on the line that says why a command failed.
+_REFUSAL = "omnia-infer: "
 
 
 class InstallCancelledError(ProviderError):
@@ -68,8 +68,8 @@ class InitReport:
     engine_port: int
 
 
-class OmniaLlmCli:
-    """The omnia-llm commands Omnia runs, in the installed runtime's venv."""
+class OmniaInferCli:
+    """The omnia-infer commands Omnia runs, in the installed runtime's venv."""
 
     def __init__(
         self, manager: NativeRuntimeManager, spec: NativeRuntimeSpec = SPEC
@@ -95,8 +95,8 @@ class OmniaLlmCli:
         except ValueError as exc:
             raise ProviderError(
                 Text(
-                    "omnia-llm answered with no capability report.",
-                    "omnia-llm không trả về báo cáo khả năng của máy.",
+                    "omnia-infer answered with no capability report.",
+                    "omnia-infer không trả về báo cáo khả năng của máy.",
                 )
             ) from exc
         return ServerCapabilities.parse(report if isinstance(report, dict) else {})
@@ -161,7 +161,7 @@ class OmniaLlmCli:
         )
 
     def adopt_token(self, token: str) -> None:
-        """Hand omnia-llm the token Omnia generated, on stdin (never argv)."""
+        """Hand omnia-infer the token Omnia generated, on stdin (never argv)."""
         self._run(
             ["token", "adopt", TOKEN_NAME, "--stdin"],
             Text("set up the access key", "thiết lập key truy cập"),
@@ -176,7 +176,7 @@ class OmniaLlmCli:
         return code == 0
 
     def _argv(self, command: Sequence[str]) -> list[str]:
-        return ["{python}", "-m", "omnia_llm", *command, "--home", "{home}"]
+        return ["{python}", "-m", "omnia_infer", *command, "--home", "{home}"]
 
     def _run(
         self,
@@ -191,7 +191,7 @@ class OmniaLlmCli:
 
         Raises:
             InstallCancelledError: ``cancelled`` answered True while it ran.
-            ProviderError: The command failed; omnia-llm's own reason is in the message.
+            ProviderError: The command failed; omnia-infer's own reason is in the message.
         """
 
         def on_line(line: str) -> None:
@@ -217,11 +217,11 @@ class OmniaLlmCli:
         if cancelled is not None and cancelled():
             raise InstallCancelledError()
         if code != 0:
-            _logger.info("omnia_llm: `%s` exited %s", command[0], code)
+            _logger.info("omnia_infer: `%s` exited %s", command[0], code)
             raise ProviderError(
                 Text(
-                    "omnia-llm could not {action} (exit code {code}): {reason}",
-                    "omnia-llm không {action} được (mã thoát {code}): {reason}",
+                    "omnia-infer could not {action} (exit code {code}): {reason}",
+                    "omnia-infer không {action} được (mã thoát {code}): {reason}",
                 ).format(action=action, code=code, reason=_reason(output))
             )
         return output
@@ -247,7 +247,7 @@ def _last_event(output: bytes, name: str) -> dict[str, Any]:
 
 
 def _reason(output: bytes) -> str:
-    """Why a command failed: its JSON ``error`` line, else its ``omnia-llm:`` line, else the
+    """Why a command failed: its JSON ``error`` line, else its ``omnia-infer:`` line, else the
     last line it printed."""
     error = _last_event(output, "error")
     if error.get("message"):

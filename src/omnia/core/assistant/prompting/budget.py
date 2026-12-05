@@ -1,6 +1,6 @@
 """How much the model is shown and allowed to write: smaller for a local model than a cloud one.
 
-A local model (omnia-llm on a CPU) reads about 900 new tokens before its first word in the
+A local model (omnia-infer on a CPU) reads about 900 new tokens before its first word in the
 plan's targets, and a small model loses the thread in a long context; a cloud model reads five
 thousand without effort. The two budgets (ADR-047)::
 
@@ -16,7 +16,7 @@ Tokens are estimated from characters, never counted with a tokenizer (none ships
 runs about 3.5 characters a token, Vietnamese about 2.5 (its syllables are short and its
 diacritics split). An estimate that is a little high is the safe side of a budget.
 
-An endpoint is local when the managed runtime serves it (``runtime = "omnia_llm"``) or its
+An endpoint is local when the managed runtime serves it (``runtime = "omnia_infer"``) or its
 address is this computer's (``localhost``, ``127.0.0.1``, ``::1``).
 
 Pure: stdlib only.

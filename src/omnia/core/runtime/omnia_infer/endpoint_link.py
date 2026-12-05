@@ -1,17 +1,17 @@
-"""The endpoint omnia-llm is reached through: registered once, kept up to date, never duplicated.
+"""The endpoint omnia-infer is reached through: registered once, kept up to date, never duplicated.
 
-A managed omnia-llm is an ordinary OpenAI-compatible endpoint to the rest of Omnia (ADR-022's
+A managed omnia-infer is an ordinary OpenAI-compatible endpoint to the rest of Omnia (ADR-022's
 named endpoints): every AI feature can choose it, the Keys tab shows it, and no provider code
-knows it is local. What makes it the managed one is ``runtime = "omnia_llm"`` on its table —
+knows it is local. What makes it the managed one is ``runtime = "omnia_infer"`` on its table —
 which is also how the hub knows to wake the runtime before each call (ADR-049).
 
-:class:`OmniaLlmEndpointLink` is the only writer, through the same repository methods the Keys
+:class:`OmniaInferEndpointLink` is the only writer, through the same repository methods the Keys
 tab uses (``add_custom_provider`` / ``set_provider_fields``), so the key lands in the secrets
 store exactly as a typed one would. Safe to run on every start:
 
-* the endpoint that already carries ``runtime = "omnia_llm"`` is updated, whatever the learner
+* the endpoint that already carries ``runtime = "omnia_infer"`` is updated, whatever the learner
   renamed it to;
-* otherwise one is created as "omnia-llm (local)", or "omnia-llm (local) 2", … when the learner
+* otherwise one is created as "omnia-infer (local)", or "omnia-infer (local) 2", … when the learner
   already has an endpoint of that name (theirs is never edited or taken over);
 * nothing is written when the stored values already match — a start must not rewrite
   ``providers.toml`` (and drop every cached provider) for nothing;
@@ -26,17 +26,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 from omnia.core.config.models import custom_provider_name, label_in_use
-from omnia.core.runtime.omnia_llm.spec import NAME
+from omnia.core.runtime.omnia_infer.spec import NAME
 
 if TYPE_CHECKING:
     from omnia.core.config.repository import ConfigRepository
 
 
-class OmniaLlmEndpointLink:
-    """Finds, creates and updates the endpoint that carries ``runtime = "omnia_llm"``."""
+class OmniaInferEndpointLink:
+    """Finds, creates and updates the endpoint that carries ``runtime = "omnia_infer"``."""
 
     #: The label a new endpoint gets (persisted as the table name, ADR-010).
-    LABEL: ClassVar[str] = "omnia-llm (local)"
+    LABEL: ClassVar[str] = "omnia-infer (local)"
 
     def __init__(self, repo: ConfigRepository) -> None:
         self._repo = repo

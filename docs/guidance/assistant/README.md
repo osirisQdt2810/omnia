@@ -24,7 +24,7 @@ with Omnia, and says which guide each answer comes from.
   Sync. The window's title becomes *Omnia — Assistant*.
 - The Assistant uses a language model. It picks one in this order:
   1. the model chosen for the **Omnia Assistant** under *AI settings → Per feature*;
-  2. **omnia-llm (local)**, if it is installed under *AI settings → Native runtimes* and you
+  2. **omnia-infer (local)**, if it is installed under *AI settings → Native runtimes* and you
      have not stopped it;
   3. Omnia's default text model, if it has a key;
   4. otherwise it asks you to set up a model, with a button that opens *AI settings*.
@@ -64,7 +64,7 @@ Flip.
 >   cannot change a setting for you.
 > - A part of an answer without a source is removed before you see it. You may see text appear
 >   and then go when the answer ends: the note *Parts without a source were removed* says so.
-> - With a local model (omnia-llm), it answers only from the guides. With a cloud model, a
+> - With a local model (omnia-infer), it answers only from the guides. With a cloud model, a
 >   question about Anki itself may get a paragraph marked *General Anki knowledge — not from
 >   Omnia's guides*. Either way, a question about Anki gets links to Anki's own manual.
 > - A key, an e-mail address or a long number pasted into a question is removed before the
@@ -83,11 +83,11 @@ Flip.
 
 | You see | What to do |
 |---|---|
-| *Set up a model in AI settings* | No model can answer yet. Press **Open AI settings** and install **omnia-llm (local)** under Native runtimes, or add a key for a provider and choose it. |
-| *omnia-llm is stopped — press Restart* | You stopped the local model. Press **Restart** on its row in *AI settings → Native runtimes*, or choose another model for the Assistant under *Per feature*. |
+| *Set up a model in AI settings* | No model can answer yet. Press **Open AI settings** and install **omnia-infer (local)** under Native runtimes, or add a key for a provider and choose it. |
+| *omnia-infer is stopped — press Restart* | You stopped the local model. Press **Restart** on its row in *AI settings → Native runtimes*, or choose another model for the Assistant under *Per feature*. |
 | *The model could not be reached* | The provider did not answer (no internet, a key that expired, a busy server). The sections the Assistant found are offered below; try again later. |
 | *I can only help with Omnia and Anki* for a real Omnia question | Name the feature in the question ("in Auto Flip, …"), or ask it a little more fully. |
 | *Omnia's guides don't say* | The guides do not cover it. Open the sections offered under the message, or ask about the feature's settings directly. |
-| The first answer from the local model is slow | omnia-llm loads its model on the first question after it starts. Later answers come faster. |
+| The first answer from the local model is slow | omnia-infer loads its model on the first question after it starts. Later answers come faster. |
 | The microphone says it cannot open | Check that a microphone is connected and that Anki may use it (on macOS: *System Settings → Privacy & Security → Microphone*). |
 | A spoken question comes out wrong | Speak a little closer to the microphone, then correct the words in the box before sending. |

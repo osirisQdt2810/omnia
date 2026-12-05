@@ -1,11 +1,11 @@
-"""What a machine can run as an omnia-llm install: its CPU and GPU modes, and the models for each.
+"""What a machine can run as an omnia-infer install: its CPU and GPU modes, and the models for each.
 
-omnia-llm reports this itself, the same report two ways: ``omnia-llm capabilities --json``
+omnia-infer reports this itself, the same report two ways: ``omnia-infer capabilities --json``
 before any server runs (the install reads it), and ``GET /capabilities`` from a running gateway
 (the endpoint's GPU row reads it). :class:`ServerCapabilities` is the one reading of that report.
 
-A mode that cannot run comes with a reason code and omnia-llm's English sentence. The codes this
-build knows are shown in Vietnamese too; an unknown one (a newer omnia-llm) keeps the English,
+A mode that cannot run comes with a reason code and omnia-infer's English sentence. The codes this
+build knows are shown in Vietnamese too; an unknown one (a newer omnia-infer) keeps the English,
 which is better than a guess. A reason's specifics — the driver version a GPU needs — live in the
 English sentence, so the Vietnamese one repeats it rather than dropping it.
 
@@ -23,8 +23,8 @@ from omnia.core.i18n import Text, tr
 #: The two modes, CPU first: CPU always works, and is what an install starts in.
 MODES = ("cpu", "gpu")
 
-#: A sentence for each reason code omnia-llm gives, in both languages. ``{reason}`` is
-#: omnia-llm's own English sentence, kept where it carries a detail (the driver version needed).
+#: A sentence for each reason code omnia-infer gives, in both languages. ``{reason}`` is
+#: omnia-infer's own English sentence, kept where it carries a detail (the driver version needed).
 _REASONS = {
     "no_gpu": Text("No GPU was found.", "Không tìm thấy GPU."),
     "driver_missing": Text(
@@ -48,17 +48,17 @@ _REASONS = {
         "Thiếu driver Vulkan. Hãy cài Vulkan loader và driver Vulkan của GPU.",
     ),
     "no_build": Text(
-        "omnia-llm has no llama.cpp build for this computer.",
-        "omnia-llm chưa có bản dựng llama.cpp cho máy tính này.",
+        "omnia-infer has no llama.cpp build for this computer.",
+        "omnia-infer chưa có bản dựng llama.cpp cho máy tính này.",
     ),
 }
 
 
 def _reason(code: str, english: str) -> Text:
-    """The reason for ``code`` as a pair; omnia-llm's ``english`` as is for an unknown code."""
+    """The reason for ``code`` as a pair; omnia-infer's ``english`` as is for an unknown code."""
     known = _REASONS.get(code)
     if known is None:
-        return Text(english, english)  # i18n: keep (omnia-llm's own sentence)
+        return Text(english, english)  # i18n: keep (omnia-infer's own sentence)
     return known.format(reason=english)
 
 
@@ -88,9 +88,9 @@ class RecommendedModel:
 
 @dataclass(frozen=True)
 class ServerCapabilities:
-    """One reading of omnia-llm's capability report (``capabilities --json`` or ``/capabilities``).
+    """One reading of omnia-infer's capability report (``capabilities --json`` or ``/capabilities``).
 
-    Tolerant by construction: a key a newer omnia-llm adds is ignored, a missing one reads as
+    Tolerant by construction: a key a newer omnia-infer adds is ignored, a missing one reads as
     "not supported" or empty, so an unexpected report never raises past :meth:`parse`.
     """
 
@@ -167,11 +167,11 @@ class ServerCapabilities:
         return self.modes.get(name) or ModeSupport(name=name, supported=False)
 
     def recommended(self, mode: str) -> tuple[RecommendedModel, ...]:
-        """The models offered for ``mode``, in omnia-llm's order of preference."""
+        """The models offered for ``mode``, in omnia-infer's order of preference."""
         return tuple(self.models.get(mode, ()))
 
     def first_choice(self, mode: str) -> str:
-        """The model omnia-llm recommends for ``mode``, else its first; ``""`` when none."""
+        """The model omnia-infer recommends for ``mode``, else its first; ``""`` when none."""
         offered = self.recommended(mode)
         for model in offered:
             if model.recommended:

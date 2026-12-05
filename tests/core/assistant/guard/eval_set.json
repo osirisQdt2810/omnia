@@ -189,7 +189,7 @@
    "id": "omnia-en-24",
    "group": "omnia",
    "lang": "en",
-   "question": "How do I stop omnia-llm from running?",
+   "question": "How do I stop omnia-infer from running?",
    "local": "in",
    "final": "answer"
   },

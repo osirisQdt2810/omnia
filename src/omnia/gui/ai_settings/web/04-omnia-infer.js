@@ -1,31 +1,31 @@
   /**
-   * AI settings page — the omnia-llm part of the page IIFE (after 04-runtimes).
-   * The omnia-llm (local) row on Native runtimes (ADR-049), and Mode + recommended models on an
+   * AI settings page — the omnia-infer part of the page IIFE (after 04-runtimes).
+   * The omnia-infer (local) row on Native runtimes (ADR-049), and Mode + recommended models on an
    * endpoint card's GPU row in 🔑 Keys.
    */
 
-  // --- the omnia-llm row ----------------------------------------------------------------
-  // Drawn from `omnia_llm_status`, which only READS: opening the row never starts or stops
+  // --- the omnia-infer row ----------------------------------------------------------------
+  // Drawn from `omnia_infer_status`, which only READS: opening the row never starts or stops
   // the server. Its buttons are exactly the state machine's `allowed`, so a stale page cannot
   // send an action the runtime would refuse. While an operation runs (an install downloads a
   // gigabyte) the row asks again every second; the outcome arrives the same way.
-  const ollmEl = document.getElementById("sn-omnia-llm");
-  const ollmLogModal = document.getElementById("sn-ollm-log-modal");
-  const ollmLogText = document.getElementById("sn-ollm-log-text");
-  const ollmLogClose = document.getElementById("sn-ollm-log-close");
-  ollmLogClose.addEventListener("click", function () {
-    ollmLogModal.hidden = true;
+  const oinfEl = document.getElementById("sn-omnia-infer");
+  const oinfLogModal = document.getElementById("sn-oinf-log-modal");
+  const oinfLogText = document.getElementById("sn-oinf-log-text");
+  const oinfLogClose = document.getElementById("sn-oinf-log-close");
+  oinfLogClose.addEventListener("click", function () {
+    oinfLogModal.hidden = true;
   });
 
   // The states in which an operation is in flight: the row polls while it shows one.
-  const OLLM_BUSY = ["installing", "starting", "stopping", "restarting", "switching", "uninstalling"];
-  let ollmTimer = null;
+  const OINF_BUSY = ["installing", "starting", "stopping", "restarting", "switching", "uninstalling"];
+  let oinfTimer = null;
   // Whether the learner pressed Show on the key (kept across the one-second redraws).
-  let ollmKeyShown = false;
+  let oinfKeyShown = false;
 
   /** Ask for the row's state and draw it. */
-  function loadOmniaLlm() {
-    send("omnia_llm_status", {}, renderOmniaLlm);
+  function loadOmniaInfer() {
+    send("omnia_infer_status", {}, renderOmniaInfer);
   }
 
   /**
@@ -33,7 +33,7 @@
    * @param {!Object} st The status payload.
    * @return {string}
    */
-  function ollmStateText(st) {
+  function oinfStateText(st) {
     switch (st.state) {
       case "not_installed":
         return t("Not installed", "Chưa cài");
@@ -42,7 +42,7 @@
       case "idle":
         return t("Not started yet — it starts with the first request", "Chưa khởi động — sẽ chạy khi có yêu cầu đầu tiên");
       case "starting":
-        return t("Starting omnia-llm…", "Đang khởi động omnia-llm…");
+        return t("Starting omnia-infer…", "Đang khởi động omnia-infer…");
       case "running":
         return t("Running", "Đang chạy");
       case "stopping":
@@ -64,76 +64,76 @@
 
   /**
    * Draw the row from a status payload, and keep polling while an operation runs.
-   * @param {?Object} st The `omnia_llm_status` reply (or an action's), maybe with `error`.
+   * @param {?Object} st The `omnia_infer_status` reply (or an action's), maybe with `error`.
    */
-  function renderOmniaLlm(st) {
+  function renderOmniaInfer(st) {
     if (!st || !st.state) {
       if (st && st.error) {
-        ollmNote(st.error, true);
+        oinfNote(st.error, true);
       }
       return;
     }
-    ollmEl.innerHTML = "";
+    oinfEl.innerHTML = "";
     const row = document.createElement("div");
-    row.className = "sn-native-row sn-ollm-row";
+    row.className = "sn-native-row sn-oinf-row";
     row.dataset.state = st.state;
     const main = document.createElement("div");
-    main.className = "sn-native-main sn-ollm-main";
+    main.className = "sn-native-main sn-oinf-main";
 
     const label = document.createElement("div");
     label.className = "sn-native-label";
-    label.textContent = t("omnia-llm (local)", "omnia-llm (chạy trên máy)");
+    label.textContent = t("omnia-infer (local)", "omnia-infer (chạy trên máy)");
     main.appendChild(label);
 
     const status = document.createElement("div");
-    const busy = OLLM_BUSY.indexOf(st.state) >= 0;
+    const busy = OINF_BUSY.indexOf(st.state) >= 0;
     status.className = "sn-native-status" + (st.state === "running" ? " sn-native-ok" : "") +
       (st.state === "failed" ? " sn-err" : "");
     if (busy) {
-      status.innerHTML = '<span class="sn-spin"></span>' + esc(ollmStateText(st));
+      status.innerHTML = '<span class="sn-spin"></span>' + esc(oinfStateText(st));
     } else {
-      status.textContent = ollmStateText(st);
+      status.textContent = oinfStateText(st);
     }
     main.appendChild(status);
 
     if (st.state === "not_installed") {
-      main.appendChild(ollmLine(t("This computer: {platform}. Installs omnia-llm, a llama.cpp engine and a small model (~1.1 GB); no question asked, CPU first.",
-        "Máy tính này: {platform}. Sẽ cài omnia-llm, engine llama.cpp và một model nhỏ (~1,1 GB); không hỏi gì thêm, chạy CPU trước.",
+      main.appendChild(oinfLine(t("This computer: {platform}. Installs omnia-infer, a llama.cpp engine and a small model (~1.1 GB); no question asked, CPU first.",
+        "Máy tính này: {platform}. Sẽ cài omnia-infer, engine llama.cpp và một model nhỏ (~1,1 GB); không hỏi gì thêm, chạy CPU trước.",
         {platform: st.platform || "?"})));
     }
     if (st.progress) {
-      main.appendChild(ollmProgress(st.progress));
+      main.appendChild(oinfProgress(st.progress));
     }
     if (st.failure) {
       const where = st.failure.step
         ? t("{step}: {reason}", "{step}: {reason}", {step: st.failure.step, reason: st.failure.reason})
         : st.failure.reason;
-      main.appendChild(ollmLine(where, "sn-err"));
+      main.appendChild(oinfLine(where, "sn-err"));
     }
     if (st.notice) {
-      main.appendChild(ollmLine(st.notice, "sn-err"));
+      main.appendChild(oinfLine(st.notice, "sn-err"));
     }
     if (st.state === "running" || st.state === "idle" || st.state === "stopped") {
-      main.appendChild(ollmLine(t("Mode {mode} · model {model}", "Chế độ {mode} · model {model}",
+      main.appendChild(oinfLine(t("Mode {mode} · model {model}", "Chế độ {mode} · model {model}",
         {mode: (st.mode || "cpu").toUpperCase(), model: st.model || "?"})));
     }
     if (st.state === "running" && st.address) {
-      main.appendChild(ollmCopyLine(t("Address", "Địa chỉ"), st.address, "address", false));
-      main.appendChild(ollmCopyLine(t("API key", "API key"), st.key, "key", true));
+      main.appendChild(oinfCopyLine(t("Address", "Địa chỉ"), st.address, "address", false));
+      main.appendChild(oinfCopyLine(t("API key", "API key"), st.key, "key", true));
     }
-    main.appendChild(ollmActions(st));
+    main.appendChild(oinfActions(st));
     const note = document.createElement("div");
-    note.className = "sn-msg sn-ollm-note";
+    note.className = "sn-msg sn-oinf-note";
     main.appendChild(note);
     row.appendChild(main);
-    ollmEl.appendChild(row);
+    oinfEl.appendChild(row);
 
-    if (ollmTimer !== null) {
-      clearTimeout(ollmTimer);
-      ollmTimer = null;
+    if (oinfTimer !== null) {
+      clearTimeout(oinfTimer);
+      oinfTimer = null;
     }
     if (busy) {
-      ollmAskAgain();
+      oinfAskAgain();
     }
   }
 
@@ -143,9 +143,9 @@
    * @param {string=} cls An extra class (sn-err).
    * @return {!HTMLElement}
    */
-  function ollmLine(text, cls) {
+  function oinfLine(text, cls) {
     const line = document.createElement("div");
-    line.className = "sn-native-size sn-ollm-line" + (cls ? " " + cls : "");
+    line.className = "sn-native-size sn-oinf-line" + (cls ? " " + cls : "");
     line.textContent = text;
     return line;
   }
@@ -155,9 +155,9 @@
    * @param {!Object} progress {step, label, percent, detail}.
    * @return {!HTMLElement}
    */
-  function ollmProgress(progress) {
+  function oinfProgress(progress) {
     const box = document.createElement("div");
-    box.className = "sn-ollm-progress";
+    box.className = "sn-oinf-progress";
     const head = document.createElement("div");
     head.className = "sn-native-size";
     head.textContent = progress.percent >= 0
@@ -166,15 +166,15 @@
     box.appendChild(head);
     if (progress.percent >= 0) {
       const bar = document.createElement("div");
-      bar.className = "sn-ollm-bar";
+      bar.className = "sn-oinf-bar";
       const fill = document.createElement("div");
-      fill.className = "sn-ollm-bar-fill";
+      fill.className = "sn-oinf-bar-fill";
       fill.style.width = Math.max(0, Math.min(100, progress.percent)) + "%";
       bar.appendChild(fill);
       box.appendChild(bar);
     }
     if (progress.detail) {
-      box.appendChild(ollmLine(progress.detail));
+      box.appendChild(oinfLine(progress.detail));
     }
     return box;
   }
@@ -187,38 +187,38 @@
    * @param {boolean} secret Whether to mask it until Show.
    * @return {!HTMLElement}
    */
-  function ollmCopyLine(name, value, what, secret) {
+  function oinfCopyLine(name, value, what, secret) {
     const line = document.createElement("div");
-    line.className = "sn-ollm-copy";
+    line.className = "sn-oinf-copy";
     const label = document.createElement("span");
     label.className = "sn-native-size";
     label.textContent = name;
     const code = document.createElement("code");
-    code.className = "sn-ollm-value";
+    code.className = "sn-oinf-value";
     const masked = "••••••••••••";
-    code.textContent = secret && !ollmKeyShown ? masked : value;
+    code.textContent = secret && !oinfKeyShown ? masked : value;
     line.appendChild(label);
     line.appendChild(code);
     if (secret) {
       const show = document.createElement("button");
       show.type = "button";
-      show.className = "sn-btn sn-ollm-show";
-      show.textContent = ollmKeyShown ? t("Hide", "Ẩn") : t("Show", "Hiện");
+      show.className = "sn-btn sn-oinf-show";
+      show.textContent = oinfKeyShown ? t("Hide", "Ẩn") : t("Show", "Hiện");
       show.addEventListener("click", function () {
-        ollmKeyShown = !ollmKeyShown;
-        code.textContent = ollmKeyShown ? value : masked;
-        show.textContent = ollmKeyShown ? t("Hide", "Ẩn") : t("Show", "Hiện");
+        oinfKeyShown = !oinfKeyShown;
+        code.textContent = oinfKeyShown ? value : masked;
+        show.textContent = oinfKeyShown ? t("Hide", "Ẩn") : t("Show", "Hiện");
       });
       line.appendChild(show);
     }
     const copy = document.createElement("button");
     copy.type = "button";
-    copy.className = "sn-btn sn-ollm-copy-btn";
+    copy.className = "sn-btn sn-oinf-copy-btn";
     copy.dataset.what = what;
     copy.textContent = t("Copy", "Sao chép");
     copy.addEventListener("click", function () {
-      send("omnia_llm_copy", {what: what}, function (res) {
-        ollmNote(res && res.error ? res.error : t("Copied", "Đã sao chép"), !!(res && res.error));
+      send("omnia_infer_copy", {what: what}, function (res) {
+        oinfNote(res && res.error ? res.error : t("Copied", "Đã sao chép"), !!(res && res.error));
       });
     });
     line.appendChild(copy);
@@ -230,9 +230,9 @@
    * @param {!Object} st The status payload.
    * @return {!HTMLElement}
    */
-  function ollmActions(st) {
+  function oinfActions(st) {
     const bar = document.createElement("div");
-    bar.className = "sn-ollm-actions";
+    bar.className = "sn-oinf-actions";
     const allowed = st.allowed || [];
     const buttons = [
       ["install", st.state === "failed" ? t("Install again", "Cài lại") : t("Install", "Cài"), true],
@@ -250,11 +250,11 @@
       }
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "sn-btn sn-ollm-" + spec[0].replace("_", "-") + (spec[2] ? " sn-btn-primary" : "");
+      btn.className = "sn-btn sn-oinf-" + spec[0].replace("_", "-") + (spec[2] ? " sn-btn-primary" : "");
       btn.dataset.action = spec[0];
       btn.textContent = spec[1];
       btn.addEventListener("click", function () {
-        ollmClick(spec[0], btn);
+        oinfClick(spec[0], btn);
       });
       bar.appendChild(btn);
     });
@@ -266,17 +266,17 @@
    * @param {string} action install | cancel | restart | stop | new_key | show_log | uninstall.
    * @param {!HTMLElement} btn The button (disabled until the reply).
    */
-  function ollmClick(action, btn) {
+  function oinfClick(action, btn) {
     if (action === "show_log") {
-      send("omnia_llm_log", {}, function (res) {
-        ollmLogText.textContent = (res && (res.text || res.error)) || t("The log is empty.", "Log đang trống.");
-        ollmLogModal.hidden = false;
+      send("omnia_infer_log", {}, function (res) {
+        oinfLogText.textContent = (res && (res.text || res.error)) || t("The log is empty.", "Log đang trống.");
+        oinfLogModal.hidden = false;
       });
       return;
     }
     if (action === "uninstall" && !window.confirm(t(
-      "Uninstall omnia-llm? Its engine, model and key are removed from this computer; the endpoint stays in 🔑 Keys.",
-      "Gỡ cài đặt omnia-llm? Engine, model và key của nó sẽ bị xóa khỏi máy tính này; endpoint vẫn còn trong 🔑 Key."))) {
+      "Uninstall omnia-infer? Its engine, model and key are removed from this computer; the endpoint stays in 🔑 Keys.",
+      "Gỡ cài đặt omnia-infer? Engine, model và key của nó sẽ bị xóa khỏi máy tính này; endpoint vẫn còn trong 🔑 Key."))) {
       return;
     }
     if (action === "new_key" && !window.confirm(t(
@@ -285,12 +285,12 @@
       return;
     }
     btn.disabled = true;
-    send("omnia_llm_action", {action: action}, function (res) {
-      renderOmniaLlm(res);
+    send("omnia_infer_action", {action: action}, function (res) {
+      renderOmniaInfer(res);
       if (res && res.error) {
-        ollmNote(res.error, true);
+        oinfNote(res.error, true);
       }
-      ollmAskAgain();
+      oinfAskAgain();
     });
   }
 
@@ -298,12 +298,12 @@
    * Read the row again in a second, whatever it showed: an action runs on a thread of its own,
    * and its reply may still show the state from before the thread took its first step.
    */
-  function ollmAskAgain() {
-    if (ollmTimer === null) {
-      ollmTimer = setTimeout(function () {
-        ollmTimer = null;
+  function oinfAskAgain() {
+    if (oinfTimer === null) {
+      oinfTimer = setTimeout(function () {
+        oinfTimer = null;
         if (!runtimesEl.hidden) {
-          loadOmniaLlm();
+          loadOmniaInfer();
         }
       }, 1000);
     }
@@ -314,17 +314,17 @@
    * @param {string} text The message.
    * @param {boolean} isErr Whether it is an error.
    */
-  function ollmNote(text, isErr) {
-    const note = ollmEl.querySelector(".sn-ollm-note");
+  function oinfNote(text, isErr) {
+    const note = oinfEl.querySelector(".sn-oinf-note");
     if (note) {
-      note.className = "sn-msg sn-ollm-note" + (isErr ? " sn-err" : "");
+      note.className = "sn-msg sn-oinf-note" + (isErr ? " sn-err" : "");
       note.textContent = text;
     }
   }
 
   // --- Mode + models on an endpoint's GPU row ------------------------------------------
-  // An omnia-llm 0.3+ says what its machine can run (GET /capabilities). The GPU row then shows
-  // Mode (CPU | GPU) — GPU disabled with omnia-llm's reason where it cannot run — and the
+  // An omnia-infer 0.3+ says what its machine can run (GET /capabilities). The GPU row then shows
+  // Mode (CPU | GPU) — GPU disabled with omnia-infer's reason where it cannot run — and the
   // recommended models for the chosen mode. Only this machine's managed endpoint can switch;
   // any other server's is shown read-only. A server without /capabilities keeps today's row.
 
@@ -424,7 +424,7 @@
         }
         item.textContent = m.id + " (" + facts.filter(Boolean).join(", ") + ")";
         if (editable) {
-          item.title = t("Use this model (omnia-llm restarts)", "Dùng model này (omnia-llm sẽ khởi động lại)");
+          item.title = t("Use this model (omnia-infer restarts)", "Dùng model này (omnia-infer sẽ khởi động lại)");
           item.addEventListener("click", function () {
             switchMode(provider, chosen, m.id, note);
           });
@@ -470,29 +470,29 @@
       note.textContent = t("Shown only: this server is not the one installed on this computer.",
         "Chỉ để xem: server này không phải bản đã cài trên máy tính này.");
     } else if (!res.can_switch) {
-      note.textContent = t("The mode can be changed while omnia-llm is running or failed to start.",
-        "Chỉ đổi được chế độ khi omnia-llm đang chạy hoặc khởi động lỗi.");
+      note.textContent = t("The mode can be changed while omnia-infer is running or failed to start.",
+        "Chỉ đổi được chế độ khi omnia-infer đang chạy hoặc khởi động lỗi.");
     }
     controls.appendChild(note);
     drawModels();
   };
 
   /**
-   * Switch this machine's omnia-llm to `mode` with `model` (a learner action: it restarts).
+   * Switch this machine's omnia-infer to `mode` with `model` (a learner action: it restarts).
    * @param {string} provider The card's provider id.
    * @param {string} mode cpu | gpu.
    * @param {string} model The model id.
    * @param {!HTMLElement} note Where to say what happens.
    */
   function switchMode(provider, mode, model, note) {
-    if (!window.confirm(t("Switch omnia-llm to {mode} with {model}? It restarts, and downloads what is missing first.",
-      "Chuyển omnia-llm sang {mode} với {model}? Nó sẽ khởi động lại, và tải trước những gì còn thiếu.",
+    if (!window.confirm(t("Switch omnia-infer to {mode} with {model}? It restarts, and downloads what is missing first.",
+      "Chuyển omnia-infer sang {mode} với {model}? Nó sẽ khởi động lại, và tải trước những gì còn thiếu.",
       {mode: mode.toUpperCase(), model: model}))) {
       return;
     }
     note.className = "sn-key-models-note sn-key-mode-note";
     note.textContent = t("Switching — follow it in Native runtimes.", "Đang chuyển — theo dõi trong Runtime cục bộ.");
-    send("omnia_llm_switch", {mode: mode, model: model}, function (res) {
+    send("omnia_infer_switch", {mode: mode, model: model}, function (res) {
       if (res && res.error) {
         note.className = "sn-key-models-note sn-key-mode-note sn-err";
         note.textContent = res.error;

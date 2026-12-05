@@ -1,6 +1,6 @@
 """A provider for an endpoint a local runtime serves: it wakes the runtime before each call.
 
-omnia-llm, installed from AI settings, is reached through an ordinary OpenAI-compatible endpoint
+omnia-infer, installed from AI settings, is reached through an ordinary OpenAI-compatible endpoint
 (ADR-049). Its gateway is a process on this machine that may not be running yet — Anki has just
 started, or it crashed — and the learner may have stopped it on purpose. The hub therefore wraps
 the provider of such an endpoint in :class:`RuntimeWakingLLMProvider`, which asks the runtime's

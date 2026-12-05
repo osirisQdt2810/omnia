@@ -1,4 +1,4 @@
-"""omnia-llm's per-machine settings: ``machine.toml [omnia_llm]`` (port, mode, model, desired).
+"""omnia-infer's per-machine settings: ``machine.toml [omnia_infer]`` (port, mode, model, desired).
 
 They describe the runtime installed on THIS computer, so they live beside the credentials in
 ``machine.toml`` and never in the synced collection (the repository routes the section there):
@@ -23,12 +23,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from omnia.core.logging import get_logger
-from omnia.core.runtime.omnia_llm.spec import NAME
+from omnia.core.runtime.omnia_infer.spec import NAME
 
 if TYPE_CHECKING:
     from omnia.core.config.repository import ConfigRepository
 
-_logger = get_logger("omnia_llm")
+_logger = get_logger("omnia_infer")
 
 #: The section's name, which is also the runtime's (persisted, ADR-010).
 SECTION = NAME
@@ -40,8 +40,8 @@ _MODES = ("cpu", "gpu")
 
 
 @dataclass(frozen=True)
-class OmniaLlmChoice:
-    """What ``machine.toml [omnia_llm]`` holds, each value already checked."""
+class OmniaInferChoice:
+    """What ``machine.toml [omnia_infer]`` holds, each value already checked."""
 
     port: int = 0
     mode: str = "cpu"
@@ -49,18 +49,18 @@ class OmniaLlmChoice:
     desired: str = ""
 
 
-class OmniaLlmSettings:
-    """Reads and writes ``[omnia_llm]`` through the config repository."""
+class OmniaInferSettings:
+    """Reads and writes ``[omnia_infer]`` through the config repository."""
 
     def __init__(self, repo: ConfigRepository) -> None:
         self._repo = repo
 
-    def read(self) -> OmniaLlmChoice:
+    def read(self) -> OmniaInferChoice:
         """The stored choice; an unreadable or out-of-range value reads as its default."""
         raw = self._section()
         desired = str(raw.get("desired", "") or "")
         mode = str(raw.get("mode", "") or "")
-        return OmniaLlmChoice(
+        return OmniaInferChoice(
             port=_port(raw.get("port")),
             mode=mode if mode in _MODES else "cpu",
             model=str(raw.get("model", "") or ""),
@@ -99,7 +99,7 @@ class OmniaLlmSettings:
         # Boundary: a config that cannot be read must not stop the row from opening; it reads
         # as "not set up", a state the row handles anyway.
         except Exception:
-            _logger.exception("omnia_llm: could not read [%s]", SECTION)
+            _logger.exception("omnia_infer: could not read [%s]", SECTION)
             return {}
 
 

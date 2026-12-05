@@ -42,7 +42,7 @@
       // Refresh the OpenRouter quota bar (off-thread; best-effort).
       send("account_keys_credit", {}, null);
     } else if (name === "runtimes") {
-      loadOmniaLlm();
+      loadOmniaInfer();
       loadNativeRuntimes();
     } else {
       // The credit line is a network round trip, so it is asked once per window, and only

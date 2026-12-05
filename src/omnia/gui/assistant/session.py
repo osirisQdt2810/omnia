@@ -100,7 +100,7 @@ class AssistantSession:
         post: Runs a callback on the main thread (``anki_compat.run_on_main``).
         worker: Runs answers off the main thread (built on ``post`` by default).
         service: The Assistant's service (built on first use by default).
-        runtime: The omnia-llm runtime the chooser reads (the process-wide one by default).
+        runtime: The omnia-infer runtime the chooser reads (the process-wide one by default).
     """
 
     def __init__(
@@ -143,7 +143,7 @@ class AssistantSession:
                 self._service = AssistantService.create(
                     registry=get_registered(),
                     lookup=services.lookup,
-                    chooser=AssistantModelChooser(repo, self._omnia_llm(repo)),
+                    chooser=AssistantModelChooser(repo, self._omnia_infer(repo)),
                     hub=lambda: self._manager.provider_view("assistant"),
                 )
             return self._service
@@ -156,23 +156,23 @@ class AssistantSession:
         """
         return self._manager.provider_view("assistant").stt()
 
-    def _omnia_llm(self, repo: Any) -> Any:
+    def _omnia_infer(self, repo: Any) -> Any:
         if self._runtime is not None:
             return self._runtime
         try:
-            from omnia.core.runtime.omnia_llm import default_runtime
+            from omnia.core.runtime.omnia_infer import default_runtime
 
             return default_runtime(repo)
         # Boundary: without the runtime the chooser skips the local model, nothing else.
         except Exception:
-            logger.exception("assistant: the omnia-llm runtime is unavailable")
+            logger.exception("assistant: the omnia-infer runtime is unavailable")
             return None
 
     def warm(
         self, spawn: Optional[Callable[[Callable[[], None]], None]] = None
     ) -> None:
         """Index the guides off the main thread, if they changed (the pane just opened)."""
-        from omnia.core.runtime.omnia_llm import in_background
+        from omnia.core.runtime.omnia_infer import in_background
 
         def build() -> None:
             try:

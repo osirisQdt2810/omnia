@@ -1,6 +1,6 @@
-"""Loopback ports for omnia-llm's gateway: whether one is free or answering, and picking one.
+"""Loopback ports for omnia-infer's gateway: whether one is free or answering, and picking one.
 
-The gateway listens on a port fixed per machine (``machine.toml [omnia_llm].port``), so the
+The gateway listens on a port fixed per machine (``machine.toml [omnia_infer].port``), so the
 address the learner copied into another tool keeps working across restarts. It is picked once,
 at install — :data:`PREFERRED` when nothing holds it, else any free port — and picked again
 only when something else has taken it since.

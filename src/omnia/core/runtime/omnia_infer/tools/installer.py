@@ -1,18 +1,18 @@
-"""The install and switch pipelines: the omnia-llm commands that set up its home, in order.
+"""The install and switch pipelines: the omnia-infer commands that set up its home, in order.
 
 An install asks the learner nothing (ADR-049): the runtime venv and the pinned package, then
-``capabilities``, then ``init`` in CPU mode with the model omnia-llm recommends for this
+``capabilities``, then ``init`` in CPU mode with the model omnia-infer recommends for this
 machine's memory, then the pinned llama.cpp build and the model, fetched and verified by
-omnia-llm itself inside ``{home}`` (ADR-029), then the token Omnia generated handed over on stdin.
+omnia-infer itself inside ``{home}`` (ADR-029), then the token Omnia generated handed over on stdin.
 Serving and registering the endpoint are the runtime facade's: an install that fails before
 that leaves no endpoint behind.
 
 A switch (the GPU row's Mode or model) downloads only what is missing, then re-runs ``init``;
 the facade restarts the gateway after it. A mode this machine cannot run is refused with
-omnia-llm's reason before anything is downloaded.
+omnia-infer's reason before anything is downloaded.
 
 Every step reports an :class:`InstallProgress` and, during an install, honours Cancel: the
-standalone-Python download and every omnia-llm command stop within a quarter of a second of the
+standalone-Python download and every omnia-infer command stop within a quarter of a second of the
 click. ``pip install`` is the one step that finishes first (it is not interrupted midway); the
 cancel is honoured as soon as it returns.
 """
@@ -25,19 +25,19 @@ from dataclasses import dataclass
 from omnia.core.i18n import Text
 from omnia.core.providers.errors import ProviderError
 from omnia.core.runtime.native_runtime import NativeRuntimeManager
-from omnia.core.runtime.omnia_llm.capabilities import ServerCapabilities
-from omnia.core.runtime.omnia_llm.setup_state import NO_TEXT
-from omnia.core.runtime.omnia_llm.spec import SPEC
-from omnia.core.runtime.omnia_llm.tools.cli import (
+from omnia.core.runtime.omnia_infer.capabilities import ServerCapabilities
+from omnia.core.runtime.omnia_infer.setup_state import NO_TEXT
+from omnia.core.runtime.omnia_infer.spec import SPEC
+from omnia.core.runtime.omnia_infer.tools.cli import (
     Download,
     InitReport,
     InstallCancelledError,
-    OmniaLlmCli,
+    OmniaInferCli,
 )
 
 #: What each step is called on the row, in the order an install runs them.
 STEP_LABELS: dict[str, Text] = {
-    "setup": Text("Python and omnia-llm", "Python và omnia-llm"),
+    "setup": Text("Python and omnia-infer", "Python và omnia-infer"),
     "capabilities": Text("Checking this computer", "Kiểm tra máy tính"),
     "engine": Text("llama.cpp engine", "Engine llama.cpp"),
     "model": Text("Model", "Model"),
@@ -61,10 +61,10 @@ class InstallProgress:
 Feedback = Callable[[InstallProgress], None]
 
 
-class OmniaLlmInstaller:
+class OmniaInferInstaller:
     """Runs the install and switch pipelines through the runtime manager and the CLI."""
 
-    def __init__(self, manager: NativeRuntimeManager, cli: OmniaLlmCli) -> None:
+    def __init__(self, manager: NativeRuntimeManager, cli: OmniaInferCli) -> None:
         self._manager = manager
         self._cli = cli
 
@@ -82,7 +82,7 @@ class OmniaLlmInstaller:
             InstallCancelledError: The learner pressed Cancel (nothing is cleaned up here; the
                 facade removes the venv).
             DownloadCancelledError: The same, during the standalone-Python download.
-            ProviderError: A step failed; the message names it and gives omnia-llm's reason.
+            ProviderError: A step failed; the message names it and gives omnia-infer's reason.
         """
         feedback(InstallProgress("setup"))
         self._manager.ensure_installed(
@@ -102,8 +102,8 @@ class OmniaLlmInstaller:
         if not cpu.supported:
             raise ProviderError(
                 Text(
-                    "omnia-llm cannot run on this computer: {reason}",
-                    "omnia-llm không chạy được trên máy tính này: {reason}",
+                    "omnia-infer cannot run on this computer: {reason}",
+                    "omnia-infer không chạy được trên máy tính này: {reason}",
                 ).format(reason=cpu.reason)
             )
         model = self._offered(capabilities, "cpu", "")
@@ -154,15 +154,15 @@ class OmniaLlmInstaller:
 
     @staticmethod
     def _offered(capabilities: ServerCapabilities, mode: str, model: str) -> str:
-        """``model`` when omnia-llm offers it for ``mode``; its first choice when ``""``."""
+        """``model`` when omnia-infer offers it for ``mode``; its first choice when ``""``."""
         offered = [entry.id for entry in capabilities.recommended(mode)]
         chosen = model or capabilities.first_choice(mode)
         if chosen and chosen in offered:
             return chosen
         raise ProviderError(
             Text(
-                "omnia-llm offers no model “{model}” for {mode} mode.",
-                "omnia-llm không có model “{model}” cho chế độ {mode}.",
+                "omnia-infer offers no model “{model}” for {mode} mode.",
+                "omnia-infer không có model “{model}” cho chế độ {mode}.",
             ).format(model=chosen or "?", mode=mode.upper())
         )
 

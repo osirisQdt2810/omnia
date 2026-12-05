@@ -31,7 +31,7 @@ from omnia.gui.embedded import EmbeddedPage, FrameHost, PageOp
 
 logger = get_logger("assistant")
 
-#: The AI settings' pane, opened on Native runtimes (where omnia-llm is installed or restarted).
+#: The AI settings' pane, opened on Native runtimes (where omnia-infer is installed or restarted).
 _AI_SETTINGS = (
     "settings:AI",
     "window.aiSettings && window.aiSettings.showTab('runtimes');",

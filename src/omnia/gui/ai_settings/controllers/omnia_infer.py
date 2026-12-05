@@ -1,14 +1,14 @@
-"""The AI settings window's omnia-llm controller: its runtime row, and Mode on the GPU row.
+"""The AI settings window's omnia-infer controller: its runtime row, and Mode on the GPU row.
 
 The row lives on Native runtimes (ADR-049): Install with progress and Cancel, Restart and Stop,
 the address and the key with Copy, New key, Show log, Uninstall — each button exactly what the
 runtime's state machine allows. The GPU row of an endpoint card in 🔑 Keys gains Mode (CPU | GPU)
 and the recommended models for that mode, from the server's capability report.
 
-Everything that decides lives in :class:`~omnia.core.runtime.omnia_llm.OmniaLlmRuntime`; this
+Everything that decides lives in :class:`~omnia.core.runtime.omnia_infer.OmniaInferRuntime`; this
 controller is the page's door to it:
 
-* ``omnia_llm_status`` only READS (the lifecycle rule: opening the row never starts, stops or
+* ``omnia_infer_status`` only READS (the lifecycle rule: opening the row never starts, stops or
   restarts anything). The page asks again every second while an operation is in flight.
 * An action runs on a daemon thread of its own (an install downloads a gigabyte; a ``QueryOp``
   would put Anki's modal progress over the very Cancel button the learner needs). Its outcome
@@ -16,7 +16,7 @@ controller is the page's door to it:
 * Copy is Python's: the clipboard API is unreliable inside Anki's webview (the sync page's
   reason), and the key never has to travel back from the page.
 * ``endpoint_capabilities`` asks the card's server (off the collection thread) and pushes the
-  answer to ``window.__snEndpointCapabilities``: Mode and models for an omnia-llm 0.3+, read-only
+  answer to ``window.__snEndpointCapabilities``: Mode and models for an omnia-infer 0.3+, read-only
   unless the endpoint is this machine's managed one, and ``{unsupported}`` (today's row) for a
   server that has no ``/capabilities``.
 
@@ -36,7 +36,7 @@ from omnia.core.providers.errors import ProviderError
 from omnia.gui.ai_settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
-    from omnia.core.runtime.omnia_llm import OmniaLlmRuntime
+    from omnia.core.runtime.omnia_infer import OmniaInferRuntime
 
 logger = get_logger("ai_settings")
 
@@ -44,8 +44,8 @@ logger = get_logger("ai_settings")
 _ACTIONS = ("install", "restart", "stop", "new_key", "uninstall")
 
 
-class OmniaLlmController:
-    """omnia-llm row ops, plus the GPU row's Mode and models.
+class OmniaInferController:
+    """omnia-infer row ops, plus the GPU row's Mode and models.
 
     Args:
         ctx: The shared AI settings context (the page push, the repository).
@@ -55,7 +55,7 @@ class OmniaLlmController:
     def __init__(
         self,
         ctx: AiSettingsContext,
-        runtime: Optional[Callable[[], OmniaLlmRuntime]] = None,
+        runtime: Optional[Callable[[], OmniaInferRuntime]] = None,
     ) -> None:
         self._ctx = ctx
         self._runtime_factory = runtime
@@ -63,18 +63,18 @@ class OmniaLlmController:
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
         return {
-            "omnia_llm_status": self.on_status,
-            "omnia_llm_action": self.on_action,
-            "omnia_llm_switch": self.on_switch,
-            "omnia_llm_copy": self.on_copy,
-            "omnia_llm_log": self.on_log,
+            "omnia_infer_status": self.on_status,
+            "omnia_infer_action": self.on_action,
+            "omnia_infer_switch": self.on_switch,
+            "omnia_infer_copy": self.on_copy,
+            "omnia_infer_log": self.on_log,
             "endpoint_capabilities": self.on_endpoint_capabilities,
         }
 
-    def _runtime(self) -> OmniaLlmRuntime:
+    def _runtime(self) -> OmniaInferRuntime:
         if self._runtime_factory is not None:
             return self._runtime_factory()
-        from omnia.core.runtime.omnia_llm import default_runtime
+        from omnia.core.runtime.omnia_infer import default_runtime
 
         return default_runtime(self._ctx.repo)
 
@@ -117,8 +117,8 @@ class OmniaLlmController:
         if "switch" not in runtime.status().allowed:
             return {
                 "error": t(
-                    "omnia-llm cannot change mode right now.",
-                    "Lúc này omnia-llm không đổi chế độ được.",
+                    "omnia-infer cannot change mode right now.",
+                    "Lúc này omnia-infer không đổi chế độ được.",
                 )
             }
         model = str(data.get("model", ""))
@@ -132,7 +132,9 @@ class OmniaLlmController:
         endpoint = self._runtime().endpoint()
         if endpoint is None:
             return {
-                "error": t("omnia-llm is not running.", "omnia-llm không đang chạy.")
+                "error": t(
+                    "omnia-infer is not running.", "omnia-infer không đang chạy."
+                )
             }
         address, key = endpoint
         QApplication.clipboard().setText(key if data.get("what") == "key" else address)
@@ -151,17 +153,17 @@ class OmniaLlmController:
 
         For this machine's managed endpoint, a server that is not up (stopped, or it failed to
         start in the mode just chosen) is answered by the installed command line instead, so
-        the learner can still switch back. A remote omnia-llm is shown read-only; a server
+        the learner can still switch back. A remote omnia-infer is shown read-only; a server
         without ``/capabilities`` answers ``{unsupported}`` and the row stays as it was.
         """
-        from omnia.core.runtime.omnia_llm import OmniaLlmEndpointLink
+        from omnia.core.runtime.omnia_infer import OmniaInferEndpointLink
 
         provider = str(data.get("provider", ""))
         sub = self._ctx.repo.llm_settings().subsection(provider)
         base_url = str(data.get("base_url") or getattr(sub, "base_url", "") or "")
         api_key = str(data.get("api_key") or getattr(sub, "api_key", "") or "")
         managed = (
-            bool(provider) and provider == OmniaLlmEndpointLink(self._ctx.repo).find()
+            bool(provider) and provider == OmniaInferEndpointLink(self._ctx.repo).find()
         )
         if not managed and (not base_url or not api_key):
             self._push_capabilities(provider, {"unsupported": True})
@@ -170,7 +172,7 @@ class OmniaLlmController:
         auto = bool(data.get("auto"))
 
         def ask() -> dict[str, Any]:
-            from omnia.core.runtime.omnia_llm import ServerCapabilities, SetupState
+            from omnia.core.runtime.omnia_infer import ServerCapabilities, SetupState
 
             try:
                 report = self._ask_server(base_url, api_key, auto) if base_url else None
@@ -232,8 +234,8 @@ class OmniaLlmController:
         return ServerControl(base_url, api_key, http).capabilities()
 
     @staticmethod
-    def _managed_payload(runtime: OmniaLlmRuntime, caps: Any) -> dict[str, Any]:
-        """The report for this machine's own omnia-llm: switchable when the row allows it."""
+    def _managed_payload(runtime: OmniaInferRuntime, caps: Any) -> dict[str, Any]:
+        """The report for this machine's own omnia-infer: switchable when the row allows it."""
         status = runtime.status()
         return {
             **caps.payload(),
@@ -253,9 +255,9 @@ class OmniaLlmController:
     # --- helpers --------------------------------------------------------------------------
     @staticmethod
     def _guarded(
-        action: Callable[[], object], runtime: OmniaLlmRuntime
+        action: Callable[[], object], runtime: OmniaInferRuntime
     ) -> dict[str, Any]:
-        from omnia.core.runtime.omnia_llm import InvalidTransition
+        from omnia.core.runtime.omnia_infer import InvalidTransition
 
         try:
             action()
@@ -273,15 +275,15 @@ class OmniaLlmController:
     def _in_background(action: Callable[[], object], name: str) -> None:
         """Run ``action`` on a thread of its own; anything it raises is logged, never shown
         on stderr (inside Anki, a write there opens its error dialog)."""
-        from omnia.core.runtime.omnia_llm import in_background
+        from omnia.core.runtime.omnia_infer import in_background
 
         def run() -> None:
             try:
                 action()
             except ProviderError as exc:
-                logger.info("ai_settings: omnia-llm %s: %s", name, message_of(exc))
+                logger.info("ai_settings: omnia-infer %s: %s", name, message_of(exc))
             # Boundary: a worker thread's last stop; the row shows the state it left.
             except Exception:
-                logger.exception("ai_settings: omnia-llm %s failed", name)
+                logger.exception("ai_settings: omnia-infer %s failed", name)
 
-        in_background(run, f"omnia-llm {name}")
+        in_background(run, f"omnia-infer {name}")
