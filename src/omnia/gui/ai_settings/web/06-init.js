@@ -8,7 +8,7 @@
    * Show one subtab and load what it needs.
    *
    * The kind panes (text / image / sound) share the default picker, usage table and
-   * playground; Speech recognition (stt) has only its default picker. Per feature draws the
+   * playground; Speech recognition (stt) has its default picker and a playground of its own. Per feature draws the
    * cards it holds; Keys loads its cards once and re-checks the OpenRouter quota each time;
    * Native runtimes re-reads the install state each time (an install may have finished
    * elsewhere).
@@ -23,6 +23,8 @@
     acctKindEl.hidden = KIND_PANES.indexOf(name) < 0;
     acctUsageBoxEl.hidden = !pgState[name];
     acctTestEl.hidden = !pgState[name];
+    // Speech recognition has a playground of its own: a recording, not a typed prompt.
+    sttTestEl.hidden = name !== "stt";
     featuresEl.hidden = name !== "features";
     keysEl.hidden = name !== "keys";
     runtimesEl.hidden = name !== "runtimes";

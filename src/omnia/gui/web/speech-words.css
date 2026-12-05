@@ -1,0 +1,57 @@
+/* A speech model's words by how sure it was (web/speech-words.js). Shared by the AI settings
+ * playground, which has Omnia's tokens, and the reviewer, which has not: every colour is a token
+ * with Omnia's own value as its fallback. A band is never colour alone (see the script). */
+.omnia-sw { line-height: 2; }
+.omnia-sw-empty { opacity: 0.7; font-style: italic; }
+.omnia-sw-word {
+  display: inline-block;
+  margin: 0 0.3em 0.2em 0;
+  padding: 0 0.2em;
+  border-radius: 3px;
+  text-underline-offset: 4px;
+}
+.omnia-sw--unsure {
+  background: rgba(var(--warn-rgb, 180, 83, 9), 0.16);
+  text-decoration: underline dotted rgba(var(--warn-rgb, 180, 83, 9), 0.95);
+  text-decoration-thickness: 2px;
+}
+.omnia-sw--doubtful {
+  background: rgba(var(--danger-rgb, 220, 38, 38), 0.16);
+  text-decoration: underline wavy rgba(var(--danger-rgb, 220, 38, 38), 0.95);
+}
+.omnia-sw--doubtful::after { content: "?"; margin-left: 1px; font-size: 0.7em; vertical-align: super; }
+.omnia-sw--diff { box-shadow: 0 0 0 2px rgba(var(--accent-rgb, 48, 107, 236), 0.85); }
+.omnia-sw--diff::before { content: "≠"; margin-right: 2px; font-size: 0.75em; vertical-align: super; }
+.omnia-sw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.4em;
+  margin-top: 0.3em;
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+.omnia-sw-align { display: flex; flex-wrap: wrap; gap: 6px; margin: 0.3em 0; }
+.omnia-sw-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 6px;
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  border-radius: 5px;
+}
+.omnia-sw-exp { font-weight: 600; }
+.omnia-sw-heard { font-size: 0.9em; }
+.omnia-sw-op--sub { border-color: rgba(var(--danger-rgb, 220, 38, 38), 0.7); }
+.omnia-sw-op--sub .omnia-sw-heard::before { content: "≠ "; }
+.omnia-sw-op--miss { border-style: dashed; border-color: rgba(var(--danger-rgb, 220, 38, 38), 0.7); }
+.omnia-sw-op--extra { border-style: dotted; opacity: 0.75; }
+.omnia-sw-say {
+  margin-top: 2px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}

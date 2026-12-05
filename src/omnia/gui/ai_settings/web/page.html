@@ -37,6 +37,28 @@
       </div>
       <div id="sn-acct-out" class="sn-acct-out"></div>
     </div>
+    <div id="sn-stt-test" class="sn-acct-test sn-acct-section" hidden>
+      <div class="sn-acct-test-title" data-vi="Khu chạy thử">Test playground</div>
+      <div class="sn-modal-fields" data-vi="Ghi âm giọng bạn hoặc chọn một tệp âm thanh, rồi chép lời bằng engine và model đã chọn ở trên: mỗi từ được tô theo mức model chắc chắn về nó.">Record yourself or choose an audio file, then transcribe it with the engine and model chosen above: each word is tinted by how sure the model was of it.</div>
+      <div class="sn-acct-test-row">
+        <button id="sn-stt-record" class="sn-btn" type="button" data-vi="🎤 Ghi âm">🎤 Record</button>
+        <button id="sn-stt-pick" class="sn-btn" type="button" data-vi="📂 Chọn tệp…">📂 Choose a file…</button>
+        <button id="sn-stt-play" class="sn-btn" type="button" disabled data-vi="▶ Nghe lại">▶ Play back</button>
+        <span id="sn-stt-take" class="sn-msg"></span>
+      </div>
+      <div class="sn-acct-test-row">
+        <button id="sn-stt-run" class="sn-btn sn-btn-magic" type="button" disabled data-vi="Chép lời">Transcribe</button>
+        <span id="sn-stt-msg" class="sn-msg" role="status"></span>
+      </div>
+      <div id="sn-stt-out" class="sn-stt-out"></div>
+      <div id="sn-stt-compare-row" class="sn-acct-test-row" hidden>
+        <label class="sn-stt-compare-label"><span data-vi="So sánh với">Compare with</span>
+          <select id="sn-stt-compare-model" class="sn-stt-compare-sel"></select></label>
+        <button id="sn-stt-compare" class="sn-btn" type="button" data-vi="So sánh">Compare</button>
+        <span id="sn-stt-compare-msg" class="sn-msg" role="status"></span>
+      </div>
+      <div id="sn-stt-columns" class="sn-stt-columns" hidden></div>
+    </div>
   </div>
   <div id="sn-features" hidden>
     <div class="sn-acct-section">
