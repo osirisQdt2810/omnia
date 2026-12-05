@@ -1566,4 +1566,6 @@ class TestRandomVoicesReachTheCatalog:
             "image_providers",
             "text_models",
             "image_models",
+            "provider_labels",
         }
+        assert set(half["provider_labels"]) == {"llm"}

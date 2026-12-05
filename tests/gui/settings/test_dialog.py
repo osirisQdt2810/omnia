@@ -77,6 +77,7 @@ def dialog(monkeypatch):
         plugins=lambda: [_Fields(), _Window()],
         config=_Repo(),
         is_active=lambda _id: True,
+        provider_view=lambda _id: None,
     )
     window._pane = ""
     window._samples = types.SimpleNamespace(
@@ -320,6 +321,7 @@ def saving(monkeypatch):
         config=repo,
         is_active=lambda _id: True,
         reload=reloaded.append,
+        provider_view=lambda _id: None,
     )
     window._undo = SettingsUndo()
     window._push_card_state = lambda _id: None

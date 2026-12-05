@@ -920,6 +920,17 @@ body[data-kind="embedded"] .omnia-content {
   grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
 }
 .omnia-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* -- a model choice: Source, provider and model side by side (gui/web/model-source.js) ---- */
+.omnia-field[data-control="model_source"] .omnia-field-control {
+  grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
+}
+/* Drawn like the page's text boxes (.omnia-input). */
+.omnia-ctl--model_source select, .omnia-ctl--model_source input {
+  height: 30px; padding: 0 8px; font: inherit; color: var(--fg);
+  border-radius: var(--r-ctl); border: 1px solid var(--control-border);
+  background: var(--control-bg); box-shadow: var(--control-shadow);
+}
 .omnia-fields-chips { display: contents; }
 .omnia-fields-blank { color: var(--fg-faint); }
 .omnia-chip {
