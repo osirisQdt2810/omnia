@@ -6,7 +6,13 @@ In order (ADR-047):
    answer is ``WITHDRAWN``.
 2. A sentinel maps to its refusal: ``OUT_OF_SCOPE``, or ``NO_ANSWER`` → "the guides don't say".
 3. Markers outside the ids the model was given (an invented ``[S9]``) are stripped.
-4. A paragraph left with no valid marker is dropped.
+4. A marker covers its BLOCK: its own paragraph and the uncited paragraphs just before it, back
+   to the previous marker. A paragraph no marker covers (after the last one) is dropped. Small
+   local models cite once, at the end of a list or of the whole answer; read strictly per
+   paragraph, a correct answer from qwen3-1.7b was cut down to a lone ``[S3]``. Every paragraph
+   of a block is still checked against the sources its marker names (5), so a block cannot
+   borrow a citation it does not match. A paragraph that is only markers is no claim: it is not
+   kept as text, it only cites.
 5. A cited paragraph must share :attr:`~.support_check.SupportCheck.MIN_SHARE` of its words
    with the sections it cites, or it is dropped.
 6. A ``[ANKI]`` paragraph survives only when the question is about Anki AND the budget allows
@@ -37,6 +43,7 @@ from omnia.core.assistant.prompting.reply_parser import (
     NO_ANSWER,
     OUT_OF_SCOPE,
     ModelReply,
+    Paragraph,
     ReplyParser,
 )
 from omnia.core.assistant.reply import AssistantReply, Citation, ReplyKind
@@ -96,8 +103,9 @@ class AnswerAuditor:
         used: list[str] = []
         dropped = False
         general_kept = False
+        # Paragraphs waiting for the marker that covers them (a block ends at a marker).
+        waiting: list[Paragraph] = []
         for paragraph in reply.paragraphs:
-            valid = [m for m in paragraph.markers if m in allowed]
             if paragraph.general:
                 if general_ok:
                     text = self._links(
@@ -108,14 +116,23 @@ class AnswerAuditor:
                 else:
                     dropped = True
                 continue
-            cited = [text for marker in valid for text in support.get(marker, ())]
-            if not valid or not self._support.supported(paragraph.text, cited):
-                dropped = True
+            valid = [m for m in paragraph.markers if m in allowed]
+            if not valid:
+                waiting.append(paragraph)
                 continue
-            kept.append(
-                self._links(ReplyParser.rewrite_markers(paragraph.text, set(valid)))
-            )
-            used.extend(m for m in valid if m not in used)
+            cited = [text for marker in valid for text in support.get(marker, ())]
+            block, waiting = [*waiting, paragraph], []
+            for member in block:
+                if not self._support.words(member.text):
+                    continue  # markers alone: they cite the block, they are not a claim
+                if not self._support.supported(member.text, cited):
+                    dropped = True
+                    continue
+                own = set(valid) if member is paragraph else set()
+                kept.append(self._links(ReplyParser.rewrite_markers(member.text, own)))
+                used.extend(m for m in valid if m not in used)
+        if any(self._support.words(left.text) for left in waiting):
+            dropped = True
         if not kept:
             return unknown
         order = [marker for marker in allowed if marker in used]

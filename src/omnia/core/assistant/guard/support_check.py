@@ -57,6 +57,10 @@ class SupportCheck:
             return True
         return self.share(paragraph, cited) >= self.MIN_SHARE
 
+    def words(self, paragraph: str) -> set[str]:
+        """The paragraph's distinct content words, markers and link addresses left out."""
+        return self._words(paragraph)
+
     def _words(self, paragraph: str) -> set[str]:
         text = _URL.sub(" ", _LINK.sub(r"\1", _MARKER.sub(" ", paragraph)))
         return set(self._tokenizer.words(text))
