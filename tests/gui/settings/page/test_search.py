@@ -5,7 +5,12 @@ from __future__ import annotations
 from omnia.core.i18n import Text
 from omnia.core.plugin import Band, Bands, ConfigField
 from omnia.gui.settings.page import SampleModel, SearchIndex, category_models
-from tests.gui.settings.page.fixtures import feature, section_tab
+from tests.gui.settings.page.fixtures import (
+    feature,
+    sample,
+    sample_feature,
+    section_tab,
+)
 
 
 def _index(fields=None, tabs=None) -> list[dict]:
@@ -65,6 +70,46 @@ class TestTheIndex:
             "key": "",
             "tab": "",
         } in entries
+
+    def test_samples_and_the_features_pane_are_found(self):
+        categories = category_models(
+            [],
+            order=("Samples & study",),
+            samples=[sample("vocab")],
+            sample_features=[sample_feature()],
+        )
+
+        entries = SearchIndex.build(categories, {}).payload()
+
+        def entry(label, where, pane, tab=""):
+            return {"label": label, "where": where, "pane": pane, "key": "", "tab": tab}
+
+        assert entry("Samples", "Samples & study", "samples:library") in entries
+        assert (
+            entry("Note type features", "Samples & study", "samples:features")
+            in entries
+        )
+        assert (
+            entry(
+                "Conversation View",
+                "Note type features",
+                "samples:features",
+                "thread_view",
+            )
+            in entries
+        )
+
+    def test_only_samples_being_prepared_list_no_samples_pane(self):
+        categories = category_models(
+            [],
+            order=("Samples & study",),
+            samples=[sample("draft", hidden=True)],
+            sample_features=[sample_feature()],
+        )
+
+        panes = {e["pane"] for e in SearchIndex.build(categories, {}).payload()}
+
+        assert panes == {"sample:draft", "omnia:sync"}
 
     def test_a_categorys_settings_are_found_by_their_name(self):
         ai = [e for e in _index() if e["pane"] == "settings:AI"]

@@ -164,10 +164,14 @@
   }
 
   /**
-   * Re-state a sample's status on its overview row.
+   * Re-state a sample's status on its rows (the overview's, the Samples pane's), and the button
+   * that status now points at on its Samples row.
    * @param {!Object} payload
    */
   function restateSample(payload) {
+    const primary = (payload.actions || []).filter(function (action) {
+      return action.primary && action.enabled;
+    })[0];
     withAttr(".omnia-frow", "data-sample", payload.id).forEach(function (row) {
       const text = row.querySelector(".omnia-frow-status-text");
       if (text) {
@@ -177,8 +181,22 @@
       if (dot) {
         dot.setAttribute("data-hue", payload.status.tone);
       }
+      const button = row.querySelector(".omnia-frow-action");
+      if (button) {
+        button.hidden = !primary;
+        button.textContent = primary ? primary.label : "";
+        button.setAttribute("data-op", primary ? primary.op : "");
+      }
     });
   }
+
+  // A sample's button on its Samples row: the one its status points at, run as its pane's is.
+  document.querySelectorAll(".omnia-frow-action").forEach(function (button) {
+    button.addEventListener("click", function () {
+      send("sample-action", {id: button.getAttribute("data-sample-id"),
+                             op: button.getAttribute("data-op")}, null);
+    });
+  });
 
   /** Stop keeping the open sample's forms saved (they are being taken off the page). */
   function stopSample() {

@@ -21,8 +21,8 @@ The moving parts, all unit-testable headless (each sample's pane in Omnia's sett
 * :mod:`.features` — the sample features it hosts (ADR-040), Conversation View the first.
 
 The library is not a feature one switches on: it is the collection of note types Omnia designs,
-always there, each sample an item of its own in Omnia's settings, and never listed among the
-plugins.
+always there, its samples listed by the Samples item of Omnia's settings, and never listed
+among the plugins.
 Registered all the same, ``always_on``, because it HOSTS the sample features: they start with it
 on the note types they are on for, with no switch above them. A ``[plugins.sample_library]
 enabled`` an older Omnia stored is read by nothing and kept (ADR-010). It adds nothing to
@@ -69,9 +69,11 @@ class SampleLibraryPlugin(FeaturePlugin):
         "the other fields from the word alone.\n"
         "\n"
         "**Tips**\n"
-        "- Each sample is in the sidebar of Omnia's settings, under Samples & study.\n"
+        "- Open Samples in the sidebar of Omnia's settings, under Samples & study: every "
+        "sample is listed there.\n"
         "- A sample can bring features for its note type, such as Conversation View: "
-        "switch them on per note type under Note type features, in its pane.",
+        "switch them on per note type in its pane, or add them to an installed sample's "
+        "note type with Features, beside Samples & study.",
         "**Đây là gì**\n"
         "- Các note type làm sẵn: field, card template, giao diện và thiết lập Smart Notes "
         "để điền chúng.\n"
@@ -87,15 +89,17 @@ class SampleLibraryPlugin(FeaturePlugin):
         "còn lại chỉ từ chính từ đó.\n"
         "\n"
         "**Mẹo**\n"
-        "- Mỗi mẫu nằm ở thanh bên của cài đặt Omnia, trong mục Mẫu & cách học.\n"
+        "- Mở Mẫu ở thanh bên của cài đặt Omnia, trong mục Mẫu & cách học: mọi mẫu đều "
+        "được liệt kê ở đó.\n"
         "- Một mẫu có thể kèm tính năng cho note type của nó, như Conversation View: bật "
-        "chúng theo từng note type trong mục Tính năng của note type, ở trang của mẫu.",
+        "chúng theo từng note type ở trang của mẫu, hoặc thêm chúng vào note type của một "
+        "mẫu đã cài bằng nút Tính năng, cạnh Mẫu & cách học.",
     )
     usage = Text(
-        "Pick a sample in the sidebar, under Samples & study, and press Install; its Guide "
-        "button opens its study guide.",
-        "Chọn một mẫu ở thanh bên, trong mục Mẫu & cách học, rồi nhấn Cài; nút Hướng dẫn của "
-        "mẫu mở hướng dẫn học.",
+        "Open Samples in the sidebar, under Samples & study, pick a sample and press "
+        "Install; its Guide button opens its study guide.",
+        "Mở Mẫu ở thanh bên, trong mục Mẫu & cách học, chọn một mẫu rồi nhấn Cài; nút "
+        "Hướng dẫn của mẫu mở hướng dẫn học.",
     )
     guide = "sample-library"
     order = 70
