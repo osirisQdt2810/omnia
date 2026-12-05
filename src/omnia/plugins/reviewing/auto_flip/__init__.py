@@ -52,6 +52,7 @@ from omnia.plugins.reviewing.auto_flip.logic import (
     parse_mpv_range_extra_seconds,
 )
 from omnia.plugins.reviewing.auto_flip.media_watch import build_media_watch_js
+from omnia.plugins.reviewing.auto_flip.runtime import RUNTIME_SERVICE, AutoFlipRuntime
 
 _EASE_GOOD = 3
 _DECK_MENU_HOOK = "deck_browser_will_show_options_menu"
@@ -66,45 +67,6 @@ _SUMMARY_TIMING = Text(
 )
 _SUMMARY_SEMI = Text("You flip; answer {a} s", "Bạn tự lật; đáp án {a} giây")
 _SUMMARY_WAITS = Text("waits for audio", "chờ audio phát xong")
-
-#: Published while this plugin is enabled: an object with ``grades(card) -> bool``, for a
-#: plugin that must know whether the card on screen will be graded by timer (word_mastery
-#: tells card templates, so a template does not wait for a click that will never come),
-#: ``flips_question(card) -> bool``, for one that must know whether a timer will turn THIS
-#: question over (false in Semi-auto mode, where the learner flips it: word_mastery's answer
-#: overlay asks the learner to mark a spoken answer only then), and ``hold_question(card_id)``,
-#: for a plugin that draws a question on the card which the learner must answer before it may
-#: be turned over (word_mastery's answer overlay). Calls are only ever added to it.
-RUNTIME_SERVICE = "auto_flip.runtime"
-
-
-class _Runtime:
-    """What :data:`RUNTIME_SERVICE` hands out: three calls, not the plugin."""
-
-    def __init__(
-        self,
-        grades: Callable[[Any], bool],
-        hold: Callable[[int], None],
-        flips_question: Callable[[Any], bool],
-    ) -> None:
-        self._grades = grades
-        self._hold = hold
-        self._flips_question = flips_question
-
-    def grades(self, card: Any) -> bool:
-        """Auto Flip is switched on (Ctrl+J) and will grade ``card``'s deck by timer."""
-        return self._grades(card)
-
-    def flips_question(self, card: Any) -> bool:
-        """A timer will turn ``card``'s question over: on, its deck flips, and not Semi-auto."""
-        return self._flips_question(card)
-
-    def hold_question(self, card_id: int) -> None:
-        """Never turn ``card_id``'s question over by timer: something on it awaits an answer.
-
-        The hold lasts until that card is answered; its answer side is timed as usual.
-        """
-        self._hold(card_id)
 
 
 @register("auto_flip")
@@ -261,7 +223,9 @@ class AutoFlipPlugin(FeaturePlugin):
         anki_compat.wrap_reviewer_enter_key(self._on_enter_key)
         services.provide(
             RUNTIME_SERVICE,
-            _Runtime(self._grades, self._hold_question, self._flips_card_question),
+            AutoFlipRuntime(
+                self._grades, self._hold_question, self._flips_card_question
+            ),
         )
         ctx.ease.add_describer(self.id, self._status, priority=_DESCRIBER_PRIORITY)
 

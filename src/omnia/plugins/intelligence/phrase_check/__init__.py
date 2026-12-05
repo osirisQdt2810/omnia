@@ -225,9 +225,9 @@ class PhraseCheckPlugin(FeaturePlugin):
         settings = self._settings()
         checker = self._checker(settings)
         correction = checker.check(
-            text, mode=_mode(mode, settings), refresh=bool(refresh)
+            text, mode=self._mode(mode, settings), refresh=bool(refresh)
         )
-        return as_payload(correction, shown=_fixes_shown(settings))
+        return as_payload(correction, shown=self._fixes_shown(settings))
 
     def _save(
         self,
@@ -269,7 +269,7 @@ class PhraseCheckPlugin(FeaturePlugin):
         settings = self._settings()
         checker = self._checker(settings)
         # Worker thread. May call the model.
-        correction = checker.check(text, mode=_mode(mode, settings), refresh=False)
+        correction = checker.check(text, mode=self._mode(mode, settings), refresh=False)
 
         def write(abandoned: Any = None) -> Any:
             # `abandoned` is set when the caller stopped waiting for this closure. It cannot be
@@ -349,25 +349,25 @@ class PhraseCheckPlugin(FeaturePlugin):
             else PhraseCheckSettings()
         )
 
+    @staticmethod
+    def _fixes_shown(settings: PhraseCheckSettings) -> int:
+        """How many fixes the panel should list, read defensively.
 
-def _fixes_shown(settings: PhraseCheckSettings) -> int:
-    """How many fixes the panel should list, read defensively.
+        ``getattr`` and a clamp, because this is read per request from a settings object that may
+        have been stored by a build without the field (``PersistedModel`` is ``extra="allow"``), or
+        hand-edited to something that is not a number. A panel showing five is a far better answer
+        than a correction that fails.
+        """
+        try:
+            value = int(getattr(settings, "fixes_shown", DEFAULT_FIXES_SHOWN))
+        except (TypeError, ValueError):
+            return DEFAULT_FIXES_SHOWN
+        return max(1, min(value, MAX_FIXES_SHOWN))
 
-    ``getattr`` and a clamp, because this is read per request from a settings object that may
-    have been stored by a build without the field (``PersistedModel`` is ``extra="allow"``), or
-    hand-edited to something that is not a number. A panel showing five is a far better answer
-    than a correction that fails.
-    """
-    try:
-        value = int(getattr(settings, "fixes_shown", DEFAULT_FIXES_SHOWN))
-    except (TypeError, ValueError):
-        return DEFAULT_FIXES_SHOWN
-    return max(1, min(value, MAX_FIXES_SHOWN))
-
-
-def _mode(requested: str, settings: PhraseCheckSettings) -> str:
-    """The register to use: what the panel asked for, else the configured default."""
-    if requested in MODES:
-        return requested
-    configured = str(getattr(settings, "default_mode", WRITTEN) or WRITTEN)
-    return configured if configured in MODES else WRITTEN
+    @staticmethod
+    def _mode(requested: str, settings: PhraseCheckSettings) -> str:
+        """The register to use: what the panel asked for, else the configured default."""
+        if requested in MODES:
+            return requested
+        configured = str(getattr(settings, "default_mode", WRITTEN) or WRITTEN)
+        return configured if configured in MODES else WRITTEN

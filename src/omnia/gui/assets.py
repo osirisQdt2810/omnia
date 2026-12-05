@@ -58,6 +58,37 @@ def read_assets(module_file: str, *parts: str, names: list[str]) -> str:
     return "\n".join((directory / name).read_text(encoding="utf-8") for name in names)
 
 
+class ScriptSections:
+    """The ``// ===NAME===`` sections of one script asset, each a snippet Python injects alone.
+
+    A reviewer script keeps its snippets in one file (render, hide, remove…), each under a
+    ``// ===NAME===`` marker line, and Python sends one at a time. One parser for every such file:
+    a section's body is the text up to the next marker, trimmed.
+
+    Args:
+        module_file: The caller's ``__file__``; the asset is resolved relative to it.
+        *parts: Path components of the asset (e.g. ``"web", "overlay.js"``).
+    """
+
+    def __init__(self, module_file: str, *parts: str) -> None:
+        self._name = parts[-1] if parts else Path(module_file).name
+        self._sections: dict[str, str] = {}
+        for block in read_asset(module_file, *parts).split("// ===")[1:]:
+            header, _, body = block.partition("\n")
+            self._sections.setdefault(header.strip().rstrip("="), body.strip())
+
+    def __getitem__(self, name: str) -> str:
+        """The body of section ``name``.
+
+        Raises:
+            KeyError: The file has no such section.
+        """
+        try:
+            return self._sections[name]
+        except KeyError:
+            raise KeyError(f"{self._name} section not found: {name}") from None
+
+
 def script_safe(s: str) -> str:
     """Make a ``json.dumps`` result safe to embed inside an inline ``<script>`` block.
 

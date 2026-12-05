@@ -14,8 +14,7 @@ from typing import Any
 
 import omnia.gui.voice_answer as _gui
 from omnia.core.i18n import Text, tr
-from omnia.gui.assets import model_source, read_asset, speech_words
-from omnia.plugins.reviewing.voice_answer.ui.view import _sections
+from omnia.gui.assets import ScriptSections, model_source, read_asset, speech_words
 
 #: The panel's fixed words (a sentence with a model's name in it is built per payload).
 LABELS = {
@@ -60,7 +59,7 @@ LABELS = {
     ),
 }
 
-_JS = _sections("pronunciation.js")
+_JS = ScriptSections(_gui.__file__, "web", "pronunciation.js")
 _WORDS_CSS, _WORDS_JS = speech_words()
 _SOURCE_CSS, _SOURCE_JS = model_source()
 #: The shared word drawing and model picker, then the panel's own look.

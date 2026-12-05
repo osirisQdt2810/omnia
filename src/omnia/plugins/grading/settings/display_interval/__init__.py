@@ -57,7 +57,7 @@ from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES
 from omnia.core.sections import SectionSetting
-from omnia.gui.assets import read_asset
+from omnia.gui.assets import ScriptSections
 from omnia.plugins.grading.settings.display_interval.config import (
     DisplayIntervalSettings,
 )
@@ -79,34 +79,11 @@ _EXAMPLE_INTERVALS = ((1, 600), (2, 4 * _DAY), (_EASE_GOOD, 12 * _DAY), (4, 21 *
 _CARD_STATES = {0: "new", 1: "learning", 2: "review", 3: "relearning"}
 
 
-def _intervals_js(payload: dict) -> str:
-    """The one statement pair that publishes the template preview and announces it.
-
-    Shared by the prepend and the redraw so the two can never drift into announcing different
-    shapes for the same thing.
-    """
-    encoded = json.dumps(payload)
-    return (
-        f"window.omniaIntervals = {encoded}; "
-        'document.dispatchEvent(new CustomEvent("omnia:intervals", '
-        f"{{detail: {encoded}}}));"
-    )
-
-
-def _overlay_section(name: str) -> str:
-    """Return the body of the ``// ===<name>===`` section of ``overlay.js``, trimmed."""
-    text = read_asset(_di_gui.__file__, "web", "overlay.js")
-    for block in text.split("// ===")[1:]:
-        header, _, body = block.partition("\n")
-        if header.strip() == f"{name}===":
-            return body.strip()
-    raise KeyError(f"overlay.js section not found: {name}")
-
-
-# Static, data-free snippets: hide the label (question side) and remove it from the bottom
-# bar entirely (on_disable teardown). RENDER carries per-card data, so it is built per answer.
-_HIDE_JS = _overlay_section("HIDE")
-_REMOVE_JS = _overlay_section("REMOVE")
+#: The label's snippets (``overlay.js``). HIDE (question side) and REMOVE (on_disable teardown)
+#: are static; RENDER carries per-card data, so it is filled in per answer.
+_OVERLAY = ScriptSections(_di_gui.__file__, "web", "overlay.js")
+_HIDE_JS = _OVERLAY["HIDE"]
+_REMOVE_JS = _OVERLAY["REMOVE"]
 
 
 @register("display_interval")
@@ -149,6 +126,20 @@ class DisplayIntervalSetting(SectionSetting):
                 for ease, seconds in _EXAMPLE_INTERVALS
             ],
         }
+
+    @staticmethod
+    def _intervals_js(payload: dict) -> str:
+        """The one statement pair that publishes the template preview and announces it.
+
+        Shared by the prepend and the redraw so the two can never drift into announcing different
+        shapes for the same thing.
+        """
+        encoded = json.dumps(payload)
+        return (
+            f"window.omniaIntervals = {encoded}; "
+            'document.dispatchEvent(new CustomEvent("omnia:intervals", '
+            f"{{detail: {encoded}}}));"
+        )
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
@@ -237,7 +228,7 @@ class DisplayIntervalSetting(SectionSetting):
         if payload is None or payload == self._published.get(getattr(card, "id", None)):
             return
         self._remember(card, payload)
-        anki_compat.reviewer_eval(_intervals_js(payload))
+        anki_compat.reviewer_eval(self._intervals_js(payload))
 
     def _remember(self, card: Any, payload: Optional[dict]) -> None:
         """Record what the card on screen has been told (one card at a time)."""
@@ -298,13 +289,13 @@ class DisplayIntervalSetting(SectionSetting):
         if payload is None:
             return text
         self._remember(card, payload)
-        return f"<script>{_intervals_js(payload)}</script>" + text
+        return f"<script>{self._intervals_js(payload)}</script>" + text
 
     def _render_js(self, text: str) -> str:
         # The JS body lives in overlay.js; only the JSON-encoded label + configured colour are
         # injected here, so the dynamic part stays in Python while the markup lives on disk.
         return (
-            _overlay_section("RENDER")
+            _OVERLAY["RENDER"]
             .replace("__TEXT__", json.dumps(text))
             .replace("__COLOR__", json.dumps(self._ctx.settings.text_color))
         )
