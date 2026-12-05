@@ -50,6 +50,11 @@ class GuideTabs:
         """
         return read_asset(__file__, "web", "guide_tabs.js")
 
+    @staticmethod
+    def css() -> str:
+        """The sheet the tabs and the page in them are drawn with (``web/guide_tabs.css``)."""
+        return read_asset(__file__, "web", "guide_tabs.css")
+
     def payload(self, language: str) -> dict[str, Any]:
         """The page in ``language`` (in English when it has no such version), as tabs.
 
