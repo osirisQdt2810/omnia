@@ -23,7 +23,11 @@ class _Session:
         self.cleared = 0
         self.warmed = 0
         self.shared: list[bool] = []
-        self.settings = SimpleNamespace(set_share_setup=self.shared.append)
+        self.cards: list[bool] = []
+        self.browsed: list[str] = []
+        self.settings = SimpleNamespace(
+            set_share_setup=self.shared.append, set_include_cards=self.cards.append
+        )
         self.service = SimpleNamespace(
             allows_link=lambda url: url.startswith("https://docs.ankiweb.net/")
         )
@@ -49,7 +53,11 @@ class _Session:
         self.cleared += 1
 
     def sent_preview(self):
-        return "PREVIEW"
+        return {"text": "PREVIEW", "collection": "FACTS", "collection_note": ""}
+
+    def browse(self, deck):
+        self.browsed.append(deck)
+        return True
 
     def state(self):
         return {
@@ -150,7 +158,21 @@ class TestOps:
         rig.ops["share-setup"]({"on": False})
 
         assert rig.session.shared == [False]
-        assert rig.ops["sent-preview"]({}) == {"text": "PREVIEW"}
+        assert rig.ops["sent-preview"]({}) == {
+            "text": "PREVIEW",
+            "collection": "FACTS",
+            "collection_note": "",
+        }
+
+    def test_the_card_contents_switch_is_stored(self, rig):
+        rig.ops["include-cards"]({"on": True})
+
+        assert rig.session.cards == [True]
+
+    def test_browse_asks_the_session_which_checks_the_deck(self, rig):
+        rig.ops["browse-deck"]({"deck": "Spanish Verbs"})
+
+        assert rig.session.browsed == ["Spanish Verbs"]
 
     def test_only_a_page_of_ankis_manual_opens(self, rig):
         rig.ops["manual-link"]({"href": "https://evil.example"})

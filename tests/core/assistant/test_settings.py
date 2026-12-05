@@ -1,4 +1,4 @@
-"""``[assistant]``: "Use my setup", on unless turned off; raw reads, merged writes."""
+"""``[assistant]``: "Use my collection" on unless turned off, card contents off unless on."""
 
 from __future__ import annotations
 
@@ -41,3 +41,24 @@ class TestShareSetup:
 
     def test_it_lives_in_the_synced_collection(self, repo):
         assert repo._file_for("assistant") == "features.toml"
+
+
+class TestIncludeCards:
+    def test_off_by_default(self, repo):
+        assert AssistantSettings(repo).include_cards() is False
+
+    def test_turned_on_beside_the_share_switch(self, repo):
+        settings = AssistantSettings(repo)
+        settings.set_share_setup(False)
+
+        settings.set_include_cards(True)
+
+        assert repo.raw_section("assistant") == {
+            "share_setup": False,
+            "include_cards": True,
+        }
+
+    def test_a_value_that_is_not_a_bool_reads_as_off(self, repo):
+        repo.update_section("assistant", {"include_cards": "yes"})
+
+        assert AssistantSettings(repo).include_cards() is False

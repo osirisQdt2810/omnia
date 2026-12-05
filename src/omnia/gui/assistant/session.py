@@ -3,7 +3,13 @@
 ``SettingsDialog`` holds one :class:`AssistantSession`. The pane's page is drawn anew when the
 language is switched (every frame is let go and rebuilt), and its frame is kept while the window
 is open; the session is what survives the redraw: the thread, the answer still streaming, the
-"Use my setup" choice and the service with its index and its canary. A page attaches itself to
+"Use my collection" choice and the service with its index and its canary.
+
+With "Use my collection" on, each question gets its own
+:class:`~omnia.core.assistant.collection.CollectionContext`: the answer's worker reads the
+collection through it, on Anki's collection thread (``anki_compat.query_collection_and_wait``),
+never on the Qt main thread. The facts sent come back on the reply, so "What is sent" and the
+``[C]`` source show what the last question was actually sent with. A page attaches itself to
 hear the session's pushes and detaches when it goes; an event that arrives while no page is
 attached updates the thread, and the next page draws it.
 
@@ -30,6 +36,7 @@ from omnia.core.assistant import (
     Final,
     ReplyKind,
 )
+from omnia.core.assistant.collection import CollectionContext
 from omnia.core.assistant.guard import QuestionRedactor
 from omnia.core.assistant.knowledge import LiveFacts
 from omnia.core.assistant.prompting import Conversation, SetupSnapshot
@@ -101,6 +108,8 @@ class AssistantSession:
         worker: Runs answers off the main thread (built on ``post`` by default).
         service: The Assistant's service (built on first use by default).
         runtime: The omnia-llm runtime the chooser reads (the process-wide one by default).
+        read_collection: Runs ``fn(view)`` against the collection, where it may be read
+            (on Anki's collection thread by default; a test hands a stub view).
     """
 
     def __init__(
@@ -111,6 +120,7 @@ class AssistantSession:
         worker: Optional[AnswerWorker] = None,
         service: Optional[AssistantService] = None,
         runtime: Any = None,
+        read_collection: Optional[Callable[[Callable[[Any], Any]], Any]] = None,
     ) -> None:
         if post is None:
             from omnia.core import anki_compat
@@ -121,6 +131,7 @@ class AssistantSession:
         self._worker = worker or AnswerWorker(post)
         self._service = service
         self._runtime = runtime
+        self._read_collection = read_collection or _read_collection
         self._thread = Conversation()
         self._turns: list[_Turn] = []
         self._pending: Optional[_Pending] = None
@@ -215,6 +226,7 @@ class AssistantSession:
             ],
             "pending": pending,
             "share": self.settings.share_setup(),
+            "cards": self.settings.include_cards(),
             "suggestions": self.suggestions(),
             "footer": next(
                 (
@@ -260,9 +272,15 @@ class AssistantSession:
         text = (question or "").strip()
         try:
             repo = self._manager.config
-            share = self.settings.share_setup()
+            settings = self.settings
+            share = settings.share_setup()
             setup = SetupSnapshot(repo, get_registered()) if share else None
             live = self._live_facts() if share else None
+            collection = (
+                self._collection(include_cards=settings.include_cards())
+                if share
+                else None
+            )
             service = self.service
         # Boundary: the page must get an answer it can act on, never a silent None that
         # leaves its box closed.
@@ -284,6 +302,7 @@ class AssistantSession:
                 history=history,
                 setup=setup,
                 live_facts=live,
+                collection=collection,
                 language=language,
                 previous=previous,
                 stop=stop,
@@ -320,12 +339,63 @@ class AssistantSession:
         self._pending = None
         self._listener = None
 
-    def sent_preview(self) -> str:
-        """Exactly what "Use my setup" sends with a question ("What is sent")."""
+    def sent_preview(self) -> dict[str, str]:
+        """What "Use my collection" sends ("What is sent").
+
+        Returns:
+            ``{text, collection, collection_note}``: the setup sent with every question, as
+            it reads now; the collection facts the last question was sent with, exactly; and
+            what to say instead when there were none (in the current language).
+        """
         repo = self._manager.config
         setup = SetupSnapshot(repo, get_registered()).text()
         live = self.service.facts.live_text(self._live_facts())
-        return f"{setup}\n{live}"
+        last = next(
+            (turn.reply for turn in reversed(self._turns) if turn.reply.provider), None
+        )
+        note = ""
+        if last is None:
+            note = t(
+                "Nothing yet: the collection facts are chosen for each question (the decks "
+                "and note types it names, the selected deck, the card under review).",
+                "Chưa có: thông tin bộ sưu tập được chọn theo từng câu hỏi (deck và note "
+                "type được nhắc tới, deck đang chọn, thẻ đang ôn).",
+            )
+        elif not last.collection:
+            note = t(
+                "Nothing from your collection was sent with your last question.",
+                "Câu hỏi gần nhất không gửi kèm gì từ bộ sưu tập của bạn.",
+            )
+        return {
+            "text": f"{setup}\n{live}",
+            "collection": last.collection if last is not None else "",
+            "collection_note": note,
+        }
+
+    def browse(self, deck: str) -> bool:
+        """Open Anki's Browse window on ``deck``, if an answer's collection facts named it.
+
+        Only a deck one of this thread's answers describes: the page cannot make Omnia open
+        anything else. Read-only: Browse shows the cards, it changes nothing.
+        """
+        named = {name for turn in self._turns for name in turn.reply.collection_decks}
+        if deck not in named:
+            logger.warning("assistant: refused to browse a deck no answer named")
+            return False
+        from omnia.core import anki_compat
+
+        anki_compat.open_browser(f'deck:"{anki_compat.escape_search_term(deck)}"')
+        return True
+
+    def _collection(self, *, include_cards: bool) -> CollectionContext:
+        """One question's collection reads (the registry's features, the grading order)."""
+        return CollectionContext.create(
+            self._read_collection,
+            repo=self._manager.config,
+            registry=get_registered(),
+            graders=self._manager.grader_order,
+            include_cards=include_cards,
+        )
 
     def _live_facts(self) -> LiveFacts:
         repo = self._manager.config
@@ -378,3 +448,13 @@ class AssistantSession:
     def _push(self, method: str, payload: dict[str, Any]) -> None:
         if self._listener is not None:
             self._listener(method, payload)
+
+
+def _read_collection(fn: Callable[[Any], Any]) -> Any:
+    """Run ``fn(view)`` on Anki's collection thread and wait for it (from the answer's worker)."""
+    from omnia.core import anki_compat
+    from omnia.core.assistant.collection import AnkiCollectionView
+
+    return anki_compat.query_collection_and_wait(
+        lambda col: fn(AnkiCollectionView(col))
+    )

@@ -1,9 +1,16 @@
 """The Assistant's own settings: ``[assistant]`` in ``features.toml`` (synced).
 
-One today: ``share_setup``, the pane's "Use my setup" switch. On by default (an opt-out): what
-it sends is on a strict allowlist that holds nothing personal, and the pane's "What is sent"
-shows it verbatim (``prompting/setup_snapshot.py``). Raw reads, merged writes (ADR-010/027):
-a key a newer build adds survives, and an unreadable value reads as the default.
+* ``share_setup`` — the pane's "Use my collection" switch (its key keeps the name it had as
+  "Use my setup", ADR-010). On by default (an opt-out): with it on, a question goes out with the
+  switched-on features and their simple settings (``prompting/setup_snapshot.py``) and the
+  facts of the learner's collection it needs — deck and note type names, counts, deck options,
+  the features acting on them (``core/assistant/collection``). Off: nothing about the setup or
+  the collection is sent.
+* ``include_cards`` — "Include card contents". Off by default (an opt-in): only with it on, and
+  only for a question about what a card holds, are a card's field contents sent.
+
+The pane's "What is sent" shows both verbatim. Raw reads, merged writes (ADR-010/027): a key a
+newer build adds survives, and an unreadable value reads as the default.
 """
 
 from __future__ import annotations
@@ -25,20 +32,33 @@ class AssistantSettings:
     SECTION: ClassVar[str] = "assistant"
     #: Persisted key names (ADR-010: never renamed).
     SHARE_SETUP: ClassVar[str] = "share_setup"
+    INCLUDE_CARDS: ClassVar[str] = "include_cards"
 
     def __init__(self, repo: Any) -> None:
         self._repo = repo
 
     def share_setup(self) -> bool:
-        """Whether the learner's setup is sent with a question (on unless turned off)."""
-        try:
-            value = self._repo.raw_section(self.SECTION).get(self.SHARE_SETUP, True)
-        # Boundary: a config that cannot be read must not stop a question; it reads as on.
-        except Exception:
-            logger.exception("assistant: cannot read [%s]", self.SECTION)
-            return True
-        return value if isinstance(value, bool) else True
+        """Whether the setup and the collection facts are sent (on unless turned off)."""
+        return self._flag(self.SHARE_SETUP, True)
 
     def set_share_setup(self, on: bool) -> None:
         """Remember the learner's choice (one merged write)."""
         self._repo.update_section(self.SECTION, {self.SHARE_SETUP: bool(on)})
+
+    def include_cards(self) -> bool:
+        """Whether a card's field contents may be sent (off unless turned on)."""
+        return self._flag(self.INCLUDE_CARDS, False)
+
+    def set_include_cards(self, on: bool) -> None:
+        """Remember the learner's choice (one merged write)."""
+        self._repo.update_section(self.SECTION, {self.INCLUDE_CARDS: bool(on)})
+
+    def _flag(self, key: str, default: bool) -> bool:
+        try:
+            value = self._repo.raw_section(self.SECTION).get(key, default)
+        # Boundary: a config that cannot be read must not stop a question; it reads as the
+        # default (which never sends card contents).
+        except Exception:
+            logger.exception("assistant: cannot read [%s]", self.SECTION)
+            return default
+        return value if isinstance(value, bool) else default

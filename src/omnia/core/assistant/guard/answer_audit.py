@@ -15,9 +15,9 @@ In order (ADR-047):
    kept as text, it only cites.
 5. A cited paragraph must share :attr:`~.support_check.SupportCheck.MIN_SHARE` of its words
    with the sections it cites, or it is dropped.
-6. A ``[ANKI]`` paragraph survives only when the question is about Anki AND the budget allows
-   general knowledge (a cloud model); the reply then carries links to Anki's manual. A local
-   model's reply gets the links without the paragraph.
+6. A ``[ANKI]`` paragraph survives only when the question is about Anki, whichever model wrote
+   it (ADR-058); the reply then carries links to Anki's manual. A ``[C]`` paragraph is checked
+   against the collection facts the model was sent, like any other source.
 7. A link that is not one of Anki's manual pages becomes its words: an answer cannot send the
    learner anywhere else.
 8. Nothing left: ``UNKNOWN``, with the sections retrieval found as suggestions.
@@ -37,7 +37,6 @@ from omnia.core.assistant.guard.scope_guard import ScopeVerdict
 from omnia.core.assistant.guard.support_check import SupportCheck
 from omnia.core.assistant.knowledge.manual_links import AnkiManualLinks, ManualLink
 from omnia.core.assistant.knowledge.passage import SourceRef
-from omnia.core.assistant.prompting.budget import ContextBudget
 from omnia.core.assistant.prompting.reply_parser import (
     GENERAL,
     NO_ANSWER,
@@ -68,7 +67,6 @@ class AnswerAuditor:
         reply: ModelReply,
         *,
         verdict: ScopeVerdict,
-        budget: ContextBudget,
         allowed: Mapping[str, Citation],
         support: Mapping[str, Sequence[str]],
         canary: str,
@@ -80,8 +78,8 @@ class AnswerAuditor:
         Args:
             reply: What the model wrote, parsed.
             verdict: The scope guard's verdict on the question.
-            budget: Whether general knowledge is allowed on this endpoint.
-            allowed: The markers the model was given (``S1``…, ``F``), with their sources.
+            allowed: The markers the model was given (``S1``…, ``F``, ``C``), with their
+                sources.
             support: Each marker's texts, every language of its section (for the check).
             canary: The session's secret.
             suggestions: Sections to offer when there is no answer.
@@ -100,7 +98,7 @@ class AnswerAuditor:
         )
         if reply.sentinel == NO_ANSWER:
             return unknown
-        general_ok = verdict.allows_general_anki and budget.general_anki
+        general_ok = verdict.allows_general_anki
         kept: list[str] = []
         used: list[str] = []
         dropped = False
@@ -149,7 +147,7 @@ class AnswerAuditor:
     def _anki_links(
         self, verdict: ScopeVerdict, links: Sequence[ManualLink]
     ) -> tuple[ManualLink, ...]:
-        """The manual's pages, for a question about Anki (a local model's whole say on it)."""
+        """The manual's pages, for a question about Anki."""
         return tuple(links) if verdict.anki_hits else ()
 
     def _links(self, text: str) -> str:

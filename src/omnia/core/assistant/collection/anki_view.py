@@ -1,0 +1,122 @@
+"""The Assistant's read port over a real Anki collection, through ``anki_compat``.
+
+Every method is a short read-only query. It runs on Anki's collection thread: the Assistant's
+answer worker asks for it with ``anki_compat.query_collection_and_wait`` and waits, so the Qt main
+thread never runs a query (``gui/assistant/session.py``).
+
+No ``aqt``/``anki`` at import: ``anki_compat`` imports them lazily.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any, Optional
+
+from omnia.core import anki_compat
+from omnia.core.assistant.collection.collection_view import (
+    CardRow,
+    CollectionNames,
+    DeckOptions,
+    DeckRow,
+    NoteTypeRow,
+    TemplateRow,
+)
+
+#: A card's ``type``, as a word.
+_CARD_STATES = {0: "new", 1: "learning", 2: "review", 3: "relearning"}
+
+
+class AnkiCollectionView:
+    """:class:`~.collection_view.CollectionView` over Anki's collection ``col``."""
+
+    def __init__(self, col: Any) -> None:
+        self._col = col
+
+    def names(self) -> CollectionNames:
+        """Every deck and note type name."""
+        return CollectionNames(
+            decks=tuple(name for _id, name in anki_compat.deck_names(self._col)),
+            note_types=tuple(anki_compat.note_type_names(self._col)),
+        )
+
+    def decks(self) -> Sequence[DeckRow]:
+        """Every deck with today's counts, parents first."""
+        return [DeckRow(**row) for row in anki_compat.deck_tree_rows(self._col)]
+
+    def note_types(self) -> Sequence[NoteTypeRow]:
+        """Every note type."""
+        return [
+            NoteTypeRow(
+                name=row["name"],
+                fields=tuple(row["fields"]),
+                templates=tuple(
+                    TemplateRow(n, typing) for n, typing in row["templates"]
+                ),
+                cloze=row["cloze"],
+                notes=row["notes"],
+            )
+            for row in anki_compat.note_type_rows(self._col)
+        ]
+
+    def deck_options(self, deck_id: int) -> Optional[DeckOptions]:
+        """The basics of ``deck_id``'s preset."""
+        basics = anki_compat.deck_option_basics(deck_id, self._col)
+        if basics.get("filtered"):
+            return DeckOptions(filtered=True)
+        return DeckOptions(
+            preset=basics["preset"],
+            new_per_day=basics["new_per_day"],
+            reviews_per_day=basics["reviews_per_day"],
+            learning_steps=tuple(basics["learning_steps"]),
+            relearning_steps=tuple(basics["relearning_steps"]),
+            desired_retention=basics["desired_retention"],
+            maximum_interval=basics["maximum_interval"],
+        )
+
+    def card_states(self, deck_ids: Sequence[int]) -> Mapping[str, int]:
+        """Aggregate counts per card state."""
+        return anki_compat.card_state_counts(deck_ids, self._col)
+
+    def deck_note_types(self, deck_ids: Sequence[int]) -> Sequence[str]:
+        """The note types used in those decks, the most used first."""
+        return anki_compat.deck_note_type_names(deck_ids, self._col)
+
+    def fsrs(self) -> bool:
+        """Whether FSRS is on."""
+        return anki_compat.fsrs_enabled(self._col)
+
+    def selected_deck_id(self) -> Optional[int]:
+        """The deck selected in the deck list."""
+        return anki_compat.selected_deck_id(self._col)
+
+    def current_card(self) -> Optional[CardRow]:
+        """The card under review, or None."""
+        if not anki_compat.reviewing():
+            return None
+        card = anki_compat.current_card()
+        if card is None:
+            return None
+        deck_id = int(anki_compat.effective_deck_id(card) or 0)
+        return CardRow(
+            note_id=int(card.nid),
+            deck_id=deck_id,
+            deck=anki_compat.deck_name(deck_id, self._col),
+            note_type=anki_compat.card_note_type_name(card),
+            template=anki_compat.card_template_name(card),
+            state=_CARD_STATES.get(int(card.type), "new"),
+            interval_days=max(0, int(card.ivl)),
+            reviews=int(card.reps),
+            lapses=int(card.lapses),
+        )
+
+    def note_fields(self, note_id: int) -> Mapping[str, str]:
+        """One note's fields (``{}`` when it is gone)."""
+        note = anki_compat.get_note_or_none(note_id, self._col)
+        return {} if note is None else {str(k): str(v) for k, v in note.items()}
+
+    def example_note(
+        self, note_type: str, deck_id: Optional[int]
+    ) -> Optional[Mapping[str, str]]:
+        """One note of ``note_type`` (in ``deck_id`` when given)."""
+        note = anki_compat.random_note_of_type(note_type, deck_id, self._col)
+        return None if note is None else {str(k): str(v) for k, v in note.items()}
