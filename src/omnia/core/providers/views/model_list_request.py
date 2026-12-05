@@ -87,8 +87,8 @@ class ModelListRequest:
             "providers: listing an endpoint's models failed", exc_info=exc
         )
         reason = text_of(exc)
-        return ModelList(
-            error=(
-                reason if isinstance(reason, Text) else Text(str(reason), str(reason))
-            )  # i18n: keep (the failure's own words)
-        )
+        if isinstance(reason, Text):
+            return ModelList(error=reason)
+        words = str(reason)
+        # The failure's own words, the same in both languages.
+        return ModelList(error=Text(words, words))  # i18n: keep
